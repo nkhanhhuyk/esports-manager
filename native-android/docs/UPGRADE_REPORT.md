@@ -1161,10 +1161,13 @@ nationalities, roles, result codes) are shared when a save is read (`persist/Int
   solo queue practice, team environment, contract and happiness — make a monthly outlook that speeds or slows
   growth, slows or hastens decline and raises or lowers potential (young players most; older players' potential
   closes in on their ability). Player → Development lists the factors now.
-* **Morale and chemistry matter more:** a player's morale changes everything they do (about −7 % to +4 %) and how
-  consistent they are; the lineup's morale changes every phase of team play (about ±4 %); chemistry changes team
-  phases from about −12 % to +11 % (was −7 % to +7 %). Weekly morale now also follows the dressing room's mood,
-  chemistry, unsettled players and pay. **Team morale** is on the team page (tile and card).
+* **Morale and chemistry matter more:** a player's morale changes everything they do (about −7 % to +4 %); the
+  lineup's morale changes every phase of team play (about ±4 %); chemistry keeps its effect on the team phases
+  (about ±7 %) and now also weighs on the whole game (about −5 % to +4 %). A first version scaled the team phases
+  alone twice as hard: measured over the fight test, winners then died almost as often as losers (HoK 0.91 → 0.96,
+  MLBB 0.76 → 0.81), so the extra weight was moved to every phase, which changes who wins without changing how a
+  game plays out. Weekly morale now also follows the dressing room's mood, chemistry, unsettled players and pay.
+  **Team morale** is on the team page (tile and card).
 * **Scrims** already varied picks and strategies; the scrims tab now shows the team's scrim tier list, the
   strategies it tested, strengths, weaknesses and priorities, and what it learned about each scrim partner.
 

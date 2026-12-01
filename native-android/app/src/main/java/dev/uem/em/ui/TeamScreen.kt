@@ -421,7 +421,8 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
         KV("Starting lineup", "%.0f".format(lm))
         val mEff = (dev.uem.em.mgmt.Morale.teamFactor(lm) / dev.uem.em.mgmt.Morale.teamFactor(65.0) - 1) * 100
         val cEff = (dev.uem.em.mgmt.Morale.chemFactor(chem) / dev.uem.em.mgmt.Morale.chemFactor(60.0) - 1) * 100
-        KV("In matches (vs a typical team)", "%+.1f%% everything from morale · %+.1f%% team play from chemistry".format(mEff, cEff), if (mEff + cEff >= 0) Ui.win else Ui.loss)
+        val aEff = (dev.uem.em.mgmt.Morale.chemAll(chem) - 1) * 100
+        KV("In matches (vs a typical team)", "%+.1f%% everything from morale · chemistry %+.1f%% everything and %+.1f%% team play".format(mEff, aEff, cEff), if (mEff + aEff + cEff >= 0) Ui.win else Ui.loss)
         Muted("Results, playing time, the staff's man management, the dressing room's mood, chemistry, contracts and pay move morale every week. Each player's own morale also changes their individual performance.", 11)
         val byMood = team.roster.map { w.players[it] }.filter { !it.retired }.sortedBy { it.morale }
         if (byMood.isNotEmpty()) {
