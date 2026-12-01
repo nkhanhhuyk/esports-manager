@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.model.Player
@@ -282,7 +283,7 @@ fun Tabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
             val on = i == selected
             Text(
                 s, color = if (on) Color.White else Ui.muted, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Ui.accent else Ui.card).border(1.dp, if (on) Ui.accent else Ui.line, RoundedCornerShape(50))
+                modifier = Modifier.testTag("tab:$s").clip(RoundedCornerShape(50)).background(if (on) Ui.accent else Ui.card).border(1.dp, if (on) Ui.accent else Ui.line, RoundedCornerShape(50))
                     .clickable { onSelect(i) }.padding(horizontal = 14.dp, vertical = 7.dp),
             )
         }

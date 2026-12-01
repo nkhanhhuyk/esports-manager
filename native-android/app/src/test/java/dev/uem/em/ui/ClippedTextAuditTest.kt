@@ -4,7 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,10 +70,11 @@ class ClippedTextAuditTest {
         fun go(s: Screen) { rule.runOnUiThread { vm.go(s) }; idleOk() }
         fun tabs(prefix: String, names: List<String>) {
             for (t in names) {
-                val n = runCatching { rule.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().size }.getOrDefault(-1)
+                // Only the tab chip itself (tagged "tab:<name>"), never a button with the same words.
+                val n = runCatching { rule.onAllNodesWithTag("tab:$t", useUnmergedTree = true).fetchSemanticsNodes().size }.getOrDefault(-1)
                 if (n == 0) continue
-                if (n < 0) { unsettled.add("$prefix (before $t)"); System.err.println("AUDIT $prefix before $t NOT IDLE"); continue }
-                runCatching { rule.onAllNodesWithText(t, useUnmergedTree = true)[0].performClick() }
+                if (n < 0) { unsettled.add("$prefix (before $t)"); System.err.println("AUDIT $prefix before $t NOT IDLE"); return }
+                runCatching { rule.onAllNodesWithTag("tab:$t", useUnmergedTree = true)[0].performClick() }
                 audit("$prefix / $t")
             }
         }
