@@ -1096,3 +1096,91 @@ free place in another league. Fixed (finished season's table; never a club that 
 
 Tests: full suite 143 tests, 0 failures (12 opt-in long runs skipped); 12-season seven-game harness runs with no
 failure on the final code before the academy fix, and the academy failure reproduced and fixed after it.
+
+## Thirtieth follow-up: the save crash, simulating while you browse, transfer rules, development, prize pools
+
+### The save crash after April 2030 (fixed)
+
+**Cause.** A save turned the whole world into one protobuf byte array in memory, then compressed it. The encoder grows
+its buffer by doubling, so in a long career (about 5 April 2030 in the reported save) it asked for a single
+134,217,744-byte block (the stack in the report: `ByteArrayOutput.ensureCapacity` ← `ProtoBuf.encodeToByteArray` ←
+`SaveStore.save`) on top of the live world, and Android's per-app heap ran out: `OutOfMemoryError`, the app closed.
+Every later save (autosave or manual) hit the same wall, so the career could no longer be saved; the save file on the
+phone was never touched (the write goes to a temporary file first), so the career is intact.
+
+**Fix (format 2, `persist/ChunkedSave.kt`).** The world is written as a stream of independent blocks of about 3 MB:
+the core of the world, then each large collection (players, fixtures, competitions, news…) cut into parts, each
+encoded, deflated and checksummed (CRC-32) on its own, several at once on the phone's cores. No array of the whole
+world exists at any point; peak extra memory is a few blocks. Strings repeated thousands of times (handles,
+nationalities, roles, result codes) are shared when a save is read (`persist/Interning.kt`).
+
+* **Your career:** open the build, load the save as usual: format 1 saves (everything before this build) are still
+  read, and the next save writes format 2 (the old file stays as the backup until then). Nothing is reset or deleted;
+  no history was removed to make it fit, and the heap limit was not raised.
+* **If memory runs out anyway** (not expected), the error is caught: the game keeps running, says so, and the previous
+  save is unchanged.
+* **Measured** (12-season seven-game world, JVM): save 1.3 s, load 1.6 s; heap of the loaded world 450 → 348 MB.
+
+### Simulating
+
+* **Autosave after every Continue**, whatever the length (a day, a week, to the Worlds, ten seasons, a date).
+  Settings → Autosave: "After every Continue" or "Off". Long runs also save every 30–60 days and at each season's end.
+* **To a date…** (calendar) and **Infinite (until you stop)** in the Continue menu; **Stop** in the top bar.
+* **Browse while it runs** (like Basketball GM): the days are applied one at a time between screens, results, tables
+  and news appear as they happen; only the season's end and national squad days show a short working banner. A
+  **schedule strip** under the top bar shows the last results and next matches of a followed team; the **button at
+  the bottom right** switches between the teams you follow (with a search).
+* **Screen off / other apps:** a simulation runs as a foreground service with a progress notification (Android 13+
+  asks once for notification permission) and a partial wake lock, so Android does not stop it; the screen stays on
+  while it runs in front. The app is declared a game (`appCategory="game"`). Not tested on a phone here.
+* **Spectator mode** starts with a picker by game (search, any number of teams) like the club picker.
+
+### Transfers
+
+* Histories (player career, transfer history, team in/out, market) show the exact date ("12 Jan 2029").
+* **One season with a new club** (code only, `mgmt/Holds.kt`): a player who joins from outside cannot be sold or
+  traded on for 330 days (the same window a year later); bids for such a player are simply turned down. Academy
+  products (youth intake, young players without a senior club) are not held and can be sold straight from the
+  academy or after promotion; moves inside an organisation neither start nor end a hold, so a senior player parked
+  in the academy keeps the hold of the original signing. Older saves get the hold their recent signings would have had.
+* AI clubs no longer release a player they signed less than a season ago, and a full roster signs only when someone
+  can make room (no sign-and-release loops). Several signing paths (cover signings, the season-start fill, trials,
+  promoted amateur clubs) did not record the joining day, so a player could be sold a week after signing; fixed.
+* Measured (three seasons, `AmbitionsTest`): 443 transfers; 0 sold or traded within a season of joining; 0 released
+  by an AI club within a season of signing; 142 moves from second divisions and academies to top leagues.
+
+### Players and teams
+
+* **Contract by season** (player → Contract): a year picker shows the contract in force that season (club, salary,
+  type, signed on, runs until, year N of M) and the full contract history. Recorded from this build on; the contract
+  a player had when the save began is shown for its seasons.
+* **Ratings by year** (new player tab, Basketball GM style): CA, PA and the attribute summaries at the end of every
+  season, with the change from the year before; earlier seasons of older saves show CA.
+* **Dynamic CA and PA** (`mgmt/Growth.kt`): fourteen factors — age, playing time, match performance, level of
+  competition, big-stage experience, training environment, morale, professionalism, fatigue, injuries, mentoring,
+  solo queue practice, team environment, contract and happiness — make a monthly outlook that speeds or slows
+  growth, slows or hastens decline and raises or lowers potential (young players most; older players' potential
+  closes in on their ability). Player → Development lists the factors now.
+* **Morale and chemistry matter more:** a player's morale changes everything they do (about −7 % to +4 %) and how
+  consistent they are; the lineup's morale changes every phase of team play (about ±4 %); chemistry changes team
+  phases from about −12 % to +11 % (was −7 % to +7 %). Weekly morale now also follows the dressing room's mood,
+  chemistry, unsettled players and pay. **Team morale** is on the team page (tile and card).
+* **Scrims** already varied picks and strategies; the scrims tab now shows the team's scrim tier list, the
+  strategies it tested, strengths, weaknesses and priorities, and what it learned about each scrim partner.
+
+### Prize pools (`comp/Prizes.kt`)
+
+Each edition's pool is set when it is scheduled from its designed pool and the game's global popularity (it moves each
+season: growth, an open season, a deciding world final, chance; big moves make the news), the event's reputation
+(prestige), the local market for regional leagues, and crowdfunding for the Dota 2 world
+championship. The competition page lists the factors.
+
+### Cut-off text
+
+Every table now widens a column to its widest heading or value (up to 2.5 times its planned width), so values such as
+the "2028–2030" seasons column and the "RATING" heading are no longer cut; table numbers no longer wrap to a hidden
+second line. `FitColumnsTest` draws a table with columns far too narrow for "2028–2030" and "RATING": with fitting
+both are drawn whole; with fitting switched off the same check sees both clipped. (A first version of the fitting
+did nothing because of a shadowed `size` in its initialiser; the test caught it.) A broad screen-by-screen audit was
+tried and dropped: on the JVM test renderer the overflow flag of the text layout reported nearly every text as
+clipped, so it could not tell real cut-offs apart. Screens other than tables were not audited automatically.
