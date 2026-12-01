@@ -10,6 +10,7 @@ import dev.uem.em.titles.Catalogue
 import dev.uem.em.titles.Neutrals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** Neutral objectives: real kinds per game, League's drake rule and souls, patch changes and new fictional kinds. */
@@ -108,7 +109,7 @@ class ObjTallyTest {
                     val rows = dev.uem.em.ui.ObjTally.fromRecord(w, t, g.objs)
                     sb.appendLine("$id ${if (quick) "fast" else "full"}: " + rows.joinToString(", ") { "${it.name} ${it.counts[0]}-${it.counts[1]}" })
                     assertTrue("$id ${if (quick) "fast" else "full"}: objectives recorded by kind", rows.isNotEmpty())
-                    if (!quick) assertTrue("$id: builds and runes kept in the record", g.lines.all { it.items.isNotEmpty() && it.runes.isNotEmpty() })
+                    if (!quick) g.lines.firstOrNull { it.items.isEmpty() || it.runes.isEmpty() }?.let { l -> fail("$id: builds and runes kept in the record: ${w.players[l.playerId].handle} (${l.roleId}) items ${l.items.size} runes ${l.runes.size}, game ${g.duration / 60} min") }
                 }
             }
         }

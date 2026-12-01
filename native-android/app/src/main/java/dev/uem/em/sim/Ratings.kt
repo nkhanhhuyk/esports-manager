@@ -117,8 +117,7 @@ object Ratings {
     }
 
     fun consistencySd(p: Player): Double {
-        // A low-morale player is also less predictable from game to game.
-        val base = 0.035 * (1.4 - p.attrs[Attrs.CONSISTENCY] / 100) * (1 + maxOf(0.0, 60 - p.morale) / 120)
+        val base = 0.035 * (1.4 - p.attrs[Attrs.CONSISTENCY] / 100)
         return if (p.dev.trajectory == "volatile") base * 1.7 else base
     }
 }

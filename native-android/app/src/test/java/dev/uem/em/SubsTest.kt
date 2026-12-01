@@ -110,11 +110,13 @@ class SubsTest {
         val n = Subs.parse(g2.subs[0])!!
         assertEquals(starter, n.out); assertEquals(fa.id, n.inPid); assertEquals("coach", n.reason)
         assertTrue(resumed.pending().isEmpty())
-        // Swapping straight back before a game cancels the change.
-        assertTrue(resumed.substitute(0, slot, starter, "coach"))
-        assertTrue(resumed.pending().size == 1)
-        assertTrue(resumed.substitute(0, slot, fa.id, "coach"))
-        assertTrue(resumed.pending().isEmpty())
+        // Swapping straight back before a game cancels the change (only while the series is still on: a 2-0 ends it).
+        if (!resumed.done) {
+            assertTrue(resumed.substitute(0, slot, starter, "coach"))
+            assertTrue(resumed.pending().size == 1)
+            assertTrue(resumed.substitute(0, slot, fa.id, "coach"))
+            assertTrue(resumed.pending().isEmpty())
+        } else assertFalse("no substitutions once the series is over", resumed.substitute(0, slot, starter, "coach"))
         println("sub: " + Subs.describe(w, t, n))
     }
 
