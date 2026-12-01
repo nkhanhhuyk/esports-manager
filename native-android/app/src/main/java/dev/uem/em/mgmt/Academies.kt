@@ -46,11 +46,16 @@ object Academies {
         // Older saves: the real academy leagues were plain lower leagues.
         for (l in w.leagues) if (!l.academy && l.tier == 2 && l.upperId >= 0 && l.teamIds.isNotEmpty() && l.teamIds.all { w.teams[it].parentId >= 0 }) l.academy = true
         for (al in w.leagues) {
-            if (!al.academy) continue
+            // Academy leagues, and lower leagues an academy joined as the Challengers division of its parent's league:
+            // an academy stays only while its parent plays in the league above (a parent relegated into the same
+            // division would otherwise share a league with its own second team).
+            if (!al.academy && al.tier < 2) continue
             for (tid in al.teamIds.toList()) {
                 val a = w.teams[tid]
+                if (!al.academy && a.parentId < 0) continue
                 val parent = w.teams.getOrNull(a.parentId)
-                if (parent == null || !a.active || parent.leagueId != al.upperId) { al.teamIds.remove(tid); if (a.leagueId == al.id) a.leagueId = -1 }
+                val away = if (al.academy) parent?.leagueId != al.upperId else parent?.leagueId == al.id || (al.upperId >= 0 && parent?.leagueId != al.upperId)
+                if (parent == null || !a.active || away) { al.teamIds.remove(tid); if (a.leagueId == al.id) a.leagueId = -1 }
             }
         }
         for (upper in w.leagues.toList()) {

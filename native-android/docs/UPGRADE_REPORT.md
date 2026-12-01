@@ -1081,5 +1081,18 @@ free place in another league. Fixed (finished season's table; never a club that 
   (66 → 47 %) and Corrode (62 → 48 %) were calibrated the same way. Even-team probe over the pools: CS2 38–57 %,
   VALORANT 40–58 %.
 * **Money:** AI owners take 3 % a month of the cash above a reserve of two years' costs (and a margin).
-* **Dynasties:** a club that won two of its league's last three splits no longer buys its domestic rivals'
-  unlisted players; clubs in other leagues may tempt a dominant club's money-minded players.
+  Measured (seven games, 12 seasons, seed `qa-2`, before / after): the richest organisation 95.5 M → 57.6 M
+  in 2038, and flat from 2033 instead of still growing; the median organisation unchanged (1.3 M).
+* **Dynasties:** a club that won two of its league's last three splits no longer buys other clubs' unlisted
+  players (it signs free agents and promotes from its academy), and clubs at home and abroad may tempt its
+  players who want money, growth or playing time. Inspection of the dynasty clubs showed rosters built from
+  their own academy plus stars bought from other leagues. Measured (same run): the eight leagues with the most
+  titles for one club went from 32, 31, 28, 25, 23, 20, 20, 20 of 36 splits to 35, 22, 21, 20, 19, 19, 19, 18.
+  A first version (domestic purchases only) changed nothing (33 of 36). **Partly fixed:** most dynasties are
+  shorter, but one league (APNES, Wild Rift) still had one club win 35 of 36 splits; it stays a known issue.
+* **Bug found by the run:** a club relegated into the lower league its academy played in (as the Challengers
+  division) shared that league with its own academy; the academy now leaves the division
+  (`AcademiesTest.parentRelegatedIntoItsAcademysDivision`).
+
+Tests: full suite 143 tests, 0 failures (12 opt-in long runs skipped); 12-season seven-game harness runs with no
+failure on the final code before the academy fix, and the academy failure reproduced and fixed after it.

@@ -31,4 +31,26 @@ class AcademiesTest {
             if (w.leagues.getOrNull(w.teams[a.parentId].leagueId)?.tier == 1) assertTrue("${a.name} plays a league", a.leagueId >= 0)
         }
     }
+
+    /** A club relegated into the lower league its academy plays in (as the Challengers division): the academy leaves it. */
+    @Test
+    fun parentRelegatedIntoItsAcademysDivision() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "acadrel", "A", Dates.day(2026, 11, 21))
+        val lower = w.leagues.first { it.titleId == "lol" && it.tier == 2 && !it.academy && it.upperId >= 0 && it.teamIds.isNotEmpty() }
+        val upper = w.leagues[lower.upperId]
+        val parent = upper.teamIds.map { w.teams[it] }.first { Academies.of(w, it) != null }
+        val acad = Academies.of(w, parent)!!
+        // The academy plays the lower league as its parent's Challengers division.
+        w.leagues.getOrNull(acad.leagueId)?.teamIds?.remove(acad.id)
+        acad.leagueId = lower.id; lower.teamIds.add(acad.id)
+        Academies.ensureLeagues(w)
+        assertTrue("an academy may play its parent's Challengers division", acad.leagueId == lower.id)
+        // The parent is relegated into that league.
+        dev.uem.em.comp.Season.moveTeam(w, parent, lower)
+        Academies.ensureLeagues(w)
+        assertTrue("${acad.name} still in ${lower.short} with its parent", acad.leagueId != lower.id && acad.id !in lower.teamIds)
+        val bad = dev.uem.em.comp.Invariants.world(w).violations.filter { "parent's league" in it }
+        assertTrue(bad.toString(), bad.isEmpty())
+    }
 }
