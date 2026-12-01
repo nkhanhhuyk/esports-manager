@@ -17,7 +17,6 @@ import dev.uem.em.titles.TitleDef
  *    different winners, a gripping world championship, and chance; see [rollover]);
  *  - the event's reputation (its prestige, which follows the quality of its field over the years);
  *  - the local market for a regional league or qualifier (how popular the game is in that region);
- *  - the size of the field;
  *  - crowdfunding for the Dota 2 world championship (it follows the game's popularity more strongly).
  */
 object Prizes {
@@ -32,7 +31,7 @@ object Prizes {
         return if (regs.isEmpty()) table.values.average() else regs.average()
     }
 
-    fun factors(w: World, t: TitleDef, tier: CompTier, league: League?, defKey: String, prestige: Int, entrants: Int): List<Factor> {
+    fun factors(w: World, t: TitleDef, tier: CompTier, league: League?, defKey: String, prestige: Int): List<Factor> {
         val out = ArrayList<Factor>()
         out.add(Factor("Game popularity", pop(w, t.id)))
         val designed = if (defKey.isEmpty()) prestige else w.comps.firstOrNull { it.defKey == defKey }?.prestige ?: prestige
@@ -41,22 +40,21 @@ object Prizes {
             val mean = Catalogue.POPULARITY[t.id]?.values?.average() ?: 50.0
             out.add(Factor("Local market", clamp(0.8 + 0.4 * localPop(t.id, league.region) / maxOf(10.0, mean), 0.75, 1.35)))
         }
-        if (entrants > 0 && tier != CompTier.LEAGUE) out.add(Factor("Field size", clamp(0.9 + entrants / 160.0, 0.9, 1.15)))
         if (t.id == "dota2" && tier == CompTier.WORLDS) out.add(Factor("Crowdfunding", 1 + 0.4 * pop(w, t.id)))
         return out
     }
 
     /** The pool for a new edition (rounded to the thousand). */
-    fun pool(w: World, t: TitleDef, tier: CompTier, league: League?, defKey: String, prestige: Int, entrants: Int, base: Double): Double {
+    fun pool(w: World, t: TitleDef, tier: CompTier, league: League?, defKey: String, prestige: Int, base: Double): Double {
         var p = base
-        for (f in factors(w, t, tier, league, defKey, prestige, entrants)) p *= f.mult
+        for (f in factors(w, t, tier, league, defKey, prestige)) p *= f.mult
         return (p / 1000).toInt() * 1000.0
     }
 
     /** For the competition page: what the pool is made of. */
     fun explain(w: World, c: Competition): String {
         val t = Catalogue.get(c.titleId)
-        val fs = factors(w, t, c.tier, w.leagues.getOrNull(c.leagueId), c.defKey, c.prestige, c.teamIds.size)
+        val fs = factors(w, t, c.tier, w.leagues.getOrNull(c.leagueId), c.defKey, c.prestige)
         return fs.joinToString(" · ") { "${it.name} ×%.2f".format(it.mult) }
     }
 

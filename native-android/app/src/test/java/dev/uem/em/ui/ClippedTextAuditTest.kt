@@ -59,7 +59,12 @@ class ClippedTextAuditTest {
         vm.tab(Screen.Home)
         rule.setContent { AppRoot(vm) {} }
         val found = LinkedHashMap<String, MutableSet<String>>()
-        fun audit(name: String) { val c = clipped(); if (c.isNotEmpty()) found.getOrPut(name) { LinkedHashSet() }.addAll(c) }
+        val unsettled = ArrayList<String>()
+        fun audit(name: String) {
+            System.err.println("AUDIT $name")
+            try { val c = clipped(); if (c.isNotEmpty()) found.getOrPut(name) { LinkedHashSet() }.addAll(c) }
+            catch (e: Throwable) { if (e.javaClass.simpleName.contains("NotIdle") || e.message?.contains("idle") == true) unsettled.add(name) else throw e }
+        }
         fun go(s: Screen) { rule.runOnIdle { vm.go(s) }; rule.waitForIdle() }
         fun tabs(prefix: String, names: List<String>) {
             for (t in names) {
@@ -80,10 +85,10 @@ class ClippedTextAuditTest {
         go(Screen.Market); tabs("Market", listOf("Free agents", "Transfer list", "Shortlist", "Player search", "Offers", "Transfer history"))
         go(Screen.Squad); tabs("Squad", listOf("Lineup", "Tactics", "Training", "Staff", "Contracts"))
         go(Screen.Stats); tabs("Stats", listOf("Leaderboards", "Records", "Head-to-head", "Season"))
-        val text = found.entries.joinToString("\n") { (k, v) -> "$k: " + v.joinToString(" | ") }
+        val text = found.entries.joinToString("\n") { (k, v) -> "$k: " + v.joinToString(" | ") } + (if (unsettled.isNotEmpty()) "\nNEVER SETTLED: " + unsettled.joinToString() else "")
         File("build/clipped.txt").writeText(text.ifBlank { "none" })
         println("CLIPPED TEXT:\n" + text.ifBlank { "none" })
         val total = found.values.sumOf { it.size }
-        assertTrue("cut-off text found ($total):\n$text", total == 0)
+        assertTrue("cut-off text found ($total):\n$text", total == 0 && unsettled.isEmpty())
     }
 }

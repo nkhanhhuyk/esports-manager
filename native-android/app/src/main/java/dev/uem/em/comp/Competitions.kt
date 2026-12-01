@@ -81,7 +81,7 @@ object Season {
         // An event family's prestige evolves (comp.Prestige); each edition keeps the value it starts with.
         val pres = if (defKey.isEmpty()) prestige else Prestige.of(w, defKey, prestige)
         // Prize pools are dynamic: the game's popularity, the event's reputation, the local market (see Prizes).
-        val pool = if (tier == CompTier.CUSTOM) (prize / 1000).toInt() * 1000.0 else Prizes.pool(w, t, tier, league, defKey, pres, entrants.size, prize)
+        val pool = if (tier == CompTier.CUSTOM) (prize / 1000).toInt() * 1000.0 else Prizes.pool(w, t, tier, league, defKey, pres, prize)
         val c = Competition(w.comps.size, name, short, t.id, season, tier, league?.id ?: -1, split, league?.region ?: "", entrants, stages.toMutableList(),
             startDay = stages[0].startDay, circuitPoints = points, prizePool = pool, prestige = pres,
             defKey = defKey, rules = Rulesets.of(t.id, season).id)

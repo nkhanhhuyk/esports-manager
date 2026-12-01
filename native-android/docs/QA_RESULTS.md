@@ -173,10 +173,22 @@ walls; every plant and defuse is inside its site; recording a game does not chan
 | `SaveRecoveryTest.integrityCheckOnLoad` | a fresh save loaded | no integrity problems reported |
 | `IntegrityTest`, `SaveTest`, `MigrationTest`, `OldSaveFixtureTest` | reconciliation, export / import checksums, old saves | pass |
 | `ReplayTest` | results applied once; a live series interrupted and resumed reaches the same result | pass |
+| `SaveFormatTest` | format 2 (chunked) round trip compared field by field with the old whole-world encoding; a format 1 (gzip) save loads and is rewritten as format 2; no single array of the world is built | pass |
+| `SaveProfileTest` (opt-in) | save / load time and heap on a long career | 12-season world: save 1.3 s, load 1.6 s, loaded heap 450 → 348 MB |
+| `SimLoopTest` | the real app: a week simulated while screens are drawn (autosaved at the end), a date picked on the calendar, Infinite stopped with Stop (saved) | pass |
+| `ProgressionTest` | a season: development outlook moves potential, contracts and yearly ratings recorded, popularity and prize pools, save / load keeps it all | pass |
 | Harness reloads | save + load at four points of a long career, state digest compared | see the long runs |
 
 Not measured: frame times, jank, start-up time and memory on a phone (no device here). The harness reports
 JVM heap after each season and save sizes instead.
+
+### The save crash (April 2030 career)
+
+The reported `OutOfMemoryError` came from encoding the whole world into one growing byte array before compressing
+it (a 134 MB block requested at `ProtoBuf.encodeToByteArray`). Saves are now streamed in independent ~3 MB blocks
+(format 2, `persist/ChunkedSave.kt`); old saves load and are rewritten on the next save; the previous save is never
+touched by a failed write. Not tested on the phone that crashed (no device here): the format was tested on JVM
+worlds of up to 12 simulated seasons and in the long harness runs below.
 
 ## 4. Known issues
 
