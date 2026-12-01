@@ -91,6 +91,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Strength", "%.1f".format(Lineups.strength(w, team)), color = Rate.color(Lineups.strength(w, team))),
                 Tile("Elo", "${team.elo.toInt()}", "rank ${w.teams.filter { it.titleId == team.titleId && it.active }.sortedByDescending { it.elo }.indexOf(team) + 1} in ${t.short}"),
                 Tile("Chemistry", "%.0f".format(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup)), "cohesion %.0f".format(team.chemistry), color = Rate.color(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup))),
+                dev.uem.em.mgmt.Morale.team(w, team).let { m -> Tile("Team morale", "%.0f".format(m), dev.uem.em.mgmt.Morale.label(m), color = Rate.color(m)) },
                 Tile("Meta adaptation", "%.0f".format(team.metaAdapt), color = Rate.color(team.metaAdapt)),
                 Tile("Payroll", formatMoney(playerPay), "${team.roster.size} players"),
                 Tile("Staff cost", formatMoney(staffPay), "${staff.size} staff"),
@@ -412,6 +413,26 @@ private fun TeamRegistration(vm: GameVm, w: World, team: Team, t: TitleDef) {
 @Composable
 private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
     val pairs = remember(team.id, vm.version) { dev.uem.em.mgmt.Chemistry.pairs(w, team) }
+    val mood = dev.uem.em.mgmt.Morale.team(w, team)
+    Card("Team morale", right = { Muted(dev.uem.em.mgmt.Morale.label(mood), 11) }) {
+        val lm = dev.uem.em.mgmt.Morale.lineup(w, team.lineup)
+        val chem = dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup)
+        KV("Team morale (regulars count double)") { Text("%.0f".format(mood), color = Rate.color(mood), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+        KV("Starting lineup", "%.0f".format(lm))
+        val mEff = (dev.uem.em.mgmt.Morale.teamFactor(lm) / dev.uem.em.mgmt.Morale.teamFactor(65.0) - 1) * 100
+        val cEff = (dev.uem.em.mgmt.Morale.chemFactor(chem) / dev.uem.em.mgmt.Morale.chemFactor(60.0) - 1) * 100
+        KV("In matches (vs a typical team)", "%+.1f%% everything from morale · %+.1f%% team play from chemistry".format(mEff, cEff), if (mEff + cEff >= 0) Ui.win else Ui.loss)
+        Muted("Results, playing time, the staff's man management, the dressing room's mood, chemistry, contracts and pay move morale every week. Each player's own morale also changes their individual performance.", 11)
+        val byMood = team.roster.map { w.players[it] }.filter { !it.retired }.sortedBy { it.morale }
+        if (byMood.isNotEmpty()) {
+            Gap(4)
+            for (p in (byMood.take(2) + byMood.takeLast(2)).distinct()) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                PlayerLink(w, p.id, size = 12.sp)
+                Text("  %.0f".format(p.morale), color = Rate.color(p.morale), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("  " + listOfNotNull(if (p.id in team.lineup) "starter" else "bench", if (p.wantsOutDay > 0) "wants to leave" else if (p.unhappy > 25) "unsettled" else null).joinToString(", "), color = Ui.muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            }
+        }
+    }
     Card("Chemistry", right = { Muted("lineup %.0f".format(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup)), 11) }) {
         Muted("Time together, a shared language, personalities and settled duos build chemistry; scrims and a settled roster build cohesion (%.0f). Better chemistry means better teamfights, rotations and trades.".format(team.chemistry), 11)
         @Composable fun line(pr: dev.uem.em.mgmt.Chemistry.Pair) = Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -553,7 +574,7 @@ private fun TeamTransfers(vm: GameVm, w: World, team: Team) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Muted(if (incoming) "from " else "to ", 11)
                         if (other >= 0) TeamLink(w, other, size = 11.sp, color = Ui.accent) else Muted(when (tr.kind) { "promoted", "demoted" -> "academy"; "youth" -> "youth intake"; else -> "free agency" }, 11)
-                        Muted(" · ${tr.kind} · ${Dates.short(tr.day)}", 11)
+                        Muted(" · ${tr.kind} · ${Dates.format(tr.day)}", 11)
                     }
                 }
                 Text(if (tr.fee > 0) formatMoney(tr.fee) else "free", color = if (tr.fee > 0) Ui.gold else Ui.muted, fontSize = 12.sp)

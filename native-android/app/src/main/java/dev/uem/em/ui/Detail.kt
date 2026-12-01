@@ -191,15 +191,17 @@ fun <T> SortTable(rows: List<T>, cols: List<SCol<T>>, initialSort: Int = -1, lim
             (if (desc) has.sortedByDescending { it.second!! } else has.sortedBy { it.second!! }).map { it.first } + none.map { it.first }
         }
     }
+    val fit = rememberFitWidths(cols.size)
     Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         Column {
             Row(Modifier.background(Ui.card2, RoundedCornerShape(8.dp)).padding(vertical = 6.dp)) {
                 cols.forEachIndexed { i, c ->
-                    Text(
-                        c.title.uppercase() + if (i == sort) (if (desc) " ▾" else " ▴") else "", color = if (i == sort) Ui.accent else Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1,
-                        textAlign = if (c.alignEnd) TextAlign.End else TextAlign.Start,
-                        modifier = Modifier.width(c.width).padding(horizontal = 4.dp).let { m -> if (c.key != null) m.clickable { if (sort == i) desc = !desc else { sort = i; desc = true } } else m },
-                    )
+                    Box(Modifier.width(fit.width(i, c.width)).let { m -> if (c.key != null) m.clickable { if (sort == i) desc = !desc else { sort = i; desc = true } } else m }.padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) {
+                        Text(
+                            c.title.uppercase() + if (i == sort) (if (desc) " ▾" else " ▴") else "", color = if (i == sort) Ui.accent else Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1, softWrap = false,
+                            textAlign = if (c.alignEnd) TextAlign.End else TextAlign.Start, modifier = Modifier.fitReport(fit, i),
+                        )
+                    }
                 }
             }
             for (r in sorted.take(limit)) {
@@ -207,9 +209,9 @@ fun <T> SortTable(rows: List<T>, cols: List<SCol<T>>, initialSort: Int = -1, lim
                     Modifier.background(if (highlight(r)) Ui.rowHi else Color.Transparent, RoundedCornerShape(8.dp)).let { if (onRow != null) it.clickable { onRow(r) } else it }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    for (c in cols) Box(Modifier.width(c.width).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) { c.cell(r) }
+                    cols.forEachIndexed { i, c -> Box(Modifier.width(fit.width(i, c.width)).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.fitReport(fit, i)) { c.cell(r) } } }
                 }
-                Box(Modifier.height(0.5.dp).width(cols.fold(0.dp) { s, c -> s + c.width }).background(Ui.line.copy(alpha = 0.5f)))
+                Box(Modifier.height(0.5.dp).width(fit.total(cols.map { it.width })).background(Ui.line.copy(alpha = 0.5f)))
             }
             if (sorted.size > limit) Muted("… and ${sorted.size - limit} more", 11)
         }
@@ -237,6 +239,8 @@ class TableState(sort: Int, desc: Boolean) {
     var sort by mutableStateOf(sort)
     var desc by mutableStateOf(desc)
     val scroll = androidx.compose.foundation.ScrollState(0)
+    /** Column widths fitted to the rows seen so far (see FitWidths). */
+    var fit: FitWidths = FitWidths(0)
     internal var cacheKey: Any? = null
     internal var cache: List<Any?> = emptyList()
 }
@@ -261,14 +265,17 @@ fun <T> androidx.compose.foundation.lazy.LazyListScope.lazySortTable(state: Tabl
         state.cacheKey = ck
     }
     val sorted = state.cache as List<T>
+    if (state.fit.size != cols.size) state.fit = FitWidths(cols.size)
+    val fit = state.fit
     item(key = "table-header") {
         Row(Modifier.fillMaxWidth().background(Ui.card2).horizontalScroll(state.scroll).padding(horizontal = 8.dp, vertical = 8.dp)) {
             cols.forEachIndexed { i, c ->
-                Text(
-                    c.title.uppercase() + if (i == state.sort) (if (state.desc) " ▾" else " ▴") else "", color = if (i == state.sort) Ui.accent else Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1,
-                    textAlign = if (c.alignEnd) TextAlign.End else TextAlign.Start,
-                    modifier = Modifier.width(c.width).padding(horizontal = 4.dp).let { m -> if (c.key != null) m.clickable { if (state.sort == i) state.desc = !state.desc else { state.sort = i; state.desc = true } } else m },
-                )
+                Box(Modifier.width(fit.width(i, c.width)).let { m -> if (c.key != null) m.clickable { if (state.sort == i) state.desc = !state.desc else { state.sort = i; state.desc = true } } else m }.padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) {
+                    Text(
+                        c.title.uppercase() + if (i == state.sort) (if (state.desc) " ▾" else " ▴") else "", color = if (i == state.sort) Ui.accent else Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1, softWrap = false,
+                        textAlign = if (c.alignEnd) TextAlign.End else TextAlign.Start, modifier = Modifier.fitReport(fit, i),
+                    )
+                }
             }
         }
     }
@@ -283,7 +290,7 @@ private fun <T> TableRow(state: TableState, r: T, cols: List<SCol<T>>, onRow: ((
             Modifier.fillMaxWidth().background(if (highlight(r)) Ui.rowHi else Color.Transparent).let { if (onRow != null) it.clickable { onRow(r) } else it }.horizontalScroll(state.scroll).padding(horizontal = 8.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (c in cols) Box(Modifier.width(c.width).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) { c.cell(r) }
+            cols.forEachIndexed { i, c -> Box(Modifier.width(state.fit.width(i, c.width)).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.fitReport(state.fit, i)) { c.cell(r) } } }
         }
         HorizontalDivider(color = Ui.line.copy(alpha = 0.45f), thickness = 0.5.dp)
     }

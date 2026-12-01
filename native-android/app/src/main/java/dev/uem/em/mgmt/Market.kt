@@ -57,7 +57,7 @@ object Market {
 
     /** A player who joined a club recently is not sold on again (no flipping within the same months). */
     const val SETTLE_DAYS = 150
-    fun settled(w: World, p: Player) = w.day - p.joinedDay >= SETTLE_DAYS || (p.listed && w.day - p.joinedDay >= 60)
+    fun settled(w: World, p: Player) = !Holds.held(w, p) && (w.day - p.joinedDay >= SETTLE_DAYS || (p.listed && w.day - p.joinedDay >= 60))
 
     class Reply(val ok: Boolean, val text: String)
 
@@ -137,7 +137,7 @@ object Market {
         team.lineup.replaceAll { if (it == p.id) -1 else it }
         p.career.add(CareerEntry(w.season, w.day, team.id, type))
         // Departures to free agency are part of the transfer history (moves to clubs are recorded by the signing).
-        if (type != "transferred") w.transfers.add(Transfer(w.day, w.season, p.id, team.id, -1, 0.0, type))
+        if (type != "transferred") { w.transfers.add(Transfer(w.day, w.season, p.id, team.id, -1, 0.0, type)); Contracts.ended(w, p, team.id, type) }
         p.teamId = -1
         p.salary = 0.0
         p.listed = false
@@ -150,7 +150,7 @@ object Market {
             p.teamId = team.id
             dev.uem.em.mgmt.Imports.onJoin(w, p, team)
             team.roster.add(p.id)
-            p.joinedDay = w.day
+            Holds.onJoin(w, p, team)
             p.career.add(CareerEntry(w.season, w.day, team.id, type))
             w.transfers.add(Transfer(w.day, w.season, p.id, fromTeam, team.id, fee, type))
         }
@@ -159,6 +159,7 @@ object Market {
         p.unhappy = 0.0
         p.wantsOutDay = 0
         p.listed = false
+        Contracts.record(w, p, type)
         Economy.ledger(w, w.orgs[team.orgId], "signing", -salary * 0.05, "Signing bonus: ${p.handle}")
         if (w.isUserTeam(team.id) || p.rep >= 60) w.news.add(News(w.day, "${p.handle} ${if (type == "renewed") "renews with" else "joins"} ${team.name}", "${p.handle} (${Catalogue.get(p.titleId).short}) ${if (type == "renewed") "extends" else "signs"} until the end of ${p.contractEnd}.", listOf(team.id)))
     }
@@ -173,12 +174,13 @@ object Market {
         p.teamId = buyer.id
         dev.uem.em.mgmt.Imports.onJoin(w, p, buyer)
         buyer.roster.add(p.id)
-        p.joinedDay = w.day
+        Holds.onJoin(w, p, buyer)
         p.salary = salary
         p.contractEnd = w.season + years - 1
         p.unhappy = 0.0
         p.wantsOutDay = 0
         p.listed = false
+        Contracts.record(w, p, "transfer")
         p.career.add(CareerEntry(w.season, w.day, buyer.id, "transferred"))
         w.transfers.add(Transfer(w.day, w.season, p.id, seller?.id ?: -1, buyer.id, fee, "transfer"))
         w.news.add(News(w.day, "${p.handle} moves to ${buyer.name}", "${buyer.name} sign ${p.handle}${seller?.let { " from ${it.name}" } ?: ""} for ${formatMoney(fee)}.", listOfNotNull(buyer.id, seller?.id)))
@@ -209,6 +211,11 @@ object Market {
                 val value = Economy.marketValue(w, p)
                 val seller = w.teams.getOrNull(p.teamId)
                 if (seller == null || seller.id != o.toTeam) { o.status = "withdrawn"; continue }
+                if (Holds.held(w, p)) {
+                    o.status = "rejected"
+                    w.inbox.add(Message(w.day, seller.name, "Bid rejected: ${p.handle}", "${seller.name} are not looking to sell ${p.handle}."))
+                    continue
+                }
                 val key = p.id in seller.lineup && Lineups.strength(w, seller) > 0
                 val need = value * (if (key) 1.25 else 0.95) * (if (p.listed) 0.8 else 1.0) * Staffing.feeFactor(w, seller, w.teams.getOrNull(o.fromTeam))
                 if (o.fee >= need || (o.fee >= need * 0.9 && rng.chance(0.4))) {
@@ -216,7 +223,7 @@ object Market {
                     w.inbox.add(Message(w.day, seller.name, "Bid accepted: ${p.handle}", "${seller.name} accept ${formatMoney(o.fee)} for ${p.handle}. Agree personal terms from the player's page.", offerId = o.id))
                 } else {
                     o.status = "rejected"
-                    w.inbox.add(Message(w.day, seller.name, "Bid rejected: ${p.handle}", "${seller.name} turn down ${formatMoney(o.fee)} for ${p.handle}. They value him at about ${formatMoney(need)}."))
+                    w.inbox.add(Message(w.day, seller.name, "Bid rejected: ${p.handle}", "${seller.name} turn down ${formatMoney(o.fee)} for ${p.handle}, valued at about ${formatMoney(need)}."))
                 }
             } else if (o.expiresDay < w.day && o.status == "pending") o.status = "withdrawn"
         }
@@ -288,6 +295,8 @@ object Market {
         val academy = Academies.isAcademy(team)
         val fa = w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && it.mainRole == role && (!academy || dev.uem.em.core.Dates.ageAt(it.birth, w.day) <= 21) }
             .filter { judge(it) > weakCa + (if (short) -15.0 else 3.5) }.sortedByDescending { judge(it) }.take(5).toList()
+        // A full roster signs only when somebody can make room (see releasable).
+        if (!short && fa.isNotEmpty() && team.roster.size >= t.teamSize + 3 && releasable(w, team) == null) return
         for (p in fa) {
             val sal = asking(w, team, p)
             if (sal * 1.2 > budget && !short) continue
@@ -305,6 +314,7 @@ object Market {
             return
         }
         if (!inWindow(w) || academy) return
+        if (team.roster.size >= t.teamSize + 3 && releasable(w, team) == null) return
         // Bid for a better player at a weaker club (never a club of the same organisation).
         val myElo = team.elo
         // A club that keeps winning its league no longer buys other clubs' players (they will not sell to it unless
@@ -357,17 +367,24 @@ object Market {
         return n
     }
 
-    private fun releaseWorst(w: World, team: Team) {
-        // Never the only player of a position.
+    /**
+     * The player an AI club would let go to make room: never the only player of a position, a loanee, or someone
+     * who joined less than a season ago (no signing and releasing the same player within days).
+     */
+    private fun releasable(w: World, team: Team): Player? {
         val mains = team.roster.map { w.players[it].mainRole }
-        val worst = team.roster.map { w.players[it] }.filter { it.id !in team.lineup && it.loanFrom < 0 && mains.count { r -> r == it.mainRole } > 1 }.minByOrNull { it.ca } ?: return
+        return team.roster.map { w.players[it] }.filter { it.id !in team.lineup && it.loanFrom < 0 && mains.count { r -> r == it.mainRole } > 1 && w.day - it.joinedDay >= Holds.HOLD_DAYS && !Holds.held(w, it) }.minByOrNull { it.ca }
+    }
+
+    private fun releaseWorst(w: World, team: Team) {
+        val worst = releasable(w, team) ?: return
         leave(w, worst, "released")
     }
 
     private fun aiBidForUserPlayer(w: World, rng: Rng) {
         val userTeams = w.teams.filter { it.active && w.isUserTeam(it.id) }
         if (userTeams.isEmpty()) return
-        val mine = userTeams.flatMap { t -> t.roster.map { w.players[it] } }.filter { it.ca >= 60 && it.loanFrom < 0 }
+        val mine = userTeams.flatMap { t -> t.roster.map { w.players[it] } }.filter { it.ca >= 60 && it.loanFrom < 0 && !Holds.held(w, it) }
         if (mine.isEmpty()) return
         val p = rng.weighted(mine) { it.ca - 50 + (if (it.listed) 30.0 else 0.0) + (if (it.wantsOutDay > 0) 25.0 else 0.0) }
         val buyers = w.teams.filter { it.active && !w.isUserTeam(it.id) && it.titleId == p.titleId && w.orgs[it.orgId].balance > Economy.marketValue(w, p) }
@@ -395,6 +412,7 @@ object Market {
             if (years > 0) {
                 p.contractEnd = w.season + years - 1
                 p.career.add(CareerEntry(w.season, w.day, team.id, "renewed"))
+                Contracts.record(w, p, "renewed")
             } else leave(w, p, "contract ended")
         }
         // Staff contracts are handled with the rest of the staff year (Staffing.seasonEnd).

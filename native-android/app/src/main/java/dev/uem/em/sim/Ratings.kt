@@ -110,13 +110,15 @@ object Ratings {
     fun conditionMultiplier(p: Player, day: Int): Double {
         val fat = 1 - 0.12 * Math.pow(maxOf(0.0, p.fatigue) / 100, 1.5)
         val form = 1 + p.form * 0.003
-        val morale = 0.97 + 0.06 * (p.morale / 100)
+        // Morale matters: from about -7% (rock bottom) to +4% (flying) on everything the player does.
+        val morale = dev.uem.em.mgmt.Morale.playerFactor(p.morale)
         val injury = if (p.injuryUntil > day) 0.88 else 1.0
         return fat * form * morale * injury
     }
 
     fun consistencySd(p: Player): Double {
-        val base = 0.035 * (1.4 - p.attrs[Attrs.CONSISTENCY] / 100)
+        // A low-morale player is also less predictable from game to game.
+        val base = 0.035 * (1.4 - p.attrs[Attrs.CONSISTENCY] / 100) * (1 + maxOf(0.0, 60 - p.morale) / 120)
         return if (p.dev.trajectory == "volatile") base * 1.7 else base
     }
 }

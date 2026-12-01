@@ -198,9 +198,9 @@ fun SettingsScreen(vm: GameVm, w: World) {
         }
         item {
             Card("Autosave") {
-                val opts = listOf("advance" to "After every advance", "week" to "Every week (recommended)", "month" to "Every month", "off" to "Off")
-                Tabs(opts.map { it.second }, opts.indexOfFirst { it.first == w.autosave }.coerceAtLeast(1)) { w.autosave = opts[it].first; vm.edit() }
-                Muted("The game also saves when you leave the app.")
+                val opts = listOf("advance" to "After every Continue", "off" to "Off")
+                Tabs(opts.map { it.second }, if (w.autosave == "off") 1 else 0) { w.autosave = opts[it].first; vm.edit() }
+                Muted("After every Continue, whatever its length (a day, a month, to a date, seasons, infinite); long runs also save every month and at each season's end. The game also saves when you leave the app.")
             }
         }
         item {

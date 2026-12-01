@@ -1,5 +1,7 @@
 package dev.uem.em
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -8,17 +10,38 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import dev.uem.em.ui.AppRoot
 import dev.uem.em.ui.GameVm
 
 class MainActivity : ComponentActivity() {
     private val vm: GameVm by viewModels()
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         edgeToEdge(dark = true)
+        vm.beforeSim = { askNotifications() }
         setContent { AppRoot(vm) { finish() } }
+    }
+
+    override fun onDestroy() {
+        vm.beforeSim = null
+        super.onDestroy()
+    }
+
+    /**
+     * Android 13+: the first simulation asks (once) to show notifications, so the progress of a run continuing
+     * with the screen off is visible. The run keeps going whatever the answer.
+     */
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val p = getSharedPreferences("uem", MODE_PRIVATE)
+        if (p.getBoolean("notifyAsked", false)) return
+        p.edit().putBoolean("notifyAsked", true).apply()
+        runCatching { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
     }
 
     /**
@@ -39,7 +62,8 @@ class MainActivity : ComponentActivity() {
         // ends the app in the background, and save progress (right away, or when a running simulation ends).
         if (vm.world != null) {
             vm.rememberSession()
-            if (vm.busy == null) { if (vm.unsaved) vm.save(silent = true) } else vm.saveWhenIdle = true
+            // A simulation keeps running in the background (SimService) and saves when it ends.
+            if (vm.busy == null && vm.sim == null) { if (vm.unsaved) vm.save(silent = true) } else vm.saveWhenIdle = true
         }
     }
 }

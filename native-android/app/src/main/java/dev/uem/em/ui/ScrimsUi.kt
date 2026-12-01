@@ -71,7 +71,7 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
     val patch = Patch.of(w, t)
     val current = team.scrimPatch == patch.n
     val rows = team.scrimStats.entries.filter { current && it.value.g > 0 }
-    val chars = rows.filter { !it.key.startsWith("map:") }.sortedWith(compareByDescending<Map.Entry<String, dev.uem.em.model.ScrimStat>> { Scrims.bonusOf(it.value) }.thenByDescending { it.value.g })
+    val chars = rows.filter { !it.key.startsWith("map:") && !it.key.startsWith("style:") }.sortedWith(compareByDescending<Map.Entry<String, dev.uem.em.model.ScrimStat>> { Scrims.bonusOf(it.value) }.thenByDescending { it.value.g })
     val maps = rows.filter { it.key.startsWith("map:") }.sortedByDescending { Scrims.bonusOf(it.value) }
     Card("What works on this patch (scrims)") {
         if (chars.isEmpty() && maps.isEmpty()) { Muted("Nothing tried on this patch yet.", 11); return@Card }
@@ -89,6 +89,72 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
             Text("${st.w}–${st.g - st.w}", color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(44.dp))
             val b = Scrims.bonusOf(st)
             Text(if (b > 0.08) "strong" else if (b < -0.08) "weak" else "even", color = if (b > 0.08) Ui.win else if (b < -0.08) Ui.loss else Ui.muted, fontSize = 11.sp, modifier = Modifier.width(62.dp))
+        }
+    }
+    val styles = rows.filter { it.key.startsWith("style:") }.sortedByDescending { Scrims.bonusOf(it.value) }
+    // The team's own tier list from scrims: what it learned works for it on this patch.
+    val known = chars.filter { it.value.g >= 3 }
+    if (t.characters.isNotEmpty() && known.isNotEmpty()) Card("Scrim tier list (this patch)") {
+        Muted("Built from the team's own scrim games: the more a pick is tried, the surer the verdict. Untried picks stay off the list.", 10)
+        for ((tier, range) in listOf("S" to (0.15..9.0), "A" to (0.05..0.15), "B" to (-0.05..0.05), "C" to (-9.0..-0.05))) {
+            val inTier = known.filter { Scrims.bonusOf(it.value) in range }
+            if (inTier.isEmpty()) continue
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                Text(tier, color = when (tier) { "S" -> Ui.gold; "A" -> Ui.win; "B" -> Ui.text; else -> Ui.loss }, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.width(22.dp))
+                for ((k, st) in inTier) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(42.dp)) {
+                    CharPic(k, t.charIndex[k]?.name ?: k, 26.dp)
+                    Text("${st.w}–${st.g - st.w}", color = Ui.muted, fontSize = 9.sp, maxLines = 1)
+                }
+            }
+        }
+    }
+    if (styles.isNotEmpty()) Card("Strategies tested (this patch)") {
+        Muted("Scrims are where teams experiment: a share of games is played with another strategy, more early in a patch. AI teams switch to the one that works best.", 10)
+        for ((k, st) in styles) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            val name = k.removePrefix("style:")
+            Text(name.ifBlank { "balanced" } + if (name == team.style) "  (current)" else "", color = if (name == team.style) Ui.accent else Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${st.w}–${st.g - st.w}", color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(44.dp))
+            val b = Scrims.bonusOf(st)
+            Text(if (st.g < 4) "testing" else if (b > 0.08) "works" else if (b < -0.08) "fails" else "even", color = if (st.g >= 4 && b > 0.08) Ui.win else if (st.g >= 4 && b < -0.08) Ui.loss else Ui.muted, fontSize = 11.sp, modifier = Modifier.width(62.dp))
+        }
+    }
+    // Strengths, weaknesses and priorities read off the scrim record.
+    if (known.isNotEmpty() || maps.isNotEmpty() || styles.isNotEmpty()) Card("Strengths, weaknesses and priorities") {
+        val pri = known.filter { Scrims.bonusOf(it.value) > 0.05 }.take(4)
+        val avoid = known.filter { Scrims.bonusOf(it.value) < -0.05 }.sortedBy { Scrims.bonusOf(it.value) }.take(4)
+        val testing = chars.filter { it.value.g < 3 }.take(6)
+        val strongMaps = maps.filter { it.value.g >= 2 && Scrims.bonusOf(it.value) > 0.05 }
+        val weakMaps = maps.filter { it.value.g >= 2 && Scrims.bonusOf(it.value) < -0.05 }
+        val bestStyle = styles.firstOrNull { it.value.g >= 4 }
+        @Composable fun picks(label: String, list: List<Map.Entry<String, dev.uem.em.model.ScrimStat>>) {
+            if (list.isEmpty()) return
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(92.dp))
+                for ((k, _) in list) { CharPic(k, t.charIndex[k]?.name ?: k, 22.dp); HGap(2) }
+            }
+        }
+        if (t.characters.isNotEmpty()) { picks("Prioritise", pri); picks("Avoid", avoid); picks("Still testing", testing) }
+        if (strongMaps.isNotEmpty()) KV("Strong maps", strongMaps.joinToString { t.mapName(it.key.removePrefix("map:")) }, Ui.win)
+        if (weakMaps.isNotEmpty()) KV("Weak maps", weakMaps.joinToString { t.mapName(it.key.removePrefix("map:")) }, Ui.loss)
+        bestStyle?.let { KV("Best strategy", it.key.removePrefix("style:").ifBlank { "balanced" } + " (${it.value.w}–${it.value.g - it.value.w})") }
+        if (pri.isEmpty() && avoid.isEmpty() && strongMaps.isEmpty() && weakMaps.isEmpty() && bestStyle == null) Muted("Not enough scrims on this patch to tell yet.", 11)
+    }
+    // What the team learned about the teams it scrimmed: their level and their habits.
+    val partners = team.scrimLog.groupBy { it.opp }.entries.sortedByDescending { e -> e.value.maxOf { it.day } }.take(8)
+    if (partners.isNotEmpty()) Card("Scrim partners (scouting)") {
+        Muted("Each partner's record against this team in practice and the picks it showed (picks are kept for your and followed teams).", 10)
+        for ((opp, blocks) in partners) {
+            val won = blocks.sumOf { it.won }; val lost = blocks.sumOf { it.lost }
+            val their = HashMap<String, Int>()
+            for (bl in blocks) for (g in bl.oppPicks) for (c in g.split(',')) if (c.isNotBlank()) their[c] = (their[c] ?: 0) + 1
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    TeamChip(w, opp, vm, 16.dp)
+                    Muted(if (won + lost == 0) "—" else if (won > lost * 1.5) "practice edge: this team" else if (lost > won * 1.5) "practice edge: ${w.teams[opp].short}" else "even in practice", 10)
+                }
+                Text("$won–$lost", color = if (won > lost) Ui.win else if (won < lost) Ui.loss else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
+                Row(Modifier.width(110.dp).horizontalScroll(rememberScrollState())) { for ((c, _) in their.entries.sortedByDescending { it.value }.take(4)) { CharPic(c, t.charIndex[c]?.name ?: c, 20.dp); HGap(1) } }
+            }
         }
     }
     val seen = Scrims.seen(w, team)

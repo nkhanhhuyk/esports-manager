@@ -79,8 +79,11 @@ object Season {
     internal fun mk(w: World, t: TitleDef, season: Int, name: String, short: String, tier: CompTier, league: League?, entrants: List<String>, stages: List<Stage>, prize: Double, prestige: Int, points: List<Int>, split: Int = 0, key: String = ""): Competition {
         val defKey = key.ifBlank { if (league != null) "${t.id}:L${league.id}:split$split" else "" }
         // An event family's prestige evolves (comp.Prestige); each edition keeps the value it starts with.
+        val pres = if (defKey.isEmpty()) prestige else Prestige.of(w, defKey, prestige)
+        // Prize pools are dynamic: the game's popularity, the event's reputation, the local market (see Prizes).
+        val pool = if (tier == CompTier.CUSTOM) (prize / 1000).toInt() * 1000.0 else Prizes.pool(w, t, tier, league, defKey, pres, entrants.size, prize)
         val c = Competition(w.comps.size, name, short, t.id, season, tier, league?.id ?: -1, split, league?.region ?: "", entrants, stages.toMutableList(),
-            startDay = stages[0].startDay, circuitPoints = points, prizePool = (prize / 1000).toInt() * 1000.0, prestige = if (defKey.isEmpty()) prestige else Prestige.of(w, defKey, prestige),
+            startDay = stages[0].startDay, circuitPoints = points, prizePool = pool, prestige = pres,
             defKey = defKey, rules = Rulesets.of(t.id, season).id)
         w.comps.add(c)
         Fearless.assign(w, t, c)

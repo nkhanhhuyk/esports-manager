@@ -31,6 +31,7 @@ object Development {
 
     fun monthly(w: World) {
         val rng = Rng.derive(w.seed, "dev", w.day)
+        val ctx = Growth.ctx(w)
         for (p in w.players) {
             if (p.retired) continue
             val t = Catalogue.get(p.titleId)
@@ -45,10 +46,13 @@ object Development {
             val facility = team?.let { w.orgs[it.orgId].facilities[if (academy) 2 else 0] } ?: 2
             val director = if (academy) (Staffing.academy(w, team!!.orgId) - 25).coerceAtLeast(0.0) / 400 else 0.0
             val trainMult = (0.75 + intensity / 200.0) * (0.85 + coachQ / 300 + assist / 600 + posCoach / 500 + facility / 50.0 + director) * (if (team != null) 1.0 else 0.6) * (if (academy) 1.1 else 1.0)
+            // The month's outlook (fourteen factors, see Growth) speeds or slows growth and decline and moves the potential.
+            val g = Growth.outlook(w, p, ctx, trainMult).score
             var delta = 0.0
-            if (age < p.dev.peakAge) delta = max(0.0, p.pa - p.ca) * 0.05 * p.dev.growthRate * (0.6 + p.attrs[Attrs.LEARNING] / 125) * trainMult
-            else if (age > p.dev.declineAge) delta = -0.22 * p.dev.declineRate * (1 + (age - p.dev.declineAge) * 0.25) * (1.15 - min1(trainMult) * 0.15)
+            if (age < p.dev.peakAge) delta = max(0.0, p.pa - p.ca) * 0.05 * p.dev.growthRate * (0.6 + p.attrs[Attrs.LEARNING] / 125) * trainMult * Growth.growthMult(g)
+            else if (age > p.dev.declineAge) delta = -0.22 * p.dev.declineRate * (1 + (age - p.dev.declineAge) * 0.25) * (1.15 - min1(trainMult) * 0.15) * Growth.declineMult(g)
             delta += rng.normal(0.0, 0.15)
+            p.pa = clamp(p.pa + Growth.paDrift(p, age, g), maxOf(p.ca, 1.0), 99.0)
             if (team != null) {
                 p.fatigue = clamp(p.fatigue + (intensity - 60) * 0.15, 0.0, 100.0)
                 // A positional coach widens and deepens the player's character pool.
@@ -101,11 +105,17 @@ object Development {
             // The psychologist, the head coach's man management and the team manager (see Staffing.moraleCare).
             val psych = Staffing.moraleCare(w, team)
             val calm = 1.15 - 0.5 * Staffing.discipline(w, team) / 100
+            val teamMood = Morale.team(w, team)
             for (pid in team.roster) {
                 val p = w.players[pid]
                 val starter = pid in team.lineup
                 var d = (wn - ls) * 1.5 + (if (starter) 0.8 else -1.2 + (if (p.ca < 60) 0.8 else 0.0))
                 d += (65 - p.morale) * 0.05 * (0.5 + psych / 100)
+                // The dressing room: moods spread, chemistry lifts, an unsettled or underpaid player sulks.
+                d += (teamMood - p.morale) * 0.04
+                d += (team.chemistry - 60) * 0.01
+                d -= p.unhappy * 0.015 + (if (p.wantsOutDay > 0) 0.8 else 0.0)
+                if (p.pers.getOrElse(4) { 50 } > 65 && p.salary > 0 && p.salary < Economy.expectedSalary(p, p.titleId, team.region) * 0.75) d -= 0.5
                 p.morale = clamp(p.morale + d, 5.0, 100.0)
                 p.unhappy = clamp(p.unhappy + (if (!starter && p.ca >= 65 && p.pers[0] > 60) 2.0 * calm else -1.0), 0.0, 100.0)
             }

@@ -75,6 +75,8 @@ object Deals {
         val give = Economy.marketValue(w, mine) + cash
         val get = Economy.marketValue(w, theirs) * (if (theirs.id in other.lineup) 1.1 else 0.95)
         val needs = other.roster.count { w.players[it].mainRole == mine.mainRole } <= 1 || mine.ca >= theirs.ca - 2
+        if (Holds.held(w, theirs)) return Market.Reply(false, "${other.name} are not looking to move ${theirs.handle}.")
+        if (Holds.held(w, mine)) return Market.Reply(false, "${other.name} are not interested in ${mine.handle} right now.")
         if (give < get || !needs) return Market.Reply(false, "${other.name} decline: they value ${theirs.handle} at about ${formatMoney(get)} and want a fair exchange.")
         // Swap.
         myTeam.roster.remove(mine.id); other.roster.remove(theirs.id)
@@ -82,7 +84,8 @@ object Deals {
         mine.teamId = other.id; theirs.teamId = myTeam.id
         dev.uem.em.mgmt.Imports.onJoin(w, mine, other); dev.uem.em.mgmt.Imports.onJoin(w, theirs, myTeam)
         other.roster.add(mine.id); myTeam.roster.add(theirs.id)
-        mine.joinedDay = w.day; theirs.joinedDay = w.day
+        Holds.onJoin(w, mine, other); Holds.onJoin(w, theirs, myTeam)
+        Contracts.record(w, mine, "traded"); Contracts.record(w, theirs, "traded")
         mine.career.add(CareerEntry(w.season, w.day, other.id, "traded")); theirs.career.add(CareerEntry(w.season, w.day, myTeam.id, "traded"))
         if (cash != 0.0) { Economy.ledger(w, w.orgs[myTeam.orgId], "trade", -cash, "Trade: ${mine.handle} for ${theirs.handle}"); Economy.ledger(w, w.orgs[other.orgId], "trade", cash, "Trade: ${theirs.handle} for ${mine.handle}") }
         w.transfers.add(Transfer(w.day, w.season, mine.id, myTeam.id, other.id, cash, "trade"))
@@ -117,7 +120,8 @@ object Deals {
             team.roster.add(p.id)
             p.salary = p.preContractSalary
             p.contractEnd = w.season + 1
-            p.joinedDay = w.day
+            Holds.onJoin(w, p, team)
+            Contracts.record(w, p, "pre-contract")
             p.career.add(CareerEntry(w.season, w.day, team.id, "pre-contract"))
             w.transfers.add(Transfer(w.day, w.season, p.id, -1, team.id, 0.0, "pre-contract"))
             w.news.add(News(w.day, "${p.handle} joins ${team.name}", "${p.handle} arrives on a pre-contract."))

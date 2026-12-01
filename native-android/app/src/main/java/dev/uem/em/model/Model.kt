@@ -143,6 +143,8 @@ class World(
     val mapPoolLog: MutableList<MapPoolChange> = ArrayList(),
     /** Rounds by map ("season|mapId", see mgmt.MapPools.F_*) and team records by map ("season|mapId|teamId": games, wins, rounds won, rounds lost; two seasons kept). */
     val mapStats: MutableMap<String, IntArray> = HashMap(),
+    /** How each game's global popularity has moved since the save began (titleId → multiplier, 1 = as it started; see comp.Prizes). */
+    val gamePop: MutableMap<String, Double> = HashMap(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -252,6 +254,16 @@ class Player(
     var callUpFrom: Int = -1,
     /** The main-team player they cover: when that player is available again, they go back to the academy (-1: until sent back). */
     var callUpFor: Int = -1,
+    /** First day the player may be sold or traded to another club (see [dev.uem.em.mgmt.Holds]); 0: free to move. */
+    var lockUntil: Int = 0,
+    /** Every contract signed in this save and every departure, oldest first (see [dev.uem.em.mgmt.Contracts]). */
+    var contracts: MutableList<ContractRec> = ArrayList(),
+    /**
+     * Ratings at the end of each season (see [dev.uem.em.mgmt.Yearly]): 12 bytes a season — season - 2000, CA, PA
+     * and the nine attribute summaries (mechanics, combat, macro, game sense, mentality, teamplay, strategy, MOBA,
+     * shooter), each rounded to a whole number.
+     */
+    var yearly: ByteArray = ByteArray(0),
 ) {
     val retired get() = retiredSeason != 0
     /** Every nationality (the first is the main one). */
@@ -261,6 +273,10 @@ class Player(
     @kotlinx.serialization.Transient @JvmField var ratingCache: java.util.concurrent.ConcurrentHashMap<Long, Any>? = null
     fun name() = if (first.isBlank() && last.isBlank()) handle else "$first \"$handle\" $last".trim()
 }
+
+/** A contract (or a departure: salary 0, [type] "released" / "contract ended") as it was signed. */
+@Serializable
+class ContractRec(val day: Int, val season: Int, val teamId: Int, val salary: Double, val until: Int, val type: String)
 
 @Serializable
 class Dev(var trajectory: String = "steady", var peakAge: Int = 23, var declineAge: Int = 26, var declineRate: Double = 1.0, var growthRate: Double = 1.0)

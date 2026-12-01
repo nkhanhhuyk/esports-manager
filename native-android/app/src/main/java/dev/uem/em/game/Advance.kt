@@ -90,94 +90,156 @@ object Advance {
     val timing = LongArray(6)
 
     private inline fun timed(i: Int, f: () -> Unit) { val t = System.nanoTime(); f(); timing[i] += System.nanoTime() - t }
+    /** Monthly and weekly steps one by one (profiling): development, economy, staff, deals, supporters, amateur ladders | paging, development, mentoring, ambitions, breaks, scouting, scrims, solo queue, commerce. */
+    val subTiming = LongArray(15)
+    private inline fun sub(i: Int, f: () -> Unit) { val t = System.nanoTime(); f(); subTiming[i] += System.nanoTime() - t }
+    /** Start-of-day steps (profiling): call-ups, circuits, ecosystem, nations, events starting, patches; total and the longest single day. */
+    val startTiming = LongArray(6); val startMax = LongArray(6)
+    private inline fun startSub(i: Int, f: () -> Unit) { val t = System.nanoTime(); f(); val e = System.nanoTime() - t; startTiming[i] += e; if (e > startMax[i]) startMax[i] = e }
 
     fun day(w: World) {
-        w.day++
-        val d = w.day
-        timed(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w); dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.daily(w); dev.uem.em.comp.Ecosystem.daily(w); dev.uem.em.mgmt.Nations.daily(w); Progress.startDue(w, d); dev.uem.em.mgmt.Patches.daily(w) }
-        timed(1) { playFixtures(w, d) }
-        timed(2) { daily(w) }
-        timed(3) {
-            if (Dates.dom(d) == 1) {
-                dev.uem.em.mgmt.Development.monthly(w)
-                dev.uem.em.mgmt.Economy.monthTick(w)
-                dev.uem.em.mgmt.Staffing.monthly(w)
-                if (Dates.month(d) == 9) { dev.uem.em.mgmt.Market.contractReminders(w); dev.uem.em.mgmt.Staffing.reminders(w) }
-            dev.uem.em.mgmt.Deals.monthly(w)
-            dev.uem.em.mgmt.Supporters.monthly(w)
-            dev.uem.em.mgmt.SoloQueue.monthlyAmateurs(w)
-            }
-            if (Dates.dow(d) == 1) {
-                BoxStore.pageOut(w)
-                dev.uem.em.mgmt.Development.weekly(w)
-                dev.uem.em.mgmt.Mentoring.weekly(w)
-                dev.uem.em.mgmt.Ambitions.ensure(w)
-                dev.uem.em.mgmt.Ambitions.weekly(w)
-                dev.uem.em.mgmt.Extras.weeklyBreaks(w)
-                dev.uem.em.mgmt.Extras.weeklyScouting(w)
-                dev.uem.em.mgmt.Deals.weeklyScrims(w)
-                dev.uem.em.mgmt.SoloQueue.weekly(w)
-                dev.uem.em.mgmt.Commerce.weekly(w)
-            }
-        }
-        timed(4) { dev.uem.em.mgmt.Market.daily(w); dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) }
-        timed(5) { if (d == Season.endDay(w.season)) rollover(w) }
+        val r = DayRun(w)
+        r.start()
+        while (true) { val b = r.nextBatch() ?: break; r.applyBatch(b, sims(b)) }
+        r.finish()
     }
 
-    private fun playFixtures(w: World, d: Int) {
-        // Brackets can schedule follow-up series for the same day; loop until none are left.
-        var guard = 0
+    /** A day's series to simulate (read-only on the world; any thread) and the live series it resumes. */
+    class Batch(val calls: List<Callable<SeriesOutcome>>, val resume: dev.uem.em.model.LiveState?)
+
+    /**
+     * The next day's long steps, if any (seconds on a phone): the season's end, or national squads being named. The
+     * app runs those days off its main thread behind a short "working" screen; every other day it simulates while you
+     * browse. Null for an ordinary day.
+     */
+    fun heavyDay(w: World): String? = when {
+        w.day + 1 == Season.endDay(w.season) -> "Closing season ${w.season} (awards, contracts, promotions)…"
+        dev.uem.em.mgmt.Nations.selectionDue(w, w.day + 1) -> "National teams are naming their squads…"
+        else -> null
+    }
+
+    /** Run read-only jobs on the simulation threads, results in job order (e.g. the week's scrim blocks). */
+    fun <T> parallel(jobs: List<Callable<T>>): List<T> = if (jobs.size <= 1 || cores == 1) jobs.map { it.call() } else pool.invokeAll(jobs).map { it.get() }
+
+    /** Simulate a batch on the simulation threads (the series only read the world). */
+    fun sims(b: Batch): List<SeriesOutcome> = if (b.calls.size == 1 || cores == 1) b.calls.map { it.call() } else pool.invokeAll(b.calls).map { it.get() }
+
+    /**
+     * One day in steps, so a caller can change the world on one thread and simulate the series elsewhere: [start]
+     * (competitions start, management), then [nextBatch] / [applyBatch] until no series are left (lineups are settled
+     * and results applied on the calling thread; [sims] may run anywhere), then [finish] (daily, weekly and monthly
+     * management, the market, the season's end). [day] runs them in a row; the app runs the world-changing steps on
+     * the main thread so every screen can be browsed while it simulates.
+     */
+    class DayRun(val w: World) {
+        private var guard = 0
         // A player plays one series a day: club fixtures first, then national teams, then development clubs
         // (a free agent on an amateur roster called up by his country plays for the country).
-        val busy = HashSet<Int>()
-        while (guard++ < 8) {
-            val ids = (w.schedule[d] ?: return).filter { !w.fixtures[it].done }
-            if (ids.isEmpty()) return
-            val fixtures = ids.map { w.fixtures[it] }
-            // Lineups are settled first (this writes to teams), then series run in parallel read-only.
-            // Academies after the main teams (a main team may call an academy player up for the day).
-            fun prio(f: Fixture): Int { val a = w.teams[f.a]; val b = w.teams[f.b]; return when { a.kind.isNotEmpty() || b.kind.isNotEmpty() || w.comps[f.compId].circuit.isNotBlank() -> 2; a.nationalOf.isNotEmpty() || b.nationalOf.isNotEmpty() || a.parentId >= 0 || b.parentId >= 0 -> 1; else -> 0 } }
-            val lineups = HashMap<Int, Array<List<Int>>>()
-            val notes = HashMap<Int, List<String>>()
-            for (f in fixtures.sortedBy { prio(it) }) {
-                val c = w.comps[f.compId]
-                val n = ArrayList<String>()
-                // Nobody out of position while someone who plays it is free: a roster player, else a stand-in for the day.
-                val la = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.a], withoutBusy(w, w.teams[f.a], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.a], Lineups.ensure(w, w.teams[f.a]).toList()), busy), busy, 0).let { n.addAll(it.second); it.first }
-                busy.addAll(la.filter { it >= 0 })
-                val lb = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.b], withoutBusy(w, w.teams[f.b], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.b], Lineups.ensure(w, w.teams[f.b]).toList()), busy), busy, 1).let { n.addAll(it.second); it.first }
-                busy.addAll(lb.filter { it >= 0 })
-                lineups[f.id] = arrayOf(la, lb)
-                notes[f.id] = n
-                // Both sides' match preparation is locked now (AI coaches plan theirs); a resumed live series was locked when it began.
-                dev.uem.em.mgmt.Prep.lock(w, f)
+        private val busy = HashSet<Int>()
+        private var d = 0
+
+        fun start() {
+            w.day++
+            d = w.day
+            timed(0) {
+                startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) }
+                startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.daily(w) }
+                startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) }
+                startSub(3) { dev.uem.em.mgmt.Nations.daily(w) }
+                startSub(4) { Progress.startDue(w, d) }
+                startSub(5) { dev.uem.em.mgmt.Patches.daily(w) }
             }
-            // Each side's bench for between-game substitutions: nobody who plays another series today, nobody on two benches.
-            val benches = HashMap<Int, Array<List<Int>>>()
-            val benched = HashSet<Int>()
-            for (f in fixtures.sortedBy { prio(it) }) {
-                val c = w.comps[f.compId]
-                benches[f.id] = Array(2) { si ->
-                    val team = w.teams[if (si == 0) f.a else f.b]
-                    dev.uem.em.sim.Subs.bench(w, c, team, lineups[f.id]!![si]).filter { it !in busy && benched.add(it) }
+        }
+
+        /** The next series to play today (brackets can schedule follow-ups the same day), or null when the day's play is over. */
+        fun nextBatch(): Batch? {
+            val t0 = System.nanoTime()
+            try {
+                if (guard++ >= 8) return null
+                val ids = (w.schedule[d] ?: return null).filter { !w.fixtures[it].done }
+                if (ids.isEmpty()) return null
+                val fixtures = ids.map { w.fixtures[it] }
+                // Lineups are settled first (this writes to teams), then series run in parallel read-only.
+                // Academies after the main teams (a main team may call an academy player up for the day).
+                fun prio(f: Fixture): Int { val a = w.teams[f.a]; val b = w.teams[f.b]; return when { a.kind.isNotEmpty() || b.kind.isNotEmpty() || w.comps[f.compId].circuit.isNotBlank() -> 2; a.nationalOf.isNotEmpty() || b.nationalOf.isNotEmpty() || a.parentId >= 0 || b.parentId >= 0 -> 1; else -> 0 } }
+                val lineups = HashMap<Int, Array<List<Int>>>()
+                val notes = HashMap<Int, List<String>>()
+                for (f in fixtures.sortedBy { prio(it) }) {
+                    val c = w.comps[f.compId]
+                    val n = ArrayList<String>()
+                    // Nobody out of position while someone who plays it is free: a roster player, else a stand-in for the day.
+                    val la = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.a], withoutBusy(w, w.teams[f.a], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.a], Lineups.ensure(w, w.teams[f.a]).toList()), busy), busy, 0).let { n.addAll(it.second); it.first }
+                    busy.addAll(la.filter { it >= 0 })
+                    val lb = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.b], withoutBusy(w, w.teams[f.b], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.b], Lineups.ensure(w, w.teams[f.b]).toList()), busy), busy, 1).let { n.addAll(it.second); it.first }
+                    busy.addAll(lb.filter { it >= 0 })
+                    lineups[f.id] = arrayOf(la, lb)
+                    notes[f.id] = n
+                    // Both sides' match preparation is locked now (AI coaches plan theirs); a resumed live series was locked when it began.
+                    dev.uem.em.mgmt.Prep.lock(w, f)
+                }
+                // Each side's bench for between-game substitutions: nobody who plays another series today, nobody on two benches.
+                val benches = HashMap<Int, Array<List<Int>>>()
+                val benched = HashSet<Int>()
+                for (f in fixtures.sortedBy { prio(it) }) {
+                    val c = w.comps[f.compId]
+                    benches[f.id] = Array(2) { si ->
+                        val team = w.teams[if (si == 0) f.a else f.b]
+                        dev.uem.em.sim.Subs.bench(w, c, team, lineups[f.id]!![si]).filter { it !in busy && benched.add(it) }
+                    }
+                }
+                // A series the user started live and left unfinished continues from its saved games.
+                val resume = w.live?.takeIf { lv -> fixtures.any { it.id == lv.fixtureId } }
+                // Nations Cup qualifiers are always simulated in fast mode (hundreds of nations), unless you follow a side.
+                // Balanced (the default): second-tier leagues (Challengers, academies, LJL / PCS / VCS...) and the regular
+                // leagues of games you neither manage nor follow use the quick model; your games' top leagues, every
+                // international event and every match of your or a followed team play on the full engines.
+                val mine = myTitles(w)
+                fun quick(f: Fixture) = (w.simDetail == "fast" || dev.uem.em.comp.Season.isEncQualifier(w.comps[f.compId]) ||
+                    (w.simDetail == "balanced" && w.comps[f.compId].tier.let { tier -> tier == dev.uem.em.model.CompTier.CHALLENGER ||
+                        (tier == dev.uem.em.model.CompTier.LEAGUE && mine.isNotEmpty() && f.titleId !in mine) })) &&
+                    !w.isUserTeam(f.a) && !w.isUserTeam(f.b) && f.a !in w.followed && f.b !in w.followed
+                val calls = fixtures.map { f ->
+                    val rec = shouldRecord(w, f); val q = quick(f); val lu = lineups[f.id]!!; val bn = benches[f.id]; val nt = notes[f.id] ?: emptyList()
+                    val rs = resume?.takeIf { it.fixtureId == f.id }
+                    Callable { SeriesSim.run(w, f, lu, record = rec, resume = rs, quick = q, bench = bn, notes = nt) }
+                }
+                return Batch(calls, resume)
+            } finally { timing[1] += System.nanoTime() - t0 }
+        }
+
+        fun applyBatch(b: Batch, outcomes: List<SeriesOutcome>) {
+            val t0 = System.nanoTime()
+            for (o in outcomes) apply(w, o)
+            if (b.resume != null) w.live = null
+            timing[1] += System.nanoTime() - t0
+        }
+
+        fun finish() {
+            timed(2) { daily(w) }
+            timed(3) {
+                if (Dates.dom(d) == 1) {
+                    sub(0) { dev.uem.em.mgmt.Development.monthly(w) }
+                    sub(1) { dev.uem.em.mgmt.Economy.monthTick(w) }
+                    sub(2) { dev.uem.em.mgmt.Staffing.monthly(w) }
+                    if (Dates.month(d) == 9) { dev.uem.em.mgmt.Market.contractReminders(w); dev.uem.em.mgmt.Staffing.reminders(w) }
+                    sub(3) { dev.uem.em.mgmt.Deals.monthly(w) }
+                    sub(4) { dev.uem.em.mgmt.Supporters.monthly(w) }
+                    sub(5) { dev.uem.em.mgmt.SoloQueue.monthlyAmateurs(w) }
+                }
+                if (Dates.dow(d) == 1) {
+                    sub(6) { BoxStore.pageOut(w) }
+                    sub(7) { dev.uem.em.mgmt.Development.weekly(w) }
+                    sub(8) { dev.uem.em.mgmt.Mentoring.weekly(w) }
+                    sub(9) { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.weekly(w) }
+                    sub(10) { dev.uem.em.mgmt.Extras.weeklyBreaks(w) }
+                    sub(11) { dev.uem.em.mgmt.Extras.weeklyScouting(w) }
+                    sub(12) { dev.uem.em.mgmt.Deals.weeklyScrims(w) }
+                    sub(13) { dev.uem.em.mgmt.SoloQueue.weekly(w) }
+                    sub(14) { dev.uem.em.mgmt.Commerce.weekly(w) }
                 }
             }
-            // A series the user started live and left unfinished continues from its saved games.
-            val resume = w.live?.takeIf { lv -> fixtures.any { it.id == lv.fixtureId } }
-            // Nations Cup qualifiers are always simulated in fast mode (hundreds of nations), unless you follow a side.
-            // Balanced (the default): second-tier leagues (Challengers, academies, LJL / PCS / VCS...) and the regular
-            // leagues of games you neither manage nor follow use the quick model; your games' top leagues, every
-            // international event and every match of your or a followed team play on the full engines.
-            val mine = myTitles(w)
-            fun quick(f: Fixture) = (w.simDetail == "fast" || dev.uem.em.comp.Season.isEncQualifier(w.comps[f.compId]) ||
-                (w.simDetail == "balanced" && w.comps[f.compId].tier.let { tier -> tier == dev.uem.em.model.CompTier.CHALLENGER ||
-                    (tier == dev.uem.em.model.CompTier.LEAGUE && mine.isNotEmpty() && f.titleId !in mine) })) &&
-                !w.isUserTeam(f.a) && !w.isUserTeam(f.b) && f.a !in w.followed && f.b !in w.followed
-            fun sim(f: Fixture) = SeriesSim.run(w, f, lineups[f.id]!!, record = shouldRecord(w, f), resume = resume?.takeIf { it.fixtureId == f.id }, quick = quick(f), bench = benches[f.id], notes = notes[f.id] ?: emptyList())
-            val outcomes: List<SeriesOutcome> = if (fixtures.size == 1 || cores == 1) fixtures.map { sim(it) }
-            else pool.invokeAll(fixtures.map { f -> Callable { sim(f) } }).map { it.get() }
-            for (o in outcomes) apply(w, o)
-            if (resume != null) w.live = null
+            timed(4) { dev.uem.em.mgmt.Market.daily(w); dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) }
+            timed(5) { if (d == Season.endDay(w.season)) rollover(w) }
         }
     }
 
@@ -334,9 +396,10 @@ object Advance {
         // Expensive rosters that failed may be blown up (by each organisation's strategy).
         dev.uem.em.mgmt.Ambitions.ensure(w)
         dev.uem.em.mgmt.Ambitions.seasonReview(w, rng)
-        for (p in w.players) if (!p.retired) p.caHistory.add(p.ca.toFloat())
+        for (p in w.players) if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) }
         BoxStore.pruneReplays(w, w.day - 700)
         dev.uem.em.comp.Prestige.update(w, w.season)
+        dev.uem.em.comp.Prizes.rollover(w)
         w.season++
         // Map pool changes announced by last season's major patches come into force.
         dev.uem.em.mgmt.MapPools.rollover(w)
@@ -393,6 +456,8 @@ object Advance {
                 pick.contractEnd = w.season + 1
                 pick.salary = (t.baseSalary * Math.pow(maxOf(20.0, pick.ca) / 70, 4.0) / 100).roundToInt() * 100.0
                 team.roster.add(pick.id)
+                dev.uem.em.mgmt.Holds.onJoin(w, pick, team)
+                dev.uem.em.mgmt.Contracts.record(w, pick, "signed")
                 pick.career.add(CareerEntry(w.season, w.day, team.id, "signed"))
                 w.transfers.add(dev.uem.em.model.Transfer(w.day, w.season, pick.id, -1, team.id, 0.0, "free agent"))
             }

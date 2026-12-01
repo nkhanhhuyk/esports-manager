@@ -57,6 +57,24 @@ class AmbitionsTest {
         for ((_, list) in byPlayer) for (i in 1 until list.size) if (list[i].day - list[i - 1].day < 60) flips++
         out.appendLine("transfers ${w.transfers.count { it.kind == "transfer" }}, quick re-sales $flips")
         assertEquals("players sold on within two months of joining", 0, flips)
+        // One season with a new club (Holds): nobody who joined a senior club from outside is sold or traded on
+        // within a season, and AI clubs do not release a player they signed less than a season ago.
+        val joins = setOf("signed", "free agent", "transfer", "trade", "pre-contract", "trial")
+        var earlyMoves = 0; var quickReleases = 0
+        for ((_, list) in w.transfers.groupBy { it.playerId }) {
+            val l = list.sortedBy { it.day }
+            for (i in l.indices) {
+                val x = l[i]
+                if (x.fromTeam < 0 || dev.uem.em.mgmt.Academies.isAcademy(w.teams[x.fromTeam])) continue
+                val j = l.subList(0, i).lastOrNull { it.toTeam == x.fromTeam } ?: continue
+                if (j.kind !in joins || x.day - j.day >= dev.uem.em.mgmt.Holds.HOLD_DAYS) continue
+                if (x.kind == "transfer" || x.kind == "trade") earlyMoves++
+                if (x.kind == "released" && !w.isUserTeam(x.fromTeam)) quickReleases++
+            }
+        }
+        out.appendLine("moved on within a season of joining: $earlyMoves; released within a season of signing: $quickReleases")
+        assertEquals("sold or traded within a season of joining", 0, earlyMoves)
+        assertEquals("released by an AI club within a season of signing", 0, quickReleases)
         // Movement and tenure.
         val pros = w.players.filter { !it.retired && it.teamId >= 0 && w.teams[it.teamId].kind.isEmpty() && w.teams[it.teamId].nationalOf.isEmpty() }
         fun tenure(p: dev.uem.em.model.Player) = (w.day - p.joinedDay) / 365.0

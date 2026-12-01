@@ -110,6 +110,7 @@ object Academies {
             join(w, p, team, "academy")
             p.contractEnd = w.season + rng.int(1, 2)
             p.salary = Economy.expectedSalary(p, region = team.region) * 0.6
+            Holds.onJoin(w, p, team); Contracts.record(w, p, "academy contract")
             if (w.isUserTeam(team.id)) w.scouting[p.id] = 100
         }
         // The world's second teams start with staff of their own (the real former coaches stay on the market).
@@ -291,6 +292,7 @@ object Academies {
                 join(w, p, academy, "youth")
                 p.contractEnd = w.season + 2
                 p.salary = Economy.expectedSalary(p, region = academy.region) * 0.6
+                p.joinedDay = w.day; Contracts.record(w, p, "youth contract")
                 if (w.isUserTeam(academy.id)) w.scouting[p.id] = 100
             }
         }

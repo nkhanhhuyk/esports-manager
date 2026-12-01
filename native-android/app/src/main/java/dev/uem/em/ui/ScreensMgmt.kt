@@ -368,7 +368,7 @@ private fun TransferHistory(vm: GameVm, w: World, title: String) {
     Card("Recent transfers · ${Catalogue.get(title).short}") {
         if (list.isEmpty()) Muted("No transfers yet.")
         else SortTable(list, listOf(
-            SCol<dev.uem.em.model.Transfer>("Date", 64.dp, false, key = { it.day.toDouble() }) { x -> Muted(Dates.short(x.day), 11) },
+            SCol<dev.uem.em.model.Transfer>("Date", 84.dp, false, key = { it.day.toDouble() }) { x -> Muted(Dates.format(x.day), 11) },
             SCol("Player", 120.dp, false) { x -> PlayerChip(w.players[x.playerId], vm, 18.dp) },
             SCol("Type", 70.dp, false) { x -> Muted(x.kind, 11) },
             SCol("From", 64.dp, false) { x -> Muted(w.teams.getOrNull(x.fromTeam)?.short ?: "—", 11) },

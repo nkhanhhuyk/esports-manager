@@ -13,6 +13,8 @@ import dev.uem.em.core.Dates
 import dev.uem.em.data.DataSource
 import dev.uem.em.data.GameData
 import dev.uem.em.game.Advance
+import dev.uem.em.SimService
+import kotlinx.coroutines.yield
 import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.model.World
@@ -81,6 +83,9 @@ sealed class Screen {
 
 class Busy(val label: String, val done: Int, val total: Int)
 
+/** A simulation running while the screens stay usable: what it is doing, days done and planned (0: until stopped). */
+class SimState(val label: String, val done: Int, val total: Int, val until: Int = 0)
+
 /**
  * App state: the world (mutated only by the simulation thread while busy), a version counter the
  * screens observe, busy/progress state and the navigation stack. Saves run on the IO dispatcher.
@@ -98,8 +103,16 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         get() = busyState.value
         set(v) {
             busyState.value = v
-            if (v == null && saveWhenIdle && world != null) { saveWhenIdle = false; save(silent = true) }
+            if (v == null && saveWhenIdle && world != null && sim == null) { saveWhenIdle = false; save(silent = true) }
         }
+    /** The team whose schedule the strip under the top bar shows (one of yours or a followed one). */
+    var tickerTeam by mutableStateOf(-1)
+
+    /** A simulation in progress (screens stay usable; see [runSim]). */
+    var sim by mutableStateOf<SimState?>(null)
+        private set
+    /** "Save now" pressed during a simulation: saved at the next day's end. */
+    @Volatile private var saveRequested = false
     /** The app went to the background while a simulation ran: save as soon as it ends. */
     @Volatile var saveWhenIdle = false
     /** True once the game data (titles, characters, maps, pictures, history) is loaded: no screen draws before. */
@@ -330,13 +343,18 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Spectator career: no club; follow teams and watch any match. */
-    fun chooseSpectator() {
+    /** The spectator team picker is open (before the spectator career starts). */
+    var pickingSpectator by mutableStateOf(false)
+
+    /** Spectator career: no club; follow the teams picked (by game) and watch any match. */
+    fun chooseSpectator(follow: Collection<Int> = emptyList()) {
         val w = world ?: return
+        pickingSpectator = false
         w.userOrg = -1
         w.spectator = true
         w.board = null
-        // Start by following the strongest team of each game.
+        for (id in follow) if (id !in w.followed) w.followed.add(id)
+        // Nobody picked: start by following the strongest team of each game.
         if (w.followed.isEmpty()) for (id in w.titles) w.teams.filter { it.titleId == id && it.active && it.leagueId >= 0 }.maxByOrNull { it.elo }?.let { w.followed.add(it.id) }
         touch()
         tab(Screen.Home)
@@ -400,9 +418,10 @@ class GameVm(app: Application) : AndroidViewModel(app) {
 
     fun renameSave(slotName: String, label: String) { runCatching { store.rename(slotName, label) } }
 
-    /** Save on a background thread; never two at once. */
+    /** Save on a background thread; never two at once. During a simulation it is made at the end of the current day. */
     fun save(silent: Boolean = false) {
         val w = world ?: return
+        if (sim != null) { saveRequested = true; if (!silent) toast = "Saving at the end of this day…"; return }
         viewModelScope.launch {
             saveLock.withLock {
                 try {
@@ -418,7 +437,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    enum class Span(val years: Int = 0) { DAY, NEXT_MATCH, WEEK, MONTH, SEASON_END, YEARS_2(2), YEARS_5(5), YEARS_10(10), WORLDS }
+    enum class Span(val years: Int = 0) { DAY, NEXT_MATCH, WEEK, MONTH, SEASON_END, YEARS_2(2), YEARS_5(5), YEARS_10(10), WORLDS, INFINITE }
 
     /** Days until the day before this season's (next) World Championship: your game's first, else the earliest. */
     fun daysToWorlds(w: World): Int? {
@@ -428,47 +447,110 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         return pick.startDay - w.day - 1
     }
 
+    /** Save now (on the IO thread, waiting for it); used by simulations between days. */
+    private suspend fun saveNow(w: World, silent: Boolean = true): Boolean = saveLock.withLock {
+        try {
+            val t0 = System.currentTimeMillis()
+            withContext(Dispatchers.IO) { store.save(slot, w) }
+            unsaved = false
+            lastAutosaveDay = w.day
+            if (!silent) toast = "Saved (${System.currentTimeMillis() - t0} ms)"
+            true
+        } catch (e: Exception) { toast = "Save failed: ${e.message}"; false }
+    }
+
     /**
-     * Simulate several seasons. Your staff run every area meanwhile (lineups, signings, renewals…) and
-     * the game is saved at the end of each season, so a long run can be stopped without losing it.
+     * Simulate while every screen stays usable (like Basketball GM): the world changes on the main thread a day at a
+     * time, between screens, while the day's series run on the simulation threads; results, tables and news appear as
+     * the days pass. The few long days (the season's end, national squads) run behind a short working screen. A
+     * foreground service keeps it going with the screen off or the app in the background, and the screen stays on
+     * while it runs in front. Saved every [saveEvery] days, at each season's end on long runs, and when it ends.
      */
-    private fun advanceYears(w: World, years: Int) {
-        val endDay = Season.endDay(w.season + years - 1)
-        val total = maxOf(1, endDay - w.day)
-        val start = w.day
-        val startSeason = w.season
+    /** Set by the activity: asks once for the notification permission (the run's progress with the screen off). */
+    var beforeSim: (() -> Unit)? = null
+
+    private fun runSim(label: String, days: Int?, stopForUser: Boolean = false, autopilot: Boolean = false, saveEvery: Int = 0, endDay: Int? = null, after: (Int, Boolean) -> Unit = { _, _ -> }) {
+        val w = world ?: return
+        if (sim != null || busy != null || live != null) return
+        runCatching { beforeSim?.invoke() }
         cancel.set(false)
-        busy = Busy("Simulating $years seasons…", 0, total)
+        saveRequested = false
+        sim = SimState(label, 0, days ?: 0, endDay ?: 0)
+        val app = getApplication<Application>()
         simJob = viewModelScope.launch {
+            // An autosave may still be writing this world: the simulation changes it, so it waits for the save.
             saveLock.withLock { }
-            w.autopilot = true
+            if (autopilot) w.autopilot = true
+            var done = 0; var since = 0; var forUser = false
+            val startSeason = w.season
             try {
-                while (w.day < endDay && !cancel.get()) {
-                    val chunk = maxOf(1, minOf(endDay, Season.endDay(w.season)) - w.day)
-                    val label = "Simulating season ${w.season} (${w.season - startSeason + 1} of $years)…"
-                    withContext(Dispatchers.Default) {
-                        Advance.run(w, chunk, stopForUser = false, onDay = { d -> if (d % 3 == 0) busy = Busy(label, w.day - start, total) }, cancelled = { cancel.get() })
+                SimService.update(app, label, 0, days ?: 0)
+                while ((days == null || done < days) && (endDay == null || w.day < endDay) && !cancel.get()) {
+                    if (stopForUser && done > 0 && Advance.userPlaysOn(w, w.day + 1)) { forUser = true; break }
+                    val season = w.season
+                    val heavy = Advance.heavyDay(w)
+                    if (heavy != null) {
+                        // No screen reads the world while this runs off the main thread.
+                        busyState.value = Busy(heavy, done, days ?: 0)
+                        try { withContext(Dispatchers.Default) { Advance.day(w) } } finally { busyState.value = null }
+                    } else {
+                        val r = Advance.DayRun(w)
+                        r.start(); yield()
+                        while (true) {
+                            val b = r.nextBatch() ?: break
+                            val out = withContext(Dispatchers.Default) { Advance.sims(b) }
+                            r.applyBatch(b, out); yield()
+                        }
+                        r.finish()
                     }
-                    busy = Busy("Saving…", w.day - start, total)
-                    saveLock.withLock { withContext(Dispatchers.IO) { store.save(slot, w) } }
-                    lastAutosaveDay = w.day
+                    done++; since++
+                    unsaved = true
+                    sim = SimState(label, done, days ?: 0, endDay ?: 0)
+                    touch()
+                    SimService.update(app, "$label · ${Dates.format(w.day)}", done, days ?: 0)
+                    if (saveRequested || (saveEvery > 0 && since >= saveEvery) || (autopilot && w.season != season)) {
+                        val asked = saveRequested
+                        saveRequested = false; since = 0
+                        sim = SimState("Saving…", done, days ?: 0, endDay ?: 0)
+                        saveNow(w, silent = !asked)
+                        sim = SimState(label, done, days ?: 0, endDay ?: 0)
+                    }
+                    yield()
                 }
             } catch (e: Exception) {
                 toast = "Simulation stopped: ${e.message}"
+                CrashLog.write(e, "simulation")
             } finally {
-                w.autopilot = false
+                if (autopilot) w.autopilot = false
+                SimService.stop(app)
             }
-            busy = null
-            unsaved = false
+            // Autosave after every Continue, whatever its length (unless switched off in Settings); nothing else
+            // starts until it is written.
+            if (w.autosave != "off" || saveWhenIdle || saveRequested) {
+                saveWhenIdle = false; saveRequested = false
+                sim = SimState("Saving…", done, days ?: 0, endDay ?: 0)
+                saveNow(w)
+            }
+            sim = null
             touch()
-            toast = if (cancel.get()) "Stopped in season ${w.season}" else "Simulated to the end of season ${w.season - 1} — welcome to ${w.season}"
+            if (autopilot && w.season != startSeason) toast = if (cancel.get()) "Stopped in season ${w.season}" else "Simulated to ${Dates.format(w.day)}"
+            after(done, forUser)
         }
     }
 
     fun advance(span: Span) {
         val w = world ?: return
-        if (busy != null) return
-        if (span.years > 0) { advanceYears(w, span.years); return }
+        if (busy != null || sim != null) return
+        when {
+            span == Span.INFINITE -> { runSim("Simulating until you stop", null, autopilot = true, saveEvery = 30); return }
+            span.years > 0 -> {
+                val endDay = Season.endDay(w.season + span.years - 1)
+                runSim("Simulating ${span.years} seasons", maxOf(1, endDay - w.day), autopilot = true, saveEvery = 60, endDay = endDay) { _, _ ->
+                    toast = if (cancel.get()) "Stopped in season ${w.season}" else "Simulated to the end of season ${w.season - 1} — welcome to ${w.season}"
+                }
+                return
+            }
+        }
         val days = when (span) {
             Span.DAY -> 1
             Span.WEEK -> 7
@@ -478,20 +560,30 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             Span.WORLDS -> daysToWorlds(w) ?: run { toast = "This season's World Championships are under way or finished"; return }
             else -> 1
         }
-        cancel.set(false)
-        busy = Busy("Simulating…", 0, days)
-        simJob = viewModelScope.launch {
-            // An autosave may still be writing this world: the simulation changes it, so it waits for the save.
-            saveLock.withLock { }
-            val res = withContext(Dispatchers.Default) {
-                Advance.run(w, days, stopForUser = span == Span.NEXT_MATCH, onDay = { d -> if (d % 2 == 0 || d == days) busy = Busy("Simulating…", d, days) }, cancelled = { cancel.get() })
-            }
-            busy = null
-            unsaved = true
-            touch()
-            if (res.stoppedForUser) toast = "Match day: your team plays tomorrow"
-            val every = when (w.autosave) { "advance" -> 0; "month" -> 30; "off" -> Int.MAX_VALUE; else -> 7 }
-            if (w.day - lastAutosaveDay >= every) save(silent = true)
+        runSim(if (span == Span.NEXT_MATCH) "Simulating to the next match" else "Simulating", days, stopForUser = span == Span.NEXT_MATCH, saveEvery = 30) { _, forUser ->
+            if (forUser) toast = "Match day: your team plays tomorrow"
+        }
+    }
+
+    /** Simulate to a date picked on the calendar (the day before it starts, so you see that day's matches). */
+    fun advanceTo(day: Int) {
+        val w = world ?: return
+        if (busy != null || sim != null) return
+        if (day <= w.day) { toast = "Pick a date after ${Dates.format(w.day)}"; return }
+        val n = day - w.day
+        runSim("Simulating to ${Dates.format(day)}", n, autopilot = n > 200, saveEvery = 30) { done, _ -> if (done == n) toast = "Simulated to ${Dates.format(w.day)}" }
+    }
+
+    /** Simulate up to the day before a fixture, then watch (or play) it live. */
+    fun advanceAndWatch(fixtureId: Int) {
+        val w = world ?: return
+        if (busy != null || sim != null) return
+        val f = w.fixtures[fixtureId]
+        val days = f.day - 1 - w.day
+        if (days <= 0) { startLive(fixtureId, spectate = !w.isUserTeam(f.a) && !w.isUserTeam(f.b)); return }
+        runSim("Simulating to match day", days, stopForUser = true) { _, forUser ->
+            if (!f.done && f.day <= w.day + 1) startLive(fixtureId, spectate = !w.isUserTeam(f.a) && !w.isUserTeam(f.b))
+            else if (forUser) toast = "Stopped: your team plays tomorrow"
         }
     }
 
@@ -529,6 +621,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     fun startLive(fixtureId: Int, spectate: Boolean = false) {
         val w = world ?: return
         if (busy != null) return
+        if (sim != null) { toast = "Stop the simulation first"; return }
         val pending = w.live
         if (pending != null && pending.fixtureId != fixtureId && !w.fixtures[pending.fixtureId].done) {
             val old = w.fixtures[pending.fixtureId]
@@ -537,28 +630,6 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         }
         // Without control of tactics the head coach drafts and plays; you watch.
         live = LiveMatch(w, fixtureId, spectate || !dev.uem.em.mgmt.Roles.can(w, "tactics")) { unsaved = true; save(silent = true) }
-    }
-
-    /** Simulate up to the day before a fixture, then watch (or play) it live. */
-    fun advanceAndWatch(fixtureId: Int) {
-        val w = world ?: return
-        if (busy != null) return
-        val f = w.fixtures[fixtureId]
-        val days = f.day - 1 - w.day
-        if (days <= 0) { startLive(fixtureId, spectate = !w.isUserTeam(f.a) && !w.isUserTeam(f.b)); return }
-        cancel.set(false)
-        busy = Busy("Simulating to match day…", 0, days)
-        simJob = viewModelScope.launch {
-            saveLock.withLock { }
-            val res = withContext(Dispatchers.Default) {
-                Advance.run(w, days, stopForUser = true, onDay = { d -> busy = Busy("Simulating to match day…", d, days) }, cancelled = { cancel.get() })
-            }
-            busy = null
-            unsaved = true
-            touch()
-            if (!f.done && f.day <= w.day + 1) startLive(fixtureId, spectate = !w.isUserTeam(f.a) && !w.isUserTeam(f.b))
-            else if (res.stoppedForUser) toast = "Stopped: your team plays tomorrow"
-        }
     }
 
     fun endLive() {

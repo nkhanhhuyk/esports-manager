@@ -55,6 +55,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePicker
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -89,6 +94,10 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
             val w = vm.world
             Sheets.world = w
             Links.go = if (vm.live == null && busy0(vm)) { s -> vm.go(s) } else null
+            // The screen stays on while a simulation runs in front (it also keeps running with the screen off).
+            val view = androidx.compose.ui.platform.LocalView.current
+            val simming = vm.sim != null
+            androidx.compose.runtime.DisposableEffect(simming) { view.keepScreenOn = simming; onDispose { view.keepScreenOn = false } }
             val busy = vm.busy
             // Nothing draws before the game data is loaded (titles, characters, maps): a short loading screen.
             if (!vm.ready) LoadingScreen(vm)
@@ -169,6 +178,15 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
  */
 @Composable
 private fun Shell(vm: GameVm, w: World, openMenu: () -> Unit, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+    ShellBody(vm, w, openMenu, content)
+    // Which followed team the schedule strip shows (bottom right, above the tab bar).
+    FollowSwitch(vm, w, Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Bottom)).padding(end = 12.dp, bottom = 76.dp))
+    }
+}
+
+@Composable
+private fun ShellBody(vm: GameVm, w: World, openMenu: () -> Unit, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val rail = maxWidth >= 600.dp || maxWidth > maxHeight
         val tall = maxHeight >= 560.dp
@@ -287,6 +305,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
 private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: WindowInsetsSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal) {
     var menu by remember { mutableStateOf(false) }
     var years by remember { mutableStateOf<GameVm.Span?>(null) }
+    var pickDate by remember { mutableStateOf(false) }
     val deep = vm.stack.size > 1
     Column(Modifier.fillMaxWidth().background(Ui.card).windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) {
         Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -309,7 +328,14 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                     }
                 }
             }
-            Button(
+            if (vm.sim != null) Button(
+                onClick = { vm.stop() }, colors = ButtonDefaults.buttonColors(containerColor = Ui.red, contentColor = Color.White),
+                shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(start = 12.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+            ) {
+                Box(Modifier.size(12.dp).background(Color.White, RoundedCornerShape(2.dp)))
+                Spacer(Modifier.width(6.dp))
+                Text("Stop", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            } else Button(
                 onClick = { vm.advance(GameVm.Span.NEXT_MATCH) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent, contentColor = Color.White),
                 shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
             ) {
@@ -324,9 +350,11 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                     for ((label, span) in listOf("1 day" to GameVm.Span.DAY, "1 week" to GameVm.Span.WEEK, "1 month" to GameVm.Span.MONTH, "To World Championships" to GameVm.Span.WORLDS, "To end of season" to GameVm.Span.SEASON_END)) {
                         DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; vm.advance(span) })
                     }
+                    DropdownMenuItem(text = { Text("To a date…") }, onClick = { menu = false; pickDate = true })
                     for (span in listOf(GameVm.Span.YEARS_2, GameVm.Span.YEARS_5, GameVm.Span.YEARS_10)) {
                         DropdownMenuItem(text = { Text("${span.years} seasons…") }, onClick = { menu = false; years = span })
                     }
+                    DropdownMenuItem(text = { Text("Infinite (until you stop)") }, onClick = { menu = false; vm.advance(GameVm.Span.INFINITE) })
                     HorizontalDivider(color = Ui.line)
                     DropdownMenuItem(text = { Text("Save now") }, onClick = { menu = false; vm.save() })
                     DropdownMenuItem(text = { Text("Save as new file…") }, onClick = { menu = false; vm.saveAsOpen = true })
@@ -334,8 +362,46 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
             }
         }
         HorizontalDivider(color = Ui.line, thickness = 0.5.dp)
+        vm.sim?.let { SimBanner(vm, w, it) }
+        FollowTicker(vm, w)
     }
     years?.let { span -> YearsDialog(vm, w, span) { years = null } }
+    if (pickDate) SimDateDialog(vm, w) { pickDate = false }
+}
+
+/** A simulation running: what it does, the date reached, progress and Stop (the screens stay usable meanwhile). */
+@Composable
+private fun SimBanner(vm: GameVm, w: World, s: SimState) {
+    Column(Modifier.fillMaxWidth().background(Ui.card2).padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(s.label, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(Dates.format(w.day) + if (s.total > 0) " · ${s.done}/${s.total} days" else " · ${s.done} days", color = Ui.muted, fontSize = 11.sp, maxLines = 1)
+        }
+        Spacer(Modifier.height(4.dp))
+        if (s.total > 0) LinearProgressIndicator(progress = { s.done.toFloat() / s.total }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)), color = Ui.accent, trackColor = Ui.card, drawStopIndicator = {})
+        else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)), color = Ui.accent, trackColor = Ui.card)
+    }
+}
+
+/** Pick the date to simulate to (a calendar; days after today). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SimDateDialog(vm: GameVm, w: World, close: () -> Unit) {
+    val dayMs = 86_400_000L
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = (w.day + 7) * dayMs,
+        initialDisplayedMonthMillis = (w.day + 7) * dayMs,
+        yearRange = Dates.year(w.day)..(Dates.year(w.day) + 30),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis / dayMs > w.day
+            override fun isSelectableYear(year: Int) = year >= Dates.year(w.day)
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = close,
+        confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { vm.advanceTo((it / dayMs).toInt()) }; close() }) { Text("Simulate", color = Ui.accent) } },
+        dismissButton = { TextButton(onClick = close) { Text("Cancel", color = Ui.muted) } },
+    ) { DatePicker(state = state, title = { Text("Simulate to…", modifier = Modifier.padding(start = 24.dp, top = 16.dp)) }) }
 }
 
 /** Confirmation before simulating several seasons (top bar menu and sidebar). */

@@ -38,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.model.Player
@@ -205,29 +207,57 @@ fun PlayerChip(p: Player, vm: GameVm, size: Dp = 26.dp) {
 /** A table that scrolls sideways when its columns are wider than the screen (no clipped text). */
 class Col(val title: String, val width: Dp, val alignEnd: Boolean = true)
 
+/**
+ * Column widths that grow to fit what is shown: each header and cell reports its natural (one-line) width as it
+ * is laid out, and a column widens to the widest seen (up to 2.5 times its planned width), so no number or
+ * heading is ever cut off ("2028–2030", "RATING"). Widths only grow, so the table settles within a frame or two.
+ */
+class FitWidths(val size: Int) {
+    private val extra = androidx.compose.runtime.mutableStateListOf<Float>().apply { repeat(size) { add(0f) } }
+    fun width(i: Int, base: Dp): Dp = maxOf(base, extra.getOrElse(i) { 0f }.dp).coerceAtMost(base * 2.5f)
+    fun report(i: Int, natural: Dp) { if (i in extra.indices && natural.value > extra[i] + 0.5f) extra[i] = natural.value }
+    fun total(bases: List<Dp>) = bases.indices.fold(0.dp) { s, i -> s + width(i, bases[i]) }
+}
+
+@Composable
+fun rememberFitWidths(n: Int) = remember(n) { FitWidths(n) }
+
+/** Reports the content's natural one-line width (plus the cell padding) to [fit] for column [i]. */
+fun Modifier.fitReport(fit: FitWidths, i: Int, pad: Dp = 8.dp): Modifier = this.layout { m, c ->
+    val natural = try { m.maxIntrinsicWidth(if (c.hasBoundedHeight) c.maxHeight else androidx.compose.ui.unit.Constraints.Infinity) } catch (_: Exception) { 0 }
+    fit.report(i, natural.toDp() + pad + 1.dp)
+    val p = m.measure(c.copy(minWidth = 0))
+    layout(p.width, p.height) { p.place(0, 0) }
+}
+
 @Composable
 fun Table(cols: List<Col>, rows: Int, onRow: ((Int) -> Unit)? = null, highlight: (Int) -> Boolean = { false }, cell: @Composable (row: Int, col: Int) -> Unit) {
     val scroll = rememberScrollState()
+    val fit = rememberFitWidths(cols.size)
     Box(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
         Column {
             Row(Modifier.background(Ui.card2, RoundedCornerShape(8.dp)).padding(vertical = 5.dp)) {
-                for (c in cols) Text(c.title.uppercase(), color = Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, modifier = Modifier.width(c.width).padding(horizontal = 4.dp), textAlign = if (c.alignEnd) TextAlign.End else TextAlign.Start, maxLines = 1)
+                cols.forEachIndexed { ci, c ->
+                    Box(Modifier.width(fit.width(ci, c.width)).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) {
+                        Text(c.title.uppercase(), color = Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, modifier = Modifier.fitReport(fit, ci), textAlign = if (c.alignEnd) TextAlign.End else TextAlign.Start, maxLines = 1, softWrap = false)
+                    }
+                }
             }
             for (r in 0 until rows) {
                 Row(
                     Modifier.background(if (highlight(r)) Ui.rowHi else Color.Transparent, RoundedCornerShape(8.dp)).let { if (onRow != null) it.clickable { onRow(r) } else it }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    cols.forEachIndexed { ci, c -> Box(Modifier.width(c.width).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) { cell(r, ci) } }
+                    cols.forEachIndexed { ci, c -> Box(Modifier.width(fit.width(ci, c.width)).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.fitReport(fit, ci)) { cell(r, ci) } } }
                 }
-                if (r < rows - 1) Box(Modifier.height(0.5.dp).width(cols.fold(0.dp) { s, c -> s + c.width }).background(Ui.line.copy(alpha = 0.6f)))
+                if (r < rows - 1) Box(Modifier.height(0.5.dp).width(fit.total(cols.map { it.width })).background(Ui.line.copy(alpha = 0.6f)))
             }
         }
     }
 }
 
 @Composable
-fun Num(v: String, color: Color = Ui.text, bold: Boolean = false) = Text(v, color = color, fontSize = 13.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+fun Num(v: String, color: Color = Ui.text, bold: Boolean = false) = Text(v, color = color, fontSize = 13.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false)
 
 /** A rounded chip: tappable when [onClick] is set. */
 @Composable

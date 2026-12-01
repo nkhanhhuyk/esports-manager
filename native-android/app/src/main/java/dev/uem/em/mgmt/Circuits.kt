@@ -349,14 +349,14 @@ object Circuits {
         champ.kind = ""
         champ.leagueId = lower.id; lower.teamIds.add(champ.id)
         champ.dataNote = note
-        for (pid in champ.roster) { val p = w.players[pid]; if (p.teamId < 0) { p.teamId = champ.id; p.contractEnd = w.season + 2; p.salary = Economy.expectedSalary(p, region = champ.region) * 0.4; p.joinedDay = w.day; p.career.add(CareerEntry(w.season + 1, w.day, champ.id, "signed (promoted club)")) } }
+        for (pid in champ.roster) { val p = w.players[pid]; if (p.teamId < 0) { p.teamId = champ.id; p.contractEnd = w.season + 2; p.salary = Economy.expectedSalary(p, region = champ.region) * 0.4; Holds.onJoin(w, p, champ); Contracts.record(w, p, "signed (promoted club)"); p.career.add(CareerEntry(w.season + 1, w.day, champ.id, "signed (promoted club)")) } }
     }
 
     /** A lower-league club drops to the amateur circuit: its players' contracts end. */
     private fun relegate(w: World, down: Team, lower: dev.uem.em.model.League) {
         lower.teamIds.remove(down.id); down.leagueId = -1; down.kind = AMATEUR
         down.dataNote = "Relegated to the amateur circuit (${lower.short} ${w.season})"
-        for (pid in down.roster.toList()) { val p = w.players[pid]; if (p.teamId == down.id) { p.teamId = -1; p.contractEnd = 0; p.career.add(CareerEntry(w.season + 1, w.day, -1, "released (club relegated)")) } }
+        for (pid in down.roster.toList()) { val p = w.players[pid]; if (p.teamId == down.id) { Contracts.ended(w, p, down.id, "released (club relegated)"); p.teamId = -1; p.contractEnd = 0; p.career.add(CareerEntry(w.season + 1, w.day, -1, "released (club relegated)")) } }
     }
 
     /**

@@ -313,7 +313,7 @@ object Mentoring {
             } else {
                 val weakest = team.roster.map { w.players[it] }.filter { it.roles[0] == p.roles[0] }.minByOrNull { it.ca }
                 if (p.teamId < 0 && (weakest == null || p.ca > weakest.ca + 1) && team.roster.size < Catalogue.get(team.titleId).teamSize + 4) {
-                    p.teamId = team.id; team.roster.add(p.id); p.contractEnd = w.season + 2; p.salary = Economy.expectedSalary(p, region = team.region) * 0.5; p.joinedDay = w.day
+                    p.teamId = team.id; team.roster.add(p.id); p.contractEnd = w.season + 2; p.salary = Economy.expectedSalary(p, region = team.region) * 0.5; Holds.onJoin(w, p, team); Contracts.record(w, p, "signed after trial")
                     p.career.add(CareerEntry(w.season, w.day, team.id, "signed after trial"))
                     w.transfers.add(dev.uem.em.model.Transfer(w.day, w.season, p.id, -1, team.id, 0.0, "trial"))
                     team.lineup = Lineups.auto(w, team)

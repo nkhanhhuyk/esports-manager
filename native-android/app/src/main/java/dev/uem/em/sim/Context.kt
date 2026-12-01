@@ -109,7 +109,10 @@ object TeamContexts {
         val staff = dev.uem.em.mgmt.Staffing.matchFactor(w, team)
         for (pc in players) for (i in pc.phase.indices) pc.phase[i] *= staff
         val coach = 1 + (team.scrims.coerceIn(0, 6) - 2) * 0.002
-        val chem = 0.93 + 0.14 * (dev.uem.em.mgmt.Chemistry.lineup(w, team, lineup) / 100)
+        // Chemistry and team morale matter beyond the ratings: chemistry shapes the team phases (about -12% to +11%),
+        // the lineup's morale every phase (about ±4%).
+        val chem = dev.uem.em.mgmt.Morale.chemFactor(dev.uem.em.mgmt.Chemistry.lineup(w, team, lineup))
+        val mood = dev.uem.em.mgmt.Morale.teamFactor(dev.uem.em.mgmt.Morale.lineup(w, lineup))
         val meta = 0.97 + 0.04 * (team.metaAdapt / 100)
         val form = if (rng != null) 1 + rng.normal(0.0, TEAM_FORM_SD) else 1.0
         val n = Phase.entries.size
@@ -124,7 +127,7 @@ object TeamContexts {
             }
             var v = if (den > 0) num / den else players.sumOf { it.phase[pi] } / maxOf(1, players.size)
             if (Phase.entries[pi] == Phase.IGL && players.isNotEmpty()) v = 0.6 * players.maxOf { it.phase[pi] } + 0.4 * players.sumOf { it.phase[pi] } / players.size
-            var m = coach * meta * form
+            var m = coach * meta * form * mood
             if (Phase.entries[pi] in TEAM_PHASES) m *= chem
             phase[pi] = v * m
         }

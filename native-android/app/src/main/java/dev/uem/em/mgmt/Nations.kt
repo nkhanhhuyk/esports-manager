@@ -254,6 +254,11 @@ object Nations {
     }
 
     /** Daily: selectors name squads for national events starting within [SELECT_DAYS] days. */
+    /** Whether national squads are named on this day (the longest start-of-day step: every nation of a game is picked). */
+    fun selectionDue(w: World, day: Int): Boolean = w.comps.any { c ->
+        !c.done && national(c) && c.status == 0 && c.startDay - day in 0..SELECT_DAYS && (nationsFor(w, c)?.any { it.squadFor != c.id } ?: false)
+    }
+
     fun daily(w: World) {
         for (c in w.comps) {
             if (c.done || !national(c) || (c.status == 0 && c.startDay - w.day !in 0..SELECT_DAYS)) continue

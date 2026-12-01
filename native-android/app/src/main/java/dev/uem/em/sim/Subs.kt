@@ -168,6 +168,8 @@ object Subs {
         p.salary = salaryFor(t, p)
         team.roster.add(p.id)
         team.lineupSig = 0
+        dev.uem.em.mgmt.Holds.onJoin(w, p, team)
+        dev.uem.em.mgmt.Contracts.record(w, p, "cover signing")
         p.career.add(dev.uem.em.model.CareerEntry(w.season, w.day, team.id, "signed"))
         w.transfers.add(dev.uem.em.model.Transfer(w.day, w.season, p.id, -1, team.id, 0.0, "free agent"))
         w.news.add(dev.uem.em.model.News(w.day, "${team.name} sign ${p.handle}", "${team.name} sign ${p.handle} (${t.role(p.mainRole).name}) until the end of the season" +

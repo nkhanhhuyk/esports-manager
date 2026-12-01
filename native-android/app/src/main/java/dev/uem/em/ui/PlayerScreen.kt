@@ -4,6 +4,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -43,9 +46,10 @@ import dev.uem.em.model.World
 import dev.uem.em.sim.Patch
 import dev.uem.em.sim.Ratings
 import dev.uem.em.titles.Catalogue
+import kotlin.math.roundToInt
 import dev.uem.em.titles.TitleDef
 
-private val PLAYER_TABS = listOf("Overview", "Attributes", "Proficiencies", "Career", "Statistics", "Contract", "Development", "History", "Awards")
+private val PLAYER_TABS = listOf("Overview", "Attributes", "Proficiencies", "Career", "Statistics", "Contract", "Development", "History", "Awards", "Ratings by year")
 private val INPUT_LABEL = listOf("Touch", "Mouse & keyboard", "Controller")
 
 internal fun inputOf(t: TitleDef) = if (t.inputMkb) 1 else 0
@@ -151,7 +155,8 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 5 -> PlayerContract(vm, w, p, own)
                 6 -> PlayerDevelopment(w, p, know)
                 7 -> PlayerHistory(vm, w, p)
-                else -> PlayerAwards(vm, w, p, honours, lg)
+                8 -> PlayerAwards(vm, w, p, honours, lg)
+                else -> PlayerYearly(vm, w, p, know)
             }
             Gap(16)
         }
@@ -323,7 +328,7 @@ private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
         for (e in p.career.reversed().filter { si == 0 || it.season == seasons[si] }) {
             val fee = w.transfers.firstOrNull { it.playerId == p.id && it.day == e.day && it.toTeam == e.teamId }?.fee ?: 0.0
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.width(78.dp)) { Text(Dates.short(e.day), color = Ui.text, fontSize = 12.sp); Muted("season ${e.season}", 10) }
+                Text(Dates.format(e.day), color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(88.dp))
                 e.teamId.takeIf { it >= 0 }?.let { TitleTag(w.teams[it].titleId) }
                 Tag(e.type)
                 Column(Modifier.weight(1f)) { if (e.teamId >= 0) TeamChip(w, e.teamId, vm, 16.dp) else Muted("—") }
@@ -333,7 +338,7 @@ private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
     }
     val teams = p.stats.groupBy { it.teamId }
     if (teams.isNotEmpty()) Card("Clubs") {
-        Table(listOf(Col("Team", 150.dp, false), Col("Seasons", 70.dp), Col("GP", 40.dp), Col("W-L", 60.dp), Col("Rating", 50.dp)), teams.size) { r, c ->
+        Table(listOf(Col("Team", 150.dp, false), Col("Seasons", 92.dp), Col("GP", 44.dp), Col("W-L", 64.dp), Col("Rating", 62.dp)), teams.size) { r, c ->
             val (tid, lines) = teams.entries.toList()[r]
             when (c) {
                 0 -> if (tid >= 0) TeamChip(w, tid, vm, 16.dp) else Muted("—")
@@ -420,6 +425,89 @@ private fun PlayerContract(vm: GameVm, w: World, p: Player, own: Boolean) {
         }
     }
     PlayerActions(vm, w, p)
+    ContractsByYear(vm, w, p)
+}
+
+/** Each season's contract (a dropdown of years, like a salary history), then every contract signed in the save. */
+@Composable
+private fun ContractsByYear(vm: GameVm, w: World, p: Player) {
+    val seasons = remember(p.id, p.contracts.size, p.contractEnd) { dev.uem.em.mgmt.Contracts.seasons(w, p) }
+    var si by remember(p.id) { mutableIntStateOf(seasons.indexOf(w.season).coerceAtLeast(0)) }
+    val season = seasons.getOrElse(si) { w.season }
+    Card("Contract by season", right = { Select("", seasons.map { if (it > w.season) "$it (signed ahead)" else "$it" }, si.coerceIn(0, seasons.lastIndex.coerceAtLeast(0))) { si = it } }) {
+        val shown = dev.uem.em.mgmt.Contracts.inSeason(w, p, season)
+        if (shown.isEmpty()) Muted(if (season > w.season) "No contract for $season yet." else "No contract in $season (free agent, or before contracts were recorded in this save).")
+        for ((i, s) in shown.withIndex()) {
+            if (i > 0) Gap(6)
+            val r = s.rec
+            KV("Club") { if (r.teamId >= 0) TeamChip(w, r.teamId, vm, 16.dp) else Muted("—") }
+            KV("Salary in $season", formatMoney(r.salary) + " / season")
+            KV("Contract", if (s.fromStart) "held when the save began" else r.type)
+            if (!s.fromStart) KV("Signed", Dates.format(r.day))
+            KV("Runs until", "end of ${r.until}")
+            KV("Year", "${(season - r.season + 1).coerceAtLeast(1)} of ${(r.until - r.season + 1).coerceAtLeast(1)}")
+            s.endedDay?.let { if (it > r.day) KV("Ended", Dates.format(it), Ui.muted) }
+        }
+    }
+    val recs = p.contracts.asReversed()
+    if (recs.isNotEmpty()) Card("Contract history") {
+        for (r in recs) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(Dates.format(r.day), color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(88.dp))
+            Column(Modifier.weight(1f)) {
+                if (r.teamId >= 0) TeamChip(w, r.teamId, vm, 14.dp) else Muted("—")
+                Muted(if (r.type in dev.uem.em.mgmt.Contracts.ENDS) r.type else "${r.type} · until ${r.until}", 11)
+            }
+            if (r.salary > 0) Text(formatMoney(r.salary), color = Ui.gold, fontSize = 12.sp, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/**
+ * Ratings at the end of every season (Basketball GM's ratings table): ability, potential and the attribute
+ * summaries, with this season's live values on top and each change from the year before.
+ */
+@Composable
+private fun PlayerYearly(vm: GameVm, w: World, p: Player, know: Int) {
+    val t = Catalogue.get(p.titleId)
+    val rows = remember(p.id, p.yearly.size) { dev.uem.em.mgmt.Yearly.rows(p) }
+    val live = Attrs.summaries(p.attrs).map { it.second.roundToInt() }.toIntArray()
+    // Only the relevant specialist summary (MOBA or shooter).
+    val spec = if (t.isMoba) 7 else 8
+    val cols = (0 until 7) + spec
+    class R(val season: Int, val ca: Int, val pa: Int, val g: IntArray?, val current: Boolean)
+    val start = w.season - p.caHistory.size
+    val fromCa = p.caHistory.mapIndexedNotNull { i, v -> val s = start + i; if (rows.any { it.season == s }) null else R(s, v.roundToInt(), -1, null, false) }
+    val all = (listOf(R(w.season, p.ca.roundToInt(), p.pa.roundToInt(), live, true)) + rows.map { R(it.season, it.ca, it.pa, it.groups, false) } + fromCa)
+        .filter { it.current || it.season < w.season }.sortedByDescending { it.season }
+    val showPa = w.userOrg < 0 || know >= 80
+    Card("Ratings by year") {
+        Muted("End-of-season ratings (this season: now). Arrows show the change from the year before.${if (!showPa) " Potential needs more scouting." else ""}", 11)
+        Gap(4)
+        val heads = listOf(Col("Season", 56.dp, false), Col("Age", 34.dp), Col("Team", 64.dp, false), Col("CA", 54.dp), Col("PA", 54.dp)) + cols.map { Col(dev.uem.em.mgmt.Yearly.LABELS[it], 50.dp) }
+        Table(heads, all.size, highlight = { all[it].current }) { r, c ->
+            val row = all[r]
+            val prev = all.getOrNull(r + 1)
+            @Composable fun cell(v: Int?, before: Int?) {
+                if (v == null || v < 0) { Muted("—", 11); return }
+                val d = if (before != null && before >= 0) v - before else 0
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("$v", color = Rate.color(v.toDouble()), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                    if (d != 0) Text(if (d > 0) " +$d" else " $d", color = if (d > 0) Ui.win else Ui.loss, fontSize = 10.sp, maxLines = 1, softWrap = false)
+                }
+            }
+            when (c) {
+                0 -> Text(if (row.current) "${row.season} (now)" else "${row.season}", color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                1 -> Num("${Dates.ageAt(p.birth, if (row.current) w.day else Dates.day(row.season, 11, 30))}")
+                2 -> {
+                    val tid = if (row.current) p.teamId else p.stats.lastOrNull { it.season == row.season && it.gp > 0 }?.teamId ?: p.stats.lastOrNull { it.season == row.season }?.teamId ?: -1
+                    if (tid >= 0) Text(w.teams[tid].short, color = Ui.accent, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.clickable { vm.go(Screen.Team(tid)) }) else Muted("—", 11)
+                }
+                3 -> cell(row.ca, prev?.ca)
+                4 -> if (showPa) cell(row.pa, prev?.pa) else Muted("?", 11)
+                else -> { val gi = cols[c - 5]; cell(row.g?.get(gi), prev?.g?.get(gi)) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -434,6 +522,23 @@ private fun PlayerDevelopment(w: World, p: Player, know: Int) {
         LineChart(series, 30f, 100f, { "%.0f".format(it) })
         Gap(6)
         Muted("Training focus, coaching, facilities, work ethic, learning speed, age and the hidden trajectory all shape development. Proficiencies grow faster than permanent attributes.", 11)
+    }
+    // What drives development this month (the fourteen factors of mgmt.Growth).
+    val outlook = remember(p.id, w.day) { dev.uem.em.mgmt.Growth.outlook(w, p) }
+    Card("What drives development now", right = { Text("%+.2f".format(outlook.score), color = if (outlook.score >= 0) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, fontSize = 13.sp) }) {
+        Muted("Each month the outlook speeds up or slows growth, slows or hastens decline after the peak, and raises or lowers potential (young players most). Older players' potential closes in on their ability.", 11)
+        Gap(4)
+        for (f in outlook.factors) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(f.name, color = Ui.text, fontSize = 12.sp, maxLines = 1)
+                Muted(f.note, 10)
+            }
+            Box(Modifier.width(70.dp).height(6.dp).background(Ui.card2, RoundedCornerShape(3.dp))) {
+                val v = f.value.coerceIn(-1.0, 1.0).toFloat()
+                Box(Modifier.fillMaxWidth(kotlin.math.abs(v) / 2).height(6.dp).offset(x = if (v >= 0) 35.dp else (35 * (1 + v)).dp).background(if (v >= 0) Ui.win else Ui.loss, RoundedCornerShape(3.dp)))
+            }
+            Text("%+.1f".format(f.value), color = if (f.value >= 0) Ui.win else Ui.loss, fontSize = 11.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(40.dp).padding(start = 6.dp))
+        }
     }
     Card("Development profile") {
         val age = Dates.ageAt(p.birth, w.day)
@@ -453,7 +558,7 @@ private fun PlayerHistory(vm: GameVm, w: World, p: Player) {
         val list = w.transfers.filter { it.playerId == p.id }.reversed()
         if (list.isEmpty()) Muted("No transfers since the save began.")
         for (x in list) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.width(70.dp)) { Text(Dates.short(x.day), color = Ui.text, fontSize = 12.sp); Muted("${x.season}", 10) }
+            Text(Dates.format(x.day), color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(88.dp))
             Tag(x.kind)
             Column(Modifier.weight(1f)) {
                 if (x.fromTeam >= 0) TeamChip(w, x.fromTeam, vm, 14.dp) else Muted("—")

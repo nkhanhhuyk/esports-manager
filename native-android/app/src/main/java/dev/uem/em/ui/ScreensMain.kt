@@ -237,8 +237,64 @@ fun StartScreen(vm: GameVm) {
     }
 }
 
+/**
+ * Spectator mode: pick the teams to follow, game by game (like choosing a club, but any number of teams). The
+ * followed teams get the schedule strip and the quick switcher while simulating; more can be followed later.
+ */
+@Composable
+fun SpectatorPickScreen(vm: GameVm, w: World) {
+    var title by remember { mutableStateOf(w.titles.firstOrNull() ?: "lol") }
+    var query by remember { mutableStateOf("") }
+    val picked = remember { androidx.compose.runtime.mutableStateListOf<Int>().apply { addAll(w.followed) } }
+    val teams = remember(title, query) {
+        val q = query.trim().lowercase()
+        w.teams.filter { it.titleId == title && it.active && it.nationalOf.isEmpty() && (q.isEmpty() || it.name.lowercase().contains(q) || it.short.lowercase().contains(q)) }
+            .sortedWith(compareBy<dev.uem.em.model.Team> { t -> if (t.kind.isNotEmpty()) 9 else if (t.parentId >= 0) 5 else w.leagues.getOrNull(t.leagueId)?.tier ?: 4 }
+                .thenBy { t -> w.leagues.getOrNull(t.leagueId)?.name ?: "~" }.thenByDescending { it.elo })
+    }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 4.dp)) {
+            Text("SPECTATOR MODE", color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("Choose the teams to follow", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            Muted("Pick as many as you like in every game. Followed teams get the schedule strip and the quick switcher while the days simulate; you can follow more from any team page later.", 12)
+            Gap(6)
+            OutlinedTextField(value = query, onValueChange = { query = it.take(30) }, singleLine = true, placeholder = { Text("Search teams") }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, modifier = Modifier.fillMaxWidth())
+        }
+        Tabs(w.titles.map { id -> Catalogue.get(id).short + (picked.count { w.teams[it].titleId == id }.takeIf { it > 0 }?.let { " ($it)" } ?: "") }, w.titles.indexOf(title).coerceAtLeast(0)) { title = w.titles[it] }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 8.dp)) {
+            var lastGroup = ""
+            for (t in teams) {
+                val group = if (t.kind.isNotEmpty()) "Development circuits" else if (t.parentId >= 0) "Academies" else w.leagues.getOrNull(t.leagueId)?.name ?: "Without a league"
+                if (group != lastGroup) { lastGroup = group; item(key = "h$group") { SectionLabel(group) } }
+                item(key = t.id) {
+                    val on = t.id in picked
+                    Row(Modifier.fillMaxWidth().clickable { if (on) picked.remove(t.id) else picked.add(t.id) }.padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TeamPic(t, 34.dp)
+                        HGap(10)
+                        Column(Modifier.weight(1f)) {
+                            Text(t.name, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Muted("${t.region} · Elo ${t.elo.toInt()}", 11)
+                        }
+                        androidx.compose.material3.Checkbox(checked = on, onCheckedChange = { if (it) picked.add(t.id) else picked.remove(t.id) })
+                    }
+                }
+            }
+            if (teams.isEmpty()) item { Card { EmptyNote("No team matches.") } }
+        }
+        Row(Modifier.fillMaxWidth().background(Ui.card).padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { vm.pickingSpectator = false }) { Text("Back", color = Ui.muted) }
+            Column(Modifier.weight(1f)) {
+                Text("${picked.size} team${if (picked.size == 1) "" else "s"} followed", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                if (picked.isEmpty()) Muted("None picked: the strongest team of each game is followed", 10)
+            }
+            PrimaryButton("Start") { vm.chooseSpectator(picked.toList()) }
+        }
+    }
+}
+
 @Composable
 fun PickOrgScreen(vm: GameVm, w: World) {
+    if (vm.pickingSpectator) { SpectatorPickScreen(vm, w); return }
     var title by remember { mutableStateOf<String?>("lol") }
     var role by remember { mutableStateOf("coach-gm") }
     val orgs = remember(title) {
@@ -260,7 +316,7 @@ fun PickOrgScreen(vm: GameVm, w: World) {
             Text("Choose your organisation", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
             Muted(if (w.fictional) "By reputation" else "Real organisations first, by reputation")
             Gap(8)
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ui.hero).clickable { vm.chooseSpectator() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ui.hero).clickable { vm.pickingSpectator = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBadge(Icons.Rounded.PlayArrow, Color.White, 40.dp)
                 HGap(12)
                 Column(Modifier.weight(1f)) {

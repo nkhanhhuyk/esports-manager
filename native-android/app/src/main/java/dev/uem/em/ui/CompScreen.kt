@@ -450,6 +450,7 @@ private fun Placements(vm: GameVm, w: World, c: Competition) {
     Card(if (c.done) "Final placements" else "Prize distribution") {
         if (!c.done) {
             Muted("Prize money by placing (paid when the competition ends):", 12)
+            if (c.tier != dev.uem.em.model.CompTier.CUSTOM && c.prizePool > 0) Muted("The pool moves with the game's popularity, the event's reputation and its local market: " + dev.uem.em.comp.Prizes.explain(w, c), 10)
             Economy.PRIZE_SPLIT.forEachIndexed { i, sh -> KV(ordinal(i + 1), "${formatMoney(c.prizePool * sh)}${c.circuitPoints.getOrNull(i)?.takeIf { it > 0 }?.let { " · $it pts" } ?: ""}") }
             return@Card
         }
