@@ -25,7 +25,8 @@ import java.util.zip.GZIPOutputStream
 class SaveStore(private val root: File) {
     companion object {
         const val FORMAT = "esports-manager-native-save"
-        const val FORMAT_VERSION = 1
+        /** 2: the world file is in the chunked format (ChunkedSave); format-1 exports still import. */
+        const val FORMAT_VERSION = 2
     }
 
     @Serializable
@@ -86,14 +87,20 @@ class SaveStore(private val root: File) {
     private fun metaFile(slot: String) = File(root, "$slot.meta.json")
 
     fun save(slot: String, w: World, label: String? = null) {
-        val bytes = ProtoBuf.encodeToByteArray(SaveFile(w, BoxStore.unpaged()))
         val tmp = File(root, "$slot.tmp")
         try {
-            writeDurably(tmp) { out -> GZIPOutputStream(out).let { it.write(bytes); it.finish() } }
+            // Format 2: the world in independently compressed chunks, streamed to the file (see ChunkedSave); no
+            // byte array of the whole world is ever built (the old format's OutOfMemoryError in long careers).
+            writeDurably(tmp) { out -> ChunkedSave.write(w, BoxStore.unpaged(), out) }
         } catch (e: Exception) {
             // A full disk or a write error: the existing save and its backup are untouched.
             runCatching { tmp.delete() }
             throw java.io.IOException("Could not write the save (${e.message ?: e.javaClass.simpleName}); your previous save is unchanged", e)
+        } catch (e: OutOfMemoryError) {
+            // Never expected with chunked saving; if the phone runs out of memory anyway the game keeps running and
+            // the previous save (and its backup) stay as they were.
+            runCatching { tmp.delete() }
+            throw java.io.IOException("Not enough memory to save right now; your previous save is unchanged. Close other apps and save again.")
         }
         val target = file(slot)
         if (target.exists()) move(target, File(root, "$slot.bak"))
@@ -188,7 +195,20 @@ class SaveStore(private val root: File) {
         for (c in w.comps.toList()) if (c.status == 1) dev.uem.em.comp.Progress.settle(w, c, c.current)
     }
 
-    private fun read(f: File): SaveFile = GZIPInputStream(f.inputStream().buffered(1 shl 16)).use { ProtoBuf.decodeFromByteArray<SaveFile>(it.readBytes()) }
+    /** Either format: format 2 (chunked, see ChunkedSave) or the original gzip-compressed protobuf. */
+    private fun read(f: File): SaveFile = f.inputStream().buffered(1 shl 16).use { readStream(it) }
+
+    private fun readStream(input: java.io.InputStream): SaveFile {
+        val inp = if (input.markSupported()) input else java.io.BufferedInputStream(input)
+        inp.mark(16)
+        val head = ByteArray(ChunkedSave.MAGIC.size)
+        var n = 0
+        while (n < head.size) { val k = inp.read(head, n, head.size - n); if (k <= 0) break; n += k }
+        inp.reset()
+        if (n == head.size && ChunkedSave.isFormat2(head)) { val (w, recs) = ChunkedSave.read(inp); return SaveFile(w, recs) }
+        val interner = Interner()
+        return GZIPInputStream(inp, 1 shl 16).use { ProtoBuf.decodeFromByteArray(interner.wrap(SaveFile.serializer()), it.readBytes()) }.also { interner.players(it.world) }
+    }
 
     /** Every save, including one whose latest file is missing but whose backup survives (it opens from the backup). */
     fun list(): List<Meta> = root.listFiles { f -> f.name.endsWith(".uem") || (f.name.endsWith(".bak") && !File(root, f.name.removeSuffix(".bak") + ".uem").exists()) }.orEmpty().mapNotNull { f ->
@@ -262,7 +282,7 @@ class SaveStore(private val root: File) {
             if (sha256(b) != (fe["sha256"] as kotlinx.serialization.json.JsonPrimitive).content) throw IllegalArgumentException("Checksum mismatch in $n: the file is damaged")
         }
         val worldBytes = entries["world.uem"] ?: throw IllegalArgumentException("Missing world")
-        val sf = GZIPInputStream(worldBytes.inputStream()).use { ProtoBuf.decodeFromByteArray<SaveFile>(it.readBytes()) }
+        val sf = readStream(worldBytes.inputStream())
         // A slot and a world name nobody else uses.
         val usedNames = list().mapNotNull { m -> runCatching { read(file(m.slot)).world.name }.getOrNull() }.toSet()
         var name = sf.world.name
@@ -282,8 +302,8 @@ class SaveStore(private val root: File) {
         val dir = pagesDir(name)
         for ((n, b) in entries) if (n.startsWith("pages/") && n.endsWith(".bin")) File(dir, n.removePrefix("pages/")).writeBytes(b)
         val tmp = File(root, "$slot.tmp")
-        GZIPOutputStream(tmp.outputStream().buffered(1 shl 16)).use { it.write(ProtoBuf.encodeToByteArray(sf)) }
-        if (!tmp.renameTo(file(slot))) { tmp.copyTo(file(slot), overwrite = true); tmp.delete() }
+        writeDurably(tmp) { out -> ChunkedSave.write(sf.world, sf.records, out) }
+        move(tmp, file(slot))
         writeMeta(slot, sf.world, name)
         return ImportResult(slot, name, renamed)
     }

@@ -1,0 +1,62 @@
+package dev.uem.em.persist
+
+import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.CompositeDecoder
+import kotlinx.serialization.encoding.Decoder
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Decoding a save creates a new String for every string in it: a 12-season world held about 2.4 million strings in
+ * memory, most of them copies of the same ids and keys ("lol", "lol-ahri", "signed", team and character ids). This
+ * wrapper hands every short string decoded through it to one shared instance, which cuts the memory a long career
+ * needs on the phone by about a hundred megabytes. Long texts (news, messages) are left as they are.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+class Interner {
+    private val pool = ConcurrentHashMap<String, String>(1 shl 14)
+    fun intern(s: String): String = if (s.length > MAX) s else pool.putIfAbsent(s, s) ?: s
+
+    /** Maps go to protobuf's own map decoding (it recognises the map deserializer itself); see [internKeys]. */
+    fun <T> wrap(d: DeserializationStrategy<T>): DeserializationStrategy<T> = if (d.descriptor.kind == kotlinx.serialization.descriptors.StructureKind.MAP) d else Deser(d)
+
+    /** A map with its string keys shared (maps are decoded without the wrapper). */
+    fun <V> internKeys(m: MutableMap<String, V>): MutableMap<String, V> {
+        if (m.isEmpty()) return m
+        val out = LinkedHashMap<String, V>(maxOf(4, m.size * 4 / 3 + 1))
+        for ((k, v) in m) out[intern(k)] = v
+        return out
+    }
+
+    private inner class Deser<T>(val d: DeserializationStrategy<T>) : DeserializationStrategy<T> {
+        override val descriptor: SerialDescriptor get() = d.descriptor
+        override fun deserialize(decoder: Decoder): T = d.deserialize(Dec(decoder))
+    }
+
+    private inner class Dec(val d: Decoder) : Decoder by d {
+        override fun decodeString(): String = intern(d.decodeString())
+        override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder = Comp(d.beginStructure(descriptor))
+        override fun decodeInline(descriptor: SerialDescriptor): Decoder = Dec(d.decodeInline(descriptor))
+        override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T =
+            if (deserializer.descriptor.kind == kotlinx.serialization.descriptors.StructureKind.MAP) d.decodeSerializableValue(deserializer) else deserializer.deserialize(this)
+    }
+
+    private inner class Comp(val c: CompositeDecoder) : CompositeDecoder by c {
+        override fun decodeStringElement(descriptor: SerialDescriptor, index: Int): String = intern(c.decodeStringElement(descriptor, index))
+        override fun <T> decodeSerializableElement(descriptor: SerialDescriptor, index: Int, deserializer: DeserializationStrategy<T>, previousValue: T?): T =
+            c.decodeSerializableElement(descriptor, index, wrap(deserializer), previousValue)
+        override fun <T : Any> decodeNullableSerializableElement(descriptor: SerialDescriptor, index: Int, deserializer: DeserializationStrategy<T?>, previousValue: T?): T? =
+            c.decodeNullableSerializableElement(descriptor, index, wrap(deserializer), previousValue)
+    }
+
+    /** After loading: the players' proficiency maps (the bulk of a save's map keys) share their keys. */
+    fun players(w: dev.uem.em.model.World) {
+        for (p in w.players) {
+            p.profTitle = internKeys(p.profTitle); p.profRole = internKeys(p.profRole); p.profChar = internKeys(p.profChar)
+            p.profMap = internKeys(p.profMap); p.profWeapon = internKeys(p.profWeapon)
+        }
+    }
+
+    companion object { const val MAX = 40 }
+}

@@ -1,0 +1,261 @@
+package dev.uem.em.persist
+
+import dev.uem.em.model.MatchRecord
+import dev.uem.em.model.World
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationStrategy
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.CompositeEncoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.protobuf.ProtoBuf
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.zip.CRC32
+import java.util.zip.Deflater
+import java.util.zip.Inflater
+
+/**
+ * The save format since December 2026 (format 2). The old format encoded the whole world (and the box scores not
+ * yet paged out) into one protobuf byte array before compressing it: a long career needed one array of well over
+ * 64 MB, and growing it to 128 MB ran a phone out of memory (OutOfMemoryError in ProtoBuf.encodeToByteArray).
+ *
+ * Format 2 is a sequence of independent blocks: the world without its large collections ("core"), then each large
+ * collection (players, fixtures, competitions, news...) in chunks of a few megabytes, then the unpaged box scores.
+ * Every block is protobuf-encoded and deflated on its own, several at a time on the phone's cores, with a CRC per
+ * block; reading decodes the blocks in parallel and appends each chunk to its collection in order. No buffer larger
+ * than one chunk exists at any time, and the same world reads back exactly (SaveFormatTest).
+ *
+ * File: "UEMSAVE2" (8 bytes), int format version, then blocks: int section (-1 core, -2 box scores, >= 0 the
+ * world's element index), int part, int raw length, int compressed length, int CRC-32 of the raw bytes, the
+ * compressed bytes; a block with section -9 ends the file. Old saves (gzip) still load (SaveStore.read).
+ */
+@OptIn(ExperimentalSerializationApi::class)
+object ChunkedSave {
+    val MAGIC = "UEMSAVE2".toByteArray()
+    const val VERSION = 2
+    const val CORE = -1
+    const val RECORDS = -2
+    const val END = -9
+    /** Collections with fewer elements than this stay in the core block. */
+    private const val MIN_SPLIT = 400
+    /** Target raw size of a chunk (estimated from the collection's first elements). */
+    private const val CHUNK_BYTES = 3 shl 20
+
+    private val proto = ProtoBuf
+    private val protoAll = ProtoBuf { encodeDefaults = true }
+
+    /** A large collection of the world: its element index and name, the live object and its serializer. */
+    class Part(val index: Int, val name: String, val value: Any, val serializer: KSerializer<Any?>) {
+        val size get() = when (value) { is Collection<*> -> value.size; is Map<*, *> -> value.size; else -> 0 }
+    }
+
+    // ------------------------------------------------------------------ splitting the world
+
+    /**
+     * Encodes the world through a wrapper that, for the chosen top-level elements, hands the real encoder an empty
+     * collection instead and remembers the real one (with the serializer the generated code passes for it).
+     */
+    private class Splitter(val skipNulls: Boolean = false, val pick: (Int, Any?) -> Boolean) {
+        val parts = ArrayList<Part>()
+        fun strategy(): SerializationStrategy<World> = object : SerializationStrategy<World> {
+            override val descriptor: SerialDescriptor = World.serializer().descriptor
+            override fun serialize(encoder: Encoder, value: World) = World.serializer().serialize(Enc(encoder), value)
+        }
+        private inner class Enc(val d: Encoder) : Encoder by d {
+            override fun beginStructure(descriptor: SerialDescriptor): CompositeEncoder = Comp(d.beginStructure(descriptor))
+        }
+        private inner class Comp(val c: CompositeEncoder) : CompositeEncoder by c {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T> encodeSerializableElement(descriptor: SerialDescriptor, index: Int, serializer: SerializationStrategy<T>, value: T) {
+                if (pick(index, value) && serializer is KSerializer<*>) {
+                    val empty: Any = when (value) { is Map<*, *> -> LinkedHashMap<Any?, Any?>(); else -> ArrayList<Any?>() }
+                    parts.add(Part(index, descriptor.getElementName(index), value as Any, serializer as KSerializer<Any?>))
+                    c.encodeSerializableElement(descriptor, index, serializer, empty as T)
+                } else c.encodeSerializableElement(descriptor, index, serializer, value)
+            }
+            // The collection survey (output discarded) passes every element; protobuf cannot write a null one.
+            override fun <T : Any> encodeNullableSerializableElement(descriptor: SerialDescriptor, index: Int, serializer: SerializationStrategy<T>, value: T?) {
+                if (value == null && skipNulls) return
+                c.encodeNullableSerializableElement(descriptor, index, serializer, value)
+            }
+        }
+    }
+
+    private fun splittable(v: Any?) = (v is java.util.ArrayList<*> && v.size >= MIN_SPLIT) || ((v is java.util.HashMap<*, *>) && v.size >= MIN_SPLIT)
+
+    /** The world's large collections (live objects), for writing and for the size report. */
+    fun parts(w: World): Pair<ByteArray, List<Part>> {
+        val s = Splitter { _, v -> splittable(v) }
+        val core = proto.encodeToByteArray(s.strategy(), w)
+        return core to s.parts
+    }
+
+    /** Every top-level collection of a (decoded) world, empty or not, by element index (the live objects to fill). */
+    private fun allCollections(w: World): Map<Int, Part> {
+        val s = Splitter(skipNulls = true) { _, v -> v is java.util.ArrayList<*> || v is java.util.HashMap<*, *> }
+        protoAll.encodeToByteArray(s.strategy(), w)
+        return s.parts.associateBy { it.index }
+    }
+
+    // ------------------------------------------------------------------ chunks
+
+    /** A collection cut into chunks of about [CHUNK_BYTES] (the size of its first elements tells how many per chunk). */
+    private fun slices(p: Part): List<Any> {
+        val v = p.value
+        val n = p.size
+        if (n == 0) return emptyList()
+        val sample = minOf(n, 64)
+        val sampleBytes = when (v) {
+            is List<*> -> proto.encodeToByteArray(p.serializer, ArrayList(v.subList(0, sample))).size
+            is Map<*, *> -> proto.encodeToByteArray(p.serializer, LinkedHashMap(v.entries.take(sample).associate { it.key to it.value })).size
+            else -> 0
+        }
+        val per = (CHUNK_BYTES.toLong() * sample / maxOf(1, sampleBytes)).toInt().coerceIn(16, 50_000)
+        return when (v) {
+            is List<*> -> (0 until n step per).map { ArrayList(v.subList(it, minOf(n, it + per))) }
+            is Map<*, *> -> v.entries.chunked(per).map { ch -> LinkedHashMap<Any?, Any?>().also { m -> for (e in ch) m[e.key] = e.value } }
+            else -> emptyList()
+        }
+    }
+
+    private class Block(val section: Int, val part: Int, val raw: Int, val crc: Long, val data: ByteArray)
+
+    private fun pack(section: Int, part: Int, raw: ByteArray): Block {
+        val crc = CRC32().apply { update(raw) }.value
+        val d = Deflater(Deflater.BEST_SPEED, true)
+        d.setInput(raw); d.finish()
+        val out = java.io.ByteArrayOutputStream(maxOf(64, raw.size / 3))
+        val buf = ByteArray(1 shl 16)
+        while (!d.finished()) { val k = d.deflate(buf); out.write(buf, 0, k) }
+        d.end()
+        return Block(section, part, raw.size, crc, out.toByteArray())
+    }
+
+    private fun unpack(b: Block): ByteArray {
+        val raw = ByteArray(b.raw)
+        val inf = Inflater(true)
+        inf.setInput(b.data)
+        var off = 0
+        while (off < raw.size) { val k = inf.inflate(raw, off, raw.size - off); if (k == 0 && (inf.finished() || inf.needsInput())) break; off += k }
+        inf.end()
+        if (off != raw.size) throw java.io.IOException("save block ${b.section}/${b.part}: ${off} of ${raw.size} bytes")
+        if (CRC32().apply { update(raw) }.value != b.crc) throw java.io.IOException("save block ${b.section}/${b.part}: checksum mismatch (damaged file)")
+        return raw
+    }
+
+    private fun threads() = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
+
+    /** Time spent in each step of the last save / load (milliseconds), for the settings screen and the tests. */
+    @Volatile var lastTimings: String = ""
+
+    // ------------------------------------------------------------------ writing
+
+    fun write(w: World, records: List<MatchRecord>, out: OutputStream) {
+        val t0 = System.nanoTime()
+        val (core, parts) = parts(w)
+        val t1 = System.nanoTime()
+        val dos = DataOutputStream(out)
+        dos.write(MAGIC); dos.writeInt(VERSION)
+        val pool = Executors.newFixedThreadPool(threads())
+        try {
+            // Jobs in file order; at most a few blocks in memory at once.
+            val jobs = ArrayList<Callable<Block>>()
+            jobs.add(Callable { pack(CORE, 0, core) })
+            for (p in parts) slices(p).forEachIndexed { k, sl -> jobs.add(Callable { pack(p.index, k, proto.encodeToByteArray(p.serializer, sl)) }) }
+            if (records.isNotEmpty()) records.chunked(500).forEachIndexed { k, ch -> jobs.add(Callable { pack(RECORDS, k, proto.encodeToByteArray(ListSerializer(MatchRecord.serializer()), ch)) }) }
+            val window = threads() * 2
+            val pending = ArrayDeque<Future<Block>>()
+            var next = 0
+            while (next < jobs.size || pending.isNotEmpty()) {
+                while (next < jobs.size && pending.size < window) pending.addLast(pool.submit(jobs[next++]))
+                val b = pending.removeFirst().get()
+                dos.writeInt(b.section); dos.writeInt(b.part); dos.writeInt(b.raw); dos.writeInt(b.data.size); dos.writeLong(b.crc); dos.write(b.data)
+            }
+            dos.writeInt(END); dos.writeInt(0); dos.writeInt(0); dos.writeInt(0); dos.writeLong(0)
+            dos.flush()
+        } catch (e: java.util.concurrent.ExecutionException) {
+            throw (e.cause ?: e)
+        } finally { pool.shutdownNow() }
+        lastTimings = "split ${(t1 - t0) / 1_000_000} ms, encode + compress + write ${(System.nanoTime() - t1) / 1_000_000} ms (${parts.size} collections in chunks)"
+    }
+
+    // ------------------------------------------------------------------ reading
+
+    /** Whether a stream starts with the format-2 header (it is left positioned after the header if so). */
+    fun isFormat2(head: ByteArray) = head.size >= MAGIC.size && MAGIC.indices.all { head[it] == MAGIC[it] }
+
+    fun read(input: InputStream): Pair<World, List<MatchRecord>> {
+        val t0 = System.nanoTime()
+        val dis = DataInputStream(input)
+        val head = ByteArray(MAGIC.size); dis.readFully(head)
+        if (!isFormat2(head)) throw java.io.IOException("not a format-2 save")
+        val ver = dis.readInt()
+        if (ver > VERSION) throw java.io.IOException("This save comes from a newer version of the game (format $ver)")
+        val pool = Executors.newFixedThreadPool(threads())
+        val interner = Interner()
+        try {
+            var world: World? = null
+            var targets: Map<Int, Part> = emptyMap()
+            val records = ArrayList<MatchRecord>()
+            val window = threads() * 2
+            // (block, its decoded value) in file order; appended in order as they complete.
+            val pending = ArrayDeque<Pair<Block, Future<Any?>>>()
+            fun apply(b: Block, v: Any?) {
+                when (b.section) {
+                    CORE -> {}
+                    RECORDS -> @Suppress("UNCHECKED_CAST") records.addAll(v as List<MatchRecord>)
+                    else -> {
+                        val t = targets[b.section] ?: throw java.io.IOException("save block for an unknown collection ${b.section}")
+                        @Suppress("UNCHECKED_CAST")
+                        when (val live = t.value) {
+                            is MutableList<*> -> (live as MutableList<Any?>).addAll(v as List<Any?>)
+                            is MutableMap<*, *> -> (live as MutableMap<Any?, Any?>).putAll(v as Map<Any?, Any?>)
+                        }
+                    }
+                }
+            }
+            while (true) {
+                val section = dis.readInt(); val part = dis.readInt(); val raw = dis.readInt(); val comp = dis.readInt(); val crc = dis.readLong()
+                if (section == END) break
+                if (raw < 0 || comp < 0 || raw > (1 shl 30)) throw java.io.IOException("damaged save block header")
+                val data = ByteArray(comp); dis.readFully(data)
+                val b = Block(section, part, raw, crc, data)
+                if (section == CORE) {
+                    // The core first (everything else is appended to it).
+                    while (pending.isNotEmpty()) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
+                    world = proto.decodeFromByteArray(interner.wrap(World.serializer()), unpack(b))
+                    targets = allCollections(world)
+                    continue
+                }
+                val ser: KSerializer<Any?> = if (section == RECORDS) @Suppress("UNCHECKED_CAST") (ListSerializer(MatchRecord.serializer()) as KSerializer<Any?>)
+                    else targets[section]?.serializer ?: throw java.io.IOException("save block before the world (section $section)")
+                pending.addLast(b to pool.submit(Callable { proto.decodeFromByteArray(interner.wrap(ser), unpack(b)) }))
+                while (pending.size >= window) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
+            }
+            while (pending.isNotEmpty()) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
+            world?.let { interner.players(it) }
+            lastTimings = "read + decode ${(System.nanoTime() - t0) / 1_000_000} ms"
+            return (world ?: throw java.io.IOException("save without a world")) to records
+        } catch (e: java.util.concurrent.ExecutionException) {
+            throw (e.cause ?: e)
+        } finally { pool.shutdownNow() }
+    }
+
+    // ------------------------------------------------------------------ size report
+
+    /** Raw (protobuf) bytes of the core and of each large collection, largest first: what makes a save big. */
+    fun sizes(w: World): List<Pair<String, Long>> {
+        val (core, parts) = parts(w)
+        val out = ArrayList<Pair<String, Long>>()
+        out.add("core (everything else)" to core.size.toLong())
+        for (p in parts) out.add("${p.name} (${p.size})" to slices(p).sumOf { proto.encodeToByteArray(p.serializer, it).size.toLong() })
+        return out.sortedByDescending { it.second }
+    }
+}
