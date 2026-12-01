@@ -215,7 +215,13 @@ class Col(val title: String, val width: Dp, val alignEnd: Boolean = true)
 class FitWidths(val size: Int) {
     private val extra = androidx.compose.runtime.mutableStateListOf<Float>().apply { repeat(size) { add(0f) } }
     fun width(i: Int, base: Dp): Dp = maxOf(base, extra.getOrElse(i) { 0f }.dp).coerceAtMost(base * 2.5f)
-    fun report(i: Int, natural: Dp) { if (i in extra.indices && natural.value > extra[i] + 0.5f) extra[i] = natural.value }
+    fun report(i: Int, natural: Dp) { if (enabled && i in extra.indices && natural.value > extra[i] + 0.5f) { extra[i] = natural.value; writes++ } }
+
+    companion object {
+        /** Tests: switch fitting off; count of widenings (diagnostics). */
+        @Volatile var enabled = true
+        @Volatile var writes = 0L
+    }
     fun total(bases: List<Dp>) = bases.indices.fold(0.dp) { s, i -> s + width(i, bases[i]) }
 }
 

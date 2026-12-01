@@ -58,18 +58,21 @@ class ClippedTextAuditTest {
         vm.setWorldForTest(w)
         vm.tab(Screen.Home)
         rule.setContent { AppRoot(vm) {} }
+        FitWidths.enabled = System.getenv("UEM_NOFIT") == null
         val found = LinkedHashMap<String, MutableSet<String>>()
         val unsettled = ArrayList<String>()
+        fun idleOk(): Boolean = runCatching { rule.waitForIdle() }.isSuccess
         fun audit(name: String) {
-            System.err.println("AUDIT $name")
-            try { val c = clipped(); if (c.isNotEmpty()) found.getOrPut(name) { LinkedHashSet() }.addAll(c) }
-            catch (e: Throwable) { if (e.javaClass.simpleName.contains("NotIdle") || e.message?.contains("idle") == true) unsettled.add(name) else throw e }
+            val w0 = FitWidths.writes
+            try { val c = clipped(); if (c.isNotEmpty()) found.getOrPut(name) { LinkedHashSet() }.addAll(c); System.err.println("AUDIT $name ok, widenings ${FitWidths.writes - w0}") }
+            catch (e: Throwable) { if (e.javaClass.simpleName.contains("NotIdle") || e.message?.contains("idle") == true) { unsettled.add(name); System.err.println("AUDIT $name NOT IDLE, widenings ${FitWidths.writes - w0}") } else throw e }
         }
-        fun go(s: Screen) { rule.runOnIdle { vm.go(s) }; rule.waitForIdle() }
+        fun go(s: Screen) { rule.runOnUiThread { vm.go(s) }; idleOk() }
         fun tabs(prefix: String, names: List<String>) {
             for (t in names) {
-                val n = rule.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().size
+                val n = runCatching { rule.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().size }.getOrDefault(-1)
                 if (n == 0) continue
+                if (n < 0) { unsettled.add("$prefix (before $t)"); System.err.println("AUDIT $prefix before $t NOT IDLE"); continue }
                 runCatching { rule.onAllNodesWithText(t, useUnmergedTree = true)[0].performClick() }
                 audit("$prefix / $t")
             }
