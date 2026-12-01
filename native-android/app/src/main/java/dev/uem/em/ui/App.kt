@@ -96,7 +96,9 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
             Links.go = if (vm.live == null && busy0(vm)) { s -> vm.go(s) } else null
             // The screen stays on while a simulation runs in front (it also keeps running with the screen off).
             val view = androidx.compose.ui.platform.LocalView.current
-            val simming = vm.sim != null
+            // Read through derivedStateOf: the simulation's progress changes every day, and reading it here would
+            // redraw the whole screen after each simulated day (only starting and stopping matter here).
+            val simming by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { vm.sim != null } }
             androidx.compose.runtime.DisposableEffect(simming) { view.keepScreenOn = simming; onDispose { view.keepScreenOn = false } }
             val busy = vm.busy
             // Nothing draws before the game data is loaded (titles, characters, maps): a short loading screen.
@@ -378,8 +380,13 @@ private fun SimBanner(vm: GameVm, w: World, s: SimState) {
             Text(Dates.format(w.day) + if (s.total > 0) " · ${s.done}/${s.total} days" else " · ${s.done} days", color = Ui.muted, fontSize = 11.sp, maxLines = 1)
         }
         Spacer(Modifier.height(4.dp))
-        if (s.total > 0) LinearProgressIndicator(progress = { s.done.toFloat() / s.total }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)), color = Ui.accent, trackColor = Ui.card, drawStopIndicator = {})
-        else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)), color = Ui.accent, trackColor = Ui.card)
+        // A still bar (an endless animated one redraws the screen every frame): the run's progress, or the season's
+        // for a run without an end.
+        val end = dev.uem.em.comp.Season.endDay(w.season)
+        val frac = if (s.total > 0) s.done.toFloat() / s.total else (1f - (end - w.day) / 365f).coerceIn(0f, 1f)
+        LinearProgressIndicator(progress = { frac }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)), color = Ui.accent, trackColor = Ui.card, drawStopIndicator = {})
+        if (s.heat >= 2) Text(if (s.heat >= 3) "Phone very hot: simulating slowly so it can cool down" else "Phone warm: simulating more slowly so it can cool down",
+            color = Ui.gold, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
     }
 }
 

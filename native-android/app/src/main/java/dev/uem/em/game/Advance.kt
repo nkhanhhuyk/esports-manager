@@ -31,13 +31,53 @@ import kotlin.math.roundToInt
  */
 object Advance {
     private val allCores = maxOf(1, Runtime.getRuntime().availableProcessors())
-    /** Simulation threads: "full" every core, "balanced" (default) half, "cool" two (cooler phone, longer battery). */
-    @Volatile var speedMode: String = "balanced"
-        set(v) { field = v; threadsFor(v).let { if (it != cores) { val old = pool; cores = it; pool = newPool(it); old.shutdown() } } }
+    /**
+     * Simulation speed against heat: "auto" (default) half the cores, fewer and with rests between days as the phone
+     * warms up; "full" every core (slows down only when the phone is very hot); "cool" two cores with a rest after
+     * every day. ("balanced", the old default, is read as "auto".)
+     */
+    @Volatile var speedMode: String = "auto"
+        set(v) { field = if (v == "balanced") "auto" else v; retune() }
+    /**
+     * How warm the phone is, from Android's thermal status and forecast (0 cool, 1 warm, 2 hot: the phone is
+     * throttling, 3+ very hot), set by the app while it simulates. Results never depend on it, only the pace does.
+     */
+    @Volatile var heat: Int = 0
+        set(v) { if (v != field) { field = v; retune() } }
     private fun threadsFor(mode: String) = when (mode) { "full" -> allCores; "cool" -> minOf(2, allCores); "single" -> 1; else -> maxOf(1, (allCores + 1) / 2) }
-    @Volatile private var cores = threadsFor("balanced")
+
+    /** Simulation threads for a mode at a heat level: the mode's, fewer as the phone warms up. */
+    fun threadsNow(mode: String = speedMode, h: Int = heat): Int {
+        val base = threadsFor(mode)
+        val cap = when {
+            h >= 3 -> 1
+            h >= 2 -> 2
+            h >= 1 && mode != "full" -> maxOf(2, base - 1)
+            else -> base
+        }
+        return minOf(base, cap).coerceAtLeast(1)
+    }
+
+    /**
+     * A rest after a simulated day that took `workMs` (wall time), so the processor idles and the phone sheds heat:
+     * none in Auto while the phone is cool, half the day's time in Cool, as long as the day itself once the phone is
+     * hot (half the time idle) and three times as long when it is very hot. At most three seconds.
+     */
+    fun restAfter(workMs: Long, mode: String = speedMode, h: Int = heat): Long {
+        val f = when (mode) {
+            "full" -> if (h >= 3) 1.0 else 0.0
+            "cool" -> when { h >= 3 -> 3.0; h >= 2 -> 1.5; else -> 0.5 }
+            else -> when { h >= 3 -> 3.0; h >= 2 -> 1.0; h >= 1 -> 0.25; else -> 0.0 }
+        }
+        return (workMs * f).toLong().coerceIn(0, 3000)
+    }
+
+    @Volatile private var cores = threadsFor("auto")
     private fun newPool(n: Int): ExecutorService = Executors.newFixedThreadPool(n) { r -> Thread(r, "sim").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } }
     @Volatile private var pool: ExecutorService = newPool(cores)
+    @Synchronized private fun retune() { val n = threadsNow(); if (n != cores) { val old = pool; cores = n; pool = newPool(n); old.shutdown() } }
+    /** Threads the simulation uses now. */
+    fun threads() = cores
 
     class Result(val days: Int, val stoppedForUser: Boolean)
 
@@ -71,20 +111,16 @@ object Advance {
         return out
     }
 
-    /** Whether a background series keeps its 2D replay (Settings → Replays). */
-    fun shouldRecord(w: World, f: Fixture): Boolean {
-        val mine = w.isUserTeam(f.a) || w.isUserTeam(f.b) || f.a in w.followed || f.b in w.followed
-        return when (w.replays) {
-            "off" -> false
-            "all" -> true
-            "mine" -> mine
-            else -> {
-                val c = w.comps[f.compId]
-                val final = f.nodeId.isNotEmpty() && c.stages.getOrNull(f.stageIdx)?.bracket?.firstOrNull { it.id == f.nodeId }?.isFinal == true
-                mine || c.tier == dev.uem.em.model.CompTier.WORLDS || (c.tier == dev.uem.em.model.CompTier.INTERNATIONAL && (final || !dev.uem.em.comp.Season.isEncQualifier(c))) || (final && c.tier == dev.uem.em.model.CompTier.LEAGUE)
-            }
-        }
-    }
+    /** Tests and diagnostics only: record a 2D replay of every simulated series. */
+    @Volatile var recordAll = false
+
+    /**
+     * Whether a simulated (background) series records a 2D replay: never. Recording and storing replays of
+     * simulated matches heated phones and slowed long simulations, so the 2D engines are watched live only
+     * (a series you watch keeps its replay). `w.replays`, the old setting, is no longer read.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun shouldRecord(w: World, f: Fixture): Boolean = recordAll
 
     /** Time spent per part of the day (nanoseconds), for profiling. */
     val timing = LongArray(6)
@@ -138,18 +174,17 @@ object Advance {
         private val busy = HashSet<Int>()
         private var d = 0
 
-        fun start() {
-            w.day++
-            d = w.day
-            timed(0) {
-                startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) }
-                startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.daily(w) }
-                startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) }
-                startSub(3) { dev.uem.em.mgmt.Nations.daily(w) }
-                startSub(4) { Progress.startDue(w, d) }
-                startSub(5) { dev.uem.em.mgmt.Patches.daily(w) }
-            }
-        }
+        fun start() { for (st in startSteps()) st() }
+
+        /** The start of the day (the date moves on, then call-ups, circuits, ecosystem, nations, events, patches) as steps, like [finishSteps]. */
+        fun startSteps(): List<() -> Unit> = listOf(
+            { w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } },
+            { timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.daily(w) } } },
+            { timed(0) { startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) } } },
+            { timed(0) { startSub(3) { dev.uem.em.mgmt.Nations.daily(w) } } },
+            { timed(0) { startSub(4) { Progress.startDue(w, d) } } },
+            { timed(0) { startSub(5) { dev.uem.em.mgmt.Patches.daily(w) } } },
+        )
 
         /** The next series to play today (brackets can schedule follow-ups the same day), or null when the day's play is over. */
         fun nextBatch(): Batch? {
@@ -214,33 +249,55 @@ object Advance {
             timing[1] += System.nanoTime() - t0
         }
 
-        fun finish() {
-            timed(2) { daily(w) }
-            timed(3) {
-                if (Dates.dom(d) == 1) {
-                    sub(0) { dev.uem.em.mgmt.Development.monthly(w) }
-                    sub(1) { dev.uem.em.mgmt.Economy.monthTick(w) }
+        /**
+         * One step of the end of the day. `work` changes the world (the app's main thread); `compute`, when there is
+         * one, only reads it and runs first, on any thread (the app: the simulation threads, so the screens keep
+         * responding while it runs).
+         */
+        class Step(val work: () -> Unit, val compute: (() -> Unit)? = null, val name: String = "")
+
+        /**
+         * The end of the day as separate steps (daily, then each monthly and weekly part, the market, the season's
+         * end), in the order [finish] runs them. The app pauses between them so no single step holds the screens for
+         * long; on a weekly day that used to be one block of several hundred milliseconds on a phone.
+         */
+        fun finishSteps(): List<Step> {
+            val out = ArrayList<Step>()
+            fun step(name: String, f: () -> Unit) = out.add(Step(f, name = name))
+            step("daily") { timed(2) { daily(w) } }
+            if (Dates.dom(d) == 1) {
+                for (part in dev.uem.em.mgmt.Development.monthlySteps(w)) step("development") { timed(3) { sub(0) { part() } } }
+                step("economy") { timed(3) { sub(1) { dev.uem.em.mgmt.Economy.monthTick(w) } } }
+                step("staff") { timed(3) {
                     sub(2) { dev.uem.em.mgmt.Staffing.monthly(w) }
                     if (Dates.month(d) == 9) { dev.uem.em.mgmt.Market.contractReminders(w); dev.uem.em.mgmt.Staffing.reminders(w) }
-                    sub(3) { dev.uem.em.mgmt.Deals.monthly(w) }
-                    sub(4) { dev.uem.em.mgmt.Supporters.monthly(w) }
-                    sub(5) { dev.uem.em.mgmt.SoloQueue.monthlyAmateurs(w) }
-                }
-                if (Dates.dow(d) == 1) {
-                    sub(6) { BoxStore.pageOut(w) }
-                    sub(7) { dev.uem.em.mgmt.Development.weekly(w) }
-                    sub(8) { dev.uem.em.mgmt.Mentoring.weekly(w) }
-                    sub(9) { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.weekly(w) }
-                    sub(10) { dev.uem.em.mgmt.Extras.weeklyBreaks(w) }
-                    sub(11) { dev.uem.em.mgmt.Extras.weeklyScouting(w) }
-                    sub(12) { dev.uem.em.mgmt.Deals.weeklyScrims(w) }
-                    sub(13) { dev.uem.em.mgmt.SoloQueue.weekly(w) }
-                    sub(14) { dev.uem.em.mgmt.Commerce.weekly(w) }
-                }
+                } }
+                step("deals") { timed(3) { sub(3) { dev.uem.em.mgmt.Deals.monthly(w) } } }
+                step("supporters") { timed(3) { sub(4) { dev.uem.em.mgmt.Supporters.monthly(w) } } }
+                step("amateur ladders") { timed(3) { sub(5) { dev.uem.em.mgmt.SoloQueue.monthlyAmateurs(w) } } }
             }
-            timed(4) { dev.uem.em.mgmt.Market.daily(w); dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) }
-            timed(5) { if (d == Season.endDay(w.season)) rollover(w) }
+            if (Dates.dow(d) == 1) {
+                step("box score paging") { timed(3) { sub(6) { BoxStore.pageOut(w) } } }
+                step("weekly development") { timed(3) { sub(7) { dev.uem.em.mgmt.Development.weekly(w) } } }
+                step("mentoring") { timed(3) { sub(8) { dev.uem.em.mgmt.Mentoring.weekly(w) } } }
+                step("ambitions") { timed(3) { sub(9) { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.weekly(w) } } }
+                step("breaks") { timed(3) { sub(10) { dev.uem.em.mgmt.Extras.weeklyBreaks(w) } } }
+                step("scouting") { timed(3) { sub(11) { dev.uem.em.mgmt.Extras.weeklyScouting(w) } } }
+                // Scrims: the teams' week and the pairings, then the blocks played (reading the world only), then
+                // their results applied: the same as Deals.weeklyScrims in one go.
+                var week: dev.uem.em.mgmt.Scrims.Week? = null
+                step("scrims") { timed(3) { sub(12) { dev.uem.em.mgmt.Deals.scrimLoads(w); week = dev.uem.em.mgmt.Scrims.plan(w) } } }
+                out.add(Step(work = { timed(3) { sub(12) { week?.let { dev.uem.em.mgmt.Scrims.apply(w, it) } } } },
+                    compute = { timed(3) { sub(12) { week?.let { dev.uem.em.mgmt.Scrims.play(w, it) } } } }, name = "scrims (results)"))
+                step("solo queue") { timed(3) { sub(13) { dev.uem.em.mgmt.SoloQueue.weekly(w) } } }
+                step("commerce") { timed(3) { sub(14) { dev.uem.em.mgmt.Commerce.weekly(w) } } }
+            }
+            step("market") { timed(4) { dev.uem.em.mgmt.Market.daily(w); dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) } }
+            step("season end") { timed(5) { if (d == Season.endDay(w.season)) rollover(w) } }
+            return out
         }
+
+        fun finish() { for (st in finishSteps()) { st.compute?.invoke(); st.work() } }
     }
 
     /** A lineup without players already playing another series today: each is replaced by the best free roster player for the position. */

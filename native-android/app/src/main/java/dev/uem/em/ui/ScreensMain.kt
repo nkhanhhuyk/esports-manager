@@ -664,7 +664,7 @@ fun MoreScreen(vm: GameVm, w: World) {
             MoreEntry("Settings", "Difficulty, autosave, pictures, your name", Icons.Rounded.Settings, Screen.Settings, Ui.muted),
         ),
         "Matches & events" to listOf(
-            MoreEntry("Match centre", "Watch any match live on the 2D map, recorded replays", Icons.Rounded.PlayArrow, Screen.Watch, Ui.red),
+            MoreEntry("Match centre", "Watch any match live on the 2D map, the series you watched", Icons.Rounded.PlayArrow, Screen.Watch, Ui.red),
             MoreEntry("Schedule", "Your and followed teams' matches", Icons.Rounded.DateRange, Screen.Schedule, Ui.gold),
             MoreEntry("Create a competition", "Your own events for any of the seven games: formats, teams, dates, prizes, every season", Icons.Rounded.Add, Screen.CompEditor),
             MoreEntry("Amateur & development circuits", "Community clubs, Community Cups, Amateur Championship, University League, Game Changers; prospects", Icons.Rounded.Favorite, Screen.Circuits, Ui.win),
@@ -754,7 +754,7 @@ fun rememberInt(v: Int) = remember { mutableIntStateOf(v) }
 fun SpeedSetting(vm: GameVm) {
     var mode by remember { mutableStateOf(vm.speedMode()) }
     Text("Simulation speed", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-    Muted("Full speed uses every CPU core (fastest, the phone gets warm on long simulations). Balanced uses half of them; Cool uses two (slowest, coolest, easiest on the battery).", 11)
-    val modes = listOf("full", "balanced", "cool")
-    Tabs(listOf("Full speed", "Balanced", "Cool"), modes.indexOf(mode).coerceAtLeast(0)) { mode = modes[it]; vm.setSpeedMode(mode) }
+    Muted("Auto (recommended) uses half of the CPU cores and slows down by itself when the phone warms up: fewer cores and short rests between days, before the phone has to throttle. Full speed uses every core (fastest; slows down only when the phone is very hot). Cool uses two cores and rests after every day (slowest, coolest, easiest on the battery). The results are the same in every mode. A cooler phone also comes from Simulation detail: Fast.", 11)
+    val modes = listOf("auto", "full", "cool")
+    Tabs(listOf("Auto", "Full speed", "Cool"), modes.indexOf(mode).coerceAtLeast(0)) { mode = modes[it]; vm.setSpeedMode(mode) }
 }

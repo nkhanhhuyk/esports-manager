@@ -175,8 +175,10 @@ walls; every plant and defuse is inside its site; recording a game does not chan
 | `ReplayTest` | results applied once; a live series interrupted and resumed reaches the same result | pass |
 | `SaveFormatTest` | format 2 (chunked) round trip compared field by field with the old whole-world encoding; a format 1 (gzip) save loads and is rewritten as format 2; no single array of the world is built | pass |
 | `SaveProfileTest` (opt-in) | save / load time and heap on a long career | 12-season world: save 1.3 s, load 1.6 s, loaded heap 450 → 348 MB |
-| `SimLoopTest` | the real app: a week simulated while screens are drawn (autosaved at the end), a date picked on the calendar, Infinite stopped with Stop (saved) | pass |
+| `SimLoopTest` | the real app: a week simulated while screens are drawn (autosaved at the end), a date picked on the calendar (screens refreshed at most about once a second: 10 days, 1 refresh), Infinite stopped with Stop (saved) | pass |
 | `ProgressionTest` | a season: development outlook moves potential, contracts and yearly ratings recorded, popularity and prize pools, save / load keeps it all | pass |
+| `PacingTest` | phone heat: 75 days with the old Replays setting on "every match" keep no replay (5,346 games); threads and rests by speed mode and heat level; the same world on one thread and on every thread gives identical results | pass |
+| `DayPhaseProbeTest` (opt-in, `UEM_DAYPROBE=days`, `UEM_DAYPROBE_CFG=record` / `fast`) | the day as the app runs it, step by step: time per part, the longest main-thread step and the slowest steps, processor time | 150 days: replays on every series 250 s of processor time, none 175 s, Fast 117 s; slowest main-thread steps after the first days 70–95 ms on the build machine |
 | Harness reloads | save + load at four points of a long career, state digest compared | see the long runs |
 
 Not measured: frame times, jank, start-up time and memory on a phone (no device here). The harness reports
@@ -210,4 +212,6 @@ morale / chemistry calibration (which changes match strength only, not saving or
 | fixed (later) | Money accumulated at the top | same run: richest organisation 95.5 M → 57.6 M, flat from 2033 | AI owners take 3 % a month of cash above a two-year reserve (`Economy.OWNER_SHARE`) |
 | fixed (later) | One map pool for every season | `MapPoolsTest` | major patches rotate the pools (real maps return, fictional maps are released), in force next season; More → Maps |
 | medium | No device profiling | — | no phone or emulator in this environment |
-| low | The quick model (fast simulation, second-tier leagues) and the positional engine give different results for the same seed by design; quick-simulated series have no 2D replay | — | by design: whichever model played a series, its stored record is what every screen and replay shows |
+| low | The quick model (fast simulation, second-tier leagues) and the positional engine give different results for the same seed by design | — | by design: whichever model played a series, its stored record is what every screen shows |
+| by design (December 2026) | Simulated matches keep no 2D replay (they heated phones); only series watched live keep one | Watch → Watched live | asked for; the 2D engines are unchanged and watched live |
+| medium | Phone heat and lag measured only on the build machine | `DayPhaseProbeTest` | no device here: the thermal readings (Android 10+ status, Android 11+ headroom), frame times and temperatures need a phone |

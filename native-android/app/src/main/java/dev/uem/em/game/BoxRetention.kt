@@ -26,7 +26,7 @@ object BoxRetention {
         Kind("mine", "Your teams and followed teams", "their games are kept at least this long, whatever the event", ALL),
     )
     /** 2D replays: the existing default keeps them about two seasons. */
-    val REPLAYS = Kind("replays", "2D replays", "watching a past game again on the map (the box score itself follows the settings above)", 2)
+    val REPLAYS = Kind("replays", "2D replays", "of the matches you watched live, and older ones saved before simulated matches stopped keeping them (the box score itself follows the settings above)", 2)
 
     fun keep(w: World, key: String): Int = w.boxKeep[key] ?: (KINDS.firstOrNull { it.key == key } ?: REPLAYS).default
 

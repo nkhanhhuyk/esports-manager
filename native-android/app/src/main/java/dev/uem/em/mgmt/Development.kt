@@ -29,62 +29,81 @@ object Development {
         else -> 1.0
     }
 
-    fun monthly(w: World) {
-        val rng = Rng.derive(w.seed, "dev", w.day)
-        val ctx = Growth.ctx(w)
-        for (p in w.players) {
-            if (p.retired) continue
-            val t = Catalogue.get(p.titleId)
-            val team = w.teams.getOrNull(p.teamId)
-            val age = Dates.ageFloat(p.birth, w.day)
-            val focus = team?.focus ?: "balanced"
-            val intensity = team?.intensity ?: 45
-            // Training staff: the head coach and assistant teach everyone, a positional coach the players of that position.
-            val (coachQ, assist, posCoach) = team?.let { Staffing.teaching(w, it, p.mainRole) } ?: Triple(35.0, 30.0, 0.0)
-            // Academy players train with the academy facility and develop a little faster (more with an academy director).
-            val academy = team != null && team.parentId >= 0
-            val facility = team?.let { w.orgs[it.orgId].facilities[if (academy) 2 else 0] } ?: 2
-            val director = if (academy) (Staffing.academy(w, team!!.orgId) - 25).coerceAtLeast(0.0) / 400 else 0.0
-            val trainMult = (0.75 + intensity / 200.0) * (0.85 + coachQ / 300 + assist / 600 + posCoach / 500 + facility / 50.0 + director) * (if (team != null) 1.0 else 0.6) * (if (academy) 1.1 else 1.0)
-            // The month's outlook (fourteen factors, see Growth) speeds or slows growth and decline and moves the potential.
-            val g = Growth.outlook(w, p, ctx, trainMult).score
-            var delta = 0.0
-            if (age < p.dev.peakAge) delta = max(0.0, p.pa - p.ca) * 0.05 * p.dev.growthRate * (0.6 + p.attrs[Attrs.LEARNING] / 125) * trainMult * Growth.growthMult(g)
-            else if (age > p.dev.declineAge) delta = -0.22 * p.dev.declineRate * (1 + (age - p.dev.declineAge) * 0.25) * (1.15 - min1(trainMult) * 0.15) * Growth.declineMult(g)
-            delta += rng.normal(0.0, 0.15)
-            p.pa = clamp(p.pa + Growth.paDrift(p, age, g), maxOf(p.ca, 1.0), 99.0)
-            if (team != null) {
-                p.fatigue = clamp(p.fatigue + (intensity - 60) * 0.15, 0.0, 100.0)
-                // A positional coach widens and deepens the player's character pool.
-                if (posCoach > 0 && t.characters.isNotEmpty()) {
-                    for (e in p.profChar.entries.sortedByDescending { it.value }.take(4)) p.profChar[e.key] = clamp(e.value + 0.25 * posCoach / 100 * trainMult, 0.0, 99.0)
-                    if (rng.chance(posCoach / 100 * 0.12)) {
-                        val role = t.role(p.mainRole)
-                        val fresh = t.characters.filter { it.fits(role) && it.id !in p.profChar }.let { if (it.isEmpty()) null else rng.pick(it) }
-                        if (fresh != null) p.profChar[fresh.id] = 30.0
-                    }
-                }
-                if (focus == "characters") {
-                    val top = p.profChar.entries.sortedByDescending { it.value }.take(6)
-                    for (e in top) p.profChar[e.key] = clamp(e.value + 0.8 * trainMult, 0.0, 99.0)
-                    if (t.characters.isNotEmpty() && rng.chance(0.25)) {
-                        val role = t.role(p.mainRole)
-                        val fresh = t.characters.filter { it.fits(role) && it.id !in p.profChar }.let { if (it.isEmpty()) null else rng.pick(it) }
-                        if (fresh != null) p.profChar[fresh.id] = 30.0
-                    }
+    fun monthly(w: World) { for (st in monthlySteps(w)) st() }
+
+    /** Players developed per step of [monthlySteps]. */
+    const val CHUNK = 2500
+
+    /**
+     * The month's development in parts of [CHUNK] players, in the same order and on the same random stream as one
+     * pass (the first part draws the month's context), so the app can pause between them: the whole pass was the
+     * longest single main-thread step of an ordinary simulated day.
+     */
+    fun monthlySteps(w: World): List<() -> Unit> {
+        var rng: Rng? = null
+        var ctx: Growth.Ctx? = null
+        val n = maxOf(1, (w.players.size + CHUNK - 1) / CHUNK)
+        return List(n) { k -> {
+            val r = rng ?: Rng.derive(w.seed, "dev", w.day).also { rng = it }
+            val c = ctx ?: Growth.ctx(w).also { ctx = it }
+            val from = k * CHUNK
+            val to = if (k == n - 1) w.players.size else minOf(w.players.size, (k + 1) * CHUNK)
+            for (i in from until to) developMonth(w, w.players[i], r, c)
+        } }
+    }
+
+    private fun developMonth(w: World, p: dev.uem.em.model.Player, rng: Rng, ctx: Growth.Ctx) {
+        if (p.retired) return
+        val t = Catalogue.get(p.titleId)
+        val team = w.teams.getOrNull(p.teamId)
+        val age = Dates.ageFloat(p.birth, w.day)
+        val focus = team?.focus ?: "balanced"
+        val intensity = team?.intensity ?: 45
+        // Training staff: the head coach and assistant teach everyone, a positional coach the players of that position.
+        val (coachQ, assist, posCoach) = team?.let { Staffing.teaching(w, it, p.mainRole) } ?: Triple(35.0, 30.0, 0.0)
+        // Academy players train with the academy facility and develop a little faster (more with an academy director).
+        val academy = team != null && team.parentId >= 0
+        val facility = team?.let { w.orgs[it.orgId].facilities[if (academy) 2 else 0] } ?: 2
+        val director = if (academy) (Staffing.academy(w, team!!.orgId) - 25).coerceAtLeast(0.0) / 400 else 0.0
+        val trainMult = (0.75 + intensity / 200.0) * (0.85 + coachQ / 300 + assist / 600 + posCoach / 500 + facility / 50.0 + director) * (if (team != null) 1.0 else 0.6) * (if (academy) 1.1 else 1.0)
+        // The month's outlook (fourteen factors, see Growth) speeds or slows growth and decline and moves the potential.
+        val g = Growth.outlook(w, p, ctx, trainMult).score
+        var delta = 0.0
+        if (age < p.dev.peakAge) delta = max(0.0, p.pa - p.ca) * 0.05 * p.dev.growthRate * (0.6 + p.attrs[Attrs.LEARNING] / 125) * trainMult * Growth.growthMult(g)
+        else if (age > p.dev.declineAge) delta = -0.22 * p.dev.declineRate * (1 + (age - p.dev.declineAge) * 0.25) * (1.15 - min1(trainMult) * 0.15) * Growth.declineMult(g)
+        delta += rng.normal(0.0, 0.15)
+        p.pa = clamp(p.pa + Growth.paDrift(p, age, g), maxOf(p.ca, 1.0), 99.0)
+        if (team != null) {
+            p.fatigue = clamp(p.fatigue + (intensity - 60) * 0.15, 0.0, 100.0)
+            // A positional coach widens and deepens the player's character pool.
+            if (posCoach > 0 && t.characters.isNotEmpty()) {
+                for (e in p.profChar.entries.sortedByDescending { it.value }.take(4)) p.profChar[e.key] = clamp(e.value + 0.25 * posCoach / 100 * trainMult, 0.0, 99.0)
+                if (rng.chance(posCoach / 100 * 0.12)) {
+                    val role = t.role(p.mainRole)
+                    val fresh = t.characters.filter { it.fits(role) && it.id !in p.profChar }.let { if (it.isEmpty()) null else rng.pick(it) }
+                    if (fresh != null) p.profChar[fresh.id] = 30.0
                 }
             }
-            if (abs(delta) < 0.05) continue
-            val step = delta / 0.66
-            var wsum = 0.0
-            var n = 0
-            for (a in Attrs.ALL) if (a.group != AttrGroup.Development) { wsum += groupWeight(focus, a.group); n++ }
-            val norm = n / wsum
-            for (a in Attrs.ALL) if (a.group != AttrGroup.Development) p.attrs[a.index] = clamp(p.attrs[a.index] + step * groupWeight(focus, a.group) * norm * a.trainability.coerceAtLeast(0.3), 1.0, 99.0)
-            p.attrVersion++
-            p.ca = Ratings.computeCA(p, t)
-            if (p.ca > p.pa) p.pa = p.ca
+            if (focus == "characters") {
+                val top = p.profChar.entries.sortedByDescending { it.value }.take(6)
+                for (e in top) p.profChar[e.key] = clamp(e.value + 0.8 * trainMult, 0.0, 99.0)
+                if (t.characters.isNotEmpty() && rng.chance(0.25)) {
+                    val role = t.role(p.mainRole)
+                    val fresh = t.characters.filter { it.fits(role) && it.id !in p.profChar }.let { if (it.isEmpty()) null else rng.pick(it) }
+                    if (fresh != null) p.profChar[fresh.id] = 30.0
+                }
+            }
         }
+        if (abs(delta) < 0.05) return
+        val step = delta / 0.66
+        var wsum = 0.0
+        var n = 0
+        for (a in Attrs.ALL) if (a.group != AttrGroup.Development) { wsum += groupWeight(focus, a.group); n++ }
+        val norm = n / wsum
+        for (a in Attrs.ALL) if (a.group != AttrGroup.Development) p.attrs[a.index] = clamp(p.attrs[a.index] + step * groupWeight(focus, a.group) * norm * a.trainability.coerceAtLeast(0.3), 1.0, 99.0)
+        p.attrVersion++
+        p.ca = Ratings.computeCA(p, t)
+        if (p.ca > p.pa) p.pa = p.ca
     }
 
     private fun min1(x: Double) = if (x > 1) 1.0 else x

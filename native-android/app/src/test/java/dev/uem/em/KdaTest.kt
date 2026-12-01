@@ -22,8 +22,9 @@ class KdaTest {
         TestData.init(); BoxStore.clear()
         val w = WorldGen.create(TestData.source, "kda", "K", Dates.day(2026, 11, 21))
         w.simDetail = "full"
-        if (System.getenv("UEM_KDA_DIAG") != null) w.replays = "all"
-        Advance.run(w, 75)
+        val diag = System.getenv("UEM_KDA_DIAG") != null
+        if (diag) Advance.recordAll = true
+        try { Advance.run(w, 75) } finally { Advance.recordAll = false }
         val out = StringBuilder()
         val problems = ArrayList<String>()
         for (id in w.titles) {

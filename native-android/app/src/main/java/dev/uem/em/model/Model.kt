@@ -147,6 +147,8 @@ class World(
     val gamePop: MutableMap<String, Double> = HashMap(),
     /** Which old box scores to keep (see game.BoxRetention): category → past seasons kept (-1 all, 0 only this season); missing = default. */
     val boxKeep: MutableMap<String, Int> = HashMap(),
+    /** Series watched (or played) live, oldest first, the last 200: the only matches that keep a 2D replay (Watch → Watched live). */
+    val watched: MutableList<Int> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

@@ -1217,3 +1217,72 @@ stripped, a second pass removes nothing, the settings survive a save and load.
   swap-back step.
 * Not tested here: anything on a phone (no device in this environment) — the screen-off foreground service, the
   notification permission prompt, real frame times and the save time on the phone that crashed.
+
+## Thirty-first follow-up: phone heat and lag while simulating
+
+Reported: the phone gets very hot and the game is laggy while it simulates. Asked: optimise for Android, and drop
+2D replays for now (the 2D engine only when watching live).
+
+### What changed
+
+* **No 2D replays of simulated matches.** `Advance.shouldRecord` is now always false: background series no longer
+  record replay frames and events, encode them, or write them into the weekly box score files. A series you watch
+  live (Watch, a fixture's Watch live, your own matches) plays on the 2D engine as before and keeps its replay in
+  the match report; Watch → **Watched live** lists them (`World.watched`, the last 200). Replays saved before this
+  build stay watchable until the box score settings remove them. The old Settings → Replays choice is gone (the field
+  stays in saves, unread); box scores, statistics and history are kept exactly as before. The match engines are
+  unchanged and recording never changed a series' result (`ReplayTest`); the only difference is that a few series
+  that used the full engine only because they kept a replay (in Balanced: league finals of games you neither manage
+  nor follow, Nations Cup qualifier finals) now use the quick model like the rest of their event.
+* **Screens redraw about once a second while simulating**, not after every day. Before, each simulated day bumped
+  the screen version (every open screen recomposed: tables, lists, standings) and the root of the app read the
+  simulation's per-day progress, so the whole screen was rebuilt after every day. Now the top banner (date, days,
+  progress) updates every day on its own; the screens refresh at most once a second, at each season change and
+  after the long days. The endless animated progress bar of Infinite runs (a redraw every frame) is now a still bar
+  showing the season's progress. The followed-team strip recomputes with the screens.
+* **Simulation speed: Auto (new default), Full speed, Cool.** Auto uses half the CPU cores like the old Balanced,
+  but reads the phone's temperature (Android 10+: thermal status; Android 11+: the thermal headroom forecast, so it
+  slows down before the phone throttles — `Thermal.kt`): warm → one thread fewer and a short rest after each day,
+  hot → two threads and a rest as long as the day (the processor idles half the time), very hot → one thread and
+  three times the day. Full speed only slows down when the phone is very hot; Cool uses two threads and always rests
+  half a day's time. Results never depend on the pace (each series has its own random stream; `PacingTest` runs the
+  same world on one thread and on all of them). The banner says when the game is slowing down to cool the phone.
+  Old "Balanced" choices read as Auto.
+* **The day in small steps.** The world still changes on the main thread a day at a time (so screens never read
+  it half-written by another thread), but now in steps — the day's start (call-ups, circuits, ecosystem, nations,
+  events, patches), each batch of results, then daily, each monthly and each weekly part, the market, the season's
+  end — with a pause after each, where taps and frames are handled. Before, the whole end of the day was one block:
+  on the first day of a week (scrims, solo queue, ambitions, mentoring, development…) several hundred milliseconds
+  on a phone, during which the screen did not respond. The scrims' games (which only read the world) now run on the
+  simulation threads like the series (`Scrims.plan / play / apply`). Same order, same results.
+* **Monthly development in parts** of 2,500 players (same order, same random stream), the last long block of an
+  ordinary day.
+* **Fewer saves in the middle of long runs:** every 60 days (90 on Infinite and multi-season runs) instead of 30,
+  plus each season's end on long runs and the save when the run ends (Autosave after every Continue is unchanged).
+  Each save compresses the whole world: a few seconds of full processor load on a late-career phone.
+
+### Measured (`DayPhaseProbeTest`, 150 days from 21 Nov 2026, seven games, this build machine — not a phone)
+
+| | processor time | wall time | series per day |
+|---|---|---|---|
+| a 2D replay recorded for every series (upper bound of what replays cost) | 250 s | 68 s | 360 ms |
+| no replays (this build, Simulation detail Balanced) | 175 s | 47 s | 234 ms |
+| Simulation detail Fast | 117 s | 32 s | 124 ms |
+
+The three rows were run one after the other on the same machine (it is shared: repeated runs of the same
+configuration varied by up to 30 %). The old default recorded only the important series (yours, followed teams,
+internationals, Worlds, league finals), so a normal career saves less than the first row suggests, most during
+international events. Longest single step on the main thread (what a tap may wait for), long days excluded: after the
+first days of a new career (one-off set-up, 300–400 ms) the slowest steps are 70–95 ms here (monthly economy,
+weekly ambitions, solo queue, mentoring); before, the whole end of a weekly or monthly day ran as one block of
+250–600 ms here. A phone is slower than this machine; how much depends on the phone.
+
+`SimLoopTest`: 10 simulated days in the real app redraw the screens once (they redrew after every day before).
+`PacingTest`: 5,346 simulated games over 75 days and none kept a replay although the old setting asked for every
+match; thread counts and rests follow the mode and the heat; the same world simulated on one thread (as when the
+phone is very hot) and on all of them gives identical results.
+
+Not tested here: anything on a phone (no device or emulator in this environment) — the real temperature readings
+(Android's thermal status and headroom need a device; the unit tests use fixed heat levels), frame times, and how
+much cooler a given phone runs.
+

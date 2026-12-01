@@ -111,7 +111,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
         item { AppearanceCard(vm) }
         item {
             Card("Simulation detail") {
-                Muted("Full: every match is played on the 2D engines (most detailed, slowest). Balanced (default): the top leagues of the games you manage or follow and every international event on the 2D engines; second-tier leagues (Challengers, academies) and the other games' regular leagues on a quick model. Fast: every match without your team or a followed team, and that keeps no replay, uses the quick model (results, drafts and box scores, no replay) — several times faster on a phone. Matches you watch or play always use the full engines.", 11)
+                Muted("Full: every match is played on the detailed match engines (most detailed, slowest, warmest). Balanced (default): the top leagues of the games you manage or follow and every international event on the detailed engines; second-tier leagues (Challengers, academies) and the other games' regular leagues on a quick model. Fast: every match without your team or a followed team uses the quick model (results, drafts and box scores) — several times faster and much cooler on a phone. Matches you watch live always use the 2D engines.", 11)
                 val modes = listOf("full", "balanced", "fast")
                 Tabs(listOf("Full", "Balanced", "Fast"), modes.indexOf(w.simDetail).coerceAtLeast(0)) { w.simDetail = modes[it]; vm.edit() }
                 Gap(8)
@@ -181,13 +181,12 @@ fun SettingsScreen(vm: GameVm, w: World) {
             }
         }
         item {
-            Card("Replays") {
-                val opts = listOf("important" to "Important (recommended)", "mine" to "My and followed teams", "all" to "Every match", "off" to "Off")
-                Tabs(opts.map { it.second }, opts.indexOfFirst { it.first == w.replays }.coerceAtLeast(0)) { w.replays = opts[it].first; vm.edit() }
-                Muted("Which background matches keep a 2D replay (matches you watch always do). Important = your and followed teams, internationals, Worlds and league finals. Replays older than about two seasons are removed at the season change; box scores are always kept.", 11)
+            Card("2D matches") {
+                Muted("Simulated matches keep no 2D replay: recording them heated the phone and slowed long simulations. To see a match on the 2D engine, watch it live (Watch, or a fixture's Watch live); a series you watch keeps its replay in the match report. Replays saved before this change stay watchable until the box score settings below remove them. Box scores are kept as before.", 11)
                 if (w.userOrg < 0) {
                     Gap(6)
                     Tabs(listOf("Stop before followed teams play", "Do not stop"), if (w.stopForFollowed) 0 else 1) { w.stopForFollowed = it == 0; vm.edit() }
+                    Muted("Stopping lets you watch your followed teams' matches live.", 10)
                 }
             }
         }
@@ -201,7 +200,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
             Card("Autosave") {
                 val opts = listOf("advance" to "After every Continue", "off" to "Off")
                 Tabs(opts.map { it.second }, if (w.autosave == "off") 1 else 0) { w.autosave = opts[it].first; vm.edit() }
-                Muted("After every Continue, whatever its length (a day, a month, to a date, seasons, infinite); long runs also save every month and at each season's end. The game also saves when you leave the app.")
+                Muted("After every Continue, whatever its length (a day, a month, to a date, seasons, infinite); long runs also save every two months (three on endless and multi-season runs) and at each season's end. The game also saves when you leave the app.")
             }
         }
         item { BoxScoreSettings(vm, w) }
@@ -372,7 +371,7 @@ internal fun BoxScoreSettings(vm: GameVm, w: World) {
     var bytes by remember { mutableStateOf(-1L) }
     LaunchedEffect(vm.version) { bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { vm.boxBytes() } }
     Card("Save old box scores") {
-        Muted("Per-game box scores (and 2D replays) are kept on the phone beside the save, in weekly files" +
+        Muted("Per-game box scores (and the 2D replays of matches you watched) are kept on the phone beside the save, in weekly files" +
             (if (bytes >= 0) " (now %.1f MB)".format(bytes / 1_048_576.0) else "") +
             ". Results, tables, statistics, awards and history always stay; only the per-game pages of older matches go. Applied when each season ends, or now. Deleting cannot be undone.", 11)
         Gap(6)

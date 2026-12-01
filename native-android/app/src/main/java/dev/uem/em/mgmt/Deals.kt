@@ -166,6 +166,13 @@ object Deals {
 
     /** Weekly: scrims build chemistry and sharpness but tire players. */
     fun weeklyScrims(w: World) {
+        scrimLoads(w)
+        // The blocks themselves: picks, results, what works on this patch.
+        Scrims.weekly(w)
+    }
+
+    /** The week's scrim load on every team: chemistry and meta adaptation from practice, fatigue for the players. */
+    fun scrimLoads(w: World) {
         for (team in w.teams) {
             if (!team.active || team.nationalOf.isNotEmpty()) continue
             val n = team.scrims.coerceIn(0, 6)
@@ -174,7 +181,5 @@ object Deals {
             team.metaAdapt = clamp(team.metaAdapt + (n - 2) * 0.4 + 0.5 * ((Staffing.adaptLevel(w, team) - 30) / 70).coerceAtLeast(0.0), 30.0, 99.0)
             for (pid in team.lineup) if (pid >= 0) w.players[pid].fatigue = clamp(w.players[pid].fatigue + n * 1.4, 0.0, 100.0)
         }
-        // The blocks themselves: picks, results, what works on this patch.
-        Scrims.weekly(w)
     }
 }

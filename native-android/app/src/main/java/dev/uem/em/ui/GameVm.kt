@@ -15,6 +15,7 @@ import dev.uem.em.data.GameData
 import dev.uem.em.game.Advance
 import dev.uem.em.SimService
 import kotlinx.coroutines.yield
+import kotlinx.coroutines.delay
 import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.model.World
@@ -84,7 +85,7 @@ sealed class Screen {
 class Busy(val label: String, val done: Int, val total: Int)
 
 /** A simulation running while the screens stay usable: what it is doing, days done and planned (0: until stopped). */
-class SimState(val label: String, val done: Int, val total: Int, val until: Int = 0)
+class SimState(val label: String, val done: Int, val total: Int, val until: Int = 0, val heat: Int = 0)
 
 /**
  * App state: the world (mutated only by the simulation thread while busy), a version counter the
@@ -140,14 +141,14 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     var tipsSeen by mutableStateOf(prefs.getStringSet("tips", emptySet())?.toSet() ?: emptySet())
     fun dismissTip(id: String) { tipsSeen = tipsSeen + id; prefs.edit().putStringSet("tips", tipsSeen).apply() }
     fun resetTips() { tipsSeen = emptySet(); prefs.edit().putStringSet("tips", emptySet()).apply() }
-    /** Simulation speed: "full" (every core), "balanced" (half, default), "cool" (two cores: cooler phone, longer battery). */
+    /** Simulation speed: "auto" (default: half the cores, slowing down as the phone warms up), "full" (every core), "cool" (two cores and rests). */
     fun setSpeedMode(mode: String) { dev.uem.em.game.Advance.speedMode = mode; prefs.edit().putString("speed", mode).apply() }
     fun speedMode(): String = dev.uem.em.game.Advance.speedMode
 
     init {
         PictureStore.dir = File(app.filesDir, "pictures")
         Pics.online = prefs.getBoolean("pictures", true)
-        dev.uem.em.game.Advance.speedMode = prefs.getString("speed", "balanced") ?: "balanced"
+        dev.uem.em.game.Advance.speedMode = prefs.getString("speed", "auto") ?: "auto"
         BoxStore.store = store.pages()
         viewModelScope.launch(Dispatchers.Default) {
             try {
@@ -504,10 +505,16 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             if (autopilot) w.autopilot = true
             var done = 0; var since = 0; var forUser = false
             val startSeason = w.season
+            // Screens redraw about once a second while it runs (not after every day): drawing a full screen of
+            // tables after each simulated day kept the main thread and the graphics busy, and the phone warm.
+            var refreshed = System.nanoTime()
             try {
                 SimService.update(app, label, 0, days ?: 0)
                 while ((days == null || done < days) && (endDay == null || w.day < endDay) && !cancel.get()) {
                     if (stopForUser && done > 0 && Advance.userPlaysOn(w, w.day + 1)) { forUser = true; break }
+                    // The phone's temperature sets the pace (threads, rests between days); never the results.
+                    Advance.heat = dev.uem.em.Thermal.level(app)
+                    val dayStart = System.nanoTime()
                     val season = w.season
                     val heavy = Advance.heavyDay(w)
                     if (heavy != null) {
@@ -515,20 +522,31 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                         busyState.value = Busy(heavy, done, days ?: 0)
                         try { withContext(Dispatchers.Default) { Advance.day(w) } } finally { busyState.value = null }
                     } else {
+                        // The day in small steps with a pause between each (taps and frames are handled in between);
+                        // what only reads the world (the series, the scrims' games) runs on the simulation threads.
                         val r = Advance.DayRun(w)
-                        r.start(); yield()
+                        for (st in r.startSteps()) { st(); yield() }
                         while (true) {
                             val b = r.nextBatch() ?: break
                             val out = withContext(Dispatchers.Default) { Advance.sims(b) }
                             r.applyBatch(b, out); yield()
                         }
-                        r.finish()
+                        for (st in r.finishSteps()) {
+                            st.compute?.let { c -> withContext(Dispatchers.Default) { c() } }
+                            st.work(); yield()
+                        }
                     }
                     done++; since++
                     unsaved = true
-                    sim = SimState(label, done, days ?: 0, endDay ?: 0)
-                    touch()
+                    sim = SimState(label, done, days ?: 0, endDay ?: 0, Advance.heat)
+                    val now = System.nanoTime()
+                    if (now - refreshed >= REFRESH_NS || w.season != season || heavy != null) { refreshed = now; touch() }
                     SimService.update(app, "$label · ${Dates.format(w.day)}", done, days ?: 0)
+                    // A rest after the day (Auto once the phone warms up, Cool always): the processor idles and the
+                    // screens stay responsive.
+                    val rest = Advance.restAfter((System.nanoTime() - dayStart) / 1_000_000)
+                    var left = rest
+                    while (left > 0 && !cancel.get() && !saveRequested) { val d = minOf(left, 100L); delay(d); left -= d }
                     if (saveRequested || (saveEvery > 0 && since >= saveEvery) || (autopilot && w.season != season)) {
                         val asked = saveRequested
                         saveRequested = false; since = 0
@@ -563,10 +581,10 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         val w = world ?: return
         if (busy != null || sim != null) return
         when {
-            span == Span.INFINITE -> { runSim("Simulating until you stop", null, autopilot = true, saveEvery = 30); return }
+            span == Span.INFINITE -> { runSim("Simulating until you stop", null, autopilot = true, saveEvery = SAVE_EVERY_LONG); return }
             span.years > 0 -> {
                 val endDay = Season.endDay(w.season + span.years - 1)
-                runSim("Simulating ${span.years} seasons", maxOf(1, endDay - w.day), autopilot = true, saveEvery = 60, endDay = endDay) { _, _ ->
+                runSim("Simulating ${span.years} seasons", maxOf(1, endDay - w.day), autopilot = true, saveEvery = SAVE_EVERY_LONG, endDay = endDay) { _, _ ->
                     toast = if (cancel.get()) "Stopped in season ${w.season}" else "Simulated to the end of season ${w.season - 1} — welcome to ${w.season}"
                 }
                 return
@@ -581,7 +599,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             Span.WORLDS -> daysToWorlds(w) ?: run { toast = "This season's World Championships are under way or finished"; return }
             else -> 1
         }
-        runSim(if (span == Span.NEXT_MATCH) "Simulating to the next match" else "Simulating", days, stopForUser = span == Span.NEXT_MATCH, saveEvery = 30) { _, forUser ->
+        runSim(if (span == Span.NEXT_MATCH) "Simulating to the next match" else "Simulating", days, stopForUser = span == Span.NEXT_MATCH, saveEvery = SAVE_EVERY) { _, forUser ->
             if (forUser) toast = "Match day: your team plays tomorrow"
         }
     }
@@ -592,7 +610,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         if (busy != null || sim != null) return
         if (day <= w.day) { toast = "Pick a date after ${Dates.format(w.day)}"; return }
         val n = day - w.day
-        runSim("Simulating to ${Dates.format(day)}", n, autopilot = n > 200, saveEvery = 30) { done, _ -> if (done == n) toast = "Simulated to ${Dates.format(w.day)}" }
+        runSim("Simulating to ${Dates.format(day)}", n, autopilot = n > 200, saveEvery = SAVE_EVERY) { done, _ -> if (done == n) toast = "Simulated to ${Dates.format(w.day)}" }
     }
 
     /** Simulate up to the day before a fixture, then watch (or play) it live. */
@@ -649,6 +667,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             LiveMatch(w, pending.fixtureId).simRest()
             toast = "${w.teams[old.a].short} vs ${w.teams[old.b].short} was finished by the coaches"
         }
+        if (fixtureId !in w.watched) { w.watched.add(fixtureId); while (w.watched.size > 200) w.watched.removeAt(0) }
         // Without control of tactics the head coach drafts and plays; you watch.
         live = LiveMatch(w, fixtureId, spectate || !dev.uem.em.mgmt.Roles.can(w, "tactics")) { unsaved = true; save(silent = true) }
     }
@@ -660,6 +679,15 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
+        /** How often screens redraw while a simulation runs (the banner with the date updates every day). */
+        const val REFRESH_NS = 1_000_000_000L
+        /**
+         * Saves during a run (besides the one when it ends, and each season's end on runs of several seasons): every
+         * 60 days, every 90 on endless and multi-season runs. Each save compresses the whole world, so saving every
+         * month added a few seconds of full processor load per simulated month on a late-career phone.
+         */
+        const val SAVE_EVERY = 60
+        const val SAVE_EVERY_LONG = 90
         /** Tests only: pretend the game data takes this long to load (a slow phone). */
         @Volatile var initDelayMs = 0L
     }

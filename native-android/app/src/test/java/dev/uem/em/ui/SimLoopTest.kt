@@ -52,9 +52,16 @@ class SimLoopTest {
         var saved = false; sc.onActivity { saved = !vm.unsaved }
         assertTrue("autosaved after Continue", saved)
         // To a date (a calendar pick, ten days ahead).
+        // Screens redraw about once a second while it runs, not after every day.
+        var v0 = 0; sc.onActivity { v0 = vm.version }
+        val t0 = System.currentTimeMillis()
         sc.onActivity { vm.advanceTo(w.day + 10) }
         runUntilIdle(300_000)
         assertEquals(d0 + 17, w.day)
+        var v1 = 0; sc.onActivity { v1 = vm.version }
+        val secs = (System.currentTimeMillis() - t0) / 1000
+        println("simloop: 10 days in $secs s, ${v1 - v0} screen refreshes")
+        assertTrue("refreshes ${v1 - v0} in $secs s", v1 - v0 <= secs + 4)
         // Infinite, then Stop.
         // (Robolectric runs the whole endless loop inside one idle of the main looper, so Stop is pressed from
         // another thread, as a tap would arrive between two days.)

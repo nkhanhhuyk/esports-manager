@@ -121,7 +121,7 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                     item("Board", Icons.Rounded.Warning, screen = Screen.Board) { go(Screen.Board) }
                 } else item("Home", Icons.Rounded.Home, screen = Screen.Home) { go(Screen.Home) }
                 head("MATCHES")
-                item("Match centre", Icons.Rounded.PlayArrow, "watch any match live, recent replays", Screen.Watch) { go(Screen.Watch) }
+                item("Match centre", Icons.Rounded.PlayArrow, "watch any match live, series you watched", Screen.Watch) { go(Screen.Watch) }
                 item("Events", Icons.Rounded.Star, "standings, brackets, results", Screen.Comps) { go(Screen.Comps) }
                 item("Schedule", Icons.Rounded.DateRange, screen = Screen.Schedule) { go(Screen.Schedule) }
                 item("Create a competition", Icons.Rounded.Add, screen = Screen.CompEditor) { go(Screen.CompEditor) }
@@ -140,7 +140,7 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                 item("Save now", Icons.Rounded.Done, "overwrites the current file") { close(); vm.save() }
                 item("Save as new file…", Icons.Rounded.Add, "keeps the current file") { close(); vm.saveAsOpen = true }
                 item("Load or manage saves", Icons.AutoMirrored.Rounded.ExitToApp, "all save files: load, rename, delete, import") { close(); vm.tab(Screen.Start) }
-                item("Settings", Icons.Rounded.Settings, "job, delegation, back-up/export, replays, pictures", Screen.Settings) { go(Screen.Settings) }
+                item("Settings", Icons.Rounded.Settings, "job, delegation, simulation speed, back-up/export, pictures", Screen.Settings) { go(Screen.Settings) }
                 item("Everything else…", Icons.AutoMirrored.Rounded.List, "libraries, circuits, rankings", Screen.More) { go(Screen.More) }
                 Box(Modifier.size(8.dp))
             }

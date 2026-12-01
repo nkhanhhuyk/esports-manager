@@ -31,7 +31,7 @@ object Tips {
         Tip("market", "Signing players", "Free agents can be signed any time; other players only in the transfer windows. Shortlist and scout players first: their potential is uncertain until your scouts know them.", Screen.Market),
         Tip("search", "Find anything", "The magnifier in the top bar searches every player, team, organisation, event, character and screen.", Screen.Search, false),
         Tip("business", "Money", "Business is where sponsor deals are negotiated, content creators signed and fan events held at your venue. Finances shows where the money goes.", Screen.Business),
-        Tip("watch", "Watching other matches", "The match centre lets you watch any match live, step by step from the draft, or open the replays of finished ones.", Screen.Watch, false),
+        Tip("watch", "Watching other matches", "The match centre lets you watch any match live, step by step from the draft, or open again the series you watched (simulated matches keep no 2D replay).", Screen.Watch, false),
         Tip("menu", "Everything else", "The menu (top left) lists every screen; More groups them with the game libraries (items, runes, spells, objectives) and the history pages. Settings has the theme, delegation and saves.", Screen.More, false),
     )
 

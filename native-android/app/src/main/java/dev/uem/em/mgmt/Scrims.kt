@@ -35,7 +35,13 @@ object Scrims {
      * threads finish in changes nothing); the results are applied afterwards in block order. The app keeps the
      * world-changing part on its main thread, so this used to be the longest pause of a simulated week.
      */
-    fun weekly(w: World) {
+    fun weekly(w: World) { val wk = plan(w); play(w, wk); apply(w, wk) }
+
+    /** A week of scrims: the blocks drawn ([plan], changes the world), played ([play], reads it only), applied ([apply]). */
+    class Week internal constructor(internal val plans: List<Plan>) { internal var results: List<Result> = emptyList() }
+
+    /** The week's pairings (and each team's patch record rolled over). */
+    fun plan(w: World): Week {
         val plans = ArrayList<Plan>()
         for (id in w.titles) {
             val t = Catalogue.get(id)
@@ -57,18 +63,25 @@ object Scrims {
                 }
             }
         }
-        if (plans.isEmpty()) return
-        val strength = java.util.concurrent.ConcurrentHashMap<Int, Double>()
-        val results = dev.uem.em.game.Advance.parallel(plans.map { pl -> java.util.concurrent.Callable { play(w, pl, strength) } })
-        for (r in results) apply(w, r)
+        return Week(plans)
     }
 
+    /** Every block played on the simulation threads; reads the world, changes nothing (any thread). */
+    fun play(w: World, week: Week) {
+        if (week.plans.isEmpty()) return
+        val strength = java.util.concurrent.ConcurrentHashMap<Int, Double>()
+        week.results = dev.uem.em.game.Advance.parallel(week.plans.map { pl -> java.util.concurrent.Callable { play(w, pl, strength) } })
+    }
+
+    /** The results applied in block order. */
+    fun apply(w: World, week: Week) { for (r in week.results) apply(w, r) }
+
     /** A block to play: two teams of a game and server, the round of the week it belongs to. */
-    private class Plan(val t: TitleDef, val patch: Patch, val a: Team, val b: Team, val round: Int)
+    internal class Plan(val t: TitleDef, val patch: Patch, val a: Team, val b: Team, val round: Int)
 
     /** One game of a block: both sides' characters, the map, their strategies, who won. */
-    private class Game(val ca: List<String>, val cb: List<String>, val map: String, val styleA: String, val styleB: String, val aWins: Boolean)
-    private class Result(val plan: Plan, val games: List<Game>)
+    internal class Game(val ca: List<String>, val cb: List<String>, val map: String, val styleA: String, val styleB: String, val aWins: Boolean)
+    internal class Result(val plan: Plan, val games: List<Game>)
 
     /** A block played on a simulation thread: reads the world, changes nothing. */
     private fun play(w: World, pl: Plan, strength: java.util.concurrent.ConcurrentHashMap<Int, Double>): Result {

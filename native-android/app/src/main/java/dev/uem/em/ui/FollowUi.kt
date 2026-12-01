@@ -65,7 +65,8 @@ object Follow {
 @Composable
 fun FollowTicker(vm: GameVm, w: World) {
     val team = Follow.current(vm, w) ?: return
-    val (past, next) = remember(vm.version, team, w.day) { Follow.schedule(w, team) }
+    // Refreshed with the screens (about once a second while simulating), not after every simulated day.
+    val (past, next) = remember(vm.version, team) { Follow.schedule(w, team) }
     if (past.isEmpty() && next.isEmpty()) return
     Row(Modifier.fillMaxWidth().background(Ui.card).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(w.teams[team].short, color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { vm.go(Screen.Team(team)) })
