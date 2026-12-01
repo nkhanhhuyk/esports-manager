@@ -367,7 +367,7 @@ fun AppearanceCard(vm: GameVm) {
  * have their own setting. Applied at each season's end, or now.
  */
 @Composable
-private fun BoxScoreSettings(vm: GameVm, w: World) {
+internal fun BoxScoreSettings(vm: GameVm, w: World) {
     val kinds = dev.uem.em.game.BoxRetention.KINDS + dev.uem.em.game.BoxRetention.REPLAYS
     var bytes by remember { mutableStateOf(-1L) }
     LaunchedEffect(vm.version) { bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { vm.boxBytes() } }
@@ -381,17 +381,16 @@ private fun BoxScoreSettings(vm: GameVm, w: World) {
             Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                 Text(k.label, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Muted(k.note, 10)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val mode = when { v == dev.uem.em.game.BoxRetention.ALL -> 0; v == 0 -> 1; else -> 2 }
-                    Tabs(listOf("All", "None", "Custom"), mode) { i ->
-                        w.boxKeep[k.key] = when (i) { 0 -> dev.uem.em.game.BoxRetention.ALL; 1 -> 0; else -> if (v > 0) v else 2 }
-                        vm.edit()
-                    }
-                    if (mode == 2) {
-                        Pill("−") { w.boxKeep[k.key] = (v - 1).coerceAtLeast(1); vm.edit() }
-                        Text("$v season${if (v == 1) "" else "s"}", color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 6.dp, bottom = 6.dp))
-                        Pill("+") { w.boxKeep[k.key] = (v + 1).coerceAtMost(50); vm.edit() }
-                    }
+                val mode = when { v == dev.uem.em.game.BoxRetention.ALL -> 0; v == 0 -> 1; else -> 2 }
+                Tabs(listOf("All", "None", "Custom"), mode) { i ->
+                    w.boxKeep[k.key] = when (i) { 0 -> dev.uem.em.game.BoxRetention.ALL; 1 -> 0; else -> if (v > 0) v else 2 }
+                    vm.edit()
+                }
+                // Custom: how many past seasons, on a line of its own (the choices fill the width).
+                if (mode == 2) Row(Modifier.padding(start = 12.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Pill("−") { w.boxKeep[k.key] = (v - 1).coerceAtLeast(1); vm.edit() }
+                    Text("$v past season${if (v == 1) "" else "s"}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 6.dp, bottom = 6.dp))
+                    Pill("+") { w.boxKeep[k.key] = (v + 1).coerceAtMost(50); vm.edit() }
                 }
                 Muted(when { v == dev.uem.em.game.BoxRetention.ALL -> "Kept for good"; v == 0 -> "Only this season's (removed when it ends)"; else -> "This season's and the past $v" }, 10)
             }
