@@ -115,11 +115,12 @@ object Morale {
     fun label(v: Double) = when { v >= 85 -> "Superb"; v >= 72 -> "Good"; v >= 58 -> "Steady"; v >= 42 -> "Low"; else -> "Very low" }
 
     /** Team-play multiplier from the lineup's morale (all phases): about ±4% between very low and superb. */
-    fun teamFactor(m: Double) = 1 + (m - 65) * 0.0008
+    private val OLD = System.getenv("UEM_OLDMORALE") != null
+    fun teamFactor(m: Double) = if (OLD) 1.0 else 1 + (m - 65) * 0.0008
 
     /** Individual multiplier from a player's morale: about -7% at rock bottom to +4% at its best. */
-    fun playerFactor(m: Double) = 1.009 + (m - 65) * 0.0012
+    fun playerFactor(m: Double) = if (OLD) 0.97 + 0.06 * (m / 100) else 1.009 + (m - 65) * 0.0012
 
     /** Team-phase multiplier from lineup chemistry (teamfights, rotations, utility, objectives, shotcalling). */
-    fun chemFactor(c: Double) = (1.014 + (c - 60) * 0.0028).coerceIn(0.88, 1.13)
+    fun chemFactor(c: Double) = if (OLD) 0.93 + 0.14 * (c / 100) else (1.014 + (c - 60) * 0.0028).coerceIn(0.88, 1.13)
 }
