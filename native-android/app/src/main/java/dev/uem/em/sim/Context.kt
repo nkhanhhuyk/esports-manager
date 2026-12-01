@@ -107,13 +107,15 @@ object TeamContexts {
         // It works through every player (the engines play from the players' ratings), centred on a typical
         // staff so the overall level, and the kill and death calibration, stay where they were.
         val staff = dev.uem.em.mgmt.Staffing.matchFactor(w, team)
-        for (pc in players) for (i in pc.phase.indices) pc.phase[i] *= staff
-        val coach = 1 + (team.scrims.coerceIn(0, 6) - 2) * 0.002
-        // Chemistry and team morale matter beyond the ratings: chemistry shapes the team phases (about ±7%) and the
-        // whole game (about -5% to +4%), the lineup's morale every phase (about ±4%).
+        // Chemistry and team morale matter beyond the ratings: chemistry shapes the team phases (about ±7%, below) and
+        // the whole game (about -5% to +4%), the lineup's morale every phase (about ±4%). Whole-team effects work
+        // through every player, like the staff's, so fights and results stay consistent.
         val chemistry = dev.uem.em.mgmt.Chemistry.lineup(w, team, lineup)
-        val chem = dev.uem.em.mgmt.Morale.chemFactor(chemistry)
         val mood = dev.uem.em.mgmt.Morale.teamFactor(dev.uem.em.mgmt.Morale.lineup(w, lineup)) * dev.uem.em.mgmt.Morale.chemAll(chemistry)
+        val whole = staff * mood
+        for (pc in players) for (i in pc.phase.indices) pc.phase[i] *= whole
+        val coach = 1 + (team.scrims.coerceIn(0, 6) - 2) * 0.002
+        val chem = dev.uem.em.mgmt.Morale.chemFactor(chemistry)
         val meta = 0.97 + 0.04 * (team.metaAdapt / 100)
         val form = if (rng != null) 1 + rng.normal(0.0, TEAM_FORM_SD) else 1.0
         val n = Phase.entries.size
@@ -128,7 +130,7 @@ object TeamContexts {
             }
             var v = if (den > 0) num / den else players.sumOf { it.phase[pi] } / maxOf(1, players.size)
             if (Phase.entries[pi] == Phase.IGL && players.isNotEmpty()) v = 0.6 * players.maxOf { it.phase[pi] } + 0.4 * players.sumOf { it.phase[pi] } / players.size
-            var m = coach * meta * form * mood
+            var m = coach * meta * form
             if (Phase.entries[pi] in TEAM_PHASES) m *= chem
             phase[pi] = v * m
         }

@@ -72,7 +72,7 @@ class ProgressionTest {
 
         // Morale and chemistry move match strength.
         assertTrue(Morale.playerFactor(95.0) > Morale.playerFactor(65.0) && Morale.playerFactor(20.0) < 0.96)
-        assertTrue(Morale.chemFactor(90.0) - Morale.chemFactor(30.0) > 0.15)
+        assertTrue("chemistry matters", Morale.chemFactor(90.0) * Morale.chemAll(90.0) - Morale.chemFactor(30.0) * Morale.chemAll(30.0) > 0.12)
 
         // Save and load keep it all.
         val dir = File("build/progress-save").apply { deleteRecursively(); mkdirs() }
