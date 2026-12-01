@@ -214,7 +214,7 @@ class Col(val title: String, val width: Dp, val alignEnd: Boolean = true)
  * heading is ever cut off ("2028–2030", "RATING"). Widths only grow, so the table settles within a frame or two.
  */
 class FitWidths(val size: Int) {
-    private val extra = androidx.compose.runtime.mutableStateListOf<Float>().apply { repeat(size) { add(0f) } }
+    private val extra = androidx.compose.runtime.mutableStateListOf<Float>().also { l -> repeat(this.size) { l.add(0f) } }
     fun width(i: Int, base: Dp): Dp = maxOf(base, extra.getOrElse(i) { 0f }.dp).coerceAtMost(base * 2.5f)
     fun report(i: Int, natural: Dp) { if (enabled && i in extra.indices && natural.value > extra[i] + 0.5f) { extra[i] = natural.value; writes++ } }
 

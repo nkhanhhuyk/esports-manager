@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -111,9 +111,9 @@ fun FollowSwitch(vm: GameVm, w: World, modifier: Modifier) {
                     OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text("Search your teams and followed teams") }, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.padding(4.dp))
                     val list = choices.map { w.teams[it] }.filter { q.isBlank() || it.name.contains(q, true) || it.short.contains(q, true) || dev.uem.em.titles.Catalogue.get(it.titleId).short.contains(q, true) }
-                    LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                        items(list.size) { i ->
-                            val t = list[i]
+                    // A plain scrolling column (a lazy list inside a dialog's text never settled its layout).
+                    Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                        for (t in list.take(150)) {
                             Row(Modifier.fillMaxWidth().clickable { vm.tickerTeam = t.id; open = false }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TeamPic(t, 24.dp)
                                 Spacer(Modifier.width(8.dp))
