@@ -1187,3 +1187,18 @@ both are drawn whole; with fitting switched off the same check sees both clipped
 did nothing because of a shadowed `size` in its initialiser; the test caught it.) A broad screen-by-screen audit was
 tried and dropped: on the JVM test renderer the overflow flag of the text layout reported nearly every text as
 clipped, so it could not tell real cut-offs apart. Screens other than tables were not audited automatically.
+
+### Tests
+
+* Full unit suite: 151 tests, 0 failures, 14 skipped (opt-in long runs and probes), 2,323 s.
+* New: `SimLoopTest` (the real app simulating a week while drawing screens, autosaving; a calendar date; Infinite
+  stopped with Stop and saved), `HoldsTest`, `ProgressionTest`, `FitColumnsTest`; `AmbitionsTest` now also checks
+  that nobody is sold or traded within a season of joining and that AI clubs do not release a player they signed
+  within a season (three seasons: 0 and 0, with 443 transfers).
+* 24-season seven-game run with save / reload at four points: 3 tests OK, no invariant failure (QA_RESULTS).
+* Changed during this work because the full suite caught it: the first morale / chemistry version made fights less
+  decisive (see above); `BoxScoreTest` measures 400 games instead of 200 (its death shares were within noise of the
+  caps: 16 % at 200 games, 12 % at 600 for the same build); `SubsTest` allows a series that ended 2–0 before the
+  swap-back step.
+* Not tested here: anything on a phone (no device in this environment) — the screen-off foreground service, the
+  notification permission prompt, real frame times and the save time on the phone that crashed.
