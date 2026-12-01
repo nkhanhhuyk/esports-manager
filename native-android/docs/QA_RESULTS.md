@@ -190,12 +190,23 @@ it (a 134 MB block requested at `ProtoBuf.encodeToByteArray`). Saves are now str
 touched by a failed write. Not tested on the phone that crashed (no device here): the format was tested on JVM
 worlds of up to 12 simulated seasons and in the long harness runs below.
 
+### 24-season run (December 2026 build)
+
+Seven games, seed `qa-2`, 24 seasons (2027–2050) with the competition invariants checked every season and the world
+saved and reloaded at four points (state digest compared): **3 tests OK, 0 failures**, 6,138 s on the JVM (with
+the unit test suite running beside it). Heap after GC per season 285–766 MB (the one-off peak of the season-2038
+reload point was 851 MB, against 960–1,010 MB in the earlier runs of the same seed; every season so far lower than
+before). Saves (format 2): 24 MB in 2029, 39 MB in 2034, 56 MB in 2038, 100 MB for the final 2051 world (35,762
+players, 339,051 fixtures); save + load at the reload points 2.7–5.6 s. The run was started before the final
+morale / chemistry calibration (which changes match strength only, not saving or the competition rules).
+
 ## 4. Known issues
 
 | Priority | Issue | Reproduce | Why it is not fixed here |
 |---|---|---|---|
 | fixed (later) | CS2 Nuke: attackers won about 13 % of rounds | `UEM_MAPSTATS=24 UEM_MAPSTATS_ONLY=cs2:nuke …MapStatsProbeTest` | Squeaky and Hut doors added, then a calibrated holding edge (`holdScale` in `maps_topology.json`, with its sweep): 42 %. Summit (66 → 47 %) and Corrode (62 → 48 %) calibrated the same way |
-| high (partly fixed) | League dynasties | 12-season run, seed `qa-2`: most titles by one club per league 32/31/28/25/23/20/20/20 of 36 before, 35/22/21/20/19/19/19/18 after | dominant clubs no longer buy other clubs' players and can lose theirs to rivals; one league (APNES) still had a 35-of-36 dynasty: academies keep feeding the dominant club |
+| medium | The richest organisation grows fast in very long careers | 24-season run, seed `qa-2`: richest balance 57.5 M in 2038 (as before), then 66 M in 2039 and 489 M in 2050; median 1.0 → 1.6 M | first seen in this run (earlier runs stopped at 2038); cause not yet isolated; candidates: fan growth from trophies compounding, and the dynamic prize pools growing with popularity (owners' withdrawals do not keep up) |
+| high (partly fixed) | League dynasties | 12-season run, seed `qa-2`: most titles by one club per league 32/31/28/25/23/20/20/20 of 36 before, 35/22/21/20/19/19/19/18 after | dominant clubs no longer buy other clubs' players and can lose theirs to rivals; one league (APNES) still had a 35-of-36 dynasty: academies keep feeding the dominant club. 24-season run: APNES 59/72, LEC 55/72, WR SEA 53/72 |
 | fixed (later) | Money accumulated at the top | same run: richest organisation 95.5 M → 57.6 M, flat from 2033 | AI owners take 3 % a month of cash above a two-year reserve (`Economy.OWNER_SHARE`) |
 | fixed (later) | One map pool for every season | `MapPoolsTest` | major patches rotate the pools (real maps return, fictional maps are released), in force next season; More → Maps |
 | medium | No device profiling | — | no phone or emulator in this environment |
