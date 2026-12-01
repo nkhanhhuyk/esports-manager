@@ -82,6 +82,10 @@ class SaveStore(private val root: File) {
             if (!f.exists()) return null
             return GZIPInputStream(f.inputStream().buffered()).use { ProtoBuf.decodeFromByteArray(ListSerializer(MatchRecord.serializer()), it.readBytes()) }
         }
+
+        override fun delete(saveName: String, page: Int) { File(pagesDir(saveName), "$page.bin").delete() }
+
+        override fun bytes(saveName: String): Long = pagesDir(saveName).listFiles()?.sumOf { it.length() } ?: 0
     }
 
     private fun metaFile(slot: String) = File(root, "$slot.meta.json")

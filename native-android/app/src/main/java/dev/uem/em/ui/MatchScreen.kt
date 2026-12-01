@@ -117,7 +117,8 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
             }
         }
         if (!f.done) item { MatchPreview(vm, w, f, t) }
-        else if (rec == null) item { Card { Muted("Box scores are not available for this match (they are kept for every match from now on; very old weekly pages may have been trimmed).") } }
+        else if (rec == null) item { Card { Muted(if (f.page == dev.uem.em.game.BoxRetention.DELETED) "This match's box score was removed by your settings (Settings → Save old box scores). The result and the statistics stay."
+            else "Box scores are not available for this match (they are kept for every match from now on; very old weekly pages may have been trimmed).") } }
         else {
             item {
                 Tabs(rec.games.mapIndexed { i, g -> "${if (t.isMoba) "Game" else "Map"} ${i + 1} · ${w.teams[if (g.winner == 0) f.a else f.b].short}" } + "Series", gi) { gi = it }

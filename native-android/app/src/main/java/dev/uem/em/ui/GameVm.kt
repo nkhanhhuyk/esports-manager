@@ -329,6 +329,27 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     }
 
     /** Download pictures into the phone's picture cache so they show offline. */
+    /** Apply the box score settings now (otherwise at the next season's end), then save. */
+    fun applyBoxRetention() {
+        val w = world ?: return
+        if (busy != null || sim != null) return
+        busy = Busy("Removing old box scores…", 0, 0)
+        viewModelScope.launch {
+            val r = try {
+                saveLock.withLock { withContext(Dispatchers.IO) { dev.uem.em.game.BoxRetention.apply(w) { d, n -> busy = Busy("Removing old box scores…", d, n) } } }
+            } catch (e: Exception) { toast = "Could not remove old box scores: ${e.message}"; null }
+            busy = null
+            if (r != null) {
+                toast = if (r.deleted + r.replaysCleared == 0) "Nothing to remove: every box score is within your settings"
+                    else "Removed ${r.deleted} old box scores" + (if (r.replaysCleared > 0) " and ${r.replaysCleared} 2D replays" else "") + " (${r.pagesRemoved} weekly files deleted)"
+                unsaved = true; touch(); save(silent = true)
+            }
+        }
+    }
+
+    /** Bytes of this career's stored box score pages. */
+    fun boxBytes(): Long = world?.let { runCatching { store.pages().bytes(it.pagesName()) }.getOrDefault(0L) } ?: 0L
+
     fun downloadPictures(titles: Set<String>) {
         val w = world ?: return
         if (busy != null) return

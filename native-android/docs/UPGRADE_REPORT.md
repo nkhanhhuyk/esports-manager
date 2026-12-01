@@ -1188,6 +1188,21 @@ did nothing because of a shadowed `size` in its initialiser; the test caught it.
 tried and dropped: on the JVM test renderer the overflow flag of the text layout reported nearly every text as
 clipped, so it could not tell real cut-offs apart. Screens other than tables were not audited automatically.
 
+### Save old box scores (Settings)
+
+Like Basketball GM: for each kind of event — World Championships, international events, national teams, top-flight
+leagues, other professional events (second divisions, academy leagues, qualifiers, your own competitions), amateur
+and university circuits — choose **All** (kept for good), **None** (only this season's; removed when it ends) or
+**Custom** (this season's and the past N). "Your teams and followed teams" keeps their games at least as long as
+you set, whatever the event; **2D replays** have their own setting (default: two seasons, as before). Applied at
+each season's end or with **Apply now**; the card shows how much the box score files take. Everything defaults to
+All, so nothing changes until you choose. Results, tables, statistics, awards and history are never removed; a match
+whose box score was removed says so. Box scores were already stored beside the save in weekly files (never all in
+memory), so this saves storage space and export size rather than memory. `BoxRetentionTest`: one season with
+leagues on None, world championships on All, replays on None and a followed team kept: 1,263 league box scores
+removed (results kept), the followed team's 51 games and all 80 world championship games kept with their replays
+stripped, a second pass removes nothing, the settings survive a save and load.
+
 ### Tests
 
 * Full unit suite: 151 tests, 0 failures, 14 skipped (opt-in long runs and probes), 2,323 s.

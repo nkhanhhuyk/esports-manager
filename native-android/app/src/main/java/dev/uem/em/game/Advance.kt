@@ -397,10 +397,11 @@ object Advance {
         dev.uem.em.mgmt.Ambitions.ensure(w)
         dev.uem.em.mgmt.Ambitions.seasonReview(w, rng)
         for (p in w.players) if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) }
-        BoxStore.pruneReplays(w, w.day - 700)
         dev.uem.em.comp.Prestige.update(w, w.season)
         dev.uem.em.comp.Prizes.rollover(w)
         w.season++
+        // Old box scores and 2D replays the settings no longer keep (Settings → Save old box scores).
+        runCatching { BoxRetention.apply(w) }
         // Map pool changes announced by last season's major patches come into force.
         dev.uem.em.mgmt.MapPools.rollover(w)
         dev.uem.em.mgmt.MapPools.prune(w)

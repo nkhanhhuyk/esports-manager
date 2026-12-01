@@ -18,6 +18,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -203,6 +204,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
                 Muted("After every Continue, whatever its length (a day, a month, to a date, seasons, infinite); long runs also save every month and at each season's end. The game also saves when you leave the app.")
             }
         }
+        item { BoxScoreSettings(vm, w) }
         item {
             Card("Pictures offline") {
                 Muted("Pictures you have seen stay on the phone (up to 400 MB). Download them all now to see them without internet:", 11)
@@ -354,6 +356,50 @@ fun AppearanceCard(vm: GameVm) {
             Muted("Tips for a new career on Home", 12)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { vm.resetTips(); vm.toast = "Tips will show on Home again" }) { Text("Show tips again", color = Ui.accent) }
+        }
+    }
+}
+
+
+/**
+ * Save old box scores (like Basketball GM): for each kind of event keep its box scores for good (All), only this
+ * season (None) or a number of past seasons (Custom); your and followed teams' games can be kept longer; 2D replays
+ * have their own setting. Applied at each season's end, or now.
+ */
+@Composable
+private fun BoxScoreSettings(vm: GameVm, w: World) {
+    val kinds = dev.uem.em.game.BoxRetention.KINDS + dev.uem.em.game.BoxRetention.REPLAYS
+    var bytes by remember { mutableStateOf(-1L) }
+    LaunchedEffect(vm.version) { bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { vm.boxBytes() } }
+    Card("Save old box scores") {
+        Muted("Per-game box scores (and 2D replays) are kept on the phone beside the save, in weekly files" +
+            (if (bytes >= 0) " (now %.1f MB)".format(bytes / 1_048_576.0) else "") +
+            ". Results, tables, statistics, awards and history always stay; only the per-game pages of older matches go. Applied when each season ends, or now. Deleting cannot be undone.", 11)
+        Gap(6)
+        for (k in kinds) {
+            val v = dev.uem.em.game.BoxRetention.keep(w, k.key)
+            Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                Text(k.label, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Muted(k.note, 10)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val mode = when { v == dev.uem.em.game.BoxRetention.ALL -> 0; v == 0 -> 1; else -> 2 }
+                    Tabs(listOf("All", "None", "Custom"), mode) { i ->
+                        w.boxKeep[k.key] = when (i) { 0 -> dev.uem.em.game.BoxRetention.ALL; 1 -> 0; else -> if (v > 0) v else 2 }
+                        vm.edit()
+                    }
+                    if (mode == 2) {
+                        Pill("−") { w.boxKeep[k.key] = (v - 1).coerceAtLeast(1); vm.edit() }
+                        Text("$v season${if (v == 1) "" else "s"}", color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 6.dp, bottom = 6.dp))
+                        Pill("+") { w.boxKeep[k.key] = (v + 1).coerceAtMost(50); vm.edit() }
+                    }
+                }
+                Muted(when { v == dev.uem.em.game.BoxRetention.ALL -> "Kept for good"; v == 0 -> "Only this season's (removed when it ends)"; else -> "This season's and the past $v" }, 10)
+            }
+        }
+        Gap(4)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Pill("Apply now", Ui.accent, androidx.compose.ui.graphics.Color.White) { vm.applyBoxRetention() }
+            Pill("Keep everything") { for (k in dev.uem.em.game.BoxRetention.KINDS) w.boxKeep[k.key] = dev.uem.em.game.BoxRetention.ALL; vm.edit() }
         }
     }
 }

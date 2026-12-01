@@ -12,6 +12,10 @@ object BoxStore {
     interface PageStore {
         fun write(saveName: String, page: Int, records: List<MatchRecord>)
         fun read(saveName: String, page: Int): List<MatchRecord>?
+        /** Remove a page that no longer holds any box score. */
+        fun delete(saveName: String, page: Int) = write(saveName, page, emptyList())
+        /** Bytes of all pages of a save (0 when unknown). */
+        fun bytes(saveName: String): Long = 0
     }
 
     @Volatile var store: PageStore? = null
@@ -64,6 +68,9 @@ object BoxStore {
             page++
         }
     }
+
+    /** Drop cached copies of a page (after it was rewritten). */
+    fun forget(page: Int) { synchronized(pageCache) { pageCache.remove(page) } }
 
     fun get(w: World, fixtureId: Int): MatchRecord? {
         recent[fixtureId]?.let { return it }
