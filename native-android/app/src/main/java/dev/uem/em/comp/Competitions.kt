@@ -262,19 +262,19 @@ object Season {
                 val strength = leagueStrength(l)
                 val prizeBase = t.prizeScale * 1_000_000 * (if (l.tier == 1) 0.08 else 0.012) * (0.4 + strength / 100)
                 val list = ArrayList<Competition>()
+                // The league's format this season (reviewed now and then: regular season, playoff size, format, best-of).
+                val lf = Formats.leagueFormat(w, t, l, season, size)
                 for (sp in SPLITS) {
-                    val dbl = true
+                    val dbl = lf.rs == "drr"
                     val rounds = (if (size % 2 == 0) size - 1 else size) * (if (dbl) 2 else 1)
                     val perWeek = maxOf(sp.dows.size, kotlin.math.ceil(rounds / sp.weeks.toDouble()).toInt()).coerceAtMost(7)
                     val dows = if (perWeek <= sp.dows.size) sp.dows else (sp.dows + EXTRA_DAYS.filter { it !in sp.dows }).take(perWeek)
                     val days = matchDays(D(sp.m, sp.d), rounds, dows)
-                    val (poType, take) = when {
-                        l.tier == 2 || size < 8 -> StageType.SINGLE_ELIM to 4
-                        !t.isMoba -> StageType.DOUBLE_ELIM to 8
-                        else -> StageType.SINGLE_ELIM to 6
-                    }
-                    val regAdv = Stage("Regular Season", if (dbl) StageType.DRR else StageType.RR, D(sp.m, sp.d), t.formats.first.n, dows, advance = minOf(take, size))
-                    val po = stage("Playoffs", poType, days.last() + 4, t.formats.second.n, daysBetween = if (poType == StageType.DOUBLE_ELIM) 2 else 3)
+                    val poType = if (lf.po == "double") StageType.DOUBLE_ELIM else StageType.SINGLE_ELIM
+                    val take = minOf(lf.teams, size)
+                    val regAdv = Stage("Regular Season", if (dbl) StageType.DRR else StageType.RR, D(sp.m, sp.d), t.formats.first.n, dows, advance = take)
+                    val po = stage("Playoffs", poType, days.last() + 4, lf.bo, daysBetween = if (poType == StageType.DOUBLE_ELIM || lf.po == "gauntlet") 2 else 3)
+                    if (lf.po == "gauntlet") po.variant = "gauntlet"
                     list.add(mk(w, t, season, "${l.name} $season Split ${sp.n}", "${l.short} S${sp.n}", if (l.tier == 1) CompTier.LEAGUE else CompTier.CHALLENGER, l,
                         listOf("league:${l.id}"), listOf(regAdv, po), prizeBase * (if (sp.n == 1) 0.7 else 1.0), if (l.tier == 1) (25 + strength * 0.3).toInt() else 12,
                         if (l.tier == 1) SPLIT_POINTS else emptyList(), sp.n))
@@ -458,7 +458,7 @@ object Season {
                 else listOf(stage("Bracket Stage", StageType.DOUBLE_ELIM, st, t.formats.second.n)) }, t.prizeScale * 400_000, 70, MSI_POINTS)
         ewcFor(w, t, season, msi, D(7, 14))
         val wef = tf.events["worlds"]
-        val mode = if (wef?.qual == "points") "points" else "placings"
+        val mode = when (wef?.qual) { "points" -> "points"; "season" -> "season"; else -> "placings" }
         val wSeeds = Formats.seeds(w, t.id, "worlds", tier1)
         val circuitRule = { l: League, s: Int, from: Int, count: Int -> if (from == 0 && count == s && mode == "placings") "circuit:${l.id}:$s" else "circuit:${l.id}:$s:$from:$count:$mode" }
         val worlds = planEvent(w, t, season, "worlds", name("worlds", "World Championship", "Worlds"), CompTier.WORLDS, D(9, 24), tier1, rank, wSeeds, wef,
@@ -544,14 +544,20 @@ object Season {
     internal fun regionalFinals(w: World, t: TitleDef, season: Int, worlds: Competition, l: League, places: Int, base: Int, mode: String): Competition? {
         if (w.comps.any { it.season == season && it.defKey == "${t.id}:rf:L${l.id}" }) return null
         if (places - Formats.direct(places) <= 0) return null
-        val n = minOf(6, l.teamIds.count { w.teams[it].active } - places - 1)
+        val tf = w.formats[t.id]
+        // Size and who plays (Formats reviews): six by default; "all": every team of the league not qualified directly.
+        val left = l.teamIds.count { w.teams[it].active } - Formats.direct(places)
+        val n = if (tf?.rfPick == "all") minOf(10, left) else minOf(tf?.rfTeams?.takeIf { it > 0 } ?: 6, l.teamIds.count { w.teams[it].active } - places - 1)
         if (n < 3) return null
         val first = w.comps.filter { it.season == season && (it.id == worlds.id || it.defKey == worlds.defKey + ":playin") }.minOf { it.startDay }
         val start = first - 12
         val all = listOf(0, 1, 2, 3, 4, 5, 6)
-        val stages = if (n >= 6) listOf(stage("Group Stage", StageType.GROUPS, start, t.formats.second.n, all, groups = 2, advance = 2, daysBetween = 1), stage("Knockout Stage", StageType.SINGLE_ELIM, start + 4, t.formats.second.n, all, daysBetween = 1))
+        val fmt = tf?.rfFormat.orEmpty()
+        val stages = if (fmt == "single" || fmt == "gauntlet") listOf(stage(if (fmt == "gauntlet") "Gauntlet" else "Knockout Stage", StageType.SINGLE_ELIM, start, t.formats.second.n, all, daysBetween = 1).also { it.variant = if (fmt == "gauntlet") "gauntlet" else "" })
+            else if (fmt == "double") listOf(stage("Bracket Stage", StageType.DOUBLE_ELIM, start, t.formats.second.n, all, daysBetween = 1))
+            else if (n >= 6) listOf(stage("Group Stage", StageType.GROUPS, start, t.formats.second.n, all, groups = 2, advance = 2, daysBetween = 1), stage("Knockout Stage", StageType.SINGLE_ELIM, start + 4, t.formats.second.n, all, daysBetween = 1))
             else listOf(stage("Knockout Stage", StageType.SINGLE_ELIM, start, t.formats.second.n, all, daysBetween = 1))
-        val c = mk(w, t, season, "${l.name} Regional Finals $season", "${l.short} RF", CompTier.CHALLENGER, null, listOf("lcq:${worlds.id}:${l.id}:$n:$base:$mode"), stages,
+        val c = mk(w, t, season, "${l.name} Regional Finals $season", "${l.short} RF", CompTier.CHALLENGER, null, listOf("lcq:${worlds.id}:${l.id}:$n:$base:$mode:${tf?.rfPick.orEmpty()}"), stages,
             t.prizeScale * 50_000, 35, emptyList(), key = "${t.id}:rf:L${l.id}")
         c.realName = true
         return c
@@ -830,6 +836,20 @@ object Stages {
         return nodes
     }
 
+    /**
+     * A gauntlet: the two lowest seeds play first and the winner climbs the ladder, one higher seed at a time, to the
+     * top seed in the final (each loser is out, placed by the rung where it fell).
+     */
+    private fun gauntlet(n: Int, bo: Int, fin: Int): MutableList<BracketNode> {
+        val out = ArrayList<BracketNode>()
+        if (n < 2) return out
+        for (k in 1 until n) {
+            val final = k == n - 1
+            out.add(BracketNode("g$k", k - 1, if (final) "Grand Final" else "Gauntlet Round $k", if (k == 1) "s$n" else "wg${k - 1}", "s${n - k}", n - k + 1, final, if (final) fin else bo))
+        }
+        return out
+    }
+
     private fun doubleElim(n: Int, bo: Int, fin: Int): MutableList<BracketNode> {
         fun nd(id: String, r: Int, label: String, a: String, b: String, place: Int, isFinal: Boolean = false) = BracketNode(id, r, label, a, b, place, isFinal, if (isFinal) fin else bo)
         if (n <= 4) return mutableListOf(
@@ -961,7 +981,7 @@ object Stages {
                 }
             }
             StageType.SWISS -> swissRound(w, c, si)
-            StageType.SINGLE_ELIM -> { stage.bracket = singleElim(teamIds.size, stage.bestOf, fin); progressBracket(w, c, si) }
+            StageType.SINGLE_ELIM -> { stage.bracket = if (stage.variant == "gauntlet") gauntlet(teamIds.size, stage.bestOf, fin) else singleElim(teamIds.size, stage.bestOf, fin); progressBracket(w, c, si) }
             StageType.DOUBLE_ELIM -> { stage.bracket = doubleElim(teamIds.size, stage.bestOf, fin); progressBracket(w, c, si) }
         }
     }
@@ -1146,9 +1166,15 @@ object Progress {
                     val direct = leagueOrder(w, main, league, "circuit:${league.id}:${p[4]}:0:99:${p.getOrElse(5) { "placings" }}", directOnly = true) ?: return null
                     val winner = main.entrants.firstOrNull { it.startsWith("msiwin:") }?.let { w.comps[it.split(':')[1].toInt()].placements.firstOrNull() }
                     val pts = circuitPoints(w, c.season, c.titleId)
+                    val pick = p.getOrNull(6).orEmpty()
+                    // Who plays: the next on circuit points (default), the next in the last split's regular season, or every team left.
+                    val last = w.comps.filter { it.season == c.season && it.leagueId == league.id }.maxByOrNull { it.split }
+                    val table = last?.stages?.firstOrNull()?.let { Stages.placements(w, it) }.orEmpty()
                     league.teamIds.filter { t -> w.teams[t].active && t != winner && direct.none { it.teamId == t } }
-                        .sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo }).take(p[3].toInt())
-                        .forEach { add(it, rule, "circuit points (next after the direct places)", note = "${(pts[it] ?: 0.0).toInt()} points in ${league.short}") }
+                        .sortedWith(if (pick == "season") compareBy<Int> { table.indexOf(it).let { i -> if (i < 0) 99 else i } }.thenByDescending { pts[it] ?: 0.0 }
+                            else compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo }).take(p[3].toInt())
+                        .forEach { add(it, rule, when (pick) { "season" -> "regular season standings (next after the direct places)"; "all" -> "every team without a direct place"; else -> "circuit points (next after the direct places)" },
+                            note = if (pick == "season") "${table.indexOf(it) + 1}. in ${last?.short ?: league.short}'s regular season" else "${(pts[it] ?: 0.0).toInt()} points in ${league.short}") }
                 }
                 // All-star showdown: a league's representative squad (its best players by position), named now.
                 "allstar" -> {
@@ -1315,13 +1341,16 @@ object Progress {
         fun inOut(id: Int) = out.any { it.teamId == id }
         val pointsOrder = league.teamIds.sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo })
         var passed = ""
+        // "season": the last split's regular-season standings decide instead of its playoffs.
+        val bySeason = p.getOrNull(5) == "season"
         if (!byPoints) {
-            val order = last?.placements?.withIndex()?.filter { (_, it) -> w.teams[it].leagueId == league.id }.orEmpty()
+            val src = if (bySeason) last?.stages?.firstOrNull()?.let { Stages.placements(w, it) } else last?.placements
+            val order = src?.withIndex()?.filter { (_, it) -> w.teams[it].leagueId == league.id }.orEmpty()
             for ((i, tid) in order) {
                 if (out.size >= direct) break
                 if (tid in taken) { passed = "${w.teams[tid].short} already qualified — place passed down"; continue }
                 if (!w.teams[tid].active) continue
-                val what = if (i == 0) "${league.short} champion" else if (i == 1) "${league.short} finalist" else "${league.short} ${dev.uem.em.core.ordinal(i + 1)} in the playoffs"
+                val what = if (bySeason) "${dev.uem.em.core.ordinal(i + 1)} in the ${league.short} regular season" else if (i == 0) "${league.short} champion" else if (i == 1) "${league.short} finalist" else "${league.short} ${dev.uem.em.core.ordinal(i + 1)} in the playoffs"
                 out.add(QualEntry(tid, rule, last!!.id, i, "$what (last split, $label places)", passed, "in", w.day)); passed = ""
             }
         } else for ((i, tid) in pointsOrder.withIndex()) {

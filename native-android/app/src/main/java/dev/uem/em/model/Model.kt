@@ -513,6 +513,13 @@ class TitleFormat(
     var worldPlayIn: Boolean = false,
     /** A main event the first default play-in shrank has been given its places back (play-ins add seeds instead). */
     var worldPlayInFix: Boolean = false,
+    /** Each league's format ("drr|single|6|5": regular season, playoff format, playoff teams, playoff best-of), changed by reviews. */
+    val leagueFmt: MutableMap<Int, String> = HashMap(),
+    /** Regional finals: teams (0: six), who plays ("" circuit points, "season" regular season standings, "all" every team not
+     *  qualified) and format ("" groups then a knockout when six, "single", "double", "gauntlet"). */
+    var rfTeams: Int = 0,
+    var rfPick: String = "",
+    var rfFormat: String = "",
 )
 
 /** A competition change announced in advance: applied when [effective]'s calendar is drawn up. */
@@ -636,6 +643,8 @@ class Stage(
     var swissRound: Int = 0,
     var status: Int = 0,
     var placements: MutableList<Int> = ArrayList(),
+    /** A knockout's shape: "" a bracket, "gauntlet" a ladder (the lowest seeds play first, the winner climbs to the top seed). */
+    var variant: String = "",
 )
 
 @Serializable

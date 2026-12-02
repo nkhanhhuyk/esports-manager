@@ -337,6 +337,56 @@ object Formats {
         return shape()
     }
 
+    /** A league's format: regular season ("drr" / "rr"), playoff format ("single", "double", "gauntlet"), playoff teams and best-of. */
+    class LeagueFmt(val rs: String, val po: String, val teams: Int, val bo: Int) {
+        fun code() = "$rs|$po|$teams|$bo"
+        fun text(): String = "${if (rs == "drr") "double round robin" else "single round robin"}, then $teams-team ${when (po) { "double" -> "double elimination"; "gauntlet" -> "gauntlet"; else -> "single elimination" }} playoffs (Bo$bo)"
+        companion object { fun parse(s: String): LeagueFmt? = s.split('|').takeIf { it.size == 4 }?.let { p -> LeagueFmt(p[0], p[1], p[2].toIntOrNull() ?: 6, p[3].toIntOrNull() ?: 5) } }
+    }
+
+    /** The calendar's league format before any review. */
+    fun defaultLeagueFmt(t: TitleDef, l: League, size: Int): LeagueFmt = when {
+        l.tier == 2 || size < 8 -> LeagueFmt("drr", "single", 4, t.formats.second.n)
+        !t.isMoba -> LeagueFmt("drr", "double", 8, t.formats.second.n)
+        else -> LeagueFmt("drr", "single", 6, t.formats.second.n)
+    }
+
+    /**
+     * A league's format this season. Every game, every league: now and then (one top league in eight a season, lower
+     * leagues less) its organiser changes one thing — single or double round robin, the playoffs' size (4, 6 or 8 teams),
+     * their format (single or double elimination, or a gauntlet) or their best-of — announced in the news and on the
+     * league's Rule changes tab.
+     */
+    fun leagueFormat(w: World, t: TitleDef, l: League, season: Int, size: Int): LeagueFmt {
+        val tf = of(w, t.id)
+        val def = defaultLeagueFmt(t, l, size)
+        val cur = tf.leagueFmt[l.id]?.let { LeagueFmt.parse(it) } ?: def
+        if (tf.log.any { it.season == season && it.kind == "leaguefmt" && l.id in it.leagues } || w.comps.none { it.leagueId == l.id && it.season == season - 1 }) return cur.fit(size)
+        val rng = Rng.derive(w.seed, "league-format", l.id, season)
+        if (!rng.chance(if (l.tier == 1) 0.12 else 0.06)) return cur.fit(size)
+        val maxTeams = minOf(8, size - 2)
+        val opts = ArrayList<String>()
+        opts.add("rs"); opts.add("po"); opts.add("bo")
+        if (maxTeams >= 6) opts.add("teams")
+        val (next, what, why) = when (rng.pick(opts)) {
+            "rs" -> { val rs = if (cur.rs == "drr") "rr" else "drr"; Triple(LeagueFmt(rs, cur.po, cur.teams, cur.bo), "regular season: ${if (cur.rs == "drr") "double" else "single"} → ${if (rs == "drr") "double" else "single"} round robin",
+                if (rs == "drr") "Every team plays every other twice: fewer upsets decide the table." else "A shorter regular season leaves room for more events.") }
+            "po" -> { val po = rng.pick(listOf("single", "double", "gauntlet").filter { it != cur.po }); val name = { p: String -> when (p) { "double" -> "double elimination"; "gauntlet" -> "a gauntlet"; else -> "single elimination" } }
+                Triple(LeagueFmt(cur.rs, po, cur.teams, cur.bo), "playoffs: ${name(cur.po)} → ${name(po)}", when (po) { "gauntlet" -> "The regular season's top seeds wait at the top of the ladder."; "double" -> "One bad series no longer ends a season."; else -> "Every series is win or go home." }) }
+            "teams" -> { val n = rng.pick(listOf(4, 6, 8).filter { it != cur.teams && it <= maxTeams }.ifEmpty { listOf(cur.teams) }); Triple(LeagueFmt(cur.rs, cur.po, n, cur.bo), "playoffs: ${cur.teams} → $n teams",
+                if (n > cur.teams) "More teams stay in contention to the end of the regular season." else "Only the best of the regular season make the playoffs.") }
+            else -> { val bo = if (cur.bo >= 5) 3 else 5; Triple(LeagueFmt(cur.rs, cur.po, cur.teams, bo), "playoff series: best of ${cur.bo} → best of $bo", if (bo > cur.bo) "Longer series: the better team wins more often." else "Shorter series: more room for upsets.") }
+        }
+        if (next.code() == cur.code()) return cur.fit(size)
+        tf.leagueFmt[l.id] = next.code()
+        val text = "${l.short} $what"
+        tf.log.add(FormatChange(season, w.day, "leaguefmt", "league", text, why, listOf(l.id), emptyList(), "${t.id}-$season-L${l.id}", season, "effective"))
+        w.news.add(News(w.day, text.replaceFirstChar { it.uppercase() }, "From $season: $text. $why", l.teamIds.take(12)))
+        return next.fit(size)
+    }
+
+    private fun LeagueFmt.fit(size: Int) = LeagueFmt(rs, po, minOf(teams, maxOf(2, size)).let { if (po == "gauntlet") minOf(it, 6) else it }, bo)
+
     /** [total] places over [n] regions, best-ranked first, at most two apart (a little more for the best-ranked). */
     fun fairSplit(total: Int, n: Int): IntArray {
         if (n <= 0) return IntArray(0)
@@ -568,6 +618,7 @@ object Formats {
             "playin:worlds" to 1.6, "playin:msi" to 1.0, "stage:worlds" to 1.2, "stage:msi" to 0.9, "stage:fs" to 0.6,
             "pisize:worlds" to 0.9, "pisize:msi" to 0.4, "pidirect:worlds" to 0.8, "pidirect:msi" to 0.4,
             "bo:worlds" to 0.8, "bo:msi" to 0.6, "qual" to 0.8, "winner" to 0.4, "runner" to 0.4, "lcq" to 0.5, "dcgi" to 0.35, "prorel" to 1.0,
+            "rfsize" to 0.5, "rfpick" to 0.5, "rfformat" to 0.5,
             "promofmt" to 0.5, "cacl" to 0.25,
         )
         // League reforms (expansion, merger, split) are rarer still: at most one every five seasons.
@@ -821,10 +872,38 @@ object Formats {
             }
             "qual" -> {
                 val ef = x.ef("worlds")
-                val next = if (ef.qual == "points") "placings" else "points"
+                val next = rng.pick(listOf("placings", "points", "season").filter { it != ef.qual.ifEmpty { "placings" } })
                 ef.qual = next
-                return fc("qual", if (next == "points") "Worlds places from the leagues go to the best on circuit points over the whole season" else "Worlds places from the leagues go back to the last split's playoff placings",
-                    if (next == "points") "A whole year of results counts, not one playoff run." else "Playoff runs and upsets decide who goes.")
+                return fc("qual", when (next) {
+                    "points" -> "Worlds places from the leagues go to the best on circuit points over the whole season"
+                    "season" -> "Worlds places from the leagues go to the best in the last split's regular season (the playoffs decide the title only)"
+                    else -> "Worlds places from the leagues go back to the last split's playoff placings"
+                }, when (next) { "points" -> "A whole year of results counts, not one playoff run."; "season" -> "Consistency over a whole split is rewarded."; else -> "Playoff runs and upsets decide who goes." })
+            }
+            // Regional finals: how many play, who, and in what format.
+            "rfsize" -> {
+                if (!x.tf.lastChance || x.tf.rfPick == "all") return null
+                val cur = x.tf.rfTeams.takeIf { it > 0 } ?: 6
+                val next = rng.pick(listOf(4, 6, 8).filter { it != cur })
+                x.tf.rfTeams = next
+                return fc("rfsize", "Regional finals: $cur → $next teams", if (next > cur) "More teams get a last chance at Worlds." else "A shorter last-chance event.")
+            }
+            "rfpick" -> {
+                if (!x.tf.lastChance) return null
+                val next = rng.pick(listOf("", "season", "all").filter { it != x.tf.rfPick })
+                x.tf.rfPick = next
+                return fc("rfpick", when (next) {
+                    "season" -> "Regional finals: the teams just below the Worlds places in the last split's regular season play them"
+                    "all" -> "Regional finals: every team of the league without a direct Worlds place plays them"
+                    else -> "Regional finals: the next teams on circuit points play them"
+                }, when (next) { "season" -> "The regular season counts for more."; "all" -> "Every club keeps a road to Worlds until the very end."; else -> "A whole season's results decide who gets the last chance." })
+            }
+            "rfformat" -> {
+                if (!x.tf.lastChance) return null
+                val next = rng.pick(listOf("", "single", "double", "gauntlet").filter { it != x.tf.rfFormat })
+                x.tf.rfFormat = next
+                return fc("rfformat", "Regional finals format: " + when (next) { "single" -> "single elimination"; "double" -> "double elimination"; "gauntlet" -> "a gauntlet (the lowest seeds play first, the winner climbs to the top seed)"; else -> "two groups, then a knockout" },
+                    when (next) { "gauntlet" -> "The best-placed teams get the reward of waiting at the top of the ladder."; "double" -> "One bad series no longer ends a season."; else -> "A tighter last-chance event." })
             }
             "winner", "runner" -> {
                 val ef = x.ef("worlds")

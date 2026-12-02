@@ -35,7 +35,9 @@ class ShooterBalanceTest {
                 val map = t.maps[i % t.maps.size].id
                 val rec = Recorder()
                 val t0 = System.nanoTime()
-                val out = TacticalEngine.simulate(t, ctx, arrayOf(CompEval.NEUTRAL, CompEval.NEUTRAL), i % 2, rng, Patch.of(w, t), rec, map)
+                // The favourite starts on attack in half the games and on defence in the other half (a lopsided game is mostly
+                // first-half rounds, so the side the favourite starts on would otherwise skew the attack win rate).
+                val out = TacticalEngine.simulate(t, ctx, arrayOf(CompEval.NEUTRAL, CompEval.NEUTRAL), (i / 2) % 2, rng, Patch.of(w, t), rec, map)
                 ms += (System.nanoTime() - t0) / 1_000_000
                 games++; if (out.winner == fav) favWins++
                 val r = out.score.sum(); rounds += r; if (r > 24) ot++

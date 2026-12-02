@@ -45,7 +45,7 @@ object RuleBook {
             StageType.DRR -> "Double round robin"
             StageType.GROUPS -> "Groups (${st.groups.coerceAtLeast(1)})"
             StageType.SWISS -> "Swiss (${st.swissWins} wins to advance, ${st.swissLosses} losses out)"
-            StageType.SINGLE_ELIM -> "Single elimination"
+            StageType.SINGLE_ELIM -> if (st.variant == "gauntlet") "Gauntlet (lowest seeds first, the winner climbs)" else "Single elimination"
             StageType.DOUBLE_ELIM -> "Double elimination"
         }
         val extra = buildList {
@@ -58,7 +58,7 @@ object RuleBook {
 
     /** Whether a knockout stage plays a third-place match (a drawn bracket tells; an undrawn one follows today's rule). */
     private fun third(st: dev.uem.em.model.Stage, teams: Int): Boolean? = when {
-        st.type != StageType.SINGLE_ELIM -> null
+        st.type != StageType.SINGLE_ELIM || st.variant == "gauntlet" -> null
         st.bracket.isNotEmpty() -> st.bracket.any { it.id == Stages.THIRD }
         else -> teams >= 4
     }
@@ -97,6 +97,17 @@ object RuleBook {
         out.add(Line("draft", "Draft", modes.joinToString(" → ") { draft(it, t.isMoba) }))
         if (t.isMoba) out.add(Line("comms", "Coach comms in fights", eds.map { e -> when (e.coachComms) { 1 -> "allowed"; 0 -> "not allowed"; else -> if (e.titleId in w.coachCommsTitles) "allowed (game rule)" else "not allowed (game rule)" } }.distinct().joinToString(" → ")))
         else out.add(Line("timeouts", "Tactical timeouts per map", eds.map { e -> "${e.timeouts.takeIf { it >= 0 } ?: dev.uem.em.sim.TacticalEngine.defaultTimeouts(t.id)}" }.distinct().joinToString(" → ")))
+        // A world championship: how the leagues' places are decided, and the regional finals that year.
+        if (c.tier == dev.uem.em.model.CompTier.WORLDS) {
+            val modes = c.entrants.filter { it.startsWith("circuit:") }.map { it.split(':').getOrElse(5) { "placings" } }.distinct()
+            if (modes.isNotEmpty()) out.add(Line("qual", "League places decided by", modes.joinToString(" / ") { when (it) { "points" -> "circuit points over the season"; "season" -> "the last split's regular season"; else -> "the last split's playoffs" } }))
+            val rfs = w.comps.filter { it.season == c.season && it.titleId == c.titleId && it.defKey.startsWith("${c.titleId}:rf:") && !it.name.endsWith("(cancelled)") }
+            out.add(Line("rf", "Regional finals", if (rfs.isEmpty()) "None" else rfs.joinToString("; ") { rf ->
+                val p = rf.entrants.firstOrNull()?.split(':').orEmpty()
+                val who = when (p.getOrNull(6).orEmpty()) { "season" -> "regular season"; "all" -> "every team left"; else -> "circuit points" }
+                "${rf.short}: ${p.getOrNull(3) ?: "?"} teams ($who), " + rf.stages.joinToString(" → ") { format(it, 0).substringBefore(" · ") }
+            }))
+        }
         out.add(Line("prize", "Prize money", formatMoney(eds.sumOf { it.prizePool }) + " (every team is paid; see Placements & prizes)"))
         out.add(Line("prestige", "Prestige", eds.map { it.prestige }.distinct().joinToString(" → ")))
         // League rules: salary cap, luxury tax, imports, roster.

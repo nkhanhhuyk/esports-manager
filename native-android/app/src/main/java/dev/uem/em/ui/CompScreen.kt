@@ -60,6 +60,7 @@ internal fun seriesKey(c: Competition) = if (c.leagueId >= 0) "L${c.leagueId}-${
 private fun seriesName(c: Competition) = c.name.replace(Regex("\\s*\\b(19|20)\\d{2}\\b"), "").replace(Regex("\\s*Split \\d+$"), "").trim()
 private fun tierLabel(t: CompTier) = when (t) { CompTier.WORLDS -> "World championship"; CompTier.INTERNATIONAL -> "International"; CompTier.LEAGUE -> "League"; CompTier.CHALLENGER -> "Challenger"; CompTier.CUSTOM -> "Custom (user-created)" }
 private fun stageType(t: StageType) = when (t) { StageType.RR -> "round robin"; StageType.DRR -> "double round robin"; StageType.GROUPS -> "groups"; StageType.SWISS -> "Swiss"; StageType.SINGLE_ELIM -> "single elimination"; StageType.DOUBLE_ELIM -> "double elimination" }
+private fun stageType(s: Stage) = if (s.variant == "gauntlet") "gauntlet" else stageType(s.type)
 private fun statusLabel(s: Int) = when (s) { 0 -> "upcoming"; 1 -> "in progress"; else -> "finished" }
 
 @Composable
@@ -294,7 +295,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             Tiles(listOfNotNull(
                 Tile("Prize pool", formatMoney(c.prizePool)),
                 Tile("Teams", "${c.teamIds.size}", entrantSummary(c)),
-                Tile("Format", c.stages.joinToString(" / ") { "Bo${it.bestOf}" }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it.type) }),
+                Tile("Format", c.stages.joinToString(" / ") { "Bo${it.bestOf}" }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it) }),
                 if (champ != null) Tile("Champion", w.teams[champ].short, w.teams[champ].name, Ui.gold) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(c.status)),
                 if (c.mvp >= 0) Tile(if (c.stages.size >= 2 || playIn != null) "Competition MVP" else "MVP", w.players[c.mvp].handle, w.teams.getOrNull(teamInComp(w, c, c.mvp))?.short, Ui.gold) else null,
             ) + listOfNotNull(
@@ -318,7 +319,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                         Modifier.padding(end = 6.dp).background(if (i == si) Ui.accent else Ui.card2, RoundedCornerShape(10.dp)).clickable { si = i }.padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
                         Text(if (pi) (if (piLabel == "Play-In") "Play-Ins" else piLabel) + (if (rc.stages.size > 1) " · ${s.name.removePrefix("$piLabel ").removePrefix(piLabel)}" else "") else s.name, color = if (i == si) Color.White else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("${stageType(s.type)} · ${statusLabel(s.status)}", color = if (i == si) Color.White.copy(alpha = 0.8f) else Ui.muted, fontSize = 10.sp)
+                        Text("${stageType(s)} · ${statusLabel(s.status)}", color = if (i == si) Color.White.copy(alpha = 0.8f) else Ui.muted, fontSize = 10.sp)
                     }
                 }
             }
@@ -345,7 +346,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
 
 @Composable
 private fun StageCard(vm: GameVm, w: World, c: Competition, st: Stage) {
-    Card(st.name, right = { Muted("${stageType(st.type)} · Bo${st.bestOf} · ${statusLabel(st.status)}", 11) }) {
+    Card(st.name, right = { Muted("${stageType(st)} · Bo${st.bestOf} · ${statusLabel(st.status)}", 11) }) {
         if (st.status == 0 && st.standings.isEmpty() && st.bracket.all { it.teamA < 0 && it.teamB < 0 }) {
             Muted("Starts ${Dates.format(st.startDay)}. Entrants: ${c.entrants.joinToString { e -> when (e.substringBefore(':')) { "league" -> "league teams"; "top" -> "top finishers of an earlier event"; "circuit" -> "circuit points"; "nations" -> "national teams"; else -> e } }}.")
             return@Card

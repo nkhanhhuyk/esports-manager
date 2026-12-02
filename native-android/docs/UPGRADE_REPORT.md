@@ -1558,3 +1558,50 @@ Honours.
 * Full unit suite: 168 tests, 1 failure then fixed (`FormatsTest` expected group-stage regional finals only; with a
   seed more for play-ins some regional finals have fewer than six teams and are a knockout, as designed — re-run: pass),
   14 skipped. New: `QuickCalibrationTest`. Debug APK 18.3 MB, same signing key. Not tested on a phone.
+
+## Thirty-sixth follow-up: stronger favourites, fast simulation box scores like the full engines, many more formats
+
+### Favourites are stronger (not overpowered)
+
+How much the players' ratings count in a match is now set per game (`MobaEngine.SKILL`, `SHOOTER_SKILL`), with Dota 2's
+curve as the reference: near-even teams about 50/50, a moderate gap 60–70%, a big gap 80–90% of games. Measured with
+`QuickCalibrationTest` (the same pairs on the full engines), the favourite's share of games before → after: LoL 59% →
+67%, HoK 59% → 65%, MLBB 62% → 64%, VALORANT 64% → 68%, CS2 52% → 60%, Wild Rift 50% → 54% (its leagues' teams are
+closer in strength; at a 4–7 point gap its favourites win 70%), Dota 2 unchanged (68%). Upsets still come from form,
+morale, chemistry, the draft and the meta, maps and luck — the better team is stronger, not certain. Series amplify it a
+little (a Bo5 favours the better team more than a Bo1).
+
+### Fast simulation: box scores like the full engines
+
+The quick model's box scores now come from tables measured on the full engines (`QuickTables`, built by
+`QuickTableProbeTest` from 200 series per game): each game's length and kills, each position's share of kills and
+deaths and how often it assists, and every other statistic per minute (MOBAs: gold, CS, damage, damage taken, healing,
+vision, objectives, towers, denies, buybacks) or per round (shooters: damage, KAST, utility, headshots per kill), for
+winning and losing teams, with their spread; the patch's role meta still tilts kills, and better players still get a
+little more. `QuickBoxScoreTest` compares the same series both ways (150 per game). Before, quick games were 17% short
+(MOBAs) or twice too long (shooters), gold +50%, CS and damage ×2, healing a third, vision ×3–5, carries short of kills
+and supports with too many, Dota 2 kills a third low. Now every statistic is within about 10% and each position's
+kills, deaths, assists and rating match (e.g. LoL bot 5.65 / 2.56 / 2.33 full vs 5.43 / 2.22 / 2.44 quick; VALORANT
+damage 3,931 vs 3,947 per game; CS2 KAST 17.2 vs 17.8). The quick model's odds were re-fitted to the new engines
+(within 4 points in every game).
+
+### More formats through the Rule changes
+
+* **League formats** (every game's leagues; one top league in eight a season, lower leagues less): single or double
+  round robin; playoffs of 4, 6 or 8 teams; single elimination, double elimination or a **gauntlet** (the lowest seeds
+  play first and the winner climbs the ladder to the top seed in the final); Bo3 or Bo5. Announced in the news and on
+  the league's Rule changes tab, where the year's stages show the format.
+* **Worlds places from the leagues** (LoL, MLBB, HoK, Wild Rift reviews): the last split's playoffs, circuit points over
+  the season, or **the last split's regular season**.
+* **Regional finals**: 4, 6 or 8 teams; who plays — the next on circuit points, the next in the regular season, or
+  **every team of the league without a direct place**; format — groups then a knockout, single or double elimination,
+  or a gauntlet; or none at all. The Worlds Rule changes tab lists how places are decided and each regional final.
+* `LeagueFormatsTest`: a gauntlet plays its ladder (five series for six teams, the top seed only in the final) and
+  places everyone; a reviewed league format is planned as set (single round robin, 8-team double elimination, Bo3);
+  Worlds by regular season and regional finals of every team left as a gauntlet plan; over 11 seasons 15 league-format
+  changes, each announced.
+* `ShooterBalanceTest` now alternates which side the favourite starts on (with stronger favourites, the strongest roster
+  wins nearly every round against the weakest, so starting on attack every time skewed the attack win rate to 69%).
+* Full unit suite: **171 tests, 0 failures**, 15 skipped (opt-in probes, including `QuickTableProbeTest`), 2,013 s.
+  New: `QuickBoxScoreTest`, `LeagueFormatsTest`, `QuickTableProbeTest` (opt-in). Debug APK 18.3 MB, same signing key.
+  Not tested on a phone.

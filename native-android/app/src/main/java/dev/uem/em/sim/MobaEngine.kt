@@ -91,6 +91,12 @@ object MobaEngine {
         "dota2" to Rules(20f, 0, 4, 0, 30, 50.0, 100f, 4400f, 6000f, 290f, 60, intArrayOf(6, 12, 18), false, true, 1f, 1.4, 1.3, 2.3f, lateCaution = 0.15f, backGuard = 0.9f),
     )
 
+    /**
+     * How much the players' ratings count, per game (overrides Rules.skill): the stronger team wins more often, never
+     * always. Tuned with QuickCalibrationTest (the favourite's game-win rate by strength gap, Dota 2 as the reference).
+     */
+    val SKILL = HashMap(mapOf("lol" to 2.3f, "mlbb" to 1.6f, "hok" to 2.2f, "wildrift" to 2.3f, "dota2" to 2.3f))
+
     /** Section timings for profiling (off unless a test turns it on; single-threaded use only). */
     @JvmField var profile = false
     val prof = LongArray(8)
@@ -195,7 +201,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val range = kit.basicRange.coerceIn(10f, 50f)
         val meta = 1f + ((patch?.charMeta?.get(pc.charId ?: "") ?: 0.0) * 0.008).toFloat()
         fun ph(p: Phase) = pc.phase[p.ordinal].toFloat()
-        fun z(p: Phase) = ((ph(p) - 68f) / 14f * R.skill).coerceIn(-3f, 3f)
+        fun z(p: Phase) = ((ph(p) - 68f) / 14f * (MobaEngine.SKILL[t.id] ?: R.skill)).coerceIn(-3f, 3f)
         // Execution from the player's ratings (each mechanic reads one phase).
         val aim = 0.72f + 0.10f * z(Phase.SKIRMISH)
         val fightIq = 1f + 0.08f * z(Phase.TEAMFIGHT)

@@ -23,10 +23,15 @@ class QuickCalibrationTest {
         TestData.init(); BoxStore.clear()
         val w = WorldGen.create(TestData.source, "calib", "C", Dates.day(2026, 11, 21))
         val per = System.getenv("UEM_CALIB")?.toIntOrNull() ?: 250
+        // Tuning: UEM_SKILL="lol=2.0,cs2=2.2" sets the full engines' skill factors; UEM_FULL_ONLY skips the quick model.
+        System.getenv("UEM_SKILL")?.split(',')?.forEach { kv -> val (k, v) = kv.split('='); if (k in setOf("valorant", "cs2")) dev.uem.em.sim.SHOOTER_SKILL[k] = v.toFloat() else dev.uem.em.sim.MobaEngine.SKILL[k] = v.toFloat() }
+        val only = System.getenv("UEM_TITLES")?.split(',')?.toSet()
+        val fullOnly = System.getenv("UEM_FULL_ONLY") != null
         val out = StringBuilder()
         val bad = ArrayList<String>()
         fun bucket(g: Double) = when { g < 2 -> 0; g < 4 -> 1; g < 7 -> 2; g < 11 -> 3; else -> 4 }
         for (id in w.titles) {
+            if (only != null && id !in only) continue
             val comps = w.comps.filter { it.season == w.season && it.titleId == id && it.tier == CompTier.LEAGUE && it.split > 0 }
             val pairs = ArrayList<Pair<Int, Int>>()
             for (c in comps) { val teams = w.leagues[c.leagueId].teamIds.filter { w.teams[it].active }; for (i in teams.indices) for (j in i + 1 until teams.size) pairs.add(teams[i] to teams[j]) }
@@ -42,7 +47,7 @@ class QuickCalibrationTest {
                 val sa = Lineups.strength(w, ta); val sb = Lineups.strength(w, tb)
                 val gap = abs(sa - sb); val favA = sa >= sb
                 val bk = bucket(gap)
-                for (quick in listOf(false, true)) {
+                for (quick in if (fullOnly) listOf(false) else listOf(false, true)) {
                     val f = dev.uem.em.model.Fixture(900_000 + k * 2 + (if (quick) 1 else 0), comps.first().id, 0, id, w.day + 30, a, b, 3)
                     val o = SeriesSim.run(w, f, arrayOf(la, lb), quick = quick)
                     val favWins = if (favA) o.wins[0] else o.wins[1]
@@ -75,7 +80,7 @@ class QuickCalibrationTest {
                 dev.uem.em.sim.QuickSim.SLOPE[id] = keep
                 out.appendLine(line)
             }
-            val diff = abs(fullFav.toDouble() / fullGames - quickFav.toDouble() / quickGames)
+            val diff = if (fullOnly) 0.0 else abs(fullFav.toDouble() / fullGames - quickFav.toDouble() / quickGames)
             if (diff > 0.06) bad.add("$id: favourite ${pct(fullFav, fullGames)} full vs ${pct(quickFav, quickGames)} quick")
         }
         println(out)

@@ -100,7 +100,7 @@ class ShooterRound(
         var opT = 0f // operating a door / breaking a wall before going through
         val w get() = weapons[side][i]
         val util get() = utility[side][i]
-        fun z(p: Phase) = ((pc.phase[p.ordinal] - 68.0) / 14.0).toFloat().coerceIn(-2.5f, 2.5f)
+        fun z(p: Phase) = ((pc.phase[p.ordinal] - 68.0) / 14.0 * skillOf(t.id)).toFloat().coerceIn(-3f, 3f)
         val aim = 0.5f + 0.08f * z(Phase.AIM)
         val hsSkill = ((pc.p.attrs.getOrElse(74) { 60.0 } - 60.0) / 100.0).toFloat()
         val move = 0.04f * z(Phase.MOVEMENT)
@@ -540,3 +540,10 @@ object ShooterGrid {
         return false
     }
 }
+
+/**
+ * How much the players' ratings count in a shooter round (the stronger team wins more often, not always): scales how
+ * far a player's phases are from the average. Tuned with QuickCalibrationTest (favourite's game-win rate by gap).
+ */
+val SHOOTER_SKILL = HashMap(mapOf("valorant" to 1.8f, "cs2" to 2.4f))
+fun skillOf(titleId: String) = SHOOTER_SKILL[titleId] ?: 1f
