@@ -1645,3 +1645,57 @@ Measured by `KillSpreadTest` (60 series per game, both engines):
 * Tests: `KillSpreadTest` keeps it so (no position above 38% of a team's kills and one player with 60% or more in at
   most 12% of games, on both engines). `MobaBalanceTest`'s near-peer check plays 40 games (with 20, Wild Rift's 72%
   favourite crossed the 88% bound by chance alone). `ObjTallyTest` reports a missing build's gold and KDA when it fails.
+
+## Thirty-eighth follow-up: kills follow the hero's class too
+
+Kills now depend on what the hero is as well as where it plays and the meta, in every game. Measured by the new
+`ClassKillsTest`: every position gets a random hero that can play it (so tanks turn up in mid, mages at support,
+fighters in the bot lane), and the same games are played on both engines.
+
+* What was wrong. The full engines already followed class, but partly by position: anything played in the carry slot
+  counted as a marksman and anything at support as an enchanter, so a mage support left its kills to others like an
+  enchanter would. The fast simulation ignored class altogether: a tank in mid took a mage's kills there.
+* Full engines. The kill priority comes from the hero's own class family (`RoleMeta.classFamily` / `classKill`):
+  assassin 1.15, marksman (Dota 2's agility carries) 1.1, mage (intelligence nukers) 1.0, Dota 2's strength cores 0.92,
+  fighter / warrior 0.82, Dota 2's pushers 0.75 and initiators 0.7, enchanter 0.48, tank 0.42, times the position's
+  priority under the meta. Tanks and enchanters hand kills to their damage dealers (three times the shared rate); a
+  damage dealer played at support half as readily (a support feeds the carries whatever it plays, but a mage support
+  keeps more kills than an enchanter). Mid's kill priority is a touch lower (0.70, was 0.74) so the carry still edges
+  mid: with mage supports keeping more kills, LoL's ADC had fallen below the mid laner in a full season
+  (`RoleDeathsTest`: 3.40 against 3.65 a game; now 3.56 against 3.58, MLBB gold lane 4.35 against mid 4.08).
+* Valorant. The agent's class shapes the round: on attack the duelist goes onto the site first (initiators and
+  controllers behind, sentinels last) with an edge in the first duels, a controller is busy smoking; on defence the
+  sentinels anchor the sites (with an edge on a held site) and duelists take the contested spots; sentinels may lurk.
+  Attack wins 49% (CS2 51%). CS2 has no hero classes: its positions (entry, AWPer, star rifler...) already decide.
+* Fast simulation. Its tables now hold each class against its position, measured on the full engines (`Cls` in
+  `QuickTables`, for kills, deaths, assists and every other statistic): from 1,000 games a game with random heroes,
+  relative to what the position's usual classes do, so drafted games keep the position averages. The quick model uses
+  them for who takes each kill, who dies, who assists, and the damage, gold and other numbers.
+* What it gives (kills a game, full / fast, from `ClassKillsTest`, 160 random-hero games per game):
+  * LoL top lane: assassin 3.3/3.2, mage 2.8/2.8, fighter 2.7/2.4, marksman 2.3/3.0, tank 1.9/1.6. Mid: mage 5.5/4.0,
+    marksman 4.6/3.0, assassin 3.6/2.9, fighter 2.8/3.1, tank 1.2/1.2, enchanter 0.9/0.9. Support: fighter, assassin
+    and mage 0.8–0.9, tank and enchanter 0.4.
+  * MLBB jungle: marksman 4.6/4.0, assassin 3.8/3.5, fighter 3.5/3.3, tank 1.3/2.1. Mid: mage 5.8/4.8, assassin 3.7/4.2,
+    enchanter 2.1/2.3.
+  * Wild Rift mid: mage 4.9/4.6, marksman 4.6/4.0, assassin 3.1/3.5, fighter 2.8/3.5, tank 1.3/1.4. HoK clash lane:
+    mage 3.8/2.3, assassin 3.1/2.0, fighter 2.6/2.7, tank 1.8/1.9.
+  * Dota 2 pos 3: nuker 7.3/7.3, agility carry 5.9/5.6, initiator 4.0/4.4, strength core 3.7/4.4.
+  * Each class against its position's average (LoL, full / fast): mage 1.23/1.17, assassin 1.11/1.04, marksman
+    1.04/1.04, fighter 0.89/0.99, tank 0.65/0.63, enchanter 0.52/0.51. Tanks and enchanters are rarely their team's
+    top killer (0–12% of games by position, mostly 0–5%); fighters top the team now and then (3–17% by position),
+    less often than the damage dealers in the same position.
+  * Valorant: duelists 16.4/16.8 kills a game, initiators 14.0/13.3, sentinels 13.9/11.8, controllers 11.1/10.0; a flex
+    player on a duelist 17.2, on a controller 15.7, on an initiator 12.8. The player's aim still matters most.
+* Honest limits. With five random heroes a team can have no carry at all; the fast simulation then shares the kills
+  out a little more evenly than the full engine (Wild Rift enchanters 0.5 against 0.3 kills a game in such games).
+  Drafted games (what the game plays) are compared in `QuickBoxScoreTest`. Odds still match: favourites win (full /
+  fast) MLBB 63/68%, Wild Rift 58/56%, HoK 65/64%, LoL 65/65%, Dota 2 71/68%, VALORANT 71/69%, CS2 60/64%.
+  In Valorant, a flex player on an initiator frags least of the four classes (12.8): the agent class moves kills
+  around, but less than in the MOBAs, and not always in the textbook order.
+* Tests: `ClassKillsTest` (in the suite): on both engines, in every position a tank or an enchanter (a controller in
+  Valorant) takes fewer kills than the damage dealers there and tops the team in at most 20% of games; fighters below
+  the damage dealers overall; the fast model's class index within 0.25 of the full engine's (or 0.35 kills a game for
+  classes that take few). `QuickTableProbeTest` measures the class tables (opt-in). `QualificationTest` now takes the
+  user's CS2 club from the standings the day before invitations (it had assumed the best club on paper before the
+  season stays in its region's top five; after this change Vitality finished sixth there and was rightly not invited).
+* Suite: 173 tests, 172 passed in the full run, `QualificationTest` re-run alone after its fix: pass.

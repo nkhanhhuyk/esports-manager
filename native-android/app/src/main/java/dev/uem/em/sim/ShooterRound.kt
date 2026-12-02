@@ -81,6 +81,9 @@ class ShooterRound(
     val PLANT = if (cs) 3.2f else 4f
     val DT = 0.5f
     val SPEED = 0.042f
+    /** Valorant: how long after the entry each agent class follows onto a site, and who anchors the sites on defence. */
+    val ENTRY_DELAY = mapOf("duelist" to 0f, "initiator" to 0.5f, "controller" to 0.8f, "sentinel" to 1f)
+    val DEF_ORDER = mapOf("sentinel" to 0, "controller" to 1, "initiator" to 2, "duelist" to 3)
     val def = 1 - attack
 
     inner class U(val side: Int, val i: Int, val pc: PlayerCtx) {
@@ -88,6 +91,16 @@ class ShooterRound(
         val gi = if (side == 0) i else teams[0].players.size + i
         var x = 0f; var y = 0f
         var node = 0
+        /** The agent's class (Valorant): duelists lead the way onto a site, sentinels anchor and lurk. */
+        val family = dev.uem.em.titles.RoleMeta.classFamily(pc.char?.cls ?: "")
+        /** Stays put until then (the attackers' execute goes in behind the entry). */
+        var holdUntil = 0f
+        /**
+         * A duelist's entry tools (dashes, flashes) win first duels on attack, while a controller is busy smoking the site
+         * then; a sentinel's traps and cameras win duels on a held site.
+         */
+        val atkEdge = when (family) { "duelist" -> 0.12f; "controller" -> -0.04f; else -> 0f }
+        val defEdge = if (family == "sentinel") 0.05f else 0f
         var path: List<Int> = emptyList(); var pathIdx = 0
         var hp = 100f; var arm = armor[side].getOrElse(i) { 0 }.toFloat()
         var alive = true
@@ -204,13 +217,14 @@ class ShooterRound(
         for (s in map.sites) { holds.add(s.node); map.links.filter { it.from == s.node || it.to == s.node }.map { if (it.from == s.node) it.to else it.from }.minByOrNull { pathLen(it, atkSpawn) }?.let { holds.add(it) } }
         val mid = map.nodes.indices.filter { map.nodes[it].sup.equals("Mid", true) }.minByOrNull { pathLen(it, atkSpawn) + pathLen(it, defSpawn) }
         if (mid != null) holds.add(mid)
-        bySide[def].forEachIndexed { k, u -> go(u, holds[(k * 2 + (if (k >= 3) 1 else 0)) % holds.size]) }
+        // Sentinels anchor the sites first, controllers next; duelists take the contested spots (mid, rotations).
+        bySide[def].sortedBy { DEF_ORDER[it.family] ?: 2 }.forEachIndexed { k, u -> go(u, holds[(k * 2 + (if (k >= 3) 1 else 0)) % holds.size]) }
         // Attackers: by plan.
         val siteN = siteNode
         val staging = staging(siteN)
         val other = (site + 1) % map.sites.size
         bySide[attack].forEachIndexed { k, u ->
-            val lurk = (u.pc.roleId == "lurker" || u.pc.roleId == "sentinel") && map.sites.size > 1 && rng.chance(0.5)
+            val lurk = (u.pc.roleId == "lurker" || u.pc.roleId == "sentinel" || u.family == "sentinel") && map.sites.size > 1 && rng.chance(0.5)
             when {
                 lurk -> go(u, staging(map.sites[other].node))
                 plan == 1 && k >= 3 && mid != null -> { go(u, mid); u.wait = 0f }
@@ -258,7 +272,7 @@ class ShooterRound(
     fun atEnd(u: U) = u.pathIdx >= u.path.size - 1
 
     fun step(u: U) {
-        if (u.path.isEmpty() || atEnd(u)) return
+        if (u.path.isEmpty() || atEnd(u) || now < u.holdUntil) return
         var left = SPEED * DT * (if (u.slowUntil > now) 0.5f else 1f) * (1f + u.move)
         while (left > 0f && !atEnd(u)) {
             val a = u.path[u.pathIdx]; val b = u.path[u.pathIdx + 1]
@@ -330,6 +344,8 @@ class ShooterRound(
                     if ("smoke" in u.util && rng.chance(0.7)) useUtil(u, "smoke", sp.x + (rng.float(-1.0, 1.0) * 0.02).toFloat(), sp.y + (rng.float(-1.0, 1.0) * 0.02).toFloat())
                     for (k in listOf("recon", "flash", "concuss", "he", "molly")) if (k in u.util && rng.chance(0.6)) { useUtil(u, k, sp.x, sp.y); break }
                     if (u.path.lastOrNull() != siteNode) go(u, siteNode)
+                    // The entry goes first, the rest of the team behind (a duelist leads; a sentinel comes last).
+                    u.holdUntil = now + (ENTRY_DELAY[u.family] ?: 0f)
                 }
                 executeAt = Float.MAX_VALUE
                 ev(Ev(T(), "move", attack, x = site, n = packed(stg.x, stg.y)))
@@ -420,7 +436,8 @@ class ShooterRound(
             u.target = tgt.gi
             // Initiative: holding an angle, information (recon/flash) or an entry ability wins the first shot.
             var acc = u.w.spread * (u.aim + (if (u.holding && fresh) holdEdge else if (u.holding) 0.1f else 0f) + (if (tgt.revealedUntil > now) 0.1f else 0f) + (if (now - u.seenEnemyAt < 2f) 0.12f else 0f) +
-                (if (u.side == attack && !planted) u.entry else 0f) + (if (bySide[u.side].count { it.alive } == 1) u.clutch else 0f) - tgt.move)
+                (if (u.side == attack && !planted) u.entry + u.atkEdge else 0f) + (if (u.side != attack && u.holding) u.defEdge else 0f) +
+                (if (bySide[u.side].count { it.alive } == 1) u.clutch else 0f) - tgt.move)
             if (u.blindUntil > now) acc *= 0.12f
             if (!u.holding && !atEnd(u)) acc *= 0.72f // shooting on the move
             acc *= (1f - td / (u.w.range * 1.6f))

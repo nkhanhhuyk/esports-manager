@@ -134,6 +134,12 @@ Kills spread over the team build: **172 tests, 0 failures**, 15 skipped (opt-in 
 two earlier runs of this batch failed on the way and were fixed before it (`BoxScoreTest`: LoL supports and top laners
 on the 7+ death caps; `KdaTest`: top laners filling the KDA top 20 after a first calibration; `StaffTest`: 53% for LoL
 on that same calibration). Debug APK 18.8 MB, same signing key.
+Kills by hero class build: **173 tests**, 15 skipped (opt-in probes), 32.6 min Gradle run: 172 passed; `QualificationTest`
+failed because it assumed the CS2 club with the best Elo before the season would still be in its region's top five at
+invitation time (with the other games' results moving money and players between organisations, Vitality was sixth);
+it now takes the club leading the standings the day before the invitations, re-run on its own: pass (only test files
+and docs changed after that suite run). An earlier run of this batch failed `RoleDeathsTest` (LoL's ADC below the mid
+laner once mage supports kept their kills), fixed before it. Debug APK 18.8 MB, same signing key.
 
 ## 2. Shooter maps
 

@@ -97,18 +97,22 @@ object QuickSim {
         // starting one) and the player's skill.
         val prio0 = dev.uem.em.titles.RoleMeta.killPriority(null, t.id)
         fun posOf(pc: PlayerCtx) = dev.uem.em.titles.RoleMeta.pos(pc.roleId)
+        // What the hero is matters as well as where it plays (a tank in mid takes fewer kills than a mage there, a marksman
+        // in the top lane more than a fighter): each class against its position, as measured on the full engines.
+        val clsAdj = HashMap<PlayerCtx, QuickTables.Cls?>()
+        fun cls(pc: PlayerCtx) = clsAdj.getOrPut(pc) { QuickTables.cls(tab, pc.roleId, dev.uem.em.titles.RoleMeta.classFamily(pc.char?.cls ?: "")) }
         fun killW(pc: PlayerCtx): Double {
             val r = tab?.roles?.get(pc.roleId) ?: return (0.25 + 1.3 * (prio[posOf(pc)] ?: 0.6)) * (pc.phase[sk] / 70).let { it * it }
             val meta = (prio[posOf(pc)] ?: 0.6) / (prio0[posOf(pc)] ?: 0.6)
-            return maxOf(0.005, r.killShare) * meta * (pc.phase[sk] / 70).let { it * it }
+            return maxOf(0.005, r.killShare) * meta * (pc.phase[sk] / 70).let { it * it } * (cls(pc)?.k ?: 1.0)
         }
         fun deathW(pc: PlayerCtx): Double {
             val r = tab?.roles?.get(pc.roleId) ?: return (if (pc.role.isSupport) 1.3 else 1.0) * (70 / pc.phase[sv].coerceAtLeast(20.0))
-            return maxOf(0.01, r.deathShare) * (70 / pc.phase[sv].coerceAtLeast(20.0))
+            return maxOf(0.01, r.deathShare) * (70 / pc.phase[sv].coerceAtLeast(20.0)) * (cls(pc)?.d ?: 1.0)
         }
         fun assistP(pc: PlayerCtx): Double {
             val r = tab?.roles?.get(pc.roleId) ?: return clamp(0.35 + pc.phase[tf] / 250 + (if (pc.role.isSupport) 0.15 else 0.0), 0.2, 0.85)
-            return clamp(r.assist * (0.8 + pc.phase[tf] / 350), 0.02, 0.97)
+            return clamp(r.assist * (0.8 + pc.phase[tf] / 350) * (cls(pc)?.a ?: 1.0), 0.02, 0.97)
         }
         for (side in 0..1) {
             val mine = teams[side].players; val theirs = teams[1 - side].players
@@ -129,9 +133,10 @@ object QuickSim {
             val role = tab!!.roles[pc.roleId]!!
             // A better player in the game gets a little more (centred on the game's players, so averages stay as measured).
             val skill = 1 + (pc.phase[sk] - avgSk) / 400
+            val ca = cls(pc)
             for ((key, r) in role.stats) {
                 val i = idx(key); if (i < 0) continue
-                val mean = (if (side == winner) r.win else r.lose) * minutes * skill
+                val mean = (if (side == winner) r.win else r.lose) * minutes * skill * (ca?.stats?.get(key) ?: 1.0)
                 val v = if (mean < 4) poisson(mean, rng).toDouble() else mean * lognormal(minOf(r.cv, 1.5), rng)
                 book.add(pc.p.id, i, v)
                 if (i == OBJ) objCount[side] += v.roundToInt()
@@ -208,6 +213,9 @@ object QuickSim {
         // The same economy as the full engine: who bought what each round (for the box score).
         val bank = ShooterEconomy.Bank(t, t.teamSize, "quick|${rng.next()}")
         val ult = Array(2) { IntArray(t.teamSize) }
+        // The agent's class as well as the position (a flex player on a duelist frags like one), as on the full engines.
+        val clsAdj = HashMap<PlayerCtx, QuickTables.Cls?>()
+        fun cls(pc: PlayerCtx) = clsAdj.getOrPut(pc) { QuickTables.cls(tab, pc.roleId, dev.uem.em.titles.RoleMeta.classFamily(pc.char?.cls ?: "")) }
         while (true) {
             val def = 1 - attack
             val pistol = (round == 0 || round == cfg.half) && !ot
@@ -226,15 +234,15 @@ object QuickSim {
             while ((wk < winnerKills || lk < loserKills) && alive[0].isNotEmpty() && alive[1].isNotEmpty()) {
                 val ks = if (lk >= loserKills) rw else if (wk >= winnerKills) rl else if (rng.chance(winnerKills.toDouble() / (winnerKills + loserKills))) rw else rl
                 // Kills and deaths by position as on the full engines (an entry fragger opens more rounds), then the player's aim.
-                val killer = rng.pickCtx(alive[ks]) { (tab?.roles?.get(it.roleId)?.killShare ?: 0.2) * (it.phase[aim] / 70).let { a -> Math.pow(a, 1.4) } * (if (first && it.role.phaseArr[entry] > 0) 1.6 else 1.0) }
-                val victim = rng.pickCtx(alive[1 - ks]) { tab?.roles?.get(it.roleId)?.deathShare ?: 1.0 }
+                val killer = rng.pickCtx(alive[ks]) { (tab?.roles?.get(it.roleId)?.killShare ?: 0.2) * (it.phase[aim] / 70).let { a -> Math.pow(a, 1.4) } * (if (first && it.role.phaseArr[entry] > 0) 1.6 else 1.0) * (cls(it)?.k ?: 1.0) }
+                val victim = rng.pickCtx(alive[1 - ks]) { (tab?.roles?.get(it.roleId)?.deathShare ?: 1.0) * (cls(it)?.d ?: 1.0) }
                 alive[1 - ks].remove(victim)
                 teams[ks].players.indexOf(killer).let { ki -> if (ki >= 0) { bank.onKill(ks, ki, purchases[ks].getOrNull(ki)?.weapon?.id); ult[ks][ki]++ } }
                 book.add(killer.p.id, K, 1.0); book.add(victim.p.id, D, 1.0)
                 if (tab == null) book.add(killer.p.id, DMG, 100.0 + rng.int(0, 60))
                 if (rng.chance(hsPerKill)) book.add(killer.p.id, HS, 1.0)
                 if (first) { book.add(killer.p.id, FK, 1.0); book.add(victim.p.id, FD, 1.0); first = false }
-                if (tab != null) { for (m in teams[ks].players) if (m !== killer && rng.chance(clamp((tab.roles[m.roleId]?.assist ?: 0.15) * (0.8 + m.phase[ut] / 350), 0.01, 0.9))) book.add(m.p.id, A, 1.0) }
+                if (tab != null) { for (m in teams[ks].players) if (m !== killer && rng.chance(clamp((tab.roles[m.roleId]?.assist ?: 0.15) * (0.8 + m.phase[ut] / 350) * (cls(m)?.a ?: 1.0), 0.01, 0.9))) book.add(m.p.id, A, 1.0) }
                 else alive[ks].filter { it !== killer }.takeIf { it.isNotEmpty() && rng.chance(0.42) }?.let { m -> val a = rng.pickCtx(m) { it.phase[ut] }; book.add(a.p.id, A, 1.0); book.add(a.p.id, KAST, 0.0) }
                 roundKills[killer.p.id] = (roundKills[killer.p.id] ?: 0) + 1
                 if (ks == rw) wk++ else lk++
@@ -272,9 +280,10 @@ object QuickSim {
         if (tab != null) for (s in 0..1) for (pc in teams[s].players) {
             val role = tab.roles[pc.roleId] ?: continue
             // Two players of each position in a game: its share of the kills is shared by them.
-            val expK = role.killShare * tab.kills / 2 * rounds / maxOf(1.0, tab.rounds)
+            val ca = cls(pc)
+            val expK = role.killShare * (ca?.k ?: 1.0) * tab.kills / 2 * rounds / maxOf(1.0, tab.rounds)
             val myK = book.value(pc.p.id, K)
-            fun rate(key: String) = role.stats[key]?.let { if (s == winner) it.win else it.lose } ?: 0.0
+            fun rate(key: String) = (role.stats[key]?.let { if (s == winner) it.win else it.lose } ?: 0.0) * (ca?.stats?.get(key) ?: 1.0)
             if (DMG >= 0) book.add(pc.p.id, DMG, rate("dmg") * rounds * (0.45 + 0.55 * myK / maxOf(1.0, expK)) * maxOf(0.2, rng.normal(1.0, 0.12)))
             if (KAST >= 0) book.add(pc.p.id, KAST, minOf(rounds.toDouble(), (rate("kast") * rounds * maxOf(0.3, rng.normal(1.0, 0.08))).roundToInt().toDouble()))
             if (UTIL >= 0) book.add(pc.p.id, UTIL, poisson(rate("util") * rounds, rng).toDouble())

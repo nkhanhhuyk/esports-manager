@@ -168,6 +168,37 @@ object RoleMeta {
     fun carry(w: World?, titleId: String): String = when (current(w, titleId).firstOrNull()) { "mid-carry" -> MID; "top-carry" -> TOP; "jungle-carry" -> JUNGLE; else -> BOT }
 
     /**
+     * A hero's class family, for kill shares: what the hero is, wherever it plays. MOBAs: assassin, marksman (Dota 2's
+     * agility carries), mage (intelligence nukers), fighter (warriors), tank, support (enchanters), and Dota 2's strength
+     * cores, initiators and pushers; Valorant: duelist, initiator, controller, sentinel.
+     */
+    fun classFamily(cls: String): String {
+        val c = cls.lowercase()
+        return when {
+            "assassin" in c -> "assassin"
+            Regex("marksman|sniper|carry").containsMatchIn(c) -> "marksman"
+            Regex("mage|nuker").containsMatchIn(c) -> "mage"
+            Regex("tank|guardian").containsMatchIn(c) -> "tank"
+            Regex("support|enchanter|healer").containsMatchIn(c) -> "support"
+            Regex("fighter|warrior|bruiser|juggernaut|diver|skirmisher").containsMatchIn(c) -> "fighter"
+            "strength" in c -> "core" // Dota 2's strength cores: carries in the safe lane, front-liners in the offlane
+            c.isBlank() -> "other"
+            else -> c.substringBefore(' ')
+        }
+    }
+
+    /**
+     * How readily a hero of this class family takes the last hit (with its position's kill priority): damage dealers
+     * most, Dota 2's strength cores nearly as much, fighters less, Dota 2's initiators and pushers less again, tanks
+     * and enchanters least.
+     */
+    fun classKill(family: String): Double = when (family) {
+        "assassin" -> 1.15; "marksman" -> 1.1; "mage" -> 1.0; "core" -> 0.92; "fighter" -> 0.82
+        "initiator" -> 0.7; "pusher" -> 0.75; "tank" -> 0.42; "support" -> 0.48
+        else -> 0.75
+    }
+
+    /**
      * How much a team lets each position take the kill when it helped (1 = the carry). The usual
      * order: the bot-side carry, then mid, then the jungler and top, the support last.
      */
@@ -175,7 +206,7 @@ object RoleMeta {
         val m = current(w, titleId)
         // Dota 2 mids reach high levels first and burst heroes alone: the safe-lane carry is still given the kills.
         // MLBB and Honor of Kings junglers are carries too (assassins and fighters who farm first and finish fights).
-        val p = hashMapOf(BOT to 1.0, MID to (if (titleId == "dota2") 0.5 else 0.74), TOP to 0.58, JUNGLE to (if (titleId == "mlbb" || titleId == "hok") 0.82 else 0.56), SUPPORT to 0.1)
+        val p = hashMapOf(BOT to 1.0, MID to (if (titleId == "dota2") 0.5 else 0.7), TOP to 0.58, JUNGLE to (if (titleId == "mlbb" || titleId == "hok") 0.82 else 0.56), SUPPORT to 0.1)
         val carry = carry(w, titleId)
         if (carry != BOT) { p[carry] = 1.0; p[BOT] = 0.7 }
         if ("jungle-farm" in m) p[JUNGLE] = p[JUNGLE]!! + 0.08

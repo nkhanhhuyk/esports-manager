@@ -70,10 +70,6 @@ class QualificationTest {
         val ti = w.comps.first { it.titleId == "dota2" && it.defKey == "dota2:worlds" && it.season == w.season }
         assertTrue(ti.entrants.any { it.startsWith("invite:") } && ti.entrants.count { it.startsWith("qual:") } >= 2)
 
-        // The user runs a CS2 team: invited by the same standings as everyone else.
-        val userCs = w.teams.filter { it.titleId == "cs2" && it.active && it.leagueId >= 0 && it.parentId < 0 }.maxByOrNull { it.elo }!!
-        w.userOrg = userCs.orgId
-        dev.uem.em.mgmt.Career.setupBoard(w)
         // A withdrawn team's place passes to the next one: a VALORANT Cup 1 winner leaves before Masters Valencia.
         val m2 = w.comps.first { it.titleId == "valorant" && it.defKey == "valorant:msi" && it.season == w.season }
         val cup1 = w.comps.first { it.titleId == "valorant" && it.season == w.season && it.name.contains("Cup 1") && !it.name.contains("Open") }
@@ -83,10 +79,19 @@ class QualificationTest {
         assertTrue("Cup 1 ends before Masters Valencia's entrants are decided", w.day < m2.startDay - 3)
         val gone = cup1.placements[0]
         w.teams[gone].active = false
+        // The user runs a CS2 team: invited by the same standings as everyone else. The day before the Major's invitations
+        // go out, the user's club is the one leading a region's standings (the strongest club on paper at the start of
+        // the season can have slipped out of the invitation places by then: a season plays out).
+        if (w.day < major.startDay - Ecosystem.INVITE_LEAD - 1) Advance.run(w, major.startDay - Ecosystem.INVITE_LEAD - 1 - w.day)
+        assertTrue("invitations not out yet", w.invites.none { it.compId == major.id })
+        val inviteKey = major.entrants.first { it.startsWith("invite:") }.split(':')[2]
+        val userCs = w.teams[Ecosystem.standings(w, "cs2", Ecosystem.leagueOf(w, inviteKey)).first { w.teams[it.first].active }.first]
+        w.userOrg = userCs.orgId
+        dev.uem.em.mgmt.Career.setupBoard(w)
         // CS2 Major invitations go out (before Masters Valencia starts).
         Advance.run(w, maxOf(1, major.startDay - Ecosystem.INVITE_LEAD - w.day + 1))
         val mine = w.invites.filter { it.compId == major.id && it.teamId == userCs.id }
-        assertEquals("the top CS2 team is invited", 1, mine.size)
+        assertEquals("the leading CS2 team is invited (" + major.entrants.filter { it.startsWith("invite:") } + "; invited " + w.invites.filter { it.compId == major.id }.map { w.teams[it.teamId].short + "#" + it.rank } + "; user ${userCs.short})", 1, mine.size)
         assertEquals("the user's invitation waits for an answer", "pending", mine[0].status)
         val askedBefore = w.invites.count { it.compId == major.id }
         Ecosystem.respond(w, mine[0], false, "test decline")

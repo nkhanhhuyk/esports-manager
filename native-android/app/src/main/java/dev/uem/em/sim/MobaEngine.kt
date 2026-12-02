@@ -201,6 +201,15 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val mage = Regex("mage|nuker").containsMatchIn(cls)
         val assassin = Regex("assassin").containsMatchIn(cls)
         val supportCls = Regex("support|enchanter|healer").containsMatchIn(cls) || pc.role.isSupport
+        /** What the hero is, wherever it plays (a mage at support is a mage, a tank in mid a tank): kills follow it. */
+        val family = dev.uem.em.titles.RoleMeta.classFamily(cls)
+        /** Tanks and enchanters leave kills to their damage dealers. */
+        val giver = family == "tank" || family == "support"
+        /**
+         * How much more readily it leaves the last hit to a damage dealer: tanks and enchanters most; a damage dealer
+         * played at support half as much (a support feeds the carries whatever it plays, but a mage there keeps more).
+         */
+        val giveMul: Float = (MobaEngine.GIVE[t.id] ?: 1f).let { g -> if (giver) g else if (pc.role.isSupport) 1f + (g - 1f) * 0.5f else 1f }
         val range = kit.basicRange.coerceIn(10f, 50f)
         val meta = 1f + ((patch?.charMeta?.get(pc.charId ?: "") ?: 0.0) * 0.008).toFloat()
         fun ph(p: Phase) = pc.phase[p.ordinal].toFloat()
@@ -709,7 +718,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             // A carry standing in the fight who has not hit the victim yet can be left the last hit too.
             for (a in bySide[ks]) if (a !== k0 && a !in assisters && a.alive(now) && a.lastCombat >= now - 3 && abs(a.x - v.x) < 60f && abs(a.y - v.y) < 60f && a.killPrio > (best?.killPrio ?: k0.killPrio)) { best = a; near = true }
             // Tanks and supports leave kills to their damage dealers; damage dealers share them.
-            val credit = (MobaEngine.CREDIT[t.id] ?: 1f) * (if (k0.tank || k0.supportCls && !k0.marksman) MobaEngine.GIVE[t.id] ?: 1f else 1f)
+            val credit = (MobaEngine.CREDIT[t.id] ?: 1f) * k0.giveMul
             if (best != null && rng.chance(((best.killPrio - k0.killPrio) * credit * (if (near) 0.6f else 1f)).toDouble().coerceAtMost(0.85))) {
                 assisters.remove(best); assisters.add(k0)
                 mask = (mask and (1 shl best.idx).inv()) or (1 shl k0.idx)
@@ -722,9 +731,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             val teamKills = bySide[ks].sumOf { it.kills }
             val share = killer.kills.toFloat() / maxOf(1, teamKills)
             if (share > 0.38f) {
-                // A damage dealer with few kills first; a tank or a support only when no damage dealer helped.
+                // A damage dealer with few kills first; a tank, an enchanter or the support only when no other damage dealer helped.
                 val other = assisters.filter { it.alive(now) && v.dmgBy[it.gi] >= now - 8 }
-                    .minWithOrNull(compareBy<Hero>({ it.tank || it.supportCls && !it.marksman }, { it.kills }))
+                    .minWithOrNull(compareBy<Hero>({ it.giver || it.pc.role.isSupport }, { it.kills }))
                 if (other != null && rng.chance(((share - 0.38f) * 2.2f + 0.12f).toDouble().coerceAtMost(0.7))) {
                     assisters.remove(other); assisters.add(killer)
                     mask = (mask and (1 shl other.idx).inv()) or (1 shl killer.idx)
@@ -1557,15 +1566,10 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val cal = MobaEngine.DEATH_CAL[t.id]
         val topCarry = dev.uem.em.titles.RoleMeta.carry(world, t.id) == dev.uem.em.titles.RoleMeta.TOP
         for (h in heroes) {
-            // Who takes the last hit: the meta's carry position, but by what the champion is — a tank or an
-            // enchanter rarely, a fighter less than a marksman, a mage or an assassin — and by its kit (burst and
+            // Who takes the last hit: the meta's carry position, but by what the champion is (wherever it plays) — a tank
+            // or an enchanter rarely, a fighter less than a marksman, a mage or an assassin — and by its kit (burst and
             // finishing abilities take kills; protective kits give them away).
-            val cls = when {
-                h.assassin -> 1.15f; h.marksman -> 1.1f; h.mage -> 1.0f
-                h.tank -> 0.42f; h.supportCls -> 0.48f
-                Regex("fighter|warrior|bruiser|juggernaut|diver|skirmisher").containsMatchIn(h.cls) -> 0.82f
-                else -> 0.75f
-            }
+            val cls = dev.uem.em.titles.RoleMeta.classKill(h.family).toFloat()
             val burst = h.acts.count { it.damage != null && (it.ai == Abilities.AI_BURST || it.ai == Abilities.AI_FINISH) }
             val protect = h.acts.count { it.ai == Abilities.AI_PROTECT || it.ai == Abilities.AI_BUFF }
             val kitMul = (1f + 0.06f * burst - 0.05f * protect).coerceIn(0.8f, 1.2f)
