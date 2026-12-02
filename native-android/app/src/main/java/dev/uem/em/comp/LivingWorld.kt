@@ -169,29 +169,45 @@ object OrgRankings {
 }
 
 /**
- * Representative squads for the all-star showdown: a league's best player at each position on this season's form
- * (plus two substitutes), named a few days before. Their club contracts and registrations stay as they are; the
- * squad steps down when the event ends (as national teams do), and its games are not club results.
+ * All-star squads: every top league names its all-stars before the all-star event — two players at each position
+ * on this season's form (ten in a five-player game), from its clubs' rosters. Their club contracts and registrations
+ * stay as they are; the squad steps down when the event ends (as national teams do), and its games are not club
+ * results. In the event the squads rotate between games so that every all-star plays ([rotation]).
  */
 object AllStars {
+    /** All-stars per position. */
+    const val PER_ROLE = 2
+
+    /** Whether a competition is an all-star event. */
+    fun isEvent(c: dev.uem.em.model.Competition) = c.defKey.endsWith(":allstar")
+
     fun team(w: World, league: dev.uem.em.model.League): dev.uem.em.model.Team {
         val code = "*${league.id}"
         w.teams.firstOrNull { it.nationalOf == code && it.titleId == league.titleId }?.let { return it }
         val org = dev.uem.em.model.Org(w.orgs.size, "${league.short} All-Stars", league.short, "", league.region, rep = 50.0).also { w.orgs.add(it) }
         val team = dev.uem.em.model.Team(w.teams.size, org.id, league.titleId, "${league.short} All-Stars", "${league.short}★", league.region, nationalOf = code)
         team.active = false
-        team.dataNote = "All-star squad of ${league.name}: its best players by position for the showdown, named before each edition; not a club."
+        team.dataNote = "All-star squad of ${league.name}: its two best players at each position (this season's form), named before each all-star event; not a club."
         w.teams.add(team); org.teams.add(team.id)
         return team
     }
 
     fun select(w: World, league: dev.uem.em.model.League, compId: Int): dev.uem.em.model.Team {
         val team = team(w, league)
+        team.dataNote = "All-star squad of ${league.name}: its two best players at each position (this season's form), named before each all-star event; not a club."
         val t = Catalogue.get(league.titleId)
-        val pool = league.teamIds.flatMap { w.teams[it].roster }.map { w.players[it] }.filter { !it.retired && it.injuryUntil <= w.day }
+        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }.filter { !it.retired && it.injuryUntil <= w.day }
+        val score = pool.associateWith { dev.uem.em.mgmt.Extras.selectionScore(w, it) }
         val picked = ArrayList<dev.uem.em.model.Player>()
-        for (role in t.lineup) pool.filter { it.mainRole == role && it !in picked }.maxByOrNull { dev.uem.em.mgmt.Extras.selectionScore(w, it) }?.let { picked.add(it) }
-        for (p in pool.filter { it !in picked }.sortedByDescending { dev.uem.em.mgmt.Extras.selectionScore(w, it) }.take(t.teamSize + 2 - picked.size)) picked.add(p)
+        // Two per position: players whose main position it is first, then those who play it as their second.
+        for (role in t.lineup) {
+            val mains = pool.filter { it !in picked && it.roles.firstOrNull() == role }.sortedByDescending { score[it] }
+            val seconds = pool.filter { it !in picked && it.roles.firstOrNull() != role && it.roles.getOrNull(1) == role }.sortedByDescending { score[it] }
+            picked.addAll((mains + seconds).take(PER_ROLE))
+        }
+        // A league short of players at a position fills the squad with its best others.
+        val want = t.lineup.size * PER_ROLE
+        if (picked.size < want) picked.addAll(pool.filter { it !in picked }.sortedByDescending { score[it] }.take(want - picked.size))
         team.roster.clear(); team.roster.addAll(picked.map { it.id })
         team.active = true
         team.squadFor = compId
@@ -200,6 +216,30 @@ object AllStars {
         team.lineup = dev.uem.em.sim.Lineups.auto(w, team)
         team.lineupSig = 0
         return team
+    }
+
+    /**
+     * The all-stars at each position for game `game` of a series (0-based), or null to keep the lineup: the first
+     * game the best at each position; from the second game the squad rotates (the other all-star at each position,
+     * then mixed lineups), whatever the results, so every all-star plays. `available` are the squad's players who can
+     * play in this series, in squad order.
+     */
+    fun rotation(t: dev.uem.em.titles.TitleDef, available: List<dev.uem.em.model.Player>, current: List<Int>, game: Int): List<Int>? {
+        if (game <= 0) return null
+        val out = current.toMutableList()
+        val used = HashSet<Int>()
+        for ((slot, role) in t.lineupRoles.withIndex()) {
+            if (slot >= out.size) break
+            // The position's own all-stars (main position) first; others who play it only if there are none.
+            val cands = available.filter { it.roles.firstOrNull() == role.id && it.id !in used }.map { it.id }
+                .ifEmpty { available.filter { dev.uem.em.sim.Subs.plays(it, role.id) && it.id !in used }.map { it.id } }
+            if (cands.isEmpty()) { if (out[slot] >= 0) used.add(out[slot]); continue }
+            // Game 2: the second all-star everywhere; then the positions take turns (half the lineup changes each game).
+            val k = if (game == 1) 1 else game + slot
+            val pick = cands[k % cands.size]
+            out[slot] = pick; used.add(pick)
+        }
+        return if (out.toSet().size == out.size) out else null
     }
 }
 

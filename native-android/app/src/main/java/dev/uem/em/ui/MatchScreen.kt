@@ -202,7 +202,7 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
         }
         Gap(4)
         if (g.replay != null) Button(onClick = { vm.go(Screen.Replay(f.id, gi)) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Watch 2D replay") }
-        else Muted("Simulated matches keep no 2D replay. Watch a match live to see it on the 2D engine.", 11)
+        else Muted("No 2D replays are kept (box scores only). Watch a match live to see it on the 2D engine.", 11)
         if (t.isMoba && g.sel.size >= 3) {
             val firstPick = g.sel.getOrElse(3) { if (t.id in dev.uem.em.sim.LiveSeries.SPLIT_SELECTION) -1 else g.blue }
             Gap(4)

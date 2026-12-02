@@ -85,7 +85,7 @@ fun WatchScreen(vm: GameVm, w: World) {
         when (tab) {
             0 -> w.fixtures.filter { !it.done && it.day <= w.day + 1 && it.a >= 0 && it.b >= 0 }
             1 -> w.fixtures.filter { !it.done && it.day in (w.day + 2)..(w.day + 10) && it.a >= 0 && it.b >= 0 }
-            // Simulated matches keep no 2D replay: the series watched live, most recent first.
+            // The series watched live, most recent first (their reports; no 2D replay is kept).
             else -> return@remember w.watched.asReversed().mapNotNull { w.fixtures.getOrNull(it) }.filter { it.done && (title == null || it.titleId == title) }.take(120)
         }.filter { title == null || it.titleId == title }.sortedWith(compareByDescending<Fixture> { weight(w, it) }.thenBy { it.day }).take(120)
     }
@@ -96,9 +96,9 @@ fun WatchScreen(vm: GameVm, w: World) {
             }
         }
         item { ResumeLiveCard(vm, w) }
-        item { Tabs(listOf("Today & tomorrow", "Next 10 days", "Watched live"), tab) { tab = it } }
+        item { Tabs(listOf("Today & tomorrow", "Next 10 days", "Watched"), tab) { tab = it } }
         item { Tabs(listOf("All") + Catalogue.IDS.map { Catalogue.get(it).short }, if (title == null) 0 else Catalogue.IDS.indexOf(title) + 1) { title = if (it == 0) null else Catalogue.IDS[it - 1] } }
-        if (list.isEmpty()) item { Card { Muted(when (tab) { 0 -> "No matches today or tomorrow. Try the next days, or continue the calendar."; 1 -> "Nothing scheduled in the next ten days yet."; else -> "No series watched live yet. Simulated matches keep no 2D replay; a series you watch live keeps its replay, listed here." }) } }
+        if (list.isEmpty()) item { Card { Muted(when (tab) { 0 -> "No matches today or tomorrow. Try the next days, or continue the calendar."; 1 -> "Nothing scheduled in the next ten days yet."; else -> "No series watched live yet. The series you watch are listed here with their match reports (no 2D replay is kept)." }) } }
         items(list, key = { it.id }) { f -> WatchRow(vm, w, f) }
         item { Gap(16) }
     }

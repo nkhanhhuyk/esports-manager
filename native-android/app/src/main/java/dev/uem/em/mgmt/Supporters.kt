@@ -73,7 +73,9 @@ object Supporters {
         for (tid in c.teamIds) {
             val team = w.teams[tid]
             // Only players eligible under the event's rules (amateur status, enrolment, age, specialized circuit) are registered.
-            c.registrations[tid] = Registration(team.roster.filter { !w.players[it].retired && Circuits.eligible(w, c, w.players[it]) == null }.sortedByDescending { w.players[it].ca }.take(t.teamSize + 4).toMutableList())
+            // All-star squads register every all-star (they all play: see comp.AllStars.rotation).
+            val cap = if (team.nationalOf.startsWith("*")) team.roster.size else t.teamSize + 4
+            c.registrations[tid] = Registration(team.roster.filter { !w.players[it].retired && Circuits.eligible(w, c, w.players[it]) == null }.sortedByDescending { w.players[it].ca }.take(cap).toMutableList())
         }
     }
 

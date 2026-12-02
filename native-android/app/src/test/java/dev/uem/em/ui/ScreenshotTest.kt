@@ -75,6 +75,12 @@ class ScreenshotTest {
         rule.runOnIdle { vm.live!!.simRest() }
         shot(out, "live-result")
         rule.runOnIdle { vm.endLive() }
+        // Leaving the result screen drops the series' 2D replays (the box score stays).
+        rule.runOnIdle {
+            val rec = dev.uem.em.game.BoxStore.get(w, lolFx.id)
+            org.junit.Assert.assertTrue("box score kept", rec != null && rec.games.isNotEmpty())
+            org.junit.Assert.assertTrue("no replay kept after leaving a live series", rec!!.games.all { it.replay == null })
+        }
         val valTeam = w.teams.first { it.orgId == t1.orgId && it.titleId == "valorant" }
         val valFx = w.fixtures.firstOrNull { !it.done && it.titleId == "valorant" && (it.a == valTeam.id || it.b == valTeam.id) }
             ?: w.fixtures.first { !it.done && it.titleId == "valorant" }

@@ -244,6 +244,7 @@ object Season {
             val tier2 = w.leagues.filter { it.titleId == titleId && it.tier == 2 && it.until == 0 }
             if (titleId == "valorant" && Rulesets.vctOpen(season) && tier1.isNotEmpty()) {
                 planVctOpen(w, t, season, tier1, ::D)
+                allStarEvent(w, t, season, tier1, ::D)
                 nationsCup(w, t, season, ti)
                 return@forEachIndexed
             }
@@ -354,8 +355,26 @@ object Season {
             worlds.realName = wN.third
             if (cs) openQualifiers(w, t, season, worlds, tier1, csInvites)
             if (dota) { worlds.entrants = worlds.entrants + tier1.map { "qual:${regionalQualifier(w, t, season, worlds, it).id}:2" } }
+            allStarEvent(w, t, season, tier1, ::D)
             nationsCup(w, t, season, ti)
         }
+    }
+
+    /**
+     * All-star event: every top league's all-stars (two per position, see AllStars), seeded by league rank, single
+     * elimination with every series best of seven (byes when the leagues are not a power of two). Squads rotate
+     * between games so every all-star plays (AllStars.rotation). From 17 November, after the rivalry cups, before
+     * the season ends. A game with fewer than two top leagues has none.
+     */
+    private fun allStarEvent(w: World, t: TitleDef, season: Int, order: List<League>, D: (Int, Int) -> Int) {
+        if (order.size < 2) return
+        val two = order.size == 2
+        val sh = mk(w, t, season, if (two) "${order[0].short} vs ${order[1].short} All-Star Showdown $season" else "${t.short} All-Star Invitational $season",
+            if (two) "${order[0].short}★${order[1].short}" else "${t.short} All-Stars", CompTier.CHALLENGER, null, order.map { "allstar:${it.id}" },
+            listOf(stage(if (two) "Showdown" else "All-Star Bracket", StageType.SINGLE_ELIM, D(11, 17), 7, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)),
+            t.prizeScale * 30_000 * maxOf(1.0, order.size / 2.0), 30, emptyList(), key = "${t.id}:allstar")
+        sh.finalBo = 7
+        sh.realName = true
     }
 
     /**
@@ -395,12 +414,8 @@ object Season {
             val c = mk(w, t, season, "${a.short}–${b.short} Rivalry Cup $season", "${a.short}v${b.short}", CompTier.CHALLENGER, null, listOf("rival:${a.id}:${b.id}:4"),
                 listOf(stage("Knockout Stage", StageType.SINGLE_ELIM, D(11, 14), t.formats.second.n, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)), t.prizeScale * 80_000, 40, emptyList(), key = "${t.id}:rivalry")
             c.realName = true
-            if (tf.allStar) {
-                val sh = mk(w, t, season, "${a.short} vs ${b.short} All-Star Showdown $season", "${a.short}★${b.short}", CompTier.CHALLENGER, null, listOf("allstar:${a.id}", "allstar:${b.id}"),
-                    listOf(stage("Showdown", StageType.SINGLE_ELIM, D(11, 19), t.formats.third.n, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)), t.prizeScale * 30_000, 30, emptyList(), key = "${t.id}:allstar")
-                sh.realName = true
-            }
         }
+        if (tf.allStar) allStarEvent(w, t, season, rank.map { tier1[it] }, D)
     }
 
     /**

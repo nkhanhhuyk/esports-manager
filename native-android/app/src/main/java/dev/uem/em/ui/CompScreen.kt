@@ -229,10 +229,10 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             val champ = c.placements.firstOrNull()?.takeIf { c.done }
             Tiles(listOfNotNull(
                 Tile("Prize pool", formatMoney(c.prizePool)),
-                Tile("Teams", "${c.teamIds.size}", c.entrants.joinToString { it.substringBefore(':') }),
+                Tile("Teams", "${c.teamIds.size}", entrantSummary(c)),
                 Tile("Format", c.stages.joinToString(" / ") { "Bo${it.bestOf}" }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it.type) }),
                 if (champ != null) Tile("Champion", w.teams[champ].short, w.teams[champ].name, Ui.gold) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(c.status)),
-                if (c.mvp >= 0) Tile("MVP", w.players[c.mvp].handle, w.teams.getOrNull(w.players[c.mvp].teamId)?.short, Ui.gold) else null,
+                if (c.mvp >= 0) Tile("MVP", w.players[c.mvp].handle, w.teams.getOrNull(teamInComp(w, c, c.mvp))?.short, Ui.gold) else null,
                 Tile("Matches", "${c.stages.sumOf { s -> s.fixtureIds.count { w.fixtures[it].done } }} / ${c.stages.sumOf { it.fixtureIds.size }}", "played"),
             ))
         }
@@ -491,6 +491,20 @@ internal fun compFamily(w: World, c: dev.uem.em.model.Competition): List<dev.uem
 }
 
 /** The MVP of a competition's final (the final series' MVP), or -1. */
+/** How a competition's teams got in, in a few words ("league teams, best of the rest"), each way once. */
+internal fun entrantSummary(c: dev.uem.em.model.Competition): String = c.entrants.map { it.substringBefore(':') }.distinct().joinToString {
+    when (it) {
+        "league" -> "league teams"; "top", "pseed" -> "qualified from leagues"; "circuit" -> "circuit points"; "invite" -> "invited"
+        "rest" -> "best of the rest"; "allstar" -> "all-star squads"; "qual", "lcq" -> "qualifiers"; "msiwin" -> "mid-season champion"
+        "msiseed" -> "extra seed"; "rival" -> "rival leagues' best"; "bottom", "bottomnth" -> "league's last places"; "promo", "promonth" -> "lower leagues' best"
+        "nation", "nations" -> "national teams"; else -> it
+    }
+}
+
+/** The team a player played for in a competition (not the current one): from the edition's player stats. */
+internal fun teamInComp(w: World, c: dev.uem.em.model.Competition, pid: Int): Int =
+    c.pstats[pid]?.teamId ?: w.players.getOrNull(pid)?.teamId ?: -1
+
 internal fun finalsMvp(w: World, c: dev.uem.em.model.Competition): Int =
     c.stages.flatMap { it.bracket }.lastOrNull { it.isFinal && it.fixtureId >= 0 }?.let { w.fixtures.getOrNull(it.fixtureId)?.mvp } ?: -1
 
@@ -508,9 +522,10 @@ private fun CompHistory(vm: GameVm, w: World, c: dev.uem.em.model.Competition) {
                 e.placements.getOrNull(1)?.let { Muted("def. ${w.teams[it].short}", 11) }
             }
             val mvp = w.players.getOrNull(e.mvp); val fm = w.players.getOrNull(finalsMvp(w, e))
-            if (mvp != null || fm != null) Row(Modifier.padding(start = 44.dp)) {
-                mvp?.let { Muted("MVP ", 11); PlayerChip(it, vm, 14.dp) }
-                fm?.let { Muted("  ·  Finals MVP ", 11); PlayerChip(it, vm, 14.dp) }
+            if (mvp != null || fm != null) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 44.dp)) {
+                // With the team they won it with (players move on).
+                mvp?.let { Muted("MVP ", 11); PlayerChip(it, vm, 14.dp); w.teams.getOrNull(teamInComp(w, e, it.id))?.let { t -> Muted(" (${t.short})", 11) } }
+                fm?.let { Muted("  ·  Finals MVP ", 11); PlayerChip(it, vm, 14.dp); w.teams.getOrNull(teamInComp(w, e, it.id))?.let { t -> Muted(" (${t.short})", 11) } }
             }
         }
     }

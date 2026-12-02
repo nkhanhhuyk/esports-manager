@@ -111,7 +111,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
         item { AppearanceCard(vm) }
         item {
             Card("Simulation detail") {
-                Muted("Full: every match is played on the detailed match engines (most detailed, slowest, warmest). Balanced (default): the top leagues of the games you manage or follow and every international event on the detailed engines; second-tier leagues (Challengers, academies) and the other games' regular leagues on a quick model. Fast: every match without your team or a followed team uses the quick model (results, drafts and box scores) — several times faster and much cooler on a phone. Matches you watch live always use the 2D engines.", 11)
+                Muted("Full: every match in the world on the full match engines, Nations Cup qualifiers included (most detailed, slowest, warmest). Balanced (default): the top leagues of the games you manage or follow and every international event on the full engines; second-tier leagues (Challengers, academies), the other games' regular leagues and Nations Cup qualifiers on a quick model. Fast: the quick model for everything else. In every mode your and followed teams' matches, World Championships, international events and league finals use the full engines, and matches you watch live play on the 2D engines. No mode keeps 2D replays.", 11)
                 val modes = listOf("full", "balanced", "fast")
                 Tabs(listOf("Full", "Balanced", "Fast"), modes.indexOf(w.simDetail).coerceAtLeast(0)) { w.simDetail = modes[it]; vm.edit() }
                 Gap(8)
@@ -182,7 +182,8 @@ fun SettingsScreen(vm: GameVm, w: World) {
         }
         item {
             Card("2D matches") {
-                Muted("Simulated matches keep no 2D replay: recording them heated the phone and slowed long simulations. To see a match on the 2D engine, watch it live (Watch, or a fixture's Watch live); a series you watch keeps its replay in the match report. Replays saved before this change stay watchable until the box score settings below remove them. Box scores are kept as before.", 11)
+                Muted("No 2D replays are kept, to save storage and memory: matches are simulated exactly as before (the same engines; Simulation detail above chooses which use the full ones), but only their box scores, drafts and statistics are stored. To see a match on the 2D engine, watch it live (Watch, or a fixture's Watch live); its replay goes when you leave the result screen. Replays saved before this change go when this season ends (Save old box scores below), or now:", 11)
+                TextButton(onClick = { vm.deleteAllReplays() }) { Text("Delete all stored 2D replays now", color = Ui.accent) }
                 if (w.userOrg < 0) {
                     Gap(6)
                     Tabs(listOf("Stop before followed teams play", "Do not stop"), if (w.stopForFollowed) 0 else 1) { w.stopForFollowed = it == 0; vm.edit() }
@@ -198,12 +199,13 @@ fun SettingsScreen(vm: GameVm, w: World) {
         }
         item {
             Card("Autosave") {
-                val opts = listOf("advance" to "After every Continue", "off" to "Off")
+                val opts = listOf("advance" to "Every change and every Continue", "off" to "Off")
                 Tabs(opts.map { it.second }, if (w.autosave == "off") 1 else 0) { w.autosave = opts[it].first; vm.edit() }
-                Muted("After every Continue, whatever its length (a day, a month, to a date, seasons, infinite); long runs also save every two months (three on endless and multi-season runs) and at each season's end. The game also saves when you leave the app.")
+                Muted("Every change you make (signings, lineups, tactics, settings, staff…) is saved a few seconds later — at most every 15 seconds, so several quick changes go in one save — and every Continue saves when it ends, whatever its length (a day, a month, to a date, seasons, infinite); long runs also save every two months (three on endless and multi-season runs) and at each season's end. The game also saves when you leave the app.")
             }
         }
         item { BoxScoreSettings(vm, w) }
+        item { AiPicturesCard(vm, w) }
         item {
             Card("Pictures offline") {
                 Muted("Pictures you have seen stay on the phone (up to 400 MB). Download them all now to see them without internet:", 11)
@@ -398,6 +400,52 @@ internal fun BoxScoreSettings(vm: GameVm, w: World) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Pill("Apply now", Ui.accent, androidx.compose.ui.graphics.Color.White) { vm.applyBoxRetention() }
             Pill("Keep everything") { for (k in dev.uem.em.game.BoxRetention.KINDS) w.boxKeep[k.key] = dev.uem.em.game.BoxRetention.ALL; vm.edit() }
+        }
+    }
+}
+
+/**
+ * AI pictures (optional): the player's own OpenAI or Google Gemini key draws pictures for fictional characters,
+ * items, runes, spells, neutral objectives and guns that have no official art (see AiArt).
+ */
+@Composable
+internal fun AiPicturesCard(vm: GameVm, w: World) {
+    var key by remember { mutableStateOf(vm.aiKey) }
+    var model by remember { mutableStateOf(vm.aiModel) }
+    val missing = remember(vm.aiKinds, dev.uem.em.ui.AiArt.revision, vm.version) { AiArt.missing(w, vm.aiKinds).size }
+    val stored = remember(AiArt.revision) { AiArt.stored() }
+    Card("AI pictures (optional)") {
+        Muted("Fictional characters, items, runes, spells, objectives and guns use art the game draws itself. With your own key for an image model, each can get a painted picture instead: drawn once, kept on the phone (about 20 KB each), shown everywhere. It costs a few cents per picture on your account with the provider. Only the fictional entity's name and game details are sent; the key stays on this phone.", 11)
+        Gap(6)
+        val providers = listOf("off" to "Off", "openai" to "OpenAI", "gemini" to "Google Gemini")
+        Tabs(providers.map { it.second }, providers.indexOfFirst { it.first == vm.aiProvider }.coerceAtLeast(0)) { vm.setAi(provider = providers[it].first) }
+        if (vm.aiProvider != "off") {
+            Gap(6)
+            Muted(if (vm.aiProvider == "openai") "Key from platform.openai.com → API keys (the account needs credit; image models may need a verified organisation). Model: gpt-image-1 (default) or gpt-image-1-mini (cheaper)." else "Key from aistudio.google.com → Get API key (image generation needs billing on the project). Model: gemini-2.5-flash-image (default).", 10)
+            androidx.compose.material3.OutlinedTextField(key, { key = it }, label = { Text("API key") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+            androidx.compose.material3.OutlinedTextField(model, { model = it }, label = { Text("Model (blank: default)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            if (vm.aiProvider == "openai") {
+                Gap(4)
+                Tabs(listOf("Low quality", "Medium", "High"), listOf("low", "medium", "high").indexOf(vm.aiQuality).coerceAtLeast(0)) { vm.setAi(quality = listOf("low", "medium", "high")[it]) }
+            }
+            TextButton(onClick = { vm.setAi(key = key, model = model) }) { Text("Save key and model", color = Ui.accent) }
+            Gap(4)
+            Text("Draw pictures for", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            androidx.compose.foundation.layout.FlowRow {
+                for ((k, label) in AiArt.KINDS) Pill(label, if (k in vm.aiKinds) Ui.accent else Ui.card2, if (k in vm.aiKinds) androidx.compose.ui.graphics.Color.White else Ui.text) {
+                    vm.setAi(kinds = if (k in vm.aiKinds) vm.aiKinds - k else vm.aiKinds + k)
+                }
+            }
+            val per = AiArt.costPer(vm.aiProvider, model, vm.aiQuality)
+            Muted("$missing without a picture · about \$${"%.3f".format(per)} each" + (if (missing > 0) " (all: about \$${"%.2f".format(per * missing)})" else ""), 11)
+            Row {
+                for (n in listOf(10, 50, 500)) if (missing > 0) TextButton(onClick = { vm.setAi(key = key, model = model); vm.generateAiArt(n) }, enabled = key.isNotBlank()) { Text(if (n >= missing) "Draw all ($missing)" else "Draw $n", color = Ui.accent) }
+            }
+        }
+        if (stored.first > 0) {
+            Muted("${stored.first} AI pictures kept (%.1f MB).".format(stored.second / 1_048_576.0), 11)
+            TextButton(onClick = { vm.clearAiArt() }) { Text("Remove AI pictures", color = Ui.muted) }
         }
     }
 }

@@ -66,7 +66,12 @@ fun RunePic(w: World?, id: String, size: Dp = 24.dp) {
     val r = Runes.get(w, id)
     val round = r?.slot == "keystone" || r?.slot?.startsWith("row") == true
     val label = r?.slot?.takeIf { it.startsWith("level") }?.removePrefix("level") ?: initials(r?.name ?: id)
-    Pic(r?.img, r?.name ?: id, size, round = round, color = Color(0xFF1D2539), fallback = { GenBadge(id, label, size, round) })
+    // Without the game's own icon: Dota 2 talents show their level; any other rune, emblem, arcana or facet a themed
+    // generated icon (its name, then its tree and description, pick the element and glyph).
+    Pic(r?.img, r?.name ?: id, size, round = round, color = Color(0xFF1D2539), fallback = {
+        if (r?.slot?.startsWith("level") == true) GenBadge(id, label, size, round)
+        else AiOr("rune", id, size) { GenIcon(id, listOf(r?.name ?: id, r?.group, r?.desc), size, when { round -> IconFrame.ROUND; r?.slot == "facet" -> IconFrame.DIAMOND; else -> IconFrame.HEX }, ArtTheme.Glyph.GEM) }
+    })
 }
 
 /** A spell's icon; while it is on cooldown, darkened with the seconds left on it. */
@@ -74,7 +79,7 @@ fun RunePic(w: World?, id: String, size: Dp = 24.dp) {
 fun SpellPic(w: World?, id: String, size: Dp = 22.dp, cdLeft: Int = 0) {
     val s = Spells.get(w, id)
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        Pic(s?.img, s?.name ?: id, size, color = Color(0xFF1D2539), fallback = { GenBadge(id, initials(s?.name ?: id), size, false) })
+        Pic(s?.img, s?.name ?: id, size, color = Color(0xFF1D2539), fallback = { AiOr("spell", id, size) { GenIcon(id, listOf(s?.name ?: id, s?.effect, s?.desc), size, IconFrame.SQUARE, ArtTheme.Glyph.ORB) } })
         if (cdLeft > 0) {
             Box(Modifier.size(size).background(Color(0xB0000000), RoundedCornerShape(6.dp)))
             Text("$cdLeft", color = Color.White, fontWeight = FontWeight.Black, fontSize = (size.value * 0.42f).coerceAtMost(13f).sp)
@@ -85,7 +90,7 @@ fun SpellPic(w: World?, id: String, size: Dp = 22.dp, cdLeft: Int = 0) {
 /** A neutral objective's picture (a drake's element, Baron, Turtle, Lord, Tyrant, Roshan...). */
 @Composable
 fun ObjPic(key: String?, name: String, size: Dp = 22.dp) {
-    Pic(key?.let { Spells.objImage(it) }, name, size, round = true, color = Color(0xFF2A2140), fallback = { GenBadge(key ?: name, initials(name), size, true) })
+    Pic(key?.let { Spells.objImage(it) }, name, size, round = true, color = Color(0xFF2A2140), fallback = { AiOr("obj", key ?: name, size) { GenIcon(key ?: name, listOf(name, key), size, IconFrame.ROUND, ArtTheme.Glyph.BEAST) } })
 }
 
 /** Picture key of a neutral kind, soul or objective (see Spells.objImage). */

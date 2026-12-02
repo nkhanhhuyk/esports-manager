@@ -1290,3 +1290,82 @@ Not tested here: anything on a phone (no device or emulator in this environment)
 (Android's thermal status and headroom need a device; the unit tests use fixed heat levels), frame times, and how
 much cooler a given phone runs.
 
+
+## Thirty-second follow-up: all-star events everywhere, statistics by team, saving every change, art
+
+### All-star events for every league (all seven games)
+
+Every top league names its all-stars before the all-star event: **two players at each position** on this season's
+form (ten in a five-player game; a league short at a position fills with its best others). Every game with two or
+more top leagues holds one event from 17 November (after the rivalry cups, before the season ends): the leagues'
+squads seeded by league rank, **single elimination, every series best of seven** (byes when the leagues are not a
+power of two; with exactly two leagues it is a single Bo7 showdown). In the event the squads **rotate between games
+whatever the results**: game 1 the best at each position, game 2 the other all-star at each position, then mixed
+lineups (half the positions change every game), so every all-star plays — the AI coaches' usual substitutions are
+off for these squads. The whole squad is registered (the usual limit is the lineup + 4). Club contracts are
+untouched; the squads step down when the event ends, and the games show in players' statistics under "LCK★" etc.
+`AllStarTest` (one simulated season, all seven games): LoL 6 leagues, MLBB 4, HoK 4, Wild Rift 5, Dota 2 3,
+Valorant 4, CS2 3; every series Bo7 and decided at four wins; 52–178 rotation substitutions per event; every all-star
+fit on the day played in every series their squad played (the only ones who did not were injured after being named).
+Major patches that drop or restore the event (Formats) now describe it this way.
+
+### The tournament MVP's team
+
+The competition page's MVP tile and the History tab's MVP / Finals MVP now show the team the player won it with (the
+edition's own player statistics), not the player's current team.
+
+### Statistics by team (player page → Statistics)
+
+Below each game's by-season table: **"<game> by team"** — every team the player played for (clubs, academy, all-star
+and national squads each on their own line, in the order first played for), all their seasons with it added up:
+seasons (span and count), games, W-L, win %, rating and KDA (always averages over the games), every box-score
+statistic **per game or as totals** (a dropdown), MVPs, and a career line. Team names open the team.
+
+### Simulation, replays and saving
+
+* **Matches are simulated exactly as before.** The series that used to keep a replay used the full engine because of
+  it; they now use the full engine because they matter (`Advance.important`: your and followed teams' matches, World
+  Championships, international events, league finals), whatever Simulation detail says. Balanced and Fast are
+  therefore the same as before replays were dropped.
+* **Full detail is now every match in the world**, Nations Cup qualifiers included (they used to stay on the quick
+  model even in Full). Settings → Simulation detail → Full.
+* **No replay is kept after watching live either:** leaving a live series' result screen drops its 2D frames (box
+  score, draft and statistics stay). Settings → 2D matches has **Delete all stored 2D replays now**; by default older
+  replays also go when the season ends (Save old box scores → Old 2D replays: None). Watch → Watched lists the series
+  you watched (their reports).
+* **Autosave after every change**, not only after simulating: any change (signings, lineups, tactics, staff,
+  settings…) is saved about three seconds later, at most once every 15 seconds so a burst of changes goes in one
+  save, and never in the middle of a simulation (it saves itself) or a live series (each game saves). A save that a
+  change interrupts is simply made again; changes made while a save is being written are saved next.
+  `SimLoopTest` checks that a change made on a screen is saved without a Continue.
+
+### Art for fictional content
+
+* **Generated icons** (`GenIcons.kt`) replace the initials-on-a-gradient badges for fictional items, runes / emblems /
+  arcana / talents / facets, spells and neutral objectives: the words of the name (then its tree, description or
+  type) pick one of 30 element themes (fire, frost, storm, nature, shadow, light, water, earth, gold…) with its colours
+  and a glyph (flame, snowflake, bolt, leaf, skull, shield, blade, bow, eye, heart, wings, moon, sun, star, gem, orb,
+  waves, crown, hourglass, fist, coin, boot, claw, potion, tower, bomb, crosshair…), drawn with a gradient, outline,
+  highlight, glow and a frame by kind (round runes and objectives, hexagonal emblems, diamond facets, square items and
+  spells). Neutral objectives get a creature by name (drake, turtle, golem, lord, herald) in their element's colours.
+  Fictional characters' portraits take the element of their name too (outfit colours and its sign behind them).
+  `ArtGalleryShotTest` draws them all (build/screens/art-gallery.png) and checks the word rules.
+* **Optional AI pictures (Settings → AI pictures):** with the player's own key, OpenAI (gpt-image-1 or gpt-image-1-mini)
+  or Google (gemini-2.5-flash-image) draws each fictional entity without official art once, from a description built
+  from the game's data (name, class or type, tree, description, game; "original design, no text"). Pictures are
+  shrunk to 256 px WebP (about 20 KB), kept on the phone and shown everywhere instead of the generated art; choose
+  which kinds, see how many are missing and the rough cost, draw 10 / 50 / all with a progress screen and Stop, or
+  remove them. The key is kept only in the app's private settings on the phone and sent only to the provider chosen.
+  `AiArtTest` checks the request bodies, reading both providers' answers (as documented) and their error messages,
+  the 256 px file and the list of what is missing. **Not tested against the real services** (no key here; both
+  endpoints answered 401 / 403 without one, so the addresses are right).
+
+### Tests
+
+Full unit suite: **163 tests, 0 failures**, 14 skipped (opt-in long runs and probes), 1,647 s. New: `AllStarTest`,
+`AiArtTest`, `ArtGalleryShotTest`, `NewCardsShotTest` (the by-team table and the AI pictures card at phone width);
+`PacingTest` also checks the engine choice (2,219 series: the 21 important ones on the full engines in every mode,
+Full puts every series on them); `SimLoopTest` the autosave after a change; `ScreenshotTest` that leaving a live
+series drops its replay and keeps its box score; `EcosystemEvolutionTest` the ten-player all-star squads of every
+top league. Debug APK 18.6 MB, same signing key. Not tested on a phone, and the AI providers not called for real.
+

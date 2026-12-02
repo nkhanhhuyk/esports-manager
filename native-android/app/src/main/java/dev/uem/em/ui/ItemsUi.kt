@@ -37,37 +37,22 @@ import kotlin.math.roundToInt
 @Composable
 fun ItemPic(w: World?, id: String, size: Dp = 20.dp) {
     val it = Items.get(w, id)
-    Pic(it?.img, it?.name ?: id, size, fallback = { GenItemArt(id, it?.type ?: "physical", size) })
+    Pic(it?.img, it?.name ?: id, size, fallback = { AiOr("item", id, size) { GenItemArt(id, it?.name, it?.type ?: "physical", size) } })
 }
 
 /** Generated item icon: a glyph for its kind (blade, orb, shield, boot, charm, claw) in colours from its id. */
 @Composable
-fun GenItemArt(id: String, type: String, size: Dp) {
-    val seed = id.hashCode()
-    val c1 = GenArt.hue(seed, 0.55f, 0.55f)
-    val c2 = GenArt.hue(seed * 7 + 3, 0.6f, 0.85f)
-    Canvas(Modifier.size(size)) {
-        val s = this.size.minDimension
-        drawRect(Brush.linearGradient(listOf(c1, Color(0xFF141A2B)), Offset.Zero, Offset(s, s)))
-        val m = s * 0.18f
-        when (type) {
-            "physical" -> { // a blade
-                val p = Path().apply { moveTo(m, s - m); lineTo(s - m * 1.2f, m); lineTo(s - m, m * 1.4f); lineTo(m * 1.4f, s - m * 0.8f); close() }
-                drawPath(p, c2); drawLine(Color.White.copy(alpha = 0.8f), Offset(m * 0.8f, s * 0.6f), Offset(s * 0.42f, s - m * 0.6f), strokeWidth = s * 0.07f)
-            }
-            "magical" -> { drawCircle(c2, s * 0.28f, Offset(s / 2, s / 2)); drawCircle(Color.White.copy(alpha = 0.6f), s * 0.1f, Offset(s * 0.42f, s * 0.42f)); drawCircle(c2.copy(alpha = 0.5f), s * 0.38f, Offset(s / 2, s / 2), style = Stroke(s * 0.04f)) }
-            "defense" -> {
-                val p = Path().apply { moveTo(s / 2, m); lineTo(s - m, s * 0.3f); lineTo(s - m * 1.3f, s * 0.68f); lineTo(s / 2, s - m * 0.7f); lineTo(m * 1.3f, s * 0.68f); lineTo(m, s * 0.3f); close() }
-                drawPath(p, c2); drawLine(Color.White.copy(alpha = 0.5f), Offset(s / 2, m * 1.6f), Offset(s / 2, s - m * 1.4f), strokeWidth = s * 0.05f)
-            }
-            "movement" -> { drawRect(c2, Offset(s * 0.32f, m), Size(s * 0.22f, s * 0.5f)); drawRect(c2, Offset(s * 0.32f, s * 0.58f), Size(s * 0.46f, s * 0.2f)) }
-            "jungle" -> for (k in 0..2) drawLine(c2, Offset(s * (0.3f + 0.17f * k), m), Offset(s * (0.22f + 0.17f * k), s - m), strokeWidth = s * 0.07f)
-            else -> { // support: a charm
-                drawCircle(c2, s * 0.16f, Offset(s * 0.38f, s * 0.42f)); drawCircle(c2, s * 0.16f, Offset(s * 0.62f, s * 0.42f))
-                val p = Path().apply { moveTo(s * 0.24f, s * 0.48f); lineTo(s / 2, s * 0.8f); lineTo(s * 0.76f, s * 0.48f); close() }; drawPath(p, c2)
-            }
-        }
+fun GenItemArt(id: String, name: String?, type: String, size: Dp) {
+    // The item's name picks the element and glyph ("Frostfang" a frost blade); its type decides when the name says nothing.
+    val byType = when (type) {
+        "physical" -> ArtTheme.Glyph.BLADE
+        "magical" -> ArtTheme.Glyph.ORB
+        "defense" -> ArtTheme.Glyph.SHIELD
+        "movement" -> ArtTheme.Glyph.BOOT
+        "jungle" -> ArtTheme.Glyph.CLAW
+        else -> ArtTheme.Glyph.HEART
     }
+    GenIcon(id, listOf(name ?: id), size, IconFrame.SQUARE, byType)
 }
 
 /** A build: the items in order of purchase. */

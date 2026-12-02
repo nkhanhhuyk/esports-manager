@@ -402,8 +402,53 @@ private fun PlayerStatistics(vm: GameVm, w: World, p: Player) {
                 }
             }
         }
+        StatsByTeam(vm, w, tt, lines)
     }
     if (titles.isEmpty() && all.isEmpty()) Card { Muted("No competitive games played yet.") }
+}
+
+/**
+ * A game's statistics by team: every season with each team added up (club, academy, all-star and national squads
+ * each on their own line, in the order they were first played for), per game or as totals, then the career.
+ * Rating and KDA are always averages over the games; games, wins and MVPs always totals.
+ */
+@Composable
+internal fun StatsByTeam(vm: GameVm, w: World, tt: dev.uem.em.titles.TitleDef, lines: List<dev.uem.em.model.SeasonLine>) {
+    var perGame by remember(tt.id) { mutableIntStateOf(0) }
+    val groups = remember(lines) { lines.groupBy { it.teamId }.entries.sortedBy { e -> e.value.minOf { it.season } }.map { it.key to it.value } }
+    if (groups.isEmpty()) return
+    fun sum(ls: List<dev.uem.em.model.SeasonLine>) = DoubleArray(tt.stats.size).also { a -> for (l in ls) for (i in a.indices) a[i] += l.s.getOrElse(i) { 0.0 } }
+    fun kda(s: DoubleArray) = (s.getOrElse(tt.statIndex["k"] ?: 0) { 0.0 } + s.getOrElse(tt.statIndex["a"] ?: 2) { 0.0 }) / maxOf(1.0, s.getOrElse(tt.statIndex["d"] ?: 1) { 0.0 })
+    fun big(v: Double) = when { v >= 1_000_000 -> "%.2fM".format(v / 1_000_000); v >= 10_000 -> "%.1fk".format(v / 1000); else -> "%.0f".format(v) }
+    fun span(ls: List<dev.uem.em.model.SeasonLine>): String {
+        val ss = ls.map { it.season }.distinct().sorted()
+        return if (ss.size == 1) "${ss[0]}" else "${ss.first()}–${ss.last() % 100}".let { "$it (${ss.size})" }
+    }
+    Card("${tt.name} by team", right = { Select("", listOf("Per game", "Totals"), perGame) { perGame = it } }) {
+        Muted(if (perGame == 0) "Each team's seasons added up: statistics per game." else "Each team's seasons added up: statistics as totals.", 11)
+        val cols = listOf(Col("Team", 48.dp, false), Col("Seasons", 70.dp, false), Col("GP", 34.dp), Col("W-L", 56.dp), Col("Win%", 42.dp), Col("Rating", 48.dp), Col("KDA", 44.dp)) +
+            tt.stats.map { Col(if (perGame == 0) it.label + "/g" else it.label, 58.dp) } + Col("MVP", 38.dp)
+        val rows = groups.size + 1
+        Table(cols, rows, highlight = { it == groups.size }) { r, c ->
+            val total = r == groups.size
+            val ls = if (total) lines else groups[r].second
+            val g = ls.sumOf { it.gp }
+            val wins = ls.sumOf { it.w }; val losses = ls.sumOf { it.l }
+            val s = sum(ls)
+            when {
+                c == 0 -> if (total) Num("Career", bold = true) else Text(w.teams.getOrNull(groups[r].first)?.short ?: "—", color = Ui.accent, fontSize = 12.sp, maxLines = 1, softWrap = false,
+                    modifier = Modifier.clickable { if (groups[r].first >= 0) vm.go(Screen.Team(groups[r].first)) })
+                c == 1 -> Muted(span(ls), 11)
+                c == 2 -> Num("$g", bold = total)
+                c == 3 -> Num("$wins-$losses", bold = total)
+                c == 4 -> Num(if (wins + losses > 0) "${(100.0 * wins / (wins + losses)).roundToInt()}" else "—", bold = total)
+                c == 5 -> Num("%.2f".format(ls.sumOf { it.ratingSum } / maxOf(1, g)), bold = true)
+                c == 6 -> Num("%.2f".format(kda(s)), bold = total)
+                c < cols.size - 1 -> { val v = s.getOrElse(c - 7) { 0.0 }; Num(if (perGame == 0) "%.1f".format(v / maxOf(1, g)) else big(v), bold = total) }
+                else -> Num("${ls.sumOf { it.mvps }}", bold = total)
+            }
+        }
+    }
 }
 
 @Composable

@@ -69,6 +69,42 @@ object BoxStore {
         }
     }
 
+    /** Remove the 2D replays of one series (its box score stays), wherever its record is: in memory or in a page. */
+    fun stripReplays(w: World, fixtureId: Int) {
+        recent[fixtureId]?.let { r -> for (g in r.games) g.replay = null; return }
+        val page = w.fixtures.getOrNull(fixtureId)?.page ?: return
+        if (page < 0) return
+        val s = store ?: return
+        val list = s.read(w.pagesName(), page) ?: return
+        val r = list.firstOrNull { it.fixtureId == fixtureId } ?: return
+        if (r.games.none { it.replay != null }) return
+        for (g in r.games) g.replay = null
+        s.write(w.pagesName(), page, list)
+        forget(page)
+    }
+
+    /**
+     * Remove every stored 2D replay of this career now (box scores stay): pages rewritten only where a replay was
+     * found. Returns the number of games whose replay went.
+     */
+    fun stripAllReplays(w: World, progress: (Int, Int) -> Unit = { _, _ -> }): Int {
+        var n = 0
+        for (r in recent.values) for (g in r.games) if (g.replay != null) { g.replay = null; n++ }
+        val s = store ?: return n
+        for (page in 1..w.boxPage) {
+            if (page % 20 == 0) progress(page, w.boxPage)
+            val list = s.read(w.pagesName(), page) ?: continue
+            var changed = 0
+            for (r in list) for (g in r.games) if (g.replay != null) { g.replay = null; changed++ }
+            if (changed == 0) continue
+            s.write(w.pagesName(), page, list)
+            forget(page)
+            n += changed
+        }
+        w.replayPrunedPage = maxOf(w.replayPrunedPage, w.boxPage)
+        return n
+    }
+
     /** Drop cached copies of a page (after it was rewritten). */
     fun forget(page: Int) { synchronized(pageCache) { pageCache.remove(page) } }
 

@@ -683,7 +683,7 @@ object Formats {
             }
             "allstar" -> {
                 x.tf.allStar = !x.tf.allStar
-                return FormatChange(w.season, w.day, "allstar", "", if (x.tf.allStar) "The all-star showdown returns: the two best-ranked leagues' best players by position, one series" else "The all-star showdown is discontinued",
+                return FormatChange(w.season, w.day, "allstar", "", if (x.tf.allStar) "The all-star event returns: every top league's all-stars (two per position) in a best-of-seven bracket" else "The all-star event is discontinued",
                     if (x.tf.allStar) "Regional pride with the best players of each league side by side." else "Players get their off-season back.")
             }
             // A league switches between promotion / relegation and franchising (rarely: not within three seasons of its last switch).

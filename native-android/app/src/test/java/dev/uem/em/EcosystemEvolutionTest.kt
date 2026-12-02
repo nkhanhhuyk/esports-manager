@@ -68,12 +68,14 @@ class EcosystemEvolutionTest {
         val sv = w.comps.drop(first).first { it.promoLeague == lcp.id }
         assertTrue(sv.name.contains("Survival Series") && sv.entrants.any { it.startsWith("bottomnth:") } && sv.entrants.any { it.startsWith("promonth:") })
         Formats.of(w, "lol").promo[lcp.id] = "playoff"
-        // All-star showdown: representative squads (not clubs) of the two best-ranked leagues.
+        // All-star event: representative squads (not clubs) of every top league, two all-stars per position.
         val show = w.comps.drop(first).first { it.defKey == "lol:allstar" }
         val lck = w.leagues.first { it.short == "LCK" }
         val squad = dev.uem.em.comp.AllStars.select(w, lck, show.id)
         out.appendLine("${show.name}: ${squad.name} ${squad.roster.map { w.players[it].handle }}")
-        assertTrue(squad.nationalOf.startsWith("*") && squad.roster.size == Catalogue.get("lol").teamSize + 2)
+        assertTrue(squad.nationalOf.startsWith("*") && squad.roster.size == Catalogue.get("lol").teamSize * 2)
+        assertTrue("two per position", Catalogue.get("lol").lineup.all { r -> squad.roster.count { w.players[it].roles.firstOrNull() == r } == 2 })
+        assertEquals("every top league", Formats.tier1(w, "lol").size, show.entrants.size)
         assertTrue("players stay with their clubs", squad.roster.all { w.players[it].teamId != squad.id && w.teams[w.players[it].teamId].leagueId == lck.id })
         dev.uem.em.mgmt.Nations.stepDown(w, squad, -1)
         // Host policy: a permanent home keeps the last host city.

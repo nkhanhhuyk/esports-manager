@@ -501,7 +501,7 @@ class TitleFormat(
     val pending: MutableList<PendingChange> = ArrayList(),
     /** Host policy per event ("worlds" → "rotation" across continents, "champion": the last champion's region, "fixed": a permanent home). */
     val hosts: MutableMap<String, String> = HashMap(),
-    /** The all-star showdown of the two best-ranked leagues (representative squads of their players). */
+    /** The all-star event: every top league's all-stars (two per position) in a best-of-seven bracket. */
     var allStar: Boolean = true,
 )
 

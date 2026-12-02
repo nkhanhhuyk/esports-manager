@@ -258,6 +258,7 @@ object Subs {
         "call-up" -> "called up from the academy"
         "promoted" -> "promoted from the academy"
         "signed" -> "signed as cover"
+        "allstar" -> "all-star rotation"
         else -> r
     }
 

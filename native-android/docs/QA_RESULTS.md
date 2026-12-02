@@ -121,7 +121,8 @@ reform, and every reload reproduced the same world.
 `release/esports-manager-native-debug.apk`. Not installed on a device (none available).
 
 December 2026 (phone heat and lag build): **156 tests, 0 failures**, 14 skipped, 1,604 s; debug APK 18.1 MB,
-same signing key.
+same signing key. All-star / statistics-by-team / autosave / art build: **163 tests, 0 failures**, 14 skipped,
+1,647 s; debug APK 18.6 MB, same signing key.
 
 ## 2. Shooter maps
 
@@ -182,6 +183,8 @@ walls; every plant and defuse is inside its site; recording a game does not chan
 | `ProgressionTest` | a season: development outlook moves potential, contracts and yearly ratings recorded, popularity and prize pools, save / load keeps it all | pass |
 | `PacingTest` | phone heat: 75 days with the old Replays setting on "every match" keep no replay (5,346 games); threads and rests by speed mode and heat level; the same world on one thread and on every thread gives identical results | pass |
 | `DayPhaseProbeTest` (opt-in, `UEM_DAYPROBE=days`, `UEM_DAYPROBE_CFG=record` / `fast`) | the day as the app runs it, step by step: time per part, the longest main-thread step and the slowest steps, processor time | 150 days: replays on every series 250 s of processor time, none 175 s, Fast 117 s; slowest main-thread steps after the first days 70–95 ms on the build machine |
+| `AllStarTest` | one season, seven games: every top league's all-stars (two per position) in a Bo7 bracket; squads rotate so every fit all-star plays | pass: 3–6 leagues per game, 52–178 rotation substitutions per event |
+| `AiArtTest` | optional AI pictures: request bodies, both providers' answers and errors, 256 px WebP kept, list of what is missing | pass (no real provider called) |
 | Harness reloads | save + load at four points of a long career, state digest compared | see the long runs |
 
 Not measured: frame times, jank, start-up time and memory on a phone (no device here). The harness reports

@@ -117,10 +117,30 @@ object Advance {
     /**
      * Whether a simulated (background) series records a 2D replay: never. Recording and storing replays of
      * simulated matches heated phones and slowed long simulations, so the 2D engines are watched live only
-     * (a series you watch keeps its replay). `w.replays`, the old setting, is no longer read.
+     * (a series watched live drops its replay when you leave it: GameVm.endLive). `w.replays`, the old setting, is no longer read.
      */
     @Suppress("UNUSED_PARAMETER")
     fun shouldRecord(w: World, f: Fixture): Boolean = recordAll
+
+    /** Whether a background series uses the quick model (see Simulation detail and [important]). */
+    fun usesQuick(w: World, f: Fixture, mine: Set<String> = myTitles(w)): Boolean = w.simDetail != "full" && !important(w, f) &&
+        (w.simDetail == "fast" || dev.uem.em.comp.Season.isEncQualifier(w.comps[f.compId]) ||
+            (w.simDetail == "balanced" && w.comps[f.compId].tier.let { tier -> tier == dev.uem.em.model.CompTier.CHALLENGER ||
+                (tier == dev.uem.em.model.CompTier.LEAGUE && mine.isNotEmpty() && f.titleId !in mine) }))
+
+    /**
+     * Series that always play on the full match engines (whatever Simulation detail says), as before replays were
+     * dropped: your and followed teams' matches, World Championships, international events (their finals and every
+     * stage but Nations Cup qualifiers) and league finals. These were the series that kept a replay, and recording
+     * one needed the full engine; they keep the full engine without the replay.
+     */
+    fun important(w: World, f: Fixture): Boolean {
+        if (w.isUserTeam(f.a) || w.isUserTeam(f.b) || f.a in w.followed || f.b in w.followed) return true
+        val c = w.comps[f.compId]
+        val final = f.nodeId.isNotEmpty() && c.stages.getOrNull(f.stageIdx)?.bracket?.firstOrNull { it.id == f.nodeId }?.isFinal == true
+        return c.tier == dev.uem.em.model.CompTier.WORLDS || (c.tier == dev.uem.em.model.CompTier.INTERNATIONAL && (final || !dev.uem.em.comp.Season.isEncQualifier(c))) ||
+            (final && c.tier == dev.uem.em.model.CompTier.LEAGUE)
+    }
 
     /** Time spent per part of the day (nanoseconds), for profiling. */
     val timing = LongArray(6)
@@ -224,15 +244,15 @@ object Advance {
                 }
                 // A series the user started live and left unfinished continues from its saved games.
                 val resume = w.live?.takeIf { lv -> fixtures.any { it.id == lv.fixtureId } }
-                // Nations Cup qualifiers are always simulated in fast mode (hundreds of nations), unless you follow a side.
-                // Balanced (the default): second-tier leagues (Challengers, academies, LJL / PCS / VCS...) and the regular
-                // leagues of games you neither manage nor follow use the quick model; your games' top leagues, every
-                // international event and every match of your or a followed team play on the full engines.
+                // Full: every match on the full engines, Nations Cup qualifiers included (slowest, warmest).
+                // Balanced (the default): second-tier leagues (Challengers, academies, LJL / PCS / VCS...), the regular
+                // leagues of games you neither manage nor follow and Nations Cup qualifiers (hundreds of nations) use the
+                // quick model; your games' top leagues, every international event and every match of your or a followed
+                // team play on the full engines. Fast: the quick model for everything but the important series.
+                // Important series (see [important]) are on the full engines in every mode, exactly as before replays
+                // were dropped.
                 val mine = myTitles(w)
-                fun quick(f: Fixture) = (w.simDetail == "fast" || dev.uem.em.comp.Season.isEncQualifier(w.comps[f.compId]) ||
-                    (w.simDetail == "balanced" && w.comps[f.compId].tier.let { tier -> tier == dev.uem.em.model.CompTier.CHALLENGER ||
-                        (tier == dev.uem.em.model.CompTier.LEAGUE && mine.isNotEmpty() && f.titleId !in mine) })) &&
-                    !w.isUserTeam(f.a) && !w.isUserTeam(f.b) && f.a !in w.followed && f.b !in w.followed
+                fun quick(f: Fixture) = usesQuick(w, f, mine)
                 val calls = fixtures.map { f ->
                     val rec = shouldRecord(w, f); val q = quick(f); val lu = lineups[f.id]!!; val bn = benches[f.id]; val nt = notes[f.id] ?: emptyList()
                     val rs = resume?.takeIf { it.fixtureId == f.id }

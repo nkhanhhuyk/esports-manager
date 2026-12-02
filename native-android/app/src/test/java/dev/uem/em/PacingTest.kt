@@ -34,6 +34,31 @@ class PacingTest {
         try { assertTrue(Advance.shouldRecord(w, w.fixtures.first())) } finally { Advance.recordAll = false }
     }
 
+    /** Simulation detail picks the engine as before replays were dropped; Full puts every series on the full engines. */
+    @Test
+    fun detailChoosesTheEngineAsBefore() {
+        TestData.init(); BoxStore.clear()
+        val w = WorldGen.create(TestData.source, "pacing-detail", "P", Dates.day(2026, 11, 21))
+        w.simDetail = "fast"
+        w.followed.add(w.teams.first { it.titleId == "lol" && it.active && it.leagueId >= 0 && w.leagues[it.leagueId].tier == 1 && it.parentId < 0 }.id)
+        Advance.run(w, 70)
+        val all = w.fixtures.filter { it.a >= 0 && it.b >= 0 }
+        val important = all.filter { Advance.important(w, it) }
+        val enc = all.filter { dev.uem.em.comp.Season.isEncQualifier(w.comps[it.compId]) && !Advance.important(w, it) }
+        println("detail: ${all.size} series, ${important.size} important, ${enc.size} Nations Cup qualifier series")
+        assertTrue(all.size > 100 && important.isNotEmpty())
+        for (mode in listOf("full", "balanced", "fast")) {
+            w.simDetail = mode
+            assertTrue("$mode: important series on the full engines", important.none { Advance.usesQuick(w, it) })
+        }
+        w.simDetail = "full"
+        assertTrue("full: every series on the full engines", all.none { Advance.usesQuick(w, it) })
+        w.simDetail = "balanced"
+        assertTrue("balanced: Nations Cup qualifiers on the quick model", enc.all { Advance.usesQuick(w, it) })
+        w.simDetail = "fast"
+        assertTrue("fast: the rest on the quick model", all.filter { !Advance.important(w, it) }.all { Advance.usesQuick(w, it) })
+    }
+
     @Test
     fun paceFollowsModeAndHeat() {
         val cores = Runtime.getRuntime().availableProcessors()

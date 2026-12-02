@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.Dp
 
 /**
@@ -37,13 +38,17 @@ private fun archeOf(cls: String): Arche {
 private val SKINS = listOf(Color(0xFFF1C9A5), Color(0xFFE0AC84), Color(0xFFC68B62), Color(0xFF9C6644), Color(0xFF6E4630), Color(0xFFB8C7E0), Color(0xFF9FD1B8), Color(0xFFD9B6E8))
 private val HAIRS = listOf(Color(0xFF1B1B1F), Color(0xFF3B2A20), Color(0xFFB0874F), Color(0xFFD8D2C4), Color(0xFF7B2E2E), Color(0xFF2E4A7B), Color(0xFFE8E8F0), Color(0xFF5B3C88))
 
-/** A fictional character's portrait: bust with class outfit and gear, glowing eyes, aura. */
+/**
+ * A fictional character's portrait: bust with class outfit and gear, glowing eyes, aura. A name with an element in it
+ * ("Emberclaw", "Frostwhisper", "Stormcaller"…) colours the outfit and aura in that element and puts its sign behind.
+ */
 @Composable
-fun GenChampion(seed: Int, size: Dp, cls: String) {
+fun GenChampion(seed: Int, size: Dp, cls: String, name: String = "") {
     val arche = archeOf(cls)
-    val main = GenArt.hue(seed, 0.65f, 0.78f)
-    val second = GenArt.hue(seed + 101, 0.45f, 0.92f)
-    val glow = GenArt.hue(seed + 57, 0.8f, 1f)
+    val theme = androidx.compose.runtime.remember(seed, name) { ArtTheme.of(seed, listOf(name)).takeIf { it.matched } }
+    val main = theme?.c1?.let { Color((it.red * 1.35f).coerceAtMost(1f), (it.green * 1.35f).coerceAtMost(1f), (it.blue * 1.35f).coerceAtMost(1f)) } ?: GenArt.hue(seed, 0.65f, 0.78f)
+    val second = theme?.c2 ?: GenArt.hue(seed + 101, 0.45f, 0.92f)
+    val glow = theme?.glow ?: GenArt.hue(seed + 57, 0.8f, 1f)
     val skin = SKINS[GenArt.mix(seed, 11) % SKINS.size]
     val hair = HAIRS[GenArt.mix(seed, 12) % HAIRS.size]
     Canvas(Modifier.size(size)) {
@@ -54,6 +59,12 @@ fun GenChampion(seed: Int, size: Dp, cls: String) {
             val x = (GenArt.mix(seed, 20 + k) % 1000) / 1000f * w
             val y = (GenArt.mix(seed, 40 + k) % 1000) / 1000f * w * 0.7f
             drawCircle(glow.copy(alpha = 0.35f), w * (0.008f + (k % 3) * 0.006f), Offset(x, y))
+        }
+        // The element's sign, large and faint, behind the character.
+        if (theme != null) {
+            drawIntoCanvas { it.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, w, w), androidx.compose.ui.graphics.Paint().apply { alpha = 0.28f }) }
+            drawGlyph(theme.glyph, w, theme, seed)
+            drawIntoCanvas { it.restore() }
         }
         // Gear behind the bust.
         behind(arche, w, second, glow, seed)
@@ -78,6 +89,8 @@ fun GenChampion(seed: Int, size: Dp, cls: String) {
         if (GenArt.mix(seed, 13) % 3 == 0 && arche != Arche.TANK && arche != Arche.ASSASSIN) { // long hair
             drawRect(hair, Offset(w * 0.31f, w * 0.34f), Size(w * 0.06f, w * 0.28f)); drawRect(hair, Offset(w * 0.63f, w * 0.34f), Size(w * 0.06f, w * 0.28f))
         }
+        // Light from the aura on one side of the face.
+        drawArc(glow.copy(alpha = 0.22f), -70f, 140f, false, Offset(w * 0.33f, w * 0.26f), Size(w * 0.34f, w * 0.38f), style = Stroke(w * 0.025f))
         // Eyes: a glow for every class.
         drawCircle(glow, w * 0.028f, Offset(w * 0.44f, w * 0.45f)); drawCircle(glow, w * 0.028f, Offset(w * 0.56f, w * 0.45f))
         drawCircle(Color.White.copy(alpha = 0.8f), w * 0.01f, Offset(w * 0.445f, w * 0.445f)); drawCircle(Color.White.copy(alpha = 0.8f), w * 0.01f, Offset(w * 0.565f, w * 0.445f))

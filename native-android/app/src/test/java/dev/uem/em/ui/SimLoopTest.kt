@@ -72,6 +72,17 @@ class SimLoopTest {
         stopper.join()
         var stoppedSaved = false; sc.onActivity { stoppedSaved = vm.sim == null && !vm.unsaved }
         assertTrue("Infinite stopped and saved (day ${Dates.format(w.day)})", stoppedSaved && w.day >= d0 + 20)
+        // A change made on a screen is saved on its own a few seconds later (no Continue needed).
+        sc.onActivity { w.followed.add(w.teams.first { it.titleId == "valorant" && it.active }.id); vm.edit() }
+        var pending = false; sc.onActivity { pending = vm.unsaved }
+        assertTrue("the change is unsaved at first", pending)
+        val t1 = System.currentTimeMillis()
+        var autosaved = false
+        while (!autosaved && System.currentTimeMillis() - t1 < 60_000) {
+            ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS); Thread.sleep(30)
+            sc.onActivity { autosaved = !vm.unsaved }
+        }
+        assertTrue("autosaved after a change", autosaved)
         sc.close()
     }
 }

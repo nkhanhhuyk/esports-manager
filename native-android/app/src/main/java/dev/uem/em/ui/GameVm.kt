@@ -105,6 +105,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         set(v) {
             busyState.value = v
             if (v == null && saveWhenIdle && world != null && sim == null) { saveWhenIdle = false; save(silent = true) }
+            else if (v == null && unsavedState) scheduleAutosave()
         }
     /** The team whose schedule the strip under the top bar shows (one of yours or a followed one). */
     var tickerTeam by mutableStateOf(-1)
@@ -124,8 +125,37 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     var toast by mutableStateOf<String?>(null)
     var slot by mutableStateOf("career")
         private set
-    var unsaved by mutableStateOf(false)
-        private set
+    private var unsavedState by mutableStateOf(false)
+    /**
+     * Changes not yet saved. Every change (a signing, a lineup, a setting…) is saved on its own a few seconds later
+     * (Settings → Autosave), not only after simulating: see [scheduleAutosave].
+     */
+    var unsaved: Boolean
+        get() = unsavedState
+        private set(v) { unsavedState = v; if (v) { changes++; scheduleAutosave() } }
+    /** Changes made so far (a save made while changes keep coming leaves the newer ones unsaved and saves again). */
+    private var changes = 0L
+    private var autosaveJob: Job? = null
+    private var lastAutosaveAt = 0L
+
+    /**
+     * Save a few seconds after the last change (the changes of a busy minute go in one save), at most once every
+     * [AUTOSAVE_GAP_MS]; not during a simulation (it saves itself) or a live series (each game saves). A save that a
+     * change interrupts is tried again quietly.
+     */
+    private fun scheduleAutosave() {
+        val w = world ?: return
+        if (w.autosave == "off" || sim != null) return
+        autosaveJob?.cancel()
+        autosaveJob = viewModelScope.launch {
+            delay(AUTOSAVE_QUIET_MS)
+            val wait = lastAutosaveAt + AUTOSAVE_GAP_MS - System.currentTimeMillis()
+            if (wait > 0) delay(wait)
+            if (!unsaved || sim != null || busy != null || live != null || world !== w) return@launch
+            lastAutosaveAt = System.currentTimeMillis()
+            save(silent = true, auto = true)
+        }
+    }
     val stack = mutableStateListOf<Screen>(Screen.Start)
     private val cancel = AtomicBoolean(false)
     private val saveLock = Mutex()
@@ -147,6 +177,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
 
     init {
         PictureStore.dir = File(app.filesDir, "pictures")
+        AiArt.dir = File(app.filesDir, "pictures/ai")
         Pics.online = prefs.getBoolean("pictures", true)
         dev.uem.em.game.Advance.speedMode = prefs.getString("speed", "auto") ?: "auto"
         BoxStore.store = store.pages()
@@ -348,6 +379,73 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Remove every stored 2D replay of this career now (box scores stay). */
+    fun deleteAllReplays() {
+        val w = world ?: return
+        if (busy != null || sim != null) return
+        busy = Busy("Removing 2D replays…", 0, 0)
+        viewModelScope.launch {
+            val n = try {
+                saveLock.withLock { withContext(Dispatchers.IO) { BoxStore.stripAllReplays(w) { d, t -> busy = Busy("Removing 2D replays…", d, t) } } }
+            } catch (e: Exception) { toast = "Could not remove the replays: ${e.message}"; null }
+            busy = null
+            if (n != null) {
+                toast = if (n == 0) "No 2D replays stored" else "Removed the 2D replays of $n games (box scores kept)"
+                unsaved = true; touch(); save(silent = true)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ AI pictures (optional, the player's own key)
+
+    /** Provider ("off", "openai", "gemini"), key, model and quality for AI pictures; kept on this phone only. */
+    var aiProvider by mutableStateOf(prefs.getString("aiProvider", "off") ?: "off")
+        private set
+    var aiKey by mutableStateOf(prefs.getString("aiKey", "") ?: "")
+        private set
+    var aiModel by mutableStateOf(prefs.getString("aiModel", "") ?: "")
+        private set
+    var aiQuality by mutableStateOf(prefs.getString("aiQuality", "low") ?: "low")
+        private set
+    var aiKinds by mutableStateOf(prefs.getStringSet("aiKinds", AiArt.KINDS.map { it.first }.toSet())?.toSet() ?: AiArt.KINDS.map { it.first }.toSet())
+        private set
+    fun setAi(provider: String = aiProvider, key: String = aiKey, model: String = aiModel, quality: String = aiQuality, kinds: Set<String> = aiKinds) {
+        aiProvider = provider; aiKey = key.trim(); aiModel = model.trim(); aiQuality = quality; aiKinds = kinds
+        prefs.edit().putString("aiProvider", provider).putString("aiKey", aiKey).putString("aiModel", aiModel).putString("aiQuality", quality).putStringSet("aiKinds", kinds).apply()
+    }
+
+    /**
+     * Draw the missing AI pictures (up to `limit`), one at a time, behind a progress screen with Stop. A failure
+     * stops the run and says why (a wrong key, no credit, a refused description…); pictures drawn so far stay.
+     */
+    fun generateAiArt(limit: Int) {
+        if (busy != null || sim != null || aiProvider == "off" || aiKey.isBlank()) return
+        val w = world
+        cancel.set(false)
+        busy = Busy("Drawing pictures…", 0, 0)
+        viewModelScope.launch {
+            var done = 0; var error: String? = null
+            try {
+                val jobs = withContext(Dispatchers.Default) { AiArt.missing(w, aiKinds) }.take(limit)
+                for ((i, job) in jobs.withIndex()) {
+                    if (cancel.get()) break
+                    busy = Busy("Drawing ${job.name}…", i, jobs.size)
+                    try { withContext(Dispatchers.IO) { AiArt.generate(job, aiProvider, aiKey, aiModel, aiQuality) }; done++; AiArt.revision++ }
+                    catch (e: Exception) { error = "${job.name}: ${e.message}"; break }
+                }
+            } finally { busy = null }
+            toast = when {
+                error != null -> "Stopped after $done pictures — $error"
+                cancel.get() -> "Stopped: $done pictures drawn"
+                done == 0 -> "Nothing to draw: every fictional entity of those kinds has a picture"
+                else -> "Drew $done pictures"
+            }
+            touch()
+        }
+    }
+
+    fun clearAiArt() { AiArt.clear(); AiArt.revision++; toast = "AI pictures removed: the game's own art is back"; touch() }
+
     /** Bytes of this career's stored box score pages. */
     fun boxBytes(): Long = world?.let { runCatching { store.pages().bytes(it.pagesName()) }.getOrDefault(0L) } ?: 0L
 
@@ -441,22 +539,32 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     fun renameSave(slotName: String, label: String) { runCatching { store.rename(slotName, label) } }
 
     /** Save on a background thread; never two at once. During a simulation it is made at the end of the current day. */
-    fun save(silent: Boolean = false) {
+    fun save(silent: Boolean = false, auto: Boolean = false) {
         val w = world ?: return
         if (sim != null) { saveRequested = true; if (!silent) toast = "Saving at the end of this day…"; return }
         viewModelScope.launch {
             saveLock.withLock {
+                val seq = changes
                 try {
                     val t0 = System.currentTimeMillis()
                     withContext(Dispatchers.IO) { store.save(slot, w) }
-                    unsaved = false
+                    saved(seq)
                     lastAutosaveDay = w.day
                     if (!silent) toast = "Saved (${System.currentTimeMillis() - t0} ms)"
                 } catch (e: Exception) {
-                    toast = "Save failed: ${e.message}"
+                    // An automatic save that a change interrupted (the world changed while it was written) is simply
+                    // made again a little later; the previous save file is untouched either way.
+                    if (auto && autoRetries++ < 3) scheduleAutosave() else toast = "Save failed: ${e.message}"
                 }
             }
         }
+    }
+    private var autoRetries = 0
+
+    /** A save written: unsaved again if changes came while it was being written (they are saved next). */
+    private fun saved(seq: Long) {
+        autoRetries = 0
+        if (changes == seq) unsavedState = false else scheduleAutosave()
     }
 
     enum class Span(val years: Int = 0) { DAY, NEXT_MATCH, WEEK, MONTH, SEASON_END, YEARS_2(2), YEARS_5(5), YEARS_10(10), WORLDS, INFINITE }
@@ -471,10 +579,11 @@ class GameVm(app: Application) : AndroidViewModel(app) {
 
     /** Save now (on the IO thread, waiting for it); used by simulations between days. */
     private suspend fun saveNow(w: World, silent: Boolean = true): Boolean = saveLock.withLock {
+        val seq = changes
         try {
             val t0 = System.currentTimeMillis()
             withContext(Dispatchers.IO) { store.save(slot, w) }
-            unsaved = false
+            if (sim == null) saved(seq) else unsavedState = changes != seq
             lastAutosaveDay = w.day
             if (!silent) toast = "Saved (${System.currentTimeMillis() - t0} ms)"
             true
@@ -672,13 +781,27 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         live = LiveMatch(w, fixtureId, spectate || !dev.uem.em.mgmt.Roles.can(w, "tactics")) { unsaved = true; save(silent = true) }
     }
 
+    /**
+     * Leaving a live series (its result screen): its 2D replays are not kept either — the box score, draft and
+     * statistics stay; only the frames for the 2D map go (storage and memory). Simulated series never keep one.
+     */
     fun endLive() {
+        val fid = live?.f?.id
         live = null
+        world?.let { w ->
+            if (fid != null) {
+                BoxStore.stripReplays(w, fid)
+                w.live?.takeIf { it.fixtureId == fid }?.games?.forEach { it.replay = null }
+            }
+        }
         unsaved = true
         touch()
     }
 
     companion object {
+        /** Autosave after changes: this long after the last change, and at most once in [AUTOSAVE_GAP_MS]. */
+        const val AUTOSAVE_QUIET_MS = 3_000L
+        const val AUTOSAVE_GAP_MS = 15_000L
         /** How often screens redraw while a simulation runs (the banner with the date updates every day). */
         const val REFRESH_NS = 1_000_000_000L
         /**

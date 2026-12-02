@@ -72,7 +72,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         val rng = rngFor(gi)
         val mapId = if (maps.isNotEmpty()) maps[minOf(gi, maps.size - 1)] else t.maps[0].id
         // Between games, each coach may bring in a substitute (a bad game, the next map, the Fearless pool left).
-        if (gi > 0 && !done) for (side in 0..1) aiSub(side, mapId)
+        if (gi > 0 && !done) for (side in 0..1) if (allStar[side]) rotate(side) else aiSub(side, mapId)
         val byLoser = lastLoser >= 0
         val chooser = if (byLoser) lastLoser else if (rng.chance(0.5)) 0 else 1
         var blue = chooser
@@ -112,6 +112,15 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
             pendingSubs[prev] = "$side|$slot|${first.out}|$inPid|$reason"
         } else { pendingSubs.add("$side|$slot|$out|$inPid|$reason"); subsMade[side]++ }
         return true
+    }
+
+    /** All-star squads in an all-star event: they rotate between games, whatever the results, so every all-star plays. */
+    private val allStar = BooleanArray(2) { si -> dev.uem.em.comp.AllStars.isEvent(comp) && teams[si].nationalOf.startsWith("*") }
+
+    private fun rotate(side: Int) {
+        val squad = teams[side].roster.filter { it in lineups[side] || it in bench[side] }.map { w.players[it] }
+        val want = dev.uem.em.comp.AllStars.rotation(t, squad, lineups[side], gi) ?: return
+        for (slot in want.indices) if (want[slot] != lineups[side][slot] && want[slot] in bench[side]) substitute(side, slot, want[slot], "allstar")
     }
 
     private fun aiSub(side: Int, mapId: String) {
