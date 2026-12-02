@@ -99,6 +99,13 @@ object Items {
     /** Patch scale of an item's stats (1 = as released). */
     fun mod(w: World?, id: String) = w?.itemMods?.get(id) ?: 1.0
 
+    /**
+     * A game's items with this patch's scales, worked out once and shared by every build in the game (looking each
+     * item's scale up again for every player was a tenth of a fast-simulated season).
+     */
+    class Table(val all: List<ItemDef>, val mods: DoubleArray)
+    fun table(w: World?, titleId: String): Table { val all = of(w, titleId); return Table(all, DoubleArray(all.size) { mod(w, all[it].id) }) }
+
     fun hasItems(titleId: String) = base[titleId].orEmpty().isNotEmpty()
 
     // ------------------------------------------------------------------ builds
@@ -111,16 +118,18 @@ object Items {
      * fighters bruiser or full damage, tanks defence, supports support items. Heroes whose kit mixes
      * damage types can go either way; a team short of a front line pushes a fighter to a tank build.
      */
+    private val RX_TANK = Regex("tank|guardian"); private val RX_MARKSMAN = Regex("marksman|carry|sniper"); private val RX_MAGE = Regex("mage|nuker")
+
     fun profile(cls: String, isSupport: Boolean, magicShare: Double, teamNeedsTank: Boolean, rng: Rng): Profile {
         val c = cls.lowercase()
         val hybrid = magicShare in 0.3..0.7
         val magic = if (hybrid) rng.chance(magicShare) else magicShare > 0.5
         return when {
-            isSupport -> if (Regex("tank|guardian").containsMatchIn(c) || rng.chance(0.35)) Profile(magic, 0.15, 1.0, 0.8, false, "Tank support") else Profile(true, 0.45, 0.35, 1.0, false, "Enchanter")
-            Regex("marksman|carry|sniper").containsMatchIn(c) -> Profile(magic && hybrid, 1.0, 0.12, 0.2, !magic, if (magic && hybrid) "Magic damage" else "Crit / attack speed")
-            Regex("mage|nuker").containsMatchIn(c) -> if (rng.chance(0.2)) Profile(true, 0.75, 0.4, 0.5, false, "Battle mage") else Profile(true, 1.0, 0.15, 0.35, false, "Burst mage")
-            Regex("assassin").containsMatchIn(c) -> Profile(magic, 1.0, 0.15, 0.25, false, if (magic) "Magic burst" else "Lethality")
-            Regex("tank|guardian").containsMatchIn(c) -> if (!teamNeedsTank && rng.chance(0.15)) Profile(magic, 0.55, 0.6, 0.3, false, "Bruiser") else Profile(magic, 0.15, 1.0, 0.3, false, "Full tank")
+            isSupport -> if (RX_TANK.containsMatchIn(c) || rng.chance(0.35)) Profile(magic, 0.15, 1.0, 0.8, false, "Tank support") else Profile(true, 0.45, 0.35, 1.0, false, "Enchanter")
+            RX_MARKSMAN.containsMatchIn(c) -> Profile(magic && hybrid, 1.0, 0.12, 0.2, !magic, if (magic && hybrid) "Magic damage" else "Crit / attack speed")
+            RX_MAGE.containsMatchIn(c) -> if (rng.chance(0.2)) Profile(true, 0.75, 0.4, 0.5, false, "Battle mage") else Profile(true, 1.0, 0.15, 0.35, false, "Burst mage")
+            "assassin" in c -> Profile(magic, 1.0, 0.15, 0.25, false, if (magic) "Magic burst" else "Lethality")
+            RX_TANK.containsMatchIn(c) -> if (!teamNeedsTank && rng.chance(0.15)) Profile(magic, 0.55, 0.6, 0.3, false, "Bruiser") else Profile(magic, 0.15, 1.0, 0.3, false, "Full tank")
             else -> when { // fighters
                 teamNeedsTank && rng.chance(0.6) -> Profile(magic, 0.2, 1.0, 0.25, false, "Tank build")
                 rng.chance(0.3) -> Profile(magic, 1.0, 0.15, 0.2, false, "Full damage")
@@ -134,8 +143,9 @@ object Items {
      * armour against a physical enemy team, magic resistance against a magic one), boots early. With [maxCost], only
      * items up to that price (a player who cannot finish the planned item takes one it can buy now; boots may come first then).
      */
-    fun next(w: World?, titleId: String, owned: List<ItemDef>, p: Profile, enemyMagic: Double, behind: Double, rng: Rng, jungler: Boolean, maxCost: Double = Double.POSITIVE_INFINITY): ItemDef? {
-        val all = of(w, titleId)
+    fun next(w: World?, titleId: String, owned: List<ItemDef>, p: Profile, enemyMagic: Double, behind: Double, rng: Rng, jungler: Boolean, maxCost: Double = Double.POSITIVE_INFINITY, tab: Table? = null): ItemDef? {
+        val tb = tab ?: table(w, titleId)
+        val all = tb.all
         val capped = maxCost < Double.POSITIVE_INFINITY
         if (all.isEmpty()) return null
         val hasBoots = owned.any { it.type == "movement" }
@@ -152,13 +162,13 @@ object Items {
         val defW = if (snowball) p.def * 0.6 else (p.def + b * 0.6).coerceAtMost(2.0)
         val offW = if (snowball) p.off + 0.7 else (p.off - b * 0.25).coerceAtLeast(0.1)
         var best: ItemDef? = null; var bv = -9.0
-        for (it in all) {
+        for ((ix, it) in all.withIndex()) {
             if (owned.contains(it) || (it.custom && owned.any { o -> o.id == it.id })) continue
             if (capped && it.cost > maxCost) continue
             if (it.type == "movement" && (hasBoots || owned.isEmpty() && titleId != "dota2" && !capped)) continue
             if (it.type == "support" && (hasSupport && p.util < 0.8 || p.util < 0.5)) continue
             if (it.type == "jungle" && (!jungler || hasJungle)) continue
-            val m = mod(w, it.id)
+            val m = tb.mods[ix]
             val off = (if (p.magic) it.offM else it.offP) * m
             val wrongOff = (if (p.magic) it.offP else it.offM) * m
             var v = offW * off - wrongOff * 0.5 + defW * (it.arm * (1 - enemyMagic) + it.mr * enemyMagic) * m + p.util * (it.haste * 0.3 + it.ms * 0.1)
@@ -173,15 +183,16 @@ object Items {
     }
 
     /** A plausible finished build for a game simulated in fast mode (no item-by-item decisions). */
-    fun quickBuild(w: World?, titleId: String, n: Int, p: Profile, enemyMagic: Double, rng: Rng, jungler: Boolean): List<ItemDef> {
+    fun quickBuild(w: World?, titleId: String, n: Int, p: Profile, enemyMagic: Double, rng: Rng, jungler: Boolean, tab: Table? = null): List<ItemDef> {
         val count = n.coerceIn(0, 6)
-        val all = of(w, titleId)
+        val tb = tab ?: table(w, titleId)
+        val all = tb.all
         if (count == 0 || all.isEmpty()) return emptyList()
         // The same rules as [next] with no game state (not behind, not ahead): each item is valued once,
         // then the best are taken in turn (boots after the first item, one support and one jungle item).
         val defW = p.def.coerceAtMost(2.0); val offW = p.off.coerceAtLeast(0.1)
         val base = DoubleArray(all.size) { i ->
-            val it = all[i]; val m = mod(w, it.id)
+            val it = all[i]; val m = tb.mods[i]
             val off = (if (p.magic) it.offM else it.offP) * m
             val wrongOff = (if (p.magic) it.offP else it.offM) * m
             var v = offW * off - wrongOff * 0.5 + defW * (it.arm * (1 - enemyMagic) + it.mr * enemyMagic) * m + p.util * (it.haste * 0.3 + it.ms * 0.1)
@@ -189,12 +200,13 @@ object Items {
             v + (rng.next() - 0.5) * 0.42
         }
         val out = ArrayList<ItemDef>()
+        val taken = BooleanArray(all.size)
         while (out.size < count) {
             val hasBoots = out.any { it.type == "movement" }; val hasSupport = out.any { it.type == "support" }; val hasJungle = out.any { it.type == "jungle" }
             var best = -1; var bv = -9.0
             for (i in all.indices) {
                 val it = all[i]
-                if (it in out) continue
+                if (taken[i]) continue
                 if (it.type == "movement" && (hasBoots || out.isEmpty() && titleId != "dota2")) continue
                 if (it.type == "support" && (hasSupport && p.util < 0.8 || p.util < 0.5)) continue
                 if (it.type == "jungle" && (!jungler || hasJungle)) continue
@@ -205,7 +217,7 @@ object Items {
                 if (v > bv) { bv = v; best = i }
             }
             if (best < 0) break
-            out.add(all[best])
+            out.add(all[best]); taken[best] = true
         }
         return out
     }

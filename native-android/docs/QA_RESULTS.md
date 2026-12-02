@@ -140,6 +140,12 @@ invitation time (with the other games' results moving money and players between 
 it now takes the club leading the standings the day before the invitations, re-run on its own: pass (only test files
 and docs changed after that suite run). An earlier run of this batch failed `RoleDeathsTest` (LoL's ADC below the mid
 laner once mage supports kept their kills), fixed before it. Debug APK 18.8 MB, same signing key.
+Android build / faster season / box-score batch: **173 tests**, 15 skipped, 31.7 min Gradle run: 172 passed;
+`FightOutcomeTest` failed on MLBB (winners' deaths / losers' 0.80 against a limit of 0.80 in its 120-game sample; 0.75
+over 600 games): MLBB now plays 600 games like Honor of Kings, re-run on its own: pass (only that test changed after the
+suite run). Profile-driven speed-ups checked against an identical season (same final world hash
+-4585862727901753721 for seed `qa-regress`) before the box-score changes. Release APK (not debuggable, R8): 5.0 MB;
+debug APK 17.3 MB; both version 2, same signing key. Neither run on a device.
 
 ## 2. Shooter maps
 

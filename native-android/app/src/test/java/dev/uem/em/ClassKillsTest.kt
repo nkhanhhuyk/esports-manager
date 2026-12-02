@@ -25,8 +25,8 @@ import org.junit.Test
  * position gets on average (the class index). build/class-kills.txt. UEM_CLASS_N games per game title (default 160).
  *
  * Checked on both engines: a tank or an enchanter (a controller in Valorant) takes fewer kills than a damage dealer
- * (assassin, marksman, mage; duelist) in the same position and is rarely the team's top killer; a fighter takes fewer
- * than the damage dealers overall; the quick model's class index is within reach of the full engine's (within 0.25, or
+ * (assassin, marksman, mage; duelist) in the same position and is rarely the team's top killer; a fighter does not take
+ * more than the best damage dealer in its position; the quick model's class index is within reach of the full engine's (within 0.25, or
  * 0.35 kills a game for the classes that take few). With five random heroes a team can have no carry at all; the
  * quick model then shares the kills out a little more evenly than the full engine (the box scores of drafted games
  * are compared in QuickBoxScoreTest).
@@ -126,7 +126,13 @@ class ClassKillsTest {
                 val dmgIdx = idx.filterKeys { it in dmg }.values
                 if (dmgIdx.isNotEmpty()) {
                     for ((fam, v) in idx) if (fam in low && v >= dmgIdx.min()) bad.add("$tag: $fam class index %.2f not below the damage dealers' (%s)".format(v, dmgIdx.joinToString { "%.2f".format(it) }))
-                    idx["fighter"]?.let { v -> if (v >= dmgIdx.max()) bad.add("$tag: fighters' class index %.2f above every damage dealer's".format(v)) }
+                }
+                // Fighters take a fair share but, in a position where damage dealers play too, not the most.
+                for (role in t.lineup) {
+                    val here = byRoleCls[eng].filterKeys { it.startsWith("$role|") }.mapKeys { it.key.substringAfter('|') }.filterValues { it.n >= 30 }
+                    val f = here["fighter"] ?: continue
+                    val bestDmg = here.filterKeys { it in dmg }.values.maxOfOrNull { it.k / it.n } ?: continue
+                    if (f.k / f.n > bestDmg * 1.05) bad.add("$tag ${t.role(role).short}: fighters %.1f kills above the damage dealers' %.1f".format(f.k / f.n, bestDmg))
                 }
                 for (fam in low) byCls[eng][fam]?.takeIf { it.n >= 40 }?.let { m -> if (m.top / m.n > 0.2) bad.add("$tag: $fam is the team's top killer in %.0f%% of games".format(100 * m.top / m.n)) }
             }

@@ -312,26 +312,30 @@ class DraftSession(
         banNote = null
         if (know[team] > 0.5) for (i in open[team]) prefs[team][i].firstOrNull()?.let { mp -> cv.countersTo(mp.id, 2).forEach { cid -> t.charIndex[cid]?.let { cand.add(it) } } }
         val mineNext = nextPickIsMine(team)
+        // Everything below that does not depend on the candidate, worked out once per ban (it was worked out again for
+        // every candidate: a tenth of a season's simulation). The same values and the same order, so the same bans.
+        // Who the enemy wants (their comfort on it, by how good the player is) and what we want.
+        val targetOf = HashMap<String, Double>()
+        for ((k, i) in enemySlots.withIndex()) { val pl = lineups[enemy][i]; for (x in ePref6[k]) { val v = comfortOf[enemy][i](x) / 100 * (0.6 + pl.ca / 200); if (v > (targetOf[x.id] ?: 0.0)) targetOf[x.id] = v } }
+        val mineOf = HashMap<String, Double>()
+        for ((k, i) in mySlots.withIndex()) for (x in mPref4[k]) { val v = comfortOf[team][i](x) / 100; if (v > (mineOf[x.id] ?: 0.0)) mineOf[x.id] = v }
+        // Our counters still open (with our comfort on them), and each open slot's first two open preferences.
+        val answers = mySlots.withIndex().map { (k, i) -> mPref8[k].filter { legal(team, false, it.id) }.map { x -> x to comfortOf[team][i](x) } }
+        val firstTwo = open[team].map { i -> prefs[team][i].asSequence().filter { legal(team, false, it.id) }.take(2).map { mp -> mp to comfortOf[team][i](mp) }.toList() }
         var best: CharDef? = null; var bv = -9.0
         for (c in cand) {
             if (!legal(team, true, c.id)) continue
             // Overpowered by the patch's absolute strength (meta above +4.5 of ±10): a balanced patch has
             // none, a broken one several — the count changes with every patch.
             val op = (((patch.charMeta[c.id] ?: 0.0) - 4.5) / 2.5).coerceAtLeast(0.0)
-            var target = 0.0
-            for ((k, i) in enemySlots.withIndex()) {
-                if (c !in ePref6[k]) continue
-                val pl = lineups[enemy][i]
-                target = maxOf(target, comfortOf[enemy][i](c) / 100 * (0.6 + pl.ca / 200))
-            }
-            var mine = 0.0
-            for ((k, i) in mySlots.withIndex()) if (c in mPref4[k]) mine = maxOf(mine, comfortOf[team][i](c) / 100)
+            val target = targetOf[c.id] ?: 0.0
+            val mine = mineOf[c.id] ?: 0.0
             // A counter we are comfortable on: the overpowered pick can stay open (we answer it).
             var answer = 0.0
-            if (op > 0.0) for ((k, i) in mySlots.withIndex()) for (x in mPref8[k]) if (legal(team, false, x.id) && x.id != c.id) answer = maxOf(answer, cv.score(x.id, c.id) * comfortOf[team][i](x) / 100)
+            if (op > 0.0) for (slot in answers) for ((x, cf) in slot) if (x.id != c.id) answer = maxOf(answer, cv.score(x.id, c.id) * cf / 100)
             // It counters what we want to play: ban it to protect our comfort picks.
             var threat = 0.0
-            for (i in open[team]) prefs[team][i].firstOrNull { legal(team, false, it.id) && it.id != c.id }?.let { mp -> threat = maxOf(threat, cv.score(c.id, mp.id) * comfortOf[team][i](mp) / 100) }
+            for (two in firstTwo) (if (two.isNotEmpty() && two[0].first.id != c.id) two[0] else two.getOrNull(1))?.let { (mp, cf) -> threat = maxOf(threat, cv.score(c.id, mp.id) * cf / 100) }
             var v = wMeta * op + wTarget * target * 1.4 + know[team] * (threat * 0.9 - answer * 0.8 * minOf(1.0, op)) + rng.normal(0.0, 0.3)
             // Earlier games: ban what is beating us, drop bans that did not help.
             val (sv, sn) = seriesBan(team, c, op, key)

@@ -137,7 +137,10 @@ object RoleMeta {
     private val MAGE = Regex("mage|nuker|caster|spell", RegexOption.IGNORE_CASE)
     private val MARKSMAN = Regex("marksman|ranged|archer|shooter|hunter", RegexOption.IGNORE_CASE)
     private val FIGHTER = Regex("fighter|bruiser|warrior|duelist|assassin|juggernaut|slayer|diver", RegexOption.IGNORE_CASE)
-    private fun isA(c: CharDef, rx: Regex) = rx.containsMatchIn(c.cls) || c.classes.any { rx.containsMatchIn(it) }
+    // Asked for every candidate in every draft: worked out once per character.
+    private val isACache = java.util.concurrent.ConcurrentHashMap<Regex, java.util.concurrent.ConcurrentHashMap<String, Boolean>>()
+    private fun isA(c: CharDef, rx: Regex) = isACache.getOrPut(rx) { java.util.concurrent.ConcurrentHashMap() }
+        .getOrPut("${c.id}|${c.cls}") { rx.containsMatchIn(c.cls) || c.classes.any { rx.containsMatchIn(it) } }
 
     /**
      * May [c] be drafted in the bot-side carry slot under [botMeta]? Mid-lane mages are in a mage APC meta,
@@ -172,7 +175,9 @@ object RoleMeta {
      * agility carries), mage (intelligence nukers), fighter (warriors), tank, support (enchanters), and Dota 2's strength
      * cores, initiators and pushers; Valorant: duelist, initiator, controller, sentinel.
      */
-    fun classFamily(cls: String): String {
+    fun classFamily(cls: String): String = families.getOrPut(cls) { familyOf(cls) }
+    private val families = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private fun familyOf(cls: String): String {
         val c = cls.lowercase()
         return when {
             "assassin" in c -> "assassin"

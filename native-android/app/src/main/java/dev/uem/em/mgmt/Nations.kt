@@ -100,7 +100,9 @@ object Nations {
         val country = GameData.countries[nat]
         val scene = (if (t.isMoba) country?.moba else country?.shooter) ?: 15
         for ((k, role) in t.lineup.filter { r -> roleOf.values.none { it == r } }.withIndex()) {
-            val existing = w.players.firstOrNull { it.nat == nat && it.titleId == t.id && !it.retired && it.mainRole == role && it.career.any { c -> c.type == "amateur (national call-up)" } && it !in picked }
+            // The nation's players of this game when the caller has them grouped (the same players, in the same order,
+            // without going through every player of every game for each missing position of each small nation).
+            val existing = (if (pools != null) pools[nat].orEmpty() else w.players).firstOrNull { it.nat == nat && it.titleId == t.id && !it.retired && it.mainRole == role && it.career.any { c -> c.type == "amateur (national call-up)" } && it !in picked }
             val p = existing ?: run {
                 val rng = Rng.derive(w.seed, "national", team.titleId, nat, role, k, w.season)
                 val ctx = dev.uem.em.gen.GenCtx(w, rng)
@@ -140,14 +142,22 @@ object Nations {
     }
 
     /** The head coach (best record and results this season among the nation's coaches) and an analyst; they keep their clubs. */
-    private fun appointCoaches(w: World, team: Team): List<Pair<Staff, String>> {
-        val nat = team.nationalOf
-        val idx = Staffing.titles(w)
+    private val tallies = ThreadLocal<HashMap<String, HashMap<Int, IntArray>>?>()
+    private fun seriesTally(w: World, titleId: String): HashMap<Int, IntArray> {
         val season = HashMap<Int, IntArray>()
-        for (f in w.fixtures) if (f.done && f.titleId == team.titleId && f.day > w.day - 200 && f.a >= 0 && f.b >= 0) {
+        for (f in w.fixtures) if (f.done && f.titleId == titleId && f.day > w.day - 200 && f.a >= 0 && f.b >= 0) {
             season.getOrPut(f.a) { IntArray(2) }[if (f.winner == f.a) 0 else 1]++
             season.getOrPut(f.b) { IntArray(2) }[if (f.winner == f.b) 0 else 1]++
         }
+        return season
+    }
+
+    private fun appointCoaches(w: World, team: Team): List<Pair<Staff, String>> {
+        val nat = team.nationalOf
+        val idx = Staffing.titles(w)
+        // Series won and lost in the last 200 days by club (shared by every nation named in one daily pass: no match is
+        // played between them; it went through every fixture of the save for each of some 200 nations).
+        val season = tallies.get()?.getOrPut(team.titleId) { seriesTally(w, team.titleId) } ?: seriesTally(w, team.titleId)
         fun winRate(s: Staff) = season[s.teamId]?.let { if (it.sum() >= 4) it[0].toDouble() / it.sum() else null }
         fun coachScore(s: Staff): Double {
             val titles = Staffing.honours(w, s, idx).filter { !it.past && it.season >= w.season - 1 }.sumOf { it.pts }
@@ -159,7 +169,7 @@ object Nations {
         val hcs = w.staff.filter { !it.retired && it.titleId == team.titleId && it.role == "head-coach" && it.id !in busy }
         // The nation's own head coaches; else a national-team coach of the country (created once, kept between events).
         val hc = hcs.filter { it.nat == nat }.maxByOrNull { coachScore(it) }
-            ?: w.staff.firstOrNull { it.realSrc == "national:$nat:${team.titleId}" && !it.retired }
+            ?: "national:$nat:${team.titleId}".let { key -> w.staff.firstOrNull { it.realSrc == key && !it.retired } }
             ?: run {
                 val country = GameData.countries[nat]
                 val scene = (if (Catalogue.get(team.titleId).isMoba) country?.moba else country?.shooter) ?: 15
@@ -260,6 +270,11 @@ object Nations {
     }
 
     fun daily(w: World) {
+        tallies.set(HashMap())
+        try { dailyPass(w) } finally { tallies.set(null) }
+    }
+
+    private fun dailyPass(w: World) {
         for (c in w.comps) {
             if (c.done || !national(c) || (c.status == 0 && c.startDay - w.day !in 0..SELECT_DAYS)) continue
             val teams = nationsFor(w, c) ?: continue

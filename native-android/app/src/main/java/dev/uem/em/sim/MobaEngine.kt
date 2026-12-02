@@ -39,12 +39,26 @@ object MobaEngine {
         // more Clash-lane deaths made the winners die nearly as often as the losers there).
         // Supports a little less (pro supports die most, but not one game in five with 7+ deaths).
         "mlbb" to floatArrayOf(1.42f, 1.0f, 0.82f, 0.64f, 0.95f),
-        "hok" to floatArrayOf(1.18f, 0.97f, 0.86f, 0.64f, 1.0f),
+        // HoK's roaming supports a little less (they sat on the 7+ death cap once the carries took the shared waves).
+        "hok" to floatArrayOf(1.18f, 0.97f, 0.86f, 0.64f, 0.95f),
         // LoL's supports a little less again once kills spread over the team (they sat on the 7+ death cap).
         "lol" to floatArrayOf(1.26f, 1.08f, 0.84f, 0.66f, 0.77f),
         "wildrift" to floatArrayOf(1.3f, 1.04f, 0.82f, 0.66f, 0.74f),
         "dota2" to floatArrayOf(0.88f, 0.86f, 0.96f, 1.04f, 1.08f),
     )
+    /**
+     * Box-score units (LoL and Dota 2, whose creep score and gold per minute are well known): the engine moves minions in
+     * packets (each stands for a few) and its gold is an internal unit, so the box score shows them scaled to pro
+     * averages (a team ~33 creep score and ~1,840 gold a minute in LoL; ~24 last hits and ~2,280 gold in Dota 2). Only
+     * what is shown changes: ratings and the fast model's item counts take the scale back out.
+     */
+    val SHOW_CS = mapOf("lol" to 2.28f, "dota2" to 2.39f)
+    val SHOW_GOLD = mapOf("lol" to 1.61f, "dota2" to 1.63f)
+    fun showGold(titleId: String) = SHOW_GOLD[titleId] ?: 1f
+
+    // Class patterns, compiled once (they were compiled for every hero of every game).
+    internal val RX_TANK = Regex("tank|guardian"); internal val RX_MARKSMAN = Regex("marksman|sniper|carry")
+    internal val RX_MAGE = Regex("mage|nuker"); internal val RX_SUPPORT = Regex("support|enchanter|healer")
     /** How strongly teams hand kills to their carry, per title (tuning): between damage dealers (kills are shared). */
     val CREDIT = HashMap(mapOf("lol" to 0.6f, "wildrift" to 0.6f, "mlbb" to 0.6f, "hok" to 0.6f, "dota2" to 0.5f))
     /** How many times more readily a tank or a support leaves the last hit to a damage dealer (tuning). */
@@ -196,11 +210,11 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val duoSecond = lane >= 0 && cfg.lanes[lane].second.size > 1 && cfg.lanes[lane].second.indexOf(pc.roleId) == 1
         val laneMap: String = if (lane >= 0) MobaEngine.laneId(t, lane, side) else "mid"
         val cls = (pc.char?.cls ?: "").lowercase()
-        val tank = Regex("tank|guardian").containsMatchIn(cls)
-        val marksman = Regex("marksman|sniper|carry").containsMatchIn(cls) || pc.role.isCarry
-        val mage = Regex("mage|nuker").containsMatchIn(cls)
-        val assassin = Regex("assassin").containsMatchIn(cls)
-        val supportCls = Regex("support|enchanter|healer").containsMatchIn(cls) || pc.role.isSupport
+        val tank = MobaEngine.RX_TANK.containsMatchIn(cls)
+        val marksman = MobaEngine.RX_MARKSMAN.containsMatchIn(cls) || pc.role.isCarry
+        val mage = MobaEngine.RX_MAGE.containsMatchIn(cls)
+        val assassin = "assassin" in cls
+        val supportCls = MobaEngine.RX_SUPPORT.containsMatchIn(cls) || pc.role.isSupport
         /** What the hero is, wherever it plays (a mage at support is a mage, a tank in mid a tank): kills follow it. */
         val family = dev.uem.em.titles.RoleMeta.classFamily(cls)
         /** Tanks and enchanters leave kills to their damage dealers. */
@@ -299,8 +313,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val magicShare: Double = run {
             var mg = 0.0; var all = 0.0
             for (a in acts) for (f in a.fx) if (f.k == Abilities.DMG && f.dmgType != 2) { all += f.p.toDouble(); if (f.dmgType == 1) mg += f.p.toDouble() }
-            if (Regex("marksman|carry|sniper").containsMatchIn((pc.char?.cls ?: "").lowercase()) || pc.role.isCarry) all += maxOf(1.0, all * 0.6)
-            if (all <= 0.0) (if (Regex("mage|nuker").containsMatchIn((pc.char?.cls ?: "").lowercase())) 1.0 else 0.0) else mg / all
+            if (MobaEngine.RX_MARKSMAN.containsMatchIn((pc.char?.cls ?: "").lowercase()) || pc.role.isCarry) all += maxOf(1.0, all * 0.6)
+            if (all <= 0.0) (if (MobaEngine.RX_MAGE.containsMatchIn((pc.char?.cls ?: "").lowercase())) 1.0 else 0.0) else mg / all
         }
         var build: dev.uem.em.titles.Items.Profile? = null
         var sOffP = 0.0; var sOffM = 0.0; var sDef = 0.0; var sArm = 0.0; var sMr = 0.0; var sAs = 0.0; var sHaste = 0.0; var sMs = 0.0; var sLs = 0.0
@@ -387,6 +401,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     /** Box-score line of each hero (index gi), for direct stat updates. */
     val lineOf = arrayOfNulls<DoubleArray>(10).also { a -> for (h in heroes) a[h.gi] = book.lines.first { it.playerId == h.pc.p.id }.s }
     fun stat(h: Hero, k: Int, v: Double) { if (k >= 0) lineOf[h.gi]!![k] += v }
+    val csShow = (MobaEngine.SHOW_CS[t.id] ?: 1f).toDouble()
+    val goldShow = MobaEngine.showGold(t.id)
     val laneArr = Array(3) { map.lanes[map.laneIds[it]]!! }
     val bySide = arrayOf(heroes.filter { it.side == 0 }, heroes.filter { it.side == 1 })
     var now = 0
@@ -548,11 +564,11 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val v = IntArray(heroes.size * 6)
         var k = 0
         for (h in heroes) {
-            v[k++] = h.earned.roundToInt()
+            v[k++] = (h.earned * goldShow).roundToInt()
             v[k++] = book.value(h.pc.p.id, CS).roundToInt()
             v[k++] = h.level
             v[k++] = h.deadUntil
-            v[k++] = (h.spent / 100).roundToInt()
+            v[k++] = (h.spent * goldShow / 100).roundToInt()
             v[k++] = h.acts.indexOfFirst { it.ult }.let { if (it < 0) 0 else max(0f, h.cdReady[it] - nowF).roundToInt() }
         }
         if (final) r.finalSnapshot(now, v) else r.snapshot(now, v)
@@ -996,7 +1012,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 destroy(cores[if (s0 >= s1) 1 else 0], if (s0 >= s1) 0 else 1, null)
             }
         }
-        for (h in heroes) stat(h, GOLD, h.earned.toDouble())
+        for (h in heroes) stat(h, GOLD, h.earned.toDouble() * goldShow)
         for (h in heroes) book.lines.firstOrNull { it.playerId == h.pc.p.id }?.let { l -> l.items.addAll(h.inv.map { it.id }); h.runePage?.let { pg -> l.runes.addAll(pg.entries.map { it.id }) }; l.spells.addAll(h.spells.map { it.id }) }
         // The final state (a snapshot earlier in this second may predate gold paid by the game's end).
         if (rec != null) snapshot(final = true)
@@ -1005,7 +1021,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         book.metaWorld = world
         book.rate(winner) { l ->
             val k = book.get(l, K); val d = book.get(l, D); val a = book.get(l, A)
-            (k * 3 + a * 1.5 + 1) / (d * 2 + 2) + book.get(l, GOLD) / 1000 * 0.25 + book.get(l, DMG) / 15000 + book.get(l, HEAL) / 20000 + book.get(l, OBJ) * 0.4 + book.get(l, TOWERS) * 0.3 + book.get(l, VISION) / 40
+            (k * 3 + a * 1.5 + 1) / (d * 2 + 2) + book.get(l, GOLD) / goldShow / 1000 * 0.25 + book.get(l, DMG) / 15000 + book.get(l, HEAL) / 20000 + book.get(l, OBJ) * 0.4 + book.get(l, TOWERS) * 0.3 + book.get(l, VISION) / 40
         }
         ev(Ev(now, "end", winner))
         ev?.sortBy { it.t }
@@ -1099,15 +1115,18 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val fx = tmp[0]; val fy = tmp[1]
         val farmer = 1 - side
         val csGold = gpmPerSec() * 60f * 0.55f / (R.waveSize * 2f * 0.9f) * (if (p.sup) 1.2f else 1f)
-        var share = 0
-        for (h in bySide[farmer]) if (h.alive(now) && abs(h.x - fx) < 60f && abs(h.y - fy) < 60f) share++
+        var share = 0; var cores = 0
+        for (h in bySide[farmer]) if (h.alive(now) && abs(h.x - fx) < 60f && abs(h.y - fy) < 60f) { share++; if (!h.supportCls) cores++ }
         for (h in bySide[farmer]) {
             if (!h.alive(now) || abs(h.x - fx) >= 60f || abs(h.y - fy) >= 60f) continue
             addXp(h, n / (R.waveSize * 2.0) * (if (share > 1) 0.75 else 1.0) * 0.95)
-            // Last hits: the main farmer of the lane takes most, by laning skill; supports leave them.
-            val lastHit = (if (h.supportCls && share > 1) 0.12f else h.laning) * (if (h === killer) 1.1f else 0.92f) / (if (share > 1 && !h.supportCls) 1.15f else 1f)
+            // Last hits: the main farmer of the lane takes most, by laning skill; supports leave them. Two cores at one
+            // wave share it, the team's carry first (pro teams feed the carry the waves when they group); a carry with its
+            // support beside it keeps the wave (the support leaves it to the carry).
+            val shared = if (cores > 1 && !h.supportCls) (if (h.pc.role.isCarry) 1f else 1.3f) else 1f
+            val lastHit = (if (h.supportCls && share > 1) 0.12f else h.laning) * (if (h === killer) 1.1f else 0.92f) / shared
             val cs = n * lastHit.coerceIn(0.05f, 1f)
-            stat(h, CS, cs.toDouble())
+            stat(h, CS, cs.toDouble() * csShow)
             addGold(h, cs * csGold)
         }
         if (DN >= 0) for (h in bySide[side]) if (h.alive(now) && abs(h.x - fx) < 45f && abs(h.y - fy) < 45f && !h.supportCls) stat(h, DN, (n * 0.12f * (h.laning - 0.6f).coerceAtLeast(0f) * 3f).toDouble())
@@ -1527,6 +1546,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     // ------------------------------------------------------------------------------------ items
     val world = opts.world
     val catalogue = dev.uem.em.titles.Items.of(world, t.id)
+    /** The catalogue with this patch's item scales, worked out once for the game's shopping. */
+    val itemTable = dev.uem.em.titles.Items.Table(catalogue, DoubleArray(catalogue.size) { dev.uem.em.titles.Items.mod(world, catalogue[it].id) })
     /** Engine gold per catalogue gold: a typical full item costs what the class power curves assume. */
     val itemScale = run {
         val full = catalogue.filter { it.type != "movement" && it.type != "support" && it.type != "jungle" }.map { it.cost }.sorted()
@@ -1653,7 +1674,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             val next = h.nextItem?.takeIf { now - h.nextAt < 30 } ?: run {
                 val myGold = bySide[h.side].sumOf { it.earned.toDouble() }; val theirGold = bySide[1 - h.side].sumOf { it.earned.toDouble() }
                 val behind = ((h.deaths - h.kills) / 4.0 + (theirGold - myGold) / maxOf(1.0, theirGold + myGold) * 4).coerceIn(-0.5, 1.5)
-                dev.uem.em.titles.Items.next(world, t.id, h.inv, p, magicSide[1 - h.side], behind, Rng.derive(rngKey, "item", h.gi, h.inv.size), h.jungler)
+                dev.uem.em.titles.Items.next(world, t.id, h.inv, p, magicSide[1 - h.side], behind, Rng.derive(rngKey, "item", h.gi, h.inv.size), h.jungler, tab = itemTable)
                     ?.also { h.nextItem = it; h.nextAt = now }
             } ?: return
             var buy = next
@@ -1661,7 +1682,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 // Still without a finished item well into the game (a poor start, a long save for an expensive first
                 // item): something it can buy now, as players do, instead of walking around with an empty inventory.
                 if (h.inv.isNotEmpty() || now < 420) return
-                buy = dev.uem.em.titles.Items.next(world, t.id, h.inv, p, magicSide[1 - h.side], 0.0, Rng.derive(rngKey, "item-now", h.gi), h.jungler, maxCost = h.gold / itemScale.toDouble())
+                buy = dev.uem.em.titles.Items.next(world, t.id, h.inv, p, magicSide[1 - h.side], 0.0, Rng.derive(rngKey, "item-now", h.gi), h.jungler, maxCost = h.gold / itemScale.toDouble(), tab = itemTable)
                     ?.takeIf { h.gold >= it.cost * itemScale } ?: return
             }
             val cost = buy.cost * itemScale
@@ -1672,7 +1693,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             h.sAs += buy.asU * m; h.sHaste += buy.haste * m; h.sMs += buy.ms; h.sLs += buy.ls * m
             h.items = h.inv.size
             val frac = h.hpPct(); h.maxHp = h.baseHp(); h.hp = h.maxHp * frac
-            ev(Ev(now, "item", h.side, h.pc.p.id, x = h.items, text = buy.id, m = catalogue.indexOf(buy) + 1, n = h.spent.roundToInt()))
+            ev(Ev(now, "item", h.side, h.pc.p.id, x = h.items, text = buy.id, m = catalogue.indexOf(buy) + 1, n = (h.spent * goldShow).roundToInt()))
         }
     }
 
@@ -1799,7 +1820,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             if (campHp[h.camp] <= 0f) {
                 val gold = gpmPerSec() * 60f * 0.55f / 1.6f * (if (c.kind == "buff") 1.3f else 1f) * (if (t.id == "dota2") 0.9f else 1f)
                 addGold(h, gold)
-                stat(h, CS, if (t.id == "lol" || t.id == "dota2") 4.0 else 1.0)
+                stat(h, CS, (if (t.id == "lol" || t.id == "dota2") 4.0 else 1.0) * csShow)
                 addXp(h, if (c.kind == "buff") 0.75 else 0.55)
                 if (c.kind == "buff") { h.asUntil = nowF + 90f; h.asPct = 0.1f }
                 campNext[h.camp] = now + R.campRespawn

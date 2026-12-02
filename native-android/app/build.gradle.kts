@@ -14,14 +14,30 @@ android {
         applicationId = "dev.uem.em"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-native"
+        // Both builds share the version, so either installs over the other (keeping the saves).
+        versionCode = 2
+        versionName = "0.2.0-native"
+    }
+
+    // A release build is signed with your own key when UEM_STORE_FILE etc. are set (see docs), otherwise with the
+    // same debug key as the debug build: it then installs over the debug build and keeps the saves.
+    signingConfigs {
+        create("own") {
+            System.getenv("UEM_STORE_FILE")?.let { f ->
+                storeFile = file(f); storePassword = System.getenv("UEM_STORE_PASSWORD")
+                keyAlias = System.getenv("UEM_KEY_ALIAS"); keyPassword = System.getenv("UEM_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
+        // The build to play: not debuggable (Android runs it fully optimised; a debuggable app, Compose above all, runs
+        // much slower), libraries shrunk and optimised by R8; the game's own code is kept whole (see proguard-rules.pro).
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = if (System.getenv("UEM_STORE_FILE") != null) signingConfigs.getByName("own") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -35,7 +51,7 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
-        unitTests.all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware"); it.maxHeapSize = "3g"; if (System.getenv("UEM_JFR") != null) it.jvmArgs("-XX:StartFlightRecording=filename=" + System.getenv("UEM_JFR") + ",settings=profile") }
+        unitTests.all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware"); it.maxHeapSize = "3g"; if (System.getenv("UEM_JFR") != null) it.jvmArgs("-XX:FlightRecorderOptions:stackdepth=256", "-XX:StartFlightRecording=filename=" + System.getenv("UEM_JFR") + ",settings=profile") }
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }

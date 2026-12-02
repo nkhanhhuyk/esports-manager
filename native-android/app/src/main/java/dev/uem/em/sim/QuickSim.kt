@@ -22,8 +22,8 @@ object QuickSim {
         var mg = 0.0; var all = 0.0
         for (a in Abilities.kit(pc.charId, pc.char).actives) for (f in a.fx) if (f.k == Abilities.DMG && f.dmgType != 2) { all += f.p.toDouble(); if (f.dmgType == 1) mg += f.p.toDouble() }
         val cls = (pc.char?.cls ?: "").lowercase()
-        if (Regex("marksman|carry|sniper").containsMatchIn(cls) || pc.role.isCarry) all += maxOf(1.0, all * 0.6)
-        return if (all <= 0.0) (if (Regex("mage|nuker").containsMatchIn(cls)) 1.0 else 0.0) else mg / all
+        if (MobaEngine.RX_MARKSMAN.containsMatchIn(cls) || pc.role.isCarry) all += maxOf(1.0, all * 0.6)
+        return if (all <= 0.0) (if (MobaEngine.RX_MAGE.containsMatchIn(cls)) 1.0 else 0.0) else mg / all
     }
 
     /**
@@ -146,9 +146,9 @@ object QuickSim {
             val win = side == winner
             val csPerMin = if (pc.role.isSupport) 1.4 else if (jungler(pc)) (if (t.id == "lol" || t.id == "dota2") 5.6 else 2.2) else if (pc.role.isCarry) 8.6 else 7.6
             val cs = csPerMin * minutes * (0.85 + pc.phase[Phase.LANING.ordinal] / 450) * (if (win) 1.05 else 0.93) * rng.normal(1.0, 0.07)
-            book.add(pc.p.id, CS, cs)
+            book.add(pc.p.id, CS, cs * (MobaEngine.SHOW_CS[t.id] ?: 1f))
             val gold = cfg.gpm * minutes * (if (pc.role.isSupport) 0.62 else if (pc.role.isCarry) 1.2 else 1.0) * (if (win) 1.1 else 0.9) + book.value(pc.p.id, K) * 280 + book.value(pc.p.id, A) * 110
-            book.add(pc.p.id, GOLD, gold)
+            book.add(pc.p.id, GOLD, gold * MobaEngine.showGold(t.id))
             book.add(pc.p.id, DMG, gold * (if (pc.role.isSupport) 0.55 else if (pc.role.isCarry) 1.25 else 1.0) * rng.normal(1.0, 0.12) * 1.4)
             book.add(pc.p.id, TAKEN, gold * (if (pc.role.isSupport) 0.9 else 1.1) * rng.normal(1.0, 0.15) * 1.2)
             if (HEAL >= 0 && pc.role.isSupport) book.add(pc.p.id, HEAL, minutes * 180 * rng.normal(1.0, 0.3))
@@ -168,12 +168,13 @@ object QuickSim {
         // Item builds as the game's gold allows (fast mode: no item-by-item decisions, same build logic).
         if (dev.uem.em.titles.Items.hasItems(t.id)) {
             val magic = DoubleArray(2) { s -> teams[s].players.map { magicShareOf(it) }.average().takeIf { v -> !v.isNaN() } ?: 0.3 }
+            val itemTable = dev.uem.em.titles.Items.table(world, t.id)
             for ((side, tc) in teams.withIndex()) for (pc in tc.players) {
                 val brng = Rng.derive("qbuild", t.id, pc.p.id, pc.charId ?: "", dur)
                 val cls = pc.char?.cls ?: ""
-                val prof = dev.uem.em.titles.Items.profile(cls, pc.role.isSupport, magicShareOf(pc), tc.players.none { Regex("tank|guardian").containsMatchIn((it.char?.cls ?: "").lowercase()) }, brng)
-                val n = (book.value(pc.p.id, GOLD) / (cfg.gpm * 4.2)).toInt().coerceIn(1, 6)
-                val items = dev.uem.em.titles.Items.quickBuild(world, t.id, n, prof, magic[1 - side], brng, jungler(pc))
+                val prof = dev.uem.em.titles.Items.profile(cls, pc.role.isSupport, magicShareOf(pc), tc.players.none { MobaEngine.RX_TANK.containsMatchIn((it.char?.cls ?: "").lowercase()) }, brng)
+                val n = (book.value(pc.p.id, GOLD) / MobaEngine.showGold(t.id) / (cfg.gpm * 4.2)).toInt().coerceIn(1, 6)
+                val items = dev.uem.em.titles.Items.quickBuild(world, t.id, n, prof, magic[1 - side], brng, jungler(pc), itemTable)
                 book.lines.firstOrNull { it.playerId == pc.p.id }?.items?.addAll(items.map { it.id })
             }
         }
@@ -189,7 +190,7 @@ object QuickSim {
         book.metaWorld = world
         book.rate(winner) { l ->
             val kk = book.get(l, K); val d = book.get(l, D); val a = book.get(l, A)
-            (kk * 3 + a * 1.5 + 1) / (d * 2 + 2) + book.get(l, GOLD) / 1000 * 0.25 + book.get(l, DMG) / 15000 + book.get(l, HEAL) / 20000 + book.get(l, OBJ) * 0.4 + book.get(l, TOWERS) * 0.3 + book.get(l, VISION) / 40
+            (kk * 3 + a * 1.5 + 1) / (d * 2 + 2) + book.get(l, GOLD) / MobaEngine.showGold(t.id) / 1000 * 0.25 + book.get(l, DMG) / 15000 + book.get(l, HEAL) / 20000 + book.get(l, OBJ) * 0.4 + book.get(l, TOWERS) * 0.3 + book.get(l, VISION) / 40
         }
         return GameOutcome(winner, dur, kills, book, objs = objTakes)
     }

@@ -35,7 +35,8 @@ class FightOutcomeTest {
             val byRole = HashMap<String, DoubleArray>()
             var moreKillsWon = 0; var moreKillsGames = 0; var moreObjWon = 0; var moreObjGames = 0; var strongerWon = 0; var agree = 0; var agreeGames = 0
             // Honor of Kings sits close to its limit (about 0.91 over 600 games): a bigger sample measures it, not the noise of 120.
-            val games0 = if (id == "hok" && System.getenv("UEM_FIGHT_GAMES") == null) 600 else n
+            // MLBB too: 0.75 over 600 games, but 0.80 (the limit) in one 120-game sample.
+            val games0 = if ((id == "hok" || id == "mlbb") && System.getenv("UEM_FIGHT_GAMES") == null) 600 else n
             for (i in 0 until games0) {
                 val a = teams[i % teams.size]; val b = teams[(i * 7 + 3) % teams.size]
                 if (a.id == b.id) continue

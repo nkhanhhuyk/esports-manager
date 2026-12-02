@@ -1699,3 +1699,55 @@ fighters in the bot lane), and the same games are played on both engines.
   user's CS2 club from the standings the day before invitations (it had assumed the best club on paper before the
   season stays in its region's top five; after this change Vitality finished sixth there and was rightly not invited).
 * Suite: 173 tests, 172 passed in the full run, `QualificationTest` re-run alone after its fix: pass.
+
+## Thirty-ninth follow-up: an optimised Android build, a faster season, box-score fixes
+
+### The APK
+
+* The APK was always a debug build: debuggable apps run much slower on Android (Compose above all), and carry 38 MB of
+  unshrunk code. The release build is now the one to play: not debuggable, its libraries shrunk and optimised by R8
+  (the game's own code is kept whole and unrenamed, `proguard-rules.pro`, so nothing reached by name breaks and a
+  crash log stays readable), with the Compose libraries' startup profiles. 5.0 MB instead of 18.8 MB (7.7 MB of code
+  instead of 38 MB), the same assets.
+* It is signed with the same key as the debug build when no key of your own is set (`UEM_STORE_FILE` etc.), so it
+  installs over the current app and keeps the saves; both builds are version 2, so either installs over the other.
+  Not run on a phone or emulator here (no emulator in this environment): the app keeps the last crash and shows it at
+  the next launch.
+
+### A faster season (same results)
+
+Profiled a fast-simulated season of all seven games (42,618 games; Java Flight Recorder). The changes give exactly the
+same world (same final hash) and remove:
+
+* the item builds of the fast model looking up every item's patch scale again for each of the ten players of every game
+  (a tenth of the season): one table per game now; the full engine's shop the same;
+* regular expressions compiled for every hero, player and class lookup (the new class families were 7% of the season):
+  compiled once and remembered per class;
+* the monthly books going through every player for every team of every organisation (loans): once a day;
+* national selection going through every player of every game for each missing position of each small nation (those
+  with no players of the game got the whole list), and re-counting every fixture of the save for each of ~200 nations'
+  coach appointments: the nation's players, and one count per daily pass;
+* the draft's ban choice working out comfort, open picks and counters again for every candidate: once per ban.
+
+In samples of the profile: item builds 1,260 → ~190, class lookups 770 → 3, monthly books 175 → 3, national selection
+356 → 143; the game's share of the run fell by about 11–20% (wall-clock times on this shared machine vary too much to
+quote). The 2D MOBA engine (important series always use it) and the draft are now most of what is left.
+
+### Box scores (LoL, Dota 2) and farm
+
+* Creep score and gold were about a third of pro numbers in LoL and Dota 2 (an ADC ~117 creep score in a 35-minute
+  game): the engine moves minions in packets and counts gold in its own unit. The box score now shows them scaled to
+  pro averages (LoL ×2.28 creep score, ×1.61 gold; Dota 2 ×2.39, ×1.63): LoL ADC ~300 creep score a game and 420 gold a
+  minute, mid ~349 / 418, top ~303 / 374, jungle ~195 / 362, support ~65 / 268; Dota 2 carry ~300 last hits and ~600
+  gold a minute. Only what is shown changes: ratings and the fast model's item counts take the scale back out, the
+  live viewer shows the same units. Older box scores keep their numbers.
+* A carry beside its support lost a sixth of its last hits (counted as two cores sharing the wave); now only two cores
+  share, and when the team groups the carry takes the shared waves (pro teams feed it the farm).
+* Still open: in MLBB, HoK and Wild Rift the losing side shows more creep score a minute than the winners (they farm
+  under their towers while the winners push and fight). Junglers taking the enemy's camps when ahead was tried and
+  made no measurable difference (reverted).
+* HoK's roaming supports take a little less damage (0.95): they had 7+ deaths in 18% of lost games (cap 16%); 12% now.
+* `ClassKillsTest` checks fighters per position (not above the best damage dealer there) instead of over all
+  positions, which in MLBB (fighters are its EXP and jungle carries) only measured where fighters play.
+* Tests: 173 in the suite, 172 passed in the full run; `FightOutcomeTest` now plays 600 MLBB games (it read 0.80 against
+  a limit of 0.80 in 120 games, 0.75 over 600) and passes. Not run on a phone or emulator.

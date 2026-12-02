@@ -88,6 +88,18 @@ object Economy {
         val costs get() = expenses.values.sum()
     }
 
+    // Wages of the players each team has out on loan (it pays half). Worked out once a day instead of going through every
+    // player for every team of every organisation each month (the month's books were a few percent of a season).
+    private var loanWorld: World? = null; private var loanKey = ""; private var loanSums: Map<Int, Double> = emptyMap()
+    @Synchronized private fun loanWages(w: World): Map<Int, Double> {
+        val key = "${w.day}|${w.players.size}|${w.transfers.size}"
+        if (loanWorld !== w || loanKey != key) {
+            val m = HashMap<Int, Double>(); for (p in w.players) if (p.loanFrom >= 0) m.merge(p.loanFrom, p.salary, Double::plus)
+            loanWorld = w; loanKey = key; loanSums = m
+        }
+        return loanSums
+    }
+
     fun monthly(w: World, org: Org): Breakdown {
         val econ = GameData.economy(org.region)
         var media = 0.0
@@ -100,7 +112,7 @@ object Economy {
             val v = divisionValue(w, team)
             media += v * 0.75 * (0.5 + org.rep / 100) / 12
             for (pid in team.roster) salaries += w.players[pid].salary / 12 * (if (w.players[pid].loanFrom >= 0) 0.5 else 1.0)
-            for (p in w.players) if (p.loanFrom == tid) salaries += p.salary / 12 * 0.5
+            salaries += loanWages(w)[tid]?.let { it / 12 * 0.5 } ?: 0.0
             for (sid in team.staffIds) staff += w.staff[sid].salary / 12
             ops += v * 0.06 / 12 + 1500 * (0.4 + GameData.economy(team.region))
         }

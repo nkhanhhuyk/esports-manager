@@ -38,5 +38,7 @@ After: 13 suites (adds ReplayTest, IntegrityTest, MapTest, DataReportTest; soak 
 * Nothing here was run on a phone or emulator (no hardware acceleration in this environment):
   background / force-stop behaviour is covered by the saved `World.live` state and JVM tests, not
   by device runs.
-* Release build: the APK is a debug build (debuggable). A signed release build needs a signing key
-  kept by you; installing it over the debug build requires uninstalling (export your save first).
+* Release build (December 2026): `./gradlew assembleRelease` makes the APK to play (not debuggable, libraries shrunk
+  by R8). Without a key of your own (`UEM_STORE_FILE`, `UEM_STORE_PASSWORD`, `UEM_KEY_ALIAS`, `UEM_KEY_PASSWORD`) it is
+  signed with the debug key, so it installs over the debug build and keeps the saves. A build signed with your own key
+  cannot be installed over one signed with the debug key (export the save first).
