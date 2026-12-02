@@ -75,10 +75,10 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
     val startAt = remember(g) { ReplayJump.seconds.takeIf { it >= 0 }?.toFloat()?.also { ReplayJump.seconds = -1 } ?: (rounds.getOrNull((rounds.size * LiveDefaults.startFraction).toInt())?.t?.toFloat() ?: 0f) }
     var time by remember(g) { mutableFloatStateOf(startAt) }
     var playing by remember(g) { mutableStateOf(LiveDefaults.autoplay) }
-    var speed by remember { mutableIntStateOf(2) }
-    var names by remember { mutableStateOf(true) }
-    var utilOn by remember { mutableStateOf(true) }
-    var follow by remember(g) { mutableIntStateOf(-1) }
+    var speed by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(2) }
+    var names by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var utilOn by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var follow by androidx.compose.runtime.saveable.rememberSaveable(g) { androidx.compose.runtime.mutableStateOf(-1) }
     LaunchedEffect(playing, speed, g) {
         var last = 0L
         while (playing && time < dur) { withFrameNanos { now -> if (last != 0L) time = (time + (now - last) / 1e9f * speed).coerceAtMost(dur); last = now } }
@@ -118,9 +118,9 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
     val followPos = rp.pids.indexOf(follow).takeIf { it >= 0 }?.let { Offset(units[it][0], units[it][1]) }
     val cam = remember(g) { MapCam() }
     // Broadcast presentation from the recorded rounds: HUD, kill feed, key moments and a director camera.
-    var bc by remember { mutableStateOf(true) }
-    var director by remember { mutableStateOf(true) }
-    var slate by remember(g) { mutableStateOf(true) }
+    var bc by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var director by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var slate by androidx.compose.runtime.saveable.rememberSaveable(g) { androidx.compose.runtime.mutableStateOf(true) }
     val need = t.tactical?.roundsToWin ?: 13
     val feedAll = remember(g) { dev.uem.em.sim.Broadcast.shooterFeed(g, ev) }
     val moments = remember(g) { dev.uem.em.sim.Broadcast.shooterMoments(t, g, ev, need) }

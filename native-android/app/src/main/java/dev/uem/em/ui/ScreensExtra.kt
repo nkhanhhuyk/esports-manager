@@ -44,7 +44,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun ScheduleScreen(vm: GameVm, w: World) {
-    var scope by remember { mutableIntStateOf(0) }
+    var scope by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var title by remember { mutableStateOf(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId ?: "lol") }
     val ids: Set<Int> = when (scope) {
         0 -> w.teams.filter { w.isUserTeam(it.id) }.map { it.id }.toSet()
@@ -53,7 +53,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
     }
     val upcoming = w.fixtures.filter { !it.done && (it.a in ids || it.b in ids) }.sortedBy { it.day }.take(80)
     val recent = w.fixtures.filter { it.done && (it.a in ids || it.b in ids) }.sortedByDescending { it.day }.take(40)
-    var monthOffset by remember { mutableIntStateOf(0) }
+    var monthOffset by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -321,7 +321,7 @@ fun FollowedCard(vm: GameVm, w: World) {
 /** Export the database to a spreadsheet, edit it (Google Sheets, Excel), import it back. */
 @Composable
 fun DatabaseEditorCard(vm: GameVm, w: World) {
-    var forNew by remember { mutableStateOf(true) }
+    var forNew by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
     val exporter = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { uri -> if (uri != null) vm.exportDatabase(uri) }
     val importer = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importDatabase(uri, forNew) }
     Card("Database editor") {
@@ -421,7 +421,22 @@ internal fun AiPicturesCard(vm: GameVm, w: World) {
         Tabs(providers.map { it.second }, providers.indexOfFirst { it.first == vm.aiProvider }.coerceAtLeast(0)) { vm.setAi(provider = providers[it].first) }
         if (vm.aiProvider != "off") {
             Gap(6)
-            Muted(if (vm.aiProvider == "openai") "Key from platform.openai.com → API keys (the account needs credit; image models may need a verified organisation). Model: gpt-image-1 (default) or gpt-image-1-mini (cheaper)." else "Key from aistudio.google.com → Get API key (image generation needs billing on the project). Model: gemini-2.5-flash-image (default).", 10)
+            var help by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            TextButton(onClick = { help = !help }) { Text(if (help) "Hide: how to get a key" else "How to get a key (step by step)", color = Ui.accent) }
+            if (help) Muted(if (vm.aiProvider == "openai")
+                "1. On a browser, go to platform.openai.com and sign in or create an account. This is the developer platform: a ChatGPT Plus subscription does not include it.\n" +
+                "2. Settings → Billing: add a card and buy a little credit (5 dollars draws hundreds of low-quality pictures).\n" +
+                "3. Image models may ask you to verify your organisation once: Settings → Organization → General → Verify (an ID check).\n" +
+                "4. API keys → Create new secret key → copy it (it starts with sk- and is shown only once).\n" +
+                "5. Paste it above, tap Save key and model, keep Low quality, and draw.\n" +
+                "Tip: Settings → Limits sets a monthly spending cap. Model: gpt-image-1 (default) or gpt-image-1-mini (cheaper)."
+            else
+                "1. On a browser, go to aistudio.google.com and sign in with a Google account.\n" +
+                "2. Get API key → Create API key (this makes a Google Cloud project for it).\n" +
+                "3. Image generation needs billing on that project: next to the key, Set up billing (a Google Cloud billing account with a card); the free tier may not draw images.\n" +
+                "4. Copy the key (it starts with AIza).\n" +
+                "5. Paste it above, tap Save key and model, and draw.\n" +
+                "Tip: in Google Cloud → Billing → Budgets & alerts, set a budget. Model: gemini-2.5-flash-image (default).", 11)
             androidx.compose.material3.OutlinedTextField(key, { key = it }, label = { Text("API key") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
             androidx.compose.material3.OutlinedTextField(model, { model = it }, label = { Text("Model (blank: default)") }, singleLine = true, modifier = Modifier.fillMaxWidth())

@@ -88,10 +88,12 @@ object Roles {
             w.inbox.add(Message(w.day, "General manager", "Bid ${if (accept) "accepted" else "declined"}: ${p.handle}", r.text))
         }
         if (!handles(w, "renewals") && Dates.month(w.day) == 10 && Dates.dom(w.day) == 1) {
-            for (team in teams) for (pid in team.roster.toList()) {
+            // Best players first: under a hard cap the room goes to them.
+            for (team in teams) for (pid in team.roster.sortedByDescending { w.players[it].ca }) {
                 val p = w.players[pid]
                 if (p.contractEnd != w.season || p.ca < 58 || p.loanFrom >= 0) continue
-                val r = Market.offerContract(w, pid, team.id, Market.asking(w, team, p) * 1.05, 2)
+                // Under a hard cap the general manager offers what fits (the player may still say no).
+                val r = Market.offerContract(w, pid, team.id, (Market.asking(w, team, p) * 1.05).let { a -> SalaryCap.maxSalary(w, team, p.salary)?.let { minOf(a, it) } ?: a }, 2)
                 w.inbox.add(Message(w.day, "General manager", "Renewal: ${p.handle}", r.text))
             }
         }

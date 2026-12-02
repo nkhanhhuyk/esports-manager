@@ -33,7 +33,7 @@ import java.io.File
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w420dp-h1500dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w420dp-h2600dp-xhdpi")
 class ArtGalleryShotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -66,8 +66,10 @@ class ArtGalleryShotTest {
                         art(); Text(label, color = Color(0xFFB8C0D8), fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 2)
                     }
                 }
-                Row("Characters (themed by name)") { for ((n, c) in chars) Cell("$n · $c") { GenChampion(n.hashCode(), 64.dp, c, n) } }
-                Row("Items") { for ((n, t) in items) Cell(n) { GenItemArt(n, n, t, 52.dp) } }
+                for ((game, style) in listOf("LoL" to ArtStyle.PAINTED, "Wild Rift" to ArtStyle.POLISHED, "Dota 2" to ArtStyle.GRITTY, "MLBB" to ArtStyle.VIVID, "HoK" to ArtStyle.EASTERN, "Valorant" to ArtStyle.FLAT, "CS2" to ArtStyle.REALISTIC))
+                    Row("$game characters") { for ((n, c) in chars.take(5)) Cell("$n · $c") { GenPortrait((game + n).hashCode(), 64.dp, c, n, style) } }
+                for ((game, tid) in listOf("LoL" to "lol", "Wild Rift" to "wildrift", "Dota 2" to "dota2", "MLBB" to "mlbb", "HoK" to "hok"))
+                    Row("$game items") { for ((n, t) in items.take(5)) Cell(n) { GenItemArt(n, n, t, 52.dp, tid) } }
                 Row("Runes / emblems (round, hex) and a facet") { runes.forEachIndexed { i, n -> Cell(n) { GenIcon(n, listOf(n), 52.dp, if (i % 3 == 0) IconFrame.ROUND else if (i % 3 == 1) IconFrame.HEX else IconFrame.DIAMOND, ArtTheme.Glyph.GEM) } } }
                 Row("Spells") { for (n in spells) Cell(n) { GenIcon(n, listOf(n), 52.dp, IconFrame.SQUARE, ArtTheme.Glyph.ORB) } }
                 Row("Neutral objectives") { for (n in objs) Cell(n) { GenIcon(n, listOf(n), 52.dp, IconFrame.ROUND, ArtTheme.Glyph.BEAST) } }

@@ -35,16 +35,16 @@ import kotlin.math.roundToInt
 fun SoloQueueScreen(vm: GameVm, w: World) {
     val mine = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it].titleId }?.firstOrNull()
     var title by remember { mutableStateOf(mine ?: w.titles.first()) }
-    var server by remember { mutableStateOf<String?>(null) }
-    var unsigned by remember { mutableStateOf(false) }
+    var server by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var unsigned by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     // Two views: the live ladder (now), and the weekly history (a season, then one of its weeks: stored snapshots,
     // nothing is simulated again).
-    var history by remember { mutableStateOf(false) }
+    var history by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val snaps = w.soloWeeks.filter { it.titleId == title }
     val seasons = (snaps.map { it.season } + w.season).distinct().sortedDescending()
-    var season by remember(title) { mutableIntStateOf(w.season) }
+    var season by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(w.season) }
     val weeks = snaps.filter { it.season == season }.sortedByDescending { it.week }
-    var weekPick by remember(title, season) { mutableIntStateOf(0) }
+    var weekPick by androidx.compose.runtime.saveable.rememberSaveable(title, season) { androidx.compose.runtime.mutableStateOf(0) }
     val sel = weekPick.coerceIn(0, maxOf(0, weeks.size - 1))
     val snap = if (history) weeks.getOrNull(sel) else null
     val rows: List<Ladder> = remember(title, history, snap, vm.version) {

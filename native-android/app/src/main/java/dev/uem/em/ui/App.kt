@@ -91,6 +91,9 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
     MaterialTheme(colorScheme = Ui.scheme, typography = Ui.typography, shapes = Ui.shapes) {
         BackHandler { if (!vm.back()) exit() }
         Box(Modifier.fillMaxSize().background(Ui.bg)) {
+            val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            // Saved state of pages closed with Back (or replaced from the bottom bar) is let go.
+            LaunchedEffect(vm.closedPages.size) { if (vm.closedPages.isNotEmpty()) { vm.closedPages.toList().forEach { pages.removeState(it) }; vm.closedPages.clear() } }
             val w = vm.world
             Sheets.world = w
             Links.go = if (vm.live == null && busy0(vm)) { s -> vm.go(s) } else null
@@ -111,6 +114,8 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
             else if (vm.live != null) Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { LiveScreen(vm, w, vm.live!!) }
             else SideMenu(vm, w) { openMenu -> Shell(vm, w, openMenu) {
                     @Suppress("UNUSED_EXPRESSION") vm.version
+                    // Each page on the back stack keeps its scroll position, tabs and dropdowns (Back returns to them).
+                    pages.SaveableStateProvider(vm.pageKey) {
                     when (val s = vm.screen) {
                         Screen.Home -> HomeScreen(vm, w)
                         Screen.Comps -> CompsScreen(vm, w)
@@ -151,6 +156,7 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         Screen.Search -> SearchScreen(vm, w)
                         Screen.Business -> BusinessScreen(vm, w)
                         else -> HomeScreen(vm, w)
+                    }
                     }
             } }
             if (vm.saveAsOpen && w != null && busy == null) SaveAsDialog(vm, w)
@@ -305,9 +311,9 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
 
 @Composable
 private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: WindowInsetsSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal) {
-    var menu by remember { mutableStateOf(false) }
+    var menu by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var years by remember { mutableStateOf<GameVm.Span?>(null) }
-    var pickDate by remember { mutableStateOf(false) }
+    var pickDate by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val deep = vm.stack.size > 1
     Column(Modifier.fillMaxWidth().background(Ui.card).windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) {
         Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {

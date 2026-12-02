@@ -24,7 +24,7 @@ object Rulesets {
     class Ruleset(val id: String, val titleId: String, val label: String, val status: String, val source: String = "", val notes: List<String> = emptyList())
 
     private val LOL_2026 = Ruleset("lol-2026", "lol", "LoL 2026 global season: three splits, First Stand, MSI, Worlds",
-        "Official in part (LoL Esports 2026 handbook): First Stand = each region's Split 1 winner plus the LCK and LPL runners-up; MSI = CBLOL's top team and the top two of every other region; the MSI winner qualifies directly for Worlds and the MSI runner-up's region gets an extra Worlds seed. Worlds slots per region are the game's allocation (the handbook gives none); split formats are the game's.",
+        "Official in part (LoL Esports 2026 handbook): First Stand = each region's Split 1 winner plus the LCK and LPL runners-up; MSI = CBLOL's top team and the top two of every other region; the MSI winner qualifies directly for Worlds and the MSI runner-up's region gets an extra Worlds seed. This game changes that: the two regions that did best at MSI each get an extra Worlds place, and the MSI winner does not qualify directly. Worlds slots per region are the game's allocation (the handbook gives none); split formats are the game's (double round robin, third-place matches).",
         "https://lolesports.com/en-SG/season/115547545029543948/handbook")
     private val LOL_CARRIED = Ruleset("lol-2026-carried", "lol", "LoL: the 2026 rules carried forward",
         "Fictional evolution: Riot has not published rules for this season in the game's data, so the 2026 handbook's qualification rules continue.", LOL_2026.source)
@@ -222,6 +222,7 @@ object Ecosystem {
             "points" -> "Top ${p[2]} on championship points from ${league(p[1])?.name}"
             "msiwin" -> "The winner of ${comp(p[1])}"
             "msiseed" -> "An extra place for the region of ${comp(p[1])}'s runner-up"
+            "msiregion" -> "An extra place for the ${dev.uem.em.core.ordinal((p.getOrNull(2)?.toIntOrNull() ?: 0) + 1)} best region at ${comp(p[1])}"
             "ids" -> "Invited teams"
             "amateur" -> "The ${p[3]} strongest amateur clubs of ${league(p[2])?.name ?: "the region"}'s region"
             "amateurpts" -> "The ${p[3]} best amateur clubs of ${league(p[2])?.name ?: "the region"}'s region on Community Cup points"
@@ -271,7 +272,7 @@ object Ecosystem {
             "invite", "open" -> team.titleId == p[1] && inRegion(w, team, leagueOf(w, p[2])) && (p[0] == "invite" || team.kind.isEmpty() || team.kind == "amateur")
             "amateur", "amateurpts" -> team.titleId == p[1] && team.kind == "amateur" && (leagueOf(w, p[2])?.region ?: team.region) == team.region
             "kind" -> team.titleId == p[1] && team.kind == p[3] && (leagueOf(w, p[2])?.region ?: team.region) == team.region
-            "msiwin", "msiseed" -> w.comps.getOrNull(p[1].toInt())?.let { team.id in it.teamIds } == true
+            "msiwin", "msiseed", "msiregion" -> w.comps.getOrNull(p[1].toInt())?.let { team.id in it.teamIds } == true
             "elo" -> team.titleId == p[1] && w.leagues.getOrNull(team.leagueId)?.tier == 1
             else -> false
         }

@@ -49,8 +49,8 @@ private fun idxOf(id: String?) = if (id == null) 0 else Catalogue.IDS.indexOf(id
 @Composable
 fun TeamsScreen(vm: GameVm, w: World) {
     var title by remember { mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
-    var mode by remember { mutableIntStateOf(0) }
-    var q by remember { mutableStateOf("") }
+    var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -115,11 +115,11 @@ fun TeamsScreen(vm: GameVm, w: World) {
 
 @Composable
 fun PlayersScreen(vm: GameVm, w: World) {
-    var q by remember { mutableStateOf("") }
+    var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     var title by remember { mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
-    var status by remember { mutableIntStateOf(0) }
-    var role by remember { mutableIntStateOf(-1) }
-    var maxAge by remember { mutableIntStateOf(0) }
+    var status by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var role by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
+    var maxAge by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val sel = remember { mutableStateListOf<Int>() }
     val table = rememberTableState(6)
     val ages = listOf(99, 19, 21, 23, 26, 30)
@@ -241,7 +241,7 @@ private const val HOF_THRESHOLD = 60.0
 @Composable
 fun HistoryScreen(vm: GameVm, w: World) {
     var title by remember { mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -377,7 +377,7 @@ private val WORLD_TABS = listOf("Titles", "Countries & scenes", "Global rankings
 
 @Composable
 fun WorldScreen(vm: GameVm, w: World) {
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var title by remember { mutableStateOf(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId ?: "lol") }
     LazyColumn(Modifier.fillMaxSize()) {
         item {

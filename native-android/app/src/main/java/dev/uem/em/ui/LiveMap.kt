@@ -235,11 +235,11 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
     val sideNames = if (t.id == "dota2") "Radiant" to "Dire" else "Blue" to "Red"
     var time by remember(g) { mutableFloatStateOf(g.duration * LiveDefaults.startFraction) }
     var playing by remember(g) { mutableStateOf(LiveDefaults.autoplay) }
-    var speed by remember { mutableIntStateOf(30) }
-    var names by remember { mutableStateOf(true) }
-    var health by remember { mutableStateOf(true) }
-    var minions by remember { mutableStateOf(true) }
-    var showSide by remember { mutableIntStateOf(-1) }
+    var speed by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(30) }
+    var names by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var health by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var minions by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var showSide by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
     val cam = remember(g) { MapCam() }
     val dur = g.duration.toFloat().coerceAtLeast(60f)
     LaunchedEffect(playing, speed, g) {
@@ -572,7 +572,7 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
     var pos by remember(g) { mutableFloatStateOf(nRounds * LiveDefaults.startFraction) }
     var playing by remember(g) { mutableStateOf(LiveDefaults.autoplay) }
     var speed by remember { mutableFloatStateOf(1f) }
-    var names by remember { mutableStateOf(true) }
+    var names by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
     val cam = remember(g) { MapCam() }
     LaunchedEffect(playing, speed, g) {
         while (playing && pos < nRounds) { delay(50); pos = (pos + speed * 0.05f / 4f).coerceAtMost(nRounds.toFloat()) }

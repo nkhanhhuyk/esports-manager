@@ -35,7 +35,8 @@ object FixtureFilters {
     /** Brackets: the actual rounds (Quarterfinal, Upper Final, Lower Round 2, Grand Final…), in bracket order. */
     fun rounds(w: World, st: Stage, fx: List<Fixture>): List<Bucket> {
         val label = st.bracket.associate { it.id to it.label }
-        val order = st.bracket.sortedBy { it.round }.map { it.label }.distinct()
+        // By round; in the last round the third-place match comes before the final.
+        val order = st.bracket.sortedWith(compareBy<dev.uem.em.model.BracketNode>({ it.round }, { if (it.isFinal) 1 else 0 })).map { it.label }.distinct()
         val by = fx.groupBy { label[it.nodeId] ?: "Other" }
         return (order + (by.keys - order.toSet())).filter { it in by }.map { l -> Bucket("r:$l", l, by[l]!!.sortedBy { it.day }) }
     }

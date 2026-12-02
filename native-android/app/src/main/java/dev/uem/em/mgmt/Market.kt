@@ -73,6 +73,7 @@ object Market {
         if (!renewal && frozen(w) && team.roster.count { !w.players[it].retired } >= Catalogue.get(team.titleId).teamSize) return Reply(false, FROZEN_TEXT)
         if (!renewal && !inWindow(w) && team.roster.size >= Catalogue.get(team.titleId).teamSize + 2) return Reply(false, "Outside a transfer window you can only sign free agents when your roster is short.")
         if (!renewal && org.balance < salary * 0.25) return Reply(false, "Not enough money for the signing.")
+        SalaryCap.blocks(w, team, salary, if (renewal) p.salary else 0.0)?.let { return Reply(false, it) }
         val ask = asking(w, team, p) * (if (renewal) (1.0 + p.unhappy / 300) else 1.0)
         Ambitions.refusal(w, p, team, salary, renewal)?.let { return Reply(false, it) }
         val rng = Rng.derive(w.seed, "contract", playerId, teamId, w.day, salary.toInt())
@@ -90,6 +91,7 @@ object Market {
         if (frozen(w)) return Reply(false, FROZEN_TEXT)
         if (!inWindow(w)) return Reply(false, "Bids are only possible while a transfer window is open.")
         if (w.orgs[w.teams[teamId].orgId].balance < fee) return Reply(false, "Not enough money for that fee.")
+        SalaryCap.blocks(w, w.teams[teamId], asking(w, w.teams[teamId], p))?.let { return Reply(false, it) }
         w.offers.add(Offer(w.offers.size, w.day, playerId, teamId, p.teamId, "bid", fee, 0.0, 0, expiresDay = w.day + 1))
         return Reply(true, "Bid of ${formatMoney(fee)} sent to ${w.teams[p.teamId].name}. They will answer tomorrow.")
     }
@@ -103,6 +105,7 @@ object Market {
         val ask = asking(w, team, p)
         Ambitions.refusal(w, p, team, salary, false)?.let { return Reply(false, it) }
         if (salary < ask * 0.92) return Reply(false, "${p.handle} wants about ${formatMoney(ask)} per season.")
+        SalaryCap.blocks(w, team, salary)?.let { return Reply(false, it) }
         transfer(w, p, team, o.fee, salary, years)
         o.status = "done"
         return Reply(true, "${p.handle} signs for ${team.name} (${formatMoney(o.fee)}).")
@@ -245,7 +248,12 @@ object Market {
             if (missing && Academies.aiPromote(w, team)) continue
             aiTeamMarket(w, team, rng, short || missing)
         }
-        // The user's coach covers an unplayable roster with emergency signings.
+        coverUserRosters(w)
+        if (window && w.userOrg >= 0 && rng.chance(0.06)) aiBidForUserPlayer(w, rng)
+    }
+
+    /** The user's coach covers an unplayable roster with emergency signings (daily, and when contracts end at the season's end). */
+    fun coverUserRosters(w: World) {
         for (team in w.teams) {
             if (!team.active || !w.isUserTeam(team.id)) continue
             val t = Catalogue.get(team.titleId)
@@ -267,7 +275,6 @@ object Market {
                 w.inbox.add(Message(w.day, "Coaching staff", "Emergency signing: ${p.handle}", "${team.name} could not field a full lineup, so the coaching staff signed ${p.handle} on a one-season deal."))
             }
         }
-        if (window && w.userOrg >= 0 && rng.chance(0.06)) aiBidForUserPlayer(w, rng)
     }
 
     fun aiTeamMarket(w: World, team: Team, rng: Rng, short: Boolean) {
@@ -299,7 +306,9 @@ object Market {
         if (!short && fa.isNotEmpty() && team.roster.size >= t.teamSize + 3 && releasable(w, team) == null) return
         for (p in fa) {
             val sal = asking(w, team, p)
-            if (sal * 1.2 > budget && !short) continue
+            // A hard cap stops the signing; a soft cap's luxury tax is part of its cost.
+            if (!short && SalaryCap.blocks(w, team, sal) != null) continue
+            if ((sal * 1.2 + SalaryCap.taxCost(w, team, sal)) > budget && !short) continue
             // A free agent waits for a team that suits him (less and less choosy the longer he is unsigned).
             if (!short && !Ambitions.acceptsOffer(w, p, team, sal)) continue
             sign(w, p, team, sal, rng.int(1, 3), 0.0, "signed")
@@ -336,6 +345,7 @@ object Market {
             if (value > budget) continue
             val seller = w.teams[p.teamId]
             val salary = asking(w, team, p)
+            if (SalaryCap.blocks(w, team, salary) != null || value + SalaryCap.taxCost(w, team, salary) > budget) continue
             // He must want the move: the new team suits him, and better than his club unless he asked to leave.
             if (Ambitions.refusal(w, p, team, salary, false) != null) continue
             if (p.wantsOutDay == 0 && !p.listed && Ambitions.fit(w, p, team, salary).total < (Ambitions.mood(w, p)?.total ?: 0.0) - 3) continue

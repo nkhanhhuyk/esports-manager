@@ -53,7 +53,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
     val report = remember(f.id, v) { Prep.opponentReport(w, f, teamId) }
     val ready = remember(f.id, v) { Prep.readiness(w, team) }
     val rec = remember(f.id, v) { Prep.recommend(w, f, team) }
-    var labN by remember { mutableIntStateOf(1) }
+    var labN by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {

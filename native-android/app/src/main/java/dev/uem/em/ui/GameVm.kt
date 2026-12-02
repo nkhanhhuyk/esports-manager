@@ -224,9 +224,22 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     }
 
     val screen get() = stack.last()
-    fun go(s: Screen) { stack.add(s) }
-    fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.size - 1); true } else false
-    fun tab(s: Screen) { stack.clear(); stack.add(s); if (s == Screen.Start) forgetSession() }
+    /**
+     * One id per page on the back stack: each page keeps its own saved state under it (scroll position, tabs,
+     * dropdowns), so Back returns to where you were on the previous page. Ids of pages left are dropped.
+     */
+    private var pageSeq = 0L
+    private val stackIds = ArrayList<Long>().apply { add(0L) }
+    val pageKey: Long get() = stackIds.lastOrNull() ?: 0L
+    /** Pages closed (their saved state can go). */
+    val closedPages = mutableStateListOf<Long>()
+
+    fun go(s: Screen) { stack.add(s); stackIds.add(++pageSeq) }
+    fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.size - 1); stackIds.removeLastOrNull()?.let { closedPages.add(it) }; true } else false
+    /** Switch the page in place (a league's year or split): Back still returns to the page before it. */
+    fun replace(s: Screen) { if (stack.isEmpty()) { go(s); return }; stack[stack.size - 1] = s; stackIds.removeLastOrNull()?.let { closedPages.add(it) }; stackIds.add(++pageSeq) }
+    /** The bottom bar and side menu: a fresh page (and stack), at the top. */
+    fun tab(s: Screen) { closedPages.addAll(stackIds); stackIds.clear(); stack.clear(); stack.add(s); stackIds.add(++pageSeq); if (s == Screen.Start) forgetSession() }
     fun touch() { version++ }
 
     /** A change made from a screen (tactics, signings…): marks the game unsaved. */

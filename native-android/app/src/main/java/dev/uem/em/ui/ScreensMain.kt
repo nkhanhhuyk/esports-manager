@@ -112,8 +112,8 @@ fun SecondaryButton(text: String, icon: ImageVector? = null, modifier: Modifier 
 
 @Composable
 fun StartScreen(vm: GameVm) {
-    var name by remember { mutableStateOf("Career") }
-    var fictional by remember { mutableStateOf(false) }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("Career") }
+    var fictional by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var saves by remember(vm.slot, vm.unsaved, vm.busy) { mutableStateOf(vm.saves()) }
     LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
@@ -129,7 +129,7 @@ fun StartScreen(vm: GameVm) {
         // The last crash, if the app closed on an error: copy it to report it.
         CrashLog.read()?.let { crash ->
             item(key = "crash") {
-                var shown by remember { mutableStateOf(true) }
+                var shown by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
                 if (shown) Card("The app closed unexpectedly last time") {
                     Muted("If it happens again, copy this and send it so it can be fixed.", 12)
                     Gap(6)
@@ -176,8 +176,8 @@ fun StartScreen(vm: GameVm) {
         }
         if (saves.isEmpty()) item { Card { EmptyNote("No saves yet: generate a world above.") } }
         items(saves, key = { it.slot }) { s ->
-            var renaming by remember { mutableStateOf(false) }
-            var deleting by remember { mutableStateOf(false) }
+            var renaming by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            var deleting by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             val open = s.slot == vm.slot && vm.world != null
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -244,7 +244,7 @@ fun StartScreen(vm: GameVm) {
 @Composable
 fun SpectatorPickScreen(vm: GameVm, w: World) {
     var title by remember { mutableStateOf(w.titles.firstOrNull() ?: "lol") }
-    var query by remember { mutableStateOf("") }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     val picked = remember { androidx.compose.runtime.mutableStateListOf<Int>().apply { addAll(w.followed) } }
     val teams = remember(title, query) {
         val q = query.trim().lowercase()
@@ -295,8 +295,8 @@ fun SpectatorPickScreen(vm: GameVm, w: World) {
 @Composable
 fun PickOrgScreen(vm: GameVm, w: World) {
     if (vm.pickingSpectator) { SpectatorPickScreen(vm, w); return }
-    var title by remember { mutableStateOf<String?>("lol") }
-    var role by remember { mutableStateOf("coach-gm") }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>("lol") }
+    var role by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("coach-gm") }
     val orgs = remember(title) {
         w.orgs.filter { o -> o.teams.any { w.teams[it].active && (title == null || w.teams[it].titleId == title) } }
             .sortedWith(compareByDescending<dev.uem.em.model.Org> { it.real }.thenByDescending { it.rep })

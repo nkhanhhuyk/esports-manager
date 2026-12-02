@@ -75,9 +75,9 @@ private fun TierRows(rows: List<Pair<String, List<TierList.Entry>>>, icon: @Comp
 @Composable
 fun TierScreen(vm: GameVm, w: World) {
     var title by remember { mutableStateOf(w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId } ?: "lol") }
-    var view by remember(title) { mutableIntStateOf(0) }
-    var pick by remember(title, view) { mutableIntStateOf(0) }
-    var clsPick by remember(title, view, pick) { mutableIntStateOf(0) }
+    var view by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
+    var pick by androidx.compose.runtime.saveable.rememberSaveable(title, view) { androidx.compose.runtime.mutableStateOf(0) }
+    var clsPick by androidx.compose.runtime.saveable.rememberSaveable(title, view, pick) { androidx.compose.runtime.mutableStateOf(0) }
     val t = Catalogue.get(title)
     val views = when (title) {
         "valorant" -> listOf("Agents by role", "Agents by map", "Guns by role", "Guns by map", "Guns by type")
@@ -96,9 +96,9 @@ fun TierScreen(vm: GameVm, w: World) {
     // History: a season, then one of its patches (the latest by default; changing the season picks that season's latest).
     val recs = w.patches.filter { it.titleId == title }
     val seasons = (recs.map { dev.uem.em.mgmt.PatchState.seasonOf(it) } + w.season).distinct().sortedDescending()
-    var year by remember(title) { mutableIntStateOf(w.season) }
+    var year by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(w.season) }
     val yearRecs = recs.filter { dev.uem.em.mgmt.PatchState.seasonOf(it) == year }
-    var patchIdx by remember(title, year) { mutableIntStateOf(yearRecs.size - 1) }
+    var patchIdx by androidx.compose.runtime.saveable.rememberSaveable(title, year) { androidx.compose.runtime.mutableStateOf(yearRecs.size - 1) }
     val rec = yearRecs.getOrNull(patchIdx.coerceIn(-1, yearRecs.size - 1))
     val at = remember(title, rec, vm.version) { TierList.view(w, t, rec) }
     val noPatch = yearRecs.isEmpty() && year != w.season

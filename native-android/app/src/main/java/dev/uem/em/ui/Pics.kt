@@ -139,6 +139,6 @@ fun CompPic(w: dev.uem.em.model.World, c: dev.uem.em.model.Competition, size: Dp
 fun CharPic(id: String?, label: String, size: Dp = 28.dp, round: Boolean = false, color: Color = Color(0xFF2B3550), tap: Boolean = true) {
     val cls = id?.let { Sheets.charClass(it) } ?: ""
     Box(if (tap && id != null) Modifier.clickable { Sheets.openChar(id) } else Modifier) {
-        Pic(Pics.char(id), label, size, round, color, fallback = { AiOr("char", id, size) { GenChampion((id ?: label).hashCode(), size, cls, label) } })
+        Pic(Pics.char(id), label, size, round, color, fallback = { AiOr("char", id, size) { GenPortrait((id ?: label).hashCode(), size, cls, label, ArtStyle.of(id?.let { Sheets.titleOf(it) })) } })
     }
 }

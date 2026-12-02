@@ -31,7 +31,7 @@ import kotlin.math.roundToInt
 fun BusinessScreen(vm: GameVm, w: World) {
     val org = w.orgs.getOrNull(w.userOrg)
     if (org == null) { Card("Business") { EmptyNote("Spectator careers have no organisation to run.") }; return }
-    var note by remember { mutableStateOf<String?>(null) }
+    var note by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     @Suppress("UNUSED_EXPRESSION") vm.version
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item {

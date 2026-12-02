@@ -312,7 +312,8 @@ object Ambitions {
      */
     fun renewal(w: World, p: Player, team: Team, rng: Rng): Int {
         if (!clubWants(w, team, p)) return 0
-        val ask = Market.asking(w, team, p)
+        // A hard cap: the club offers what fits under it (at least his current wage); he decides whether that will do.
+        val ask = Market.asking(w, team, p).let { a -> SalaryCap.maxSalary(w, team, p.salary)?.let { minOf(a, it) } ?: a }
         if (refusal(w, p, team, ask, true) != null) return 0
         val loyal = weight(w, p, "loyalty")
         // Loyal players sign long deals; players chasing money or a move keep their options open.

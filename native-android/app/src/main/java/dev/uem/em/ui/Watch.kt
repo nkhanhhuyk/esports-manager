@@ -79,8 +79,8 @@ private fun WatchRow(vm: GameVm, w: World, f: Fixture) {
 /** Match centre: watch any match live on the 2D map, or open recorded replays. */
 @Composable
 fun WatchScreen(vm: GameVm, w: World) {
-    var tab by remember { mutableIntStateOf(0) }
-    var title by remember { mutableStateOf<String?>(null) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val list = remember(tab, title, vm.version) {
         when (tab) {
             0 -> w.fixtures.filter { !it.done && it.day <= w.day + 1 && it.a >= 0 && it.b >= 0 }

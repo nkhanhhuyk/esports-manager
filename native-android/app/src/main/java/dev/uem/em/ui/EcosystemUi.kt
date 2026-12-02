@@ -175,8 +175,8 @@ fun FormatCard(w: World, titleId: String) {
             val types = listOf("All changes", "Seeds", "Event size", "Play-ins", "Stage format", "Best-of", "Qualification", "Leagues", "Promotion / franchising", "Other")
             fun typeOf(k: String) = when (k) { "seeds" -> 1; "expand", "shrink" -> 2; "playin+", "playin-", "playin~" -> 3; "group", "bracket" -> 4; "bo" -> 5; "qual", "winner", "runner", "lcq" -> 6
                 "expandleague", "merge", "split" -> 7; "prorel+", "prorel-", "promofmt" -> 8; else -> 9 }
-            var yi by remember(titleId) { mutableIntStateOf(0) }
-            var ti by remember(titleId) { mutableIntStateOf(0) }
+            var yi by androidx.compose.runtime.saveable.rememberSaveable(titleId) { androidx.compose.runtime.mutableStateOf(0) }
+            var ti by androidx.compose.runtime.saveable.rememberSaveable(titleId) { androidx.compose.runtime.mutableStateOf(0) }
             Row { Select("", years, yi) { yi = it }; Select("", types, ti) { ti = it } }
             val shown = log.asReversed().filter { (yi == 0 || "${it.season}" == years[yi]) && (ti == 0 || typeOf(it.kind) == ti) }
             if (shown.isEmpty()) Muted("No change of that kind.", 10)

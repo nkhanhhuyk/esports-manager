@@ -63,6 +63,32 @@ class AllStarTest {
             if (played < squads) bad.add("$id: every fit all-star played in every series: $played of $squads")
             if (rotations == 0) bad.add("$id: squads rotate")
         }
+        // The Rivalry Cup: the two best-ranked leagues' select squads (best at each position + a substitute), one Bo5,
+        // the coaches' usual substitutions only.
+        for (id in w.titles) {
+            val t = Catalogue.get(id)
+            val c = w.comps.firstOrNull { it.season == season && it.defKey == "$id:rivalry" }
+            if (c == null) { bad.add("$id: no Rivalry Cup"); continue }
+            if (c.entrants.size != 2 || c.status != 2) { bad.add("$id: Rivalry Cup ${c.entrants} status ${c.status}"); continue }
+            val fx = w.fixtures.filter { it.compId == c.id }
+            if (fx.size != 1 || fx[0].bestOf != 5 || maxOf(fx[0].scoreA, fx[0].scoreB) != 3) bad.add("$id: Rivalry Cup should be one Bo5 (${fx.map { "${it.bestOf} ${it.scoreA}-${it.scoreB}" }})")
+            for (tid in c.teamIds) {
+                val reg = c.registrations[tid]?.players.orEmpty()
+                if (reg.size != t.teamSize + 1) bad.add("$id ${w.teams[tid].short}: ${reg.size} players, not ${t.teamSize} starters and a substitute")
+            }
+            val rec = fx.firstOrNull()?.let { BoxStore.get(w, it.id) }
+            if (rec != null && rec.games.any { g -> g.subs.any { it.endsWith("|allstar") } }) bad.add("$id: rivalry squads must not rotate like all-stars")
+            out.appendLine("${c.name}: ${c.teamIds.joinToString(" vs ") { w.teams[it].name }} → ${fx.firstOrNull()?.let { "${it.scoreA}-${it.scoreB}" }}, champion ${w.teams[c.placements[0]].name}")
+        }
+        // A game without two top leagues sends its two strongest continents' squads instead.
+        val conts = AllStars.topContinents(w, "lol")
+        if (conts.size != 2) bad.add("two continents for the fallback: $conts")
+        else {
+            val squad = AllStars.rivalContinent(w, "lol", conts[0], -1)
+            out.appendLine("continent fallback: ${conts.joinToString { dev.uem.em.data.GameData.macroName(it) }} → ${squad.name} ${squad.roster.map { w.players[it].handle }}")
+            if (squad.roster.size != Catalogue.get("lol").teamSize + 1) bad.add("continent squad: ${squad.roster.size} players")
+            dev.uem.em.mgmt.Nations.stepDown(w, squad, -1)
+        }
         println(out)
         assertTrue(bad.joinToString(), bad.isEmpty())
         assertTrue("events for several games", events >= 3)

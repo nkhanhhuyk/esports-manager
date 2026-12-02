@@ -68,6 +68,9 @@ object GameData {
 
     private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
 
+    /** A continent's (macro region's) name. */
+    fun macroName(m: String): String = macros[m] ?: m
+
     /** A league region id (single region, or macro with optional ".”-separated member list). */
     fun expand(id: String): List<String> {
         if (regions.containsKey(id)) return listOf(id)

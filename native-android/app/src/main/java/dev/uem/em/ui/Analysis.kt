@@ -208,8 +208,8 @@ private fun locName(t: TitleDef, code: Int) = when {
 @Composable
 private fun HeatmapCard(w: World, t: TitleDef, g: GameRecord, f: Fixture) {
     val rp = g.replay ?: return
-    var who by remember(g) { mutableIntStateOf(-1) } // -1 blue team, -2 red team, else player index
-    var mode by remember(g) { mutableIntStateOf(0) }
+    var who by androidx.compose.runtime.saveable.rememberSaveable(g) { androidx.compose.runtime.mutableStateOf(-1) } // -1 blue team, -2 red team, else player index
+    var mode by androidx.compose.runtime.saveable.rememberSaveable(g) { androidx.compose.runtime.mutableStateOf(0) }
     val map = remember(t.id) { MobaMap.of(t.id) }
     val ev = remember(g) { ReplayCodec.events(rp, t) }
     val n = rp.pids.size

@@ -26,6 +26,7 @@ object Legacy {
     private fun awardPts(name: String) = when {
         name.contains("Season MVP") -> 6.0
         name.contains("MVP") -> 5.0
+        name.contains("Player of the Year") -> 3.0
         name.contains("All-Pro") -> 2.5
         name.contains("Rookie") -> 2.0
         else -> 1.0

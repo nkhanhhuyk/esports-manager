@@ -1369,3 +1369,106 @@ Full puts every series on them); `SimLoopTest` the autosave after a change; `Scr
 series drops its replay and keeps its box score; `EcosystemEvolutionTest` the ten-player all-star squads of every
 top league. Debug APK 18.6 MB, same signing key. Not tested on a phone, and the AI providers not called for real.
 
+
+## Thirty-third follow-up: the Rivalry Cup, game art styles, stage MVPs, league rules and salary caps
+
+### Rivalry Cup: the top two leagues' all-stars, best of five
+
+The Rivalry Cup is now the serious all-star event (the All-Star Showdown stays the exhibition): each game's **two
+best leagues** (by recent international results) send an all-star squad of **five starters and one substitute** on this
+season's form, and the two squads play **one best-of-five** final ("LCK Select" vs "LPL Select" etc.), with the usual
+coaching decisions (no exhibition rotation). A game with fewer than two leagues uses its two best **continents**
+instead (the best players of each region group). `AllStarTest` / `FormatsTest`: a Rivalry Cup in all seven games, two
+entrants, one Bo5 decided at three wins, six players registered per squad; the continent fallback (a game with one
+league) produced Pacific North vs EMEA.
+
+### Art in each game's style
+
+Generated character portraits and item icons now follow each game's look: LoL painted (gold frames), Wild Rift
+polished (teal and gold), Dota 2 gritty (dark, worn), MLBB vivid (glossy), Honor of Kings eastern (round jade and gold),
+VALORANT flat graphic and CS2 realistic (no fantasy effects; operators in gear). Portraits are clipped to their square.
+The optional AI pictures ask for the same style per game. Settings → AI pictures has step-by-step instructions for
+getting an OpenAI or a Google AI Studio key. `ArtGalleryShotTest` draws every game's portraits and items.
+
+### Stage MVPs and the stats range
+
+Every competition (leagues and internationals, all games) has an **MVP per stage, named after the stage** —
+"Regular Season MVP" and "Playoffs MVP" in a league split, "Swiss Stage MVP", "Group Stage MVP", "Play-In MVP"… at an
+international — plus the **Competition MVP** over all of it (when there are two stages or more). Player stats have a
+**Range** dropdown: Combined, or one stage. Per-stage statistics are recorded from now on (in one map keyed by stage
+and player, so the save stays small); competitions finished before this version only have the combined figures.
+
+### League format: double round robin, third-place matches
+
+* Every league's regular season (all splits, all games) is a **double round robin**: each pair meets twice. The
+  calendar adds match days per week where needed (Split 1 Fri–Sun plus extra days, etc.); the first splits still end
+  before the mid-season events (`LeagueRulesTest`: every pair twice in all 57 first splits).
+* **Third-place matches** in every single-elimination bracket of every league and competition (the two semi-final
+  losers, same best-of): its winner is third and the loser fourth, so the standings, prize money and seeds follow it.
+  Double-elimination brackets already rank third and fourth by the lower bracket. The bracket lists it before the final.
+
+### World championship places from MSI
+
+The MSI winner **no longer qualifies directly** for Worlds and the runner-up's region no longer gets an extra seed.
+Instead the **two regions that did best at MSI** (each region's best placings compared, then its second best…) get **one
+extra place each**, filled from that league's next team on circuit points. Two finalists from one region therefore give
+one extra place, not two. The Ecosystem page and the rule notes describe it.
+
+### Prize money for every team
+
+Every team in a league split or a competition is paid, from a flatter split: shares 1 + 2·0.72^place, normalised — with
+ten teams the champion takes 17.8% and tenth 6.5% (it used to be 35% to the winner and nothing below twelfth). Pools
+still grow with the game's popularity, the event's prestige and the region's economy.
+
+### One page per league
+
+A league's splits are no longer separate pages: the competitions list shows **one entry per league** (the split being
+played, else the next one, else the last), and the league page has **Year** and **Split** dropdowns that switch the page
+in place (Back still returns to where you came from). The History tab groups each year's splits (Split 1 / 2 / 3
+champions, MVPs and Finals MVPs) under the year, with the league's **Player of the Year** (the best player over all of
+the year's splits, a new award for every league).
+
+### Rule changes tab, salary caps and luxury tax
+
+* Every league and competition page has a **Rule changes** tab with a **Year** dropdown: what changed from the year
+  before (old → new), then that year's rules — teams, each stage's format and best-of, final best-of, third-place
+  matches, the draft rule (standard, soft / hard / insane Fearless; map veto in shooters), coach comms (MOBAs) or
+  tactical timeouts (shooters), prize money, prestige, and for a league its **salary cap, luxury tax, import limit and
+  roster limit** — plus the game's announced format changes for that event or league.
+* **Salary caps** (player wages; staff not counted), chosen by each league every year: **none**, **soft** (a club may go
+  over and pays the luxury tax on every dollar above the cap) or **hard** (no signing, transfer, trade, pre-contract or
+  renewal raise may take the payroll over it; contracts from before stay; a club under it renews players at most at
+  what fits; signings to reach the minimum roster are allowed). Hard caps also have a luxury tax line at 88% of the
+  cap. The cap is set from the league's middle club's wages (soft 1.3×, hard 1.45×) and follows wages by at most −5% /
+  +10% a year; tax rates 25–200%.
+* At the end of each season the **luxury tax** is charged to the clubs over the line and **shared equally by the clubs
+  under it** (ledger lines, news, and the team's contracts card shows the tax paid or received).
+* Leagues **change their rule over time** (16% a year for top leagues, 8% for others, much more when one club has won
+  three titles in a row or wages run far past the cap): none → soft / hard, soft → hard / none, hard → soft / none,
+  and tax rates move; every change comes with news (and an inbox message if your team plays there). The LCK and LPL
+  start with soft caps (modelled loosely on their real wage rules; the amounts are the game's); other leagues start at random (top leagues: half without a cap). As
+  commissioner you can set your league's cap for the season on the Rule changes tab.
+* AI clubs respect hard caps, count the tax in what a signing costs, and renew under a hard cap at what fits.
+* `LeagueRulesTest`: rules for every league (38 leagues in the test world: 23 none, 10 hard, 5 soft at the start), a hard
+  cap refuses an over-cap contract offer, the tax collected equals what is shared, the rule book lists the year's rules,
+  next year's rules exist.
+
+### Back keeps your place
+
+Back now returns to the previous page **as you left it**: scroll position, tabs, dropdowns and filters (about 150
+screen states are kept per page). The bottom bar and the side menu still open pages fresh, as before.
+
+### Tests
+
+Full unit suite: **165 tests, 0 failures**, 14 skipped, 1,887 s; `RulesShotTest` (the Rule changes tab at phone width)
+on its own: pass. New: `LeagueRulesTest` (caps, tax, rule book, double round robin, third-place matches, stage MVPs,
+prize shares) and `RulesShotTest`. Updated for the new rules: `QualificationTest` (Worlds takes the two best MSI regions'
+extra places, no MSI winner route), `ArchiveNavTest` (the bracket lists the third-place match before the final), the
+harness's single-elimination check (the third-place match is not a second elimination). The first full run found that
+a club over a newly hard-capped league could lose starters at renewal and finish the season short; the general manager
+now renews the best players first at what fits, and short rosters are covered when the season ends (`CareerModesTest`:
+T1 kept five players after the LCK went to a hard cap in its second season). Debug APK 18.3 MB, same signing key.
+
+Not tested on a phone. Older saves: competitions already finished have no per-stage statistics (their Range dropdown
+shows Combined only and no stage MVPs), and the Rule changes tab only knows salary-cap rules from the season the save
+is loaded in.

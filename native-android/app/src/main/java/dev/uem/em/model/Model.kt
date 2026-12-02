@@ -149,6 +149,10 @@ class World(
     val boxKeep: MutableMap<String, Int> = HashMap(),
     /** Series watched (or played) live, oldest first, the last 200: the only matches that keep a 2D replay (Watch → Watched live). */
     val watched: MutableList<Int> = ArrayList(),
+    /** Each league's rules by season: salary cap, luxury tax, import limit (see mgmt.SalaryCap). */
+    val leagueRules: MutableList<LeagueRules> = ArrayList(),
+    /** Luxury tax by "season:teamId": paid (positive) or the team's share of the league's tax (negative). */
+    val capTax: MutableMap<String, Double> = HashMap(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -570,9 +574,39 @@ class Competition(
     /** Host city ("Seoul, KR") and the bids it beat (blank: not hosted / older saves). */
     var host: String = "",
     var hostNote: String = "",
+    /** Per-player stats in each stage (key: stage index × STAGE_KEY + player id), for stage MVPs and the stats range. */
+    val stageStats: MutableMap<Int, CompStats> = HashMap(),
 ) {
+    /** A player's stats in one stage (null if none). */
+    fun stageStat(stage: Int, pid: Int): CompStats? = stageStats[stage * STAGE_KEY + pid]
+    /** Every player's stats in one stage: player id → stats. */
+    fun stageRows(stage: Int): Map<Int, CompStats> = stageStats.filterKeys { it / STAGE_KEY == stage }.mapKeys { it.key % STAGE_KEY }
+
     val done get() = status == 2
 }
+
+/** A league's rules in one season, set when its calendar is drawn up (see mgmt.SalaryCap). */
+@Serializable
+class LeagueRules(
+    val leagueId: Int,
+    val season: Int,
+    /** Salary cap: "none", "soft" (a team may go over and pays the luxury tax) or "hard" (no signing that takes the payroll over it). */
+    var cap: String = "none",
+    var capAmount: Double = 0.0,
+    /** Luxury tax: charged on the payroll above the line at the end of the season, at this rate per dollar (0: none). */
+    var taxLine: Double = 0.0,
+    var taxRate: Double = 0.0,
+    /** Imports allowed in a starting lineup (-1: no limit) and the roster limit. */
+    var imports: Int = -1,
+    var roster: Int = 0,
+    /** What changed this season and why (blank: as the season before). */
+    var note: String = "",
+    /** Luxury tax collected at the end of the season. */
+    var taxCollected: Double = 0.0,
+)
+
+/** Key spacing of per-stage stats (stage index × STAGE_KEY + player id). */
+const val STAGE_KEY = 10_000_000
 
 @Serializable
 class CompStats(var teamId: Int, var gp: Int = 0, var w: Int = 0, var r: Double = 0.0, var m: Int = 0, @ProtoPacked var v: DoubleArray = DoubleArray(0))

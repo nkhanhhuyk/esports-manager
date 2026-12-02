@@ -221,7 +221,8 @@ object Invariants {
                 val f = w.fixtures[nd.fixtureId]
                 if (f.nodeId != nd.id) r.bad("$name ${st.name}: node ${nd.id} and series ${f.id} disagree")
                 if (f.done && (nd.winner != f.winner)) r.bad("$name ${st.name}: ${nd.label} winner ${nd.winner} but series won by ${f.winner}")
-                if (f.done) losses.merge(if (f.winner == f.a) f.b else f.a, 1, Int::plus)
+                // The third-place match is between two teams already out (it does not count as an elimination).
+                if (f.done && nd.id != Stages.THIRD) losses.merge(if (f.winner == f.a) f.b else f.a, 1, Int::plus)
             }
             if (st.status == 2 && nd.winner == -2 && !(nd.teamA == -1 && nd.teamB == -1)) r.bad("$name ${st.name}: ${nd.label} (${nd.id}) never resolved")
         }

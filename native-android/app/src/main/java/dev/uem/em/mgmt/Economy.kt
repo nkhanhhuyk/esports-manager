@@ -166,14 +166,27 @@ object Economy {
     private val COMPANY_A = listOf("Nexa", "Volta", "Orion", "Helix", "Kairo", "Vanta", "Lumen", "Strata", "Quanta", "Zentra", "Arcus", "Polaris", "Meridian", "Atlas", "Cobalt", "Vertex", "Northwind", "Pinnacle", "Summit", "Bluewave")
     private val COMPANY_B = listOf("Energy", "Telecom", "Bank", "Motors", "Mobile", "Cloud", "Foods", "Drinks", "Apparel", "Hardware", "Peripherals", "Airlines", "Insurance", "Labs", "Games", "Media", "Pay")
 
-    /** Share of the prize pool by final placing. */
+    /** Share of the prize pool by final placing in the old 12-place split (kept for reference in old saves). */
     val PRIZE_SPLIT = listOf(0.35, 0.2, 0.12, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.02, 0.015, 0.015)
+
+    /**
+     * Share of the prize pool for each of `n` final placings: every team is paid, the champion about two and a half to
+     * three times the last place (weights 1 + 2 × 0.72^place, normalised), so the money is spread rather than
+     * concentrated at the top. The pool itself still moves with popularity and prestige (comp.Prizes).
+     */
+    fun prizeShares(n: Int): List<Double> {
+        if (n <= 0) return emptyList()
+        val wts = List(n) { 1 + 2 * Math.pow(0.72, it.toDouble()) }
+        val sum = wts.sum()
+        return wts.map { it / sum }
+    }
 
     /** Prize money and reputation when a competition ends. */
     fun onCompetitionFinished(w: World, c: Competition) {
         if (c.prizePool <= 0) return
+        val shares = prizeShares(c.placements.size)
         c.placements.forEachIndexed { i, tid ->
-            val share = PRIZE_SPLIT.getOrNull(i) ?: return@forEachIndexed
+            val share = shares.getOrNull(i) ?: return@forEachIndexed
             val team = w.teams[tid]
             val org = w.orgs[team.orgId]
             ledger(w, org, "prize", c.prizePool * share, "${dev.uem.em.titles.Catalogue.get(c.titleId).short} ${c.short}: ${dev.uem.em.core.ordinal(i + 1)} place (${team.short})")
@@ -207,7 +220,7 @@ object Economy {
     fun ensureSetup(w: World, src: dev.uem.em.data.DataSource? = null) {
         Nations.migrate(w)
         Holds.migrate(w)
-        if (w.staff.isNotEmpty()) { Staffing.migrate(w, src); return }
+        if (w.staff.isNotEmpty()) { Staffing.migrate(w, src); SalaryCap.plan(w, w.season); return }
         val rng = Rng.derive(w.seed, "staff-setup")
         Staffing.setup(w, src)
         for (team in w.teams) {
@@ -215,5 +228,7 @@ object Economy {
             for (pid in team.roster) { val p = w.players[pid]; if (p.salary <= 0) p.salary = expectedSalary(p, region = team.region) }
         }
         for (p in w.players) if (p.teamId >= 0) p.salary = expectedSalary(p, region = w.teams[p.teamId].region) * rng.float(0.85, 1.15)
+        // Each league's salary cap for the first season (set from the wages just agreed).
+        SalaryCap.plan(w, w.season)
     }
 }

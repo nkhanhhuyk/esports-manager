@@ -244,7 +244,7 @@ private fun RunesLibrary(w: World, t: TitleDef, open: ((@Composable () -> Unit))
     if (t.id == "dota2") {
         // Every hero has its own facets and talent tree: pick a hero.
         val heroes = all.map { it.group }.distinct().filter { t.charIndex[it] != null }.sortedBy { t.charIndex[it]?.name ?: it }
-        var hero by remember { mutableIntStateOf(0) }
+        var hero by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
         val id = heroes.getOrNull(hero.coerceIn(0, maxOf(0, heroes.size - 1)))
         Card("Facets & talents") {
             Muted("Each Dota 2 hero has two or three facets (one chosen before the game) and a talent tree: one of two talents at levels 10, 15, 20 and 25. Tap a hero.", 11)

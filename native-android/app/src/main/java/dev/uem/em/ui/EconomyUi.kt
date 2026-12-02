@@ -95,7 +95,7 @@ fun EconomyCard(vm: GameVm, w: World, t: TitleDef, f: Fixture, g: GameRecord) {
     // Player of (team, index): the box score lists each team's players in lineup order.
     val pid = Array(2) { s -> g.lines.filter { it.team == s }.map { it.playerId } }
     val charOf = g.lines.associate { it.playerId to it.charId }
-    var open by remember(g) { mutableIntStateOf(-1) }
+    var open by androidx.compose.runtime.saveable.rememberSaveable(g) { androidx.compose.runtime.mutableStateOf(-1) }
     val weapons = Weapons.of(t.id)
     val map = Maps.shooter(g.mapId)
     // Totals per player: spent, average loadout value (gun + armour).

@@ -75,7 +75,7 @@ fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
         }
     }
     // The game being watched does not count in the series score until its replay has played out.
-    var revealed by remember(live.game) { mutableStateOf(false) }
+    var revealed by androidx.compose.runtime.saveable.rememberSaveable(live.game) { androidx.compose.runtime.mutableStateOf(false) }
     val shown = s.wins.copyOf().also { wn -> val g = live.game; if (live.stage == "watch" && !revealed && g != null && wn[g.winner] > 0) wn[g.winner]-- }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(Ui.card).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -137,7 +137,7 @@ private fun DraftView(live: LiveMatch) {
     val t = s.t
     val cur = d.current()
     val myTurn = cur?.first == live.me
-    var role by remember { mutableIntStateOf(-1) }
+    var role by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
             val st = live.setup
@@ -224,7 +224,7 @@ internal fun WatchDone(live: LiveMatch) {
     @Suppress("UNUSED_EXPRESSION") live.rev
     val g = live.game ?: return
     val s = live.series
-    var subs by remember(live) { mutableStateOf(false) }
+    var subs by androidx.compose.runtime.saveable.rememberSaveable(live) { androidx.compose.runtime.mutableStateOf(false) }
     val canSub = live.me >= 0 && !s.done && s.bench[live.me].isNotEmpty()
     Column(Modifier.fillMaxWidth().padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

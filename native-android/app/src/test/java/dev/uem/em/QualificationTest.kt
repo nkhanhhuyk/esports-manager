@@ -58,11 +58,12 @@ class QualificationTest {
         val v26 = w26.comps.drop(firstNew).filter { it.titleId == "valorant" }
         assertTrue(v26.any { it.name.contains("Split") } && v26.all { it.rules == "vct-2026" })
         for ((id, e) in before) assertEquals(e, w.comps[id].entrants)
-        // LoL 2026 handbook: CBLOL sends one team to MSI, the other regions two; Worlds has the MSI winner route and the runner-up region seed.
+        // LoL 2026 handbook: CBLOL sends one team to MSI, the other regions two. Worlds (this game's rule): no MSI winner route; the two regions that did best at MSI get an extra place each.
         val msi = w.comps.first { it.titleId == "lol" && it.season == w.season && it.defKey == "lol:msi" }
         assertTrue(msi.entrants.any { it.endsWith(":1") } && msi.entrants.count { it.endsWith(":2") } >= 4)
         val worlds = w.comps.first { it.titleId == "lol" && it.season == w.season && it.defKey == "lol:worlds" }
-        assertTrue(worlds.entrants.first().startsWith("msiwin:") && worlds.entrants.last().startsWith("msiseed:"))
+        assertTrue(worlds.entrants.none { it.startsWith("msiwin:") || it.startsWith("msiseed:") })
+        assertEquals(listOf("msiregion:${msi.id}:0", "msiregion:${msi.id}:1"), worlds.entrants.filter { it.startsWith("msiregion:") })
         // CS2 Majors and The International: invitations plus open / regional qualifiers.
         val major = w.comps.first { it.titleId == "cs2" && it.defKey == "cs2:msi" && it.season == w.season }
         assertTrue(major.entrants.any { it.startsWith("invite:") } && major.entrants.any { it.startsWith("qual:") })

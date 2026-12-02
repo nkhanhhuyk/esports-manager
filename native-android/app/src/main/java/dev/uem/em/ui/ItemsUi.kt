@@ -37,12 +37,12 @@ import kotlin.math.roundToInt
 @Composable
 fun ItemPic(w: World?, id: String, size: Dp = 20.dp) {
     val it = Items.get(w, id)
-    Pic(it?.img, it?.name ?: id, size, fallback = { AiOr("item", id, size) { GenItemArt(id, it?.name, it?.type ?: "physical", size) } })
+    Pic(it?.img, it?.name ?: id, size, fallback = { AiOr("item", id, size) { GenItemArt(id, it?.name, it?.type ?: "physical", size, it?.titleId) } })
 }
 
 /** Generated item icon: a glyph for its kind (blade, orb, shield, boot, charm, claw) in colours from its id. */
 @Composable
-fun GenItemArt(id: String, name: String?, type: String, size: Dp) {
+fun GenItemArt(id: String, name: String?, type: String, size: Dp, titleId: String? = null) {
     // The item's name picks the element and glyph ("Frostfang" a frost blade); its type decides when the name says nothing.
     val byType = when (type) {
         "physical" -> ArtTheme.Glyph.BLADE
@@ -52,7 +52,8 @@ fun GenItemArt(id: String, name: String?, type: String, size: Dp) {
         "jungle" -> ArtTheme.Glyph.CLAW
         else -> ArtTheme.Glyph.HEART
     }
-    GenIcon(id, listOf(name ?: id), size, IconFrame.SQUARE, byType)
+    // Framed and lit in the look of the item's own game.
+    GenIcon(id, listOf(name ?: id), size, IconFrame.SQUARE, byType, ArtStyle.of(titleId ?: id.substringBefore('-', "lol")))
 }
 
 /** A build: the items in order of purchase. */
@@ -71,7 +72,7 @@ private val STAT_SHORT = mapOf("ad" to "Phys", "ap" to "Magic", "hp" to "HP", "a
 fun ItemsCard(w: World, titleId: String) {
     val all = Items.of(w, titleId)
     if (all.isEmpty()) return
-    var type by remember(titleId) { mutableIntStateOf(0) }
+    var type by androidx.compose.runtime.saveable.rememberSaveable(titleId) { androidx.compose.runtime.mutableStateOf(0) }
     val types = TYPES.filter { t -> all.any { it.type == t } }
     Card("Items (${all.size})") {
         Muted("The real items of the game; patches buff and nerf them and new ones are released. Heroes build them during the match.", 11)

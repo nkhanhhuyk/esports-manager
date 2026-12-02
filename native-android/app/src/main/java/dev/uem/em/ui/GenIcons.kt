@@ -137,15 +137,24 @@ enum class IconFrame { ROUND, HEX, SQUARE, DIAMOND }
  * a soft glow and the glyph drawn with a gradient, an outline and a highlight.
  */
 @Composable
-fun GenIcon(key: String, texts: List<String?>, size: Dp, frame: IconFrame, fallback: ArtTheme.Glyph? = null) {
+fun GenIcon(key: String, texts: List<String?>, size: Dp, frame: IconFrame, fallback: ArtTheme.Glyph? = null, style: ArtStyle? = null) {
     val seed = key.hashCode()
-    val th = remember(key, texts.joinToString("|"), fallback) { ArtTheme.of(seed, texts, fallback) }
+    val th0 = remember(key, texts.joinToString("|"), fallback) { ArtTheme.of(seed, texts, fallback) }
+    // A game's own icon look (items): Dota's are darker and weathered, Mobile Legends' brighter, and so on.
+    val th = when (style) {
+        ArtStyle.GRITTY -> ArtTheme.Theme(th0.glyph, th0.c1.darker(0.35f), th0.c2.darker(0.15f), th0.glow.darker(0.1f), th0.matched, th0.creature)
+        ArtStyle.VIVID -> ArtTheme.Theme(th0.glyph, th0.c1.lighter(0.12f), th0.c2.lighter(0.08f), th0.glow, th0.matched, th0.creature)
+        else -> th0
+    }
+    val fr = when (style) { ArtStyle.EASTERN -> IconFrame.ROUND; null -> frame; else -> IconFrame.SQUARE }
     Canvas(Modifier.size(size)) {
         val s = this.size.minDimension
-        val shape = framePath(frame, s)
+        val shape = if (style == ArtStyle.PAINTED || style == ArtStyle.GRITTY) Path().apply { addRect(androidx.compose.ui.geometry.Rect(s * 0.03f, s * 0.03f, s * 0.97f, s * 0.97f)) } else framePath(fr, s)
         clipPath(shape) {
             // Background: the element's colour lit from above, dark at the edges, with faint rays.
             drawRect(Brush.radialGradient(listOf(th.c1.lighter(0.18f), th.c1, Color(0xFF0B0E18)), center = Offset(s * 0.5f, s * 0.38f), radius = s * 0.85f))
+            if (style == ArtStyle.GRITTY) for (k in 0 until 30) drawCircle(Color.Black.copy(alpha = 0.2f), s * (0.006f + (GenArt.mix(seed, 600 + k) % 10) / 600f), Offset(s * (GenArt.mix(seed, 640 + k) % 100) / 100f, s * (GenArt.mix(seed, 680 + k) % 100) / 100f))
+            if (style == ArtStyle.EASTERN) for (k in 0..2) drawArc(Color(0xFFE0B85A).copy(alpha = 0.3f), 180f, 200f, false, Offset(s * (0.1f + k * 0.28f), s * 0.72f), Size(s * 0.22f, s * 0.16f), style = Stroke(s * 0.02f))
             rotate(GenArt.mix(seed, 33) % 360f, Offset(s / 2, s / 2)) {
                 for (k in 0 until 8) {
                     val a = k * PI.toFloat() / 4
@@ -153,14 +162,29 @@ fun GenIcon(key: String, texts: List<String?>, size: Dp, frame: IconFrame, fallb
                 }
             }
             // Glow behind the glyph.
-            drawCircle(Brush.radialGradient(listOf(th.glow.copy(alpha = 0.55f), Color.Transparent), center = Offset(s / 2, s / 2), radius = s * 0.42f), s * 0.42f, Offset(s / 2, s / 2))
+            drawCircle(Brush.radialGradient(listOf(th.glow.copy(alpha = if (style == ArtStyle.GRITTY) 0.3f else 0.55f), Color.Transparent), center = Offset(s / 2, s / 2), radius = s * 0.42f), s * 0.42f, Offset(s / 2, s / 2))
             drawGlyph(th.glyph, s, th, seed)
-            // Vignette.
-            drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)), center = Offset(s / 2, s / 2), radius = s * 0.75f))
+            // Vignette (heavier in the weathered style); a glossy top in the bright one.
+            drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = if (style == ArtStyle.GRITTY) 0.65f else 0.45f)), center = Offset(s / 2, s / 2), radius = s * 0.75f))
+            if (style == ArtStyle.VIVID) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent), 0f, s * 0.45f), size = Size(s, s * 0.45f))
         }
-        // Bevelled frame: a dark line, then the accent.
-        drawPath(shape, Color.Black.copy(alpha = 0.7f), style = Stroke(s * 0.07f))
-        drawPath(shape, Brush.linearGradient(listOf(th.c2, th.c1.lighter(0.1f), th.c2), Offset.Zero, Offset(s, s)), style = Stroke(s * 0.035f))
+        when (style) {
+            // Painted fantasy: a thin dark line inside a gold-bronze frame.
+            ArtStyle.PAINTED -> { drawPath(shape, Color.Black.copy(alpha = 0.8f), style = Stroke(s * 0.06f)); drawPath(shape, Brush.linearGradient(listOf(Color(0xFFE8C77A), Color(0xFF7A5A22), Color(0xFFE8C77A)), Offset.Zero, Offset(s, s)), style = Stroke(s * 0.03f)) }
+            // Cleaner: a soft gold and teal rim.
+            ArtStyle.POLISHED -> drawPath(shape, Brush.linearGradient(listOf(Color(0xFF8FE6E8), Color(0xFFE8D08A)), Offset.Zero, Offset(s, s)), style = Stroke(s * 0.035f))
+            // Weathered: a hard black border.
+            ArtStyle.GRITTY -> drawPath(shape, Color(0xFF050505), style = Stroke(s * 0.07f))
+            // Bright: a thick glossy gold border.
+            ArtStyle.VIVID -> { drawPath(shape, Brush.verticalGradient(listOf(Color(0xFFFFF1B8), Color(0xFFE0A030), Color(0xFF8A5A10)), 0f, s), style = Stroke(s * 0.07f)); drawPath(shape, Color.White.copy(alpha = 0.6f), style = Stroke(s * 0.012f)) }
+            // Eastern: a gold ring around a jade one.
+            ArtStyle.EASTERN -> { drawPath(shape, Color(0xFFE0B85A), style = Stroke(s * 0.06f)); drawCircle(Color(0xFF4FB39A), s * 0.43f, Offset(s / 2, s / 2), style = Stroke(s * 0.015f)) }
+            else -> {
+                // Bevelled frame: a dark line, then the accent.
+                drawPath(shape, Color.Black.copy(alpha = 0.7f), style = Stroke(s * 0.07f))
+                drawPath(shape, Brush.linearGradient(listOf(th.c2, th.c1.lighter(0.1f), th.c2), Offset.Zero, Offset(s, s)), style = Stroke(s * 0.035f))
+            }
+        }
     }
 }
 

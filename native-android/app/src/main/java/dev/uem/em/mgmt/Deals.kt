@@ -78,6 +78,9 @@ object Deals {
         if (Holds.held(w, theirs)) return Market.Reply(false, "${other.name} are not looking to move ${theirs.handle}.")
         if (Holds.held(w, mine)) return Market.Reply(false, "${other.name} are not interested in ${mine.handle} right now.")
         if (give < get || !needs) return Market.Reply(false, "${other.name} decline: they value ${theirs.handle} at about ${formatMoney(get)} and want a fair exchange.")
+        // Salary caps: neither club may go over a hard cap by taking on the bigger wage.
+        SalaryCap.blocks(w, myTeam, theirs.salary, mine.salary)?.let { return Market.Reply(false, it) }
+        SalaryCap.blocks(w, other, mine.salary, theirs.salary)?.let { return Market.Reply(false, "${other.name} decline: ${mine.handle}'s wage would take them over their league's hard salary cap.") }
         // Swap.
         myTeam.roster.remove(mine.id); other.roster.remove(theirs.id)
         myTeam.lineup.replaceAll { if (it == mine.id) -1 else it }; other.lineup.replaceAll { if (it == theirs.id) -1 else it }
@@ -105,6 +108,7 @@ object Deals {
         if (p.contractEnd != w.season || Dates.month(w.day) < 9) return Market.Reply(false, "Pre-contracts are possible from September with players whose contract ends this season.")
         val ask = Market.asking(w, team, p) * 1.05
         if (salary < ask) return Market.Reply(false, "${p.handle} wants about ${formatMoney(ask)} to commit now.")
+        SalaryCap.blocks(w, team, salary)?.let { return Market.Reply(false, it) }
         p.preContractTeam = teamId
         p.preContractSalary = salary
         return Market.Reply(true, "${p.handle} agrees to join ${team.name} when the season ends.")

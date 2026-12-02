@@ -206,7 +206,7 @@ class FormatsTest {
             out.appendLine("${cacl.name}: ${cacl.teamIds.size} academies → ${w.teams[cacl.placements[0]].name}")
         }
         val riv = comp(w, season, "lol:rivalry")!!
-        assertTrue("${riv.name} played", riv.done && riv.teamIds.size == 8)
+        assertTrue("${riv.name} played: two league squads", riv.done && riv.teamIds.size == 2 && riv.teamIds.all { w.teams[it].nationalOf.startsWith("*R") })
         out.appendLine("${riv.name}: ${dev.uem.em.comp.Rivalry.score(w, riv).entries.joinToString { "${w.leagues[it.key].short} ${it.value}" }} → ${w.teams[riv.placements[0]].name}")
         assertTrue("Worlds has a host", worlds.host.isNotEmpty())
 

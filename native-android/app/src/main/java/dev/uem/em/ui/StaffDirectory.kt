@@ -38,10 +38,10 @@ private class StaffRow(val s: Staff, val titles: Int)
  */
 @Composable
 fun StaffDirectoryScreen(vm: GameVm, w: World) {
-    var q by remember { mutableStateOf("") }
+    var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     var title by remember { mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
-    var roleIdx by remember { mutableIntStateOf(0) }
-    var status by remember { mutableIntStateOf(0) }
+    var roleIdx by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var status by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val table = rememberTableState(5)
     val roles = listOf<String?>(null) + Staffing.ROLES.map { it.id }
     val role = roles.getOrNull(roleIdx)

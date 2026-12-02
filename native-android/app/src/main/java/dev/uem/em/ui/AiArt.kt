@@ -61,27 +61,52 @@ object AiArt {
 
     // ------------------------------------------------------------------ what to draw
 
-    private const val RULES = "An original design, not based on any existing game, film or character. No text, letters, numbers, logos or watermark. Square image, subject centered."
+    private const val RULES = "An original design, not based on any existing character, film or franchise. No text, letters, numbers, logos or watermark. Square image, subject centered."
 
-    fun prompt(kind: String, name: String, game: String, details: String): String = when (kind) {
-        "char" -> "Head-and-shoulders portrait icon of $name, a $details in the video game $game: painted digital game art, expressive face, outfit and weapon that fit the role, dramatic rim lighting, rich colours, dark plain background. $RULES"
-        "item" -> "Item icon for the video game $game: $name, $details. A single object, painted fantasy game-icon style, glowing details, dark vignette background. $RULES"
-        "rune" -> "Ability emblem icon for the video game $game: $name, $details. A single symbolic glyph, metallic and glowing, painted game-icon style, dark background. $RULES"
-        "spell" -> "Spell icon for the video game $game: $name, $details. A single dynamic magical effect, painted game-icon style, dark background. $RULES"
-        "obj" -> "Portrait icon of $name, $details in the video game $game: a fearsome creature, painted fantasy game art, dramatic lighting, dark background. $RULES"
-        else -> "Side view of $name, $details for the video game $game: clean stylised concept art of the weapon, metallic and painted details, dark plain background. $RULES"
+    /**
+     * Each game's art direction in general terms (no franchise named), so a new champion, hero or agent looks like it
+     * belongs in its game: painted high fantasy, gritty dark fantasy, glossy anime-influenced, eastern fantasy, flat
+     * cel-shaded near-future, or realistic military.
+     */
+    fun styleOf(titleId: String): String = when (ArtStyle.of(titleId)) {
+        ArtStyle.PAINTED -> "painterly high-fantasy splash art, semi-realistic proportions, cinematic lighting with warm key light and cool rim light, rich saturated colours, detailed armour, cloth and magic effects"
+        ArtStyle.POLISHED -> "polished high-fantasy mobile splash art, semi-realistic proportions, bright clean lighting, crisp details, vivid but balanced colours"
+        ArtStyle.GRITTY -> "gritty dark-fantasy painted illustration, weathered and battle-worn materials, muted earthy palette with fiery accents, strong chiaroscuro"
+        ArtStyle.VIVID -> "vibrant anime-influenced mobile-game splash art, bold saturated colours, glossy highlights, sparkling effects, dynamic stylish pose"
+        ArtStyle.EASTERN -> "eastern fantasy (wuxia / xianxia) splash art, flowing silk robes, jade and gold ornaments, misty mountains and clouds, ethereal glow, ornate details"
+        ArtStyle.FLAT -> "stylised near-future character art with clean cel-shading, flat colour blocks, bold graphic shapes and hard shadows, contemporary tactical streetwear, a hero shooter's agent"
+        ArtStyle.REALISTIC -> "realistic tactical military portrait, photographic lighting, modern combat gear (helmet, plate carrier, headset), muted palette, gritty realism"
+    }
+
+    /** Each game's item-icon look. */
+    fun itemStyleOf(titleId: String): String = when (ArtStyle.of(titleId)) {
+        ArtStyle.GRITTY -> "dark weathered painted artefact icon, worn metal and leather, heavy shadows"
+        ArtStyle.VIVID -> "glossy vibrant mobile-game item icon, bright gems and gold trim"
+        ArtStyle.EASTERN -> "eastern fantasy artefact icon, jade, gold and silk details"
+        ArtStyle.POLISHED -> "clean polished fantasy item icon, bright crisp details"
+        else -> "painterly fantasy item icon, ornate metal, gems and glowing runes"
+    }
+
+    fun prompt(kind: String, name: String, game: String, details: String, titleId: String = ""): String = when (kind) {
+        "char" -> "Head-and-shoulders portrait of $name, a $details for a $game-style competitive game. Art style: ${styleOf(titleId)}. Expressive face, outfit and gear that fit the role, plain dark background. $RULES"
+        "item" -> "Item icon: $name, $details. Art style: ${itemStyleOf(titleId)}. A single object, dark vignette background. $RULES"
+        "rune" -> "Ability emblem icon: $name, $details. A single symbolic glyph, metallic and glowing, painted game-icon style, dark background. $RULES"
+        "spell" -> "Spell icon: $name, $details. A single dynamic magical effect, painted game-icon style, dark background. $RULES"
+        "obj" -> "Portrait icon of $name, $details: a fearsome creature. Art style: ${styleOf(titleId)}. Dark background. $RULES"
+        else -> "Side view of $name, $details: clean stylised concept art of the weapon, metallic and painted details, dark plain background. $RULES"
     }
 
     /** Every fictional entity of the chosen kinds without official art and not yet drawn (characters first). */
     fun missing(w: World?, kinds: Set<String>): List<Job> {
         val out = ArrayList<Job>()
         val titles = w?.titles ?: Catalogue.IDS
-        fun add(kind: String, id: String, name: String, game: String, details: String) {
-            if (kind in kinds && file(kind, id) == null) out.add(Job(kind, id, name, prompt(kind, name, game, details)))
-        }
         for (tid in titles) {
+            fun add(kind: String, id: String, name: String, game: String, details: String) {
+                if (kind in kinds && file(kind, id) == null) out.add(Job(kind, id, name, prompt(kind, name, game, details, tid)))
+            }
             val t = Catalogue.get(tid)
-            val game = t.name
+            // The genre, not the franchise: the style line says how it should look.
+            val game = if (t.isMoba) "MOBA" else "tactical shooter"
             val hero = if (t.isMoba) "champion" else "agent"
             for (c in t.characters) if (Pics.char(c.id) == null) add("char", c.id, c.name, game, "${c.cls.lowercase().ifBlank { "versatile" }} $hero")
             for (it in dev.uem.em.titles.Items.of(w, tid)) if (it.img == null) add("item", it.id, it.name, game, "a ${it.type} item")

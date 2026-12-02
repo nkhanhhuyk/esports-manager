@@ -171,9 +171,9 @@ private fun MapDetail(vm: GameVm, w: World, id: String) {
     val atkName = if (cs) "T" else sides.first
     val defName = if (cs) "CT" else sides.second
     val seasons = remember(id, vm.version) { w.mapStats.keys.filter { it.count { c -> c == '|' } == 1 && it.substringAfter('|') == id }.mapNotNull { it.substringBefore('|').toIntOrNull() }.distinct().sortedDescending() }
-    var pick by remember(id) { mutableIntStateOf(0) } // 0 = all seasons, then each season
+    var pick by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(0) } // 0 = all seasons, then each season
     val season = if (pick == 0) null else seasons.getOrNull(pick - 1)
-    var showCallouts by remember { mutableStateOf(true) }
+    var showCallouts by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {

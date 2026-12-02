@@ -139,7 +139,7 @@ object Advance {
         val c = w.comps[f.compId]
         val final = f.nodeId.isNotEmpty() && c.stages.getOrNull(f.stageIdx)?.bracket?.firstOrNull { it.id == f.nodeId }?.isFinal == true
         return c.tier == dev.uem.em.model.CompTier.WORLDS || (c.tier == dev.uem.em.model.CompTier.INTERNATIONAL && (final || !dev.uem.em.comp.Season.isEncQualifier(c))) ||
-            (final && c.tier == dev.uem.em.model.CompTier.LEAGUE)
+            (final && c.tier == dev.uem.em.model.CompTier.LEAGUE) || c.defKey.endsWith(":rivalry")
     }
 
     /** Time spent per part of the day (nanoseconds), for profiling. */
@@ -374,12 +374,14 @@ object Advance {
             if (won) sl.w++ else sl.l++
             sl.ratingSum += l.rating
             for (i in 0 until nStats) sl.s[i] += l.s[i]
-            val cs = c.pstats.getOrPut(p.id) { CompStats(tid, v = DoubleArray(nStats)) }
-            cs.gp++
-            if (won) cs.w++
-            cs.r += l.rating
-            cs.teamId = tid
-            for (i in 0 until nStats) cs.v[i] += l.s[i]
+            // The competition's totals and the stage's own (stage MVPs, the stats range).
+            for (cs in listOf(c.pstats.getOrPut(p.id) { CompStats(tid, v = DoubleArray(nStats)) }, c.stageStats.getOrPut(f.stageIdx * dev.uem.em.model.STAGE_KEY + p.id) { CompStats(tid, v = DoubleArray(nStats)) })) {
+                cs.gp++
+                if (won) cs.w++
+                cs.r += l.rating
+                cs.teamId = tid
+                for (i in 0 until nStats) cs.v[i] += l.s[i]
+            }
             // Learning by playing.
             val learn = 0.5 + p.attrs[Attrs.LEARNING] / 100
             p.profTitle[t.id] = clamp((p.profTitle[t.id] ?: 0.0) + 0.12 * learn * (1 - (p.profTitle[t.id] ?: 0.0) / 105), 0.0, 100.0)
@@ -419,6 +421,7 @@ object Advance {
         if (o.mvp >= 0) {
             w.players[o.mvp].stats.lastOrNull { it.season == w.season && it.titleId == t.id }?.let { it.mvps++ }
             c.pstats[o.mvp]?.let { it.m++ }
+            c.stageStat(f.stageIdx, o.mvp)?.let { it.m++ }
         }
         // Elo.
         val ta = w.teams[f.a]
@@ -464,6 +467,8 @@ object Advance {
         }
         val rng = dev.uem.em.core.Rng.derive(w.seed, "rollover", w.season)
         val seats = w.leagues.associate { it.id to it.teamIds.size }
+        // The luxury tax of the season (before clubs move between leagues).
+        dev.uem.em.mgmt.SalaryCap.seasonEnd(w)
         Season.applyPromotions(w)
         dev.uem.em.mgmt.Circuits.seasonEnd(w)
         dev.uem.em.mgmt.Extras.residency(w)
@@ -477,6 +482,8 @@ object Advance {
         dev.uem.em.comp.Prestige.update(w, w.season)
         dev.uem.em.comp.Prizes.rollover(w)
         w.season++
+        // Each league's salary cap and rules for the new season (renewals below already follow them).
+        dev.uem.em.mgmt.SalaryCap.plan(w, w.season)
         // Old box scores and 2D replays the settings no longer keep (Settings → Save old box scores).
         runCatching { BoxRetention.apply(w) }
         // Map pool changes announced by last season's major patches come into force.
@@ -492,12 +499,15 @@ object Advance {
         dev.uem.em.mgmt.Career.youthIntake(w)
         dev.uem.em.mgmt.Academies.aiFound(w)
         fillRosters(w)
+        // Your teams too: a lineup left short by contracts ending (or a hard salary cap) is covered at once.
+        dev.uem.em.mgmt.Market.coverUserRosters(w)
         dev.uem.em.mgmt.Mentoring.aiSuccession(w)
         // Second teams follow their clubs between leagues (academy leagues).
         dev.uem.em.mgmt.Academies.ensureLeagues(w)
         // Lower leagues keep their number of clubs (promotion across several lower leagues, second teams moving).
         dev.uem.em.mgmt.Circuits.rebalance(w, seats)
         Season.plan(w, w.season)
+        dev.uem.em.mgmt.SalaryCap.plan(w, w.season)
         dev.uem.em.mgmt.Circuits.plan(w, w.season)
         dev.uem.em.comp.CustomComps.rollover(w)
         if (!w.sacked) dev.uem.em.mgmt.Career.setupBoard(w)

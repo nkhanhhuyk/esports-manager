@@ -122,6 +122,9 @@ class CareerModesTest {
         Advance.run(w, dev.uem.em.comp.Season.endDay(w.season + 1) - w.day)
         w.autopilot = false
         println("two seasons (2 games) in ${System.currentTimeMillis() - t0} ms; now ${w.season}")
+        println("T1 roster ${t1.roster.size}: " + t1.roster.joinToString { w.players[it].handle + " " + w.players[it].roles[0] + " until " + w.players[it].contractEnd } +
+            "; LCK rules " + w.leagueRules.filter { it.leagueId == t1.leagueId }.joinToString { "${it.season} ${it.cap} ${it.capAmount.toLong()} ${it.note}" } +
+            "; T1 wages " + dev.uem.em.mgmt.SalaryCap.payroll(w, t1).toLong() + "; inbox " + w.inbox.filter { it.from == "General manager" || it.from == "Coaching staff" }.takeLast(12).joinToString(" | ") { it.subject + ": " + it.body.take(90) })
         assertEquals(2029, w.season)
         val t = Catalogue.get("lol")
         assertTrue(t1.roster.size >= t.teamSize)

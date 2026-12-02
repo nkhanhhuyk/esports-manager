@@ -218,6 +218,79 @@ object AllStars {
         return team
     }
 
+    // ------------------------------------------------------------------ Rivalry Cup squads
+
+    /**
+     * Rivalry Cup squads: a league's (or, in a game without two top leagues, a continent's) five best players, one
+     * at each position, and one substitute, on this season's form. A serious contest, not an exhibition: the coach
+     * makes the usual substitutions only. Separate from the all-star squads (two per position).
+     */
+    fun rivalTeam(w: World, titleId: String, code: String, name: String, short: String, region: String, note: String): dev.uem.em.model.Team {
+        w.teams.firstOrNull { it.nationalOf == code && it.titleId == titleId }?.let { return it }
+        val org = dev.uem.em.model.Org(w.orgs.size, name, short, "", region, rep = 55.0).also { w.orgs.add(it) }
+        val team = dev.uem.em.model.Team(w.teams.size, org.id, titleId, name, short, region, nationalOf = code)
+        team.active = false
+        team.dataNote = note
+        w.teams.add(team); org.teams.add(team.id)
+        return team
+    }
+
+    private fun pickStartersAndSub(w: World, t: dev.uem.em.titles.TitleDef, pool: List<dev.uem.em.model.Player>): List<dev.uem.em.model.Player> {
+        val score = pool.associateWith { dev.uem.em.mgmt.Extras.selectionScore(w, it) }
+        val picked = ArrayList<dev.uem.em.model.Player>()
+        for (role in t.lineup) {
+            (pool.filter { it !in picked && it.roles.firstOrNull() == role }.maxByOrNull { score[it] ?: 0.0 }
+                ?: pool.filter { it !in picked && it.roles.getOrNull(1) == role }.maxByOrNull { score[it] ?: 0.0 })?.let { picked.add(it) }
+        }
+        // The substitute (and anyone a short position still needs): the best of the rest.
+        picked.addAll(pool.filter { it !in picked }.sortedByDescending { score[it] ?: 0.0 }.take(t.teamSize + 1 - picked.size))
+        return picked
+    }
+
+    private fun fill(w: World, team: dev.uem.em.model.Team, picked: List<dev.uem.em.model.Player>, compId: Int, elo: Double) {
+        team.roster.clear(); team.roster.addAll(picked.map { it.id })
+        team.active = true
+        team.squadFor = compId
+        team.elo = elo
+        team.lineup = dev.uem.em.sim.Lineups.auto(w, team)
+        team.lineupSig = 0
+    }
+
+    /** A league's Rivalry Cup squad. */
+    fun rivalLeague(w: World, league: dev.uem.em.model.League, compId: Int): dev.uem.em.model.Team {
+        val t = Catalogue.get(league.titleId)
+        val team = rivalTeam(w, league.titleId, "*R${league.id}", "${league.short} Select", "${league.short}◆", league.region,
+            "${league.name}'s Rivalry Cup squad: its best player at each position and a substitute (this season's form); not a club.")
+        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }.filter { !it.retired && it.injuryUntil <= w.day }
+        val clubs = league.teamIds.map { w.teams[it] }.sortedByDescending { it.elo }.take(4)
+        fill(w, team, pickStartersAndSub(w, t, pool), compId, if (clubs.isEmpty()) 1500.0 else clubs.map { it.elo }.average() + 50)
+        return team
+    }
+
+    /** The continent (macro region) of a team's league region. */
+    fun continentOf(region: String): String = dev.uem.em.data.GameData.expand(region).firstOrNull()?.let { dev.uem.em.data.GameData.regions[it]?.macro } ?: region
+
+    /** Professional players of a game on clubs of a continent. */
+    private fun continentPool(w: World, titleId: String, macro: String) = w.teams.filter { it.titleId == titleId && it.active && it.parentId < 0 && it.nationalOf.isEmpty() && it.leagueId >= 0 && continentOf(it.region) == macro }
+
+    /** The two strongest continents of a game (by their five best players), for a game without two top leagues. */
+    fun topContinents(w: World, titleId: String): List<String> {
+        val macros = w.teams.filter { it.titleId == titleId && it.active && it.parentId < 0 && it.nationalOf.isEmpty() && it.leagueId >= 0 }.map { continentOf(it.region) }.distinct()
+        return macros.sortedByDescending { m -> continentPool(w, titleId, m).flatMap { it.roster }.map { dev.uem.em.mgmt.Extras.selectionScore(w, w.players[it]) }.sortedDescending().take(5).sum() }.take(2)
+    }
+
+    /** A continent's Rivalry Cup squad (a game without two top leagues). */
+    fun rivalContinent(w: World, titleId: String, macro: String, compId: Int): dev.uem.em.model.Team {
+        val t = Catalogue.get(titleId)
+        val name = dev.uem.em.data.GameData.macroName(macro)
+        val team = rivalTeam(w, titleId, "*C$macro", "$name Select", "${macro.take(4).uppercase()}◆", macro,
+            "$name's Rivalry Cup squad: the continent's best player at each position and a substitute (this season's form); not a club.")
+        val clubs = continentPool(w, titleId, macro)
+        val pool = clubs.flatMap { it.roster }.distinct().map { w.players[it] }.filter { !it.retired && it.injuryUntil <= w.day }
+        fill(w, team, pickStartersAndSub(w, t, pool), compId, clubs.sortedByDescending { it.elo }.take(4).map { it.elo }.average().takeIf { !it.isNaN() }?.plus(50) ?: 1500.0)
+        return team
+    }
+
     /**
      * The all-stars at each position for game `game` of a series (0-based), or null to keep the lineup: the first
      * game the best at each position; from the second game the squad rotates (the other all-star at each position,

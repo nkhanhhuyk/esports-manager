@@ -116,7 +116,7 @@ fun TitleTag(id: String) = Tag(Catalogue.get(id).short, TITLE_COLORS[id] ?: Ui.c
 /** A small select: shows the current choice; tap to pick another. */
 @Composable
 fun Select(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Box(Modifier.padding(end = 6.dp, bottom = 6.dp)) {
         Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Ui.card2).border(1.dp, Ui.line, RoundedCornerShape(10.dp)).clickable { open = true }.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             if (label.isNotEmpty()) Text("$label  ", color = Ui.muted, fontSize = 12.sp)

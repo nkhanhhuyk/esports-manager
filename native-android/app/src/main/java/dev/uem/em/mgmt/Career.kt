@@ -129,7 +129,24 @@ object Career {
             eligible.filter { Dates.ageAt(it.first.birth, w.day) <= 20 }.maxByOrNull { avg(it) }?.let { (p, _, _) -> give(w, id, "${t.short} Rookie of the Year", p.id) }
             for (role in t.lineup) eligible.filter { it.first.mainRole == role }.maxByOrNull { avg(it) }?.let { (p, _, _) -> give(w, id, "${t.short} All-Pro ${t.role(role).short}", p.id) }
             w.comps.firstOrNull { it.season == w.season && it.titleId == id && it.tier == CompTier.WORLDS && it.mvp >= 0 }?.let { give(w, id, "${it.short} MVP", it.mvp, it.id) }
+            leagueAwards(w, id)
             academyAwards(w, id)
+        }
+    }
+
+    /**
+     * Each professional league's Player of the Year: the best player over all its splits this year (60% of the most games
+     * played, by average rating), linked to the year's last split so the league page's history shows it.
+     */
+    private fun leagueAwards(w: World, titleId: String) {
+        for (lg in w.leagues.filter { it.titleId == titleId && !it.academy }) {
+            val comps = w.comps.filter { it.season == w.season && it.leagueId == lg.id && it.split > 0 && it.done }
+            if (comps.isEmpty()) continue
+            val gp = HashMap<Int, Int>(); val r = HashMap<Int, Double>()
+            for (c in comps) for ((pid, st) in c.pstats) { gp.merge(pid, st.gp, Int::plus); r.merge(pid, st.r, Double::plus) }
+            val maxGp = gp.values.maxOrNull() ?: continue
+            val best = gp.keys.filter { gp[it]!! >= maxGp * 0.6 }.maxByOrNull { r[it]!! / gp[it]!! } ?: continue
+            give(w, titleId, "${lg.short} Player of the Year", best, comps.maxBy { it.split }.id)
         }
     }
 

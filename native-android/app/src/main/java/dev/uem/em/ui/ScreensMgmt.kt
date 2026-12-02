@@ -66,11 +66,11 @@ private val SQUAD_TABS = listOf("Lineup", "Tactics", "Training", "Staff", "Contr
 fun SquadScreen(vm: GameVm, w: World) {
     val teams = userTeams(w)
     if (teams.isEmpty()) { Card { Muted("Your organisation has no active team.") }; return }
-    var ti by remember { mutableIntStateOf(0) }
-    var tab by remember { mutableIntStateOf(UiDefaults.tab.coerceAtMost(SQUAD_TABS.size - 1)) }
+    var ti by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.tab.coerceAtMost(SQUAD_TABS.size - 1)) }
     val team = teams[ti.coerceIn(0, teams.size - 1)]
     val t = Catalogue.get(team.titleId)
-    var pickSlot by remember { mutableIntStateOf(-1) }
+    var pickSlot by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
     LazyColumn(Modifier.fillMaxSize()) {
         if (teams.size > 1) item { Tabs(teams.map { Catalogue.get(it.titleId).short + " · " + it.short }, ti) { ti = it } }
         item {
@@ -268,6 +268,9 @@ private fun SquadContracts(vm: GameVm, w: World, team: Team) {
         ), initialSort = 1, onRow = { vm.go(Screen.Player(it.id)) })
         Gap(4)
         KV("Player payroll", formatMoney(roster.sumOf { it.salary }) + " / season")
+        // The league's salary cap and luxury tax this season (see the league's Rule changes tab).
+        dev.uem.em.mgmt.SalaryCap.status(w, team)?.let { Muted(it, 11) }
+        w.capTax["${w.season - 1}:${team.id}"]?.let { v -> Muted(if (v > 0) "Luxury tax paid for ${w.season - 1}: ${formatMoney(v)}" else "Share of the league's luxury tax for ${w.season - 1}: ${formatMoney(-v)}", 11) }
         KV("Contracts ending this season", "${roster.count { it.contractEnd <= w.season }}")
         Muted("Market = what the player would expect on the open market. Renew from the player's page.", 10)
     }
@@ -284,10 +287,10 @@ object MarketMode { var mode = 0 }
 fun MarketScreen(vm: GameVm, w: World) {
     val teams = userTeams(w)
     var title by remember { mutableStateOf(teams.firstOrNull()?.titleId ?: "lol") }
-    var tab by remember { mutableIntStateOf(UiDefaults.tab.coerceAtMost(MARKET_TABS.size - 1)) }
-    var role by remember { mutableStateOf<String?>(null) }
-    var q by remember { mutableStateOf("") }
-    var maxAge by remember { mutableIntStateOf(0) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.tab.coerceAtMost(MARKET_TABS.size - 1)) }
+    var role by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var maxAge by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val t = Catalogue.get(title)
     val ages = listOf(99, 19, 21, 23, 26)
     val list = remember(title, tab, role, q, maxAge, vm.version) {
@@ -300,11 +303,11 @@ fun MarketScreen(vm: GameVm, w: World) {
     val pendingIn = w.offers.count { it.status == "pending" && w.isUserTeam(it.toTeam) && !w.isUserTeam(it.fromTeam) }
     val table = rememberTableState(4)
     // Players or staff: the same market screen, two pages.
-    var mode by remember { mutableIntStateOf(MarketMode.mode) }
+    var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(MarketMode.mode) }
     val staffTable = rememberTableState(4)
-    var staffRole by remember { mutableIntStateOf(0) }
-    var staffStatus by remember { mutableIntStateOf(0) }
-    var staffQ by remember { mutableStateOf("") }
+    var staffRole by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var staffStatus by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var staffQ by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     LazyColumn(Modifier.fillMaxSize()) {
         item { Tabs(listOf("Players", "Staff"), mode) { mode = it; MarketMode.mode = it } }
         if (mode == 1) {
@@ -412,7 +415,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
     val ofTitle = userTeams(w).filter { it.titleId == p.titleId }
     val own = w.isUserTeam(p.teamId)
     val myTeam = (if (own) w.teams[p.teamId] else ofTitle.firstOrNull { it.parentId < 0 } ?: ofTitle.firstOrNull()) ?: return
-    var dialog by remember { mutableStateOf<String?>(null) }
+    var dialog by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val canT = Roles.can(w, "transfers")
     val canC = Roles.can(w, "contracts")
     val accepted = w.offers.lastOrNull { it.playerId == p.id && w.isUserTeam(it.fromTeam) && it.status == "accepted" }
@@ -490,7 +493,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
         }
         "trade" -> {
             val mine = myTeam.roster.map { w.players[it] }.filter { it.loanFrom < 0 }
-            var pick by remember { mutableIntStateOf(mine.firstOrNull()?.id ?: -1) }
+            var pick by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(mine.firstOrNull()?.id ?: -1) }
             var cash by remember { mutableDoubleStateOf(0.0) }
             AlertDialog(onDismissRequest = { dialog = null }, title = { Text("Trade for ${p.handle}") }, text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
@@ -513,7 +516,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
 @Composable
 private fun MoneyDialog(title: String, label: String, start: Double, withYears: Boolean, onCancel: () -> Unit, onOk: (Double, Int) -> Unit) {
     var factor by remember { mutableDoubleStateOf(1.0) }
-    var years by remember { mutableIntStateOf(2) }
+    var years by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(2) }
     val money = (start * factor / 1000).roundToInt() * 1000.0
     AlertDialog(onDismissRequest = onCancel, title = { Text(title) }, text = {
         Column {
@@ -531,7 +534,7 @@ private fun MoneyDialog(title: String, label: String, start: Double, withYears: 
 
 @Composable
 fun InboxScreen(vm: GameVm, w: World) {
-    var filter by remember { mutableIntStateOf(0) }
+    var filter by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val all = w.inbox.asReversed()
     val msgs = all.filter { m ->
         when (filter) { 1 -> !m.read; 2 -> m.offerId >= 0; 3 -> m.offerId < 0 && m.from != "Board"; 4 -> m.from == "Board"; else -> true }
@@ -549,7 +552,7 @@ fun InboxScreen(vm: GameVm, w: World) {
         if (msgs.isEmpty()) item { Card { Muted("No messages.") } }
         items(msgs.size) { i ->
             val m = msgs[i]
-            var open by remember(m) { mutableStateOf(false) }
+            var open by androidx.compose.runtime.saveable.rememberSaveable(m) { androidx.compose.runtime.mutableStateOf(false) }
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(if (m.read) Ui.card else Ui.card2, RoundedCornerShape(10.dp)).clickable { open = !open; if (!m.read) { m.read = true; vm.touch() } }.padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!m.read) Text("● ", color = Ui.accent, fontSize = 12.sp)
@@ -792,9 +795,9 @@ fun PatchesScreen(vm: GameVm, w: World) {
     val recs = w.patches.filter { it.titleId == title }
     // History by season: every patch of the chosen season, or one patch with its meta as it stood then.
     val seasons = (recs.map { dev.uem.em.mgmt.PatchState.seasonOf(it) } + w.season).distinct().sortedDescending()
-    var year by remember(title) { mutableIntStateOf(w.season) }
+    var year by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(w.season) }
     val yearRecs = recs.filter { dev.uem.em.mgmt.PatchState.seasonOf(it) == year }
-    var pick by remember(title, year) { mutableIntStateOf(0) } // 0 = all patches of the season
+    var pick by androidx.compose.runtime.saveable.rememberSaveable(title, year) { androidx.compose.runtime.mutableStateOf(0) } // 0 = all patches of the season
     val rec = yearRecs.getOrNull(pick - 1)
     LazyColumn(Modifier.fillMaxSize()) {
         item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
@@ -933,7 +936,7 @@ private fun AcademyCard(vm: GameVm, w: World, team: Team) {
 /** Sponsorship offers (accept, decline, negotiate), current deals, streaming and merchandise. */
 @Composable
 fun CommercialCard(vm: GameVm, w: World, org: dev.uem.em.model.Org) {
-    var note by remember { mutableStateOf<String?>(null) }
+    var note by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     Card("Commercial") {
         val offers = w.sponsorOffers.filter { it.orgId == org.id }
         if (offers.isEmpty()) Muted(if (Roles.delegated(w, "sponsors")) "Your commercial director signs sponsorship offers as they come." else "No sponsorship offers right now. New offers arrive at the start of a month when a slot is free.", 11)

@@ -77,7 +77,7 @@ internal fun realName(p: Player) = if (p.first.isBlank() && p.last.isBlank()) ""
 fun PlayerScreen(vm: GameVm, w: World, id: Int) {
     val p = w.players[id]
     val t = Catalogue.get(p.titleId)
-    var tab by remember(id) { mutableIntStateOf(UiDefaults.tab) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(UiDefaults.tab) }
     val honours = remember(id, vm.version, w.season) { Legacy.honours(w, p) }
     val lg = Legacy.of(w, p, honours)
     val know = if (w.userOrg >= 0) Extras.knowledge(w, p) else 100
@@ -116,7 +116,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                     for (n in notes) Text(n, color = Ui.gold, fontSize = 12.sp)
                 }
             }
-            var editing by remember { mutableStateOf(false) }
+            var editing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             FlowRow(Modifier.padding(horizontal = 12.dp)) {
                 if (w.userOrg >= 0 && !own) Pill("Scout") { Extras.scout(w, p.id); vm.toast = "${p.handle} added to scouting focus."; vm.edit() }
                 Pill(if (p.id in w.shortlist) "★ Shortlisted" else "☆ Shortlist", if (p.id in w.shortlist) Ui.gold else Ui.card2, if (p.id in w.shortlist) Color.Black else Ui.text) {
@@ -210,7 +210,7 @@ private fun PlayerOverview(vm: GameVm, w: World, p: Player, t: TitleDef, know: I
 
 @Composable
 private fun PlayerAttributes(p: Player, t: TitleDef) {
-    var adjusted by remember { mutableStateOf(false) }
+    var adjusted by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val ip = Ratings.inputProf(p, t)
     fun rel(i: Int): Double {
         val a = Attrs.ALL[i]
@@ -322,7 +322,7 @@ private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
     }
     // A long career: one season at a time (or all of it).
     val seasons = listOf(0) + p.career.map { it.season }.distinct().sortedDescending()
-    var si by remember(p.id) { mutableIntStateOf(0) }
+    var si by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(0) }
     Card(if (before.isNotEmpty()) "Moves in the save" else "Career timeline", right = { if (seasons.size > 2) Select("", seasons.map { if (it == 0) "All seasons" else "$it" }, si) { si = it } }) {
         if (p.career.isEmpty()) Muted("No moves recorded.")
         for (e in p.career.reversed().filter { si == 0 || it.season == seasons[si] }) {
@@ -356,8 +356,8 @@ private fun PlayerStatistics(vm: GameVm, w: World, p: Player) {
     val all = w.comps.filter { (it.pstats[p.id]?.gp ?: 0) > 0 }.sortedWith(compareByDescending<dev.uem.em.model.Competition> { it.season }.thenBy { it.startDay })
     if (all.isNotEmpty()) {
         val seasons = all.map { it.season }.distinct()
-        var si by remember(p.id) { mutableIntStateOf(0) }
-        var gi by remember(p.id) { mutableIntStateOf(0) }
+        var si by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(0) }
+        var gi by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(0) }
         val rows = all.filter { it.season == seasons[si.coerceIn(0, seasons.size - 1)] }
         val tt = Catalogue.get(rows.firstOrNull()?.titleId ?: p.titleId)
         val gs = groups(tt)
@@ -414,7 +414,7 @@ private fun PlayerStatistics(vm: GameVm, w: World, p: Player) {
  */
 @Composable
 internal fun StatsByTeam(vm: GameVm, w: World, tt: dev.uem.em.titles.TitleDef, lines: List<dev.uem.em.model.SeasonLine>) {
-    var perGame by remember(tt.id) { mutableIntStateOf(0) }
+    var perGame by androidx.compose.runtime.saveable.rememberSaveable(tt.id) { androidx.compose.runtime.mutableStateOf(0) }
     val groups = remember(lines) { lines.groupBy { it.teamId }.entries.sortedBy { e -> e.value.minOf { it.season } }.map { it.key to it.value } }
     if (groups.isEmpty()) return
     fun sum(ls: List<dev.uem.em.model.SeasonLine>) = DoubleArray(tt.stats.size).also { a -> for (l in ls) for (i in a.indices) a[i] += l.s.getOrElse(i) { 0.0 } }

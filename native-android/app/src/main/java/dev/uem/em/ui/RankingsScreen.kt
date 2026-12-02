@@ -33,10 +33,10 @@ private val RANK_TABS = listOf("Clubs", "Countries & territories", "Organisation
 /** World rankings: clubs (per game, organisations over all games) and countries / territories. */
 @Composable
 fun RankingsScreen(vm: GameVm, w: World) {
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val titles = w.titles
     var game by remember { mutableIntStateOf((titles.indexOf(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) + 1).coerceAtLeast(0)) }
-    var all by remember { mutableStateOf(false) }
+    var all by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val titleId = titles.getOrNull(game - 1)
     val day = w.day
     LazyColumn(Modifier.fillMaxSize()) {
@@ -137,8 +137,8 @@ fun RankingsScreen(vm: GameVm, w: World) {
 private fun OrgRankingCard(vm: GameVm, w: World) {
     val windows = listOf("This season", "Last season", "Last 3 seasons", "All time")
     val modes = listOf("Total achievement", "Per-title average", "Development index")
-    var wi by remember { mutableIntStateOf(2) }
-    var mi by remember { mutableIntStateOf(0) }
+    var wi by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(2) }
+    var mi by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val (from, to) = when (wi) { 0 -> w.season to w.season; 1 -> (w.season - 1) to (w.season - 1); 2 -> (w.season - 2) to w.season; else -> 0 to w.season }
     val rows = remember(wi, mi, w.day) { dev.uem.em.comp.OrgRankings.sorted(dev.uem.em.comp.OrgRankings.table(w, from, to), mi).filter { it.total + it.development > 0 }.take(60) }
     Card("Organisation ranking") {

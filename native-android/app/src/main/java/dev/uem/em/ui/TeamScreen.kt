@@ -48,7 +48,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
     val team = w.teams[id]
     val t = Catalogue.get(team.titleId)
     val org = w.orgs[team.orgId]
-    var tab by remember(id) { mutableIntStateOf(UiDefaults.tab) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(UiDefaults.tab) }
     val staff = team.staffIds.map { w.staff[it] }
     val playerPay = team.roster.sumOf { w.players[it].salary }
     val staffPay = staff.sumOf { it.salary }
@@ -76,7 +76,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                     dev.uem.em.mgmt.Academies.of(w, team)?.let { ac -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("Academy: ", 12); TeamChip(w, ac.id, vm, 16.dp) } }
                 }
             }
-            var editing by remember { mutableStateOf(false) }
+            var editing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             FlowRow(Modifier.padding(horizontal = 12.dp)) {
                 FollowButton(vm, w, team)
                 Pill("Edit") { editing = true }
@@ -93,7 +93,8 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Chemistry", "%.0f".format(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup)), "cohesion %.0f".format(team.chemistry), color = Rate.color(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup))),
                 dev.uem.em.mgmt.Morale.team(w, team).let { m -> Tile("Team morale", "%.0f".format(m), dev.uem.em.mgmt.Morale.label(m), color = Rate.color(m)) },
                 Tile("Meta adaptation", "%.0f".format(team.metaAdapt), color = Rate.color(team.metaAdapt)),
-                Tile("Payroll", formatMoney(playerPay), "${team.roster.size} players"),
+                Tile("Payroll", formatMoney(playerPay), dev.uem.em.mgmt.SalaryCap.current(w, team)?.takeIf { it.cap != dev.uem.em.mgmt.SalaryCap.NONE }?.let { r -> "${if (r.cap == dev.uem.em.mgmt.SalaryCap.HARD) "hard" else "soft"} cap ${formatMoney(r.capAmount)}" } ?: "${team.roster.size} players",
+                    color = dev.uem.em.mgmt.SalaryCap.current(w, team)?.takeIf { it.cap != dev.uem.em.mgmt.SalaryCap.NONE && dev.uem.em.mgmt.SalaryCap.payroll(w, team) > it.taxLine }?.let { Ui.loss } ?: Ui.text),
                 Tile("Staff cost", formatMoney(staffPay), "${staff.size} staff"),
                 Tile("Style", team.style.ifBlank { "balanced" }, "aggression ${team.aggression.toInt()}"),
                 Tile("Coaching", "%.0f".format(Economy.coachQuality(w, team)), "training ${team.focus}"),
@@ -168,12 +169,12 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
 
 @Composable
 private fun TeamSchedule(vm: GameVm, w: World, team: Team) {
-    var season by remember { mutableIntStateOf(w.season) }
+    var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
     val seasons = w.comps.filter { team.id in it.teamIds }.map { it.season }.distinct().sortedDescending().ifEmpty { listOf(w.season) }
     val all = w.fixtures.filter { (it.a == team.id || it.b == team.id) && w.comps[it.compId].season == season }.sortedBy { it.day }
     // One competition at a time when the season is long.
     val comps = listOf(-1) + all.map { it.compId }.distinct()
-    var ci by remember(team.id, season) { mutableIntStateOf(0) }
+    var ci by androidx.compose.runtime.saveable.rememberSaveable(team.id, season) { androidx.compose.runtime.mutableStateOf(0) }
     val fx = all.filter { ci == 0 || it.compId == comps[ci.coerceIn(0, comps.size - 1)] }
     val done = fx.filter { it.done }
     val sw = done.count { it.winner == team.id }
@@ -201,7 +202,7 @@ private fun TeamSchedule(vm: GameVm, w: World, team: Team) {
 
 @Composable
 private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
-    var season by remember { mutableIntStateOf(w.season) }
+    var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
     val lines = w.players.flatMap { p -> p.stats.filter { it.teamId == team.id && it.season == season }.map { p to it } }
     val seasons = (w.players.flatMap { p -> p.stats.filter { it.teamId == team.id }.map { it.season } } + w.season).distinct().sortedDescending()
     val k = t.statIndex["k"] ?: 0
@@ -507,7 +508,7 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
 private fun RealPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
     val years = remember(team.id, team.name) { dev.uem.em.mgmt.PastRosters.of(team.titleId, team.name).filter { it.year < w.firstSeason } }
     if (years.isEmpty()) return
-    var showAll by remember(team.id) { mutableStateOf(false) }
+    var showAll by androidx.compose.runtime.saveable.rememberSaveable(team.id) { androidx.compose.runtime.mutableStateOf(false) }
     val people = remember(team.titleId) { w.players.filter { it.real && it.titleId == team.titleId }.groupBy { dev.uem.em.mgmt.Careers.norm(it.handle) } }
     val staffBy = remember(team.titleId) { w.staff.filter { it.real && it.titleId == team.titleId }.groupBy { dev.uem.em.mgmt.Careers.norm(it.handle) } }
     Gap(8)
@@ -561,7 +562,7 @@ private fun RealPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
 private fun TeamTransfers(vm: GameVm, w: World, team: Team) {
     val all = w.transfers.filter { it.toTeam == team.id || it.fromTeam == team.id }
     val seasons = (all.map { it.season } + w.season).distinct().sortedDescending()
-    var season by remember(team.id) { mutableIntStateOf(w.season) }
+    var season by androidx.compose.runtime.saveable.rememberSaveable(team.id) { androidx.compose.runtime.mutableStateOf(w.season) }
     Card("Transfer history") {
         Select("Season", seasons.map { "$it" }, seasons.indexOf(season).coerceAtLeast(0)) { season = seasons[it] }
         val list = all.filter { it.season == season }.sortedBy { it.day }

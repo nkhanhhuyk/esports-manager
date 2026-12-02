@@ -82,7 +82,8 @@ class ArchiveNavTest {
         val ko = c.stages[1]
         val rounds = FixtureFilters.rounds(w, ko, ko.fixtureIds.map { w.fixtures[it] })
         out.appendLine("Bracket rounds: " + rounds.joinToString { "${it.label} (${it.fixtures.size})" })
-        assertEquals(listOf("Quarterfinal" to 4, "Semifinal" to 2, "Grand Final" to 1), rounds.map { it.label to it.fixtures.size })
+        // Third-place match (semi-final losers) before the final.
+        assertEquals(listOf("Quarterfinal" to 4, "Semifinal" to 2, "Third-place match" to 1, "Grand Final" to 1), rounds.map { it.label to it.fixtures.size })
 
         // A league split by matchweek: every match once, a week's matches within seven days.
         val split = w.comps.first { it.titleId == "lol" && it.season == w.season && it.leagueId == lol[0].leagueId && it.split == 1 }

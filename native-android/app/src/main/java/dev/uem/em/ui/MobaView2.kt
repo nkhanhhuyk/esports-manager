@@ -85,18 +85,18 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
     val start = remember(g) { ReplayJump.seconds.takeIf { it >= 0 }?.toFloat()?.coerceIn(0f, dur).also { ReplayJump.seconds = -1 } ?: (dur * LiveDefaults.startFraction) }
     var time by remember(g) { mutableFloatStateOf(start) }
     var playing by remember(g) { mutableStateOf(LiveDefaults.autoplay) }
-    var speed by remember { mutableIntStateOf(8) }
-    var names by remember { mutableStateOf(true) }
-    var health by remember { mutableStateOf(true) }
-    var effects by remember { mutableStateOf(true) }
-    var waves by remember { mutableStateOf(true) }
-    var trails by remember { mutableStateOf(false) }
-    var vision by remember { mutableIntStateOf(-1) } // -1 spectator, 0/1 that side's (approximate) vision
-    var auto by remember { mutableStateOf(true) }
+    var speed by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(8) }
+    var names by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var health by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var effects by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var waves by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var trails by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var vision by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) } // -1 spectator, 0/1 that side's (approximate) vision
+    var auto by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
     // Broadcast presentation (overlays and the director camera), all read from the recorded events.
-    var bc by remember { mutableStateOf(true) }
-    var director by remember { mutableStateOf(true) }
-    var slate by remember(g) { mutableStateOf(true) }
+    var bc by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var director by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    var slate by androidx.compose.runtime.saveable.rememberSaveable(g) { androidx.compose.runtime.mutableStateOf(true) }
     val feedAll = remember(g) { dev.uem.em.sim.Broadcast.mobaFeed(t, ev) }
     val moments = remember(g) { dev.uem.em.sim.Broadcast.mobaMoments(w, t, g, ev) }
     val shots = remember(g) { dev.uem.em.sim.Broadcast.director(moments) }

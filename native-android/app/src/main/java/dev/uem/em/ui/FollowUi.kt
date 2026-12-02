@@ -96,7 +96,7 @@ fun FollowSwitch(vm: GameVm, w: World, modifier: Modifier) {
     val choices = Follow.choices(w)
     if (choices.isEmpty()) return
     val cur = Follow.current(vm, w) ?: return
-    var open by remember { mutableStateOf(false) }
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Row(modifier.background(Ui.card2, RoundedCornerShape(20.dp)).border(1.dp, Ui.line, RoundedCornerShape(20.dp)).clickable { open = true }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         TeamPic(w.teams[cur], 20.dp)
         Spacer(Modifier.width(6.dp))
@@ -104,7 +104,7 @@ fun FollowSwitch(vm: GameVm, w: World, modifier: Modifier) {
         Text(" ▾", color = Ui.muted, fontSize = 11.sp)
     }
     if (open) {
-        var q by remember { mutableStateOf("") }
+        var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
         AlertDialog(onDismissRequest = { open = false }, containerColor = Ui.card2,
             title = { Text("Schedule of…", fontSize = 16.sp) },
             text = {

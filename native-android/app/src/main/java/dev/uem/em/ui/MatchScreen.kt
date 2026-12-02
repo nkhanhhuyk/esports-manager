@@ -63,7 +63,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
     val t = Catalogue.get(f.titleId)
     val c = w.comps[f.compId]
     val rec = remember(id, vm.version) { BoxStore.get(w, id) }
-    var gi by remember(id) { mutableIntStateOf(0) }
+    var gi by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(0) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Card {
@@ -436,7 +436,7 @@ private fun DraftRecap(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
 private fun ScoutingCard(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
     val mineA = w.isUserTeam(f.a); val mineB = w.isUserTeam(f.b)
     val order = if (mineA) listOf(f.b, f.a) else listOf(f.a, f.b)
-    var sel by remember(f.id) { mutableIntStateOf(0) }
+    var sel by androidx.compose.runtime.saveable.rememberSaveable(f.id) { androidx.compose.runtime.mutableStateOf(0) }
     val teamId = order[sel]
     val r = remember(f.id, teamId, vm.version) { dev.uem.em.mgmt.Scouting.report(w, teamId, order[1 - sel]) }
     Card("Scouting report") {

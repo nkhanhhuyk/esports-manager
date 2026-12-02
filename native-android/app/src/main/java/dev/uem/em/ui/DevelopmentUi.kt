@@ -33,7 +33,7 @@ fun PlayerDevelopmentCard(vm: GameVm, w: World, p: Player) {
     val mine = p.teamId >= 0 && w.isUserTeam(p.teamId)
     val m = Mentoring.of(w, p.id)
     val asMentor = w.mentorships.filter { it.active && !it.staffMentor && it.mentorId == p.id }
-    var picking by remember(p.id) { mutableStateOf<String?>(null) }
+    var picking by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf<String?>(null) }
     Card("Development & mentoring") {
         KV("Pathway", Mentoring.stage(w, p))
         if (m != null) {

@@ -64,10 +64,10 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
     val own = team != null && w.isUserTeam(team.id)
     val hs = remember(id, vm.version) { Staffing.honours(w, s) }
     val lg = Staffing.legacy(w, s, hs)
-    var offer by remember(id) { mutableStateOf(false) }
-    var renew by remember(id) { mutableStateOf(false) }
-    var roleDlg by remember(id) { mutableStateOf(false) }
-    var confirmRelease by remember(id) { mutableStateOf(false) }
+    var offer by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
+    var renew by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
+    var roleDlg by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
+    var confirmRelease by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).padding(16.dp), verticalAlignment = Alignment.Top) {
@@ -191,17 +191,17 @@ private fun MoneyField(label: String, value: Double, onChange: (Double) -> Unit)
 private fun OfferDialog(vm: GameVm, w: World, s: Staff, close: () -> Unit) {
     var role by remember { mutableStateOf(s.role) }
     val teams = hirers(w, s, role)
-    var ti by remember { mutableIntStateOf(0) }
+    var ti by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val team = teams.getOrNull(ti.coerceIn(0, (teams.size - 1).coerceAtLeast(0)))
     val t = team?.let { Catalogue.get(it.titleId) }
     var spec by remember { mutableStateOf(s.spec.ifEmpty { t?.lineup?.firstOrNull() ?: "" }) }
     val ask = team?.let { Staffing.demand(w, s, it.region, role) * Staffing.wageFactor(w, it) } ?: 0.0
     var wage by remember(role, ti) { mutableStateOf(ask) }
-    var years by remember { mutableIntStateOf(2) }
+    var years by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(2) }
     val fee = Staffing.compensation(w, s)
     var feeOffer by remember { mutableStateOf(fee) }
     val current = team?.let { tm -> if (role == "head-coach") Staffing.members(w, tm).firstOrNull { it.role == "head-coach" && it.id != s.id } else null }
-    var replace by remember { mutableStateOf(false) }
+    var replace by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val roles = Staffing.ROLES.filter { !it.titleBound || s.titleId in (w.orgs.getOrNull(w.userOrg)?.teams?.map { tid -> w.teams[tid].titleId } ?: emptyList()) }
     AlertDialog(onDismissRequest = close, title = { Text(if (s.teamId >= 0) "Approach ${s.name()}" else "Offer ${s.name()} a job") },
         confirmButton = {
@@ -239,7 +239,7 @@ private fun OfferDialog(vm: GameVm, w: World, s: Staff, close: () -> Unit) {
 private fun RenewDialog(vm: GameVm, w: World, s: Staff, team: Team, close: () -> Unit) {
     val ask = Staffing.demand(w, s, team.region) * Staffing.wageFactor(w, team)
     var wage by remember { mutableStateOf(maxOf(ask, s.salary)) }
-    var years by remember { mutableIntStateOf(2) }
+    var years by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(2) }
     AlertDialog(onDismissRequest = close, title = { Text("Extend ${s.name()}") },
         confirmButton = { TextButton(onClick = { val r = Staffing.renew(w, s, wage, years); vm.toast = r.text; if (r.ok) { close(); vm.edit() } }) { Text("Offer") } },
         dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
@@ -301,7 +301,7 @@ fun StaffEffects(w: World, team: Team) {
 /** Squad → Staff: approaches from other clubs, the staff, what they add, and hiring by role. */
 @Composable
 fun SquadStaffPanel(vm: GameVm, w: World, team: Team) {
-    var hireRole by remember { mutableStateOf<String?>(null) }
+    var hireRole by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val bids = w.staffBids.filter { it.status == "pending" && it.toTeam == team.id }
     if (bids.isNotEmpty()) Card("Approaches for your staff") {
         for (b in bids) {

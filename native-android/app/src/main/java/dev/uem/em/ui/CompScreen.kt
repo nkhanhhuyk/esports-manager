@@ -55,9 +55,9 @@ private fun titleIdx(id: String?) = if (id == null) 0 else Catalogue.IDS.indexOf
 private val TITLE_TABS get() = listOf("All") + Catalogue.IDS.map { Catalogue.get(it).short }
 
 /** Editions of the same league split or event across seasons share this key. */
-internal fun seriesKey(c: Competition) = if (c.leagueId >= 0) "L${c.leagueId}-${c.split}-${c.tier}" else c.titleId + ":" + c.name.replace(Regex("\\b(19|20)\\d{2}\\b"), "").trim()
+internal fun seriesKey(c: Competition) = if (c.leagueId >= 0) "L${c.leagueId}-${c.tier}" else c.titleId + ":" + c.name.replace(Regex("\\b(19|20)\\d{2}\\b"), "").trim()
 
-private fun seriesName(c: Competition) = c.name.replace(Regex("\\s*\\b(19|20)\\d{2}\\b"), "").trim()
+private fun seriesName(c: Competition) = c.name.replace(Regex("\\s*\\b(19|20)\\d{2}\\b"), "").replace(Regex("\\s*Split \\d+$"), "").trim()
 private fun tierLabel(t: CompTier) = when (t) { CompTier.WORLDS -> "World championship"; CompTier.INTERNATIONAL -> "International"; CompTier.LEAGUE -> "League"; CompTier.CHALLENGER -> "Challenger"; CompTier.CUSTOM -> "Custom (user-created)" }
 private fun stageType(t: StageType) = when (t) { StageType.RR -> "round robin"; StageType.DRR -> "double round robin"; StageType.GROUPS -> "groups"; StageType.SWISS -> "Swiss"; StageType.SINGLE_ELIM -> "single elimination"; StageType.DOUBLE_ELIM -> "double elimination" }
 private fun statusLabel(s: Int) = when (s) { 0 -> "upcoming"; 1 -> "in progress"; else -> "finished" }
@@ -65,8 +65,8 @@ private fun statusLabel(s: Int) = when (s) { 0 -> "upcoming"; 1 -> "in progress"
 @Composable
 fun CompsScreen(vm: GameVm, w: World) {
     var title by remember { mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
-    var mode by remember { mutableIntStateOf(0) }
-    var season by remember { mutableIntStateOf(w.season) }
+    var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
     val seasons = w.comps.map { it.season }.distinct().sortedDescending()
     Column(Modifier.fillMaxSize()) {
         Tabs(TITLE_TABS, titleIdx(title)) { title = if (it == 0) null else Catalogue.IDS[it - 1] }
@@ -76,7 +76,11 @@ fun CompsScreen(vm: GameVm, w: World) {
         }
         if (mode == 0) {
             Row(Modifier.padding(horizontal = 12.dp)) { Select("Season", seasons.map { "$it" }, seasons.indexOf(season).coerceAtLeast(0)) { season = seasons[it] } }
-            val comps = w.comps.filter { it.season == season && (title == null || it.titleId == title) }.sortedWith(compareBy<Competition> { it.startDay }.thenBy { it.tier.ordinal })
+            // A league's splits are one entry (its page switches split): the split being played, else the next, else the last.
+            val comps = w.comps.filter { it.season == season && (title == null || it.titleId == title) }
+                .groupBy { if (it.leagueId >= 0 && it.split > 0) "L${it.leagueId}-${it.tier}" else "c${it.id}" }.values
+                .map { g -> g.firstOrNull { it.status == 1 } ?: g.filter { it.status == 0 }.minByOrNull { it.startDay } ?: g.maxBy { it.startDay } }
+                .sortedWith(compareBy<Competition> { it.startDay }.thenBy { it.tier.ordinal })
             LazyColumn(Modifier.fillMaxSize()) {
                 items(comps, key = { it.id }) { c -> CompRow(vm, w, c) }
             }
@@ -127,14 +131,14 @@ private fun CompRow(vm: GameVm, w: World, c: Competition) {
     }
 }
 
-private val COMP_TABS = listOf("Standings", "Matches", "Player stats", "Placements & prizes", "Teams", "History")
+private val COMP_TABS = listOf("Standings", "Matches", "Player stats", "Placements & prizes", "Teams", "History", "Rule changes")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CompScreen(vm: GameVm, w: World, id: Int) {
     val c = w.comps[id]
     val t = Catalogue.get(c.titleId)
-    var tab by remember(id) { mutableIntStateOf(UiDefaults.tab.coerceAtMost(COMP_TABS.size - 1)) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(UiDefaults.tab.coerceAtMost(COMP_TABS.size - 1)) }
     // Stages shown: an event's play-in (its own competition) first, as a separate Play-Ins stage, then the event's stages.
     val playIn = w.comps.firstOrNull { it.season == c.season && c.defKey.isNotEmpty() && it.defKey == c.defKey + ":playin" }
     val mainOf = if (c.defKey.endsWith(":playin")) w.comps.firstOrNull { it.season == c.season && it.defKey == c.defKey.removeSuffix(":playin") } else null
@@ -168,8 +172,19 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                     }
                 }
             }
-            if (editions.size > 1) Row(Modifier.padding(horizontal = 12.dp)) {
-                Select("Edition", editions.map { "${it.season}${if (it.split > 0) " S${it.split}" else ""}" }, editions.indexOf(c)) { vm.go(Screen.Comp(editions[it].id)) }
+            if (c.leagueId >= 0 && c.split > 0) {
+                // A league: one page, the year and the split chosen here (the page switches in place; Back still goes back).
+                val years = editions.map { it.season }.distinct().sortedDescending()
+                val splits = editions.filter { it.season == c.season }.sortedBy { it.split }
+                Row(Modifier.padding(horizontal = 12.dp)) {
+                    if (years.size > 1) Select("Year", years.map { "$it" }, years.indexOf(c.season)) { i ->
+                        val y = years[i]
+                        (editions.firstOrNull { it.season == y && it.split == c.split } ?: editions.filter { it.season == y }.maxByOrNull { it.split })?.let { vm.replace(Screen.Comp(it.id)) }
+                    }
+                    if (splits.size > 1) Select("Split", splits.map { "Split ${it.split}" }, splits.indexOf(c)) { vm.replace(Screen.Comp(splits[it].id)) }
+                }
+            } else if (editions.size > 1) Row(Modifier.padding(horizontal = 12.dp)) {
+                Select("Edition", editions.map { "${it.season}${if (it.split > 0) " S${it.split}" else ""}" }, editions.indexOf(c)) { vm.replace(Screen.Comp(editions[it].id)) }
             }
         }
         if (c.defKey.endsWith(":rivalry")) item {
@@ -227,12 +242,16 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
         }
         item {
             val champ = c.placements.firstOrNull()?.takeIf { c.done }
+            // An MVP for each stage once it is over (Regular Season MVP, Playoffs MVP, Swiss Stage MVP…), then the competition's.
+            val stageMvps = if (c.stages.size >= 2) c.stages.indices.mapNotNull { si -> dev.uem.em.comp.Progress.stageMvp(w, c, si).takeIf { it >= 0 }?.let { si to it } } else emptyList()
+            val stageTiles = stageMvps.map { (si, pid) -> Tile("${c.stages[si].name} MVP", w.players[pid].handle, w.teams.getOrNull(c.stageStat(si, pid)?.teamId ?: -1)?.short, Ui.gold) }
             Tiles(listOfNotNull(
                 Tile("Prize pool", formatMoney(c.prizePool)),
                 Tile("Teams", "${c.teamIds.size}", entrantSummary(c)),
                 Tile("Format", c.stages.joinToString(" / ") { "Bo${it.bestOf}" }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it.type) }),
                 if (champ != null) Tile("Champion", w.teams[champ].short, w.teams[champ].name, Ui.gold) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(c.status)),
-                if (c.mvp >= 0) Tile("MVP", w.players[c.mvp].handle, w.teams.getOrNull(teamInComp(w, c, c.mvp))?.short, Ui.gold) else null,
+                if (c.mvp >= 0) Tile(if (c.stages.size >= 2) "Competition MVP" else "MVP", w.players[c.mvp].handle, w.teams.getOrNull(teamInComp(w, c, c.mvp))?.short, Ui.gold) else null,
+            ) + stageTiles + listOfNotNull(
                 Tile("Matches", "${c.stages.sumOf { s -> s.fixtureIds.count { w.fixtures[it].done } }} / ${c.stages.sumOf { it.fixtureIds.size }}", "played"),
             ))
         }
@@ -268,6 +287,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             2 -> item { CompPlayerStats(vm, w, c) }
             3 -> item { Placements(vm, w, c) }
             5 -> item { CompHistory(vm, w, c) }
+            6 -> item { RuleChanges(vm, w, c) }
             else -> { item { Entrants(vm, w, c) }; item { RaceCard(vm, w, c) }; if (c.tier == CompTier.WORLDS && dev.uem.em.comp.Formats.applies(c.titleId)) item { FormatCard(w, c.titleId) } }
         }
         item { Gap(16) }
@@ -374,7 +394,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.stageMatches(vm: Game
         val sel = pick.coerceIn(0, options.size - 1)
         fun choose(i: Int) { pick = i; FixtureFilters.chosen[navKey] = options[i].key }
         // Groups: a second filter, the matchday within the group.
-        var day by remember(navKey, sel) { mutableIntStateOf(0) }
+        var day by androidx.compose.runtime.saveable.rememberSaveable(navKey, sel) { androidx.compose.runtime.mutableStateOf(0) }
         val days = if (kind == "group") listOf(FixtureFilters.Bucket("all", "All matchdays", options[sel].fixtures)) + FixtureFilters.matchdays(options[sel].fixtures) else emptyList()
         val shown = if (kind == "group") days.getOrElse(day) { days.first() } else options[sel]
         Column {
@@ -420,22 +440,27 @@ fun FixtureRow(vm: GameVm, w: World, f: Fixture) {
 @Composable
 private fun CompPlayerStats(vm: GameVm, w: World, c: Competition) {
     val t = Catalogue.get(c.titleId)
-    var g by remember { mutableIntStateOf(0) }
-    var team by remember { mutableIntStateOf(-1) }
+    var g by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var team by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
     val gs = groups(t)
     val cols = gs[g.coerceIn(0, gs.size - 1)].second
     val idx: (String) -> Int = { t.statIndex[it] ?: -1 }
-    val teams = c.pstats.values.map { it.teamId }.distinct().filter { it >= 0 }.sortedBy { w.teams[it].name }
+    // Range: every stage combined, or one stage (Regular Season, Playoffs, Swiss Stage, Knockout Stage…).
+    val stagesWithStats = remember(c.id, vm.version) { c.stages.indices.filter { si -> c.stageStats.keys.any { it / dev.uem.em.model.STAGE_KEY == si } } }
+    var range by androidx.compose.runtime.saveable.rememberSaveable(c.id) { androidx.compose.runtime.mutableStateOf(0) }
+    val stats: Map<Int, CompStats> = remember(c.id, range, vm.version) { stagesWithStats.getOrNull(range - 1)?.let { c.stageRows(it) } ?: c.pstats }
+    val teams = stats.values.map { it.teamId }.distinct().filter { it >= 0 }.sortedBy { w.teams[it].name }
     // A team that went out early has few games: rates like KDA are noise there, so a minimum applies (40% of the most games by default).
-    var minIdx by remember { mutableIntStateOf(1) }
-    val maxGp = c.pstats.values.maxOfOrNull { it.gp } ?: 0
+    var minIdx by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }
+    val maxGp = stats.values.maxOfOrNull { it.gp } ?: 0
     val minNeeded = listOf(1, (maxGp * 0.4).toInt(), (maxGp * 0.6).toInt())[minIdx.coerceIn(0, 2)].coerceAtLeast(1)
-    val rows = c.pstats.entries.filter { it.value.gp >= (if (team >= 0) 1 else minNeeded) && (team < 0 || it.value.teamId == team) }.toList()
+    val rows = stats.entries.filter { it.value.gp >= (if (team >= 0) 1 else minNeeded) && (team < 0 || it.value.teamId == team) }.toList()
     Card("Player stats", right = { Muted("${rows.size} players", 11) }) {
         Row {
             Select("Stats", gs.map { it.first }, g) { g = it }
-            Select("Team", listOf("All teams") + teams.map { w.teams[it].short }, if (team < 0) 0 else teams.indexOf(team) + 1) { team = if (it == 0) -1 else teams[it - 1] }
+            Select("Team", listOf("All teams") + teams.map { w.teams[it].short }, if (team < 0) 0 else (teams.indexOf(team) + 1).coerceAtLeast(0)) { team = if (it == 0) -1 else teams[it - 1] }
         }
+        if (stagesWithStats.size >= 2) Select("Range", listOf("Combined") + stagesWithStats.map { c.stages[it].name }, range.coerceIn(0, stagesWithStats.size)) { range = it }
         if (team < 0) Select("Min. games", listOf("any", "${(maxGp * 0.4).toInt().coerceAtLeast(1)}+ (40%)", "${(maxGp * 0.6).toInt().coerceAtLeast(1)}+ (60%)"), minIdx) { minIdx = it }
         if (rows.isEmpty()) Muted("No games played yet.")
         else SortTable(rows, listOf<SCol<Map.Entry<Int, CompStats>>>(
@@ -451,7 +476,9 @@ private fun Placements(vm: GameVm, w: World, c: Competition) {
         if (!c.done) {
             Muted("Prize money by placing (paid when the competition ends):", 12)
             if (c.tier != dev.uem.em.model.CompTier.CUSTOM && c.prizePool > 0) Muted("The pool moves with the game's popularity, the event's reputation and its local market: " + dev.uem.em.comp.Prizes.explain(w, c), 10)
-            Economy.PRIZE_SPLIT.forEachIndexed { i, sh -> KV(ordinal(i + 1), "${formatMoney(c.prizePool * sh)}${c.circuitPoints.getOrNull(i)?.takeIf { it > 0 }?.let { " · $it pts" } ?: ""}") }
+            Muted("Every team is paid; the gaps between places are kept small.", 10)
+            val n = c.teamIds.size.takeIf { it > 0 } ?: c.entrants.sumOf { r -> r.split(':').getOrNull(2)?.toIntOrNull()?.takeIf { it in 1..32 } ?: 1 }.coerceIn(2, 32)
+            Economy.prizeShares(n).forEachIndexed { i, sh -> KV(ordinal(i + 1), "${formatMoney(c.prizePool * sh)}${c.circuitPoints.getOrNull(i)?.takeIf { it > 0 }?.let { " · $it pts" } ?: ""}") }
             return@Card
         }
         c.placements.forEachIndexed { i, tid ->
@@ -459,7 +486,7 @@ private fun Placements(vm: GameVm, w: World, c: Competition) {
                 Text(if (i == 0) "🏆" else ordinal(i + 1), color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
                 Column(Modifier.weight(1f)) { TeamChip(w, tid, vm, 18.dp, bold = i == 0) }
                 Column(horizontalAlignment = Alignment.End) {
-                    Economy.PRIZE_SPLIT.getOrNull(i)?.let { Text(formatMoney(c.prizePool * it), color = Ui.text, fontSize = 12.sp) }
+                    Economy.prizeShares(c.placements.size).getOrNull(i)?.let { Text(formatMoney(c.prizePool * it), color = Ui.text, fontSize = 12.sp) }
                     c.circuitPoints.getOrNull(i)?.takeIf { it > 0 }?.let { Muted("$it circuit pts", 10) }
                 }
             }
@@ -487,7 +514,7 @@ private fun Entrants(vm: GameVm, w: World, c: Competition) {
 internal fun compFamily(w: World, c: dev.uem.em.model.Competition): List<dev.uem.em.model.Competition> {
     fun key(x: dev.uem.em.model.Competition) = x.name.replace(Regex("\\b(19|20)\\d{2}\\b"), "").replace(Regex("\\s+"), " ").trim().lowercase()
     return w.comps.filter { o -> o.titleId == c.titleId && o.tier == c.tier && o.done && o.placements.isNotEmpty() &&
-        (if (c.leagueId >= 0) o.leagueId == c.leagueId && o.split == c.split else o.leagueId < 0 && key(o) == key(c)) }.sortedByDescending { it.season }
+        (if (c.leagueId >= 0) o.leagueId == c.leagueId else o.leagueId < 0 && key(o) == key(c)) }.sortedWith(compareByDescending<dev.uem.em.model.Competition> { it.season }.thenByDescending { it.split })
 }
 
 /** The MVP of a competition's final (the final series' MVP), or -1. */
@@ -495,8 +522,8 @@ internal fun compFamily(w: World, c: dev.uem.em.model.Competition): List<dev.uem
 internal fun entrantSummary(c: dev.uem.em.model.Competition): String = c.entrants.map { it.substringBefore(':') }.distinct().joinToString {
     when (it) {
         "league" -> "league teams"; "top", "pseed" -> "qualified from leagues"; "circuit" -> "circuit points"; "invite" -> "invited"
-        "rest" -> "best of the rest"; "allstar" -> "all-star squads"; "qual", "lcq" -> "qualifiers"; "msiwin" -> "mid-season champion"
-        "msiseed" -> "extra seed"; "rival" -> "rival leagues' best"; "bottom", "bottomnth" -> "league's last places"; "promo", "promonth" -> "lower leagues' best"
+        "rest" -> "best of the rest"; "allstar" -> "all-star squads"; "rivalstar" -> "leagues' select squads"; "rivalcont" -> "continents' select squads"; "qual", "lcq" -> "qualifiers"; "msiwin" -> "mid-season champion"
+        "msiseed", "msiregion" -> "best regions' extra seeds"; "rival" -> "rival leagues' best"; "bottom", "bottomnth" -> "league's last places"; "promo", "promonth" -> "lower leagues' best"
         "nation", "nations" -> "national teams"; else -> it
     }
 }
@@ -514,15 +541,23 @@ private fun CompHistory(vm: GameVm, w: World, c: dev.uem.em.model.Competition) {
     val family = remember(c.id, vm.version) { compFamily(w, c) }
     Card("Champions in the save") {
         if (family.isEmpty()) Muted("No finished edition yet.")
+        // A league: each year with its splits' champions (newest first).
         for (e in family) Column(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(e.id)) }.padding(vertical = 5.dp)) {
+            if (e.split > 0 && family.firstOrNull { it.season == e.season } === e) {
+                Text("${e.season}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                // The league's Player of the Year (over every split of the year).
+                w.awards.firstOrNull { a -> a.season == e.season && a.name.endsWith("Player of the Year") && a.compId >= 0 && w.comps.getOrNull(a.compId)?.leagueId == e.leagueId }?.let { a ->
+                    w.players.getOrNull(a.playerId)?.let { p -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("Player of the Year ", 11); PlayerChip(p, vm, 16.dp); w.teams.getOrNull(a.teamId)?.let { Muted(" · ${it.short}", 11) } } }
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${e.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
+                Text(if (e.split > 0) "Split ${e.split}" else "${e.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(52.dp))
                 Text("🏆 ", fontSize = 13.sp)
                 Column(Modifier.weight(1f)) { TeamChip(w, e.placements[0], vm, 18.dp) }
                 e.placements.getOrNull(1)?.let { Muted("def. ${w.teams[it].short}", 11) }
             }
             val mvp = w.players.getOrNull(e.mvp); val fm = w.players.getOrNull(finalsMvp(w, e))
-            if (mvp != null || fm != null) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 44.dp)) {
+            if (mvp != null || fm != null) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 52.dp)) {
                 // With the team they won it with (players move on).
                 mvp?.let { Muted("MVP ", 11); PlayerChip(it, vm, 14.dp); w.teams.getOrNull(teamInComp(w, e, it.id))?.let { t -> Muted(" (${t.short})", 11) } }
                 fm?.let { Muted("  ·  Finals MVP ", 11); PlayerChip(it, vm, 14.dp); w.teams.getOrNull(teamInComp(w, e, it.id))?.let { t -> Muted(" (${t.short})", 11) } }

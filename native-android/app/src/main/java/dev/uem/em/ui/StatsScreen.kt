@@ -35,7 +35,7 @@ private val STATS_TABS = listOf("Leaderboards", "Records", "Head-to-head", "Seas
 @Composable
 fun StatsScreen(vm: GameVm, w: World) {
     var title by remember { mutableStateOf(w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId } ?: "lol") }
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     LazyColumn(Modifier.fillMaxSize()) {
         item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
         item { Tabs(STATS_TABS, tab) { tab = it } }
@@ -57,9 +57,9 @@ private class Agg(val p: Player, val gp: Int, val wins: Int, val rating: Double,
 private fun Leaderboards(vm: GameVm, w: World, title: String) {
     val t = Catalogue.get(title)
     val seasons = (w.players.flatMap { p -> p.stats.filter { it.titleId == title }.map { it.season } } + w.season).distinct().sortedDescending()
-    var si by remember(title) { mutableIntStateOf(0) }
-    var role by remember(title) { mutableIntStateOf(-1) }
-    var minGp by remember { mutableIntStateOf(1) }
+    var si by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
+    var role by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(-1) }
+    var minGp by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }
     val season = seasons.getOrElse(si) { w.season }
     val rows = remember(title, season, vm.version) {
         w.players.mapNotNull { p ->
@@ -153,8 +153,8 @@ private fun HeadToHead(vm: GameVm, w: World, title: String) {
     val teams = w.teams.filter { it.titleId == title && (it.active || it.trophies.isNotEmpty()) }.sortedByDescending { it.elo }
     if (teams.size < 2) { Card { Muted("Not enough teams.") }; return }
     val mine = teams.indexOfFirst { w.isUserTeam(it.id) }.takeIf { it >= 0 } ?: 0
-    var ai by remember(title) { mutableIntStateOf(mine) }
-    var bi by remember(title) { mutableIntStateOf(if (mine == 0) 1 else 0) }
+    var ai by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(mine) }
+    var bi by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(if (mine == 0) 1 else 0) }
     val ta = teams[ai.coerceIn(0, teams.size - 1)]
     val tb = teams[bi.coerceIn(0, teams.size - 1)]
     val fx = w.fixtures.filter { it.done && ((it.a == ta.id && it.b == tb.id) || (it.a == tb.id && it.b == ta.id)) }.sortedByDescending { it.day }
@@ -182,9 +182,9 @@ private fun HeadToHead(vm: GameVm, w: World, title: String) {
 @Composable
 private fun SeasonView(vm: GameVm, w: World, title: String) {
     val t = Catalogue.get(title)
-    var review by remember { mutableIntStateOf(0) }
+    var review by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val seasons = w.comps.map { it.season }.distinct().sortedDescending()
-    var si by remember { mutableIntStateOf(0) }
+    var si by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val season = seasons.getOrElse(si) { w.season }
     Row(Modifier.padding(horizontal = 12.dp)) { Select("Season", seasons.map { "$it" }, si) { si = it }; Tabs(listOf("Preview", "Review"), review) { review = it } }
     if (review == 0) {

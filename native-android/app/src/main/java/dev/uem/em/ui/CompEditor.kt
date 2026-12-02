@@ -33,8 +33,8 @@ import kotlin.math.roundToInt
 /** Create, edit, publish and cancel user competitions (seven games; formats the generators support). */
 @Composable
 fun CompEditorScreen(vm: GameVm, w: World) {
-    var editing by remember { mutableIntStateOf(-1) }
-    var rev by remember { mutableIntStateOf(0) }
+    var editing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
+    var rev by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val c = w.customComps.firstOrNull { it.id == editing }
     if (c == null) {
         LazyColumn(Modifier.fillMaxSize()) {

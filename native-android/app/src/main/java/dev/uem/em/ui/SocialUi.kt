@@ -44,14 +44,14 @@ import dev.uem.em.titles.Catalogue
  */
 @Composable
 fun SocialScreen(vm: GameVm, w: World) {
-    var platform by remember { mutableIntStateOf(0) }
+    var platform by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val mineTeams = remember(vm.version) {
         (w.orgs.getOrNull(w.userOrg)?.teams.orEmpty() + w.followed).toSet()
     }
     val games = listOf<String?>(null) + w.titles
-    var game by remember { mutableIntStateOf(0) }
-    var mine by remember { mutableStateOf(false) }
-    var tone by remember { mutableIntStateOf(0) }
+    var game by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var mine by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var tone by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val feed = remember(w.day, vm.version, game, mine) { Social.feed(w, games[game], if (mine) mineTeams else emptySet()) }
     val pf = Social.PLATFORMS[platform]
     val shown = feed.filter { it.platform == pf && (tone == 0 || Social.toneLabel(it.tone) == Social.TONES[tone]) }
@@ -138,7 +138,7 @@ private fun commentCount(list: List<Social.Comment>): Int = list.sumOf { 1 + com
 
 @Composable
 private fun AgoraPost(w: World, p: Social.Post) {
-    var open by remember(p.key) { mutableStateOf(false) }
+    var open by androidx.compose.runtime.saveable.rememberSaveable(p.key) { androidx.compose.runtime.mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).background(Ui.card, RoundedCornerShape(10.dp)).clickable { open = !open }.padding(10.dp)) {
         Column(Modifier.width(42.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("▲", color = Color(0xFFFF8B3D), fontSize = 14.sp)
@@ -198,7 +198,7 @@ private fun Poll(poll: List<Pair<String, Int>>) {
 
 @Composable
 private fun ChirpPost(w: World, p: Social.Post) {
-    var open by remember(p.key) { mutableStateOf(false) }
+    var open by androidx.compose.runtime.saveable.rememberSaveable(p.key) { androidx.compose.runtime.mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card, RoundedCornerShape(10.dp)).clickable { open = !open }.padding(10.dp)) {
         Avatar(w, p.author); HGap(8)
         Column(Modifier.weight(1f)) {
@@ -218,7 +218,7 @@ private fun ChirpPost(w: World, p: Social.Post) {
 
 @Composable
 private fun LensPost(w: World, p: Social.Post) {
-    var open by remember(p.key) { mutableStateOf(false) }
+    var open by androidx.compose.runtime.saveable.rememberSaveable(p.key) { androidx.compose.runtime.mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).background(Ui.card, RoundedCornerShape(12.dp)).clickable { open = !open }) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(w, p.author, 28); HGap(8)
@@ -263,7 +263,7 @@ private fun LensImage(w: World, img: Social.Image) {
 
 @Composable
 private fun FanbasePost(w: World, p: Social.Post) {
-    var open by remember(p.key) { mutableStateOf(false) }
+    var open by androidx.compose.runtime.saveable.rememberSaveable(p.key) { androidx.compose.runtime.mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).background(Ui.card, RoundedCornerShape(10.dp)).clickable { open = !open }.padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Avatar(w, p.author, 30); HGap(8)
