@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
 @Composable
 fun ScheduleScreen(vm: GameVm, w: World) {
     var scope by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
-    var title by remember { mutableStateOf(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId ?: "lol") }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId ?: "lol") }
     val ids: Set<Int> = when (scope) {
         0 -> w.teams.filter { w.isUserTeam(it.id) }.map { it.id }.toSet()
         1 -> w.followed.toSet()

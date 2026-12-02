@@ -26,6 +26,13 @@ object QuickSim {
         return if (all <= 0.0) (if (Regex("mage|nuker").containsMatchIn(cls)) 1.0 else 0.0) else mg / all
     }
 
+    /**
+     * How strongly the quick model follows the strength gap, per game, so that a favourite wins about as often as on the
+     * full engines (measured by QuickCalibrationTest: the same series on both). 1 = the model's base curve.
+     */
+    val SLOPE = HashMap(mapOf("mlbb" to 0.65, "hok" to 0.4, "dota2" to 0.9, "lol" to 0.35, "wildrift" to 0.3, "valorant" to 0.2, "cs2" to 0.05))
+    fun slope(titleId: String) = SLOPE[titleId] ?: 1.0
+
     /** Typical kills per game in the full engines (both teams). */
     private val KILLS = mapOf("mlbb" to 28.0, "wildrift" to 30.0, "hok" to 27.0, "lol" to 30.0, "dota2" to 42.0)
 
@@ -71,7 +78,7 @@ object QuickSim {
         fun idx(k: String) = book.idx(k)
         val K = idx("k"); val D = idx("d"); val A = idx("a"); val GOLD = idx("gold"); val CS = idx("cs"); val DMG = idx("dmg"); val TAKEN = idx("taken")
         val HEAL = idx("heal"); val VISION = idx("vision"); val OBJ = idx("obj"); val TOWERS = idx("towers"); val DN = idx("dn")
-        val diff = (teams[0].overall - teams[1].overall) + (comp[0].total - comp[1].total) * 8 + rng.normal(0.0, 3.5)
+        val diff = ((teams[0].overall - teams[1].overall) + (comp[0].total - comp[1].total) * 8) * slope(t.id) + rng.normal(0.0, 3.5)
         val p0 = logistic(diff / 5.0)
         val winner = if (rng.chance(p0)) 0 else 1
         val dominance = abs(p0 - 0.5) * 2
@@ -171,7 +178,7 @@ object QuickSim {
             val pistol = (round == 0 || round == cfg.half) && !ot
             val buys = Array(2) { s -> bank.teamBuy(s, pistol, teams[s].phase[Phase.ECONOMY.ordinal] / 100, teams[s].aggression / 100, cfg.fullBuy.toDouble(), rng, s == attack).second }
             val purchases = bank.buyRound(round, attack, buys, teams, ult, rng)
-            val pAtk = logistic((str[attack] - str[def]) / 6.0 - defEdge + rng.normal(0.0, 0.25))
+            val pAtk = logistic((str[attack] - str[def]) / 6.0 * slope(t.id) - defEdge + rng.normal(0.0, 0.25))
             val rw = if (rng.chance(pAtk)) attack else def
             val rl = 1 - rw
             val alive = arrayOf(teams[0].players.toMutableList(), teams[1].players.toMutableList())

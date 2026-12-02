@@ -60,12 +60,28 @@ object Formats {
     /** Seeds per league (in [tier1] order) at an event this season. */
     fun seeds(w: World, titleId: String, key: String, tier1: List<League>, format: TitleFormat? = w.formats[titleId]): IntArray {
         val def = defaultSeeds(titleId, key, tier1)
-        val tf = format ?: return def
-        return IntArray(tier1.size) { i -> (tf.seeds["$key:${tier1[i].id}"] ?: def[i]).coerceIn(0, tier1[i].teamIds.size) }
+        val tf = format ?: return fair(def, tier1, key)
+        return fair(IntArray(tier1.size) { i -> (tf.seeds["$key:${tier1[i].id}"] ?: def[i]).coerceIn(0, tier1[i].teamIds.size) }, tier1, key)
     }
 
-    /** Most seeds a league can hold at an event. */
-    fun cap(key: String, l: League): Int = when (key) { "fs" -> 2; "msi" -> minOf(3, maxOf(1, l.teamIds.size / 3)); else -> minOf(6, maxOf(1, l.teamIds.size / 2)) }
+    /** Most seeds a league can hold at an event (world championship: half its clubs, one more for a play-in seed). */
+    fun cap(key: String, l: League): Int = when (key) { "fs" -> 2; "msi" -> minOf(3, maxOf(1, l.teamIds.size / 3)); else -> minOf(6, maxOf(1, l.teamIds.size / 2 + 1)) }
+
+    /** Fair seeds: the leagues at an event are at most two seeds apart (stronger leagues may have more, never far more). */
+    fun isFair(s: IntArray): Boolean { val v = s.filter { it > 0 }; return v.isEmpty() || v.max() - v.min() <= 2 }
+
+    /** Moves seeds from the league with the most (the weakest of them) to the one with the fewest (the strongest of them) until fair. */
+    fun fair(s0: IntArray, tier1: List<League>, key: String): IntArray {
+        val s = s0.copyOf()
+        var guard = 0
+        while (!isFair(s) && guard++ < 50) {
+            val pos = s.indices.filter { s[it] > 0 }
+            val hi = pos.filter { s[it] == pos.maxOf { j -> s[j] } }.last()
+            val lo = pos.filter { s[it] == pos.minOf { j -> s[j] } && s[it] < cap(key, tier1[it]) }.firstOrNull() ?: break
+            s[hi]--; s[lo]++
+        }
+        return s
+    }
 
     /** Indices of [tier1] by recent international results, best first (leagues without results by strength). */
     fun rankIdx(w: World, titleId: String, tier1: List<League>): List<Int> {
@@ -193,10 +209,11 @@ object Formats {
     fun defaultWorldPlayIn(w: World, titleId: String, season: Int) {
         if (!applies(titleId)) return
         val tf = of(w, titleId)
-        if (tf.worldPlayIn) return
+        if (tf.worldPlayIn) { regrowWorldMain(w, titleId, season); return }
         val tier1 = tier1(w, titleId)
         if (tier1.size < 2) return
         tf.worldPlayIn = true
+        tf.worldPlayInFix = true
         val ef = tf.events.getOrPut("worlds") { EventFormat() }
         if (ef.playIn.isNotEmpty()) return
         val t = Catalogue.get(titleId)
@@ -226,32 +243,109 @@ object Formats {
     }
 
     /**
+     * Saves where the first default play-in took two main-event places (the leagues had no room for more seeds then):
+     * the main event gets them back, as two more seeds for the play-in (announced).
+     */
+    private fun regrowWorldMain(w: World, titleId: String, season: Int) {
+        val tf = of(w, titleId)
+        if (tf.worldPlayInFix) return
+        tf.worldPlayInFix = true
+        val ef = tf.events["worlds"] ?: return
+        if (ef.playIn.isEmpty() || ef.size !in 1 until 16) return
+        if (tf.log.any { it.event == "worlds" && it.kind in setOf("shrink", "expand", "playin~", "pisize", "pidirect") }) return
+        val tier1 = tier1(w, titleId)
+        if (tier1.size < 2) return
+        val x = Ctx(w, Catalogue.get(titleId), tf, tier1, Rng.derive(w.seed, "regrow-playin", titleId), emptyMap())
+        val k = 16 - ef.size
+        val before = x.seedsOf("worlds")
+        val after = x.adjust("worlds", k) ?: return
+        x.set("worlds", after)
+        val n0 = ef.size
+        ef.size = 16
+        val ev = eventName(titleId, "worlds")
+        val text = "$ev main event back to 16 teams (from $n0): the ${playInLabel(titleId).lowercase()} now adds seeds (${x.diff("worlds", before, after)})"
+        tf.log.add(FormatChange(season, w.day, "expand", "worlds", text, "The play-in should bring more teams to the event, not take places from the main stage.", x.changed(before, after, true), x.changed(before, after, true), "$titleId-$season-pi2", season, "effective"))
+        w.news.add(News(w.day, "$ev main event back to 16 teams", "From $season: $text."))
+    }
+
+    /**
      * VALORANT, Counter-Strike and Dota 2 (outside the evolving formats): whether this season's world championship
      * has its play-in / wild card. On by default; each new season there is a small chance the organiser drops it (or
      * brings it back), announced in the news and on the Rule changes tab.
      */
-    fun simpleWorldPlayIn(w: World, titleId: String, season: Int): Boolean {
+    /** A world championship's shape outside the evolving formats: main-event teams, and its play-in (teams, places through). */
+    class WorldShape(val main: Int, val playIn: Boolean, val teams: Int, val adv: Int)
+
+    /**
+     * VALORANT, Counter-Strike and Dota 2: this season's world championship shape. The play-in is on by default; each
+     * new season the organiser may review one thing (about one season in six): drop or bring back the play-in, two more
+     * or fewer play-in teams, one more or one fewer through it, or a main event of 12, 16 or 20 teams. Announced in the
+     * news and on the Rule changes tab.
+     */
+    fun simpleWorld(w: World, titleId: String, season: Int, defTeams: Int, defAdv: Int): WorldShape {
         val tf = of(w, titleId)
         val ef = tf.events.getOrPut("worlds") { EventFormat() }
-        val label = playInLabel(titleId)
+        val label = playInLabel(titleId).lowercase()
         val ev = eventName(titleId, "worlds")
-        if (!tf.worldPlayIn) {
-            tf.worldPlayIn = true
-            ef.playIn = "group4"
-            if (w.comps.any { it.titleId == titleId && it.season < season }) {
-                tf.log.add(FormatChange(season, w.day, "playin+", "worlds", "$ev adds a ${label.lowercase()}: the qualifiers' next teams play for the last places", "Every game's world championship now opens with a ${label.lowercase()}.", id = "$titleId-$season-pi", effective = season, status = "effective"))
-                w.news.add(dev.uem.em.model.News(w.day, "$ev adds a ${label.lowercase()}", "From $season the qualifiers' next teams play a ${label.lowercase()} for the last places at $ev."))
-            }
-        } else if (tf.log.none { it.season == season && it.kind.startsWith("playin") } && w.comps.any { it.titleId == titleId && it.season == season - 1 }
-            && Rng.derive(w.seed, "playin-review", titleId, season).chance(0.12)) {
-            val on = ef.playIn.isEmpty()
-            ef.playIn = if (on) "group4" else ""
-            val text = if (on) "$ev brings back its ${label.lowercase()}" else "$ev drops its ${label.lowercase()}: every qualified team goes straight to the main event"
-            tf.log.add(FormatChange(season, w.day, if (on) "playin+" else "playin-", "worlds", text, if (on) "More teams get a shot at the world stage." else "A shorter event with every qualified team in the main event.",
-                id = "$titleId-$season-pi", effective = season, status = "effective"))
-            w.news.add(dev.uem.em.model.News(w.day, text, "From $season: ${text.replaceFirstChar { it.lowercase() }}."))
+        fun shape() = WorldShape(ef.size.takeIf { it > 0 } ?: 16, ef.playIn.isNotEmpty(), ef.playInTeams.takeIf { it > 0 } ?: defTeams, ef.playInAdvance.takeIf { it > 0 } ?: defAdv)
+        fun log(kind: String, text: String, why: String) {
+            tf.log.add(FormatChange(season, w.day, kind, "worlds", text, why, id = "$titleId-$season-pi", effective = season, status = "effective"))
+            w.news.add(News(w.day, text, "From $season: ${text.replaceFirstChar { it.lowercase() }}. $why"))
         }
-        return ef.playIn.isNotEmpty()
+        if (!tf.worldPlayIn) {
+            tf.worldPlayIn = true; tf.worldPlayInFix = true
+            ef.playIn = "group4"
+            if (w.comps.any { it.titleId == titleId && it.season < season })
+                log("playin+", "$ev adds a $label: the qualifiers' next teams play for the last places", "Every game's world championship now opens with a $label.")
+            return shape()
+        }
+        if (tf.log.any { it.season == season && it.id == "$titleId-$season-pi" } || w.comps.none { it.titleId == titleId && it.season == season - 1 }) return shape()
+        val rng = Rng.derive(w.seed, "world-review", titleId, season)
+        if (!rng.chance(0.16)) return shape()
+        val cur = shape()
+        val opts = ArrayList<String>()
+        opts.add("toggle")
+        if (cur.playIn) { opts.add("teams"); opts.add("adv") }
+        opts.add("main")
+        when (rng.pick(opts)) {
+            "toggle" -> {
+                val on = ef.playIn.isEmpty()
+                ef.playIn = if (on) "group4" else ""
+                log(if (on) "playin+" else "playin-", if (on) "$ev brings back its $label" else "$ev drops its $label: every qualified team goes straight to the main event",
+                    if (on) "More teams get a shot at the world stage." else "A shorter event with every qualified team in the main event.")
+            }
+            "teams" -> {
+                val n = if (cur.teams >= 6) cur.teams - 2 else cur.teams + 2
+                if (n <= cur.adv) return shape()
+                ef.playInTeams = n
+                log("pisize", "$ev $label: ${cur.teams} → $n teams for ${cur.adv} place${if (cur.adv > 1) "s" else ""}", if (n > cur.teams) "More of each region's teams get a shot through the $label." else "A shorter $label.")
+            }
+            "adv" -> {
+                val a = if (cur.adv >= 3 || (cur.adv > 1 && rng.chance(0.5))) cur.adv - 1 else cur.adv + 1
+                if (a < 1 || a >= cur.teams) return shape()
+                ef.playInAdvance = a
+                log("pidirect", "$ev: the $label sends ${cur.adv} → $a teams to the main event (${cur.main - cur.adv} → ${cur.main - a} go straight in)",
+                    if (a > cur.adv) "More of the main event's places are earned in the $label." else "More teams go straight to the main event.")
+            }
+            else -> {
+                val m = when (cur.main) { 12 -> 16; 20 -> 16; else -> if (rng.chance(0.5)) 20 else 12 }
+                ef.size = m
+                log(if (m > cur.main) "expand" else "shrink", "$ev ${if (m > cur.main) "expands" else "shrinks"} from ${cur.main} to $m teams in the main event",
+                    if (m > cur.main) "More of every region's teams at the world championship." else "Fewer, stronger teams at the world championship.")
+            }
+        }
+        return shape()
+    }
+
+    /** [total] places over [n] regions, best-ranked first, at most two apart (a little more for the best-ranked). */
+    fun fairSplit(total: Int, n: Int): IntArray {
+        if (n <= 0) return IntArray(0)
+        val s = IntArray(n) { total / n }
+        for (i in 0 until total % n) s[i]++
+        // A small edge for the strongest regions while staying within two places.
+        var i = n - 1
+        while (i > 0 && s[0] + 1 - (s[i] - 1) <= 2 && s[i] > 1) { s[0]++; s[i]--; i-- }
+        return s
     }
 
     /** Days a play-in takes before the main event starts. */
@@ -440,8 +534,9 @@ object Formats {
                 var moved = false
                 for (i in if (delta > 0) rank else rank.reversed()) {
                     if (left == 0) break
-                    if (delta > 0 && s[i] < cap(key, tier1[i])) { s[i]++; left--; moved = true }
-                    else if (delta < 0 && s[i] > 1) { s[i]--; left--; moved = true }
+                    // Never more than two seeds between leagues.
+                    if (delta > 0 && s[i] < cap(key, tier1[i])) { s[i]++; if (isFair(s)) { left--; moved = true } else s[i]-- }
+                    else if (delta < 0 && s[i] > 1) { s[i]--; if (isFair(s)) { left--; moved = true } else s[i]++ }
                 }
                 if (!moved) break
             }
@@ -471,6 +566,7 @@ object Formats {
         val kinds = arrayListOf<Pair<String, Double>>(
             "seeds:worlds" to 3.0, "seeds:msi" to 2.0, "size:worlds" to 1.1, "size:msi" to 0.9, "size:fs" to 0.5,
             "playin:worlds" to 1.6, "playin:msi" to 1.0, "stage:worlds" to 1.2, "stage:msi" to 0.9, "stage:fs" to 0.6,
+            "pisize:worlds" to 0.9, "pisize:msi" to 0.4, "pidirect:worlds" to 0.8, "pidirect:msi" to 0.4,
             "bo:worlds" to 0.8, "bo:msi" to 0.6, "qual" to 0.8, "winner" to 0.4, "runner" to 0.4, "lcq" to 0.5, "dcgi" to 0.35, "prorel" to 1.0,
             "promofmt" to 0.5, "cacl" to 0.25,
         )
@@ -599,6 +695,7 @@ object Formats {
                 }
                 val (a, b) = best ?: return null
                 val after = s.copyOf().also { it[a]++; it[b]-- }
+                if (!isFair(after)) return null
                 x.set(key, after)
                 val la = x.tier1[a]; val lb = x.tier1[b]
                 return fc("seeds", "$ev seeds: ${la.short} ${s[a]} → ${after[a]}, ${lb.short} ${s[b]} → ${after[b]}",
@@ -662,6 +759,31 @@ object Formats {
                         "A new route into the main event for the lower seeds.", x.changed(before, after, delta > 0) + x.changed(before, after, delta < 0), x.changed(before, after, true))
                 }
                 return null
+            }
+            // Play-in size: more (or fewer) seeds, all of them in the play-in; the main event keeps its places.
+            "pisize" -> {
+                val ef = x.tf.events[key]?.takeIf { it.playIn.isNotEmpty() && it.size > 0 } ?: return null
+                val p0 = x.playInSize(key)
+                val grow = when { p0 + 2 > 16 -> false; p0 - 2 <= ef.playInAdvance -> true; else -> rng.chance(0.55) }
+                val before = x.seedsOf(key)
+                val after = x.adjust(key, if (grow) 2 else -2) ?: return null
+                x.set(key, after)
+                val label = playInLabel(x.t.id).lowercase()
+                return fc("pisize", "$ev $label: $p0 → ${x.playInSize(key)} teams for ${ef.playInAdvance} place${if (ef.playInAdvance > 1) "s" else ""} in the main event (${x.diff(key, before, after)})",
+                    if (grow) "More of each region's teams get a shot at the main event through the $label." else "A shorter $label: fewer extra seeds.",
+                    x.changed(before, after, grow), if (grow) x.changed(before, after, true) else emptyList())
+            }
+            // How many go through the play-in: the main event keeps its size, so it has one direct place fewer (or more).
+            "pidirect" -> {
+                val ef = x.tf.events[key]?.takeIf { it.playIn.isNotEmpty() && it.size > 0 } ?: return null
+                val p = x.playInSize(key)
+                val a = ef.playInAdvance
+                val up = when { a + 1 >= p + 1 || a >= 8 || ef.size - (a + 1) < 4 -> false; a <= 1 -> true; else -> rng.chance(0.5) }
+                if (!up && a <= 1) return null
+                ef.playInAdvance = a + if (up) 1 else -1
+                val label = playInLabel(x.t.id).lowercase()
+                return fc("pidirect", "$ev: ${ef.size - a} → ${ef.size - ef.playInAdvance} teams straight into the main event, the $label ($p → ${x.playInSize(key)} teams) sends $a → ${ef.playInAdvance} on",
+                    if (up) "More of the main event's places are earned in the $label." else "More teams go straight to the main event.")
             }
             // Main-stage format: Swiss ↔ groups, single ↔ double elimination.
             "stage" -> {

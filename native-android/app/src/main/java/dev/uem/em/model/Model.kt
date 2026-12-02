@@ -468,6 +468,8 @@ class EventFormat(
     var runner: Int = -1,
     /** Main-event size when it has a play-in (0: every seed goes straight in). */
     var size: Int = 0,
+    /** Teams in the play-in where the organiser sets it directly (VALORANT, CS2, Dota 2; 0: the default). */
+    var playInTeams: Int = 0,
 )
 
 /** A change to a game's competitions, announced with a major patch. */
@@ -509,6 +511,8 @@ class TitleFormat(
     var allStar: Boolean = true,
     /** The world championship's play-in (wildcard) has been given its default (once per save; after that only reviews change it). */
     var worldPlayIn: Boolean = false,
+    /** A main event the first default play-in shrank has been given its places back (play-ins add seeds instead). */
+    var worldPlayInFix: Boolean = false,
 )
 
 /** A competition change announced in advance: applied when [effective]'s calendar is drawn up. */

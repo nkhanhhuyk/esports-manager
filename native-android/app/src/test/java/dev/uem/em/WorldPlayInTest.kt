@@ -51,14 +51,42 @@ class WorldPlayInTest {
             assertTrue("$id: the rule book lists the play-in", lines.any { it.key == "pi:teams" } && lines.any { it.key.startsWith("stage:pi:") })
             out.appendLine("$id: ${pi.teamIds.size} teams → ${pi.placements.take(adv).map { w.teams[it].short }} to ${main.name} (${main.teamIds.size} teams); MVP ${w.players[pi.mvp].handle}")
         }
+        // Main events keep (at least) 16 teams: the play-in adds seeds; every event's seeds at most two apart.
+        for (id in listOf("lol", "mlbb", "hok", "wildrift")) {
+            val main = w.comps.first { it.season == season && it.defKey == "$id:worlds" }
+            assertTrue("$id: main event ${main.teamIds.size} teams", main.teamIds.size >= 16)
+            val tier1 = Formats.tier1(w, id)
+            for (key in Formats.KEYS) assertTrue("$id $key seeds fair: ${Formats.seeds(w, id, key, tier1).toList()}", Formats.isFair(Formats.seeds(w, id, key, tier1)))
+        }
+        // Reviews: the play-in's size and how many go through change, and the next calendar follows.
+        val lolT = dev.uem.em.titles.Catalogue.get("lol")
+        val c1 = Formats.force(w, lolT, "pisize:worlds", dev.uem.em.core.Rng.of("pisize"))
+        val c2 = Formats.force(w, lolT, "pidirect:worlds", dev.uem.em.core.Rng.of("pidirect"))
+        out.appendLine("reviews: ${c1?.text} | ${c2?.text}")
+        assertTrue("play-in size reviewed", c1 != null)
+        // VALORANT, CS2, Dota 2: a bigger main event, a six-team play-in with three through.
+        for (id in listOf("valorant", "cs2", "dota2")) Formats.of(w, id).events["worlds"]!!.apply { size = 20; playInTeams = 6; playInAdvance = 3 }
+        val first0 = w.comps.size
+        Season.plan(w, w.season + 1)
+        val planned = w.comps.drop(first0)
+        for (id in listOf("valorant", "cs2", "dota2")) {
+            val main = planned.first { it.defKey == "$id:worlds" }
+            val pi = planned.first { it.defKey == "$id:worlds:playin" }
+            val adv = main.entrants.first { it.startsWith("qual:${pi.id}:") }.substringAfterLast(':').toInt()
+            out.appendLine("$id ${w.season + 1}: main ${main.entrants} | ${pi.name} ${pi.entrants} → $adv")
+            assertEquals("$id: three through", 3, adv)
+            assertEquals("$id: six play-in teams", 6, pi.entrants.sumOf { it.split(':')[2].toInt() })
+        }
+        val lolPi = planned.first { it.defKey == "lol:worlds:playin" }
+        out.appendLine("lol ${w.season + 1}: ${Formats.stagesText(lolPi)} ${lolPi.entrants}")
         // An older save (no default applied yet): the play-in comes with the next calendar, announced.
         val tf = Formats.of(w, "lol")
         tf.worldPlayIn = false; tf.events.remove("worlds"); tf.seeds.clear()
         val first = w.comps.size
-        Season.plan(w, w.season + 1)
+        Season.plan(w, w.season + 2)
         val next = w.comps.drop(first)
         assertTrue("LoL next season has its play-in", next.any { it.defKey == "lol:worlds:playin" })
-        assertTrue("announced", tf.log.any { it.kind == "playin+" && it.season == w.season + 1 })
+        assertTrue("announced", tf.log.any { it.kind == "playin+" && it.season == w.season + 2 })
         assertTrue(next.filter { it.tier == CompTier.WORLDS && it.titleId == "lol" }.size == 1)
         println(out)
     }

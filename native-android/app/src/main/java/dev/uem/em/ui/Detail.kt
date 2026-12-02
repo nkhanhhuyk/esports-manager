@@ -181,8 +181,8 @@ class SCol<T>(val title: String, val width: Dp, val alignEnd: Boolean = true, va
 /** A table whose column titles sort it (tap again to reverse); scrolls sideways when wide. */
 @Composable
 fun <T> SortTable(rows: List<T>, cols: List<SCol<T>>, initialSort: Int = -1, limit: Int = 400, onRow: ((T) -> Unit)? = null, highlight: (T) -> Boolean = { false }, initialDesc: Boolean = true) {
-    var sort by remember { mutableStateOf(initialSort) }
-    var desc by remember { mutableStateOf(initialDesc) }
+    var sort by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(initialSort) }
+    var desc by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(initialDesc) }
     val sorted = remember(rows, sort, desc) {
         val k = cols.getOrNull(sort)?.key
         if (k == null) rows else {

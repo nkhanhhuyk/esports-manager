@@ -125,7 +125,10 @@ same signing key. All-star / statistics-by-team / autosave / art build: **163 te
 1,647 s; debug APK 18.6 MB, same signing key. Rivalry Cup / game art styles / stage MVPs / league rules and salary
 caps build: **165 tests, 0 failures**, 14 skipped, 1,887 s (plus `RulesShotTest` run on its own: pass); debug APK
 18.3 MB, same signing key. World championship play-ins build: **167 tests, 0 failures**, 14 skipped, 1,935 s; debug
-APK 18.3 MB, same signing key.
+APK 18.3 MB, same signing key. Fast-simulation calibration / fair seeds / news / events list build: 168 tests, 1
+failure (`FormatsTest`: it expected every regional finals to start with groups; with a seed more for play-ins some have
+fewer than six teams and use a knockout, as designed — check updated, `FormatsTest` re-run: pass), 14 skipped,
+33.5 min (Gradle run); debug APK 18.3 MB, same signing key.
 
 ## 2. Shooter maps
 
@@ -190,6 +193,7 @@ walls; every plant and defuse is inside its site; recording a game does not chan
 | `AiArtTest` | optional AI pictures: request bodies, both providers' answers and errors, 256 px WebP kept, list of what is missing | pass (no real provider called) |
 | `LeagueRulesTest` | salary cap rules for every league, a hard cap refusing an over-cap offer, luxury tax collected = shared, the rule book; double round robin (each pair twice), third-place matches deciding third, stage MVPs, flatter prize shares | pass: 38 leagues (23 none, 10 hard, 5 soft); 54 third-place matches in 57 first splits |
 | `RulesShotTest` | a league's Rule changes tab at phone width (build/screens/rule-changes.png) | pass |
+| `QuickCalibrationTest` | the quick model against the full engines: the same series both ways (250 per game), how often the stronger team wins a game | pass: within 5 points in every game after calibration (MLBB 65 vs 62%, Wild Rift 55 vs 50, HoK 55 vs 59, LoL 58 vs 59, Dota 2 69 vs 68, VALORANT 62 vs 64, CS2 54 vs 52) |
 | `WorldPlayInTest` | one season, seven games: a play-in / wildcard before every world championship, played first, its top teams and only they go on, its MVP, the rule book, an older save getting it announced | pass: LoL decider 2 → 1 (main 16); MLBB and HoK 4 → 2 (main 14); Wild Rift, Dota 2, VALORANT 4 → 2 (main 16); CS2 4 → 1 (main 16) |
 | Harness reloads | save + load at four points of a long career, state digest compared | see the long runs |
 

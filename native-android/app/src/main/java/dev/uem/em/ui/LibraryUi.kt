@@ -157,7 +157,7 @@ fun LibraryScreen(vm: GameVm, w: World, kind: String) {
     val games = Catalogue.IDS.filter { Catalogue.get(it).isMoba && hasData(w, kind, it) }
     if (games.isEmpty()) { Muted("No data."); return }
     val mine = w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId }
-    var title by remember(kind) { mutableStateOf(if (mine in games) mine!! else games.first()) }
+    var title by androidx.compose.runtime.saveable.rememberSaveable(kind) { androidx.compose.runtime.mutableStateOf(if (mine in games) mine!! else games.first()) }
     val t = Catalogue.get(title)
     var open by remember(kind, title) { mutableStateOf<(@Composable () -> Unit)?>(null) }
     val heading = when (kind) { "items" -> "Items"; "runes" -> "Runes, emblems, arcana & talents"; "spells" -> "Spells"; else -> "Neutral objectives" }

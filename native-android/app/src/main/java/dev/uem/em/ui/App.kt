@@ -150,6 +150,7 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         is Screen.MapBook -> MapBookScreen(vm, w, s.mapId)
                         Screen.Social -> SocialScreen(vm, w)
                         is Screen.Road -> RoadScreen(vm, w, s.teamId)
+                        is Screen.NewsArticle -> NewsScreen(vm, w, s.index)
                         is Screen.Prepare -> PrepareScreen(vm, w, s.fixtureId)
                         Screen.Circuits -> CircuitsScreen(vm, w)
                         is Screen.Replay -> ReplayScreen(vm, w, s.fixtureId, s.game)
@@ -300,6 +301,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     is Screen.Library -> when (s.kind) { "items" -> "Items"; "runes" -> "Runes, emblems & arcana"; "spells" -> "Spells"; else -> "Neutral objectives" }
     Screen.Social -> "Social media"
     is Screen.Road -> "Road · ${w.teams.getOrNull(s.teamId)?.short ?: ""}"
+    is Screen.NewsArticle -> "News"
     is Screen.Prepare -> "Prepare for match"
     Screen.Circuits -> "Development circuits"
     is Screen.Replay -> "Replay"

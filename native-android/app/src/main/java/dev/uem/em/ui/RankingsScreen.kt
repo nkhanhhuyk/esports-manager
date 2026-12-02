@@ -35,7 +35,7 @@ private val RANK_TABS = listOf("Clubs", "Countries & territories", "Organisation
 fun RankingsScreen(vm: GameVm, w: World) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val titles = w.titles
-    var game by remember { mutableIntStateOf((titles.indexOf(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) + 1).coerceAtLeast(0)) }
+    var game by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf((titles.indexOf(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) + 1).coerceAtLeast(0)) }
     var all by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val titleId = titles.getOrNull(game - 1)
     val day = w.day

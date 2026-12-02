@@ -1,0 +1,64 @@
+package dev.uem.em.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.uem.em.core.Dates
+import dev.uem.em.model.News
+import dev.uem.em.model.World
+
+/** One news story in a list: its headline, a line of it and the date; tapping it opens the article. */
+@Composable
+fun NewsItem(vm: GameVm, w: World, index: Int, n: News, preview: Boolean = true) {
+    Column(Modifier.fillMaxWidth().clickable { vm.go(Screen.NewsArticle(index)) }.padding(vertical = 2.dp)) {
+        Text(n.title, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        if (preview && n.body.isNotBlank() && n.body != n.title) Text(n.body, color = Ui.muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Muted(Dates.format(n.day), 10)
+    }
+}
+
+/** A news article: the full story, the teams it is about, and the other news of those days. */
+@Composable
+fun NewsScreen(vm: GameVm, w: World, index: Int) {
+    val n = w.news.getOrNull(index)
+    LazyColumn(Modifier.fillMaxSize()) {
+        if (n == null) { item { Card { Muted("This story is no longer available.") } }; return@LazyColumn }
+        item {
+            Card {
+                Text(n.title, color = Ui.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Muted(Dates.format(n.day), 11)
+                Gap(8)
+                LinkedText(n.body.ifBlank { n.title }, Ui.text, 14.sp)
+                if (n.teamIds.isNotEmpty()) {
+                    Gap(10)
+                    Muted("Teams in this story", 11)
+                    androidx.compose.foundation.layout.FlowRow { for (tid in n.teamIds.distinct()) if (tid in w.teams.indices) TeamChip(w, tid, vm, 18.dp) }
+                }
+            }
+        }
+        item {
+            Card("More news") {
+                // The stories around it (newest first), and the latest ones.
+                val around = (maxOf(0, index - 12) until minOf(w.news.size, index + 13)).filter { it != index }.reversed()
+                val latest = (w.news.size - 1 downTo maxOf(0, w.news.size - 15)).filter { it != index && it !in around }
+                for ((k, i) in (around + latest).withIndex()) {
+                    NewsItem(vm, w, i, w.news[i])
+                    if (k < around.size + latest.size - 1) Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(0.5.dp).background(Ui.line))
+                }
+            }
+        }
+    }
+}

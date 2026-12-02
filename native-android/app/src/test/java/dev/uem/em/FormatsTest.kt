@@ -57,7 +57,8 @@ class FormatsTest {
                 if (places == 3) assertTrue("$r: three places → regional finals", hasRf)
                 if (places == 2 || places == 4) assertTrue("$r: no regional finals", !hasRf)
             }
-            for (rf in rfs) { assertTrue(rf.startDay < worlds.startDay - 3); assertEquals(StageType.GROUPS, rf.stages[0].type) }
+            // Six teams: two groups then a knockout; fewer (a league with more seeds has fewer teams left): a knockout.
+            for (rf in rfs) { assertTrue(rf.startDay < worlds.startDay - 3); assertEquals(if (rf.entrants[0].split(':')[3].toInt() >= 6) StageType.GROUPS else StageType.SINGLE_ELIM, rf.stages[0].type) }
             val inv = comp(w, w.season, "$id:dcgi")!!
             out.appendLine("  ${inv.name}: ${inv.entrants.joinToString()}")
             assertTrue(inv.entrants.all { it.startsWith("rest:${worlds.id}:") && it.split(':')[3].toInt() in 2..4 })

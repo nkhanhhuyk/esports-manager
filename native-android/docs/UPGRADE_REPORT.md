@@ -1502,3 +1502,59 @@ is loaded in.
   announced the next season.
 * Full unit suite: **167 tests, 0 failures**, 14 skipped, 1,935 s (new: `WorldPlayInTest`; `RulesShotTest` now in the
   suite). Debug APK 18.3 MB, same signing key. Not tested on a phone.
+
+## Thirty-fifth follow-up: fast simulation calibrated, news articles, the events list, MVP awards, fair seeds
+
+### Fast simulation against the full engines (measured, then calibrated)
+
+Your matches, followed teams, every international event, every world championship and league finals always play on
+the full engines. Other matches (Fast, or Balanced for minor leagues) use the quick model, which decides the winner from
+the teams' strength, draft and form. Until now it had never been compared with the full engines; `QuickCalibrationTest`
+now plays the same series both ways (250 per game) and compares how often the stronger team wins a game. Before: the
+quick model favoured the stronger team too much in LoL (66% vs 57%), Wild Rift (63% vs 52%), VALORANT (77% vs 69%) and
+especially CS2 (78% vs 51%). The quick model now has a per-game factor (`QuickSim.SLOPE`, from a sweep over 400 series
+per game) and matches within five points: MLBB 65% vs 62%, Wild Rift 55% vs 50%, HoK 55% vs 59%, LoL 58% vs 59%,
+Dota 2 69% vs 68%, VALORANT 62% vs 64%, CS2 54% vs 52%. Individual results still differ (they are different models);
+the odds now match. Noted, not changed: on the full engines a CS2 or Wild Rift favourite wins only about half the games,
+so team strength matters little there.
+
+### Navigation and news
+
+* Back keeps a page's game filter (Events → LoL stays on LoL), its sort order, season and other choices (Events, Teams,
+  Players, Staff, Stats, Tier lists, Rankings, Libraries, Maps, Solo queue, Circuits, Finances…).
+* **News stories open as articles** (Home and Watch): the full story, the teams in it (links) and the news around it.
+
+### Events page
+
+* **Leagues first**, one entry each (top divisions first, strongest first), then the other events by date.
+* A league is named **"LCK 2027"** (league and year; the split is chosen on its page), on the list and its page.
+* Each league entry shows its **Split 1, Split 2 and Split 3 champions left to right**; tap the name for Split 1, a
+  champion for that split.
+
+### MVP awards on the player page
+
+Awards tab → **MVP awards**: every Competition MVP, stage MVP (Regular Season, Playoffs, Swiss Stage, Group Stage…),
+Finals MVP and Play-In / Wildcard MVP the player won in the save (with a count per award, the competition and the team),
+each opening its competition. Season awards (Season MVP, Rookie, All-Pro, Player of the Year, academy awards) remain in
+Honours.
+
+### Seeds, play-ins and event sizes
+
+* **Play-ins add seeds** instead of taking main-event places: a league can hold one more world championship seed for the
+  play-in (half its clubs + 1). MLBB and HoK main events are back to 16 teams (14 + 2 before); a save where the first
+  default had shrunk them gets them back next season, announced.
+* **Fair seeds**: at every event the leagues are at most **two seeds apart** (stronger leagues may have more, never far
+  more); every change (expansions, seed moves, play-in sizes) keeps it, and existing allocations are evened out. CS2
+  Major invitations are fair the same way (5 / 4 / 3 instead of 6 / 3 / 3).
+* **The rules can change**: the major-patch reviews (LoL, MLBB, HoK, Wild Rift) now also change the **play-in's size**
+  (two more or fewer seeds, all in the play-in) and **how many go through it** (the main event keeps its size, so it has
+  one direct place fewer or more), on top of event sizes, seeds and play-in formats as before. VALORANT, CS2 and Dota 2
+  review their world championship each season (about one in six): play-in on / off, 4 or 6 play-in teams, 1–3 through,
+  a main event of 12, 16 or 20 teams (VALORANT: more or fewer places on championship points, fair between territories;
+  CS2: more or fewer invitations; Dota 2: more or fewer invitations). Every change shows in the news and on the Rule
+  changes tab.
+* `WorldPlayInTest` now also checks 16-team main events, fair seeds at every event, a play-in size and a direct-places
+  review, and 20-team / six-team-play-in shapes for VALORANT, CS2 and Dota 2.
+* Full unit suite: 168 tests, 1 failure then fixed (`FormatsTest` expected group-stage regional finals only; with a
+  seed more for play-ins some regional finals have fewer than six teams and are a knockout, as designed — re-run: pass),
+  14 skipped. New: `QuickCalibrationTest`. Debug APK 18.3 MB, same signing key. Not tested on a phone.

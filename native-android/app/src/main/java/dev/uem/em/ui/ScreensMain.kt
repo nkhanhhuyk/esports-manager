@@ -243,7 +243,7 @@ fun StartScreen(vm: GameVm) {
  */
 @Composable
 fun SpectatorPickScreen(vm: GameVm, w: World) {
-    var title by remember { mutableStateOf(w.titles.firstOrNull() ?: "lol") }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.titles.firstOrNull() ?: "lol") }
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     val picked = remember { androidx.compose.runtime.mutableStateListOf<Int>().apply { addAll(w.followed) } }
     val teams = remember(title, query) {
@@ -637,11 +637,10 @@ fun HomeScreen(vm: GameVm, w: World) {
         item(key = "followed") { FollowedCard(vm, w) }
         item(key = "news") {
             Card("News") {
-                val news = w.news.takeLast(8).reversed()
-                news.forEachIndexed { i, n ->
-                    LinkedText(n.title, Ui.text, 14.sp, FontWeight.SemiBold)
-                    if (n.body.isNotBlank() && n.body != n.title) LinkedText(n.body, Ui.muted, 12.sp, maxLines = 3)
-                    Muted(Dates.format(n.day), 10)
+                // Tap a story to read it.
+                val news = (w.news.size - 1 downTo maxOf(0, w.news.size - 8)).toList()
+                news.forEachIndexed { i, ix ->
+                    NewsItem(vm, w, ix, w.news[ix])
                     if (i < news.size - 1) Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(0.5.dp).background(Ui.line))
                 }
                 if (w.news.isEmpty()) EmptyNote("Nothing yet.")

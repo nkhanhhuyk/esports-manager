@@ -34,7 +34,7 @@ import dev.uem.em.titles.Catalogue
 @Composable
 fun CircuitsScreen(vm: GameVm, w: World) {
     val games = w.titles
-    var g by remember { mutableIntStateOf(maxOf(0, games.indexOf(w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId }))) }
+    var g by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(maxOf(0, games.indexOf(w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId }))) }
     val titleId = games[g]
     val t = Catalogue.get(titleId)
     val regions = w.leagues.filter { it.titleId == titleId && it.tier == 1 }

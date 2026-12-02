@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
 @Composable
 fun SoloQueueScreen(vm: GameVm, w: World) {
     val mine = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it].titleId }?.firstOrNull()
-    var title by remember { mutableStateOf(mine ?: w.titles.first()) }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(mine ?: w.titles.first()) }
     var server by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var unsigned by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     // Two views: the live ladder (now), and the weekly history (a season, then one of its weeks: stored snapshots,

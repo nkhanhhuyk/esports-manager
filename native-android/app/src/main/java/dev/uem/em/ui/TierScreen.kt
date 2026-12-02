@@ -74,7 +74,7 @@ private fun TierRows(rows: List<Pair<String, List<TierList.Entry>>>, icon: @Comp
 /** Tier lists for every game: characters by role (and by map), weapons by position / map / type, CS2 loadouts. */
 @Composable
 fun TierScreen(vm: GameVm, w: World) {
-    var title by remember { mutableStateOf(w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId } ?: "lol") }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId } ?: "lol") }
     var view by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
     var pick by androidx.compose.runtime.saveable.rememberSaveable(title, view) { androidx.compose.runtime.mutableStateOf(0) }
     var clsPick by androidx.compose.runtime.saveable.rememberSaveable(title, view, pick) { androidx.compose.runtime.mutableStateOf(0) }

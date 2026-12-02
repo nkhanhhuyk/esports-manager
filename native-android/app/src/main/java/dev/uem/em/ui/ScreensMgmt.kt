@@ -286,7 +286,7 @@ object MarketMode { var mode = 0 }
 @Composable
 fun MarketScreen(vm: GameVm, w: World) {
     val teams = userTeams(w)
-    var title by remember { mutableStateOf(teams.firstOrNull()?.titleId ?: "lol") }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(teams.firstOrNull()?.titleId ?: "lol") }
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.tab.coerceAtMost(MARKET_TABS.size - 1)) }
     var role by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
@@ -790,7 +790,7 @@ fun JobOffersScreen(vm: GameVm, w: World) {
 
 @Composable
 fun PatchesScreen(vm: GameVm, w: World) {
-    var title by remember { mutableStateOf(userTeams(w).firstOrNull()?.titleId ?: "lol") }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(userTeams(w).firstOrNull()?.titleId ?: "lol") }
     val t = Catalogue.get(title)
     val recs = w.patches.filter { it.titleId == title }
     // History by season: every patch of the chosen season, or one patch with its meta as it stood then.

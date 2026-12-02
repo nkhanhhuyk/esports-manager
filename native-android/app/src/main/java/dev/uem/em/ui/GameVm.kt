@@ -51,6 +51,8 @@ sealed class Screen {
     data object Stats : Screen()
     data object Settings : Screen()
     data class Comp(val id: Int) : Screen()
+    /** A news story (index in World.news). */
+    data class NewsArticle(val index: Int) : Screen()
     data class Team(val id: Int) : Screen()
     data class Org(val id: Int) : Screen()
     data class Player(val id: Int) : Screen()

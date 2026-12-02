@@ -477,7 +477,7 @@ private fun PlayerContract(vm: GameVm, w: World, p: Player, own: Boolean) {
 @Composable
 private fun ContractsByYear(vm: GameVm, w: World, p: Player) {
     val seasons = remember(p.id, p.contracts.size, p.contractEnd) { dev.uem.em.mgmt.Contracts.seasons(w, p) }
-    var si by remember(p.id) { mutableIntStateOf(seasons.indexOf(w.season).coerceAtLeast(0)) }
+    var si by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(seasons.indexOf(w.season).coerceAtLeast(0)) }
     val season = seasons.getOrElse(si) { w.season }
     Card("Contract by season", right = { Select("", seasons.map { if (it > w.season) "$it (signed ahead)" else "$it" }, si.coerceIn(0, seasons.lastIndex.coerceAtLeast(0))) { si = it } }) {
         val shown = dev.uem.em.mgmt.Contracts.inSeason(w, p, season)
@@ -616,6 +616,21 @@ private fun PlayerHistory(vm: GameVm, w: World, p: Player) {
 
 @Composable
 private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.Honour>, lg: Legacy.Score) {
+    // Every MVP the player won in the save: competition, each stage (Regular Season, Playoffs, Swiss Stage…), finals, play-ins.
+    val mvps = remember(p.id, vm.version) { mvpAwards(w, p.id) }
+    Card("MVP awards") {
+        if (mvps.isEmpty()) Muted("No MVP awards yet.")
+        else Muted(mvps.groupingBy { it.second }.eachCount().entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.key} ×${it.value}" }, 11)
+        for ((c, label) in mvps) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("⭐", fontSize = 15.sp, modifier = Modifier.width(24.dp))
+            Text("${c.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
+            TitleTag(c.titleId)
+            Column(Modifier.weight(1f)) {
+                Text(label, color = Ui.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Muted((if (c.leagueId >= 0 && c.split > 0) "${leagueYearName(c)} · Split ${c.split}" else c.name) + (w.teams.getOrNull(teamInComp(w, c, p.id))?.let { " · ${it.short}" } ?: ""), 11)
+            }
+        }
+    }
     Card("Honours") {
         if (honours.isEmpty()) Muted("No honours yet.")
         val inGame = honours.filter { !it.past }; val past = honours.filter { it.past }
@@ -697,4 +712,20 @@ fun CareerSpells(vm: GameVm, w: World, titleId: String, spells: List<dev.uem.em.
     }
     Gap(4)
     Muted(dev.uem.em.mgmt.Careers.sourceNote(spells), 10)
+}
+
+
+/** Every MVP a player won in the save, newest first: (competition, award). */
+internal fun mvpAwards(w: World, pid: Int): List<Pair<dev.uem.em.model.Competition, String>> {
+    val out = ArrayList<Pair<dev.uem.em.model.Competition, String>>()
+    for (c in w.comps.asReversed()) {
+        if (!c.done || pid !in c.pstats) continue
+        val pi = c.defKey.endsWith(":playin")
+        val label = dev.uem.em.comp.Formats.playInLabel(c.titleId)
+        val multi = c.stages.size >= 2 || (!pi && c.defKey.isNotEmpty() && w.comps.any { it.season == c.season && it.defKey == c.defKey + ":playin" })
+        if (c.mvp == pid) out.add(c to if (pi) "$label MVP" else if (multi) "Competition MVP" else "MVP")
+        if (c.stages.size >= 2) for (si in c.stages.indices) if (dev.uem.em.comp.Progress.stageMvp(w, c, si) == pid) out.add(c to "${c.stages[si].name} MVP")
+        if (finalsMvp(w, c) == pid) out.add(c to "Finals MVP")
+    }
+    return out
 }

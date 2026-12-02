@@ -78,7 +78,7 @@ private fun rows(w: World, t: TitleDef): List<Pair<String, List<MapRow>>> {
 @Composable
 private fun MapList(vm: GameVm, w: World) {
     val mine = w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId }
-    var title by remember { mutableStateOf(if (mine in SHOOTERS) mine!! else SHOOTERS.first()) }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(if (mine in SHOOTERS) mine!! else SHOOTERS.first()) }
     val t = Catalogue.get(title)
     LazyColumn(Modifier.fillMaxSize()) {
         item {

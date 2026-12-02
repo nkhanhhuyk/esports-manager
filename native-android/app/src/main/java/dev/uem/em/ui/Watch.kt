@@ -212,11 +212,7 @@ fun SpectatorHome(vm: GameVm, w: World) {
         }
         item {
             Card("News") {
-                for (n in w.news.takeLast(8).reversed()) {
-                    LinkedText(n.title, Ui.text, 14.sp, FontWeight.SemiBold)
-                    Muted(Dates.format(n.day), 10)
-                    Gap(6)
-                }
+                for (ix in w.news.size - 1 downTo maxOf(0, w.news.size - 8)) { NewsItem(vm, w, ix, w.news[ix], preview = false); Gap(6) }
             }
         }
     }
