@@ -40,12 +40,15 @@ object MobaEngine {
         // Supports a little less (pro supports die most, but not one game in five with 7+ deaths).
         "mlbb" to floatArrayOf(1.42f, 1.0f, 0.82f, 0.64f, 0.95f),
         "hok" to floatArrayOf(1.18f, 0.97f, 0.86f, 0.64f, 1.0f),
-        "lol" to floatArrayOf(1.26f, 1.08f, 0.84f, 0.66f, 0.82f),
+        // LoL's supports a little less again once kills spread over the team (they sat on the 7+ death cap).
+        "lol" to floatArrayOf(1.26f, 1.08f, 0.84f, 0.66f, 0.77f),
         "wildrift" to floatArrayOf(1.3f, 1.04f, 0.82f, 0.66f, 0.74f),
         "dota2" to floatArrayOf(0.88f, 0.86f, 0.96f, 1.04f, 1.08f),
     )
-    /** How strongly teams hand kills to their carry, per title (tuning). */
-    val CREDIT = mapOf("lol" to 2.5f, "wildrift" to 1.8f, "mlbb" to 2.4f, "hok" to 1.9f, "dota2" to 3.4f)
+    /** How strongly teams hand kills to their carry, per title (tuning): between damage dealers (kills are shared). */
+    val CREDIT = HashMap(mapOf("lol" to 0.6f, "wildrift" to 0.6f, "mlbb" to 0.6f, "hok" to 0.6f, "dota2" to 0.5f))
+    /** How many times more readily a tank or a support leaves the last hit to a damage dealer (tuning). */
+    val GIVE = HashMap(mapOf("lol" to 3f, "wildrift" to 3f, "mlbb" to 3f, "hok" to 3f, "dota2" to 3f))
     /** MLBB and Honor of Kings have no wards (vision comes from heroes, towers and bushes). */
     fun hasWards(titleId: String) = titleId != "mlbb" && titleId != "hok"
     /** Tuning counters (tests only): ganks per lane 0..2, hunts per lane 3..5. */
@@ -705,10 +708,28 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             for (a in assisters) if (a.alive(now) && v.dmgBy[a.gi] >= now - 5 && a.killPrio > (best?.killPrio ?: k0.killPrio)) best = a
             // A carry standing in the fight who has not hit the victim yet can be left the last hit too.
             for (a in bySide[ks]) if (a !== k0 && a !in assisters && a.alive(now) && a.lastCombat >= now - 3 && abs(a.x - v.x) < 60f && abs(a.y - v.y) < 60f && a.killPrio > (best?.killPrio ?: k0.killPrio)) { best = a; near = true }
-            if (best != null && rng.chance(((best.killPrio - k0.killPrio) * (MobaEngine.CREDIT[t.id] ?: 1f) * (if (near) 0.6f else 1f)).toDouble().coerceAtMost(0.85))) {
+            // Tanks and supports leave kills to their damage dealers; damage dealers share them.
+            val credit = (MobaEngine.CREDIT[t.id] ?: 1f) * (if (k0.tank || k0.supportCls && !k0.marksman) MobaEngine.GIVE[t.id] ?: 1f else 1f)
+            if (best != null && rng.chance(((best.killPrio - k0.killPrio) * credit * (if (near) 0.6f else 1f)).toDouble().coerceAtMost(0.85))) {
                 assisters.remove(best); assisters.add(k0)
                 mask = (mask and (1 shl best.idx).inv()) or (1 shl k0.idx)
                 killer = best
+            }
+        }
+        // Kills spread over a team: a player who already has a big share of the team's kills this game often leaves the
+        // last hit to a teammate who hurt the victim (teams share kills; nobody takes nearly all of them).
+        if (killer != null && killer.kills >= 4) {
+            val teamKills = bySide[ks].sumOf { it.kills }
+            val share = killer.kills.toFloat() / maxOf(1, teamKills)
+            if (share > 0.38f) {
+                // A damage dealer with few kills first; a tank or a support only when no damage dealer helped.
+                val other = assisters.filter { it.alive(now) && v.dmgBy[it.gi] >= now - 8 }
+                    .minWithOrNull(compareBy<Hero>({ it.tank || it.supportCls && !it.marksman }, { it.kills }))
+                if (other != null && rng.chance(((share - 0.38f) * 2.2f + 0.12f).toDouble().coerceAtMost(0.7))) {
+                    assisters.remove(other); assisters.add(killer)
+                    mask = (mask and (1 shl other.idx).inv()) or (1 shl killer.idx)
+                    killer = other
+                }
             }
         }
         kills[ks]++
@@ -1534,6 +1555,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     init {
         val prio = dev.uem.em.titles.RoleMeta.killPriority(world, t.id); val farm = dev.uem.em.titles.RoleMeta.farm(world, t.id)
         val cal = MobaEngine.DEATH_CAL[t.id]
+        val topCarry = dev.uem.em.titles.RoleMeta.carry(world, t.id) == dev.uem.em.titles.RoleMeta.TOP
         for (h in heroes) {
             // Who takes the last hit: the meta's carry position, but by what the champion is — a tank or an
             // enchanter rarely, a fighter less than a marksman, a mage or an assassin — and by its kit (burst and
@@ -1550,8 +1572,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             h.killPrio = (prio[h.pos] ?: 0.5).toFloat() * cls * kitMul
             h.econ *= farm[h.pos] ?: 1f
             h.takenMul = cal?.getOrNull(h.idx) ?: 1f
-            // A top laner on a carry plays behind the front line rather than in it (the calibration is for the usual tank or bruiser).
-            if (h.pos == "top" && !h.tank && (h.marksman || h.mage || h.assassin)) h.takenMul *= 0.9f
+            // A top laner on a carry plays behind the front line rather than in it (the calibration is for the usual tank or bruiser);
+            // so does a fighter when the meta makes the top lane the team's carry (the team plays for it and protects it).
+            if (h.pos == "top" && !h.tank && (h.marksman || h.mage || h.assassin || topCarry)) h.takenMul *= 0.9f
             h.takenBase = h.takenMul
         }
     }
@@ -1629,16 +1652,23 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 dev.uem.em.titles.Items.next(world, t.id, h.inv, p, magicSide[1 - h.side], behind, Rng.derive(rngKey, "item", h.gi, h.inv.size), h.jungler)
                     ?.also { h.nextItem = it; h.nextAt = now }
             } ?: return
-            val cost = next.cost * itemScale
-            if (h.gold < cost) return
+            var buy = next
+            if (h.gold < next.cost * itemScale) {
+                // Still without a finished item well into the game (a poor start, a long save for an expensive first
+                // item): something it can buy now, as players do, instead of walking around with an empty inventory.
+                if (h.inv.isNotEmpty() || now < 420) return
+                buy = dev.uem.em.titles.Items.next(world, t.id, h.inv, p, magicSide[1 - h.side], 0.0, Rng.derive(rngKey, "item-now", h.gi), h.jungler, maxCost = h.gold / itemScale.toDouble())
+                    ?.takeIf { h.gold >= it.cost * itemScale } ?: return
+            }
+            val cost = buy.cost * itemScale
             h.gold -= cost; h.spent += cost
-            h.inv.add(next); h.nextItem = null
-            val m = dev.uem.em.titles.Items.mod(world, next.id)
-            h.sOffP += next.offP * m; h.sOffM += next.offM * m; h.sDef += next.def * m; h.sArm += next.arm * m; h.sMr += next.mr * m
-            h.sAs += next.asU * m; h.sHaste += next.haste * m; h.sMs += next.ms; h.sLs += next.ls * m
+            h.inv.add(buy); if (buy === next) h.nextItem = null
+            val m = dev.uem.em.titles.Items.mod(world, buy.id)
+            h.sOffP += buy.offP * m; h.sOffM += buy.offM * m; h.sDef += buy.def * m; h.sArm += buy.arm * m; h.sMr += buy.mr * m
+            h.sAs += buy.asU * m; h.sHaste += buy.haste * m; h.sMs += buy.ms; h.sLs += buy.ls * m
             h.items = h.inv.size
             val frac = h.hpPct(); h.maxHp = h.baseHp(); h.hp = h.maxHp * frac
-            ev(Ev(now, "item", h.side, h.pc.p.id, x = h.items, text = next.id, m = catalogue.indexOf(next) + 1, n = h.spent.roundToInt()))
+            ev(Ev(now, "item", h.side, h.pc.p.id, x = h.items, text = buy.id, m = catalogue.indexOf(buy) + 1, n = h.spent.roundToInt()))
         }
     }
 

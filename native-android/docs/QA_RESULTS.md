@@ -130,6 +130,10 @@ failure (`FormatsTest`: it expected every regional finals to start with groups; 
 fewer than six teams and use a knockout, as designed — check updated, `FormatsTest` re-run: pass), 14 skipped,
 33.5 min (Gradle run); debug APK 18.3 MB, same signing key. Stronger favourites / table-driven fast box scores / more
 formats build: **171 tests, 0 failures**, 15 skipped (opt-in probes), 2,013 s; debug APK 18.3 MB, same signing key.
+Kills spread over the team build: **172 tests, 0 failures**, 15 skipped (opt-in probes), 2,147 s (36.3 min Gradle run);
+two earlier runs of this batch failed on the way and were fixed before it (`BoxScoreTest`: LoL supports and top laners
+on the 7+ death caps; `KdaTest`: top laners filling the KDA top 20 after a first calibration; `StaffTest`: 53% for LoL
+on that same calibration). Debug APK 18.8 MB, same signing key.
 
 ## 2. Shooter maps
 

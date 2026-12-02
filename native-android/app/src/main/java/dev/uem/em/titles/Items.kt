@@ -131,10 +131,12 @@ object Items {
 
     /**
      * The next item to buy: what the build wants, adjusted to the game (defence when dying or behind,
-     * armour against a physical enemy team, magic resistance against a magic one), boots early.
+     * armour against a physical enemy team, magic resistance against a magic one), boots early. With [maxCost], only
+     * items up to that price (a player who cannot finish the planned item takes one it can buy now; boots may come first then).
      */
-    fun next(w: World?, titleId: String, owned: List<ItemDef>, p: Profile, enemyMagic: Double, behind: Double, rng: Rng, jungler: Boolean): ItemDef? {
+    fun next(w: World?, titleId: String, owned: List<ItemDef>, p: Profile, enemyMagic: Double, behind: Double, rng: Rng, jungler: Boolean, maxCost: Double = Double.POSITIVE_INFINITY): ItemDef? {
         val all = of(w, titleId)
+        val capped = maxCost < Double.POSITIVE_INFINITY
         if (all.isEmpty()) return null
         val hasBoots = owned.any { it.type == "movement" }
         val hasSupport = owned.any { it.type == "support" }
@@ -152,7 +154,8 @@ object Items {
         var best: ItemDef? = null; var bv = -9.0
         for (it in all) {
             if (owned.contains(it) || (it.custom && owned.any { o -> o.id == it.id })) continue
-            if (it.type == "movement" && (hasBoots || owned.isEmpty() && titleId != "dota2")) continue
+            if (capped && it.cost > maxCost) continue
+            if (it.type == "movement" && (hasBoots || owned.isEmpty() && titleId != "dota2" && !capped)) continue
             if (it.type == "support" && (hasSupport && p.util < 0.8 || p.util < 0.5)) continue
             if (it.type == "jungle" && (!jungler || hasJungle)) continue
             val m = mod(w, it.id)

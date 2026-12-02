@@ -1605,3 +1605,43 @@ damage 3,931 vs 3,947 per game; CS2 KAST 17.2 vs 17.8). The quick model's odds w
 * Full unit suite: **171 tests, 0 failures**, 15 skipped (opt-in probes, including `QuickTableProbeTest`), 2,013 s.
   New: `QuickBoxScoreTest`, `LeagueFormatsTest`, `QuickTableProbeTest` (opt-in). Debug APK 18.3 MB, same signing key.
   Not tested on a phone.
+
+## Thirty-seventh follow-up: kills spread over the team again
+
+The full engines funnelled kills to the carry: a "let the carry take the last hit" rule (per game 1.8–3.4) plus stars
+landing more after the skill change. On the full engines the carry took 39–46% of a team's kills, the top killer about
+half, one player took 60% or more of the kills in 13–22% of games, supports 2–4%, and Dota 2 carries reached 33 kills
+in one game in twenty (53 at most). The fast simulation, now drawn from the full engines' numbers, showed the same.
+Measured by `KillSpreadTest` (60 series per game, both engines):
+
+* Damage dealers share kills: the carry rule between them is much weaker (0.5–0.6 instead of 1.8–3.4), and a player
+  who already has more than 38% of the team's kills often leaves the last hit to another damage dealer who hurt the
+  victim (a tank or a support only when no damage dealer helped). Tanks and supports still leave kills to their damage
+  dealers about as before (three times the shared rule), so a tank top laner does not farm kills. MLBB and Honor of
+  Kings junglers count as carries for kill priority.
+* Now (full engines): LoL bot 31%, mid 30%, top 20%, jungle 16%, support 4%; Wild Rift dragon 34%, mid 27%, baron 21%,
+  jungle 14%, support 3%; MLBB mid 31%, gold 30%, EXP 19%, jungle 17%, roam 3%; HoK farm 33%, mid 30%, clash 19%,
+  jungle 16%, roam 2%; Dota 2 pos 1 34%, pos 2 33%, pos 3 17%, pos 4 12%, pos 5 4%. The top killer takes about 41% of
+  the team's kills (the most of five shares in a game); one player with 60% or more in 1–3% of games; Dota 2's biggest
+  hauls p95 23 (was 33). The quick model's tables were re-measured and follow (LoL bot 32%, mid 32%, top 18%, jungle
+  14%, support 4%; one player with 60% or more in 1–7% of games); its odds still match the full engines within 4 points
+  per game (`QuickCalibrationTest`: MLBB 64/67%, Wild Rift 55/56%, HoK 61/64%, LoL 65/65%, Dota 2 70/68% full/quick)
+  and its box scores (`QuickBoxScoreTest`).
+* Tank top laners in a top-carry meta take 0.45–0.6 of a carry top laner's kills (LoL 1.7 against 3.8, MLBB 2.4
+  against 4.1 over 1,600 games); while only the shared rule applied they took 0.7–0.8, so the tank hand-over was kept.
+* A player still without a finished item after seven minutes (a poor start, saving for an expensive first item) buys
+  one it can afford instead of walking around empty-handed: an MLBB jungler had finished an 11-minute game with no item.
+* Deaths: on average they did not move, but LoL's support and top laner sat on the 7+ death caps of `BoxScoreTest`
+  (the previous engine too: its top laner was at 15% against a cap of 14% in the top-carry meta over 1,600 games; the
+  400-game test had passed by luck). Supports take a little less in LoL's death calibration (0.82 → 0.77), and when the
+  meta makes the top lane the carry, a fighter there is protected like a carry (as marksmen, mages and assassins in the
+  top lane already were). Over 1,600 games losing supports have 7+ deaths in 12–15% of games, top laners 8–12%; supports
+  still die most. Taking deaths off every LoL top laner instead had put 9 of them in the first teams' top 20 for KDA
+  (`KdaTest`); now top laners have the lowest KDA after supports (LoL 2.7 against 3.1–3.2 for the jungle, mid and bot).
+* Kills a game hardly moved (strongest against weakest, 400 games: LoL 21.2 → 21.5, MLBB 23.6 → 24.9, Wild Rift 22.2 →
+  23.0, HoK 19.9 → 20.2). The longest LoL mismatch, a 70-minute stalemate on both engines, now has 68 kills (48 before).
+* Staff still decide games (`StaffTest`: elite staff beat the same roster with a poor one in 61% of LoL games and 65%
+  of MLBB games); one suite run showed 53% for LoL with the intermediate calibration.
+* Tests: `KillSpreadTest` keeps it so (no position above 38% of a team's kills and one player with 60% or more in at
+  most 12% of games, on both engines). `MobaBalanceTest`'s near-peer check plays 40 games (with 20, Wild Rift's 72%
+  favourite crossed the 88% bound by chance alone). `ObjTallyTest` reports a missing build's gold and KDA when it fails.

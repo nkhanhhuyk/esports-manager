@@ -109,7 +109,7 @@ class ObjTallyTest {
                     val rows = dev.uem.em.ui.ObjTally.fromRecord(w, t, g.objs)
                     sb.appendLine("$id ${if (quick) "fast" else "full"}: " + rows.joinToString(", ") { "${it.name} ${it.counts[0]}-${it.counts[1]}" })
                     assertTrue("$id ${if (quick) "fast" else "full"}: objectives recorded by kind", rows.isNotEmpty())
-                    if (!quick) g.lines.firstOrNull { it.items.isEmpty() || it.runes.isEmpty() }?.let { l -> fail("$id: builds and runes kept in the record: ${w.players[l.playerId].handle} (${l.roleId}) items ${l.items.size} runes ${l.runes.size}, game ${g.duration / 60} min") }
+                    if (!quick) g.lines.firstOrNull { it.items.isEmpty() || it.runes.isEmpty() }?.let { l -> fail("$id: builds and runes kept in the record: ${w.players[l.playerId].handle} (${l.roleId}) items ${l.items.size} runes ${l.runes.size}, game ${g.duration / 60} min, gold ${l.s.getOrNull(t.statIndex["gold"] ?: -1)?.toInt()} k ${l.s[t.statIndex["k"]!!].toInt()} d ${l.s[t.statIndex["d"]!!].toInt()} a ${l.s[t.statIndex["a"]!!].toInt()}; team gold " + g.lines.joinToString { "${it.roleId} ${it.s.getOrNull(t.statIndex["gold"] ?: -1)?.toInt()} items ${it.items.size}" }) }
                 }
             }
         }

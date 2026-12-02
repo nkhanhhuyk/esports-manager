@@ -132,8 +132,9 @@ class MobaBalanceTest {
             if (s.dur / s.games !in cfg.avgLength * 0.75..cfg.avgLength * 1.3) fails.add("$id length")
             if (s.kills / s.games !in 8.0..65.0) fails.add("$id kills")
             if (s.favWins * 100 / s.games < 65) fails.add("$id: the strongest roster should beat the weakest most of the time")
-            // Against a near peer the result must stay open.
-            val peer = run(id, maxOf(16, n / 2), 2)
+            // Against a near peer the result must stay open. 40 games: with 20, a 72 % favourite (Wild Rift, measured
+            // over 80 games) went past the 88 % bound by chance alone.
+            val peer = run(id, maxOf(40, n), 2)
             report.appendLine("         vs a near peer (3rd strongest): favourite wins ${peer.favWins * 100 / peer.games}%")
             if (peer.favWins * 100 / peer.games !in 30..88) fails.add("$id: near peers should both win games")
         }
