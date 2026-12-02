@@ -124,7 +124,8 @@ December 2026 (phone heat and lag build): **156 tests, 0 failures**, 14 skipped,
 same signing key. All-star / statistics-by-team / autosave / art build: **163 tests, 0 failures**, 14 skipped,
 1,647 s; debug APK 18.6 MB, same signing key. Rivalry Cup / game art styles / stage MVPs / league rules and salary
 caps build: **165 tests, 0 failures**, 14 skipped, 1,887 s (plus `RulesShotTest` run on its own: pass); debug APK
-18.3 MB, same signing key.
+18.3 MB, same signing key. World championship play-ins build: **167 tests, 0 failures**, 14 skipped, 1,935 s; debug
+APK 18.3 MB, same signing key.
 
 ## 2. Shooter maps
 
@@ -189,6 +190,7 @@ walls; every plant and defuse is inside its site; recording a game does not chan
 | `AiArtTest` | optional AI pictures: request bodies, both providers' answers and errors, 256 px WebP kept, list of what is missing | pass (no real provider called) |
 | `LeagueRulesTest` | salary cap rules for every league, a hard cap refusing an over-cap offer, luxury tax collected = shared, the rule book; double round robin (each pair twice), third-place matches deciding third, stage MVPs, flatter prize shares | pass: 38 leagues (23 none, 10 hard, 5 soft); 54 third-place matches in 57 first splits |
 | `RulesShotTest` | a league's Rule changes tab at phone width (build/screens/rule-changes.png) | pass |
+| `WorldPlayInTest` | one season, seven games: a play-in / wildcard before every world championship, played first, its top teams and only they go on, its MVP, the rule book, an older save getting it announced | pass: LoL decider 2 → 1 (main 16); MLBB and HoK 4 → 2 (main 14); Wild Rift, Dota 2, VALORANT 4 → 2 (main 16); CS2 4 → 1 (main 16) |
 | Harness reloads | save + load at four points of a long career, state digest compared | see the long runs |
 
 Not measured: frame times, jank, start-up time and memory on a phone (no device here). The harness reports

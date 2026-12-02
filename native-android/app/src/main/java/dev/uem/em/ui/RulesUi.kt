@@ -71,6 +71,15 @@ object RuleBook {
         val multi = eds.size > 1
         fun lbl(e: Competition, s: String) = if (multi) "${if (e.split > 0) "Split ${e.split}" else e.short}: $s" else s
         for (e in eds) {
+            // The event's play-in / wildcard (its own competition, played first).
+            val pi = if (e.defKey.isEmpty()) null else w.comps.firstOrNull { it.season == e.season && it.defKey == e.defKey + ":playin" }
+            if (pi != null) {
+                val adv = e.entrants.firstOrNull { it.startsWith("qual:${pi.id}:") }?.substringAfterLast(':')?.toIntOrNull() ?: 0
+                val n = pi.teamIds.size.takeIf { it > 0 } ?: pi.stages.firstOrNull()?.teamIds?.size?.takeIf { it > 0 } ?: pi.entrants.size
+                val label = dev.uem.em.comp.Formats.playInLabel(e.titleId)
+                out.add(Line("pi:teams", label, "$n teams; ${if (adv == 1) "the winner joins" else "the top $adv join"} the main event"))
+                pi.stages.forEachIndexed { i, st -> out.add(Line("stage:pi:$i", st.name, format(st, n))) }
+            }
             // Before the draw: the league's clubs, else the entrant rules' count.
             val teams = e.teamIds.size.takeIf { it > 0 } ?: e.stages.firstOrNull()?.teamIds?.size?.takeIf { it > 0 }
                 ?: w.leagues.getOrNull(e.leagueId)?.teamIds?.size ?: e.entrants.size
@@ -122,8 +131,8 @@ fun RuleChanges(vm: GameVm, w: World, c: Competition) {
     Card("Rule changes") {
         Row { Select("Year", years.map { "$it" }, yi) { yi = it } }
         // A rule that differs from last year, or a stage that is new (rules not recorded last year, as in older saves, are not changes).
-        val changed = now.filter { l -> before[l.key]?.let { it.value != l.value } ?: (prevYear != null && before.isNotEmpty() && (l.key.startsWith("stage") || l.key.startsWith("third") || l.key.startsWith("final"))) }
-        val removed = if (prevYear == null) emptyList() else before.values.filter { b -> b.key.startsWith("stage") && now.none { it.key == b.key } }
+        val changed = now.filter { l -> before[l.key]?.let { it.value != l.value } ?: (prevYear != null && before.isNotEmpty() && (l.key.startsWith("stage") || l.key.startsWith("third") || l.key.startsWith("final") || l.key.startsWith("pi"))) }
+        val removed = if (prevYear == null) emptyList() else before.values.filter { b -> (b.key.startsWith("stage") || b.key.startsWith("pi")) && now.none { it.key == b.key } }
         Gap(4)
         Text(if (prevYear == null) "First edition in the save" else "Changes from $prevYear", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         val notes = buildList {

@@ -164,19 +164,94 @@ object Formats {
         return out
     }
 
+    /** What a game calls its play-in: the M-Series and The International have a wildcard stage. */
+    fun playInLabel(titleId: String) = when (titleId) { "mlbb" -> "Wildcard"; "dota2" -> "Wild Card"; else -> "Play-In" }
+
     /** A play-in's stages: [n] teams, the top [adv] go to the main event. */
     fun playInStages(t: TitleDef, kind: String, n: Int, adv: Int, start: Int): List<Stage> {
         val std = t.formats.first.n
         val po = t.formats.second.n
+        val l = playInLabel(t.id)
         val k = when { kind == "decider" && n > 2 -> "knockout"; kind == "swiss16" && (n < 10 || n % 2 == 1) -> "group8"; kind == "group8" && n < 6 -> "group4"; else -> kind }
         return when (k) {
-            "decider" -> listOf(Stage("Play-In Decider", StageType.SINGLE_ELIM, start, 5, ALL, daysBetween = 1))
-            "group4" -> listOf(Stage("Play-In Group", StageType.GROUPS, start, std, ALL, groups = 1, advance = adv, daysBetween = 1))
-            "group8" -> listOf(Stage("Play-In Groups", StageType.GROUPS, start, std, ALL, groups = 2, advance = 2, daysBetween = 1),
-                Stage("Play-In Knockout", StageType.SINGLE_ELIM, start + ceil(n / 2.0).toInt() + 1, po, ALL, daysBetween = 1))
-            "swiss16" -> listOf(Stage("Play-In Swiss", StageType.SWISS, start, std, ALL, advance = adv, daysBetween = 1))
-            else -> listOf(Stage("Play-In Knockout", StageType.SINGLE_ELIM, start, po, ALL, daysBetween = 1))
+            "decider" -> listOf(Stage("$l Decider", StageType.SINGLE_ELIM, start, 5, ALL, daysBetween = 1))
+            "group4" -> listOf(Stage("$l Group", StageType.GROUPS, start, std, ALL, groups = 1, advance = adv, daysBetween = 1))
+            "group8" -> listOf(Stage("$l Groups", StageType.GROUPS, start, std, ALL, groups = 2, advance = 2, daysBetween = 1),
+                Stage("$l Knockout", StageType.SINGLE_ELIM, start + ceil(n / 2.0).toInt() + 1, po, ALL, daysBetween = 1))
+            "swiss16" -> listOf(Stage("$l Swiss", StageType.SWISS, start, std, ALL, advance = adv, daysBetween = 1))
+            else -> listOf(Stage("$l Knockout", StageType.SINGLE_ELIM, start, po, ALL, daysBetween = 1))
         }
+    }
+
+    /**
+     * Every game's world championship has a play-in (a wildcard in MLBB and Dota 2) by default; after that only the
+     * game's reviews change it (major patches here, see [evolve]). LoL: a best-of-five decider for one place (the two
+     * regions that did best at MSI send their extra seeds to it); MLBB, Honor of Kings, Wild Rift: a four-team group for
+     * two places. The main event keeps its size: the play-in's extra teams are seeds given to the best-ranked leagues.
+     * Applied once per save, when a season's calendar is drawn up (an older save: announced, from that season).
+     */
+    fun defaultWorldPlayIn(w: World, titleId: String, season: Int) {
+        if (!applies(titleId)) return
+        val tf = of(w, titleId)
+        if (tf.worldPlayIn) return
+        val tier1 = tier1(w, titleId)
+        if (tier1.size < 2) return
+        tf.worldPlayIn = true
+        val ef = tf.events.getOrPut("worlds") { EventFormat() }
+        if (ef.playIn.isNotEmpty()) return
+        val t = Catalogue.get(titleId)
+        val x = Ctx(w, t, tf, tier1, Rng.derive(w.seed, "default-playin", titleId), emptyMap())
+        val n = x.mainSize("worlds")
+        val (kind, p, a) = if (titleId == "lol") Triple("decider", 2, 1) else Triple("group4", 4, 2)
+        // Teams beyond the main event's direct places: the extra mid-season seeds (LoL) play it, the rest are new seeds.
+        val extra = (if (x.win("worlds")) 1 else 0) + (if (x.run("worlds")) 1 else 0)
+        val need = (n - a) + p - extra - x.seedsOf("worlds").sum()
+        val before = x.seedsOf("worlds")
+        // The leagues take the extra seeds when they can; otherwise (every league at its most seeds) the main event
+        // gives its last places to the play-in instead.
+        val grown = if (need == 0) before else x.adjust("worlds", need)
+        val size = if (grown != null) n else n - need
+        if (grown != null && need != 0) x.set("worlds", grown)
+        if (size - a < 4) return
+        ef.playIn = kind; ef.playInAdvance = a; ef.size = size
+        // An older save: announced like any format change (Rule changes, news).
+        if (w.comps.any { it.titleId == titleId && it.season < season }) {
+            val ev = eventName(titleId, "worlds")
+            val label = playInLabel(titleId)
+            val text = "$ev adds a ${label.lowercase()}: ${playInText(kind, p, a)}; the main event has $size places" + x.diff("worlds", before, x.seedsOf("worlds")).let { if (it.isEmpty()) "" else " (new seeds: $it)" }
+            tf.log.add(FormatChange(season, w.day, "playin+", "worlds", text, "Every game's world championship now opens with a ${label.lowercase()} for the last places.",
+                x.changed(before, x.seedsOf("worlds"), true), x.changed(before, x.seedsOf("worlds"), true), "$titleId-$season-pi", season, "effective"))
+            w.news.add(dev.uem.em.model.News(w.day, "$ev adds a ${label.lowercase()}", "From $season: $text."))
+        }
+    }
+
+    /**
+     * VALORANT, Counter-Strike and Dota 2 (outside the evolving formats): whether this season's world championship
+     * has its play-in / wild card. On by default; each new season there is a small chance the organiser drops it (or
+     * brings it back), announced in the news and on the Rule changes tab.
+     */
+    fun simpleWorldPlayIn(w: World, titleId: String, season: Int): Boolean {
+        val tf = of(w, titleId)
+        val ef = tf.events.getOrPut("worlds") { EventFormat() }
+        val label = playInLabel(titleId)
+        val ev = eventName(titleId, "worlds")
+        if (!tf.worldPlayIn) {
+            tf.worldPlayIn = true
+            ef.playIn = "group4"
+            if (w.comps.any { it.titleId == titleId && it.season < season }) {
+                tf.log.add(FormatChange(season, w.day, "playin+", "worlds", "$ev adds a ${label.lowercase()}: the qualifiers' next teams play for the last places", "Every game's world championship now opens with a ${label.lowercase()}.", id = "$titleId-$season-pi", effective = season, status = "effective"))
+                w.news.add(dev.uem.em.model.News(w.day, "$ev adds a ${label.lowercase()}", "From $season the qualifiers' next teams play a ${label.lowercase()} for the last places at $ev."))
+            }
+        } else if (tf.log.none { it.season == season && it.kind.startsWith("playin") } && w.comps.any { it.titleId == titleId && it.season == season - 1 }
+            && Rng.derive(w.seed, "playin-review", titleId, season).chance(0.12)) {
+            val on = ef.playIn.isEmpty()
+            ef.playIn = if (on) "group4" else ""
+            val text = if (on) "$ev brings back its ${label.lowercase()}" else "$ev drops its ${label.lowercase()}: every qualified team goes straight to the main event"
+            tf.log.add(FormatChange(season, w.day, if (on) "playin+" else "playin-", "worlds", text, if (on) "More teams get a shot at the world stage." else "A shorter event with every qualified team in the main event.",
+                id = "$titleId-$season-pi", effective = season, status = "effective"))
+            w.news.add(dev.uem.em.model.News(w.day, text, "From $season: ${text.replaceFirstChar { it.lowercase() }}."))
+        }
+        return ef.playIn.isNotEmpty()
     }
 
     /** Days a play-in takes before the main event starts. */

@@ -245,6 +245,8 @@ object Season {
             fun D(m: Int, d: Int) = Dates.day(season, m, d) + off
             // Reforms announced for this season take effect first (a new format, leagues expanded, merged or split).
             if (Formats.applies(titleId)) Formats.applyPending(w, titleId, season)
+            // Every world championship opens with a play-in / wildcard by default (once per save; then only reviews change it).
+            Formats.defaultWorldPlayIn(w, titleId, season)
             val tier1 = w.leagues.filter { it.titleId == titleId && it.tier == 1 && it.until == 0 }.sortedByDescending { leagueStrength(it) }
             val tier2 = w.leagues.filter { it.titleId == titleId && it.tier == 2 && it.until == 0 }
             if (titleId == "valorant" && Rulesets.vctOpen(season) && tier1.isNotEmpty()) {
@@ -350,10 +352,12 @@ object Season {
             // LoL (2026 handbook): the MSI winner qualifies directly and the MSI runner-up's region gets an extra seed — two of the 16 places.
             val slots = allocate(tier1.map { leagueStrength(it) }, if (lol && target >= 8) target - 2 else target, 4)
             val dota = titleId == "dota2"
+            // The world championship's play-in / wild card (on by default; the organiser may drop it or bring it back, see Formats).
+            val worldPi = (cs || dota) && tier1.isNotEmpty() && Formats.simpleWorldPlayIn(w, titleId, season)
             val wE = when {
                 cs -> csEntrants()
                 // The International: invitations on results, then two places from each region's qualifier.
-                dota -> listOf("invite:dota2:all:${maxOf(4, 16 - 2 * tier1.size)}")
+                dota -> listOf("invite:dota2:all:${maxOf(4, 16 - 2 * tier1.size - (if (worldPi) 2 else 0))}")
                 // The two regions that did best at the mid-season event get an extra place each (nobody qualifies by winning it).
                 lol && target >= 8 -> tier1.mapIndexed { i, l -> "circuit:${l.id}:${minOf(slots[i], l.teamIds.size)}" } + "msiregion:${msi.id}:0" + "msiregion:${msi.id}:1"
                 else -> tier1.mapIndexed { i, l -> "circuit:${l.id}:${minOf(slots[i], l.teamIds.size)}" }
@@ -362,8 +366,27 @@ object Season {
             val worldsN = when { cs || dota -> 16; lol && target >= 8 -> target; else -> count(wE) }
             val worlds = mk(w, t, season, wN.first, wN.second, CompTier.WORLDS, null, wE, international(t, worldsN, D(9, 24)), t.prizeScale * 1_000_000, 100, emptyList(), key = "$titleId:worlds")
             worlds.realName = wN.third
-            if (cs) openQualifiers(w, t, season, worlds, tier1, csInvites)
-            if (dota) { worlds.entrants = worlds.entrants + tier1.map { "qual:${regionalQualifier(w, t, season, worlds, it).id}:2" } }
+            if (cs) {
+                openQualifiers(w, t, season, worlds, tier1, csInvites)
+                // Play-in: the first open qualifier sends one team straight in instead of two; each open qualifier's next team
+                // (the first one's next two) plays the play-in, whose winner takes the last place at the Major.
+                if (worldPi) {
+                    val oqs = worlds.entrants.filter { it.startsWith("qual:") }
+                    if (oqs.isNotEmpty()) {
+                        val first = oqs[0].split(':')
+                        val firstN = first[2].toInt()
+                        worlds.entrants = worlds.entrants.map { if (it == oqs[0]) "qual:${first[1]}:${maxOf(1, firstN - 1)}" else it }
+                        val rules = oqs.mapIndexed { i, r -> val p = r.split(':'); val taken = if (i == 0) maxOf(1, firstN - 1) else p[2].toInt(); "top:${p[1]}:${if (i == 0) 2 else 1}:$taken" }
+                        worldPlayIn(w, t, season, worlds, rules, oqs.size + 1, if (firstN >= 2) 1 else 0)
+                    }
+                }
+            }
+            if (dota) {
+                val rqs = tier1.map { regionalQualifier(w, t, season, worlds, it) }
+                worlds.entrants = worlds.entrants + rqs.map { "qual:${it.id}:2" }
+                // Wild card: every regional qualifier's third (and the strongest region's fourth until there are four teams); the top two go to TI.
+                if (worldPi) worldPlayIn(w, t, season, worlds, rqs.mapIndexed { i, q -> "top:${q.id}:${if (i == 0) 1 + maxOf(0, 4 - rqs.size) else 1}:2" }, maxOf(4, rqs.size), 2)
+            }
             rivalryCup(w, t, season, tier1, ::D)
             allStarEvent(w, t, season, tier1, ::D)
             nationsCup(w, t, season, ti)
@@ -486,11 +509,14 @@ object Season {
         }
         val mainStart = start + Formats.playInDays(ef!!.playIn, piN)
         val mainN = before.size + mainS.sum() + adv
-        val rules = before + tier1.indices.filter { mainS[it] > 0 }.map { rule(tier1[it], seeds[it], 0, mainS[it]) } + runners
+        // With extra seeds (the regions that did best at MSI) a league's direct rule names its count: the extra team goes to the play-in.
+        fun counted(r: String, n: Int) = if (extra > 0 && r.startsWith("circuit:") && r.split(':').size == 3) "$r:0:$n:placings" else r
+        val rules = before + tier1.indices.filter { mainS[it] > 0 }.map { counted(rule(tier1[it], seeds[it], 0, mainS[it]), mainS[it]) } + runners
         val main = mk(w, t, season, nm.first, nm.second, tier, null, rules, Formats.mainStages(t, key, ef, mainN, mainStart, default(mainN, mainStart)), prize, prestige, points, key = "${t.id}:$key")
         main.realName = nm.third
         val piRules = tier1.indices.filter { seeds[it] > mainS[it] || runner != null }.map { piRule(main.id, tier1[it], mainS[it], seeds[it]) }
-        val pi = mk(w, t, season, "${nm.first} Play-In", "${nm.second} PI", CompTier.INTERNATIONAL, null, piRules, Formats.playInStages(t, ef.playIn, piN, adv, start),
+        val label = Formats.playInLabel(t.id)
+        val pi = mk(w, t, season, "${nm.first} $label", "${nm.second} ${if (label == "Play-In") "PI" else "WC"}", CompTier.INTERNATIONAL, null, piRules, Formats.playInStages(t, ef.playIn, piN, adv, start),
             prize * 0.08, maxOf(30, prestige - 25), if (points.isEmpty()) emptyList() else List(piN) { if (it < adv) 0 else 10 }, key = "${t.id}:$key:playin")
         pi.realName = nm.third
         pi.finalBo = if (ef.playIn == "decider") 5 else t.formats.second.n
@@ -637,6 +663,22 @@ object Season {
     }
 
     /** A region's closed qualifier for The International: the region's teams that were not invited. */
+    /**
+     * A play-in (wild card) before a world championship planned outside the evolving formats: [n] teams from [rules],
+     * the top [adv] join [main]. Played in the days just before the main event.
+     */
+    private fun worldPlayIn(w: World, t: TitleDef, season: Int, main: Competition, rules: List<String>, n: Int, adv: Int) {
+        if (adv <= 0 || n <= adv) return
+        val kind = if (n <= 6) "group4" else "knockout"
+        val start = main.startDay - Formats.playInDays(kind, n) - 1
+        val label = Formats.playInLabel(t.id)
+        val pi = mk(w, t, season, "${main.name} $label", "${main.short} ${if (label == "Play-In") "PI" else "WC"}", CompTier.INTERNATIONAL, null, rules,
+            Formats.playInStages(t, kind, n, adv, start), t.prizeScale * 80_000, maxOf(30, main.prestige - 25), emptyList(), key = main.defKey + ":playin")
+        pi.realName = main.realName
+        pi.finalBo = t.formats.second.n
+        main.entrants = main.entrants + "qual:${pi.id}:$adv"
+    }
+
     private fun regionalQualifier(w: World, t: TitleDef, season: Int, main: Competition, l: League): Competition {
         val q = mk(w, t, season, "${main.name} — ${l.short} Regional Qualifier", "${main.short} ${l.short} RQ", CompTier.CHALLENGER, null,
             listOf("open:${t.id}:L${l.id}:12:${main.id}:all"), listOf(stage("Regional Qualifier", StageType.SINGLE_ELIM, main.startDay - 16, t.formats.second.n, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)),
@@ -682,8 +724,12 @@ object Season {
         val m2 = global(1, if (named) "VALORANT Masters Valencia" else "VALORANT Masters (summer)", "Masters II", D(6, 7), 400_000.0, 70, MSI_POINTS,
             territories.map { "top:${events[it.id]!![1].id}:3" }, territories.size * 3, "${t.id}:msi")
         ewcFor(w, t, season, m2, D(7, 14))
-        global(2, if (named) "VALORANT Champions Austin" else "VALORANT Champions", "Champions", D(9, 24), 1_000_000.0, 100, emptyList(),
-            territories.map { "top:${events[it.id]!![2].id}:2" } + territories.map { "points:L${it.id}:2" }, territories.size * 4, "${t.id}:worlds", CompTier.WORLDS)
+        // Champions' play-in (on by default): every territory's Cup 2 third (and the strongest's fourth and fifth until there are
+        // four teams) for two places, taken from the two weakest territories' points places.
+        val pi = territories.size >= 2 && Formats.simpleWorldPlayIn(w, t.id, season)
+        val champ = global(2, if (named) "VALORANT Champions Austin" else "VALORANT Champions", "Champions", D(9, 24), 1_000_000.0, 100, emptyList(),
+            territories.map { "top:${events[it.id]!![2].id}:2" } + territories.mapIndexed { i, l -> "points:L${l.id}:${if (pi && i >= territories.size - 2) 1 else 2}" }, territories.size * 4, "${t.id}:worlds", CompTier.WORLDS)
+        if (pi) worldPlayIn(w, t, season, champ, territories.mapIndexed { i, l -> "top:${events[l.id]!![2].id}:${if (i == 0) 1 + maxOf(0, 4 - territories.size) else 1}:2" }, maxOf(4, territories.size), 2)
         @Suppress("UNUSED_VARIABLE") val unused = m1
     }
 }
@@ -974,8 +1020,11 @@ object Progress {
         val out = ArrayList<QualEntry>()
         val ids = HashSet<Int>()
         fun has(id: Int) = id in ids
+        // A team that played this event's play-in enters it only through the play-in.
+        val piTeams = if (c.defKey.isEmpty()) emptySet() else w.comps.filter { it.season == c.season && it.defKey == c.defKey + ":playin" && it.id != c.id }.flatMap { it.teamIds }.toHashSet()
         fun add(id: Int, rule: String, how: String, src: Int = -1, place: Int = -1, note: String = ""): Boolean {
             if (id in ids) return false
+            if (id in piTeams && !rule.startsWith("qual:")) return false
             if (!w.teams[id].active) { out.add(QualEntry(id, rule, src, place, how, "team no longer active — place passed on", "withdrawn", w.day)); return false }
             // A team that declined this event's invitation does not come in by another route either (e.g. its open qualifier).
             if (w.invites.any { it.compId == c.id && it.teamId == id && it.status == "declined" }) {

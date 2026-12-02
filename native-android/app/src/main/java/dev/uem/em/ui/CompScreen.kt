@@ -143,9 +143,11 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
     val playIn = w.comps.firstOrNull { it.season == c.season && c.defKey.isNotEmpty() && it.defKey == c.defKey + ":playin" }
     val mainOf = if (c.defKey.endsWith(":playin")) w.comps.firstOrNull { it.season == c.season && it.defKey == c.defKey.removeSuffix(":playin") } else null
     val refs: List<Pair<Competition, Int>> = (playIn?.stages?.indices?.map { playIn to it } ?: emptyList()) + c.stages.indices.map { c to it }
-    var si by remember(id) { mutableIntStateOf(
+    // The stage chosen stays when you come back to the page (Back).
+    var si by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(
         if (playIn != null && c.status == 0) playIn.current.coerceIn(0, maxOf(0, playIn.stages.size - 1))
         else (playIn?.stages?.size ?: 0) + c.current.coerceIn(0, maxOf(0, c.stages.size - 1))) }
+    val piLabel = dev.uem.em.comp.Formats.playInLabel(c.titleId)
     val editions = w.comps.filter { seriesKey(it) == seriesKey(c) }.sortedByDescending { it.season * 1000 + it.startDay }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
@@ -250,7 +252,10 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Teams", "${c.teamIds.size}", entrantSummary(c)),
                 Tile("Format", c.stages.joinToString(" / ") { "Bo${it.bestOf}" }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it.type) }),
                 if (champ != null) Tile("Champion", w.teams[champ].short, w.teams[champ].name, Ui.gold) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(c.status)),
-                if (c.mvp >= 0) Tile(if (c.stages.size >= 2) "Competition MVP" else "MVP", w.players[c.mvp].handle, w.teams.getOrNull(teamInComp(w, c, c.mvp))?.short, Ui.gold) else null,
+                if (c.mvp >= 0) Tile(if (c.stages.size >= 2 || playIn != null) "Competition MVP" else "MVP", w.players[c.mvp].handle, w.teams.getOrNull(teamInComp(w, c, c.mvp))?.short, Ui.gold) else null,
+            ) + listOfNotNull(
+                // The play-in's (wildcard's) MVP, from its own games.
+                playIn?.takeIf { it.mvp >= 0 }?.let { p -> Tile("$piLabel MVP", w.players[p.mvp].handle, w.teams.getOrNull(teamInComp(w, p, p.mvp))?.short, Ui.gold) },
             ) + stageTiles + listOfNotNull(
                 Tile("Matches", "${c.stages.sumOf { s -> s.fixtureIds.count { w.fixtures[it].done } }} / ${c.stages.sumOf { it.fixtureIds.size }}", "played"),
             ))
@@ -268,7 +273,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                     Column(
                         Modifier.padding(end = 6.dp).background(if (i == si) Ui.accent else Ui.card2, RoundedCornerShape(10.dp)).clickable { si = i }.padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
-                        Text(if (pi) "Play-Ins" + (if (rc.stages.size > 1) " · ${s.name.removePrefix("Play-In ").removePrefix("Play-In")}" else "") else s.name, color = if (i == si) Color.White else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (pi) (if (piLabel == "Play-In") "Play-Ins" else piLabel) + (if (rc.stages.size > 1) " · ${s.name.removePrefix("$piLabel ").removePrefix(piLabel)}" else "") else s.name, color = if (i == si) Color.White else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Text("${stageType(s.type)} · ${statusLabel(s.status)}", color = if (i == si) Color.White.copy(alpha = 0.8f) else Ui.muted, fontSize = 10.sp)
                     }
                 }
@@ -279,7 +284,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
         val sc = ref?.first ?: c
         val st = ref?.let { (rc, k) -> rc.stages[k] }
         if (ref != null && sc.id != c.id && (tab == 0 || tab == 1)) item {
-            Muted("  Play-Ins (${sc.name}): ${sc.stages.size} stage${if (sc.stages.size > 1) "s" else ""}; the top ${c.entrants.firstOrNull { it.startsWith("qual:${sc.id}:") }?.substringAfterLast(':') ?: "?"} join the main event.", 11)
+            Muted("  ${if (piLabel == "Play-In") "Play-Ins" else piLabel} (${sc.name}): ${sc.stages.size} stage${if (sc.stages.size > 1) "s" else ""}; the top ${c.entrants.firstOrNull { it.startsWith("qual:${sc.id}:") }?.substringAfterLast(':') ?: "?"} join the main event.", 11)
         }
         when (tab) {
             0 -> item { if (st != null) StageCard(vm, w, sc, st) }

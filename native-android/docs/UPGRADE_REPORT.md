@@ -1472,3 +1472,33 @@ T1 kept five players after the LCK went to a hard cap in its second season). Deb
 Not tested on a phone. Older saves: competitions already finished have no per-stage statistics (their Range dropdown
 shows Combined only and no stage MVPs), and the Rule changes tab only knows salary-cap rules from the season the save
 is loaded in.
+
+## Thirty-fourth follow-up: a play-in before every world championship
+
+* **Every game's world championship now opens with a play-in by default** — called the **Wildcard** in MLBB and the
+  **Wild Card** at The International — played in the days before the main event; only its top teams go on (a team that
+  played it can reach the main event only through it).
+  - LoL: a best-of-five **decider for one place** between the extra seeds of the two regions that did best at MSI (like
+    the real Worlds play-in); the main event keeps 16 teams (one more seed for the best-ranked league).
+  - MLBB, Honor of Kings, Wild Rift: a **four-team group, top two through**. The leagues take the extra seeds where they
+    can; where every league already has its most seeds (MLBB and HoK in the test world) the main event gives two of its
+    places to the play-in instead (14 + 2).
+  - VALORANT Champions: every territory's Cup 2 third (four teams), top two through, in place of the two weakest
+    territories' second points place. CS2 Major: each open qualifier's next team (the first one's next two), the winner
+    through. The International: each regional qualifier's third (and the strongest region's fourth), top two through.
+* **It can change through the rules:** in LoL, MLBB, HoK and Wild Rift the major-patch reviews can reshape it (decider,
+  four-team group, eight teams in groups then a knockout, sixteen-team Swiss, knockout) or drop it, as before; in
+  VALORANT, CS2 and Dota 2 each new season has a small chance (12%) that the organiser drops it or brings it back. Every
+  change is in the news and on the event's **Rule changes** tab. An older save gets the play-in from its next season,
+  announced the same way.
+* **Rule changes tab** (every league and every competition, internationals included): the year's play-in (teams, places,
+  its stages and series lengths) is listed with the main event's rules, and a play-in added, changed or dropped shows as
+  a change. The draft rule (standard, soft / hard / insane Fearless) was already there and shows when it changes.
+* **MVP tiles:** an international's page shows the **Play-In MVP** (Wildcard MVP…) from the play-in's own games, next to
+  the stage MVPs and the Competition MVP (the main event's games, all its stages together).
+* **Back keeps the stage you picked** on a competition page (it used to return to the stage being played).
+* `WorldPlayInTest` (one simulated season, all seven games): a play-in planned before every world championship, played,
+  its top teams and only they in the main event, its MVP, the rule book listing it, and an older save getting it
+  announced the next season.
+* Full unit suite: **167 tests, 0 failures**, 14 skipped, 1,935 s (new: `WorldPlayInTest`; `RulesShotTest` now in the
+  suite). Debug APK 18.3 MB, same signing key. Not tested on a phone.

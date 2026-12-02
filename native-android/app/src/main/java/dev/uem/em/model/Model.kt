@@ -507,6 +507,8 @@ class TitleFormat(
     val hosts: MutableMap<String, String> = HashMap(),
     /** The all-star event: every top league's all-stars (two per position) in a best-of-seven bracket. */
     var allStar: Boolean = true,
+    /** The world championship's play-in (wildcard) has been given its default (once per save; after that only reviews change it). */
+    var worldPlayIn: Boolean = false,
 )
 
 /** A competition change announced in advance: applied when [effective]'s calendar is drawn up. */
