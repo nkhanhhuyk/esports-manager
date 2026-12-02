@@ -120,6 +120,9 @@ reform, and every reload reproduced the same world.
 `native-android/app/build/outputs/apk/debug/app-debug.apk` (17.9 MB), copied to
 `release/esports-manager-native-debug.apk`. Not installed on a device (none available).
 
+December 2026 (phone heat and lag build): **156 tests, 0 failures**, 14 skipped, 1,604 s; debug APK 18.1 MB,
+same signing key.
+
 ## 2. Shooter maps
 
 `ShooterMapsTest` (all 14 maps of the pool), `MapTest`, `ShooterBalanceTest`, `ReplayTest`; per-map figures from

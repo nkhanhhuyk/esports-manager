@@ -1277,6 +1277,10 @@ first days of a new career (one-off set-up, 300–400 ms) the slowest steps are 
 weekly ambitions, solo queue, mentoring); before, the whole end of a weekly or monthly day ran as one block of
 250–600 ms here. A phone is slower than this machine; how much depends on the phone.
 
+Full unit suite: **156 tests, 0 failures**, 14 skipped (opt-in long runs and probes), 1,604 s. Debug APK
+18.1 MB (same signing key as before, so it installs over the current app), copied to
+`release/esports-manager-native-debug.apk`.
+
 `SimLoopTest`: 10 simulated days in the real app redraw the screens once (they redrew after every day before).
 `PacingTest`: 5,346 simulated games over 75 days and none kept a replay although the old setting asked for every
 match; thread counts and rests follow the mode and the heat; the same world simulated on one thread (as when the
