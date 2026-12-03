@@ -1922,3 +1922,7 @@ side lanes safely).
   swings between runs), LoL 2% → 5%, Dota 2 even. Most of the gap is the losers clearing the winners' waves under their
   own towers, which the engine treats as real farm; it stays a known issue. Favourites still win 97–100% in
   `MobaBalanceTest`.
+* Catching is for MLBB, Honor of Kings and Wild Rift only. In LoL it widened the gap (2% → 5%), gave losing mid
+  laners and supports more games with 7+ deaths than the pro-play caps (`BoxScoreTest`: 15% and 17%), put the mid laner
+  above the ADC in kills (`RoleDeathsTest`) and blunted the staff effect (`StaffTest`: elite staff 63% → 53%); Dota 2
+  did not need it.

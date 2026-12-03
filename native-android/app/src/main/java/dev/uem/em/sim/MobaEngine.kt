@@ -1398,6 +1398,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
      * the winners (MLBB -21%, HoK -48%, Wild Rift -29% for the winners; see FarmDiagTest).
      */
     fun catchCheck(side: Int) {
+        // The mobile MOBAs only: in LoL the winners already farmed as much as the losers, and catching widened the gap
+        // (2% → 5%) and gave losing mid laners and supports more 7+ death games than pro play (BoxScoreTest); Dota 2 even.
+        if (t.id == "lol" || t.id == "dota2") return
         if (now / 60.0 < cfg.laneEnd) return
         // The team ahead controls the map and catches the side waves; a team behind is the one being sieged.
         if (teamGold[side] < teamGold[1 - side]) return
