@@ -1,6 +1,7 @@
 package dev.uem.em.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,10 +89,84 @@ fun SpellPic(w: World?, id: String, size: Dp = 22.dp, cdLeft: Int = 0) {
     }
 }
 
-/** A neutral objective's picture (a drake's element, Baron, Turtle, Lord, Tyrant, Roshan...). */
+/**
+ * A neutral objective's picture (a drake's element, Baron, Turtle, Lord, Tyrant, Roshan...). A variant that has no
+ * picture of its own ([variant]: Turtle's Blessing, Gilded Lord, a new drake from a patch) shows its family's
+ * picture recoloured to its own colour, with a letter badge, so no two kinds look alike.
+ */
 @Composable
-fun ObjPic(key: String?, name: String, size: Dp = 22.dp) {
-    Pic(key?.let { Spells.objImage(it) }, name, size, round = true, color = Color(0xFF2A2140), fallback = { AiOr("obj", key ?: name, size) { GenIcon(key ?: name, listOf(name, key), size, IconFrame.ROUND, ArtTheme.Glyph.BEAST) } })
+fun ObjPic(key: String?, name: String, size: Dp = 22.dp, variant: Boolean = false) {
+    if (!variant) {
+        Pic(key?.let { Spells.objImage(it) }, name, size, round = true, color = Color(0xFF2A2140), fallback = { AiOr("obj", key ?: name, size) { GenIcon(key ?: name, listOf(name, key), size, IconFrame.ROUND, ArtTheme.Glyph.BEAST) } })
+        return
+    }
+    // Its own generated picture, when one was made (Settings → AI art).
+    val own = remember(name, AiArt.revision) { AiArt.file("obj", "obj:$name") }
+    if (own != null) { Pic(null, name, size, round = true, fallback = { AiOr("obj", "obj:$name", size) {} }); return }
+    val tint = objTint(name)
+    Box(Modifier.size(size)) {
+        Pic(key?.let { Spells.objImage(it) }, name, size, round = true, color = tint.copy(alpha = 0.55f).compositeOver(Color(0xFF2A2140)), filter = remember(tint) { tintFilter(tint) },
+            fallback = { AiOr("obj", name, size) { GenIcon("obj:$name", listOf(name, key), size, IconFrame.ROUND, ArtTheme.Glyph.BEAST) } })
+        Box(Modifier.size(size).border((size.value / 16f).coerceIn(1f, 3f).dp, tint, CircleShape))
+        if (size >= 20.dp) Box(Modifier.align(Alignment.BottomEnd).size((size.value * 0.42f).dp).background(tint, CircleShape).border(1.dp, Color(0xFF0B0E18), CircleShape), contentAlignment = Alignment.Center) {
+            Text(objBadge(name), color = Color.White, fontWeight = FontWeight.Black, fontSize = (size.value * 0.24f).coerceIn(7f, 13f).sp, lineHeight = (size.value * 0.26f).coerceIn(7f, 14f).sp)
+        }
+    }
+}
+
+/** Colour of a neutral kind from its name: its element (Infernal red, Ocean blue, Iron grey, Verdant green, Shadow purple...). */
+fun objTint(name: String): Color {
+    val n = name.lowercase()
+    for ((k, c) in OBJ_TINTS) if (n.contains(k)) return Color(c)
+    return Color.hsv(((name.hashCode() and 0x7fffffff) % 360).toFloat(), 0.6f, 0.85f)
+}
+
+private val OBJ_TINTS = listOf(
+    "infernal" to 0xFFE0522D, "ember" to 0xFFFF7A2F, "fire" to 0xFFE0522D, "flame" to 0xFFE0522D, "magma" to 0xFFD9462A,
+    "ocean" to 0xFF2F8FE0, "tide" to 0xFF2F8FE0, "water" to 0xFF2F8FE0, "frost" to 0xFF8FDDFF, "ice" to 0xFF8FDDFF,
+    "cloud" to 0xFFB8D8F0, "wind" to 0xFFB8D8F0, "tempest" to 0xFF5AA0FF, "storm" to 0xFF5AA0FF, "thunder" to 0xFFF2D04A,
+    "mountain" to 0xFF9A7B4F, "earth" to 0xFF9A7B4F, "stone" to 0xFF9A8F80, "iron" to 0xFF8A9099, "steel" to 0xFF8A9099,
+    "hextech" to 0xFF3FD0E0, "chemtech" to 0xFF8BD13A, "verdant" to 0xFF3DBB5A, "nature" to 0xFF3DBB5A, "jade" to 0xFF3DBB5A,
+    "shadow" to 0xFF7A4FD0, "void" to 0xFF8E44AD, "dark" to 0xFF6A4FB0, "gilded" to 0xFFE8B930, "golden" to 0xFFE8B930, "gold" to 0xFFE8B930,
+    "elder" to 0xFFB070F0, "blessing" to 0xFF5FE0A0, "sun" to 0xFFF5B941, "light" to 0xFFF5E07A, "blood" to 0xFFC0304A, "crystal" to 0xFF9FE8F0,
+)
+
+/** A kind's badge: the first letter of the word that sets it apart (Gilded Lord → G, Turtle's Blessing → B). */
+fun objBadge(name: String): String {
+    val common = setOf("drake", "dragon", "lord", "turtle", "turtle's", "tyrant", "overlord", "baron", "the", "of", "s", "herald", "roshan")
+    val w = name.split(' ', '-').map { it.trim('\'', '(', ')') }.firstOrNull { it.isNotBlank() && it.lowercase() !in common } ?: name
+    return w.take(1).uppercase()
+}
+
+/** Recolours a picture toward [tint] (keeping its light and shade), on every Android version. */
+fun tintFilter(tint: Color, keep: Float = 0.35f): androidx.compose.ui.graphics.ColorFilter {
+    val k = (1 - keep) * 1.35f
+    val r = tint.red * k; val g = tint.green * k; val b = tint.blue * k
+    return androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+        keep + r * 0.299f, r * 0.587f, r * 0.114f, 0f, 0f,
+        g * 0.299f, keep + g * 0.587f, g * 0.114f, 0f, 0f,
+        b * 0.299f, b * 0.587f, keep + b * 0.114f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+
+/** The picture key of a kind and whether it borrows another kind's picture (see [ObjPic]). */
+class ObjArt(val key: String?, val variant: Boolean)
+
+fun objArt(t: TitleDef, kindId: String?, objId: String?, soul: Boolean = false): ObjArt {
+    val key = objKey(t, kindId, objId, soul)
+    if (kindId == null) return ObjArt(key, false)
+    if (key != (if (soul) "soul:$kindId" else kindId)) return ObjArt(key, true)
+    // The same picture as an earlier kind of the game (Turtle's Blessing has the Turtle's).
+    val url = key?.let { Spells.objImage(it) } ?: return ObjArt(key, false)
+    return ObjArt(key, Neutrals.of(null, t.id).takeWhile { it.id != kindId }.any { Spells.objImage(it.id) == url })
+}
+
+/** A neutral kind's picture, recoloured with a badge when it would look like another kind. */
+@Composable
+fun KindPic(t: TitleDef, kindId: String?, objId: String?, name: String, size: Dp, soul: Boolean = false) {
+    val a = remember(t.id, kindId, objId, soul) { objArt(t, kindId, objId, soul) }
+    ObjPic(a.key, name, size, a.variant)
 }
 
 /** Picture key of a neutral kind, soul or objective (see Spells.objImage). */
@@ -334,16 +410,16 @@ private fun NeutralsLibrary(w: World, t: TitleDef, open: ((@Composable () -> Uni
                 for (k in mine) Tile(k.name, width = 82.dp, highlight = k.custom, onClick = {
                     open {
                         val m = Neutrals.mod(w, k.id)
-                        DetailHead(k.name + if (k.custom) "  NEW" else "", o.name) { ObjPic(objKey(t, k.id, k.objId), k.name, 48.dp) }
+                        DetailHead(k.name + if (k.custom) "  NEW" else "", o.name) { KindPic(t, k.id, k.objId, k.name, 48.dp) }
                         Text(Neutrals.statText(k.stats, m) + (if (k.duration > 0) " for ${k.duration} s" else if (k.stacking) " per stack, rest of the game" else "") + (if (k.endsOnDeath) " (lost on death)" else ""), color = Ui.text, fontSize = 12.sp)
                         if (k.killerOnly) Muted("Only for the hero who lands the last hit.", 11)
                         if (k.fromKill > 1) Muted("Dropped from Roshan kill ${k.fromKill} on.", 11)
-                        if (k.soulAt > 0 && k.soul.isNotEmpty()) { Gap(4); Row(verticalAlignment = Alignment.CenterVertically) { ObjPic(objKey(t, k.id, k.objId, soul = true), k.soulName, 28.dp); HGap(6); Muted("${k.soulName} (${k.soulAt} drakes): ${Neutrals.statText(k.soul, m)}", 11) } }
+                        if (k.soulAt > 0 && k.soul.isNotEmpty()) { Gap(4); Row(verticalAlignment = Alignment.CenterVertically) { KindPic(t, k.id, k.objId, k.soulName, 28.dp, soul = true); HGap(6); Muted("${k.soulName} (${k.soulAt} drakes): ${Neutrals.statText(k.soul, m)}", 11) } }
                         if (k.text.isNotBlank()) { Gap(4); Muted(k.text + (if (k.approx) " (values approximate)" else ""), 11) }
                         patchText(m)?.let { Muted(it, 11) }
                     }
-                }) { ObjPic(objKey(t, k.id, k.objId), k.name, 46.dp) }
-                for (k in mine.filter { it.soulAt > 0 && it.soulName.isNotBlank() }) Tile(k.soulName, width = 82.dp) { ObjPic(objKey(t, k.id, k.objId, soul = true), k.soulName, 46.dp) }
+                }) { KindPic(t, k.id, k.objId, k.name, 46.dp) }
+                for (k in mine.filter { it.soulAt > 0 && it.soulName.isNotBlank() }) Tile(k.soulName, width = 82.dp) { KindPic(t, k.id, k.objId, k.soulName, 46.dp, soul = true) }
             }
         }
     }

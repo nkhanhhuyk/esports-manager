@@ -75,14 +75,14 @@ object Race {
                 e != null && (e.src < 0 || e.src != rf?.id) -> Row(tid, p(tid), "Locked", e.how, true)
                 e != null -> Row(tid, p(tid), "LCQ-qualified", e.how, true)
                 rf != null && tid in rf.teamIds -> Row(tid, p(tid), if (rf.done) "Eliminated" else "LCQ eligible", if (rf.done) "Out in ${rf.short}" else "Plays ${rf.short} for the remaining place(s)", if (rf.done) false else null)
-                rf != null && rf.status == 0 -> Row(tid, p(tid), "Awaiting decisions", "${rf.short} entrants are the next six on points after the direct places", null)
+                rf != null && rf.status == 0 -> Row(tid, p(tid), "Awaiting decisions", "${rf.short} entrants are the next teams on circuit points after the direct places", null)
                 else -> Row(tid, p(tid), "Best-of-the-Rest eligible", "Missed the Worlds places", null)
             }
         }
         // Season running: projections from today's points table (labelled), and a clinch / elimination check in points mode.
         val rem = maxOf(0, maxRemaining(w, league, season) - (if (bonus.isNotEmpty()) (nextEvent(w, league, season)?.second ?: 0.0).toInt() else 0))
         val d = Formats.direct(places)
-        val lcqN = if (rf != null || places - d > 0) minOf(6, teams.size - places) else 0
+        val lcqN = if (rf != null || places - d > 0) minOf(w.formats[league.titleId]?.rfTeams?.takeIf { it > 0 } ?: 6, teams.size - d) else 0
         return teams.mapIndexed { i, tid ->
             val mine = p(tid)
             val cut = teams.getOrNull(places)?.let { p(it) } ?: 0          // first team outside the places
@@ -92,7 +92,7 @@ object Race {
                 points && i >= places && lastIn - mine > rem && i >= places + lcqN -> Row(tid, mine, "Eliminated", "${lastIn - mine} behind the cut with at most $rem still available", false)
                 !points && i < d -> Row(tid, mine, "Awaiting decisions", "The last split's playoffs decide the direct places (projected in the race)", null)
                 i < places -> Row(tid, mine, if (points) "Direct berth (projected)" else "Conditional", if (points) "Inside the top $places on points today" else "In range for a place beyond the playoff ones", null)
-                i < places + lcqN -> Row(tid, mine, "LCQ eligible (projected)", "Next ${lcqN} on points after the direct places play the regional finals", null)
+                i < places + lcqN -> Row(tid, mine, "LCQ eligible (projected)", "The next ${lcqN} on points after the direct places play the regional finals", null)
                 else -> Row(tid, mine, "Still mathematically alive", "$rem points still available; best of the rest if they miss out", null)
             }
         }

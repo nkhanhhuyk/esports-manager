@@ -163,7 +163,7 @@ object Ambitions {
         val home = GameData.regionOf(p.nat)
         parts[8] = when {
             team.region == home || p.nat in GameData.expand(team.region) -> 100.0
-            p.nat2.isNotEmpty() && (team.region == GameData.regionOf(p.nat2) || p.nat2 in GameData.expand(team.region)) -> 75.0
+            p.nats().drop(1).any { n -> team.region == GameData.regionOf(n) || n in GameData.expand(team.region) } -> 75.0
             else -> 20.0
         }
         var total = 0.0

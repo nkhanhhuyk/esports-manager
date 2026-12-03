@@ -536,10 +536,9 @@ object Season {
     }
 
     /**
-     * LPL-style regional finals: when a league has more Worlds places than its playoffs decide (three places:
-     * the finalists go, the third is played for), the next six teams on circuit points play two groups of
-     * three, then semi-finals and a final; the winner (the top two for two open places) goes to Worlds.
-     * After MSI an extra seed can add one (see [afterFinish]).
+     * Regional finals for every league with three or more Worlds places: its playoffs decide all but one (see
+     * [Formats.direct]) and the teams not yet qualified with the most circuit points (six by default; the size,
+     * who plays and the format change by rules) play for the last one. After MSI an extra seed can add one (see [afterFinish]).
      */
     internal fun regionalFinals(w: World, t: TitleDef, season: Int, worlds: Competition, l: League, places: Int, base: Int, mode: String): Competition? {
         if (w.comps.any { it.season == season && it.defKey == "${t.id}:rf:L${l.id}" }) return null
@@ -547,7 +546,7 @@ object Season {
         val tf = w.formats[t.id]
         // Size and who plays (Formats reviews): six by default; "all": every team of the league not qualified directly.
         val left = l.teamIds.count { w.teams[it].active } - Formats.direct(places)
-        val n = if (tf?.rfPick == "all") minOf(10, left) else minOf(tf?.rfTeams?.takeIf { it > 0 } ?: 6, l.teamIds.count { w.teams[it].active } - places - 1)
+        val n = if (tf?.rfPick == "all") minOf(10, left) else minOf(tf?.rfTeams?.takeIf { it > 0 } ?: 6, left)
         if (n < 3) return null
         val first = w.comps.filter { it.season == season && (it.id == worlds.id || it.defKey == worlds.defKey + ":playin") }.minOf { it.startDay }
         val start = first - 12
@@ -586,7 +585,7 @@ object Season {
 
     /**
      * After MSI: its runner-up's region has an extra Worlds seed, which can call for regional finals (two
-     * places become three) or make planned ones unnecessary (three become four: the semi-finalists).
+     * places become three: the finalists, then the regional finals), the playoffs decide one more place (the third-place match).
      */
     /**
      * The top leagues ranked by how their teams did at a mid-season event: the best finish of each region's teams
@@ -635,11 +634,11 @@ object Season {
         if (rf != null && rf.status == 0 && places - Formats.direct(places) <= 0) {
             rf.status = 2
             rf.name = "${rf.name} (cancelled)"
-            w.news.add(dev.uem.em.model.News(w.day, "${rf.short} cancelled", "${league.short} gets an extra Worlds seed for its results at ${c.short}: its $places places go to the playoff semi-finalists, so the regional finals are not needed."))
+            w.news.add(dev.uem.em.model.News(w.day, "${rf.short} cancelled", "${league.short} gets an extra Worlds seed for its results at ${c.short}: its $places places go to ${Formats.directText(places)}, so the regional finals are not needed."))
             return
         }
         if (rf == null && w.formats[c.titleId]?.lastChance != false) regionalFinals(w, Catalogue.get(c.titleId), c.season, worlds, league, places, base, mode)?.let {
-            w.news.add(dev.uem.em.model.News(w.day, "${it.short} added", "${league.short} gets an extra Worlds seed for its results at ${c.short}: the finalists go, and the next six on circuit points play ${it.name} for the third place."))
+            w.news.add(dev.uem.em.model.News(w.day, "${it.short} added", "${league.short} gets an extra Worlds seed for its results at ${c.short}: ${Formats.directText(Formats.direct(places))} go, and the next teams on circuit points play ${it.name} for the last place."))
         }
     }
 
@@ -813,8 +812,28 @@ object Stages {
 
     /** Id of a bracket's third-place match. */
     const val THIRD = "third"
+    /** Ids of the fifth- and seventh-place matches (classification for leagues whose playoffs decide five or more places). */
+    const val FIFTH = "fifth"
+    const val SEVENTH = "seventh"
+    /** Placement-only matches between teams already out of the title race (not eliminations). */
+    val CLASSIFICATION = setOf(THIRD, FIFTH, SEVENTH, "c5s0", "c5s1")
 
-    private fun singleElim(n: Int, bestOf: Int, finalBo: Int): MutableList<BracketNode> {
+    /**
+     * Whether a league's playoffs must decide fifth place and below: its last split of the season, when its world
+     * championship places (an extra seed from the mid-season event included) leave five or more to the playoffs.
+     */
+    internal fun needsClassification(w: World, c: Competition): Boolean {
+        if (c.leagueId < 0 || c.split <= 0) return false
+        if (w.comps.any { it.season == c.season && it.leagueId == c.leagueId && it.split > c.split }) return false
+        val worlds = w.comps.firstOrNull { it.season == c.season && it.titleId == c.titleId && it.tier == CompTier.WORLDS && it.defKey.endsWith(":worlds") } ?: return false
+        val pi = w.comps.firstOrNull { it.season == c.season && it.defKey == worlds.defKey + ":playin" }
+        val base = worlds.entrants.firstOrNull { it.startsWith("circuit:${c.leagueId}:") }?.split(':')?.getOrNull(2)?.toIntOrNull()
+            ?: pi?.entrants?.firstOrNull { it.startsWith("pseed:${worlds.id}:${c.leagueId}:") }?.split(':')?.getOrNull(4)?.toIntOrNull() ?: return false
+        val places = base + Season.bonusLeagues(w, worlds).count { it == c.leagueId }
+        return Formats.direct(places) >= 5
+    }
+
+    private fun singleElim(n: Int, bestOf: Int, finalBo: Int, classify: Boolean = false): MutableList<BracketNode> {
         val size = maxOf(2, 2.0.pow(ceil(ln(maxOf(2, n).toDouble()) / ln(2.0))).toInt())
         val rounds = (ln(size.toDouble()) / ln(2.0)).toInt()
         val seeds = seeding(size)
@@ -833,6 +852,14 @@ object Stages {
             val semi = rounds - 2
             nodes.add(BracketNode(THIRD, rounds - 1, "Third-place match", "lr${semi}m0", "lr${semi}m1", 4, false, bestOf))
         }
+        // Fifth to eighth: the quarter-final losers play classification semi-finals, then the fifth- and seventh-place matches.
+        if (classify && rounds >= 3) {
+            val qf = rounds - 3
+            nodes.add(BracketNode("c5s0", qf + 1, "5th–8th place semifinal", "lr${qf}m0", "lr${qf}m1", 7, false, bestOf))
+            nodes.add(BracketNode("c5s1", qf + 1, "5th–8th place semifinal", "lr${qf}m2", "lr${qf}m3", 7, false, bestOf))
+            nodes.add(BracketNode(FIFTH, qf + 2, "Fifth-place match", "wc5s0", "wc5s1", 6, false, bestOf))
+            nodes.add(BracketNode(SEVENTH, qf + 2, "Seventh-place match", "lc5s0", "lc5s1", 8, false, bestOf))
+        }
         return nodes
     }
 
@@ -850,8 +877,14 @@ object Stages {
         return out
     }
 
-    private fun doubleElim(n: Int, bo: Int, fin: Int): MutableList<BracketNode> {
+    private fun doubleElim(n: Int, bo: Int, fin: Int, classify: Boolean = false): MutableList<BracketNode> {
         fun nd(id: String, r: Int, label: String, a: String, b: String, place: Int, isFinal: Boolean = false) = BracketNode(id, r, label, a, b, place, isFinal, if (isFinal) fin else bo)
+        if (n > 4 && classify) return mutableListOf(
+            nd("u1", 0, "Upper Quarterfinal", "s1", "s8", 0), nd("u2", 0, "Upper Quarterfinal", "s4", "s5", 0), nd("u3", 0, "Upper Quarterfinal", "s2", "s7", 0), nd("u4", 0, "Upper Quarterfinal", "s3", "s6", 0),
+            nd("u5", 1, "Upper Semifinal", "wu1", "wu2", 0), nd("u6", 1, "Upper Semifinal", "wu3", "wu4", 0), nd("l1", 1, "Lower Round 1", "lu1", "lu2", 7), nd("l2", 1, "Lower Round 1", "lu3", "lu4", 7),
+            nd("u7", 2, "Upper Final", "wu5", "wu6", 0), nd("l3", 2, "Lower Round 2", "wl1", "lu6", 5), nd("l4", 2, "Lower Round 2", "wl2", "lu5", 5), nd(SEVENTH, 2, "Seventh-place match", "ll1", "ll2", 8),
+            nd("l5", 3, "Lower Round 3", "wl3", "wl4", 4), nd(FIFTH, 3, "Fifth-place match", "ll3", "ll4", 6), nd("l6", 4, "Lower Final", "wl5", "lu7", 3), nd("gf", 5, "Grand Final", "wu7", "wl6", 2, true),
+        )
         if (n <= 4) return mutableListOf(
             nd("u1", 0, "Upper Semifinal", "s1", "s4", 0), nd("u2", 0, "Upper Semifinal", "s2", "s3", 0), nd("uf", 1, "Upper Final", "wu1", "wu2", 0),
             nd("l1", 1, "Lower Round 1", "lu1", "lu2", 4), nd("lf", 2, "Lower Final", "wl1", "luf", 3), nd("gf", 3, "Grand Final", "wuf", "wlf", 2, true),
@@ -981,8 +1014,8 @@ object Stages {
                 }
             }
             StageType.SWISS -> swissRound(w, c, si)
-            StageType.SINGLE_ELIM -> { stage.bracket = if (stage.variant == "gauntlet") gauntlet(teamIds.size, stage.bestOf, fin) else singleElim(teamIds.size, stage.bestOf, fin); progressBracket(w, c, si) }
-            StageType.DOUBLE_ELIM -> { stage.bracket = doubleElim(teamIds.size, stage.bestOf, fin); progressBracket(w, c, si) }
+            StageType.SINGLE_ELIM -> { stage.bracket = if (stage.variant == "gauntlet") gauntlet(teamIds.size, stage.bestOf, fin) else singleElim(teamIds.size, stage.bestOf, fin, classify = teamIds.size >= 8 && needsClassification(w, c)); progressBracket(w, c, si) }
+            StageType.DOUBLE_ELIM -> { stage.bracket = doubleElim(teamIds.size, stage.bestOf, fin, classify = teamIds.size > 4 && needsClassification(w, c)); progressBracket(w, c, si) }
         }
     }
 
@@ -1025,6 +1058,8 @@ object Stages {
                 if (nd.loser >= 0) place[nd.loser] = if (nd.elimPlace > 0) nd.elimPlace else 99
                 if (nd.isFinal && nd.winner >= 0) place[nd.winner] = 1
                 if (nd.id == THIRD && nd.winner >= 0) place[nd.winner] = 3
+                if (nd.id == FIFTH && nd.winner >= 0) place[nd.winner] = 5
+                if (nd.id == SEVENTH && nd.winner >= 0) place[nd.winner] = 7
             }
             return stage.teamIds.sortedWith(compareBy<Int> { place[it] ?: 99 }.thenBy { stage.teamIds.indexOf(it) })
         }
@@ -1317,9 +1352,10 @@ object Progress {
     /**
      * A league's world-championship qualifiers in seed order ([rule] = "circuit:<league>:<places>[:from:count:mode]"),
      * or null while a source is still running. Places come from the last split's playoffs (upsets count): one place
-     * the champion, two the finalists, three the finalists then one more, four the semi-finalists, more the
-     * semi-finalists then the rest; in "points" mode the same numbers go to the best on circuit points instead. The
-     * places beyond those go to the league's regional finals when it plays them, otherwise on circuit points. A
+     * the champion, two the finalists; with three or more, all but one by playoff placement (the finalists, then the
+     * third-place match winner, the semi-finalists, the fifth-place match winner...) and the last through the league's
+     * regional finals (on circuit points when it plays none); in "points" mode the playoff places go to the best on
+     * circuit points instead. A
      * place taken by a team qualified another way (the MSI winner) passes down; the region of the MSI runner-up
      * counts its extra seed in the total.
      */
@@ -1336,7 +1372,13 @@ object Progress {
         val places = p[2].toInt() + extra
         val byPoints = p.getOrNull(5) == "points"
         val direct = Formats.direct(places)
-        val label = when (direct) { 1 -> "champion"; 2 -> "finalist"; else -> "semi-finalist" }
+        val label = Formats.directShort(direct)
+        // Seeds a league has only through its region's mid-season result: the playoff places beyond the base number's
+        // direct ones, or the regional finals / points places beyond the base number's.
+        val baseP = p[2].toInt()
+        val dBase = Formats.direct(baseP)
+        val bonusFrom = main.entrants.firstOrNull { it.startsWith("msiregion:") || it.startsWith("msiseed:") }?.split(':')?.getOrNull(1)?.toIntOrNull()?.let { w.comps.getOrNull(it)?.short } ?: "the mid-season event"
+        fun tag(k: Int, directPart: Boolean) = if (extra > 0 && (if (directPart) k >= dBase else k - direct >= baseP - dBase)) " · extra seed from $bonusFrom" else ""
         val out = ArrayList<QualEntry>()
         fun inOut(id: Int) = out.any { it.teamId == id }
         val pointsOrder = league.teamIds.sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo })
@@ -1351,13 +1393,13 @@ object Progress {
                 if (tid in taken) { passed = "${w.teams[tid].short} already qualified — place passed down"; continue }
                 if (!w.teams[tid].active) continue
                 val what = if (bySeason) "${dev.uem.em.core.ordinal(i + 1)} in the ${league.short} regular season" else if (i == 0) "${league.short} champion" else if (i == 1) "${league.short} finalist" else "${league.short} ${dev.uem.em.core.ordinal(i + 1)} in the playoffs"
-                out.add(QualEntry(tid, rule, last!!.id, i, "$what (last split, $label places)", passed, "in", w.day)); passed = ""
+                out.add(QualEntry(tid, rule, last!!.id, i, "$what (last split) · $label" + tag(out.size, true), passed, "in", w.day)); passed = ""
             }
         } else for ((i, tid) in pointsOrder.withIndex()) {
             if (out.size >= direct) break
             if (tid in taken) { passed = "${w.teams[tid].short} already qualified — place passed down"; continue }
             if (!w.teams[tid].active) continue
-            out.add(QualEntry(tid, rule, -1, -1, "${dev.uem.em.core.ordinal(i + 1)} on circuit points in ${league.short}", "${(pts[tid] ?: 0.0).toInt()} points" + if (passed.isNotEmpty()) " — $passed" else "", "in", w.day)); passed = ""
+            out.add(QualEntry(tid, rule, -1, -1, "${dev.uem.em.core.ordinal(i + 1)} on circuit points in ${league.short}" + tag(out.size, true), "${(pts[tid] ?: 0.0).toInt()} points" + if (passed.isNotEmpty()) " — $passed" else "", "in", w.day)); passed = ""
         }
         if (directOnly) return out
         val rf = w.comps.firstOrNull { it.season == main.season && it.defKey == "${main.titleId}:rf:L${league.id}" && !it.name.endsWith("(cancelled)") }
@@ -1366,13 +1408,13 @@ object Progress {
             for ((i, tid) in rf.placements.withIndex()) {
                 if (out.size >= places) break
                 if (tid in taken || inOut(tid) || !w.teams[tid].active) continue
-                out.add(QualEntry(tid, rule, rf.id, i, if (i == 0) "won ${rf.short}" else "${dev.uem.em.core.ordinal(i + 1)} in ${rf.short}", "", "in", w.day))
+                out.add(QualEntry(tid, rule, rf.id, i, (if (i == 0) "won ${rf.short}" else "${dev.uem.em.core.ordinal(i + 1)} in ${rf.short}") + tag(out.size, false), "", "in", w.day))
             }
         }
         for (tid in pointsOrder) {
             if (out.size >= places) break
             if (tid in taken || inOut(tid) || !w.teams[tid].active) continue
-            out.add(QualEntry(tid, rule, -1, -1, "circuit points", "${(pts[tid] ?: 0.0).toInt()} points in ${league.short}", "in", w.day))
+            out.add(QualEntry(tid, rule, -1, -1, "circuit points" + tag(out.size, false), "${(pts[tid] ?: 0.0).toInt()} points in ${league.short}", "in", w.day))
         }
         return out
     }

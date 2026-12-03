@@ -469,12 +469,13 @@ internal fun QuickActions(vm: GameVm, w: World, spectator: Boolean = false) {
 }
 
 @Composable
-private fun ClubHeader(w: World, org: dev.uem.em.model.Org, teams: List<Team>) {
+private fun ClubHeader(vm: GameVm, w: World, org: dev.uem.em.model.Org, teams: List<Team>) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Pic(teams.firstNotNullOfOrNull { Pics.team(it) }, org.short, 48.dp)
+        // The club's crest opens the organisation page.
+        Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Org(org.id)) }) { Pic(teams.firstNotNullOfOrNull { Pics.team(it) }, org.short, 48.dp) }
         HGap(12)
         Column(Modifier.weight(1f)) {
-            Text(org.name, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(org.name, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { vm.go(Screen.Org(org.id)) })
             Text("${dev.uem.em.mgmt.Roles.LABEL[w.role] ?: "Manager"} · season ${w.season}", color = Ui.muted, fontSize = 12.sp)
             Gap(3)
             Row(Modifier.horizontalScroll(rememberScrollState())) { for (t in teams.distinctBy { it.titleId }) TitleTag(t.titleId) }
@@ -489,7 +490,7 @@ fun HomeScreen(vm: GameVm, w: World) {
     val teams = org.teams.map { w.teams[it] }.filter { it.active }
     // One column on phones; on wide screens (unfolded, tablets, sideways) the cards flow into two or more.
     LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Adaptive(380.dp), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item(key = "header", span = StaggeredGridItemSpan.FullLine) { ClubHeader(w, org, teams) }
+        item(key = "header", span = StaggeredGridItemSpan.FullLine) { ClubHeader(vm, w, org, teams) }
         item(key = "resume", span = StaggeredGridItemSpan.FullLine) { ResumeLiveCard(vm, w) }
         item(key = "tips", span = StaggeredGridItemSpan.FullLine) { TipCard(vm, w) }
         item(key = "next", span = StaggeredGridItemSpan.FullLine) { NextMatchHero(vm, w) }

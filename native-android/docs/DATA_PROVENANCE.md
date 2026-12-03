@@ -298,3 +298,23 @@ No other map geometry was changed. No site was scraped for this (no Liquipedia o
   (`sim.MapForge.rateAgents`: sightlines, number of sites, rotations, drops, teleporters, doors).
 * **Fictional maps** (`sim.MapForge`): generated in the game by major patches; every name, callout and layout is
   invented, and labelled fictional in the game.
+
+## Real academy teams and the off-season roster check (3 Dec 2026)
+
+* **Academy teams** (`src/data/real/academies.json`, 38 teams): League of Legends from the official LoL Esports API
+  (`scripts/data/academies_lol.py`: the academy teams of the clubs in the game's tier-1 leagues; starters from each
+  academy's most recent completed game in the official live-stats feed, the other listed players as substitutes;
+  academies with no completed game since 2025 left out). CS2 from Valve's regional standings data and VALORANT from
+  vlr.gg (`scripts/data/academies_shooters.py`). An organisation with several real academies has one in the game,
+  with their players merged (Karmine Corp Blue + Blue Stars, Vitality.Bee + Rising Bees, Spirit Academy + Green).
+  Players on the club's main roster are left out. Clubs without a real academy keep a fictional one (empty in a new
+  game; it signs from the solo queue ladders).
+* **VALORANT rosters** (`rosters.json`, `scripts/data/rosters_shooters.mjs`): partner teams whose off-season roster on
+  vlr.gg lists at least one player are kept (before: three); the game completes them with real free agents. 16 teams
+  are back (G2 Esports, ENVY, KRÜ Esports, BBL Esports, Gentle Mates, Team Liquid, FNATIC, Team Heretics, Natus
+  Vincere, Fire Flux Esports, Enterprise Esports, DetonatioN FocusMe, KIWOOM DRX, FULL SENSE, ZETA DIVISION, VARREL)
+  and 10 rosters changed. Dota 2: Huligani is no longer listed and was dropped.
+* **Other games:** the official LoL rosters showed no off-season changes on 3 Dec 2026; MLBB, Honor of Kings and Wild
+  Rift have no allowed source with newer rosters (wikis that refused automated requests are not used).
+* **Nationalities:** sources list at most two per player; the third to fifth come only from play (naturalisation or
+  heritage, in the game).

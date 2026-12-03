@@ -131,6 +131,37 @@ class BatchFixesTest {
         } finally { c.startDay = start0; c.pstats.remove(star.id); c.pstats.remove(other.id); dev.uem.em.mgmt.Nations.forgetForm() }
     }
 
+    /** Region strength (its top league's elo) counts, moderately: clearly better form in a slightly weaker region wins. */
+    @Test
+    fun regionCountsModerately() {
+        val N = dev.uem.em.mgmt.Nations
+        fun club(lg: String) = w.teams.filter { t -> t.titleId == "lol" && t.active && t.parentId < 0 && w.leagues.getOrNull(t.leagueId)?.short == lg }.maxBy { it.elo }
+        val lck = club("LCK"); val lec = club("LEC"); val lcs = club("LCS")
+        val gaps = listOf(lck, lec, lcs).map { N.regionGap(w, it) }
+        println("region gaps LCK/LEC/LCS: $gaps")
+        assertTrue(gaps[0] > gaps[1] && gaps[1] > gaps[2] && gaps[2] >= -12.0 && gaps[0] > -2.0)
+        // An academy and a second-division club are in their region (the academy: its parent's).
+        w.teams.firstOrNull { it.parentId == lec.id }?.let { assertEquals(gaps[1], N.regionGap(w, it), 1e-9) }
+        val a = w.players.first { it.teamId == lck.id && !it.retired }; val b = w.players.first { it.teamId == lec.id && !it.retired }
+        val c = w.comps.first { it.titleId == "lol" && it.leagueId >= 0 && it.split > 0 && it.season >= w.season - 1 }
+        val start0 = c.startDay; val ca = a.ca to b.ca
+        fun form(ra: Double, rb: Double): Pair<Double, Double> {
+            c.pstats[a.id] = dev.uem.em.model.CompStats(a.teamId, gp = 30, w = 15, r = 30 * ra)
+            c.pstats[b.id] = dev.uem.em.model.CompStats(b.teamId, gp = 30, w = 15, r = 30 * rb)
+            N.forgetForm()
+            return N.nationalScore(w, a) to N.nationalScore(w, b)
+        }
+        try {
+            c.startDay = w.day - 20; a.ca = 80.0; b.ca = 80.0
+            val same = form(1.1, 1.1)
+            val better = form(1.05, 1.35)
+            println("same form: LCK %.1f LEC %.1f; LEC clearly better: LCK %.1f LEC %.1f".format(same.first, same.second, better.first, better.second))
+            assertTrue("the same form counts more in the stronger region", same.first > same.second)
+            assertTrue("the gap is moderate", same.first - same.second < 4.0)
+            assertTrue("clearly better form in a slightly weaker region is preferred", better.second > better.first)
+        } finally { c.startDay = start0; a.ca = ca.first; b.ca = ca.second; c.pstats.remove(a.id); c.pstats.remove(b.id); N.forgetForm() }
+    }
+
     @Test
     fun scrimsArePlayedAndRemembered() {
         Advance.run(w, 21)

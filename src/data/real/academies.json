@@ -1,0 +1,2938 @@
+{
+ "as_of": "2026-12-03",
+ "academies": [
+  {
+   "title_id": "lol",
+   "parent": "T1",
+   "name": "T1 Esports Academy",
+   "short": "T1A",
+   "merged_from": [
+    "T1 Esports Academy"
+   ],
+   "roster": [
+    {
+     "handle": "Haetae",
+     "real_name": "Suhyeon Sim",
+     "first_name": "Suhyeon",
+     "last_name": "Sim",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "T1 Esports Academy"
+    },
+    {
+     "handle": "Painter",
+     "real_name": "Eunhu Kim",
+     "first_name": "Eunhu",
+     "last_name": "Kim",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "T1 Esports Academy"
+    },
+    {
+     "handle": "Guti",
+     "real_name": "Moon Jeonghwan",
+     "first_name": "Moon",
+     "last_name": "Jeonghwan",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "T1 Esports Academy"
+    },
+    {
+     "handle": "Eclipse",
+     "real_name": "Minjun Kim",
+     "first_name": "Minjun",
+     "last_name": "Kim",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "T1 Esports Academy"
+    },
+    {
+     "handle": "Cloud",
+     "real_name": "Moon Hyunho",
+     "first_name": "Moon",
+     "last_name": "Hyunho",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "T1 Esports Academy"
+    },
+    {
+     "handle": "Cypher",
+     "real_name": "Yoojun Kim",
+     "first_name": "Yoojun",
+     "last_name": "Kim",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": false,
+     "from": "T1 Esports Academy"
+    },
+    {
+     "handle": "Guardian",
+     "real_name": "Taehyo Seong",
+     "first_name": "Taehyo",
+     "last_name": "Seong",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": false,
+     "from": "T1 Esports Academy"
+    },
+    {
+     "handle": "Carim",
+     "real_name": "Jaeseung Oh",
+     "first_name": "Jaeseung",
+     "last_name": "Oh",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": false,
+     "from": "T1 Esports Academy"
+    },
+    {
+     "handle": "Jinbeom",
+     "real_name": "Jinbeom Cheon",
+     "first_name": "Jinbeom",
+     "last_name": "Cheon",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": false,
+     "from": "T1 Esports Academy"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lck_challengers_league"
+   ],
+   "starters_from": "2026-09-15T08:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "Gen.G Esports",
+   "name": "Gen.G Global Academy",
+   "short": "GGA",
+   "merged_from": [
+    "Gen.G Global Academy"
+   ],
+   "roster": [
+    {
+     "handle": "Ripple",
+     "real_name": "Jongmin Byeon",
+     "first_name": "Jongmin",
+     "last_name": "Byeon",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "Gen.G Global Academy"
+    },
+    {
+     "handle": "Courage",
+     "real_name": "Hyunmin Jeon",
+     "first_name": "Hyunmin",
+     "last_name": "Jeon",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "Gen.G Global Academy"
+    },
+    {
+     "handle": "Kemish",
+     "real_name": "Sihun Kim",
+     "first_name": "Sihun",
+     "last_name": "Kim",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "Gen.G Global Academy"
+    },
+    {
+     "handle": "MUDAI",
+     "real_name": "SUNGYU LEE",
+     "first_name": "SUNGYU",
+     "last_name": "LEE",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "Gen.G Global Academy"
+    },
+    {
+     "handle": "Lumos",
+     "real_name": "JAEMIN KIM",
+     "first_name": "JAEMIN",
+     "last_name": "KIM",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "Gen.G Global Academy"
+    },
+    {
+     "handle": "SIRIUSS",
+     "real_name": "Kun Ko",
+     "first_name": "Kun",
+     "last_name": "Ko",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": false,
+     "from": "Gen.G Global Academy"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lck_challengers_league"
+   ],
+   "starters_from": "2026-08-21T05:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "Hanwha Life Esports",
+   "name": "HLE Challengers",
+   "short": "HLE",
+   "merged_from": [
+    "HLE Challengers"
+   ],
+   "roster": [
+    {
+     "handle": "Panther",
+     "real_name": "Jiho Park",
+     "first_name": "Jiho",
+     "last_name": "Park",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "HLE Challengers"
+    },
+    {
+     "handle": "Jackal",
+     "real_name": "Sumin Lee",
+     "first_name": "Sumin",
+     "last_name": "Lee",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "HLE Challengers"
+    },
+    {
+     "handle": "Cracker",
+     "real_name": "Jeongwook Lee",
+     "first_name": "Jeongwook",
+     "last_name": "Lee",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "HLE Challengers"
+    },
+    {
+     "handle": "Pyeonsik",
+     "real_name": "Mingi Pyeon",
+     "first_name": "Mingi",
+     "last_name": "Pyeon",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "HLE Challengers"
+    },
+    {
+     "handle": "Bluffing",
+     "real_name": "Gyuyong Park",
+     "first_name": "Gyuyong",
+     "last_name": "Park",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "HLE Challengers"
+    },
+    {
+     "handle": "Valiant",
+     "real_name": "Ganghyeon Han",
+     "first_name": "Ganghyeon",
+     "last_name": "Han",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": false,
+     "from": "HLE Challengers"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lck_challengers_league"
+   ],
+   "starters_from": "2026-08-24T08:30:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "Dplus KIA",
+   "name": "DK Challengers",
+   "short": "DK",
+   "merged_from": [
+    "DK Challengers"
+   ],
+   "roster": [
+    {
+     "handle": "Jaehyuk",
+     "real_name": "Jaehyuk Kwon",
+     "first_name": "Jaehyuk",
+     "last_name": "Kwon",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "DK Challengers"
+    },
+    {
+     "handle": "Solid",
+     "real_name": "Hyunseo Nam",
+     "first_name": "Hyunseo",
+     "last_name": "Nam",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "DK Challengers"
+    },
+    {
+     "handle": "Garden",
+     "real_name": "Jeongwon Seol",
+     "first_name": "Jeongwon",
+     "last_name": "Seol",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "DK Challengers"
+    },
+    {
+     "handle": "Wayne",
+     "real_name": "Seohyeon Hwang",
+     "first_name": "Seohyeon",
+     "last_name": "Hwang",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "DK Challengers"
+    },
+    {
+     "handle": "Loopy",
+     "real_name": "Donghyeon Kim",
+     "first_name": "Donghyeon",
+     "last_name": "Kim",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "DK Challengers"
+    },
+    {
+     "handle": "Nevid",
+     "real_name": "Minwoo Park",
+     "first_name": "Minwoo",
+     "last_name": "Park",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": false,
+     "from": "DK Challengers"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lck_challengers_league"
+   ],
+   "starters_from": "2026-09-14T08:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "kt Rolster",
+   "name": "kt Challengers",
+   "short": "KT",
+   "merged_from": [
+    "kt Challengers"
+   ],
+   "roster": [
+    {
+     "handle": "Sero",
+     "real_name": "Hyochan Ahn",
+     "first_name": "Hyochan",
+     "last_name": "Ahn",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "kt Challengers"
+    },
+    {
+     "handle": "Sylvie",
+     "real_name": "Seungbok Lee",
+     "first_name": "Seungbok",
+     "last_name": "Lee",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "kt Challengers"
+    },
+    {
+     "handle": "Hwichan",
+     "real_name": "Hwichan Jeong",
+     "first_name": "Hwichan",
+     "last_name": "Jeong",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "kt Challengers"
+    },
+    {
+     "handle": "FenRir",
+     "real_name": "Kangjun Park",
+     "first_name": "Kangjun",
+     "last_name": "Park",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "kt Challengers"
+    },
+    {
+     "handle": "Pollu",
+     "real_name": "DongGyu Oh",
+     "first_name": "DongGyu",
+     "last_name": "Oh",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "kt Challengers"
+    },
+    {
+     "handle": "Ghost",
+     "real_name": "Yongjun Jang",
+     "first_name": "Yongjun",
+     "last_name": "Jang",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": false,
+     "from": "kt Challengers"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lck_challengers_league"
+   ],
+   "starters_from": "2026-09-15T08:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "BNK FEARX",
+   "name": "BNK FEARX Youth",
+   "short": "BFX",
+   "merged_from": [
+    "BNK FEARX Youth"
+   ],
+   "roster": [
+    {
+     "handle": "Kangin",
+     "real_name": "Kangin Choi",
+     "first_name": "Kangin",
+     "last_name": "Choi",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "BNK FEARX Youth"
+    },
+    {
+     "handle": "Grizzly",
+     "real_name": "Seunghoon Jo",
+     "first_name": "Seunghoon",
+     "last_name": "Jo",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "BNK FEARX Youth"
+    },
+    {
+     "handle": "MG",
+     "real_name": "Jihoon Lee",
+     "first_name": "Jihoon",
+     "last_name": "Lee",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "BNK FEARX Youth"
+    },
+    {
+     "handle": "Slayer",
+     "real_name": "Kim Jinyoung",
+     "first_name": "Kim",
+     "last_name": "Jinyoung",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "BNK FEARX Youth"
+    },
+    {
+     "handle": "Luon",
+     "real_name": "Hyunho Lee",
+     "first_name": "Hyunho",
+     "last_name": "Lee",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "BNK FEARX Youth"
+    },
+    {
+     "handle": "Daystar",
+     "real_name": "Ji-Myeong Yoo",
+     "first_name": "Ji-Myeong",
+     "last_name": "Yoo",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": false,
+     "from": "BNK FEARX Youth"
+    },
+    {
+     "handle": "Zephyr",
+     "real_name": "Hyeoksu Hwang",
+     "first_name": "Hyeoksu",
+     "last_name": "Hwang",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": false,
+     "from": "BNK FEARX Youth"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lck_challengers_league"
+   ],
+   "starters_from": "2026-08-25T08:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "HANJIN BRION",
+   "name": "BRO Challengers",
+   "short": "BRO",
+   "merged_from": [
+    "BRO Challengers"
+   ],
+   "roster": [
+    {
+     "handle": "DDahyuk",
+     "real_name": "Minhyuk Ahn",
+     "first_name": "Minhyuk",
+     "last_name": "Ahn",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "BRO Challengers"
+    },
+    {
+     "handle": "Dinai",
+     "real_name": "ChihYun Hwang",
+     "first_name": "ChihYun",
+     "last_name": "Hwang",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "BRO Challengers"
+    },
+    {
+     "handle": "Tempester",
+     "real_name": "Yeongwoong Oh",
+     "first_name": "Yeongwoong",
+     "last_name": "Oh",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "BRO Challengers"
+    },
+    {
+     "handle": "OddEye",
+     "real_name": "Cho Hyungjin",
+     "first_name": "Cho",
+     "last_name": "Hyungjin",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "BRO Challengers"
+    },
+    {
+     "handle": "PlanB",
+     "real_name": "Hong Junseok",
+     "first_name": "Hong",
+     "last_name": "Junseok",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "BRO Challengers"
+    },
+    {
+     "handle": "Pungyeon",
+     "real_name": "Lee Jonghyuk",
+     "first_name": "Lee",
+     "last_name": "Jonghyuk",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": false,
+     "from": "BRO Challengers"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lck_challengers_league"
+   ],
+   "starters_from": "2026-08-20T05:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "NONGSHIM RED FORCE",
+   "name": "NS Challengers",
+   "short": "NS",
+   "merged_from": [
+    "NS Challengers"
+   ],
+   "roster": [
+    {
+     "handle": "Janus",
+     "real_name": "Um Yejun",
+     "first_name": "Um",
+     "last_name": "Yejun",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "NS Challengers"
+    },
+    {
+     "handle": "MihawK",
+     "real_name": "Joohyung Kim",
+     "first_name": "Joohyung",
+     "last_name": "Kim",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "NS Challengers"
+    },
+    {
+     "handle": "SeTab",
+     "real_name": "Kyeongjin Song",
+     "first_name": "Kyeongjin",
+     "last_name": "Song",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "NS Challengers"
+    },
+    {
+     "handle": "Lucy",
+     "real_name": "Soohoon Hyun",
+     "first_name": "Soohoon",
+     "last_name": "Hyun",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "NS Challengers"
+    },
+    {
+     "handle": "Pleata",
+     "real_name": "Minwoo Son",
+     "first_name": "Minwoo",
+     "last_name": "Son",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "NS Challengers"
+    },
+    {
+     "handle": "Calix",
+     "real_name": "Hyun Bin Syun",
+     "first_name": "Hyun Bin",
+     "last_name": "Syun",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": false,
+     "from": "NS Challengers"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lck_challengers_league"
+   ],
+   "starters_from": "2026-09-09T08:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "KIWOOM DRX",
+   "name": "KRX Challengers",
+   "short": "KRX",
+   "merged_from": [
+    "KRX Challengers"
+   ],
+   "roster": [
+    {
+     "handle": "Winner",
+     "real_name": "JOOSUNG Woo",
+     "first_name": "JOOSUNG",
+     "last_name": "Woo",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "KRX Challengers"
+    },
+    {
+     "handle": "AKaJe",
+     "real_name": "Suhyeok Choi",
+     "first_name": "Suhyeok",
+     "last_name": "Choi",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "KRX Challengers"
+    },
+    {
+     "handle": "Vincenzo",
+     "real_name": "Seungmin Ha",
+     "first_name": "Seungmin",
+     "last_name": "Ha",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "KRX Challengers"
+    },
+    {
+     "handle": "Rich",
+     "real_name": "Jaewon Lee",
+     "first_name": "Jaewon",
+     "last_name": "Lee",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": false,
+     "from": "KRX Challengers"
+    },
+    {
+     "handle": "Andil",
+     "real_name": "Gwan-bin Mun",
+     "first_name": "Gwan-bin",
+     "last_name": "Mun",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": false,
+     "from": "KRX Challengers"
+    },
+    {
+     "handle": "LazyFeel",
+     "real_name": "Bao Minh Tran",
+     "first_name": "Bao Minh",
+     "last_name": "Tran",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": false,
+     "from": "KRX Challengers"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lck_challengers_league"
+   ],
+   "starters_from": "2026-09-07T08:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "DN SOOPers",
+   "name": "DNS Challengers",
+   "short": "DNS",
+   "merged_from": [
+    "DNS Challengers"
+   ],
+   "roster": [
+    {
+     "handle": "Lancer",
+     "real_name": "Jeongheum Han",
+     "first_name": "Jeongheum",
+     "last_name": "Han",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "DNS Challengers"
+    },
+    {
+     "handle": "DDoiV",
+     "real_name": "Moonyoung Bang",
+     "first_name": "Moonyoung",
+     "last_name": "Bang",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "DNS Challengers"
+    },
+    {
+     "handle": "Flip",
+     "real_name": "Sanguk Kim",
+     "first_name": "Sanguk",
+     "last_name": "Kim",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "DNS Challengers"
+    },
+    {
+     "handle": "Enosh",
+     "real_name": "Kyujun Kwak",
+     "first_name": "Kyujun",
+     "last_name": "Kwak",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "DNS Challengers"
+    },
+    {
+     "handle": "Quantum",
+     "real_name": "Son Junghwan",
+     "first_name": "Son",
+     "last_name": "Junghwan",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "DNS Challengers"
+    },
+    {
+     "handle": "Life",
+     "real_name": "Jeongmin Kim",
+     "first_name": "Jeongmin",
+     "last_name": "Kim",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": false,
+     "from": "DNS Challengers"
+    },
+    {
+     "handle": "Pyosik",
+     "real_name": "Changhyeon Hong",
+     "first_name": "Changhyeon",
+     "last_name": "Hong",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": false,
+     "from": "DNS Challengers"
+    },
+    {
+     "handle": "Revenge",
+     "real_name": "Yoon Jeong-bin",
+     "first_name": "Yoon",
+     "last_name": "Jeong-bin",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": false,
+     "from": "DNS Challengers"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lck_challengers_league"
+   ],
+   "starters_from": "2026-09-11T08:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "BILIBILI GAMING",
+   "name": "Bilibili Gaming Junior",
+   "short": "BLGJ",
+   "merged_from": [
+    "Bilibili Gaming Junior"
+   ],
+   "roster": [
+    {
+     "handle": "Liangchen",
+     "real_name": "Liangchen Zhang",
+     "first_name": "Liangchen",
+     "last_name": "Zhang",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "Bilibili Gaming Junior"
+    },
+    {
+     "handle": "luoyiyu",
+     "real_name": "JIAJUN SHI",
+     "first_name": "JIAJUN",
+     "last_name": "SHI",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "Bilibili Gaming Junior"
+    },
+    {
+     "handle": "Sanling",
+     "real_name": "Zhengrong Liao",
+     "first_name": "Zhengrong",
+     "last_name": "Liao",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "Bilibili Gaming Junior"
+    },
+    {
+     "handle": "chesterbb",
+     "real_name": "Junhao Yang",
+     "first_name": "Junhao",
+     "last_name": "Yang",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "Bilibili Gaming Junior"
+    },
+    {
+     "handle": "TheHank",
+     "real_name": "Xu Hai Han",
+     "first_name": "Xu Hai",
+     "last_name": "Han",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "Bilibili Gaming Junior"
+    },
+    {
+     "handle": "Miyi",
+     "real_name": "Guoce Deng",
+     "first_name": "Guoce",
+     "last_name": "Deng",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": false,
+     "from": "Bilibili Gaming Junior"
+    },
+    {
+     "handle": "xiaogao",
+     "real_name": "Lingjun Gao",
+     "first_name": "Lingjun",
+     "last_name": "Gao",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": false,
+     "from": "Bilibili Gaming Junior"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/wsci"
+   ],
+   "starters_from": "2026-09-24T12:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "EDWARD GAMING",
+   "name": "Edward Gaming Youth Team",
+   "short": "EDGY",
+   "merged_from": [
+    "Edward Gaming Youth Team"
+   ],
+   "roster": [
+    {
+     "handle": "hui",
+     "real_name": "Da Xu",
+     "first_name": "Da",
+     "last_name": "Xu",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "Edward Gaming Youth Team"
+    },
+    {
+     "handle": "13day",
+     "real_name": "Jiahang Wang",
+     "first_name": "Jiahang",
+     "last_name": "Wang",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "Edward Gaming Youth Team"
+    },
+    {
+     "handle": "sinian",
+     "real_name": "Ding Jia-Ming",
+     "first_name": "Ding",
+     "last_name": "Jia-Ming",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "Edward Gaming Youth Team"
+    },
+    {
+     "handle": "linn",
+     "real_name": "Jiaqing He",
+     "first_name": "Jiaqing",
+     "last_name": "He",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "Edward Gaming Youth Team"
+    },
+    {
+     "handle": "Jerry",
+     "real_name": "KE XUE ZHOU",
+     "first_name": "KE XUE",
+     "last_name": "ZHOU",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "Edward Gaming Youth Team"
+    },
+    {
+     "handle": "wild",
+     "real_name": "Jiale Yang",
+     "first_name": "Jiale",
+     "last_name": "Yang",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": false,
+     "from": "Edward Gaming Youth Team"
+    },
+    {
+     "handle": "qianshi",
+     "real_name": "Hao Zheng",
+     "first_name": "Hao",
+     "last_name": "Zheng",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": false,
+     "from": "Edward Gaming Youth Team"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/wsci"
+   ],
+   "starters_from": "2026-09-24T11:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "Team Vitality",
+   "name": "Vitality.Bee",
+   "short": "VITB",
+   "merged_from": [
+    "Vitality.Bee",
+    "Vitality Rising Bees"
+   ],
+   "roster": [
+    {
+     "handle": "Potent",
+     "real_name": "Mehdi BOUCHAFFRA",
+     "first_name": "Mehdi",
+     "last_name": "BOUCHAFFRA",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "Vitality.Bee"
+    },
+    {
+     "handle": "Dawciu",
+     "real_name": "Dawid Drzyzga",
+     "first_name": "Dawid",
+     "last_name": "Drzyzga",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "Vitality.Bee"
+    },
+    {
+     "handle": "Czajek",
+     "real_name": "Mateusz Czajka",
+     "first_name": "Mateusz",
+     "last_name": "Czajka",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "Vitality.Bee"
+    },
+    {
+     "handle": "Yakkey",
+     "real_name": "Darius Bistrian",
+     "first_name": "Darius",
+     "last_name": "Bistrian",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "Vitality.Bee"
+    },
+    {
+     "handle": "Dekap",
+     "real_name": "Waleed Mohammad Mah'd Ismail",
+     "first_name": "Waleed Mohammad",
+     "last_name": "Mah'd Ismail",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "Vitality.Bee"
+    },
+    {
+     "handle": "Owpi",
+     "real_name": null,
+     "first_name": null,
+     "last_name": null,
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": false,
+     "from": "Vitality Rising Bees"
+    },
+    {
+     "handle": "Delicate",
+     "real_name": null,
+     "first_name": null,
+     "last_name": null,
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": false,
+     "from": "Vitality Rising Bees"
+    },
+    {
+     "handle": "Rym",
+     "real_name": null,
+     "first_name": null,
+     "last_name": null,
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": false,
+     "from": "Vitality Rising Bees"
+    },
+    {
+     "handle": "Cosmic",
+     "real_name": null,
+     "first_name": null,
+     "last_name": null,
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": false,
+     "from": "Vitality Rising Bees"
+    },
+    {
+     "handle": "Honda",
+     "real_name": null,
+     "first_name": null,
+     "last_name": null,
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": false,
+     "from": "Vitality Rising Bees"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lfl"
+   ],
+   "starters_from": "2026-08-19T16:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "Movistar KOI",
+   "name": "Movistar KOI Fénix",
+   "short": "MKF",
+   "merged_from": [
+    "Movistar KOI Fénix"
+   ],
+   "roster": [
+    {
+     "handle": "NightSlayer",
+     "real_name": "Ivan Bilous",
+     "first_name": "Ivan",
+     "last_name": "Bilous",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "Movistar KOI Fénix"
+    },
+    {
+     "handle": "XnS",
+     "real_name": "Enes Hansu",
+     "first_name": "Enes",
+     "last_name": "Hansu",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "Movistar KOI Fénix"
+    },
+    {
+     "handle": "Fresskowy",
+     "real_name": "Bartłomiej Przewoźnik",
+     "first_name": "Bartłomiej",
+     "last_name": "Przewoźnik",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "Movistar KOI Fénix"
+    },
+    {
+     "handle": "13",
+     "real_name": "Zayan Tareau",
+     "first_name": "Zayan",
+     "last_name": "Tareau",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "Movistar KOI Fénix"
+    },
+    {
+     "handle": "Myrtus",
+     "real_name": "Mohamed Rahli",
+     "first_name": "Mohamed",
+     "last_name": "Rahli",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "Movistar KOI Fénix"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/les"
+   ],
+   "starters_from": "2026-09-06T10:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "GIANTX",
+   "name": "GIANTX ITERO",
+   "short": "GX",
+   "merged_from": [
+    "GIANTX ITERO"
+   ],
+   "roster": [
+    {
+     "handle": "Th3Antonio",
+     "real_name": "Antonio Espinosa Bejarano",
+     "first_name": "Antonio",
+     "last_name": "Espinosa Bejarano",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "GIANTX ITERO"
+    },
+    {
+     "handle": "Time",
+     "real_name": "Tiago Almeida",
+     "first_name": "Tiago",
+     "last_name": "Almeida",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "GIANTX ITERO"
+    },
+    {
+     "handle": "Dyenn",
+     "real_name": "Daniel Sánchez Vera",
+     "first_name": "Daniel",
+     "last_name": "Sánchez Vera",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "GIANTX ITERO"
+    },
+    {
+     "handle": "Rayito",
+     "real_name": "Michael Curtet Jaimes",
+     "first_name": "Michael",
+     "last_name": "Curtet Jaimes",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "GIANTX ITERO"
+    },
+    {
+     "handle": "Attila",
+     "real_name": "Amadeu Carvalho",
+     "first_name": "Amadeu",
+     "last_name": "Carvalho",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "GIANTX ITERO"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/les"
+   ],
+   "starters_from": "2026-08-13T15:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "Team Heretics",
+   "name": "Heretics Academy",
+   "short": "HRTS",
+   "merged_from": [
+    "Heretics Academy"
+   ],
+   "roster": [
+    {
+     "handle": "Papiteero",
+     "real_name": "Antero Trindade Baldaia",
+     "first_name": "Antero",
+     "last_name": "Trindade Baldaia",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "Heretics Academy"
+    },
+    {
+     "handle": "Lurox",
+     "real_name": "Lukas Thoma",
+     "first_name": "Lukas",
+     "last_name": "Thoma",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "Heretics Academy"
+    },
+    {
+     "handle": "Mercy9",
+     "real_name": "Cengizhan Teker",
+     "first_name": "Cengizhan",
+     "last_name": "Teker",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "Heretics Academy"
+    },
+    {
+     "handle": "Lure",
+     "real_name": "Jaeyoon Shin",
+     "first_name": "Jaeyoon",
+     "last_name": "Shin",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "Heretics Academy"
+    },
+    {
+     "handle": "Batuuu",
+     "real_name": "Kaygusuz Batu",
+     "first_name": "Kaygusuz",
+     "last_name": "Batu",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "Heretics Academy"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/les"
+   ],
+   "starters_from": "2026-09-06T10:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "G2 Esports",
+   "name": "G2 NORD",
+   "short": "G2N",
+   "merged_from": [
+    "G2 NORD"
+   ],
+   "roster": [
+    {
+     "handle": "Shelfmade",
+     "real_name": "Francesco Cardia",
+     "first_name": "Francesco",
+     "last_name": "Cardia",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "G2 NORD"
+    },
+    {
+     "handle": "Markoon",
+     "real_name": "Mark van Woensel",
+     "first_name": "Mark",
+     "last_name": "van Woensel",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "G2 NORD"
+    },
+    {
+     "handle": "Toasty",
+     "real_name": "Victor Chea",
+     "first_name": "Victor",
+     "last_name": "Chea",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "G2 NORD"
+    },
+    {
+     "handle": "rin",
+     "real_name": "Khalil Sahraoui",
+     "first_name": "Khalil",
+     "last_name": "Sahraoui",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "G2 NORD"
+    },
+    {
+     "handle": "Tockimo",
+     "real_name": "Timo Bock",
+     "first_name": "Timo",
+     "last_name": "Bock",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "G2 NORD"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/primeleague"
+   ],
+   "starters_from": "2026-09-12T12:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "Karmine Corp",
+   "name": "Karmine Corp Blue",
+   "short": "KCB",
+   "merged_from": [
+    "Karmine Corp Blue",
+    "Karmine Corp Blue Stars"
+   ],
+   "roster": [
+    {
+     "handle": "Tao",
+     "real_name": "Hong Tao Alessandro Xu",
+     "first_name": "Hong Tao Alessandro",
+     "last_name": "Xu",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "Karmine Corp Blue"
+    },
+    {
+     "handle": "Yukino",
+     "real_name": "Johnny Dang",
+     "first_name": "Johnny",
+     "last_name": "Dang",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "Karmine Corp Blue"
+    },
+    {
+     "handle": "Kamiloo",
+     "real_name": "Haudegond Kamil",
+     "first_name": "Haudegond",
+     "last_name": "Kamil",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "Karmine Corp Blue"
+    },
+    {
+     "handle": "Hazel",
+     "real_name": null,
+     "first_name": null,
+     "last_name": null,
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "Karmine Corp Blue"
+    },
+    {
+     "handle": "Prime",
+     "real_name": "Olivier Payet",
+     "first_name": "Olivier",
+     "last_name": "Payet",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "Karmine Corp Blue"
+    },
+    {
+     "handle": "Looki",
+     "real_name": "Rocco Palfi",
+     "first_name": "Rocco",
+     "last_name": "Palfi",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": false,
+     "from": "Karmine Corp Blue"
+    },
+    {
+     "handle": "K0ala",
+     "real_name": null,
+     "first_name": null,
+     "last_name": null,
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": false,
+     "from": "Karmine Corp Blue Stars"
+    },
+    {
+     "handle": "Oleg",
+     "real_name": null,
+     "first_name": null,
+     "last_name": null,
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": false,
+     "from": "Karmine Corp Blue Stars"
+    },
+    {
+     "handle": "Panda2",
+     "real_name": null,
+     "first_name": null,
+     "last_name": null,
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": false,
+     "from": "Karmine Corp Blue Stars"
+    },
+    {
+     "handle": "Alaric",
+     "real_name": null,
+     "first_name": null,
+     "last_name": null,
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": false,
+     "from": "Karmine Corp Blue Stars"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/lec",
+    "https://lolesports.com/en-US/leagues/lfl"
+   ],
+   "starters_from": "2026-02-08T16:30:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "LYON",
+   "name": "Lyon Academy",
+   "short": "LYON",
+   "merged_from": [
+    "Lyon Academy"
+   ],
+   "roster": [
+    {
+     "handle": "Zhayend",
+     "real_name": "Julio Cesar Roldan Andrade",
+     "first_name": "Julio Cesar",
+     "last_name": "Roldan Andrade",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "Lyon Academy"
+    },
+    {
+     "handle": "Kase",
+     "real_name": "Juan Fernando Bernal Garzón",
+     "first_name": "Juan Fernando",
+     "last_name": "Bernal Garzón",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "Lyon Academy"
+    },
+    {
+     "handle": "Sweeho",
+     "real_name": "Jose David Urrieche Vielma",
+     "first_name": "Jose David",
+     "last_name": "Urrieche Vielma",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "Lyon Academy"
+    },
+    {
+     "handle": "NANINI",
+     "real_name": "David Nannini",
+     "first_name": "David",
+     "last_name": "Nannini",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "Lyon Academy"
+    },
+    {
+     "handle": "Starhide",
+     "real_name": "Andres Eduardo Briseño Urdaneta",
+     "first_name": "Andres Eduardo",
+     "last_name": "Briseño Urdaneta",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "Lyon Academy"
+    },
+    {
+     "handle": "Winder",
+     "real_name": "Winder Jose Sousa Trillo",
+     "first_name": "Winder Jose",
+     "last_name": "Sousa Trillo",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": false,
+     "from": "Lyon Academy"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/north_regional_league"
+   ],
+   "starters_from": "2026-08-17T23:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "paiN Gaming",
+   "name": "paiN Gaming Academy",
+   "short": "PAIN",
+   "merged_from": [
+    "paiN Gaming Academy"
+   ],
+   "roster": [
+    {
+     "handle": "Zoen",
+     "real_name": "Enzo Gamino",
+     "first_name": "Enzo",
+     "last_name": "Gamino",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "paiN Gaming Academy"
+    },
+    {
+     "handle": "Samkz",
+     "real_name": "Samuel Rosa",
+     "first_name": "Samuel",
+     "last_name": "Rosa",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "paiN Gaming Academy"
+    },
+    {
+     "handle": "Marvin",
+     "real_name": "Vinicius Marvin",
+     "first_name": "Vinicius",
+     "last_name": "Marvin",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "paiN Gaming Academy"
+    },
+    {
+     "handle": "Gatovisck",
+     "real_name": "Vitor Leopoldo",
+     "first_name": "Vitor",
+     "last_name": "Leopoldo",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "paiN Gaming Academy"
+    },
+    {
+     "handle": "Keine",
+     "real_name": "Kim Cheol",
+     "first_name": "Kim",
+     "last_name": "Cheol",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": false,
+     "from": "paiN Gaming Academy"
+    },
+    {
+     "handle": "Levizin",
+     "real_name": "Levi Pedutti",
+     "first_name": "Levi",
+     "last_name": "Pedutti",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": false,
+     "from": "paiN Gaming Academy"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/cd"
+   ],
+   "starters_from": "2026-08-25T20:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "RED Kalunga",
+   "name": "RED Kalunga Academy",
+   "short": "RED",
+   "merged_from": [
+    "RED Kalunga Academy"
+   ],
+   "roster": [
+    {
+     "handle": "jmz",
+     "real_name": "João Loureiro",
+     "first_name": "João",
+     "last_name": "Loureiro",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "RED Kalunga Academy"
+    },
+    {
+     "handle": "smooth",
+     "real_name": "Anthony Bonatto",
+     "first_name": "Anthony",
+     "last_name": "Bonatto",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "RED Kalunga Academy"
+    },
+    {
+     "handle": "Nukenin",
+     "real_name": "Davi Loureiro",
+     "first_name": "Davi",
+     "last_name": "Loureiro",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "RED Kalunga Academy"
+    },
+    {
+     "handle": "Nanashi",
+     "real_name": "Giuliano de Lorenzo",
+     "first_name": "Giuliano",
+     "last_name": "de Lorenzo",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "RED Kalunga Academy"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/cd"
+   ],
+   "starters_from": "2026-08-11T23:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "lol",
+   "parent": "Vivo Keyd Stars",
+   "name": "Vivo Keyd Stars Academy",
+   "short": "VKS",
+   "merged_from": [
+    "Vivo Keyd Stars Academy"
+   ],
+   "roster": [
+    {
+     "handle": "SUPERCLEBER",
+     "real_name": "Cleber Nantes",
+     "first_name": "Cleber",
+     "last_name": "Nantes",
+     "nationality": null,
+     "role": "top",
+     "status": "player",
+     "starter": true,
+     "from": "Vivo Keyd Stars Academy"
+    },
+    {
+     "handle": "sarolu",
+     "real_name": "Victor Noguchi",
+     "first_name": "Victor",
+     "last_name": "Noguchi",
+     "nationality": null,
+     "role": "jungle",
+     "status": "player",
+     "starter": true,
+     "from": "Vivo Keyd Stars Academy"
+    },
+    {
+     "handle": "Qats",
+     "real_name": "Thiago Augusto",
+     "first_name": "Thiago",
+     "last_name": "Augusto",
+     "nationality": null,
+     "role": "mid",
+     "status": "player",
+     "starter": true,
+     "from": "Vivo Keyd Stars Academy"
+    },
+    {
+     "handle": "BUERO",
+     "real_name": "Daniel de Jesus",
+     "first_name": "Daniel",
+     "last_name": "de Jesus",
+     "nationality": null,
+     "role": "bot",
+     "status": "player",
+     "starter": true,
+     "from": "Vivo Keyd Stars Academy"
+    },
+    {
+     "handle": "zay",
+     "real_name": "Vinicius Viana",
+     "first_name": "Vinicius",
+     "last_name": "Viana",
+     "nationality": null,
+     "role": "support",
+     "status": "player",
+     "starter": true,
+     "from": "Vivo Keyd Stars Academy"
+    }
+   ],
+   "source_urls": [
+    "https://lolesports.com/en-US/leagues/cd"
+   ],
+   "starters_from": "2026-09-08T20:00:00Z",
+   "collected_at": "2026-12-03T01:55:43Z"
+  },
+  {
+   "title_id": "cs2",
+   "parent": "Natus Vincere",
+   "name": "NAVI Junior",
+   "short": "",
+   "merged_from": [
+    "NAVI Junior"
+   ],
+   "roster": [
+    {
+     "handle": "FAZERY",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "NAVI Junior"
+    },
+    {
+     "handle": "kodak",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "NAVI Junior"
+    },
+    {
+     "handle": "MahaR",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "NAVI Junior"
+    },
+    {
+     "handle": "skizzyee",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "NAVI Junior"
+    },
+    {
+     "handle": "yoki",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "NAVI Junior"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 80
+  },
+  {
+   "title_id": "cs2",
+   "parent": "Spirit",
+   "name": "Spirit Academy",
+   "short": "",
+   "merged_from": [
+    "Spirit Academy",
+    "Spirit Academy Green"
+   ],
+   "roster": [
+    {
+     "handle": "k0gaSs",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Spirit Academy"
+    },
+    {
+     "handle": "Kiryasoo",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Spirit Academy"
+    },
+    {
+     "handle": "Netrix",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Spirit Academy"
+    },
+    {
+     "handle": "s1nside",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Spirit Academy"
+    },
+    {
+     "handle": "VILBy",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Spirit Academy"
+    },
+    {
+     "handle": "d3nks",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": false,
+     "from": "Spirit Academy Green"
+    },
+    {
+     "handle": "flytex",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": false,
+     "from": "Spirit Academy Green"
+    },
+    {
+     "handle": "hyp3else",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": false,
+     "from": "Spirit Academy Green"
+    },
+    {
+     "handle": "maun",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": false,
+     "from": "Spirit Academy Green"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 97
+  },
+  {
+   "title_id": "cs2",
+   "parent": "Inner Circle",
+   "name": "Inner Circle Academy",
+   "short": "",
+   "merged_from": [
+    "Inner Circle Academy"
+   ],
+   "roster": [
+    {
+     "handle": "3ippoch",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Inner Circle Academy"
+    },
+    {
+     "handle": "Flierax",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Inner Circle Academy"
+    },
+    {
+     "handle": "L1seYoung",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Inner Circle Academy"
+    },
+    {
+     "handle": "NaYz",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Inner Circle Academy"
+    },
+    {
+     "handle": "Tamefear",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Inner Circle Academy"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 110
+  },
+  {
+   "title_id": "cs2",
+   "parent": "G2",
+   "name": "G2 Ares",
+   "short": "",
+   "merged_from": [
+    "G2 Ares"
+   ],
+   "roster": [
+    {
+     "handle": "hitori",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "G2 Ares"
+    },
+    {
+     "handle": "Junyme",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "G2 Ares"
+    },
+    {
+     "handle": "SHiNE",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "G2 Ares"
+    },
+    {
+     "handle": "TMKj",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "G2 Ares"
+    },
+    {
+     "handle": "yksjupe",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "G2 Ares"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 129
+  },
+  {
+   "title_id": "cs2",
+   "parent": "Falcons",
+   "name": "Falcons Force",
+   "short": "",
+   "merged_from": [
+    "Falcons Force"
+   ],
+   "roster": [
+    {
+     "handle": "clockzi",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Falcons Force"
+    },
+    {
+     "handle": "grecu",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Falcons Force"
+    },
+    {
+     "handle": "NucleonZ",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Falcons Force"
+    },
+    {
+     "handle": "Tapewaare",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Falcons Force"
+    },
+    {
+     "handle": "VENO",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Falcons Force"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 144
+  },
+  {
+   "title_id": "cs2",
+   "parent": "MOUZ",
+   "name": "MOUZ NXT",
+   "short": "",
+   "merged_from": [
+    "MOUZ NXT"
+   ],
+   "roster": [
+    {
+     "handle": "ay0k",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "MOUZ NXT"
+    },
+    {
+     "handle": "deeN",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "MOUZ NXT"
+    },
+    {
+     "handle": "eSx",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "MOUZ NXT"
+    },
+    {
+     "handle": "mixer",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "MOUZ NXT"
+    },
+    {
+     "handle": "Nikodeon",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "MOUZ NXT"
+    },
+    {
+     "handle": "AiyvaN",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": false,
+     "from": "MOUZ NXT"
+    },
+    {
+     "handle": "Flierax",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": false,
+     "from": "MOUZ NXT"
+    },
+    {
+     "handle": "opdust",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": false,
+     "from": "MOUZ NXT"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 145
+  },
+  {
+   "title_id": "cs2",
+   "parent": "MIBR",
+   "name": "MIBR Academy",
+   "short": "",
+   "merged_from": [
+    "MIBR Academy"
+   ],
+   "roster": [
+    {
+     "handle": "brn$",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "MIBR Academy"
+    },
+    {
+     "handle": "fl4sh",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "MIBR Academy"
+    },
+    {
+     "handle": "Jerr1",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "MIBR Academy"
+    },
+    {
+     "handle": "lkz",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "MIBR Academy"
+    },
+    {
+     "handle": "stormzyn",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "MIBR Academy"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 253
+  },
+  {
+   "title_id": "cs2",
+   "parent": "FaZe",
+   "name": "FaZe Up Next",
+   "short": "",
+   "merged_from": [
+    "FaZe Up Next"
+   ],
+   "roster": [
+    {
+     "handle": "Cher1on",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "FaZe Up Next"
+    },
+    {
+     "handle": "k0rdy",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "FaZe Up Next"
+    },
+    {
+     "handle": "klyrO",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "FaZe Up Next"
+    },
+    {
+     "handle": "rec1se",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "FaZe Up Next"
+    },
+    {
+     "handle": "yoom",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "FaZe Up Next"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 261
+  },
+  {
+   "title_id": "cs2",
+   "parent": "BESTIA",
+   "name": "BESTIA Academy",
+   "short": "",
+   "merged_from": [
+    "BESTIA Academy"
+   ],
+   "roster": [
+    {
+     "handle": "agt",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "BESTIA Academy"
+    },
+    {
+     "handle": "F4QQ",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "BESTIA Academy"
+    },
+    {
+     "handle": "Jotag3",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "BESTIA Academy"
+    },
+    {
+     "handle": "Lekzi",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "BESTIA Academy"
+    },
+    {
+     "handle": "lezy",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "BESTIA Academy"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 264
+  },
+  {
+   "title_id": "cs2",
+   "parent": "B8",
+   "name": "B8 Academy",
+   "short": "",
+   "merged_from": [
+    "B8 Academy"
+   ],
+   "roster": [
+    {
+     "handle": "k1n",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "B8 Academy"
+    },
+    {
+     "handle": "r0se",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "B8 Academy"
+    },
+    {
+     "handle": "segukawa",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "B8 Academy"
+    },
+    {
+     "handle": "sherman",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "B8 Academy"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 282
+  },
+  {
+   "title_id": "cs2",
+   "parent": "BIG",
+   "name": "BIG Academy",
+   "short": "",
+   "merged_from": [
+    "BIG Academy"
+   ],
+   "roster": [
+    {
+     "handle": "aZe",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "BIG Academy"
+    },
+    {
+     "handle": "doni",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "BIG Academy"
+    },
+    {
+     "handle": "Hrdina",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "BIG Academy"
+    },
+    {
+     "handle": "prosus",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "BIG Academy"
+    },
+    {
+     "handle": "w1dow",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "BIG Academy"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 299
+  },
+  {
+   "title_id": "cs2",
+   "parent": "paiN",
+   "name": "paiN Academy",
+   "short": "",
+   "merged_from": [
+    "paiN Academy"
+   ],
+   "roster": [
+    {
+     "handle": "Misfit",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "paiN Academy"
+    },
+    {
+     "handle": "shazn",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "paiN Academy"
+    },
+    {
+     "handle": "tsug",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "paiN Academy"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 302
+  },
+  {
+   "title_id": "cs2",
+   "parent": "HEROIC",
+   "name": "HEROIC Academy",
+   "short": "",
+   "merged_from": [
+    "HEROIC Academy"
+   ],
+   "roster": [
+    {
+     "handle": "HOLY",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "HEROIC Academy"
+    },
+    {
+     "handle": "Hrdina",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "HEROIC Academy"
+    },
+    {
+     "handle": "Muciek",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "HEROIC Academy"
+    },
+    {
+     "handle": "St0m4k",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "HEROIC Academy"
+    },
+    {
+     "handle": "Yoghi",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "HEROIC Academy"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 332
+  },
+  {
+   "title_id": "cs2",
+   "parent": "Aurora",
+   "name": "Aurora Young Blud",
+   "short": "",
+   "merged_from": [
+    "Aurora Young Blud"
+   ],
+   "roster": [
+    {
+     "handle": "k1nco",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Aurora Young Blud"
+    },
+    {
+     "handle": "kurosse",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Aurora Young Blud"
+    },
+    {
+     "handle": "meetyoxanaji",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Aurora Young Blud"
+    },
+    {
+     "handle": "r1pa4",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Aurora Young Blud"
+    },
+    {
+     "handle": "redzed",
+     "real_name": null,
+     "nationality": null,
+     "role": null,
+     "status": "player",
+     "starter": true,
+     "from": "Aurora Young Blud"
+    }
+   ],
+   "source_urls": [
+    "https://github.com/ValveSoftware/counter-strike_regional_standings/blob/main/live/2026/standings_global_2026_11_02.md"
+   ],
+   "starters_from": "2026-11-02",
+   "collected_at": "2026-12-03T02:24:30Z",
+   "vrs_rank": 336
+  },
+  {
+   "title_id": "valorant",
+   "parent": "LEVIATÁN",
+   "name": "LEVIATÁN Academy",
+   "short": "",
+   "merged_from": [
+    "LEVIATÁN Academy"
+   ],
+   "roster": [
+    {
+     "handle": "Kramz",
+     "real_name": null,
+     "nationality": "CL",
+     "role": "duelist",
+     "role_source": "estimate from agents (last 90 days, 10 maps)",
+     "status": "player",
+     "starter": true,
+     "from": "LEVIATÁN Academy"
+    },
+    {
+     "handle": "mrtnssj",
+     "real_name": null,
+     "nationality": "CL",
+     "role": "sentinel",
+     "role_source": "estimate from agents (last 90 days, 27 maps)",
+     "status": "player",
+     "starter": true,
+     "from": "LEVIATÁN Academy"
+    },
+    {
+     "handle": "SykTap",
+     "real_name": null,
+     "nationality": "AR",
+     "role": null,
+     "role_source": null,
+     "status": "player",
+     "starter": true,
+     "from": "LEVIATÁN Academy"
+    },
+    {
+     "handle": "Darky",
+     "real_name": null,
+     "nationality": "AR",
+     "role": null,
+     "role_source": null,
+     "status": "player",
+     "starter": true,
+     "from": "LEVIATÁN Academy"
+    }
+   ],
+   "source_urls": [
+    "https://www.vlr.gg/team/9425"
+   ],
+   "starters_from": "2026-12-03",
+   "collected_at": "2026-12-03T02:24:30Z"
+  },
+  {
+   "title_id": "valorant",
+   "parent": "Natus Vincere",
+   "name": "Natus Vincere Junior",
+   "short": "",
+   "merged_from": [
+    "Natus Vincere Junior"
+   ],
+   "roster": [
+    {
+     "handle": "Javelin",
+     "real_name": null,
+     "nationality": "UA",
+     "role": "initiator",
+     "role_source": "estimate from agents (last 90 days, 24 maps)",
+     "status": "player",
+     "starter": true,
+     "from": "Natus Vincere Junior"
+    },
+    {
+     "handle": "Kolosha",
+     "real_name": null,
+     "nationality": "UA",
+     "role": "duelist",
+     "role_source": "estimate from agents (last 90 days, 24 maps)",
+     "status": "player",
+     "starter": true,
+     "from": "Natus Vincere Junior"
+    },
+    {
+     "handle": "Darxcioo",
+     "real_name": null,
+     "nationality": "BE",
+     "role": "duelist",
+     "role_source": "estimate from agents (last 90 days, 24 maps)",
+     "status": "player",
+     "starter": true,
+     "from": "Natus Vincere Junior"
+    },
+    {
+     "handle": "avey",
+     "real_name": null,
+     "nationality": "LV",
+     "role": "controller",
+     "role_source": "estimate from agents (last 90 days, 24 maps)",
+     "status": "player",
+     "starter": true,
+     "from": "Natus Vincere Junior"
+    },
+    {
+     "handle": "sizo",
+     "real_name": null,
+     "nationality": "PL",
+     "role": "controller",
+     "role_source": "estimate from agents (last 90 days, 24 maps)",
+     "status": "player",
+     "starter": true,
+     "from": "Natus Vincere Junior"
+    }
+   ],
+   "source_urls": [
+    "https://www.vlr.gg/team/21715"
+   ],
+   "starters_from": "2026-12-03",
+   "collected_at": "2026-12-03T02:24:30Z"
+  }
+ ]
+}

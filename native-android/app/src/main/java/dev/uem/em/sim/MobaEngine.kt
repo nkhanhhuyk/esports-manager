@@ -67,6 +67,8 @@ object MobaEngine {
     fun hasWards(titleId: String) = titleId != "mlbb" && titleId != "hok"
     /** Tuning counters (tests only): ganks per lane 0..2, hunts per lane 3..5. */
     @JvmField @Volatile var dbg: java.util.concurrent.atomic.AtomicIntegerArray? = null
+    /** Tuning aid (FarmDiagTest, single-threaded): farm sources per side, [side * 16 + k]. */
+    @JvmField @Volatile var farmAcc: DoubleArray? = null
     /** Title rules that differ between the five MOBAs (approximate values where marked in docs). */
     class Rules(
         val ms: Float, val firstWave: Int, val waveSize: Int, val recall: Int, val cap: Int, val capMin: Double, val vision: Float,
@@ -280,6 +282,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         var task = 0 // 0 lane, 1 jungle, 2 group, 3 objective, 4 recall, 5 roam/gank
         /** A collapse on an isolated enemy (after the laning phase): who and until when. */
         var huntTarget = -1; var huntUntil = 0
+        /** Catching a side wave while the team sieges elsewhere: which lane and until when. */
+        var catchLane = -1; var catchUntil = 0
         var focus = -1
         var camp = -1
         var aegis = false
@@ -1126,6 +1130,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             val shared = if (cores > 1 && !h.supportCls) (if (h.pc.role.isCarry) 1f else 1.3f) else 1f
             val lastHit = (if (h.supportCls && share > 1) 0.12f else h.laning) * (if (h === killer) 1.1f else 0.92f) / shared
             val cs = n * lastHit.coerceIn(0.05f, 1f)
+            MobaEngine.farmAcc?.let { a -> a[farmer * 16 + (if (killer == null) 0 else if ((p.f < 0.5f) == (farmer == 0)) 1 else 2)] += cs.toDouble() }
             stat(h, CS, cs.toDouble() * csShow)
             addGold(h, cs * csGold)
         }
@@ -1291,7 +1296,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 if (enemyPacket == null || diving) { target = h; break }
             }
             if (target != null) { target.towerAt = now; damage(null, side, target, R.towerDps * (1f + now / 1800f) * 0.75f * DTF, 2) }
-            else if (enemyPacket != null) enemyPacket.n -= 0.7f * DTF
+            else if (enemyPacket != null) { enemyPacket.n -= 0.7f * DTF; MobaEngine.farmAcc?.let { a -> a[(1 - side) * 16 + 11] += 0.7 * DTF } }
         }
         // Minions and heroes damage exposed structures.
         for (li in 0..2) for (side in 0..1) {
@@ -1387,6 +1392,43 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     }
 
     /**
+     * Wave catching: while the team groups to siege one lane, a core (the laner of that side, else the carry, else the
+     * nearest) catches a side wave that is pushing into our half when no enemy is near it, as pro teams do. Without it
+     * the side waves died at our towers or fed the defenders, and losing teams ended games with more creep score than
+     * the winners (MLBB -21%, HoK -48%, Wild Rift -29% for the winners; see FarmDiagTest).
+     */
+    fun catchCheck(side: Int) {
+        if (now / 60.0 < cfg.laneEnd) return
+        // The team ahead controls the map and catches the side waves; a team behind is the one being sieged.
+        if (teamGold[side] < teamGold[1 - side]) return
+        for (h in bySide[side]) if (h.catchUntil > now && h.alive(now)) return
+        if (bySide[side].count { it.alive(now) } < 4) return
+        var bestLane = -1; var bestInto = 0f
+        for (li in 0..2) {
+            if (li == planLane[side]) continue
+            val ep = frontPacket(li, 1 - side) ?: continue
+            if (ep.n < 2f) continue
+            // How far the enemy wave is into our half (0 at the middle of the lane).
+            val into = if (side == 0) 0.5f - ep.f else ep.f - 0.5f
+            if (into < -0.04f) continue
+            laneXY(map.laneIds[li], ep.f, tmp)
+            val x = tmp[0]; val y = tmp[1]
+            if (bySide[1 - side].any { it.alive(now) && it.visible && abs(it.x - x) < 220f && abs(it.y - y) < 220f }) continue
+            if (bestLane < 0 || into > bestInto) { bestInto = into; bestLane = li }
+        }
+        if (bestLane < 0) return
+        laneXY(map.laneIds[bestLane], frontPacket(bestLane, 1 - side)!!.f, tmp)
+        val x = tmp[0]; val y = tmp[1]
+        var pick: Hero? = null; var pv = Float.MAX_VALUE
+        for (h in bySide[side]) {
+            if (!h.alive(now) || h.supportCls || h.jungler || h.hpPct() < 0.5f || h.huntUntil > now || h.recallUntil > 0) continue
+            val v = hypot(h.x - x, h.y - y) - (if (map.laneIds.indexOf(h.laneMap) == bestLane) 300f else 0f) - (if (h.marksman) 120f else 0f)
+            if (v < pv) { pv = v; pick = h }
+        }
+        pick?.let { it.catchLane = bestLane; it.catchUntil = now + 25 }
+    }
+
+    /**
      * With the enemy at an objective: go and fight for it unless our own target is worth more, or worth as much
      * and we are already standing at it (then the objectives are traded, as teams do when the map splits).
      */
@@ -1472,6 +1514,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             }
             if (plan[side] != old) planSince[side] = now
             if (plan[side] <= 1) huntCheck(side)
+            if (plan[side] == 1) catchCheck(side)
+            MobaEngine.farmAcc?.let { a -> a[side * 16 + 6 + plan[side]] += 4.0; if (bySide[side].any { it.catchUntil > now }) a[side * 16 + 12] += 4.0 }
         }
     }
 
@@ -1725,6 +1769,16 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             if (tg != null && tg.alive(now) && plan[side] <= 1) { h.task = 5; h.targetX = tg.x; h.targetY = tg.y; return }
             h.huntUntil = 0; h.huntTarget = -1
         }
+        if (h.catchUntil > now) {
+            val ep = if (p == 1 && h.hpPct() > 0.3f) frontPacket(h.catchLane, 1 - side) else null
+            val into = if (ep == null) -1f else if (side == 0) 0.5f - ep.f else ep.f - 0.5f
+            if (ep != null && into >= -0.06f) {
+                laneXY(map.laneIds[h.catchLane], (ep.f + (if (side == 0) -0.02f else 0.02f)).coerceIn(0.02f, 0.98f), tmp)
+                h.task = 0; h.targetX = tmp[0]; h.targetY = tmp[1]
+                return
+            }
+            h.catchUntil = 0; h.catchLane = -1
+        }
         when {
             p == 3 -> { val st = frontStruct(side, planLane[side]) ?: cores[side]; h.task = 2; h.targetX = st.s.x + (fountain(side)[0] - st.s.x) * 0.05f; h.targetY = st.s.y + (fountain(side)[1] - st.s.y) * 0.05f }
             p == 2 && h.hpPct() > 0.35f && (!laning || h.jungler || h.supportCls || h.lane == 1 || (h.lane == 0 && topJoins(h, objs[planObj[side]])) || rng.chance(0.02)) -> {
@@ -1801,10 +1855,15 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val side = h.side
         if (h.camp < 0 || campNext[h.camp] > now || map.camps[h.camp].let { hypot(it.x - h.x, it.y - h.y) } > 600f) {
             var best = -1; var bd = Float.MAX_VALUE
+            // A team well ahead invades: it takes the enemy's camps when no enemy is in sight of them (counter-jungling);
+            // a team behind stays home.
+            val lead = teamGold[side] / max(1f, teamGold[1 - side])
+            val invade = if (lead > 1.08f) 0.25f else if (lead < 0.92f) 1.6f else 1f
             for ((i, c) in map.camps.withIndex()) {
                 if (campNext[i] > now) continue
                 val own = c.team == side || c.team < 0
-                val d = hypot(c.x - h.x, c.y - h.y) + (if (own) 0f else 260f - 60f * h.jungleSkill) + (if (c.kind == "buff") -60f else 0f)
+                if (!own && invade < 1f && bySide[1 - side].any { it.alive(now) && it.visible && abs(it.x - c.x) < 450f && abs(it.y - c.y) < 450f }) continue
+                val d = hypot(c.x - h.x, c.y - h.y) + (if (own) 0f else (260f - 60f * h.jungleSkill) * invade) + (if (c.kind == "buff") -60f else 0f)
                 if (d < bd) { bd = d; best = i }
             }
             h.camp = best
@@ -1820,6 +1879,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             if (campHp[h.camp] <= 0f) {
                 val gold = gpmPerSec() * 60f * 0.55f / 1.6f * (if (c.kind == "buff") 1.3f else 1f) * (if (t.id == "dota2") 0.9f else 1f)
                 addGold(h, gold)
+                MobaEngine.farmAcc?.let { a -> a[side * 16 + (if (c.team == side || c.team < 0) 3 else 4)] += 1.0 }
                 stat(h, CS, (if (t.id == "lol" || t.id == "dota2") 4.0 else 1.0) * csShow)
                 addXp(h, if (c.kind == "buff") 0.75 else 0.55)
                 if (c.kind == "buff") { h.asUntil = nowF + 90f; h.asPct = 0.1f }

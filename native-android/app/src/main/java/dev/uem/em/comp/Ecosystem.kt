@@ -198,8 +198,7 @@ object Ecosystem {
                 val rest = if (rf != null) "the winner(s) of ${rf.name}" else "the best on circuit points"
                 val d = Formats.direct(n)
                 val how = if (pts) (if (n <= d) "the top $n on circuit points" else "the top $d on circuit points, then $rest")
-                    else when (n) { 1 -> "the last split's champion"; 2 -> "the last split's two finalists"; 3 -> "the last split's two finalists, then $rest"
-                        4 -> "the last split's four semi-finalists"; else -> "the last split's four semi-finalists, then $rest" }
+                    else "the last split's playoffs: ${Formats.directText(d)}" + if (n > d) ", then $rest" else ""
                 val slice = p.getOrNull(4)?.toIntOrNull()?.takeIf { it < n }?.let { " — the top $it of them in the main event, the rest in the play-in" } ?: ""
                 "$n from ${league(p[1])?.name}: $how$slice"
             }
@@ -253,6 +252,46 @@ object Ecosystem {
     private fun placeText(c: Competition, teamId: Int): String { val i = c.placements.indexOf(teamId); return if (i < 0) "out" else dev.uem.em.core.ordinal(i + 1) }
 
     /** Why a team is in: its route, source placing and any replacement. */
+    /**
+     * The places a finished competition's teams earned at the season's other events (internationals, the world
+     * championship and its play-in, regional finals, promotion tournaments...), as (competition id, how) per team in
+     * event order. A league's last split also lists the league's places decided on circuit points or through its
+     * regional finals, so a team that got in on points shows it under its own placing (the order is not changed).
+     */
+    fun earned(w: World, c: Competition): Map<Int, List<Pair<Int, String>>> {
+        val out = HashMap<Int, MutableList<Triple<Int, Int, String>>>()
+        if (c.placements.isEmpty()) return emptyMap()
+        val lastSplit = c.leagueId >= 0 && c.split > 0 && w.comps.none { it.season == c.season && it.leagueId == c.leagueId && it.split > c.split }
+        val mine = c.placements.toHashSet()
+        for (x in w.comps) {
+            if (x.id == c.id || x.titleId != c.titleId || x.entries.isEmpty() || x.season !in c.season..c.season + 1) continue
+            for (e in x.entries) {
+                if (e.status != "in" || e.teamId !in mine) continue
+                val p = e.route.split(':')
+                val lg = when (p[0]) {
+                    "circuit" -> p.getOrNull(1); "pseed", "lcq", "rest" -> p.getOrNull(2); "points" -> p.getOrNull(1)?.removePrefix("L")
+                    "msiregion", "msiseed" -> w.teams[e.teamId].leagueId.toString(); else -> null
+                }?.toIntOrNull()
+                if (e.src != c.id && !(lastSplit && x.season == c.season && lg == c.leagueId)) continue
+                val how = when (p[0]) {
+                    "top" -> "top ${p.getOrNull(2)} of ${c.short} qualify" + if (p.size > 3) " (play-in seeds)" else ""
+                    else -> e.how.removeSuffix(" — play-in seed") + if (e.note.isNotBlank() && !e.note.contains("passed down")) " (${e.note})" else ""
+                }
+                out.getOrPut(e.teamId) { ArrayList() }.add(Triple(x.startDay, x.id, how))
+            }
+        }
+        return out.mapValues { (_, l) -> l.sortedBy { it.first }.distinctBy { it.second }.map { it.second to it.third } }
+    }
+
+    /** A short name for notes: the full name when short, else the short name with the year ("Worlds 2027 Play-In"). */
+    fun shortLabel(w: World, x: Competition): String {
+        fun base(c: Competition) = if (c.name.length <= 30) c.name else if (Regex("\\b(19|20)\\d{2}\\b").containsMatchIn(c.short)) c.short else "${c.short} ${c.season}"
+        if (x.defKey.endsWith(":playin")) w.comps.firstOrNull { it.season == x.season && it.defKey == x.defKey.removeSuffix(":playin") }?.let { main ->
+            return "${base(main)} ${x.name.removePrefix(main.name).trim().ifEmpty { "Play-In" }}"
+        }
+        return base(x)
+    }
+
     fun whyText(w: World, e: QualEntry): String {
         val src = w.comps.getOrNull(e.src)
         val place = if (e.place >= 0) " (${dev.uem.em.core.ordinal(e.place + 1)}${src?.let { " in ${it.short}" } ?: ""})" else src?.let { " (${it.short})" } ?: ""

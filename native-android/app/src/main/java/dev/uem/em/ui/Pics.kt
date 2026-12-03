@@ -1,5 +1,8 @@
 package dev.uem.em.ui
 
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -93,14 +96,15 @@ object Pics {
 
 /** A picture with generated art (or the game's own badge: initials on a colour) as fallback. */
 @Composable
-fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, color: Color = Color(0xFF2B3550), fallback: (@Composable () -> Unit)? = null) {
+fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, color: Color = Color(0xFF2B3550), filter: androidx.compose.ui.graphics.ColorFilter? = null, fallback: (@Composable () -> Unit)? = null) {
     val shape = if (round) CircleShape else RoundedCornerShape(6.dp)
     var attempt by remember(url) { mutableStateOf(0) }
     val stored = remember(url) { PictureStore.local(url) }
-    Box(Modifier.size(size).clip(shape).background(color), contentAlignment = Alignment.Center) {
+    // One image for accessibility and tests: a placeholder's initials are part of the picture.
+    Box(Modifier.size(size).clip(shape).background(color).clearAndSetSemantics { contentDescription = label; role = androidx.compose.ui.semantics.Role.Image }, contentAlignment = Alignment.Center) {
         if (stored != null && attempt == 0) {
             // Downloaded for good (Settings → Pictures): shown with or without internet.
-            AsyncImage(model = stored, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.size(size), onError = { attempt = 1 })
+            AsyncImage(model = stored, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.size(size), colorFilter = filter, onError = { attempt = 1 })
         } else if (url == null || attempt > 1 || !Pics.online) {
             if (fallback != null) fallback() else
             Text(label.filter { it.isLetterOrDigit() }.take(2).uppercase(), color = Color(0xFFDDE3F0), fontSize = (size.value * 0.38).sp)
@@ -108,7 +112,7 @@ fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, c
             // First try: the usual address (the proxy for hotlink-protected or very large pictures); second: the other one.
             val first = Pics.display(url)
             val shown = if (attempt == 0) first else if (first == url) Pics.proxied(url) else url
-            AsyncImage(model = shown, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.size(size), onError = { attempt++ })
+            AsyncImage(model = shown, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.size(size), colorFilter = filter, onError = { attempt++ })
         }
     }
 }

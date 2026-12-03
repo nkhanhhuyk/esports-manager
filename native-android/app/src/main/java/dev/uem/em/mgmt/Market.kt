@@ -197,6 +197,36 @@ object Market {
         if (seller != null && w.isUserTeam(seller.id)) seller.manualLineup = false
     }
 
+    /**
+     * An expansion team (a new organisation's division, or a team revived from the history database) starts with no
+     * players: it buys up to two players other clubs can spare (substitutes, listed players) and signs free agents
+     * for the rest, position by position (it never takes a past roster).
+     */
+    fun buildExpansion(w: World, team: Team, rng: Rng) {
+        val t = Catalogue.get(team.titleId)
+        val org = w.orgs[team.orgId]
+        var bought = 0
+        for (role in rng.shuffle(t.lineup.toMutableList())) {
+            if (bought >= 2) break
+            val budget = org.balance * 0.4
+            val p = w.players.asSequence().filter { p ->
+                p.teamId >= 0 && p.titleId == team.titleId && p.mainRole == role && p.loanFrom < 0 && !p.retired && settled(w, p) &&
+                    w.teams[p.teamId].let { s -> s.active && s.kind.isEmpty() && s.nationalOf.isEmpty() && s.orgId != team.orgId && !w.isUserTeam(s.id) && (p.id !in s.lineup || p.listed) && s.roster.size > t.teamSize }
+            }.sortedByDescending { it.ca }.take(8).firstOrNull { Economy.marketValue(w, it) <= budget && Ambitions.refusal(w, it, team, asking(w, team, it), false) == null } ?: continue
+            val fee = (Economy.marketValue(w, p) * rng.float(1.0, 1.15) / 1000).roundToInt() * 1000.0
+            transfer(w, p, team, fee, asking(w, team, p), rng.int(1, 2))
+            bought++
+        }
+        var guard = 0
+        while (team.roster.count { !w.players[it].retired } < t.teamSize + 1 && guard++ < 12) {
+            val before = team.roster.size
+            aiTeamMarket(w, team, rng, true)
+            if (team.roster.size == before) break
+        }
+        team.lineup = Lineups.auto(w, team)
+        team.lineupSig = 0
+    }
+
     /** Daily: answers to the user's bids, AI clubs' market activity, expiring offers. */
     /** Positions nobody on the roster plays as his main role (filled before anything else). */
     fun missingRoles(w: World, team: Team): List<String> {

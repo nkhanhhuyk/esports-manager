@@ -113,8 +113,10 @@ object AiArt {
             for (r in dev.uem.em.titles.Runes.of(w, tid)) if (r.img == null && !r.slot.startsWith("level")) add("rune", r.id, r.name, game, "${r.group}: ${r.desc.take(140)}")
             for (s in dev.uem.em.titles.Spells.of(w, tid)) if (s.img == null) add("spell", s.id, s.name, game, s.desc.take(140))
             for (k in dev.uem.em.titles.Neutrals.of(w, tid)) {
-                val key = objKey(t, k.id, k.objId)
-                if (key == null || dev.uem.em.titles.Spells.objImage(key) == null) add("obj", key ?: k.name, k.name, game, "a neutral monster that teams fight for")
+                val art = objArt(t, k.id, k.objId)
+                if (art.key == null || dev.uem.em.titles.Spells.objImage(art.key) == null) add("obj", art.key ?: k.name, k.name, game, "a neutral monster that teams fight for")
+                // A variant shown with its family's picture recoloured: its own picture when art is generated.
+                else if (art.variant) add("obj", "obj:${k.name}", k.name, game, "a neutral monster that teams fight for, a variant of the ${t.moba?.objectives?.firstOrNull { it.id == k.objId }?.name ?: "objective"}")
             }
             if (!t.isMoba) for (wp in dev.uem.em.mgmt.Release.weaponsOf(w, tid)) if (Pics.weapon(wp.id) == null) add("weapon", wp.id, wp.name, game, "a ${wp.category.lowercase()}")
         }

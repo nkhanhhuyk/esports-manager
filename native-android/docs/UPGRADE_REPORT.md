@@ -1830,3 +1830,95 @@ side lanes safely).
 * Two APKs, both signed with the same key and version 2 (either installs over the other and keeps the saves): the
   release build to play (`esports-manager-native.apk`, 5.0 MB, not debuggable) and the debug build
   (`esports-manager-native-debug.apk`, 20 MB, for crash reports). Not run on a phone or emulator here.
+
+## Forty-first follow-up: qualification notes, expansions, nationalities, rating swings, match tabs
+
+### Qualification by playoff placement, regional finals for every league
+
+* Seeds follow the playoff finish of the last split: 2 seeds → the two finalists; 3 → the finalists and the regional
+  finals winner; 4 → the finalists, the third-place match winner and the regional finals winner; 5 → the four
+  semi-finalists and the regional finals winner; more seeds → the same pattern with fifth-place, seventh-place…
+  matches (`Formats.direct`, `Competitions.leagueOrder`). Every league with three or more seeds holds regional finals
+  (not only the LPL and LEC), from circuit points of the teams not yet qualified; their size, selection and format can
+  change by rule changes, as can league and play-in formats.
+* Classification matches (third, fifth, seventh place) do not count as eliminations (`Invariants`, `Stages.CLASSIFICATION`).
+* A league with an extra seed (MSI performance) shows it in the note: "semi-finalists qualify · extra seed from MSI".
+
+### Placements show who qualified for what
+
+* Under each team on a competition's Placements tab: every competition it earned a place in from that result, by
+  name and as a link (World Championship, its Play-In, MSI, Esports World Cup…), with how ("finalists qualify",
+  "won the LCK Regional Finals — play-in seed", "4th in the circuit points"), in a smaller font (`Ecosystem.earned`).
+  A team qualified by circuit points keeps its place in the order (a 4th-placed team can carry the note).
+* The qualification ledger has a section for each play-in as well as the main event.
+* The Esports World Cup takes MSI's top four plus invitations by Elo, so its notes appear on MSI's placements, not on
+  the split's.
+
+### League expansion
+
+* An expanding league's two new places go, by weighted draw, to: a team revived from the database of past and
+  disbanded teams (35%), an organisation of the region already in another game opening a division in this one
+  (35%), or the best club from the division below (30%) (`Leagues.dormant`, `Leagues.newDivisionOrgs`).
+* Revived and new teams start with no players: never the roster stored in the database. They get start-up money,
+  buy up to two players from other clubs and sign free agents until the roster is full (`Market.buildExpansion`),
+  all recorded as transfers with news. Former academies and archived duplicates are not revived; a club is never in
+  two leagues. Expansions can happen again after three seasons.
+
+### Nationalities
+
+* Up to five per player (most start with one or two). A player may represent any of them, with no cap-tying; one
+  squad per event at a time (`Nations.busy`). New nationalities come from naturalisation (five seasons' residency,
+  35% a season after that) or family heritage (rare); news reports both. The player page shows progress toward
+  naturalisation and every nation the player may play for. The database spreadsheet has a "more nationalities" column.
+* Real data lists at most two nationalities per player, so no real player starts with more than two.
+
+### Off-season rating swings (BBGM style)
+
+* Between seasons every player's ratings move once (`Swings.offSeason`): the centre comes from age (young +0.9,
+  29 and over about −1.5 current ability) and the season's development outlook against the average player's (playing
+  time, performance, morale, training…); the spread is wide (sd 1.7–2.2), with breakouts (6% of young players, +3.5 to
+  +8) and slumps (3–6%, −2.5 to −6). Last season's swing has no say: year-to-year correlation 0.05 in `SwingTest`,
+  so a big year can be followed by a step back and a poor one by a jump.
+* Attributes move unevenly (each group by its own random share), so the profile changes too. Potential follows: a
+  young player's moves with the swing, a breakout lifts it, an older player's never sits below the ability.
+* The player page's Development tab shows the last off-season change; the yearly ratings table explains the swings.
+  Big moves of players of note make the news.
+
+### Match page tabs and hero classes
+
+* The match page has tabs: Overview (the whole page in one scroll, as before), Draft (each pick's comfort, meta
+  standing and class), Box score (per minute or per round, shares of the team), Objectives (with the timeline),
+  Economy (or Rounds & economy), Classes and Analysis. A series has Overview, Players (game by game) and Classes.
+* Classes: kills, deaths, assists and KDA by hero / agent class for each side; Stats → Classes shows the same over a
+  whole competition's box scores.
+
+### Layout and links
+
+* Events: a team on a league card opens the team, not the split. The big empty gaps came from the "+ Create" button
+  squeezed to zero width next to full-width tabs (it wrapped letter by letter); `Tabs` now takes a weight. The link
+  audit also checks every page for such squeezed labels (none left).
+* Every name is a link: the link audit (`LinkAuditTest`, opt-in `UEM_LINKS=1`) renders every main page and tab,
+  scrolled through, and finds no name that cannot be tapped (the last two: the club name on Home and in the side menu).
+* Neutral objectives that shared a picture (Turtle and Turtle's Blessing, Lord and Gilded Lord, patch drakes) are
+  recoloured with a ring in their own colour.
+* The strip over the page when scrolling up: `TickerShotTest` now scrolls down, flings, scrolls back past the top and
+  holds an overscroll; no pixel of the top bar and strip changes in a phone-sized render. Not reproduced here.
+
+### National selection, academies, rosters
+
+* National selection weighs the region's strength mildly besides the division: the mean Elo of the six best clubs of
+  the region's top league against the strongest (up to 12 ability points; `Nations.tierLevel`).
+* Real academy teams (`academies.json`): 38 (LoL 22 from the official LoL Esports API, CS2 14 and VALORANT 2); an
+  organisation with several real academies gets one in the game with their players merged (Karmine Corp Blue + Blue
+  Stars, Vitality.Bee + Rising Bees, Spirit Academy + Green).
+* Rosters: VALORANT partner teams with incomplete off-season rosters are kept (16 teams back, 10 rosters updated from
+  vlr.gg); the other games' sources showed no off-season changes on 3 Dec 2026 (see DATA_PROVENANCE).
+
+### Simulation: the winners' farm
+
+* Wave catching: when the team ahead groups to siege one lane, a core catches a side wave pushing into its half with
+  no enemy near; a team well ahead (8% gold) is readier to take enemy jungle camps (no enemy in sight).
+  `FarmDiagTest` (40 games a game): losers' extra creep score MLBB 22% → 19%, Wild Rift 29% → 28%, HoK 43% → 38% (it
+  swings between runs), LoL 2% → 5%, Dota 2 even. Most of the gap is the losers clearing the winners' waves under their
+  own towers, which the engine treats as real farm; it stays a known issue. Favourites still win 97–100% in
+  `MobaBalanceTest`.

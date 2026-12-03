@@ -26,8 +26,8 @@ import kotlin.math.roundToInt
  * his first country would not pick; years at clubs abroad never make a player eligible). Every
  * position goes to the player in the best form there — recent match ratings (the latest split and the
  * internationals of the last six months, not the whole year), trusted more the more the player played and the
- * higher the division (tier 1 far above the rest; the same in every region: a player abroad counts like one at
- * home), then ability — a player whose second position it is when
+ * higher the division (tier 1 far above the rest) and, more mildly, the stronger the region (by the elo of its top
+ * league: a player abroad counts by where he plays, not where he is from), then ability — a player whose second position it is when
  * nobody plays it as his main one, an amateur of the position when the nation has nobody; two
  * substitutes who play a position. The head coach is the nation's coach with the best record and
  * results this season (a foreign coach when the nation has none), with an analyst. Each pick comes
@@ -48,15 +48,23 @@ object Nations {
         w.natFix = 1
     }
 
-    /** Whether a player may be called up: his nationality, or his second one when his first country would not pick him. */
-    fun eligible(w: World, p: Player, nat: String, pools: Map<String, List<Player>>?): Boolean {
-        if (p.nat == nat) return true
-        if (p.nat2 != nat) return false
-        val home = pools?.get(p.nat) ?: w.players.filter { it.titleId == p.titleId && !it.retired && it.nat == p.nat }
-        val rf = recentForm(w, p.titleId)
-        val sc = nationalScore(w, p, rf)
-        // A starter or the substitute at home stays with his first country.
-        return home.count { it.id != p.id && it.mainRole == p.mainRole && !it.retired && nationalScore(w, it, rf) > sc } >= 2
+    /**
+     * Whether a player may be called up: any of their nationalities (up to five). There is no cap-tying: a player who
+     * played for one of their nations may play for another at a later event. At one time a player is in one national
+     * squad only (see [busy]): when several of their nations name squads together, the stronger nations choose first.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun eligible(w: World, p: Player, nat: String, pools: Map<String, List<Player>>?): Boolean = nat in p.nats()
+
+    /** Players already in another nation's current squad (one national squad at a time). */
+    fun busy(w: World, titleId: String, except: Int): Set<Int> =
+        w.teams.filter { it.nationalOf.isNotEmpty() && it.id != except && it.titleId == titleId && it.squadFor >= 0 && it.roster.isNotEmpty() && w.comps.getOrNull(it.squadFor)?.done != true }.flatMap { it.roster }.toHashSet()
+
+    /** Players grouped by each of their nationalities after the first (for squads that also look at dual nationals). */
+    fun byOtherNats(all: List<Player>): Map<String, List<Player>> {
+        val out = HashMap<String, MutableList<Player>>()
+        for (p in all) if (p.nat2.isNotEmpty() || p.natMore.isNotEmpty()) for (n in p.nats().drop(1)) out.getOrPut(n) { ArrayList() }.add(p)
+        return out
     }
 
     // --------------------------------------------------------------------------------- selection
@@ -70,11 +78,12 @@ object Nations {
     /**
      * Recent form, by player, for one game: the latest league split each player played (with what came after it, such
      * as regional finals; and the split before while the latest has fewer than 10 games), and the international events
-     * of the last six months: not the whole year. Weighted by the level played at, the same in every region: a tier-1
-     * league or an international counts far more than a second division, an academy league or a community circuit.
+     * of the last six months: not the whole year. Weighted by the level played at: a tier-1 league or an international
+     * counts far more than a second division, an academy league or a community circuit, and a strong region a little
+     * more than a weaker one ([tierLevel]).
      */
     /** Forget the recent-form tables (after competition stats were changed by hand: the editor, tests). */
-    @Synchronized fun forgetForm() { rfCache.clear() }
+    @Synchronized fun forgetForm() { rfCache.clear(); regCache.clear() }
 
     @Synchronized fun recentForm(w: World, titleId: String): Map<Int, Recent> {
         if (rfWorld !== w) { rfCache.clear(); rfWorld = w }
@@ -117,17 +126,63 @@ object Nations {
         return out
     }
 
-    /** Level gap (ability points) and how much form counts, by the club's division only (no regional strength). */
-    fun tierLevel(w: World, team: Team?): Pair<Double, Double> = when {
-        team == null -> -4.0 to 0.6
-        team.kind.isNotEmpty() -> -12.0 to 0.3
-        team.parentId >= 0 -> -7.0 to 0.5
-        else -> when (w.leagues.getOrNull(team.leagueId)?.tier ?: 3) { 1 -> 0.0 to 1.0; 2 -> -6.0 to 0.5; else -> -9.0 to 0.4 }
+    /**
+     * Level gap (ability points) and how much form counts: by the club's division (tier 1 far above the rest) and, more
+     * mildly, by how strong the region is (the elo of its top league against the strongest top league in the game). A
+     * player who plays clearly better in a slightly weaker region can still be preferred: a region 150 elo below the
+     * best (LCS against LCK) costs about 3 ability points on the level and a fifth of the weight of the form.
+     */
+    fun tierLevel(w: World, team: Team?): Pair<Double, Double> {
+        val (gap, trust) = when {
+            team == null -> -4.0 to 0.6
+            team.kind.isNotEmpty() -> -12.0 to 0.3
+            team.parentId >= 0 -> -7.0 to 0.5
+            else -> when (w.leagues.getOrNull(team.leagueId)?.tier ?: 3) { 1 -> 0.0 to 1.0; 2 -> -6.0 to 0.5; else -> -9.0 to 0.4 }
+        }
+        val reg = team?.let { regionGap(w, it) } ?: 0.0
+        return (gap + REGION_LEVEL * reg) to trust * (1.0 + reg / REGION_TRUST)
+    }
+
+    /** About this many elo points a team makes per ability point of its lineup (fresh worlds: LCK 1830 at 83, LCS 1670 at 74). */
+    const val ELO_PER_POINT = 18.0
+    /** How much of a region's elo gap (in ability points) counts on the level, and the gap that halves the form's weight. */
+    const val REGION_LEVEL = 0.35
+    const val REGION_TRUST = 24.0
+
+    private val regCache = HashMap<String, Pair<String, Map<Int, Double>>>()
+    private var regWorld: World? = null
+
+    /**
+     * How far the region a team plays in is below the strongest region of its game, in ability points (0 for the best,
+     * at most 12 below): the mean elo of the six best clubs of the region's top league. A second division, an academy
+     * or a community team is in the region of the top league above it (an academy: its parent's).
+     */
+    @Synchronized fun regionGap(w: World, team: Team): Double {
+        if (regWorld !== w) { regCache.clear(); regWorld = w }
+        val key = "${w.day}|${w.leagues.size}"
+        val byLeague = regCache[team.titleId]?.takeIf { it.first == key }?.second ?: run {
+            val tops = HashMap<Int, Double>()
+            for (l in w.leagues) {
+                if (l.titleId != team.titleId || l.tier != 1 || l.academy || l.until != 0) continue
+                val clubs = l.teamIds.mapNotNull { w.teams.getOrNull(it) }.filter { it.active && it.parentId < 0 && it.kind.isEmpty() && it.nationalOf.isEmpty() }
+                if (clubs.size < 4) continue
+                tops[l.id] = clubs.map { it.elo }.sortedDescending().take(6).average()
+            }
+            val best = tops.values.maxOrNull() ?: 0.0
+            val m = tops.mapValues { (_, e) -> ((e - best) / ELO_PER_POINT).coerceIn(-12.0, 0.0) }
+            regCache[team.titleId] = key to m
+            m
+        }
+        val home = w.teams.getOrNull(team.parentId)?.takeIf { team.parentId >= 0 } ?: team
+        var l = w.leagues.getOrNull(home.leagueId) ?: return 0.0
+        var hops = 0
+        while (l.tier > 1 && hops++ < 4) l = w.leagues.getOrNull(l.upperId) ?: break
+        return byLeague[l.id] ?: 0.0
     }
 
     /**
      * How strongly a nation's selectors rate a player: ability, recent form (the level it was played at counting, a
-     * tier-1 league far more than a second division), the same wherever the player's club is.
+     * tier-1 league far more than a second division, a strong region a little more than a weaker one).
      */
     fun nationalScore(w: World, p: Player, rf: Map<Int, Recent> = recentForm(w, p.titleId)): Double {
         val club = tierLevel(w, w.teams.getOrNull(p.teamId)?.takeIf { it.nationalOf.isEmpty() }).first
@@ -163,12 +218,13 @@ object Nations {
     fun select(w: World, team: Team, compId: Int, pool0: List<Player>? = null, pools: Map<String, List<Player>>? = null, announce: Boolean = true): Result {
         val t = Catalogue.get(team.titleId)
         val nat = team.nationalOf
-        val base = pool0 ?: w.players.filter { (it.nat == nat || it.nat2 == nat) && it.titleId == team.titleId && !it.retired }
+        val base = pool0 ?: w.players.filter { nat in it.nats() && it.titleId == team.titleId && !it.retired }
+        val elsewhere = busy(w, team.titleId, team.id)
         // Old enough to play on the day the squad is named (its lineup is set then): a 15-year-old picked at a
         // position could not take the seat, and the lineup put someone else there out of position.
-        val pool = base.filter { !it.retired && it.injuryUntil <= w.day && (it.nat == nat || it.nat2 == nat) && Dates.ageAt(it.birth, w.day) >= t.minAge && eligible(w, it, nat, pools) }
+        val pool = base.filter { !it.retired && it.injuryUntil <= w.day && it.id !in elsewhere && Dates.ageAt(it.birth, w.day) >= t.minAge && eligible(w, it, nat, pools) }.distinctBy { it.id }
         val score = HashMap<Int, Double>()
-        // Recent form and ability, wherever the player's club is (see nationalScore).
+        // Recent form and ability: the division and (more mildly) the region the player plays in count (see nationalScore).
         val rf = recentForm(w, team.titleId)
         fun sc(p: Player) = score.getOrPut(p.id) { nationalScore(w, p, rf) }
         val picked = ArrayList<Player>()
@@ -364,9 +420,10 @@ object Nations {
             if (todo.isEmpty()) continue
             val all = w.players.filter { it.titleId == c.titleId && !it.retired }
             val byNat = all.groupBy { it.nat }
-            val dual = all.filter { it.nat2.isNotEmpty() }.groupBy { it.nat2 }
-            // Select every squad first (so the strength order is known), then record and announce them.
-            val res = todo.map { team -> select(w, team, c.id, byNat[team.nationalOf].orEmpty() + dual[team.nationalOf].orEmpty(), byNat, announce = false) }
+            val dual = byOtherNats(all)
+            // Select every squad first (so the strength order is known), then record and announce them. The stronger
+            // nations choose first: a player with several nationalities joins the strongest nation that calls them up.
+            val res = todo.sortedByDescending { it.elo }.map { team -> select(w, team, c.id, byNat[team.nationalOf].orEmpty() + dual[team.nationalOf].orEmpty(), byNat, announce = false) }
             for (r in res.sortedByDescending { it.team.elo }) record(w, r)
         }
     }

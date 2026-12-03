@@ -69,7 +69,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                         if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countries[team.nationalOf]?.name ?: team.nationalOf}" else null,
                         if (team.real) "real team" else null,
                     ).joinToString(" · "), 12)
-                    if (team.dataNote.isNotBlank()) Text(team.dataNote, color = if (team.dataNote.startsWith("Fictional") || team.dataNote.startsWith("Special") || team.dataNote.contains("historical") || team.dataNote.startsWith("Academy")) Ui.gold else Ui.muted, fontSize = 11.sp)
+                    if (team.dataNote.isNotBlank()) LinkedText(team.dataNote, color = if (team.dataNote.startsWith("Fictional") || team.dataNote.startsWith("Special") || team.dataNote.contains("historical") || team.dataNote.startsWith("Academy") || team.dataNote.startsWith("Real academy")) Ui.gold else Ui.muted, size = 11.sp)
                     if (team.kind.isEmpty() && team.nationalOf.isEmpty()) Muted("Organisation strategy: ${dev.uem.em.mgmt.Ambitions.STRATEGY_LABEL[dev.uem.em.mgmt.Ambitions.strategy(w, team)]}", 11)
                     if (dev.uem.em.mgmt.Ambitions.rebuilding(w, team)) Text("Rebuilding the roster: ${team.rebuildNote}", color = Ui.loss, fontSize = 11.sp)
                     dev.uem.em.mgmt.Academies.parent(w, team)?.let { par -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("Academy of ", 12); TeamChip(w, par.id, vm, 16.dp) } }
@@ -131,7 +131,7 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
             SCol("Pos", 46.dp, false, { p -> slot(p).let { if (it < 0) 99.0 else it.toDouble() } }) { p -> val s = slot(p); if (s >= 0) Text(t.lineupRoles[s].short, color = Ui.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp) else Muted("sub", 11) },
             SCol("Player", 140.dp, false) { p ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    p.nats().joinToString("") { flag(it) }.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }
+                    natFlags(p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }
                     PlayerChip(p, vm, 20.dp)
                 }
             },
@@ -468,7 +468,7 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
 private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
     // National teams: only players of the nationality; day stand-ins from older versions are listed apart.
     val nat = team.nationalOf
-    fun eligible(pid: Int) = nat.isEmpty() || w.players.getOrNull(pid)?.let { it.nat == nat || it.nat2 == nat } == true
+    fun eligible(pid: Int) = nat.isEmpty() || w.players.getOrNull(pid)?.let { nat in it.nats() } == true
     @Composable fun roster(title: String, ids0: List<Int>, sub: String?, leftDuring: List<Int>) = Card(title, right = { if (sub != null) Muted(sub, 11) }) {
         val ids = ids0.filter { eligible(it) }
         val old = ids0.filterNot { eligible(it) }

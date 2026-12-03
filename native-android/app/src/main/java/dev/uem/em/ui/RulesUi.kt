@@ -157,7 +157,7 @@ fun RuleChanges(vm: GameVm, w: World, c: Competition) {
             val was = before[l.key]?.value
             Text(if (was != null) "$was → ${l.value}" else "New: ${l.value}", color = Ui.text, fontSize = 12.sp)
         }
-        for (n in notes) Text("• $n", color = Ui.text, fontSize = 12.sp, modifier = Modifier.padding(vertical = 2.dp))
+        for (n in notes) LinkedText("• $n", size = 12.sp, modifier = Modifier.padding(vertical = 2.dp))
         Gap(6)
         Text("Rules in $year", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         for (l in now) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {

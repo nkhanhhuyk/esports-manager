@@ -126,7 +126,7 @@ object Ui {
 
 /** A content card: raised surface, hairline border, optional title with an accent mark and a right-hand action. */
 @Composable
-fun Card(title: String? = null, modifier: Modifier = Modifier, right: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+fun Card(title: String? = null, modifier: Modifier = Modifier, right: (@Composable () -> Unit)? = null, onTitle: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Column(
         modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).clip(Ui.shape).background(Ui.card)
             .border(1.dp, Ui.line.copy(alpha = 0.7f), Ui.shape).padding(horizontal = 14.dp, vertical = 12.dp),
@@ -135,7 +135,9 @@ fun Card(title: String? = null, modifier: Modifier = Modifier, right: (@Composab
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                 Box(Modifier.size(width = 3.dp, height = 15.dp).background(Ui.accent, RoundedCornerShape(2.dp)))
                 Spacer(Modifier.width(8.dp))
-                Text(title, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // A title that names a team, player, league… opens its page ([onTitle], or the names in it as links).
+                if (onTitle != null) Text(title, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.weight(1f).clickable { onTitle() }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                else LinkedText(title, color = Ui.text, weight = FontWeight.SemiBold, size = 15.sp, maxLines = 2, modifier = Modifier.weight(1f))
                 right?.invoke()
             }
         }
@@ -277,8 +279,10 @@ fun Pill(text: String, color: Color = Ui.card2, fg: Color = Ui.text, onClick: ((
 
 /** Segmented choice (screen tabs, filters): one row of chips that scrolls sideways when long. */
 @Composable
-fun Tabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+fun Tabs(items: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    // In a Row next to other things, pass Modifier.weight(1f): a full-width row of tabs leaves its neighbours no width
+    // (a squeezed button then wraps letter by letter and opens a tall empty gap).
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { i, s ->
             val on = i == selected
             Text(

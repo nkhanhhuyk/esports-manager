@@ -272,10 +272,23 @@ class Player(
      * shooter), each rounded to a whole number.
      */
     var yearly: ByteArray = ByteArray(0),
+    /** Third to fifth nationalities, comma-separated (gained by naturalisation or heritage; empty for most players). */
+    var natMore: String = "",
+    /** The last off-season swing to current ability (see [dev.uem.em.mgmt.Swings]) and the season it ended. */
+    var swing: Float = 0f,
+    var swingSeason: Int = 0,
+    /** "breakout", "slump" or "" (an ordinary swing). */
+    var swingKind: String = "",
 ) {
     val retired get() = retiredSeason != 0
-    /** Every nationality (the first is the main one). */
-    fun nats(): List<String> = if (nat2.isNotEmpty() && nat2 != nat) listOf(nat, nat2) else listOf(nat)
+    /** Every nationality, up to five (the first is the main one). A player may play for any of these nations (no cap-tying). */
+    fun nats(): List<String> = buildList { add(nat); if (nat2.isNotEmpty()) add(nat2); if (natMore.isNotEmpty()) natMore.split(',').forEach { if (it.isNotBlank()) add(it.trim()) } }.distinct().take(MAX_NATS)
+    /** Add a nationality (false when the player already holds it or holds five). */
+    fun addNat(cc: String): Boolean {
+        if (cc.isBlank() || cc in nats() || nats().size >= MAX_NATS) return false
+        if (nat2.isEmpty()) nat2 = cc else natMore = (natMore.split(',').filter { it.isNotBlank() } + cc).joinToString(",")
+        return true
+    }
     val mainRole get() = roles[0]
     /** Rating cache of this player object (not saved). Kept per object so two worlds in one process never share entries. */
     @kotlinx.serialization.Transient @JvmField var ratingCache: java.util.concurrent.ConcurrentHashMap<Long, Any>? = null
@@ -292,6 +305,9 @@ class Dev(var trajectory: String = "steady", var peakAge: Int = 23, var declineA
 /** A player's season line in one title for one team (stats in the title's stat order). */
 @Serializable
 class SeasonLine(val season: Int, val titleId: String, val teamId: Int, var gp: Int = 0, var w: Int = 0, var l: Int = 0, var ratingSum: Double = 0.0, var mvps: Int = 0, @ProtoPacked var s: DoubleArray = DoubleArray(0))
+
+/** Most nationalities a player can hold. */
+const val MAX_NATS = 5
 
 @Serializable
 class CareerEntry(val season: Int, val day: Int, val teamId: Int, val type: String)

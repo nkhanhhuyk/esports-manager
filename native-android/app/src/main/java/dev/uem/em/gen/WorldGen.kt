@@ -19,6 +19,7 @@ import dev.uem.em.sim.Lineups
 import dev.uem.em.titles.Catalogue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
@@ -173,6 +174,7 @@ object WorldGen {
         }
         dev.uem.em.mgmt.Economy.ensureSetup(world, src)
         seedAcademies(world)
+        if (!fictional) applyRealAcademies(b)
         for (id in titles) world.poolTarget[id] = world.players.count { !it.retired && it.titleId == id }
         // After the pool's target size: these extra veterans retire over the seasons without a matching youth boom.
         if (!fictional) { addHistoricalTeams(b); addPastRosterPlayers(b) }
@@ -443,6 +445,78 @@ object WorldGen {
         }
         // Academy leagues for the second teams of every MOBA top league.
         dev.uem.em.mgmt.Academies.ensureLeagues(w)
+    }
+
+    /**
+     * Real academy rosters (academies.json): the academy of a real club gets its real academy's name and players
+     * (a club with several real academies gets one academy with all of them). A player already in the world (on a
+     * main roster) stays on that roster; positions the snapshot leaves empty are filled by the academy's scouts as for
+     * any academy. Each player has his own random stream, so the rest of the world comes out as without the file.
+     */
+    private fun applyRealAcademies(b: Build) {
+        val w = b.world
+        val j = runCatching { Json.parseToJsonElement(b.src.read("academies.json")).jsonObject }.getOrNull() ?: return
+        val asOf = j.str("as_of") ?: ""
+        val taken = HashSet<String>()
+        for (p in w.players) if (p.real) taken.add("${p.titleId}|${norm(p.handle)}")
+        for (e in j["academies"]?.jsonArray.orEmpty().map { it.jsonObject }) {
+            val titleId = e.str("title_id") ?: continue
+            if (titleId !in w.titles) continue
+            val parent = w.teams.firstOrNull { it.titleId == titleId && it.parentId < 0 && it.active && it.real && it.name.equals(e.str("parent"), ignoreCase = true) } ?: continue
+            val academy = dev.uem.em.mgmt.Academies.of(w, parent) ?: continue
+            // A real academy that plays in a second division (in the roster snapshot) keeps its roster.
+            if (academy.real) continue
+            val t = Catalogue.get(titleId)
+            val roster = e["roster"]!!.jsonArray.map { it.jsonObject }.filter { it.str("handle") != null && "$titleId|${norm(it.str("handle")!!)}" !in taken }
+            if (roster.size < 3) continue
+            val merged = e["merged_from"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
+            val srcs = e["source_urls"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
+            academy.name = e.str("name")!!
+            e.str("short")?.takeIf { it.isNotBlank() && it.length <= 6 }?.let { academy.short = it }
+            academy.real = true
+            academy.realSrc = srcs.firstOrNull() ?: ""
+            val host = Regex("https?://([^/]+)").find(academy.realSrc)?.groupValues?.get(1) ?: "the snapshot"
+            val mean = clamp(Lineups.strength(w, parent) - 13, 38.0, 68.0)
+            val known = roster.map { o -> o.str("role")?.takeIf { r -> t.roles.any { it.id == r } } }
+            val missing = t.lineup.filter { r -> known.withIndex().none { (i, k) -> k == r && roster[i].str("starter") != "false" } }.toMutableList()
+            roster.forEachIndexed { i, sp ->
+                val handle = sp.str("handle")!!
+                val est = ArrayList<String>()
+                if (sp.str("role_source")?.startsWith("estimate") == true) est.add("role (from recent matches)")
+                val roleId = known[i] ?: (missing.removeFirstOrNull() ?: Rng.of("realrole|$titleId|${norm(handle)}").pick(t.lineup)).also { est.add("role (game assignment)") }
+                val nat = valid(sp.str("nationality")) ?: (valid(sp.str("nationality_estimate")) ?: parent.let { w.orgs[it.orgId].country }).also { est.add("nationality") }
+                est.add("age")
+                val starter = sp["starter"]?.jsonPrimitive?.booleanOrNull == true
+                val pctx = realCtx(b, titleId, handle)
+                val p = PlayerGen.generate(pctx, titleId, roleId, nat, clamp(pctx.rng.normal(19.5, 1.6), 16.0, 24.0).roundToInt(),
+                    clamp(mean + (if (starter) 1 else -3) + pctx.rng.normal(0.0, 2.2), 30.0, 85.0), pctx.rng.normal(7.0, 3.0))
+                p.handle = handle
+                val first = sp.str("first_name")
+                val realName = sp.str("real_name")
+                if (first != null) { p.first = first; p.last = sp.str("last_name") ?: "" }
+                else if (realName != null) { val parts = realName.split(' '); p.first = parts.dropLast(1).joinToString(" "); p.last = parts.last() }
+                else { p.first = ""; p.last = "" }
+                p.real = true
+                p.realSrc = academy.realSrc
+                p.realEst = est
+                applyFacts(p)
+                curate(b, p)
+                b.ctx.handles.add(handle.lowercase())
+                taken.add("$titleId|${norm(handle)}")
+                // Signed with the academy's own stream (the world's stream is left as it was).
+                val r = Rng.of("realacad|$titleId|${norm(handle)}")
+                p.teamId = academy.id
+                p.salary = (t.baseSalary * GameData.economy(academy.region) * Math.pow(maxOf(20.0, p.ca) / 70, 4.0) * 0.6 / 100).roundToInt() * 100.0
+                p.contractEnd = w.season + r.int(0, 1)
+                p.joinedDay = w.day - r.int(30, 400)
+                academy.roster.add(p.id)
+                p.career.add(CareerEntry(w.season, w.day, academy.id, "start"))
+            }
+            academy.dataNote = "Real academy" + (if (merged.size > 1) " — the club's academies ${merged.joinToString(" and ")} merged into one" else "") +
+                ", roster snapshot of $asOf ($host): ${roster.size} player(s)"
+            academy.lineup = Lineups.auto(w, academy)
+            academy.elo = (1500 + (Lineups.strength(w, academy) - 65) * 18).roundToInt().toDouble()
+        }
     }
 
     private fun fictionalNote(titleId: String) = if (titleId == "hok") "Fictional team: no verified current Honor of Kings roster source could be used, so the league, teams and players are generated" else "Fictional team (generated league, players and staff)"

@@ -346,7 +346,7 @@ object Advance {
         val t = Catalogue.get(team.titleId)
         val nat = team.nationalOf
         val pool = w.players.filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in busy && it.id !in taken && Lineups.available(w, it) &&
-            (nat.isEmpty() || it.nat == nat || it.nat2 == nat) }
+            (nat.isEmpty() || nat in it.nats()) }
         return pool.minWithOrNull(compareBy<dev.uem.em.model.Player>({ posTier(it, role.id) }, { -dev.uem.em.sim.Ratings.effectiveness(it, t, role) }))?.id
     }
 
@@ -479,6 +479,8 @@ object Advance {
         dev.uem.em.mgmt.Ambitions.ensure(w)
         dev.uem.em.mgmt.Ambitions.seasonReview(w, rng)
         for (p in w.players) if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) }
+        // The off-season swing (BBGM style): ratings move once between seasons, by age, the season played and chance.
+        dev.uem.em.mgmt.Swings.offSeason(w)
         dev.uem.em.comp.Prestige.update(w, w.season)
         dev.uem.em.comp.Prizes.rollover(w)
         w.season++

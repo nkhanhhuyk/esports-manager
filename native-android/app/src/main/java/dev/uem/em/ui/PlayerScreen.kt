@@ -105,7 +105,9 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                     // A retired player who moved into staff work.
                     w.staff.firstOrNull { it.playerId == p.id }?.let { s -> Text("Now: ${dev.uem.em.mgmt.Staffing.label(s).lowercase()}${w.teams.getOrNull(s.teamId)?.let { " at ${it.name}" } ?: " (free agent)"} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Staff(s.id)) }) }
                     Muted("Age ${Dates.ageAt(p.birth, w.day)} (born ${Dates.format(p.birth)}) · ${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}", 12)
-                    if (p.nat2.isEmpty() && p.resYears in 1..2 && p.resCountry.isNotEmpty() && p.resCountry != p.nat) Muted("${p.resYears} of 3 seasons in ${GameData.countries[p.resCountry]?.name ?: p.resCountry} toward a second nationality", 11)
+                    if (p.resCountry.isNotEmpty() && p.resCountry !in p.nats() && p.nats().size < dev.uem.em.model.MAX_NATS && p.resYears in 1 until dev.uem.em.mgmt.Extras.NATURALISE_YEARS)
+                        Muted("${p.resYears} of ${dev.uem.em.mgmt.Extras.NATURALISE_YEARS} seasons in ${GameData.countries[p.resCountry]?.name ?: p.resCountry} toward naturalisation${if (p.resYears < 3) " (a local player after 3)" else ""}", 11)
+                    if (p.nats().size > 1) Muted("May play for ${p.nats().size} national teams: ${p.nats().joinToString(", ") { GameData.countries[it]?.name ?: it }} (no cap-tying)", 11)
                     val notes = buildList {
                         if (p.injuryUntil > w.day) add("Injured (${p.injury}) until ${Dates.format(p.injuryUntil)}")
                         if (p.loanFrom >= 0) add("On loan from ${w.teams[p.loanFrom].name} until the end of ${p.loanUntil}")
@@ -526,7 +528,7 @@ private fun PlayerYearly(vm: GameVm, w: World, p: Player, know: Int) {
         .filter { it.current || it.season < w.season }.sortedByDescending { it.season }
     val showPa = w.userOrg < 0 || know >= 80
     Card("Ratings by year") {
-        Muted("End-of-season ratings (this season: now). Arrows show the change from the year before.${if (!showPa) " Potential needs more scouting." else ""}", 11)
+        Muted("End-of-season ratings (this season: now). Arrows show the change from the year before. Between seasons every player's ratings swing once (age, the season played and chance), so a big year can be followed by a step back and a poor one by a jump.${if (!showPa) " Potential needs more scouting." else ""}", 11)
         Gap(4)
         val heads = listOf(Col("Season", 56.dp, false), Col("Age", 34.dp), Col("Team", 64.dp, false), Col("CA", 54.dp), Col("PA", 54.dp)) + cols.map { Col(dev.uem.em.mgmt.Yearly.LABELS[it], 50.dp) }
         Table(heads, all.size, highlight = { all[it].current }) { r, c ->
@@ -593,6 +595,7 @@ private fun PlayerDevelopment(w: World, p: Player, know: Int) {
         KV("Decline from", if (know >= 70) "around ${p.dev.declineAge}" else "?")
         KV("Potential", if (w.userOrg >= 0) Extras.potentialText(w, p) else "%.0f".format(p.pa))
         KV("Room to grow", if (know >= 80) "%.1f".format((p.pa - p.ca).coerceAtLeast(0.0)) else "?")
+        if (p.swingSeason > 0) KV("Last off-season", "%+.1f current ability after %d%s".format(p.swing, p.swingSeason, when (p.swingKind) { "breakout" -> " (breakout)"; "slump" -> " (slump)"; else -> "" }))
         for (i in Attrs.group(AttrGroup.Development)) KV(Attrs.ALL[i].name) { Rating(p.attrs[i]) }
     }
 }
@@ -699,7 +702,8 @@ fun CareerSpells(vm: GameVm, w: World, titleId: String, spells: List<dev.uem.em.
         Row(Modifier.fillMaxWidth().then(if (team != null) Modifier.clickable { vm.go(Screen.Team(team.id)) } else Modifier).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(sp.period(), color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(128.dp))
             Column(Modifier.weight(1f)) {
-                Text(sp.team, color = if (team != null) Ui.accent else Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (team != null) Text(sp.team, color = Ui.accent, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else LinkedText(sp.team, size = 13.sp, maxLines = 1) // a former name: the club it became, when the world has it
                 val role = when {
                     sp.role.isEmpty() -> ""
                     sp.isStaff -> dev.uem.em.mgmt.Staffing.roleLabel(if (sp.role == "coach") "assistant-coach" else if (sp.role == "positional-coach") "position-coach" else if (sp.role == "manager") "team-manager" else sp.role, titleId).let { if (sp.role == "coach") "Coach" else it }

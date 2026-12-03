@@ -120,25 +120,34 @@ class QualificationTest {
             assertTrue("unfinished editions of $season: ${left.take(5).map { it.name }}", left.isEmpty())
             for (id in w.titles) assertTrue("$id world championship $season", w.comps.any { it.season == season && it.titleId == id && it.tier == CompTier.WORLDS && it.placements.isNotEmpty() })
         }
-        // Worlds places come from the last split's playoffs: the champion (1 place), the finalists (2), the finalists and
-        // one team on circuit points (3), the semi-finalists (4, an extra seed included); a place taken by a team already
-        // in (the MSI winner) passes down the playoff order.
+        // Worlds places come from the last split's playoffs: the champion (1 place), the finalists (2); with three or more
+        // places all but one by playoff placement (third-place match, semi-finalists, fifth-place match...) and the last
+        // through the regional finals (or circuit points); a place taken by a team already in passes down the playoff order.
         for (season in 2027..2029) {
             val wc = w.comps.first { it.titleId == "lol" && it.season == season && it.defKey == "lol:worlds" }
             for (rule in wc.entrants.filter { it.startsWith("circuit:") }) {
                 val league = w.leagues[rule.split(':')[1].toInt()]
-                val inn = wc.entries.filter { it.route == rule && it.status == "in" }
+                val pis = w.comps.filter { it.season == season && it.defKey == wc.defKey + ":playin" }
+                val inn = wc.entries.filter { it.route == rule && it.status == "in" } +
+                    pis.flatMap { pi -> pi.entries.filter { it.route.startsWith("pseed:${wc.id}:${league.id}:") && it.status == "in" } }
                 val last = w.comps.filter { it.season == season && it.leagueId == league.id }.maxBy { it.split }
                 val fromPlayoffs = inn.filter { it.src == last.id }
                 val pointsOnly = inn.filter { it.src != last.id }
                 out.appendLine("Worlds $season ${league.short} (${inn.size}): " + inn.joinToString { "${w.teams[it.teamId].short} ${it.how}" })
+                // The last split's placings note each qualifier's place (named event: the main event or its play-in).
+                val notes = Ecosystem.earned(w, last)
+                for (e in inn) assertTrue("${league.short} $season: ${w.teams[e.teamId].short} has its note", notes[e.teamId].orEmpty().any { (id, _) -> id == wc.id || pis.any { it.id == id } })
+                if (league.id in Season.bonusLeagues(w, wc)) assertTrue("${league.short} $season: the extra seed is labelled", inn.any { it.how.contains("extra seed from") })
                 val total = inn.size + wc.entries.count { it.route.startsWith("msiwin") && it.status == "in" && w.teams[it.teamId].leagueId == league.id }
                 when {
                     total <= 2 -> assertTrue("${league.short} $season: only playoff places", pointsOnly.isEmpty())
-                    total == 3 -> assertTrue("${league.short} $season: at most one place on points", pointsOnly.size <= 1)
-                    total >= 4 -> assertTrue("${league.short} $season: semi-finalists", fromPlayoffs.size >= minOf(inn.size, 4) - 1)
+                    else -> {
+                        assertTrue("${league.short} $season: one place through the regional finals or points", pointsOnly.size <= 1)
+                        assertTrue("${league.short} $season: all but one place from the playoffs", fromPlayoffs.size >= inn.size - 1)
+                    }
                 }
-                assertTrue("playoff places are top-four finishes", fromPlayoffs.all { it.place in 0..5 })
+                // Playoff places in placement order: the top of the playoffs (third-place and fifth-place matches decide).
+                assertTrue("playoff places are the top finishes", fromPlayoffs.all { it.place in 0 until maxOf(2, inn.size) + 1 })
             }
         }
         // No team plays two series on the same day.
@@ -156,6 +165,9 @@ class QualificationTest {
         assertTrue("2027 VALORANT rules: ${vct27.filter { it.rules != "vct-2027" }.take(3).map { it.name + "=" + it.rules }}", vct27.all { it.rules == "vct-2027" })
         val vct29 = w.comps.filter { it.titleId == "valorant" && it.season == 2029 && it.circuit.isBlank() }
         assertTrue("2029 VALORANT rules: ${vct29.filter { it.rules != "vct-2027-evolved" }.take(3).map { it.name + "=" + it.rules }}", vct29.all { it.rules == "vct-2027-evolved" })
+        val lck = w.leagues.first { it.short == "LCK" }
+        val lastLck = w.comps.filter { it.season == 2028 && it.leagueId == lck.id }.maxBy { it.split }
+        for ((tid, l) in Ecosystem.earned(w, lastLck)) out.appendLine("note ${w.teams[tid].short}: " + l.joinToString { (id, how) -> "${Ecosystem.shortLabel(w, w.comps[id])} — $how" })
         println(out); java.io.File("build/qualification.txt").writeText(out.toString())
         assertEquals("teams booked twice on one day: ${out.lines().filter { it.startsWith("  ") }.take(3)}", 0, clashes)
     }

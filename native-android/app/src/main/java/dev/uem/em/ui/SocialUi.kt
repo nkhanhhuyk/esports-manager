@@ -93,7 +93,7 @@ private fun FanMood(w: World, teams: Set<Int>) {
             val (face, label) = when { m > 0.5 -> "🤩" to "Buzzing"; m > 0.15 -> "🙂" to "Happy"; m > -0.15 -> "😐" to "Nervous"; m > -0.5 -> "😟" to "Frustrated"; else -> "😡" to "Furious" }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
                 TeamPic(t, 22.dp); HGap(6)
-                Text(t.name, color = Ui.text, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                TeamLink(w, t.id, size = 13.sp, modifier = Modifier.weight(1f))
                 Text("$face $label", color = if (m >= 0) Ui.win else Ui.loss, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }

@@ -64,6 +64,8 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
     val c = w.comps[f.compId]
     val rec = remember(id, vm.version) { BoxStore.get(w, id) }
     var gi by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(0) }
+    // The section stays when another game is picked (the same tab of game 2), and when coming back (Back).
+    var sec by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf("Overview") }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Card {
@@ -123,8 +125,12 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
             item {
                 Tabs(rec.games.mapIndexed { i, g -> "${if (t.isMoba) "Game" else "Map"} ${i + 1} · ${w.teams[if (g.winner == 0) f.a else f.b].short}" } + "Series", gi) { gi = it }
             }
-            if (gi < rec.games.size) item { GameCard(vm, w, f, t, rec.games[gi], gi) }
-            else item { SeriesTotals(vm, w, f, t, rec.games) }
+            // Sections (like the team and player pages): Overview is the whole page in one scroll, the others one part in detail.
+            val secs = if (gi < rec.games.size) gameSections(t, rec.games[gi]) else seriesSections(t)
+            val shown = secs.indexOf(sec).coerceAtLeast(0)
+            item { Tabs(secs, shown) { sec = secs[it] } }
+            if (gi < rec.games.size) item { if (shown == 0) GameCard(vm, w, f, t, rec.games[gi], gi) else GameSection(vm, w, f, t, rec.games[gi], gi, secs[shown]) }
+            else item { SeriesSection(vm, w, f, t, rec.games, secs[shown]) }
         }
         item { Gap(16) }
     }
@@ -190,10 +196,10 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
     val mvp = g.lines.filter { it.team == g.winner }.maxByOrNull { it.rating }
     val kills = IntArray(2).also { a -> g.lines.forEach { a[it.team] += stat(t, it, "k").toInt() } }
     Card("${if (t.isMoba) "Game" else "Map"} ${gi + 1}${if (!t.isMoba) " — ${t.mapName(g.mapId)}" else ""}", right = { Muted(if (t.isMoba) "%d:%02d".format(g.duration / 60, g.duration % 60) else "${g.score.getOrElse(0) { 0 }}–${g.score.getOrElse(1) { 0 }} rounds") }) {
-        Text(
+        LinkedText(
             if (t.isMoba) "${w.teams[teams[g.winner]].name} win in %d:%02d, kills ${kills[g.winner]}–${kills[1 - g.winner]}".format(g.duration / 60, g.duration % 60)
             else "${w.teams[teams[g.winner]].name} take ${t.mapName(g.mapId)} ${maxOf(g.score.getOrElse(0) { 0 }, g.score.getOrElse(1) { 0 })}–${minOf(g.score.getOrElse(0) { 0 }, g.score.getOrElse(1) { 0 })}",
-            color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+            weight = FontWeight.Bold, size = 14.sp,
         )
         if (mvp != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { vm.go(Screen.Player(mvp.playerId)) }.padding(top = 4.dp)) {
             Text("Game MVP  ", color = Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -218,6 +224,22 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
             }
         }
     }
+    DraftCard(vm, w, f, t, g, gi)
+    BoxScoreCard(vm, w, f, t, g)
+    if (!t.isMoba) EconomyCard(vm, w, t, f, g)
+    ObjectivesCard(w, f, t, g)
+    TeamCompare(w, t, f, g.lines, order)
+    // Analysis from the recorded game comes after the draft and the box score.
+    if (t.isMoba) MobaAnalysisCard(vm, w, f, t, g, gi) else ShooterAnalysisCard(vm, w, f, t, g, gi)
+}
+
+/** The draft of one game: Fearless exclusions, bans, each side's picks and the pick order. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DraftCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecord, gi: Int) {
+    val teams = intArrayOf(f.a, f.b)
+    val sideNames = if (t.id == "dota2") "Radiant" to "Dire" else if (t.isMoba) "Blue" to "Red" else t.tactical!!.sides
+    val order = if (t.isMoba && g.blue == 1) intArrayOf(1, 0) else intArrayOf(0, 1)
     if (t.characters.isNotEmpty() && (g.bans.isNotEmpty() || g.lines.any { it.charId.isNotEmpty() })) Card("Draft") {
         val fm = dev.uem.em.comp.Fearless.played(t, w.comps[f.compId])
         val earlier = BoxStore.get(w, f.id)?.games?.take(gi) ?: emptyList()
@@ -247,7 +269,10 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
         }
         for (side in order) {
             Gap(4)
-            Text("${w.teams[teams[side]].short}${if (t.isMoba) " · " + (if (side == g.blue) sideNames.first else sideNames.second) else ""}", color = if (order[0] == side) Ui.blue else Ui.red, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TeamLink(w, teams[side], short = true, color = if (order[0] == side) Ui.blue else Ui.red, weight = FontWeight.Bold, size = 12.sp)
+                if (t.isMoba) Text(" · " + (if (side == g.blue) sideNames.first else sideNames.second), color = if (order[0] == side) Ui.blue else Ui.red, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
                 for (l in g.lines.filter { it.team == side }.sortedBy { t.lineup.indexOf(it.roleId).let { i -> if (i < 0) 9 else i } }) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp).clickable { vm.go(Screen.Player(l.playerId)) }) {
@@ -260,6 +285,15 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
         }
         if (g.draftOrder.isNotEmpty() && t.draft.mode == "sequential") DraftRecap(vm, w, f, t, g, order)
     }
+}
+
+/** Both teams' box scores (winner marked, the game MVP starred). */
+@Composable
+internal fun BoxScoreCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecord) {
+    val teams = intArrayOf(f.a, f.b)
+    val sideNames = if (t.id == "dota2") "Radiant" to "Dire" else if (t.isMoba) "Blue" to "Red" else t.tactical!!.sides
+    val order = if (t.isMoba && g.blue == 1) intArrayOf(1, 0) else intArrayOf(0, 1)
+    val mvp = g.lines.filter { it.team == g.winner }.maxByOrNull { it.rating }
     Card("Box score") {
         for (side in order) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
@@ -272,20 +306,22 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
             Gap(6)
         }
     }
-    if (!t.isMoba) EconomyCard(vm, w, t, f, g)
+}
+
+/** Neutral objectives each side took, by kind (each drake element, souls, Baron...; Turtles, Lords...), first side first. */
+@Composable
+internal fun ObjectivesCard(w: World, f: Fixture, t: TitleDef, g: GameRecord) {
+    val order = if (t.isMoba && g.blue == 1) intArrayOf(1, 0) else intArrayOf(0, 1)
     // Neutral objectives by kind (each drake element, souls, Baron, Elder, Herald, grubs; Turtles, Lords; ...), blue side first.
     if (t.isMoba) {
         val raw = if (g.objs.isNotEmpty()) ObjTally.fromRecord(w, t, g.objs) else g.replay?.let { ObjTally.fromEvents(w, t, dev.uem.em.sim.ReplayCodec.events(it, t, w), Int.MAX_VALUE) } ?: emptyList()
         val ids = intArrayOf(f.a, f.b)
-        ObjTallyCard(w, t, listOf(w.teams[ids[order[0]]].short, w.teams[ids[order[1]]].short), raw.map { ObjTally.Row(it.name, intArrayOf(it.counts[order[0]], it.counts[order[1]]), it.order) })
+        ObjTallyCard(w, t, listOf(w.teams[ids[order[0]]].short, w.teams[ids[order[1]]].short), raw.map { ObjTally.Row(it.name, intArrayOf(it.counts[order[0]], it.counts[order[1]]), it.order, it.img, it.variant) })
     }
-    TeamCompare(w, t, f, g.lines, order)
-    // Analysis from the recorded game comes after the draft and the box score.
-    if (t.isMoba) MobaAnalysisCard(vm, w, f, t, g, gi) else ShooterAnalysisCard(vm, w, f, t, g, gi)
 }
 
 @Composable
-private fun FullBoxScore(vm: GameVm, w: World, t: TitleDef, lines: List<Line>, mvp: Int) {
+internal fun FullBoxScore(vm: GameVm, w: World, t: TitleDef, lines: List<Line>, mvp: Int) {
     val hasKda = t.statIndex.containsKey("k") && t.statIndex.containsKey("d")
     val hasItems = lines.any { it.items.isNotEmpty() }
     val hasRunes = lines.any { it.runes.isNotEmpty() }
@@ -339,7 +375,7 @@ private fun FullBoxScore(vm: GameVm, w: World, t: TitleDef, lines: List<Line>, m
 
 /** Team totals side by side as bars. */
 @Composable
-private fun TeamCompare(w: World, t: TitleDef, f: Fixture, lines: List<Line>, order: IntArray) {
+internal fun TeamCompare(w: World, t: TitleDef, f: Fixture, lines: List<Line>, order: IntArray) {
     val keys = (if (t.isMoba) listOf("k", "gold", "cs", "dmg", "taken", "heal", "vision", "towers", "obj") else listOf("k", "a", "fk", "hs", "dmg", "util", "plant", "defuse", "clutch", "mk")).filter { t.statIndex.containsKey(it) && !(it == "vision" && t.isMoba && !dev.uem.em.sim.MobaEngine.hasWards(t.id)) }
     if (keys.isEmpty() || lines.isEmpty()) return
     val teams = intArrayOf(f.a, f.b)
@@ -365,7 +401,7 @@ private fun TeamCompare(w: World, t: TitleDef, f: Fixture, lines: List<Line>, or
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SeriesTotals(vm: GameVm, w: World, f: Fixture, t: TitleDef, games: List<GameRecord>) {
+internal fun SeriesTotals(vm: GameVm, w: World, f: Fixture, t: TitleDef, games: List<GameRecord>) {
     val by = games.flatMap { it.lines }.groupBy { it.playerId }
     val k = t.statIndex["k"]
     val d = t.statIndex["d"]

@@ -99,7 +99,7 @@ object Subs {
                 ?.minWithOrNull(compareBy<Player>({ tier(it, role.id) }, { -Ratings.effectiveness(it, t, role) }))
             val nat = team.nationalOf
             fun freeAgents() = w.players.asSequence().filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in busy && it.id !in out &&
-                plays(it, role.id) && Lineups.available(w, it) && Dates.ageAt(it.birth, w.day) >= t.minAge && (nat.isEmpty() || it.nat == nat || it.nat2 == nat) &&
+                plays(it, role.id) && Lineups.available(w, it) && Dates.ageAt(it.birth, w.day) >= t.minAge && (nat.isEmpty() || nat in it.nats()) &&
                 (c == null || dev.uem.em.mgmt.Circuits.eligible(w, c, it) == null) && importsOk(w, team, out, i, it) }
             fun eff(p: Player) = Ratings.effectiveness(p, t, role) - 4 * tier(p, role.id)
             // 3. An AI club's choice for a long absence or a position nobody plays: sign cover, or promote its prospect.

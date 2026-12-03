@@ -102,8 +102,10 @@ fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layo
             Text(t.value, color = t.color, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textDecoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,
                 modifier = Modifier.padding(top = 2.dp).then(if (t.go != null) Modifier.clickable { Links.go?.invoke(t.go) } else Modifier))
-            if (t.sub != null) Text(t.sub, color = if (t.subGo != null) Ui.text else Ui.muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = if (t.subGo != null) Modifier.clickable { Links.go?.invoke(t.subGo) } else Modifier)
+            if (t.sub != null) {
+                if (t.subGo != null) Text(t.sub, color = Ui.text, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { Links.go?.invoke(t.subGo) })
+                else LinkedText(t.sub, color = Ui.muted, size = 10.sp, maxLines = 2)
+            }
         }
     }
 }
@@ -134,6 +136,9 @@ fun Select(label: String, options: List<String>, selected: Int, onSelect: (Int) 
 }
 
 /** Country flag emoji from a two-letter code (blank when unknown). */
+/** A player's flags for lists and tables: the first two nationalities, then "+n" for more. */
+fun natFlags(p: dev.uem.em.model.Player): String { val n = p.nats(); return n.take(2).joinToString("") { flag(it) } + if (n.size > 2) "+${n.size - 2}" else "" }
+
 fun flag(cc: String): String {
     val c = when (cc.uppercase()) { "UK" -> "GB"; else -> cc.uppercase() }
     if (c.length != 2 || !c.all { it in 'A'..'Z' }) return ""

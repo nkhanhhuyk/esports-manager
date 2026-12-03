@@ -168,7 +168,7 @@ object FormatTalk {
                 listOf("Expanding $gain waters down the league.", "More teams, same talent pool: weaker rosters everywhere."),
                 listOf("One of the new clubs will make Worlds in year one.", "This league will be twenty teams by 2040."),
                 listOf("New clubs joining the league: 👋", "Schedulers seeing two more teams: 😵"),
-                listOf("The new places go to the strongest clubs below the league; the Worlds places do not change.", "Expect a busier transfer window as the new clubs build rosters."))
+                listOf("The new places can go to a club from below, a returning name from the past or a big organisation entering the game; the Worlds places do not change.", "Expect a busier transfer window as the new clubs build rosters."))
             "merge" -> Lines(
                 listOf("Merging makes one competitive league instead of two weak ones.", "Better games every week. Good for players and viewers."),
                 listOf("Two scenes lose their own league. Sad day.", "The smaller region will be swallowed by the bigger one."),

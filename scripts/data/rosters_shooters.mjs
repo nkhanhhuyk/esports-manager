@@ -94,10 +94,11 @@ const drop = (title) => {
         }
         roster.push({ handle, real_name: null, nationality: flag, role, role_source: role ? 'estimate: agents played (last 90 days)' : null, role_share: share ? Math.round(share * 100) / 100 : null, status: 'player', starter: !label.includes('sub'), role_text: label || null });
       }
-      // Off-season rosters can be incomplete; keep teams with at least three listed players (the game
-      // fills the open slots with fictional players). A player listed by two teams stays with the first.
+      // Off-season rosters can be incomplete: a partner team keeps its place with at least one listed player (the
+      // game completes the lineup with real free agents, as clubs do in the off-season); a team with no listed player
+      // is left out (its status is unknown). A player listed by two teams stays with the first.
       for (let i = roster.length - 1; i >= 0; i--) if (roster[i].status === 'player' && seenHandles.has(roster[i].handle.toLowerCase())) roster.splice(i, 1);
-      if (roster.filter((r) => r.status === 'player').length < 3) continue;
+      if (roster.filter((r) => r.status === 'player').length < 1) continue;
       for (const r of roster) if (r.status === 'player') seenHandles.add(r.handle.toLowerCase());
       out.teams.push({ team_id: `valorant-${slug(name)}`, title_id: 'valorant', league_id: L.id, name, short: tag || name.slice(0, 4).toUpperCase(), org: name, country, region: L.region, source_url: `${VLR}${path}`, collected_at: now(), roster });
     }

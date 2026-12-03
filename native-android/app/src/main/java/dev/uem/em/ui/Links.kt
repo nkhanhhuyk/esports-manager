@@ -42,7 +42,9 @@ object Links {
             "king queen lord star stars fire ice storm ghost shadow light dark night sun moon wolf fox bear lion tiger eagle hawk dragon snake viper phoenix titan giant hero heroes legend legends " +
             "ace max pro zero one chief boss master captain coach player players fan fans home away world worlds league cup open major minor patch patches buff nerf buffs nerfs meta pick picks ban bans " +
             "draft side sides kill kills death deaths assist assists rank ranked solo queue rookie veteran prodigy talent free agent agents trade trades loan loans deal deals offer offers sign signs " +
-            "signed contract contracts board money cash prize prizes title titles trophy trophies award awards mvp all-pro lead leads chance form peak rising young old new news report reports"
+            "signed contract contracts board money cash prize prizes title titles trophy trophies award awards mvp all-pro lead leads chance form peak rising young old new news report reports " +
+            "road path happy sad angry calm nervous furious buzzing hyped mouse keyboard touch controller event events back front left right up down day night " +
+            "fast slow quick hot cold lucky smile joy hope dream dreams silent quiet loud brave bold"
         ).split(' ').filter { it.isNotBlank() }.toHashSet()
 
     private class Index(val key: Long, val byFirst: HashMap<String, MutableList<Pair<String, Target>>>)

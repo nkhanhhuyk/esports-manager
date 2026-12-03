@@ -75,10 +75,12 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                 Column(Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(16.dp)).background(Ui.hero).padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val team = org?.teams?.map { w.teams[it] }?.firstOrNull { it.active }
-                        if (team != null) TeamPic(team, 40.dp) else IconBadge(Icons.Rounded.PlayArrow, Color.White, 40.dp)
+                        if (team != null) Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Team(team.id)); close() }) { TeamPic(team, 40.dp) } else IconBadge(Icons.Rounded.PlayArrow, Color.White, 40.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(org?.name ?: if (w.spectator) "Spectator" else "Esports Manager", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            // Your club's name opens its page.
+                            Text(org?.name ?: if (w.spectator) "Spectator" else "Esports Manager", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                modifier = if (org != null) Modifier.clickable { vm.go(Screen.Org(org.id)); close() } else Modifier)
                             Text(if (org != null) (dev.uem.em.mgmt.Roles.LABEL[w.role] ?: "Manager") else "Following ${w.followed.size} team(s)", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1)
                         }
                     }

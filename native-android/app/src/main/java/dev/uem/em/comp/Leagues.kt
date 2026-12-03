@@ -29,6 +29,34 @@ object Leagues {
         return (below + free).distinct().take(n)
     }
 
+    /** Names of former second teams (academies, youth and development sides): they do not return as top-flight clubs. */
+    private val SECOND = Regex("(?i)\\b(academy|youth|junior|juniors|prodigies|rising|blue|white|next|young|progressive|challengers|ii|2|b)\\b")
+
+    /** Teams of the history database (or clubs that folded) that could return in an expansion: no players, no league. */
+    fun dormant(w: World, l: League): List<Team> {
+        val live = w.teams.filter { it.titleId == l.titleId && it.active && it.nationalOf.isEmpty() }.flatMap { listOf(it.name.lowercase(), w.orgs[it.orgId].name.lowercase()) }.filter { it.length >= 3 }.toSet()
+        return w.teams.filter {
+            it.titleId == l.titleId && !it.active && it.leagueId < 0 && it.nationalOf.isEmpty() && it.kind.isEmpty() && it.parentId < 0 && it.squadFor < 0 &&
+                it.roster.isEmpty() && !w.isUserTeam(it.id) && Ecosystem.inRegion(w, it, l) && !SECOND.containsMatchIn(baseName(it.name)) &&
+                !it.name.contains("(archived)", true) && baseName(it.name).lowercase().let { b -> b !in live && live.none { n -> b.startsWith("$n ") } } &&
+                w.orgs[it.orgId].teams.none { o -> o != it.id && w.teams[o].titleId == l.titleId && w.teams[o].active }
+        }.sortedWith(compareByDescending<Team> { it.trophies.size * 5 + it.history.size * 2 + (if (it.real) 3 else 0) }.thenBy { it.id })
+            .distinctBy { baseName(it.name).lowercase() }
+    }
+
+    /** A team name without a wiki-style disambiguation ("Griffin (Korean Team)" → "Griffin"). */
+    fun baseName(name: String) = name.replace(Regex("\\s*\\([^)]*\\)"), "").trim().ifEmpty { name }
+
+    /** Organisations of the league's region with a professional team in another game and none in this one. */
+    fun newDivisionOrgs(w: World, l: League): List<dev.uem.em.model.Org> {
+        val regs = GameData.expand(l.region) + l.region
+        return w.orgs.filter { o ->
+            (o.region in regs || o.country in regs) && o.balance > 0 && o.teams.none { w.isUserTeam(it) } &&
+                o.teams.any { val t = w.teams[it]; t.active && t.nationalOf.isEmpty() && t.kind.isEmpty() && t.parentId < 0 && t.leagueId >= 0 } &&
+                o.teams.none { w.teams[it].titleId == l.titleId }
+        }.sortedWith(compareByDescending<dev.uem.em.model.Org> { it.rep }.thenBy { it.id })
+    }
+
     private fun macroOf(region: String) = if ('-' in region) region.substringBefore('-') else GameData.regions[region]?.macro ?: region
 
     /** A club's home sub-region within a league's region list (by its organisation's region or country). */
@@ -56,10 +84,10 @@ object Leagues {
     fun propose(w: World, t: TitleDef, tf: TitleFormat, tier1: List<League>, kind: String, rng: Rng, effective: Int): Triple<String, String, List<Int>>? {
         when (kind) {
             "expandleague" -> {
-                val l = tier1.filter { clubs(w, it).size in 6..11 && candidates(w, it, 2).size >= 2 }.let { if (it.isEmpty()) return null else rng.pick(it) }
+                val l = tier1.filter { clubs(w, it).size in 6..11 && candidates(w, it, 2).size + dormant(w, it).size + newDivisionOrgs(w, it).size >= 2 }.let { if (it.isEmpty()) return null else rng.pick(it) }
                 tf.pending.add(PendingChange("expandleague", effective, w.day, "${l.short} expands to ${clubs(w, l).size + 2} teams", state = "l=${l.id}"))
                 return Triple("${l.short} expands from ${clubs(w, l).size} to ${clubs(w, l).size + 2} teams from $effective",
-                    "The region has grown: two more clubs get a top-flight place (the strongest below the league when the season starts). Its Worlds places stay as they are.", listOf(l.id))
+                    "The region has grown: two more clubs get a top-flight place when the season starts — a club from below, a team returning from the history books, or an organisation starting a team in this game. New and returning teams start without players and sign free agents or buy from other clubs. Its Worlds places stay as they are.", listOf(l.id))
             }
             "merge" -> {
                 if (tier1.size < 3) return null
@@ -108,6 +136,12 @@ object Leagues {
         return null
     }
 
+    /** The league's entry backing for a new or returning team: enough to sign a starting roster. */
+    private fun expansionBacking(w: World, team: Team, t: TitleDef) {
+        val org = w.orgs[team.orgId]
+        dev.uem.em.mgmt.Economy.ledger(w, org, "expansion", t.baseSalary * t.teamSize * 2.5, "League expansion backing: ${team.name}")
+    }
+
     private fun param(p: PendingChange, k: String) = p.state.split(';').firstOrNull { it.startsWith("$k=") }?.substringAfter('=')
 
     private fun live(l: League?) = l != null && l.tier == 1 && l.until == 0
@@ -121,16 +155,61 @@ object Leagues {
         when (p.kind) {
             "expandleague" -> {
                 val l = w.leagues.getOrNull(param(p, "l")?.toIntOrNull() ?: -1)?.takeIf { live(it) } ?: return false
-                val joining = candidates(w, l, 2)
-                if (joining.size < 2) return false
-                val sources = joining.mapNotNull { w.leagues.getOrNull(it.leagueId) }.distinct().associate { it.id to it.teamIds.size }
-                for (team in joining) {
-                    val from = w.leagues.getOrNull(team.leagueId)
-                    Season.moveTeam(w, team, l)
-                    w.news.add(News(w.day, "${team.name} join ${l.short}", "${l.short} expands for $season: ${team.name}${from?.let { " (from ${it.short})" } ?: ""} take one of the two new places.", listOf(team.id)))
+                // Each new place goes to a club from below, a team revived from the history database, or an existing
+                // organisation's new division in this game (chosen now; new and revived teams start without players).
+                val rng = dev.uem.em.core.Rng.derive(w.seed, "expansion", season, l.id)
+                val below = candidates(w, l, 4).toMutableList()
+                val dorm = dormant(w, l).take(6).toMutableList()
+                val orgs = newDivisionOrgs(w, l).take(6).toMutableList()
+                val picks = ArrayList<Pair<String, Any>>()
+                repeat(2) {
+                    val opts = buildList { if (dorm.isNotEmpty()) add("revive" to 0.35); if (orgs.isNotEmpty()) add("division" to 0.35); if (below.isNotEmpty()) add("below" to 0.3) }
+                    if (opts.isEmpty()) return@repeat
+                    when (rng.weighted(opts) { it.second }.first) {
+                        "revive" -> rng.pick(dorm).let { dorm.remove(it); picks.add("revive" to it) }
+                        "division" -> rng.pick(orgs).let { orgs.remove(it); picks.add("division" to it) }
+                        else -> below.removeAt(0).let { picks.add("below" to it) }
+                    }
                 }
-                // The leagues they leave keep their number of clubs: the best amateur clubs of their region move up.
-                dev.uem.em.mgmt.Circuits.rebalance(w, sources)
+                if (picks.size < 2) return false
+                val bottom = clubs(w, l).map { it.elo }.sorted().take(3).ifEmpty { listOf(1450.0) }.average()
+                val sources = picks.mapNotNull { (k, v) -> if (k == "below") w.leagues.getOrNull((v as Team).leagueId) else null }.distinct().associate { it.id to it.teamIds.size }
+                for ((kind, v) in picks) {
+                    when (kind) {
+                        "below" -> {
+                            val team = v as Team
+                            val from = w.leagues.getOrNull(team.leagueId)
+                            Season.moveTeam(w, team, l)
+                            w.news.add(News(w.day, "${team.name} join ${l.short}", "${l.short} expands for $season: ${team.name}${from?.let { " (from ${it.short})" } ?: ""} take one of the two new places.", listOf(team.id)))
+                        }
+                        "revive" -> {
+                            val team = v as Team
+                            val last = team.history.lastOrNull()?.season
+                            team.active = true
+                            team.name = baseName(team.name)
+                            team.roster.clear(); team.lineup = ArrayList()
+                            team.elo = bottom - 40
+                            team.dataNote = "Returned for ${l.short}'s $season expansion" + (if (last != null) " (last season played: $last)" else " (a team from the history books)") + "; started without players and built its roster from free agents and transfers"
+                            Season.moveTeam(w, team, l)
+                            expansionBacking(w, team, t)
+                            dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
+                            w.news.add(News(w.day, "${team.name} return in ${l.short}", "${team.name} are back: ${l.short} expands for $season and the ${if (team.real) "historic" else "former"} club takes one of the new places. Its old players are not part of it — the roster is built from free agents and transfers.", listOf(team.id)))
+                        }
+                        else -> {
+                            val org = v as dev.uem.em.model.Org
+                            val name = if (w.teams.any { it.titleId == l.titleId && it.name.equals(org.name, true) }) "${org.name} ${t.short}" else org.name
+                            val team = Team(w.teams.size, org.id, l.titleId, name, org.short, l.region, style = rng.pick(t.styles), elo = bottom - 40,
+                                dataNote = "New ${t.short} division of ${org.name}, founded for ${l.short}'s $season expansion; started without players", foundedDay = w.day)
+                            w.teams.add(team); org.teams.add(team.id)
+                            Season.moveTeam(w, team, l)
+                            expansionBacking(w, team, t)
+                            dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
+                            w.news.add(News(w.day, "${org.name} enter ${t.short}", "${org.name} start a ${t.name} team and take one of the new places in ${l.short} for $season. The team starts from nothing: free agents and transfers only.", listOf(team.id)))
+                        }
+                    }
+                }
+                // The leagues the clubs from below leave keep their number of clubs: the best amateur clubs of their region move up.
+                if (sources.isNotEmpty()) dev.uem.em.mgmt.Circuits.rebalance(w, sources)
             }
             "merge" -> {
                 val a = w.leagues.getOrNull(param(p, "a")?.toIntOrNull() ?: -1)?.takeIf { live(it) } ?: return false

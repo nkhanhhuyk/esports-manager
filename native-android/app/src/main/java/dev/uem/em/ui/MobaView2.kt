@@ -344,7 +344,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                 if (key !in aliveAt) continue
                 val kind = kindAt[key]?.let { kindsAll.getOrNull(it - 1) }
                 val obj = t.moba.objectives.firstOrNull { o -> kind?.objId == o.id } ?: t.moba.objectives.firstOrNull { it.id in pit.objectives }
-                pinAt(pit.x, pit.y, pitSz) { ObjPic(objKey(t, kind?.id, obj?.id), kind?.name ?: obj?.name ?: "", pitSz) }
+                pinAt(pit.x, pit.y, pitSz) { KindPic(t, kind?.id, obj?.id, kind?.name ?: obj?.name ?: "", pitSz) }
             } else for ((oi, o) in t.moba.objectives.withIndex()) {
                 if (!objAlive[oi]) continue
                 val pit = map.pits.firstOrNull { o.id in it.objectives } ?: continue
@@ -363,7 +363,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                 val shown = if (pu.kind.objId in setOf("overlord", "shadow", "tempest")) fronts else listOfNotNull(fronts.maxByOrNull { it.first })
                 val sz = (pitSz.value * 0.9f).dp
                 for (fr in shown) pinAt(fr.second, fr.third, sz) {
-                    Box(Modifier.size(sz).background(EMPOWERED, CircleShape).padding(2.dp)) { ObjPic(objKey(t, pu.kind.id, pu.kind.objId), pu.kind.name, sz - 4.dp) }
+                    Box(Modifier.size(sz).background(EMPOWERED, CircleShape).padding(2.dp)) { KindPic(t, pu.kind.id, pu.kind.objId, pu.kind.name, sz - 4.dp) }
                 }
             }
             if (bc) with(BroadcastUi) {

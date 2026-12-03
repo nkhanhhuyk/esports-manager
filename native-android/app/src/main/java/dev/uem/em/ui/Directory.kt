@@ -80,7 +80,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
                 }
             }
             for (l in w.leagues.filter { title == null || it.titleId == title }.sortedWith(compareBy({ it.titleId }, { it.tier }))) item(key = "l${l.id}") {
-                Card(l.name, right = { Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(l.titleId); w.comps.lastOrNull { it.leagueId == l.id }?.let { CompPic(w, it, 22.dp) } ?: Pic(Pics.league(l), l.short, 22.dp) } }) {
+                Card(l.name, onTitle = { w.comps.lastOrNull { it.leagueId == l.id }?.let { vm.go(Screen.Comp(it.id)) } }, right = { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { w.comps.lastOrNull { it.leagueId == l.id }?.let { vm.go(Screen.Comp(it.id)) } }) { TitleTag(l.titleId); w.comps.lastOrNull { it.leagueId == l.id }?.let { CompPic(w, it, 22.dp) } ?: Pic(Pics.league(l), l.short, 22.dp) } }) {
                     Muted("${GameData.regionName(l.region)} · tier ${l.tier} · ${l.teamIds.size} teams${if (l.real) " · real league" else ""}", 11)
                     for (tid in l.teamIds.sortedByDescending { w.teams[it].elo }) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { TeamChip(w, tid, vm) }
@@ -152,7 +152,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
         }
         lazySortTable(table, list, listOf(
                     SCol<Player>("✓", 30.dp, false) { p -> Text(if (p.id in sel) "☑" else "☐", color = if (p.id in sel) Ui.accent else Ui.muted, fontSize = 15.sp, modifier = Modifier.clickable { if (p.id in sel) sel.remove(p.id) else { sel.add(p.id); if (sel.size > 2) sel.removeAt(0) } }) },
-                    SCol("Player", 130.dp, false) { p -> Row(verticalAlignment = Alignment.CenterVertically) { p.nats().joinToString("") { flag(it) }.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(p, vm, 20.dp) } },
+                    SCol("Player", 130.dp, false) { p -> Row(verticalAlignment = Alignment.CenterVertically) { natFlags(p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(p, vm, 20.dp) } },
                     SCol("Age", 34.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
                     SCol("Title", 52.dp, false) { p -> TitleTag(p.titleId) },
                     SCol("Role", 40.dp, false) { p -> Muted(Catalogue.get(p.titleId).role(p.mainRole).short, 11) },
@@ -295,7 +295,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                     Gap(4)
                     if (rows.isEmpty()) Muted(if (tab == 2) "Nobody has been inducted yet: players enter when they retire with a legacy of ${HOF_THRESHOLD.toInt()}+." else "No players yet.")
                     else SortTable(rows, listOf(
-                        SCol<LegacyRow>("Player", 130.dp, false) { r -> if (r.p != null) Row(verticalAlignment = Alignment.CenterVertically) { r.p.nats().joinToString("") { flag(it) }.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(r.p, vm, 18.dp) } else Text(r.name, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
+                        SCol<LegacyRow>("Player", 130.dp, false) { r -> if (r.p != null) Row(verticalAlignment = Alignment.CenterVertically) { natFlags(r.p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(r.p, vm, 18.dp) } else Text(r.name, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
                         SCol("Title", 52.dp, false) { r -> TitleTag(r.titleId) },
                         SCol("Trophies", 56.dp, key = { it.trophies.toDouble() }) { r -> Num("${r.trophies}", Ui.gold) },
                         SCol("Awards", 50.dp, key = { it.awards.toDouble() }) { r -> Num("${r.awards}") },

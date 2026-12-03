@@ -1,0 +1,195 @@
+package dev.uem.em.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.AnnotatedString
+import androidx.test.core.app.ApplicationProvider
+import dev.uem.em.TestData
+import dev.uem.em.core.Dates
+import dev.uem.em.game.Advance
+import dev.uem.em.game.BoxStore
+import dev.uem.em.gen.WorldGen
+import dev.uem.em.model.World
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Every name is a link: renders the main pages (each tab, scrolled through) of a played world and lists every text
+ * that shows a player, team, organisation, competition, league or staff member's name and cannot be tapped (not a
+ * link, not inside something tappable). A page's own name (its title) is not counted. build/link-audit.txt.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h1400dp-port-xxhdpi")
+class LinkAuditTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun names(w: World): Map<String, String> {
+        val m = HashMap<String, String>()
+        for (o in w.orgs) if (o.name.length >= 2) m[o.name] = "org"
+        for (t in w.teams) if (t.active) { m[t.name] = "team"; if (t.short.length >= 2) m.putIfAbsent(t.short, "team") }
+        for (l in w.leagues) { m.putIfAbsent(l.name, "league"); if (l.short.length >= 3) m.putIfAbsent(l.short, "league") }
+        for (c in w.comps) { m.putIfAbsent(c.name, "comp"); if (c.short.length >= 3) m.putIfAbsent(c.short, "comp") }
+        for (s in w.staff) if (s.teamId >= 0 || s.real) { m.putIfAbsent(s.name(), "staff"); if (s.handle.length >= 3) m.putIfAbsent(s.handle, "staff") }
+        for (p in w.players) if ((!p.retired || p.real) && p.handle.length >= 2) m.putIfAbsent(p.handle, "player")
+        // Words that are also a name but read as something else on the page: characters, maps, attributes, numbers.
+        val other = HashSet<String>()
+        for (id in w.titles) { val t = dev.uem.em.titles.Catalogue.get(id); t.characters.forEach { other.add(it.name); other.add(it.cls) }; t.roles.forEach { other.add(it.name) } }
+        dev.uem.em.model.Attrs.ALL.forEach { other.add(it.name) }
+        for (id in w.titles) dev.uem.em.titles.Catalogue.get(id).allMaps.forEach { other.add(it.name) }
+        other.addAll(listOf("Career", "Elite", "Core", "Focus", "Legacy", "Tactical", "Mental", "Touch", "Echo", "VS", "CA", "WW", "ban", "Summit", "Abyss"))
+        // Country names (a national side's organisation is named after its country) label a country, not a club.
+        dev.uem.em.data.GameData.countries.values.forEach { other.add(it.name) }
+        return m.filterKeys { k -> k !in other && !k.all { it.isDigit() } }
+    }
+
+    private fun tappable(n: SemanticsNode): Boolean {
+        var x: SemanticsNode? = n
+        while (x != null) { if (x.config.contains(SemanticsActions.OnClick)) return true; x = x.parent }
+        return false
+    }
+
+    /** The node and its ancestors (tag, role, text), to find where an unlinked name is drawn. */
+    private fun chain(n: SemanticsNode): String {
+        val out = ArrayList<String>(); var x: SemanticsNode? = n
+        while (x != null && out.size < 8) {
+            val c = x.config
+            out.add(listOfNotNull(c.getOrNull(SemanticsProperties.TestTag), c.getOrNull(SemanticsProperties.Role)?.toString(), c.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(),
+                c.getOrNull(SemanticsProperties.Text)?.joinToString { it.text.take(24) }, "${x.boundsInRoot.top.toInt()}-${x.boundsInRoot.bottom.toInt()}").joinToString("/"))
+            x = x.parent
+        }
+        return out.joinToString(" < ")
+    }
+
+    private fun texts(n: SemanticsNode): List<AnnotatedString> = n.config.getOrNull(SemanticsProperties.Text).orEmpty()
+
+    private fun clean(s: String) = s.trim().removePrefix("🏆").trim().trimStart('★', ' ').trimEnd(' ', '›', '★', '·').trim()
+
+    @Test
+    fun everyNameIsALink() {
+        if (System.getenv("UEM_LINKS") == null && System.getProperty("uem.links") == null) return
+        TestData.init(); Pics.init(TestData.source); Pics.online = false; Maps.init(TestData.source); BoxStore.clear()
+        val w = WorldGen.create(TestData.source, "links", "Links", Dates.day(2026, 11, 21))
+        val t1 = w.teams.first { it.name == "T1" }
+        w.userOrg = t1.orgId
+        dev.uem.em.mgmt.Career.setupBoard(w)
+        Advance.run(w, 75)
+        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        vm.setWorldForTest(w)
+        val names = names(w)
+        // Character, attribute and other non-entity labels (a hero called "Arc Warden" holds a player's handle).
+        val names0 = HashSet<String>().apply {
+            for (id in w.titles) { val t = dev.uem.em.titles.Catalogue.get(id); t.characters.forEach { add(it.name) }; t.allMaps.forEach { add(it.name) } }
+            dev.uem.em.model.Attrs.ALL.forEach { add(it.name) }
+        }
+        val comp = w.comps.first { it.leagueId == t1.leagueId && it.season == w.season }
+        val match = w.fixtures.last { it.done && it.titleId == "lol" }
+        val faker = w.players.first { it.handle == "Faker" }
+        val coach = w.staff.first { it.teamId == t1.id }
+        val nat = dev.uem.em.mgmt.Extras.nationalTeam(w, "lol", "KR")
+        val screens = listOf(
+            "home" to Screen.Home, "comps" to Screen.Comps, "comp" to Screen.Comp(comp.id), "team" to Screen.Team(t1.id), "org" to Screen.Org(t1.orgId),
+            "player" to Screen.Player(faker.id), "staff" to Screen.Staff(coach.id), "match" to Screen.Match(match.id), "stats" to Screen.Stats,
+            "rankings" to Screen.Rankings, "players" to Screen.Players, "teams" to Screen.Teams, "history" to Screen.History, "world" to Screen.World,
+            "staffdir" to Screen.StaffDir, "market" to Screen.Market, "squad" to Screen.Squad, "inbox" to Screen.Inbox, "social" to Screen.Social,
+            "soloq" to Screen.SoloQ, "tiers" to Screen.Tiers, "schedule" to Screen.Schedule, "board" to Screen.Board, "finances" to Screen.Finances,
+            "circuits" to Screen.Circuits, "national" to Screen.Team(nat.id), "academy" to Screen.Team(dev.uem.em.mgmt.Academies.of(w, t1)!!.id),
+            "road" to Screen.Road(t1.id), "business" to Screen.Business,
+        )
+        val self = mapOf(
+            "comp" to setOf(comp.name, comp.short, w.leagues.getOrNull(comp.leagueId)?.name.orEmpty(), w.leagues.getOrNull(comp.leagueId)?.short.orEmpty()),
+            "team" to setOf(t1.name, t1.short), "org" to setOf(w.orgs[t1.orgId].name), "player" to setOf(faker.handle, faker.name()), "staff" to setOf(coach.name(), coach.handle),
+            "national" to setOf(nat.name, nat.short), "academy" to dev.uem.em.mgmt.Academies.of(w, t1)!!.let { setOf(it.name, it.short) },
+        )
+        vm.tab(Screen.Home)
+        rule.setContent { AppRoot(vm) {} }
+        rule.waitForIdle()
+        val found = LinkedHashMap<String, MutableSet<String>>()
+        val path = HashMap<String, String>()
+        // Squeezed layouts: a label left (almost) no width wraps letter by letter into a tall column (a big empty gap).
+        val squeezed = LinkedHashMap<String, MutableSet<String>>()
+        val dp = rule.density.density
+        val tabM = SemanticsMatcher("tab") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tab:") == true }
+        val scrollM = SemanticsMatcher("scrolls down") { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
+        fun collect(where: String, own: Set<String>) {
+            rule.waitForIdle()
+            val all = rule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+            // Pictures (logos, photos) are one image each: a placeholder's initials are part of it, not a name.
+            val pics = all.filter { it.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.Image }.map { it.boundsInRoot }
+            for (n in all) {
+                if (n.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tab:") == true) continue
+                val b = n.boundsInRoot
+                if (pics.any { b.left >= it.left - 1 && b.right <= it.right + 1 && b.top >= it.top - 1 && b.bottom <= it.bottom + 1 }) continue
+                if (n.boundsInRoot.height <= 0f) continue
+                for (a in texts(n)) if (a.text.trim().length >= 3 && b.width < 24 * dp && b.height > 48 * dp)
+                    squeezed.getOrPut("\"${a.text.take(30)}\" ${(b.width / dp).toInt()}×${(b.height / dp).toInt()} dp") { LinkedHashSet() }.add(where + "@" + b.top.toInt())
+                for (a in texts(n)) {
+                    val s = clean(a.text)
+                    if (tappable(n) || a.getLinkAnnotations(0, a.length).isNotEmpty()) continue
+                    val kind = names[s]
+                    if (kind != null) {
+                        if (s !in own) {
+                            found.getOrPut("$kind \"$s\"") { LinkedHashSet() }.add(where + "@" + n.boundsInRoot.top.toInt())
+                            path.putIfAbsent("$kind \"$s\"", chain(n))
+                        }
+                        continue
+                    }
+                    // A name inside a longer plain text (a sentence, "T1: S1 2nd"): it should be a LinkedText.
+                    if (s.length > 3 && s !in names0) for ((x, y, _) in Links.find(w, s)) {
+                        val nm = s.substring(x, y)
+                        if (nm in own || names[nm] == null) continue
+                        found.getOrPut("in text \"${s.take(70)}\" [$nm: ${names[nm]}]") { LinkedHashSet() }.add(where + "@" + n.boundsInRoot.top.toInt())
+                        break
+                    }
+                }
+            }
+        }
+        for ((name, screen) in screens) {
+            rule.runOnIdle { vm.go(screen) }
+            val own = self[name].orEmpty()
+            val seen = HashSet<String>(); val queue = ArrayDeque<String>()
+            fun tabs() = rule.onAllNodes(tabM, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }
+            fun visit(where: String) {
+                collect(where, own)
+                repeat(3) {
+                    val lists = rule.onAllNodes(scrollM).fetchSemanticsNodes().sortedByDescending { it.boundsInRoot.height }
+                    if (lists.isEmpty()) return
+                    runCatching { rule.onAllNodes(scrollM)[rule.onAllNodes(scrollM).fetchSemanticsNodes().indexOf(lists[0])].performTouchInput { swipeUp(bottom - 20f, top + 20f, 200) } }
+                    collect(where, own)
+                }
+            }
+            visit(name)
+            tabs().forEach { if (seen.add(it)) queue.add(it) }
+            var n = 0
+            while (queue.isNotEmpty() && n++ < 24) {
+                val tag = queue.removeFirst()
+                val nodes = rule.onAllNodes(SemanticsMatcher("tag") { it.config.getOrNull(SemanticsProperties.TestTag) == tag }, useUnmergedTree = true)
+                if (nodes.fetchSemanticsNodes().isEmpty()) continue
+                runCatching { nodes[0].performClick() }
+                visit("$name/${tag.removePrefix("tab:")}")
+                tabs().forEach { if (seen.add(it)) queue.add(it) }
+            }
+        }
+        val sb = StringBuilder("${found.size} names shown that cannot be tapped\n")
+        for ((k, v) in found.entries.sortedBy { it.key }) sb.appendLine("$k  — ${v.take(6).joinToString()}${if (v.size > 6) " …" else ""}${path[k]?.let { "\n    in: $it" } ?: ""}")
+        sb.appendLine("${squeezed.size} squeezed labels (no width: wraps letter by letter)")
+        for ((k, v) in squeezed) sb.appendLine("$k  — ${v.take(6).joinToString()}")
+        File("build/link-audit.txt").writeText(sb.toString())
+        println(sb)
+        assertTrue("names that cannot be tapped or squeezed labels:\n$sb", found.isEmpty() && squeezed.isEmpty())
+    }
+}

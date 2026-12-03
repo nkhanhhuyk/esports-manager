@@ -108,23 +108,38 @@ private fun tierName(c: Competition) = when (c.tier) {
     dev.uem.em.model.CompTier.LEAGUE -> "top league"; dev.uem.em.model.CompTier.CHALLENGER -> "qualifier / lower tier"; else -> "custom"
 }
 
+@Composable
+private fun Ledger(vm: GameVm, w: World, entries: List<dev.uem.em.model.QualEntry>) {
+    for (e in entries) Row(Modifier.padding(vertical = 2.dp).clickable { vm.go(Screen.Team(e.teamId)) }, verticalAlignment = Alignment.CenterVertically) {
+        TeamPic(w.teams[e.teamId], 18.dp); HGap(6)
+        Column(Modifier.weight(1f)) {
+            Text(w.teams[e.teamId].name + (if (e.status != "in") "  (${e.status})" else ""), color = if (e.status == "in") Ui.text else Ui.muted, fontSize = 12.sp)
+            LinkedText(Ecosystem.whyText(w, e), size = 10.sp, color = Ui.muted)
+        }
+    }
+}
+
 /** A competition's entry routes (before it starts) and its qualification ledger (after): who got in, how, from which result. */
 @Composable
 fun QualificationCard(vm: GameVm, w: World, c: Competition) {
     Card("How teams get in") {
         Rulesets.get(c.rules)?.let { Muted("Ruleset: ${it.label}. ${it.status}", 10) }
         Muted("Format: ${dev.uem.em.comp.Formats.stagesText(c)}", 10)
-        for (rule in c.entrants) Text("• " + Ecosystem.describe(w, c, rule), color = Ui.text, fontSize = 12.sp)
+        for (rule in c.entrants) LinkedText("• " + Ecosystem.describe(w, c, rule), size = 12.sp)
         if (c.entries.isNotEmpty()) {
             Gap(6)
-            Text("Qualification ledger", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            for (e in c.entries) Row(Modifier.padding(vertical = 2.dp).clickable { vm.go(Screen.Team(e.teamId)) }, verticalAlignment = Alignment.CenterVertically) {
-                TeamPic(w.teams[e.teamId], 18.dp); HGap(6)
-                Column(Modifier.weight(1f)) {
-                    Text(w.teams[e.teamId].name + (if (e.status != "in") "  (${e.status})" else ""), color = if (e.status == "in") Ui.text else Ui.muted, fontSize = 12.sp)
-                    Muted(Ecosystem.whyText(w, e), 10)
-                }
+            Text(if (c.defKey.endsWith(":playin")) "Qualification ledger" else "Qualification ledger — main event", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Ledger(vm, w, c.entries)
+        }
+        // The event's play-in / wildcard (its own competition, played first): its routes and ledger too.
+        if (c.defKey.isNotBlank() && !c.defKey.endsWith(":playin")) for (pi in w.comps.filter { it.season == c.season && it.defKey == c.defKey + ":playin" }) {
+            Gap(8)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("How teams get into the ", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                CompLink(w, pi.id, Ecosystem.shortLabel(w, pi), color = Ui.accent, size = 13.sp, weight = FontWeight.Bold)
             }
+            for (rule in pi.entrants) LinkedText("• " + Ecosystem.describe(w, pi, rule), size = 12.sp)
+            if (pi.entries.isEmpty()) Muted("Its entrants are decided when it starts.", 10) else Ledger(vm, w, pi.entries)
         }
         val inv = w.invites.filter { it.compId == c.id }
         if (inv.isNotEmpty()) {
@@ -154,7 +169,7 @@ fun FormatCard(w: World, titleId: String) {
     val tf = w.formats[titleId]
     Card("Competition structure — ${Catalogue.get(titleId).short}") {
         Muted("Next season's calendar, as the latest major patch left it. Formats change only with a major patch after the world championship, at most every two seasons — announced for next season or, sometimes, a season further ahead. Fictional future decisions, not real announcements.", 10)
-        for (l in lines) Text("• $l", color = Ui.text, fontSize = 11.sp)
+        for (l in lines) LinkedText("• $l", size = 11.sp)
         // Announced for later seasons: what will change, and a preview.
         val pend = tf?.pending?.filter { it.status == "announced" }.orEmpty()
         if (pend.isNotEmpty()) {

@@ -324,7 +324,8 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
             IconButton(onClick = { vm.go(Screen.Search) }) { Icon(Icons.Rounded.Search, contentDescription = "Search", tint = Ui.text) }
             if (deep) IconButton(onClick = { vm.back() }, modifier = Modifier.padding(start = 0.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Ui.text) }
             Column(Modifier.weight(1f).padding(start = 2.dp, end = 6.dp)) {
-                Text(screenTitle(w, vm.screen), color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Names in the title (a match's teams, a road's team…) open their pages.
+                LinkedText(screenTitle(w, vm.screen), weight = FontWeight.Bold, size = 16.sp, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(Dates.format(w.day, true), color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     val due = dev.uem.em.game.Advance.userFixtureDue(w)

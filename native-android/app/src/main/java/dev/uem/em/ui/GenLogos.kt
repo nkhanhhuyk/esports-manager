@@ -1,5 +1,8 @@
 package dev.uem.em.ui
 
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -92,7 +95,8 @@ fun GenTeamLogo(seed: Int, size: Dp, name: String, short: String, c1: Color?, c2
     val m = motifOf(name)
     val a = c1 ?: GenArt.hue(seed, 0.6f, 0.7f)
     val b = c2 ?: GenArt.hue(seed + 7, 0.35f, 0.95f)
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+    // A picture (its monogram is part of the logo, not a text to read or tap).
+    Box(Modifier.size(size).clearAndSetSemantics { contentDescription = name; role = androidx.compose.ui.semantics.Role.Image }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val w = this.size.width
             val shape = when (GenArt.mix(seed, 2) % 4) {

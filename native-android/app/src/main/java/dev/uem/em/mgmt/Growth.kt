@@ -130,3 +130,95 @@ object Morale {
      */
     fun chemAll(c: Double) = (1 + (c - 60) * 0.0012).coerceIn(0.95, 1.045)
 }
+
+/**
+ * The off-season swing (BBGM style). Between seasons every player's ratings move once by a random amount: its
+ * centre comes from age and the season just played (the outlook: playing time, match performance, morale,
+ * training, level...), its spread is wide, and now and then a player breaks out or slumps. Last season's swing has
+ * no say, so a big year can be followed by a step back and a poor one by a jump. Attributes move unevenly (each
+ * group by its own random share, some even the other way), so the profile changes and not only the headline number.
+ * The potential follows: a breakout past it raises it, a young player's ceiling moves with the swing, an older
+ * player's never sits below the ability.
+ */
+object Swings {
+    /** Average swing by age, in current-ability points (on top of the monthly growth or decline). */
+    fun ageMean(age: Double) = when {
+        age < 19 -> 0.9; age < 21 -> 0.55; age < 23 -> 0.2; age < 25.5 -> -0.1; age < 27.5 -> -0.45; age < 29.5 -> -0.9
+        else -> -1.4 - (age - 29.5) * 0.3
+    }
+
+    /** The swing to current ability and its kind ("breakout", "slump" or ""). */
+    fun draw(age: Double, outlook: Double, ca: Double, rng: dev.uem.em.core.Rng): Pair<Double, String> {
+        var d = ageMean(age) + outlook * 1.4 + rng.normal(0.0, if (age < 23) 2.2 else 1.7)
+        var kind = ""
+        val young = age < 24.5
+        if (rng.chance(if (young) 0.06 else 0.025)) { d = maxOf(d, 0.0) + rng.float(if (young) 3.5 else 2.0, if (young) 8.0 else 5.0); kind = "breakout" }
+        else if (rng.chance(if (age >= 27) 0.06 else 0.03)) { d = minOf(d, 0.0) - rng.float(2.5, 6.0); kind = "slump" }
+        // Gains get harder near the top of the scale.
+        if (d > 0) d *= clamp((99 - ca) / 14, 0.15, 1.0)
+        return d to kind
+    }
+
+    /** Move a player's attributes so that the current ability changes by about [d]. */
+    fun apply(p: Player, d: Double, rng: dev.uem.em.core.Rng) {
+        if (kotlin.math.abs(d) < 0.05) return
+        val t = dev.uem.em.titles.Catalogue.get(p.titleId)
+        val before = p.ca
+        val share = DoubleArray(dev.uem.em.model.AttrGroup.entries.size) { 1 + rng.normal(0.0, 0.7) }
+        val step = d / 0.66
+        for (a in Attrs.ALL) if (a.group != dev.uem.em.model.AttrGroup.Development)
+            p.attrs[a.index] = clamp(p.attrs[a.index] + step * share[a.group.ordinal] * a.trainability.coerceAtLeast(0.3) + rng.normal(0.0, 0.5), 1.0, 99.0)
+        p.attrVersion++
+        p.ca = dev.uem.em.sim.Ratings.computeCA(p, t)
+        // Land near the drawn swing: a uniform correction for what the uneven shares missed.
+        repeat(2) {
+            val miss = before + d - p.ca
+            if (kotlin.math.abs(miss) < 0.3) return@repeat
+            for (a in Attrs.ALL) if (a.group != dev.uem.em.model.AttrGroup.Development) p.attrs[a.index] = clamp(p.attrs[a.index] + miss / 0.66, 1.0, 99.0)
+            p.attrVersion++
+            p.ca = dev.uem.em.sim.Ratings.computeCA(p, t)
+        }
+    }
+
+    /** Every active player's swing at the end of the season (before the season number moves on). */
+    fun offSeason(w: World) {
+        val ctx = Growth.ctx(w)
+        val big = ArrayList<Pair<Player, Double>>()
+        // The season's outlook counts against the average of the players with a club: a season better than the
+        // others' lifts a player, a worse one holds them back, and the game as a whole does not drift up or down.
+        val outlook = DoubleArray(w.players.size) { i -> val p = w.players[i]; if (p.retired) 0.0 else Growth.outlook(w, p, ctx).score }
+        val signed = w.players.indices.filter { !w.players[it].retired && w.players[it].teamId >= 0 }
+        val mean = if (signed.isEmpty()) 0.0 else signed.sumOf { outlook[it] } / signed.size
+        for (p in w.players) {
+            if (p.retired) continue
+            val rng = dev.uem.em.core.Rng.derive(w.seed, "swing", w.season, p.id)
+            val age = Dates.ageFloat(p.birth, w.day)
+            val g = outlook[p.id] - mean
+            val (d, kind) = draw(age, g, p.ca, rng)
+            val ca0 = p.ca
+            apply(p, d, rng)
+            val got = p.ca - ca0
+            // The potential: a breakout lifts the ceiling, a young player's moves with the swing, an older one's
+            // never drops below the ability.
+            p.pa = when {
+                age <= 23.5 -> clamp(p.pa + got * 0.5 + rng.normal(0.0, 1.0), p.ca, 99.0)
+                kind == "breakout" -> maxOf(p.pa, p.ca + rng.float(0.0, 2.0)).coerceAtMost(99.0)
+                else -> maxOf(p.pa + minOf(got, 0.0) * 0.3, p.ca)
+            }
+            p.swing = got.toFloat(); p.swingSeason = w.season; p.swingKind = kind
+            if (kotlin.math.abs(got) >= 4 && p.teamId >= 0) big.add(p to got)
+        }
+        // News: the biggest moves among players of note, and every big move on the user's or followed teams.
+        for ((p, got) in big.sortedByDescending { kotlin.math.abs(it.second) }) {
+            val team = w.teams[p.teamId]
+            val mine = w.isUserTeam(team.id) || team.id in w.followed
+            if (!mine && (p.rep < 55 || w.news.count { it.day == w.day && it.title.contains("off-season") } >= 12)) continue
+            val up = got > 0
+            w.news.add(dev.uem.em.model.News(w.day,
+                if (up) "${p.handle} takes a big step forward in the off-season" else "${p.handle} drops off in the off-season",
+                if (up) "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, up %.1f on last season%s.".format(p.ca, got, if (p.swingKind == "breakout") " — a breakout" else "")
+                else "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, down %.1f on last season%s.".format(p.ca, -got, if (p.swingKind == "slump") " — a real slump" else ""),
+                listOf(team.id)))
+        }
+    }
+}

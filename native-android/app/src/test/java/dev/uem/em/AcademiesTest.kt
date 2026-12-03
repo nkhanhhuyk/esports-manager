@@ -3,6 +3,11 @@ package dev.uem.em
 import dev.uem.em.core.Dates
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Academies
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -114,5 +119,48 @@ class AcademiesTest {
         assertTrue("${acad.name} still in ${lower.short} with its parent", acad.leagueId != lower.id && acad.id !in lower.teamIds)
         val bad = dev.uem.em.comp.Invariants.world(w).violations.filter { "parent's league" in it }
         assertTrue(bad.toString(), bad.isEmpty())
+    }
+
+    /**
+     * Real academy teams (academies.json): a real club's academy takes its real academy's name and players; a club with
+     * several real academies has one academy with all of their players; nobody is on two rosters; a fictional world
+     * has none.
+     */
+    @Test
+    fun realAcademies() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "realacad", "R", Dates.day(2026, 11, 21))
+        val data = Json.parseToJsonElement(TestData.source.read("academies.json")).jsonObject["academies"]!!.jsonArray.map { it.jsonObject }
+        fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+        var applied = 0
+        val sb = StringBuilder()
+        for (e in data) {
+            val title = e["title_id"]!!.jsonPrimitive.content
+            val parent = w.teams.firstOrNull { it.titleId == title && it.parentId < 0 && it.active && it.real && it.name.equals(e["parent"]!!.jsonPrimitive.content, true) } ?: continue
+            val a = Academies.of(w, parent) ?: continue
+            if (!a.dataNote.startsWith("Real academy")) { sb.append("${parent.name}: ${a.name} (${a.dataNote.take(40)}); "); continue }
+            applied++
+            assertEquals(e["name"]!!.jsonPrimitive.content, a.name)
+            assertTrue(a.name, a.real && a.roster.size >= 3)
+            val listed = e["roster"]!!.jsonArray.map { norm(it.jsonObject["handle"]!!.jsonPrimitive.content) }.toSet()
+            for (pid in a.roster) {
+                val p = w.players[pid]
+                assertTrue("${p.handle} in ${a.name}", norm(p.handle) in listed && p.real && p.teamId == a.id)
+            }
+            val merged = e["merged_from"]!!.jsonArray.map { it.jsonPrimitive.content }
+            if (merged.size > 1) assertTrue(a.dataNote, merged.all { it in a.dataNote } && "merged" in a.dataNote)
+        }
+        println("real academies: $applied of ${data.size} entries; not applied: $sb")
+        assertTrue("most real academies applied: $applied of ${data.size}", applied >= data.size * 0.8)
+        // T1's academy, and Karmine Corp's two academies as one.
+        val t1 = w.teams.first { it.titleId == "lol" && it.name == "T1" && it.parentId < 0 && it.active }
+        assertEquals("T1 Esports Academy", Academies.of(w, t1)!!.name)
+        val kc = w.teams.first { it.titleId == "lol" && it.name == "Karmine Corp" && it.parentId < 0 && it.active }
+        assertTrue(Academies.of(w, kc)!!.dataNote, "Karmine Corp Blue Stars" in Academies.of(w, kc)!!.dataNote)
+        // Nobody twice: one active player per title and handle among the real players.
+        val dup = w.players.filter { it.real && !it.retired }.groupBy { "${it.titleId}|${norm(it.handle)}" }.filter { (_, v) -> v.count { it.teamId >= 0 } > 1 }
+        assertTrue("on two rosters: ${dup.keys.take(8)}", dup.isEmpty())
+        val fw = WorldGen.create(TestData.source, "realacadf", "F", Dates.day(2026, 11, 21), fictional = true)
+        assertTrue("no real academies in a fictional world", fw.teams.none { it.dataNote.startsWith("Real academy") })
     }
 }

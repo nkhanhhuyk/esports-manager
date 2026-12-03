@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,8 +73,9 @@ fun CompsScreen(vm: GameVm, w: World) {
     Column(Modifier.fillMaxSize()) {
         Tabs(TITLE_TABS, titleIdx(title)) { title = if (it == 0) null else Catalogue.IDS[it - 1] }
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Tabs(listOf("Season", "All competitions"), mode) { mode = it }
-            androidx.compose.material3.TextButton(onClick = { vm.go(Screen.CompEditor) }) { Text("+ Create", color = Ui.accent, fontSize = 12.sp) }
+            Tabs(listOf("Season", "All competitions"), mode, Modifier.weight(1f)) { mode = it }
+            Text("+ Create", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { vm.go(Screen.CompEditor) }.padding(horizontal = 10.dp, vertical = 7.dp))
         }
         if (mode == 0) {
             Row(Modifier.padding(horizontal = 12.dp)) { Select("Season", seasons.map { "$it" }, seasons.indexOf(season).coerceAtLeast(0)) { season = seasons[it] } }
@@ -140,14 +142,14 @@ private fun LeagueRow(vm: GameVm, w: World, splits: List<Competition>) {
                 if (mine != null) Text(w.teams[mine].short + ": " + splits.joinToString(" · ") { s -> "S${s.split} " + (s.placements.indexOf(mine).takeIf { it >= 0 && s.done }?.let { ordinal(it + 1) } ?: if (s.done) "—" else "…") }, color = Ui.accent, fontSize = 11.sp)
             }
         }
-        // Split champions, Split 1 on the left.
-        for (s in splits) Column(Modifier.width(52.dp).clickable { vm.go(Screen.Comp(s.id)) }.padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Muted("S${s.split}", 10)
+        // Split champions, Split 1 on the left: the split label opens the split, the champion (logo or name) its team.
+        for (s in splits) Column(Modifier.width(52.dp).padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val champ = s.placements.firstOrNull()?.takeIf { s.done }
-            if (champ != null) {
+            Text("S${s.split}", color = Ui.muted, fontSize = 10.sp, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Comp(s.id)) }.padding(horizontal = 6.dp, vertical = 1.dp))
+            if (champ != null) Column(Modifier.clip(RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Team(champ)) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 TeamPic(w.teams[champ], 22.dp)
-                Text(w.teams[champ].short, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { vm.go(Screen.Team(champ)) })
-            } else Muted(if (s.status == 1) "live" else Dates.short(s.startDay), 10)
+                Text(w.teams[champ].short, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else Text(if (s.status == 1) "live" else Dates.short(s.startDay), color = Ui.muted, fontSize = 10.sp, modifier = Modifier.clickable { vm.go(Screen.Comp(s.id)) })
         }
     }
 }
@@ -533,10 +535,24 @@ private fun Placements(vm: GameVm, w: World, c: Competition) {
             Economy.prizeShares(n).forEachIndexed { i, sh -> KV(ordinal(i + 1), "${formatMoney(c.prizePool * sh)}${c.circuitPoints.getOrNull(i)?.takeIf { it > 0 }?.let { " · $it pts" } ?: ""}") }
             return@Card
         }
+        // Where the placings lead: places at the season's other events, named and linked (the order stays the placing order).
+        val earned = remember(c.id, w.day) { dev.uem.em.comp.Ecosystem.earned(w, c) }
+        if (earned.isNotEmpty()) Muted("Qualifications earned are noted under each team (some places are decided on circuit points or through regional finals, so they need not follow the placing order).", 10)
         c.placements.forEachIndexed { i, tid ->
             Row(Modifier.fillMaxWidth().background(if (w.isUserTeam(tid)) Ui.card2 else Color.Transparent).clickable { vm.go(Screen.Team(tid)) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (i == 0) "🏆" else ordinal(i + 1), color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
-                Column(Modifier.weight(1f)) { TeamChip(w, tid, vm, 18.dp, bold = i == 0) }
+                Column(Modifier.weight(1f)) {
+                    TeamChip(w, tid, vm, 18.dp, bold = i == 0)
+                    earned[tid]?.forEach { (cid, how) ->
+                        Row(Modifier.padding(start = 24.dp, top = 1.dp)) {
+                            Muted("↳ ", 10)
+                            Column {
+                                CompLink(w, cid, dev.uem.em.comp.Ecosystem.shortLabel(w, w.comps[cid]), color = Ui.accent, size = 10.sp, weight = FontWeight.Bold)
+                                Muted(how, 10)
+                            }
+                        }
+                    }
+                }
                 Column(horizontalAlignment = Alignment.End) {
                     Economy.prizeShares(c.placements.size).getOrNull(i)?.let { Text(formatMoney(c.prizePool * it), color = Ui.text, fontSize = 12.sp) }
                     c.circuitPoints.getOrNull(i)?.takeIf { it > 0 }?.let { Muted("$it circuit pts", 10) }

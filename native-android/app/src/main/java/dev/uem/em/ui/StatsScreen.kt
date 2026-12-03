@@ -30,7 +30,7 @@ import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 import kotlin.math.pow
 
-private val STATS_TABS = listOf("Leaderboards", "Records", "Head-to-head", "Season")
+private val STATS_TABS = listOf("Leaderboards", "Records", "Head-to-head", "Season", "Classes")
 
 @Composable
 fun StatsScreen(vm: GameVm, w: World) {
@@ -44,6 +44,7 @@ fun StatsScreen(vm: GameVm, w: World) {
                 0 -> Leaderboards(vm, w, title)
                 1 -> Records(vm, w, title)
                 2 -> HeadToHead(vm, w, title)
+                4 -> ClassStats(w, title)
                 else -> SeasonView(vm, w, title)
             }
             Gap(16)

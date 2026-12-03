@@ -102,7 +102,25 @@ object Formats {
     }
 
     /** World championship places decided directly (by playoff placings or the points table): 1 → 1, 2–3 → 2, 4+ → 4. */
-    fun direct(places: Int) = when { places <= 1 -> places; places <= 3 -> 2; else -> 4 }
+    /**
+     * Places a league's playoffs decide (the rest: its regional finals, or circuit points when it plays none). Two places:
+     * the finalists. Three or more: all but one by playoff placement (finalists; then the third-place match; then the
+     * semi-finalists; then the fifth- and seventh-place matches...) and the last one through the regional finals.
+     */
+    fun direct(places: Int) = if (places <= 2) places else places - 1
+
+    /** Short form for qualification notes: "finalists qualify", "semi-finalists + fifth-place winner qualify"... */
+    fun directShort(d: Int) = when (d) {
+        0 -> "no playoff places"; 1 -> "champion qualifies"; 2 -> "finalists qualify"; 3 -> "finalists + third-place winner qualify"
+        4 -> "semi-finalists qualify"; 5 -> "semi-finalists + fifth-place winner qualify"; else -> "top $d of the playoffs qualify"
+    }
+
+    /** "the finalists", "the finalists and the third-place match winner", "the four semi-finalists"... */
+    fun directText(d: Int) = when (d) {
+        0 -> "no playoff places"; 1 -> "the champion"; 2 -> "the two finalists"; 3 -> "the two finalists and the third-place match winner"
+        4 -> "the four semi-finalists"; 5 -> "the four semi-finalists and the fifth-place match winner"; 6 -> "the semi-finalists and the fifth- and sixth-placed teams"
+        else -> "the top $d of the playoffs (placement matches decide fifth to eighth)"
+    }
 
     /** The mid-season champion qualifies directly for Worlds / its runner-up's region gets an extra seed. */
     fun winnerSpot(titleId: String, ef: EventFormat?) = ef?.winner?.takeIf { it >= 0 }?.let { it == 1 } ?: (titleId == "lol")
@@ -459,7 +477,7 @@ object Formats {
             out.add("$head · $size · $stage")
         }
         val wef = tf?.events?.get("worlds")
-        out.add("Worlds places: " + (if (wef?.qual == "points") "the best of each league on circuit points" else "the last split's playoffs (champion, finalists, semi-finalists)") +
+        out.add("Worlds places: " + (if (wef?.qual == "points") "the best of each league on circuit points" else "the last split's playoffs (two places: the finalists; three or more: all but one by playoff placement — third-place, fifth-place matches — and the last through regional finals)") +
             (if (tf?.lastChance != false) "; other places through regional finals (the next six on circuit points)" else "; other places on circuit points"))
         out.add(if (tf?.invitational != false) "Best-of-the-rest invitational for teams that miss Worlds (2–4 per league on circuit points)" else "No best-of-the-rest invitational")
         for (l in tier1) out.add("${l.short}: " + if (hasProRel(w, l)) "promotion and relegation with ${promotionLowers(w, l).joinToString { it.short }}" else "franchised (no relegation)")
@@ -621,8 +639,10 @@ object Formats {
             "rfsize" to 0.5, "rfpick" to 0.5, "rfformat" to 0.5,
             "promofmt" to 0.5, "cacl" to 0.25,
         )
-        // League reforms (expansion, merger, split) are rarer still: at most one every five seasons.
-        if (tf.log.none { it.kind in LEAGUE_KINDS && w.season - it.season < 5 }) { kinds.add("expandleague" to 0.5); kinds.add("merge" to 0.35); kinds.add("split" to 0.35); kinds.add("recognize" to 0.3); kinds.add("associate" to 0.2) }
+        // The scene keeps growing: a league expansion at most every three seasons; other league reforms (merger, split,
+        // recognition, association) are rarer still, at most one every five seasons.
+        if (tf.log.none { it.kind == "expandleague" && w.season - it.season < 3 }) kinds.add("expandleague" to 0.8)
+        if (tf.log.none { it.kind in LEAGUE_KINDS && it.kind != "expandleague" && w.season - it.season < 5 }) { kinds.add("merge" to 0.35); kinds.add("split" to 0.35); kinds.add("recognize" to 0.3); kinds.add("associate" to 0.2) }
         kinds.add("hostpolicy" to 0.3); kinds.add("allstar" to 0.2)
         val want = if (force > 0) force else rng.int(1, 3)
         // Most reforms apply from next season; some are announced a season further ahead (time to plan rosters and budgets).

@@ -30,6 +30,7 @@ class FarmDiagTest {
             // [win/lose][role] -> cs, gold, deaths, minutes
             val agg = Array(2) { HashMap<String, DoubleArray>() }
             var mins = 0.0; var favWins = 0
+            val src = Array(2) { DoubleArray(16) }
             for (g in 0 until n) {
                 val a = teams[g % teams.size]; val b = teams[(g * 7 + 3) % teams.size].takeIf { it.id != a.id } ?: teams[(g + 1) % teams.size]
                 val rng = Rng.of("farm|$id|$g")
@@ -39,7 +40,10 @@ class FarmDiagTest {
                     lineup.forEachIndexed { k, pid -> val opts = t.characters.filter { it.fits(t.lineupRoles[k]) && it.id !in used }; if (opts.isNotEmpty()) { val c = opts[rng.int(0, opts.size - 1)]; used.add(c.id); chars[pid] = c.id } }
                     TeamContexts.build(w, tm, lineup, side, chars, null, 0.0, rng)
                 }
+                val acc = DoubleArray(32); MobaEngine.farmAcc = acc
                 val o = MobaEngine.simulate(t, ctxs, arrayOf(CompEval.NEUTRAL, CompEval.NEUTRAL), rng, Patch.of(w, t), null, MobaEngine.Opts(world = w))
+                MobaEngine.farmAcc = null
+                for (side in 0..1) for (k in 0 until 16) src[if (side == o.winner) 0 else 1][k] += acc[side * 16 + k]
                 val m = o.duration / 60.0; mins += m
                 if ((o.winner == 0) == (Lineups.strength(w, a) >= Lineups.strength(w, b))) favWins++
                 for (l in o.book.lines) {
@@ -54,6 +58,7 @@ class FarmDiagTest {
                 sb.appendLine("  %-8s cs/min win %.2f lose %.2f   gold/min win %.0f lose %.0f   deaths win %.2f lose %.2f".format(
                     role, wv[0] / wv[3], lv[0] / lv[3], wv[1] / wv[3], lv[1] / lv[3], wv[2] / (wv[3] / (mins / n)), lv[2] / (lv[3] / (mins / n))))
             }
+            for ((i, nm) in listOf("win ", "lose").withIndex()) { val v = src[i]; sb.appendLine("  %s per game: lane cs by clash %.0f, by clear in own half %.0f, in enemy half %.0f; camps own %.0f enemy %.0f; plan secs farm %.0f group %.0f objective %.0f defend %.0f; own minions lost to towers %.0f; catching secs %.0f".format(nm, v[0] / n, v[1] / n, v[2] / n, v[3] / n, v[4] / n, v[6] / n, v[7] / n, v[8] / n, v[9] / n, v[11] / n, v[12] / n)) }
             val tw = t.lineup.sumOf { agg[0][it]?.get(0) ?: 0.0 } / mins; val tl = t.lineup.sumOf { agg[1][it]?.get(0) ?: 0.0 } / mins
             sb.appendLine("  team cs/min win %.2f lose %.2f (%+.0f%%)".format(tw, tl, 100 * (tw / tl - 1)))
         }

@@ -348,7 +348,7 @@ fun MarketScreen(vm: GameVm, w: World) {
             if (list.isEmpty()) Card { Muted(if (tab == 2) "Shortlist players from their pages (☆ Shortlist)." else "Nobody matches.") }
         }
         lazySortTable(table, list, listOf(
-                    SCol<Player>("Player", 130.dp, false) { p -> Row(verticalAlignment = Alignment.CenterVertically) { p.nats().joinToString("") { flag(it) }.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(p, vm, 20.dp) } },
+                    SCol<Player>("Player", 130.dp, false) { p -> Row(verticalAlignment = Alignment.CenterVertically) { natFlags(p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(p, vm, 20.dp) } },
                     SCol("Role", 40.dp, false) { p -> Muted(Catalogue.get(p.titleId).role(p.mainRole).short, 11) },
                     SCol("Age", 34.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
                     SCol("Club", 56.dp, false) { p -> Muted(p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "free", 11) },
@@ -760,7 +760,7 @@ fun BoardScreen(vm: GameVm, w: World) {
                         Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
                             Text(when (o.status) { "met" -> "✔"; "missed", "failed" -> "✖"; else -> "•" }, color = when (o.status) { "met" -> Ui.win; "missed", "failed" -> Ui.loss; else -> Ui.muted }, fontSize = 15.sp, modifier = Modifier.width(22.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(o.text, color = Ui.text, fontSize = 13.sp)
+                                LinkedText(o.text, size = 13.sp)
                                 if (progress.isNotEmpty()) Muted(progress, 11)
                             }
                             Tag(o.status, when (o.status) { "met" -> Ui.win.copy(alpha = 0.3f); "missed", "failed" -> Ui.loss.copy(alpha = 0.3f); else -> Ui.card2 })
@@ -768,7 +768,7 @@ fun BoardScreen(vm: GameVm, w: World) {
                     }
                 }
             }
-            item { Card("Board reactions") { for (n in b.notes.asReversed()) Row(Modifier.padding(vertical = 2.dp)) { Text("• ", color = Ui.muted); Text(n, color = Ui.text, fontSize = 12.sp) }; if (b.notes.isEmpty()) Muted("None yet.") } }
+            item { Card("Board reactions") { for (n in b.notes.asReversed()) Row(Modifier.padding(vertical = 2.dp)) { Text("• ", color = Ui.muted); LinkedText(n, size = 12.sp) }; if (b.notes.isEmpty()) Muted("None yet.") } }
         }
     }
 }
@@ -837,7 +837,7 @@ private fun PatchNotesCard(vm: GameVm, w: World, t: dev.uem.em.titles.TitleDef, 
     val comps = w.comps.filter { c -> c.titleId == t.id && c.customId < 0 && c.status != 0 && c.startDay < until && dev.uem.em.mgmt.Rankings.endDay(w, c) >= p.day && c.teamIds.isNotEmpty() }
         .sortedByDescending { it.tier.ordinal * 100000 + it.prestige }.take(8)
     Card("${p.version} · ${p.kind} patch", right = { Muted(Dates.format(p.day)) }) {
-        for (n in p.notes) Text("• $n", color = Ui.text, fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
+        for (n in p.notes) LinkedText("• $n", size = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
         if (comps.isNotEmpty()) {
             Gap(4)
             Muted("Played on this patch (${Dates.short(p.day)} – ${next?.let { Dates.short(it.day) } ?: "now"}):", 11)
@@ -906,7 +906,7 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
 }
 
 @Composable
-fun TeamTitleTabs(w: World, teams: List<Team>, selected: Int, onSelect: (Int) -> Unit) = Tabs(teams.map { Catalogue.get(it.titleId).short }, selected, onSelect)
+fun TeamTitleTabs(w: World, teams: List<Team>, selected: Int, onSelect: (Int) -> Unit) = Tabs(teams.map { Catalogue.get(it.titleId).short }, selected, onSelect = onSelect)
 
 
 /** The team's academy (or its parent team): players, league, founding a new one. */
