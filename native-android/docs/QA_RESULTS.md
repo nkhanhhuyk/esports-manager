@@ -237,6 +237,14 @@ before). Saves (format 2): 24 MB in 2029, 39 MB in 2034, 56 MB in 2038, 100 MB f
 players, 339,051 fixtures); save + load at the reload points 2.7–5.6 s. The run was started before the final
 morale / chemistry calibration (which changes match strength only, not saving or the competition rules).
 
+### December 2026 build (national teams by recent form, academies from the ladder)
+
+Full unit suite: 177 tests, 0 failures (15 opt-in probes skipped). New checks: academies start empty and every one
+of 329 covers every position within 21 days from the solo queue ladders, signings 23 or younger (22–23 only for
+amateurs), no senior free agent joins an academy through the roster filling or the market; a phone-sized
+competition page starts below the followed-team strip. Release and debug APKs built and signature-checked; not run
+on a device.
+
 ## 4. Known issues
 
 | Priority | Issue | Reproduce | Why it is not fixed here |
@@ -250,3 +258,4 @@ morale / chemistry calibration (which changes match strength only, not saving or
 | low | The quick model (fast simulation, second-tier leagues) and the positional engine give different results for the same seed by design | — | by design: whichever model played a series, its stored record is what every screen shows |
 | by design (December 2026) | Simulated matches keep no 2D replay (they heated phones); only series watched live keep one | Watch → Watched live | asked for; the 2D engines are unchanged and watched live |
 | medium | Phone heat and lag measured only on the build machine | `DayPhaseProbeTest` | no device here: the thermal readings (Android 10+ status, Android 11+ headroom), frame times and temperatures need a phone |
+| medium | MLBB, HoK and Wild Rift: the losing side shows more creep score a minute than the winners (+15 / +38 / +24 %) | `UEM_FARM=1 …FarmDiagTest` | two engine changes tried and reverted (each minion credited once; side-lane wave control): see UPGRADE_REPORT, fortieth follow-up |

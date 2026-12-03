@@ -1818,3 +1818,15 @@ a minute than the winners in MLBB (+15%), Honor of Kings (+38%) and Wild Rift (+
 What the measurements show: most of the losers' extra farm is in the open side lanes, while the winners group to push
 and take objectives. The next attempt is the losers' side of it (map control: a team that is behind cannot farm deep
 side lanes safely).
+
+### Tests and builds
+
+* New: `TickerShotTest` (phone-sized render of a competition page under the strip, scrolled and not),
+  `AcademiesTest.academiesScoutTheLadder` (academies start empty, fill from the ladder, young signings only, no senior
+  free agents after the roster filling and the market), `AcademiesTest.scoutsJudgePotential`, `FarmDiagTest` (opt-in).
+* Updated for academies that start empty and for recent form: `BatchFixesTest.callUpsFollowForm` (form from the
+  competitions' player stats), `CareerModesTest`, `HoldsTest`, `MentorTest`, `SubsTest`.
+* Full suite: 177 tests, 0 failures (15 opt-in probes skipped), 41 minutes.
+* Two APKs, both signed with the same key and version 2 (either installs over the other and keeps the saves): the
+  release build to play (`esports-manager-native.apk`, 5.0 MB, not debuggable) and the debug build
+  (`esports-manager-native-debug.apk`, 20 MB, for crash reports). Not run on a phone or emulator here.
