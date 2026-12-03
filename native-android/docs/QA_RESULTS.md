@@ -245,6 +245,19 @@ amateurs), no senior free agent joins an academy through the roster filling or t
 competition page starts below the followed-team strip. Release and debug APKs built and signature-checked; not run
 on a device.
 
+### December 2026 build (qualification notes, expansions, five nationalities, rating swings)
+
+Full unit suite: 182 tests, 15 skipped (opt-in probes), 46 minutes: 177 passed, 5 failed. Two were already fixed when
+the run ended (`BatchFixesTest`: a historical Karmine Corp Blue shared the real academy's name; `FormatsTest`: an old
+expectation of no regional finals with four places). Three came from the new wave catching in LoL (`BoxScoreTest`:
+losing mid laners 15% and supports 17% of lost games with 7+ deaths; `RoleDeathsTest`: mid above the ADC in kills;
+`StaffTest`: elite staff 53%); catching is now for MLBB, HoK and Wild Rift only. Re-run after the fixes: those five,
+`MobaBalanceTest` and the 15 other MOBA-playing tests pass (LoL losers' 7+ death games 13% / 14%, elite staff 60%).
+New checks: off-season swings both ways with breakouts and slumps and little carry-over (`SwingTest`), expansion
+teams from the history database or new divisions that start with no players (`ExpansionTest`), real academies,
+five nationalities with naturalisation and no cap-tying, qualification notes for every qualifier. Release (5.1 MB,
+not debuggable) and debug (20 MB) APKs built and signature-checked; not run on a device.
+
 ## 4. Known issues
 
 | Priority | Issue | Reproduce | Why it is not fixed here |
@@ -258,4 +271,4 @@ on a device.
 | low | The quick model (fast simulation, second-tier leagues) and the positional engine give different results for the same seed by design | — | by design: whichever model played a series, its stored record is what every screen shows |
 | by design (December 2026) | Simulated matches keep no 2D replay (they heated phones); only series watched live keep one | Watch → Watched live | asked for; the 2D engines are unchanged and watched live |
 | medium | Phone heat and lag measured only on the build machine | `DayPhaseProbeTest` | no device here: the thermal readings (Android 10+ status, Android 11+ headroom), frame times and temperatures need a phone |
-| medium (partly improved) | MLBB, HoK and Wild Rift: the losing side shows more creep score a minute than the winners (+19 / +38 / +28 % in the December build, 40 games each) | `UEM_FARM=1 …FarmDiagTest` | wave catching and invading by the team ahead are in (forty-first follow-up); most of the gap is the losers clearing the winners' waves under their own towers, which the engine credits as farm |
+| medium (partly improved) | MLBB, HoK and Wild Rift: the losing side shows more creep score a minute than the winners (+19 / +38 / +28 % in the December build, 40 games each) | `UEM_FARM=1 …FarmDiagTest` | wave catching and invading by the team ahead are in (forty-first follow-up; catching in those three games only, LoL winners +2 %, Dota 2 +5 %); most of the gap is the losers clearing the winners' waves under their own towers, which the engine credits as farm |

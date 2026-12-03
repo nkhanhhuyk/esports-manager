@@ -1925,4 +1925,28 @@ side lanes safely).
 * Catching is for MLBB, Honor of Kings and Wild Rift only. In LoL it widened the gap (2% → 5%), gave losing mid
   laners and supports more games with 7+ deaths than the pro-play caps (`BoxScoreTest`: 15% and 17%), put the mid laner
   above the ADC in kills (`RoleDeathsTest`) and blunted the staff effect (`StaffTest`: elite staff 63% → 53%); Dota 2
-  did not need it.
+  did not need it. After the change (`FarmDiagTest`, 40 games a game): the LoL winners farm 2% more than the losers,
+  Dota 2 5% more; MLBB, HoK and Wild Rift as above (losers +19 / +38 / +28%).
+
+### Tests and builds
+
+* New: `SwingTest` (off-season swings both ways, breakouts and slumps, the young gain and the old lose, uneven
+  attribute moves, little carry-over from one year to the next, ratings stay on the scale), `ExpansionTest` (expansion
+  places go to revived history teams, new divisions of organisations or clubs from below; new teams start with no
+  players and build a full roster from free agents and transfers), `AcademiesTest.realAcademies`,
+  `BatchFixesTest.regionCountsModerately`, `LinkAuditTest` (opt-in `UEM_LINKS=1`: every name on the main pages opens
+  its page).
+* Updated: `QualificationTest` (seeding by playoff placement, notes with named competitions), `NationsTest` (up to
+  five nationalities, naturalisation, no cap-tying), `FormatsTest` (regional finals wherever a league has three or more
+  places), `TickerShotTest` (scrolling back up under the strip).
+* Full suite: 182 tests, 15 skipped (opt-in probes), 46 minutes: 177 passed, 5 failed. Two were already fixed when the
+  run ended (it had compiled before them): `BatchFixesTest.pacificLowerLeaguesFeedTheLcp` (a historical
+  Karmine Corp Blue and the real academy shared a name; the history record is now "(archived)") and `FormatsTest`
+  (it still expected no regional finals with four places). The other three were the LoL wave catching above
+  (`BoxScoreTest`, `RoleDeathsTest`, `StaffTest`). After the fixes, those five and `MobaBalanceTest` re-run: pass; and
+  every other test that plays MOBA games (`ClassKillsTest`, `ItemsTest`, `KdaTest`, `KillSpreadTest`, `MetaTest`,
+  `MobaCharBalanceTest`, `MobaSideTest`, `NeutralsTest`, `PositionImpactTest`, `QuickBoxScoreTest`,
+  `QuickCalibrationTest`, `ReplayTest`, `FightOutcomeTest`, `FarmDiagTest`) re-run: pass.
+* Two APKs, both version 2 and signed with the same key (either installs over the other and keeps the saves): the
+  release build to play (`esports-manager-native.apk`, 5.1 MB, not debuggable) and the debug build
+  (`esports-manager-native-debug.apk`, 20 MB, for crash reports). Not run on a phone or emulator here.
