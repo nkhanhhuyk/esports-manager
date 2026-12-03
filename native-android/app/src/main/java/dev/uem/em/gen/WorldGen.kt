@@ -451,7 +451,7 @@ object WorldGen {
      * Real academy rosters (academies.json): the academy of a real club gets its real academy's name and players
      * (a club with several real academies gets one academy with all of them). A player already in the world (on a
      * main roster) stays on that roster; positions the snapshot leaves empty are filled by the academy's scouts as for
-     * any academy. Each player has his own random stream, so the rest of the world comes out as without the file.
+     * any academy. Each player has its own random stream, so the rest of the world comes out as without the file.
      */
     private fun applyRealAcademies(b: Build) {
         val w = b.world
@@ -472,6 +472,9 @@ object WorldGen {
             val merged = e["merged_from"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
             val srcs = e["source_urls"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
             academy.name = e.str("name")!!
+            // The history database may hold the same club's earlier record under this name (Karmine Corp Blue): it
+            // keeps its history as "<name> (archived)", as the data names such records, so no two teams share a name.
+            for (o in w.teams) if (o !== academy && o.titleId == titleId && !o.active && o.name.equals(academy.name, ignoreCase = true)) o.name = "${o.name} (archived)"
             e.str("short")?.takeIf { it.isNotBlank() && it.length <= 6 }?.let { academy.short = it }
             academy.real = true
             academy.realSrc = srcs.firstOrNull() ?: ""
