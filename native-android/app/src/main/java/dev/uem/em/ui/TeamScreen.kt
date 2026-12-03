@@ -596,11 +596,17 @@ private fun TeamTransfers(vm: GameVm, w: World, team: Team) {
 /** A national team: the current squad's announcement (or when the next one is named) and earlier squads, with the selectors' reasons. */
 @Composable
 private fun NationalSquads(vm: GameVm, w: World, team: Team) {
-    val picks = w.squads.filter { it.teamId == team.id }.reversed()
+    val all = w.squads.filter { it.teamId == team.id }.reversed()
+    // The squads of one year at a time (the latest first).
+    val years = all.map { Dates.year(it.day) }.distinct()
+    var yi by androidx.compose.runtime.saveable.rememberSaveable(team.id) { androidx.compose.runtime.mutableIntStateOf(0) }
+    val year = years.getOrNull(yi) ?: years.firstOrNull()
+    val picks = all.filter { Dates.year(it.day) == year }
     Card("Squad selections") {
         if (team.roster.isEmpty()) Muted("No squad between events: the selectors name one ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before each event this nation plays, and it steps down when the event ends.", 12)
-        if (picks.isEmpty()) Muted("No squad named yet.", 12)
-        for ((i, sp) in picks.take(4).withIndex()) {
+        if (all.isEmpty()) Muted("No squad named yet.", 12)
+        if (years.size > 1) Select("Year", years.map { "$it" }, years.indexOf(year)) { yi = it }
+        for ((i, sp) in picks.withIndex()) {
             val t = Catalogue.get(sp.titleId)
             Text("${Dates.format(sp.day)} · ${w.comps.getOrNull(sp.compId)?.name ?: "an event"}", color = if (i == 0) Ui.text else Ui.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
             for ((k, pid) in sp.players.withIndex()) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
@@ -616,14 +622,20 @@ private fun NationalSquads(vm: GameVm, w: World, team: Team) {
                     Column(Modifier.weight(1f)) { StaffChip(s, vm); Muted("${dev.uem.em.mgmt.Staffing.label(s)} · ${sp.coachNotes.getOrElse(k) { "" }}", 10) }
                 }
             }
-            if (sp.newIn.isNotEmpty() || sp.dropped.isNotEmpty()) Muted("In: ${sp.newIn.joinToString { w.players[it].handle }.ifEmpty { "none" }} · out: ${sp.dropped.joinToString { w.players[it].handle }.ifEmpty { "none" }}", 11)
-            if (sp.snubs.isNotEmpty()) Muted("Left out: ${sp.snubs.joinToString { w.players[it].handle }}", 11)
+            // Who came in, who dropped out and who was left out: each name opens the player.
+            @Composable fun names(label: String, ids: List<Int>) = FlowRow(Modifier.fillMaxWidth()) {
+                Text("$label: ", color = Ui.muted, fontSize = 11.sp)
+                if (ids.isEmpty()) Text("none", color = Ui.muted, fontSize = 11.sp)
+                ids.forEachIndexed { j, pid -> PlayerLink(w, pid, color = Ui.accent, size = 11.sp); if (j < ids.size - 1) Text(", ", color = Ui.muted, fontSize = 11.sp) }
+            }
+            if (sp.newIn.isNotEmpty() || sp.dropped.isNotEmpty()) { names("In", sp.newIn); names("Out", sp.dropped) }
+            if (sp.snubs.isNotEmpty()) names("Left out", sp.snubs)
         }
         val past = team.history.filter { it.compId >= 0 }.reversed()
         if (past.isNotEmpty()) {
             Gap(6)
             Text("Squads that played", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            for (h in past.take(8)) Muted("${w.comps.getOrNull(h.compId)?.short ?: h.season.toString()}: ${if (h.position > 0) "${h.position}. · " else ""}${h.w}-${h.l} · " + h.roster.joinToString { w.players[it].handle }, 11)
+            for (h in past.filter { year == null || it.season == year || w.comps.getOrNull(it.compId)?.season == year }.take(8)) Muted("${w.comps.getOrNull(h.compId)?.short ?: h.season.toString()}: ${if (h.position > 0) "${h.position}. · " else ""}${h.w}-${h.l} · " + h.roster.joinToString { w.players[it].handle }, 11)
         }
     }
 }

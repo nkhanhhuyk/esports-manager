@@ -24,7 +24,9 @@ class AcademiesTest {
             val parent = w.teams[a.parentId]
             assertTrue("${a.name} in its parent's league", a.leagueId < 0 || a.leagueId != parent.leagueId)
             if (w.leagues.getOrNull(parent.leagueId)?.tier != 1) assertTrue("${a.name}: a second-division club's second team plays no league", a.leagueId < 0)
-            assertTrue("${a.name} has a roster", a.roster.size >= dev.uem.em.titles.Catalogue.get(a.titleId).teamSize)
+            // Academies the game creates start with no players: they sign young players off the solo queue ladders
+            // (academiesScoutTheLadder). Real academy teams of the data keep their real rosters.
+            if (!a.real) assertTrue("${a.name} starts with no players", a.roster.isEmpty())
         }
         // LoL, MLBB, HoK and Wild Rift: every top-league club's second team plays (an academy league or a Challengers division).
         for (a in w.teams.filter { it.parentId >= 0 && it.titleId in dev.uem.em.mgmt.Academies.LEAGUE_TITLES }) {
@@ -32,7 +34,67 @@ class AcademiesTest {
         }
     }
 
+    /**
+     * Academies start empty and fill from the solo queue ladders with young players (21 or younger, or ladder amateurs
+     * up to 23), position by position; free agents whose contracts ended (season end, AI refill) never join one.
+     */
+    @Test
+    fun academiesScoutTheLadder() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "acadlad", "A", Dates.day(2026, 11, 21))
+        val start = w.day
+        val acads = w.teams.filter { it.active && it.parentId >= 0 && it.kind.isEmpty() && !it.real }
+        assertTrue("generated academies start empty", acads.all { it.roster.isEmpty() })
+        dev.uem.em.game.Advance.run(w, 21)
+        fun joinedSince(a: dev.uem.em.model.Team, day: Int) = a.roster.map { w.players[it] }.filter { p -> p.career.lastOrNull { it.teamId == a.id }?.day ?: -1 >= day }
+        val sb = StringBuilder()
+        var full = 0; var old = 0; var older = 0; var found = 0; var fromPool = 0
+        for (a in acads) {
+            val t = dev.uem.em.titles.Catalogue.get(a.titleId)
+            val ps = a.roster.map { w.players[it] }
+            if (t.lineup.all { r -> ps.any { it.mainRole == r } }) full++
+            for (p in ps) {
+                // Age when signed (a player signed at 21 may have turned 22 since); ladder amateurs may be up to 23.
+                val e = p.career.lastOrNull { it.teamId == a.id }
+                val age = Dates.ageAt(p.birth, e?.day ?: w.day)
+                if (age > 23) { old++; if (sb.length < 900) sb.append("${p.handle} (signed at $age, ${e?.type}) in ${a.name}; ") }
+                if (age > 21) older++
+                if (p.career.any { it.type == "amateur" && it.day >= start }) found++ else fromPool++
+            }
+        }
+        println("academies ${acads.size}: ${full} cover every position after 21 days; signed ${found} new ladder finds and ${fromPool} unsigned young players; signed at 22-23 (ladder amateurs) $older; too old $old: $sb")
+        assertTrue("academies cover every position after three weeks: $full of ${acads.size}", full >= acads.size * 0.9)
+        assertTrue("only young players: $sb", old == 0)
+        assertTrue("mostly 21 or younger: $older of ${found + fromPool} signed at 22-23", older <= (found + fromPool) / 20)
+        // A season's end: contracts end and AI clubs refill from the free agents; academies take none of them.
+        val before = w.day
+        val seniors = w.players.filter { !it.retired && it.teamId < 0 && Dates.ageAt(it.birth, w.day) >= 24 }.map { it.id }.toSet()
+        dev.uem.em.game.Advance.fillRosters(w)
+        dev.uem.em.mgmt.Market.daily(w)
+        val took = acads.flatMap { a -> joinedSince(a, before).filter { it.id in seniors }.map { "${it.handle} -> ${a.name}" } }
+        assertTrue("senior free agents signed by academies: $took", took.isEmpty())
+    }
+
     /** A club relegated into the lower league its academy plays in (as the Challengers division): the academy leaves it. */
+    /** Academies judge a prospect's potential through their scouts: a club with better scouts misreads it less. */
+    @Test
+    fun scoutsJudgePotential() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "acadscout", "A", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        val orgs = w.orgs.filter { o -> o.teams.any { Academies.isAcademy(w.teams[it]) } }
+        val best = orgs.maxBy { dev.uem.em.mgmt.Staffing.scouting(w, it.id) }
+        val worst = orgs.minBy { dev.uem.em.mgmt.Staffing.scouting(w, it.id) }
+        val young = w.players.filter { it.titleId == "lol" && !it.retired && Academies.canSign(w, it) }.take(400)
+        fun err(orgId: Int) = young.map { kotlin.math.abs(Academies.seenPa(w, orgId, it) - it.pa) }.average()
+        val (eb, ew) = err(best.id) to err(worst.id)
+        println("scouting ${dev.uem.em.mgmt.Staffing.scouting(w, best.id).toInt()} misreads potential by %.1f; scouting ${dev.uem.em.mgmt.Staffing.scouting(w, worst.id).toInt()} by %.1f".format(eb, ew))
+        assertTrue(young.size >= 100)
+        // The same club always reads the same player the same way.
+        assertTrue(young.all { Academies.seenPa(w, worst.id, it) == Academies.seenPa(w, worst.id, it) })
+        if (dev.uem.em.mgmt.Staffing.scouting(w, best.id) - dev.uem.em.mgmt.Staffing.scouting(w, worst.id) >= 15) assertTrue("better scouts misread less: $eb vs $ew", eb < ew)
+        assertTrue(ew <= 8.0)
+    }
+
     @Test
     fun parentRelegatedIntoItsAcademysDivision() {
         TestData.init()

@@ -33,9 +33,13 @@ class CareerModesTest {
             val parent = w.teams[a.parentId]
             assertEquals(parent.orgId, a.orgId)
             assertTrue("academy never in its parent's league", a.leagueId != parent.leagueId)
-            assertTrue(a.roster.size >= Catalogue.get(a.titleId).teamSize)
+            // The game's academies start with no players (real academy teams keep their real rosters) ...
+            if (!a.real) assertTrue("${a.name} starts empty", a.roster.isEmpty())
             assertTrue(a.dataNote.isNotBlank())
         }
+        // ... and fill from the solo queue ladders.
+        Academies.fillAll(w)
+        for (a in academies) assertTrue("${a.name}: ${a.roster.size}", a.roster.size >= Catalogue.get(a.titleId).teamSize)
         // Move a player down and back up.
         val t1 = w.teams.first { it.name == "T1" }
         val ac = Academies.of(w, t1)!!
@@ -51,6 +55,10 @@ class CareerModesTest {
         val jungler = gen.roster.map { w.players[it] }.filter { it.roles[0] == "jungle" }
         for (j in jungler) { gen.roster.remove(j.id); j.teamId = -1 }
         val acG = Academies.of(w, gen)!!
+        // (The academy's jungler is whoever its scouts found on the ladder: make sure the best one is ready for the main team.)
+        val ready = dev.uem.em.sim.Lineups.strength(w, gen) - 20
+        val jung = acG.roster.map { w.players[it] }.filter { it.roles[0] == "jungle" && dev.uem.em.sim.Lineups.available(w, it) }.maxBy { it.ca }
+        if (jung.ca < ready) jung.ca = ready + 1
         val before = acG.roster.size
         assertTrue(Academies.aiPromote(w, gen))
         assertTrue(gen.roster.any { w.players[it].roles[0] == "jungle" })

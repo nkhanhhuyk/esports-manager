@@ -117,12 +117,18 @@ class BatchFixesTest {
     fun callUpsFollowForm() {
         val kr = w.players.filter { it.titleId == "lol" && it.nat == "KR" && !it.retired && it.mainRole == "mid" }.sortedByDescending { it.ca }
         val star = kr[0]; val other = kr[3]
-        // The lesser player has a great season, the star a poor one.
-        star.stats.add(SeasonLine(w.season, "lol", star.teamId, gp = 30, ratingSum = 30 * 0.7))
-        other.stats.add(SeasonLine(w.season, "lol", other.teamId, gp = 30, ratingSum = 30 * 1.6))
-        assertTrue(Extras.selectionScore(w, other) > Extras.selectionScore(w, star))
-        val team = Extras.callUp(w, Extras.nationalTeam(w, "lol", "KR"))
-        assertTrue(other.id in team.roster)
+        // Recent form (the latest split and internationals): the lesser player has a great split, the star a poor one.
+        val c = w.comps.first { it.titleId == "lol" && it.leagueId >= 0 && it.split > 0 && it.season >= w.season - 1 }
+        val start0 = c.startDay
+        c.startDay = w.day - 20
+        c.pstats[star.id] = dev.uem.em.model.CompStats(star.teamId, gp = 30, w = 10, r = 30 * 0.7)
+        c.pstats[other.id] = dev.uem.em.model.CompStats(other.teamId, gp = 30, w = 25, r = 30 * 1.6)
+        dev.uem.em.mgmt.Nations.forgetForm()
+        try {
+            assertTrue(dev.uem.em.mgmt.Nations.nationalScore(w, other) > dev.uem.em.mgmt.Nations.nationalScore(w, star))
+            val team = Extras.callUp(w, Extras.nationalTeam(w, "lol", "KR"))
+            assertTrue(other.id in team.roster)
+        } finally { c.startDay = start0; c.pstats.remove(star.id); c.pstats.remove(other.id); dev.uem.em.mgmt.Nations.forgetForm() }
     }
 
     @Test

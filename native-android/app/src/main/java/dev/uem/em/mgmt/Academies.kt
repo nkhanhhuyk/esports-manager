@@ -82,7 +82,7 @@ object Academies {
     class Result(val ok: Boolean, val text: String, val team: Team? = null)
 
     /** Found an academy for [parent] (paid by its organisation). */
-    fun found(w: World, parent: Team, charge: Boolean = true, rng: Rng = Rng.derive(w.seed, "academy", parent.id, w.day), joinLeague: Boolean = true, realStaff: Boolean = true): Result {
+    fun found(w: World, parent: Team, charge: Boolean = true, rng: Rng = Rng.derive(w.seed, "academy", parent.id, w.day), joinLeague: Boolean = true, realStaff: Boolean = true, fill: Boolean = false): Result {
         if (isAcademy(parent)) return Result(false, "An academy cannot have its own academy.")
         if (parent.nationalOf.isNotEmpty()) return Result(false, "National teams have no academy.")
         if (of(w, parent) != null) return Result(false, "${parent.name} already has an academy.")
@@ -96,15 +96,18 @@ object Academies {
         val team = Team(w.teams.size, org.id, parent.titleId, "${parent.name} Academy", (parent.short.take(4) + ".A"), parent.region, leagueId = league?.id ?: -1,
             style = parent.style, aggression = parent.aggression, chemistry = 55.0, elo = parent.elo - 180, metaAdapt = parent.metaAdapt - 4, coach = clamp(parent.coach - 10, 25.0, 85.0),
             real = false, dataNote = if (parent.real) "Academy of a real organisation: generated roster (no verified academy roster source)" else "Fictional academy team (generated roster)", parentId = parent.id)
+        team.foundedDay = w.day
         w.teams.add(team)
         org.teams.add(team.id)
         league?.teamIds?.add(team.id)
+        // A new academy has no players: its scouts sign young players off the solo queue ladders ([scoutDaily]).
+        // `fill` (tests and tools only) gives it a generated roster at once, as academies used to start.
+        val roles = if (fill) t.lineup + t.lineup.take(2) else emptyList()
         val ctx = GenCtx(w, rng)
-        for (p in w.players) ctx.handles.add(p.handle.lowercase())
+        if (fill) for (p in w.players) ctx.handles.add(p.handle.lowercase())
         val pop = Catalogue.POPULARITY[t.id]!!
         val regs = GameData.expand(parent.region)
         val mean = clamp(Lineups.strength(w, parent) - 13, 38.0, 68.0)
-        val roles = t.lineup + t.lineup.take(2)
         for (roleId in roles) {
             val p = PlayerGen.generate(ctx, t.id, roleId, GameData.pickNationality(rng, regs, t.isMoba, pop), rng.int(16, 19), clamp(rng.normal(mean, 3.0), 30.0, 80.0), rng.normal(5.0, 3.0))
             join(w, p, team, "academy")
@@ -117,7 +120,140 @@ object Academies {
         Staffing.fill(w, team, rng, pool = if (realStaff) null else ArrayList(), news = false)
         team.lineup = Lineups.auto(w, team)
         val where = if (league != null) "It joins ${league.name} (Challengers) — fixtures start with the next split." else "Your region has no Challengers league, so it trains and scrims as a development squad."
-        return Result(true, "${team.name} founded. $where", team)
+        return Result(true, "${team.name} founded. $where" + if (!fill) " It starts with no players: sign young players from the solo queue ladder (a free agent's page, Sign to the academy); the academy staff fill any position still empty two weeks before its first match." else "", team)
+    }
+
+    /** Academies sign young players: 21 or younger, or an amateur off the ladder who has never played professionally (up to 23). */
+    const val MAX_AGE = 21
+    fun canSign(w: World, p: Player): Boolean {
+        val age = dev.uem.em.core.Dates.ageAt(p.birth, w.day)
+        return age <= MAX_AGE || (p.amateur && age <= 23)
+    }
+
+    /** What an academy's scouts see in a ladder player: potential first, then ability, then the ladder rating. */
+    fun prospectValue(p: Player) = 0.55 * p.pa + 0.45 * p.ca + ((p.soloMmr - 2300) / 60).coerceIn(-4.0, 8.0)
+
+    /**
+     * The potential a club's scouts see in a young player: the ladder shows what a player can do now, but potential is a
+     * judgement. A club with a weak scouting department (its scouts' and general manager's judgement) misreads it by up
+     * to ~9 points either way, a strong one by ~2; the same club always reads the same player the same way.
+     */
+    fun seenPa(w: World, orgId: Int, p: Player, sd: Double = misread(w, orgId)): Double = p.pa + Rng.of("seen-pa|$orgId|${p.id}").normal(0.0, sd)
+
+    /** How far a club's scouts misread potential (a standard deviation, in rating points). */
+    fun misread(w: World, orgId: Int) = ((100 - Staffing.scouting(w, orgId)) / 8.0).coerceIn(1.5, 9.0)
+
+    /** [prospectValue] as a club's scouts see it ([seenPa]). */
+    fun seenValue(w: World, orgId: Int, p: Player, sd: Double = misread(w, orgId)) = 0.55 * seenPa(w, orgId, p, sd) + 0.45 * p.ca + ((p.soloMmr - 2300) / 60).coerceIn(-4.0, 8.0)
+
+    /** The level an academy of this club scouts for (its main team's strength, less a development gap). */
+    private fun level(w: World, academy: Team) = clamp((parent(w, academy)?.let { Lineups.strength(w, it) } ?: 60.0) - 13, 38.0, 68.0)
+
+    /** Young unsigned players of a position on the academy's ladder (its region's servers), best prospects first (as its scouts see them). */
+    fun ladderProspects(w: World, academy: Team, role: String?, pool: List<Player>? = null): List<Player> {
+        val regs = GameData.expand(academy.region).toSet()
+        val sd = misread(w, academy.orgId)
+        return (pool ?: w.players).asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == academy.titleId && (role == null || it.mainRole == role) && canSign(w, it) && GameData.regionOf(it.nat) in regs }
+            .map { it to seenValue(w, academy.orgId, it, sd) }.sortedByDescending { it.second }.take(12).map { it.first }.toList()
+    }
+
+    /** Scouts find a young player on the ladder of the academy's region (the ladder is far bigger than the names the world tracks). */
+    private fun discover(w: World, ctx: GenCtx, academy: Team, role: String, rng: Rng): Player {
+        val t = Catalogue.get(academy.titleId)
+        val regs = GameData.expand(academy.region)
+        val p = PlayerGen.generate(ctx, t.id, role, GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!), rng.int(16, 19), clamp(rng.normal(level(w, academy), 3.5), 30.0, 80.0), rng.normal(5.0, 3.0))
+        p.amateur = true
+        p.soloGrind = rng.float(0.3, 1.0)
+        p.soloMmr = SoloQueue.target(w, p, 18.0) + rng.normal(0.0, 50.0)
+        p.soloPeak = p.soloMmr
+        p.career.add(CareerEntry(w.season, w.day, -1, "amateur"))
+        return p
+    }
+
+    /** You sign a young free agent (or a ladder amateur) straight to your academy on a youth deal. */
+    fun userSign(w: World, p: Player, academy: Team): Result {
+        if (p.teamId >= 0) return Result(false, "${p.handle} is under contract.")
+        if (!canSign(w, p)) return Result(false, "Academies sign young players: ${p.handle} is ${dev.uem.em.core.Dates.ageAt(p.birth, w.day)} (21 or younger, or a ladder amateur up to 23).")
+        if (academy.roster.size >= Deals.maxRoster(academy.titleId)) return Result(false, "${academy.name} already have ${academy.roster.size} players.")
+        val salary = Economy.expectedSalary(p, region = academy.region) * 0.6
+        if (w.orgs[academy.orgId].balance < salary * 0.25) return Result(false, "Not enough money for the signing.")
+        Market.signYouth(w, p, academy, 2)
+        w.scouting[p.id] = 100
+        academy.lineupSig = 0
+        return Result(true, "${p.handle} joins ${academy.name} on a youth deal until the end of ${p.contractEnd} (${formatMoney(p.salary)} per season).")
+    }
+
+    /** Your academy's staff leave you its first week to sign players yourself (unless a match is two weeks away or less); then they fill what is still empty. */
+    private fun staffFills(w: World, academy: Team): Boolean {
+        if (academy.foundedDay < 0 || w.day - academy.foundedDay >= 7) return true
+        val next = w.fixtures.firstOrNull { !it.done && it.day >= w.day && (it.a == academy.id || it.b == academy.id) }
+        return next != null && next.day - w.day <= 14
+    }
+
+    /** Every academy fills its roster now (positions, then one substitute): the season's turn, tests and tools. */
+    fun fillAll(w: World, rng: Rng = Rng.derive(w.seed, "academy-fill", w.day)) = scoutDaily(w, rng, perDay = 8, wait = false)
+
+    /**
+     * Daily: academies scout the solo queue ladders. A position nobody plays comes first, then one substitute; now and
+     * then an academy signs a clearly better prospect for its weakest position. Only young players (see [canSign]):
+     * an unsigned one of the region's ladder when one is good enough (as the club's scouts judge potential), else a new
+     * name the scouts found there. Your academy: its staff wait a week after it is founded (less when a match is two
+     * weeks away), so you can pick from the ladder yourself first.
+     */
+    fun scoutDaily(w: World, rng: Rng, perDay: Int = 2, wait: Boolean = true) {
+        var ctx: GenCtx? = null
+        val pool: Map<String, List<Player>> by lazy { w.players.filter { it.teamId < 0 && !it.retired && canSign(w, it) }.groupBy { it.titleId } }
+        for (academy in w.teams) {
+            if (!academy.active || !isAcademy(academy) || academy.kind.isNotEmpty()) continue
+            // Up to `perDay` signings a day (a new academy fills in a few days): positions first, then a substitute.
+            for (k in 0 until perDay) if (!scoutOne(w, academy, rng, pool, wait) { ctx ?: GenCtx(w, rng).also { g -> for (x in w.players) g.handles.add(x.handle.lowercase()); ctx = g } }) break
+        }
+    }
+
+    /** One scouting step for an academy; false when it needs nobody (or waits). */
+    private fun scoutOne(w: World, academy: Team, rng: Rng, pool: Map<String, List<Player>>, wait: Boolean, gen: () -> GenCtx): Boolean {
+            val t = Catalogue.get(academy.titleId)
+            val user = w.isUserTeam(academy.id)
+            val players = academy.roster.map { w.players[it] }.filter { !it.retired }
+            val missing = t.lineup.firstOrNull { r -> players.none { it.mainRole == r } }
+            val need: String? = missing ?: if (players.size < t.teamSize + 1)
+                t.lineup.minByOrNull { r -> players.count { it.mainRole == r } } else null
+            if (user) {
+                if (need == null) return false
+                if (wait && !staffFills(w, academy)) {
+                    val subject = "Build ${academy.name} from the ladder"
+                    if (w.inbox.none { it.subject == subject }) w.inbox.add(dev.uem.em.model.Message(w.day, "Academy staff", subject,
+                        "${academy.name} needs players. Sign young players (21 or younger, or ladder amateurs up to 23) from the solo queue ladder: open a free agent's page and choose Sign to ${academy.short}. After a week (or when a match is two weeks away) the academy staff fill any position still empty."))
+                    return false
+                }
+            }
+            var role = need
+            var weakest: Player? = null
+            if (role == null) {
+                // A full academy: now and then a clearly better prospect for its weakest position (room permitting).
+                if (user || Market.frozen(w) || players.size >= t.teamSize + 3 || !rng.chance(0.004)) return false
+                val sd = misread(w, academy.orgId)
+                weakest = players.minByOrNull { seenValue(w, academy.orgId, it, sd) } ?: return false
+                role = weakest.mainRole
+            }
+            val lvl = level(w, academy)
+            // The scouts judge potential (seenPa): a club with good scouts finds the real prospects, a poor one misses some
+            // and signs a few who never come good.
+            val sd = misread(w, academy.orgId)
+            val found = ladderProspects(w, academy, role, pool[academy.titleId]).firstOrNull { p ->
+                p.teamId < 0 && (if (weakest != null) seenValue(w, academy.orgId, p, sd) > seenValue(w, academy.orgId, weakest, sd) + 4 else p.ca >= lvl - 6 || seenPa(w, academy.orgId, p, sd) >= lvl + 12)
+            }
+            val p = found ?: if (weakest != null) return false else {
+                val c = gen()
+                discover(w, c, academy, role, rng).also { c.handles.add(it.handle.lowercase()) }
+            }
+            Market.signYouth(w, p, academy, rng.int(1, 2))
+            if (user) {
+                w.scouting[p.id] = 100
+                w.inbox.add(dev.uem.em.model.Message(w.day, "Academy staff", "Academy signing: ${p.handle}", "${academy.name} had no ${t.role(role).name}, so the academy staff signed ${p.handle} (${dev.uem.em.core.Dates.ageAt(p.birth, w.day)}, ${SoloQueue.rank(p.titleId, p.soloMmr)}) off the solo queue ladder on a youth deal."))
+            }
+            academy.lineupSig = 0
+            return weakest == null
     }
 
     /**

@@ -236,7 +236,7 @@ object SoloQueue {
         val mine = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it].titleId }?.toSet() ?: return
         val star = w.players.filter { it.amateur && it.teamId < 0 && !it.retired && it.titleId in mine && w.day - it.career.lastOrNull()?.day.let { d -> d ?: 0 } < 31 }.maxByOrNull { it.soloMmr } ?: return
         val place = ladder(w, star.titleId, server(w, star)).indexOf(star) + 1
-        if (place in 1..50) w.inbox.add(Message(w.day, "Scouting", "Ladder talent: ${star.handle}", "${star.handle} (${Catalogue.get(star.titleId).short}, age ${Dates.ageAt(star.birth, w.day)}, ${GameData.countries[star.nat]?.name ?: star.nat}) is #$place on the ${GameData.regionName(server(w, star))} ladder (${rank(star.titleId, star.soloMmr, place)}) and has never played professionally. Solo queue skill does not always carry over: scout him before signing."))
+        if (place in 1..50) w.inbox.add(Message(w.day, "Scouting", "Ladder talent: ${star.handle}", "${star.handle} (${Catalogue.get(star.titleId).short}, age ${Dates.ageAt(star.birth, w.day)}, ${GameData.countries[star.nat]?.name ?: star.nat}) is #$place on the ${GameData.regionName(server(w, star))} ladder (${rank(star.titleId, star.soloMmr, place)}) and has never played professionally. Solo queue skill does not always carry over: scout them before signing."))
     }
 
     /** A server's ladder, best first (all servers when `server` is null). */
@@ -265,9 +265,9 @@ object SoloQueue {
         val expected = TOP + (p.ca - 70) * 42
         val gap = p.soloMmr - expected
         return when {
-            gap > 180 -> "Solo queue star: ranks well above his professional level (mechanics ahead of teamwork and game sense)"
-            gap < -180 -> "Ranks below his professional level (queues little, or his strength is teamwork and shotcalling)"
-            else -> "Ladder rank in line with his professional level"
+            gap > 180 -> "Solo queue star: ranks well above their professional level (mechanics ahead of teamwork and game sense)"
+            gap < -180 -> "Ranks below their professional level (queues little, or their strength is teamwork and shotcalling)"
+            else -> "Ladder rank in line with their professional level"
         }
     }
 }

@@ -350,6 +350,8 @@ class Team(
     var shown: MutableMap<String, ShownStat> = HashMap(),
     /** National teams: the competition the current squad was selected for (-1: no squad; the team is empty between events). */
     var squadFor: Int = -1,
+    /** Academies: the day the academy was founded (it starts with no players; -1 in older saves). */
+    var foundedDay: Int = -1,
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */

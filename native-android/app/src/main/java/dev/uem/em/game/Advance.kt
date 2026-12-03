@@ -499,6 +499,8 @@ object Advance {
         dev.uem.em.mgmt.Career.youthIntake(w)
         dev.uem.em.mgmt.Academies.aiFound(w)
         fillRosters(w)
+        // Academies left short by contracts ending refill from the solo queue ladders (young players only).
+        dev.uem.em.mgmt.Academies.scoutDaily(w, rng, perDay = 8)
         // Your teams too: a lineup left short by contracts ending (or a hard salary cap) is covered at once.
         dev.uem.em.mgmt.Market.coverUserRosters(w)
         dev.uem.em.mgmt.Mentoring.aiSuccession(w)
@@ -520,7 +522,9 @@ object Advance {
     fun fillRosters(w: World) {
         val free = w.players.filter { !it.retired && it.teamId < 0 }.groupBy { it.titleId }.mapValues { (_, v) -> v.sortedByDescending { it.ca }.toMutableList() }
         for (team in w.teams) {
-            if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty()) continue
+            // Academies are not filled from the free agents (players whose contracts just ended): they sign young
+            // players off the solo queue ladders (Academies.scoutDaily).
+            if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty() || team.parentId >= 0) continue
             val t = Catalogue.get(team.titleId)
             val pool = free[team.titleId] ?: continue
             // Every position covered by a player whose main role it is first, then one substitute: a backup at the

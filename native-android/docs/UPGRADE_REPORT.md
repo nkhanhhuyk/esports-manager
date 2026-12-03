@@ -1751,3 +1751,70 @@ quote). The 2D MOBA engine (important series always use it) and the draft are no
   positions, which in MLBB (fighters are its EXP and jungle carries) only measured where fighters play.
 * Tests: 173 in the suite, 172 passed in the full run; `FightOutcomeTest` now plays 600 MLBB games (it read 0.80 against
   a limit of 0.80 in 120 games, 0.75 over 600) and passes. Not run on a phone or emulator.
+
+## Fortieth follow-up: national teams by recent form, academies built from the ladder, links and layout
+
+### National team selection
+
+* A nation picks its best players wherever they play: the same rules for a player at home and one abroad (before, the
+  form of a player in another region's league counted less). The level counts instead, by division only: a tier-1
+  league trusts the form fully; a second division half (and a 6-point level gap), lower divisions 0.4 (9 points), an
+  academy 0.5 (7 points), community / development circuits 0.3 (12 points); internationals count fully and a little
+  more (`Nations.tierLevel`, `Nations.nationalScore`).
+* Form is recent form, not the whole year: the latest league split each player played (with what followed it, such as
+  regional finals; and the split before while the latest has fewer than 10 games), plus the international events of
+  the last six months (`Nations.recentForm`). The reasons given for each pick name the competitions.
+* The national team page's squad selections have a Year dropdown; the names in each selection are links.
+
+### Competition pages
+
+* The gold tiles are links in every competition of every game: Champion opens the team; Competition MVP, Regular season
+  MVP, Playoffs MVP (and the stage / play-in MVPs) open the player, and the team under the name opens that team. Split
+  champions on league pages and in the events list are links too.
+
+### Layout
+
+* The followed team's strip over a competition page: not reproduced in a phone-sized render here (`TickerShotTest`:
+  the page title starts below the strip; scrolled, the page goes under it). Fixed defensively: the top bar and strip
+  are drawn above the page and the page is clipped to its own area, so no page can draw over them.
+* The floating "T1 ▾" switcher that covered content is gone: it is now the strip's first chip (tap it to search or
+  switch the followed team; "Open T1" opens the team page).
+
+### Academies
+
+* No senior free agents in academies: academies sign players 21 or younger, or amateurs off the ladder who never
+  played professionally (up to 23). The cases reported came from the generic roster filling and the free-agent market,
+  which treated academies like any team; both now skip academies (`Advance.fillRosters`, `Market.daily`,
+  `Market.coverUserRosters`).
+* New games: the game's academies start with no players (academy teams with real rosters in the data keep them). Each
+  day an academy missing a position scouts its region's solo queue ladder: the best young prospect there as its scouts
+  see them, or else an amateur its scouts find (16–19); up to two signings a day (eight at the season rollover), on
+  youth deals (60% of the usual wage, one or two years). In a new world every academy covers every position within
+  about three to six days (`AcademiesTest`: 329 of 329 academies within 21 days, the test asks for 90%; 5% or fewer
+  signed at 22–23).
+* Scouting matters: potential is a judgement. A club's scouts (the scouting department's judgement, or the general
+  manager's) misread a prospect's potential by about 2–3 points (good scouts) to 7–8 (none), the same way every time
+  for the same club and player (`Academies.seenPa`). Good scouting finds the real prospects; poor scouting signs a few
+  who never come good. A full AI academy now and then replaces its weakest player with a clearly better prospect.
+* Your academy: its staff wait a week (or until a match is two weeks away) so you can build it yourself: on a young free
+  agent's page, "Sign to <academy> (youth deal)"; an inbox message explains. After that the staff fill any position
+  still empty and tell you who they signed.
+* Existing saves keep their academy rosters; the new rules apply from now on.
+* Neutral wording: the contract reminder and the solo queue scouting notes no longer use gendered pronouns.
+
+### Simulation: the winners' farm (still open)
+
+Measured on the full engines (`FarmDiagTest`, opt-in `UEM_FARM=1`, 60 games a game): the losers farm more creep score
+a minute than the winners in MLBB (+15%), Honor of Kings (+38%) and Wild Rift (+24%); LoL (winners +2%) and Dota 2
+(even) are about right. Two changes were tried and reverted, so the engine is unchanged in this build:
+
+* Each minion credited once: every core standing at a wave was credited with each minion that died (three grouped cores
+  farmed about 2.3 times the wave). Crediting each minion once lowered everyone's farm but the grouped winners' most
+  (MLBB −23%, HoK −37%, Wild Rift −34%, LoL −11%, Dota 2 −5%), and with less gold games got 1–5 minutes longer; the box
+  score scales and the fast model's tables would have to be refitted around it.
+* Wave control: a team grouped to push or waiting for an objective leaves its side laners on side waves on its half of
+  the map. The losers still farmed the open side lanes while the winners grouped (HoK −48%).
+
+What the measurements show: most of the losers' extra farm is in the open side lanes, while the winners group to push
+and take objectives. The next attempt is the losers' side of it (map control: a team that is behind cannot farm deep
+side lanes safely).

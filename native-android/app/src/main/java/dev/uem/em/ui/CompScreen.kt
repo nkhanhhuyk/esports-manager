@@ -146,7 +146,7 @@ private fun LeagueRow(vm: GameVm, w: World, splits: List<Competition>) {
             val champ = s.placements.firstOrNull()?.takeIf { s.done }
             if (champ != null) {
                 TeamPic(w.teams[champ], 22.dp)
-                Text(w.teams[champ].short, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(w.teams[champ].short, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { vm.go(Screen.Team(champ)) })
             } else Muted(if (s.status == 1) "live" else Dates.short(s.startDay), 10)
         }
     }
@@ -170,7 +170,7 @@ private fun CompRow(vm: GameVm, w: World, c: Competition) {
         if (c.done && c.placements.isNotEmpty()) Column(horizontalAlignment = Alignment.End) {
             Muted("Champion", 10)
             TeamPic(w.teams[c.placements[0]], 24.dp)
-            Text(w.teams[c.placements[0]].short, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(w.teams[c.placements[0]].short, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Team(c.placements[0])) })
         }
     }
 }
@@ -291,16 +291,18 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             val champ = c.placements.firstOrNull()?.takeIf { c.done }
             // An MVP for each stage once it is over (Regular Season MVP, Playoffs MVP, Swiss Stage MVP…), then the competition's.
             val stageMvps = if (c.stages.size >= 2) c.stages.indices.mapNotNull { si -> dev.uem.em.comp.Progress.stageMvp(w, c, si).takeIf { it >= 0 }?.let { si to it } } else emptyList()
-            val stageTiles = stageMvps.map { (si, pid) -> Tile("${c.stages[si].name} MVP", w.players[pid].handle, w.teams.getOrNull(c.stageStat(si, pid)?.teamId ?: -1)?.short, Ui.gold) }
+            // The gold names open the team or player (and the team under an MVP opens that team).
+            fun mvpTile(label: String, pid: Int, tid: Int) = Tile(label, w.players[pid].handle, w.teams.getOrNull(tid)?.short, Ui.gold, Screen.Player(pid), w.teams.getOrNull(tid)?.let { Screen.Team(it.id) })
+            val stageTiles = stageMvps.map { (si, pid) -> mvpTile("${c.stages[si].name} MVP", pid, c.stageStat(si, pid)?.teamId ?: -1) }
             Tiles(listOfNotNull(
                 Tile("Prize pool", formatMoney(c.prizePool)),
                 Tile("Teams", "${c.teamIds.size}", entrantSummary(c)),
                 Tile("Format", c.stages.joinToString(" / ") { "Bo${it.bestOf}" }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it) }),
-                if (champ != null) Tile("Champion", w.teams[champ].short, w.teams[champ].name, Ui.gold) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(c.status)),
-                if (c.mvp >= 0) Tile(if (c.stages.size >= 2 || playIn != null) "Competition MVP" else "MVP", w.players[c.mvp].handle, w.teams.getOrNull(teamInComp(w, c, c.mvp))?.short, Ui.gold) else null,
+                if (champ != null) Tile("Champion", w.teams[champ].short, w.teams[champ].name, Ui.gold, Screen.Team(champ)) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(c.status)),
+                if (c.mvp >= 0) mvpTile(if (c.stages.size >= 2 || playIn != null) "Competition MVP" else "MVP", c.mvp, teamInComp(w, c, c.mvp)) else null,
             ) + listOfNotNull(
                 // The play-in's (wildcard's) MVP, from its own games.
-                playIn?.takeIf { it.mvp >= 0 }?.let { p -> Tile("$piLabel MVP", w.players[p.mvp].handle, w.teams.getOrNull(teamInComp(w, p, p.mvp))?.short, Ui.gold) },
+                playIn?.takeIf { it.mvp >= 0 }?.let { p -> mvpTile("$piLabel MVP", p.mvp, teamInComp(w, p, p.mvp)) },
             ) + stageTiles + listOfNotNull(
                 Tile("Matches", "${c.stages.sumOf { s -> s.fixtureIds.count { w.fixtures[it].done } }} / ${c.stages.sumOf { it.fixtureIds.size }}", "played"),
             ))

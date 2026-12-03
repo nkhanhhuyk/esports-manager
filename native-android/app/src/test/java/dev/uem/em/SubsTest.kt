@@ -124,10 +124,24 @@ class SubsTest {
     fun shortAbsenceAcademyLongAbsenceSigning() {
         TestData.init(); BoxStore.clear()
         val w = WorldGen.create(TestData.source, "acad", "AC", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        // Academies start empty: they sign young players off the solo queue ladders.
+        Academies.fillAll(w)
         val t = Catalogue.get("lol")
         fun ready(pid: Int) = w.players[pid].let { it.roles[0] == "jungle" && Lineups.available(w, it) && Dates.ageAt(it.birth, w.day) >= t.minAge }
-        val team = w.teams.first { it.active && it.parentId < 0 && it.nationalOf.isEmpty() && !w.isUserTeam(it.id) && (Academies.of(w, it)?.roster?.count { ready(it) } ?: 0) >= 2 }
+        // A club whose starting line-up is otherwise complete (every starter available and old enough), with two academy junglers.
+        fun fit(pid: Int) = pid >= 0 && w.players[pid].let { Lineups.available(w, it) && Dates.ageAt(it.birth, w.day) >= t.minAge }
+        val team = w.teams.first { it.active && it.parentId < 0 && it.nationalOf.isEmpty() && !w.isUserTeam(it.id) && it.titleId == "lol" &&
+            Lineups.ensure(w, it).let { l -> l.size == t.teamSize && l.all { pid -> fit(pid) } &&
+                // nobody else in the line-up also plays jungle (they would be out too)
+                l.withIndex().none { (k, pid) -> t.lineupRoles[k].id != "jungle" && Subs.plays(w.players[pid], "jungle") } } &&
+            (Academies.of(w, it)?.roster?.count { ready(it) } ?: 0) >= 1 }
         val academy = Academies.of(w, team)!!
+        // A second academy jungler (for the call-up at the end), signed off the ladder like the academies do.
+        while (academy.roster.count { ready(it) } < 2) {
+            val p = w.players.filter { it.titleId == "lol" && it.teamId < 0 && !it.retired && it.roles.firstOrNull() == "jungle" && Lineups.available(w, it) &&
+                Dates.ageAt(it.birth, w.day) in t.minAge..Academies.MAX_AGE }.maxBy { it.ca }
+            dev.uem.em.mgmt.Market.signYouth(w, p, academy, 2)
+        }
         val slot = t.lineupRoles.indexOfFirst { it.id == "jungle" }
         // Every jungler of the main team is out for ten days.
         val junglers = team.roster.map { w.players[it] }.filter { Subs.plays(it, "jungle") }

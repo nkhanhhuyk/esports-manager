@@ -38,7 +38,7 @@ import dev.uem.em.model.World
 /**
  * The schedule strip under the top bar (like Basketball GM's): the last results and next matches of one team you
  * follow (or manage), updated day by day while a simulation runs; tap a result for its match page. The team is
- * picked with the button at the bottom right ([FollowSwitch]), which lists only teams you follow, with a search.
+ * picked with the first chip of the strip ([FollowSwitch]), which lists only teams you follow, with a search.
  */
 object Follow {
     /** Teams to choose from: yours, then the ones you follow. */
@@ -65,11 +65,16 @@ object Follow {
 @Composable
 fun FollowTicker(vm: GameVm, w: World) {
     val team = Follow.current(vm, w) ?: return
+    val choices = Follow.choices(w)
     // Refreshed with the screens (about once a second while simulating), not after every simulated day.
     val (past, next) = remember(vm.version, team) { Follow.schedule(w, team) }
-    if (past.isEmpty() && next.isEmpty()) return
-    Row(Modifier.fillMaxWidth().background(Ui.card).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(w.teams[team].short, color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { vm.go(Screen.Team(team)) })
+    if (past.isEmpty() && next.isEmpty() && choices.size <= 1) return
+    // The team switcher is the strip's first chip (it used to float over the pages, on top of their content).
+    Row(Modifier.fillMaxWidth().background(Ui.card).padding(start = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    FollowSwitch(vm, w, choices, team)
+    Spacer(Modifier.width(6.dp))
+    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (past.isEmpty() && next.isEmpty()) Text("No recent or scheduled matches", color = Ui.muted, fontSize = 11.sp, maxLines = 1)
         for (f in past) {
             val mine = if (f.a == team) 0 else 1
             val won = f.winner == team
@@ -88,20 +93,18 @@ fun FollowTicker(vm: GameVm, w: World) {
             }
         }
     }
+    }
 }
 
-/** The button at the bottom right: which followed team the schedule strip shows (with a search). */
+/** The strip's first chip: which followed team the schedule strip shows (with a search, and a way to the team's page). */
 @Composable
-fun FollowSwitch(vm: GameVm, w: World, modifier: Modifier) {
-    val choices = Follow.choices(w)
-    if (choices.isEmpty()) return
-    val cur = Follow.current(vm, w) ?: return
+private fun FollowSwitch(vm: GameVm, w: World, choices: List<Int>, cur: Int) {
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    Row(modifier.background(Ui.card2, RoundedCornerShape(20.dp)).border(1.dp, Ui.line, RoundedCornerShape(20.dp)).clickable { open = true }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        TeamPic(w.teams[cur], 20.dp)
-        Spacer(Modifier.width(6.dp))
-        Text(w.teams[cur].short, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(" ▾", color = Ui.muted, fontSize = 11.sp)
+    Row(Modifier.background(Ui.card2, RoundedCornerShape(16.dp)).border(1.dp, Ui.line, RoundedCornerShape(16.dp)).clickable { if (choices.size > 1) open = true else vm.go(Screen.Team(cur)) }.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        TeamPic(w.teams[cur], 18.dp)
+        Spacer(Modifier.width(5.dp))
+        Text(w.teams[cur].short, color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (choices.size > 1) Text(" ▾", color = Ui.muted, fontSize = 10.sp)
     }
     if (open) {
         var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
@@ -125,6 +128,7 @@ fun FollowSwitch(vm: GameVm, w: World, modifier: Modifier) {
                     }
                 }
             },
+            dismissButton = { TextButton(onClick = { open = false; vm.go(Screen.Team(cur)) }) { Text("Open ${w.teams[cur].short}", color = Ui.accent) } },
             confirmButton = { TextButton(onClick = { open = false }) { Text("Close", color = Ui.accent) } })
     }
 }

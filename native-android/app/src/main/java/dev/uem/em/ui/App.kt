@@ -70,6 +70,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -187,11 +189,8 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
  */
 @Composable
 private fun Shell(vm: GameVm, w: World, openMenu: () -> Unit, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
+    // The followed team's switcher is the first chip of the schedule strip under the top bar (nothing floats over the pages).
     ShellBody(vm, w, openMenu, content)
-    // Which followed team the schedule strip shows (bottom right, above the tab bar).
-    FollowSwitch(vm, w, Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Bottom)).padding(end = 12.dp, bottom = 76.dp))
-    }
 }
 
 @Composable
@@ -202,12 +201,14 @@ private fun ShellBody(vm: GameVm, w: World, openMenu: () -> Unit, content: @Comp
         if (rail) Row(Modifier.fillMaxSize()) {
             NavRail(vm, tall)
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                TopBar(vm, w, openMenu, WindowInsetsSides.Top + WindowInsetsSides.End)
-                Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Bottom))) { content() }
+                Box(Modifier.zIndex(1f)) { TopBar(vm, w, openMenu, WindowInsetsSides.Top + WindowInsetsSides.End) }
+                Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Bottom))) { content() }
             }
         } else Column(Modifier.fillMaxSize()) {
-            TopBar(vm, w, openMenu, WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-            Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { content() }
+            // The top bar (with the schedule strip) is drawn above the page and the page is clipped to its own area, so a
+            // page never draws over the strip (scrolling, overscroll stretch or a page changing size under it).
+            Box(Modifier.zIndex(1f)) { TopBar(vm, w, openMenu, WindowInsetsSides.Top + WindowInsetsSides.Horizontal) }
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { content() }
             BottomBar(vm)
         }
     }

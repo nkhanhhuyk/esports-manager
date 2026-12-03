@@ -85,7 +85,8 @@ fun Bar(v: Double, max: Double = 100.0, color: Color = Ui.accent, modifier: Modi
     }
 }
 
-class Tile(val label: String, val value: String, val sub: String? = null, val color: Color = Ui.text)
+/** A headline tile; [go] opens the page of the team or player named in the value, [subGo] the one named under it. */
+class Tile(val label: String, val value: String, val sub: String? = null, val color: Color = Ui.text, val go: Screen? = null, val subGo: Screen? = null)
 
 /** Headline numbers in tiles (the web version's stat strip). */
 @OptIn(ExperimentalLayoutApi::class)
@@ -98,8 +99,11 @@ fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layo
             Modifier.weight(1f).padding(4.dp).background(Ui.card, RoundedCornerShape(14.dp)).border(1.dp, Ui.line.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
             Text(t.label.uppercase(), color = Ui.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, letterSpacing = 0.6.sp)
-            Text(t.value, color = t.color, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-            if (t.sub != null) Text(t.sub, color = Ui.muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(t.value, color = t.color, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textDecoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,
+                modifier = Modifier.padding(top = 2.dp).then(if (t.go != null) Modifier.clickable { Links.go?.invoke(t.go) } else Modifier))
+            if (t.sub != null) Text(t.sub, color = if (t.subGo != null) Ui.text else Ui.muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = if (t.subGo != null) Modifier.clickable { Links.go?.invoke(t.subGo) } else Modifier)
         }
     }
 }

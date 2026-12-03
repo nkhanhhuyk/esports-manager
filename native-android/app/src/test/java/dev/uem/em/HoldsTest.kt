@@ -54,7 +54,7 @@ class HoldsTest {
         w.offers.add(Offer(w.offers.size, w.day, p.id, other.id, team.id, "bid", 1e9, 0.0, 0, expiresDay = w.day))
         Market.daily(w)
         assertEquals("rejected", w.offers.last().status)
-        assertTrue(w.inbox.last().body.contains("not looking to sell"))
+        assertTrue(w.inbox.any { it.day == w.day && it.body.contains("not looking to sell") })
 
         // Old saves: a signing a month ago gets the rest of its season's hold; an older one is free.
         val q = w.players[w.teams.first { it.titleId == "mlbb" && senior(it) }.roster.first()]

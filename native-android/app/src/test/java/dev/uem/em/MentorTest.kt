@@ -59,6 +59,8 @@ class MentorTest {
         if (otherStaff != null) assertNotNull(Mentoring.cannot(w, young[1], null, otherStaff, Mentoring.goal("draft")))
         // Promotion keeps one person: academy → first team moves the same Player id, one roster, career kept.
         val academy = Academies.of(w, team) ?: Academies.found(w, team, charge = false).team!!
+        // Academies start empty and sign young players off the solo queue ladders.
+        if (academy.roster.isEmpty()) Academies.fillAll(w)
         val prospect = w.players[academy.roster.first()]
         val r = Academies.move(w, prospect)
         if (r.ok) {

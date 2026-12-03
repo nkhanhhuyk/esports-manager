@@ -24,8 +24,10 @@ import kotlin.math.roundToInt
  *
  * Selection: only players of the nationality (a second nationality counts only for a dual national
  * his first country would not pick; years at clubs abroad never make a player eligible). Every
- * position goes to the player in the best form there — this season's match ratings, trusted more the
- * more he played and the stronger his league, then ability — a player whose second position it is when
+ * position goes to the player in the best form there — recent match ratings (the latest split and the
+ * internationals of the last six months, not the whole year), trusted more the more the player played and the
+ * higher the division (tier 1 far above the rest; the same in every region: a player abroad counts like one at
+ * home), then ability — a player whose second position it is when
  * nobody plays it as his main one, an amateur of the position when the nation has nobody; two
  * substitutes who play a position. The head coach is the nation's coach with the best record and
  * results this season (a foreign coach when the nation has none), with an analyst. Each pick comes
@@ -51,17 +53,93 @@ object Nations {
         if (p.nat == nat) return true
         if (p.nat2 != nat) return false
         val home = pools?.get(p.nat) ?: w.players.filter { it.titleId == p.titleId && !it.retired && it.nat == p.nat }
-        val sc = Extras.selectionScore(w, p)
+        val rf = recentForm(w, p.titleId)
+        val sc = nationalScore(w, p, rf)
         // A starter or the substitute at home stays with his first country.
-        return home.count { it.id != p.id && it.mainRole == p.mainRole && !it.retired && Extras.selectionScore(w, it) > sc } >= 2
+        return home.count { it.id != p.id && it.mainRole == p.mainRole && !it.retired && nationalScore(w, it, rf) > sc } >= 2
     }
 
     // --------------------------------------------------------------------------------- selection
 
+    /** A player's recent form for national selection (see [recentForm]). */
+    class Recent(var gp: Int = 0, var rSum: Double = 0.0, var perf: Double = 0.0, var lvl: Double = 0.0, val comps: MutableList<String> = ArrayList())
+
+    private val rfCache = HashMap<String, Pair<String, Map<Int, Recent>>>()
+    private var rfWorld: World? = null
+
+    /**
+     * Recent form, by player, for one game: the latest league split each player played (with what came after it, such
+     * as regional finals; and the split before while the latest has fewer than 10 games), and the international events
+     * of the last six months: not the whole year. Weighted by the level played at, the same in every region: a tier-1
+     * league or an international counts far more than a second division, an academy league or a community circuit.
+     */
+    /** Forget the recent-form tables (after competition stats were changed by hand: the editor, tests). */
+    @Synchronized fun forgetForm() { rfCache.clear() }
+
+    @Synchronized fun recentForm(w: World, titleId: String): Map<Int, Recent> {
+        if (rfWorld !== w) { rfCache.clear(); rfWorld = w }
+        val key = "${w.day}|${w.comps.size}"
+        rfCache[titleId]?.takeIf { it.first == key }?.let { return it.second }
+        val byP = HashMap<Int, MutableList<Pair<Competition, dev.uem.em.model.CompStats>>>()
+        for (c in w.comps) {
+            if (c.titleId != titleId || c.season < w.season - 1 || c.pstats.isEmpty() || c.startDay > w.day) continue
+            for ((pid, cs) in c.pstats) {
+                if (cs.gp <= 0) continue
+                // National teams and all-star squads are not the player's form at a club.
+                if (w.teams.getOrNull(cs.teamId)?.nationalOf?.isNotEmpty() == true) continue
+                byP.getOrPut(pid) { ArrayList() }.add(c to cs)
+            }
+        }
+        val out = HashMap<Int, Recent>()
+        for ((pid, list) in byP) {
+            val intl = { c: Competition -> c.tier == dev.uem.em.model.CompTier.INTERNATIONAL || c.tier == dev.uem.em.model.CompTier.WORLDS }
+            val splits = list.filter { (c, _) -> !intl(c) && c.split > 0 }.sortedByDescending { it.first.startDay }
+            // From the latest split on (and the split before while there are few games yet); no split: the last 120 days.
+            var from = w.day - 120
+            if (splits.isNotEmpty()) {
+                from = splits[0].first.startDay
+                val since = list.filter { (c, _) -> !intl(c) && c.startDay >= from }.sumOf { it.second.gp }
+                if (since < 10 && splits.size > 1) from = splits[1].first.startDay
+            }
+            val r = Recent()
+            for ((c, cs) in list) {
+                val use = if (intl(c)) c.startDay >= w.day - 180 else c.startDay >= from
+                if (!use) continue
+                val (gap, trust) = if (intl(c)) 2.0 to 1.0 else tierLevel(w, w.teams.getOrNull(cs.teamId))
+                r.gp += cs.gp; r.rSum += cs.r
+                r.perf += (cs.r / cs.gp - 1.0) * 50.0 * trust * cs.gp
+                r.lvl += gap * cs.gp
+                r.comps.add(c.short.ifBlank { c.name })
+            }
+            if (r.gp > 0) out[pid] = r
+        }
+        rfCache[titleId] = key to out
+        return out
+    }
+
+    /** Level gap (ability points) and how much form counts, by the club's division only (no regional strength). */
+    fun tierLevel(w: World, team: Team?): Pair<Double, Double> = when {
+        team == null -> -4.0 to 0.6
+        team.kind.isNotEmpty() -> -12.0 to 0.3
+        team.parentId >= 0 -> -7.0 to 0.5
+        else -> when (w.leagues.getOrNull(team.leagueId)?.tier ?: 3) { 1 -> 0.0 to 1.0; 2 -> -6.0 to 0.5; else -> -9.0 to 0.4 }
+    }
+
+    /**
+     * How strongly a nation's selectors rate a player: ability, recent form (the level it was played at counting, a
+     * tier-1 league far more than a second division), the same wherever the player's club is.
+     */
+    fun nationalScore(w: World, p: Player, rf: Map<Int, Recent> = recentForm(w, p.titleId)): Double {
+        val club = tierLevel(w, w.teams.getOrNull(p.teamId)?.takeIf { it.nationalOf.isEmpty() }).first
+        val f = rf[p.id]
+        if (f == null || f.gp <= 0) return p.ca - 3.0 + club
+        val conf = f.gp / (f.gp + 8.0)
+        return p.ca + conf * (f.perf / f.gp) + 0.5 * (f.lvl / f.gp) + 0.5 * club
+    }
+
     private fun form(w: World, p: Player): Pair<Int, Double> {
-        var gp = 0; var sum = 0.0
-        for (l in p.stats) if (l.season == w.season && l.titleId == p.titleId && w.teams.getOrNull(l.teamId)?.nationalOf.isNullOrEmpty()) { gp += l.gp; sum += l.ratingSum }
-        return gp to (if (gp > 0) sum / gp else 0.0)
+        val f = recentForm(w, p.titleId)[p.id] ?: return 0 to 0.0
+        return f.gp to f.rSum / f.gp
     }
 
     private fun why(w: World, p: Player, roleName: String, second: Boolean, sub: Boolean, best: Boolean): String {
@@ -70,7 +148,8 @@ object Nations {
         val parts = ArrayList<String>()
         parts.add(if (sub) "substitute ($roleName)" else roleName + if (second) " — a second position: nobody plays it as a main one" else "")
         parts.add(club)
-        parts.add(if (gp > 0) "rating %.2f over %d games this season".format(r, gp) else "no games this season (ability %.0f)".format(p.ca))
+        val where = recentForm(w, p.titleId)[p.id]?.comps?.distinct()?.take(3)?.joinToString(", ").orEmpty()
+        parts.add(if (gp > 0) "recent form: rating %.2f over %d games (%s)".format(r, gp, where) else "no recent games (ability %.0f)".format(p.ca))
         if (best && gp >= 8) parts.add("the best form at the position")
         if (p.career.lastOrNull()?.type?.startsWith("amateur") == true) parts.add("an amateur: nobody else plays the position")
         return parts.joinToString(" · ")
@@ -89,7 +168,9 @@ object Nations {
         // position could not take the seat, and the lineup put someone else there out of position.
         val pool = base.filter { !it.retired && it.injuryUntil <= w.day && (it.nat == nat || it.nat2 == nat) && Dates.ageAt(it.birth, w.day) >= t.minAge && eligible(w, it, nat, pools) }
         val score = HashMap<Int, Double>()
-        fun sc(p: Player) = score.getOrPut(p.id) { Extras.selectionScore(w, p) }
+        // Recent form and ability, wherever the player's club is (see nationalScore).
+        val rf = recentForm(w, team.titleId)
+        fun sc(p: Player) = score.getOrPut(p.id) { nationalScore(w, p, rf) }
         val picked = ArrayList<Player>()
         val roleOf = HashMap<Int, String>()
         val second = HashSet<Int>()

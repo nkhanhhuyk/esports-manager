@@ -454,7 +454,12 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             Muted(Roles.denyReason(w, "transfers"), 12)
         } else if (p.teamId < 0) {
             Muted("Free agent · asks about ${formatMoney(Market.asking(w, myTeam, p))} per season from ${myTeam.name}")
-            Btn("Offer contract") { dialog = "sign" }
+            // Your academy signs young players off the solo queue ladder (a youth deal at a low wage).
+            val acad = ofTitle.firstOrNull { Academies.isAcademy(it) && it.active }
+            Row {
+                Btn("Offer contract") { dialog = "sign" }
+                if (acad != null && Academies.canSign(w, p)) Ghost("Sign to ${acad.short} (youth deal)") { vm.toast = Academies.userSign(w, p, acad).text; vm.edit() }
+            }
         } else if (accepted != null) {
             Muted("${w.teams[p.teamId].name} accepted ${formatMoney(accepted.fee)}. Agree personal terms (asks about ${formatMoney(Market.asking(w, myTeam, p))}).")
             Btn("Agree terms") { dialog = "terms" }

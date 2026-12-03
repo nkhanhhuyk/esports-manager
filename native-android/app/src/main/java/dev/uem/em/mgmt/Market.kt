@@ -146,6 +146,13 @@ object Market {
         p.listed = false
     }
 
+    /** An academy signs a young player off the solo queue ladder: a youth deal (a low wage, one or two seasons). */
+    fun signYouth(w: World, p: Player, academy: Team, years: Int) {
+        sign(w, p, academy, Economy.expectedSalary(p, region = academy.region) * 0.6, years, 0.0, "signed")
+        p.joinedDay = w.day
+        if (academy.roster.size > Deals.maxRoster(academy.titleId)) releaseWorst(w, academy)
+    }
+
     private fun sign(w: World, p: Player, team: Team, salary: Double, years: Int, fee: Double, type: String) {
         if (p.teamId != team.id) {
             val fromTeam = p.teamId
@@ -235,19 +242,20 @@ object Market {
         for (team in w.teams) {
             // Development clubs (amateur, university, Game Changers) do not sign contracts: their rosters refill from unsigned players.
             if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty()) continue
+            // Academies (second teams) have no transfer window and sign only young players, off the solo queue
+            // ladders (Academies.scoutDaily, below): never a senior free agent.
+            if (Academies.isAcademy(team)) continue
             val t = Catalogue.get(team.titleId)
-            // Academies (second teams) have no transfer window: they replace a player who moved up or left at
-            // any time, position for position, and may sign a better young free agent whenever they like.
-            val academy = Academies.isAcademy(team)
             val missing = missingRoles(w, team).isNotEmpty()
-            // First season: only a team that cannot field a lineup signs (an emergency); an academy also fills a position left empty.
-            if (frozen(w) && !(academy && missing) && team.roster.count { !w.players[it].retired && w.players[it].injuryUntil <= w.day } >= t.teamSize) continue
+            // First season: only a team that cannot field a lineup signs (an emergency).
+            if (frozen(w) && team.roster.count { !w.players[it].retired && w.players[it].injuryUntil <= w.day } >= t.teamSize) continue
             val short = team.roster.count { !w.players[it].retired } < t.teamSize + 1
-            val browse = if (window) Ambitions.marketChance(w, team) else if (academy && !frozen(w)) Ambitions.marketChance(w, team) * 0.25 else 0.0
+            val browse = if (window) Ambitions.marketChance(w, team) else 0.0
             if (!short && !missing && !rng.chance(browse)) continue
             if (missing && Academies.aiPromote(w, team)) continue
             aiTeamMarket(w, team, rng, short || missing)
         }
+        Academies.scoutDaily(w, rng)
         coverUserRosters(w)
         if (window && w.userOrg >= 0 && rng.chance(0.06)) aiBidForUserPlayer(w, rng)
     }
@@ -257,13 +265,8 @@ object Market {
         for (team in w.teams) {
             if (!team.active || !w.isUserTeam(team.id)) continue
             val t = Catalogue.get(team.titleId)
-            // Your academy: a position left empty (a player called up or signed away) is filled by the academy staff, from young free agents first.
-            if (Academies.isAcademy(team)) for (need in missingRoles(w, team)) {
-                val young = w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && it.mainRole == need && Dates.ageAt(it.birth, w.day) <= 21 }.maxByOrNull { it.ca }
-                val p = young ?: bestForRole(w, team.titleId, need) ?: continue
-                sign(w, p, team, asking(w, team, p), 1, 0.0, "signed")
-                w.inbox.add(Message(w.day, "Academy staff", "Academy signing: ${p.handle}", "${team.name} had no ${t.role(need).name}, so the academy staff signed ${p.handle} (${Dates.ageAt(p.birth, w.day)}) on a one-season deal."))
-            }
+            // Your academy: its staff fill a position left empty from the solo queue ladder (Academies.scoutDaily).
+            if (Academies.isAcademy(team)) continue
             while (team.roster.count { !w.players[it].retired } < t.teamSize) {
                 val need = missingRoles(w, team).firstOrNull()
                 if (need != null && Academies.aiPromote(w, team)) {
@@ -432,7 +435,7 @@ object Market {
     fun contractReminders(w: World) {
         for (team in w.teams) if (team.active && w.isUserTeam(team.id)) for (pid in team.roster) {
             val p = w.players[pid]
-            if (p.contractEnd == w.season) w.inbox.add(Message(w.day, "Contracts", "${p.handle}'s contract ends this season", "Offer ${p.handle} an extension from his page, or he leaves as a free agent when the season ends."))
+            if (p.contractEnd == w.season) w.inbox.add(Message(w.day, "Contracts", "${p.handle}'s contract ends this season", "Offer ${p.handle} an extension from their page, or they leave as a free agent when the season ends."))
         }
     }
 }
