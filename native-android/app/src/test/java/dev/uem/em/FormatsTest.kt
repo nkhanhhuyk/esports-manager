@@ -46,7 +46,8 @@ class FormatsTest {
         assertTrue("LCK CL is the LCK's academy league", w.leagues.any { it.short == "LCK CL" && it.academy })
         for (pc in w.comps.filter { it.promoLeague >= 0 }) for (r in pc.entrants.filter { it.startsWith("promo:") }) assertTrue(!w.leagues[w.comps[r.split(':')[1].toInt()].leagueId].academy)
 
-        // Regional finals where a league has three (or five or more) Worlds places; the best-of-the-rest invitational.
+        // Regional finals where a league has three or more Worlds places (the last place comes from them; with two, the
+        // finalists go); the best-of-the-rest invitational.
         for (id in mobas) {
             val worlds = comp(w, w.season, "$id:worlds")!!
             val rfs = w.comps.filter { it.season == w.season && it.titleId == id && it.defKey.startsWith("$id:rf:") }
@@ -54,8 +55,8 @@ class FormatsTest {
             for (r in worlds.entrants.filter { it.startsWith("circuit:") }) {
                 val places = r.split(':')[2].toInt()
                 val hasRf = rfs.any { it.defKey.endsWith(":L${r.split(':')[1]}") }
-                if (places == 3) assertTrue("$r: three places → regional finals", hasRf)
-                if (places == 2 || places == 4) assertTrue("$r: no regional finals", !hasRf)
+                if (places >= 3) assertTrue("$r: three or more places → regional finals", hasRf)
+                if (places <= 2) assertTrue("$r: two places, the finalists → no regional finals", !hasRf)
             }
             // Six teams: two groups then a knockout; fewer (a league with more seeds has fewer teams left): a knockout.
             for (rf in rfs) { assertTrue(rf.startDay < worlds.startDay - 3); assertEquals(if (rf.entrants[0].split(':')[3].toInt() >= 6) StageType.GROUPS else StageType.SINGLE_ELIM, rf.stages[0].type) }
