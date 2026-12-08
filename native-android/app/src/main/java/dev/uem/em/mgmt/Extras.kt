@@ -102,8 +102,10 @@ object Extras {
 
     /** The strongest nations, squads named for [compId] (unless the selectors already named them). */
     fun nationalTeams(w: World, titleId: String, count: Int, compId: Int = -1): List<Int> {
-        val byNat = w.players.filter { !it.retired && it.titleId == titleId }.groupBy { it.nat }
-        return strongestNations(w, titleId, count).map { nat -> nationalTeam(w, titleId, nat).let { tm -> if (compId < 0 || tm.squadFor != compId) Nations.select(w, tm, compId, byNat[nat].orEmpty(), byNat).team else tm }.id }
+        val teams = strongestNations(w, titleId, count).map { nationalTeam(w, titleId, it) }
+        // Players with several of these nationalities choose one of them (Nations.choose).
+        Nations.nameSquads(w, titleId, compId, teams.filter { compId < 0 || it.squadFor != compId })
+        return teams.map { it.id }
     }
 
     /** Places with no permanent population: no national team. */
@@ -174,15 +176,15 @@ object Extras {
         return nationsOf(continent).sortedByDescending { nationalTeam(w, titleId, it).elo }.map { nat -> nationalTeam(w, titleId, nat).let { tm -> if (compId >= 0 && tm.squadFor == compId) tm else callUp(w, tm, byNat[nat].orEmpty() + dual[nat].orEmpty(), byNat, compId) } }.sortedByDescending { it.elo }.map { it.id }
     }
 
-    /** Straight seasons in a country before a player may be naturalised there. */
-    const val NATURALISE_YEARS = 5
+    /** Seasons at clubs of a country (counted over a career: see [Naturalise]) that earn its nationality. */
+    const val NATURALISE_YEARS = Naturalise.SEASONS
 
     /**
-     * Season end: a player who spent three straight seasons at clubs of one country (not their own)
-     * counts as a local there (residency: no longer an import). Residency alone is not a nationality;
-     * after [NATURALISE_YEARS] straight seasons a player may be naturalised there, and now and then a
-     * player is granted a nationality through family heritage — up to five nationalities in all, each
-     * one a nation the player may represent (no cap-tying).
+     * Season end: every season a player ends at a club counts toward the nationality of the club's country, over the
+     * whole career (leaving pauses the count and coming back continues it). The fifth season makes the player a national
+     * there: no longer an import in its leagues and free to play for its national team (see [Naturalise]). Now and then
+     * a player is granted a nationality through family heritage: up to five nationalities in all, each one a nation the
+     * player may represent (no cap-tying). Years abroad alone no longer make a player a local.
      */
     fun residency(w: World) {
         for (p in w.players) {
@@ -194,32 +196,30 @@ object Extras {
                     val opts = GameData.countries.values.filter { it.continent == cont && it.code !in p.nats() && it.code !in UNINHABITED }
                     if (opts.isNotEmpty()) {
                         val c = rng.weighted(opts) { it.weight.toDouble() + 1 }.code
-                        if (p.addNat(c) && (p.rep >= 50 || (p.teamId >= 0 && (w.isUserTeam(p.teamId) || p.teamId in w.followed))))
-                            w.news.add(News(w.day, "${p.handle} receives ${GameData.countries[c]?.name ?: c} citizenship", "Through family heritage ${p.handle} now also holds ${GameData.countries[c]?.name ?: c} nationality (${p.nats().size} in all) and may be called up by that nation as well.", listOfNotNull(p.teamId.takeIf { it >= 0 })))
+                        if (p.addNat(c)) {
+                            Naturalise.note(p, c, 'h', w.season)
+                            if (p.rep >= 50 || (p.teamId >= 0 && (w.isUserTeam(p.teamId) || p.teamId in w.followed)))
+                                w.news.add(News(w.day, "${p.handle} receives ${GameData.countries[c]?.name ?: c} citizenship", "Through family heritage ${p.handle} now also holds ${GameData.countries[c]?.name ?: c} nationality (${p.nats().size} in all) and may be called up by that nation as well.", listOfNotNull(p.teamId.takeIf { it >= 0 })))
+                        }
                     }
                 }
             }
-            if (p.retired || p.teamId < 0) { if (p.teamId < 0) { p.resCountry = ""; p.resYears = 0 }; continue }
+            // Free agents count no season and lose none.
+            if (p.retired || p.teamId < 0) continue
             val team = w.teams[p.teamId]
             if (team.nationalOf.isNotEmpty()) continue
             val c = w.orgs[team.orgId].country
             if (c.isBlank() || c !in GameData.countries) continue
-            if (c == p.resCountry) p.resYears++ else { p.resCountry = c; p.resYears = 1 }
-            // Naturalisation: five straight seasons in the country may earn its nationality (a nation to play for).
-            if (p.resYears >= NATURALISE_YEARS && c !in p.nats() && p.nats().size < dev.uem.em.model.MAX_NATS && Rng.derive(w.seed, "naturalise", w.season, p.id).chance(0.35)) {
-                p.addNat(c)
+            if (Naturalise.season(w, p, c)) {
                 val country = GameData.countries[c]?.name ?: c
+                val n = Naturalise.seasonsIn(p, c)
                 if (w.isUserTeam(team.id) || team.id in w.followed || p.rep >= 50) w.news.add(News(w.day, "${p.handle} naturalised in $country",
-                    "After ${p.resYears} straight seasons in $country, ${p.handle} becomes a $country national too (${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}) and may now play for its national team.", listOf(team.id)))
-            }
-            if (p.resYears >= 3 && c !in p.nats() && p.residency != c) {
-                p.residency = c
-                val country = GameData.countries[c]?.name ?: c
-                if (w.isUserTeam(team.id) || team.id in w.followed) w.news.add(News(w.day, "${p.handle} counts as a local player in ${country}",
-                    "After three straight seasons in ${country}, ${p.handle} (${GameData.countries[p.nat]?.name ?: p.nat}) is no longer an import there. The nationality does not change: national teams still pick only their own nationals.", listOf(team.id)))
+                    "After $n seasons at clubs in $country, ${p.handle} becomes a $country national too (${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}): no longer an import in its leagues, and eligible for its national team.", listOf(team.id)))
+                if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, "Player affairs", "${p.handle} naturalised in $country", "${p.handle} now holds $country nationality after $n seasons there and no longer counts as an import in leagues of that region."))
             }
         }
     }
+
 
     /**
      * After an international event: the standout players gain reputation and experience, and the

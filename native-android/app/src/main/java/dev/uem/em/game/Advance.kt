@@ -199,7 +199,7 @@ object Advance {
         /** The start of the day (the date moves on, then call-ups, circuits, ecosystem, nations, events, patches) as steps, like [finishSteps]. */
         fun startSteps(): List<() -> Unit> = listOf(
             { w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } },
-            { timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.daily(w) } } },
+            { timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w); dev.uem.em.mgmt.Circuits.daily(w) } } },
             { timed(0) { startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) } } },
             { timed(0) { startSub(3) { dev.uem.em.mgmt.Nations.daily(w) } } },
             { timed(0) { startSub(4) { Progress.startDue(w, d) } } },
@@ -298,7 +298,7 @@ object Advance {
             }
             if (Dates.dow(d) == 1) {
                 step("box score paging") { timed(3) { sub(6) { BoxStore.pageOut(w) } } }
-                step("weekly development") { timed(3) { sub(7) { dev.uem.em.mgmt.Development.weekly(w) } } }
+                step("weekly development") { timed(3) { sub(7) { dev.uem.em.mgmt.Development.weekly(w); dev.uem.em.mgmt.Peaks.weekly(w) } } }
                 step("mentoring") { timed(3) { sub(8) { dev.uem.em.mgmt.Mentoring.weekly(w) } } }
                 step("ambitions") { timed(3) { sub(9) { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.weekly(w) } } }
                 step("breaks") { timed(3) { sub(10) { dev.uem.em.mgmt.Extras.weeklyBreaks(w) } } }
@@ -365,6 +365,7 @@ object Advance {
         f.scoreB = o.wins[1]
         f.mvp = o.mvp
         val nStats = t.stats.size
+        c.unpackStats()
         for (g in o.record.games) for (l in g.lines) {
             val p = w.players[l.playerId]
             val tid = teamIds[l.team]
@@ -478,12 +479,16 @@ object Advance {
         // Expensive rosters that failed may be blown up (by each organisation's strategy).
         dev.uem.em.mgmt.Ambitions.ensure(w)
         dev.uem.em.mgmt.Ambitions.seasonReview(w, rng)
+        // The season's last peak (club rosters), before the off-season swing.
+        dev.uem.em.mgmt.Peaks.weekly(w)
         for (p in w.players) if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) }
         // The off-season swing (BBGM style): ratings move once between seasons, by age, the season played and chance.
         dev.uem.em.mgmt.Swings.offSeason(w)
         dev.uem.em.comp.Prestige.update(w, w.season)
         dev.uem.em.comp.Prizes.rollover(w)
         w.season++
+        // The new season's ratings after the swing: its first peak.
+        dev.uem.em.mgmt.Peaks.weekly(w)
         // Each league's salary cap and rules for the new season (renewals below already follow them).
         dev.uem.em.mgmt.SalaryCap.plan(w, w.season)
         // Old box scores and 2D replays the settings no longer keep (Settings → Save old box scores).
@@ -537,12 +542,14 @@ object Advance {
                 if (need == null && team.roster.size >= t.teamSize + 1) break
                 if (need != null && team.roster.size >= t.teamSize + 4) break
                 if (need != null && dev.uem.em.mgmt.Academies.aiPromote(w, team)) continue
-                val pick = if (need != null) pool.firstOrNull { it.roles[0] == need } ?: pool.firstOrNull { it.roles.getOrNull(1) == need } ?: pool[0]
+                // Only players the league's import limit allows (the whole roster counts).
+                val fits = dev.uem.em.mgmt.Imports.fitter(w, team)
+                val pick = if (need != null) pool.firstOrNull { it.roles[0] == need && fits(it) } ?: pool.firstOrNull { it.roles.getOrNull(1) == need && fits(it) } ?: pool.firstOrNull { fits(it) } ?: break
                 else {
                     val depth = t.lineup.minByOrNull { r -> team.roster.count { w.players[it].roles[0] == r } * 100 + (team.lineup.getOrNull(t.lineup.indexOf(r))?.let { w.players.getOrNull(it)?.ca } ?: 0.0) } ?: t.lineup[0]
                     val starter = team.lineup.getOrNull(t.lineup.indexOf(depth))?.let { w.players.getOrNull(it) }
-                    pool.firstOrNull { it.roles[0] == depth && (starter == null || it.ca <= starter.ca + 1) && dev.uem.em.mgmt.Ambitions.benchRefusal(w, it, team) == null }
-                        ?: pool.firstOrNull { (it.roles[0] == depth || it.roles.getOrNull(1) == depth) && dev.uem.em.mgmt.Ambitions.benchRefusal(w, it, team) == null } ?: break
+                    pool.firstOrNull { it.roles[0] == depth && (starter == null || it.ca <= starter.ca + 1) && fits(it) && dev.uem.em.mgmt.Ambitions.benchRefusal(w, it, team) == null }
+                        ?: pool.firstOrNull { (it.roles[0] == depth || it.roles.getOrNull(1) == depth) && fits(it) && dev.uem.em.mgmt.Ambitions.benchRefusal(w, it, team) == null } ?: break
                 }
                 pool.remove(pick)
                 pick.teamId = team.id

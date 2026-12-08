@@ -162,6 +162,8 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     val coachComms: Boolean get() = t.isMoba && (comp.coachComms == 1 || (comp.coachComms == -1 && t.id in w.coachCommsTitles))
     fun coachQ(i: Int) = dev.uem.em.mgmt.Staffing.inGame(w, teams[i])
     private var lastLoserBefore = -1
+    /** Each team's form on the day: the same in every game of the series (see [TeamContexts.DAY_FORM_SD]). */
+    private val dayForm = DoubleArray(2) { si -> 1 + Rng.derive(w.seed, f.id, "day", si).normal(0.0, TeamContexts.DAY_FORM_SD) }
     /** Fast simulation: games that keep no replay use the quick model. */
     var quick = false
 
@@ -190,7 +192,8 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
             val mine = lineups[si].filter { it >= 0 }.mapNotNull { pid -> chars[si][pid]?.let { t.charIndex[it] } }
             Draft.evaluate(t, patch, mine, draft.picks[1 - si].mapNotNull { t.charIndex[it] }, players[si], styleOf(si))
         }
-        val ctx = Array(2) { si -> TeamContexts.build(w, teams[si], lineups[si], si, chars[si], s.mapId, pressure, grng) }
+        val ctx = Array(2) { si -> TeamContexts.build(w, teams[si], lineups[si], si, chars[si], s.mapId, pressure, grng,
+            dayForm[si] * (1 + TeamContexts.MOMENTUM * (wins[si] - wins[1 - si]).coerceIn(-2, 2))) }
         val g: GameRecord
         val winnerSeries: Int
         if (t.isMoba) {
@@ -267,11 +270,18 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         val slotOf = HashMap<Int, String>()
         for (g in games) for (l in g.lines) if (l.team == winner) { sums[l.playerId] = (sums[l.playerId]?.let { it.first + l.rating to it.second + 1 } ?: (l.rating to 1)); slotOf[l.playerId] = l.roleId }
         val tdef = dev.uem.em.titles.Catalogue.get(f.titleId)
-        val mvp = sums.maxByOrNull { (pid, v) -> dev.uem.em.sim.StatBook.mvpScore(w, tdef, slotOf[pid], v.first / v.second) }?.key ?: -1
+        // Only a player who played most of the series can be its MVP (about 70% of the games: 2 of 3, 3 of 4, 4 of 5,
+        // 5 of 7), not a substitute who came in for one or two of them.
+        val need = mvpGames(games.size)
+        val mvp = (sums.filter { it.value.second >= need }.ifEmpty { sums })
+            .maxByOrNull { (pid, v) -> dev.uem.em.sim.StatBook.mvpScore(w, tdef, slotOf[pid], v.first / v.second) }?.key ?: -1
         return SeriesOutcome(f, winner, wins, MatchRecord(f.id, f.day, games), mvp)
     }
 
     companion object {
+        /** The games a series MVP must have played, of the [played] ones (about 70%: 2 of 2 or 3, 3 of 4, 4 of 5, 5 of 7). */
+        fun mvpGames(played: Int): Int = if (played <= 0) 0 else kotlin.math.ceil(played * 0.7 - 0.15).toInt().coerceIn(1, played)
+
         /** Titles where the side chooser picks either a side or the pick order. */
         val SPLIT_SELECTION = setOf("lol", "dota2")
     }

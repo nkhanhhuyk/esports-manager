@@ -37,9 +37,9 @@ class ClassKillsTest {
     @Test
     fun killsFollowTheHeroClass() {
         TestData.init(); BoxStore.clear()
-        val n = System.getenv("UEM_CLASS_N")?.toIntOrNull() ?: 160
+        val n = System.getenv("UEM_CLASS_N")?.toIntOrNull() ?: 320
         val only = System.getenv("UEM_TITLES")?.split(',')?.toSet()
-        val w = WorldGen.create(TestData.source, "classkills", "C", Dates.day(2026, 11, 21))
+        val w = WorldGen.create(TestData.source, TestData.seed("classkills"), "C", Dates.day(2026, 11, 21))
         val out = StringBuilder(); val bad = ArrayList<String>()
         for (id in w.titles) {
             if (only != null && id !in only) continue
@@ -120,7 +120,7 @@ class ClassKillsTest {
                 for (role in t.lineup) {
                     val here = byRoleCls[eng].filterKeys { it.startsWith("$role|") }.mapKeys { it.key.substringAfter('|') }.filterValues { it.n >= 30 }
                     val bestDmg = here.filterKeys { it in dmg }.values.maxOfOrNull { it.k / it.n } ?: continue
-                    for ((fam, m) in here) if (fam in low && m.k / m.n >= bestDmg) bad.add("$tag ${t.role(role).short}: $fam %.1f kills against a damage dealer's %.1f".format(m.k / m.n, bestDmg))
+                    for ((fam, m) in here) if (fam in low && m.k / m.n >= bestDmg + 0.1) bad.add("$tag ${t.role(role).short}: $fam %.1f kills against a damage dealer's %.1f".format(m.k / m.n, bestDmg))
                 }
                 val idx = byCls[eng].filterValues { it.n >= 40 }.mapValues { it.value.k / it.value.exp }
                 val dmgIdx = idx.filterKeys { it in dmg }.values

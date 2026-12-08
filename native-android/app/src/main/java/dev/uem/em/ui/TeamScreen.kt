@@ -451,12 +451,16 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
         if (team.leagueId >= 0) {
             Gap(6)
             val imports = team.roster.filter { dev.uem.em.mgmt.Imports.isImport(w, w.players[it], team) }
-            KV("Imports", "${imports.size} on the roster · league rule: ${dev.uem.em.mgmt.Imports.ruleText(w, team)}")
+            val cap = dev.uem.em.mgmt.Imports.cap(w, team)
+            KV("Imports", "${imports.size} on the roster${if (cap >= 0) " (limit $cap)" else ""} · league rule: ${dev.uem.em.mgmt.Imports.ruleText(w, team)}")
+            if (imports.isNotEmpty()) Muted("Imports: " + imports.joinToString { w.players[it].handle }, 11)
+            if (cap >= 0 && imports.size > cap) Muted("Over the limit after a stricter rule: the contracts stand, but no import can be signed or renewed until the roster is within it, and only $cap can play in a lineup.", 11)
+            dev.uem.em.mgmt.SalaryCap.rules(w, team.leagueId, w.season)?.importsNext?.takeIf { it != -2 }?.let { Muted("Announced for ${w.season + 1}: ${dev.uem.em.mgmt.Imports.capText(it)}${if (it >= 0) " (substitutes included)" else ""}.", 11) }
             val waiting = team.roster.filter { w.players[it].visaUntil > w.day }
             if (waiting.isNotEmpty()) Muted("Waiting for a work visa: " + waiting.joinToString { "${w.players[it].handle} (until ${Dates.short(w.players[it].visaUntil)})" }, 11)
             if (w.role == "commissioner") Row(verticalAlignment = Alignment.CenterVertically) {
-                Muted("Commissioner: imports allowed in this league ", 11)
-                for (v in listOf(-1, 1, 2, 3, 5)) Pill(if (v < 0) "no limit" else "$v") { w.importRules[team.leagueId] = v; vm.edit() }
+                Muted("Commissioner: imports allowed on a roster ", 11)
+                for (v in dev.uem.em.mgmt.Imports.STEPS) Pill(if (v < 0) "no limit" else "$v") { dev.uem.em.mgmt.Imports.setByCommissioner(w, team.leagueId, v); vm.edit() }
             }
         }
     }
@@ -469,7 +473,13 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
     // National teams: only players of the nationality; day stand-ins from older versions are listed apart.
     val nat = team.nationalOf
     fun eligible(pid: Int) = nat.isEmpty() || w.players.getOrNull(pid)?.let { nat in it.nats() } == true
-    @Composable fun roster(title: String, ids0: List<Int>, sub: String?, leftDuring: List<Int>) = Card(title, right = { if (sub != null) Muted(sub, 11) }) {
+    // Games for the team by season and the seasons it has lines in: one pass over the players (not one per season).
+    val played = remember(team.id, w.season, vm.version / 20) {
+        val gp = HashMap<Int, HashMap<Int, Int>>()
+        for (i in 0 until w.players.size) for (l in w.players[i].stats) if (l.teamId == team.id) gp.getOrPut(l.season) { HashMap() }.merge(i, l.gp, Int::plus)
+        gp
+    }
+    @Composable fun roster(title: String, ids0: List<Int>, sub: String?, leftDuring: List<Int>, season: Int) = Card(title, right = { if (sub != null) Muted(sub, 11) }) {
         val ids = ids0.filter { eligible(it) }
         val old = ids0.filterNot { eligible(it) }
         if (ids.isEmpty()) Muted("No players recorded.", 11)
@@ -482,23 +492,30 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
                     Text(p.handle, color = Ui.text, fontSize = 13.sp)
                     Muted("${flag(p.nat)} ${p.name()}", 10)
                 }
-                val line = p.stats.filter { it.teamId == team.id }.lastOrNull()
-                if (line != null) Muted("${line.gp} games", 10)
+                // Games for the team that season, and the player's peak current ability that season (recorded weekly;
+                // seasons before it was kept show the end-of-season rating, marked ≈).
+                val gp = played[season]?.get(pid) ?: 0
+                val peak = dev.uem.em.mgmt.Peaks.of(p, season)?.toString()
+                    ?: (if (season == w.season) "%.0f".format(p.ca) else dev.uem.em.mgmt.Yearly.rows(p).lastOrNull { it.season == season }?.ca?.let { "≈$it" })
+                Column(horizontalAlignment = Alignment.End) {
+                    Muted("$gp games", 10)
+                    if (peak != null) Text("peak CA $peak", color = Ui.text, fontSize = 11.sp)
+                }
             }
         }
         if (leftDuring.isNotEmpty()) { Gap(4); Muted("Left during the season: " + leftDuring.joinToString { w.players[it].handle }, 11) }
         if (old.isNotEmpty()) { Gap(4); Muted("Day stand-ins from an older version (not of this nationality; no longer possible): " + old.joinToString { "${w.players[it].handle} ${flag(w.players[it].nat)}" }, 11) }
     }
     val seasonsOut = w.transfers.filter { it.fromTeam == team.id }.groupBy { it.season }
-    roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, seasonsOut[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster })
+    roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, seasonsOut[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster }, w.season)
     // Earlier seasons: the end-of-season snapshot, or (older saves) the players who played for the team that season.
-    val seasons = (team.history.map { it.season } + w.players.flatMap { p -> p.stats.filter { it.teamId == team.id }.map { it.season } }).filter { it < w.season }.distinct().sortedDescending()
+    val seasons = (team.history.map { it.season } + played.keys).filter { it < w.season }.distinct().sortedDescending()
     if (seasons.isEmpty()) Card { Muted("Rosters of the seasons you play appear here from the end of the first season.") }
     for (s in seasons) {
         val h = team.history.lastOrNull { it.season == s }
-        val ids = h?.roster?.toList()?.takeIf { it.isNotEmpty() } ?: w.players.filter { p -> p.stats.any { it.teamId == team.id && it.season == s && it.gp > 0 } }.map { it.id }
+        val ids = h?.roster?.toList()?.takeIf { it.isNotEmpty() } ?: played[s].orEmpty().filter { it.value > 0 }.keys.toList()
         val left = seasonsOut[s].orEmpty().map { it.playerId }.distinct().filter { it !in ids }
-        roster("Season $s", ids, h?.let { hh -> listOfNotNull(w.leagues.getOrNull(hh.leagueId)?.short, if (hh.position > 0) "#${hh.position}" else null).joinToString(" · ").ifBlank { null } }, left)
+        roster("Season $s", ids, h?.let { hh -> listOfNotNull(w.leagues.getOrNull(hh.leagueId)?.short, if (hh.position > 0) "#${hh.position}" else null).joinToString(" · ").ifBlank { null } }, left, s)
     }
     if (team.real && nat.isEmpty()) RealPastRosters(vm, w, team, t)
 }
@@ -526,7 +543,7 @@ private fun RealPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
                     Text(role?.let { t.role(it).short } ?: when (e.role) { "sub" -> "Sub"; "stand-in" -> "Stand-in"; "trial" -> "Trial"; "loan" -> "Loan"; else -> "" }, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(40.dp))
                     if (p != null) { PlayerPic(p, 22.dp, round = true); HGap(6) }
                     Column(Modifier.weight(1f)) {
-                        Text(e.handle, color = if (p != null) Ui.accent else Ui.text, fontSize = 13.sp)
+                        Text(p?.handle ?: e.handle, color = if (p != null) Ui.accent else Ui.text, fontSize = 13.sp)
                         val natCode = e.nat.ifEmpty { p?.nat ?: "" }
                         val line = listOfNotNull(natCode.takeIf { it.isNotEmpty() }?.let { flag(it) }, p?.name()?.takeIf { it.isNotBlank() }).joinToString(" ")
                         if (line.isNotBlank()) Muted(line, 10)
@@ -543,7 +560,7 @@ private fun RealPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
                         for (e in y.staff) {
                             val s = staffBy[dev.uem.em.mgmt.Careers.norm(e.handle)]?.firstOrNull()
                             Row(Modifier.fillMaxWidth().then(if (s != null) Modifier.clickable { vm.go(Screen.Staff(s.id)) } else Modifier).padding(vertical = 1.dp)) {
-                                Text(e.handle, color = if (s != null) Ui.accent else Ui.text, fontSize = 12.sp)
+                                Text(s?.handle ?: e.handle, color = if (s != null) Ui.accent else Ui.text, fontSize = 12.sp)
                                 Muted("  ${dev.uem.em.mgmt.PastRosters.staffLabel(e.role)}" + e.months().let { if (it.isNotEmpty()) " · $it" else "" }, 11)
                             }
                         }

@@ -277,14 +277,23 @@ fun HistoryScreen(vm: GameVm, w: World) {
                 }
             }
             1, 2 -> item {
-                val rows = remember(title, vm.version, tab) {
+                // Worked out off the main thread (every player's honours over every finished competition), again when a
+                // week has passed or new awards are given; the last table stays on screen meanwhile.
+                val rows = rememberOffMain(title, tab, w.season, w.awards.size, w.day / 7) {
                     // Players of this world (real careers before the save count), and real legends who retired before it.
-                    val inWorld = w.players.filter { p -> (title == null || p.titleId == title || p.stats.any { it.titleId == title }) && (p.stats.isNotEmpty() || p.awards.isNotEmpty() || dev.uem.em.mgmt.HistoryBook.of(w, p).isNotEmpty()) }
-                        .map { p -> val sc = Legacy.of(w, p); val hs = Legacy.honours(w, p)
-                            LegacyRow(p, null, p.handle, p.titleId, sc, hs.count { it.trophy }, hs.count { !it.trophy && !it.label.contains("runner-up") },
+                    val players = ArrayList<Player>(w.players.size)
+                    for (i in 0 until w.players.size) {
+                        val p = w.players[i]
+                        if ((title == null || p.titleId == title || p.stats.any { it.titleId == title }) && (p.stats.isNotEmpty() || p.awards.isNotEmpty() || dev.uem.em.mgmt.HistoryBook.of(w, p).isNotEmpty())) players.add(p)
+                    }
+                    // Hall of Fame: retired in the save, or a real career that ended before it (no team, no games in the save).
+                    val inWorld = players.filter { p -> tab == 1 || p.retired || (p.teamId < 0 && p.stats.isEmpty()) }
+                        .map { p -> p to Legacy.of(w, p) }
+                        .filter { (_, sc) -> tab == 1 || sc.total >= HOF_THRESHOLD }
+                        .sortedByDescending { it.second.total }.take(200)
+                        .map { (p, sc) -> val (tr, aw) = Legacy.counts(w, p)
+                            LegacyRow(p, null, p.handle, p.titleId, sc, tr, aw,
                                 if (p.retired) "retired ${p.retiredSeason}" else p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.stats.isEmpty()) "retired before the save" else "free agent") }
-                        // Hall of Fame: retired in the save, or a real career that ended before it (no team, no games in the save).
-                        .filter { r -> tab == 1 || (r.score.total >= HOF_THRESHOLD && (r.p!!.retired || (r.p.teamId < 0 && r.p.stats.isEmpty()))) }
                     val legends = if (w.fictional) emptyList() else dev.uem.em.mgmt.HistoryBook.absent(w, title).map { l -> val sc = Legacy.ofLegend(l)
                         LegacyRow(null, l, l.handle, l.titleId, sc, l.titles, l.honours.count { !it.trophy && !it.final }, "retired before the save (${l.firstYear}–${l.lastYear})") }
                         .filter { tab == 1 || it.score.total >= HOF_THRESHOLD }
@@ -293,7 +302,8 @@ fun HistoryScreen(vm: GameVm, w: World) {
                 Card(if (tab == 1) (title?.let { "${Catalogue.get(it).name} all-time greats" } ?: "Greatest of all time (prestige-weighted)") else "Hall of Fame (retired, legacy ≥ ${HOF_THRESHOLD.toInt()})") {
                     Muted("Real careers before the save count (League of Legends events since 2011, CS Majors, The International, VCT internationals); legends who retired before it are inducted on their real records.", 11)
                     Gap(4)
-                    if (rows.isEmpty()) Muted(if (tab == 2) "Nobody has been inducted yet: players enter when they retire with a legacy of ${HOF_THRESHOLD.toInt()}+." else "No players yet.")
+                    if (rows == null) Muted("Working out every career's legacy…")
+                    else if (rows.isEmpty()) Muted(if (tab == 2) "Nobody has been inducted yet: players enter when they retire with a legacy of ${HOF_THRESHOLD.toInt()}+." else "No players yet.")
                     else SortTable(rows, listOf(
                         SCol<LegacyRow>("Player", 130.dp, false) { r -> if (r.p != null) Row(verticalAlignment = Alignment.CenterVertically) { natFlags(r.p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(r.p, vm, 18.dp) } else Text(r.name, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
                         SCol("Title", 52.dp, false) { r -> TitleTag(r.titleId) },
@@ -353,7 +363,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                 }
             }
             else -> item {
-                val rows = w.players.filter { it.retired && (title == null || it.titleId == title) }.sortedByDescending { it.retiredSeason * 1000 + it.stats.sumOf { s -> s.gp } }.take(300)
+                val rows = remember(title, w.season, vm.version / 20) { w.players.filter { it.retired && (title == null || it.titleId == title) }.sortedByDescending { it.retiredSeason * 1000 + it.stats.sumOf { s -> s.gp } }.take(300) }
                 Card("Retired players (${rows.size})") {
                     if (rows.isEmpty()) Muted("Nobody has retired since the save began.")
                     else SortTable(rows, listOf(

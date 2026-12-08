@@ -53,10 +53,14 @@ class Interner {
     /** After loading: the players' proficiency maps (the bulk of a save's map keys) share their keys. */
     fun players(w: dev.uem.em.model.World) {
         for (p in w.players) {
-            p.profTitle = internKeys(p.profTitle); p.profRole = internKeys(p.profRole); p.profChar = internKeys(p.profChar)
-            p.profMap = internKeys(p.profMap); p.profWeapon = internKeys(p.profWeapon)
+            p.profTitle = compact(p.profTitle); p.profRole = compact(p.profRole); p.profChar = compact(p.profChar)
+            p.profMap = compact(p.profMap); p.profWeapon = compact(p.profWeapon)
         }
     }
+
+    /** A proficiency map as a compact [dev.uem.em.model.StrDoubleMap] with shared keys. */
+    private fun compact(m: MutableMap<String, Double>): MutableMap<String, Double> =
+        dev.uem.em.model.StrDoubleMap.of(m).also { it.internKeys(::intern); it.trim() }
 
     companion object { const val MAX = 40 }
 }

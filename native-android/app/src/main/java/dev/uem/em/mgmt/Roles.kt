@@ -84,7 +84,7 @@ object Roles {
             if (o.status != "pending" || !w.isUserTeam(o.toTeam) || w.isUserTeam(o.fromTeam)) continue
             val p = w.players[o.playerId]
             val accept = o.fee >= Economy.marketValue(w, p) * (if (p.id in w.teams[o.toTeam].lineup) 1.4 else 1.1)
-            val r = Market.answerBid(w, o.id, accept)
+            val r = Market.answerBid(w, o, accept)
             w.inbox.add(Message(w.day, "General manager", "Bid ${if (accept) "accepted" else "declined"}: ${p.handle}", r.text))
         }
         if (!handles(w, "renewals") && Dates.month(w.day) == 10 && Dates.dom(w.day) == 1) {

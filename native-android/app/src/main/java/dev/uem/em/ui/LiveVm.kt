@@ -221,6 +221,13 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
         // Your coach takes over the rest of the series, substitutions included.
         if (me >= 0) series.aiSides[me] = true
         if (stage == "veto") aiFinish()
+        // A draft under way is finished by the coaches from where it stands: the picks and bans already made are
+        // kept (a new draft for that game used to replace them, so the report could leave out your picks).
+        if (stage == "draft" && !series.done) {
+            val s = setup
+            val d = draft
+            if (s != null && d != null) { series.play(s, d.runAll(), record = true); stage = "watch" }
+        }
         while (!series.done) {
             val s = series.setup()
             series.play(s, series.draftSession(s).runAll(), record = true)

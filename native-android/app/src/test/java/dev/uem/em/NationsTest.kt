@@ -15,8 +15,9 @@ import org.junit.Test
 
 /**
  * National teams: squads named in a window before each event, only players of the nationality, each
- * in a main or second position, coaches from the nation, empty again after the event; residency
- * never makes a player eligible; club lineups never put a player out of position when someone plays it.
+ * in a main or second position, coaches from the nation, empty again after the event; seasons abroad
+ * count toward a nationality (five earn it) and never make a player eligible before; club lineups never
+ * put a player out of position when someone plays it.
  */
 class NationsTest {
     @Test
@@ -72,29 +73,47 @@ class NationsTest {
     }
 
     @Test
-    fun residencyIsNotNationality() {
+    fun fiveSeasonsAbroadEarnANationality() {
         TestData.init(); BoxStore.clear()
         val w = WorldGen.create(TestData.source, "residency", "R", Dates.day(2026, 11, 21))
         val lpl = w.teams.first { it.name == "BILIBILI GAMING" && it.titleId == "lol" }
-        val kr = w.players.first { it.titleId == "lol" && it.nat == "KR" && it.nat2.isEmpty() && it.teamId >= 0 }
-        kr.teamId.let { w.teams[it].roster.remove(kr.id) }
-        kr.teamId = lpl.id; lpl.roster.add(kr.id)
-        repeat(3) { Extras.residency(w) }
-        assertTrue("three seasons in China: a local there, still not Chinese", kr.residency == "CN" && "CN" !in kr.nats())
-        assertTrue("not an import in the LPL", !dev.uem.em.mgmt.Imports.isImport(w, kr, lpl))
+        val lck = w.teams.first { it.titleId == "lol" && it.active && it.nationalOf.isEmpty() && it.kind.isEmpty() && w.orgs[it.orgId].country == "KR" }
+        val kr = w.players.first { it.titleId == "lol" && it.nat == "KR" && it.nat2.isEmpty() && it.natMore.isEmpty() && it.teamId >= 0 && it.teamId != lck.id }
+        fun moveTo(team: dev.uem.em.model.Team) { w.teams.getOrNull(kr.teamId)?.roster?.remove(kr.id); kr.teamId = team.id; team.roster.add(kr.id) }
+        moveTo(lpl)
+        val season0 = w.season
+        repeat(3) { w.season++; Extras.residency(w) }
+        assertTrue("three seasons in China: still Korean only", "CN" !in kr.nats())
+        assertTrue("an import in the LPL until naturalised", dev.uem.em.mgmt.Imports.isImport(w, kr, lpl))
         val china = Extras.nationalTeam(w, "lol", "CN")
         Nations.select(w, china, -1)
         assertTrue("not called up by China", kr.id !in china.roster)
-        // An older save where residency had become a second nationality: back to residency.
-        kr.residency = ""; kr.nat2 = "CN"; w.natFix = 0
-        Nations.migrate(w)
-        assertTrue("older saves: residency again", kr.nat2.isEmpty() && kr.residency == "CN")
+        // Leaving pauses the count, coming back continues it: nothing starts over.
+        moveTo(lck)
+        repeat(2) { w.season++; Extras.residency(w) }
+        assertEquals(3, dev.uem.em.mgmt.Naturalise.seasonsIn(kr, "CN"))
+        moveTo(lpl)
+        w.season++; Extras.residency(w)
+        assertEquals(4, dev.uem.em.mgmt.Naturalise.seasonsIn(kr, "CN"))
+        assertTrue("four seasons in China (not in a row): not yet", "CN" !in kr.nats())
+        w.season++; Extras.residency(w)
+        println("naturalised in China after ${dev.uem.em.mgmt.Naturalise.seasonsIn(kr, "CN")} seasons (${w.season - season0} in all): ${kr.nats()} · ${kr.natSeasons} · ${kr.natVia}")
+        assertTrue("naturalised in China after the fifth season there", "CN" in kr.nats())
+        assertEquals("naturalised in ${w.season}", dev.uem.em.mgmt.Naturalise.how(kr, "CN"))
+        assertTrue("no longer an import in the LPL", !dev.uem.em.mgmt.Imports.isImport(w, kr, lpl))
+        assertEquals(Extras.NATURALISE_YEARS, dev.uem.em.mgmt.Naturalise.SEASONS)
 
-        // Naturalisation: after five straight seasons a player may become a national too (a chance each season after).
-        var s = 0
-        while ("CN" !in kr.nats() && s++ < 15) { w.season++; Extras.residency(w) }
-        println("naturalised in China after ${kr.resYears} seasons: ${kr.nats()}")
-        assertTrue("naturalised in China", "CN" in kr.nats() && kr.resYears >= Extras.NATURALISE_YEARS)
+        // Older saves: a nationality that residency had become (three straight seasons) is residency again, and the
+        // seasons the save counted carry into the new count (they never make a player local on their own any more).
+        val old = w.players.first { it.titleId == "lol" && it.nat == "KR" && it.nat2.isEmpty() && it.natMore.isEmpty() && it.id != kr.id && it.natSeasons.isEmpty() }
+        old.nat2 = "US"; old.resCountry = "US"; old.resYears = 3; w.natFix = 0
+        val res = w.players.first { it.titleId == "lol" && it.nat == "BR" && it.nat2.isEmpty() && it.natMore.isEmpty() && it.natSeasons.isEmpty() }
+        res.residency = "PT"
+        Nations.migrate(w)
+        assertEquals(2, w.natFix)
+        assertTrue("older saves: residency again", old.nat2.isEmpty() && old.residency == "US")
+        assertEquals(3, dev.uem.em.mgmt.Naturalise.seasonsIn(old, "US"))
+        assertEquals(3, dev.uem.em.mgmt.Naturalise.seasonsIn(res, "PT"))
         // Up to five nationalities, and no cap-tying: every one of them is a nation the player may represent.
         val star = w.players.filter { it.titleId == "lol" && it.nat == "KR" && !it.retired && it.teamId >= 0 }.maxBy { it.ca }
         for (c in listOf("CN", "US", "VN", "BR", "FR", "DE")) star.addNat(c)

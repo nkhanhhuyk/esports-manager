@@ -63,6 +63,33 @@ object Contracts {
 }
 
 /** End-of-season ratings for the yearly ratings table (BBGM style). */
+/**
+ * Each season's peak current ability (the Past rosters tab): noted every week for players on a club roster, at the
+ * season's end and when a season starts (after the off-season swing). Two bytes a season, only for seasons on a roster.
+ */
+object Peaks {
+    fun note(season: Int, p: Player) {
+        val ca = p.ca.roundToInt().coerceIn(0, 127).toByte()
+        val s = (season - 2000).coerceIn(0, 127).toByte()
+        val n = p.peaks.size
+        if (n >= 2 && p.peaks[n - 2] == s) { if (ca > p.peaks[n - 1]) p.peaks[n - 1] = ca; return }
+        p.peaks = p.peaks + byteArrayOf(s, ca)
+    }
+
+    /** Every club roster's players (national teams' call-ups are noted through their clubs). */
+    fun weekly(w: World) {
+        for (t in w.teams) if (t.active && t.nationalOf.isEmpty()) for (pid in t.roster) w.players.getOrNull(pid)?.let { note(w.season, it) }
+    }
+
+    /** The season's peak, or null when it was not recorded (seasons before this was kept). */
+    fun of(p: Player, season: Int): Int? {
+        val s = (season - 2000).toByte()
+        var i = p.peaks.size - 2
+        while (i >= 0) { if (p.peaks[i] == s) return p.peaks[i + 1].toInt(); i -= 2 }
+        return null
+    }
+}
+
 object Yearly {
     const val STRIDE = 12
     val LABELS = listOf("Mech", "Comb", "Macro", "Sense", "Ment", "Team", "Strat", "MOBA", "Shoot")

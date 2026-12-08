@@ -293,3 +293,25 @@ fun Tabs(items: List<String>, selected: Int, modifier: Modifier = Modifier, onSe
         }
     }
 }
+
+/**
+ * A page's heavy table worked out off the main thread (history over every competition, every player's legacy): null
+ * until the first result, then the latest one, kept on screen while a newer one is worked out. A read that meets the
+ * simulation changing the world mid-way is tried again.
+ */
+@Composable
+fun <T : Any> rememberOffMain(vararg keys: Any?, compute: () -> T): T? {
+    val state = remember { mutableStateOf<T?>(null) }
+    androidx.compose.runtime.LaunchedEffect(*keys) {
+        val v = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            var out: T? = null
+            for (attempt in 0 until 3) {
+                out = try { compute() } catch (e: ConcurrentModificationException) { null } catch (e: IndexOutOfBoundsException) { null } catch (e: NoSuchElementException) { null }
+                if (out != null) break
+            }
+            out
+        }
+        if (v != null) state.value = v
+    }
+    return state.value
+}

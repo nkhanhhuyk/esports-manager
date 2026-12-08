@@ -153,6 +153,15 @@ class World(
     val leagueRules: MutableList<LeagueRules> = ArrayList(),
     /** Luxury tax by "season:teamId": paid (positive) or the team's share of the league's tax (negative). */
     val capTax: MutableMap<String, Double> = HashMap(),
+    /** Historical teams added (1: clubs' earlier names and the career records' teams; see gen.HistoricalTeams). */
+    var histTeams: Int = 0,
+    /** Community clubs of the countries no league covers (1: created; see mgmt.Circuits.ensureCountries). */
+    var countryClubs: Int = 0,
+    /**
+     * The next transfer offer's id (0: not set yet; see mgmt.Market.newOfferId). Offers are found by id, never by
+     * their place in [offers], which is trimmed in long careers.
+     */
+    var nextBidId: Int = 0,
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -186,12 +195,12 @@ class Player(
     @ProtoPacked var attrs: DoubleArray,
     /** Input proficiency: touch, mouse & keyboard, controller. */
     @ProtoPacked var input: DoubleArray,
-    var profTitle: MutableMap<String, Double> = HashMap(),
-    var profRole: MutableMap<String, Double> = HashMap(),
+    @Serializable(with = StrDoubleMapSerializer::class) var profTitle: MutableMap<String, Double> = StrDoubleMap(),
+    @Serializable(with = StrDoubleMapSerializer::class) var profRole: MutableMap<String, Double> = StrDoubleMap(),
     /** Character proficiency in the main title, by character id. */
-    var profChar: MutableMap<String, Double> = HashMap(),
-    var profMap: MutableMap<String, Double> = HashMap(),
-    var profWeapon: MutableMap<String, Double> = HashMap(),
+    @Serializable(with = StrDoubleMapSerializer::class) var profChar: MutableMap<String, Double> = StrDoubleMap(),
+    @Serializable(with = StrDoubleMapSerializer::class) var profMap: MutableMap<String, Double> = StrDoubleMap(),
+    @Serializable(with = StrDoubleMapSerializer::class) var profWeapon: MutableMap<String, Double> = StrDoubleMap(),
     var teamId: Int = -1,
     var pa: Double = 0.0,
     var ca: Double = 0.0,
@@ -277,8 +286,18 @@ class Player(
     /** The last off-season swing to current ability (see [dev.uem.em.mgmt.Swings]) and the season it ended. */
     var swing: Float = 0f,
     var swingSeason: Int = 0,
-    /** "breakout", "slump" or "" (an ordinary swing). */
+    /** "breakout", "slump", "surge" (a dramatic rise), "collapse" (a dramatic fall) or "" (an ordinary swing). */
     var swingKind: String = "",
+    /** Each season's highest current ability on a club roster (see [dev.uem.em.mgmt.Peaks]): two bytes a season, season - 2000 and CA. */
+    var peaks: ByteArray = ByteArray(0),
+    /**
+     * Seasons at clubs in each country, counted at the end of every season and never reset: leaving a country pauses its
+     * count, which goes on when the player comes back ("KR:3,CN:2"; see [dev.uem.em.mgmt.Naturalise]). Five seasons in a
+     * country earn its nationality.
+     */
+    var natSeasons: String = "",
+    /** How each nationality after the first was gained: "CN:n2031" (naturalised in 2031), "PH:h2028" (family heritage). */
+    var natVia: String = "",
 ) {
     val retired get() = retiredSeason != 0
     /** Every nationality, up to five (the first is the main one). A player may play for any of these nations (no cap-tying). */
@@ -576,7 +595,7 @@ class Competition(
     var fearless: Boolean = false,
     var realName: Boolean = false,
     /** Per-player stats in this competition. */
-    val pstats: MutableMap<Int, CompStats> = HashMap(),
+    @Serializable(with = StatMapSerializer::class) val pstats: MutableMap<Int, CompStats> = StatMap(),
     var mvp: Int = -1,
     /** Registered players per team (locked when the competition starts) and amendments used. */
     val registrations: MutableMap<Int, Registration> = HashMap(),
@@ -606,10 +625,15 @@ class Competition(
     var host: String = "",
     var hostNote: String = "",
     /** Per-player stats in each stage (key: stage index × STAGE_KEY + player id), for stage MVPs and the stats range. */
-    val stageStats: MutableMap<Int, CompStats> = HashMap(),
+    @Serializable(with = StatMapSerializer::class) val stageStats: MutableMap<Int, CompStats> = StatMap(),
+    /** Teams the format plans for (an international's main event or play-in; 0: count the entry rules). */
+    var plannedTeams: Int = 0,
 ) {
     /** A player's stats in one stage (null if none). */
     fun stageStat(stage: Int, pid: Int): CompStats? = stageStats[stage * STAGE_KEY + pid]
+    /** A finished event's stats packed into arrays ([StatMap]); [unpackStats] before changing them. */
+    fun packStats() { (pstats as? StatMap)?.freeze(); (stageStats as? StatMap)?.freeze() }
+    fun unpackStats() { (pstats as? StatMap)?.thaw(); (stageStats as? StatMap)?.thaw() }
     /** Every player's stats in one stage: player id → stats. */
     fun stageRows(stage: Int): Map<Int, CompStats> = stageStats.filterKeys { it / STAGE_KEY == stage }.mapKeys { it.key % STAGE_KEY }
 
@@ -627,13 +651,15 @@ class LeagueRules(
     /** Luxury tax: charged on the payroll above the line at the end of the season, at this rate per dollar (0: none). */
     var taxLine: Double = 0.0,
     var taxRate: Double = 0.0,
-    /** Imports allowed in a starting lineup (-1: no limit) and the roster limit. */
+    /** Imports allowed on a roster, substitutes included (-1: no limit), and the roster limit. */
     var imports: Int = -1,
     var roster: Int = 0,
     /** What changed this season and why (blank: as the season before). */
     var note: String = "",
     /** Luxury tax collected at the end of the season. */
     var taxCollected: Double = 0.0,
+    /** The import limit announced for the next season (-2: no change announced; -1: no limit). */
+    var importsNext: Int = -2,
 )
 
 /** Key spacing of per-stage stats (stage index × STAGE_KEY + player id). */
@@ -654,13 +680,13 @@ class Stage(
     val daysBetween: Int = 2,
     val swissWins: Int = 3,
     val swissLosses: Int = 3,
-    var teamIds: MutableList<Int> = ArrayList(),
+    @Serializable(with = IntListSerializer::class) var teamIds: MutableList<Int> = IntList(),
     var standings: MutableList<Standing> = ArrayList(),
-    var fixtureIds: MutableList<Int> = ArrayList(),
+    @Serializable(with = IntListSerializer::class) var fixtureIds: MutableList<Int> = IntList(),
     var bracket: MutableList<BracketNode> = ArrayList(),
     var swissRound: Int = 0,
     var status: Int = 0,
-    var placements: MutableList<Int> = ArrayList(),
+    @Serializable(with = IntListSerializer::class) var placements: MutableList<Int> = IntList(),
     /** A knockout's shape: "" a bracket, "gauntlet" a ladder (the lowest seeds play first, the winner climbs to the top seed). */
     var variant: String = "",
 )
@@ -910,7 +936,7 @@ class PatchRec(
 )
 
 @Serializable
-class Registration(val players: MutableList<Int> = ArrayList(), var amendments: Int = 0)
+class Registration(@Serializable(with = IntListSerializer::class) val players: MutableList<Int> = IntList(), var amendments: Int = 0)
 
 /** An unfinished live series: the games already played and the draft history (for Fearless). */
 @Serializable

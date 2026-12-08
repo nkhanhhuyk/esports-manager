@@ -36,7 +36,25 @@ object PastRosters {
     @Volatile private var root: JsonObject? = null
     var sources: List<String> = emptyList(); private set
 
-    fun init(s: DataSource) { src = s; root = null }
+    fun init(s: DataSource) { src = s; root = null; aliases = null }
+
+    @Volatile private var aliases: Map<String, List<String>>? = null
+
+    /** A club's earlier names ("lol|samsunggalaxy") → the past rosters' keys of the clubs that played under them. */
+    private fun aliasIndex(): Map<String, List<String>> {
+        aliases?.let { return it }
+        val out = HashMap<String, MutableList<String>>()
+        for ((k, v) in teams()) {
+            val title = k.substringBefore('|')
+            val n = Careers.norm(v.jsonObject["n"]?.jsonPrimitive?.content ?: "")
+            for ((_, y) in v.jsonObject["y"]?.jsonObject ?: continue) for (a in y.jsonObject["as"]?.jsonArray ?: continue) {
+                val an = Careers.norm(a.jsonPrimitive.content)
+                if (an != n) out.getOrPut("$title|$an") { ArrayList() }.let { if (k !in it) it.add(k) }
+            }
+        }
+        aliases = out
+        return out
+    }
 
     private fun teams(): JsonObject {
         root?.let { return it }
@@ -51,9 +69,19 @@ object PastRosters {
         }
     }
 
-    /** The real rosters of a team (by its name in the snapshot), newest year first; empty when none are known. */
+    /**
+     * The real rosters of a team (by its name in the snapshot), newest year first; empty when none are known. A club's
+     * earlier name (a historical team of its own in this game) has the years it played under that name; a team only the
+     * career records name has its players by year from them.
+     */
     fun of(titleId: String, teamName: String): List<Year> {
-        val t = teams()["$titleId|${Careers.norm(teamName)}"]?.jsonObject ?: return emptyList()
+        val key = "$titleId|${Careers.norm(teamName)}"
+        teams()[key]?.jsonObject?.let { return years(it, null) }
+        aliasIndex()[key]?.let { keys -> return keys.flatMap { k -> years(teams()[k]!!.jsonObject, Careers.norm(teamName)) }.sortedByDescending { it.year } }
+        return fromCareers(titleId, teamName)
+    }
+
+    private fun years(t: JsonObject, alias: String?): List<Year> {
         val ys = t["y"]?.jsonObject ?: return emptyList()
         fun entries(o: JsonObject, k: String) = o[k]?.jsonArray?.map { e ->
             val a = e.jsonArray
@@ -62,8 +90,27 @@ object PastRosters {
         } ?: emptyList()
         return ys.entries.mapNotNull { (y, v) ->
             val o = v.jsonObject
-            y.toIntOrNull()?.let { Year(it, entries(o, "p"), entries(o, "s"), o["as"]?.jsonArray?.map { n -> n.jsonPrimitive.content } ?: emptyList()) }
+            val names = o["as"]?.jsonArray?.map { n -> n.jsonPrimitive.content } ?: emptyList()
+            if (alias != null && names.none { Careers.norm(it) == alias }) null
+            else y.toIntOrNull()?.let { Year(it, entries(o, "p"), entries(o, "s"), names) }
         }.sortedByDescending { it.year }
+    }
+
+    /** Players and staff by year from the career records' spells with the team (handles as the records key them). */
+    private fun fromCareers(titleId: String, teamName: String): List<Year> {
+        val spells = Careers.ofTeam(titleId, teamName)
+        if (spells.isEmpty()) return emptyList()
+        val byYear = java.util.TreeMap<Int, Pair<MutableList<Entry>, MutableList<Entry>>>()
+        for ((h, s) in spells) {
+            val y0 = s.from.take(4).toIntOrNull() ?: continue
+            val y1 = (s.to.take(4).toIntOrNull() ?: if (s.to.isEmpty()) maxOf(y0, Careers.asOfYear) else y0).coerceIn(y0, y0 + 15)
+            for (y in y0..y1) {
+                val slot = byYear.getOrPut(y) { ArrayList<Entry>() to ArrayList() }
+                val e = Entry(h, s.role, "", if (y == y0) s.from else "", if (y == y1) s.to else "", emptyList())
+                (if (s.isStaff) slot.second else slot.first).let { l -> if (l.none { it.handle == h }) l.add(e) }
+            }
+        }
+        return byYear.entries.map { (y, v) -> Year(y, v.first, v.second, listOf(teamName)) }.sortedByDescending { it.year }
     }
 
     fun sourceName(i: Int): String { teams(); return sources.getOrElse(i) { "" } }

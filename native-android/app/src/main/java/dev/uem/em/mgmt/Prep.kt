@@ -82,13 +82,13 @@ object Prep {
         return plan
     }
 
-    private var recentFor: World? = null
+    private var recentFor = java.lang.ref.WeakReference<World>(null)
     private var recentDay = -1
     private var recent = IntArray(0)
 
     /** Series each team played in the last 120 days (what the analysts could have studied), once a day. */
     @Synchronized fun recentSeries(w: World): IntArray {
-        if (recentFor === w && recentDay == w.day && recent.size == w.teams.size) return recent
+        if (recentFor.get() === w && recentDay == w.day && recent.size == w.teams.size) return recent
         val out = IntArray(w.teams.size)
         val from = w.day - 120
         for (f in w.fixtures) {
@@ -96,7 +96,7 @@ object Prep {
             if (f.a in out.indices) out[f.a]++
             if (f.b in out.indices) out[f.b]++
         }
-        recentFor = w; recentDay = w.day; recent = out
+        recentFor = java.lang.ref.WeakReference(w); recentDay = w.day; recent = out
         return out
     }
 

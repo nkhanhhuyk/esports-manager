@@ -25,8 +25,15 @@ import java.util.zip.GZIPOutputStream
 class SaveStore(private val root: File) {
     companion object {
         const val FORMAT = "esports-manager-native-save"
-        /** 2: the world file is in the chunked format (ChunkedSave); format-1 exports still import. */
-        const val FORMAT_VERSION = 2
+        /**
+         * 2: the world file is in the chunked format (ChunkedSave); format-1 exports still import. 3: box-score pages
+         * are written record by record ([PAGE_MAGIC]) and the pages folder can hold sub-folders (season archives).
+         */
+        const val FORMAT_VERSION = 3
+        /** Start of a box-score page written record by record (after gzip); older pages are one protobuf list. */
+        val PAGE_MAGIC = "UEMPAGE2".toByteArray()
+        /** Which career a box-score folder belongs to (its world seed). */
+        const val OWNER = "owner.txt"
     }
 
     @Serializable
@@ -69,23 +76,104 @@ class SaveStore(private val root: File) {
     /** Page store for box scores (attach with BoxStore.store = saveStore.pages()). */
     fun pages() = object : BoxStore.PageStore {
         override fun write(saveName: String, page: Int, records: List<MatchRecord>) {
-            // Written to a temporary file and renamed, so a page is never half-written.
-            val f = File(pagesDir(saveName), "$page.bin")
-            val tmp = File(pagesDir(saveName), "$page.tmp")
-            val bytes = ProtoBuf.encodeToByteArray(ListSerializer(MatchRecord.serializer()), records)
-            writeDurably(tmp) { out -> GZIPOutputStream(out).let { it.write(bytes); it.finish() } }
+            // Written to a temporary file and renamed, so a page is never half-written. Record by record: encoding a
+            // whole week of box scores into one array first ran a late-career phone out of memory.
+            val dir = pagesDir(saveName)
+            val f = File(dir, "$page.bin")
+            val tmp = File(dir, "$page.tmp")
+            writeDurably(tmp) { out ->
+                val gz = GZIPOutputStream(out, 1 shl 16)
+                val dos = java.io.DataOutputStream(gz)
+                dos.write(PAGE_MAGIC)
+                dos.writeInt(records.size)
+                for (r in records) {
+                    val b = ProtoBuf.encodeToByteArray(MatchRecord.serializer(), r)
+                    dos.writeInt(b.size); dos.write(b)
+                }
+                dos.flush(); gz.finish()
+            }
             move(tmp, f)
         }
 
         override fun read(saveName: String, page: Int): List<MatchRecord>? {
             val f = File(pagesDir(saveName), "$page.bin")
             if (!f.exists()) return null
-            return GZIPInputStream(f.inputStream().buffered()).use { ProtoBuf.decodeFromByteArray(ListSerializer(MatchRecord.serializer()), it.readBytes()) }
+            return readPage(f)
         }
 
         override fun delete(saveName: String, page: Int) { File(pagesDir(saveName), "$page.bin").delete() }
 
-        override fun bytes(saveName: String): Long = pagesDir(saveName).listFiles()?.sumOf { it.length() } ?: 0
+        override fun bytes(saveName: String): Long = pagesDir(saveName).walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    }
+
+    /** A box-score page: record by record (since format 3) or, written by older versions, one protobuf list. */
+    private fun readPage(f: File): List<MatchRecord> = java.io.BufferedInputStream(GZIPInputStream(f.inputStream().buffered(1 shl 16), 1 shl 16), 1 shl 16).use { inp ->
+        inp.mark(PAGE_MAGIC.size + 1)
+        val head = ByteArray(PAGE_MAGIC.size)
+        var n = 0
+        while (n < head.size) { val k = inp.read(head, n, head.size - n); if (k <= 0) break; n += k }
+        if (n == head.size && head.contentEquals(PAGE_MAGIC)) {
+            val dis = java.io.DataInputStream(inp)
+            val count = dis.readInt()
+            if (count < 0 || count > 1_000_000) throw java.io.IOException("damaged box-score page ${f.name}")
+            List(count) {
+                val len = dis.readInt()
+                if (len < 0 || len > (1 shl 28)) throw java.io.IOException("damaged box-score page ${f.name}")
+                val b = ByteArray(len); dis.readFully(b)
+                ProtoBuf.decodeFromByteArray(MatchRecord.serializer(), b)
+            }
+        } else {
+            inp.reset()
+            ProtoBuf.decodeFromByteArray(ListSerializer(MatchRecord.serializer()), inp.readBytes())
+        }
+    }
+
+    private fun ownerFile(dir: File) = File(dir, OWNER)
+
+    /**
+     * A box-score folder for a new career (or a new file of one): a name no folder has yet. Folders used to be named
+     * after the career, so two careers both called "Career" wrote their pages into one folder and could show each
+     * other's box scores. The folder notes which career it belongs to (the world's seed).
+     */
+    fun newPagesKey(slot: String, w: World): String {
+        val base = slot.replace(Regex("[^A-Za-z0-9_-]"), "_").take(40).ifBlank { "save" }
+        val rnd = java.security.SecureRandom()
+        while (true) {
+            val key = "$base-" + Integer.toHexString(0x100000 + rnd.nextInt(0xF00000))
+            val dir = File(root, "$key.pages")
+            if (!dir.exists() && dir.mkdirs()) {
+                ownerFile(dir).writeText(w.seed)
+                return key
+            }
+        }
+    }
+
+    /**
+     * Saves from before every career had a folder of its own (no folder name stored: the career's name) shared it
+     * with every other career of that name. The first career opened claims the folder; another one gets a folder of
+     * its own with links to the pages there (no space used). A page another career overwrote is recognised when a
+     * report opens (BoxStore checks each record against its fixture) and not shown as this career's.
+     */
+    private fun claimPages(slot: String, w: World) {
+        val dir = pagesDir(w.pagesName())
+        val owner = ownerFile(dir)
+        val mine = runCatching { owner.takeIf { it.exists() }?.readText()?.trim() }.getOrNull()
+        if (mine == null) { runCatching { owner.writeText(w.seed) }; return }
+        if (mine == w.seed) return
+        val key = newPagesKey(slot, w)
+        linkTree(dir, pagesDir(key))
+        w.pagesKey = key
+        runCatching { writeMeta(slot, w, readMeta(slot)?.get("label") ?: slot) }
+    }
+
+    /** Hard-link (or, where links are not supported, copy) every file of a pages folder into another, sub-folders too. */
+    private fun linkTree(from: File, to: File) {
+        for (f in from.listFiles().orEmpty()) {
+            val dst = File(to, f.name)
+            if (f.isDirectory) { dst.mkdirs(); linkTree(f, dst); continue }
+            if (f.name == OWNER || f.name.endsWith(".tmp") || dst.exists()) continue
+            try { java.nio.file.Files.createLink(dst.toPath(), f.toPath()) } catch (e: Exception) { f.copyTo(dst, overwrite = true) }
+        }
     }
 
     private fun metaFile(slot: String) = File(root, "$slot.meta.json")
@@ -112,15 +200,17 @@ class SaveStore(private val root: File) {
         writeMeta(slot, w, label ?: readMeta(slot)?.get("label") ?: slot)
     }
 
-    private fun writeMeta(slot: String, w: World, label: String) {
-        val club = w.orgs.getOrNull(w.userOrg)?.name ?: if (w.spectator) "Spectator" else ""
+    private fun writeMeta(slot: String, w: World, label: String) =
+        writeMeta(slot, label, w.name, w.orgs.getOrNull(w.userOrg)?.name ?: if (w.spectator) "Spectator" else "", w.season, w.day, w.pagesName())
+
+    private fun writeMeta(slot: String, label: String, career: String, club: String, season: Int, day: Int, pages: String) {
         val j = kotlinx.serialization.json.buildJsonObject {
             put("label", kotlinx.serialization.json.JsonPrimitive(label))
-            put("career", kotlinx.serialization.json.JsonPrimitive(w.name))
+            put("career", kotlinx.serialization.json.JsonPrimitive(career))
             put("club", kotlinx.serialization.json.JsonPrimitive(club))
-            put("season", kotlinx.serialization.json.JsonPrimitive(w.season))
-            put("day", kotlinx.serialization.json.JsonPrimitive(w.day))
-            put("pages", kotlinx.serialization.json.JsonPrimitive(w.pagesName()))
+            put("season", kotlinx.serialization.json.JsonPrimitive(season))
+            put("day", kotlinx.serialization.json.JsonPrimitive(day))
+            put("pages", kotlinx.serialization.json.JsonPrimitive(pages))
         }
         val tmp = File(root, "$slot.meta.tmp")
         tmp.writeText(j.toString())
@@ -147,12 +237,9 @@ class SaveStore(private val root: File) {
     fun saveAs(label: String, w: World): String {
         val slot = freeSlot(label)
         val oldDir = pagesDir(w.pagesName())
-        val key = "${slot}_${System.currentTimeMillis() % 1_000_000}"
+        val key = newPagesKey(slot, w)
         val newDir = pagesDir(key)
-        for (f in oldDir.listFiles { x -> x.name.endsWith(".bin") }.orEmpty()) {
-            val dst = File(newDir, f.name)
-            try { java.nio.file.Files.createLink(dst.toPath(), f.toPath()) } catch (e: Exception) { f.copyTo(dst, overwrite = true) }
-        }
+        linkTree(oldDir, newDir)
         val old = w.pagesKey
         w.pagesKey = key
         try { save(slot, w, label) } catch (e: Exception) { w.pagesKey = old; newDir.deleteRecursively(); throw e }
@@ -177,6 +264,7 @@ class SaveStore(private val root: File) {
         }
         if (sf == null) throw java.io.IOException("No readable copy of $slot" + (if (failed.isEmpty()) " (no file)" else ": " + failed.joinToString("; ")) + ". The files are kept as they are.")
         val w = sf.world
+        claimPages(slot, w)
         fixUp(w)
         w.rebuildSchedule()
         BoxStore.clear()
@@ -193,6 +281,8 @@ class SaveStore(private val root: File) {
         for (c in w.comps) if (c.status == 0 && dev.uem.em.comp.Fearless.scopeOf(c) == "nations") dev.uem.em.comp.Fearless.assign(w, dev.uem.em.titles.Catalogue.get(c.titleId), c)
         // Event MVPs of older saves were sometimes players whose team went out early: chosen again by the current rule.
         for (c in w.comps) if (c.status == 2 && c.pstats.isNotEmpty() && c.placements.isNotEmpty()) c.mvp = dev.uem.em.comp.Progress.mvpOf(c)
+        // Finished events' player stats packed (the same numbers in a fraction of the memory).
+        for (c in w.comps) if (c.status == 2) c.packStats()
         dev.uem.em.mgmt.Ambitions.ensure(w)
         // Saves made before empty stages completed on their own: a running event stuck on a stage with nothing to play
         // (an amateur championship of two clubs in two groups) moves on now; no result is changed.
@@ -225,91 +315,161 @@ class SaveStore(private val root: File) {
 
     class ImportResult(val slot: String, val name: String, val renamed: Boolean)
 
-    private fun sha256(b: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+    private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+
+    /** The world's name, season, day... without reading the whole save (its first block; older saves are read whole). */
+    private fun head(f: File): World = f.inputStream().buffered(1 shl 16).use { inp ->
+        inp.mark(16)
+        val h = ByteArray(ChunkedSave.MAGIC.size)
+        var n = 0
+        while (n < h.size) { val k = inp.read(h, n, h.size - n); if (k <= 0) break; n += k }
+        inp.reset()
+        if (n == h.size && ChunkedSave.isFormat2(h)) ChunkedSave.readCore(inp) else readStream(inp).world
+    }
+
+    /** Every file of a pages folder (archives in sub-folders too) with its path inside the folder. */
+    private fun pageFiles(dir: File): List<Pair<String, File>> =
+        dir.walkTopDown().filter { it.isFile && it.name != OWNER && !it.name.endsWith(".tmp") }
+            .map { it.relativeTo(dir).invariantSeparatorsPath to it }.sortedBy { it.first }.toList()
 
     /**
-     * Export a save as a zip: manifest.json (format, versions, every file's size and SHA-256), the
-     * world (world.uem) and its box-score pages (pages/n.bin). Import checks all of it first.
+     * Export a save as a zip: the world (world.uem), its box-score pages and season archives (pages/...), and
+     * manifest.json (format, versions, every file's size and SHA-256), written last. Files are streamed into the
+     * archive with their checksums worked out on the way: nothing is held in memory (a long career's box scores used
+     * to be read into memory whole). Import checks all of it first.
      */
     fun export(slot: String, out: java.io.OutputStream) {
         val f = file(slot).takeIf { it.exists() } ?: throw IllegalStateException("No save called $slot")
-        val world = read(f).world
-        val files = ArrayList<Pair<String, ByteArray>>()
-        files.add("world.uem" to f.readBytes())
-        pagesDir(world.pagesName()).listFiles { x -> x.name.endsWith(".bin") }.orEmpty().sortedBy { it.name }.forEach { files.add("pages/${it.name}" to it.readBytes()) }
-        val manifest = kotlinx.serialization.json.buildJsonObject {
-            put("format", kotlinx.serialization.json.JsonPrimitive(FORMAT))
-            put("formatVersion", kotlinx.serialization.json.JsonPrimitive(FORMAT_VERSION))
-            put("worldVersion", kotlinx.serialization.json.JsonPrimitive(world.version))
-            put("name", kotlinx.serialization.json.JsonPrimitive(world.name))
-            put("season", kotlinx.serialization.json.JsonPrimitive(world.season))
-            put("day", kotlinx.serialization.json.JsonPrimitive(world.day))
-            put("exported", kotlinx.serialization.json.JsonPrimitive(System.currentTimeMillis()))
-            put("files", kotlinx.serialization.json.JsonArray(files.map { (n, b) ->
-                kotlinx.serialization.json.buildJsonObject { put("name", kotlinx.serialization.json.JsonPrimitive(n)); put("size", kotlinx.serialization.json.JsonPrimitive(b.size)); put("sha256", kotlinx.serialization.json.JsonPrimitive(sha256(b))) }
-            }))
-        }
-        java.util.zip.ZipOutputStream(out.buffered()).use { zip ->
+        val world = head(f)
+        val files = ArrayList<Pair<String, File>>()
+        files.add("world.uem" to f)
+        for ((rel, pf) in pageFiles(pagesDir(world.pagesName()))) files.add("pages/$rel" to pf)
+        val listed = ArrayList<kotlinx.serialization.json.JsonObject>()
+        java.util.zip.ZipOutputStream(java.io.BufferedOutputStream(out, 1 shl 16)).use { zip ->
+            val buf = ByteArray(1 shl 16)
+            for ((n, file) in files) {
+                val md = java.security.MessageDigest.getInstance("SHA-256")
+                var size = 0L
+                zip.putNextEntry(java.util.zip.ZipEntry(n))
+                file.inputStream().use { inp ->
+                    while (true) { val k = inp.read(buf); if (k < 0) break; md.update(buf, 0, k); zip.write(buf, 0, k); size += k }
+                }
+                zip.closeEntry()
+                listed.add(kotlinx.serialization.json.buildJsonObject {
+                    put("name", kotlinx.serialization.json.JsonPrimitive(n)); put("size", kotlinx.serialization.json.JsonPrimitive(size)); put("sha256", kotlinx.serialization.json.JsonPrimitive(hex(md.digest())))
+                })
+            }
+            val manifest = kotlinx.serialization.json.buildJsonObject {
+                put("format", kotlinx.serialization.json.JsonPrimitive(FORMAT))
+                put("formatVersion", kotlinx.serialization.json.JsonPrimitive(FORMAT_VERSION))
+                put("worldVersion", kotlinx.serialization.json.JsonPrimitive(world.version))
+                put("name", kotlinx.serialization.json.JsonPrimitive(world.name))
+                put("club", kotlinx.serialization.json.JsonPrimitive(readMeta(slot)?.get("club") ?: ""))
+                put("season", kotlinx.serialization.json.JsonPrimitive(world.season))
+                put("day", kotlinx.serialization.json.JsonPrimitive(world.day))
+                put("exported", kotlinx.serialization.json.JsonPrimitive(System.currentTimeMillis()))
+                put("files", kotlinx.serialization.json.JsonArray(listed))
+            }
             zip.putNextEntry(java.util.zip.ZipEntry("manifest.json")); zip.write(manifest.toString().toByteArray()); zip.closeEntry()
-            for ((n, b) in files) { zip.putNextEntry(java.util.zip.ZipEntry(n)); zip.write(b); zip.closeEntry() }
         }
     }
 
     /**
-     * Import an exported save into a new slot (never overwriting one). Every file is checked against
-     * the manifest's checksums and the world is decoded before anything is written. When another save
-     * already uses the same world name, the imported world is renamed so their box-score pages stay apart.
+     * Import an exported save into a new file (never overwriting one). The archive is unpacked into a staging folder
+     * one file at a time (each file's checksum worked out as it is written), every file is checked against the
+     * manifest, and only then is anything moved into place; a damaged archive leaves nothing behind. The world is
+     * not decoded whole: its first block (name, folder) is rewritten and every other block copied with its checksum
+     * checked. When another save already uses the same career name, the imported career is renamed.
      */
     fun import(input: java.io.InputStream): ImportResult {
-        val entries = HashMap<String, ByteArray>()
-        java.util.zip.ZipInputStream(input.buffered()).use { zip ->
-            var e = zip.nextEntry
-            var total = 0L
-            while (e != null) {
-                val name = e.name
-                if (name.contains("..") || name.startsWith("/")) throw IllegalArgumentException("Bad file name in the archive: $name")
-                val b = zip.readBytes()
-                total += b.size
-                if (total > 1_500_000_000L) throw IllegalArgumentException("Archive too large")
-                entries[name] = b
-                e = zip.nextEntry
+        val stage = File(root, "import-${System.nanoTime()}.staging").apply { deleteRecursively(); mkdirs() }
+        var pagesMade: File? = null
+        var tmpMade: File? = null
+        try {
+            val sums = HashMap<String, Pair<Long, String>>()
+            java.util.zip.ZipInputStream(java.io.BufferedInputStream(input, 1 shl 16)).use { zip ->
+                var total = 0L
+                val buf = ByteArray(1 shl 16)
+                var e = zip.nextEntry
+                while (e != null) {
+                    val name = e.name
+                    if (name.contains("..") || name.startsWith("/") || name.contains('\\') || name.contains(':')) throw IllegalArgumentException("Bad file name in the archive: $name")
+                    if (!e.isDirectory) {
+                        val dst = File(stage, name).also { it.parentFile?.mkdirs() }
+                        val md = java.security.MessageDigest.getInstance("SHA-256")
+                        var size = 0L
+                        java.io.FileOutputStream(dst).use { fo ->
+                            val o = java.io.BufferedOutputStream(fo, 1 shl 16)
+                            while (true) {
+                                val k = zip.read(buf); if (k < 0) break
+                                size += k; total += k
+                                if (total > 4_000_000_000L) throw IllegalArgumentException("Archive too large")
+                                md.update(buf, 0, k); o.write(buf, 0, k)
+                            }
+                            o.flush()
+                        }
+                        sums[name] = size to hex(md.digest())
+                    }
+                    e = zip.nextEntry
+                }
             }
+            val mf = File(stage, "manifest.json").takeIf { it.isFile } ?: throw IllegalArgumentException("Not an Esports Manager save (no manifest)")
+            val manifest = kotlinx.serialization.json.Json.parseToJsonElement(mf.readText()) as kotlinx.serialization.json.JsonObject
+            fun str(k: String) = (manifest[k] as? kotlinx.serialization.json.JsonPrimitive)?.content
+            if (str("format") != FORMAT) throw IllegalArgumentException("Not an Esports Manager save")
+            if ((str("formatVersion")?.toIntOrNull() ?: 0) > FORMAT_VERSION) throw IllegalArgumentException("This save comes from a newer version of the game")
+            val listed = (manifest["files"] as kotlinx.serialization.json.JsonArray).map { it as kotlinx.serialization.json.JsonObject }
+            for (fe in listed) {
+                val n = (fe["name"] as kotlinx.serialization.json.JsonPrimitive).content
+                val got = sums[n] ?: throw IllegalArgumentException("Missing file $n")
+                if (got.second != (fe["sha256"] as kotlinx.serialization.json.JsonPrimitive).content) throw IllegalArgumentException("Checksum mismatch in $n: the file is damaged")
+            }
+            val worldFile = File(stage, "world.uem").takeIf { it.isFile && "world.uem" in sums } ?: throw IllegalArgumentException("Missing world")
+            val h = head(worldFile)
+            // A career name and a file name nobody else uses (the save list's names: no save is read).
+            val usedNames = list().map { it.career.ifBlank { it.slot } }.toSet()
+            var name = h.name
+            var renamed = false
+            if (name in usedNames) {
+                var k = 1
+                while ("$name (imported $k)" in usedNames) k++
+                name = "$name (imported $k)"
+                renamed = true
+            }
+            val base = name.replace(Regex("[^A-Za-z0-9_-]"), "_")
+            var slot = base
+            var k = 2
+            while (file(slot).exists() || metaFile(slot).exists()) slot = "${base}_${k++}"
+            h.name = name
+            val key = newPagesKey(slot, h)
+            val dir = pagesDir(key).also { pagesMade = it }
+            // Pages (and archives) first, then the world (written, then renamed into place).
+            val pagesRoot = File(stage, "pages")
+            for ((rel, pf) in pageFiles(pagesRoot)) {
+                val dst = File(dir, rel).also { it.parentFile?.mkdirs() }
+                move(pf, dst)
+            }
+            val tmp = File(root, "$slot.tmp").also { tmpMade = it }
+            val isFormat2 = worldFile.inputStream().use { i -> val b = ByteArray(ChunkedSave.MAGIC.size); i.read(b) == b.size && ChunkedSave.isFormat2(b) }
+            if (isFormat2) {
+                writeDurably(tmp) { out -> worldFile.inputStream().buffered(1 shl 16).use { inp -> ChunkedSave.rewriteCore(inp, out) { cw -> cw.name = name; cw.pagesKey = key } } }
+            } else {
+                // A save from the first native versions: read whole and written in the current format.
+                val sf = worldFile.inputStream().buffered(1 shl 16).use { readStream(it) }
+                sf.world.name = name; sf.world.pagesKey = key
+                writeDurably(tmp) { out -> ChunkedSave.write(sf.world, sf.records, out) }
+            }
+            move(tmp, file(slot))
+            tmpMade = null
+            writeMeta(slot, name, name, str("club") ?: "", h.season, h.day, key)
+            pagesMade = null
+            return ImportResult(slot, name, renamed)
+        } finally {
+            stage.deleteRecursively()
+            // A failed import leaves nothing behind.
+            tmpMade?.delete()
+            pagesMade?.deleteRecursively()
         }
-        val manifest = kotlinx.serialization.json.Json.parseToJsonElement(String(entries["manifest.json"] ?: throw IllegalArgumentException("Not an Esports Manager save (no manifest)"))).let { it as kotlinx.serialization.json.JsonObject }
-        fun str(k: String) = (manifest[k] as? kotlinx.serialization.json.JsonPrimitive)?.content
-        if (str("format") != FORMAT) throw IllegalArgumentException("Not an Esports Manager save")
-        if ((str("formatVersion")?.toIntOrNull() ?: 0) > FORMAT_VERSION) throw IllegalArgumentException("This save comes from a newer version of the game")
-        val listed = (manifest["files"] as kotlinx.serialization.json.JsonArray).map { it as kotlinx.serialization.json.JsonObject }
-        for (fe in listed) {
-            val n = (fe["name"] as kotlinx.serialization.json.JsonPrimitive).content
-            val b = entries[n] ?: throw IllegalArgumentException("Missing file $n")
-            if (sha256(b) != (fe["sha256"] as kotlinx.serialization.json.JsonPrimitive).content) throw IllegalArgumentException("Checksum mismatch in $n: the file is damaged")
-        }
-        val worldBytes = entries["world.uem"] ?: throw IllegalArgumentException("Missing world")
-        val sf = readStream(worldBytes.inputStream())
-        // A slot and a world name nobody else uses.
-        val usedNames = list().mapNotNull { m -> runCatching { read(file(m.slot)).world.name }.getOrNull() }.toSet()
-        var name = sf.world.name
-        var renamed = false
-        if (name in usedNames || pagesDir(name).listFiles().orEmpty().isNotEmpty()) {
-            var k = 1
-            while ("$name (imported $k)" in usedNames || File(root, "${"$name (imported $k)".replace(Regex("[^A-Za-z0-9_-]"), "_")}.pages").exists()) k++
-            name = "$name (imported $k)"
-            renamed = true
-        }
-        var slot = name.replace(Regex("[^A-Za-z0-9_-]"), "_")
-        var k = 2
-        while (file(slot).exists()) slot = name.replace(Regex("[^A-Za-z0-9_-]"), "_") + "_$k".also { k++ }
-        sf.world.name = name
-        sf.world.pagesKey = ""
-        // Pages first, then the world (renamed into place).
-        val dir = pagesDir(name)
-        for ((n, b) in entries) if (n.startsWith("pages/") && n.endsWith(".bin")) File(dir, n.removePrefix("pages/")).writeBytes(b)
-        val tmp = File(root, "$slot.tmp")
-        writeDurably(tmp) { out -> ChunkedSave.write(sf.world, sf.records, out) }
-        move(tmp, file(slot))
-        writeMeta(slot, sf.world, name)
-        return ImportResult(slot, name, renamed)
     }
 
     /** Delete a save file and its own box-score folder (other saves of the same career keep theirs). */

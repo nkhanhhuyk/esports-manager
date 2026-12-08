@@ -398,8 +398,8 @@ private fun OffersList(vm: GameVm, w: World) {
                         Muted("${Dates.short(o.day)} · fee ${formatMoney(o.fee)} · value ${formatMoney(Economy.marketValue(w, p))} · ${o.status}", 11)
                     }
                     if (incoming && o.status == "pending" && Roles.can(w, "transfers")) {
-                        Ghost("Accept", Ui.win) { vm.toast = Market.answerBid(w, o.id, true).text; vm.edit() }
-                        Ghost("Reject", Ui.loss) { vm.toast = Market.answerBid(w, o.id, false).text; vm.edit() }
+                        Ghost("Accept", Ui.win) { vm.toast = Market.answerBid(w, o, true).text; vm.edit() }
+                        Ghost("Reject", Ui.loss) { vm.toast = Market.answerBid(w, o, false).text; vm.edit() }
                     }
                     if (!incoming && o.status == "accepted") Ghost("Agree terms") { vm.go(Screen.Player(o.playerId)) }
                 }
@@ -479,7 +479,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             onCancel = { dialog = null },
         ) { money, years ->
             val r = when (dialog) {
-                "terms" -> Market.completeTransfer(w, accepted!!.id, money, years)
+                "terms" -> Market.completeTransfer(w, accepted!!, money, years)
                 else -> Market.offerContract(w, p.id, myTeam.id, money, years)
             }
             vm.toast = r.text
@@ -568,7 +568,7 @@ fun InboxScreen(vm: GameVm, w: World) {
                 if (open) {
                     Gap(6)
                     LinkedText(m.body, Ui.text, 13.sp)
-                    val o = w.offers.getOrNull(m.offerId)
+                    val o = Market.offerOf(w, m)
                     if (o != null) {
                         val p = w.players[o.playerId]
                         Gap(6)
@@ -577,8 +577,8 @@ fun InboxScreen(vm: GameVm, w: World) {
                             Muted("  fee ${formatMoney(o.fee)} · value ${formatMoney(Economy.marketValue(w, p))} · CA %.0f · ${o.status}".format(p.ca), 11)
                         }
                         if (o.status == "pending" && w.isUserTeam(o.toTeam) && !w.isUserTeam(o.fromTeam) && Roles.handles(w, "sales")) Row {
-                            Ghost("Accept", Ui.win) { vm.toast = Market.answerBid(w, o.id, true).text; vm.edit() }
-                            Ghost("Reject", Ui.loss) { vm.toast = Market.answerBid(w, o.id, false).text; vm.edit() }
+                            Ghost("Accept", Ui.win) { vm.toast = Market.answerBid(w, o, true).text; vm.edit() }
+                            Ghost("Reject", Ui.loss) { vm.toast = Market.answerBid(w, o, false).text; vm.edit() }
                         }
                         if (o.status == "accepted" && w.isUserTeam(o.fromTeam)) Ghost("Agree personal terms") { vm.go(Screen.Player(o.playerId)) }
                     }

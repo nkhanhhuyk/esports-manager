@@ -138,6 +138,17 @@ fun StartScreen(vm: GameVm) {
                 }
             }
         }
+        // No career open (the app was closed, or closed on an error): the save open last, one tap away.
+        if (vm.world == null && vm.busy == null) saves.firstOrNull { it.slot == vm.lastSlot() }?.let { last ->
+            item(key = "last") {
+                Card("Continue your career") {
+                    Text(last.name, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    if (last.season > 0) Muted("Season ${last.season} · ${Dates.format(last.day)}", 12)
+                    Gap(10)
+                    PrimaryButton("Continue", Icons.Rounded.PlayArrow, Modifier.fillMaxWidth()) { vm.load(last.slot) }
+                }
+            }
+        }
         vm.world?.let { cur ->
             item {
                 Card("Continue your career") {

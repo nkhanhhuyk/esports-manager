@@ -90,12 +90,12 @@ object Economy {
 
     // Wages of the players each team has out on loan (it pays half). Worked out once a day instead of going through every
     // player for every team of every organisation each month (the month's books were a few percent of a season).
-    private var loanWorld: World? = null; private var loanKey = ""; private var loanSums: Map<Int, Double> = emptyMap()
+    private var loanWorld = java.lang.ref.WeakReference<World>(null); private var loanKey = ""; private var loanSums: Map<Int, Double> = emptyMap()
     @Synchronized private fun loanWages(w: World): Map<Int, Double> {
         val key = "${w.day}|${w.players.size}|${w.transfers.size}"
-        if (loanWorld !== w || loanKey != key) {
+        if (loanWorld.get() !== w || loanKey != key) {
             val m = HashMap<Int, Double>(); for (p in w.players) if (p.loanFrom >= 0) m.merge(p.loanFrom, p.salary, Double::plus)
-            loanWorld = w; loanKey = key; loanSums = m
+            loanWorld = java.lang.ref.WeakReference(w); loanKey = key; loanSums = m
         }
         return loanSums
     }
@@ -232,6 +232,8 @@ object Economy {
     fun ensureSetup(w: World, src: dev.uem.em.data.DataSource? = null) {
         Nations.migrate(w)
         Holds.migrate(w)
+        // Older saves: the clubs' earlier names and the career records' teams join as dormant historical teams (once).
+        if (src != null && w.histTeams < 1) { dev.uem.em.gen.HistoricalTeams.add(w, src); w.histTeams = 1 }
         if (w.staff.isNotEmpty()) { Staffing.migrate(w, src); SalaryCap.plan(w, w.season); return }
         val rng = Rng.derive(w.seed, "staff-setup")
         Staffing.setup(w, src)

@@ -48,7 +48,11 @@ object GameInfo {
 /** Which character / weapon sheet is open (a tap on any portrait opens it). */
 object Sheets {
     var open by mutableStateOf<Pair<String, String>?>(null)
-    var world: World? = null
+    // Weakly held: a closed career is not kept in memory by the picture lookups.
+    private var worldRef: java.lang.ref.WeakReference<World>? = null
+    var world: World?
+        get() = worldRef?.get()
+        set(v) { if (v !== worldRef?.get()) worldRef = v?.let { java.lang.ref.WeakReference(it) } }
 
     fun openChar(id: String) { open = "char" to id }
     fun openWeapon(id: String) { open = "weapon" to id }

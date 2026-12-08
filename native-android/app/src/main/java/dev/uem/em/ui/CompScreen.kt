@@ -184,7 +184,9 @@ private val COMP_TABS = listOf("Standings", "Matches", "Player stats", "Placemen
 fun CompScreen(vm: GameVm, w: World, id: Int) {
     val c = w.comps[id]
     val t = Catalogue.get(c.titleId)
-    var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(UiDefaults.tab.coerceAtMost(COMP_TABS.size - 1)) }
+    // A league page has a Circuit points tab; switching the year or split keeps the tab open.
+    val tabs = if (c.leagueId >= 0 && c.split > 0) COMP_TABS + "Circuit points" else COMP_TABS
+    var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf((UiDefaults.keepTab.takeIf { it >= 0 }?.also { UiDefaults.keepTab = -1 } ?: UiDefaults.tab).coerceAtMost(tabs.size - 1)) }
     // Stages shown: an event's play-in (its own competition) first, as a separate Play-Ins stage, then the event's stages.
     val playIn = w.comps.firstOrNull { it.season == c.season && c.defKey.isNotEmpty() && it.defKey == c.defKey + ":playin" }
     val mainOf = if (c.defKey.endsWith(":playin")) w.comps.firstOrNull { it.season == c.season && it.defKey == c.defKey.removeSuffix(":playin") } else null
@@ -228,9 +230,9 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                 Row(Modifier.padding(horizontal = 12.dp)) {
                     if (years.size > 1) Select("Year", years.map { "$it" }, years.indexOf(c.season)) { i ->
                         val y = years[i]
-                        (editions.firstOrNull { it.season == y && it.split == c.split } ?: editions.filter { it.season == y }.maxByOrNull { it.split })?.let { vm.replace(Screen.Comp(it.id)) }
+                        (editions.firstOrNull { it.season == y && it.split == c.split } ?: editions.filter { it.season == y }.maxByOrNull { it.split })?.let { UiDefaults.keepTab = tab; vm.replace(Screen.Comp(it.id)) }
                     }
-                    if (splits.size > 1) Select("Split", splits.map { "Split ${it.split}" }, splits.indexOf(c)) { vm.replace(Screen.Comp(splits[it].id)) }
+                    if (splits.size > 1) Select("Split", splits.map { "Split ${it.split}" }, splits.indexOf(c)) { UiDefaults.keepTab = tab; vm.replace(Screen.Comp(splits[it].id)) }
                 }
             } else if (editions.size > 1) Row(Modifier.padding(horizontal = 12.dp)) {
                 Select("Edition", editions.map { "${it.season}${if (it.split > 0) " S${it.split}" else ""}" }, editions.indexOf(c)) { vm.replace(Screen.Comp(editions[it].id)) }
@@ -328,7 +330,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                 }
             }
         }
-        item { Tabs(COMP_TABS.mapIndexed { i, l -> if (i == 0 && refs.getOrNull(si)?.let { (rc, k) -> rc.stages[k].bracket.isNotEmpty() } == true) "Bracket" else l }, tab) { tab = it } }
+        item { Tabs(tabs.mapIndexed { i, l -> if (i == 0 && refs.getOrNull(si)?.let { (rc, k) -> rc.stages[k].bracket.isNotEmpty() } == true) "Bracket" else l }, tab) { tab = it } }
         val ref = refs.getOrNull(si)
         val sc = ref?.first ?: c
         val st = ref?.let { (rc, k) -> rc.stages[k] }
@@ -342,9 +344,63 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             3 -> item { Placements(vm, w, c) }
             5 -> item { CompHistory(vm, w, c) }
             6 -> item { RuleChanges(vm, w, c) }
+            7 -> item { CircuitPointsTab(vm, w, c) }
             else -> { item { Entrants(vm, w, c) }; item { RaceCard(vm, w, c) }; if (c.tier == CompTier.WORLDS && dev.uem.em.comp.Formats.applies(c.titleId)) item { FormatCard(w, c.titleId) } }
         }
         item { Gap(16) }
+    }
+}
+
+/** One league's circuit points in a year at the end of a split: the events that gave points so far, and the total. */
+private class CircuitTable(val teams: List<Int>, val sources: List<Competition>, val pts: Map<Int, DoubleArray>, val total: Map<Int, Double>, val last: Boolean, val running: Boolean, val lastSplit: Int)
+
+private fun circuitTable(w: World, c: Competition): CircuitTable {
+    val splits = w.comps.filter { it.season == c.season && it.leagueId == c.leagueId && it.split > 0 }.sortedBy { it.split }
+    val lastSplit = splits.maxOfOrNull { it.split } ?: c.split
+    val isLast = c.split >= lastSplit
+    // The end of the chosen split (the last split: the whole season, the events after it included).
+    val cutoff = if (isLast) Int.MAX_VALUE else dev.uem.em.mgmt.Rankings.endDay(w, c)
+    val teams = splits.flatMap { it.teamIds }.distinct().ifEmpty { w.leagues.getOrNull(c.leagueId)?.teamIds?.toList().orEmpty() }
+    val set = teams.toHashSet()
+    val ends = HashMap<Int, Int>()
+    val sources = w.comps.filter { e ->
+        e.season == c.season && e.titleId == c.titleId && e.done && e.circuitPoints.isNotEmpty() &&
+            e.placements.withIndex().any { (i, tid) -> tid in set && (e.circuitPoints.getOrNull(i) ?: 0) > 0 } &&
+            (isLast || dev.uem.em.mgmt.Rankings.endDay(w, e).also { ends[e.id] = it } <= cutoff)
+    }.sortedBy { ends[it.id] ?: dev.uem.em.mgmt.Rankings.endDay(w, it) }
+    val pts = HashMap<Int, DoubleArray>()
+    sources.forEachIndexed { k, e ->
+        e.placements.forEachIndexed { i, tid -> if (tid in set) pts.getOrPut(tid) { DoubleArray(sources.size) }[k] += (e.circuitPoints.getOrNull(i) ?: 0) * dev.uem.em.comp.Season.splitWeight(e.split) }
+    }
+    val total = teams.associateWith { pts[it]?.sum() ?: 0.0 }
+    return CircuitTable(teams.sortedWith(compareByDescending<Int> { total[it] ?: 0.0 }.thenByDescending { w.teams[it].elo }), sources, pts, total, isLast, !c.done, lastSplit)
+}
+
+@Composable
+private fun CircuitPointsTab(vm: GameVm, w: World, c: Competition) {
+    val d = remember(c.id, vm.version / 8) { circuitTable(w, c) }
+    val head = if (d.last) "Circuit points ${c.season}: season total" else "Circuit points ${c.season} at the end of split ${c.split}"
+    Card(head) {
+        Muted(when {
+            d.last && d.running -> "The last split is still being played: points so far this season. When it ends, this is the season's total."
+            d.last -> "Every event of the season that gave circuit points (split ${c.split} is the last): the season's total. Later splits and events weigh more."
+            d.running -> "Split ${c.split} is still being played: points so far. Choose another split above to compare."
+            else -> "Points from every event finished by the end of split ${c.split}. Choose split ${d.lastSplit} for the season's total."
+        }, 11)
+        Gap(4)
+        if (d.sources.isEmpty()) { Muted("No circuit points given yet this season.", 11); return@Card }
+        val cols = listOf(Col("#", 24.dp), Col("Team", 140.dp, false)) + d.sources.map { Col(it.short.removePrefix("${w.leagues.getOrNull(c.leagueId)?.short ?: ""} ").ifBlank { it.short }, 56.dp) } + Col("Total", 52.dp)
+        Table(cols, d.teams.size, onRow = { vm.go(Screen.Team(d.teams[it])) }, highlight = { w.isUserTeam(d.teams[it]) }) { r, col ->
+            val tid = d.teams[r]
+            when {
+                col == 0 -> Num("${r + 1}", Ui.muted)
+                col == 1 -> TeamChip(w, tid, vm, 18.dp)
+                col == cols.size - 1 -> Num("%.0f".format(d.total[tid] ?: 0.0), Ui.gold, bold = true)
+                else -> { val v = d.pts[tid]?.getOrNull(col - 2) ?: 0.0; Num(if (v > 0) "%.0f".format(v) else "—", if (v > 0) Ui.text else Ui.muted) }
+            }
+        }
+        Gap(4)
+        Muted("Columns: " + d.sources.joinToString(" · ") { it.name }, 10)
     }
 }
 

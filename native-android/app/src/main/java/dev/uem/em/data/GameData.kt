@@ -64,6 +64,8 @@ object GameData {
         orgB = strs(ow["b"]!!.jsonArray)
         orgSuffix = strs(ow["suffix"]!!.jsonArray)
         loaded = true
+        // Per-country name pools and the in-game-name bank (without the asset, the culture lists above).
+        NameBank.init(src)
     }
 
     private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
@@ -89,16 +91,29 @@ object GameData {
     fun economy(id: String): Double = expand(id).let { r -> if (r.isEmpty()) 0.5 else r.sumOf { regions[it]!!.economy } / r.size }
     fun regionOf(nat: String) = countries[nat]?.region ?: "NA"
 
+    /** A fictional person's (first, last) names: the country's name pools (see [NameBank]), else its culture's lists. */
     fun personName(rng: Rng, nat: String): Pair<String, String> {
+        NameBank.person(rng, nat)?.let { return it }
         val c = cultures[countries[nat]?.culture ?: "english"] ?: cultures["english"]!!
         return rng.pick(c.first) to rng.pick(c.last)
     }
 
-    fun isEastern(nat: String) = cultures[countries[nat]?.culture ?: ""]?.eastern ?: false
+    /**
+     * Family name first (Korean, Chinese, Japanese, Vietnamese, Hungarian order). In a country of several naming
+     * traditions it depends on the person: a Chinese Malaysian's or Singaporean's surname, not a Malay or Indian name.
+     */
+    fun isEastern(nat: String, last: String = ""): Boolean =
+        NameBank.eastern(nat, last) ?: (cultures[countries[nat]?.culture ?: ""]?.eastern ?: false)
 
     private val LEET = mapOf('a' to '4', 'e' to '3', 'i' to '1', 'o' to '0', 's' to '5')
 
-    fun makeHandle(rng: Rng, used: MutableSet<String>): String {
+    /**
+     * A new in-game name, unique in [used]: from the name bank (words, made-up words in the player's culture's sound,
+     * names made from the player's own name, compounds and players' styling; see [NameBank.handle]), else the older
+     * root-and-affix scheme.
+     */
+    fun makeHandle(rng: Rng, used: MutableSet<String>, nat: String = "", first: String = "", last: String = ""): String {
+        NameBank.handle(rng, used, nat, first, last, handleRoots)?.let { return it }
         repeat(40) {
             val root = rng.pick(handleRoots)
             val r = rng.next()

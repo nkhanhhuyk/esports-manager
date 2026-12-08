@@ -39,7 +39,7 @@ import dev.uem.em.titles.TitleDef
  * team is fielded; players keep one identity (the same Player record) from the ladder to the pros.
  */
 object Circuits {
-    const val AMATEUR = "amateur"; const val COLLEGIATE = "collegiate"; const val GC = "gc"
+    const val AMATEUR = "amateur"; const val COLLEGIATE = "collegiate"; const val GC = "gc"; const val COUNTRY = "country"
     private val CLUB_A = listOf("Northside", "Riverside", "Harbor", "Summit", "Ironwood", "Old Town", "Lakeside", "Eastgate", "Westfield", "Southbank", "Highland", "Midtown", "Bayview", "Crossroads", "Redhill", "Greenway")
     private val CLUB_B = listOf("Esports", "Gaming", "Collective", "Squad", "Club", "Academy", "Crew", "Union", "Five", "Society")
     private val UNIS = listOf("Northbridge University", "Eastvale University", "Westmoor College", "Ashford Institute", "Lakehurst University", "Crestfield University", "Ravenport College", "Silverbrook University")
@@ -98,6 +98,95 @@ object Circuits {
         plan(w, w.season, w.day + 7)
     }
 
+    // ------------------------------------------------------------------ continental amateur circuits
+
+    /** Places nobody lives (no clubs there). */
+    private val UNINHABITED = setOf("AQ", "BV", "HM", "GS", "UM", "IO", "TF")
+    private val COUNTRY_B = listOf("Esports", "Gaming", "Club", "Collective", "Union", "Squad", "Five", "Society", "Crew", "Legends", "Stars", "United")
+
+    /** Countries and territories a game has no league for: their region is in no live league of the game (any tier). */
+    fun uncovered(w: World, titleId: String): List<dev.uem.em.data.Country> {
+        val covered = HashSet<String>()
+        for (l in w.leagues) if (l.titleId == titleId && l.until == 0 && !l.academy) { covered.add(l.region); covered.addAll(GameData.expand(l.region)) }
+        return GameData.countries.values.filter { it.region !in covered && it.code !in UNINHABITED && it.continent.isNotBlank() && it.continent != "Antarctica" }.sortedBy { it.code }
+    }
+
+    /**
+     * Two community clubs for every country and territory a game has no league for, rostered by its own unsigned
+     * players and newcomers (registrations, not contracts: any professional team can sign them). They play their
+     * continent's Amateur Circuit every season: the countries' talent gets games, a record and a way to be seen.
+     * New worlds and older saves alike, once.
+     */
+    fun ensureCountries(w: World) {
+        if (w.countryClubs >= 1) return
+        w.countryClubs = 1
+        val rng = Rng.derive(w.seed, "country-clubs")
+        val ctx = GenCtx(w, rng)
+        for (p in w.players) ctx.handles.add(p.handle.lowercase())
+        val taken = w.teams.filter { it.kind.isNotEmpty() && it.active }.flatMapTo(HashSet()) { it.roster }
+        // Unsigned players by game, flag and position, best first (one pass; each club takes its own country's).
+        val free = HashMap<String, ArrayDeque<Player>>()
+        for (p in w.players.sortedByDescending { it.ca }) if (p.teamId < 0 && !p.retired && p.id !in taken && p.ca < 64 && p.enrolled.isBlank() && p.circuits.isBlank())
+            free.getOrPut("${p.titleId}|${p.nat}|${p.roles.firstOrNull()}") { ArrayDeque() }.add(p)
+        var made = 0
+        for (id in w.titles) {
+            val t = Catalogue.get(id)
+            val names = w.teams.filter { it.titleId == id }.mapTo(HashSet()) { it.name.lowercase() }
+            for (c in uncovered(w, id)) repeat(2) { countryClub(w, ctx, t, c, names, free, rng); made++ }
+        }
+        if (made > 0) planContinental(w, w.season, w.day + 7)
+    }
+
+    private fun countryClub(w: World, ctx: GenCtx, t: TitleDef, c: dev.uem.em.data.Country, names: MutableSet<String>, free: Map<String, ArrayDeque<Player>>, rng: Rng): Team {
+        var name = "${c.name} ${rng.pick(COUNTRY_B)}"
+        var guard = 0
+        while (name.lowercase() in names && guard++ < 30) name = "${c.name} ${rng.pick(COUNTRY_B)}"
+        if (name.lowercase() in names) name = "${c.name} ${rng.pick(COUNTRY_B)} ${names.count { it.startsWith(c.name.lowercase()) } + 1}"
+        names.add(name.lowercase())
+        val short = (c.code + name.substringAfter("${c.name} ").take(1)).uppercase()
+        val org = Org(w.orgs.size, name, short, c.code, c.region, rep = 5.0, fans = rng.float(150.0, 2500.0), balance = rng.float(8_000.0, 30_000.0))
+        w.orgs.add(org)
+        val team = Team(w.teams.size, org.id, t.id, name, short, c.region, style = rng.pick(t.styles), aggression = rng.float(35.0, 70.0), chemistry = 45.0,
+            elo = 1500.0 - rng.float(300.0, 460.0), metaAdapt = 50.0, coach = rng.float(20.0, 40.0), real = false,
+            dataNote = "Fictional community club of ${c.name}: no ${t.short} league covers the country, so it plays the ${c.continent} Amateur Circuit (unsigned players)", kind = COUNTRY)
+        w.teams.add(team); org.teams.add(team.id)
+        val pop = (if (t.isMoba) c.moba else c.shooter).coerceIn(5, 90)
+        for (role in t.lineup) {
+            val p = free["${t.id}|${c.code}|$role"]?.removeFirstOrNull() ?: run {
+                // A newcomer of the country: the bigger the game's scene there, the higher the level on average; some are real talents.
+                val q = PlayerGen.generate(ctx, t.id, role, c.code, rng.int(16, 22), clamp(rng.normal(37.0 + pop * 0.12, 5.0), 30.0, 58.0), rng.float(3.0, 14.0))
+                q.amateur = true; q.salary = 0.0; q.contractEnd = 0; q.realSrc = "generated $COUNTRY player"
+                q
+            }
+            team.roster.add(p.id)
+            p.career.add(CareerEntry(w.season, w.day, team.id, COUNTRY))
+        }
+        team.lineup = Lineups.auto(w, team)
+        return team
+    }
+
+    private val CONTINENTS = listOf("Africa", "Asia", "Europe", "North America", "South America", "Oceania")
+    private val CONT_SHORT = mapOf("Africa" to "AF", "Asia" to "AS", "Europe" to "EU", "North America" to "NA", "South America" to "SA", "Oceania" to "OC")
+
+    /** Each continent's Amateur Circuit for every game with community clubs there: groups of four (best of one), then a best-of-three bracket. */
+    private fun planContinental(w: World, season: Int, from: Int) {
+        for ((ti, id) in w.titles.withIndex()) {
+            val t = Catalogue.get(id)
+            for ((ci, cont) in CONTINENTS.withIndex()) {
+                val n = w.teams.count { it.titleId == id && it.active && it.kind == COUNTRY && GameData.continentOf(w.orgs[it.orgId].country) == cont }
+                if (n < 4) continue
+                val start = Dates.day(season, 7, 6) + (ti + ci) % 4
+                if (start < from) continue
+                val groups = maxOf(1, n / 4)
+                val ev = event(w, t, season, null, "${t.short} $cont Amateur Circuit $season", "${t.short} ${CONT_SHORT[cont]} Am", AMATEUR, "country:$id:$cont", "amateur",
+                    listOf(stage("Groups", StageType.GROUPS, start, 1, listOf(2, 4, 6), groups = groups, advance = 2, daysBetween = 1),
+                        stage("Playoffs", StageType.SINGLE_ELIM, start + 14, 3, listOf(2, 4, 6), daysBetween = 1)), 6_000.0 + n * 150.0, 6, "$id:cont:${cont.lowercase().replace(' ', '-')}")
+                ev.plannedTeams = n
+                ev.realName = false
+            }
+        }
+    }
+
     /** How many community clubs a top league's amateur circuit has (and is topped back up to at every season's end). */
     private fun amateurClubs(l: dev.uem.em.model.League) = if (dev.uem.em.comp.Season.leagueStrength(l) >= 60) 6 else 4
 
@@ -131,7 +220,9 @@ object Circuits {
         val taken = w.teams.filter { it.kind.isNotEmpty() && it.active }.flatMap { it.roster }.toHashSet()
         for (role in t.lineup) {
             if (team.roster.any { w.players[it].roles.firstOrNull() == role }) continue
+            val home = w.orgs[team.orgId].country
             val pool = if (team.kind == AMATEUR) w.players.filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && GameData.regionOf(it.nat) in regs && it.ca < 64 && it.enrolled.isBlank() && it.circuits.isBlank() }
+                else if (team.kind == COUNTRY) w.players.filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && it.nat == home && it.ca < 64 && it.enrolled.isBlank() && it.circuits.isBlank() }
                 else emptyList()
             val p = pool.maxByOrNull { it.ca + (if (it.amateur) 4 else 0) + rng.next() * 6 } ?: newcomer(w, ctx, team, role, rng)
             team.roster.add(p.id); taken.add(p.id)
@@ -148,7 +239,7 @@ object Circuits {
 
     private fun newcomer(w: World, ctx: GenCtx, team: Team, role: String, rng: Rng): Player {
         val t = Catalogue.get(team.titleId)
-        val nat = GameData.pickNationality(rng, GameData.expand(team.region), t.isMoba, Catalogue.POPULARITY[t.id]!!)
+        val nat = if (team.kind == COUNTRY) w.orgs[team.orgId].country else GameData.pickNationality(rng, GameData.expand(team.region), t.isMoba, Catalogue.POPULARITY[t.id]!!)
         val age = when (team.kind) { COLLEGIATE -> rng.int(18, 22); else -> rng.int(16, 23) }
         val p = PlayerGen.generate(ctx, t.id, role, nat, age, clamp(rng.normal(if (team.kind == AMATEUR) 50.0 else 47.0, 5.0), 35.0, 62.0), rng.float(3.0, 10.0))
         p.amateur = true
@@ -166,6 +257,7 @@ object Circuits {
     /** A season's development events from [from] on: Community Cups, Amateur Championship, University League, Game Changers. */
     fun plan(w: World, season: Int, from: Int = 0) {
         if (w.teams.none { it.kind.isNotEmpty() }) return
+        planContinental(w, season, from)
         for (id in w.titles) {
             val t = Catalogue.get(id)
             for ((li, l) in w.leagues.filter { it.titleId == id && it.tier == 1 }.withIndex()) {

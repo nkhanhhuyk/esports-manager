@@ -163,11 +163,12 @@ object Leagues {
                 val orgs = newDivisionOrgs(w, l).take(6).toMutableList()
                 val picks = ArrayList<Pair<String, Any>>()
                 repeat(2) {
-                    val opts = buildList { if (dorm.isNotEmpty()) add("revive" to 0.35); if (orgs.isNotEmpty()) add("division" to 0.35); if (below.isNotEmpty()) add("below" to 0.3) }
-                    if (opts.isEmpty()) return@repeat
+                    // A brand-new club now and then, and whenever nothing else is left (it starts without players too).
+                    val opts = buildList { if (dorm.isNotEmpty()) add("revive" to 0.32); if (orgs.isNotEmpty()) add("division" to 0.3); if (below.isNotEmpty()) add("below" to 0.28); add("founded" to if (isEmpty()) 1.0 else 0.1) }
                     when (rng.weighted(opts) { it.second }.first) {
                         "revive" -> rng.pick(dorm).let { dorm.remove(it); picks.add("revive" to it) }
                         "division" -> rng.pick(orgs).let { orgs.remove(it); picks.add("division" to it) }
+                        "founded" -> picks.add("founded" to Unit)
                         else -> below.removeAt(0).let { picks.add("below" to it) }
                     }
                 }
@@ -194,6 +195,21 @@ object Leagues {
                             expansionBacking(w, team, t)
                             dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
                             w.news.add(News(w.day, "${team.name} return in ${l.short}", "${team.name} are back: ${l.short} expands for $season and the ${if (team.real) "historic" else "former"} club takes one of the new places. Its old players are not part of it — the roster is built from free agents and transfers.", listOf(team.id)))
+                        }
+                        "founded" -> {
+                            val used = w.orgs.mapTo(HashSet()) { it.name.lowercase() }
+                            val (oname, oshort) = GameData.makeOrgName(rng, used)
+                            val country = GameData.pickCountry(rng, l.region)
+                            val org = dev.uem.em.model.Org(w.orgs.size, oname, oshort, country, GameData.countries[country]?.region ?: l.region, rep = 25.0)
+                            org.balance = 1_500_000.0 * GameData.economy(org.region)
+                            w.orgs.add(org)
+                            val team = Team(w.teams.size, org.id, l.titleId, oname, oshort, l.region, style = rng.pick(t.styles), elo = bottom - 50,
+                                dataNote = "New club founded for ${l.short}'s $season expansion; started without players", foundedDay = w.day)
+                            w.teams.add(team); org.teams.add(team.id)
+                            Season.moveTeam(w, team, l)
+                            expansionBacking(w, team, t)
+                            dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
+                            w.news.add(News(w.day, "${team.name} founded", "A new club, ${team.name}, takes one of the new places in ${l.short} for $season. It starts from nothing: free agents and transfers only.", listOf(team.id)))
                         }
                         else -> {
                             val org = v as dev.uem.em.model.Org

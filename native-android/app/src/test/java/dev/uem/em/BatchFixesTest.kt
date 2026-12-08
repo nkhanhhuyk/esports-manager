@@ -102,15 +102,18 @@ class BatchFixesTest {
         val knight = w.players.first { it.titleId == "lol" && it.handle == "Knight" && it.teamId >= 0 }
         assertEquals("KR", viper.nat); assertEquals("KR", tarzan.nat); assertEquals("CN", knight.nat)
         assertEquals(Dates.day(2000, 10, 19), viper.birth)
-        // Three straight seasons at Chinese clubs: a second nationality, no longer an import in China.
+        // Five seasons at clubs in a country (counted over the career) earn its nationality; until then an import.
         val team = w.teams[viper.teamId]
+        val country = w.orgs[team.orgId].country
         assertTrue(Imports.isImport(w, viper, team))
-        viper.resCountry = w.orgs[team.orgId].country; viper.resYears = 2
+        dev.uem.em.mgmt.Naturalise.atLeast(viper, country, dev.uem.em.mgmt.Naturalise.SEASONS - 2)
         Extras.residency(w)
-        // Residency, not a nationality: a local for import limits, still only Korean (national teams).
         assertEquals(listOf("KR"), viper.nats())
-        assertEquals(w.orgs[team.orgId].country, viper.residency)
-        assertTrue(!Imports.isImport(w, viper, team))
+        assertTrue("four seasons: still an import", Imports.isImport(w, viper, team))
+        Extras.residency(w)
+        assertEquals(listOf("KR", country), viper.nats())
+        assertEquals("naturalised in ${w.season}", dev.uem.em.mgmt.Naturalise.how(viper, country))
+        assertTrue("a national now: no longer an import", !Imports.isImport(w, viper, team))
     }
 
     @Test

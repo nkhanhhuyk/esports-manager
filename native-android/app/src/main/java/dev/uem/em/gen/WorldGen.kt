@@ -134,6 +134,8 @@ object WorldGen {
         val y = Dates.year(startDay)
         val season = if (Dates.month(startDay) >= 11) y + 1 else y
         val world = World(seed = seed, name = name, day = startDay, season = season, titles = titles, fictional = fictional)
+        // Clubs' earlier names and the career records' teams come last (below), not in the set-up of older saves.
+        world.histTeams = 1
         world.firstSeason = season
         Catalogue.applyCustom(world)
         val ctx = GenCtx(world, Rng.of("$seed|world"))
@@ -177,7 +179,7 @@ object WorldGen {
         if (!fictional) applyRealAcademies(b)
         for (id in titles) world.poolTarget[id] = world.players.count { !it.retired && it.titleId == id }
         // After the pool's target size: these extra veterans retire over the seasons without a matching youth boom.
-        if (!fictional) { addHistoricalTeams(b); addPastRosterPlayers(b) }
+        if (!fictional) { addHistoricalTeams(b); addPastRosterPlayers(b); HistoricalTeams.add(world, src) }
         Season.plan(world, season)
         world.rebuildSchedule()
         return world

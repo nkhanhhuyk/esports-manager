@@ -11,12 +11,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
 import dev.uem.em.ui.AppRoot
 import dev.uem.em.ui.GameVm
 
 class MainActivity : ComponentActivity() {
-    private val vm: GameVm by viewModels()
+    // One game state for the whole process (see App.viewModelStore): a new activity finds the career that is open.
+    private val vm: GameVm by lazy { androidx.lifecycle.ViewModelProvider(application as App, androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.getInstance(application))[GameVm::class.java] }
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,8 +62,10 @@ class MainActivity : ComponentActivity() {
         // ends the app in the background, and save progress (right away, or when a running simulation ends).
         if (vm.world != null) {
             vm.rememberSession()
-            // A simulation keeps running in the background (SimService) and saves when it ends.
-            if (vm.busy == null && vm.sim == null) { if (vm.unsaved) vm.save(silent = true) } else vm.saveWhenIdle = true
+            // A simulation keeps running in the background (SimService): it saves at the end of the day it is on (so a
+            // long run is not lost if Android ends the app later) and again when it ends.
+            if (vm.busy == null && vm.sim == null) { if (vm.unsaved) vm.save(silent = true) }
+            else { vm.saveWhenIdle = true; if (vm.sim != null) vm.save(silent = true) }
         }
     }
 }

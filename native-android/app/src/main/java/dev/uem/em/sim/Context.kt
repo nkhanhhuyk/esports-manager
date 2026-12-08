@@ -84,7 +84,16 @@ class Patch(val charMeta: Map<String, Double>, val styles: Map<String, Double>, 
 }
 
 object TeamContexts {
-    private const val TEAM_FORM_SD = 0.03
+    /** A team's form from game to game (team phases). */
+    private const val TEAM_FORM_SD = 0.025
+    /**
+     * Form on the day, the same in every game of a series (see [LiveSeries]), through every player like morale and staff:
+     * a team that is better on the day tends to stay better, so 2-0 leads are rarely thrown (about 5-7% of them in
+     * professional play) and fewer series go the distance.
+     */
+    const val DAY_FORM_SD = 0.015
+    /** Momentum in a series: per game of lead (at most two), for the side ahead and against the side behind. */
+    const val MOMENTUM = 0.01
     private val TEAM_PHASES = setOf(Phase.TEAMFIGHT, Phase.UTILITY, Phase.SUPPORT, Phase.OBJECTIVE, Phase.IGL, Phase.MACRO)
 
     fun player(w: World, t: TitleDef, playerId: Int, role: RoleDef, charId: String?, mapId: String?, pressure: Double, rng: Rng?): PlayerCtx {
@@ -100,7 +109,7 @@ object TeamContexts {
         return PlayerCtx(p, role, charId, charId?.let { t.charIndex[it] }, base, mult, phase)
     }
 
-    fun build(w: World, team: Team, lineup: List<Int>, idx: Int, chars: Map<Int, String>?, mapId: String?, pressure: Double, rng: Rng?): TeamCtx {
+    fun build(w: World, team: Team, lineup: List<Int>, idx: Int, chars: Map<Int, String>?, mapId: String?, pressure: Double, rng: Rng?, day: Double = 1.0): TeamCtx {
         val t = dev.uem.em.titles.Catalogue.get(team.titleId)
         val players = lineup.mapIndexedNotNull { i, pid -> if (pid >= 0) player(w, t, pid, t.lineupRoles[i], chars?.get(pid), mapId, pressure, rng) else null }
         // The staff: head coach, preparation (analysts, assistant, draft coach), positional coaches (see Staffing).
@@ -112,7 +121,7 @@ object TeamContexts {
         // through every player, like the staff's, so fights and results stay consistent.
         val chemistry = dev.uem.em.mgmt.Chemistry.lineup(w, team, lineup)
         val mood = dev.uem.em.mgmt.Morale.teamFactor(dev.uem.em.mgmt.Morale.lineup(w, lineup)) * dev.uem.em.mgmt.Morale.chemAll(chemistry)
-        val whole = staff * mood
+        val whole = staff * mood * day
         for (pc in players) for (i in pc.phase.indices) pc.phase[i] *= whole
         val coach = 1 + (team.scrims.coerceIn(0, 6) - 2) * 0.002
         val chem = dev.uem.em.mgmt.Morale.chemFactor(chemistry)

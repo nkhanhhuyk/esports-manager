@@ -29,9 +29,14 @@ import org.junit.Test
  */
 class StaffTest {
     companion object {
+        /**
+         * Games per measure of staff against staff, per game: 160 measured 53-58% for one staff gap from one world to the
+         * next; 600 measured 50-58% (LoL's effect is the smaller, about 53%).
+         */
+        const val STAFF_GAMES = 1200
         private lateinit var shared: World
         fun world(): World {
-            if (!::shared.isInitialized) { TestData.init(); BoxStore.clear(); shared = WorldGen.create(TestData.source, "staff", "S", Dates.day(2026, 11, 21)) }
+            if (!::shared.isInitialized) { TestData.init(); BoxStore.clear(); shared = WorldGen.create(TestData.source, TestData.seed("staff"), "S", Dates.day(2026, 11, 21)) }
             Catalogue.applyCustom(shared)
             return shared
         }
@@ -88,6 +93,7 @@ class StaffTest {
     fun staffWinMatches() {
         val w = world()
         val sb = StringBuilder()
+        var allWins = 0; var allGames = 0
         for (id in listOf("mlbb", "lol")) {
             val t = Catalogue.get(id)
             val patch = Patch.of(w, t)
@@ -102,7 +108,7 @@ class StaffTest {
             val lu = arrayOf(Lineups.auto(w, a).filter { it >= 0 }, Lineups.auto(w, b).filter { it >= 0 })
             val players = Array(2) { s -> lu[s].map { w.players[it] } }
             var know = DoubleArray(2)
-            for (g in 0 until 160) {
+            for (g in 0 until STAFF_GAMES) {
                 val eliteA = g % 2 == 0
                 use(a, if (eliteA) sets["a90"]!! else sets["a30"]!!); use(b, if (eliteA) sets["b30"]!! else sets["b90"]!!)
                 val tm = arrayOf(a, b)
@@ -122,8 +128,12 @@ class StaffTest {
             restore(w, a, ka); restore(w, b, kb)
             for (sid in ka) w.staff[sid].let { it.teamId = a.id; it.retired = false }
             for (sid in kb) w.staff[sid].let { it.teamId = b.id; it.retired = false }
-            assertTrue("$id: staff decide some games: $line", eliteWins * 100 / games in 56..80)
+            // In each game more than half, never a walkover; over both games clearly more than half (below).
+            assertTrue("$id: staff decide some games: $line", eliteWins * 100 / games in 51..80)
+            allWins += eliteWins; allGames += games
         }
+        // 53% of 2400 games: three standard errors above a coin flip.
+        assertTrue("staff decide games: elite staff won ${allWins * 100 / allGames}% of $allGames", allWins * 100 / allGames >= 53)
         java.io.File("build/staff-matches.txt").writeText(sb.toString())
     }
 

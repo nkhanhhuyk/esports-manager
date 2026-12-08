@@ -110,9 +110,27 @@ object BoxStore {
 
     fun get(w: World, fixtureId: Int): MatchRecord? {
         recent[fixtureId]?.let { return it }
-        val page = w.fixtures.getOrNull(fixtureId)?.page ?: return null
+        val f = w.fixtures.getOrNull(fixtureId) ?: return null
+        val page = f.page
         if (page < 0) return null
         val list = synchronized(pageCache) { pageCache[page] } ?: store?.read(w.pagesName(), page)?.also { synchronized(pageCache) { pageCache[page] = it } } ?: return null
-        return list.firstOrNull { it.fixtureId == fixtureId }
+        return list.firstOrNull { it.fixtureId == fixtureId }?.takeIf { belongs(f, it) }
+    }
+
+    /**
+     * Whether a paged record really is this fixture's: played on its day, and no side won more games than its series
+     * score. Older versions let two careers of the same name share one pages folder, so a page could hold the other
+     * career's record for the same fixture number; it is not shown as this one's.
+     */
+    fun belongs(f: dev.uem.em.model.Fixture, r: MatchRecord): Boolean {
+        if (r.day != f.day) return false
+        if (!f.done || r.games.isEmpty()) return true
+        val a = r.games.count { it.winner == 0 }
+        val b = r.games.count { it.winner == 1 }
+        // A forfeit (a side without players) gives its winner the series without playing the remaining games.
+        val forfeit = r.games.any { it.lines.isEmpty() }
+        if (if (forfeit) a > f.scoreA || b > f.scoreB else a != f.scoreA || b != f.scoreB) return false
+        // The series MVP played in it.
+        return f.mvp < 0 || r.games.any { g -> g.lines.any { it.playerId == f.mvp } }
     }
 }

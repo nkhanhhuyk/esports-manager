@@ -39,6 +39,14 @@ class SwingTest {
         assertTrue("swings go down: $out", down > s1.size * 0.08)
         assertTrue("breakouts happen: $out", (kinds["breakout"] ?: 0) > 0)
         assertTrue("slumps happen: $out", (kinds["slump"] ?: 0) > 0)
+        // Now and then a dramatic season either way (rarer than breakouts and slumps), at any level.
+        val dramatic = active.filter { it.swingKind == "surge" || it.swingKind == "collapse" }
+        out.appendLine("dramatic: ${dramatic.size} (${dramatic.count { it.swingKind == "surge" }} rises, ${dramatic.count { it.swingKind == "collapse" }} falls); " +
+            "biggest %+.1f / %+.1f; among CA 75+ before: ${dramatic.count { it.ca - it.swing >= 75 }}".format(s1.maxOrNull() ?: 0.0, s1.minOrNull() ?: 0.0))
+        assertTrue("dramatic rises happen: $out", (kinds["surge"] ?: 0) > 0)
+        assertTrue("dramatic falls happen: $out", (kinds["collapse"] ?: 0) > 0)
+        assertTrue("dramatic seasons stay rare: $out", dramatic.size < s1.size * 0.05)
+        assertTrue("some swings are big: $out", (s1.maxOrNull() ?: 0.0) >= 6 && (s1.minOrNull() ?: 0.0) <= -6)
         assertTrue("swings are noticeable but not wild: $out", s1.map { abs(it) }.average() in 1.0..4.5)
 
         // Age: the young gain on average, the old lose.

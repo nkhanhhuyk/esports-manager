@@ -20,7 +20,7 @@ class KdaTest {
     @Test
     fun kdaByPositionAndResults() {
         TestData.init(); BoxStore.clear()
-        val w = WorldGen.create(TestData.source, "kda", "K", Dates.day(2026, 11, 21))
+        val w = WorldGen.create(TestData.source, TestData.seed("kda"), "K", Dates.day(2026, 11, 21))
         w.simDetail = "full"
         val diag = System.getenv("UEM_KDA_DIAG") != null
         if (diag) Advance.recordAll = true

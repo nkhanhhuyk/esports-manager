@@ -74,6 +74,7 @@ object Market {
         if (!renewal && !inWindow(w) && team.roster.size >= Catalogue.get(team.titleId).teamSize + 2) return Reply(false, "Outside a transfer window you can only sign free agents when your roster is short.")
         if (!renewal && org.balance < salary * 0.25) return Reply(false, "Not enough money for the signing.")
         SalaryCap.blocks(w, team, salary, if (renewal) p.salary else 0.0)?.let { return Reply(false, it) }
+        Imports.blocks(w, team, p)?.let { return Reply(false, it) }
         val ask = asking(w, team, p) * (if (renewal) (1.0 + p.unhappy / 300) else 1.0)
         Ambitions.refusal(w, p, team, salary, renewal)?.let { return Reply(false, it) }
         val rng = Rng.derive(w.seed, "contract", playerId, teamId, w.day, salary.toInt())
@@ -92,20 +93,38 @@ object Market {
         if (!inWindow(w)) return Reply(false, "Bids are only possible while a transfer window is open.")
         if (w.orgs[w.teams[teamId].orgId].balance < fee) return Reply(false, "Not enough money for that fee.")
         SalaryCap.blocks(w, w.teams[teamId], asking(w, w.teams[teamId], p))?.let { return Reply(false, it) }
-        w.offers.add(Offer(w.offers.size, w.day, playerId, teamId, p.teamId, "bid", fee, 0.0, 0, expiresDay = w.day + 1))
+        Imports.blocks(w, w.teams[teamId], p)?.let { return Reply(false, it) }
+        w.offers.add(Offer(newOfferId(w), w.day, playerId, teamId, p.teamId, "bid", fee, 0.0, 0, expiresDay = w.day + 1))
         return Reply(true, "Bid of ${formatMoney(fee)} sent to ${w.teams[p.teamId].name}. They will answer tomorrow.")
     }
 
+    /**
+     * A new transfer offer's id, unique in the career. Ids used to be the offer's place in the list, which is trimmed
+     * in long careers: a button could then act on another offer, or on none. Older saves continue after their highest
+     * id (offers and inbox messages both).
+     */
+    fun newOfferId(w: World): Int {
+        if (w.nextBidId <= 0) w.nextBidId = maxOf(w.offers.maxOfOrNull { it.id } ?: -1, w.inbox.maxOfOrNull { it.offerId } ?: -1) + 1
+        return w.nextBidId++
+    }
+
+    /**
+     * The offer an inbox message is about: by id, made on or before the message's day (an older save can hold two
+     * offers with one id; the latest before the message is the one).
+     */
+    fun offerOf(w: World, m: Message): Offer? =
+        if (m.offerId < 0) null else w.offers.filter { it.id == m.offerId && it.day <= m.day }.maxByOrNull { it.day }
+
     /** Personal terms after an accepted bid. */
-    fun completeTransfer(w: World, offerId: Int, salary: Double, years: Int): Reply {
-        val o = w.offers[offerId]
-        if (o.status != "accepted") return Reply(false, "This deal is no longer open.")
+    fun completeTransfer(w: World, o: Offer, salary: Double, years: Int): Reply {
+        if (o.status != "accepted" || o !in w.offers) return Reply(false, "This deal is no longer open.")
         val p = w.players[o.playerId]
         val team = w.teams[o.fromTeam]
         val ask = asking(w, team, p)
         Ambitions.refusal(w, p, team, salary, false)?.let { return Reply(false, it) }
         if (salary < ask * 0.92) return Reply(false, "${p.handle} wants about ${formatMoney(ask)} per season.")
         SalaryCap.blocks(w, team, salary)?.let { return Reply(false, it) }
+        Imports.blocks(w, team, p)?.let { return Reply(false, it) }
         transfer(w, p, team, o.fee, salary, years)
         o.status = "done"
         return Reply(true, "${p.handle} signs for ${team.name} (${formatMoney(o.fee)}).")
@@ -121,12 +140,13 @@ object Market {
     }
 
     /** User answers an AI bid for one of his players. */
-    fun answerBid(w: World, offerId: Int, accept: Boolean): Reply {
-        val o = w.offers[offerId]
-        if (o.status != "pending") return Reply(false, "This offer has expired.")
+    fun answerBid(w: World, o: Offer, accept: Boolean): Reply {
+        if (o.status != "pending" || o !in w.offers) return Reply(false, "This offer has expired.")
         val p = w.players[o.playerId]
         if (!accept) { o.status = "rejected"; return Reply(true, "Offer for ${p.handle} rejected.") }
         val buyer = w.teams[o.fromTeam]
+        // The buyer's import limit may have changed since the offer (or its roster filled up).
+        Imports.blocks(w, buyer, p)?.let { o.status = "withdrawn"; return Reply(false, "${buyer.name} can no longer complete the deal: $it") }
         transfer(w, p, buyer, o.fee, Economy.expectedSalary(p, buyer.titleId, buyer.region), 2)
         o.status = "done"
         return Reply(true, "${p.handle} sold to ${buyer.name} for ${formatMoney(o.fee)}.")
@@ -209,7 +229,8 @@ object Market {
         for (role in rng.shuffle(t.lineup.toMutableList())) {
             if (bought >= 2) break
             val budget = org.balance * 0.4
-            val p = w.players.asSequence().filter { p ->
+            val fits = Imports.fitter(w, team)
+            val p = w.players.asSequence().filter { p -> fits(p) &&
                 p.teamId >= 0 && p.titleId == team.titleId && p.mainRole == role && p.loanFrom < 0 && !p.retired && settled(w, p) &&
                     w.teams[p.teamId].let { s -> s.active && s.kind.isEmpty() && s.nationalOf.isEmpty() && s.orgId != team.orgId && !w.isUserTeam(s.id) && (p.id !in s.lineup || p.listed) && s.roster.size > t.teamSize }
             }.sortedByDescending { it.ca }.take(8).firstOrNull { Economy.marketValue(w, it) <= budget && Ambitions.refusal(w, it, team, asking(w, team, it), false) == null } ?: continue
@@ -235,10 +256,16 @@ object Market {
         return t.lineup.filter { it !in mains }
     }
 
-    /** Best available free agent for a position: main role first, then players who list it second. */
-    fun bestForRole(w: World, titleId: String, role: String, exclude: Set<Int> = emptySet()): Player? {
-        val pool = w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == titleId && it.id !in exclude }
+    /** Best available free agent for a position: main role first, then players who list it second ([fits]: the club's import limit, say). */
+    fun bestForRole(w: World, titleId: String, role: String, exclude: Set<Int> = emptySet(), fits: (Player) -> Boolean = { true }): Player? {
+        val pool = w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == titleId && it.id !in exclude && fits(it) }
         return pool.filter { it.mainRole == role }.maxByOrNull { it.ca } ?: pool.filter { it.roles.getOrNull(1) == role }.maxByOrNull { it.ca }
+    }
+
+    /** The best free agent of a game a club may sign under its import limit (any position). */
+    private fun bestFitting(w: World, team: Team): Player? {
+        val fits = Imports.fitter(w, team)
+        return w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && fits(it) }.maxByOrNull { it.ca }
     }
 
     fun daily(w: World) {
@@ -303,7 +330,7 @@ object Market {
                     w.inbox.add(Message(w.day, "Coaching staff", "Academy call-up", "${team.name} were missing a ${t.role(need).name}, so the coaching staff promoted one from the academy."))
                     continue
                 }
-                val p = (need?.let { bestForRole(w, team.titleId, it) }) ?: w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId }.maxByOrNull { it.ca } ?: break
+                val p = (need?.let { bestForRole(w, team.titleId, it, fits = Imports.fitter(w, team)) }) ?: bestFitting(w, team) ?: break
                 sign(w, p, team, asking(w, team, p), 1, 0.0, "signed")
                 w.inbox.add(Message(w.day, "Coaching staff", "Emergency signing: ${p.handle}", "${team.name} could not field a full lineup, so the coaching staff signed ${p.handle} on a one-season deal."))
             }
@@ -333,7 +360,9 @@ object Market {
         val budget = org.balance * Ambitions.budgetShare(w, team)
         // Free agents first.
         val academy = Academies.isAcademy(team)
-        val fa = w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && it.mainRole == role && (!academy || dev.uem.em.core.Dates.ageAt(it.birth, w.day) <= 21) }
+        // Only players the league's import limit allows (the whole roster counts, substitutes included).
+        val fits = Imports.fitter(w, team)
+        val fa = w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && it.mainRole == role && (!academy || dev.uem.em.core.Dates.ageAt(it.birth, w.day) <= 21) && fits(it) }
             .filter { judge(it) > weakCa + (if (short) -15.0 else 3.5) }.sortedByDescending { judge(it) }.take(5).toList()
         // A full roster signs only when somebody can make room (see releasable).
         if (!short && fa.isNotEmpty() && team.roster.size >= t.teamSize + 3 && releasable(w, team) == null) return
@@ -350,7 +379,7 @@ object Market {
         }
         if (short) {
             // A player of the needed position (main role, else second role); only then anyone.
-            val any = bestForRole(w, team.titleId, role) ?: w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId }.maxByOrNull { it.ca } ?: return
+            val any = bestForRole(w, team.titleId, role, fits = fits) ?: bestFitting(w, team) ?: return
             sign(w, any, team, asking(w, team, any), 1, 0.0, "signed")
             if (team.roster.size > t.teamSize + 3) releaseWorst(w, team)
             return
@@ -368,7 +397,7 @@ object Market {
         fun tempted(p: Player) = Ambitions.weight(w, p, "money") >= 20 || Ambitions.weight(w, p, "growth") >= 15 || Ambitions.weight(w, p, "playtime") >= 15
         // Second divisions and academies included (their best players move up); a listed player even from a
         // stronger club; nobody who joined his club only recently.
-        val targets = w.players.asSequence().filter { p -> p.teamId >= 0 && p.loanFrom < 0 && w.teams[p.teamId].orgId != team.orgId && w.teams[p.teamId].kind.isEmpty() && w.teams[p.teamId].nationalOf.isEmpty() &&
+        val targets = w.players.asSequence().filter { p -> p.teamId >= 0 && p.loanFrom < 0 && fits(p) && w.teams[p.teamId].orgId != team.orgId && w.teams[p.teamId].kind.isEmpty() && w.teams[p.teamId].nationalOf.isEmpty() &&
                 !(w.isUserTeam(team.id) && w.isUserTeam(p.teamId)) && p.titleId == team.titleId && p.mainRole == role && settled(w, p) &&
                 !(dominant && !p.listed) &&
                 (w.teams[p.teamId].elo < myElo + 40 || p.listed || (tempted(p) && dominance(w.teams[p.teamId]) >= 2)) }
@@ -384,8 +413,9 @@ object Market {
             if (p.wantsOutDay == 0 && !p.listed && Ambitions.fit(w, p, team, salary).total < (Ambitions.mood(w, p)?.total ?: 0.0) - 3) continue
             val fee = (value * rng.float(0.95, 1.2) / 1000).roundToInt() * 1000.0
             if (w.isUserTeam(seller.id)) {
-                w.offers.add(Offer(w.offers.size, w.day, p.id, team.id, seller.id, "bid", fee, 0.0, 2, expiresDay = w.day + 5))
-                w.inbox.add(Message(w.day, team.name, "Offer for ${p.handle}", "${team.name} offer ${formatMoney(fee)} for ${p.handle} (value about ${formatMoney(value)}). Answer within 5 days.", offerId = w.offers.size - 1))
+                val oid = newOfferId(w)
+                w.offers.add(Offer(oid, w.day, p.id, team.id, seller.id, "bid", fee, 0.0, 2, expiresDay = w.day + 5))
+                w.inbox.add(Message(w.day, team.name, "Offer for ${p.handle}", "${team.name} offer ${formatMoney(fee)} for ${p.handle} (value about ${formatMoney(value)}). Answer within 5 days.", offerId = oid))
                 return
             }
             val starter = p.id in seller.lineup
@@ -430,28 +460,30 @@ object Market {
         val mine = userTeams.flatMap { t -> t.roster.map { w.players[it] } }.filter { it.ca >= 60 && it.loanFrom < 0 && !Holds.held(w, it) }
         if (mine.isEmpty()) return
         val p = rng.weighted(mine) { it.ca - 50 + (if (it.listed) 30.0 else 0.0) + (if (it.wantsOutDay > 0) 25.0 else 0.0) }
-        val buyers = w.teams.filter { it.active && !w.isUserTeam(it.id) && it.titleId == p.titleId && w.orgs[it.orgId].balance > Economy.marketValue(w, p) }
+        val buyers = w.teams.filter { it.active && !w.isUserTeam(it.id) && it.titleId == p.titleId && it.kind.isEmpty() && it.nationalOf.isEmpty() && w.orgs[it.orgId].balance > Economy.marketValue(w, p) && Imports.room(w, it, p) }
         if (buyers.isEmpty()) return
         val buyer = rng.pick(buyers)
         val value = Economy.marketValue(w, p)
         val fee = (value * rng.float(0.8, 1.3) / 1000).roundToInt() * 1000.0
         val seller = w.teams[p.teamId]
-        w.offers.add(Offer(w.offers.size, w.day, p.id, buyer.id, seller.id, "bid", fee, 0.0, 2, expiresDay = w.day + 5))
-        w.inbox.add(Message(w.day, buyer.name, "Offer for ${p.handle}", "${buyer.name} offer ${formatMoney(fee)} for ${p.handle} (value about ${formatMoney(value)}). Answer within 5 days.", offerId = w.offers.size - 1))
+        val oid = newOfferId(w)
+        w.offers.add(Offer(oid, w.day, p.id, buyer.id, seller.id, "bid", fee, 0.0, 2, expiresDay = w.day + 5))
+        w.inbox.add(Message(w.day, buyer.name, "Offer for ${p.handle}", "${buyer.name} offer ${formatMoney(fee)} for ${p.handle} (value about ${formatMoney(value)}). Answer within 5 days.", offerId = oid))
     }
 
     /** End of season: expiring contracts are renewed or players leave; AI clubs refill. */
     fun seasonEnd(w: World, rng: Rng) {
-        for (p in w.players) {
-            if (p.retired || p.teamId < 0 || p.contractEnd >= w.season) continue
+        // The best first: a club over a stricter import limit renews its best imports while there is room.
+        for (p in w.players.filter { !it.retired && it.teamId >= 0 && it.contractEnd < w.season }.sortedByDescending { it.ca }) {
             val team = w.teams[p.teamId]
             if (w.isUserTeam(team.id)) {
                 // The user's expiring players leave unless renewed (inbox warned them in September).
                 leave(w, p, "contract ended")
                 continue
             }
-            // The club must want him and he must want to stay (ambitions); loyal players sign longer deals.
-            val years = Ambitions.renewal(w, p, team, rng)
+            // The club must want him and he must want to stay (ambitions); loyal players sign longer deals. An import
+            // is renewed only within the league's import limit (whole roster).
+            val years = if (Imports.room(w, team, p)) Ambitions.renewal(w, p, team, rng) else 0
             if (years > 0) {
                 p.contractEnd = w.season + years - 1
                 p.career.add(CareerEntry(w.season, w.day, team.id, "renewed"))

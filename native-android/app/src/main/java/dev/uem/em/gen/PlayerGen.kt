@@ -72,7 +72,7 @@ object PlayerGen {
         val roleId = roleId0 ?: rng.pick(t.lineup)
         val birth = w.day - (age * 365.25).toInt() - rng.int(0, 364)
         val (first, last) = GameData.personName(rng, nat)
-        val handle = GameData.makeHandle(rng, ctx.handles)
+        val handle = GameData.makeHandle(rng, ctx.handles, nat, first, last)
         val experience = clamp((age - 14) / 9.0, 0.0, 1.0) * clamp(0.55 + (targetCA - 50) / 60, 0.3, 1.0)
         val region = GameData.regionOf(nat)
         val mobile = region in MOBILE_FIRST
@@ -81,12 +81,12 @@ object PlayerGen {
         for (i in 0..2) input[i] = input[i].roundToInt().toDouble()
         val T = clamp(40 + 58 * experience.pow(0.6) + rng.normal(0.0, 4.0), 15.0, 99.0).roundToInt().toDouble()
         val second = rng.pick(t.roles.filter { it.id != roleId }).id
-        val profRole = HashMap<String, Double>()
+        val profRole = dev.uem.em.model.StrDoubleMap(t.roles.size)
         for (r in t.roles) {
             val v = when (r.id) { roleId -> T - 4 + rng.normal(0.0, 5.0); second -> T * 0.65 + rng.normal(0.0, 8.0); else -> T * 0.3 + rng.normal(0.0, 8.0) }
-            profRole["${t.id}:${r.id}"] = clamp(v, 5.0, 99.0).roundToInt().toDouble()
+            profRole["${t.id}:${r.id}".intern()] = clamp(v, 5.0, 99.0).roundToInt().toDouble()
         }
-        val profChar = HashMap<String, Double>()
+        val profChar = dev.uem.em.model.StrDoubleMap(12)
         if (t.characters.isNotEmpty()) {
             val role = t.role(roleId)
             val pool = t.characters.filter { it.fits(role) }
@@ -96,9 +96,9 @@ object PlayerGen {
             chosen.forEachIndexed { i, c -> profChar[c.id] = clamp(T + 2 - i * 3.5 + rng.normal(0.0, 5.0), 10.0, 99.0).roundToInt().toDouble() }
             for (c in rng.sample(others, rng.int(1, 4))) profChar[c.id] = clamp(T * 0.55 + rng.normal(0.0, 10.0), 5.0, 85.0).roundToInt().toDouble()
         }
-        val profMap = HashMap<String, Double>()
+        val profMap = dev.uem.em.model.StrDoubleMap(t.maps.size.coerceAtLeast(1))
         if (t.maps.size > 1) for (m in t.maps) profMap[m.id] = clamp(T - 10 + rng.normal(0.0, 10.0), 5.0, 99.0).roundToInt().toDouble()
-        val profWeapon = HashMap<String, Double>()
+        val profWeapon = dev.uem.em.model.StrDoubleMap(t.weaponClasses.size.coerceAtLeast(1))
         if (t.weaponClasses.isNotEmpty()) {
             val role = t.role(roleId)
             for (wc in t.weaponClasses) profWeapon[wc] = clamp((if (role.weapons?.contains(wc) == true) T else T * 0.6) + rng.normal(0.0, 7.0), 5.0, 99.0).roundToInt().toDouble()
@@ -106,7 +106,7 @@ object PlayerGen {
         val r = { clamp(rng.normal(55.0, 18.0), 1.0, 99.0).roundToInt() }
         val p = Player(
             id = w.players.size, first = first, last = last, handle = handle, birth = birth, nat = nat, titleId = t.id, roles = listOf(roleId, second),
-            attrs = DoubleArray(Attrs.COUNT), input = input, profTitle = hashMapOf(t.id to T), profRole = profRole, profChar = profChar, profMap = profMap, profWeapon = profWeapon,
+            attrs = DoubleArray(Attrs.COUNT), input = input, profTitle = dev.uem.em.model.StrDoubleMap(1).also { it[t.id] = T }, profRole = profRole, profChar = profChar, profMap = profMap, profWeapon = profWeapon,
             form = rng.normal(0.0, 2.0).roundToInt().toDouble(), morale = clamp(rng.normal(65.0, 10.0), 30.0, 95.0).roundToInt().toDouble(), fatigue = rng.float(0.0, 15.0).roundToInt().toDouble(),
             dev = dev(rng), pers = intArrayOf(r(), r(), r(), r(), r(), clamp(rng.normal(30.0, 18.0), 1.0, 99.0).roundToInt(), r()), joinedDay = w.day,
         )

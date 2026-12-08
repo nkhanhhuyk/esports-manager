@@ -6,7 +6,15 @@ import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 
-class App : Application(), ImageLoaderFactory {
+class App : Application(), ImageLoaderFactory, androidx.lifecycle.ViewModelStoreOwner {
+    /**
+     * The game's state lives as long as the app's process, not as long as one screen: Android (or a phone's power
+     * manager) may close the activity while the app is in the background, and opening the app again then shows the
+     * same career (and keeps a running simulation going) instead of reading the save into memory a second time,
+     * which on a long career ran out of memory.
+     */
+    override val viewModelStore = androidx.lifecycle.ViewModelStore()
+
     override fun onCreate() {
         super.onCreate()
         instance = this

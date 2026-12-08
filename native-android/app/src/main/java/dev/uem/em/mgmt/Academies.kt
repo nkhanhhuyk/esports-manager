@@ -175,6 +175,7 @@ object Academies {
         if (p.teamId >= 0) return Result(false, "${p.handle} is under contract.")
         if (!canSign(w, p)) return Result(false, "Academies sign young players: ${p.handle} is ${dev.uem.em.core.Dates.ageAt(p.birth, w.day)} (21 or younger, or a ladder amateur up to 23).")
         if (academy.roster.size >= Deals.maxRoster(academy.titleId)) return Result(false, "${academy.name} already have ${academy.roster.size} players.")
+        Imports.blocks(w, academy, p)?.let { return Result(false, it) }
         val salary = Economy.expectedSalary(p, region = academy.region) * 0.6
         if (w.orgs[academy.orgId].balance < salary * 0.25) return Result(false, "Not enough money for the signing.")
         Market.signYouth(w, p, academy, 2)
@@ -264,6 +265,8 @@ object Academies {
     fun callUp(w: World, p: Player, team: Team, forPid: Int, permanent: Boolean): Result {
         val academy = w.teams.getOrNull(p.teamId)?.takeIf { it.parentId == team.id } ?: return Result(false, "${p.handle} is not in ${team.name}'s academy.")
         if (p.loanFrom >= 0) return Result(false, "Loaned players cannot be called up.")
+        // A promotion for good puts the player on the main roster under its import limit (a call-up covers an absence).
+        if (permanent) Imports.blocks(w, team, p)?.let { return Result(false, it) }
         academy.roster.remove(p.id)
         academy.lineup = academy.lineup.map { if (it == p.id) -1 else it }.toMutableList()
         academy.lineupSig = 0
@@ -304,6 +307,7 @@ object Academies {
     fun keep(w: World, p: Player): Result {
         val academy = w.teams.getOrNull(p.callUpFrom) ?: return Result(false, "${p.handle} was not called up.")
         val team = w.teams.getOrNull(p.teamId) ?: return Result(false, "${p.handle} has no team.")
+        Imports.blocks(w, team, p)?.let { return Result(false, it) }
         w.transfers.add(dev.uem.em.model.Transfer(w.day, w.season, p.id, academy.id, team.id, 0.0, "promoted"))
         p.career.add(CareerEntry(w.season, w.day, team.id, "promoted"))
         p.callUpFrom = -1; p.callUpFor = -1
@@ -325,7 +329,7 @@ object Academies {
             val cover = w.players.getOrNull(p.callUpFor) ?: continue
             when {
                 // The covered player left: AI teams keep the call-up for good; yours stays called up until you decide.
-                cover.teamId != team.id -> if (!w.isUserTeam(team.id)) keep(w, p) else {
+                cover.teamId != team.id -> if (!w.isUserTeam(team.id)) { if (!keep(w, p).ok) sendBack(w, p) } else {
                     p.callUpFor = -1
                     w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "${p.handle} stays called up", "${cover.handle} has left ${team.name}, so ${p.handle} stays with the main team until you keep them full-time or send them back (their page)."))
                 }
@@ -336,8 +340,7 @@ object Academies {
                         "${cover.handle} is available again. ${p.handle} played ${line?.gp ?: 0} game${if (line?.gp == 1) "" else "s"} for ${team.name}" +
                             (if (line != null && line.gp > 0) " (average rating %.2f)".format(line.ratingSum / line.gp) else "") +
                             ". Keep them in the main team or send them back to ${academy.name} from their page."))
-                } else if (keepsCallUp(w, p, cover, team)) {
-                    keep(w, p)
+                } else if (keepsCallUp(w, p, cover, team) && keep(w, p).ok) {
                     w.news.add(dev.uem.em.model.News(w.day, "${team.name} keep ${p.handle}", "${p.handle} stays with ${team.name} after covering for ${cover.handle}.", listOf(team.id)))
                 } else sendBack(w, p)
             }
@@ -363,6 +366,7 @@ object Academies {
         if (p.loanFrom >= 0) return Result(false, "Loaned players cannot be moved.")
         val t = Catalogue.get(from.titleId)
         if (!isAcademy(from) && from.roster.size <= t.teamSize) return Result(false, "${from.name} would not have enough players.")
+        Imports.blocks(w, to, p)?.let { return Result(false, it) }
         from.roster.remove(p.id)
         from.lineup = from.lineup.map { if (it == p.id) -1 else it }.toMutableList()
         join(w, p, to, if (isAcademy(to)) "demoted" else "promoted")
@@ -389,7 +393,8 @@ object Academies {
         val t = Catalogue.get(team.titleId)
         val have = team.roster.map { w.players[it].roles[0] }.toSet()
         val need = t.lineup.firstOrNull { it !in have } ?: return false
-        val pick = prospects(w, academy, need).firstOrNull() ?: return false
+        val fits = Imports.fitter(w, team)
+        val pick = prospects(w, academy, need).firstOrNull { fits(it) } ?: return false
         if (pick.ca < Lineups.strength(w, team) - 20) return false
         academy.roster.remove(pick.id)
         academy.lineup = academy.lineup.map { if (it == pick.id) -1 else it }.toMutableList()

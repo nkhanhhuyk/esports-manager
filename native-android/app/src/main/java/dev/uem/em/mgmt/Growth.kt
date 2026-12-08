@@ -152,10 +152,14 @@ object Swings {
         var d = ageMean(age) + outlook * 1.4 + rng.normal(0.0, if (age < 23) 2.2 else 1.7)
         var kind = ""
         val young = age < 24.5
-        if (rng.chance(if (young) 0.06 else 0.025)) { d = maxOf(d, 0.0) + rng.float(if (young) 3.5 else 2.0, if (young) 8.0 else 5.0); kind = "breakout" }
+        // Now and then a dramatic season either way, at any level (a star who jumps a class, a regular who loses it):
+        // rarer than an ordinary breakout or slump, and much bigger.
+        if (rng.chance(if (young) 0.018 else 0.01)) { d = maxOf(d, 0.0) + rng.float(if (young) 7.0 else 5.0, if (young) 14.0 else 10.0); kind = "surge" }
+        else if (rng.chance(if (age >= 26) 0.02 else 0.01)) { d = minOf(d, 0.0) - rng.float(6.0, 13.0); kind = "collapse" }
+        else if (rng.chance(if (young) 0.06 else 0.025)) { d = maxOf(d, 0.0) + rng.float(if (young) 3.5 else 2.0, if (young) 8.0 else 5.0); kind = "breakout" }
         else if (rng.chance(if (age >= 27) 0.06 else 0.03)) { d = minOf(d, 0.0) - rng.float(2.5, 6.0); kind = "slump" }
-        // Gains get harder near the top of the scale.
-        if (d > 0) d *= clamp((99 - ca) / 14, 0.15, 1.0)
+        // Gains get harder near the top of the scale (a surge less so: the best can still take a big step).
+        if (d > 0) d *= if (kind == "surge") clamp((99 - ca) / 8, 0.4, 1.0) else clamp((99 - ca) / 14, 0.15, 1.0)
         return d to kind
     }
 
@@ -202,7 +206,7 @@ object Swings {
             // never drops below the ability.
             p.pa = when {
                 age <= 23.5 -> clamp(p.pa + got * 0.5 + rng.normal(0.0, 1.0), p.ca, 99.0)
-                kind == "breakout" -> maxOf(p.pa, p.ca + rng.float(0.0, 2.0)).coerceAtMost(99.0)
+                kind == "breakout" || kind == "surge" -> maxOf(p.pa, p.ca + rng.float(0.0, 2.0)).coerceAtMost(99.0)
                 else -> maxOf(p.pa + minOf(got, 0.0) * 0.3, p.ca)
             }
             p.swing = got.toFloat(); p.swingSeason = w.season; p.swingKind = kind
@@ -216,8 +220,8 @@ object Swings {
             val up = got > 0
             w.news.add(dev.uem.em.model.News(w.day,
                 if (up) "${p.handle} takes a big step forward in the off-season" else "${p.handle} drops off in the off-season",
-                if (up) "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, up %.1f on last season%s.".format(p.ca, got, if (p.swingKind == "breakout") " — a breakout" else "")
-                else "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, down %.1f on last season%s.".format(p.ca, -got, if (p.swingKind == "slump") " — a real slump" else ""),
+                if (up) "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, up %.1f on last season%s.".format(p.ca, got, when (p.swingKind) { "breakout" -> " — a breakout"; "surge" -> " — a dramatic rise"; else -> "" })
+                else "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, down %.1f on last season%s.".format(p.ca, -got, when (p.swingKind) { "slump" -> " — a real slump"; "collapse" -> " — a collapse in form"; else -> "" }),
                 listOf(team.id)))
         }
     }

@@ -123,7 +123,8 @@ private fun <T> RecordList(title: String, rows: List<T>, label: @Composable (T) 
 
 @Composable
 private fun Records(vm: GameVm, w: World, title: String) {
-    val data = remember(title, vm.version) {
+    // Off the main thread: every competition, player, transfer and legacy of the save.
+    val data = rememberOffMain(title, w.season, w.day / 7, w.awards.size) {
         val comps = w.comps.filter { it.titleId == title && it.done && it.placements.isNotEmpty() }
         val worlds = comps.filter { it.tier == CompTier.WORLDS }.groupingBy { it.placements[0] }.eachCount().entries.sortedByDescending { it.value }.take(10)
         val trophies = w.teams.filter { it.titleId == title && it.trophies.isNotEmpty() }.sortedByDescending { it.trophies.size }.take(10)
@@ -136,6 +137,7 @@ private fun Records(vm: GameVm, w: World, title: String) {
         val orgs = comps.filter { it.tier == CompTier.WORLDS }.groupingBy { w.teams[it.placements[0]].orgId }.eachCount().entries.sortedByDescending { it.value }.take(10)
         listOf(worlds, trophies, mvps, best, games, fees, legacy, orgs)
     }
+    if (data == null) { Card("Records") { Muted("Working out the records…") }; return }
     @Suppress("UNCHECKED_CAST")
     run {
         RecordList("Most world titles (team)", data[0] as List<Map.Entry<Int, Int>>, { TeamChip(w, it.key, vm, 18.dp) }) { "${it.value}" }

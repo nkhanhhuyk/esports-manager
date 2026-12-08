@@ -22,8 +22,9 @@ import kotlin.math.roundToInt
  * each event its team plays (an Esports Nations Cup qualifier, the Nations Cup), it plays the event,
  * and it steps down when the event ends (the squad is kept in the team's history).
  *
- * Selection: only players of the nationality (a second nationality counts only for a dual national
- * his first country would not pick; years at clubs abroad never make a player eligible). Every
+ * Selection: only players of the nationality (any of up to five; seasons at clubs abroad count toward a nationality,
+ * see [Naturalise]). A player with several nationalities whose nations play the same event chooses one of them for it
+ * ([choose]: a seat, the chance of winning, the nation's standing) and may choose another at the next event. Every
  * position goes to the player in the best form there — recent match ratings (the latest split and the
  * internationals of the last six months, not the whole year), trusted more the more the player played and the
  * higher the division (tier 1 far above the rest) and, more mildly, the stronger the region (by the elo of its top
@@ -40,12 +41,15 @@ object Nations {
 
     /** Older saves: a nationality earned by residency becomes residency (import status only); empty squads between events. */
     fun migrate(w: World) {
-        if (w.natFix >= 1) return
-        for (p in w.players) if (p.nat2.isNotEmpty() && p.nat2 == p.resCountry && p.resYears >= 3) { p.residency = p.nat2; p.nat2 = "" }
-        for (team in w.teams) if (team.nationalOf.isNotEmpty() && !team.active) stepDown(w, team, -1)
-        // National teams no longer keep staff of their own: coaches are named with each squad.
-        for (s in w.staff) w.teams.getOrNull(s.teamId)?.takeIf { it.nationalOf.isNotEmpty() }?.let { Staffing.release(w, s, "national team staff named per event", severance = false) }
-        w.natFix = 1
+        if (w.natFix < 1) {
+            for (p in w.players) if (p.nat2.isNotEmpty() && p.nat2 == p.resCountry && p.resYears >= 3) { p.residency = p.nat2; p.nat2 = "" }
+            for (team in w.teams) if (team.nationalOf.isNotEmpty() && !team.active) stepDown(w, team, -1)
+            // National teams no longer keep staff of their own: coaches are named with each squad.
+            for (s in w.staff) w.teams.getOrNull(s.teamId)?.takeIf { it.nationalOf.isNotEmpty() }?.let { Staffing.release(w, s, "national team staff named per event", severance = false) }
+            w.natFix = 1
+        }
+        // Seasons toward a nationality are counted over the career (five earn it); residency no longer makes a local.
+        if (w.natFix < 2) { Naturalise.migrate(w); w.natFix = 2 }
     }
 
     /**
@@ -73,7 +77,7 @@ object Nations {
     class Recent(var gp: Int = 0, var rSum: Double = 0.0, var perf: Double = 0.0, var lvl: Double = 0.0, val comps: MutableList<String> = ArrayList())
 
     private val rfCache = HashMap<String, Pair<String, Map<Int, Recent>>>()
-    private var rfWorld: World? = null
+    private var rfWorld = java.lang.ref.WeakReference<World>(null)
 
     /**
      * Recent form, by player, for one game: the latest league split each player played (with what came after it, such
@@ -86,7 +90,7 @@ object Nations {
     @Synchronized fun forgetForm() { rfCache.clear(); regCache.clear() }
 
     @Synchronized fun recentForm(w: World, titleId: String): Map<Int, Recent> {
-        if (rfWorld !== w) { rfCache.clear(); rfWorld = w }
+        if (rfWorld.get() !== w) { rfCache.clear(); rfWorld = java.lang.ref.WeakReference(w) }
         val key = "${w.day}|${w.comps.size}"
         rfCache[titleId]?.takeIf { it.first == key }?.let { return it.second }
         val byP = HashMap<Int, MutableList<Pair<Competition, dev.uem.em.model.CompStats>>>()
@@ -150,7 +154,7 @@ object Nations {
     const val REGION_TRUST = 24.0
 
     private val regCache = HashMap<String, Pair<String, Map<Int, Double>>>()
-    private var regWorld: World? = null
+    private var regWorld = java.lang.ref.WeakReference<World>(null)
 
     /**
      * How far the region a team plays in is below the strongest region of its game, in ability points (0 for the best,
@@ -158,7 +162,7 @@ object Nations {
      * or a community team is in the region of the top league above it (an academy: its parent's).
      */
     @Synchronized fun regionGap(w: World, team: Team): Double {
-        if (regWorld !== w) { regCache.clear(); regWorld = w }
+        if (regWorld.get() !== w) { regCache.clear(); regWorld = java.lang.ref.WeakReference(w) }
         val key = "${w.day}|${w.leagues.size}"
         val byLeague = regCache[team.titleId]?.takeIf { it.first == key }?.second ?: run {
             val tops = HashMap<Int, Double>()
@@ -210,12 +214,107 @@ object Nations {
         return parts.joinToString(" · ")
     }
 
-    /** A squad named: everything the announcement needs. */
+    /** A squad named: everything the announcement needs ([chose]: the nation choices of players with several nationalities). */
     class Result(val team: Team, val compId: Int, val picked: List<Player>, val roleOf: Map<Int, String>, val second: Set<Int>, val starters: Int,
-                 val coaches: List<Pair<Staff, String>>, val newIn: List<Int>, val dropped: List<Int>, val snubs: List<Int>)
+                 val coaches: List<Pair<Staff, String>>, val newIn: List<Int>, val dropped: List<Int>, val snubs: List<Int>, val chose: Map<Int, Choice> = emptyMap())
+
+    // --------------------------------------------------------------------------------- nation choice
+
+    /** A nation chosen for one event: the others it was chosen over, and why. */
+    class Choice(val nat: String, val over: List<String>, val reasons: List<String>)
+
+    /** What a nation offers a player at an event: [seat] 0 a starting place, 1 the bench, 2 left out; the squad's strength; the nation's standing. */
+    class Pref(val nat: String, val seat: Int, val strength: Double, val standing: Double, val total: Double)
+
+    /**
+     * What each nation of a game offers its players at an event: the squad it would name (each position's best by
+     * [nationalScore]), so its strength and who would start, and its standing (titles in the game, the size of its scene).
+     */
+    class Outlook(private val w: World, private val titleId: String, all: List<Player>) {
+        private val t = Catalogue.get(titleId)
+        private val rf = recentForm(w, titleId)
+        private val elsewhere = busy(w, titleId, -1)
+        private val score = HashMap<Int, Double>()
+        private fun sc(p: Player) = score.getOrPut(p.id) { nationalScore(w, p, rf) }
+        fun available(p: Player) = !p.retired && p.injuryUntil <= w.day && p.id !in elsewhere && Dates.ageAt(p.birth, w.day) >= t.minAge
+        private val byNat = HashMap<String, MutableList<Player>>().also { m -> for (p in all) if (p.titleId == titleId && available(p)) for (n in p.nats()) m.getOrPut(n) { ArrayList() }.add(p) }
+        private val roles = HashMap<String, Map<String, List<Player>>>()
+        private fun byRole(nat: String) = roles.getOrPut(nat) { byNat[nat].orEmpty().groupBy { it.mainRole }.mapValues { (_, v) -> v.sortedByDescending { sc(it) } } }
+        private val strengths = HashMap<String, Double>()
+        private val standings = HashMap<String, Double>()
+
+        /** The squad's strength: each position's best (a second-position player, a little weaker, where nobody plays it as a main one). */
+        fun strength(nat: String): Double = strengths.getOrPut(nat) {
+            val m = byRole(nat)
+            t.lineup.map { r -> m[r]?.firstOrNull()?.let { sc(it) } ?: byNat[nat].orEmpty().filter { it.roles.getOrNull(1) == r }.maxOfOrNull { sc(it) - 3.0 } ?: 35.0 }.average()
+        }
+
+        fun seat(p: Player, nat: String): Int = when (byRole(nat)[p.mainRole].orEmpty().indexOf(p)) { 0 -> 0; 1 -> 1; else -> 2 }
+
+        /** Titles the national team won in the game (at most five count) and the size of the country's scene. */
+        fun standing(nat: String): Double = standings.getOrPut(nat) {
+            val titles = w.teams.firstOrNull { it.nationalOf == nat && it.titleId == titleId }?.trophies?.size ?: 0
+            val country = GameData.countries[nat]
+            minOf(titles, 5) * 2.0 + ((if (t.isMoba) country?.moba else country?.shooter) ?: 15) * 0.05
+        }
+
+        fun pref(p: Player, nat: String): Pref {
+            val seat = seat(p, nat)
+            val s = strength(nat); val st = standing(nat)
+            return Pref(nat, seat, s, st, (when (seat) { 0 -> 25.0; 1 -> 8.0; else -> -40.0 }) + s + st + (if (nat == p.nat) 3.0 else 0.0))
+        }
+    }
+
+    /**
+     * Each player with several nationalities among [nats] (the nations of one event still to name their squads) chooses
+     * one of them for the event: a seat first (a starting place, else the bench; never a nation whose selectors would
+     * leave them out), then the chance of winning (the squad's strength), the nation's standing in the game (titles, the
+     * size of its scene) and a little loyalty to the country of birth. The next event is a new choice.
+     */
+    fun choose(w: World, titleId: String, nats: Set<String>, all: List<Player>): Map<Int, Choice> {
+        val multi = all.filter { p -> p.titleId == titleId && (p.nat2.isNotEmpty() || p.natMore.isNotEmpty()) && p.nats().count { it in nats } >= 2 }
+        if (multi.isEmpty()) return emptyMap()
+        val ol = Outlook(w, titleId, all)
+        val out = HashMap<Int, Choice>()
+        for (p in multi) {
+            if (!ol.available(p)) continue
+            val prefs = p.nats().filter { it in nats }.map { ol.pref(p, it) }.sortedByDescending { it.total }
+            out[p.id] = Choice(prefs[0].nat, prefs.drop(1).map { it.nat }, reasons(p, prefs[0], prefs.getOrNull(1)))
+        }
+        return out
+    }
+
+    private fun reasons(p: Player, best: Pref, alt: Pref?): List<String> {
+        if (alt == null) return emptyList()
+        val out = ArrayList<String>()
+        if (best.seat < alt.seat) out.add(if (best.seat == 0) "a starting place" else "a place in the squad")
+        if (best.strength >= alt.strength + 1.5) out.add("a stronger squad")
+        if (best.standing >= alt.standing + 2.0) out.add("the nation's record in the game")
+        if (out.isEmpty()) out.add(if (best.nat == p.nat) "the country of birth" else "a close call")
+        return out
+    }
+
+    /** How a player's nations compare for them now (the Eligibility tab): best first. */
+    fun outlook(w: World, p: Player): List<Pref> {
+        val nats = p.nats()
+        val all = w.players.filter { it.titleId == p.titleId && it.nats().any { n -> n in nats } }
+        val ol = Outlook(w, p.titleId, all)
+        return nats.map { ol.pref(p, it) }.sortedByDescending { it.total }
+    }
+
+    /** Where a player has played for a national team: (season, event, nation's team, place), latest first; a squad named for an event still to come too. */
+    fun represented(w: World, p: Player): List<Triple<Int, Int, Team>> {
+        val out = ArrayList<Triple<Int, Int, Team>>()
+        for (team in w.teams) {
+            if (team.nationalOf.isEmpty() || team.titleId != p.titleId) continue
+            if (team.squadFor >= 0 && p.id in team.roster) out.add(Triple(w.comps.getOrNull(team.squadFor)?.season ?: w.season, team.squadFor, team))
+            for (h in team.history) if (h.compId >= 0 && h.roster.contains(p.id)) out.add(Triple(h.season, h.compId, team))
+        }
+        return out.distinctBy { it.second to it.third.id }.sortedWith(compareByDescending<Triple<Int, Int, Team>> { it.first }.thenByDescending { it.second })
+    }
 
     /** Name a nation's squad (and coaches) for a competition; [announce] records it and tells the news, inbox and fans. */
-    fun select(w: World, team: Team, compId: Int, pool0: List<Player>? = null, pools: Map<String, List<Player>>? = null, announce: Boolean = true): Result {
+    fun select(w: World, team: Team, compId: Int, pool0: List<Player>? = null, pools: Map<String, List<Player>>? = null, announce: Boolean = true, chose: Map<Int, Choice> = emptyMap()): Result {
         val t = Catalogue.get(team.titleId)
         val nat = team.nationalOf
         val base = pool0 ?: w.players.filter { nat in it.nats() && it.titleId == team.titleId && !it.retired }
@@ -272,7 +371,7 @@ object Nations {
         val dropped = prevSquad.filter { it !in team.roster }
         // Notable players of the nationality left out (in the conversation and the news).
         val snubs = pool.filter { it !in picked && it.teamId >= 0 && w.teams[it.teamId].nationalOf.isEmpty() }.sortedByDescending { it.ca }.take(2).map { it.id }
-        val res = Result(team, compId, picked, roleOf, second, starters.size, coaches, newIn, dropped, snubs)
+        val res = Result(team, compId, picked, roleOf, second, starters.size, coaches, newIn, dropped, snubs, picked.mapNotNull { p -> chose[p.id]?.takeIf { it.over.isNotEmpty() }?.let { p.id to it } }.toMap())
         if (announce) record(w, res)
         Extras.lastChanges = newIn to dropped
         return res
@@ -339,7 +438,8 @@ object Nations {
         val notes = picked.mapIndexed { i, p ->
             val role = roleOf[p.id] ?: p.mainRole
             val isBest = i < starters && bestByRole.putIfAbsent(role, p.id) == null
-            why(w, p, t.role(role).name, p.id in second, i >= starters, isBest)
+            why(w, p, t.role(role).name, p.id in second, i >= starters, isBest) +
+                (r.chose[p.id]?.let { ch -> " · chose ${Naturalise.countryName(ch.nat)} over ${ch.over.joinToString(" and ") { Naturalise.countryName(it) }} (${ch.reasons.joinToString(", ")})" } ?: "")
         }
         // Squads worth keeping (and announcing): the stronger nations of each event, yours and followed ones.
         val rank = c?.let { cc -> w.teams.filter { it.titleId == team.titleId && it.nationalOf.isNotEmpty() && it.squadFor == cc.id }.sortedByDescending { it.elo }.indexOf(team) } ?: 0
@@ -417,14 +517,51 @@ object Nations {
             val teams = nationsFor(w, c) ?: continue
             // An event already under way (an older save, a late entrant) names any squad it is missing at once.
             val todo = teams.filter { it.squadFor != c.id && (c.status == 0 || it.roster.isEmpty()) }
-            if (todo.isEmpty()) continue
-            val all = w.players.filter { it.titleId == c.titleId && !it.retired }
-            val byNat = all.groupBy { it.nat }
-            val dual = byOtherNats(all)
-            // Select every squad first (so the strength order is known), then record and announce them. The stronger
-            // nations choose first: a player with several nationalities joins the strongest nation that calls them up.
-            val res = todo.sortedByDescending { it.elo }.map { team -> select(w, team, c.id, byNat[team.nationalOf].orEmpty() + dual[team.nationalOf].orEmpty(), byNat, announce = false) }
-            for (r in res.sortedByDescending { it.team.elo }) record(w, r)
+            nameSquads(w, c.titleId, c.id, todo)
         }
+    }
+
+    /**
+     * Name the squads of [todo] for one event. Players with several nationalities among these nations choose theirs
+     * first ([choose]) and are left out of the others' pools; every squad is selected (the stronger nations first, so a
+     * player in two pools all the same joins the stronger one), then recorded and announced.
+     */
+    fun nameSquads(w: World, titleId: String, compId: Int, todo: List<Team>) {
+        if (todo.isEmpty()) return
+        val all = w.players.filter { it.titleId == titleId && !it.retired }
+        val byNat = all.groupBy { it.nat }
+        val dual = byOtherNats(all)
+        val chose = choose(w, titleId, todo.map { it.nationalOf }.toSet(), all)
+        val res = todo.sortedByDescending { it.elo }.map { team ->
+            val nat = team.nationalOf
+            val pool = (byNat[nat].orEmpty() + dual[nat].orEmpty()).filter { p -> chose[p.id]?.let { it.nat == nat } ?: true }
+            select(w, team, compId, pool, byNat, announce = false, chose = chose)
+        }
+        val last = if (chose.isEmpty()) emptyMap() else lastNations(w, titleId)
+        for (r in res.sortedByDescending { it.team.elo }) {
+            record(w, r)
+            // A notable player switching nations is news.
+            for ((pid, ch) in r.chose) {
+                val p = w.players[pid]
+                val before = last[pid] ?: continue
+                if (before == ch.nat || (p.rep < 55 && !w.isUserTeam(p.teamId))) continue
+                val event = w.comps.getOrNull(compId)?.short ?: "the next event"
+                w.news.add(News(w.day, "${p.handle} switches to ${r.team.name}", "${p.handle} played for ${Naturalise.countryName(before)} last time and represents ${Naturalise.countryName(ch.nat)} at $event: ${ch.reasons.joinToString(", ")}.", listOf(r.team.id)))
+                if (w.isUserTeam(p.teamId)) w.inbox.add(Message(w.day, "${r.team.name} selectors", "${p.handle} represents ${Naturalise.countryName(ch.nat)}", "${p.handle} chose ${Naturalise.countryName(ch.nat)} over ${ch.over.joinToString(" and ") { Naturalise.countryName(it) }} for $event (${ch.reasons.joinToString(", ")})."))
+            }
+        }
+    }
+
+    /** The nation each player last played for in a game (national teams' past squads, by event). */
+    private fun lastNations(w: World, titleId: String): Map<Int, String> {
+        val best = HashMap<Int, Pair<Int, String>>()
+        for (team in w.teams) {
+            if (team.nationalOf.isEmpty() || team.titleId != titleId) continue
+            for (h in team.history) if (h.compId >= 0) for (pid in h.roster) {
+                val cur = best[pid]
+                if (cur == null || h.compId > cur.first) best[pid] = h.compId to team.nationalOf
+            }
+        }
+        return best.mapValues { it.value.second }
     }
 }

@@ -66,17 +66,35 @@ object Chemistry {
 }
 
 /**
- * League rules for imports: a league allows a number of players from outside its region in a
- * lineup (by game and region; the commissioner can change it). Imports need a work visa after they
- * join a team from another region, so they cannot play for the first weeks.
+ * League rules for imports: a league allows a number of players from outside its region on a roster, substitutes
+ * included (2, 3, 4, 5 or no limit; by game and region, changed by the league's yearly rule reviews announced a season
+ * ahead, or by the commissioner). A player is local when one of their nationalities is of the league's region: years
+ * abroad count toward a nationality (five seasons in a country, see [Naturalise]) but no longer make a player local on
+ * their own. Imports need a work visa after they join a team from another region, so they cannot play for the first weeks.
+ * A club over the limit after a stricter rule keeps the contracts it has (as under a hard salary cap) but cannot sign or
+ * renew another import, and only the limit's number of imports can be in a lineup.
  */
 object Imports {
     fun leagueOf(w: World, team: Team) = w.leagues.getOrNull(team.leagueId)
 
-    /** Imports allowed in a starting lineup (-1: no limit). */
+    /** The limits a league review may set (-1: no limit). */
+    val STEPS = listOf(2, 3, 4, 5, -1)
+
+    /** Imports allowed on the roster (-1: no limit). */
     fun cap(w: World, team: Team): Int {
-        if (team.nationalOf.isNotEmpty()) return -1
+        if (team.nationalOf.isNotEmpty() || team.kind.isNotEmpty()) return -1
         val lg = leagueOf(w, team) ?: return -1
+        return leagueCap(w, lg)
+    }
+
+    /**
+     * A league's limit this season: its rules for the season, else the commissioner's setting, else the default. An
+     * academy league follows the league above it (its clubs' first teams play there).
+     */
+    fun leagueCap(w: World, lg: dev.uem.em.model.League, depth: Int = 0): Int {
+        w.importRules[lg.id]?.takeIf { lg.academy }?.let { return it }
+        if (lg.academy && depth < 3) w.leagues.getOrNull(lg.upperId)?.let { return leagueCap(w, it, depth + 1) }
+        SalaryCap.rules(w, lg.id, w.season)?.let { return it.imports }
         w.importRules[lg.id]?.let { return it }
         return defaultCap(lg.titleId, lg.region)
     }
@@ -84,18 +102,49 @@ object Imports {
     fun defaultCap(titleId: String, region: String): Int = when {
         titleId == "cs2" -> -1
         region.startsWith("INT") -> -1
-        titleId == "lol" && (region.startsWith("EU") || region == "EUW") -> 2
         else -> 2
     }
 
+    /** The regions whose nationals are local in this team's league (null: no league, nobody is an import). */
+    private fun localRegions(w: World, team: Team): Set<String>? {
+        val lg = leagueOf(w, team) ?: return null
+        val regions = GameData.expand(lg.region).ifEmpty { GameData.expand(team.region) }
+        return if (regions.isEmpty()) null else regions.toSet()
+    }
+
+    // Any of the player's nationalities (up to five) of the league's region makes them local.
+    private fun local(p: Player, regions: Set<String>) = p.nats().any { GameData.regionOf(it) in regions }
+
     /** Whether a player counts as an import in this team's league. */
     fun isImport(w: World, p: Player, team: Team): Boolean {
-        val lg = leagueOf(w, team) ?: return false
-        val regions = GameData.expand(lg.region).ifEmpty { GameData.expand(team.region) }
-        if (regions.isEmpty()) return false
-        // Either nationality makes a player local, and so does residency (three straight seasons in the country).
-        return p.nats().none { GameData.regionOf(it) in regions } && (p.residency.isEmpty() || GameData.regionOf(p.residency) !in regions)
+        val regions = localRegions(w, team) ?: return false
+        return !local(p, regions)
     }
+
+    /** Imports on a club's roster (everyone under contract there, substitutes and loanees included). */
+    fun onRoster(w: World, team: Team, except: Collection<Int> = emptyList()): Int =
+        team.roster.count { it !in except && w.players[it].let { p -> !p.retired && p.teamId == team.id && isImport(w, p, team) } }
+
+    /**
+     * Why [p] cannot join [team] under its league's import limit (null: the move is allowed). [leaving] are players the
+     * club lets go in the same deal (a trade). A player already on the roster (a renewal) keeps a place while the
+     * roster is within the limit.
+     */
+    fun blocks(w: World, team: Team, p: Player, leaving: Collection<Int> = emptyList()): String? {
+        val cap = cap(w, team)
+        if (cap < 0 || !isImport(w, p, team)) return null
+        val others = onRoster(w, team, leaving + p.id)
+        if (others < cap) return null
+        val lg = leagueOf(w, team)?.short ?: "The league"
+        return if (p.teamId == team.id) "$lg now allows $cap import${if (cap == 1) "" else "s"} on a roster and ${team.name} have $others others: ${p.handle} (an import) cannot be given a new contract."
+        else "$lg allows $cap import${if (cap == 1) "" else "s"} on a roster, substitutes included: ${team.name} already have $others. ${p.handle} would be an import there."
+    }
+
+    /** Whether the club may take [p] without breaking the limit. */
+    fun room(w: World, team: Team, p: Player): Boolean = blocks(w, team, p) == null
+
+    /** Imports over the limit (0 within it). */
+    fun over(w: World, team: Team): Int { val cap = cap(w, team); return if (cap < 0) 0 else maxOf(0, onRoster(w, team) - cap) }
 
     /** Visa wait for a player joining a team (days; 0 when none is needed). */
     fun onJoin(w: World, p: Player, team: Team) {
@@ -104,8 +153,29 @@ object Imports {
         Circuits.leaveClubs(w, p, team)
     }
 
-    fun ruleText(w: World, team: Team): String {
-        val c = cap(w, team)
-        return if (c < 0) "no import limit" else "at most $c import${if (c == 1) "" else "s"} in the lineup"
+    /** The commissioner sets a league's limit from now on (this season's rules included, until a review changes it). */
+    fun setByCommissioner(w: World, leagueId: Int, v: Int) {
+        w.importRules[leagueId] = v
+        SalaryCap.rules(w, leagueId, w.season)?.let { r ->
+            if (r.imports == v) return@let
+            r.note = (r.note + " Imports on a roster: ${capText(r.imports)} → ${capText(v)}, set by the commissioner.").trim()
+            r.imports = v; r.importsNext = -2
+        }
+    }
+
+    fun capText(c: Int) = if (c < 0) "no limit" else "at most $c import${if (c == 1) "" else "s"} on the roster"
+
+    fun ruleText(w: World, team: Team): String = capText(cap(w, team)) + if (cap(w, team) >= 0) " (substitutes included)" else ""
+
+    /**
+     * The same test as [room] for many candidates at once (the roster is counted once): whether each could join
+     * [team] now. Build a new one after every signing.
+     */
+    fun fitter(w: World, team: Team): (Player) -> Boolean {
+        val cap = cap(w, team)
+        if (cap < 0) return { true }
+        val regions = localRegions(w, team) ?: return { true }
+        val n = onRoster(w, team)
+        return { p -> (if (p.teamId == team.id) n - 1 else n) < cap || local(p, regions) }
     }
 }

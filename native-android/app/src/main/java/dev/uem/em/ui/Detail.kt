@@ -46,7 +46,11 @@ import androidx.compose.ui.unit.sp
 import dev.uem.em.titles.Catalogue
 
 /** Initial tab of the detail screens (tests render each tab). */
-object UiDefaults { var tab = 0 }
+object UiDefaults {
+    var tab = 0
+    /** The tab a page replaced in place (a league's year or split) passes to the next one; -1: none. */
+    var keepTab = -1
+}
 
 /** Rating colours and bands, as in the web version (0..99). */
 object Rate {

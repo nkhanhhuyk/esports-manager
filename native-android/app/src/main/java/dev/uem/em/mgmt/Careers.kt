@@ -37,7 +37,7 @@ object Careers {
     @Volatile private var map: Map<String, List<Spell>>? = null
     var sources: Map<String, String> = emptyMap(); private set
 
-    fun init(s: DataSource) { src = s; map = null }
+    fun init(s: DataSource) { src = s; map = null; byTeam = null }
 
     /** As the data script writes keys: accents dropped, lower case, letters and digits only. */
     fun norm(h: String): String = Normalizer.normalize(h, Normalizer.Form.NFKD).lowercase().filter { it in 'a'..'z' || it in '0'..'9' }
@@ -51,6 +51,7 @@ object Careers {
             if (text != null) runCatching {
                 val root = Json.parseToJsonElement(text).jsonObject
                 sources = root["sources"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap()
+                root["as_of"]?.jsonPrimitive?.content?.take(4)?.toIntOrNull()?.let { asOfYear = it }
                 for ((k, v) in root["careers"]!!.jsonObject) out[k] = v.jsonArray.map { e ->
                     val a = e.jsonArray
                     fun s(i: Int) = a.getOrNull(i)?.jsonPrimitive?.content?.takeIf { it != "null" } ?: ""
@@ -60,6 +61,21 @@ object Careers {
             map = out
             return out
         }
+    }
+
+    @Volatile private var byTeam: Map<String, List<Pair<String, Spell>>>? = null
+    /** The year the career records run to (a spell without an end is still going then). */
+    var asOfYear: Int = 2026; private set
+
+    /** Everyone's spells with a team, by game and team name: (normalised handle, spell). Built on first use. */
+    fun ofTeam(titleId: String, team: String): List<Pair<String, Spell>> {
+        val m = byTeam ?: synchronized(this) {
+            byTeam ?: HashMap<String, MutableList<Pair<String, Spell>>>().also { out ->
+                for ((k, v) in load()) { val t = k.substringBefore('|'); val h = k.substringAfter('|'); for (s in v) out.getOrPut("$t|${norm(s.team)}") { ArrayList() }.add(h to s) }
+                byTeam = out
+            }
+        }
+        return m["$titleId|${norm(team)}"] ?: emptyList()
     }
 
     /** A real person's spells before the save, oldest first (empty for fictional people). */

@@ -516,6 +516,7 @@ object Season {
             val rules = before + tier1.indices.filter { seeds[it] > 0 }.map { rule(tier1[it], seeds[it], 0, seeds[it]) } + runners
             val c = mk(w, t, season, nm.first, nm.second, tier, null, rules, Formats.mainStages(t, key, ef, n, start, default(n, start)), prize, prestige, points, key = "${t.id}:$key")
             c.realName = nm.third
+            c.plannedTeams = n
             return c
         }
         val mainStart = start + Formats.playInDays(ef!!.playIn, piN)
@@ -525,11 +526,13 @@ object Season {
         val rules = before + tier1.indices.filter { mainS[it] > 0 }.map { counted(rule(tier1[it], seeds[it], 0, mainS[it]), mainS[it]) } + runners
         val main = mk(w, t, season, nm.first, nm.second, tier, null, rules, Formats.mainStages(t, key, ef, mainN, mainStart, default(mainN, mainStart)), prize, prestige, points, key = "${t.id}:$key")
         main.realName = nm.third
+        main.plannedTeams = mainN
         val piRules = tier1.indices.filter { seeds[it] > mainS[it] || runner != null }.map { piRule(main.id, tier1[it], mainS[it], seeds[it]) }
         val label = Formats.playInLabel(t.id)
         val pi = mk(w, t, season, "${nm.first} $label", "${nm.second} ${if (label == "Play-In") "PI" else "WC"}", CompTier.INTERNATIONAL, null, piRules, Formats.playInStages(t, ef.playIn, piN, adv, start),
             prize * 0.08, maxOf(30, prestige - 25), if (points.isEmpty()) emptyList() else List(piN) { if (it < adv) 0 else 10 }, key = "${t.id}:$key:playin")
         pi.realName = nm.third
+        pi.plannedTeams = piN
         pi.finalBo = if (ef.playIn == "decider") 5 else t.formats.second.n
         main.entrants = main.entrants + "qual:${pi.id}:$adv"
         return main
@@ -637,6 +640,13 @@ object Season {
             w.news.add(dev.uem.em.model.News(w.day, "${rf.short} cancelled", "${league.short} gets an extra Worlds seed for its results at ${c.short}: its $places places go to ${Formats.directText(places)}, so the regional finals are not needed."))
             return
         }
+        if (rf != null && rf.status == 0 && !rf.name.endsWith("(cancelled)")) {
+            val r = rf.entrants.firstOrNull()?.split(':')
+            val left = league.teamIds.count { w.teams[it].active } - Formats.direct(places)
+            if (r != null && r[0] == "lcq" && left in 1 until (r.getOrNull(3)?.toIntOrNull() ?: 0))
+                rf.entrants = listOf(r.toMutableList().also { it[3] = "$left" }.joinToString(":")) + rf.entrants.drop(1)
+            return
+        }
         if (rf == null && w.formats[c.titleId]?.lastChance != false) regionalFinals(w, Catalogue.get(c.titleId), c.season, worlds, league, places, base, mode)?.let {
             w.news.add(dev.uem.em.model.News(w.day, "${it.short} added", "${league.short} gets an extra Worlds seed for its results at ${c.short}: ${Formats.directText(Formats.direct(places))} go, and the next teams on circuit points play ${it.name} for the last place."))
         }
@@ -690,6 +700,7 @@ object Season {
         val pi = mk(w, t, season, "${main.name} $label", "${main.short} ${if (label == "Play-In") "PI" else "WC"}", CompTier.INTERNATIONAL, null, rules,
             Formats.playInStages(t, kind, n, adv, start), t.prizeScale * 80_000, maxOf(30, main.prestige - 25), emptyList(), key = main.defKey + ":playin")
         pi.realName = main.realName
+        pi.plannedTeams = n
         pi.finalBo = t.formats.second.n
         main.entrants = main.entrants + "qual:${pi.id}:$adv"
     }
@@ -987,11 +998,11 @@ object Stages {
 
     fun start(w: World, c: Competition, si: Int, teamIds: List<Int>) {
         val stage = c.stages[si]
-        stage.teamIds = teamIds.toMutableList()
+        stage.teamIds = dev.uem.em.model.IntList.of(teamIds)
         stage.status = 1
         stage.startDay = maxOf(stage.startDay, w.day + 1)
         stage.standings = teamIds.map { Standing(it) }.toMutableList()
-        stage.fixtureIds = ArrayList()
+        stage.fixtureIds = dev.uem.em.model.IntList()
         stage.bracket = ArrayList()
         stage.swissRound = 0
         val fin = if (c.finalBo > 0) c.finalBo else Catalogue.get(c.titleId).formats.third.n
@@ -1111,6 +1122,10 @@ object Progress {
             }
             ids.add(id); out.add(QualEntry(id, rule, src, place, how, note, "in", w.day)); return true
         }
+        // Best of the rest: places a league could not fill (too few teams left) and the teams that could take them.
+        var restShort = 0
+        val restShortOf = ArrayList<String>()
+        val restPool = ArrayList<Int>()
         for (rule in c.entrants) {
             val p = rule.split(':')
             when (p[0]) {
@@ -1250,9 +1265,12 @@ object Progress {
                         busy.addAll(src.placements.filter { w.teams[it].leagueId == league.id }.takeLast(r.split(':')[2].toInt()))
                     }
                     val pts = circuitPoints(w, c.season, c.titleId)
-                    league.teamIds.filter { w.teams[it].active && it !in busy && !has(it) && w.teams[it].parentId < 0 }
-                        .sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo }).take(p[3].toInt())
-                        .forEach { add(it, rule, "circuit points (missed ${main.short})", note = "${(pts[it] ?: 0.0).toInt()} points in ${league.short}") }
+                    val pool = league.teamIds.filter { w.teams[it].active && it !in busy && !has(it) && w.teams[it].parentId < 0 }
+                        .sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo })
+                    var got = 0
+                    for (t in pool) { if (got >= p[3].toInt()) break; if (add(t, rule, "circuit points (missed ${main.short})", note = "${(pts[t] ?: 0.0).toInt()} points in ${league.short}")) got++ }
+                    if (got < p[3].toInt()) { restShort += p[3].toInt() - got; restShortOf.add(league.short) }
+                    restPool.addAll(pool.drop(got).filter { !has(it) })
                 }
                 // A league's places at the world championship (see leagueOrder); with a play-in, the main event takes the
                 // first [from, from + count) of them and the play-in the rest.
@@ -1260,7 +1278,10 @@ object Progress {
                     val league = w.leagues[p[1].toInt()]
                     val list = leagueOrder(w, c, league, rule) ?: return null
                     val from = p.getOrNull(3)?.toIntOrNull() ?: 0
-                    val count = p.getOrNull(4)?.toIntOrNull() ?: Int.MAX_VALUE
+                    // A rule for all of the league's places (no play-in to send its extra seeds to) takes the extra
+                    // seed its region earned at the mid-season event as well: the count names the base places only.
+                    val all = from == 0 && p.getOrNull(4) == p[2] && w.comps.none { it.season == c.season && it.defKey == c.defKey + ":playin" }
+                    val count = if (all) Int.MAX_VALUE else p.getOrNull(4)?.toIntOrNull() ?: Int.MAX_VALUE
                     for (e in list.drop(from).take(count)) add(e.teamId, rule, e.how, e.src, e.place, e.note)
                 }
                 // Championship points earned in a territory's events this season (VCT 2027: top two per territory).
@@ -1311,6 +1332,13 @@ object Progress {
                     order.take(cap).forEach { tm -> add(tm.id, rule, when (p[0]) { "amateurpts" -> "amateur points"; "kind" -> "${kind} team of the region"; else -> "amateur club of the region" },
                         note = if (p[0] == "amateurpts") "${(pts[tm.id] ?: 0.0).toInt()} points" else "") }
                 }
+                // A continent's Amateur Circuit: the community clubs of its countries that no league of the game covers.
+                "country" -> {
+                    val size = Catalogue.get(p[1]).teamSize
+                    w.teams.filter { it.titleId == p[1] && it.active && it.kind == dev.uem.em.mgmt.Circuits.COUNTRY && GameData.continentOf(w.orgs[it.orgId].country) == p[2] &&
+                        it.roster.count { pid -> dev.uem.em.mgmt.Circuits.eligible(w, c, w.players[pid]) == null && !w.players[pid].retired } >= size }
+                        .sortedByDescending { it.elo }.forEach { add(it.id, rule, "community club of ${GameData.countries[w.orgs[it.orgId].country]?.name ?: "its country"}") }
+                }
                 // The winner of an earlier international qualifies directly (LoL 2026: the MSI winner goes to Worlds).
                 "msiwin" -> {
                     val src = w.comps[p[1].toInt()]
@@ -1339,6 +1367,16 @@ object Progress {
                     league.teamIds.filter { !has(it) }.sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo }).firstOrNull()
                         ?.let { add(it, rule, "extra ${league.short} seed (${src.short} runner-up region)", note = "${(pts[it] ?: 0.0).toInt()} circuit points") }
                 }
+            }
+        }
+        if (restShort > 0) {
+            // The event keeps its size: the best remaining teams of the other leagues on circuit points.
+            val pts = circuitPoints(w, c.season, c.titleId)
+            val rule = c.entrants.first { it.startsWith("rest:") }
+            for (t in restPool.distinct().sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo })) {
+                if (restShort <= 0) break
+                if (has(t)) continue
+                if (add(t, rule, "circuit points (a place ${restShortOf.joinToString("/")} could not fill)", note = "${(pts[t] ?: 0.0).toInt()} points in ${w.leagues.getOrNull(w.teams[t].leagueId)?.short ?: ""}")) restShort--
             }
         }
         if (c.tier == CompTier.INTERNATIONAL || c.tier == CompTier.WORLDS) {
@@ -1451,7 +1489,7 @@ object Progress {
             val stage = c.stages.getOrNull(i) ?: return
             if (stage.status != 1 || stage.fixtureIds.any { !w.fixtures[it].done } || !Stages.stageDone(w, c, i)) return
             stage.status = 2
-            stage.placements = Stages.placements(w, stage).toMutableList()
+            stage.placements = dev.uem.em.model.IntList.of(Stages.placements(w, stage))
             val next = c.stages.getOrNull(i + 1)
             if (next == null) { finish(w, c); return }
             val n = if (stage.type == StageType.GROUPS) stage.advance * maxOf(1, stage.groups) else if (stage.advance > 0) stage.advance else stage.placements.size
@@ -1469,7 +1507,7 @@ object Progress {
         if (stage.status != 1) return
         if (!Stages.stageDone(w, c, f.stageIdx)) return
         stage.status = 2
-        stage.placements = Stages.placements(w, stage).toMutableList()
+        stage.placements = dev.uem.em.model.IntList.of(Stages.placements(w, stage))
         val next = c.stages.getOrNull(f.stageIdx + 1)
         if (next != null) {
             val n = if (stage.type == StageType.GROUPS) stage.advance * maxOf(1, stage.groups) else if (stage.advance > 0) stage.advance else stage.placements.size
@@ -1529,5 +1567,7 @@ object Progress {
         dev.uem.em.mgmt.Extras.onCompetitionFinished(w, c)
         dev.uem.em.mgmt.Supporters.onCompetitionFinished(w, c)
         Season.afterFinish(w, c)
+        // The event's player stats are final: packed into arrays (a long career keeps thousands of them in memory).
+        c.packStats()
     }
 }

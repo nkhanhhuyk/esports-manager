@@ -248,6 +248,69 @@ object ChunkedSave {
         } finally { pool.shutdownNow() }
     }
 
+    // ------------------------------------------------------------------ the core block alone
+
+    private fun readHeader(dis: DataInputStream): Int {
+        val head = ByteArray(MAGIC.size); dis.readFully(head)
+        if (!isFormat2(head)) throw java.io.IOException("not a format-2 save")
+        val ver = dis.readInt()
+        if (ver > VERSION) throw java.io.IOException("This save comes from a newer version of the game (format $ver)")
+        return ver
+    }
+
+    private fun readBlock(dis: DataInputStream): Block? {
+        val section = dis.readInt(); val part = dis.readInt(); val raw = dis.readInt(); val comp = dis.readInt(); val crc = dis.readLong()
+        if (section == END) return null
+        if (raw < 0 || comp < 0 || raw > (1 shl 30)) throw java.io.IOException("damaged save block header")
+        val data = ByteArray(comp); dis.readFully(data)
+        return Block(section, part, raw, crc, data)
+    }
+
+    private fun writeBlock(dos: DataOutputStream, b: Block) {
+        dos.writeInt(b.section); dos.writeInt(b.part); dos.writeInt(b.raw); dos.writeInt(b.data.size); dos.writeLong(b.crc); dos.write(b.data)
+    }
+
+    /**
+     * The world's first block only: its name, seed, season, day and everything small, with the large collections
+     * (players, fixtures, competitions...) empty. For the save list, export and import, without reading the rest.
+     */
+    fun readCore(input: InputStream): World {
+        val dis = DataInputStream(input)
+        readHeader(dis)
+        val b = readBlock(dis) ?: throw java.io.IOException("save without a world")
+        if (b.section != CORE) throw java.io.IOException("save without a world")
+        return proto.decodeFromByteArray(World.serializer(), unpack(b))
+    }
+
+    /**
+     * Copy a save, changing only its first block (the world's name, its box-score folder): every other block is
+     * copied as it is, its checksum checked on the way. One block at a time is in memory, never the world.
+     */
+    fun rewriteCore(input: InputStream, out: OutputStream, change: (World) -> Unit): World {
+        val dis = DataInputStream(input)
+        val ver = readHeader(dis)
+        val dos = DataOutputStream(out)
+        dos.write(MAGIC); dos.writeInt(ver)
+        var core: World? = null
+        while (true) {
+            val b = readBlock(dis) ?: break
+            if (b.section == CORE) {
+                val w = proto.decodeFromByteArray(World.serializer(), unpack(b))
+                change(w)
+                // The core's large collections are empty (they follow in their own blocks), so it is encoded whole.
+                writeBlock(dos, pack(CORE, 0, proto.encodeToByteArray(World.serializer(), w)))
+                core = w
+            } else {
+                if (core == null) throw java.io.IOException("save block before the world (section ${b.section})")
+                unpack(b)
+                writeBlock(dos, b)
+            }
+        }
+        dos.writeInt(END); dos.writeInt(0); dos.writeInt(0); dos.writeInt(0); dos.writeLong(0)
+        dos.flush()
+        return core ?: throw java.io.IOException("save without a world")
+    }
+
     // ------------------------------------------------------------------ size report
 
     /** Raw (protobuf) bytes of the core and of each large collection, largest first: what makes a save big. */

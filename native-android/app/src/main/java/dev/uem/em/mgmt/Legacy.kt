@@ -3,6 +3,7 @@ package dev.uem.em.mgmt
 import dev.uem.em.model.CompTier
 import dev.uem.em.model.Player
 import dev.uem.em.model.World
+import dev.uem.em.model.forEachHead
 import dev.uem.em.titles.Catalogue
 
 /**
@@ -35,33 +36,101 @@ object Legacy {
     /** Competitions won (with the player in the winning team's games) and individual awards, newest first. */
     fun honours(w: World, p: Player): List<Honour> {
         val out = ArrayList<Honour>()
-        for (c in w.comps) {
+        for (i in 0 until w.comps.size) {
+            val c = w.comps[i]
             if (!c.done || c.placements.isEmpty()) continue
             val s = c.pstats[p.id] ?: continue
             if (s.gp > 0 && s.teamId == c.placements[0]) out.add(Honour(c.season, c.titleId, c.name, c.id, s.teamId, trophyPts(c.tier, c.prestige), true))
         }
-        for (a in w.awards) if (a.playerId == p.id) out.add(Honour(a.season, a.titleId, a.name, a.compId, a.teamId, awardPts(a.name), false))
+        for (i in 0 until w.awards.size) { val a = w.awards[i]; if (a.playerId == p.id) out.add(Honour(a.season, a.titleId, a.name, a.compId, a.teamId, awardPts(a.name), false)) }
         // Real titles, finals and awards from before the save (HistoryBook): a legend's career counts from day one.
-        val start = w.comps.minOfOrNull { it.season } ?: Int.MAX_VALUE
+        val start = firstSeason(w)
         for (h in HistoryBook.of(w, p)) if (h.year < start)
             out.add(Honour(h.year, h.titleId, h.label, -1, -1, h.pts, h.trophy, h.team, past = true))
         return out.sortedWith(compareByDescending<Honour> { it.season }.thenByDescending { it.pts })
     }
 
-    fun of(w: World, p: Player, honours: List<Honour> = honours(w, p)): Score {
-        val ach = honours.sumOf { it.pts }
+    fun of(w: World, p: Player, honours: List<Honour>): Score {
+        val past = honours.filter { it.past }
+        return score(p, honours.sumOf { it.pts }, honours.groupBy { it.titleId }.mapValues { (_, v) -> v.sumOf { it.pts } },
+            past.sumOf { it.pts }, past.minOfOrNull { it.season }, past.maxOfOrNull { it.season })
+    }
+
+    /** A player's legacy from the season's tally of every player's honours (one pass over the competitions, cached). */
+    fun of(w: World, p: Player): Score {
+        val ix = index(w)
+        val t = ix.tallies[p.id]
+        val past = HistoryBook.of(w, p).filter { it.year < ix.start }
+        val by = HashMap<String, Double>()
+        t?.byTitle?.let { by.putAll(it) }
+        for (h in past) by.merge(h.titleId, h.pts, Double::plus)
+        val pastPts = past.sumOf { it.pts }
+        return score(p, (t?.ach ?: 0.0) + pastPts, by, pastPts, past.minOfOrNull { it.year }, past.maxOfOrNull { it.year })
+    }
+
+    /** Trophies and individual honours (runner-up finishes from before the save left out), as the legacy tables count them. */
+    fun counts(w: World, p: Player): Pair<Int, Int> {
+        val ix = index(w)
+        val t = ix.tallies[p.id]
+        val past = HistoryBook.of(w, p).filter { it.year < ix.start }
+        return ((t?.trophies ?: 0) + past.count { it.trophy }) to ((t?.awards ?: 0) + past.count { !it.trophy && !it.label.contains("runner-up") })
+    }
+
+    private fun score(p: Player, ach: Double, by: Map<String, Double>, pastPts: Double, pastFirst: Int?, pastLast: Int?): Score {
         val peakCa = (p.caHistory.maxOrNull()?.toDouble() ?: 0.0).coerceAtLeast(p.ca)
         val peak = ((peakCa - 55).coerceAtLeast(0.0)) * 0.6
         // Seasons played in the save, plus the real career before it (first to last year with a final reached).
-        val past = honours.filter { it.past }
-        val pastYears = if (past.isEmpty()) 0 else (past.maxOf { it.season } - past.minOf { it.season } + 1).coerceAtMost(15)
-        val seasons = p.stats.map { it.season }.distinct().size + pastYears
+        val pastYears = if (pastFirst == null || pastLast == null) 0 else (pastLast - pastFirst + 1).coerceAtMost(15)
+        var played = 0; var last = Int.MIN_VALUE; var games = 0; var ordered = true
+        // Season lines are kept in season order: count each season once (a set only if they are not).
+        for (s in p.stats) { games += s.gp; if (s.season < last) ordered = false; if (s.season != last) { played++; last = s.season } }
+        if (!ordered) played = p.stats.map { it.season }.distinct().size
+        val seasons = pastYears + played
         val longevity = seasons * 1.5
-        val games = p.stats.sumOf { it.gp }
         val volume = games / 40.0
-        val by = honours.groupBy { it.titleId }.mapValues { (_, v) -> v.sumOf { it.pts } }
-        return Score(ach, peak, longevity, volume, ach + peak + longevity + volume, by, past.sumOf { it.pts })
+        return Score(ach, peak, longevity, volume, ach + peak + longevity + volume, by, pastPts)
     }
+
+    /** One player's in-save honours added up. */
+    class Tally { var ach = 0.0; var trophies = 0; var awards = 0; val byTitle = HashMap<String, Double>(2) }
+    class Index(val tallies: Map<Int, Tally>, val start: Int)
+    private class Cached(val world: java.lang.ref.WeakReference<World>, val stamp: Long, val index: Index)
+    @Volatile private var cached: Cached? = null
+
+    private fun firstSeason(w: World): Int { var m = Int.MAX_VALUE; for (i in 0 until w.comps.size) m = minOf(m, w.comps[i].season); return m }
+
+    /**
+     * Every player's in-save trophies and awards, in one pass over the finished competitions (their packed stats read in
+     * place) and the awards; kept until the day, the awards or the calendar change. Safe off the main thread.
+     */
+    fun index(w: World): Index {
+        val stamp = w.day.toLong() * 1_000_003L + w.awards.size * 7_919L + w.comps.size
+        cached?.let { if (it.world.get() === w && it.stamp == stamp) return it.index }
+        val out = HashMap<Int, Tally>()
+        for (i in 0 until w.comps.size) {
+            val c = w.comps[i]
+            if (!c.done || c.placements.isEmpty()) continue
+            val win = c.placements[0]
+            val pts = trophyPts(c.tier, c.prestige)
+            c.pstats.forEachHead { pid, team, gp ->
+                if (gp > 0 && team == win) { val t = out.getOrPut(pid) { Tally() }; t.ach += pts; t.trophies++; t.byTitle.merge(c.titleId, pts, Double::plus) }
+            }
+        }
+        for (i in 0 until w.awards.size) {
+            val a = w.awards[i]
+            if (a.playerId < 0) continue
+            val t = out.getOrPut(a.playerId) { Tally() }
+            val pts = awardPts(a.name)
+            t.ach += pts; if (!a.name.contains("runner-up")) t.awards++
+            t.byTitle.merge(a.titleId, pts, Double::plus)
+        }
+        val ix = Index(out, firstSeason(w))
+        cached = Cached(java.lang.ref.WeakReference(w), stamp, ix)
+        return ix
+    }
+
+    /** Drop the cached tally (a world closed). */
+    fun forget() { cached = null }
 
     private val CLOSE = listOf(Triple("lol", "wildrift", 0.9), Triple("mlbb", "hok", 0.82), Triple("mlbb", "wildrift", 0.8), Triple("hok", "wildrift", 0.8), Triple("lol", "dota2", 0.72), Triple("cs2", "valorant", 0.72))
     private val SUB = mapOf("mlbb" to "mobile-moba", "hok" to "mobile-moba", "wildrift" to "mobile-moba", "lol" to "pc-moba", "dota2" to "pc-moba", "valorant" to "tactical-fps", "cs2" to "tactical-fps")

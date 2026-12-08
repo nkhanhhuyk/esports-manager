@@ -27,7 +27,7 @@ class MobaBalanceTest {
     companion object {
         lateinit var w: World
         fun world(): World {
-            if (!::w.isInitialized) { TestData.init(); BoxStore.clear(); w = WorldGen.create(TestData.source, "balance", "B", Dates.day(2026, 11, 21)) }
+            if (!::w.isInitialized) { TestData.init(); BoxStore.clear(); w = WorldGen.create(TestData.source, TestData.seed("balance"), "B", Dates.day(2026, 11, 21)) }
             // Other test classes play their own worlds, whose patches add characters to the shared
             // catalogue (the app re-applies the catalogue whenever a world is loaded; do the same).
             Catalogue.applyCustom(w)

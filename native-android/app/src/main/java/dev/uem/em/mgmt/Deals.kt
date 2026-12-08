@@ -30,7 +30,7 @@ object Deals {
         if (dev.uem.em.core.Dates.ageAt(p.birth, w.day) > 22) return Market.Reply(false, "Only players aged 22 or younger can be loaned out.")
         if (p.id in from.lineup && !from.manualLineup && from.lineup.count { it >= 0 } <= Catalogue.get(from.titleId).teamSize) return Market.Reply(false, "${p.handle} is a starter.")
         val league = w.leagues.getOrNull(from.leagueId)
-        val dest = w.teams.filter { it.active && it.titleId == p.titleId && it.id != from.id && !w.isUserTeam(it.id) && it.nationalOf.isEmpty() && it.kind.isEmpty() && it.roster.size < maxRoster(it.titleId) && (league == null || it.leagueId != from.leagueId) }
+        val dest = w.teams.filter { it.active && it.titleId == p.titleId && it.id != from.id && !w.isUserTeam(it.id) && it.nationalOf.isEmpty() && it.kind.isEmpty() && it.roster.size < maxRoster(it.titleId) && (league == null || it.leagueId != from.leagueId) && Imports.room(w, it, p) }
             .minByOrNull { abs(it.elo - from.elo + 150) } ?: return Market.Reply(false, "No club can take him on loan.")
         from.roster.remove(p.id)
         from.lineup.replaceAll { if (it == p.id) -1 else it }
@@ -81,6 +81,9 @@ object Deals {
         // Salary caps: neither club may go over a hard cap by taking on the bigger wage.
         SalaryCap.blocks(w, myTeam, theirs.salary, mine.salary)?.let { return Market.Reply(false, it) }
         SalaryCap.blocks(w, other, mine.salary, theirs.salary)?.let { return Market.Reply(false, "${other.name} decline: ${mine.handle}'s wage would take them over their league's hard salary cap.") }
+        // Import limits (whole rosters): counted after the swap on both sides.
+        Imports.blocks(w, myTeam, theirs, leaving = listOf(mine.id))?.let { return Market.Reply(false, it) }
+        Imports.blocks(w, other, mine, leaving = listOf(theirs.id))?.let { return Market.Reply(false, "${other.name} decline: $it") }
         // Swap.
         myTeam.roster.remove(mine.id); other.roster.remove(theirs.id)
         myTeam.lineup.replaceAll { if (it == mine.id) -1 else it }; other.lineup.replaceAll { if (it == theirs.id) -1 else it }
@@ -109,6 +112,7 @@ object Deals {
         val ask = Market.asking(w, team, p) * 1.05
         if (salary < ask) return Market.Reply(false, "${p.handle} wants about ${formatMoney(ask)} to commit now.")
         SalaryCap.blocks(w, team, salary)?.let { return Market.Reply(false, it) }
+        Imports.blocks(w, team, p)?.let { return Market.Reply(false, it) }
         p.preContractTeam = teamId
         p.preContractSalary = salary
         return Market.Reply(true, "${p.handle} agrees to join ${team.name} when the season ends.")
@@ -118,6 +122,12 @@ object Deals {
         for (p in w.players) {
             if (p.preContractTeam < 0) continue
             val team = w.teams[p.preContractTeam]
+            val why = Imports.blocks(w, team, p)
+            if (why != null) {
+                if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, "Player affairs", "Pre-contract void: ${p.handle}", "${p.handle} cannot join: $why"))
+                p.preContractTeam = -1
+                continue
+            }
             w.teams.getOrNull(p.teamId)?.let { it.roster.remove(p.id); it.lineup.replaceAll { x -> if (x == p.id) -1 else x } }
             p.teamId = team.id
             dev.uem.em.mgmt.Imports.onJoin(w, p, team)

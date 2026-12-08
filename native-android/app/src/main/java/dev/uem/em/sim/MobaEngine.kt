@@ -38,11 +38,14 @@ object MobaEngine {
         // the solo lane is calibrated up and the carry down to keep the order above (HoK's Clash lane less, as
         // more Clash-lane deaths made the winners die nearly as often as the losers there).
         // Supports a little less (pro supports die most, but not one game in five with 7+ deaths).
-        "mlbb" to floatArrayOf(1.42f, 1.0f, 0.82f, 0.64f, 0.95f),
-        // HoK's roaming supports a little less (they sat on the 7+ death cap once the carries took the shared waves).
-        "hok" to floatArrayOf(1.18f, 0.97f, 0.86f, 0.64f, 0.95f),
+        // MLBB's EXP laner and jungler less (December 2026): EXP-lane deaths away from the fights followed nothing of the
+        // result (the winners died 0.80-0.81 times as often as the losers) and the jungler died most; the roamer a little more.
+        "mlbb" to floatArrayOf(1.3f, 0.9f, 0.82f, 0.64f, 1.02f),
+        // HoK's roaming supports a little less (they sat on the 7+ death cap once the carries took the shared waves);
+        // its mid a little less (its KDA sat below the Clash lane's).
+        "hok" to floatArrayOf(1.18f, 0.97f, 0.8f, 0.64f, 0.95f),
         // LoL's supports a little less again once kills spread over the team (they sat on the 7+ death cap).
-        "lol" to floatArrayOf(1.26f, 1.08f, 0.84f, 0.66f, 0.77f),
+        "lol" to floatArrayOf(1.26f, 1.08f, 0.84f, 0.66f, 0.72f),
         "wildrift" to floatArrayOf(1.3f, 1.04f, 0.82f, 0.66f, 0.74f),
         "dota2" to floatArrayOf(0.88f, 0.86f, 0.96f, 1.04f, 1.08f),
     )

@@ -49,7 +49,7 @@ import dev.uem.em.titles.Catalogue
 import kotlin.math.roundToInt
 import dev.uem.em.titles.TitleDef
 
-private val PLAYER_TABS = listOf("Overview", "Attributes", "Proficiencies", "Career", "Statistics", "Contract", "Development", "History", "Awards", "Ratings by year")
+private val PLAYER_TABS = listOf("Overview", "Attributes", "Proficiencies", "Career", "Statistics", "Contract", "Development", "History", "Awards", "Ratings by year", "Eligibility")
 private val INPUT_LABEL = listOf("Touch", "Mouse & keyboard", "Controller")
 
 internal fun inputOf(t: TitleDef) = if (t.inputMkb) 1 else 0
@@ -70,7 +70,7 @@ private fun personality(p: Player, knowledge: Int): String {
 }
 
 /** Real name in the player's naming order. */
-internal fun realName(p: Player) = if (p.first.isBlank() && p.last.isBlank()) "" else if (GameData.isEastern(p.nat)) "${p.last} ${p.first}".trim() else "${p.first} ${p.last}".trim()
+internal fun realName(p: Player) = if (p.first.isBlank() && p.last.isBlank()) "" else if (GameData.isEastern(p.nat, p.last)) "${p.last} ${p.first}".trim() else "${p.first} ${p.last}".trim()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -90,10 +90,12 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 PlayerPic(p, 76.dp, round = true)
                 HGap(14)
                 Column(Modifier.weight(1f)) {
+                    // The original nationality before the name; the ones gained later after it, in the order they came.
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val f = p.nats().joinToString("") { flag(it) }
-                        if (f.isNotEmpty()) Text("$f ", fontSize = 18.sp)
-                        Text(p.handle, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val ns = p.nats()
+                        if (ns.isNotEmpty()) Text("${flag(ns[0])} ", fontSize = 18.sp)
+                        Text(p.handle, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (ns.size > 1) Text(" " + ns.drop(1).joinToString("") { flag(it) }, fontSize = 18.sp, maxLines = 1, softWrap = false)
                     }
                     realName(p).takeIf { it.isNotEmpty() }?.let { Muted(it, 13) }
                     FlowRow(verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
@@ -158,7 +160,8 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 6 -> PlayerDevelopment(w, p, know)
                 7 -> PlayerHistory(vm, w, p)
                 8 -> PlayerAwards(vm, w, p, honours, lg)
-                else -> PlayerYearly(vm, w, p, know)
+                9 -> PlayerYearly(vm, w, p, know)
+                else -> PlayerEligibility(w, p)
             }
             Gap(16)
         }
@@ -546,7 +549,9 @@ private fun PlayerYearly(vm: GameVm, w: World, p: Player, know: Int) {
                 0 -> Text(if (row.current) "${row.season} (now)" else "${row.season}", color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false)
                 1 -> Num("${Dates.ageAt(p.birth, if (row.current) w.day else Dates.day(row.season, 11, 30))}")
                 2 -> {
-                    val tid = if (row.current) p.teamId else p.stats.lastOrNull { it.season == row.season && it.gp > 0 }?.teamId ?: p.stats.lastOrNull { it.season == row.season }?.teamId ?: -1
+                    // The club played for that season (the one with the most games): not a national team or an all-star squad.
+                    fun club(tid: Int) = w.teams.getOrNull(tid)?.nationalOf?.isEmpty() == true
+                    val tid = if (row.current) p.teamId else p.stats.filter { it.season == row.season && club(it.teamId) }.let { ls -> ls.filter { it.gp > 0 }.maxByOrNull { it.gp } ?: ls.lastOrNull() }?.teamId ?: -1
                     if (tid >= 0) Text(w.teams[tid].short, color = Ui.accent, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.clickable { vm.go(Screen.Team(tid)) }) else Muted("—", 11)
                 }
                 3 -> cell(row.ca, prev?.ca)
@@ -595,7 +600,7 @@ private fun PlayerDevelopment(w: World, p: Player, know: Int) {
         KV("Decline from", if (know >= 70) "around ${p.dev.declineAge}" else "?")
         KV("Potential", if (w.userOrg >= 0) Extras.potentialText(w, p) else "%.0f".format(p.pa))
         KV("Room to grow", if (know >= 80) "%.1f".format((p.pa - p.ca).coerceAtLeast(0.0)) else "?")
-        if (p.swingSeason > 0) KV("Last off-season", "%+.1f current ability after %d%s".format(p.swing, p.swingSeason, when (p.swingKind) { "breakout" -> " (breakout)"; "slump" -> " (slump)"; else -> "" }))
+        if (p.swingSeason > 0) KV("Last off-season", "%+.1f current ability after %d%s".format(p.swing, p.swingSeason, when (p.swingKind) { "breakout" -> " (breakout)"; "slump" -> " (slump)"; "surge" -> " (dramatic rise)"; "collapse" -> " (collapse)"; else -> "" }))
         for (i in Attrs.group(AttrGroup.Development)) KV(Attrs.ALL[i].name) { Rating(p.attrs[i]) }
     }
 }
@@ -732,4 +737,79 @@ internal fun mvpAwards(w: World, pid: Int): List<Pair<dev.uem.em.model.Competiti
         if (finalsMvp(w, c) == pid) out.add(c to "Finals MVP")
     }
     return out
+}
+
+/**
+ * Eligibility: the nationalities a player holds (and how each was gained), the seasons counted toward others (five at
+ * clubs in a country earn it; the count pauses abroad and never resets), whether they are an import in their league,
+ * how their nations compare when more than one plays an event, and where they have played for a national team.
+ */
+@Composable
+private fun PlayerEligibility(w: World, p: Player) {
+    val nats = p.nats()
+    val counts = dev.uem.em.mgmt.Naturalise.seasons(p)
+    fun name(cc: String) = dev.uem.em.mgmt.Naturalise.countryName(cc)
+    val need = dev.uem.em.mgmt.Naturalise.SEASONS
+    Card("Nationalities") {
+        for (n in nats) KV("${flag(n)} ${name(n)}", dev.uem.em.mgmt.Naturalise.how(p, n) + (counts[n]?.takeIf { it > 0 }?.let { " · $it season${if (it == 1) "" else "s"} at clubs there" } ?: ""))
+        Muted("Up to ${dev.uem.em.model.MAX_NATS} nationalities. Each one makes the player local in the leagues of its region (not an import) and eligible for its national team.", 11)
+    }
+    val club = w.teams.getOrNull(p.teamId)?.takeIf { it.nationalOf.isEmpty() }
+    val clubCountry = club?.let { w.orgs.getOrNull(it.orgId)?.country }?.takeIf { it.isNotBlank() && it in GameData.countries }
+    val progress = dev.uem.em.mgmt.Naturalise.progress(p)
+    Card("Toward a nationality") {
+        if (progress.isEmpty()) Muted("No seasons counted toward another nationality yet.")
+        for ((cc, n) in progress) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                Text("${flag(cc)} ${name(cc)}", color = Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(132.dp))
+                Bar(n.toDouble(), need.toDouble(), color = if (n >= need - 1) Ui.gold else Ui.accent, modifier = Modifier.weight(1f))
+                Text(" $n / $need", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(48.dp))
+            }
+            if (n < need && nats.size < dev.uem.em.model.MAX_NATS) Muted("${need - n} more season${if (need - n == 1) "" else "s"} at clubs in ${name(cc)}" + (if (cc == clubCountry) ", this one included when it ends" else ""), 11)
+        }
+        if (club != null && clubCountry != null && clubCountry !in nats && progress.none { it.first == clubCountry })
+            Muted("This season at ${club.name} is the first toward ${name(clubCountry)} when it ends.", 11)
+        if (nats.size >= dev.uem.em.model.MAX_NATS) Muted("Already holds five nationalities: seasons still count, but no further nationality can be gained.", 11)
+        Muted("A season counts when it ends with the player at a club in the country. Leaving pauses the count and coming back continues it: it never starts over. $need seasons earn the nationality.", 11)
+    }
+    if (club != null && club.leagueId >= 0 && club.kind.isEmpty()) {
+        val lg = w.leagues.getOrNull(club.leagueId)
+        if (lg != null) Card("Import status") {
+            val imp = dev.uem.em.mgmt.Imports.isImport(w, p, club)
+            val cap = dev.uem.em.mgmt.Imports.cap(w, club)
+            KV("In ${lg.short}", if (imp) "Import" else "Local", if (imp) Ui.gold else Ui.win)
+            KV("Imports at ${club.short}", "${dev.uem.em.mgmt.Imports.onRoster(w, club)} on the roster" + if (cap >= 0) " (limit $cap, substitutes included)" else " (no limit)")
+            if (imp) {
+                val regions = GameData.expand(lg.region).ifEmpty { GameData.expand(club.region) }
+                val near = progress.filter { (cc, _) -> GameData.regionOf(cc) in regions }.maxByOrNull { it.second }
+                if (near != null && nats.size < dev.uem.em.model.MAX_NATS) Muted("Local in ${lg.short} after ${need - near.second} more season${if (need - near.second == 1) "" else "s"} at clubs in ${name(near.first)}.", 11)
+                else if (clubCountry != null && GameData.regionOf(clubCountry) in regions && nats.size < dev.uem.em.model.MAX_NATS) Muted("Local in ${lg.short} after $need seasons at clubs in ${name(clubCountry)}.", 11)
+            }
+        }
+    }
+    val outlook = remember(p.id, w.day) { runCatching { dev.uem.em.mgmt.Nations.outlook(w, p) }.getOrDefault(emptyList()) }
+    if (nats.size > 1 && outlook.isNotEmpty()) Card("Choosing a nation") {
+        Muted("When more than one of these nations plays an event, ${p.handle} chooses one of them for it and may choose another next time: a starting place first, then the stronger squad (the chance of winning), the nation's record in the game and the size of its scene, and a little loyalty to the country of birth.", 11)
+        Gap(4)
+        Table(listOf(Col("Nation", 128.dp, false), Col("Place", 86.dp, false), Col("Squad", 50.dp), Col("Standing", 64.dp)), outlook.size, highlight = { it == 0 }) { r, c ->
+            val o = outlook[r]
+            when (c) {
+                0 -> Text("${flag(o.nat)} ${name(o.nat)}", color = Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                1 -> Text(when (o.seat) { 0 -> "Starter"; 1 -> "Substitute"; else -> "Left out" }, color = when (o.seat) { 0 -> Ui.win; 1 -> Ui.text; else -> Ui.muted }, fontSize = 13.sp)
+                2 -> Num("%.0f".format(o.strength))
+                else -> Num("%.1f".format(o.standing))
+            }
+        }
+        Muted("Today's choice: ${name(outlook[0].nat)}. Squad: the strength of the squad the nation would name (each position's best); standing: its titles in ${Catalogue.get(p.titleId).short} and the size of its scene.", 11)
+    }
+    val caps = remember(p.id, w.day) { runCatching { dev.uem.em.mgmt.Nations.represented(w, p) }.getOrDefault(emptyList()) }
+    Card("National team appearances") {
+        if (caps.isEmpty()) Muted("Not called up yet.")
+        for ((season, compId, team) in caps.take(30)) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+            Text("$season", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
+            TeamLink(w, team.id, label = "${flag(team.nationalOf)} ${team.name}", modifier = Modifier.width(140.dp))
+            CompLink(w, compId, modifier = Modifier.weight(1f))
+        }
+        if (caps.size > 30) Muted("and ${caps.size - 30} earlier events", 11)
+    }
 }

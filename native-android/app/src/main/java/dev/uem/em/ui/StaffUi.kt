@@ -384,7 +384,8 @@ fun LazyListScope.staffMarket(vm: GameVm, w: World, title: String, state: TableS
 /** Coaches ranked by legacy (GOAT) or inducted (Hall of Fame: retired, or a real career with no club in the save). */
 @Composable
 fun CoachLegacy(vm: GameVm, w: World, title: String?, hof: Boolean) {
-    val rows = remember(title, vm.version, hof) {
+    // Off the main thread (one pass over every fixture and title won), again weekly or when a season turns over.
+    val rows = rememberOffMain(title, hof, w.season, w.day / 7) {
         val idx = Staffing.titles(w)
         Staffing.coaches(w, title).map { s -> val hs = Staffing.honours(w, s, idx); Triple(s, Staffing.legacy(w, s, hs), hs.count { it.trophy }) }
             .filter { (s, sc, _) -> !hof || (sc.total >= COACH_HOF && (s.retired || (s.teamId < 0 && s.spells.isEmpty() && s.past.isNotEmpty()))) }
@@ -393,7 +394,8 @@ fun CoachLegacy(vm: GameVm, w: World, title: String?, hof: Boolean) {
     Card(if (hof) "Coaching Hall of Fame (legacy ≥ ${COACH_HOF.toInt()})" else (title?.let { "${Catalogue.get(it).name}: greatest coaches" } ?: "Greatest coaches of all time")) {
         Muted("Titles as head coach count in full, as an assistant, draft or positional coach 40%. Real careers before the save count (League of Legends tournament rosters since 2011; compiled CS Majors, The International and VCT titles).", 11)
         Gap(4)
-        if (rows.isEmpty()) Muted(if (hof) "Nobody yet: coaches enter when they retire with a legacy of ${COACH_HOF.toInt()}+." else "No coaches yet.")
+        if (rows == null) Muted("Working out every coach's legacy…")
+        else if (rows.isEmpty()) Muted(if (hof) "Nobody yet: coaches enter when they retire with a legacy of ${COACH_HOF.toInt()}+." else "No coaches yet.")
         else SortTable(rows, listOf(
             SCol<Triple<Staff, Legacy.Score, Int>>("Coach", 120.dp, false) { (s, _, _) -> Row(verticalAlignment = Alignment.CenterVertically) { flag(s.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); androidx.compose.foundation.layout.Spacer(Modifier.width(3.dp)) }; StaffChip(s, vm) } },
             SCol("Title", 52.dp, false) { (s, _, _) -> TitleTag(s.titleId) },

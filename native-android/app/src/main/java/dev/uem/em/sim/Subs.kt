@@ -122,7 +122,8 @@ object Subs {
                 if (kid != null) {
                     // A long absence: promoted to the main team while the regular is out (kept or sent back when the regular
                     // returns, see Academies.callUpsDaily); nobody at the position: promoted for good.
-                    val permanent = absentP == null
+                    // For good only within the main roster's import limit (else a call-up while nobody plays the position).
+                    val permanent = absentP == null && dev.uem.em.mgmt.Imports.room(w, team, kid)
                     dev.uem.em.mgmt.Academies.callUp(w, kid, team, absentP?.id ?: -1, permanent)
                     c?.registrations?.get(team.id)?.players?.let { if (kid.id !in it) it.add(kid.id) }
                     out[i] = kid.id
