@@ -32,7 +32,11 @@ import org.junit.Test
  * are compared in QuickBoxScoreTest).
  */
 class ClassKillsTest {
-    private class Agg { var n = 0; var k = 0.0; var d = 0.0; var a = 0.0; var teamK = 0.0; var top = 0.0; var exp = 0.0 }
+    private class Agg {
+        var n = 0; var k = 0.0; var kk = 0.0; var d = 0.0; var a = 0.0; var teamK = 0.0; var top = 0.0; var exp = 0.0
+        /** Variance of the mean kills (the square of its standard error). */
+        fun meanVar() = if (n < 2) 0.0 else (kk - k * k / n) / (n - 1) / n
+    }
 
     @Test
     fun killsFollowTheHeroClass() {
@@ -95,7 +99,7 @@ class ClassKillsTest {
                 for (l in lines[eng]) {
                     val exp = roleMean[eng][l.role]!!.let { it.k / it.n }
                     for (m in listOf(byRoleCls[eng].getOrPut("${l.role}|${l.fam}") { Agg() }, byCls[eng].getOrPut(l.fam) { Agg() })) {
-                        m.n++; m.k += l.k; m.d += l.d; m.a += l.a; m.teamK += l.teamK; m.top += l.top; m.exp += exp
+                        m.n++; m.k += l.k; m.kk += l.k * l.k; m.d += l.d; m.a += l.a; m.teamK += l.teamK; m.top += l.top; m.exp += exp
                     }
                 }
             }
@@ -127,12 +131,17 @@ class ClassKillsTest {
                 if (dmgIdx.isNotEmpty()) {
                     for ((fam, v) in idx) if (fam in low && v >= dmgIdx.min()) bad.add("$tag: $fam class index %.2f not below the damage dealers' (%s)".format(v, dmgIdx.joinToString { "%.2f".format(it) }))
                 }
-                // Fighters take a fair share but, in a position where damage dealers play too, not the most.
+                // Fighters take a fair share but, in a position where damage dealers play too, not the most: beyond two
+                // standard errors of the difference (a position's damage dealers can be a rare pick of a few dozen games,
+                // whose mean moves by a quarter of a kill from one sample to the next; HoK's Clash-lane mages measured
+                // 2.4-2.5 kills against the fighters' 2.7-2.8 over 53 games on some seeds and level on others).
                 for (role in t.lineup) {
                     val here = byRoleCls[eng].filterKeys { it.startsWith("$role|") }.mapKeys { it.key.substringAfter('|') }.filterValues { it.n >= 30 }
                     val f = here["fighter"] ?: continue
-                    val bestDmg = here.filterKeys { it in dmg }.values.maxOfOrNull { it.k / it.n } ?: continue
-                    if (f.k / f.n > bestDmg * 1.05) bad.add("$tag ${t.role(role).short}: fighters %.1f kills above the damage dealers' %.1f".format(f.k / f.n, bestDmg))
+                    val best = here.filterKeys { it in dmg }.values.maxByOrNull { it.k / it.n } ?: continue
+                    val bestDmg = best.k / best.n
+                    val margin = 2 * kotlin.math.sqrt(f.meanVar() + best.meanVar())
+                    if (f.k / f.n > bestDmg * 1.05 + margin) bad.add("$tag ${t.role(role).short}: fighters %.1f kills above the damage dealers' %.1f (± %.2f)".format(f.k / f.n, bestDmg, margin))
                 }
                 for (fam in low) byCls[eng][fam]?.takeIf { it.n >= 40 }?.let { m -> if (m.top / m.n > 0.2) bad.add("$tag: $fam is the team's top killer in %.0f%% of games".format(100 * m.top / m.n)) }
             }

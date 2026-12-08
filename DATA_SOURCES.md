@@ -195,6 +195,11 @@ dead ones that were removed (6 Dota 2 team logos, 1 LoL photo).
   credited here; only facts (names, handles, roles, lanes, nationalities as listed) are stored.
 * Valve Regional Standings: published by Valve on GitHub; team names and rosters (facts) only.
 * MPL ID / MPL PH official sites, LoL Esports: official league data; handles, roles and published names only.
+* Fictional names (`native-android/app/src/main/assets/names.json`): first and family name lists from the Faker
+  project's person providers (MIT License, Copyright (c) 2012 Daniele Faraglia; the licence text is copied into the
+  file's `license` field), romanised with anyascii (ISC License, Copyright (c) 2020-2025 Hunter WB), plus hand-curated
+  lists. Built offline by `scripts/names/build_names.py` (Faker 40.69.0, anyascii 0.3.3, fixed seed); see
+  "Fictional names" below.
 * Character names and game terms are trademarks of their publishers.
 
 ## Snapshot `pastRosters` (25 Nov 2026) — real past rosters by team
@@ -215,3 +220,17 @@ Requests spaced (gol.gg 1.5 s, vlr.gg 1 s, OpenDota 4 s, MPL 0.6 s) and cached; 
 without a retry. No Fandom or Liquipedia request was made for this snapshot.
 
 `src/data/real/special.json` holds additions made at the player's request (not from a source): Los Ratones in the LEC.
+
+## Fictional names — `native-android/app/src/main/assets/names.json` (3 Dec 2026)
+
+`venv/bin/python -I scripts/names/build_names.py OUT.json native-android/app/src/main/assets/gamedata.json <Faker LICENSE.txt>`
+(Faker 40.69.0 and anyascii 0.3.3 in a virtual environment; fixed seed, so the output is the same on every run).
+
+* 107 name pools (first names by sex, family names) taken from Faker's person providers and romanised with anyascii
+  where the script is not Latin, plus hand-curated lists for places Faker does not cover (`cur_asia.py`,
+  `cur_rest.py`); 25 naming styles (family name first, patronymics, double-barrelled names, middle names…).
+* Each of the 250 countries and territories has its own mix of pools (a country's main tradition first, then its
+  minorities and neighbours), so a generated player's name fits the nationality.
+* In-game names: a word bank of handles, adjectives and flavours (`ign_words.py`), combined and kept unique per career.
+* Only name lists and the licence text are stored; no other data from those projects. Real players keep their real
+  names.

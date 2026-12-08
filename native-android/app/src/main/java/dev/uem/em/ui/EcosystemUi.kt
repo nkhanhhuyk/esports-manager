@@ -78,7 +78,15 @@ fun RoadScreen(vm: GameVm, w: World, teamId: Int) {
             }
         }
         item {
-            val past = w.comps.filter { c -> c.titleId == team.titleId && c.season < w.season && c.entries.any { it.teamId == teamId } }.sortedByDescending { it.startDay }.take(20)
+            // The latest seasons first, stopping once 20 events are found (older events keep their ledgers packed).
+            val past = remember(w.season, teamId) {
+                val found = ArrayList<dev.uem.em.model.Competition>()
+                for (s in w.season - 1 downTo (w.comps.minOfOrNull { it.season } ?: w.season)) {
+                    if (found.size >= 20) break
+                    for (c in w.comps) if (c.season == s && c.titleId == team.titleId && c.entries.any { it.teamId == teamId }) found.add(c)
+                }
+                found.sortedByDescending { it.startDay }.take(20)
+            }
             if (past.isNotEmpty()) Card("Earlier seasons — why ${team.short} were in") {
                 for (c in past) {
                     val e = c.entries.lastOrNull { it.teamId == teamId } ?: continue

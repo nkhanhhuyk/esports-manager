@@ -523,6 +523,10 @@ object Advance {
         dev.uem.em.mgmt.Extras.seasonPreview(w)
         w.news.add(News(w.day, "Season ${w.season} begins", "The ${w.season} calendar is out: three splits, First Stand, MSI and Worlds."))
         w.rebuildSchedule()
+        // Events, news and solo queue weeks from two seasons ago are packed from now on.
+        dev.uem.em.model.CompPacking.packOld(w)
+        dev.uem.em.model.NewsArchive.packOld(w)
+        dev.uem.em.model.SoloArchive.packOld(w)
     }
 
     /** Teams short of players sign the best available free agents of their title (stage-1 market). */

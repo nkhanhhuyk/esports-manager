@@ -27,10 +27,14 @@ object Rankings {
         else -> 0.05
     }
 
-    /** Day of a competition's last series (its start when nothing was played). */
+    /**
+     * Day of a competition's last series (its start when nothing was played). Kept on the competition once it is over,
+     * so scans over every past event (rankings, patch notes, social posts) never read old events' stages.
+     */
     fun endDay(w: World, c: Competition): Int {
-        var d = c.startDay
-        for (s in c.stages) for (fid in s.fixtureIds) d = maxOf(d, w.fixtures[fid].day)
+        if (c.done && c.endDay > 0) return c.endDay
+        val d = dev.uem.em.model.CompPacking.endDayOf(w, c)
+        if (c.done) c.endDay = d
         return d
     }
 

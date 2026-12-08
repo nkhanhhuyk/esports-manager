@@ -34,6 +34,8 @@ class SaveStore(private val root: File) {
         val PAGE_MAGIC = "UEMPAGE2".toByteArray()
         /** Which career a box-score folder belongs to (its world seed). */
         const val OWNER = "owner.txt"
+        /** Free memory a save may use on all its threads; below it, see saveThreads. */
+        const val SAVE_ROOM = 128L shl 20
     }
 
     @Serializable
@@ -180,17 +182,24 @@ class SaveStore(private val root: File) {
 
     fun save(slot: String, w: World, label: String? = null) {
         val tmp = File(root, "$slot.tmp")
+        // Format 2: the world in independently compressed chunks, streamed to the file (see ChunkedSave); no byte array
+        // of the whole world is ever built (the old format's OutOfMemoryError in long careers).
+        fun write(threads: Int) = writeDurably(tmp) { out -> ChunkedSave.write(w, BoxStore.unpaged(), out, threads) }
         try {
-            // Format 2: the world in independently compressed chunks, streamed to the file (see ChunkedSave); no
-            // byte array of the whole world is ever built (the old format's OutOfMemoryError in long careers).
-            writeDurably(tmp) { out -> ChunkedSave.write(w, BoxStore.unpaged(), out) }
+            try {
+                write(saveThreads(w))
+            } catch (e: OutOfMemoryError) {
+                // Once more with the speed caches dropped and one thread: the least memory a save can do with.
+                runCatching { tmp.delete() }
+                dev.uem.em.game.Caches.trim(w)
+                write(1)
+            }
         } catch (e: Exception) {
             // A full disk or a write error: the existing save and its backup are untouched.
             runCatching { tmp.delete() }
             throw java.io.IOException("Could not write the save (${e.message ?: e.javaClass.simpleName}); your previous save is unchanged", e)
         } catch (e: OutOfMemoryError) {
-            // Never expected with chunked saving; if the phone runs out of memory anyway the game keeps running and
-            // the previous save (and its backup) stay as they were.
+            // Not even that: the game keeps running and the previous save (and its backup) stay as they were.
             runCatching { tmp.delete() }
             throw java.io.IOException("Not enough memory to save right now; your previous save is unchanged. Close other apps and save again.")
         }
@@ -198,6 +207,21 @@ class SaveStore(private val root: File) {
         if (target.exists()) move(target, File(root, "$slot.bak"))
         move(tmp, target)
         writeMeta(slot, w, label ?: readMeta(slot)?.get("label") ?: slot)
+    }
+
+    /**
+     * Threads for a save. Each one holds a block being encoded, about 10 MB with its buffers; with less than
+     * [SAVE_ROOM] free (a long career at a season's end on a phone) the speed caches go first and one thread writes.
+     */
+    private fun saveThreads(w: World): Int {
+        val rt = Runtime.getRuntime()
+        fun room() = rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())
+        if (room() >= SAVE_ROOM) return ChunkedSave.threads()
+        // What is in use may be mostly garbage waiting for collection: measured again after one.
+        rt.gc()
+        if (room() >= SAVE_ROOM) return ChunkedSave.threads()
+        dev.uem.em.game.Caches.trim(w)
+        return 1
     }
 
     private fun writeMeta(slot: String, w: World, label: String) =
@@ -258,6 +282,9 @@ class SaveStore(private val root: File) {
         val failed = ArrayList<String>()
         var sf: SaveFile? = null
         var source = ""
+        // The previous world's unpacked event details are dropped before the next world is read.
+        dev.uem.em.model.CompPacking.clear()
+        dev.uem.em.model.NewsArchive.clear(); dev.uem.em.model.SoloArchive.clear()
         for ((name, f) in listOf("save" to file(slot), "unfinished save" to File(root, "$slot.tmp"), "backup" to File(root, "$slot.bak"))) {
             if (!f.exists()) continue
             try { sf = read(f); source = name; break } catch (e: Throwable) { failed.add("$name (${f.name}): ${e.message ?: e.javaClass.simpleName}") }
@@ -283,6 +310,13 @@ class SaveStore(private val root: File) {
         for (c in w.comps) if (c.status == 2 && c.pstats.isNotEmpty() && c.placements.isNotEmpty()) c.mvp = dev.uem.em.comp.Progress.mvpOf(c)
         // Finished events' player stats packed (the same numbers in a fraction of the memory).
         for (c in w.comps) if (c.status == 2) c.packStats()
+        // Events from two or more seasons ago keep their stages, registrations and ledger packed (older saves: now,
+        // most of them already while reading); those packed while reading get their end day now.
+        dev.uem.em.model.CompPacking.packOld(w)
+        dev.uem.em.model.CompPacking.endDays(w)
+        // News and solo queue weeks from two or more seasons ago, packed the same way.
+        dev.uem.em.model.NewsArchive.packOld(w)
+        dev.uem.em.model.SoloArchive.packOld(w)
         dev.uem.em.mgmt.Ambitions.ensure(w)
         // Saves made before empty stages completed on their own: a running event stuck on a stage with nothing to play
         // (an amateur championship of two clubs in two groups) moves on now; no result is changed.

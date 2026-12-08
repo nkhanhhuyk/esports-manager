@@ -16,7 +16,17 @@ import dev.uem.em.ui.GameVm
 
 class MainActivity : ComponentActivity() {
     // One game state for the whole process (see App.viewModelStore): a new activity finds the career that is open.
-    private val vm: GameVm by lazy { androidx.lifecycle.ViewModelProvider(application as App, androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.getInstance(application))[GameVm::class.java] }
+    private val vm: GameVm by lazy { gameVm(application) }
+
+    companion object {
+        /**
+         * The app's game state, made (once per process) for this Application. A factory of its own: the shared one
+         * (`AndroidViewModelFactory.getInstance`) keeps the first Application it was ever given, which in tests that
+         * start the app many times in one JVM is an earlier, finished one (with another files folder).
+         */
+        fun gameVm(app: android.app.Application): GameVm =
+            androidx.lifecycle.ViewModelProvider(app as App, androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(app))[GameVm::class.java]
+    }
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {

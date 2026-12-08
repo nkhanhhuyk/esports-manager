@@ -59,10 +59,13 @@ class CompEval(val total: Double, val counter: Double, val profile: Map<String, 
  * derived from the world seed (stage 1 of the native app: one patch per title per season).
  */
 class Patch(val charMeta: Map<String, Double>, val styles: Map<String, Double>, val obj: Map<String, Double> = emptyMap(), val seedKey: String = "", val n: Int = 0) {
+    /** This object's number in the process: caches kept on players compare it instead of holding on to old patches. */
+    val serial: Long = SERIALS.incrementAndGet()
     fun objValue(id: String) = obj[id] ?: 1.0
     fun objRespawn(id: String) = obj["$id@respawn"] ?: 1.0
 
     companion object {
+        private val SERIALS = java.util.concurrent.atomic.AtomicLong()
         private val cache = ConcurrentHashMap<String, Patch>()
 
         /** The title's current balance state: base meta plus every patch so far (see mgmt.Patches). */

@@ -27,6 +27,19 @@ class App : Application(), ImageLoaderFactory, androidx.lifecycle.ViewModelStore
     }
 
     /**
+     * Android asks apps to give memory back: the game's speed caches go (map distances, counter tables, players'
+     * rating parts and draft preferences; they fill again as needed), while running low in front or once in the
+     * background, where a simulation may still be running.
+     */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        @Suppress("DEPRECATION")
+        val low = level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW || level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+        if (low) runCatching { dev.uem.em.game.Caches.trim() }
+    }
+
+    /**
      * Pictures are kept on the phone once shown (or downloaded from Settings), so they still show
      * offline. Cache headers are ignored: many image hosts say "no-cache" for files that never change.
      */

@@ -150,27 +150,30 @@ object ChunkedSave {
         return raw
     }
 
-    private fun threads() = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
+    /** Threads a save or load uses when memory allows (each writing thread holds a block of about [CHUNK_BYTES] being encoded). */
+    fun threads() = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
 
     /** Time spent in each step of the last save / load (milliseconds), for the settings screen and the tests. */
     @Volatile var lastTimings: String = ""
 
     // ------------------------------------------------------------------ writing
 
-    fun write(w: World, records: List<MatchRecord>, out: OutputStream) {
+    fun write(w: World, records: List<MatchRecord>, out: OutputStream, threads: Int = threads()) {
         val t0 = System.nanoTime()
+        // Changes to unpacked details of packed events go into their packed bytes first.
+        dev.uem.em.model.CompPacking.flush()
         val (core, parts) = parts(w)
         val t1 = System.nanoTime()
         val dos = DataOutputStream(out)
         dos.write(MAGIC); dos.writeInt(VERSION)
-        val pool = Executors.newFixedThreadPool(threads())
+        val pool = Executors.newFixedThreadPool(threads)
         try {
             // Jobs in file order; at most a few blocks in memory at once.
             val jobs = ArrayList<Callable<Block>>()
             jobs.add(Callable { pack(CORE, 0, core) })
             for (p in parts) slices(p).forEachIndexed { k, sl -> jobs.add(Callable { pack(p.index, k, proto.encodeToByteArray(p.serializer, sl)) }) }
             if (records.isNotEmpty()) records.chunked(500).forEachIndexed { k, ch -> jobs.add(Callable { pack(RECORDS, k, proto.encodeToByteArray(ListSerializer(MatchRecord.serializer()), ch)) }) }
-            val window = threads() * 2
+            val window = threads * 2
             val pending = ArrayDeque<Future<Block>>()
             var next = 0
             while (next < jobs.size || pending.isNotEmpty()) {
@@ -183,7 +186,7 @@ object ChunkedSave {
         } catch (e: java.util.concurrent.ExecutionException) {
             throw (e.cause ?: e)
         } finally { pool.shutdownNow() }
-        lastTimings = "split ${(t1 - t0) / 1_000_000} ms, encode + compress + write ${(System.nanoTime() - t1) / 1_000_000} ms (${parts.size} collections in chunks)"
+        lastTimings = "split ${(t1 - t0) / 1_000_000} ms, encode + compress + write ${(System.nanoTime() - t1) / 1_000_000} ms (${parts.size} collections in chunks, $threads thread${if (threads == 1) "" else "s"})"
     }
 
     // ------------------------------------------------------------------ reading
@@ -236,7 +239,8 @@ object ChunkedSave {
                 }
                 val ser: KSerializer<Any?> = if (section == RECORDS) @Suppress("UNCHECKED_CAST") (ListSerializer(MatchRecord.serializer()) as KSerializer<Any?>)
                     else targets[section]?.serializer ?: throw java.io.IOException("save block before the world (section $section)")
-                pending.addLast(b to pool.submit(Callable { proto.decodeFromByteArray(interner.wrap(ser), unpack(b)) }))
+                val season = world?.season ?: 0
+                pending.addLast(b to pool.submit(Callable { settle(proto.decodeFromByteArray(interner.wrap(ser), unpack(b)), season) }))
                 while (pending.size >= window) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
             }
             while (pending.isNotEmpty()) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
@@ -246,6 +250,21 @@ object ChunkedSave {
         } catch (e: java.util.concurrent.ExecutionException) {
             throw (e.cause ?: e)
         } finally { pool.shutdownNow() }
+    }
+
+    /**
+     * A decoded chunk made compact at once, on its worker, as loading does afterwards anyway: finished competitions'
+     * player stats packed, and the details of those from two or more seasons ago (a save written before they were
+     * packed; their end days are found once the fixtures are in, see SaveStore.fixUp). Decoded, these are full hash
+     * maps and lists; packing each chunk as it arrives keeps the reading of a long career from holding every season's
+     * at the same time (a 2047 career ran out of memory there).
+     */
+    private fun settle(v: Any?, season: Int): Any? {
+        if (v is List<*>) for (x in v) if (x is dev.uem.em.model.Competition && x.status == 2) {
+            x.packStats()
+            if (season > 0 && x.season <= season - 2) dev.uem.em.model.CompPacking.pack(null, x)
+        }
+        return v
     }
 
     // ------------------------------------------------------------------ the core block alone

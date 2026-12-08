@@ -148,11 +148,7 @@ object SoloQueue {
         }
         for (i in w.soloWeeks.indices) {
             val s = w.soloWeeks[i]
-            if (s.season < w.season - 1 && s.ids.size > 30) {
-                val sv = (0 until 30).map { s.server(it) }
-                val names = sv.distinct()
-                w.soloWeeks[i] = dev.uem.em.model.SoloWeek(s.titleId, s.season, s.week, s.day, s.ids.copyOf(30), s.mmr.copyOf(30), s.games.copyOf(30), s.wins.copyOf(30), s.delta.copyOf(30), s.teams.copyOf(30), emptyList(), names, sv.map { names.indexOf(it) }.toIntArray())
-            }
+            if (s.season < w.season - 1 && s.ids.size > 30) w.soloWeeks[i] = dev.uem.em.model.SoloArchive.top(s, 30)
         }
     }
 

@@ -172,6 +172,9 @@ object Counters {
     private val viewSize = ConcurrentHashMap<Patch, Int>()
     private val matrices = ConcurrentHashMap<Patch, FloatArray>()
 
+    /** Drops the matchup tables built per patch (built again as needed; see game.Caches). */
+    fun trim() { matrices.clear(); views.clear(); viewSize.clear() }
+
     /** All matchups of a game for a patch: m[a * n + b] = how well a plays into b (−1..1). */
     private fun matrix(t: TitleDef, patch: Patch): Pair<Table, FloatArray> {
         val tb = table(t)

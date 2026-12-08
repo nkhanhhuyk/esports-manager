@@ -296,6 +296,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             slot = store.freeSlot(name.ifBlank { "Career" })
             w.pagesKey = withContext(Dispatchers.IO) { store.newPagesKey(slot, w) }
             world = w
+            dev.uem.em.game.Caches.open = java.lang.ref.WeakReference(w)
             lastAutosaveDay = w.day
             busy = null
             touch()
@@ -555,6 +556,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 }
                 slot = slotName
                 world = w
+                dev.uem.em.game.Caches.open = java.lang.ref.WeakReference(w)
                 lastAutosaveDay = w.day
                 unsaved = false
                 touch()
@@ -609,6 +611,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 try {
                     val t0 = System.currentTimeMillis()
                     withContext(Dispatchers.IO) { store.save(slot, w) }
+                    savedForTest?.invoke(slot, w.season, w.day)
                     saved(seq)
                     lastAutosaveDay = w.day
                     if (!silent) toast = "Saved (${System.currentTimeMillis() - t0} ms)"
@@ -647,6 +650,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         try {
             val t0 = System.currentTimeMillis()
             withContext(Dispatchers.IO) { store.save(into, w) }
+            savedForTest?.invoke(into, w.season, w.day)
             if (sim == null) saved(seq) else unsavedState = changes != seq
             lastAutosaveDay = w.day
             if (!silent) toast = "Saved (${System.currentTimeMillis() - t0} ms)"
@@ -879,4 +883,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
 
     /** Tests only: show an already built world (the game data is loaded by the test). */
     fun setWorldForTest(w: World) { Catalogue.applyCustom(w); world = w; ready = true; touch() }
+
+    /** Tests only: told of every save written (the file, the world's season and day). */
+    @Volatile var savedForTest: ((String, Int, Int) -> Unit)? = null
 }

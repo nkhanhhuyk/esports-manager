@@ -33,7 +33,9 @@ fun NewsItem(vm: GameVm, w: World, index: Int, n: News, preview: Boolean = true)
 /** A news article: the full story, the teams it is about, and the other news of those days. */
 @Composable
 fun NewsScreen(vm: GameVm, w: World, index: Int) {
-    val n = w.news.getOrNull(index)
+    // Numbered over the whole history (older news is packed; see NewsArchive).
+    val n = dev.uem.em.model.NewsArchive.at(w, index)
+    val total = dev.uem.em.model.NewsArchive.count(w)
     LazyColumn(Modifier.fillMaxSize()) {
         if (n == null) { item { Card { Muted("This story is no longer available.") } }; return@LazyColumn }
         item {
@@ -52,10 +54,11 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
         item {
             Card("More news") {
                 // The stories around it (newest first), and the latest ones.
-                val around = (maxOf(0, index - 12) until minOf(w.news.size, index + 13)).filter { it != index }.reversed()
-                val latest = (w.news.size - 1 downTo maxOf(0, w.news.size - 15)).filter { it != index && it !in around }
+                val around = (maxOf(0, index - 12) until minOf(total, index + 13)).filter { it != index }.reversed()
+                val latest = (total - 1 downTo maxOf(0, total - 15)).filter { it != index && it !in around }
                 for ((k, i) in (around + latest).withIndex()) {
-                    NewsItem(vm, w, i, w.news[i])
+                    val item = dev.uem.em.model.NewsArchive.at(w, i) ?: continue
+                    NewsItem(vm, w, i, item)
                     if (k < around.size + latest.size - 1) Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(0.5.dp).background(Ui.line))
                 }
             }

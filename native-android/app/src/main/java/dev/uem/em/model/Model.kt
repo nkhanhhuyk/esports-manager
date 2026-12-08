@@ -20,7 +20,8 @@ class World(
     val leagues: MutableList<League> = ArrayList(),
     val comps: MutableList<Competition> = ArrayList(),
     val fixtures: MutableList<Fixture> = ArrayList(),
-    val news: MutableList<News> = ArrayList(),
+    /** News of the last two seasons (older news: [newsArchive], see NewsArchive; read by index through NewsArchive.at). */
+    var news: MutableList<News> = ArrayList(),
     var userOrg: Int = -1,
     var boxPage: Int = 0,
     var version: Int = 1,
@@ -132,7 +133,7 @@ class World(
     /** Picks, wins and bans on each game's current patch ("titleId|charKey" → games, wins, bans); archived into the patch when the next one comes. */
     val patchRun: MutableMap<String, IntArray> = HashMap(),
     /** Weekly solo queue snapshots (each game's ladder top every Monday), kept for history. */
-    val soloWeeks: MutableList<SoloWeek> = ArrayList(),
+    var soloWeeks: MutableList<SoloWeek> = ArrayList(),
     /** Prestige of each event family (defKey), smoothed season to season (see comp.Prestige); new editions start from it. */
     val prestige: MutableMap<String, Double> = HashMap(),
     /** Fictional shooter maps released by major patches (see sim.MapForge). */
@@ -162,6 +163,10 @@ class World(
      * their place in [offers], which is trimmed in long careers.
      */
     var nextBidId: Int = 0,
+    /** News from two or more seasons ago, oldest first, packed in blocks (see NewsArchive). */
+    var newsArchive: MutableList<NewsBlock> = ArrayList(),
+    /** Solo queue weekly snapshots from two or more seasons ago, packed per game and season (see SoloArchive). */
+    var soloArchive: MutableList<SoloPack> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -221,7 +226,7 @@ class Player(
     var realEst: List<String> = emptyList(),
     var stats: MutableList<SeasonLine> = ArrayList(),
     var career: MutableList<CareerEntry> = ArrayList(),
-    @ProtoPacked var caHistory: MutableList<Float> = ArrayList(),
+    @ProtoPacked @Serializable(with = FloatListSerializer::class) var caHistory: MutableList<Float> = FloatList(),
     var retiredSeason: Int = 0,
     var attrVersion: Int = 0,
     var joinedDay: Int = 0,
@@ -245,7 +250,7 @@ class Player(
     /** Found on the ladder: an amateur who has never played professionally. */
     var amateur: Boolean = false,
     /** Past seasons on the ladder: "season|final rating|games|wins|peak". */
-    var soloHistory: MutableList<String> = ArrayList(),
+    @Serializable(with = SoloHistorySerializer::class) var soloHistory: MutableList<String> = SoloHistory(),
     /** An import waiting for a work visa cannot play until this day. */
     var visaUntil: Int = 0,
     /** Second nationality (from the data, or earned after three straight seasons at clubs of one country). */
@@ -311,6 +316,8 @@ class Player(
     val mainRole get() = roles[0]
     /** Rating cache of this player object (not saved). Kept per object so two worlds in one process never share entries. */
     @kotlinx.serialization.Transient @JvmField var ratingCache: java.util.concurrent.ConcurrentHashMap<Long, Any>? = null
+    /** Draft preference lists of this player object (not saved; see Draft.preferred). */
+    @kotlinx.serialization.Transient @JvmField var prefCache: Any? = null
     fun name() = if (first.isBlank() && last.isBlank()) handle else "$first \"$handle\" $last".trim()
 }
 
@@ -583,7 +590,8 @@ class Competition(
     val region: String = "",
     /** How entrants are found: "league:<id>", "top:<compId>:<count>", "circuit:<leagueId>:<count>", ... (see comp.Ecosystem.describe). */
     var entrants: List<String>,
-    val stages: MutableList<Stage>,
+    /** Stages (a finished event from two or more seasons ago keeps them packed, see [CompPacking]). */
+    @Serializable(with = StagesSerializer::class) var stages: MutableList<Stage>,
     var teamIds: MutableList<Int> = ArrayList(),
     var current: Int = 0,
     var status: Int = 0, // 0 pending, 1 active, 2 done
@@ -598,7 +606,7 @@ class Competition(
     @Serializable(with = StatMapSerializer::class) val pstats: MutableMap<Int, CompStats> = StatMap(),
     var mvp: Int = -1,
     /** Registered players per team (locked when the competition starts) and amendments used. */
-    val registrations: MutableMap<Int, Registration> = HashMap(),
+    @Serializable(with = RegistrationsSerializer::class) var registrations: MutableMap<Int, Registration> = HashMap(),
     /** Draft rule across a series: none, soft, hard or insane Fearless (blank: from `fearless`). */
     var fearlessMode: String = "",
     /** Best-of of the final (0 = the title's default). */
@@ -616,7 +624,7 @@ class Competition(
     /** Ruleset the edition was created with (comp.Rulesets id); kept after the season, never rewritten. */
     var rules: String = "",
     /** Qualification ledger: how every entrant got its place (route, source result, replacements). */
-    val entries: MutableList<QualEntry> = ArrayList(),
+    @Serializable(with = EntriesSerializer::class) var entries: MutableList<QualEntry> = ArrayList(),
     /** Circuit of a development event: "amateur", "collegiate", "gc" (blank: professional calendar). */
     var circuit: String = "",
     /** Eligibility rule, evaluated per player when registering and fielding ("amateur", "enrolled;age<=25", "circuit:gc"). */
@@ -628,7 +636,16 @@ class Competition(
     @Serializable(with = StatMapSerializer::class) val stageStats: MutableMap<Int, CompStats> = StatMap(),
     /** Teams the format plans for (an international's main event or play-in; 0: count the entry rules). */
     var plannedTeams: Int = 0,
+    /** Day of the last series, kept once the event is over (0: not known yet; see mgmt.Rankings.endDay). */
+    var endDay: Int = 0,
+    /**
+     * A finished event from two or more seasons ago: its [stages], [registrations] and [entries], protobuf-encoded and
+     * deflated (empty: they are in those fields). About a tenth of their memory; read through [CompPacking].
+     */
+    var packed: ByteArray = ByteArray(0),
 ) {
+    init { if (packed.isNotEmpty()) CompPacking.attach(this) }
+
     /** A player's stats in one stage (null if none). */
     fun stageStat(stage: Int, pid: Int): CompStats? = stageStats[stage * STAGE_KEY + pid]
     /** A finished event's stats packed into arrays ([StatMap]); [unpackStats] before changing them. */

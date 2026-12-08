@@ -510,8 +510,10 @@ object Social {
             if (titleId != null && c.titleId != titleId) continue
             val champ = w.teams.getOrNull(c.placements[0]) ?: continue
             if (teams.isNotEmpty() && champ.id !in teams) continue
-            val end = c.stages.flatMap { it.fixtureIds }.maxOfOrNull { w.fixtures[it].day } ?: continue
+            // The kept end day first (old events keep their stages packed); then only events with a series played.
+            val end = Rankings.endDay(w, c)
             if (end < w.day - 12) continue
+            if (c.stages.none { it.fixtureIds.isNotEmpty() }) continue
             val t = Catalogue.get(c.titleId)
             val rng = Rng.derive(w.seed, "social-title", c.id)
             val imp = tierW(c.tier) * 2

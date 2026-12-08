@@ -61,17 +61,31 @@ object Draft {
     }
 
     /**
-     * Preference lists cached per patch. The key holds everything the list depends on (the player's
-     * character comfort, the roster of characters), so clearing the cache, saving and loading, or
-     * playing another world in the same process never changes a draft.
+     * A player's preference list for one lineup slot, style and lane metas on one patch (its [Patch.serial], so a player
+     * who stops playing does not keep old patches in memory), with the character comfort and the number of characters
+     * it was made from. Kept on the player object, at most [PREF_SLOTS], the latest first.
+     * The lists used to sit in one map per patch keyed by the comfort itself; every scrim changes a player's comfort, so
+     * each player left a new list behind every few days and the map grew by tens of MB a season. Everything a list
+     * depends on is checked before it is used, so clearing it, saving and loading, or playing another world in the same
+     * process never changes a draft.
      */
-    private val prefCache = java.util.concurrent.ConcurrentHashMap<Patch, java.util.concurrent.ConcurrentHashMap<String, List<CharDef>>>()
+    private class PrefSlot(val patch: Long, val role: Int, val style: String, val bot: String, val top: String, val comfort: Int, val chars: Int, val list: List<CharDef>)
+    private const val PREF_SLOTS = 3
 
     private fun preferred(t: TitleDef, patch: Patch, p: Player, roleIdx: Int, style: String, bot: String = "bot-marksman", top: String = ""): List<CharDef> {
-        if (prefCache.size > 64) prefCache.clear()
-        val m = prefCache.getOrPut(patch) { java.util.concurrent.ConcurrentHashMap() }
-        if (m.size > 40_000) m.clear()
-        return m.getOrPut("${p.id}|$roleIdx|$style|${p.profChar.hashCode()}|${t.characters.size}|$bot|$top") { computePreferred(t, patch, p, roleIdx, style, bot, top) }
+        val comfort = p.profChar.hashCode()
+        val chars = t.characters.size
+        @Suppress("UNCHECKED_CAST") val slots = p.prefCache as Array<PrefSlot?>?
+        if (slots != null) for (s in slots) if (s != null && s.patch == patch.serial && s.role == roleIdx && s.style == style && s.bot == bot && s.top == top && s.comfort == comfort && s.chars == chars) return s.list
+        val list = computePreferred(t, patch, p, roleIdx, style, bot, top)
+        // The new list first; an older one for the same slot, style and metas (another comfort or patch) goes, then the
+        // oldest when every slot is used. Threads that race here only lose a list, never use a wrong one.
+        val next = arrayOfNulls<PrefSlot>(PREF_SLOTS)
+        next[0] = PrefSlot(patch.serial, roleIdx, style, bot, top, comfort, chars, list)
+        var k = 1
+        if (slots != null) for (s in slots) if (s != null && k < PREF_SLOTS && !(s.role == roleIdx && s.style == style && s.bot == bot && s.top == top)) next[k++] = s
+        p.prefCache = next
+        return list
     }
 
     /** A player's preferred characters for the patch (top 14). */

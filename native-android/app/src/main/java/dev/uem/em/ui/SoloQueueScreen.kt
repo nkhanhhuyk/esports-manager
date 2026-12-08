@@ -40,10 +40,10 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
     // Two views: the live ladder (now), and the weekly history (a season, then one of its weeks: stored snapshots,
     // nothing is simulated again).
     var history by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    val snaps = w.soloWeeks.filter { it.titleId == title }
-    val seasons = (snaps.map { it.season } + w.season).distinct().sortedDescending()
+    // Seasons before last are packed (see SoloArchive): one season's weeks are read when it is picked.
+    val seasons = (dev.uem.em.model.SoloArchive.seasons(w, title) + w.season).distinct().sortedDescending()
     var season by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(w.season) }
-    val weeks = snaps.filter { it.season == season }.sortedByDescending { it.week }
+    val weeks = remember(title, season, vm.version) { dev.uem.em.model.SoloArchive.weeks(w, title, season).sortedByDescending { it.week } }
     var weekPick by androidx.compose.runtime.saveable.rememberSaveable(title, season) { androidx.compose.runtime.mutableStateOf(0) }
     val sel = weekPick.coerceIn(0, maxOf(0, weeks.size - 1))
     val snap = if (history) weeks.getOrNull(sel) else null

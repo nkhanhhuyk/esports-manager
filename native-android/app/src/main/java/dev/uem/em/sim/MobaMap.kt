@@ -65,9 +65,15 @@ class MobaMap(val id: String, val name: String) {
 
     /** Walkable cells (N x N grid of CELL units). */
     val walk = BooleanArray(N * N)
+    /**
+     * Distance fields built so far (each N × N shorts, 5 KB), at most [fieldsKept] per map: the oldest goes first. A
+     * field takes some tens of microseconds to build; keeping every one asked for (about 1,000 per map after a few
+     * dozen games: 26 MB for the five maps) held that memory for as long as the app ran.
+     */
     private val fields = java.util.concurrent.atomic.AtomicReferenceArray<ShortArray>(N * N)
-    /** Distance fields built so far (each is N × N shorts; at most N × N of them). */
-    private val kept = java.util.concurrent.atomic.AtomicInteger()
+    private val order = IntArray(N * N)
+    private var head = 0
+    private var count = 0
 
     fun cellOf(x: Float, y: Float): Int {
         val cx = (x / CELL).toInt().coerceIn(0, N - 1)
@@ -77,25 +83,35 @@ class MobaMap(val id: String, val name: String) {
     fun cx(c: Int) = (c % N) * CELL + CELL / 2
     fun cy(c: Int) = (c / N) * CELL + CELL / 2
 
-    /** Grid distance (in 10ths of a cell, 8-connected) from every cell to `target`; unreachable = Short.MAX_VALUE. */
-    private fun clearFields() { for (i in 0 until N * N) fields.set(i, null); kept.set(0) }
+    internal fun clearFields() { synchronized(order) { for (i in 0 until N * N) fields.set(i, null); head = 0; count = 0 } }
+
+    /** How many distance fields this map holds now. */
+    fun fieldsHeld(): Int = synchronized(order) { count }
 
     fun field(target: Int): ShortArray {
         fields.get(target)?.let { return it }
-        // Computed outside any lock (two threads may build the same field once; both results are equal)
-        // and published safely (volatile store). At most N × N fields per map (5 KB each).
+        // Computed outside any lock (two threads may build the same field once; both results are equal) and published
+        // safely (volatile store). A field handed out stays valid after it leaves the cache.
         val f = computeField(target)
-        fields.set(target, f)
-        kept.incrementAndGet()
+        synchronized(order) {
+            if (fields.get(target) == null) {
+                val cap = fieldsKept.coerceIn(1, N * N)
+                while (count >= cap) { fields.set(order[head], null); head = (head + 1) % order.size; count-- }
+                order[(head + count) % order.size] = target; count++
+                fields.set(target, f)
+            }
+        }
         return f
     }
 
+    /** Grid distance (in 10ths of a cell, 8-connected) from every cell to `target`; unreachable = Short.MAX_VALUE. */
     private fun computeField(target: Int): ShortArray {
         val d = ShortArray(N * N) { Short.MAX_VALUE }
-        val dist = IntArray(N * N) { Int.MAX_VALUE }
-        // Dial's algorithm (costs 10 / 14).
-        val buckets = Array(16) { IntArray(N * N) }
-        val sizes = IntArray(16)
+        // Dial's algorithm (costs 10 / 14), in this thread's working arrays (170 KB, not made anew for every field).
+        val sc = scratch.get()!!
+        val dist = sc.dist; java.util.Arrays.fill(dist, Int.MAX_VALUE)
+        val buckets = sc.buckets
+        val sizes = sc.sizes; java.util.Arrays.fill(sizes, 0)
         dist[target] = 0
         buckets[0][sizes[0]++] = target
         var cur = 0
@@ -199,6 +215,12 @@ class MobaMap(val id: String, val name: String) {
         private val DX = intArrayOf(1, -1, 0, 0, 1, 1, -1, -1)
         private val DY = intArrayOf(0, 0, 1, -1, 1, -1, 1, -1)
         private val maps = ConcurrentHashMap<String, MobaMap>()
+        /** Distance fields kept per map (tests change it to compare). */
+        @Volatile var fieldsKept = 512
+        /** Drops every map's distance fields (they are built again as needed; see game.Caches). */
+        fun trimAll() { for (m in maps.values) m.clearFields() }
+        private class Scratch { val dist = IntArray(N * N); val buckets = Array(16) { IntArray(N * N) }; val sizes = IntArray(16) }
+        private val scratch = ThreadLocal.withInitial { Scratch() }
         @Volatile private var json: kotlinx.serialization.json.JsonObject? = null
 
         fun init(src: DataSource) {

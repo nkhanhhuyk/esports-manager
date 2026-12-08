@@ -26,7 +26,7 @@ class SimLoopTest {
         val sc = ActivityScenario.launch(MainActivity::class.java)
         lateinit var vm: GameVm
         var guard = 0
-        while (guard++ < 600) { ShadowLooper.idleMainLooper(); Thread.sleep(20); var r = false; sc.onActivity { a -> vm = androidx.lifecycle.ViewModelProvider(a)[GameVm::class.java]; r = vm.ready }; if (r) break }
+        while (guard++ < 600) { ShadowLooper.idleMainLooper(); Thread.sleep(20); var r = false; sc.onActivity { a -> vm = MainActivity.gameVm(a.application); r = vm.ready }; if (r) break }
         val w = WorldGen.create(vm.src, "simloop", "S", Dates.day(2026, 11, 21))
         w.userOrg = w.teams.first { it.titleId == "lol" && it.leagueId >= 0 && it.parentId < 0 }.orgId
         sc.onActivity { vm.setWorldForTest(w); vm.tab(Screen.Home) }

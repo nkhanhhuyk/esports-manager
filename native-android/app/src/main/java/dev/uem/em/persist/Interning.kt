@@ -19,7 +19,8 @@ class Interner {
     fun intern(s: String): String = if (s.length > MAX) s else pool.putIfAbsent(s, s) ?: s
 
     /** Maps go to protobuf's own map decoding (it recognises the map deserializer itself); see [internKeys]. */
-    fun <T> wrap(d: DeserializationStrategy<T>): DeserializationStrategy<T> = if (d.descriptor.kind == kotlinx.serialization.descriptors.StructureKind.MAP) d else Deser(d)
+    fun <T> wrap(d: DeserializationStrategy<T>): DeserializationStrategy<T> =
+        if (d.descriptor.kind == kotlinx.serialization.descriptors.StructureKind.MAP || d is dev.uem.em.model.UniqueStrings) d else Deser(d)
 
     /** A map with its string keys shared (maps are decoded without the wrapper). */
     fun <V> internKeys(m: MutableMap<String, V>): MutableMap<String, V> {

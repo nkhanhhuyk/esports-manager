@@ -48,7 +48,7 @@ class LaunchTest {
         try {
             val sc = ActivityScenario.launch(MainActivity::class.java)
             var guard = 0; var ready = false
-            while (!ready && guard++ < 400) { ShadowLooper.idleMainLooper(); Thread.sleep(50); sc.onActivity { a -> ready = androidx.lifecycle.ViewModelProvider(a)[GameVm::class.java].ready } }
+            while (!ready && guard++ < 400) { ShadowLooper.idleMainLooper(); Thread.sleep(50); sc.onActivity { a -> ready = dev.uem.em.MainActivity.gameVm(a.application).ready } }
             assertTrue("data loaded, title screen shown", ready)
             repeat(10) { ShadowLooper.idleMainLooper(); Thread.sleep(30) }
             sc.onActivity { a -> assertTrue(!a.isFinishing) }

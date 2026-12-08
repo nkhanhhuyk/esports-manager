@@ -650,9 +650,11 @@ fun HomeScreen(vm: GameVm, w: World) {
         item(key = "news") {
             Card("News") {
                 // Tap a story to read it.
-                val news = (w.news.size - 1 downTo maxOf(0, w.news.size - 8)).toList()
+                val total = dev.uem.em.model.NewsArchive.count(w)
+                val news = (total - 1 downTo maxOf(0, total - 8)).toList()
                 news.forEachIndexed { i, ix ->
-                    NewsItem(vm, w, ix, w.news[ix])
+                    val n = dev.uem.em.model.NewsArchive.at(w, ix) ?: return@forEachIndexed
+                    NewsItem(vm, w, ix, n)
                     if (i < news.size - 1) Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(0.5.dp).background(Ui.line))
                 }
                 if (w.news.isEmpty()) EmptyNote("Nothing yet.")

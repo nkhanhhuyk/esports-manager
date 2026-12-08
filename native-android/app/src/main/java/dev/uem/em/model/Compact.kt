@@ -122,6 +122,100 @@ class IntList(capacity: Int = 4) : AbstractMutableList<Int>(), RandomAccess {
     }
 }
 
+/** A list of floats in one array (a player's rating at each season's end): no boxed number per entry. */
+class FloatList(capacity: Int = 4) : AbstractMutableList<Float>(), RandomAccess {
+    private var a = FloatArray(capacity)
+    private var n = 0
+
+    override val size: Int get() = n
+    override fun get(index: Int): Float { if (index !in 0 until n) throw IndexOutOfBoundsException("$index of $n"); return a[index] }
+    override fun set(index: Int, element: Float): Float { val o = get(index); a[index] = element; return o }
+    override fun add(index: Int, element: Float) {
+        if (index !in 0..n) throw IndexOutOfBoundsException("$index of $n")
+        if (n == a.size) a = a.copyOf(maxOf(4, n + (n shr 1) + 1))
+        System.arraycopy(a, index, a, index + 1, n - index)
+        a[index] = element; n++; modCount++
+    }
+    override fun removeAt(index: Int): Float {
+        val o = get(index)
+        System.arraycopy(a, index + 1, a, index, n - index - 1)
+        n--; modCount++
+        return o
+    }
+    override fun clear() { n = 0; modCount++ }
+    fun trim() { if (a.size > n) a = a.copyOf(n) }
+
+    companion object {
+        fun of(c: Collection<Float>): FloatList = FloatList(maxOf(1, c.size)).also { l -> for (x in c) l.add(x) }
+    }
+}
+
+/**
+ * A player's solo queue seasons ("season|mmr|games|wins|peak|k|d|a", whole numbers): eight ints per season in one
+ * array instead of a string each. Reads give the same strings back; an entry of any other shape (none are written)
+ * turns the list into an ordinary list of strings, so nothing is ever changed.
+ */
+class SoloHistory : AbstractMutableList<String>(), RandomAccess {
+    private var a = IntArray(0)
+    private var n = 0
+    private var other: ArrayList<String>? = null
+
+    override val size: Int get() = other?.size ?: n
+
+    override fun get(index: Int): String {
+        other?.let { return it[index] }
+        if (index !in 0 until n) throw IndexOutOfBoundsException("$index of $n")
+        val sb = StringBuilder(40)
+        for (j in 0 until W) { if (j > 0) sb.append('|'); sb.append(a[index * W + j]) }
+        return sb.toString()
+    }
+
+    /** The entry's eight numbers, or null if it is not exactly eight whole numbers written as such. */
+    private fun parse(s: String): IntArray? {
+        val parts = s.split('|')
+        if (parts.size != W) return null
+        val r = IntArray(W)
+        for (j in 0 until W) { val v = parts[j].toIntOrNull() ?: return null; if (v.toString() != parts[j]) return null; r[j] = v }
+        return r
+    }
+
+    private fun strings(): ArrayList<String> = other ?: ArrayList<String>(n + 4).also { l -> for (i in 0 until n) l.add(get(i)); other = l; a = IntArray(0); n = 0 }
+
+    override fun set(index: Int, element: String): String {
+        val o = get(index)
+        val r = if (other == null) parse(element) else null
+        if (r == null) { strings()[index] = element; return o }
+        System.arraycopy(r, 0, a, index * W, W)
+        return o
+    }
+
+    override fun add(index: Int, element: String) {
+        val r = if (other == null) parse(element) else null
+        if (r == null) { strings().add(index, element); modCount++; return }
+        if (index !in 0..n) throw IndexOutOfBoundsException("$index of $n")
+        if ((n + 1) * W > a.size) a = a.copyOf(maxOf(W * 4, (n + (n shr 1) + 1) * W))
+        System.arraycopy(a, index * W, a, (index + 1) * W, (n - index) * W)
+        System.arraycopy(r, 0, a, index * W, W)
+        n++; modCount++
+    }
+
+    override fun removeAt(index: Int): String {
+        other?.let { modCount++; return it.removeAt(index) }
+        val o = get(index)
+        System.arraycopy(a, (index + 1) * W, a, index * W, (n - index - 1) * W)
+        n--; modCount++
+        return o
+    }
+
+    override fun clear() { other = null; a = IntArray(0); n = 0; modCount++ }
+    fun trim() { if (other == null && a.size > n * W) a = a.copyOf(n * W) }
+
+    companion object {
+        private const val W = 8
+        fun of(c: Collection<String>): SoloHistory = SoloHistory().also { l -> l.addAll(c); l.trim() }
+    }
+}
+
 /**
  * Player stats of one competition (or its stages): an ordinary hash map while the event runs; once it is over,
  * [freeze] packs the rows into arrays (sorted keys; team, games, wins, MVPs; rating sum; the stat totals as floats).
@@ -231,6 +325,25 @@ object IntListSerializer : KSerializer<MutableList<Int>> {
     override val descriptor: SerialDescriptor get() = inner.descriptor
     override fun serialize(encoder: Encoder, value: MutableList<Int>) = encoder.encodeSerializableValue(inner, value)
     override fun deserialize(decoder: Decoder): MutableList<Int> = IntList.of(decoder.decodeSerializableValue(inner)).also { it.trim() }
+}
+
+/** Saves a [FloatList] as an ordinary list of floats (packed on the wire where the property says so, as before). */
+object FloatListSerializer : KSerializer<MutableList<Float>> {
+    private val inner = ListSerializer(Float.serializer())
+    override val descriptor: SerialDescriptor get() = inner.descriptor
+    override fun serialize(encoder: Encoder, value: MutableList<Float>) = encoder.encodeSerializableValue(inner, value)
+    override fun deserialize(decoder: Decoder): MutableList<Float> = FloatList.of(decoder.decodeSerializableValue(inner)).also { it.trim() }
+}
+
+/** A serializer whose strings are all different (not shared through the save reader's string pool). */
+interface UniqueStrings
+
+/** Saves a [SoloHistory] as an ordinary list of strings (the same bytes as before). */
+object SoloHistorySerializer : KSerializer<MutableList<String>>, UniqueStrings {
+    private val inner = ListSerializer(String.serializer())
+    override val descriptor: SerialDescriptor get() = inner.descriptor
+    override fun serialize(encoder: Encoder, value: MutableList<String>) = encoder.encodeSerializableValue(inner, value)
+    override fun deserialize(decoder: Decoder): MutableList<String> = SoloHistory.of(decoder.decodeSerializableValue(inner))
 }
 
 /** Saves a [StatMap] as an ordinary map of rows; reads it back as a hash map (packed for finished events on load). */
