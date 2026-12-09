@@ -61,9 +61,9 @@ ITEM_NOUN = {
     "codex": "a thick spell tome with glowing runes", "orb": "a glowing crystal orb in a metal cradle", "scepter": "an ornate scepter topped with a gem",
     "grimoire": "an ancient locked grimoire", "focus": "a floating crystal focus prism", "crown": "an arcane crown set with gems",
     "wand": "a slender magic wand", "lens": "a mystic lens in a brass frame",
-    "aegis": "a round shield with a radiant emblem", "plate": "a steel chest plate armour", "mantle": "a fur-lined mantle cloak",
-    "carapace": "a beetle-shell armour", "bulwark": "a large tower shield", "cuirass": "a polished breastplate cuirass",
-    "ward": "a protective amulet ward", "shroud": "a hooded shroud cloak",
+    "aegis": "a round shield with a radiant emblem", "plate": "a steel chest plate armour standing empty on an armour stand, nobody wearing it", "mantle": "a fur-lined mantle cloak draped over a wooden stand, nobody wearing it",
+    "carapace": "a beetle-shell armour", "bulwark": "a large tower shield", "cuirass": "a polished breastplate cuirass standing empty on an armour stand, nobody wearing it",
+    "ward": "a protective amulet ward", "shroud": "an empty hooded cloak hanging on a hook, nobody wearing it",
     "censer": "a swinging incense censer with smoke", "charm": "a lucky charm talisman", "banner": "a war banner on a pole",
     "locket": "a golden locket pendant", "chime": "a small set of chiming bells", "seal": "a wax seal stamp",
 }
