@@ -24,14 +24,15 @@ The pictures were drawn once with open Stable Diffusion 1.5 models on the [AI Ho
 | `corner_zoom.py OUT KEYS PREFIX` | The bottom corners of each listed original, enlarged, a few dozen to a sheet: made-up signatures, seal stamps and watermarks sit there and are too small to see on a contact sheet. |
 | `merge_out.py FROM TO [KEY ...]` | Copies the pictures of a separate small run (drawn into its own folder, for example a redraw while the main batch was still running) into the main folder, with their index entries. |
 
-Every picture was checked by eye before it shipped: on contact sheets, on enlarged chest crops of the portraits (for sportswear marks) and on enlarged bottom corners of the painted pictures (for made-up signatures). Pictures that showed a problem were listed and drawn again (with `--forget`, or in a separate small run merged with `merge_out.py`), some more than once:
+Every picture was checked by eye before it shipped: on contact sheets, on enlarged chest crops of the portraits (for sportswear marks) and on enlarged bottom corners of the painted pictures (for made-up signatures), and by a scan for pictures with white corners. Pictures that showed a problem were listed and drawn again (with `--forget`, or in a separate small run merged with `merge_out.py`), some more than once:
 
 - an armour icon with a person wearing the armour, or a person drawn instead of the object;
 - women's portraits that came out as men, and a portrait of the wrong origin or seen from behind;
 - shirts with real sportswear marks (portraits now wear plain t-shirts);
 - club emblems with made-up lettering, banners, numbers or white corners, or with a person, the wrong animal or an abstract pattern instead of the named symbol;
 - made-up signatures or seal stamps in a corner, and faint stock-photo watermarks;
-- icons drawn as a grid of several objects or in an app-icon frame, and guns on a light card.
+- icons drawn as a grid of several objects or in an app-icon frame, and guns on a light card or before a white disc;
+- round medallions drawn on white, whose corners showed white in the app's square frames.
 
 The prompts were then changed so those problems do not come back (the comments in `make_jobs.py` say which change answers which problem).
 

@@ -147,7 +147,7 @@ MASCOTS = ["a snarling wolf head", "a roaring lion head", "a tiger head", "an ea
 
 # One mascot per word clubs are named after (gamedata.json orgWords "b"); words without a creature get a symbol.
 LOGO_WORDS = {
-    "alliance": "a round shield with two crossed swords behind it", "angels": "a pair of spread feathered angel wings with a glowing halo between them", "arrows": "a bundle of three arrows tied with a cord, pointing upwards",
+    "alliance": "a round shield with two interlocking rings", "angels": "a pair of spread feathered angel wings with a glowing halo between them", "arrows": "a bundle of three arrows tied with a cord, pointing upwards",
     "aurora": "a radiant star over flowing aurora ribbons", "bears": "a roaring bear head", "bison": "a charging bison head", "blades": "two crossed swords",
     "bolts": "a lightning bolt inside a circle", "brigade": "two crossed cavalry sabres, blades up, above a five-pointed star", "bulls": "a fierce bull head with horns",
     "coalition": "three interlocking chevrons", "collective": "linked hexagons", "comets": "a comet with a long tail", "corsairs": "a ship's helm wheel with crossed sabres",
@@ -166,12 +166,14 @@ LOGO_WORDS = {
     "union": "two interlocked rings", "valkyries": "a valkyrie helmet with wings", "vipers": "a viper head with fangs", "vortex": "a swirling vortex",
     "warriors": "a warrior helmet with crossed axes", "wolves": "a snarling wolf head", "wyverns": "a wyvern", "zenith": "a star above a mountain peak",
 }
-# Extra negatives for words whose first drawings showed a person, a rider, a hand or two animals instead of the symbol, an
-# abstract wheel, or a faint stock-photo watermark ("dreamstime").
+# Extra negatives for words whose first drawings showed a person, a rider, a hand or two animals instead of the symbol, a
+# grainy background, or a faint stock-photo watermark ("dreamstime"). Alliance keeps the drawing from this description
+# and these negatives: two later tries ("two large interlocking chain links", then "a round shield with two crossed
+# swords behind it", with more negatives) drew a faint watermark, then a sword with a cross on its pommel.
 STOCK = "stock photo, dreamstime, shutterstock, faint text"
 LOGO_NEG_EXTRA = {"angels": "woman, girl, person, face, body", "empire": "woman, girl, person, face",
                   "brigade": "soldier, person, face, animal, dog, deer, texture, noise, " + STOCK, "mustangs": "rider, person, saddle, coin",
-                  "rebels": "hand, fingers, fist, person, " + STOCK, "alliance": "texture, grunge, noise, wheel, mandala, abstract pattern, " + STOCK,
+                  "rebels": "hand, fingers, fist, person, " + STOCK, "alliance": "texture, grunge, noise",
                   "arrows": "compass, " + STOCK}
 # Generic emblems whose first drawings had a stock-photo watermark, a faint word or a lettered banner.
 EMBLEM_NEG_EXTRA = {4: "texture, grunge, noise, stock photo", 10: "stock photo, faint text", 12: "stock photo, dreamstime, shutterstock, faint text"}
