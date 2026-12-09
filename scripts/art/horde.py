@@ -51,7 +51,7 @@ def submit(job, dry=False):
     if job.get("seed"):
         params["seed"] = str(job["seed"])
     prompt = job["prompt"] + (" ### " + job["negative"] if job.get("negative") else "")
-    body = {"prompt": prompt, "params": params, "nsfw": False, "censor_nsfw": True, "trusted_workers": False,
+    body = {"prompt": prompt, "params": params, "nsfw": False, "censor_nsfw": job.get("censor", True), "trusted_workers": False,
             "slow_workers": True, "models": job.get("models") or [job.get("model", "Dreamshaper")], "r2": True, "shared": False,
             "replacement_filter": True}
     if dry:

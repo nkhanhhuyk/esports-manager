@@ -198,6 +198,10 @@ def jobs():
         j.update({"w": 512, "h": 512, "steps": 28, "cfg": 7, "sampler": "k_dpmpp_2m", "karras": True})
         if j.pop("wide", False):  # guns: drawn wide, then centred on a square of their background
             j.update({"w": 768, "h": 384, "pad": True})
+        if kind not in ("face", "char"):
+            # Objects and emblems: the horde's nudity filter keeps flagging harmless icons (censers, codices, sabres), so
+            # it is off for them; every picture is checked by eye before it ships. People keep the filter.
+            j["censor"] = False
         if kind == "face" or j["key"].startswith("weapon/cs2"):
             j.update({"models": PHOTO, "cfg": 6})
         else:
