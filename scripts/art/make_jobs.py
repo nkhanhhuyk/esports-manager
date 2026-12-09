@@ -161,7 +161,7 @@ def jobs():
     for fam, style in ITEM_FAMILY.items():
         for noun, desc in ITEM_NOUN.items():
             typ = next(t for t, ns in ITEM_TYPE.items() if noun in ns)
-            out.append({"key": f"item/{fam}/{typ}-{noun}", "prompt": f"game item icon of {desc}, {style}, a single object centered, dark vignette background", "negative": NEG_ICON, "size": 192})
+            out.append({"key": f"item/{fam}/{typ}-{noun}", "prompt": f"game item icon of {desc}, {style}, a single object centered, no people, dark vignette background", "negative": NEG_ICON, "size": 192})
     for slot, words in RUNE.items():
         for noun, desc in words.items():
             out.append({"key": f"rune/{slot}/{noun}", "prompt": f"glowing magical emblem icon of {desc}, metallic sigil with luminous accents, painted fantasy game icon, symmetrical, centered, dark background", "negative": NEG_ICON, "size": 192})

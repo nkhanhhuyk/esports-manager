@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw pictures on the AI Horde (aihorde.net) from a job list and keep small WebP copies.
 
-Usage: horde.py JOBS.json OUT_DIR [--parallel N] [--limit N]
+Usage: horde.py JOBS.json OUT_DIR [--parallel N] [--limit N] [--resume LOG] [--dry] | --reprocess [KEY_PREFIX]
 
 JOBS.json: [{"key": "char/painted/mage-1", "prompt": "...", "negative": "...", "model": "DreamShaper XL",
              "w": 1024, "h": 1024, "steps": 6, "cfg": 2, "sampler": "k_dpmpp_sde", "karras": true,
@@ -85,17 +85,32 @@ def emblem(im):
 
 
 def square(im):
-    """A wide picture (a gun) centred on a square of its own background colour (the median of its edge pixels)."""
+    """A wide picture (a gun) made square by extending its own top and bottom edges (each column repeats its edge
+    pixel, softly blurred), so gradient backgrounds continue without a seam."""
+    from PIL import ImageFilter
     w, h = im.size
     if w == h:
         return im
-    px = im.load()
-    edge = [px[x, y] for x in range(w) for y in (0, h - 1)] + [px[x, y] for y in range(h) for x in (0, w - 1)]
-    bg = tuple(sorted(c[i] for c in edge)[len(edge) // 2] for i in range(3))
     n = max(w, h)
-    sq = Image.new("RGB", (n, n), bg)
-    sq.paste(im, ((n - w) // 2, (n - h) // 2))
+    top = (n - h) // 2
+    bottom = n - h - top
+    sq = Image.new("RGB", (n, n))
+    # Average a few edge rows (less noise), stretch them over the padding, then blur the padding only.
+    t = im.crop((0, 0, w, 4)).resize((w, 1), Image.BOX).resize((w, max(1, top)), Image.NEAREST)
+    b = im.crop((0, h - 4, w, h)).resize((w, 1), Image.BOX).resize((w, max(1, bottom)), Image.NEAREST)
+    sq.paste(t.filter(ImageFilter.GaussianBlur(6)), (0, 0))
+    sq.paste(b.filter(ImageFilter.GaussianBlur(6)), (0, top + h))
+    sq.paste(im, ((n - w) // 2, top))
     return sq
+
+
+def finish(im, size, gray=False, pad=False):
+    """The small picture the app ships, from a drawn original."""
+    if gray:
+        im = emblem(im)
+    if pad:
+        im = square(im)
+    return im.resize((size, size), Image.LANCZOS)
 
 
 def save(img_bytes, path, size, gray=False, pad=False):
@@ -103,11 +118,10 @@ def save(img_bytes, path, size, gray=False, pad=False):
     orig = os.path.join(os.path.dirname(path).replace(OUT, os.path.join(OUT, "_orig"), 1), os.path.basename(path))
     os.makedirs(os.path.dirname(orig), exist_ok=True)
     im.save(orig, "WEBP", quality=92, method=4)
-    if gray:
-        im = emblem(im)
-    if pad:
-        im = square(im)
-    im = im.resize((size, size), Image.LANCZOS)
+    write_small(finish(im, size, gray, pad), path)
+
+
+def write_small(im, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     im.save(tmp, "WEBP", quality=82, method=6)
@@ -125,6 +139,18 @@ def main():
     parallel = int(args[args.index("--parallel") + 1]) if "--parallel" in args else 3
     limit = int(args[args.index("--limit") + 1]) if "--limit" in args else 10 ** 9
     jobs = json.load(open(jobs_path))
+    if "--reprocess" in args:
+        # Rebuild OUT/<key>.webp from OUT/_orig/<key>.webp for the listed jobs (optionally only keys with a prefix).
+        prefix = args[args.index("--reprocess") + 1] if len(args) > args.index("--reprocess") + 1 else ""
+        n = 0
+        for j in jobs:
+            o = os.path.join(out, "_orig", j["key"] + ".webp")
+            if j["key"].startswith(prefix) and os.path.exists(o):
+                write_small(finish(Image.open(o).convert("RGB"), j.get("size", 256), j.get("gray", False), j.get("pad", False)),
+                            os.path.join(out, j["key"] + ".webp"))
+                n += 1
+        print(f"reprocessed {n}")
+        return
     if "--dry" in args:
         for j in jobs[:limit]:
             code, r = submit(j, dry=True)
