@@ -2386,4 +2386,5 @@ warnings from `ScreenshotTest`, seen in earlier runs too. The screen tests switc
 but creating the view model switched them back on from the saved setting's default, so the tests downloaded the real
 pictures from their sites; downloads still running when the test ended printed the warnings. The view model now keeps
 the setting already in place when nothing is saved (on the phone nothing changes: pictures stay on until switched off in
-Settings), and `BoxSettingsShotTest` checks that the tests stay offline. The suite ran before this one-line change.
+Settings), and `BoxSettingsShotTest` checks that the tests stay offline. The suite ran before this one-line change; the
+seven screen tests (10 tests) ran again after it and pass, with no download in their logs.

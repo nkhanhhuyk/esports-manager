@@ -286,7 +286,7 @@ debuggable) and debug (20 MB) APKs built and signature-checked; not run on a dev
 ### December 2026 build (packed statistics, a season of grace for import limits, death timers by level)
 
 Full unit suite: 231 tests, 21 skipped (opt-in probes), no failures, 52 minutes. The screen tests had been downloading
-real pictures (see UPGRADE_REPORT.md); they now stay offline. New tests: `RespawnTest` and `LevelCurveTest` (each MOBA's death timers by level and game time,
+real pictures (see UPGRADE_REPORT.md); they now stay offline, and the seven of them ran again and pass. New tests: `RespawnTest` and `LevelCurveTest` (each MOBA's death timers by level and game time,
 and shown levels that follow pro games; see UPGRADE_REPORT.md), `FanMarketTest` (fan bases grow toward their market and
 settle back when above it), `PerfLogTest` (the performance log's summary and CSV); `ImportRulesTest` adds the season of
 grace and `CompactTest` the packed season lines and event statistics. New opt-in probes: `RoundTripProbeTest` (a real
