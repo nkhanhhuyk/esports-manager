@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Copy drawn pictures into the app (assets/art/<key>.webp) and write assets/art/index.txt; or make a contact sheet.
 
-Usage: import_art.py OUT_DIR ASSETS_DIR [--no-index]  copy every OUT_DIR/<key>.webp (not _orig) and rewrite the index
-                                                     (--no-index: copy only; the app ignores pictures the index does not list)
+Usage: import_art.py OUT_DIR ASSETS_DIR [--no-index] [--skip LIST]
+         copy every OUT_DIR/<key>.webp (not _orig) and rewrite the index (--no-index: copy only; the app ignores
+         pictures the index does not list; --skip: leave out the keys listed in LIST, e.g. ones waiting to be redrawn)
        import_art.py --sheet OUT_DIR SHEET.png [prefix ...]   a labelled grid of the pictures (for review)
 """
 import os
@@ -22,9 +23,9 @@ def pictures(out):
     return sorted(found)
 
 
-def copy(out, assets, index=True):
+def copy(out, assets, index=True, skip=()):
     art = os.path.join(assets, "art")
-    pics = pictures(out)
+    pics = [p for p in pictures(out) if p.removesuffix(".webp") not in skip]
     for p in pics:
         dst = os.path.join(art, p)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -57,4 +58,7 @@ if __name__ == "__main__":
     if a and a[0] == "--sheet":
         sheet(a[1], a[2], a[3:])
     else:
-        copy(a[0], a[1], index="--no-index" not in a)
+        skip = set()
+        if "--skip" in a:
+            skip = {line.strip() for line in open(a[a.index("--skip") + 1]) if line.strip()}
+        copy(a[0], a[1], index="--no-index" not in a, skip=skip)

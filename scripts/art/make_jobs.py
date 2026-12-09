@@ -112,6 +112,11 @@ HAIR_M = ["short black hair", "neat undercut", "messy fringe", "buzz cut", "wavy
 HAIR_F = ["long straight hair", "shoulder-length bob", "ponytail", "wavy shoulder-length hair", "short pixie cut", "hair tied in a bun"]
 FACE_COUNT = {"korea": (16, 6), "china": (16, 6), "sea": (16, 6), "europe": (16, 6), "latam": (16, 6), "japan": (10, 4), "south-asia": (10, 4), "mena": (10, 4), "africa": (10, 4)}
 EXTRA = ["", "thin glasses", "", "slight smile", "", "focused expression"]
+# "thin glasses" turned every woman into a man in a first run, so the women's portraits use earrings there instead.
+EXTRA_F = ["", "small stud earrings", "", "slight smile", "", "focused expression"]
+# Sports-kit pictures pull in real sportswear marks; keep them off the jerseys.
+NEG_BRAND = "adidas, nike, puma, sponsor logo, brand logo, crest, badge, three stripes, printed text"
+NEG_MAN = "man, male, beard, moustache, stubble"
 JERSEY = ["navy", "charcoal", "black", "dark red", "dark green", "dark purple"]
 
 MASCOTS = ["a snarling wolf head", "a roaring lion head", "a tiger head", "an eagle head", "a diving falcon", "a raven with spread wings",
@@ -181,12 +186,13 @@ def jobs():
             for n in range(1, count + 1):
                 country = countries[(n - 1 + (3 if g == "f" else 0)) % len(countries)]
                 who = "young man" if g == "m" else "young woman"
-                extra = EXTRA[(n * 2 + (1 if g == "f" else 0)) % len(EXTRA)]
+                extra = (EXTRA if g == "m" else EXTRA_F)[(n * 2 + (1 if g == "f" else 0)) % len(EXTRA)]
                 jersey = JERSEY[(n + len(region)) % len(JERSEY)]
                 p = (f"studio portrait photo of a {who} from {country}, a professional esports player, {hairs[(n - 1) % len(hairs)]}"
                      f"{', ' + extra if extra else ''}, wearing a plain {jersey} team jersey without logos, gaming headset around the neck, "
                      f"soft studio lighting, dark grey background, head and shoulders, sharp focus, natural skin texture")
-                out.append({"key": f"face/{region}/{g}-{n}", "prompt": p, "negative": NEG_PHOTO, "size": 256})
+                neg = NEG_PHOTO + ", " + NEG_BRAND + (", " + NEG_MAN if g == "f" else "")
+                out.append({"key": f"face/{region}/{g}-{n}", "prompt": p, "negative": neg, "size": 256})
     for word, m in LOGO_WORDS.items():
         out.append({"key": f"logo/{word}", "prompt": f"esports team mascot logo of {m}, white emblem on a solid black background, flat vector style, bold thick outlines, clean shapes, centered", "negative": NEG_LOGO, "size": 256, "gray": True})
     for i, m in enumerate(GENERIC_EMBLEMS, 1):
