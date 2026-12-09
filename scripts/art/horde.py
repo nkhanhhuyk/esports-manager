@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Draw pictures on the AI Horde (aihorde.net) from a job list and keep small WebP copies.
 
-Usage: horde.py JOBS.json OUT_DIR [--parallel N] [--limit N] [--resume LOG] [--dry] | --reprocess [KEY_PREFIX]
+Usage: horde.py JOBS.json OUT_DIR [--parallel N] [--limit N] [--resume LOG] [--dry]
+       horde.py JOBS.json OUT_DIR --reprocess [KEY_PREFIX]   rebuild the small copies from OUT_DIR/_orig
+       horde.py JOBS.json OUT_DIR --forget LIST LOG          draw the keys in LIST afresh on the next run
 
 JOBS.json: [{"key": "char/painted/mage-1", "prompt": "...", "negative": "...", "model": "DreamShaper XL",
              "w": 1024, "h": 1024, "steps": 6, "cfg": 2, "sampler": "k_dpmpp_sde", "karras": true,
@@ -151,6 +153,37 @@ def main():
                 n += 1
         print(f"reprocessed {n}")
         return
+    if "--forget" in args:
+        # --forget LIST LOG: draw the listed keys afresh. Their pictures (and _orig) and index entries are removed, a
+        # request still queued for them is cancelled, and "forget KEY" lines in LOG stop a later --resume of LOG from
+        # collecting their earlier requests. Run it while no batch is writing to OUT.
+        i = args.index("--forget")
+        keys = [line.strip() for line in open(args[i + 1]) if line.strip()]
+        log = args[i + 2]
+        last = {}
+        for line in open(log):
+            p = line.split()
+            if len(p) >= 3 and p[0] == "submitted" and p[2].startswith("id="):
+                last[p[1]] = p[2][3:]
+            elif len(p) == 2 and p[0] == "forget":
+                last.pop(p[1], None)
+        idx_path = os.path.join(out, "index.json")
+        index = json.load(open(idx_path)) if os.path.exists(idx_path) else {}
+        removed = cancelled = 0
+        with open(log, "a") as f:
+            for k in keys:
+                for sub in ("", "_orig"):
+                    p = os.path.join(out, sub, k + ".webp")
+                    if os.path.exists(p):
+                        os.remove(p); removed += 1
+                index.pop(k, None)
+                if k in last:
+                    call("DELETE", f"/generate/status/{last[k]}", timeout=20); cancelled += 1
+                f.write(f"forget {k}\n")
+        with open(idx_path + ".tmp", "w") as f: json.dump(index, f, indent=1, sort_keys=True)
+        os.replace(idx_path + ".tmp", idx_path)
+        print(f"forgot {len(keys)} keys: {removed} files removed, {cancelled} earlier requests cancelled")
+        return
     if "--dry" in args:
         for j in jobs[:limit]:
             code, r = submit(j, dry=True)
@@ -167,6 +200,8 @@ def main():
             parts = line.split()
             if len(parts) >= 3 and parts[0] == "submitted" and parts[2].startswith("id="):
                 resumed[parts[1]] = parts[2][3:]
+            elif len(parts) == 2 and parts[0] == "forget":
+                resumed.pop(parts[1], None)
     live = {}  # request id -> (job, submitted at)
 
     def stop(*_):
