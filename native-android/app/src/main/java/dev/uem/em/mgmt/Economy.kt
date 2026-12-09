@@ -234,7 +234,8 @@ object Economy {
         Holds.migrate(w)
         // Older saves: the clubs' earlier names and the career records' teams join as dormant historical teams (once).
         if (src != null && w.histTeams < 1) { dev.uem.em.gen.HistoricalTeams.add(w, src); w.histTeams = 1 }
-        if (w.staff.isNotEmpty()) { Staffing.migrate(w, src); SalaryCap.plan(w, w.season); return }
+        // Clubs over their import limit in a save from before the season of grace get it now (see Imports).
+        if (w.staff.isNotEmpty()) { Staffing.migrate(w, src); SalaryCap.plan(w, w.season); Imports.review(w); return }
         val rng = Rng.derive(w.seed, "staff-setup")
         Staffing.setup(w, src)
         for (team in w.teams) {

@@ -1,7 +1,11 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.Dates
 import dev.uem.em.core.clamp
+import dev.uem.em.core.formatMoney
 import dev.uem.em.data.GameData
+import dev.uem.em.model.Message
+import dev.uem.em.model.News
 import dev.uem.em.model.Player
 import dev.uem.em.model.Team
 import dev.uem.em.model.World
@@ -71,8 +75,12 @@ object Chemistry {
  * ahead, or by the commissioner). A player is local when one of their nationalities is of the league's region: years
  * abroad count toward a nationality (five seasons in a country, see [Naturalise]) but no longer make a player local on
  * their own. Imports need a work visa after they join a team from another region, so they cannot play for the first weeks.
- * A club over the limit after a stricter rule keeps the contracts it has (as under a hard salary cap) but cannot sign or
- * renew another import, and only the limit's number of imports can be in a lineup.
+ *
+ * A club over its limit (a stricter rule, a promotion, the commissioner's change, a new world's real rosters) gets one
+ * season to get within it: until that season ends all its imports keep playing, but it cannot sign or renew another
+ * import. AI clubs list the imports they would lose; the user hears the deadline, and again when the summer window opens
+ * and in September. Imports still over the limit when the next season begins are released by the league: the
+ * substitutes first, then the weakest, with their contracts paid off.
  */
 object Imports {
     fun leagueOf(w: World, team: Team) = w.leagues.getOrNull(team.leagueId)
@@ -121,9 +129,30 @@ object Imports {
         return !local(p, regions)
     }
 
-    /** Imports on a club's roster (everyone under contract there, substitutes and loanees included). */
-    fun onRoster(w: World, team: Team, except: Collection<Int> = emptyList()): Int =
-        team.roster.count { it !in except && w.players[it].let { p -> !p.retired && p.teamId == team.id && isImport(w, p, team) } }
+    /**
+     * Imports a club counts toward the limit: its roster (substitutes and players on loan there included) and its own
+     * players out on loan elsewhere, who come back when the season ends.
+     */
+    fun onRoster(w: World, team: Team, except: Collection<Int> = emptyList()): Int {
+        val regions = localRegions(w, team) ?: return 0
+        var n = 0
+        for (id in team.roster) { val p = w.players[id]; if (id !in except && !p.retired && p.teamId == team.id && !local(p, regions)) n++ }
+        for (id in loansOut(w, team)) { val p = w.players[id]; if (id !in except && !p.retired && p.loanFrom == team.id && !local(p, regions)) n++ }
+        return n
+    }
+
+    private val NONE = IntArray(0)
+
+    /** The club's players out on loan (an index of the world's loans, built again after a loan starts or ends). */
+    private fun loansOut(w: World, team: Team): IntArray {
+        val idx = w.loansOut ?: HashMap<Int, IntArray>().also { m ->
+            val by = HashMap<Int, ArrayList<Int>>()
+            for (p in w.players) if (p.loanFrom >= 0 && !p.retired) by.getOrPut(p.loanFrom) { ArrayList() }.add(p.id)
+            for ((k, v) in by) m[k] = v.toIntArray()
+            w.loansOut = m
+        }
+        return idx[team.id] ?: NONE
+    }
 
     /**
      * Why [p] cannot join [team] under its league's import limit (null: the move is allowed). [leaving] are players the
@@ -136,8 +165,9 @@ object Imports {
         val others = onRoster(w, team, leaving + p.id)
         if (others < cap) return null
         val lg = leagueOf(w, team)?.short ?: "The league"
-        return if (p.teamId == team.id) "$lg now allows $cap import${if (cap == 1) "" else "s"} on a roster and ${team.name} have $others others: ${p.handle} (an import) cannot be given a new contract."
-        else "$lg allows $cap import${if (cap == 1) "" else "s"} on a roster, substitutes included: ${team.name} already have $others. ${p.handle} would be an import there."
+        val grace = if (inGrace(w, team)) " ${team.name} have until the end of ${team.importGrace} to get within the limit." else ""
+        return if (p.teamId == team.id) "$lg now allows $cap import${if (cap == 1) "" else "s"} on a roster and ${team.name} have $others others: ${p.handle} (an import) cannot be given a new contract.$grace"
+        else "$lg allows $cap import${if (cap == 1) "" else "s"} on a roster, substitutes included: ${team.name} already have $others. ${p.handle} would be an import there.$grace"
     }
 
     /** Whether the club may take [p] without breaking the limit. */
@@ -161,6 +191,8 @@ object Imports {
             r.note = (r.note + " Imports on a roster: ${capText(r.imports)} → ${capText(v)}, set by the commissioner.").trim()
             r.imports = v; r.importsNext = -2
         }
+        // Clubs over the new limit get a season to get within it (academy leagues follow their league: all are checked).
+        review(w)
     }
 
     fun capText(c: Int) = if (c < 0) "no limit" else "at most $c import${if (c == 1) "" else "s"} on the roster"
@@ -177,5 +209,163 @@ object Imports {
         val regions = localRegions(w, team) ?: return { true }
         val n = onRoster(w, team)
         return { p -> (if (p.teamId == team.id) n - 1 else n) < cap || local(p, regions) }
+    }
+
+    // ------------------------------------------------------------------ a season to get within the limit
+
+    /** Whether [team] is in a grace season: over its limit, with until the end of [Team.importGrace] to get within it. */
+    fun inGrace(w: World, team: Team): Boolean = team.importGrace > 0 && team.importGrace >= w.season
+
+    /**
+     * Imports allowed in a lineup: the limit, or in a grace season as many as the club had when it began (they all keep
+     * playing until it ends).
+     */
+    fun lineupCap(w: World, team: Team): Int {
+        val cap = cap(w, team)
+        return if (cap >= 0 && inGrace(w, team)) maxOf(cap, team.importGraceCap) else cap
+    }
+
+    /**
+     * The last season of a grace that begins today: a season with transfer windows to use. This season while its winter
+     * window is open or still ahead, else the next (a new world's first season has no transfers: the next).
+     */
+    fun graceEnd(w: World): Int = if (!Market.frozen(w) && w.day <= Dates.day(w.season, 1, 12)) w.season else w.season + 1
+
+    /** The limit a club in a grace season has to meet when it ends (the one it was given for, or a looser one since). */
+    private fun target(w: World, team: Team): Int {
+        val cap = cap(w, team)
+        return if (cap < 0) -1 else maxOf(cap, team.importGraceLimit)
+    }
+
+    /** Where a club over its limit stands for the end of its grace. */
+    class Outlook(val limit: Int, val until: Int, val imports: Int, val leaving: List<Player>, val released: List<Player>)
+
+    // The order a club over the limit loses imports in: the substitutes first, then the weakest.
+    private val releaseOrder = compareBy<Pair<Player, Boolean>>({ it.second }, { it.first.ca })
+
+    /**
+     * How a club over its limit stands for the end of its grace (null: within the limit). Imports whose contracts end by
+     * then leave, and so do players on loan there; the club's own players out on loan come back. Of the rest, the ones
+     * over the limit would be released: the substitutes first, then the weakest.
+     */
+    fun outlook(w: World, team: Team): Outlook? {
+        val limit = target(w, team)
+        if (limit < 0) return null
+        val regions = localRegions(w, team) ?: return null
+        val until = if (inGrace(w, team)) team.importGrace else graceEnd(w)
+        val all = ArrayList<Player>()
+        for (id in team.roster) { val p = w.players[id]; if (!p.retired && p.teamId == team.id && !local(p, regions)) all.add(p) }
+        for (id in loansOut(w, team)) { val p = w.players[id]; if (!p.retired && p.loanFrom == team.id && !local(p, regions)) all.add(p) }
+        if (all.size <= limit) return null
+        val leaving = all.filter { (it.loanFrom >= 0 && it.loanFrom != team.id) || it.contractEnd <= until }
+        val stay = all.filter { it !in leaving }.map { it to (it.id in team.lineup) }.sortedWith(releaseOrder).map { it.first }
+        return Outlook(limit, until, all.size, leaving, stay.take(maxOf(0, stay.size - limit)))
+    }
+
+    private fun imports(n: Int) = "$n import${if (n == 1) "" else "s"}"
+
+    private fun names(ps: List<Player>): String = when (ps.size) {
+        0 -> ""
+        1 -> ps[0].handle
+        else -> ps.dropLast(1).joinToString(", ") { it.handle } + " and " + ps.last().handle
+    }
+
+    /**
+     * Each week, as a season begins and when the commissioner changes a limit: a club within its league's limit ends its
+     * grace; a club over it without one (a stricter limit, a promotion, a new world's real rosters), or in a grace for a
+     * looser limit, gets a season to get within it.
+     */
+    fun review(w: World) {
+        for (team in w.teams) {
+            if (!team.active) { if (team.importGrace != 0) clearGrace(team); continue }
+            val cap = cap(w, team)
+            if (cap < 0 || onRoster(w, team) <= cap) { if (team.importGrace != 0) endGrace(w, team, cap); continue }
+            if (inGrace(w, team) && team.importGraceLimit <= cap) continue
+            startGrace(w, team, cap)
+        }
+    }
+
+    private fun clearGrace(team: Team) { team.importGrace = 0; team.importGraceLimit = -1; team.importGraceCap = -1 }
+
+    /** A club back within its limit (or with no limit now): the grace ends, and the user hears it. */
+    private fun endGrace(w: World, team: Team, cap: Int) {
+        val was = inGrace(w, team)
+        clearGrace(team)
+        if (!was || !w.isUserTeam(team.id)) return
+        val lg = leagueOf(w, team)?.short ?: "The league"
+        w.inbox.add(Message(w.day, lg, "Within the import limit",
+            if (cap < 0) "$lg has no import limit now: ${team.name}'s imports are safe, and the season of grace is over."
+            else "${team.name} are within $lg's limit of ${imports(cap)} again: no import will be released, and imports can be signed and renewed while there is room."))
+    }
+
+    /**
+     * A club over its limit gets a season to get within it (a stricter limit while in a grace starts it again): its
+     * imports keep playing but none can be signed or renewed. AI clubs list the imports they would lose; the user hears
+     * the deadline and who would go as things stand.
+     */
+    private fun startGrace(w: World, team: Team, cap: Int) {
+        val n = onRoster(w, team)
+        val again = inGrace(w, team)
+        team.importGrace = if (again) maxOf(team.importGrace, graceEnd(w)) else graceEnd(w)
+        team.importGraceLimit = cap
+        team.importGraceCap = if (again) maxOf(team.importGraceCap, n) else n
+        val o = outlook(w, team)
+        if (!w.isUserTeam(team.id)) { o?.released?.forEach { it.listed = true }; return }
+        val lg = leagueOf(w, team)?.short ?: "The league"
+        val until = team.importGrace
+        val onLoan = loansOut(w, team).count { id -> w.players[id].let { !it.retired && it.loanFrom == team.id && isImport(w, it, team) } }
+        w.inbox.add(Message(w.day, lg, "Over the import limit: until the end of $until to fix it",
+            "$lg allows ${imports(cap)} on a roster, substitutes included, and ${team.name} have $n" +
+                (if (onLoan > 0) " ($onLoan out on loan: they come back when the season ends). " else ". ") +
+                "You have until the end of the $until season to get within the limit. Until then all $n can play, but no import can be signed or renewed. " +
+                "Imports whose contracts end by then leave anyway. Any import still over the limit when ${until + 1} begins is released by the league, the substitutes first and then the weakest, with their contracts paid off. " +
+                if (o == null || o.released.isEmpty()) "As things stand, contracts ending bring the roster within the limit." else "As things stand, ${names(o.released)} would be released."))
+    }
+
+    /**
+     * Each month: AI clubs in a grace season keep the imports they would lose on the market; the user's clubs hear where
+     * they stand when the summer window is open (June) and in September.
+     */
+    fun monthly(w: World) {
+        val month = Dates.month(w.day)
+        for (team in w.teams) {
+            if (!team.active || !inGrace(w, team)) continue
+            val o = outlook(w, team) ?: continue
+            if (!w.isUserTeam(team.id)) { for (p in o.released) p.listed = true; continue }
+            if ((month != 6 && month != 9) || o.released.isEmpty()) continue
+            val lg = leagueOf(w, team)?.short ?: "The league"
+            val how = when {
+                Market.inWindow(w) -> "The transfer window is open until 20 June: sell them, or release them from their pages."
+                o.until > w.season || Dates.month(w.day) < 5 -> "Sell them in the next transfer window, or release them from their pages."
+                else -> "No transfer window opens before then: release them from their pages, or the league will."
+            }
+            w.inbox.add(Message(w.day, lg, "Import limit: ${o.released.size} still too many",
+                "${team.name} must be within $lg's limit of ${imports(o.limit)} when ${o.until + 1} begins. As things stand, ${names(o.released)} would be released then, with their contracts paid off. $how"))
+        }
+    }
+
+    /**
+     * As a season begins (after contracts end and loans return): a club whose grace is over and still over its limit
+     * loses the extra imports, since the league registers only the limit. The substitutes go first, then the weakest,
+     * released with their contracts paid off (as a release by the club).
+     */
+    fun enforce(w: World) {
+        for (team in w.teams) {
+            if (team.importGrace == 0 || team.importGrace >= w.season) continue
+            val limit = target(w, team)
+            clearGrace(team)
+            if (!team.active || limit < 0) continue
+            val regions = localRegions(w, team) ?: continue
+            val imps = team.roster.map { w.players[it] }.filter { !it.retired && it.teamId == team.id && !local(it, regions) }
+            if (imps.size <= limit) continue
+            val out = imps.map { it to (it.id in team.lineup) }.sortedWith(releaseOrder).map { it.first }.take(imps.size - limit)
+            var paid = 0.0
+            for (p in out) { paid += p.salary * (maxOf(0, p.contractEnd - w.season) + 0.5) * 0.5; Market.release(w, p.id) }
+            val lg = leagueOf(w, team)?.short ?: "The league"
+            val who = names(out)
+            w.news.add(News(w.day, "${team.name} release $who", "$lg's import limit: ${team.name} had a season to get within ${imports(limit)} and still had ${imps.size}. $who ${if (out.size == 1) "leaves" else "leave"} the club as ${if (out.size == 1) "a free agent" else "free agents"}.", listOf(team.id)))
+            if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, lg, "Imports released: the import limit",
+                "$lg registers at most ${imports(limit)} and ${team.name}'s season of grace is over: $who ${if (out.size == 1) "is" else "are"} released, with ${formatMoney(paid)} paid off. Sign a replacement from the free agents if the lineup is short."))
+        }
     }
 }

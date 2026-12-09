@@ -23,6 +23,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import dev.uem.em.model.openLine
 
 /**
  * Time advance. Each day: competitions start when their entrants are known, then all of the day's
@@ -292,7 +293,7 @@ object Advance {
                     sub(2) { dev.uem.em.mgmt.Staffing.monthly(w) }
                     if (Dates.month(d) == 9) { dev.uem.em.mgmt.Market.contractReminders(w); dev.uem.em.mgmt.Staffing.reminders(w) }
                 } }
-                step("deals") { timed(3) { sub(3) { dev.uem.em.mgmt.Deals.monthly(w) } } }
+                step("deals") { timed(3) { sub(3) { dev.uem.em.mgmt.Deals.monthly(w); dev.uem.em.mgmt.Imports.monthly(w) } } }
                 step("supporters") { timed(3) { sub(4) { dev.uem.em.mgmt.Supporters.monthly(w) } } }
                 step("amateur ladders") { timed(3) { sub(5) { dev.uem.em.mgmt.SoloQueue.monthlyAmateurs(w) } } }
             }
@@ -300,7 +301,7 @@ object Advance {
                 step("box score paging") { timed(3) { sub(6) { BoxStore.pageOut(w) } } }
                 step("weekly development") { timed(3) { sub(7) { dev.uem.em.mgmt.Development.weekly(w); dev.uem.em.mgmt.Peaks.weekly(w) } } }
                 step("mentoring") { timed(3) { sub(8) { dev.uem.em.mgmt.Mentoring.weekly(w) } } }
-                step("ambitions") { timed(3) { sub(9) { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.weekly(w) } } }
+                step("ambitions") { timed(3) { sub(9) { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.weekly(w); dev.uem.em.mgmt.Imports.review(w) } } }
                 step("breaks") { timed(3) { sub(10) { dev.uem.em.mgmt.Extras.weeklyBreaks(w) } } }
                 step("scouting") { timed(3) { sub(11) { dev.uem.em.mgmt.Extras.weeklyScouting(w) } } }
                 // Scrims: the teams' week and the pairings, then the blocks played (reading the world only), then
@@ -370,7 +371,7 @@ object Advance {
             val p = w.players[l.playerId]
             val tid = teamIds[l.team]
             val won = l.team == g.winner
-            val sl = p.stats.lastOrNull { it.season == w.season && it.titleId == t.id && it.teamId == tid } ?: SeasonLine(w.season, t.id, tid, s = DoubleArray(nStats)).also { p.stats.add(it) }
+            val sl = p.stats.openLine(w.season, t.id, tid) ?: SeasonLine(w.season, t.id, tid, s = DoubleArray(nStats)).also { p.stats.add(it) }
             sl.gp++
             if (won) sl.w++ else sl.l++
             sl.ratingSum += l.rating
@@ -420,7 +421,7 @@ object Advance {
         // What each team showed: the next opponents' drafts read it (MOBAs with a ban / pick draft).
         if (t.isMoba && t.draft.mode == "sequential") for (s in 0..1) if (teamIds[s] >= 0) dev.uem.em.sim.SeriesIntel.remember(w.teams[teamIds[s]].shown, o.record.games, s)
         if (o.mvp >= 0) {
-            w.players[o.mvp].stats.lastOrNull { it.season == w.season && it.titleId == t.id }?.let { it.mvps++ }
+            w.players[o.mvp].stats.openLine(w.season, t.id)?.let { it.mvps++ }
             c.pstats[o.mvp]?.let { it.m++ }
             c.stageStat(f.stageIdx, o.mvp)?.let { it.m++ }
         }
@@ -500,6 +501,8 @@ object Advance {
         dev.uem.em.mgmt.Deals.returnLoans(w)
         dev.uem.em.mgmt.Deals.executePreContracts(w)
         dev.uem.em.mgmt.Market.seasonEnd(w, rng)
+        // Clubs whose season of grace is over and still over their import limit lose the extra imports.
+        dev.uem.em.mgmt.Imports.enforce(w)
         for (p in w.players) if (!p.retired && p.teamId < 0 && Dates.ageAt(p.birth, w.day) >= 33 && rng.chance(0.4)) p.retiredSeason = w.season
         // Staff: growth, reputation, contracts, the coaching carousel; retired players may join the staff.
         dev.uem.em.mgmt.Staffing.seasonEnd(w, rng)
@@ -519,11 +522,15 @@ object Advance {
         dev.uem.em.mgmt.SalaryCap.plan(w, w.season)
         dev.uem.em.mgmt.Circuits.plan(w, w.season)
         dev.uem.em.comp.CustomComps.rollover(w)
+        // Clubs over their import limit as the season begins (new limits, promotions) get the season to get within it.
+        dev.uem.em.mgmt.Imports.review(w)
         if (!w.sacked) dev.uem.em.mgmt.Career.setupBoard(w)
         dev.uem.em.mgmt.Extras.seasonPreview(w)
         w.news.add(News(w.day, "Season ${w.season} begins", "The ${w.season} calendar is out: three splits, First Stand, MSI and Worlds."))
         w.rebuildSchedule()
-        // Events, news and solo queue weeks from two seasons ago are packed from now on.
+        // Events, news and solo queue weeks from two seasons ago are packed from now on; players' lines of the season
+        // just finished at once (only this season's lines change).
+        dev.uem.em.model.SeasonLines.packAll(w)
         dev.uem.em.model.CompPacking.packOld(w)
         dev.uem.em.model.NewsArchive.packOld(w)
         dev.uem.em.model.SoloArchive.packOld(w)

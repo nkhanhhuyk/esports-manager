@@ -34,8 +34,9 @@ object Lineups {
         }
         val slots = IntArray(roles.size) { -1 }
         val used = HashSet<Int>()
-        // League import limit: once the lineup holds the allowed number of imports, other imports are skipped.
-        val cap = dev.uem.em.mgmt.Imports.cap(w, team)
+        // League import limit: once the lineup holds the allowed number of imports, other imports are skipped (a club
+        // in its season of grace fields all the imports it had).
+        val cap = dev.uem.em.mgmt.Imports.lineupCap(w, team)
         var imports = 0
         // Main positions first, then second positions, then (only for a slot nobody can play) anyone.
         fun pass(tier: Int) {

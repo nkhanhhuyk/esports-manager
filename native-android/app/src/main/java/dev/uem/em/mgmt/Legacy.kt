@@ -83,8 +83,8 @@ object Legacy {
         val pastYears = if (pastFirst == null || pastLast == null) 0 else (pastLast - pastFirst + 1).coerceAtMost(15)
         var played = 0; var last = Int.MIN_VALUE; var games = 0; var ordered = true
         // Season lines are kept in season order: count each season once (a set only if they are not).
-        for (s in p.stats) { games += s.gp; if (s.season < last) ordered = false; if (s.season != last) { played++; last = s.season } }
-        if (!ordered) played = p.stats.map { it.season }.distinct().size
+        p.stats.forEachHead { season, _, _, gp -> games += gp; if (season < last) ordered = false; if (season != last) { played++; last = season } }
+        if (!ordered) { val seen = HashSet<Int>(); p.stats.forEachHead { season, _, _, _ -> seen.add(season) }; played = seen.size }
         val seasons = pastYears + played
         val longevity = seasons * 1.5
         val volume = games / 40.0

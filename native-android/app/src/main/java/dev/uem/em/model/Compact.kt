@@ -217,46 +217,90 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
 }
 
 /**
+ * Whole numbers in a byte array, a few bits at a time (zigzag, so small negatives stay short too): a player's kills in
+ * a season take one byte, a season's gold three. With exact eight-byte doubles for anything that is not a whole number.
+ */
+class VarOut(capacity: Int = 64) {
+    var a = ByteArray(capacity); private set
+    var n = 0; private set
+    private fun room(k: Int) { if (n + k > a.size) a = a.copyOf(maxOf(a.size * 2, n + k)) }
+    fun long(v: Long) {
+        room(10)
+        var x = (v shl 1) xor (v shr 63)
+        while (x and 0x7FL.inv() != 0L) { a[n++] = ((x and 0x7F) or 0x80).toByte(); x = x ushr 7 }
+        a[n++] = x.toByte()
+    }
+    fun int(v: Int) = long(v.toLong())
+    fun double(v: Double) { room(8); val b = java.lang.Double.doubleToRawLongBits(v); for (i in 0 until 8) a[n++] = (b ushr (8 * i)).toByte() }
+    /**
+     * Stat totals: as whole numbers when every one is a whole number (all of them in practice), otherwise as doubles,
+     * so packing never changes a number. The count and the way they are written come first.
+     */
+    fun stats(v: DoubleArray) {
+        val whole = v.all { wholeNumber(it) }
+        int(v.size * 2 + if (whole) 0 else 1)
+        if (whole) for (x in v) long(x.toLong()) else for (x in v) double(x)
+    }
+    /** Bytes written before, to go on after them. */
+    fun append(b: ByteArray) { room(b.size); System.arraycopy(b, 0, a, n, b.size); n += b.size }
+    fun bytes(): ByteArray = a.copyOf(n)
+
+    companion object {
+        /** A whole number a long holds exactly (and not minus zero, which would come back as zero). */
+        fun wholeNumber(x: Double) = x == Math.rint(x) && Math.abs(x) < 1e15 && !(x == 0.0 && 1 / x < 0)
+    }
+}
+
+/** Reads what [VarOut] wrote, from [p] on. */
+class VarIn(@JvmField val a: ByteArray, @JvmField var p: Int) {
+    fun long(): Long {
+        var x = 0L; var s = 0
+        while (true) { val b = a[p++].toInt(); x = x or ((b and 0x7F).toLong() shl s); if (b and 0x80 == 0) break; s += 7 }
+        return (x ushr 1) xor -(x and 1)
+    }
+    fun int(): Int = long().toInt()
+    fun double(): Double { var b = 0L; for (i in 0 until 8) b = b or ((a[p++].toLong() and 0xFF) shl (8 * i)); return java.lang.Double.longBitsToDouble(b) }
+    fun skip() { while (a[p++].toInt() and 0x80 != 0) { } }
+    fun stats(): DoubleArray {
+        val h = int(); val n = h shr 1
+        return if (h and 1 == 0) DoubleArray(n) { long().toDouble() } else DoubleArray(n) { double() }
+    }
+}
+
+/**
  * Player stats of one competition (or its stages): an ordinary hash map while the event runs; once it is over,
- * [freeze] packs the rows into arrays (sorted keys; team, games, wins, MVPs; rating sum; the stat totals as floats).
- * Reading a packed row builds a fresh [CompStats]; any change unpacks the map first, so nothing is ever lost.
+ * [freeze] packs the rows (sorted keys and, in one byte array, each row's team, games, wins, MVPs, exact rating sum and
+ * stat totals as variable-length whole numbers: about half the memory of floats in arrays). Reading a packed row
+ * builds a fresh [CompStats]; any change unpacks the map first, so nothing is ever lost.
  */
 class StatMap : AbstractMutableMap<Int, CompStats>() {
     private var live: HashMap<Int, CompStats>? = HashMap()
-    private var ks = IntArray(0)
-    private var ints = IntArray(0)
-    private var rs = DoubleArray(0)
-    // The stat totals: as floats when every one of them is exactly a float (whole numbers and halves, nearly always),
-    // otherwise as doubles, so packing never changes a number.
-    private var vf: FloatArray? = null
-    private var vd: DoubleArray? = null
-    private var width = 0
+    private var ks = EMPTY_INTS
+    private var offs = EMPTY_INTS
+    private var data = EMPTY_BYTES
 
     val packed: Boolean get() = live == null
 
-    /** Pack the rows (the competition is over). Rows of different widths (very old saves) stay as they are. */
+    /** Pack the rows (the competition is over). */
     fun freeze() {
         val m = live ?: return
-        val wd = m.values.firstOrNull()?.v?.size ?: 0
-        if (m.values.any { it.v.size != wd }) return
         val keys = m.keys.toIntArray().also { it.sort() }
-        val k = keys.size
-        val ii = IntArray(k * 4); val rr = DoubleArray(k)
-        val exact = m.values.all { s -> s.v.all { it.toFloat().toDouble() == it } }
-        val ff = if (exact) FloatArray(k * wd) else null
-        val dd = if (exact) null else DoubleArray(k * wd)
+        val o = IntArray(keys.size)
+        val out = VarOut(keys.size * 32 + 16)
         for ((i, key) in keys.withIndex()) {
             val s = m[key]!!
-            ii[i * 4] = s.teamId; ii[i * 4 + 1] = s.gp; ii[i * 4 + 2] = s.w; ii[i * 4 + 3] = s.m
-            rr[i] = s.r
-            if (ff != null) for (j in 0 until wd) ff[i * wd + j] = s.v[j].toFloat() else for (j in 0 until wd) dd!![i * wd + j] = s.v[j]
+            o[i] = out.n
+            out.int(s.teamId); out.int(s.gp); out.int(s.w); out.int(s.m); out.double(s.r); out.stats(s.v)
         }
-        ks = keys; ints = ii; rs = rr; vf = ff; vd = dd; width = wd
+        ks = keys; offs = o; data = out.bytes()
         live = null
     }
 
-    private fun stat(i: Int, j: Int): Double = vf?.let { it[i * width + j].toDouble() } ?: vd!![i * width + j]
-    private fun row(i: Int) = CompStats(ints[i * 4], ints[i * 4 + 1], ints[i * 4 + 2], rs[i], ints[i * 4 + 3], DoubleArray(width) { stat(i, it) })
+    private fun row(i: Int): CompStats {
+        val r = VarIn(data, offs[i])
+        val team = r.int(); val gp = r.int(); val wins = r.int(); val m = r.int(); val rs = r.double()
+        return CompStats(team, gp, wins, rs, m, r.stats())
+    }
 
     /** Back to a hash map (a change to a finished event). */
     fun thaw(): HashMap<Int, CompStats> {
@@ -268,18 +312,19 @@ class StatMap : AbstractMutableMap<Int, CompStats>() {
         return m
     }
 
-    private fun drop() { ks = IntArray(0); ints = IntArray(0); rs = DoubleArray(0); vf = null; vd = null; width = 0 }
+    private fun drop() { ks = EMPTY_INTS; offs = EMPTY_INTS; data = EMPTY_BYTES }
 
     /** Each row's key, team and games, without building the rows (a scan over a finished event's stats). */
     inline fun forEachHead(f: (key: Int, teamId: Int, gp: Int) -> Unit) {
         val m = liveRows()
         if (m != null) { for ((k, s) in m) f(k, s.teamId, s.gp); return }
-        val k = keyArray(); val ii = intArray()
-        for (i in k.indices) f(k[i], ii[i * 4], ii[i * 4 + 1])
+        val k = keyArray(); val r = VarIn(dataArray(), 0); val o = offArray()
+        for (i in k.indices) { r.p = o[i]; val team = r.int(); f(k[i], team, r.int()) }
     }
     @PublishedApi internal fun liveRows(): HashMap<Int, CompStats>? = live
     @PublishedApi internal fun keyArray(): IntArray = ks
-    @PublishedApi internal fun intArray(): IntArray = ints
+    @PublishedApi internal fun offArray(): IntArray = offs
+    @PublishedApi internal fun dataArray(): ByteArray = data
 
     override val size: Int get() = live?.size ?: ks.size
     override fun isEmpty(): Boolean = size == 0
@@ -304,6 +349,193 @@ class StatMap : AbstractMutableMap<Int, CompStats>() {
                 override fun remove() = throw UnsupportedOperationException("a finished competition's stats are read-only")
             }
         }
+}
+
+@PublishedApi internal val EMPTY_INTS = IntArray(0)
+@PublishedApi internal val EMPTY_BYTES = ByteArray(0)
+
+/**
+ * A player's season lines (games, wins, losses, rating sum, MVPs and stat totals for each season, game and team).
+ * This season's lines stay ordinary objects (each match day adds to them); the lines of finished seasons are packed
+ * into one byte array ([pack], at each new season and when a save is read): whole numbers as variable-length bytes,
+ * the rating sum as its exact double, so about a quarter of the memory and the same numbers. Reading a packed line
+ * builds a fresh [SeasonLine]. A change to a finished season's line (none is made: only this season's lines change)
+ * unpacks the list first, so nothing is lost. Saved as an ordinary list (see [SeasonLinesSerializer]).
+ */
+class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
+    private var data = EMPTY_BYTES
+    private var offs = EMPTY_INTS
+    private var n = 0
+    private var live: ArrayList<SeasonLine>? = null
+    // Every packed line is of a season before this one.
+    private var below = Int.MIN_VALUE
+
+    override val size: Int get() = n + (live?.size ?: 0)
+    /** Lines packed (the first ones); the rest are objects. */
+    val packedCount: Int get() = n
+    /** Every packed line is of a season before this (lines of this season or later are never packed). */
+    val packedBelow: Int get() = below
+
+    override fun get(index: Int): SeasonLine {
+        if (index < 0 || index >= size) throw IndexOutOfBoundsException("$index of $size")
+        return if (index < n) decode(index) else live!![index - n]
+    }
+
+    override fun set(index: Int, element: SeasonLine): SeasonLine {
+        if (index < 0 || index >= size) throw IndexOutOfBoundsException("$index of $size")
+        if (index < n) thaw()
+        return live!!.set(index - n, element)
+    }
+
+    override fun add(index: Int, element: SeasonLine) {
+        if (index < 0 || index > size) throw IndexOutOfBoundsException("$index of $size")
+        if (index < n) thaw()
+        (live ?: ArrayList<SeasonLine>(2).also { live = it }).add(index - n, element)
+        modCount++
+    }
+
+    override fun removeAt(index: Int): SeasonLine {
+        if (index < 0 || index >= size) throw IndexOutOfBoundsException("$index of $size")
+        if (index < n) thaw()
+        val l = live!!
+        val o = l.removeAt(index - n)
+        if (l.isEmpty()) live = null
+        modCount++
+        return o
+    }
+
+    override fun clear() { data = EMPTY_BYTES; offs = EMPTY_INTS; n = 0; live = null; below = Int.MIN_VALUE; modCount++ }
+
+    /**
+     * Pack the lines of seasons before [season] (finished seasons): the leading ones, so the order never changes.
+     * Called with the current season when it begins and after a save is read (no screen reads the world then).
+     */
+    fun pack(season: Int) {
+        val l = live ?: return
+        var k = 0
+        while (k < l.size && l[k].season < season) k++
+        if (k == 0) return
+        val out = VarOut(data.size + k * 40)
+        out.append(data)
+        val o = offs.copyOf(n + k)
+        for (i in 0 until k) {
+            val s = l[i]
+            o[n + i] = out.n
+            out.int(s.season - 2000); out.int(titleIndex(s.titleId)); out.int(s.teamId)
+            out.int(s.gp); out.int(s.w); out.int(s.l); out.int(s.mvps); out.double(s.ratingSum); out.stats(s.s)
+        }
+        data = out.bytes(); offs = o; n += k; below = maxOf(below, season)
+        if (k == l.size) live = null else { l.subList(0, k).clear(); l.trimToSize() }
+        modCount++
+    }
+
+    /** Every line back to an object (a change to a finished season's line). */
+    private fun thaw() {
+        if (n == 0) { if (live == null) live = ArrayList(2); return }
+        val l = ArrayList<SeasonLine>(size + 2)
+        for (i in 0 until n) l.add(decode(i))
+        live?.let { l.addAll(it) }
+        live = l; data = EMPTY_BYTES; offs = EMPTY_INTS; n = 0; below = Int.MIN_VALUE
+    }
+
+    private fun decode(i: Int): SeasonLine {
+        val r = VarIn(data, offs[i])
+        val season = r.int() + 2000; val title = titleAt(r.int()); val team = r.int()
+        val gp = r.int(); val wins = r.int(); val losses = r.int(); val mvps = r.int(); val rs = r.double()
+        return SeasonLine(season, title, team, gp, wins, losses, rs, mvps, r.stats())
+    }
+
+    /**
+     * Season, game, team and games of every line in order; packed lines are read in place (one reader for the scan,
+     * nothing built). [f] returns false to stop.
+     */
+    inline fun scanHeads(f: (i: Int, season: Int, titleId: String, teamId: Int, gp: Int) -> Boolean) {
+        val r = reader(); val k = packedCount
+        for (i in 0 until size) {
+            if (i < k) {
+                r.p = offsetOf(i)
+                val season = r.int() + 2000; val title = titleAt(r.int()); val team = r.int()
+                if (!f(i, season, title, team, r.int())) return
+            } else {
+                val l = liveAt(i)
+                if (!f(i, l.season, l.titleId, l.teamId, l.gp)) return
+            }
+        }
+    }
+    @PublishedApi internal fun reader(): VarIn = VarIn(data, 0)
+    @PublishedApi internal fun offsetOf(i: Int): Int = offs[i]
+    @PublishedApi internal fun liveAt(i: Int): SeasonLine = live!![i - n]
+    /** The lines not packed (this season's), oldest first. */
+    fun openLines(): List<SeasonLine> = live ?: emptyList()
+
+    companion object {
+        // Game ids by a small number (the same few strings in every line; numbered while the game runs, never saved).
+        @Volatile private var titles: Array<String> = emptyArray()
+        @Synchronized private fun add(id: String): Int { titles.indexOf(id).let { if (it >= 0) return it }; titles = titles + id; return titles.size - 1 }
+        fun titleIndex(id: String): Int { val t = titles; for (i in t.indices) if (t[i] == id) return i; return add(id) }
+        @PublishedApi internal fun titleAt(i: Int): String = titles[i]
+
+        fun of(c: Collection<SeasonLine>): SeasonLines = SeasonLines().also { l -> if (c.isNotEmpty()) l.live = ArrayList(c) }
+
+        /** Every player's lines of finished seasons packed (a new season, a save read). */
+        fun packAll(w: World) {
+            for (p in w.players) {
+                val s = p.stats
+                if (s is SeasonLines) s.pack(w.season) else if (s.isNotEmpty()) p.stats = of(s).also { it.pack(w.season) }
+            }
+        }
+    }
+}
+
+/** Season, game, team and games of each line (packed lines read in place, without building them). */
+inline fun MutableList<SeasonLine>.forEachHead(f: (season: Int, titleId: String, teamId: Int, gp: Int) -> Unit) {
+    if (this is SeasonLines) scanHeads { _, s, ti, te, gp -> f(s, ti, te, gp); true } else for (l in this) f(l.season, l.titleId, l.teamId, l.gp)
+}
+
+/** The lines whose season, game and team pass [keep]; only those are built from the packed form. */
+inline fun MutableList<SeasonLine>.linesWhere(keep: (season: Int, titleId: String, teamId: Int) -> Boolean): List<SeasonLine> {
+    if (this !is SeasonLines) return filter { keep(it.season, it.titleId, it.teamId) }
+    var out: ArrayList<SeasonLine>? = null
+    scanHeads { i, s, ti, te, _ -> if (keep(s, ti, te)) (out ?: ArrayList<SeasonLine>(4).also { out = it }).add(get(i)); true }
+    return out ?: emptyList()
+}
+
+/** The lines of one season (this season's are never packed: read without a scan of the finished ones). */
+fun MutableList<SeasonLine>.ofSeason(season: Int): List<SeasonLine> =
+    if (this is SeasonLines && season >= packedBelow) openLines().filter { it.season == season } else linesWhere { s, _, _ -> s == season }
+
+/** Games played over all lines (packed lines read in place). */
+fun MutableList<SeasonLine>.totalGames(): Int { var g = 0; forEachHead { _, _, _, gp -> g += gp }; return g }
+
+/** Games played in the lines whose season, game and team pass [keep] (packed lines read in place). */
+inline fun MutableList<SeasonLine>.gamesWhere(keep: (season: Int, titleId: String, teamId: Int) -> Boolean): Int {
+    var g = 0; forEachHead { s, ti, te, gp -> if (keep(s, ti, te)) g += gp }; return g
+}
+
+/** Whether any line's season, game and team pass [keep] (packed lines read in place). */
+inline fun MutableList<SeasonLine>.anyLine(keep: (season: Int, titleId: String, teamId: Int) -> Boolean): Boolean {
+    if (this !is SeasonLines) return any { keep(it.season, it.titleId, it.teamId) }
+    var found = false
+    scanHeads { _, s, ti, te, _ -> if (keep(s, ti, te)) { found = true; false } else true }
+    return found
+}
+
+/** The last line whose season, game and team pass [keep], to read (packed lines read in place; only the match is built). */
+inline fun MutableList<SeasonLine>.lastLine(keep: (season: Int, titleId: String, teamId: Int) -> Boolean): SeasonLine? {
+    if (this !is SeasonLines) return lastOrNull { keep(it.season, it.titleId, it.teamId) }
+    var at = -1
+    scanHeads { i, s, ti, te, _ -> if (keep(s, ti, te)) at = i; true }
+    return if (at >= 0) get(at) else null
+}
+
+/**
+ * This season's line for a game (and team; -2: any team) to add a match to. Only lines not packed can be of the
+ * current season (finished seasons are packed), so only those are searched, and the line found is the one kept.
+ */
+fun MutableList<SeasonLine>.openLine(season: Int, titleId: String, teamId: Int = -2): SeasonLine? {
+    val from = (this as? SeasonLines)?.packedCount ?: 0
+    for (i in size - 1 downTo from) { val l = this[i]; if (l.season == season && l.titleId == titleId && (teamId == -2 || l.teamId == teamId)) return l }
+    return null
 }
 
 /** Each stats row's key, team and games (packed stats are read in place, without building rows). */
@@ -352,4 +584,23 @@ object StatMapSerializer : KSerializer<MutableMap<Int, CompStats>> {
     override val descriptor: SerialDescriptor get() = inner.descriptor
     override fun serialize(encoder: Encoder, value: MutableMap<Int, CompStats>) = encoder.encodeSerializableValue(inner, value)
     override fun deserialize(decoder: Decoder): MutableMap<Int, CompStats> = StatMap().also { it.putAll(decoder.decodeSerializableValue(inner)) }
+}
+
+/** Saves [SeasonLines] as an ordinary list of season lines (the same bytes as before) and reads them back as one. */
+object SeasonLinesSerializer : KSerializer<MutableList<SeasonLine>> {
+    private val inner = ListSerializer(SeasonLine.serializer())
+    override val descriptor: SerialDescriptor get() = inner.descriptor
+    override fun serialize(encoder: Encoder, value: MutableList<SeasonLine>) = encoder.encodeSerializableValue(inner, value)
+    override fun deserialize(decoder: Decoder): MutableList<SeasonLine> = SeasonLines.of(decoder.decodeSerializableValue(inner))
+}
+
+/** The first season with a line (packed lines read in place), or null when there is none. */
+fun MutableList<SeasonLine>.firstSeason(): Int? { var m = Int.MAX_VALUE; forEachHead { s, _, _, _ -> if (s < m) m = s }; return if (m == Int.MAX_VALUE) null else m }
+
+/** The lines whose season, game, team and games pass [keep]; only those are built from the packed form. */
+inline fun MutableList<SeasonLine>.linesWhereGp(keep: (season: Int, titleId: String, teamId: Int, gp: Int) -> Boolean): List<SeasonLine> {
+    if (this !is SeasonLines) return filter { keep(it.season, it.titleId, it.teamId, it.gp) }
+    var out: ArrayList<SeasonLine>? = null
+    scanHeads { i, s, ti, te, gp -> if (keep(s, ti, te, gp)) (out ?: ArrayList<SeasonLine>(4).also { out = it }).add(get(i)); true }
+    return out ?: emptyList()
 }

@@ -231,7 +231,6 @@ object Mentoring {
     /** Games played in the last [days] days (box scores of the player's series). */
     fun gamesPlayed(w: World, p: Player, days: Int): Int {
         var n = 0
-        for (s in p.stats) if (s.season >= w.season - 1) n += 0
         for (c in w.comps) { if (c.season < w.season - 1) continue; val st = c.pstats[p.id] ?: continue; if (Rankings.endDay(w, c) >= w.day - days) n += st.gp }
         return n
     }

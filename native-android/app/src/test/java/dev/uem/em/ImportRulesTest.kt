@@ -126,7 +126,7 @@ class ImportRulesTest {
     }
 
     @Test
-    fun reviewsAreAnnouncedASeasonAheadAndKeepContracts() {
+    fun clubsOverANewLimitGetOneSeason() {
         val w = world("imports-review")
         val c = club(w)
         val team = c.team
@@ -134,21 +134,50 @@ class ImportRulesTest {
         val r = SalaryCap.rules(w, lg.id, w.season)!!
         r.imports = 4; r.importsNext = 2
         setImports(w, c, 4, subs = 2)
-        val benchImports = team.roster.count { it !in team.lineup && Imports.isImport(w, w.players[it], team) }
-        SalaryCap.plan(w, w.season + 1)
-        val next = SalaryCap.rules(w, lg.id, w.season + 1)!!
-        println("${lg.short} ${w.season + 1}: ${next.note}")
+        // Long contracts: nobody leaves on their own.
+        for (pid in team.roster) w.players[pid].contractEnd = w.season + 5
+        // The next season: the limit announced a season ahead comes in, and the club has that season to get within it.
+        w.season++
+        SalaryCap.plan(w, w.season)
+        Imports.review(w)
+        val next = SalaryCap.rules(w, lg.id, w.season)!!
+        println("${lg.short} ${w.season}: ${next.note}")
         assertEquals(2, next.imports)
         assertTrue(next.note.contains("as announced"))
-        // Contracts stand; the club lists the imports it can spare (never a starter), the weakest first.
+        assertTrue(Imports.inGrace(w, team))
+        assertEquals(w.season, team.importGrace)
+        // All four keep their contracts and can play, but no other import can join.
         assertEquals(4, Imports.onRoster(w, team))
-        val listed = team.roster.filter { w.players[it].listed && Imports.isImport(w, w.players[it], team) }
-        assertEquals(minOf(2, benchImports), listed.size)
-        assertTrue(listed.none { it in team.lineup })
+        assertEquals(4, Imports.lineupCap(w, team))
+        val why = Imports.blocks(w, team, freeAgent(w, c.foreign, 0))
+        println("in the grace: $why")
+        assertTrue(why != null && why.contains("until the end of ${w.season}"))
+        // The club lists the two it would lose: the substitutes first, the weakest first.
+        val o = Imports.outlook(w, team)!!
+        println("would go: ${o.released.map { "${it.handle} (CA ${it.ca.toInt()}${if (it.id in team.lineup) ", starter" else ""})" }}")
+        assertEquals(2, o.released.size)
+        assertTrue(o.released.all { it.listed })
+        val bench = team.roster.filter { it !in team.lineup && Imports.isImport(w, w.players[it], team) }
+        assertEquals(minOf(2, bench.size), o.released.count { it.id !in team.lineup })
+        // Reviews during the grace change nothing.
+        Imports.review(w)
+        assertEquals(w.season, team.importGrace)
+        // The season after: the two still over the limit are released, and the grace is over.
+        val gone = o.released.map { it.id }
+        w.season++
+        SalaryCap.plan(w, w.season)
+        Imports.enforce(w)
+        Imports.review(w)
+        assertEquals(2, Imports.onRoster(w, team))
+        assertTrue(gone.all { w.players[it].teamId < 0 && it !in team.roster })
+        assertTrue(!Imports.inGrace(w, team) && team.importGrace == 0)
+        assertEquals(2, Imports.lineupCap(w, team))
+        val news = w.news.last { it.title.startsWith("${team.name} release") }
+        println("${news.title}: ${news.body}")
 
         // Thirty seasons of reviews in every league: one step at a time, each announced the season before.
         var changes = 0
-        for (s in w.season + 2..w.season + 31) {
+        for (s in w.season + 1..w.season + 30) {
             SalaryCap.plan(w, s)
             for (l in w.leagues) {
                 val a = SalaryCap.rules(w, l.id, s - 1) ?: continue
@@ -163,6 +192,67 @@ class ImportRulesTest {
         println("import limit changes over 30 seasons: $changes")
         assertTrue("leagues review their limits", changes > 10)
         assertTrue(w.news.any { it.title.contains("import limit") })
+    }
+
+    @Test
+    fun theUserHearsTheDeadlineAndWhoWouldGo() {
+        val w = world("imports-user")
+        val c = club(w)
+        val team = c.team
+        w.userOrg = team.orgId
+        assertTrue(w.isUserTeam(team.id))
+        setImports(w, c, 4, subs = 2)
+        for (pid in team.roster) w.players[pid].contractEnd = w.season + 5
+        // The commissioner sets a limit of 2 in a new world's first season (no transfers): until the end of the next.
+        Imports.setByCommissioner(w, team.leagueId, 2)
+        assertTrue(Imports.inGrace(w, team))
+        assertEquals(w.season + 1, team.importGrace)
+        val start = w.inbox.last { it.subject.startsWith("Over the import limit") }
+        println("${start.subject}: ${start.body}")
+        assertTrue(start.body.contains("until the end of the ${w.season + 1} season"))
+        assertTrue("the user's imports are not put on the market", team.roster.none { w.players[it].listed })
+        // A young substitute import loaned out still counts: it comes back when the season ends.
+        val young = team.roster.map { w.players[it] }.firstOrNull { it.id !in team.lineup && Imports.isImport(w, it, team) }
+        if (young != null) {
+            young.birth = Dates.day(Dates.year(w.day) - 20, 3, 1)
+            val loan = dev.uem.em.mgmt.Deals.loanOut(w, young.id)
+            println("loan: ${loan.text}")
+            if (loan.ok) {
+                assertTrue(young.id !in team.roster)
+                assertEquals(4, Imports.onRoster(w, team))
+                assertNotNull(Imports.blocks(w, team, freeAgent(w, c.foreign, 0)))
+                assertTrue(Imports.outlook(w, team)!!.released.any { it.id == young.id })
+            }
+        }
+        // June of the last season of the grace: the window is open, and the user hears who would go.
+        w.season = team.importGrace
+        w.day = Dates.day(w.season, 6, 1)
+        Imports.monthly(w)
+        val june = w.inbox.last { it.subject.startsWith("Import limit:") }
+        println("${june.subject}: ${june.body}")
+        assertTrue(june.subject.contains("2 still too many"))
+        assertTrue(june.body.contains("window is open"))
+        // A release by the user leaves one too many.
+        val first = Imports.outlook(w, team)!!.released.first { it.teamId == team.id }
+        dev.uem.em.mgmt.Market.release(w, first.id)
+        Imports.monthly(w)
+        assertTrue(w.inbox.last { it.subject.startsWith("Import limit:") }.subject.contains("1 still too many"))
+        // A looser limit ends the grace; a stricter one mid-season starts a new one (until the end of the next season).
+        Imports.setByCommissioner(w, team.leagueId, 3)
+        assertTrue(!Imports.inGrace(w, team))
+        assertTrue(w.inbox.last().subject == "Within the import limit")
+        Imports.setByCommissioner(w, team.leagueId, 2)
+        assertEquals(w.season + 1, team.importGrace)
+        // When it ends, the one still over the limit is released, and the user hears it.
+        val last = Imports.outlook(w, team)!!.released.single()
+        w.season = team.importGrace + 1
+        dev.uem.em.mgmt.Deals.returnLoans(w)
+        Imports.enforce(w)
+        val out = w.inbox.last { it.subject.startsWith("Imports released") }
+        println("${out.subject}: ${out.body}")
+        assertTrue(out.body.contains(last.handle) && out.body.contains("paid off"))
+        assertEquals(2, Imports.onRoster(w, team))
+        assertTrue(last.teamId < 0)
     }
 
     @Test

@@ -6,6 +6,7 @@ import dev.uem.em.model.Attrs
 import dev.uem.em.model.CompTier
 import dev.uem.em.model.Player
 import dev.uem.em.model.World
+import dev.uem.em.model.ofSeason
 
 /**
  * What drives a player's development right now: fourteen factors, each from -1 (holding the player back) to +1
@@ -47,7 +48,7 @@ object Growth {
         val team = w.teams.getOrNull(p.teamId)
         f.add(Factor("Age", when { age < 19 -> 1.0; age < 21.5 -> 0.6; age < 23.5 -> 0.2; age < 26.5 -> 0.0; age < 28.5 -> -0.4; else -> -0.8 }, 0.8, "%.0f years old".format(age)))
         var gp = 0; var rsum = 0.0
-        for (l in p.stats) if (l.season == w.season) { gp += l.gp; rsum += l.ratingSum }
+        for (l in p.stats.ofSeason(w.season)) { gp += l.gp; rsum += l.ratingSum }
         val tg = team?.let { ctx.teamGames.getOrElse(it.id) { 0 } } ?: 0
         val share = if (tg >= 4) gp.toDouble() / tg else -1.0
         f.add(Factor("Playing time", when { team == null -> -0.6; share < 0 -> 0.0; else -> clamp((share - 0.45) * 2.2, -1.0, 1.0) }, 1.2,

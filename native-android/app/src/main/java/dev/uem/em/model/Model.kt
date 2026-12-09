@@ -178,6 +178,10 @@ class World(
     @kotlinx.serialization.Transient
     var schedule: HashMap<Int, MutableList<Int>> = HashMap()
 
+    /** Players out on loan by the club they belong to (built when needed; dropped when a loan starts or ends; not saved). */
+    @kotlinx.serialization.Transient
+    @Volatile var loansOut: Map<Int, IntArray>? = null
+
     fun rebuildSchedule() {
         schedule = HashMap()
         for (f in fixtures) if (!f.done) schedule.getOrPut(f.day) { ArrayList() }.add(f.id)
@@ -224,7 +228,8 @@ class Player(
     var real: Boolean = false,
     var realSrc: String = "",
     var realEst: List<String> = emptyList(),
-    var stats: MutableList<SeasonLine> = ArrayList(),
+    /** Season lines: finished seasons packed (see [SeasonLines]), saved as an ordinary list. */
+    @Serializable(with = SeasonLinesSerializer::class) var stats: MutableList<SeasonLine> = SeasonLines(),
     var career: MutableList<CareerEntry> = ArrayList(),
     @ProtoPacked @Serializable(with = FloatListSerializer::class) var caHistory: MutableList<Float> = FloatList(),
     var retiredSeason: Int = 0,
@@ -394,6 +399,14 @@ class Team(
     var squadFor: Int = -1,
     /** Academies: the day the academy was founded (it starts with no players; -1 in older saves). */
     var foundedDay: Int = -1,
+    /**
+     * A club over its league's import limit gets one season to get within it (see [dev.uem.em.mgmt.Imports]): the
+     * last season of that grace (0: none), the limit it was given for, and how many imports may play in a lineup
+     * until it ends (the imports the club had when it began).
+     */
+    var importGrace: Int = 0,
+    var importGraceLimit: Int = -1,
+    var importGraceCap: Int = -1,
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */

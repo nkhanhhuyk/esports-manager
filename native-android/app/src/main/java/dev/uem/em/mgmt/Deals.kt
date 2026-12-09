@@ -36,6 +36,7 @@ object Deals {
         from.lineup.replaceAll { if (it == p.id) -1 else it }
         p.loanFrom = from.id
         p.loanUntil = w.season
+        w.loansOut = null
         p.teamId = dest.id
         dev.uem.em.mgmt.Imports.onJoin(w, p, dest)
         dest.roster.add(p.id)
@@ -57,6 +58,7 @@ object Deals {
             w.transfers.add(dev.uem.em.model.Transfer(w.day, w.season, p.id, loanTeam, home.id, 0.0, "loan return"))
             if (w.isUserTeam(home.id)) w.inbox.add(Message(w.day, "Loans", "${p.handle} returns from loan", "${p.handle} is back (CA %.0f, potential %.0f).".format(p.ca, p.pa)))
             p.loanFrom = -1
+            w.loansOut = null
         }
     }
 

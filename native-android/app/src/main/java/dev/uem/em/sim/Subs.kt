@@ -43,7 +43,7 @@ object Subs {
         team.roster.filter { it !in lineup && it !in busy && canPlay(w, c, team, w.players[it]) }
 
     private fun importsOk(w: World, team: Team, lineup: List<Int>, slot: Int, p: Player): Boolean {
-        val cap = dev.uem.em.mgmt.Imports.cap(w, team)
+        val cap = dev.uem.em.mgmt.Imports.lineupCap(w, team)
         if (cap < 0 || !dev.uem.em.mgmt.Imports.isImport(w, p, team)) return true
         val others = lineup.withIndex().count { (i, id) -> i != slot && id >= 0 && dev.uem.em.mgmt.Imports.isImport(w, w.players[id], team) }
         return others < cap

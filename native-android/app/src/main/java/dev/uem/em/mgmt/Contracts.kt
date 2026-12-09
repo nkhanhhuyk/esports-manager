@@ -5,6 +5,7 @@ import dev.uem.em.model.ContractRec
 import dev.uem.em.model.Player
 import dev.uem.em.model.World
 import kotlin.math.roundToInt
+import dev.uem.em.model.firstSeason
 
 /** Every contract a player signs (and every departure), kept on the player for the contract history by year. */
 object Contracts {
@@ -52,7 +53,7 @@ object Contracts {
         return out
     }
 
-    private fun startSeason(w: World, p: Player) = if (w.firstSeason > 0) w.firstSeason else (p.stats.minOfOrNull { it.season } ?: w.season).coerceAtLeast(w.season - 30)
+    private fun startSeason(w: World, p: Player) = if (w.firstSeason > 0) w.firstSeason else (p.stats.firstSeason() ?: w.season).coerceAtLeast(w.season - 30)
 
     /** Seasons for the contract year picker: from the first recorded (or started) contract to the last year signed. */
     fun seasons(w: World, p: Player): List<Int> {

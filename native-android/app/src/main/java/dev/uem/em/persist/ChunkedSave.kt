@@ -260,9 +260,13 @@ object ChunkedSave {
      * at the same time (a 2047 career ran out of memory there).
      */
     private fun settle(v: Any?, season: Int): Any? {
-        if (v is List<*>) for (x in v) if (x is dev.uem.em.model.Competition && x.status == 2) {
-            x.packStats()
-            if (season > 0 && x.season <= season - 2) dev.uem.em.model.CompPacking.pack(null, x)
+        if (v is List<*>) for (x in v) {
+            if (x is dev.uem.em.model.Competition && x.status == 2) {
+                x.packStats()
+                if (season > 0 && x.season <= season - 2) dev.uem.em.model.CompPacking.pack(null, x)
+            }
+            // Players' lines of finished seasons, packed the same way.
+            if (x is dev.uem.em.model.Player && season > 0) (x.stats as? dev.uem.em.model.SeasonLines)?.pack(season)
         }
         return v
     }

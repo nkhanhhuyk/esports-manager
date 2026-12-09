@@ -29,6 +29,11 @@ import dev.uem.em.model.Player
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 import kotlin.math.pow
+import dev.uem.em.model.forEachHead
+import dev.uem.em.model.linesWhere
+import dev.uem.em.model.anyLine
+import dev.uem.em.model.linesWhereGp
+import dev.uem.em.model.gamesWhere
 
 private val STATS_TABS = listOf("Leaderboards", "Records", "Head-to-head", "Season", "Classes")
 
@@ -57,14 +62,14 @@ private class Agg(val p: Player, val gp: Int, val wins: Int, val rating: Double,
 @Composable
 private fun Leaderboards(vm: GameVm, w: World, title: String) {
     val t = Catalogue.get(title)
-    val seasons = (w.players.flatMap { p -> p.stats.filter { it.titleId == title }.map { it.season } } + w.season).distinct().sortedDescending()
+    val seasons = remember(title, w.season, vm.version / 20) { HashSet<Int>().also { set -> set.add(w.season); for (p in w.players) p.stats.forEachHead { s, ti, _, _ -> if (ti == title) set.add(s) } }.sortedDescending() }
     var si by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
     var role by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(-1) }
     var minGp by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }
     val season = seasons.getOrElse(si) { w.season }
     val rows = remember(title, season, vm.version) {
         w.players.mapNotNull { p ->
-            val lines = p.stats.filter { it.season == season && it.titleId == title }
+            val lines = p.stats.linesWhere { s, ti, _ -> s == season && ti == title }
             val gp = lines.sumOf { it.gp }
             if (gp == 0) return@mapNotNull null
             val s = DoubleArray(t.stats.size)
@@ -129,9 +134,9 @@ private fun Records(vm: GameVm, w: World, title: String) {
         val worlds = comps.filter { it.tier == CompTier.WORLDS }.groupingBy { it.placements[0] }.eachCount().entries.sortedByDescending { it.value }.take(10)
         val trophies = w.teams.filter { it.titleId == title && it.trophies.isNotEmpty() }.sortedByDescending { it.trophies.size }.take(10)
         val mvps = w.awards.filter { it.titleId == title && it.name.contains("MVP") && it.playerId >= 0 }.groupingBy { it.playerId }.eachCount().entries.sortedByDescending { it.value }.take(10)
-        val players = w.players.filter { p -> p.stats.any { it.titleId == title } }
-        val best = players.flatMap { p -> p.stats.filter { it.titleId == title && it.gp >= 20 }.map { p to it } }.sortedByDescending { it.second.ratingSum / it.second.gp }.take(10)
-        val games = players.map { p -> Triple(p, p.stats.filter { it.titleId == title }.sumOf { it.gp }, p.stats.filter { it.titleId == title }.sumOf { it.w }) }.sortedByDescending { it.second }.take(10)
+        val players = w.players.filter { p -> p.stats.anyLine { _, ti, _ -> ti == title } }
+        val best = players.flatMap { p -> p.stats.linesWhereGp { _, ti, _, gp -> ti == title && gp >= 20 }.map { p to it } }.sortedByDescending { it.second.ratingSum / it.second.gp }.take(10)
+        val games = players.map { p -> p to p.stats.gamesWhere { _, ti, _ -> ti == title } }.sortedByDescending { it.second }.take(10).map { (p, g) -> Triple(p, g, p.stats.linesWhere { _, ti, _ -> ti == title }.sumOf { it.w }) }
         val fees = w.transfers.filter { it.fee > 0 && w.players[it.playerId].titleId == title }.sortedByDescending { it.fee }.take(10)
         val legacy = players.map { it to Legacy.of(w, it).total }.sortedByDescending { it.second }.take(10)
         val orgs = comps.filter { it.tier == CompTier.WORLDS }.groupingBy { w.teams[it.placements[0]].orgId }.eachCount().entries.sortedByDescending { it.value }.take(10)

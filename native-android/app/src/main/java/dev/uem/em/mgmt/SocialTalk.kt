@@ -10,6 +10,8 @@ import dev.uem.em.model.World
 import dev.uem.em.titles.Neutrals
 import dev.uem.em.titles.TitleDef
 import kotlin.math.roundToInt
+import dev.uem.em.model.ofSeason
+import dev.uem.em.model.linesWhere
 
 /**
  * What fans actually talk about after a series, built from the series itself: each player's line with
@@ -239,7 +241,7 @@ internal object SocialTalk {
         tot.values.maxByOrNull { it.r / it.g }?.let { x ->
             val p = pl(x.pid) ?: return@let
             val age = dev.uem.em.core.Dates.ageAt(p.birth, w.day)
-            val line = p.stats.lastOrNull { it.season == w.season && it.titleId == t.id && it.teamId == p.teamId }
+            val line = p.stats.ofSeason(w.season).lastOrNull { it.titleId == t.id && it.teamId == p.teamId }
             val tm = teamOf(side(x.team))
             if (line != null && line.gp >= 6) {
                 val avg = line.ratingSum / line.gp
@@ -339,7 +341,7 @@ internal object SocialTalk {
             out.add(Fact(1, fee <= value * 1.1, "${to.short} paying ${dev.uem.em.core.formatMoney(fee)} for ${p.handle}${if (fee > value * 1.3) " (way over market value)" else ""}", p.handle, 1.5, "fee"))
             if (from != null) out.add(Fact(-1, true, "${from.short} cashing in ${dev.uem.em.core.formatMoney(fee)} on ${p.handle}", from.short, 1.0, "fee"))
         }
-        p.stats.filter { it.titleId == t.id && it.gp >= 6 && it.season >= w.season - 1 }.maxByOrNull { it.season * 1000 + it.gp }?.let { l ->
+        p.stats.linesWhere { s, ti, _ -> ti == t.id && s >= w.season - 1 }.filter { it.gp >= 6 }.maxByOrNull { it.season * 1000 + it.gp }?.let { l ->
             val per = { i: Int? -> if (i == null) 0.0 else l.s.getOrElse(i) { 0.0 } / l.gp }
             out.add(Fact(1, l.ratingSum / l.gp >= 1.0, "${p.handle} coming off a %.2f-rating season (%.1f/%.1f/%.1f a ${if (t.isMoba) "game" else "map"})".format(l.ratingSum / l.gp, per(k), per(d), per(a)), p.handle, 1.6, "form"))
         }

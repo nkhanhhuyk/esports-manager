@@ -18,6 +18,7 @@ import dev.uem.em.model.News
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 import kotlin.math.roundToInt
+import dev.uem.em.model.ofSeason
 
 /** The user's career (board, sacking, job offers), season awards and the youth intake. */
 object Career {
@@ -120,7 +121,7 @@ object Career {
             val t = Catalogue.get(id)
             // Senior awards count first-team games only (second teams have their own awards below).
             fun senior(teamId: Int) = w.teams.getOrNull(teamId)?.let { it.parentId < 0 && !it.nationalOf.startsWith("*") } != false
-            val lines = w.players.mapNotNull { p -> p.stats.filter { it.season == w.season && it.titleId == id && senior(it.teamId) }.takeIf { it.isNotEmpty() }?.let { s -> Triple(p, s.sumOf { it.gp }, s.sumOf { it.ratingSum }) } }
+            val lines = w.players.mapNotNull { p -> p.stats.ofSeason(w.season).filter { it.titleId == id && senior(it.teamId) }.takeIf { it.isNotEmpty() }?.let { s -> Triple(p, s.sumOf { it.gp }, s.sumOf { it.ratingSum }) } }
             if (lines.isEmpty()) continue
             val maxGp = lines.maxOf { it.second }
             val eligible = lines.filter { it.second >= maxGp * 0.6 }

@@ -68,6 +68,9 @@ class HeapProbeTest {
         sb.appendLine("heap before load %.0f MB, after load %.0f MB → the world holds about %.0f MB".format(base / 1048576.0, loaded / 1048576.0, (loaded - base) / 1048576.0))
         sb.appendLine(histogram(30))
         if (System.getenv("UEM_HEAP_FIELDS") == "0") { println(sb); File("build/heap-probe.txt").writeText(sb.toString()); return }
+        // Retired players first (what a career's retired players hold), then everyone else.
+        sb.appendLine("retired players: ${w.players.count { it.retired }}, season lines ${w.players.sumOf { it.stats.size }} (retired ${w.players.filter { it.retired }.sumOf { it.stats.size }}), event stat rows ${w.comps.sumOf { it.pstats.size }}, stage stat rows ${w.comps.sumOf { it.stageStats.size }}")
+        clearFields("retired player fields", w.players.filter { it.retired }, sb)
         clearFields("player fields", w.players, sb)
         clearFields("fixture fields", w.fixtures, sb)
         clearFields("competition fields", w.comps, sb)

@@ -39,6 +39,9 @@ import dev.uem.em.model.Team
 import dev.uem.em.model.World
 import dev.uem.em.sim.Lineups
 import dev.uem.em.titles.Catalogue
+import dev.uem.em.model.ofSeason
+import dev.uem.em.model.anyLine
+import dev.uem.em.model.totalGames
 
 private val ALL_TITLES get() = listOf("All") + Catalogue.IDS.map { Catalogue.get(it).short }
 private fun titleAt(i: Int) = if (i == 0) null else Catalogue.IDS[i - 1]
@@ -163,8 +166,8 @@ fun PlayersScreen(vm: GameVm, w: World) {
                     SCol("Salary", 64.dp, key = { it.salary }) { p -> Num(if (p.teamId >= 0) formatMoney(p.salary) else "—", Ui.muted) },
                     SCol("Until", 42.dp, key = { it.contractEnd.toDouble() }) { p -> Num(if (p.teamId >= 0) "${p.contractEnd}" else "FA", Ui.muted) },
                     SCol("Fame", 42.dp, key = { it.rep }) { p -> Num("${p.rep.toInt()}", Ui.muted) },
-                    SCol("Season", 56.dp, key = { p -> p.stats.filter { it.season == w.season }.let { l -> if (l.sumOf { it.gp } > 0) l.sumOf { it.ratingSum } / l.sumOf { it.gp } else null } }) { p ->
-                        val l = p.stats.filter { it.season == w.season }
+                    SCol("Season", 56.dp, key = { p -> p.stats.ofSeason(w.season).let { l -> if (l.sumOf { it.gp } > 0) l.sumOf { it.ratingSum } / l.sumOf { it.gp } else null } }) { p ->
+                        val l = p.stats.ofSeason(w.season)
                         Num(if (l.sumOf { it.gp } > 0) "%.2f".format(l.sumOf { it.ratingSum } / l.sumOf { it.gp }) else "—")
                     },
                 ), key = { it.id }, onRow = { vm.go(Screen.Player(it.id)) }, highlight = { it.id in sel })
@@ -284,7 +287,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                     val players = ArrayList<Player>(w.players.size)
                     for (i in 0 until w.players.size) {
                         val p = w.players[i]
-                        if ((title == null || p.titleId == title || p.stats.any { it.titleId == title }) && (p.stats.isNotEmpty() || p.awards.isNotEmpty() || dev.uem.em.mgmt.HistoryBook.of(w, p).isNotEmpty())) players.add(p)
+                        if ((title == null || p.titleId == title || p.stats.anyLine { _, ti, _ -> ti == title }) && (p.stats.isNotEmpty() || p.awards.isNotEmpty() || dev.uem.em.mgmt.HistoryBook.of(w, p).isNotEmpty())) players.add(p)
                     }
                     // Hall of Fame: retired in the save, or a real career that ended before it (no team, no games in the save).
                     val inWorld = players.filter { p -> tab == 1 || p.retired || (p.teamId < 0 && p.stats.isEmpty()) }
@@ -363,7 +366,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                 }
             }
             else -> item {
-                val rows = remember(title, w.season, vm.version / 20) { w.players.filter { it.retired && (title == null || it.titleId == title) }.sortedByDescending { it.retiredSeason * 1000 + it.stats.sumOf { s -> s.gp } }.take(300) }
+                val rows = remember(title, w.season, vm.version / 20) { w.players.filter { it.retired && (title == null || it.titleId == title) }.sortedByDescending { it.retiredSeason * 1000 + it.stats.totalGames() }.take(300) }
                 Card("Retired players (${rows.size})") {
                     if (rows.isEmpty()) Muted("Nobody has retired since the save began.")
                     else SortTable(rows, listOf(
@@ -371,7 +374,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                         SCol("Name", 130.dp, false) { p -> Muted(realName(p), 11) },
                         SCol("Title", 52.dp, false) { p -> TitleTag(p.titleId) },
                         SCol("Retired", 52.dp, key = { it.retiredSeason.toDouble() }) { p -> Num("${p.retiredSeason}") },
-                        SCol("Games", 50.dp, key = { p -> p.stats.sumOf { it.gp }.toDouble() }) { p -> Num("${p.stats.sumOf { it.gp }}") },
+                        SCol("Games", 50.dp, key = { p -> p.stats.totalGames().toDouble() }) { p -> Num("${p.stats.totalGames()}") },
                         SCol("Legacy", 52.dp, key = { Legacy.of(w, it).total }) { p -> Num("%.0f".format(Legacy.of(w, p).total), Ui.gold) },
                     ), initialSort = 3, onRow = { vm.go(Screen.Player(it.id)) })
                 }

@@ -48,6 +48,7 @@ import dev.uem.em.sim.Ratings
 import dev.uem.em.titles.Catalogue
 import kotlin.math.roundToInt
 import dev.uem.em.titles.TitleDef
+import dev.uem.em.model.ofSeason
 
 private val PLAYER_TABS = listOf("Overview", "Attributes", "Proficiencies", "Career", "Statistics", "Contract", "Development", "History", "Awards", "Ratings by year", "Eligibility")
 private val INPUT_LABEL = listOf("Touch", "Mouse & keyboard", "Controller")
@@ -82,7 +83,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
     val lg = Legacy.of(w, p, honours)
     val know = if (w.userOrg >= 0) Extras.knowledge(w, p) else 100
     val own = w.isUserTeam(p.teamId)
-    val seasonLines = p.stats.filter { it.season == w.season }
+    val seasonLines = p.stats.ofSeason(w.season)
     val sgp = seasonLines.sumOf { it.gp }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
@@ -779,6 +780,7 @@ private fun PlayerEligibility(w: World, p: Player) {
             val cap = dev.uem.em.mgmt.Imports.cap(w, club)
             KV("In ${lg.short}", if (imp) "Import" else "Local", if (imp) Ui.gold else Ui.win)
             KV("Imports at ${club.short}", "${dev.uem.em.mgmt.Imports.onRoster(w, club)} on the roster" + if (cap >= 0) " (limit $cap, substitutes included)" else " (no limit)")
+            if (dev.uem.em.mgmt.Imports.inGrace(w, club)) Muted("${club.short} are over the limit, with until the end of ${club.importGrace} to get within it.${if (imp && dev.uem.em.mgmt.Imports.outlook(w, club)?.released?.any { it.id == p.id } == true) " As things stand, ${p.handle} would be released then." else ""}", 11)
             if (imp) {
                 val regions = GameData.expand(lg.region).ifEmpty { GameData.expand(club.region) }
                 val near = progress.filter { (cc, _) -> GameData.regionOf(cc) in regions }.maxByOrNull { it.second }

@@ -9,6 +9,16 @@ import dev.uem.em.model.StatMap
 import dev.uem.em.model.StatMapSerializer
 import dev.uem.em.model.StrDoubleMap
 import dev.uem.em.model.StrDoubleMapSerializer
+import dev.uem.em.model.forEachHead
+import dev.uem.em.model.linesWhere
+import dev.uem.em.model.linesWhereGp
+import dev.uem.em.model.totalGames
+import dev.uem.em.model.gamesWhere
+import dev.uem.em.model.anyLine
+import dev.uem.em.model.lastLine
+import dev.uem.em.model.firstSeason
+import dev.uem.em.model.ofSeason
+import dev.uem.em.model.openLine
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -103,6 +113,113 @@ class CompactTest {
     }
 
     private fun snapshot(s: CompStats) = listOf(s.teamId, s.gp, s.w, s.r, s.m) + s.v.toList()
+
+    /** Event stats packed as variable-length whole numbers: every kind of number comes back exactly. */
+    @Test
+    fun statMapKeepsEveryNumberExactly() {
+        val m = StatMap()
+        val awkward = doubleArrayOf(0.0, -0.0, 1.0, -1.0, 127.0, 128.0, -129.0, 3.0e14, -3.0e14, 2.5, 1.0 / 3, Double.MAX_VALUE, Double.MIN_VALUE, Double.NaN, Double.POSITIVE_INFINITY)
+        m[1] = CompStats(-1, 0, 0, 0.0, 0, DoubleArray(0))
+        m[2] = CompStats(3_000, 40, 31, 41.987654321, 7, doubleArrayOf(212.0, 95.0, 301.0, 412_345.0, 1_234_567.0))
+        m[3] = CompStats(17, 5, 2, -0.0, 1, awkward)
+        m[Int.MAX_VALUE] = CompStats(Int.MIN_VALUE, Int.MAX_VALUE, 1, Double.NaN, Int.MIN_VALUE, doubleArrayOf(1.0, 2.0))
+        fun bits(s: CompStats) = listOf<Any>(s.teamId, s.gp, s.w, java.lang.Double.doubleToRawLongBits(s.r), s.m) + s.v.map { java.lang.Double.doubleToRawLongBits(it) }
+        val before = m.entries.associate { it.key to bits(it.value) }
+        m.freeze()
+        assertTrue(m.packed)
+        for ((k, v) in before) assertEquals("row $k", v, bits(m[k]!!))
+        val heads = ArrayList<Triple<Int, Int, Int>>()
+        m.forEachHead { k, team, gp -> heads.add(Triple(k, team, gp)) }
+        assertEquals(before.keys.sorted().map { k -> Triple(k, m[k]!!.teamId, m[k]!!.gp) }, heads)
+        assertNull(m[99])
+        m.thaw()
+        for ((k, v) in before) assertEquals("row $k after unpacking", v, bits(m[k]!!))
+    }
+
+    private fun line(season: Int, title: String, team: Int, gp: Int, s: DoubleArray, rating: Double = gp * 1.0137) =
+        dev.uem.em.model.SeasonLine(season, title, team, gp, gp / 2, gp - gp / 2, rating, gp % 3, s)
+
+    private fun lineBits(l: dev.uem.em.model.SeasonLine) =
+        listOf<Any>(l.season, l.titleId, l.teamId, l.gp, l.w, l.l, java.lang.Double.doubleToRawLongBits(l.ratingSum), l.mvps) + l.s.map { java.lang.Double.doubleToRawLongBits(it) }
+
+    /**
+     * Players' season lines: finished seasons packed, this season's kept as objects. They read the same in every way
+     * the game reads them, this season's line is the object the match days add to, and a change to an old line
+     * unpacks the list first.
+     */
+    @Test
+    fun seasonLinesPackWithoutLosingAnything() {
+        val l = dev.uem.em.model.SeasonLines()
+        val ref = ArrayList<dev.uem.em.model.SeasonLine>()
+        var team = 4
+        for (season in 2031..2040) for (title in listOf("lol", "valorant")) {
+            team = (team * 31 + season) % 3_000
+            val x = line(season, title, team, (season * 7) % 60 + 1, DoubleArray(12) { i -> ((season * (i + 3)) % 997).toDouble() * (if (i == 5) 1_000.0 else 1.0) })
+            l.add(x); ref.add(x)
+        }
+        // A line with numbers that are not whole (kept as exact doubles) and one with nothing played.
+        l.add(line(2038, "lol", 9, 3, doubleArrayOf(1.5, -0.0, 1.0 / 3, 7.0))); ref.add(l.last())
+        l.add(line(2039, "cs2", 12, 0, DoubleArray(0), 0.0)); ref.add(l.last())
+        val bits = ref.map { lineBits(it) }
+        l.pack(2040)
+        assertEquals(ref.size, l.size)
+        // Only the leading lines of finished seasons are packed: the order never changes.
+        assertEquals(ref.indexOfFirst { it.season >= 2040 }, l.packedCount)
+        assertEquals(bits, l.map { lineBits(it) })
+        assertEquals(bits.reversed(), l.asReversed().map { lineBits(it) })
+        // Reads of the heads, without building lines.
+        val heads = ArrayList<List<Any>>(); l.forEachHead { s, ti, te, gp -> heads.add(listOf(s, ti, te, gp)) }
+        assertEquals(ref.map { listOf(it.season, it.titleId, it.teamId, it.gp) }, heads)
+        assertEquals(ref.filter { it.titleId == "lol" && it.season >= 2035 }.map { lineBits(it) }, l.linesWhere { s, ti, _ -> ti == "lol" && s >= 2035 }.map { lineBits(it) })
+        assertEquals(ref.filter { it.gp >= 30 }.map { lineBits(it) }, l.linesWhereGp { _, _, _, gp -> gp >= 30 }.map { lineBits(it) })
+        assertEquals(ref.sumOf { it.gp }, l.totalGames())
+        assertEquals(ref.filter { it.titleId == "valorant" }.sumOf { it.gp }, l.gamesWhere { _, ti, _ -> ti == "valorant" })
+        assertTrue(l.anyLine { _, ti, _ -> ti == "cs2" }); assertTrue(!l.anyLine { _, ti, _ -> ti == "dota2" })
+        assertEquals(lineBits(ref.last { it.titleId == "lol" && it.season < 2040 }), lineBits(l.lastLine { s, ti, _ -> ti == "lol" && s < 2040 }!!))
+        assertEquals(2031, l.firstSeason())
+        for (s in listOf(2033, 2040, 2041)) assertEquals("season $s", ref.filter { it.season == s }.map { lineBits(it) }, l.ofSeason(s).map { lineBits(it) })
+        // This season's line is the object itself: a match day's additions stay.
+        val open = l.openLine(2040, "lol")!!
+        assertTrue(open === ref.last { it.season == 2040 && it.titleId == "lol" })
+        open.gp++; open.s[0] += 2.0
+        assertEquals(open.gp, l.ofSeason(2040).first { it.titleId == "lol" }.gp)
+        assertNull("finished seasons are never handed out to add to", l.openLine(2039, "lol"))
+        // A new season: last season's lines are packed too, numbers unchanged.
+        val now = l.map { lineBits(it) }
+        l.add(line(2041, "lol", 7, 1, DoubleArray(12))); l.pack(2041)
+        assertEquals(l.size - 1, l.packedCount)
+        assertEquals(now, l.take(l.size - 1).map { lineBits(it) })
+        // A change to an old line unpacks the list (nothing lost, the change kept).
+        val replaced = line(2032, "lol", 1, 9, DoubleArray(12) { 1.0 })
+        val all = l.map { lineBits(it) }.toMutableList()
+        l[2] = replaced; all[2] = lineBits(replaced)
+        assertEquals(0, l.packedCount)
+        assertEquals(all, l.map { lineBits(it) })
+        l.removeAt(0); all.removeAt(0)
+        l.add(1, replaced); all.add(1, lineBits(replaced))
+        assertEquals(all, l.map { lineBits(it) })
+        l.clear(); assertEquals(0, l.size); assertNull(l.firstSeason())
+    }
+
+    @kotlinx.serialization.Serializable
+    class OldLines(val stats: MutableList<dev.uem.em.model.SeasonLine> = ArrayList())
+
+    @kotlinx.serialization.Serializable
+    class NewLines(@kotlinx.serialization.Serializable(with = dev.uem.em.model.SeasonLinesSerializer::class) val stats: MutableList<dev.uem.em.model.SeasonLine> = dev.uem.em.model.SeasonLines())
+
+    /** Season lines write the same save bytes packed or not, and older saves' lines read back into the compact list. */
+    @Test
+    fun seasonLinesKeepTheirBytes() {
+        val lines = arrayListOf(line(2033, "lol", 5, 20, DoubleArray(11) { it * 3.0 }), line(2034, "lol", 8, 31, DoubleArray(11) { it * 7.0 + 0.5 }), line(2035, "mlbb", 8, 2, DoubleArray(13) { 1.0 }))
+        val old = ProtoBuf.encodeToByteArray(OldLines.serializer(), OldLines(lines))
+        val packed = dev.uem.em.model.SeasonLines.of(lines).also { it.pack(2035) }
+        assertEquals(2, packed.packedCount)
+        assertArrayEquals("the same bytes as before", old, ProtoBuf.encodeToByteArray(NewLines.serializer(), NewLines(packed)))
+        val back = ProtoBuf.decodeFromByteArray(NewLines.serializer(), old)
+        assertTrue(back.stats is dev.uem.em.model.SeasonLines)
+        assertEquals(lines.map { lineBits(it) }, back.stats.map { lineBits(it) })
+        assertEquals(0, ProtoBuf.encodeToByteArray(NewLines.serializer(), NewLines()).size)
+    }
 
     @kotlinx.serialization.Serializable
     class OldLists(@kotlinx.serialization.protobuf.ProtoPacked val ca: MutableList<Float> = ArrayList(), val solo: MutableList<String> = ArrayList())

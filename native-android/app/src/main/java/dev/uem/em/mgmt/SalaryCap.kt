@@ -153,7 +153,6 @@ object SalaryCap {
             r.note = notes.joinToString(" ")
             w.leagueRules.add(r)
             if (notes.isNotEmpty() && (r.cap != prev.cap || r.taxRate != prev.taxRate)) announce(w, lg, r, prev)
-            if (r.imports != prev.imports) importsInForce(w, lg, r, prev.imports)
             reviewImports(w, lg, r, prev)
         }
     }
@@ -203,30 +202,9 @@ object SalaryCap {
         r.note = (r.note + " From ${r.season + 1}: imports on a roster ${imp(r.imports)} → ${imp(next)} ($why).").trim()
         val title = "${lg.short} ${if (next < 0) "scraps its import limit" else if (tighten) "cuts its import limit to $next" else "raises its import limit to $next"} from ${r.season + 1}"
         val body = "Announced for ${r.season + 1}: ${Imports.capText(next)}${if (next >= 0) " (substitutes included)" else ""}, after ${Imports.capText(r.imports)} in ${r.season}: $why. A player counts as local with a nationality of the region (five seasons at clubs in a country earn its nationality)." +
-            (if (tighten) " Clubs over the new limit keep their contracts but cannot sign or renew another import until they are under it." else "")
+            (if (tighten) " Clubs over the new limit when it comes in get that season to get within it: their imports keep playing, but no import can be signed or renewed, and any still over the limit when ${r.season + 2} begins are released." else "")
         w.news.add(News(w.day, title, body, lg.teamIds.take(12)))
         for (tid in lg.teamIds) if (w.isUserTeam(tid)) { w.inbox.add(Message(w.day, lg.short, title, body)); break }
-    }
-
-    /**
-     * A new import limit takes effect: the user hears where their roster stands, and AI clubs over a stricter limit list
-     * the imports they can spare (not in the lineup, the weakest first) so other clubs can buy them.
-     */
-    private fun importsInForce(w: World, lg: League, r: LeagueRules, before: Int) {
-        if (r.imports < 0) return
-        for (tid in lg.teamIds) {
-            val team = w.teams.getOrNull(tid) ?: continue
-            if (!team.active || team.leagueId != lg.id) continue
-            val over = Imports.onRoster(w, team) - r.imports
-            if (over <= 0) continue
-            if (w.isUserTeam(team.id)) {
-                w.inbox.add(Message(w.day, lg.short, "Over the import limit", "${lg.short} now allows ${r.imports} import${if (r.imports == 1) "" else "s"} on a roster (${imp(before)} last season) and ${team.name} have ${r.imports + over}. " +
-                    "The contracts stand, but only ${r.imports} can play in a lineup and no import can be signed or renewed until the roster is within the limit."))
-                continue
-            }
-            val spare = team.roster.map { w.players[it] }.filter { !it.retired && it.teamId == team.id && it.id !in team.lineup && Imports.isImport(w, it, team) }.sortedBy { it.ca }.take(over)
-            for (p in spare) p.listed = true
-        }
     }
 
     private fun setAmounts(r: LeagueRules, mid: Double, rng: Rng, prev: LeagueRules?) {

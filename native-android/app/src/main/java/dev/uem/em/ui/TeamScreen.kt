@@ -39,6 +39,10 @@ import dev.uem.em.sim.Lineups
 import dev.uem.em.sim.Ratings
 import dev.uem.em.titles.Catalogue
 import dev.uem.em.titles.TitleDef
+import dev.uem.em.model.linesWhere
+import dev.uem.em.model.forEachHead
+import dev.uem.em.model.anyLine
+import dev.uem.em.model.gamesWhere
 
 private val TEAM_TABS = listOf("Roster", "Schedule & Results", "Statistics", "Staff", "Training & scrims", "History", "Past rosters", "Transfer history", "Organisation", "Registration", "Development")
 
@@ -203,8 +207,8 @@ private fun TeamSchedule(vm: GameVm, w: World, team: Team) {
 @Composable
 private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
     var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
-    val lines = w.players.flatMap { p -> p.stats.filter { it.teamId == team.id && it.season == season }.map { p to it } }
-    val seasons = (w.players.flatMap { p -> p.stats.filter { it.teamId == team.id }.map { it.season } } + w.season).distinct().sortedDescending()
+    val lines = w.players.flatMap { p -> p.stats.linesWhere { s, _, te -> te == team.id && s == season }.map { p to it } }
+    val seasons = HashSet<Int>().also { set -> set.add(w.season); for (p in w.players) p.stats.forEachHead { s, _, te, _ -> if (te == team.id) set.add(s) } }.sortedDescending()
     val k = t.statIndex["k"] ?: 0
     val d = t.statIndex["d"] ?: 1
     val a = t.statIndex["a"] ?: 2
@@ -307,11 +311,11 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
             Muted("$titles titles · $finals finals" + (byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { p -> " · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}" } ?: " · not in the game"), 11)
         }
     }
-    val alumni = w.players.filter { p -> p.teamId != team.id && p.stats.any { it.teamId == team.id } }.sortedByDescending { p -> p.stats.filter { it.teamId == team.id }.sumOf { it.gp } }.take(12)
+    val alumni = w.players.filter { p -> p.teamId != team.id && p.stats.anyLine { _, _, te -> te == team.id } }.sortedByDescending { p -> p.stats.gamesWhere { _, _, te -> te == team.id } }.take(12)
     if (alumni.isNotEmpty()) Card("Former players (in the save)") {
         for (p in alumni) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp) }
-            Muted("${p.stats.filter { it.teamId == team.id }.sumOf { it.gp }} games · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}", 11)
+            Muted("${p.stats.gamesWhere { _, _, te -> te == team.id }} games · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}", 11)
         }
     }
 }
@@ -452,9 +456,15 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
             Gap(6)
             val imports = team.roster.filter { dev.uem.em.mgmt.Imports.isImport(w, w.players[it], team) }
             val cap = dev.uem.em.mgmt.Imports.cap(w, team)
-            KV("Imports", "${imports.size} on the roster${if (cap >= 0) " (limit $cap)" else ""} · league rule: ${dev.uem.em.mgmt.Imports.ruleText(w, team)}")
+            val counted = dev.uem.em.mgmt.Imports.onRoster(w, team)
+            KV("Imports", "${imports.size} on the roster${if (counted > imports.size) " + ${counted - imports.size} out on loan" else ""}${if (cap >= 0) " (limit $cap)" else ""} · league rule: ${dev.uem.em.mgmt.Imports.ruleText(w, team)}")
             if (imports.isNotEmpty()) Muted("Imports: " + imports.joinToString { w.players[it].handle }, 11)
-            if (cap >= 0 && imports.size > cap) Muted("Over the limit after a stricter rule: the contracts stand, but no import can be signed or renewed until the roster is within it, and only $cap can play in a lineup.", 11)
+            if (dev.uem.em.mgmt.Imports.inGrace(w, team)) {
+                val o = dev.uem.em.mgmt.Imports.outlook(w, team)
+                Muted("Over the limit: a season of grace until the end of ${team.importGrace}. All the imports can play until then, but none can be signed or renewed; " +
+                    "any still over the limit when ${team.importGrace + 1} begins are released by the league (the substitutes first, then the weakest)" +
+                    (if (o == null || o.released.isEmpty()) ". Contracts ending bring the roster within it." else ". As things stand: " + o.released.joinToString { it.handle } + "."), 11)
+            } else if (cap >= 0 && counted > cap) Muted("Over the limit: no import can be signed or renewed, and only $cap can play in a lineup until the club's season of grace begins (within a week).", 11)
             dev.uem.em.mgmt.SalaryCap.rules(w, team.leagueId, w.season)?.importsNext?.takeIf { it != -2 }?.let { Muted("Announced for ${w.season + 1}: ${dev.uem.em.mgmt.Imports.capText(it)}${if (it >= 0) " (substitutes included)" else ""}.", 11) }
             val waiting = team.roster.filter { w.players[it].visaUntil > w.day }
             if (waiting.isNotEmpty()) Muted("Waiting for a work visa: " + waiting.joinToString { "${w.players[it].handle} (until ${Dates.short(w.players[it].visaUntil)})" }, 11)
@@ -476,7 +486,7 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
     // Games for the team by season and the seasons it has lines in: one pass over the players (not one per season).
     val played = remember(team.id, w.season, vm.version / 20) {
         val gp = HashMap<Int, HashMap<Int, Int>>()
-        for (i in 0 until w.players.size) for (l in w.players[i].stats) if (l.teamId == team.id) gp.getOrPut(l.season) { HashMap() }.merge(i, l.gp, Int::plus)
+        for (i in 0 until w.players.size) w.players[i].stats.forEachHead { s, _, te, g -> if (te == team.id) gp.getOrPut(s) { HashMap() }.merge(i, g, Int::plus) }
         gp
     }
     @Composable fun roster(title: String, ids0: List<Int>, sub: String?, leftDuring: List<Int>, season: Int) = Card(title, right = { if (sub != null) Muted(sub, 11) }) {

@@ -14,6 +14,8 @@ import dev.uem.em.model.World
 import dev.uem.em.sim.Lineups
 import dev.uem.em.titles.Catalogue
 import kotlin.math.roundToInt
+import dev.uem.em.model.linesWhere
+import dev.uem.em.model.ofSeason
 
 /** Injuries and breaks, scouting, national teams, difficulty, season preview and review. */
 object Extras {
@@ -137,8 +139,8 @@ object Extras {
      */
     fun selectionScore(w: World, p: Player): Double {
         var gp = 0.0; var perf = 0.0; var lvl = 0.0
-        for (l in p.stats) {
-            if (l.titleId != p.titleId || l.gp == 0) continue
+        for (l in p.stats.linesWhere { s, ti, _ -> ti == p.titleId && (s == w.season || s == w.season - 1) }) {
+            if (l.gp == 0) continue
             val wt = when (l.season) { w.season -> 1.0; w.season - 1 -> 0.4; else -> 0.0 }
             if (wt == 0.0) continue
             val team = w.teams.getOrNull(l.teamId)?.takeIf { it.nationalOf.isEmpty() }
@@ -279,7 +281,7 @@ object Extras {
             val t = Catalogue.get(team.titleId)
             val titles = team.trophies.filter { it.season == w.season }.map { it.name }
             val comps = w.comps.filter { it.season == w.season && tid in it.placements }.sortedBy { it.startDay }.joinToString { "${it.short} ${dev.uem.em.core.ordinal(it.placements.indexOf(tid) + 1)}" }
-            val best = team.roster.map { w.players[it] }.maxByOrNull { p -> p.stats.filter { it.season == w.season }.let { s -> if (s.sumOf { it.gp } == 0) 0.0 else s.sumOf { it.ratingSum } / s.sumOf { it.gp } } }
+            val best = team.roster.map { w.players[it] }.maxByOrNull { p -> p.stats.ofSeason(w.season).let { s -> if (s.sumOf { it.gp } == 0) 0.0 else s.sumOf { it.ratingSum } / s.sumOf { it.gp } } }
             lines.add("${t.short} ${team.name}: $comps${if (titles.isNotEmpty()) " · trophies: ${titles.joinToString()}" else ""}${best?.let { " · best player ${it.handle}" } ?: ""}")
         }
         if (lines.isNotEmpty()) w.inbox.add(Message(w.day, "Board", "Season review ${w.season}", lines.joinToString("\n") + "\nBoard confidence: ${w.board?.confidence?.roundToInt() ?: "—"}/100."))

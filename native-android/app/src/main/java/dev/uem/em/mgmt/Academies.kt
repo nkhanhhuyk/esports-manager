@@ -13,6 +13,7 @@ import dev.uem.em.model.World
 import dev.uem.em.sim.Lineups
 import dev.uem.em.titles.Catalogue
 import kotlin.math.roundToInt
+import dev.uem.em.model.ofSeason
 
 /**
  * Academy (development) teams: a second squad of an organisation that grows young players for its
@@ -335,7 +336,7 @@ object Academies {
                 }
                 Lineups.available(w, cover) -> if (w.isUserTeam(team.id)) {
                     p.callUpFor = -1
-                    val line = p.stats.lastOrNull { it.season == w.season && it.teamId == team.id }
+                    val line = p.stats.ofSeason(w.season).lastOrNull { it.teamId == team.id }
                     w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "${cover.handle} is back: keep ${p.handle}?",
                         "${cover.handle} is available again. ${p.handle} played ${line?.gp ?: 0} game${if (line?.gp == 1) "" else "s"} for ${team.name}" +
                             (if (line != null && line.gp > 0) " (average rating %.2f)".format(line.ratingSum / line.gp) else "") +
@@ -352,7 +353,7 @@ object Academies {
         val t = Catalogue.get(team.titleId)
         val role = t.role(regular.mainRole)
         val gap = dev.uem.em.sim.Ratings.effectiveness(regular, t, role) - dev.uem.em.sim.Ratings.effectiveness(p, t, role)
-        val line = p.stats.lastOrNull { it.season == w.season && it.teamId == team.id }
+        val line = p.stats.ofSeason(w.season).lastOrNull { it.teamId == team.id }
         val form = if (line != null && line.gp >= 3) line.ratingSum / line.gp else 0.0
         return gap < -1 || (gap < 3 && form >= 1.05 && team.roster.size <= t.teamSize + 3)
     }

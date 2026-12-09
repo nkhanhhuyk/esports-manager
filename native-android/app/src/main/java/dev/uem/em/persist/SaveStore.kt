@@ -308,8 +308,10 @@ class SaveStore(private val root: File) {
         for (c in w.comps) if (c.status == 0 && dev.uem.em.comp.Fearless.scopeOf(c) == "nations") dev.uem.em.comp.Fearless.assign(w, dev.uem.em.titles.Catalogue.get(c.titleId), c)
         // Event MVPs of older saves were sometimes players whose team went out early: chosen again by the current rule.
         for (c in w.comps) if (c.status == 2 && c.pstats.isNotEmpty() && c.placements.isNotEmpty()) c.mvp = dev.uem.em.comp.Progress.mvpOf(c)
-        // Finished events' player stats packed (the same numbers in a fraction of the memory).
+        // Finished events' player stats and players' lines of finished seasons packed (the same numbers in a fraction
+        // of the memory; most were packed while reading).
         for (c in w.comps) if (c.status == 2) c.packStats()
+        dev.uem.em.model.SeasonLines.packAll(w)
         // Events from two or more seasons ago keep their stages, registrations and ledger packed (older saves: now,
         // most of them already while reading); those packed while reading get their end day now.
         dev.uem.em.model.CompPacking.packOld(w)
