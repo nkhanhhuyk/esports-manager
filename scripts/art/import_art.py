@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Copy drawn pictures into the app (assets/art/<key>.webp) and write assets/art/index.txt; or make a contact sheet.
 
-Usage: import_art.py OUT_DIR ASSETS_DIR            copy every OUT_DIR/<key>.webp (not _orig) and rewrite the index
+Usage: import_art.py OUT_DIR ASSETS_DIR [--no-index]  copy every OUT_DIR/<key>.webp (not _orig) and rewrite the index
+                                                     (--no-index: copy only; the app ignores pictures the index does not list)
        import_art.py --sheet OUT_DIR SHEET.png [prefix ...]   a labelled grid of the pictures (for review)
 """
 import os
@@ -21,7 +22,7 @@ def pictures(out):
     return sorted(found)
 
 
-def copy(out, assets):
+def copy(out, assets, index=True):
     art = os.path.join(assets, "art")
     pics = pictures(out)
     for p in pics:
@@ -29,8 +30,9 @@ def copy(out, assets):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(os.path.join(out, p), dst)
     have = pictures(art)
-    with open(os.path.join(art, "index.txt"), "w") as f:
-        f.write("\n".join(have) + "\n")
+    if index:
+        with open(os.path.join(art, "index.txt"), "w") as f:
+            f.write("\n".join(have) + "\n")
     size = sum(os.path.getsize(os.path.join(art, p)) for p in have)
     print(f"copied {len(pics)}; the app has {len(have)} pictures, {size // 1024} KB")
 
@@ -55,4 +57,4 @@ if __name__ == "__main__":
     if a and a[0] == "--sheet":
         sheet(a[1], a[2], a[3:])
     else:
-        copy(a[0], a[1])
+        copy(a[0], a[1], index="--no-index" not in a)
