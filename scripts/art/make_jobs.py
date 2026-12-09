@@ -11,16 +11,18 @@ import re
 import sys
 
 # "artist name, autograph, seal stamp, monogram" (and the same in NEG_ICON) since a few first drawings had a made-up
-# signature or seal in a corner; "app icon, ..., sprite sheet" for an icon drawn in a rounded frame or as a grid of several.
+# signature or seal in a corner; "app icon, ..., sprite sheet" for an icon drawn in a rounded frame or as a grid of several;
+# "white background" (in both) for a round medallion drawn on white, whose corners showed in the app's square frames.
 NEG_ART = ("text, watermark, logo, signature, letters, words, frame, border, blurry, lowres, jpeg artifacts, deformed, disfigured, extra limbs, "
-           "extra fingers, bad anatomy, cropped head, nsfw, nude, cleavage, artist name, autograph, seal stamp, monogram")
+           "extra fingers, bad anatomy, cropped head, nsfw, nude, cleavage, artist name, autograph, seal stamp, monogram, white background")
 NEG_ICON = ("text, watermark, logo, letters, words, hands, person, face, frame, border, blurry, lowres, multiple objects, cluttered background, "
             "signature, artist name, autograph, seal stamp, caption, label, app icon, rounded corners, white background, sprite sheet, set of icons")
 NEG_PHOTO = "text, logo, watermark, letters, words, cartoon, painting, illustration, 3d render, deformed, disfigured, blurry, lowres, extra fingers, bad anatomy, sunglasses, hat, nsfw"
 NEG_SCENE = "city, street, buildings, crowd, landscape, scenery, room, busy background"
-# "white background, card, ..." since a few first drawings put the gun on a light card inside a dark frame.
+# "white background, card, ..." since a few first drawings put the gun on a light card inside a dark frame; "white disc,
+# moon, sun" since a redraw put one in front of a big white disc.
 NEG_GUN = ("cropped, cut off, multiple weapons, loose parts, floating pieces, magazines on the side, scope only, hands, "
-           "white background, card, product photo, picture frame, spotlight circle")
+           "white background, card, product photo, picture frame, spotlight circle, white disc, moon, sun")
 # The first emblems ("esports team mascot logo of ...") often came with made-up lettering, banners or white corners;
 # this wording and negative prompt drew the rest and the redrawn ones without them.
 NEG_LOGO = ("(text, letters, words, typography:1.3), banner, ribbon, scroll, wordmark, team name, caption, numbers, watermark, signature, "

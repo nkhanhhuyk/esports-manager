@@ -86,24 +86,46 @@ def emblem(im):
     return Image.fromarray(np.clip(fg * (1 - soft), 0, 255).astype(np.uint8))
 
 
+def _blur_row(row, rad):
+    """A 1-D Gaussian blur of one row of pixels (w × 3), its ends extended."""
+    import numpy as np
+    if rad < 0.5:
+        return row
+    k = np.arange(-int(rad * 3), int(rad * 3) + 1, dtype=np.float32)
+    k = np.exp(-0.5 * (k / rad) ** 2)
+    k /= k.sum()
+    p = np.pad(row, ((len(k) // 2, len(k) // 2), (0, 0)), mode="edge")
+    return np.stack([np.convolve(p[:, c], k, mode="valid") for c in range(row.shape[1])], axis=1)
+
+
 def square(im):
-    """A wide picture (a gun) made square by extending its own top and bottom edges (each column repeats its edge
-    pixel, softly blurred), so gradient backgrounds continue without a seam."""
-    from PIL import ImageFilter
+    """A wide picture (a gun) made square: the backdrop's top and bottom edges continue outwards, blurred more and
+    darkened a little the further they go, so the padding reads as more of the same backdrop. (Repeating the edge
+    pixels unblurred, as first done, drew vertical streaks wherever the edge had detail.)"""
+    import numpy as np
     w, h = im.size
     if w == h:
         return im
     n = max(w, h)
     top = (n - h) // 2
     bottom = n - h - top
-    sq = Image.new("RGB", (n, n))
-    # Average a few edge rows (less noise), stretch them over the padding, then blur the padding only.
-    t = im.crop((0, 0, w, 4)).resize((w, 1), Image.BOX).resize((w, max(1, top)), Image.NEAREST)
-    b = im.crop((0, h - 4, w, h)).resize((w, 1), Image.BOX).resize((w, max(1, bottom)), Image.NEAREST)
-    sq.paste(t.filter(ImageFilter.GaussianBlur(6)), (0, 0))
-    sq.paste(b.filter(ImageFilter.GaussianBlur(6)), (0, top + h))
-    sq.paste(im, ((n - w) // 2, top))
-    return sq
+    a = np.asarray(im.convert("RGB"), dtype=np.float32)
+    radii = [2, 6, 14, 30, 60, 110]
+
+    def pad(edge, length):
+        rows = [_blur_row(edge.mean(axis=0), r * w / 768) for r in radii]
+        out = np.empty((length, w, 3), dtype=np.float32)
+        for d in range(length):
+            t = (d + 1) / length                      # from the seam (0) to the outer edge (1)
+            x = min(t * 1.6, 1.0) * (len(radii) - 1)  # the widest blur from about 60 % of the way
+            i = min(int(x), len(radii) - 2)
+            f = x - i
+            out[d] = (rows[i] * (1 - f) + rows[i + 1] * f) * (1 - 0.14 * t * t)
+        return out
+
+    k = max(2, h // 48)
+    sq = np.concatenate([pad(a[:k][::-1], top)[::-1], a, pad(a[h - k:], bottom)], axis=0)
+    return Image.fromarray(np.clip(sq, 0, 255).astype(np.uint8))
 
 
 def finish(im, size, gray=False, pad=False):
