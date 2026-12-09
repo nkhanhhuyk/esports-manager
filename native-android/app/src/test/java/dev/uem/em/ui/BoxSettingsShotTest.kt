@@ -32,6 +32,8 @@ class BoxSettingsShotTest {
         val w = WorldGen.create(TestData.source, "boxset", "B", Dates.day(2026, 11, 21), titles = listOf("lol"))
         w.boxKeep["league"] = 3; w.boxKeep["development"] = 0
         val vm = GameVm(ApplicationProvider.getApplicationContext())
+        // Screen tests stay offline: no picture downloads from outside sites while drawing.
+        check(!Pics.online) { "the view model switched online pictures back on" }
         vm.setWorldForTest(w)
         rule.setContent { Column(Modifier.background(Ui.bg)) { BoxScoreSettings(vm, w) } }
         rule.waitForIdle()

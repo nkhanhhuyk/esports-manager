@@ -2381,4 +2381,9 @@ key (Settings → AI pictures (optional): OpenAI or Gemini).
 
 ### Tests and builds
 
-TESTS_PLACEHOLDER
+Full unit suite: 231 tests, 21 skipped (the opt-in probes), no failures, 52 minutes. Its log ended with three
+warnings from `ScreenshotTest`, seen in earlier runs too. The screen tests switch online pictures off before drawing,
+but creating the view model switched them back on from the saved setting's default, so the tests downloaded the real
+pictures from their sites; downloads still running when the test ended printed the warnings. The view model now keeps
+the setting already in place when nothing is saved (on the phone nothing changes: pictures stay on until switched off in
+Settings), and `BoxSettingsShotTest` checks that the tests stay offline. The suite ran before this one-line change.

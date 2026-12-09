@@ -180,7 +180,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     init {
         PictureStore.dir = File(app.filesDir, "pictures")
         AiArt.dir = File(app.filesDir, "pictures/ai")
-        Pics.online = prefs.getBoolean("pictures", true)
+        // The saved choice; without one, whatever is set already (on by default; tests switch it off first).
+        Pics.online = prefs.getBoolean("pictures", Pics.online)
         dev.uem.em.game.Advance.speedMode = prefs.getString("speed", "auto") ?: "auto"
         runCatching { dev.uem.em.PerfLog.init(app) }
         BoxStore.store = store.pages()
