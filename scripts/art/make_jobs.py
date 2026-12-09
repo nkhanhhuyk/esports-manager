@@ -223,7 +223,9 @@ def jobs():
     return out
 
 FANTASY = ["Dreamshaper", "Rev Animated", "Deliberate 3.0"]
-PHOTO = ["Realistic Vision", "Photon", "AbsoluteReality", "Edge Of Realism"]
+# Deliberate (a general SD 1.5 model) joined when every worker of the four photo models went offline during the run;
+# the portraits drawn after that may come from it.
+PHOTO = ["Realistic Vision", "Photon", "AbsoluteReality", "Edge Of Realism", "Deliberate"]
 
 if __name__ == "__main__":
     js = jobs()

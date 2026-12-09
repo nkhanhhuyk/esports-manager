@@ -9,7 +9,7 @@ The native app ships painted pictures (`native-android/app/src/main/assets/art`)
 
 `ui/ArtPool.kt` picks one per entity by a fixed rule. Real players, real clubs and real game content never use these pictures.
 
-The pictures were drawn once with open Stable Diffusion 1.5 models on the [AI Horde](https://aihorde.net), a volunteer-run image service. The models used are Dreamshaper, Rev Animated, Deliberate, Realistic Vision, Photon, AbsoluteReality and Edge Of Realism. These scripts rebuild the set.
+The pictures were drawn once with open Stable Diffusion 1.5 models on the [AI Horde](https://aihorde.net), a volunteer-run image service. The models used are Dreamshaper, Rev Animated, Deliberate 3.0, Realistic Vision, Photon, AbsoluteReality and Edge Of Realism, plus Deliberate for the last portraits (the photo models' workers went offline during the run). These scripts rebuild the set.
 
 | Script | What it does |
 | --- | --- |
