@@ -5,6 +5,7 @@ import dev.uem.em.titles.Objective
 import dev.uem.em.titles.Phase
 import dev.uem.em.titles.TitleDef
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -82,9 +83,12 @@ object MobaEngine {
      * 10 position index, 11 player id, 12 the victim's team's gold lead in % of the average team's gold, 13 allies' power
      * near against enemies' (%), 14 health % of the hero it was fighting (-1 none), 15 seconds since it engaged, 16-17 heroes
      * alive on each side, 18 its team sieging the high ground (0/1), 19 team power ratio (%), 20 shot by a tower in the last
-     * 4 s (0/1), 21-24 damage a second and effective health of both teams, 25 form ratio (%), 26-27 levels, 28-29 items].
+     * 4 s (0/1), 21-24 damage a second and effective health of both teams, 25 form ratio (%), 26-27 levels, 28-29 items,
+     * 30 its level, 31 its death timer (s)].
      */
     @JvmField @Volatile var deathHook: java.util.function.Consumer<IntArray>? = null
+    /** Tests: every minute, the game time, then each hero's shown level and its power level (10 + 10 values). */
+    @JvmField @Volatile var levelHook: java.util.function.Consumer<IntArray>? = null
     /**
      * Wild Rift's published death timers (patch 4.2): 4-15 s in the first three minutes, then 15-20, 20-24, 24-28, 28-33,
      * 33-40, 40-46 and 46-52 s in each two-minute window to 17:00 (start of each window here, rising to the next);
@@ -100,11 +104,52 @@ object MobaEngine {
         return a[i + 1] + (a[i + 3] - a[i + 1]) * t
     }
     /**
-     * MLBB and Honor of Kings publish no tables: their timers rise with level and game time as Wild Rift's do, to about
-     * 40 s at 15 minutes and a minute in the long games (as players describe them). They were 6 + 1.45 s a minute
-     * (27 s at 15 minutes), which made a death cost little and let a losing team trade kills evenly.
+     * Wild Rift with the champion's level: until 12:00 the timer is 10 % longer for each level above the game's average
+     * level and 10 % shorter for each level below, at most 15 % either way (patch 3.1a lowered that cap from 25 %; the
+     * 10 % a level and the 12 minutes are as players have measured them, not published).
      */
-    fun mobileRespawn(m: Double): Double = min(60.0, 6 + m * 2.25)
+    fun wildRiftRespawn(m: Double, level: Int, avgLevel: Double): Double =
+        wildRiftRespawn(m) * (if (m < 12.0) 1.0 + (0.10 * (level - avgLevel)).coerceIn(-0.15, 0.15) else 1.0)
+
+    /** League of Legends' base respawn wait by champion level 1-18, seconds (the LoL wiki's Death page). */
+    private val LOL_BRW = doubleArrayOf(10.0, 10.0, 12.0, 12.0, 14.0, 16.0, 20.0, 25.0, 28.0, 32.5, 35.0, 37.5, 40.0, 42.5, 45.0, 47.5, 50.0, 52.5)
+    /**
+     * LoL's time increase factor: nothing before 15:00, then every 30 s +0.425 % to 30:00 (12.75 %), +0.30 % to 45:00
+     * (21.75 %) and +1.45 % to 55:00, at most 50 %.
+     */
+    fun lolTimeFactor(m: Double): Double = when {
+        m < 15.0 -> 0.0
+        m < 30.0 -> ceil(2 * (m - 15)) * 0.00425
+        m < 45.0 -> 0.1275 + ceil(2 * (m - 30)) * 0.0030
+        else -> 0.2175 + ceil(2 * (m - 45)) * 0.0145
+    }.coerceAtMost(0.5)
+    /** LoL: the level's base wait stretched by the time factor (level 18 at 55 minutes: 52.5 × 1.5 = 78.75 s). */
+    fun lolRespawn(level: Int, m: Double): Double = LOL_BRW[level.coerceIn(1, 18) - 1] * (1 + lolTimeFactor(m))
+
+    /**
+     * Dota 2's respawn time by hero level, seconds: levels 1-5 from patch 7.24 (12/15/18/21/24), levels 6-25 from 7.13
+     * (26 to 100); 100 s from level 25. Dota has no time factor: the clock counts only through the levels.
+     */
+    private val DOTA_RESPAWN = intArrayOf(12, 15, 18, 21, 24, 26, 28, 30, 32, 34, 36, 44, 46, 48, 50, 52, 54, 65, 70, 75, 80, 85, 90, 95, 100)
+    fun dotaRespawn(level: Int): Double = DOTA_RESPAWN[level.coerceIn(1, 25) - 1].toDouble()
+
+    /**
+     * MLBB and Honor of Kings publish no tables; players describe timers that grow with the hero's level and the game
+     * time, past a minute in long games. Here a base by level (6 s at level 1 to 42.5 s at 15), and after 15:00 4 % more a
+     * minute, at most 60 % (68 s). A hero on the usual levelling pace gets about what the previous game-time formula gave
+     * (6 + 2.25 s a minute: 28 s at 10 minutes, 40 s at 15, 51 s at 20); a hero ahead in levels waits longer, one behind
+     * less. (Before that formula: 6 + 1.45 s a minute, which made a death cost little and let a losing team trade evenly.)
+     */
+    private val MOBILE_BASE = doubleArrayOf(6.0, 7.5, 9.0, 10.5, 12.5, 14.5, 17.0, 19.5, 22.0, 25.0, 28.5, 32.0, 35.5, 39.0, 42.5)
+    fun mobileRespawn(level: Int, m: Double): Double = MOBILE_BASE[level.coerceIn(1, 15) - 1] * (1 + (0.04 * (m - 15)).coerceIn(0.0, 0.6))
+
+    /** A hero's death timer in whole seconds (rounded up, as the games show it). */
+    fun respawnSeconds(titleId: String, level: Int, m: Double, avgLevel: Double): Int = ceil(when (titleId) {
+        "lol" -> lolRespawn(level, m)
+        "dota2" -> dotaRespawn(level)
+        "wildrift" -> wildRiftRespawn(m, level, avgLevel)
+        else -> mobileRespawn(level, m)
+    } - 1e-9).toInt()
     /** Title rules that differ between the five MOBAs (approximate values where marked in docs). */
     class Rules(
         val ms: Float, val firstWave: Int, val waveSize: Int, val recall: Int, val cap: Int, val capMin: Double, val vision: Float,
@@ -136,14 +181,24 @@ object MobaEngine {
         val backDodge: Float = 0.08f,
         /** After laning: share of non-assassin damage that reaches a carry, mage or support. */
         val backGuard: Float = 0.78f,
+        /**
+         * Minutes of a solo laner's experience to the level cap for the level shown (and the death timer): set so the
+         * shown levels follow pro games (LoL about 10 at 15 minutes and 15 at 30; MLBB 10-11 at 10 minutes and 15 by
+         * 20; Dota 2's mid about 22 at 30 minutes). [capMin] stays the pace of the class power curves.
+         */
+        val showMin: Double = capMin,
+        /** Share of that experience a support gets (shown level only): supports trail their team by one to two levels. */
+        val supportXp: Double = 1.0,
+        /** Dota 2's position 4 (the roaming support). */
+        val pos4Xp: Double = 1.0,
     )
 
     val RULES = mapOf(
-        "mlbb" to Rules(27f, 25, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 70, intArrayOf(4, 8, 12), true, false, 1f, 1.0, 1.8, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2),
-        "wildrift" to Rules(26f, 30, 5, 5, 15, 17.0, 80f, 2900f, 4400f, 270f, 90, intArrayOf(5, 9, 13), true, false, 1f, 1.0, 2.0, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2),
-        "hok" to Rules(27f, 30, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 75, intArrayOf(4, 8, 12), true, false, 1f, 1.1, 2.6, 1f, 0.12f, lateCaution = 0.12f, backGuard = 0.9f, peel = 0.3f, soloStance = -0.06f, topGroup = 2),
-        "lol" to Rules(22f, 65, 6, 8, 18, 34.0, 80f, 4200f, 5400f, 300f, 120, intArrayOf(6, 11, 16), true, false, 1f, 0.7, 2.0, 1f, 0.55f),
-        "dota2" to Rules(20f, 0, 4, 0, 30, 50.0, 100f, 4400f, 6000f, 290f, 60, intArrayOf(6, 12, 18), false, true, 1f, 1.4, 1.3, 2.3f, lateCaution = 0.15f, backGuard = 0.9f),
+        "mlbb" to Rules(27f, 25, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 70, intArrayOf(4, 8, 12), true, false, 1f, 1.0, 1.8, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2, showMin = 10.0, supportXp = 0.8),
+        "wildrift" to Rules(26f, 30, 5, 5, 15, 17.0, 80f, 2900f, 4400f, 270f, 90, intArrayOf(5, 9, 13), true, false, 1f, 1.0, 2.0, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2, showMin = 11.5, supportXp = 0.85),
+        "hok" to Rules(27f, 30, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 75, intArrayOf(4, 8, 12), true, false, 1f, 1.1, 2.6, 1f, 0.12f, lateCaution = 0.12f, backGuard = 0.9f, peel = 0.3f, soloStance = -0.06f, topGroup = 2, showMin = 9.5, supportXp = 0.8),
+        "lol" to Rules(22f, 65, 6, 8, 18, 34.0, 80f, 4200f, 5400f, 300f, 120, intArrayOf(6, 11, 16), true, false, 1f, 0.7, 2.0, 1f, 0.55f, showMin = 18.5, supportXp = 0.8),
+        "dota2" to Rules(20f, 0, 4, 0, 30, 50.0, 100f, 4400f, 6000f, 290f, 60, intArrayOf(6, 12, 18), false, true, 1f, 1.4, 1.3, 2.3f, lateCaution = 0.15f, backGuard = 0.9f, showMin = 37.0, supportXp = 0.6, pos4Xp = 0.75),
     )
 
     /**
@@ -295,8 +350,12 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         var mana = 1f; var maxMana = 1f
         var gold = 0f; var spent = 0f; var earned = 0f
         var items = 0
+        /** The level shown (scoreboard, replays) and the one the death timer reads: the game's real experience curve. */
         var xp = 0.0
         var level = 1
+        /** The class power curves' level: the engine's own pace, the same for every position (what fights use). */
+        var pxp = 0.0
+        var plevel = 1
         var deadUntil = 0
         var stunUntil = 0f; var rootUntil = 0f; var silenceUntil = 0f; var slowUntil = 0f; var slowPct = 0f
         var shield = 0f; var shieldUntil = 0f; var stealthUntil = 0f; var immuneUntil = 0f; var reduceUntil = 0f; var reducePct = 0f
@@ -378,7 +437,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         private var ieV = 0f
         val itemsEff: Float get() { if (items != ieItems) { ieItems = items; ieV = Math.pow(items.toDouble(), 0.8).toFloat() }; return ieV }
         fun refresh() {
-            val baseRes = (if (tank) 0.3f else if (assassin || mage || marksman) 0.14f else 0.2f) + 0.006f * level
+            val baseRes = (if (tank) 0.3f else if (assassin || mage || marksman) 0.14f else 0.2f) + 0.006f * plevel
             if (inv.isEmpty()) { resP = (baseRes + 0.025f * items).coerceAtMost(0.62f); resM = resP }
             else {
                 // Item resistance follows the build (more for a tank build), split by armour / magic resistance bought.
@@ -398,7 +457,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             atkV = atkCalc(); asV = asCalc(); apV = apCalc()
             // How strong a hero looks in a fight: its damage, health and level; durability counts, but a
             // tank is not a damage threat twice its size (enemies kept away from tanky front-liners).
-            powV = (atkV * asV * 1.4f + apV * 55f) * (0.35f + 0.65f * hpPct()) * (1f + 0.25f * level / R.cap) / (1f - resV * 0.55f)
+            powV = (atkV * asV * 1.4f + apV * 55f) * (0.35f + 0.65f * hpPct()) * (1f + 0.25f * plevel / R.cap) / (1f - resV * 0.55f)
         }
         fun power() = powV
         fun resist() = resV
@@ -407,13 +466,13 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         fun apPower() = apV
         // Class power curves for a typical build of the class; the actual items scale the item part
         // (a full-damage fighter hits harder and is frailer, a tank build the reverse).
-        fun atkCalc(): Float = ((if (marksman) 62f else if (assassin) 60f else if (tank) 42f else if (mage || supportCls) 38f else 56f) * (1f + 0.065f * (level - 1)) +
+        fun atkCalc(): Float = ((if (marksman) 62f else if (assassin) 60f else if (tank) 42f else if (mage || supportCls) 38f else 56f) * (1f + 0.065f * (plevel - 1)) +
             itemsEff * (if (marksman) 34f else if (assassin) 26f else if (tank) 8f else if (mage || supportCls) 5f else 22f) * (if (physMain) offPR() else offPR().coerceAtMost(1f)) +
             (if (!physMain && inv.isNotEmpty()) itemsEff * 12f * (offPR() - 0.35f).coerceAtLeast(0f) else 0f)) * meta * buffDmg(side) * teamForm[side] * (1f + st(AD) + st(SHARD))
         fun asCalc(): Float = ((if (marksman) 0.85f else 0.72f) + items * (if (marksman) 0.07f else 0.025f) * asR()) * (1f + (if (asUntil > nowF) asPct else 0f) + st(ASP))
-        fun apCalc(): Float = (1f + 0.07f * (level - 1)) * (1f + itemsEff * (if (mage) 0.34f else if (assassin) 0.24f else if (supportCls) 0.14f else if (tank) 0.08f else if (marksman) 0.1f else 0.15f) * offMR() +
+        fun apCalc(): Float = (1f + 0.07f * (plevel - 1)) * (1f + itemsEff * (if (mage) 0.34f else if (assassin) 0.24f else if (supportCls) 0.14f else if (tank) 0.08f else if (marksman) 0.1f else 0.15f) * offMR() +
             (if (physMain && inv.isNotEmpty()) itemsEff * 0.2f * (offMR() - 0.35f).coerceAtLeast(0f) else 0f)) * meta * buffDmg(side) * teamForm[side] * (1f + st(AP) + st(SHARD))
-        fun baseHp(): Float = ((if (tank) 1000f else if (assassin) 720f else if (mage) 660f else if (marksman) 650f else if (supportCls) 700f else 840f) * (1f + 0.09f * (level - 1)) +
+        fun baseHp(): Float = ((if (tank) 1000f else if (assassin) 720f else if (mage) 660f else if (marksman) 650f else if (supportCls) 700f else 840f) * (1f + 0.09f * (plevel - 1)) +
             items * (if (tank) 360f else if (assassin) 150f else if (mage) 130f else if (marksman) 120f else if (supportCls) 230f else 240f) * defR()) * meta * (1f + rs[HPP])
         fun speed(): Float {
             var s = R.ms * (if (slowUntil > nowF) 1f - slowPct * (1f - st(SLOWRES)).coerceAtLeast(0f) else 1f) * (if (msUntil > nowF) 1f + msPct else 1f) * (1f + 0.04f * sMs.toFloat().coerceAtMost(3f)) * (1f + st(MSP))
@@ -424,9 +483,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         }
         fun rank(slot: Int): Int {
             val a = acts.getOrNull(slot) ?: return 0
-            if (a.ult) return R.ultLevels.count { level >= it }
+            if (a.ult) return R.ultLevels.count { plevel >= it }
             val maxR = a.cd.size.coerceIn(1, 6)
-            return ((level + (2 - slot)) * maxR / (R.cap * 0.75f)).toInt().coerceIn(if (level >= slot + 1) 1 else 0, maxR)
+            return ((plevel + (2 - slot)) * maxR / (R.cap * 0.75f)).toInt().coerceIn(if (plevel >= slot + 1) 1 else 0, maxR)
         }
     }
 
@@ -624,17 +683,30 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     /** Siege escalation in very long games (stalemates end): minions hit structures harder. */
     fun overtime(): Float = (1f + ((now / 60f - cfg.avgLength.toFloat() * 1.4f) / 5f).coerceAtLeast(0f)).coerceAtMost(4f)
     fun addGold(h: Hero, g: Float) { val v = g * h.econ; h.gold += v; h.earned += v }
-    /** Average level per side (refreshed each step) for catch-up experience. */
+    /** Average shown level per side (refreshed each step; Wild Rift's death timer reads it). */
     val avgLevel = DoubleArray(2) { 1.0 }
+    /** Average power level per side, for catch-up experience. */
+    val avgPLevel = DoubleArray(2) { 1.0 }
+    /** A position's share of the experience in the shown level (supports trail; see [Rules.supportXp]). */
+    fun xpShare(h: Hero): Double = when {
+        t.id == "dota2" -> if (h.pc.roleId == "pos5") R.supportXp else if (h.pc.roleId == "pos4") R.pos4Xp else 1.0
+        h.pos == dev.uem.em.titles.RoleMeta.SUPPORT -> R.supportXp
+        else -> 1.0
+    }
+    private fun levelFor(xp: Double, capMin: Double) = (1 + (R.cap - 1) * Math.pow(min(1.0, xp / capMin), 0.72)).toInt().coerceIn(1, R.cap)
     fun addXp(h: Hero, minutes: Double) {
         if (!h.alive(now)) return
-        h.xp += minutes * (1.0 + 0.15 * (avgLevel[1 - h.side] - h.level).coerceIn(0.0, 4.0))
-        val nl = (1 + (R.cap - 1) * Math.pow(min(1.0, h.xp / R.capMin), 0.72)).toInt().coerceIn(1, R.cap)
-        if (nl > h.level) {
+        val gain = minutes * (1.0 + 0.15 * (avgPLevel[1 - h.side] - h.plevel).coerceIn(0.0, 4.0))
+        h.pxp += gain
+        h.xp += gain * xpShare(h)
+        val nl = levelFor(h.xp, R.showMin)
+        if (nl > h.level) h.level = nl
+        val np = levelFor(h.pxp, R.capMin)
+        if (np > h.plevel) {
             val frac = h.hpPct()
-            h.level = nl
+            h.plevel = np
             h.maxHp = h.baseHp(); h.hp = h.maxHp * frac
-            h.maxMana = 300f + 40f * h.level
+            h.maxMana = 300f + 40f * h.plevel
         }
     }
 
@@ -693,15 +765,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         stat(src, HEAL, v.toDouble())
     }
 
-    fun respawnTime(): Int {
-        val m = now / 60.0
-        return when (t.id) {
-            "lol" -> min(75.0, 10 + m * 1.3)
-            "dota2" -> min(100.0, 8 + m * 1.7)
-            "wildrift" -> MobaEngine.wildRiftRespawn(m)
-            else -> MobaEngine.mobileRespawn(m)
-        }.toInt()
-    }
+    /** The dead hero's timer: its level and the game time, by each game's rules (see [MobaEngine.respawnSeconds]). */
+    fun respawnTime(v: Hero): Int = MobaEngine.respawnSeconds(t.id, v.level, now / 60.0, (avgLevel[0] + avgLevel[1]) / 2)
 
     fun die(v: Hero, src: Hero?) {
         if (v.aegis) {
@@ -723,7 +788,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             if (cur > 0f) { val k = base / cur; for (h in team) if (h !== v) h.takenMul = minOf(h.takenBase * 1.2f, h.takenMul * k) }
         }
         if (v.hbuffs.removeAll { it.endsOnDeath }) v.retally()
-        val respawn = respawnTime()
+        val respawn = respawnTime(v)
         v.deadUntil = now + respawn
         v.recallUntil = 0
         stat(v, D, 1.0)
@@ -754,7 +819,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             hook.accept(intArrayOf(v.side, now, (100 * d0 / (d0 + d1)).toInt(), al, en, if (tower) 1 else 0, plan[v.side], plan[ks], v.task, if (now - v.huntedAt <= 25) 1 else 0, v.idx, v.pc.p.id, (100 * (g0 - g1) / maxOf(1f, g0 + g1) * 2).toInt(),
                 (100 * ap / maxOf(1f, ep)).toInt(), fh, now - v.engagedAt, bySide[v.side].count { it.alive(now) }, bySide[ks].count { it.alive(now) }, hg, (100 * pow[v.side] / maxOf(1f, pow[ks])).toInt(), if (v.towerAt >= now - 4) 1 else 0,
                 gear(v.side, 0), gear(ks, 0), gear(v.side, 1), gear(ks, 1), (100 * teamForm[v.side] / teamForm[ks]).toInt(),
-                bySide[v.side].sumOf { it.level }, bySide[ks].sumOf { it.level }, bySide[v.side].sumOf { it.items }, bySide[ks].sumOf { it.items }))
+                bySide[v.side].sumOf { it.level }, bySide[ks].sumOf { it.level }, bySide[v.side].sumOf { it.items }, bySide[ks].sumOf { it.items }, v.level, respawn))
         }
         MobaEngine.dbg?.let { d -> if (d.length() >= 32 && now / 60.0 >= cfg.laneEnd) {
             var n = 0; for (x in heroes) if (x.alive(now) && x.lastCombat >= now - 3 && abs(x.x - v.x) < 110f && abs(x.y - v.y) < 110f) n++
@@ -1016,7 +1081,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             val f = fountain(h.side)
             h.x = f[0] + (h.idx - 2) * 6f; h.y = f[1] + (h.idx - 2) * -6f
             h.maxHp = h.baseHp(); h.hp = h.maxHp
-            h.maxMana = 300f + 40f * h.level; h.mana = h.maxMana
+            h.maxMana = 300f + 40f * h.plevel; h.mana = h.maxMana
             h.gold = (if (t.id == "lol") 500f else if (t.id == "dota2") 600f else 300f)
         }
         for (o in objs) if (o.next <= 0) o.alive = true
@@ -1033,7 +1098,12 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             // Momentum: a team's sharpness carries over from minute to minute (a team in form wins its fights
             // and the game), instead of being drawn afresh every minute.
             if (now % 60 < DT) for (sd in 0..1) teamForm[sd] = (1.0 + 0.75 * (teamForm[sd] - 1.0) + rng.normal(0.0, 0.045) * (1.2 - (teams[sd].phase[Phase.CLUTCH.ordinal] - 60) / 100)).toFloat().coerceIn(0.8f, 1.2f)
-            for (sd in 0..1) { avgLevel[sd] = bySide[sd].sumOf { it.level }.toDouble() / max(1, bySide[sd].size); var gsum = 0f; for (h in bySide[sd]) gsum += h.earned; teamGold[sd] = gsum }
+            for (sd in 0..1) {
+                avgLevel[sd] = bySide[sd].sumOf { it.level }.toDouble() / max(1, bySide[sd].size)
+                avgPLevel[sd] = bySide[sd].sumOf { it.plevel }.toDouble() / max(1, bySide[sd].size)
+                var gsum = 0f; for (h in bySide[sd]) gsum += h.earned; teamGold[sd] = gsum
+            }
+            if (now % 60 < DT) MobaEngine.levelHook?.let { hk -> val a = IntArray(21); a[0] = now; for (h in heroes) { a[1 + h.gi] = h.level; a[11 + h.gi] = h.plevel }; hk.accept(a) }
             for (h in heroes) h.refresh()
             // Caught alone: a hero with no ally near him who is being hit by two or more enemies.
             for (h in heroes) {
@@ -1156,7 +1226,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 laneXY(lane, p.f, tmp)
                 val fx = tmp[0]; val fy = tmp[1]
                 for (h in bySide[side]) if (h.alive(now) && h.recallUntil <= now && abs(h.x - fx) < 45f && abs(h.y - fy) < 45f) {
-                    val clear = (0.22f + 0.09f * h.items + 0.02f * h.level) * h.laning * (if (h.supportCls) 0.4f else 1f) * DTF
+                    val clear = (0.22f + 0.09f * h.items + 0.02f * h.plevel) * h.laning * (if (h.supportCls) 0.4f else 1f) * DTF
                     minionDeaths(li, 1 - side, p, min(p.n, clear), h)
                 }
             }
@@ -1601,7 +1671,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         // Regeneration, damage over time, mana.
         if (h.dotUntil > nowF) damage(heroes.getOrNull(h.dotBy), 1 - h.side, h, h.dotDps * DTF, 1)
         if (!h.alive(now)) return
-        h.mana = min(h.maxMana, h.mana + (2f + 0.4f * h.level) * DTF)
+        h.mana = min(h.maxMana, h.mana + (2f + 0.4f * h.plevel) * DTF)
         val inBase = hypot(h.x - fountain(h.side)[0], h.y - fountain(h.side)[1]) < 60f
         if (inBase) { h.hp = min(h.maxHp, h.hp + h.maxHp * 0.12f * DTF); h.mana = h.maxMana; shop(h) }
         else if (h.lastCombat < now - 6) h.hp = min(h.maxHp, h.hp + h.maxHp * 0.004f * DTF)
