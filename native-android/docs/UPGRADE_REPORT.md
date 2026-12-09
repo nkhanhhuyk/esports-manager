@@ -2390,3 +2390,111 @@ Settings), and `BoxSettingsShotTest` checks that the tests stay offline. The sui
 seven screen tests (10 tests) ran again after it and pass, with no download in their logs. Release (5.3 MB, not
 debuggable) and debug (20 MB) APKs built from the final code, signed with the usual key and signature-checked; not run
 on a device.
+
+## Forty-fifth follow-up: painted pictures for fictional content
+
+The content the game makes up now shows painted pictures that ship with the app (`assets/art`, 557 pictures, 3.7 MB)
+instead of the shapes and badges the game drew itself. That covers champions, heroes and agents that patches add,
+items, runes and their equivalents, spells, elemental drakes, guns, fictional players and fictional clubs.
+
+### The pictures
+
+| Kind | Pictures | Which one an entity shows |
+| --- | --- | --- |
+| Champions, heroes, agents | 136: four per class (two women, two men, with the class's weapon and outfit) in each game's look. LoL, Wild Rift, Dota 2, MLBB and Honor of Kings have six classes each; Valorant has four roles | A game's new characters of one class take the class's portraits in turn, by release order |
+| Items | 90: 30 objects (cleaver, codex, aegis, censer…) in three looks. Painted fantasy for LoL, Wild Rift and Dota 2; glossy for MLBB; eastern for Honor of Kings | The object its name ends with (Storm Cleaver: the cleaver), else one of its type |
+| Runes, emblem talents, arcana, facets | 22, one per word their names end with | The same rule |
+| Spells | 10, one per spell patches can add | By name |
+| Elemental drakes | 7 | By element; a Dragon Soul shows its drake |
+| Guns | 34: 17 names (Harrow, Wasp, Longbow…) in two looks. Stylised for Valorant, realistic for CS2 | By name, else one of its category |
+| Player portraits | 166 (120 men, 46 women) from nine origins: Korea, China, Southeast Asia, Europe and Latin America 22 each (16 men, 6 women); Japan, South Asia, the Middle East and North Africa, and Africa 14 each (10 men, 4 women) | By the origin of the player's names (else the nationality) and whether the given name is a woman's. The picture is picked by the player's id and shown mirrored for every other player, so the 166 pictures give 332 looks |
+| Club emblems | 92: a mascot for each of the 76 words clubs are named after (Wolves, Phoenix, Titans…) plus 16 general emblems | By the club's name, else a general emblem; clubs made together get different ones. The emblems are grey, and the phone colours them in the club's two colours |
+
+Real players keep their photos (or the drawn badge). Real clubs and national teams keep their logos or badges, and the
+games' real content keeps its official art. None of them ever shows one of these pictures. A picture drawn with the
+player's own key (Settings → AI pictures) still replaces the bundled one for that entity. The Settings card now says
+that the pictures come with the game.
+
+### How they were drawn
+
+The pictures were drawn on the AI Horde, a volunteer-run network that runs open Stable Diffusion models. Requests went
+in as the anonymous user: no account and no key, so each waited at the back of the queue. Of the 682 drawings for the
+set (every redraw included), half took under 8 minutes and the longest 19.
+
+- **Models.** Dreamshaper, Rev Animated and Deliberate drew the painted art. Realistic Vision, Photon, AbsoluteReality
+  and Edge Of Realism drew the player portraits and the CS2 guns (Deliberate was allowed for portraits while every
+  worker of those four was offline, but none of the shipped portraits came from it). Of the 557 pictures, Rev Animated
+  drew 182, Dreamshaper 127, Realistic Vision 83, AbsoluteReality 73, Deliberate 3.0 64, Edge Of Realism 18 and
+  Photon 9; the Alliance emblem came from one of the three painted models, but which one was not recorded. No model
+  trained on a particular game's art was used.
+- **Prompts.** Each describes a look (a class's weapon and outfit, an object, a mascot) and names no game, character
+  or artist.
+- **Size.** Each picture was drawn at 512 × 512 (guns at 768 × 384, then centred on a square whose backdrop
+  continues above and below with a growing blur) in 28 steps. It is kept as WebP at 256 px (characters, portraits,
+  emblems) or 192 px (icons).
+- **Emblems** became grey masks, with a black background and the mascot from 25 % grey to white, so the phone can
+  colour them.
+
+### Review and redraws
+
+Every picture was checked by eye: on contact sheets (the emblems also as the grey masks the phone colours), on enlarged
+crops of the portraits' chests, where sportswear marks show, and on enlarged bottom corners of every picture, where
+made-up signatures and stamps sit too small to see on a sheet. A scan then found the pictures whose corners are white.
+In all, 114 pictures were replaced by a redraw, 18 of them after more than one. Each problem was also answered in the
+prompts, so the pictures drawn after it did not have it:
+
+| Problem | Pictures | Change |
+| --- | --- | --- |
+| Armour icons showing a person wearing the armour (painted cuirass, mantle and plate; glossy mantle and sabre) | 5 | The armour stands empty on a stand |
+| Lettering on an item (the glossy fang) | 1 | Drawn again |
+| Women's portraits whose "thin glasses" variant came out as men | 14 | Earrings instead of glasses |
+| Portraits with a real sportswear brand's logo or stripes on the jersey | 28 | Plain t-shirts instead of team jerseys, and brand names in the negative prompt |
+| A portrait that did not match the region's names, one seen from behind | 2 | Senegal instead of South Africa in the African prompts; drawn again |
+| Emblems with made-up lettering, banners, numbers or white corners | 42 | A new wording: one mascot, white on plain black, no text, with a weighted negative prompt |
+| Emblems from the new wording that showed a person or rider, a hand, two animals, an abstract pattern, a speckled background, a number or a faint stock-photo watermark | 13 (Arrows, Brigade and Rebels drawn once more; Alliance kept this drawing, as two later tries came out worse) | Clearer descriptions (a flaming torch for Rebels, a coiled cobra for Serpents, crossed sabres for Brigade…) and extra negatives for those words, stock-photo site names among them |
+| Made-up signatures or seal stamps in a corner | 11 | Artist name, autograph, seal stamp and monogram in the negative prompts. The glacial drake kept its first drawing with the signature cropped off, since its redraw (a dark dragon with a red mouth) no longer looked icy |
+| Compass letters on a rune (the "way" facet) | 1 | A four-pointed star with arrow-shaped tips instead of a compass rose |
+| Item icons drawn as a grid of several, in an app-icon frame or on a white background | 4 | Sprite sheet, set of icons, app icon, rounded corners and white background in the icon negative prompt; a single hand bell for the chime |
+| Valorant guns on a light card inside a dark frame, or before a white disc | 6 (2 of them drawn a third time; the Spire's disc came with the redraw that removed its signature) | White background, card, product photo, picture frame and spotlight circle in the gun negative prompt, and later white disc, moon and sun |
+| Round medallions drawn on white (two runes, a spell, an Honor of Kings portrait), whose white corners showed in the app's square frames | 4 | Drawn again; white background is now in the painted-art negative prompt as well as the icon one (which gained it with the item-icon fix, after these were drawn) |
+
+The guns' squares at first repeated the backdrop's edge pixels above and below, which drew vertical streaks wherever
+the edge had detail (a floor, a shadow). They now continue the backdrop with a blur that grows with the distance, and
+all 34 were rebuilt from their originals.
+
+One general emblem was a crescent moon and star; it is now a chess knight, so no club gets a religious or national
+symbol by chance.
+
+The network's nudity filter stayed on for people. It was turned off for object icons because it kept flagging harmless
+ones (censers, codices, sabres); those were checked by eye like the rest.
+
+The scripts are in `scripts/art`, and its README explains them:
+
+- `make_jobs.py` writes the 557 prompts (its comments say which change answers which problem);
+- `horde.py` draws them, resumes a stopped run, redraws chosen pictures, and makes the grey emblems and square guns;
+- `import_art.py` copies the pictures into the app and writes the index;
+- `review_sheet.py`, `sheet.py` and `corner_zoom.py` make the review sheets;
+- `merge_out.py` merges a separate small run (a redraw drawn while the main batch was running) into the main folder.
+
+### Size
+
+The pictures add 3.7 MB to the app. The release APK is 8.8 MB (5.3 MB before) and the debug APK is 20.8 MB.
+
+### Tests and builds
+
+`ArtPoolTest` now requires the bundled index and checks that:
+
+- every listed file exists, and the folder holds no picture the list leaves out;
+- every class of every game has portraits;
+- every item object (in every look), every rune word, and every spell, drake and gun has its picture;
+- every origin has portraits of both genders;
+- every word clubs are named after has an emblem;
+- in a fictional world every fictional player and club gets a picture, and in a world of real teams no real player or
+  club gets one.
+
+Full unit suite on the final code with the bundled pictures: 235 tests, 21 skipped (the opt-in probes), no failures,
+43 minutes. `ArtPoolTest.bundledPicturesCoverEverything` no longer skips, since the app now has the index. Forty
+pictures changed after the suite (the 34 gun squares rebuilt, six pictures replaced), so the eleven test classes that
+load or check pictures (`ArtPoolTest`, `AiArtTest`, the seven screen tests, `LaunchTest`, `LinkAuditTest`) ran again on
+the final set: 22 tests, no failures. Release (8.8 MB, not debuggable) and debug (20.8 MB) APKs built from the final
+code and pictures, signed with the usual key and signature-checked; not run on a device.

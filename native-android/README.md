@@ -87,9 +87,9 @@ Phones are slower per core but have 6–8 cores, which the native app uses.
   the game is saved after every season (stop at any time).
 * **Tier lists and character / weapon sheets**: S–D tiers per role (MOBAs), per role / map /
   weapon type (Valorant), weapons and loadouts per role (CS2); tap any champion, hero, agent or
-  weapon icon for base stats and skills. Patches can release new fictional characters and weapons
-  with generated art; Fearless rules (none / soft / hard / insane) per game and event, changed by
-  major patches.
+  weapon icon for base stats and skills. Patches can release new fictional characters and weapons,
+  which show painted pictures that come with the game; Fearless rules (none / soft / hard / insane)
+  per game and event, changed by major patches.
 
 * **Positional 2D simulation (Nov 2026 upgrade)**: MOBA games are simulated on the real maps with
   every hero's own abilities (sourced kits for 723 of 724 characters), minion waves, structures with

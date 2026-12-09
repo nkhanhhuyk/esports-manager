@@ -300,6 +300,16 @@ saves taking 4.0 and 4.4 s (7.0 and 8.5 s) (`HeapSoakTest`). The 24-season run o
 2050 in 35 minutes on the build machine; its money and dynasty results are in the known issues below. Release (5.3 MB,
 not debuggable) and debug (20 MB) APKs built and signature-checked; not run on a device.
 
+### December 2026 build (painted pictures for fictional content)
+
+Full unit suite on the final code with the bundled pictures: 235 tests, 21 skipped (opt-in probes), no failures,
+43 minutes; the eleven test classes that load or check pictures ran again after the last 40 pictures changed (22 tests,
+no failures). `ArtPoolTest.bundledPicturesCoverEverything` now runs instead of being skipped: the 557 bundled pictures
+match their index, cover every class, item object, rune word, spell, drake, gun, origin and club word, and no real
+player or club in a world of real teams gets one (see UPGRADE_REPORT.md). Every picture was reviewed by eye on contact
+sheets and enlarged crops; 114 were replaced by a redraw. Release (8.8 MB, not debuggable) and debug (20.8 MB) APKs
+built and signature-checked; not run on a device.
+
 ## 4. Known issues
 
 | Priority | Issue | Reproduce | Why it is not fixed here |
