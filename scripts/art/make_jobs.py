@@ -10,11 +10,17 @@ import json
 import re
 import sys
 
-NEG_ART = "text, watermark, logo, signature, letters, words, frame, border, blurry, lowres, jpeg artifacts, deformed, disfigured, extra limbs, extra fingers, bad anatomy, cropped head, nsfw, nude, cleavage"
-NEG_ICON = "text, watermark, logo, letters, words, hands, person, face, frame, border, blurry, lowres, multiple objects, cluttered background"
+# "artist name, autograph, seal stamp, monogram" (and the same in NEG_ICON) since a few first drawings had a made-up
+# signature or seal in a corner; "app icon, ..., sprite sheet" for an icon drawn in a rounded frame or as a grid of several.
+NEG_ART = ("text, watermark, logo, signature, letters, words, frame, border, blurry, lowres, jpeg artifacts, deformed, disfigured, extra limbs, "
+           "extra fingers, bad anatomy, cropped head, nsfw, nude, cleavage, artist name, autograph, seal stamp, monogram")
+NEG_ICON = ("text, watermark, logo, letters, words, hands, person, face, frame, border, blurry, lowres, multiple objects, cluttered background, "
+            "signature, artist name, autograph, seal stamp, caption, label, app icon, rounded corners, white background, sprite sheet, set of icons")
 NEG_PHOTO = "text, logo, watermark, letters, words, cartoon, painting, illustration, 3d render, deformed, disfigured, blurry, lowres, extra fingers, bad anatomy, sunglasses, hat, nsfw"
 NEG_SCENE = "city, street, buildings, crowd, landscape, scenery, room, busy background"
-NEG_GUN = "cropped, cut off, multiple weapons, loose parts, floating pieces, magazines on the side, scope only, hands"
+# "white background, card, ..." since a few first drawings put the gun on a light card inside a dark frame.
+NEG_GUN = ("cropped, cut off, multiple weapons, loose parts, floating pieces, magazines on the side, scope only, hands, "
+           "white background, card, product photo, picture frame, spotlight circle")
 # The first emblems ("esports team mascot logo of ...") often came with made-up lettering, banners or white corners;
 # this wording and negative prompt drew the rest and the redrawn ones without them.
 NEG_LOGO = ("(text, letters, words, typography:1.3), banner, ribbon, scroll, wordmark, team name, caption, numbers, watermark, signature, "
@@ -70,7 +76,7 @@ ITEM_NOUN = {
     "carapace": "a beetle-shell armour", "bulwark": "a large tower shield", "cuirass": "a polished breastplate cuirass standing empty on an armour stand, nobody wearing it",
     "ward": "a protective amulet ward", "shroud": "an empty hooded cloak hanging on a hook, nobody wearing it",
     "censer": "a swinging incense censer with smoke", "charm": "a lucky charm talisman", "banner": "a war banner on a pole",
-    "locket": "a golden locket pendant", "chime": "a small set of chiming bells", "seal": "a wax seal stamp",
+    "locket": "a golden locket pendant", "chime": "a single ornate hand bell with a carved handle", "seal": "a wax seal stamp",
 }
 ITEM_FAMILY = {
     "fantasy": "painterly fantasy game item icon, ornate metal, gems and glowing runes",
@@ -85,7 +91,7 @@ RUNE = {
              "sanctum": "a temple sanctuary", "hunt": "a hunter's eye with an arrow", "momentum": "a spiralling wind arrow"},
     "arcana": {"sigil": "a glowing magic circle", "omen": "an eye of fate", "tide": "a cresting ocean wave",
                "crest": "a winged heraldic crest", "ward": "a protective ward rune", "fang": "a beast fang"},
-    "facet": {"aspect": "a cut crystal facet", "path": "a winding path toward a star", "form": "a shapeshifting silhouette", "way": "a compass rose"},
+    "facet": {"aspect": "a cut crystal facet", "path": "a winding path toward a star", "form": "a shapeshifting silhouette", "way": "a four-pointed star with arrow-shaped tips"},
 }
 
 SPELL = {
@@ -139,27 +145,36 @@ MASCOTS = ["a snarling wolf head", "a roaring lion head", "a tiger head", "an ea
 
 # One mascot per word clubs are named after (gamedata.json orgWords "b"); words without a creature get a symbol.
 LOGO_WORDS = {
-    "alliance": "a shield with two clasped armoured gauntlets", "angels": "an angel with spread feathered wings and a halo", "arrows": "three crossed arrows",
+    "alliance": "two large interlocking chain links", "angels": "a pair of spread feathered angel wings with a glowing halo between them", "arrows": "a bundle of three arrows tied with a cord, pointing upwards",
     "aurora": "a radiant star over flowing aurora ribbons", "bears": "a roaring bear head", "bison": "a charging bison head", "blades": "two crossed swords",
-    "bolts": "a lightning bolt inside a circle", "brigade": "a soldier helmet with a star", "bulls": "a fierce bull head with horns",
+    "bolts": "a lightning bolt inside a circle", "brigade": "two crossed cavalry sabres, blades up, above a five-pointed star", "bulls": "a fierce bull head with horns",
     "coalition": "three interlocking chevrons", "collective": "linked hexagons", "comets": "a comet with a long tail", "corsairs": "a ship's helm wheel with crossed sabres",
     "crows": "a crow head", "crusaders": "a great helm knight with a plume", "dragons": "a dragon head", "dynasty": "an ornate crown with a pearl",
-    "eagles": "an eagle head", "empire": "a laurel wreath around a crown", "falcons": "a diving falcon", "foxes": "a fox head", "giants": "a stone golem head",
-    "gladiators": "a gladiator helmet", "griffins": "a griffin", "guardians": "a shield with wings", "hawks": "a hawk head", "heroes": "a winged helmet",
-    "hornets": "a hornet", "horizon": "a sun rising over a horizon line", "hounds": "a hound head", "hunters": "a hooded hunter with a bow",
+    "eagles": "an eagle head", "empire": "an ornate imperial crown above two crossed laurel branches", "falcons": "a diving falcon", "foxes": "a fox head", "giants": "a stone golem head",
+    "gladiators": "a gladiator helmet", "griffins": "a griffin head with an eagle beak and pointed ears, side view", "guardians": "a shield with wings", "hawks": "a hawk head", "heroes": "a winged helmet",
+    "hornets": "a hornet insect with a striped body and spread wings, seen from above", "horizon": "a sun rising over a horizon line", "hounds": "a hound head", "hunters": "a hooded hunter with a bow",
     "hydra": "a three-headed hydra", "jaguars": "a jaguar head", "kings": "a king's crown", "knights": "a knight helmet", "legends": "a laurel wreath around a star",
     "legion": "a roman legion eagle standard", "leopards": "a leopard head", "lions": "a roaring lion head", "lynx": "a lynx head with ear tufts", "mantis": "a praying mantis",
-    "monarchs": "a single monarch butterfly with open wings, seen from above", "mustangs": "a rearing mustang horse", "ninjas": "a ninja mask", "nomads": "a hooded nomad with a scarf",
+    "monarchs": "a single monarch butterfly with open wings, seen from above", "mustangs": "a galloping wild mustang horse with a flowing mane, side view", "ninjas": "a ninja mask", "nomads": "a hooded nomad with a scarf",
     "owls": "an owl face", "panthers": "a panther head", "phoenix": "a phoenix rising with flaming wings", "pirates": "a pirate skull with crossed swords",
     "pumas": "a puma head", "raiders": "a viking raider helmet", "rams": "a ram head with curled horns", "ravens": "a raven with spread wings",
-    "rebels": "a raised fist", "rhinos": "a rhino head", "rockets": "a rocket", "rogues": "a hooded rogue with a dagger", "sentinels": "a helmeted sentinel with a spear",
-    "serpents": "a coiled serpent", "sharks": "a shark", "spartans": "a spartan helmet", "stallions": "a stallion head", "storm": "a storm cloud with lightning",
+    "rebels": "a flaming torch", "rhinos": "a rhino head", "rockets": "a rocket", "rogues": "a hooded rogue with a dagger", "sentinels": "a helmeted sentinel with a spear",
+    "serpents": "a coiled cobra with its head raised and hood spread", "sharks": "a shark", "spartans": "a spartan helmet", "stallions": "a stallion head", "storm": "a storm cloud with lightning",
     "syndicate": "a mask with a fedora hat", "tigers": "a tiger head", "titans": "an armoured titan head", "tribe": "a spear and a round shield",
     "union": "two interlocked rings", "valkyries": "a valkyrie helmet with wings", "vipers": "a viper head with fangs", "vortex": "a swirling vortex",
     "warriors": "a warrior helmet with crossed axes", "wolves": "a snarling wolf head", "wyverns": "a wyvern", "zenith": "a star above a mountain peak",
 }
-GENERIC_EMBLEMS = ["a heraldic shield with a chevron", "a five-pointed star", "a cut diamond", "a flame", "a skull", "a mech robot helmet", "a ghost",
-                   "a wizard hat with a staff", "a crossed sword and key", "a ringed planet", "an anchor", "a trident", "a samurai mask", "an oni mask",
+# Extra negatives for words whose first drawings showed a person, a rider, a hand or two animals instead of the symbol, an
+# abstract wheel, or a faint stock-photo watermark ("dreamstime").
+STOCK = "stock photo, dreamstime, shutterstock, faint text"
+LOGO_NEG_EXTRA = {"angels": "woman, girl, person, face, body", "empire": "woman, girl, person, face",
+                  "brigade": "soldier, person, face, animal, dog, deer, texture, noise, " + STOCK, "mustangs": "rider, person, saddle, coin",
+                  "rebels": "hand, fingers, fist, person, " + STOCK, "alliance": "texture, grunge, noise, wheel, mandala, abstract pattern",
+                  "arrows": "compass, " + STOCK}
+# Generic emblems whose first drawings had a stock-photo watermark, a faint word or a lettered banner.
+EMBLEM_NEG_EXTRA = {4: "texture, grunge, noise, stock photo", 10: "stock photo, faint text", 12: "stock photo, dreamstime, shutterstock, faint text"}
+GENERIC_EMBLEMS = ["a heraldic shield with a chevron", "a five-pointed star", "a cut diamond", "a single stylised fire flame", "a skull", "a mech robot helmet", "a ghost",
+                   "a wizard hat with a staff", "a crossed sword and key", "a ringed planet like saturn, tilted", "an anchor", "a trident with three sharp prongs, upright", "a samurai mask", "an oni mask",
                    "a cyber skull", "a chess knight piece"]
 
 def jobs():
@@ -202,9 +217,11 @@ def jobs():
                 neg = NEG_PHOTO + ", " + NEG_BRAND + (", " + NEG_MAN if g == "f" else "")
                 out.append({"key": f"face/{region}/{g}-{n}", "prompt": p, "negative": neg, "size": 256})
     for word, m in LOGO_WORDS.items():
-        out.append({"key": f"logo/{word}", "prompt": LOGO_PROMPT.format(m=m), "negative": NEG_LOGO, "size": 256, "gray": True})
+        out.append({"key": f"logo/{word}", "prompt": LOGO_PROMPT.format(m=m), "size": 256, "gray": True,
+                    "negative": NEG_LOGO + (", " + LOGO_NEG_EXTRA[word] if word in LOGO_NEG_EXTRA else "")})
     for i, m in enumerate(GENERIC_EMBLEMS, 1):
-        out.append({"key": f"logo/emblem-{i:02d}", "prompt": LOGO_PROMPT.format(m=m), "negative": NEG_LOGO, "size": 256, "gray": True})
+        out.append({"key": f"logo/emblem-{i:02d}", "prompt": LOGO_PROMPT.format(m=m), "size": 256, "gray": True,
+                    "negative": NEG_LOGO + (", " + EMBLEM_NEG_EXTRA[i] if i in EMBLEM_NEG_EXTRA else "")})
     # Stable Diffusion 1.5 models (the ones with workers on the horde most of the time), several per job so any of
     # their workers can take it: painted fantasy art, and photographic ones for faces and real-world guns.
     for j in out:

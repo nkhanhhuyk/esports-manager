@@ -20,7 +20,19 @@ The pictures were drawn once with open Stable Diffusion 1.5 models on the [AI Ho
 | `import_art.py OUT ASSETS_DIR [--no-index] [--skip LIST]` | Copies the pictures into the app and writes `art/index.txt` (the app uses only what the index lists). `--no-index` copies only; `--skip` leaves out the keys in `LIST`, for example ones waiting for a redraw. |
 | `import_art.py --sheet OUT sheet.png` | A labelled contact sheet of the pictures, for review. |
 | `review_sheet.py OUT review.png` | The test sheet: one picture per kind, plus one emblem in five clubs' colours. |
+| `sheet.py OUT KEYS sheet.png [--orig]` | A labelled contact sheet of the keys listed in `KEYS` (the small pictures, or the 512 px originals). |
+| `corner_zoom.py OUT KEYS PREFIX` | The bottom corners of each listed original, enlarged, a few dozen to a sheet: made-up signatures, seal stamps and watermarks sit there and are too small to see on a contact sheet. |
+| `merge_out.py FROM TO [KEY ...]` | Copies the pictures of a separate small run (drawn into its own folder, for example a redraw while the main batch was still running) into the main folder, with their index entries. |
 
-Every picture was checked by eye on contact sheets before it shipped. Pictures that showed a problem were listed and drawn again with `--forget`: armour icons with a person wearing them, women's portraits that came out as men, jerseys with real sportswear marks, and club emblems with made-up lettering, banners or white corners. The prompts were then changed so those problems do not come back.
+Every picture was checked by eye before it shipped: on contact sheets, on enlarged chest crops of the portraits (for sportswear marks) and on enlarged bottom corners of the painted pictures (for made-up signatures). Pictures that showed a problem were listed and drawn again (with `--forget`, or in a separate small run merged with `merge_out.py`), some more than once:
+
+- an armour icon with a person wearing the armour, or a person drawn instead of the object;
+- women's portraits that came out as men, and a portrait of the wrong origin or seen from behind;
+- shirts with real sportswear marks (portraits now wear plain t-shirts);
+- club emblems with made-up lettering, banners, numbers or white corners, or with a person, the wrong animal or an abstract pattern instead of the named symbol;
+- made-up signatures or seal stamps in a corner, and faint stock-photo watermarks;
+- icons drawn as a grid of several objects or in an app-icon frame, and guns on a light card.
+
+The prompts were then changed so those problems do not come back (the comments in `make_jobs.py` say which change answers which problem).
 
 Requests go in as the anonymous user (lowest priority, slow) unless the environment adds an AI Horde key as the `apikey` header for aihorde.net. Never write a key into these files.

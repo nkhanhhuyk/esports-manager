@@ -18,7 +18,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume
 import org.junit.Test
 import java.io.File
 
@@ -113,10 +112,13 @@ class ArtPoolTest {
     @Test fun bundledPicturesCoverEverything() {
         TestData.init()
         val index = File("src/main/assets/art/index.txt")
-        // Skipped only while the pictures are being drawn (none bundled yet); with any bundled, all must be there.
-        Assume.assumeTrue("no bundled pictures yet", index.exists())
+        assertTrue("art/index.txt is missing", index.exists())
         val paths = index.readLines().filter { it.isNotBlank() }
         for (p in paths) assertTrue("listed but missing: $p", File("src/main/assets/art/$p").exists())
+        // Nothing in the folder that the list leaves out (a stale picture would ship without ever being shown).
+        val onDisk = File("src/main/assets/art").walkTopDown().filter { it.isFile && it.name.endsWith(".webp") }
+            .map { it.relativeTo(File("src/main/assets/art")).invariantSeparatorsPath }.toSet()
+        assertEquals("pictures not in the list", emptySet<String>(), onDisk - paths.toSet())
         ArtPool.load(paths)
         println("bundled pictures: ${paths.size}, ${paths.sumOf { File("src/main/assets/art/$it").length() } / 1024} KB")
         fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
@@ -148,5 +150,10 @@ class ArtPoolTest {
         assertEquals(minOf(3000, w.players.count { !it.real }), faces.size)
         println("distinct faces over ${faces.size} players: ${faces.map { it.path to it.mirror }.toSet().size}")
         assertTrue(w.orgs.filter { !it.real }.all { ArtPool.logo(it) != null })
+        // In a world of real teams, no real player gets a painted face and no real club a painted emblem.
+        val real = WorldGen.create(TestData.source, "artpool-real", "A", Dates.day(2026, 11, 21), fictional = false)
+        assertTrue(real.players.any { it.real } && real.orgs.any { it.real })
+        assertTrue(real.players.filter { it.real }.none { ArtPool.face(it) != null })
+        assertTrue(real.orgs.filter { it.real }.none { ArtPool.logo(it) != null })
     }
 }
