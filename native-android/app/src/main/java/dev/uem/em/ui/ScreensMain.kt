@@ -243,6 +243,7 @@ fun StartScreen(vm: GameVm) {
                 Tabs(listOf("Load pictures online", "Game art only"), if (online) 0 else 1) { online = it == 0; Pics.online = online; vm.setPicturesOnline(online) }
             }
             Card("Performance") { SpeedSetting(vm) }
+            PerfLogCard(vm)
             AppearanceCard(vm)
         }
     }

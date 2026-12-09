@@ -118,6 +118,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
                 SpeedSetting(vm)
             }
         }
+        item { PerfLogCard(vm) }
         item { DatabaseEditorCard(vm, w) }
         item {
             Card("Career") {

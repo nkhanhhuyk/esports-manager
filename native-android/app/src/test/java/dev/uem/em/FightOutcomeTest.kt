@@ -70,9 +70,12 @@ class FightOutcomeTest {
             out.appendLine("  KDA by position: " + t.lineup.joinToString(" | ") { r -> byRole[r]?.let { s -> "%s %.1f/%.1f/%.1f %.2f".format(t.role(r).short, s[0] / s[3], s[1] / s[3], s[2] / s[3], (s[0] + s[2]) / maxOf(1.0, s[1])) } ?: "" })
             // Pro games are far more lopsided (LoL ≈ 0.5); the engines reach 0.6-0.75. Honor of Kings was 1.09 before
             // heroes left tower range, objectives needed the fight won around them and teams contested enemy objectives.
-            // MLBB and Wild Rift measured 0.77-0.81 over four worlds (December 2026): their side-lane deaths away from the
-            // fights follow the result too little. A known gap (QA_RESULTS.md), held at its level here.
-            val limit = when (id) { "hok" -> 0.92; "mlbb", "wildrift" -> 0.83; else -> 0.8 }
+            // MLBB and Wild Rift measured 0.77-0.81 over four worlds (their side-lane deaths away from the fights followed
+            // the result too little) until real death timers (Wild Rift's published table, longer MLBB / HoK timers), map
+            // awareness after laning (a lone hero backs off when enemies gather; side laners stay in their tower's reach),
+            // leaving lost trades and collapses scaled by the power lead: 600 games here MLBB 0.74, Wild Rift 0.62, Honor
+            // of Kings 0.75 (three other samples of 400: 0.71-0.73, 0.50-0.63, 0.78-0.80). The limits follow (were 0.83 / 0.92).
+            val limit = when (id) { "hok" -> 0.85; else -> 0.8 }
             if (ratio > limit) problems.add("${t.short}: winners die almost as often as losers (%.2f)".format(ratio))
         }
         for ((id, ph) in phase) out.appendLine("$id deaths (0-5 min / 5-12 / 12+ / executions): winners ${ph[0].joinToString("/")}, losers ${ph[1].joinToString("/")}")

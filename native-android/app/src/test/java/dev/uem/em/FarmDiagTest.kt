@@ -12,7 +12,7 @@ import org.junit.Test
 /**
  * Tuning aid (UEM_FARM=1, UEM_FARM_N games per game title, default 80): creep score and gold a minute and deaths of the
  * winners against the losers, by position, on the full MOBA engines, and how often the stronger side wins.
- * build/farm-diag.txt. (In MLBB, HoK and Wild Rift the losers show more creep score a minute: see UPGRADE_REPORT.)
+ * build/farm-diag.txt. (In MLBB, HoK and Wild Rift the losers show more creep score a minute: see QA_RESULTS known issues.) UEM_FARM_TITLES picks the games.
  */
 class FarmDiagTest {
     @Test
@@ -21,7 +21,7 @@ class FarmDiagTest {
         val w = MobaBalanceTest.world()
         val n = System.getenv("UEM_FARM_N")?.toIntOrNull() ?: 80
         val sb = StringBuilder()
-        for (id in listOf("mlbb", "hok", "wildrift", "lol", "dota2")) {
+        for (id in System.getenv("UEM_FARM_TITLES")?.split(',') ?: listOf("mlbb", "hok", "wildrift", "lol", "dota2")) {
             if (id !in w.titles) continue
             val t = Catalogue.get(id)
             val cs = t.statIndex["cs"]!!; val gold = t.statIndex["gold"]!!; val d = t.statIndex["d"]!!
@@ -58,7 +58,7 @@ class FarmDiagTest {
                 sb.appendLine("  %-8s cs/min win %.2f lose %.2f   gold/min win %.0f lose %.0f   deaths win %.2f lose %.2f".format(
                     role, wv[0] / wv[3], lv[0] / lv[3], wv[1] / wv[3], lv[1] / lv[3], wv[2] / (wv[3] / (mins / n)), lv[2] / (lv[3] / (mins / n))))
             }
-            for ((i, nm) in listOf("win ", "lose").withIndex()) { val v = src[i]; sb.appendLine("  %s per game: lane cs by clash %.0f, by clear in own half %.0f, in enemy half %.0f; camps own %.0f enemy %.0f; plan secs farm %.0f group %.0f objective %.0f defend %.0f; own minions lost to towers %.0f; catching secs %.0f".format(nm, v[0] / n, v[1] / n, v[2] / n, v[3] / n, v[4] / n, v[6] / n, v[7] / n, v[8] / n, v[9] / n, v[11] / n, v[12] / n)) }
+            for ((i, nm) in listOf("win ", "lose").withIndex()) { val v = src[i]; sb.appendLine("  %s per game: lane cs by clash %.0f, by clear in own half %.0f, in enemy half %.0f; camps own %.0f enemy %.0f; plan secs farm %.0f group %.0f objective %.0f defend %.0f; own minions lost to towers %.0f; catching secs %.0f; jungler secs in jungle %.0f, at a camp %.0f".format(nm, v[0] / n, v[1] / n, v[2] / n, v[3] / n, v[4] / n, v[6] / n, v[7] / n, v[8] / n, v[9] / n, v[11] / n, v[12] / n, v[5] / n, v[10] / n)) }
             val tw = t.lineup.sumOf { agg[0][it]?.get(0) ?: 0.0 } / mins; val tl = t.lineup.sumOf { agg[1][it]?.get(0) ?: 0.0 } / mins
             sb.appendLine("  team cs/min win %.2f lose %.2f (%+.0f%%)".format(tw, tl, 100 * (tw / tl - 1)))
         }

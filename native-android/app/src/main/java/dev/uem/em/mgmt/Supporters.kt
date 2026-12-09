@@ -27,22 +27,88 @@ object Supporters {
 
     private fun sync(org: Org) { org.fans = org.fanSeg.sum() }
 
+    /**
+     * How many supporters an organisation's market holds: its reputation and its region's economy (the scale new
+     * organisations start on, about two and a half times it), how popular its games are there and how many divisions it
+     * runs. Fan bases grow toward it, more slowly as they near it, and drift back down when above it, so a dominant
+     * club's following (and the merchandise, events and streams that follow it) no longer compounds for ever: before,
+     * a club winning most of its games gained about a third more casual fans every year without end.
+     */
+    fun market(w: World, org: Org): Double {
+        var divisions = 0
+        var pop = 0.0
+        for (tid in org.teams) {
+            val t = w.teams[tid]
+            if (!t.active || t.nationalOf.isNotEmpty() || t.parentId >= 0) continue
+            divisions++; pop += Economy.pop(t.titleId, t.region)
+        }
+        val avg = if (divisions == 0) 40.0 else pop / divisions
+        val base = Math.pow(org.rep.coerceIn(1.0, 99.0), 2.2) * 40 * dev.uem.em.data.GameData.economy(org.region)
+        return (base * 2.5 + 60_000) * (0.5 + avg / 100) * (1 + 0.4 * maxOf(0, divisions - 1))
+    }
+
+    /** Room left in the organisation's market: 1 when empty, 0 when full, below 0 when over it (down to -1). */
+    fun room(w: World, org: Org): Double = (1 - org.fans / market(w, org).coerceAtLeast(1.0)).coerceIn(-1.0, 1.0)
+
+    /** Every segment changes by the fraction [g]: gains shrink as the market fills (none above it), losses apply in full. */
+    fun scale(w: World, org: Org, g: Double) {
+        ensure(org)
+        val f = 1 + (if (g > 0) g * room(w, org).coerceAtLeast(0.0) else g)
+        for (i in org.fanSeg.indices) org.fanSeg[i] *= f
+        sync(org)
+    }
+
+    /** New supporters into segment [i] (0 core, 1 casual, 2 local, 3 international), fewer as the market fills. */
+    fun add(w: World, org: Org, i: Int, n: Double) {
+        ensure(org)
+        org.fanSeg[i] += n * room(w, org).coerceAtLeast(0.0)
+        sync(org)
+    }
+
+    /** The fan base set to [total] (database editor), keeping its mix of segments. */
+    fun setTotal(org: Org, total: Double) {
+        ensure(org)
+        val s = org.fanSeg.sum()
+        if (s > 0) for (i in org.fanSeg.indices) org.fanSeg[i] *= total / s else org.fanSeg = doubleArrayOf(total * 0.25, total * 0.5, total * 0.15, total * 0.10)
+        sync(org)
+    }
+
     /** Monthly: segments follow last month's results and reputation. */
     fun monthly(w: World) {
         val since = w.day - 31
+        // Each organisation's results last month, in one pass over the fixtures (was one pass per organisation).
+        val wins = HashMap<Int, Int>(); val games = HashMap<Int, Int>()
+        for (f in w.fixtures) {
+            if (!f.done || f.day <= since || f.winner < 0) continue
+            val oa = w.teams[f.a].orgId; val ob = w.teams[f.b].orgId
+            games.merge(oa, 1, Int::plus); if (ob != oa) games.merge(ob, 1, Int::plus)
+            wins.merge(w.teams[f.winner].orgId, 1, Int::plus)
+        }
         for (org in w.orgs) {
             if (org.teams.none { w.teams[it].active && w.teams[it].nationalOf.isEmpty() }) continue
-            ensure(org)
-            var wins = 0
-            var games = 0
-            for (f in w.fixtures) if (f.done && f.day > since && (w.teams[f.a].orgId == org.id || w.teams[f.b].orgId == org.id)) { games++; if (w.teams[f.winner].orgId == org.id) wins++ }
-            val form = if (games == 0) 0.0 else wins.toDouble() / games - 0.5
-            org.fanSeg[0] *= 1 + 0.004 + org.rep / 40000
-            org.fanSeg[1] *= clamp(1 + form * 0.08, 0.9, 1.1)
-            org.fanSeg[2] *= 1 + form * 0.03
-            org.fanSeg[3] *= 0.995
-            sync(org)
+            val g = games[org.id] ?: 0
+            monthlyFor(w, org, if (g == 0) 0.0 else (wins[org.id] ?: 0).toDouble() / g - 0.5)
         }
+    }
+
+    /**
+     * One organisation's month with last month's form (share of games won minus a half): core fans grow with
+     * reputation, casual fans follow results, local fans the league, international fans fade between international
+     * events. Gains slow as the market fills and turn into a slow decline above it; losses apply in full.
+     */
+    fun monthlyFor(w: World, org: Org, form: Double) {
+        ensure(org)
+        val market = market(w, org).coerceAtLeast(1.0)
+        val room = (1 - org.fans / market).coerceIn(-1.0, 1.0)
+        fun grow(i: Int, g: Double) { org.fanSeg[i] *= 1 + (if (g > 0) g * room else g) }
+        grow(0, 0.004 + org.rep / 40000)
+        grow(1, clamp(form * 0.08, -0.1, 0.1))
+        grow(2, form * 0.03)
+        grow(3, -0.005)
+        // Far above the market (careers from before the ceiling): the excess fades by up to 3% a month.
+        val over = org.fans / market - 1
+        if (over > 0) { val f = 1 - 0.03 * minOf(1.0, over); for (i in org.fanSeg.indices) org.fanSeg[i] *= f }
+        sync(org)
     }
 
     fun onCompetitionFinished(w: World, c: Competition) {
@@ -50,7 +116,7 @@ object Supporters {
             if (i > 7) return@forEachIndexed
             val org = w.orgs[w.teams[tid].orgId]
             ensure(org)
-            val boost = (if (i == 0) 1.0 else if (i < 4) 0.4 else 0.15)
+            val boost = (if (i == 0) 1.0 else if (i < 4) 0.4 else 0.15) * room(w, org).coerceAtLeast(0.0)
             when (c.tier) {
                 CompTier.WORLDS, CompTier.INTERNATIONAL -> org.fanSeg[3] *= 1 + 0.12 * boost
                 CompTier.LEAGUE -> { org.fanSeg[2] *= 1 + 0.06 * boost; org.fanSeg[0] *= 1 + 0.02 * boost }

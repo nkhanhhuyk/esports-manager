@@ -132,7 +132,7 @@ object Commerce {
                     0 -> if (p.pers.getOrElse(4) { 50 } > 70) p.unhappy = clamp(p.unhappy + 1.0, 0.0, 100.0)
                 }
             }
-            if (org.streamPolicy > 0) org.fans *= 1 + 0.0008 * org.streamPolicy * Staffing.mediaFactor(w, org.id)
+            if (org.streamPolicy > 0) Supporters.scale(w, org, 0.0008 * org.streamPolicy * Staffing.mediaFactor(w, org.id))
         }
     }
 }

@@ -96,7 +96,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
                 Muted("One event every two weeks. Players attend: a little tiring, good for morale. Revenue depends on your fans, reputation and the venue's capacity.", 11)
                 for (k in Business.EVENTS) {
                     val why = Business.blocked(w, org, k)
-                    val (cost, rev, fans) = Business.forecast(org, k)
+                    val (cost, rev, fans) = Business.forecast(org, k, dev.uem.em.mgmt.Supporters.room(w, org))
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(k.name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

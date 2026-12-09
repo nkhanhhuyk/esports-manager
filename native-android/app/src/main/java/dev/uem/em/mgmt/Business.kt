@@ -80,7 +80,7 @@ object Business {
     fun sign(w: World, org: Org, o: CreatorOffer, seasons: Int): String {
         if (org.creators.size >= maxCreators(org)) return "No room: ${maxCreators(org)} creators at most with your venue"
         org.creators.add(CreatorDeal(o.name, o.platform, o.followers, o.fee, w.season + seasons - 1, o.titleId, o.style, w.day))
-        org.fans += o.followers * 0.01
+        Supporters.add(w, org, 1, o.followers * 0.006); Supporters.add(w, org, 3, o.followers * 0.004)
         return "${o.name} joins as a content creator until the end of ${w.season + seasons - 1}"
     }
 
@@ -115,29 +115,31 @@ object Business {
         else -> null
     }
 
-    /** What the event should bring, before it is held (expected values; the real gate varies ±20%). */
-    fun forecast(org: Org, k: EventKind): Triple<Double, Double, Double> {
+    /**
+     * What the event should bring, before it is held (expected values; the real gate varies ±20%). New fans are fewer
+     * as the organisation's market fills ([room], Supporters.room).
+     */
+    fun forecast(org: Org, k: EventKind, room: Double = 1.0): Triple<Double, Double, Double> {
         val e = econ(org)
         val cap = maxOf(VENUES[org.venue].capacity, if (k.minVenue == 0) 600 else 0) * (if (k.id == "tour") 3 else 1)
         val demand = org.fans * (0.002 + org.rep / 20000)
         val attendance = minOf(cap.toDouble(), demand)
         val revenue = attendance * k.ticket * e + (if (k.id == "fest" || k.id == "showcase") org.fans * 0.03 * e else 0.0)
-        return Triple(k.baseCost * e, revenue, org.fans * k.fanShare)
+        return Triple(k.baseCost * e, revenue, org.fans * k.fanShare * room.coerceIn(0.0, 1.0))
     }
 
     fun hold(w: World, org: Org, kindId: String): String {
         val k = EVENTS.first { it.id == kindId }
         blocked(w, org, k)?.let { return it }
         val rng = Rng.derive(w.seed, "fan-event", org.id, w.day, kindId)
-        val (cost, revenue0, fans0) = forecast(org, k)
+        // New supporters are fewer as the organisation's market fills (Supporters.market).
+        val (cost, revenue0, fans0) = forecast(org, k, Supporters.room(w, org))
         val revenue = revenue0 * rng.float(0.8, 1.2); val fans = fans0 * rng.float(0.8, 1.2)
         Economy.ledger(w, org, "events", -cost, k.name)
         if (revenue > 0) Economy.ledger(w, org, "events", revenue, "${k.name}: tickets and sales")
         Supporters.ensure(org)
-        if (org.fanSeg.size == 4) {
-            if (k.id == "tour") org.fanSeg[3] += fans else { org.fanSeg[0] += fans * 0.45; org.fanSeg[2] += fans * 0.35; org.fanSeg[1] += fans * 0.2 }
-            org.fans = org.fanSeg.sum()
-        } else org.fans += fans
+        if (k.id == "tour") org.fanSeg[3] += fans else { org.fanSeg[0] += fans * 0.45; org.fanSeg[2] += fans * 0.35; org.fanSeg[1] += fans * 0.2 }
+        org.fans = org.fanSeg.sum()
         org.rep = clamp(org.rep + k.rep, 1.0, 99.0)
         // Players attend: a little tiring, good for morale.
         for (tid in org.teams) for (pid in w.teams[tid].roster) { val p = w.players[pid]; p.fatigue = clamp(p.fatigue + k.fatigue, 0.0, 100.0); p.morale = clamp(p.morale + 1.5, 0.0, 100.0) }
@@ -161,15 +163,14 @@ object Business {
                 val growth = 1.0 + rng.float(-0.03, 0.06) + org.rep / 4000 + (if (c.style == "comedy") 0.01 else 0.0)
                 c.followers = (c.followers * growth).coerceAtLeast(1000.0)
                 val gain = c.followers * (if (c.style == "former-pro" || c.style == "analyst") 0.0012 else 0.0018)
-                if (org.fanSeg.size == 4) { org.fanSeg[1] += gain * 0.6; org.fanSeg[3] += gain * 0.4 } else org.fans += gain
+                Supporters.add(w, org, 1, gain * 0.6); Supporters.add(w, org, 3, gain * 0.4)
                 if (c.style == "analyst" || c.style == "former-pro") org.rep = clamp(org.rep + 0.05, 1.0, 99.0)
             }
-            if (org.fanSeg.size == 4) org.fans = org.fanSeg.sum()
             if (org.id == w.userOrg && !Roles.delegated(w, "sponsors")) continue
             // AI (and delegated) business: rich owners build, most sign a creator or two and hold events.
             if (org.venue < 2 && org.balance > venueCost(org, org.venue + 1) * 4 && rng.chance(0.08)) buildVenue(w, org, org.venue + 1)
             if (org.creators.size < maxCreators(org) - 1 && org.balance > 400_000 && rng.chance(0.25)) market(w, org).maxByOrNull { it.followers / it.fee }?.let { sign(w, org, it, rng.int(1, 2)) }
-            if (rng.chance(0.3)) EVENTS.filter { blocked(w, org, it) == null }.maxByOrNull { forecast(org, it).let { f -> f.second - f.first + f.third * 2 } }?.let { hold(w, org, it.id) }
+            if (rng.chance(0.3)) EVENTS.filter { blocked(w, org, it) == null }.maxByOrNull { forecast(org, it, Supporters.room(w, org)).let { f -> f.second - f.first + f.third * 2 } }?.let { hold(w, org, it.id) }
         }
     }
 }

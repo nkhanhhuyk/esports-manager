@@ -265,7 +265,7 @@ object Database {
         cell("country").uppercase().takeIf { it.isNotBlank() && it != o.country }?.let { if (it in GameData.countries) { o.country = it; ch = true } else r.errors.add("$where: unknown country '$it'") }
         cell("colours").takeIf { it.isNotBlank() }?.let { s -> val cs = s.split(',', ' ').map { it.trim() }.filter { Regex("^#[0-9a-fA-F]{6}$").matches(it) }; if (cs.isNotEmpty() && cs != o.colors) { o.colors = cs; ch = true } }
         cell("reputation").toDoubleOrNull()?.let { v -> val c = clamp(v, 1.0, 99.0); if (c != o.rep) { o.rep = c; ch = true } }
-        cell("fans").toDoubleOrNull()?.let { v -> if (v >= 0 && v != o.fans) { o.fans = v; ch = true } }
+        cell("fans").toDoubleOrNull()?.let { v -> if (v >= 0 && v != o.fans) { Supporters.setTotal(o, v); ch = true } }
         cell("balance").toDoubleOrNull()?.let { v -> if (v != o.balance && o.id != w.userOrg) { o.balance = v; ch = true } else if (v != o.balance) r.notes.add("$where: your own club's balance is not changed from the sheet") }
         if (setImage(w, "org:${o.id}", cell("image url"))) ch = true
         if (ch) r.updated++

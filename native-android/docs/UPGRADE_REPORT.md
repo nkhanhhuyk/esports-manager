@@ -2124,3 +2124,152 @@ cache was left as it is.
 * Two APKs, both version 2 and signed with the same key (either installs over the other and keeps the saves): the
   release build to play (`esports-manager-native.apk`, 5.3 MB, not debuggable) and the debug build
   (`esports-manager-native-debug.apk`, 20 MB, for crash reports). Not run on a phone or emulator here.
+
+## Forty-third follow-up: packed statistics, a season of grace for import limits, the known issues
+
+### Statistics packed (nothing deleted)
+
+The two largest parts of a long career that stayed unpacked for every season are now packed in memory:
+
+* every player's season lines (the statistics of each season, retired players' included), one packed block per player
+  (`SeasonLines`);
+* finished events' player statistics (`StatMap`).
+
+Whole numbers are stored as variable-length integers and other values as the exact bits of the number, so every value
+comes back as it was. The pages read them as before; a change unpacks, edits and packs again. The save format does not
+change: a save written by the previous build opens in this one with identical values, and this build writes the same
+values back (`RoundTripProbeTest`, opt-in, on the 2047 career: 2.4 million values of active players' season lines,
+4.3 million of retired players' and 9.45 million of event player statistics, compared by checksum after a save and a
+reload; the file is 79 MB either way).
+
+Measured on the 2047 career (21 seasons), collections forced between samples:
+
+| | Previous build | This build |
+| --- | --- | --- |
+| The game world in memory (`HeapProbeTest`) | 264 MB | 216 MB |
+| Live memory once the career is open (448 MB heap) | 294 MB | 246 MB |
+| 800 simulated days on a 448 MB heap: live memory | 333–398 MB | 286–356 MB |
+| … times the speed caches were dropped for room | 234 | 8 |
+| … the two season-end saves | 7.0 and 8.5 s | 4.0 and 4.4 s |
+| … live memory after them | 354 and 378 MB | 299 and 319 MB |
+| … time for the first 780 days | 656 s | 321 s |
+
+The last rows are on a heap close to the limit, where the previous build spent much of its time collecting and
+dropping caches; with memory to spare the speed is about the same. A career still grows every season (new players,
+events and records), so this moves the limit further away rather than removing it; retired players' other records
+(solo queue history, character proficiencies, ability history) are the next candidates.
+
+### Import limits: a season of grace
+
+The previous follow-up let a club over a new, stricter limit keep its contracts indefinitely. It now has one season to
+get within the limit:
+
+* A club over its league's limit (a stricter limit from a rule review or the commissioner, a promotion into a league
+  with a limit, or a new world's real rosters) has until the end of a season with a transfer window: this season while
+  its winter window is open or still ahead, otherwise the next (a new world's first season has no transfers).
+* Until then all its imports can play (a lineup may field as many as the club had when the grace began), but no
+  import can be signed or renewed. Imports whose contracts end by then leave anyway, players on loan there go back,
+  and the club's own imports out on loan count (they come back when the season ends).
+* Imports still over the limit when the next season begins are released by the league: the substitutes first, then
+  the weakest, with their contracts paid off.
+* AI clubs put the imports they would lose on the market, so others can buy them in the meantime. The user's club is
+  told the deadline and who would be released as things stand, again when the summer window opens and in September;
+  the team and player pages show it. A looser limit during the grace eases the target (or ends the grace when the
+  roster fits); a stricter one starts a new grace.
+* In a new world (seed `import-probe`), 28 of 472 clubs in leagues with a limit start over it, 41 imports too many in all
+  (`ImportProbeTest`, opt-in), mostly real rosters with several imports (LCS, VCT China, Wild Rift SEA).
+
+### Known issues
+
+**MLBB and Wild Rift: winners died nearly as often as losers (improved).** A new diagnostic (`DeathDiagTest`, opt-in:
+every death with its time, its place on the map, the allies near and both teams' plans) found the winners' extra
+deaths late in the game and away from their team: alone deep in the enemy half after laning, hunted by a team behind
+that could still find them, or under the enemy's base towers. Changes:
+
+* Death timers. Wild Rift's published timers (patch 4.2, from riftpatchnotes.com: 4–15 s in the first three minutes,
+  then 15–20, 20–24, 24–28, 28–33, 33–40, 40–46 and 46–52 s in each two-minute window to 17 minutes) replace a flat
+  formula. MLBB and Honor of Kings publish no table; their timers now rise the same way (6 s plus 2.25 s a minute, about
+  40 s at 15 minutes, at most 60 s) instead of 6 s plus 1.45 s a minute, which made a death cheap and let a losing team
+  trade kills evenly late in the game.
+* A team behind hunts a lone enemy only with the strength to win the fight (the hunt's chance and its success follow
+  the two sides' power).
+* The team ahead sees further (its vision of the river and jungle): a lone hero sees a collapse coming and backs off.
+  After laning, a hero farming alone waits outside the enemy tower's reach while three or more defenders can answer,
+  instead of following its wave under the tower. A hero losing a trade disengages instead of fighting it out.
+
+Winners' deaths divided by losers' (pro games are about 0.5):
+
+| Game | Before (600 games) | Now (600 games) | Now, three other worlds (400 games each) |
+| --- | --- | --- | --- |
+| MLBB | 0.76 (0.77–0.81 on four other worlds) | 0.74 | 0.71–0.73 |
+| Wild Rift | 0.68 | 0.62 | 0.50–0.63 |
+| Honor of Kings | 0.79 | 0.75 | 0.78–0.80 |
+| LoL | 0.77 | 0.77 | — |
+| Dota 2 | 0.66 | 0.64 | — |
+
+`FightOutcomeTest` holds every MOBA to 0.8 again (Honor of Kings 0.85; MLBB and Wild Rift had needed 0.83, Honor of
+Kings 0.92). The longer timers mean fewer kills in the mobile games: kills per team and game 15.6 → 13.5 in MLBB,
+13.7 → 11.5 in Wild Rift and 11.9 → 10.4 in Honor of Kings, within the KDA tests' limits. The quick model's tables were
+measured again (`QuickTableProbeTest`, 200 series a game), so fast-simulated games read the same. Dota 2's mid laners
+had drawn level with the position 1 carry in kills; its carry's share of kills was raised to the other games' level
+(0.5 → 0.6), and its quick model's response to the strength gap was calibrated again (0.85 → 0.6,
+`QuickCalibrationTest`).
+
+**MLBB, Honor of Kings and Wild Rift: the losing side shows more creep score (investigated, not fixed).** Measured over
+200 games a game (`FarmDiagTest`, opt-in), the team cs a minute of winners against losers: MLBB −13 %, Honor of Kings
+−37 %, Wild Rift −16 % (LoL −1 to −7 %, Dota 2 about ±2 %). Gold still follows the result (winners ahead in every
+position in MLBB and Wild Rift; about even for two Honor of Kings positions). The cause, now measured: the losers clear
+the winners' waves in their own half, between the river and their tower (MLBB 74 cs a game against the winners' 27,
+Honor of Kings 161 against 33), while the team ahead groups and takes objectives; little of it is under the tower
+(about 10 cs a game). Three changes were tried and taken out again because 200 games could not tell them from noise:
+crediting minions killed by towers to the defenders' last hits, catching waves during objectives, and catching them
+deeper. Taking enemy camps would not close it either: a camp counts 1 cs in these games, and the winners' junglers
+already take fewer camps (5 a game against 7). What would: the team ahead keeping the losers off their waves (map
+pressure) — a change to how the side lanes are played after laning, left for its own batch.
+
+**The richest organisation grew fast in very long careers (fixed).** Fan bases now grow toward their organisation's
+market (its reputation, its region's economy, how popular its games are there and how many divisions it runs), more
+slowly as they near it, and drift back down when above it; before, a club winning most of its games gained about a
+third more casual fans every year without end, and merchandise, fan events and streams follow fans. Every gain (results,
+trophies, rivalries, streams, fan events) now shrinks as the market fills, and a career from before the ceiling settles
+back within a few seasons (`FanMarketTest`). In a 24-season run of this build (LoL and Wild Rift, seed `qa-2`, `DynastyProbeTest`, opt-in) the richest organisation's balance rose to 32 M by 2032 and then stayed between 39 and 44 M to 2050 (43.9 M in 2050); the median rose from 0.3 M to 3.4 M, and the largest fan bases levelled off at 3.0–3.3 million of a 3.65 million market. The run that found the problem (seven games, the same seed) had 57.5 M in 2038, 66 M in 2039 and 489 M in 2050.
+
+**League dynasties (measured).** The probe (`DynastyProbeTest`, opt-in) now counts first-division senior leagues still running (academy and second-division leagues were counted before). LoL and Wild Rift, seed `qa-2`: over 12 seasons the most titles one club won in a league was 19 of 36 (LCS; then 16, 15, 14 and 14), against 20 of 36 at most in the previous build (Wild Rift PH/ID). Over 24 seasons the most was 30 of 72 (Wild Rift PH/ID), then LEC 26 and Wild Rift SEA 25; the seven-game run that listed the issue had LEC 55 and Wild Rift SEA 53 of 72. A league's best club still wins about two titles in five over 24 seasons, more than in most real leagues, so it stays on the known-issues list.
+
+**No device profiling; phone heat measured only on the build machine (a recorder for the phone).** Settings →
+Performance log records, on the phone, every simulated day's time and rest, the pacing level, Android's thermal status
+and throttling forecast, battery temperature and charge, the app's processor use and memory, and the screen's frame
+times (slow over 16 ms, frozen over 700 ms, as Android vitals counts them), at most every ten seconds. The card explains
+a 15-minute test; the summary can be shared as text or the whole log saved as a CSV file. See DEVICE_PROFILING.md for
+the columns and how to read them. Nothing in the game reads the log. No recording from a phone has come back yet.
+
+### The repositories passed on
+
+All nineteen were read (their text treated as data, not instructions). What was used:
+
+* `gamedev-skills/awesome-gamedev-agent-skills`: its performance-optimisation guidance (measure frame time in
+  milliseconds, not frames a second; profile on the device; heat throttling) shaped the performance log and its
+  15-minute test. Its save-system guidance (versioned formats, atomic writes, migration) matched what the saves already
+  do.
+* `Donchitos/Claude-Code-Game-Studios` (and the identical copy under `nkhanhhuyk`): its balance-check method (list
+  every source and sink of money, then find the one that compounds) found the fan growth behind the richest
+  organisation; its soak-test and regression-suite steps are what `HeapSoakTest` and the full suite already do.
+
+Not used, and why:
+
+* The image generators (`JunSeo99/claude-skill-codex-imagegen`, `b-open-io/gemskills`, `behzadsp/claude-code-image-gen`,
+  `adamd9/skill-image-gen`, and `scenario-labs/skills`, of which `nkhanhhuyk/skills` is a copy) all need an account or
+  a key for a paid image service; none is available here, and the game already offers optional AI pictures with the
+  player's own key (Settings).
+* `nkhanhhuyk/ui-ux-pro-max-skill`: design guidance for web stacks (React, Tailwind and the like); the app's Compose
+  theme already follows the same principles (contrast, spacing, one accent).
+* `patch-gg/pixelfx` (MIT): 244 pixel-art effects written for the browser, with sprite-sheet export. They could become
+  ability effects in the 2D match view, but as sprite sheets drawn by hand into the map; not this batch.
+* Engine- or tool-specific: `annulusgames/LitMotion` (a Unity tween library), `WhiteTowerAI/ohmygame`,
+  `majidmanzarpour/threejs-game-skills` and `ZSeven-W/dsh-game-studio` (web and three.js game makers),
+  `arjun988/blender-skills` (3D art in Blender), `JannisX11/blockbench` (a 3D model editor), `KDE/krita` (a painting
+  program) and `microsoft/playwright` (browser testing; the app is native Android, tested on the JVM).
+
+### Tests and builds
+
+Full suite and APKs: see the next follow-up.

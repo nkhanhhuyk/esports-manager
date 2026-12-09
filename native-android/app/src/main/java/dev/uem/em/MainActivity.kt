@@ -66,6 +66,17 @@ class MainActivity : ComponentActivity() {
         else if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Settings → Performance log: frame times and the ten-second rows while the game is on screen.
+        PerfLog.attach(this)
+    }
+
+    override fun onPause() {
+        PerfLog.detach(this)
+        super.onPause()
+    }
+
     override fun onStop() {
         super.onStop()
         // Leaving the app (screen off, another app, Home): remember the open save so the game reopens it if Android

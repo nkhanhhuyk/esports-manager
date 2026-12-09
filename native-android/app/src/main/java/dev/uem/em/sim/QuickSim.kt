@@ -30,7 +30,7 @@ object QuickSim {
      * How strongly the quick model follows the strength gap, per game, so that a favourite wins about as often as on the
      * full engines (measured by QuickCalibrationTest: the same series on both). 1 = the model's base curve.
      */
-    val SLOPE = HashMap(mapOf("mlbb" to 0.85, "hok" to 1.15, "dota2" to 0.85, "lol" to 0.75, "wildrift" to 0.5, "valorant" to 0.3, "cs2" to 0.12))
+    val SLOPE = HashMap(mapOf("mlbb" to 0.85, "hok" to 1.15, "dota2" to 0.6, "lol" to 0.75, "wildrift" to 0.5, "valorant" to 0.3, "cs2" to 0.12))
     fun slope(titleId: String) = SLOPE[titleId] ?: 1.0
 
     /** Typical kills per game in the full engines (both teams). */

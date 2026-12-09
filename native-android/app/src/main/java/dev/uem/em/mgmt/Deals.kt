@@ -162,8 +162,8 @@ object Deals {
         val winOrg = w.orgs[w.teams[f.winner].orgId]
         val loseOrg = w.orgs[w.teams[if (f.winner == f.a) f.b else f.a].orgId]
         val heat = 1 + (w.rivalries[k] ?: 0.0) / 50
-        winOrg.fans *= 1 + 0.0015 * heat * (if (playoff) 2 else 1)
-        loseOrg.fans *= 1 - 0.0006 * heat
+        Supporters.scale(w, winOrg, 0.0015 * heat * (if (playoff) 2 else 1))
+        Supporters.scale(w, loseOrg, -0.0006 * heat)
         if ((w.rivalries[k] ?: 0.0) >= 60 && playoff && (w.isUserTeam(f.a) || w.isUserTeam(f.b))) w.news.add(News(w.day, "Rivalry: ${w.teams[f.a].short} vs ${w.teams[f.b].short}", "${w.teams[f.winner].name} win the latest chapter of the rivalry ${f.scoreA}-${f.scoreB}."))
     }
 

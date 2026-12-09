@@ -182,6 +182,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         AiArt.dir = File(app.filesDir, "pictures/ai")
         Pics.online = prefs.getBoolean("pictures", true)
         dev.uem.em.game.Advance.speedMode = prefs.getString("speed", "auto") ?: "auto"
+        runCatching { dev.uem.em.PerfLog.init(app) }
         BoxStore.store = store.pages()
         viewModelScope.launch(Dispatchers.Default) {
             try {
@@ -316,6 +317,14 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     }
 
     /** Save, then write this career to a file the user picked (zip with checksums). */
+    /** Settings → Performance log → Save as file: the whole log, as CSV. */
+    fun exportPerfLog(uri: android.net.Uri) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) { dev.uem.em.PerfLog.exportTo(getApplication(), uri) }
+            toast = if (ok) "Performance log saved" else "The performance log could not be saved"
+        }
+    }
+
     fun exportSave(uri: android.net.Uri) {
         val w = world ?: return
         if (sim != null) { toast = "Stop the simulation first, then export"; return }
@@ -683,6 +692,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             // An autosave may still be writing this world: the simulation changes it, so it waits for the save.
             saveLock.withLock { }
             if (autopilot) w.autopilot = true
+            dev.uem.em.PerfLog.simulating = true; dev.uem.em.PerfLog.detail = w.simDetail
             var done = 0; var forUser = false
             val startSeason = w.season
             // Screens redraw about once a second while it runs (not after every day): drawing a full screen of
@@ -726,9 +736,12 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     SimService.update(app, "$label · ${Dates.format(w.day)}", done, days ?: 0)
                     // A rest after the day (Auto once the phone warms up, Cool always): the processor idles and the
                     // screens stay responsive.
-                    val rest = Advance.restAfter((System.nanoTime() - dayStart) / 1_000_000)
+                    val workMs = (System.nanoTime() - dayStart) / 1_000_000
+                    val rest = Advance.restAfter(workMs)
                     var left = rest
                     while (left > 0 && !cancel.get() && !saveRequested) { val d = minOf(left, 100L); delay(d); left -= d }
+                    // Settings → Performance log (when recording): the day's time, the rest and the phone's state.
+                    if (dev.uem.em.PerfLog.on) dev.uem.em.PerfLog.day(app, w.day, workMs, rest)
                     // Saved at the end of each season it runs through (and when it ends, below), not every few weeks:
                     // a save writes the whole career. Also when asked ("Save now", or the app going to the background).
                     if (saveRequested || w.season != season) {
@@ -745,6 +758,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 CrashLog.write(e, "simulation")
             } finally {
                 if (autopilot) w.autopilot = false
+                dev.uem.em.PerfLog.simulating = false
                 SimService.stop(app)
             }
             // Autosave after every Continue, whatever its length (unless switched off in Settings); nothing else
