@@ -15,7 +15,12 @@ NEG_ICON = "text, watermark, logo, letters, words, hands, person, face, frame, b
 NEG_PHOTO = "text, logo, watermark, letters, words, cartoon, painting, illustration, 3d render, deformed, disfigured, blurry, lowres, extra fingers, bad anatomy, sunglasses, hat, nsfw"
 NEG_SCENE = "city, street, buildings, crowd, landscape, scenery, room, busy background"
 NEG_GUN = "cropped, cut off, multiple weapons, loose parts, floating pieces, magazines on the side, scope only, hands"
-NEG_LOGO = "text, letters, words, typography, watermark, signature, photo, realistic, gradient background, colorful, frame, border, blurry, lowres"
+# The first emblems ("esports team mascot logo of ...") often came with made-up lettering, banners or white corners;
+# this wording and negative prompt drew the rest and the redrawn ones without them.
+NEG_LOGO = ("(text, letters, words, typography:1.3), banner, ribbon, scroll, wordmark, team name, caption, numbers, watermark, signature, "
+            "photo, realistic, gradient background, white background, colorful, frame, border, cropped, blurry, lowres")
+LOGO_PROMPT = ("{m}, mascot emblem, bold white vector illustration on a plain solid black background, thick clean outlines, "
+               "simple flat shapes, symmetrical, centered, isolated")
 
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
@@ -144,7 +149,7 @@ LOGO_WORDS = {
     "hornets": "a hornet", "horizon": "a sun rising over a horizon line", "hounds": "a hound head", "hunters": "a hooded hunter with a bow",
     "hydra": "a three-headed hydra", "jaguars": "a jaguar head", "kings": "a king's crown", "knights": "a knight helmet", "legends": "a laurel wreath around a star",
     "legion": "a roman legion eagle standard", "leopards": "a leopard head", "lions": "a roaring lion head", "lynx": "a lynx head with ear tufts", "mantis": "a praying mantis",
-    "monarchs": "a monarch butterfly", "mustangs": "a rearing mustang horse", "ninjas": "a ninja mask", "nomads": "a hooded nomad with a scarf",
+    "monarchs": "a single monarch butterfly with open wings, seen from above", "mustangs": "a rearing mustang horse", "ninjas": "a ninja mask", "nomads": "a hooded nomad with a scarf",
     "owls": "an owl face", "panthers": "a panther head", "phoenix": "a phoenix rising with flaming wings", "pirates": "a pirate skull with crossed swords",
     "pumas": "a puma head", "raiders": "a viking raider helmet", "rams": "a ram head with curled horns", "ravens": "a raven with spread wings",
     "rebels": "a raised fist", "rhinos": "a rhino head", "rockets": "a rocket", "rogues": "a hooded rogue with a dagger", "sentinels": "a helmeted sentinel with a spear",
@@ -155,7 +160,7 @@ LOGO_WORDS = {
 }
 GENERIC_EMBLEMS = ["a heraldic shield with a chevron", "a five-pointed star", "a cut diamond", "a flame", "a skull", "a mech robot helmet", "a ghost",
                    "a wizard hat with a staff", "a crossed sword and key", "a ringed planet", "an anchor", "a trident", "a samurai mask", "an oni mask",
-                   "a cyber skull", "a crescent moon and star"]
+                   "a cyber skull", "a chess knight piece"]
 
 def jobs():
     out = []
@@ -197,9 +202,9 @@ def jobs():
                 neg = NEG_PHOTO + ", " + NEG_BRAND + (", " + NEG_MAN if g == "f" else "")
                 out.append({"key": f"face/{region}/{g}-{n}", "prompt": p, "negative": neg, "size": 256})
     for word, m in LOGO_WORDS.items():
-        out.append({"key": f"logo/{word}", "prompt": f"esports team mascot logo of {m}, white emblem on a solid black background, flat vector style, bold thick outlines, clean shapes, centered", "negative": NEG_LOGO, "size": 256, "gray": True})
+        out.append({"key": f"logo/{word}", "prompt": LOGO_PROMPT.format(m=m), "negative": NEG_LOGO, "size": 256, "gray": True})
     for i, m in enumerate(GENERIC_EMBLEMS, 1):
-        out.append({"key": f"logo/emblem-{i:02d}", "prompt": f"esports team mascot logo of {m}, white emblem on a solid black background, flat vector style, bold thick outlines, clean shapes, centered", "negative": NEG_LOGO, "size": 256, "gray": True})
+        out.append({"key": f"logo/emblem-{i:02d}", "prompt": LOGO_PROMPT.format(m=m), "negative": NEG_LOGO, "size": 256, "gray": True})
     # Stable Diffusion 1.5 models (the ones with workers on the horde most of the time), several per job so any of
     # their workers can take it: painted fantasy art, and photographic ones for faces and real-world guns.
     for j in out:

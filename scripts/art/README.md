@@ -21,6 +21,6 @@ The pictures were drawn once with open Stable Diffusion 1.5 models on the [AI Ho
 | `import_art.py --sheet OUT sheet.png` | A labelled contact sheet of the pictures, for review. |
 | `review_sheet.py OUT review.png` | The test sheet: one picture per kind, plus one emblem in five clubs' colours. |
 
-Every picture was checked by eye on contact sheets before it shipped. Pictures that showed a problem were listed and drawn again with `--forget`: armour icons with a person wearing them, women's portraits that came out as men, and jerseys with real sportswear marks. The prompts were then changed so those problems do not come back.
+Every picture was checked by eye on contact sheets before it shipped. Pictures that showed a problem were listed and drawn again with `--forget`: armour icons with a person wearing them, women's portraits that came out as men, jerseys with real sportswear marks, and club emblems with made-up lettering, banners or white corners. The prompts were then changed so those problems do not come back.
 
 Requests go in as the anonymous user (lowest priority, slow) unless the environment adds an AI Horde key as the `apikey` header for aihorde.net. Never write a key into these files.
