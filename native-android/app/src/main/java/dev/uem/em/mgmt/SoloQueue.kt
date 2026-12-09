@@ -255,7 +255,7 @@ object SoloQueue {
         }
     }
 
-    /** How the ladder compares with professional level: "solo queue star", "plays below his level" or "in line". */
+    /** How the ladder compares with professional level: "solo queue star", "plays below their level" or "in line". */
     fun comparison(w: World, p: Player): String {
         if (p.soloMmr <= 0) return ""
         val expected = TOP + (p.ca - 70) * 42

@@ -384,7 +384,7 @@ private fun TransferHistory(vm: GameVm, w: World, title: String) {
 @Composable
 private fun OffersList(vm: GameVm, w: World) {
     val mine = w.offers.filter { w.isUserTeam(it.fromTeam) || w.isUserTeam(it.toTeam) }.sortedByDescending { it.day }.take(60)
-    if (mine.isEmpty()) { Card { Muted("No offers yet. Bid for a player from his page.") }; return }
+    if (mine.isEmpty()) { Card { Muted("No offers yet. Bid for a player from the player's page.") }; return }
     for ((label, group) in listOf("Offers for your players" to mine.filter { w.isUserTeam(it.toTeam) && !w.isUserTeam(it.fromTeam) }, "Your bids and offers" to mine.filter { w.isUserTeam(it.fromTeam) })) {
         if (group.isEmpty()) continue
         Card(label) {

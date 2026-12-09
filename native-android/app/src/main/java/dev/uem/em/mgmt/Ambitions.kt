@@ -255,7 +255,7 @@ object Ambitions {
             val settledIn = w.day - p.joinedDay > 120
             if (p.wantsOutDay == 0 && p.unhappy >= 55 && settledIn) {
                 p.wantsOutDay = w.day
-                val why = reasons(w, p).second.take(2).joinToString(" and ").lowercase().ifBlank { "his situation" }
+                val why = reasons(w, p).second.take(2).joinToString(" and ").lowercase().ifBlank { "their situation" }
                 if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, p.handle, "${p.handle} wants to leave", "${p.handle} is unhappy at ${team.name} (${why}) and asks to be sold or released. List the player on the market, or change what is causing it."))
                 else {
                     p.listed = true

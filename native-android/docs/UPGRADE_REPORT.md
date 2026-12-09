@@ -2190,7 +2190,8 @@ that could still find them, or under the enemy's base towers. Changes:
   then 15–20, 20–24, 24–28, 28–33, 33–40, 40–46 and 46–52 s in each two-minute window to 17 minutes) replace a flat
   formula. MLBB and Honor of Kings publish no table; their timers now rise the same way (6 s plus 2.25 s a minute, about
   40 s at 15 minutes, at most 60 s) instead of 6 s plus 1.45 s a minute, which made a death cheap and let a losing team
-  trade kills evenly late in the game.
+  trade kills evenly late in the game. (The next follow-up replaces these with each game's timers by the hero's level
+  and the game time.)
 * A team behind hunts a lone enemy only with the strength to win the fight (the hunt's chance and its success follow
   the two sides' power).
 * The team ahead sees further (its vision of the river and jungle): a lone hero sees a collapse coming and backs off.
@@ -2273,3 +2274,111 @@ Not used, and why:
 ### Tests and builds
 
 Full suite and APKs: see the next follow-up.
+
+## Forty-fourth follow-up: death timers by level and game time
+
+### Death timers in all five MOBAs
+
+A dead hero now waits by its own game's rule, read from the hero's level and the game clock
+(`MobaEngine.respawnSeconds`), rounded up to whole seconds as the games show it:
+
+| Game | Rule | Source |
+| --- | --- | --- |
+| League of Legends | The level's base wait (10 s at levels 1–2, 20 s at 7, 32.5 s at 10, 45 s at 15, 52.5 s at 18), stretched after 15:00 by the time factor: +0.425 % every 30 s to 30:00 (12.75 %), +0.30 % to 45:00 (21.75 %), then +1.45 %, at most +50 %. Level 18 at 55 minutes: 78.75 s | LoL wiki, Death page |
+| Dota 2 | By level only: 12, 15, 18, 21 and 24 s at levels 1–5, 26–36 s at 6–11, 44–54 s at 12–17, 65 s at 18, then 5 s more a level to 100 s from level 25. Dota 2 has no time factor: the clock counts through the levels. Buyback works as before | Dota 2 wiki (patch 7.24 for levels 1–5, 7.13 for the rest) |
+| Wild Rift | The patch 4.2 table by game time (4–15 s in the first three minutes, then 15–20, 20–24, 24–28, 28–33, 33–40, 40–46 and 46–52 s in each two-minute window to 17:00, then 2.5 s more a minute, at most 65 s). Until 12:00 the timer is 10 % longer for each level above the game's average level and 10 % shorter for each level below, at most 15 % either way | riftpatchnotes.com (patch 4.2); the 15 % cap from patch 3.1a; the 10 % a level and the 12 minutes as players have measured them |
+| MLBB, Honor of Kings | Neither game publishes a table. A base by level (6 s at level 1, 17 s at 7, 25 s at 10, 42.5 s at 15), then 4 % more each minute after 15:00, at most +60 % (68 s) | modelled on how players describe them: longer with the level and, late in the game, with the clock |
+
+### Levels like real games
+
+The timers read the hero's level, and the engine's heroes levelled far more slowly than in pro games: a LoL team
+averaged level 8 at 20 minutes and 10 at 30 (pro games about 12 and 15), an MLBB team 8 at 10 minutes (about 10–11).
+Read with those levels, the real tables gave short timers, so heroes were back sooner and fought more: LoL games had
+33 kills instead of 30, and losing LoL supports died 7 or more times in 22–24 % of games.
+
+Each hero now has two levels:
+
+* the level shown (scoreboard, live view, replays), which the death timer reads, follows the game's experience curve,
+  set from pro games, with supports trailing their team by one to two levels (Dota 2's position 5 about seven levels
+  behind the mid laner at 30 minutes, position 4 in between);
+* the power level the fights use keeps the engine's own pace, the same for every position, so the tuned fights, kills by
+  class and position impact do not move.
+
+A team's average shown level (60 games a game, `LevelCurveTest`):
+
+| Game | Minutes | Before | Now |
+| --- | --- | --- | --- |
+| League of Legends | 15 / 30 | 6.8 / 10.4 | 9.9 / 15.2 (support 8.2 / 13.4) |
+| MLBB | 10 / 15 | 7.9 / 10.6 | 10.4 / 13.7 (roamer 9.2 / 12.3) |
+| Honor of Kings | 10 / 15 | 7.3 / 9.9 | 10.0 / 13.4 (roamer 9.1 / 12.0) |
+| Wild Rift | 10 / 15 | 6.9 / 9.1 | 8.7 / 11.6 (support 7.7 / 10.4) |
+| Dota 2 | 20 / 30 | 12.1 / 16.2 | 13.6 / 18.0 (at 30: mid 21.0, position 1 19.7, position 5 13.6) |
+
+The timers over the same games, the average of all deaths in each part of the game (seconds):
+
+| Game | Before 10 min | 10–20 min | 20–30 min | After 30 min |
+| --- | --- | --- | --- | --- |
+| MLBB | 19.4 | 35.8 | 55.3 | — |
+| Honor of Kings | 18.6 | 34.7 | 55.3 | — |
+| Wild Rift | 23.9 | 44.5 | 63.6 | — |
+| League of Legends | 15.7 | 33.4 | 44.9 | 56.4 |
+| Dota 2 | 23.6 | 39.2 | 53.2 | 77.5 (mid 92.4, position 5 55.6) |
+
+### Effect on the matches
+
+600 games a game (`BoxScoreTest`), before → now:
+
+| Game | Winners' deaths | Losers' deaths | Winners / losers | Kills a game | Losing supports with 7+ deaths (Dota 2: 10+) |
+| --- | --- | --- | --- | --- | --- |
+| MLBB | 12.2 → 12.0 | 16.9 → 16.5 | 0.72 → 0.73 | 29.1 → 28.5 | 8 → 12 % |
+| Wild Rift | 9.9 → 10.3 | 14.8 → 14.7 | 0.67 → 0.70 | 24.7 → 25.0 | 7 → 4 % |
+| Honor of Kings | 12.0 → 11.9 | 13.9 → 14.6 | 0.86 → 0.82 | 25.9 → 26.5 | 7 → 11 % |
+| League of Legends | 12.5 → 12.6 | 17.7 → 17.0 | 0.71 → 0.74 | 30.2 → 29.6 | 16 → 13 % |
+| Dota 2 | 24.3 → 24.2 | 40.3 → 40.2 | 0.60 → 0.60 | 64.6 → 64.4 | 33 → 39 % |
+
+The timers moved little on average (a hero on the usual levelling pace waits about what the previous formulas gave);
+what changed is that a hero ahead in levels waits longer, one behind less, and every timer grows through the game.
+
+New tests: `RespawnTest` (each game's values at chosen levels and minutes, and no timer getting shorter as the level or
+the clock rises) and `LevelCurveTest` (the average shown level at set minutes within bands for each game, supports
+trailing, and the death timers rising through the game).
+
+### Known issues, measured again
+
+**Losers' creep score in MLBB, Honor of Kings and Wild Rift (still open).** On this build (`FarmDiagTest`, 200 games a
+game) the team cs a minute of winners against losers: MLBB −17 %, Honor of Kings −35 %, Wild Rift −24 % (−17 % in the
+previous measurement; 200 games vary by several points), LoL −7 %, Dota 2 +2 %. Gold still follows the result: the
+winners are ahead in every position, by 13–29 % in MLBB, 19–46 % in Wild Rift and 2–26 % in Honor of Kings. One more
+change was tried and taken out: a team behind farming at its own towers (letting the waves come rather than meeting them
+in the open) left MLBB at −17 % and made Honor of Kings worse (−42 %), because the waves still reach the defenders, who
+then farm them safely. The gap is where the waves die: the winners' waves are pushed into the losers' half and cleared
+there by the losers (Honor of Kings: 143 cs a game, while the winners clear 62 of the losers' minions there), and the
+losers' waves mostly die to the winners' minions with no winner near. Closing it needs the team ahead to keep its side lanes pushed and its
+laners on the losers' waves between objectives: a change to how the map is played after laning.
+
+**The richest organisation (fixed) and dynasties (improved): all seven games over 24 seasons.** The run that found the
+money issue, repeated on this build (seed `qa-2`, `UEM_DYN=1 UEM_DYN_SEASONS=24 …DynastyProbeTest`): the richest
+organisation's balance levels off at 49–59 M from 2034 and ends at 53.2 M in 2050 (the run that listed the issue had
+57.5 M in 2038, 66 M in 2039 and 489 M in 2050); the median balance rises from 0.15 M to 3.9 M, more slowly each season;
+the largest fan bases stay below their market (4.0 million of 4.85 million in 2050). The most titles one club won in a
+league: 46 of 72 (AMERPL, a fictional Americas league), then 35 (another game's AMERPL), 34 (APNC), 30 (CNPL) and 29
+(MPL PH, Wild Rift PH/ID); LEC 19, Wild Rift SEA 18, LPL 24, LCK 15 (the run that listed the issue: APNES 59, LEC 55,
+Wild Rift SEA 53). The clubs still on top are mostly fictional leagues' clubs built from their own academies, so
+dynasties stay on the list, lower than before. The probe now pages box scores to disk as the app does: it had kept them
+all in memory and ran out of room in 2036 on the first attempt (a test-harness limit, not the game's).
+
+**Phone heat, device profiling:** unchanged; the performance log (Settings) waits for a recording from a phone.
+
+### Pictures (not changed)
+
+The request to redraw the fictional characters, items, weapons, players and other generated pictures with the
+image-generation repositories passed on: each of them (`JunSeo99/claude-skill-codex-imagegen`, `b-open-io/gemskills`,
+`behzadsp/claude-code-image-gen`, `adamd9/skill-image-gen`, `scenario-labs/skills`) drives a paid image service
+(OpenAI, Google Gemini, xAI or Scenario) and needs that service's key. None is set up here, and the decision was to wait.
+With a key added to this environment as a network secret (never pasted into a chat), the pictures can be generated in a
+batch, checked and bundled with the game. Meanwhile the game can already draw them on the phone with the player's own
+key (Settings → AI pictures (optional): OpenAI or Gemini).
+
+### Tests and builds
+
+TESTS_PLACEHOLDER
