@@ -145,7 +145,7 @@ MASCOTS = ["a snarling wolf head", "a roaring lion head", "a tiger head", "an ea
 
 # One mascot per word clubs are named after (gamedata.json orgWords "b"); words without a creature get a symbol.
 LOGO_WORDS = {
-    "alliance": "two large interlocking chain links", "angels": "a pair of spread feathered angel wings with a glowing halo between them", "arrows": "a bundle of three arrows tied with a cord, pointing upwards",
+    "alliance": "a round shield with two crossed swords behind it", "angels": "a pair of spread feathered angel wings with a glowing halo between them", "arrows": "a bundle of three arrows tied with a cord, pointing upwards",
     "aurora": "a radiant star over flowing aurora ribbons", "bears": "a roaring bear head", "bison": "a charging bison head", "blades": "two crossed swords",
     "bolts": "a lightning bolt inside a circle", "brigade": "two crossed cavalry sabres, blades up, above a five-pointed star", "bulls": "a fierce bull head with horns",
     "coalition": "three interlocking chevrons", "collective": "linked hexagons", "comets": "a comet with a long tail", "corsairs": "a ship's helm wheel with crossed sabres",
@@ -169,7 +169,7 @@ LOGO_WORDS = {
 STOCK = "stock photo, dreamstime, shutterstock, faint text"
 LOGO_NEG_EXTRA = {"angels": "woman, girl, person, face, body", "empire": "woman, girl, person, face",
                   "brigade": "soldier, person, face, animal, dog, deer, texture, noise, " + STOCK, "mustangs": "rider, person, saddle, coin",
-                  "rebels": "hand, fingers, fist, person, " + STOCK, "alliance": "texture, grunge, noise, wheel, mandala, abstract pattern",
+                  "rebels": "hand, fingers, fist, person, " + STOCK, "alliance": "texture, grunge, noise, wheel, mandala, abstract pattern, " + STOCK,
                   "arrows": "compass, " + STOCK}
 # Generic emblems whose first drawings had a stock-photo watermark, a faint word or a lettered banner.
 EMBLEM_NEG_EXTRA = {4: "texture, grunge, noise, stock photo", 10: "stock photo, faint text", 12: "stock photo, dreamstime, shutterstock, faint text"}
@@ -241,7 +241,7 @@ def jobs():
 
 FANTASY = ["Dreamshaper", "Rev Animated", "Deliberate 3.0"]
 # Deliberate (a general SD 1.5 model) joined when every worker of the four photo models went offline during the run;
-# the portraits drawn after that may come from it.
+# the portraits drawn after that could come from it (none of the shipped ones did: the photo models' workers came back).
 PHOTO = ["Realistic Vision", "Photon", "AbsoluteReality", "Edge Of Realism", "Deliberate"]
 
 if __name__ == "__main__":
