@@ -106,7 +106,7 @@ FACE = {
     "sea": ["the Philippines", "Vietnam", "Indonesia", "Thailand", "Malaysia"],
     "south-asia": ["India", "Pakistan", "Bangladesh"], "mena": ["Turkey", "Saudi Arabia", "Egypt", "Morocco"],
     "europe": ["Germany", "France", "Spain", "Poland", "Sweden", "Denmark", "Italy", "Russia"],
-    "latam": ["Brazil", "Mexico", "Argentina", "Chile", "Peru"], "africa": ["Nigeria", "Kenya", "South Africa", "Ghana"],
+    "latam": ["Brazil", "Mexico", "Argentina", "Chile", "Peru"], "africa": ["Nigeria", "Kenya", "Senegal", "Ghana"],
 }
 HAIR_M = ["short black hair", "neat undercut", "messy fringe", "buzz cut", "wavy hair tied back", "short curly hair", "side-parted hair", "short spiky hair"]
 HAIR_F = ["long straight hair", "shoulder-length bob", "ponytail", "wavy shoulder-length hair", "short pixie cut", "hair tied in a bun"]
@@ -114,7 +114,10 @@ FACE_COUNT = {"korea": (16, 6), "china": (16, 6), "sea": (16, 6), "europe": (16,
 EXTRA = ["", "thin glasses", "", "slight smile", "", "focused expression"]
 # "thin glasses" turned every woman into a man in a first run, so the women's portraits use earrings there instead.
 EXTRA_F = ["", "small stud earrings", "", "slight smile", "", "focused expression"]
-# Sports-kit pictures pull in real sportswear marks; keep them off the jerseys.
+# Sports-kit pictures pull in real sportswear marks. The first portraits said "a plain ... team jersey without logos" and
+# about one in five came out with a real brand's logo or stripes even with these words in the negative prompt, so the
+# portraits drawn after that (the redrawn ones included) wear a plain t-shirt. "South Africa" gave a portrait that did
+# not match the region's name pools (the game's African names), so that country is now Senegal.
 NEG_BRAND = "adidas, nike, puma, sponsor logo, brand logo, crest, badge, three stripes, printed text"
 NEG_MAN = "man, male, beard, moustache, stubble"
 JERSEY = ["navy", "charcoal", "black", "dark red", "dark green", "dark purple"]
@@ -189,7 +192,7 @@ def jobs():
                 extra = (EXTRA if g == "m" else EXTRA_F)[(n * 2 + (1 if g == "f" else 0)) % len(EXTRA)]
                 jersey = JERSEY[(n + len(region)) % len(JERSEY)]
                 p = (f"studio portrait photo of a {who} from {country}, a professional esports player, {hairs[(n - 1) % len(hairs)]}"
-                     f"{', ' + extra if extra else ''}, wearing a plain {jersey} team jersey without logos, gaming headset around the neck, "
+                     f"{', ' + extra if extra else ''}, wearing a plain {jersey} t-shirt, gaming headset around the neck, "
                      f"soft studio lighting, dark grey background, head and shoulders, sharp focus, natural skin texture")
                 neg = NEG_PHOTO + ", " + NEG_BRAND + (", " + NEG_MAN if g == "f" else "")
                 out.append({"key": f"face/{region}/{g}-{n}", "prompt": p, "negative": neg, "size": 256})
