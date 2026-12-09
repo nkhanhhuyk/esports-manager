@@ -406,8 +406,9 @@ internal fun BoxScoreSettings(vm: GameVm, w: World) {
 }
 
 /**
- * AI pictures (optional): the player's own OpenAI or Google Gemini key draws pictures for fictional characters,
- * items, runes, spells, neutral objectives and guns that have no official art (see AiArt).
+ * AI pictures (optional): the player's own OpenAI or Google Gemini key draws pictures of their own for fictional
+ * characters, items, runes, spells, neutral objectives and guns that have no official art (see AiArt); without one
+ * they show the painted pictures that come with the game (see ArtPool).
  */
 @Composable
 internal fun AiPicturesCard(vm: GameVm, w: World) {
@@ -416,7 +417,7 @@ internal fun AiPicturesCard(vm: GameVm, w: World) {
     val missing = remember(vm.aiKinds, dev.uem.em.ui.AiArt.revision, vm.version) { AiArt.missing(w, vm.aiKinds).size }
     val stored = remember(AiArt.revision) { AiArt.stored() }
     Card("AI pictures (optional)") {
-        Muted("Fictional characters, items, runes, spells, objectives and guns use art the game draws itself. With your own key for an image model, each can get a painted picture instead: drawn once, kept on the phone (about 20 KB each), shown everywhere. It costs a few cents per picture on your account with the provider. Only the fictional entity's name and game details are sent; the key stays on this phone.", 11)
+        Muted("Fictional characters, items, runes, spells, objectives, guns, players and clubs show painted pictures that come with the game (drawn once with open image models; similar ones share a picture). With your own key for an image model, each fictional character, item, rune, spell, objective or gun can get a picture of its own instead: drawn once, kept on the phone (about 20 KB each), shown everywhere. It costs a few cents per picture on your account with the provider. Only the fictional entity's name and game details are sent; the key stays on this phone.", 11)
         Gap(6)
         val providers = listOf("off" to "Off", "openai" to "OpenAI", "gemini" to "Google Gemini")
         Tabs(providers.map { it.second }, providers.indexOfFirst { it.first == vm.aiProvider }.coerceAtLeast(0)) { vm.setAi(provider = providers[it].first) }
@@ -454,7 +455,7 @@ internal fun AiPicturesCard(vm: GameVm, w: World) {
                 }
             }
             val per = AiArt.costPer(vm.aiProvider, model, vm.aiQuality)
-            Muted("$missing without a picture · about \$${"%.3f".format(per)} each" + (if (missing > 0) " (all: about \$${"%.2f".format(per * missing)})" else ""), 11)
+            Muted("$missing without a picture of their own · about \$${"%.3f".format(per)} each" + (if (missing > 0) " (all: about \$${"%.2f".format(per * missing)})" else ""), 11)
             Row {
                 for (n in listOf(10, 50, 500)) if (missing > 0) TextButton(onClick = { vm.setAi(key = key, model = model); vm.generateAiArt(n) }, enabled = key.isNotBlank()) { Text(if (n >= missing) "Draw all ($missing)" else "Draw $n", color = Ui.accent) }
             }
