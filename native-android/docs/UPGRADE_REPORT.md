@@ -2387,4 +2387,6 @@ but creating the view model switched them back on from the saved setting's defau
 pictures from their sites; downloads still running when the test ended printed the warnings. The view model now keeps
 the setting already in place when nothing is saved (on the phone nothing changes: pictures stay on until switched off in
 Settings), and `BoxSettingsShotTest` checks that the tests stay offline. The suite ran before this one-line change; the
-seven screen tests (10 tests) ran again after it and pass, with no download in their logs.
+seven screen tests (10 tests) ran again after it and pass, with no download in their logs. Release (5.3 MB, not
+debuggable) and debug (20 MB) APKs built from the final code, signed with the usual key and signature-checked; not run
+on a device.
