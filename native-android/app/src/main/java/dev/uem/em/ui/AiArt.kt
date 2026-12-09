@@ -208,9 +208,16 @@ object AiArt {
     fun clear() { dir?.deleteRecursively() }
 }
 
-/** A generated AI picture when there is one for this entity, else the game's own art. */
+/**
+ * A picture drawn on this phone with the player's own key when there is one for this entity, else the bundled painted
+ * picture [pool] (fictional content, see [ArtPool]), else the game's own drawn art.
+ */
 @Composable
-fun AiOr(kind: String, id: String?, size: Dp, own: @Composable () -> Unit) {
+fun AiOr(kind: String, id: String?, size: Dp, pool: String? = null, own: @Composable () -> Unit) {
     val f = remember(kind, id, AiArt.revision) { id?.let { AiArt.file(kind, it) } }
-    if (f == null) own() else Box(Modifier.size(size)) { AsyncImage(model = f, contentDescription = id, contentScale = ContentScale.Crop, modifier = Modifier.size(size)) }
+    when {
+        f != null -> Box(Modifier.size(size)) { AsyncImage(model = f, contentDescription = id, contentScale = ContentScale.Crop, modifier = Modifier.size(size)) }
+        pool != null -> PoolPic(pool, size, own = own)
+        else -> own()
+    }
 }

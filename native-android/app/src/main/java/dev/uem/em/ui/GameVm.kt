@@ -191,6 +191,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 GameData.init(src)
                 Catalogue.init(src)
                 Pics.init(src)
+                ArtPool.init(src)
                 Maps.init(src)
                 GameInfo.init(src)
             } catch (e: Throwable) {

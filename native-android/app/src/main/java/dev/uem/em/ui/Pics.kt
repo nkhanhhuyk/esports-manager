@@ -117,19 +117,37 @@ fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, c
     }
 }
 
-/** A player's photo, or a generated portrait in his team's colours. */
+/** A player's photo; a fictional player's painted portrait (see [ArtPool]); else a drawn portrait in the team's colours. */
 @Composable
 fun PlayerPic(p: Player, size: Dp = 28.dp, round: Boolean = true) {
     val team = Sheets.world?.teams?.getOrNull(p.teamId)
     val jersey = team?.let { Sheets.world?.orgs?.getOrNull(it.orgId)?.colors?.firstOrNull() }?.let { GenArt.parse(it) } ?: GenArt.hue(p.id)
-    Pic(Pics.player(p), p.handle, size, round, fallback = { GenFace(p.id * 31 + p.handle.hashCode(), size, jersey) })
+    val face = remember(p.id, p.first, p.last, p.nat, p.real) { ArtPool.face(p) }
+    Pic(Pics.player(p), p.handle, size, round, fallback = {
+        if (face != null) PoolPic(face.path, size, mirror = face.mirror) { GenFace(p.id * 31 + p.handle.hashCode(), size, jersey) }
+        else GenFace(p.id * 31 + p.handle.hashCode(), size, jersey)
+    })
 }
 
-/** A team's logo (a flag for national teams), or a generated crest in the organisation's colours. */
+/**
+ * A team's logo (a flag for national teams); a fictional club's painted mascot emblem in its colours (see [ArtPool]);
+ * else a drawn crest in the organisation's colours.
+ */
 @Composable
 fun TeamPic(t: Team, size: Dp = 28.dp, round: Boolean = false) {
     val org = Sheets.world?.orgs?.getOrNull(t.orgId)
-    Pic(Pics.team(t), t.short, size, round, fallback = { GenTeamLogo(t.orgId * 17 + t.name.hashCode(), size, t.name, t.short, org?.colors?.getOrNull(0)?.let { GenArt.parse(it) }, org?.colors?.getOrNull(1)?.let { GenArt.parse(it) }) })
+    val c1 = org?.colors?.getOrNull(0)?.let { GenArt.parse(it) }
+    val c2 = org?.colors?.getOrNull(1)?.let { GenArt.parse(it) }
+    val own: @Composable () -> Unit = { GenTeamLogo(t.orgId * 17 + t.name.hashCode(), size, t.name, t.short, c1, c2) }
+    val logo = remember(org?.id, org?.name, org?.real, t.nationalOf, t.real) { if (t.nationalOf.isEmpty() && !t.real) ArtPool.logo(org) else null }
+    Pic(Pics.team(t), t.short, size, round, fallback = { if (logo != null) OrgEmblem(logo, size, c1, c2, own) else own() })
+}
+
+/** A fictional organisation's painted emblem in its two colours. */
+@Composable
+fun OrgEmblem(path: String, size: Dp, c1: Color?, c2: Color?, own: @Composable () -> Unit) {
+    val filter = remember(c1, c2) { ArtPool.logoColors(c1, c2).let { (d, l) -> ArtPool.duotone(d, l) } }
+    PoolPic(path, size, filter, own = own)
 }
 
 /** A competition's logo: your picture link, the league's real logo, or a generated one by tier. */
@@ -143,6 +161,7 @@ fun CompPic(w: dev.uem.em.model.World, c: dev.uem.em.model.Competition, size: Dp
 fun CharPic(id: String?, label: String, size: Dp = 28.dp, round: Boolean = false, color: Color = Color(0xFF2B3550), tap: Boolean = true) {
     val cls = id?.let { Sheets.charClass(it) } ?: ""
     Box(if (tap && id != null) Modifier.clickable { Sheets.openChar(id) } else Modifier) {
-        Pic(Pics.char(id), label, size, round, color, fallback = { AiOr("char", id, size) { GenPortrait((id ?: label).hashCode(), size, cls, label, ArtStyle.of(id?.let { Sheets.titleOf(it) })) } })
+        val pool = remember(id, Sheets.world?.customChars?.size) { ArtPool.char(Sheets.world, id) }
+        Pic(Pics.char(id), label, size, round, color, fallback = { AiOr("char", id, size, pool) { GenPortrait((id ?: label).hashCode(), size, cls, label, ArtStyle.of(id?.let { Sheets.titleOf(it) })) } })
     }
 }

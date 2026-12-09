@@ -49,7 +49,8 @@ private val TIER_COLORS = mapOf("S" to Color(0xFFFF7F7F), "A" to Color(0xFFFFBF7
 @Composable
 fun WeaponPic(id: String, name: String, category: String, size: androidx.compose.ui.unit.Dp = 32.dp, tap: Boolean = true) {
     Box(if (tap) Modifier.clickable { Sheets.openWeapon(id) } else Modifier) {
-        Pic(Pics.weapon(id), name, size, false, Color(0xFF1D2539), fallback = { AiOr("weapon", id, size) { GenWeapon(id.hashCode(), size, category) } })
+        val pool = remember(id, name) { Sheets.world?.customWeapons?.firstOrNull { it.id == id }?.let { ArtPool.weapon(it.titleId, id, it.name, it.category) } }
+        Pic(Pics.weapon(id), name, size, false, Color(0xFF1D2539), fallback = { AiOr("weapon", id, size, pool) { GenWeapon(id.hashCode(), size, category) } })
     }
 }
 

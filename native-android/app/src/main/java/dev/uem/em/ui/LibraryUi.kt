@@ -70,9 +70,10 @@ fun RunePic(w: World?, id: String, size: Dp = 24.dp) {
     val label = r?.slot?.takeIf { it.startsWith("level") }?.removePrefix("level") ?: initials(r?.name ?: id)
     // Without the game's own icon: Dota 2 talents show their level; any other rune, emblem, arcana or facet a themed
     // generated icon (its name, then its tree and description, pick the element and glyph).
+    val pool = remember(id, r?.name) { r?.takeIf { it.custom }?.let { ArtPool.rune(it.slot, id, it.name) } }
     Pic(r?.img, r?.name ?: id, size, round = round, color = Color(0xFF1D2539), fallback = {
         if (r?.slot?.startsWith("level") == true) GenBadge(id, label, size, round)
-        else AiOr("rune", id, size) { GenIcon(id, listOf(r?.name ?: id, r?.group, r?.desc), size, when { round -> IconFrame.ROUND; r?.slot == "facet" -> IconFrame.DIAMOND; else -> IconFrame.HEX }, ArtTheme.Glyph.GEM) }
+        else AiOr("rune", id, size, pool) { GenIcon(id, listOf(r?.name ?: id, r?.group, r?.desc), size, when { round -> IconFrame.ROUND; r?.slot == "facet" -> IconFrame.DIAMOND; else -> IconFrame.HEX }, ArtTheme.Glyph.GEM) }
     })
 }
 
@@ -80,8 +81,9 @@ fun RunePic(w: World?, id: String, size: Dp = 24.dp) {
 @Composable
 fun SpellPic(w: World?, id: String, size: Dp = 22.dp, cdLeft: Int = 0) {
     val s = Spells.get(w, id)
+    val pool = remember(id, s?.name) { s?.takeIf { it.custom }?.let { ArtPool.spell(id, it.name) } }
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        Pic(s?.img, s?.name ?: id, size, color = Color(0xFF1D2539), fallback = { AiOr("spell", id, size) { GenIcon(id, listOf(s?.name ?: id, s?.effect, s?.desc), size, IconFrame.SQUARE, ArtTheme.Glyph.ORB) } })
+        Pic(s?.img, s?.name ?: id, size, color = Color(0xFF1D2539), fallback = { AiOr("spell", id, size, pool) { GenIcon(id, listOf(s?.name ?: id, s?.effect, s?.desc), size, IconFrame.SQUARE, ArtTheme.Glyph.ORB) } })
         if (cdLeft > 0) {
             Box(Modifier.size(size).background(Color(0xB0000000), RoundedCornerShape(6.dp)))
             Text("$cdLeft", color = Color.White, fontWeight = FontWeight.Black, fontSize = (size.value * 0.42f).coerceAtMost(13f).sp)
@@ -96,6 +98,9 @@ fun SpellPic(w: World?, id: String, size: Dp = 22.dp, cdLeft: Int = 0) {
  */
 @Composable
 fun ObjPic(key: String?, name: String, size: Dp = 22.dp, variant: Boolean = false) {
+    // A fictional elemental drake (and its soul) has its own painted portrait.
+    val drake = remember(name) { ArtPool.drake(name) }
+    if (drake != null) { Pic(null, name, size, round = true, color = Color(0xFF2A2140), fallback = { AiOr("obj", if (variant) "obj:$name" else key ?: name, size, drake) {} }); return }
     if (!variant) {
         Pic(key?.let { Spells.objImage(it) }, name, size, round = true, color = Color(0xFF2A2140), fallback = { AiOr("obj", key ?: name, size) { GenIcon(key ?: name, listOf(name, key), size, IconFrame.ROUND, ArtTheme.Glyph.BEAST) } })
         return

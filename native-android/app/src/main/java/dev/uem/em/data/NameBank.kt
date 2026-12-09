@@ -44,7 +44,16 @@ object NameBank {
 
     class Pattern(val tokens: List<String>, val weight: Double)
     class Pool(val fm: Names, val ff: Names, val lm: Names, val lf: Names?, val mm: Names?, val mf: Names?, val b: Names?,
-               val patterns: List<Pattern>, val eastern: Boolean)
+               val patterns: List<Pattern>, val eastern: Boolean, val id: String = "") {
+        private fun set(vararg ns: Names?): Set<String> { val s = HashSet<String>(); for (n in ns) n?.forEach { s.add(it) }; return s }
+        /** Look-up sets for [origin], made when first needed. */
+        val femaleFirst: Set<String> by lazy { set(ff) }
+        val maleFirst: Set<String> by lazy { set(fm) }
+        val family: Set<String> by lazy { set(lm, lf) }
+    }
+
+    /** Where a fictional person's names come from: the name pool (en_us, es_mx, ko...) and whether the given name is a woman's. */
+    class Origin(val pool: String, val female: Boolean)
     /** A country's pools; [eastMode]: 0 given name first, 1 family name first, 2 family name first for names of [eastSurnames]. */
     class Mix(val pools: List<Pool>, val weights: DoubleArray, val eastMode: Int, val eastSurnames: Set<String>?)
 
@@ -70,10 +79,10 @@ object NameBank {
             v.jsonPrimitive.content.split(',').map { p -> Pattern(p.substringBefore(':').split(' '), p.substringAfter(':').toDouble()) }
         }
         fun JsonObject.s(k: String) = this[k]?.jsonPrimitive?.contentOrNull
-        val pools = j["pools"]!!.jsonObject.mapValues { (_, v) ->
-            val o = v.jsonObject
+        val pools = j["pools"]!!.jsonObject.mapValues { v ->
+            val o = v.value.jsonObject
             Pool(list(o.s("fm"))!!, list(o.s("ff"))!!, list(o.s("lm"))!!, list(o.s("lf")), list(o.s("mm")), list(o.s("mf")), list(o.s("b")),
-                styles[o.s("st")] ?: styles["w"]!!, o["e"]?.jsonPrimitive?.intOrNull == 1)
+                styles[o.s("st")] ?: styles["w"]!!, o["e"]?.jsonPrimitive?.intOrNull == 1, v.key)
         }
         val out = HashMap<String, Mix>()
         for ((code, v) in j["countries"]!!.jsonObject) {
@@ -152,6 +161,29 @@ object NameBank {
         val first = parts.take(cut).joinToString(" ") { it.first }
         val last = parts.drop(cut).joinToString(" ") { it.first }
         return first to last
+    }
+
+    /**
+     * The pool a person's names were drawn from among their country's (an American with a Spanish name: es_mx) and
+     * whether the given name is a woman's: the pool that holds the given name and the family name, else the one that
+     * holds the given name, else the country's main pool. A given name in both lists (or in neither) counts as a
+     * man's, as most generated people are men. Null when the country has no pools.
+     */
+    fun origin(nat: String, first: String, last: String): Origin? {
+        val m = mixes[nat] ?: return null
+        // A list entry may itself hold a space or hyphen (Ji-woo, Mary Ann): the whole name first, then its first part.
+        val givens = listOf(first.trim(), first.trim().substringBefore(' '), first.trim().split(' ', '-').firstOrNull { it.isNotBlank() } ?: "").distinct()
+        val fams = listOf(last.trim(), last.trim().substringAfterLast(' '), last.trim().split(' ', '-').lastOrNull { it.isNotBlank() } ?: "").distinct()
+        var best = m.pools[m.weights.indices.maxByOrNull { m.weights[it] } ?: 0]
+        var bestGiven = ""
+        var bestScore = -1.0
+        for (i in m.pools.indices) {
+            val p = m.pools[i]
+            val g = givens.firstOrNull { it in p.femaleFirst || it in p.maleFirst }
+            val score = (if (g != null) 2.0 else 0.0) + (if (fams.any { it in p.family }) 1.0 else 0.0) + m.weights[i] / 1000.0
+            if (score > bestScore) { bestScore = score; best = p; bestGiven = g ?: "" }
+        }
+        return Origin(best.id, bestGiven.isNotEmpty() && bestGiven in best.femaleFirst && bestGiven !in best.maleFirst)
     }
 
     /** Family name first (East Asian, Hungarian order) for this person, or null when the country has no pools. */

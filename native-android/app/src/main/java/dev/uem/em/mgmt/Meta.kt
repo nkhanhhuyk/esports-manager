@@ -21,7 +21,7 @@ object Release {
         "magical" to listOf("Astral", "Arcane", "Void", "Starfire", "Moonlit", "Hexed", "Prism", "Rune", "Twilight", "Aether"),
         "defense" to listOf("Warden's", "Bulwark", "Granite", "Oathbound", "Frost", "Titan", "Sentinel", "Bastion", "Stoneheart", "Ironbark"),
         "support" to listOf("Shepherd's", "Beacon", "Harmony", "Guardian's", "Pilgrim's", "Lantern"))
-    private val ITEM_B = mapOf(
+    internal val ITEM_B = mapOf(
         "physical" to listOf("Cleaver", "Edge", "Reaver", "Saber", "Halberd", "Bow", "Fang", "Talon"),
         "magical" to listOf("Codex", "Orb", "Scepter", "Grimoire", "Focus", "Crown", "Wand", "Lens"),
         "defense" to listOf("Aegis", "Plate", "Mantle", "Carapace", "Bulwark", "Cuirass", "Ward", "Shroud"),
@@ -49,7 +49,7 @@ object Release {
         return "New item — $name ($type, ${cost} gold): $txt."
     }
 
-    private val SPELL_NEW = listOf(
+    internal val SPELL_NEW = listOf(
         Triple("Rift Step", "blink", "Dash a short distance and gain a brief shield."), Triple("Overcharge", "frenzy", "Gain attack speed and damage for a few seconds."),
         Triple("Hex Lock", "stun", "Root nearby enemies briefly."), Triple("Bulwark", "shield", "Gain a large shield that decays over 4 seconds."),
         Triple("Soul Brand", "ignite", "Burn an enemy hero for true damage and reduce their healing."), Triple("Windwalk", "haste", "Gain a burst of movement speed and pass through units."),
@@ -69,7 +69,7 @@ object Release {
     }
 
     private val RUNE_A = listOf("Astral", "Molten", "Hollow", "Tempest", "Verdant", "Gilded", "Riven", "Lunar", "Thorned", "Ember", "Frost", "Echoing")
-    private val RUNE_B = mapOf("keystone" to listOf("Covenant", "Onslaught", "Requiem", "Bastion", "Surge", "Pact"), "core" to listOf("Fury", "Resolve", "Overdrive", "Sanctum", "Hunt", "Momentum"),
+    internal val RUNE_B = mapOf("keystone" to listOf("Covenant", "Onslaught", "Requiem", "Bastion", "Surge", "Pact"), "core" to listOf("Fury", "Resolve", "Overdrive", "Sanctum", "Hunt", "Momentum"),
         "arcana" to listOf("Sigil", "Omen", "Tide", "Crest", "Ward", "Fang"), "facet" to listOf("Aspect", "Path", "Form", "Way"))
     private val RUNE_EFFECT = listOf(
         "After 3 hits on a champion, gain bonus damage for a few seconds." to mapOf("dmg" to 0.05),
@@ -102,7 +102,7 @@ object Release {
         return "New $kind — $name: $desc (${dev.uem.em.titles.Neutrals.statText(stats)})."
     }
 
-    private val ELEMENT = listOf("Glacial" to mapOf("tenacity" to 0.05, "dr" to 0.02), "Storm" to mapOf("as" to 0.04, "ms" to 0.02), "Verdant" to mapOf("regen" to 0.015, "heal" to 0.04),
+    internal val ELEMENT = listOf("Glacial" to mapOf("tenacity" to 0.05, "dr" to 0.02), "Storm" to mapOf("as" to 0.04, "ms" to 0.02), "Verdant" to mapOf("regen" to 0.015, "heal" to 0.04),
         "Shadow" to mapOf("dmg" to 0.025, "ms" to 0.015), "Solar" to mapOf("ap" to 0.035, "haste" to 3.0), "Iron" to mapOf("armor" to 0.04, "ad" to 0.015), "Void" to mapOf("struct" to 0.05, "dmg" to 0.015))
     private val SOUL = mapOf("Glacial" to mapOf("tenacity" to 0.15, "dr" to 0.05), "Storm" to mapOf("as" to 0.12, "ms" to 0.06), "Verdant" to mapOf("regen" to 0.04, "heal" to 0.1),
         "Shadow" to mapOf("dmg" to 0.06), "Solar" to mapOf("ap" to 0.08, "haste" to 10.0), "Iron" to mapOf("armor" to 0.1, "dr" to 0.03), "Void" to mapOf("struct" to 0.15, "dmg" to 0.03))
@@ -151,7 +151,7 @@ object Release {
         "controller" to listOf("Smoke Orb" to "places a smoke that blocks vision", "Slow Field" to "slows everyone in an area", "Gravity Pull" to "pulls enemies toward the centre", "Eclipse" to "covers a large area in smokes"),
         "sentinel" to listOf("Tripwire" to "a wire that reveals and slows enemies who cross it", "Turret" to "places a turret that fires at enemies", "Barrier" to "raises a wall", "Lockdown" to "detains all enemies in a large area after a delay"),
     )
-    private val GUN_NAMES = mapOf("Rifle" to listOf("Harrow", "Lancer", "Verdict", "Halcyon"), "SMG" to listOf("Wasp", "Ripple", "Hornet"), "Sniper" to listOf("Longbow", "Meridian", "Spire"), "Shotgun" to listOf("Breaker", "Hammer"), "Pistol" to listOf("Ember", "Quill", "Talon"), "Heavy" to listOf("Bastion", "Torrent"))
+    internal val GUN_NAMES = mapOf("Rifle" to listOf("Harrow", "Lancer", "Verdict", "Halcyon"), "SMG" to listOf("Wasp", "Ripple", "Hornet"), "Sniper" to listOf("Longbow", "Meridian", "Spire"), "Shotgun" to listOf("Breaker", "Hammer"), "Pistol" to listOf("Ember", "Quill", "Talon"), "Heavy" to listOf("Bastion", "Torrent"))
 
     private fun name(rng: Rng): String = rng.pick(SYL_A) + rng.pick(SYL_B) + (if (rng.chance(0.4)) rng.pick(SYL_B) else "")
 

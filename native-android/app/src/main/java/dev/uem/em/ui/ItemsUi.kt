@@ -37,7 +37,9 @@ import kotlin.math.roundToInt
 @Composable
 fun ItemPic(w: World?, id: String, size: Dp = 20.dp) {
     val it = Items.get(w, id)
-    Pic(it?.img, it?.name ?: id, size, fallback = { AiOr("item", id, size) { GenItemArt(id, it?.name, it?.type ?: "physical", size, it?.titleId) } })
+    // Fictional items (from patches) have a bundled painted icon by the object their name ends with.
+    val pool = remember(id, it?.name) { it?.takeIf { d -> d.custom }?.let { d -> ArtPool.item(d.titleId, id, d.name, d.type) } }
+    Pic(it?.img, it?.name ?: id, size, fallback = { AiOr("item", id, size, pool) { GenItemArt(id, it?.name, it?.type ?: "physical", size, it?.titleId) } })
 }
 
 /** Generated item icon: a glyph for its kind (blade, orb, shield, boot, charm, claw) in colours from its id. */
