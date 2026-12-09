@@ -1950,3 +1950,177 @@ side lanes safely).
 * Two APKs, both version 2 and signed with the same key (either installs over the other and keeps the saves): the
   release build to play (`esports-manager-native.apk`, 5.1 MB, not debuggable) and the debug build
   (`esports-manager-native-debug.apk`, 20 MB, for crash reports). Not run on a phone or emulator here.
+
+## Forty-second follow-up: memory for long careers, saves, import limits and naturalisation
+
+### Long careers no longer fill the phone's memory
+
+The two crash logs both ran out of the app's 512 MB of memory (Android's limit for this app on that phone): once while
+drawing a screen, once while a simulated day stored its box scores. Both are the career itself filling the memory, not
+a single large step. Measured on a 2047 career (21 seasons: 32,073 players, 9,367 events, 281,331 fixtures, 27,834 news
+items, 87,941 transfers), with collections forced between samples (`LoadPeakProbeTest`, scratch):
+
+| | Previous build | This build |
+| --- | --- | --- |
+| Memory in use once the career is open | 490 MB | 296 MB |
+| Highest while opening it | 556 MB | 373 MB (the first time, converting the save); 326 MB after that |
+| Highest while saving | 523 MB | 321 MB |
+
+About 89 MB of the 296 MB is the game's own data (characters, items, maps, history), the same for every career.
+
+What changed (nothing is deleted; every season stays viewable):
+
+* Events from two or more seasons ago keep their stages, entries and qualification ledger packed (compressed, with a
+  checksum) in memory and in the save. Opening one (its page, its history, a player's record) unpacks it; the 48 most
+  recently opened stay unpacked, and any change to one is packed again before the next save (`CompPacking`). 8,468 of
+  the 9,367 events of the 2047 career are packed.
+* News from two or more seasons ago is kept in packed blocks of 500 (`NewsArchive`); the news pages and the match
+  screens read through them. Solo queue weekly snapshots from two or more seasons ago are packed per game and season,
+  each week's top 30 kept as the ladder history shows them (`SoloArchive`).
+* Players' ability history and solo queue history, season stats and proficiencies are stored in compact arrays
+  instead of lists of boxed numbers and strings (`FloatList`, `SoloHistory` and the stats containers); the save format
+  does not change (`historyListsKeepTheirBytes`).
+* Loading converts an older save's events as each chunk arrives, so it never holds every season unpacked at once.
+* The game state belongs to the app's process, not to the screen: when Android closes the screen in the background,
+  opening the app again shows the open career instead of reading a second copy into memory.
+
+### Memory while a season is simulated
+
+With the career open, memory still grew by about 1 MB a simulated day: 120 days of the 2047 career on a 448 MB heap
+(below the phone's 512 MB) ran out of memory. A walk over everything the game holds, attributing each object to the
+first thing that reaches it (`DeepSizeProbeTest`, scratch), found two speed caches growing:
+
+* the draft's preferred characters per player (43.5 MB after 120 days): a list was kept for every new state of a
+  player's character comfort, which scrims change every few days, and the old ones were never dropped. Each player
+  now keeps at most three, replaced when the comfort or the patch changes (3.0 MB after 120 days);
+* the maps' walking distances (25.7 MB after 120 days): a distance field for every target cell the five MOBA maps'
+  games use (1,000–1,200 per map), each covering the whole 50 × 50 grid. A field now stores only the walkable cells
+  (about 1,400 of the 2,500), so all of them take about 16 MB instead of 28 MB, and building one reuses its working
+  arrays instead of making 170 KB of new ones each time. Keeping only the 512 most recent per map was tried first and
+  made games 55–75% slower (a field is built again each time it is missing); the compact fields run at the old speed
+  (`MapCapProbeTest`, scratch: 8–16 ms a game on the five maps, as before).
+
+Neither changes a result: drafts and games come out the same (the determinism tests, and a fingerprint of 400 games,
+80 per MOBA, identical before and after). After the change, 120 days took the career from 293 to 361 MB (414 MB
+before; measured with 512 fields a map, and keeping all of them compactly adds about 3 MB); what remains is caches
+that fill once (ratings, counters, scrim notes) and the season's own data.
+
+The season's end is the tightest moment: the finished season and the one before are still unpacked, the new calendar
+is planned, and the save needs room to work (about 10 MB for each thread writing). A save that finds less than 128 MB
+free now drops those speed caches first and writes on one thread; if it still runs out, it tries once more that way
+before reporting the failure (the previous save is never touched). Between simulated days, when less than a sixth of
+the memory is free, the game collects once and, if room is still short, drops the same caches before the next day
+(`Caches.relieve`); Android's low-memory warnings drop them too. Results never depend on them.
+
+On a 448 MB heap (below the phone's 512 MB; the app's screens are not counted), the 2047 career ran 800 days through
+two season ends, both saved (on one thread, in 7.0 and 8.5 s): the live heap stayed between 333 and 398 MB (up to
+426 MB before the room checks between days), 354 MB after the first season-end save and 378 MB after the second
+(`HeapSoakTest`, opt-in). The caches were dropped 234 times on that heap: the test's JVM leaves more garbage between
+collections than Android, so the check fires more often there; on the phone it drops them once the career itself
+passes about 410 MB.
+
+Still open: the career grows by about 20–25 MB a season (new players, events and records), so a career a few seasons
+longer than this 21-season one comes close to the limit again. The largest parts that stay unpacked for every season
+are the players' season statistics (47 MB here) and the finished events' player statistics (39 MB); packing those
+and retired players' records is the next step.
+
+Compared with the suggestions passed on (a database with one file per season, streamed saves, smaller image caches):
+saves were already streamed in chunks (since the April 2030 save crash) and are read the same way; a database would
+have meant rewriting every screen's access to the world, whereas the packing keeps old seasons in the same objects,
+only compressed, so every page works as before. Images are not on the Java heap on Android 8 and later, so the picture
+cache was left as it is.
+
+### Saves while simulating
+
+* A long simulation (to the season's end, 2, 5 or 10 seasons, Infinite) saves once at the end of each season and once
+  when it stops; nothing in between (a save writes the whole career). Leaving the app or turning the screen off saves
+  once at the end of the day being simulated, so Android closing the app later loses nothing.
+* Code review findings:
+  * A running simulation saved into whichever career was open by then: opening or starting another career while one
+    simulated let the next season-end save land in the other career's file. A run now stays bound to its own file,
+    and opening another career stops it first, saves it to its own file, then opens the other.
+  * Two careers with the same name shared one box-score folder, so one could overwrite the other's match reports.
+    Every career now gets a folder of its own; for older saves, the first career opened keeps the folder and the other
+    gets its own (its pages linked in, no extra space). A box score found in a shared folder is shown only if it
+    matches the fixture (day, series score, MVP). In `CodexFixesTest`, of the first career's box scores overwritten by
+    the second one, 659 were recognised and hidden and 234 had the same day, score and MVP and are still shown.
+  * Transfer offers were found by their place in a list that is trimmed at 3,000 in long careers, so a button could
+    act on another offer or on none. Offers have ids now (older saves continue after their highest).
+  * "Sim rest" during a draft started the draft again from nothing; it now keeps the picks and bans made and
+    simulates the rest.
+  * Backups (export and import) read the whole career into memory; they are streamed now, file by file, and an
+    import is checked whole before anything is written.
+
+### Import limits by league
+
+* Each league has an import limit of 2, 3, 4, 5 or none, for the whole roster (substitutes included, not just the
+  starting five). Rule reviews change it (announced a season ahead, in the Rule changes tab), as can the commissioner.
+* A player is a local when one of their nationalities belongs to the league's region. Every way onto a roster checks
+  the limit: signings, renewals, trades, loans, pre-contracts, the AI market, short-term cover, academies and trials.
+  A club over a new, stricter limit keeps the contracts it has (real rosters at the start too) and renews its best
+  imports while there is room.
+
+### Naturalisation in five seasons, nation choice per event
+
+* Every season a player ends at a club of a country counts toward its nationality; five earn it. The count is over
+  the whole career: leaving pauses it, returning continues it, nothing resets it. Players who counted as locals under
+  the old three-season residency rule are imports again until they reach five seasons and the nationality.
+* A player with several nationalities (up to five) chooses a nation for each event: a place in the side first (a
+  starting place, else the bench, never a nation that would leave them out), then the squad's chance (its strength),
+  the nation's standing in the game (titles, the size of its scene) and a little loyalty to the country of birth. The
+  next event is a new choice; a notable switch is news.
+* New Eligibility tab on the player page: nationalities held and how each was gained, seasons counted toward others,
+  whether the player is an import in their league, how their nations compare for the next event, and national-team
+  appearances.
+
+### Earlier requests in this batch
+
+* Series MVP: only a player who played about 70% of the games (2 of 2 or 3, 3 of 4, 4 of 5, 5 of 7).
+* Ratings by year: each season shows the club played for (the one with the most games); nationality flags are in
+  the order the nationalities were gained.
+* Rule changes: format changes take effect one season after they are announced, and the team counts shown before an
+  event's draw match the draw (`FormatTimingTest`).
+* Reverse sweeps: a team's form on the day is the same in every game of a series and a lead carries a little
+  momentum, so 2-0 leads are rarely thrown (`ComebackProbeTest`: in LoL best-of-fives, 15 of 184 2-0 leads (8.2%) were
+  reversed before and 10 of 212 (4.7%) now; pro play is about 5–7%).
+* Expansion: earlier names of clubs and the teams of the career records join the history database as dormant teams
+  with their real rosters (`HistoricalTeamsTest`); expansion places draw from them, new divisions and the division
+  below.
+* Countries with no league of a game send two community clubs each, of their own players, to their continent's
+  Amateur Circuit every season (`CountryCircuitTest`: in LoL, 145 countries without a league send 290 clubs; in a
+  game with LoL, VALORANT and Dota 2 the clubs take about 12 MB of memory).
+* Fictional players get names from their own country's pools (250 countries and territories), with the family name
+  first where that is the custom, and varied, unique in-game names (`NamesTest`; sources in DATA_SOURCES.md).
+* GOAT and Hall of Fame: computed in one pass over the finished events and cached, so the pages open without the
+  crash a long career caused.
+* Past rosters show each player's peak ability that season; the league page has a Circuit points tab by split.
+
+### Tests and builds
+
+* New: `ImportRulesTest` (import limits over the whole roster, set by the rule reviews and checked on every way onto a
+  roster; five seasons counted over a career, paused and continued; a nation chosen per event), `CodexFixesTest`
+  (careers with one name, older shared box-score folders, streamed backups, offer ids, Sim rest keeping the draft),
+  `SaveBindingTest` (the real app: a long simulation saves only at each season's end and into its own file; opening
+  another career stops it and saves it first), `CompactTest` (old events, news and solo queue weeks packed and
+  unpacked without losing anything; compact containers write the same save bytes), `FormatTimingTest`,
+  `HistoricalTeamsTest`, `CountryCircuitTest`, `NamesTest`; opt-in: `ComebackProbeTest`, `HeapProbeTest`,
+  `HeapSoakTest`.
+* Seven engine-statistics tests failed in the first full run of this batch (`BoxScoreTest`, `ClassKillsTest`,
+  `DraftAdaptTest`, `FightOutcomeTest`, `KdaTest`, `MetaTest`, `StaffTest`). With the series form switched off they
+  still failed: the new name pools had reshuffled every generated world, and the tests measured too few games to tell
+  the engine from the world they ran on. They now measure more (box scores 600 games, fights 400 and 600 for HoK, MLBB
+  and Wild Rift, class kills 320 a game with a margin of two standard errors, staff 1,200 a game plus a check over
+  both games, drafts eight rounds, bot metas two drafts a pair), and `UEM_SEED_SALT` runs any of them on other worlds.
+  Limits moved only where several worlds measured the engine's own level: MLBB and Wild Rift winners' deaths up to
+  0.83 of the losers' (a known issue), MLBB's top and jungle up to 13 of the KDA top 20, bans following the opponent
+  by at least 5 points (6–9 measured), elite staff 51–80% in each game and at least 53% over both, a mage APC meta up
+  to 95% mages bot.
+* `SaveBindingTest` also failed in the full suite only: a second start of the app in the same run got the first one's
+  game state. The game state now has its own factory, so each start of the app gets its own.
+* Full suite: 211 tests, 17 skipped (opt-in probes), 0 failures, 67 minutes (alongside the heap soak). The room check
+  between days was added after that run had compiled; the nine tests that start the app and simulate in it
+  (`SaveBindingTest`, `SimLoopTest`, `LaunchTest`, `TickerShotTest`, `ScreenshotTest`, `ScreenshotWideTest`,
+  `BoxSettingsShotTest`, `NewCardsShotTest`, `RulesShotTest`: 15 tests) re-ran on the final code: pass.
+* Two APKs, both version 2 and signed with the same key (either installs over the other and keeps the saves): the
+  release build to play (`esports-manager-native.apk`, 5.3 MB, not debuggable) and the debug build
+  (`esports-manager-native-debug.apk`, 20 MB, for crash reports). Not run on a phone or emulator here.

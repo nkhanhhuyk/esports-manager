@@ -37,8 +37,10 @@ class HeapSoakTest {
                 Advance.run(w, 1)
                 // The highest heap in use right after the day (not collected first): what the day left behind.
                 peak = maxOf(peak, rt.totalMemory() - rt.freeMemory())
+                // As the app does between days: drop the speed caches when little room is left.
+                dev.uem.em.game.Caches.relieve(w)
                 if (w.season != s) { store.save(slot, w); say("season ${s} over → ${w.season}: saved (${dev.uem.em.persist.ChunkedSave.lastTimings}); live ${live() shr 20} MB") }
-                if (d % 30 == 0) say("day $d ${Dates.format(w.day)}: live ${live() shr 20} MB (in use after a day up to ${peak shr 20} MB) · ${(System.currentTimeMillis() - t0) / 1000} s")
+                if (d % 30 == 0) say("day $d ${Dates.format(w.day)}: live ${live() shr 20} MB (in use after a day up to ${peak shr 20} MB; caches dropped ${dev.uem.em.game.Caches.relieved}×) · ${(System.currentTimeMillis() - t0) / 1000} s")
             }
         } finally { File("build/heap-soak.txt").writeText(log.toString()); BoxStore.store = null; BoxStore.clear() }
     }

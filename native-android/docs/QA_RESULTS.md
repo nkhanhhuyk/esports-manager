@@ -258,6 +258,31 @@ teams from the history database or new divisions that start with no players (`Ex
 five nationalities with naturalisation and no cap-tying, qualification notes for every qualifier. Release (5.1 MB,
 not debuggable) and debug (20 MB) APKs built and signature-checked; not run on a device.
 
+### December 2026 build (memory for long careers, saves while simulating, import limits)
+
+Full unit suite: 211 tests, 17 skipped (opt-in probes), 0 failures, 67 minutes (alongside the heap soak below). The
+nine tests that start the app and simulate in it (15 tests) re-ran after the room check between days was added: pass.
+Seven engine-statistics tests had failed in the batch's first full run: new name pools had reshuffled every
+generated world, and the tests measured too few games to tell the engine from the world. They now measure more
+games, can run on other worlds (`UEM_SEED_SALT`), and moved limits only where several worlds measured the engine's
+level (see UPGRADE_REPORT.md).
+
+Memory, measured on a 2047 career (21 seasons; 32,073 players, 9,367 events, 281,331 fixtures) on the JVM with
+collections forced between samples: open 490 → 296 MB; highest while opening 556 → 373 MB (the first time, converting
+the save) and 326 MB after; highest while saving 523 → 321 MB. Within a season, memory grew by about 1 MB a
+simulated day, mostly two speed caches: the draft's preferred characters (43.5 MB after 120 days; now at most three
+lists a player) and the maps' walking distances (25.7 MB; now walkable cells only, about 16 MB for all of them, at the
+same speed and with the same 400 games' results): 120 days take the career from 293 to about 361 MB (414 MB before).
+On a 448 MB heap the career then ran 800 days through two season ends, both saved on one thread (7.0 and 8.5 s), with
+a live heap of 333–398 MB (up to 426 MB before the room checks between days) and 354 / 378 MB after the two saves
+(`HeapSoakTest`). New checks:
+`SaveBindingTest` (the real app: a long simulation saves only at each season's end and into its own file, and
+opening another career stops it and saves it first), `CodexFixesTest` (careers with one name, older shared
+box-score folders, streamed backups, offer ids, Sim rest keeping the draft), `CompactTest` (old events, news and
+solo queue weeks packed without losing anything; compact containers write the same save bytes), `ImportRulesTest`
+(import limits over the whole roster, five-season naturalisation, nation choice per event). Release (5.3 MB, not
+debuggable) and debug (20 MB) APKs built and signature-checked; not run on a device.
+
 ## 4. Known issues
 
 | Priority | Issue | Reproduce | Why it is not fixed here |
@@ -272,5 +297,5 @@ not debuggable) and debug (20 MB) APKs built and signature-checked; not run on a
 | by design (December 2026) | Simulated matches keep no 2D replay (they heated phones); only series watched live keep one | Watch → Watched live | asked for; the 2D engines are unchanged and watched live |
 | medium | Phone heat and lag measured only on the build machine | `DayPhaseProbeTest` | no device here: the thermal readings (Android 10+ status, Android 11+ headroom), frame times and temperatures need a phone |
 | medium | MLBB and Wild Rift: winners die nearly as often as losers (winners' deaths / losers' 0.77–0.81 over four worlds in December 2026, where the limit for the other MOBAs is 0.8 (HoK 0.92); pro games about 0.5) | `FightOutcomeTest` (build/fights.txt) | their deaths in the side lanes, away from the team fights, follow the result too little; the test holds the two games at their level (0.83) until the engine changes |
-| medium | The heap after a season of a 21-season career is about 400 MB on the JVM (phone limit 512 MB) | `HeapSoakTest` with `UEM_TEST_HEAP=448m` | two seasons stay unpacked (the finished one and the one before) and the speed caches refill within weeks; saves drop the caches and write on one thread when memory is short (see section 3). Not measured on a phone |
+| medium | A 21-season career keeps 333–398 MB live through two more seasons on the JVM (phone limit 512 MB) and grows by about 20–25 MB a season, so a career a few seasons longer comes close to the limit again | `HeapSoakTest` with `UEM_TEST_HEAP=448m` | two seasons stay unpacked (the finished one and the one before), and the players' season statistics (47 MB) and finished events' player statistics (39 MB) stay unpacked for every season; packing those and retired players' records is the next step. The room check between days and the saves drop the speed caches when memory is short (see section 3). Not measured on a phone |
 | medium (partly improved) | MLBB, HoK and Wild Rift: the losing side shows more creep score a minute than the winners (+19 / +38 / +28 % in the December build, 40 games each) | `UEM_FARM=1 …FarmDiagTest` | wave catching and invading by the team ahead are in (forty-first follow-up; catching in those three games only, LoL winners +2 %, Dota 2 +5 %); most of the gap is the losers clearing the winners' waves under their own towers, which the engine credits as farm |

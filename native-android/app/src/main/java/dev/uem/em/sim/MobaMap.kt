@@ -65,12 +65,15 @@ class MobaMap(val id: String, val name: String) {
 
     /** Walkable cells (N x N grid of CELL units). */
     val walk = BooleanArray(N * N)
+    /** Each cell's place among the walkable cells (−1: blocked); made again after [walk] changes (see [clearFields]). */
+    @Volatile private var walkIdx: IntArray? = null
     /**
-     * Distance fields built so far (each N × N shorts, 5 KB), at most [fieldsKept] per map: the oldest goes first. A
-     * field takes some tens of microseconds to build; keeping every one asked for (about 1,000 per map after a few
-     * dozen games: 26 MB for the five maps) held that memory for as long as the app ran.
+     * Distance fields built so far, at most [fieldsKept] per map (the oldest goes first). A map's games use about
+     * 1,000–1,200 targets; each field keeps the walkable cells only (about 1,400 of the 2,500: 2.8 KB instead of 5 KB),
+     * so they all stay (about 16 MB for the five maps instead of 28 MB): a field takes some tens of microseconds to
+     * build, and a cap below the targets in use made games up to 75% slower.
      */
-    private val fields = java.util.concurrent.atomic.AtomicReferenceArray<ShortArray>(N * N)
+    private val fields = java.util.concurrent.atomic.AtomicReferenceArray<Field>(N * N)
     private val order = IntArray(N * N)
     private var head = 0
     private var count = 0
@@ -83,12 +86,30 @@ class MobaMap(val id: String, val name: String) {
     fun cx(c: Int) = (c % N) * CELL + CELL / 2
     fun cy(c: Int) = (c / N) * CELL + CELL / 2
 
-    internal fun clearFields() { synchronized(order) { for (i in 0 until N * N) fields.set(i, null); head = 0; count = 0 } }
+    internal fun clearFields() { synchronized(order) { for (i in 0 until N * N) fields.set(i, null); head = 0; count = 0; walkIdx = null } }
+
+    private fun walkIndex(): IntArray = walkIdx ?: IntArray(N * N).also { a ->
+        var k = 0
+        for (c in 0 until N * N) a[c] = if (walk[c]) k++ else -1
+        walkIdx = a
+    }
+
+    /**
+     * Walking distances (in 10ths of a cell, 8-connected) to one target cell: 0 at the target, Short.MAX_VALUE where
+     * it cannot be reached (and in blocked cells, which no path enters). Only the walkable cells are stored.
+     */
+    class Field internal constructor(private val target: Int, private val idx: IntArray, private val d: ShortArray) {
+        operator fun get(cell: Int): Short {
+            if (cell == target) return 0
+            val k = idx[cell]
+            return if (k < 0) Short.MAX_VALUE else d[k]
+        }
+    }
 
     /** How many distance fields this map holds now. */
     fun fieldsHeld(): Int = synchronized(order) { count }
 
-    fun field(target: Int): ShortArray {
+    fun field(target: Int): Field {
         fields.get(target)?.let { return it }
         // Computed outside any lock (two threads may build the same field once; both results are equal) and published
         // safely (volatile store). A field handed out stays valid after it leaves the cache.
@@ -105,8 +126,8 @@ class MobaMap(val id: String, val name: String) {
     }
 
     /** Grid distance (in 10ths of a cell, 8-connected) from every cell to `target`; unreachable = Short.MAX_VALUE. */
-    private fun computeField(target: Int): ShortArray {
-        val d = ShortArray(N * N) { Short.MAX_VALUE }
+    private fun computeField(target: Int): Field {
+        val idx = walkIndex()
         // Dial's algorithm (costs 10 / 14), in this thread's working arrays (170 KB, not made anew for every field).
         val sc = scratch.get()!!
         val dist = sc.dist; java.util.Arrays.fill(dist, Int.MAX_VALUE)
@@ -133,8 +154,9 @@ class MobaMap(val id: String, val name: String) {
                 if (nd < dist[n]) { dist[n] = nd; val nb = nd % 16; buckets[nb][sizes[nb]++] = n; pending++ }
             }
         }
-        for (i in d.indices) if (dist[i] != Int.MAX_VALUE) d[i] = minOf(dist[i], Short.MAX_VALUE - 1).toShort()
-        return d
+        val d = ShortArray(idx.count { it >= 0 })
+        for (i in idx.indices) { val k = idx[i]; if (k >= 0) d[k] = if (dist[i] == Int.MAX_VALUE) Short.MAX_VALUE else minOf(dist[i], Short.MAX_VALUE - 1).toShort() }
+        return Field(target, idx, d)
     }
 
     /** Walking distance between two points (map units; straight line when the field says unreachable). */
@@ -215,8 +237,8 @@ class MobaMap(val id: String, val name: String) {
         private val DX = intArrayOf(1, -1, 0, 0, 1, 1, -1, -1)
         private val DY = intArrayOf(0, 0, 1, -1, 1, -1, 1, -1)
         private val maps = ConcurrentHashMap<String, MobaMap>()
-        /** Distance fields kept per map (tests change it to compare). */
-        @Volatile var fieldsKept = 512
+        /** Distance fields kept per map: more than the targets a map's games use (tests change it to compare). */
+        @Volatile var fieldsKept = 2048
         /** Drops every map's distance fields (they are built again as needed; see game.Caches). */
         fun trimAll() { for (m in maps.values) m.clearFields() }
         private class Scratch { val dist = IntArray(N * N); val buckets = Array(16) { IntArray(N * N) }; val sizes = IntArray(16) }

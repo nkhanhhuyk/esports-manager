@@ -716,6 +716,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                             st.work(); yield()
                         }
                     }
+                    // Close to the memory limit (late in a long career's season), the speed caches make room first.
+                    withContext(Dispatchers.Default) { dev.uem.em.game.Caches.relieve(w) }
                     done++
                     unsaved = true
                     sim = SimState(label, done, days ?: 0, endDay ?: 0, Advance.heat)

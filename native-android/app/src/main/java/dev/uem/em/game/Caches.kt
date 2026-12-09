@@ -5,11 +5,18 @@ import dev.uem.em.model.World
 /**
  * Speed caches that fill again by themselves when used: the maps' walking distances, the counter tables, and each
  * player's rating parts and draft preferences. Nothing depends on them but speed, so they are dropped when memory is
- * short: before a save that finds little room (a long career at a season's end), and when Android says memory is low.
+ * short: between simulated days when little room is left ([relieve]), before a save that finds little room (a long
+ * career at a season's end), and when Android says memory is low.
  */
 object Caches {
     /** The career open in the app, for [trim] on Android's memory warnings (not kept alive by this). */
     @Volatile var open: java.lang.ref.WeakReference<World>? = null
+
+    /** How many times [relieve] dropped the caches (for the soak test's report). */
+    @Volatile var relieved = 0
+
+    /** The day [relieve] last collected: at most once a week, unless memory is very short. */
+    @Volatile private var reliefDay = -1_000_000
 
     fun trim(w: World? = open?.get()) {
         dev.uem.em.sim.MobaMap.trimAll()
@@ -22,5 +29,25 @@ object Caches {
             runCatching { ps[i] }.getOrNull()?.let { it.ratingCache = null; it.prefCache = null }
             i++
         }
+    }
+
+    /**
+     * Called between simulated days. When less than a sixth of the app's memory is free, it collects once and, if
+     * room is still short, drops the speed caches before the next day: late in a season a long career runs close to
+     * the phone's limit (512 MB in the crash reports), and the room goes to the day's work instead. Results never
+     * change. Returns true when the caches were dropped.
+     */
+    fun relieve(w: World): Boolean {
+        val rt = Runtime.getRuntime()
+        val max = rt.maxMemory()
+        fun free() = max - (rt.totalMemory() - rt.freeMemory())
+        if (free() >= max / 6) return false
+        if (w.day - reliefDay in 0..6 && free() >= max / 12) return false
+        reliefDay = w.day
+        rt.gc()
+        if (free() >= max / 5) return false
+        trim(w)
+        relieved++
+        return true
     }
 }
