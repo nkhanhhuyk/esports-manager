@@ -307,6 +307,9 @@ object Market {
             // First season: only a team that cannot field a lineup signs (an emergency).
             if (frozen(w) && team.roster.count { !w.players[it].retired && w.players[it].injuryUntil <= w.day } >= t.teamSize) continue
             val short = team.roster.count { !w.players[it].retired } < t.teamSize + 1
+            // In a window, once a week: an academy player better than the starter moves up (one of tier-1 level who is
+            // not is listed for the clubs where he would start).
+            if (window && (w.day + team.id) % 7 == 0) Academies.aiMoveUp(w, team)
             val browse = if (window) Ambitions.marketChance(w, team) else 0.0
             if (!short && !missing && !rng.chance(browse)) continue
             if (missing && Academies.aiPromote(w, team)) continue

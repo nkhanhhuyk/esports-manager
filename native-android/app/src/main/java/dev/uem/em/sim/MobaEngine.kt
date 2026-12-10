@@ -58,6 +58,50 @@ object MobaEngine {
      */
     val SHOW_CS = mapOf("lol" to 2.28f, "dota2" to 2.39f)
     val SHOW_GOLD = mapOf("lol" to 1.61f, "dota2" to 1.63f)
+    /** Spread of a team's form on the day and of its minute-to-minute sharpness around it (see MobaSim.dayForm). */
+    @JvmField var DAY_FORM = System.getenv("UEM_DAY_FORM")?.toDoubleOrNull() ?: 0.035
+    @JvmField var MINUTE_FORM = System.getenv("UEM_MINUTE_FORM")?.toDoubleOrNull() ?: 0.02
+    /**
+     * How an item count turns into item power (below 1: each further item adds a little less; above 1, a little more, as
+     * items multiply each other). 1.15 since December 2026: a team ahead on items closes games out sooner (the push-strength
+     * waves of [SUP_MODE] had made games 1-2 minutes longer), with the farm and the fights' deaths as they were.
+     */
+    @JvmField var ITEM_EXP = System.getenv("UEM_ITEM_EXP")?.toDoubleOrNull() ?: 1.15
+    /** Extra experience per level a hero trails the enemy team's average (catch-up). */
+    @JvmField var CATCHUP_XP = System.getenv("UEM_CATCHUP_XP")?.toDoubleOrNull() ?: 0.05
+    /** A jungler 8%+ ahead: the weight of the walk to an enemy camp (below 0, enemy camps are preferred). */
+    @JvmField var INVADE = System.getenv("UEM_INVADE")?.toFloatOrNull() ?: 0.25f
+    /** How close (map units of 1000) a visible enemy keeps a jungler that is ahead out of an enemy camp. */
+    @JvmField var INVADE_SIGHT = System.getenv("UEM_INVADE_SIGHT")?.toFloatOrNull() ?: 230f
+    /** The share of a wave's last hits its defenders keep under their own tower (the tower's shots take the rest). */
+    @JvmField var UNDER_TOWER = System.getenv("UEM_UT")?.toFloatOrNull() ?: 0.65f
+    /** Wave catching (the team ahead): also while the team takes an objective, not only while it sieges. */
+    @JvmField var CATCH_OBJ = System.getenv("UEM_CATCH_OBJ") != "0"
+    /** How far into the enemy half (share of the lane) a side wave may be and still be caught. */
+    @JvmField var CATCH_INTO = System.getenv("UEM_CATCH_INTO")?.toFloatOrNull() ?: 0.04f
+    /** Two wave catchers at once for a team well ahead with all five up. */
+    @JvmField var CATCH_TWO = System.getenv("UEM_CATCH_TWO") == "1"
+    /**
+     * Counter-jungling: how much nearer (map units of 1000) an enemy camp counts for a jungler whose team is 8%+ ahead
+     * while the enemy jungler is dead or seen far from it. 0: no pull (the walk alone decides, so own camps always won).
+     */
+    @JvmField var INVADE_PULL = System.getenv("UEM_INV_PULL")?.toFloatOrNull() ?: 0f
+    /** Extra power edge a team wants before it groups to siege after laning (0: any edge). */
+    @JvmField var GROUP_EDGE = System.getenv("UEM_GROUP_EDGE")?.toFloatOrNull() ?: 0f
+    /** Seconds a team that sieged a lane for a minute spends resetting (farming its waves and camps) before the next siege. */
+    @JvmField var PUSH_REST = System.getenv("UEM_PUSH_REST")?.toIntOrNull() ?: 0
+    /** Extra pushing strength (in minions) of each wave of a lane whose enemy base is broken (or with a push buff). */
+    @JvmField var SUP_EXTRA = System.getenv("UEM_SUP_EXTRA")?.toIntOrNull() ?: 3
+    /**
+     * How a super wave gets that strength. 0: extra minions (as before: they were extra last hits for the defenders,
+     * so the losing team out-farmed the winners whose waves it cleared); 1: tougher minions (same count, more health and
+     * damage: they outlived the towers' shots and the defenders still farmed them); 2 (default): the normal count of
+     * normal minions that hit structures as hard as the bigger wave would have (its damage grows with the square of its
+     * size: more minions hitting for longer). The defenders farm a normal wave and the base still falls.
+     */
+    @JvmField var SUP_MODE = System.getenv("UEM_SUP_MODE")?.toIntOrNull() ?: 2
+    /** After laning: below this share of health a hero shot by an enemy tower (no wave of his to take the shots) steps out. */
+    @JvmField var TOWER_STEP = System.getenv("UEM_TOWER_STEP")?.toFloatOrNull() ?: 0.55f
     fun showGold(titleId: String) = SHOW_GOLD[titleId] ?: 1f
 
     // Class patterns, compiled once (they were compiled for every hero of every game).
@@ -435,7 +479,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         private var ieItems = -1
         private var penItems = -1
         private var ieV = 0f
-        val itemsEff: Float get() { if (items != ieItems) { ieItems = items; ieV = Math.pow(items.toDouble(), 0.8).toFloat() }; return ieV }
+        val itemsEff: Float get() { if (items != ieItems) { ieItems = items; ieV = Math.pow(items.toDouble(), MobaEngine.ITEM_EXP).toFloat() }; return ieV }
         fun refresh() {
             val baseRes = (if (tank) 0.3f else if (assassin || mage || marksman) 0.14f else 0.2f) + 0.006f * plevel
             if (inv.isEmpty()) { resP = (baseRes + 0.025f * items).coerceAtMost(0.62f); resM = resP }
@@ -536,6 +580,12 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     val sideBuff = floatArrayOf(1f, 1f)
     /** How sharp each team plays this minute (communication, focus): variance that lets games turn. */
     val teamForm = floatArrayOf(1f, 1f)
+    /**
+     * Each team's form on the day (a good or a bad game), drawn once per game; the minute-to-minute sharpness moves
+     * around it. A swing of the size this had each minute (±7.5 %) outweighed a 10-15 % gold lead, so fights went back
+     * and forth whatever the game's state and the eventual winners died almost as often as the losers.
+     */
+    val dayForm = FloatArray(2) { s -> (1.0 + rng.normal(0.0, MobaEngine.DAY_FORM) * (1.2 - (teams[s].phase[Phase.CLUTCH.ordinal] - 60) / 100)).toFloat().coerceIn(0.88f, 1.12f) }
     fun buffDmg(side: Int) = sideBuff[side]
     fun computeBuff(side: Int): Float {
         var b = 1f + soul[side] + (if (buffUntil[side] > now) buffVal[side] else 0f) + (if (executeUntil[side] > now) 0.2f else 0f)
@@ -577,8 +627,11 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     }
 
     // --------------------------------------------------------------------------------- waves
-    /** A minion packet walking a lane: position (0 = blue base, 1 = red base), minions, super minions. */
-    class Packet(var f: Float, var n: Float, val sup: Boolean)
+    /**
+     * A minion packet walking a lane: position (0 = blue base, 1 = red base), minions, super minions, and each
+     * minion's toughness (health and damage against normal minions; tougher super waves, see [MobaEngine.SUP_MODE]).
+     */
+    class Packet(var f: Float, var n: Float, val sup: Boolean, val hp: Float = 1f, val push: Float = 1f)
     val packets = Array(3) { Array(2) { ArrayList<Packet>() } }
     val minionHit = FloatArray(1) // reused
     val minionSpeed = 0.022f * (1000f / (map.lanes["mid"]?.length ?: 1000f)).coerceIn(0.6f, 1.6f) * (R.ms / 22f)
@@ -696,7 +749,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     private fun levelFor(xp: Double, capMin: Double) = (1 + (R.cap - 1) * Math.pow(min(1.0, xp / capMin), 0.72)).toInt().coerceIn(1, R.cap)
     fun addXp(h: Hero, minutes: Double) {
         if (!h.alive(now)) return
-        val gain = minutes * (1.0 + 0.15 * (avgPLevel[1 - h.side] - h.plevel).coerceIn(0.0, 4.0))
+        val gain = minutes * (1.0 + MobaEngine.CATCHUP_XP * (avgPLevel[1 - h.side] - h.plevel).coerceIn(0.0, 4.0))
         h.pxp += gain
         h.xp += gain * xpShare(h)
         val nl = levelFor(h.xp, R.showMin)
@@ -1085,6 +1138,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             h.gold = (if (t.id == "lol") 500f else if (t.id == "dota2") 600f else 300f)
         }
         for (o in objs) if (o.next <= 0) o.alive = true
+        teamForm[0] = dayForm[0]; teamForm[1] = dayForm[1]
         for (h in heroes) h.refresh()
         refreshActive()
         cacheFronts()
@@ -1097,7 +1151,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             sideBuff[0] = computeBuff(0); sideBuff[1] = computeBuff(1)
             // Momentum: a team's sharpness carries over from minute to minute (a team in form wins its fights
             // and the game), instead of being drawn afresh every minute.
-            if (now % 60 < DT) for (sd in 0..1) teamForm[sd] = (1.0 + 0.75 * (teamForm[sd] - 1.0) + rng.normal(0.0, 0.045) * (1.2 - (teams[sd].phase[Phase.CLUTCH.ordinal] - 60) / 100)).toFloat().coerceIn(0.8f, 1.2f)
+            if (now % 60 < DT) for (sd in 0..1) teamForm[sd] = (dayForm[sd] + 0.75 * (teamForm[sd] - dayForm[sd]) + rng.normal(0.0, MobaEngine.MINUTE_FORM) * (1.2 - (teams[sd].phase[Phase.CLUTCH.ordinal] - 60) / 100)).toFloat().coerceIn(0.8f, 1.2f)
             for (sd in 0..1) {
                 avgLevel[sd] = bySide[sd].sumOf { it.level }.toDouble() / max(1, bySide[sd].size)
                 avgPLevel[sd] = bySide[sd].sumOf { it.plevel }.toDouble() / max(1, bySide[sd].size)
@@ -1165,8 +1219,14 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 val enemy = 1 - side
                 val sup = laneBroken(enemy, li) || pushUntil[side] > now
                 val late = ((now / 60.0 - cfg.laneEnd) / (cfg.avgLength * 0.3)).toInt().coerceIn(0, 4)
-                val size = R.waveSize + late + (if (sup) 2 else 0)
-                packets[li][side].add(Packet(if (side == 0) 0.04f else 0.96f, size.toFloat(), sup))
+                val base = R.waveSize + late
+                val extra = if (sup) MobaEngine.SUP_EXTRA else 0
+                val f0 = if (side == 0) 0.04f else 0.96f
+                val k = (base + extra).toFloat() / base
+                packets[li][side].add(
+                    if (MobaEngine.SUP_MODE == 1 && extra > 0) Packet(f0, base.toFloat(), true, k)
+                    else if (MobaEngine.SUP_MODE == 2 && extra > 0) Packet(f0, base.toFloat(), true, 1f, k * k)
+                    else Packet(f0, (base + extra).toFloat(), sup))
             }
         }
         val step = minionSpeed * DTF
@@ -1206,7 +1266,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                     while (j < list.size) {
                         if (abs(list[i].f - list[j].f) < 0.015f) {
                             val a = list[i]; val b = list[j]
-                            list[i] = Packet(if (side == 0) max(a.f, b.f) else min(a.f, b.f), a.n + b.n, a.sup || b.sup)
+                            val n = a.n + b.n
+                            list[i] = Packet(if (side == 0) max(a.f, b.f) else min(a.f, b.f), n, a.sup || b.sup,
+                                if (n > 0f) (a.n * a.hp + b.n * b.hp) / n else 1f, if (n > 0f) (a.n * a.push + b.n * b.push) / n else 1f)
                             list.removeAt(j)
                         } else j++
                     }
@@ -1216,17 +1278,18 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             // Clash: the two front packets fight (and heroes near the front clear enemy minions).
             val a = findFront(li, 0); val b = findFront(li, 1)
             if (a != null && b != null && abs(a.f - b.f) < 0.03f) {
-                val da = b.n * (if (b.sup) 0.16f else 0.09f) * DTF
-                val db = a.n * (if (a.sup) 0.16f else 0.09f) * DTF
-                minionDeaths(li, 0, a, min(a.n, da))
-                minionDeaths(li, 1, b, min(b.n, db))
+                // Damage in normal-minion health; a tough packet deals more and loses fewer minions to it.
+                val da = b.n * b.hp * (if (b.sup) 0.16f else 0.09f) * DTF
+                val db = a.n * a.hp * (if (a.sup) 0.16f else 0.09f) * DTF
+                minionDeaths(li, 0, a, min(a.n, da / a.hp))
+                minionDeaths(li, 1, b, min(b.n, db / b.hp))
             }
             for (side in 0..1) {
                 val p = findFront(li, 1 - side) ?: continue
                 laneXY(lane, p.f, tmp)
                 val fx = tmp[0]; val fy = tmp[1]
                 for (h in bySide[side]) if (h.alive(now) && h.recallUntil <= now && abs(h.x - fx) < 45f && abs(h.y - fy) < 45f) {
-                    val clear = (0.22f + 0.09f * h.items + 0.02f * h.plevel) * h.laning * (if (h.supportCls) 0.4f else 1f) * DTF
+                    val clear = (0.22f + 0.09f * h.items + 0.02f * h.plevel) * h.laning * (if (h.supportCls) 0.4f else 1f) * DTF / p.hp
                     minionDeaths(li, 1 - side, p, min(p.n, clear), h)
                 }
             }
@@ -1246,6 +1309,11 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val csGold = gpmPerSec() * 60f * 0.55f / (R.waveSize * 2f * 0.9f) * (if (p.sup) 1.2f else 1f)
         var share = 0; var cores = 0
         for (h in bySide[farmer]) if (h.alive(now) && abs(h.x - fx) < 60f && abs(h.y - fy) < 60f) { share++; if (!h.supportCls) cores++ }
+        // Under the farmer's own tower the tower's shots take part of the last hits (a wave crashing into a tower is
+        // farmed worse than one met in the lane).
+        val underTower = frontStruct(farmer, li)?.let { st -> st.f >= 0f && abs(st.f - p.f) < 0.07f } == true
+        val towerShare = if (underTower) MobaEngine.UNDER_TOWER else 1f
+        if (share > 0) MobaEngine.farmAcc?.let { a -> a[farmer * 16 + 13] += n.toDouble() }
         for (h in bySide[farmer]) {
             if (!h.alive(now) || abs(h.x - fx) >= 60f || abs(h.y - fy) >= 60f) continue
             addXp(h, n / (R.waveSize * 2.0) * (if (share > 1) 0.75 else 1.0) * 0.95)
@@ -1254,7 +1322,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             // support beside it keeps the wave (the support leaves it to the carry).
             val shared = if (cores > 1 && !h.supportCls) (if (h.pc.role.isCarry) 1f else 1.3f) else 1f
             val lastHit = (if (h.supportCls && share > 1) 0.12f else h.laning) * (if (h === killer) 1.1f else 0.92f) / shared
-            val cs = n * lastHit.coerceIn(0.05f, 1f)
+            val cs = n * lastHit.coerceIn(0.05f, 1f) * towerShare
             MobaEngine.farmAcc?.let { a -> a[farmer * 16 + (if (killer == null) 0 else if ((p.f < 0.5f) == (farmer == 0)) 1 else 2)] += cs.toDouble() }
             stat(h, CS, cs.toDouble() * csShow)
             addGold(h, cs * csGold)
@@ -1421,13 +1489,13 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 if (enemyPacket == null || diving) { target = h; break }
             }
             if (target != null) { target.towerAt = now; damage(null, side, target, R.towerDps * (1f + now / 1800f) * 0.75f * DTF, 2) }
-            else if (enemyPacket != null) { enemyPacket.n -= 0.7f * DTF; MobaEngine.farmAcc?.let { a -> a[(1 - side) * 16 + 11] += 0.7 * DTF } }
+            else if (enemyPacket != null) { val k = 0.7f * DTF / enemyPacket.hp; enemyPacket.n -= k; MobaEngine.farmAcc?.let { a -> a[(1 - side) * 16 + 11] += k.toDouble() } }
         }
         // Minions and heroes damage exposed structures.
         for (li in 0..2) for (side in 0..1) {
             val st = frontStruct(1 - side, li)
             val p = frontPacket(li, side)
-            if (st != null && p != null && abs(p.f - st.f) < 0.05f) hitStruct(st, side, p.n * (if (p.sup) 30f else 14f) * (if (siegeUntil[side] > now) 1.5f else 1f) * (1f + (now / 60f / cfg.avgLength.toFloat()) * 0.8f) * R.paceMul.toFloat() * 1.3f * overtime() * DTF, null)
+            if (st != null && p != null && abs(p.f - st.f) < 0.05f) hitStruct(st, side, p.n * p.hp * p.push * (if (p.sup) 30f else 14f) * (if (siegeUntil[side] > now) 1.5f else 1f) * (1f + (now / 60f / cfg.avgLength.toFloat()) * 0.8f) * R.paceMul.toFloat() * 1.3f * overtime() * DTF, null)
         }
         for (h in heroes) {
             if (!h.alive(now) || h.task == 4) continue
@@ -1480,10 +1548,19 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     }
 
     fun teamPower(side: Int): Float { var p = 0f; for (h in bySide[side]) if (h.alive(now)) p += h.power(); return p }
+    /** Seconds ahead a team reads the enemy's death timers when it decides to dive a base. */
+    val RESPAWN_WATCH = 10
+    /** Heroes of [side] alive now or back from the fountain within [secs]. */
+    fun soonAlive(side: Int, secs: Int): Int { var n = 0; for (h in bySide[side]) if (h.alive(now) || h.deadUntil - now <= secs) n++; return n }
+    /** The power of [side]'s heroes back within [secs] (they respawn at full health). */
+    fun soonPower(side: Int, secs: Int): Float { var p = 0f; for (h in bySide[side]) if (!h.alive(now) && h.deadUntil - now <= secs) p += h.power() / 0.35f; return p }
     /** Tuning aid: a team's damage a second (k = 0) or effective health (k = 1) at full health, form excluded. */
     fun gear(side: Int, k: Int): Int { var p = 0f; for (h in bySide[side]) p += if (k == 0) (h.atk() * h.attackSpeed() * 1.4f + h.apPower() * 55f) / teamForm[side] else h.maxHp / (1f - h.resist()); return p.toInt() }
 
     val planSince = IntArray(2)
+    /** Until when a team that just sieged resets its waves and camps (see MobaEngine.PUSH_REST), and its siege seconds since. */
+    val restUntil = IntArray(2)
+    val siegeSecs = IntArray(2)
     val pow = FloatArray(2)
     /** Ganks per lane so far (junglers spread their pressure) and each jungler's favoured side this game. */
     val laneGanks = Array(2) { IntArray(3) }
@@ -1533,16 +1610,22 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         if (now / 60.0 < cfg.laneEnd) return
         // The team ahead controls the map and catches the side waves; a team behind is the one being sieged.
         if (teamGold[side] < teamGold[1 - side]) return
-        for (h in bySide[side]) if (h.catchUntil > now && h.alive(now)) return
-        if (bySide[side].count { it.alive(now) } < 4) return
+        // One catcher at a time; two when well ahead with everyone up (the rest of the team still outnumbers the enemy).
+        val alive = bySide[side].count { it.alive(now) }
+        if (alive < 4) return
+        val most = if (MobaEngine.CATCH_TWO && alive == 5 && teamGold[side] > teamGold[1 - side] * 1.1f) 2 else 1
+        var catching = 0
+        for (h in bySide[side]) if (h.catchUntil > now && h.alive(now)) catching++
+        if (catching >= most) return
         var bestLane = -1; var bestInto = 0f
         for (li in 0..2) {
             if (li == planLane[side]) continue
+            if (catching > 0 && bySide[side].any { it.catchUntil > now && it.alive(now) && it.catchLane == li }) continue
             val ep = frontPacket(li, 1 - side) ?: continue
             if (ep.n < 2f) continue
             // How far the enemy wave is into our half (0 at the middle of the lane).
             val into = if (side == 0) 0.5f - ep.f else ep.f - 0.5f
-            if (into < -0.04f) continue
+            if (into < -MobaEngine.CATCH_INTO) continue
             laneXY(map.laneIds[li], ep.f, tmp)
             val x = tmp[0]; val y = tmp[1]
             if (bySide[1 - side].any { it.alive(now) && it.visible && abs(it.x - x) < 220f && abs(it.y - y) < 220f }) continue
@@ -1553,7 +1636,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val x = tmp[0]; val y = tmp[1]
         var pick: Hero? = null; var pv = Float.MAX_VALUE
         for (h in bySide[side]) {
-            if (!h.alive(now) || h.supportCls || h.jungler || h.hpPct() < 0.5f || h.huntUntil > now || h.recallUntil > 0) continue
+            if (!h.alive(now) || h.supportCls || h.jungler || h.hpPct() < 0.5f || h.huntUntil > now || h.recallUntil > 0 || h.catchUntil > now) continue
             val v = hypot(h.x - x, h.y - y) - (if (map.laneIds.indexOf(h.laneMap) == bestLane) 300f else 0f) - (if (h.marksman) 120f else 0f)
             if (v < pv) { pv = v; pick = h }
         }
@@ -1608,10 +1691,17 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             // The enemy is taking an objective: a team that is not clearly weaker goes to contest it (the fight decides who gets it).
             val enemyObj = if (plan[1 - side] == 2) objs.firstOrNull { it.k == planObj[1 - side] && it.alive } else null
             val enemyThere = enemyObj != null && bySide[1 - side].count { it.alive(now) && hypot(it.x - enemyObj.x, it.y - enemyObj.y) < 90f } >= 2
+            // A siege that ran its minute ends in a reset: the team farms its waves and camps before it groups again
+            // (pro teams set up the next push with the side waves; a team grouped all game long left them to the enemy).
+            val forced = alive > enemyAlive + 1 || pushUntil[side] > now || m > cfg.avgLength * 1.1
+            // A minute of sieging in all (lane changes included; planTeams runs every 4 seconds).
+            if (old == 1) siegeSecs[side] += 4
+            if (MobaEngine.PUSH_REST > 0 && siegeSecs[side] >= 60 && !forced) { restUntil[side] = now + MobaEngine.PUSH_REST; siegeSecs[side] = 0 }
+            val resting = now < restUntil[side] && !forced && ratio < 1.3f
             if (threatened >= 0 && m > 2.5 && ratio > 0.45) { plan[side] = 3; planLane[side] = threatened }
             else if (enemyThere && alive >= 3 && ratio > 0.8 - macro * 0.03 && (m >= cfg.laneEnd * 0.4) && contestRather(side, enemyObj!!, bestObj)) { plan[side] = 2; planObj[side] = enemyObj.k }
             else if (bestObj >= 0 && bestVal > 0.85 - macro * 0.06 && alive >= 3 && (m >= cfg.laneEnd * 0.4)) { plan[side] = 2; planObj[side] = bestObj }
-            else if (m >= cfg.laneEnd && alive >= 3 && (ratio > 1.0 - macro * 0.03 || alive > enemyAlive + 1 || pushUntil[side] > now || m > cfg.avgLength * 1.1)) {
+            else if (m >= cfg.laneEnd && alive >= 3 && !resting && (ratio > 1.0 + MobaEngine.GROUP_EDGE - macro * 0.03 || forced)) {
                 // Group and push: keep the lane until its front structure falls (or a minute passes).
                 val cur = planLane[side]
                 val curDone = old != 1 || now - planSince[side] > 60 || frontStruct(1 - side, cur) == null && baseStructs[1 - side].all { it.dead }
@@ -1629,7 +1719,11 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 // with a numbers advantage, a buffed wave or a clear lead, not into full defences and respawning defenders.
                 val target = frontStruct(1 - side, planLane[side]) ?: (baseStructs[1 - side].firstOrNull { !it.dead } ?: cores[1 - side])
                 val highGround = target.s.lane == null || target.s.tier >= 3
-                val canDive = alive > enemyAlive || (pushUntil[side] > now && alive >= enemyAlive) || ratio > 1.25 || m > cfg.avgLength * 1.6
+                // The defenders about to respawn count too: their fountain is beside the base, and pro teams read the
+                // death timers before going up (diving into the respawn wave was where winning teams died most late on).
+                val enemySoon = soonAlive(1 - side, RESPAWN_WATCH)
+                val ratioSoon = pow[side] / max(1f, pow[1 - side] + soonPower(1 - side, RESPAWN_WATCH))
+                val canDive = alive > enemySoon || (pushUntil[side] > now && alive >= enemySoon) || ratioSoon > 1.25 || m > cfg.avgLength * 1.6
                 plan[side] = if (highGround && !canDive) 0 else 1
             } else plan[side] = 0
             // The coach's call (live games) overrides the team's own plan while it holds.
@@ -1646,7 +1740,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             }
             if (plan[side] != old) planSince[side] = now
             if (plan[side] <= 1) huntCheck(side)
-            if (plan[side] == 1) catchCheck(side)
+            if (plan[side] == 1 || (MobaEngine.CATCH_OBJ && plan[side] == 2)) catchCheck(side)
             MobaEngine.farmAcc?.let { a -> a[side * 16 + 6 + plan[side]] += 4.0; if (bySide[side].any { it.catchUntil > now }) a[side * 16 + 12] += 4.0 }
         }
     }
@@ -1693,7 +1787,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         }
         // Shot by an enemy tower with no wave to take its attention and not healthy enough to stay: step out
         // of its range (pro players rarely die to towers; only a dive for a sure kill stays in).
-        if (h.towerAt >= now - DT * 2 && h.hpPct() < (if (now / 60.0 < cfg.laneEnd) 0.65f else 0.55f)) {
+        if (h.towerAt >= now - DT * 2 && h.hpPct() < (if (now / 60.0 < cfg.laneEnd) 0.65f else MobaEngine.TOWER_STEP)) {
             val f = fountain(h.side)
             h.focus = -1
             moveTo(h, f[0], f[1])
@@ -2027,12 +2121,20 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             // A team well ahead invades: it takes the enemy's camps when no enemy is in sight of them (counter-jungling);
             // a team behind stays home.
             val lead = teamGold[side] / max(1f, teamGold[1 - side])
-            val invade = if (lead > 1.08f) 0.25f else if (lead < 0.92f) 1.6f else 1f
+            // Ahead, an enemy camp that is up and unwatched is worth the walk (it is gold the enemy jungler loses);
+            // negative: a pull toward it rather than a detour.
+            val invade = if (lead > 1.08f) MobaEngine.INVADE else if (lead > 1.03f) 0.25f else if (lead < 0.92f) 1.6f else 1f
+            // Counter-jungling: a team well ahead sends its jungler into the enemy jungle while the enemy jungler is
+            // dead or shows himself elsewhere (the camps it takes are gold the enemy jungler never gets).
+            val ejg = if (lead > 1.08f && MobaEngine.INVADE_PULL > 0f) bySide[1 - side].firstOrNull { it.jungler } else null
             for ((i, c) in map.camps.withIndex()) {
                 if (campNext[i] > now) continue
                 val own = c.team == side || c.team < 0
-                if (!own && invade < 1f && bySide[1 - side].any { it.alive(now) && it.visible && abs(it.x - c.x) < 450f && abs(it.y - c.y) < 450f }) continue
-                val d = hypot(c.x - h.x, c.y - h.y) + (if (own) 0f else (260f - 60f * h.jungleSkill) * invade) + (if (c.kind == "buff") -60f else 0f)
+                // Skipped while an enemy is in sight near the camp (a quarter of the map across: the old 450-unit box
+                // covered half the map, so a team that was ahead never took an enemy camp).
+                if (!own && invade < 1f && bySide[1 - side].any { it.alive(now) && it.visible && hypot(it.x - c.x, it.y - c.y) < MobaEngine.INVADE_SIGHT }) continue
+                val pull = if (!own && ejg != null && (!ejg.alive(now) || (ejg.visible && hypot(ejg.x - c.x, ejg.y - c.y) > 500f))) MobaEngine.INVADE_PULL else 0f
+                val d = hypot(c.x - h.x, c.y - h.y) + (if (own) 0f else (260f - 60f * h.jungleSkill) * invade) + (if (c.kind == "buff") -60f else 0f) - pull
                 if (d < bd) { bd = d; best = i }
             }
             h.camp = best
@@ -2143,6 +2245,10 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         for (a in bySide[side]) if (a.alive(now) && abs(a.x - h.x) < 95f && abs(a.y - h.y) < 95f) { allyPow += a.power(); if (a !== h) allies++ }
         // Towers on either side change the balance.
         for (st in active) if (!st.dead && st.shoots && abs(st.s.x - h.x) < 55f && abs(st.s.y - h.y) < 55f) { if (st.s.team == side) allyPow += R.towerDps * 2.2f else nearPow += R.towerDps * 2.6f }
+        // Deep in the enemy third the defenders coming back from their fountain join the fight within seconds.
+        val ownF = fountain(side); val enemyF = fountain(1 - side)
+        val deepEnemy = hypot(h.x - enemyF[0], h.y - enemyF[1]) < hypot(h.x - ownF[0], h.y - ownF[1]) * 0.5f
+        if (deepEnemy) nearPow += soonPower(1 - side, 4)
         val ratio = allyPow / max(1f, nearPow)
         val laningNow = now / 60.0 < cfg.laneEnd
         val aggression = (teams[side].aggression / 100.0).toFloat()
@@ -2203,7 +2309,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         // Carries and mages back off earlier once the fight turns on them (flash, a step out of range).
         // The front line (tanks, bruisers) stays in a fight it started until much lower: their job is to absorb.
         val fleeHp = if (back && !laningNow) R.backFlee else if (!laningNow && !back) R.frontFlee else 0.25f
-        val flee = (ratio < 0.72f - h.clutch * 0.04f && !killable) || (h.hpPct() < fleeHp && !killable) || (laningNow && h.hpPct() < 0.4f && ratio < 1.1f) ||
+        // Deep in the enemy base a kill is not worth staying for against twice the power (the defenders' respawns,
+        // their towers): pro players take the escape rather than trade themselves for it.
+        val flee = (ratio < 0.72f - h.clutch * 0.04f && !killable) || (deepEnemy && ratio < 0.5f) || (h.hpPct() < fleeHp && !killable) || (laningNow && h.hpPct() < 0.4f && ratio < 1.1f) ||
             (committed && now - h.engagedAt > 7 && dist(h, best) > h.range + 25f)
         if (flee) {
             h.focus = -1

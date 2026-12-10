@@ -719,6 +719,8 @@ class Stage(
     @Serializable(with = IntListSerializer::class) var placements: MutableList<Int> = IntList(),
     /** A knockout's shape: "" a bracket, "gauntlet" a ladder (the lowest seeds play first, the winner climbs to the top seed). */
     var variant: String = "",
+    /** The stage's MVP, kept when the stage ends (-1 none; -2 not kept: stages that ended before it was kept). */
+    var mvp: Int = -2,
 )
 
 @Serializable

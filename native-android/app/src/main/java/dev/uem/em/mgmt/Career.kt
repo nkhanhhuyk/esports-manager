@@ -126,8 +126,12 @@ object Career {
             val maxGp = lines.maxOf { it.second }
             val eligible = lines.filter { it.second >= maxGp * 0.6 }
             fun avg(x: Triple<dev.uem.em.model.Player, Int, Double>) = x.third / x.second
-            eligible.maxByOrNull { avg(it) }?.let { (p, _, _) -> give(w, id, "${t.short} Season MVP", p.id) }
-            eligible.filter { Dates.ageAt(it.first.birth, w.day) <= 20 }.maxByOrNull { avg(it) }?.let { (p, _, _) -> give(w, id, "${t.short} Rookie of the Year", p.id) }
+            // Position-fair (see comp.FairAward): each player against the regulars of their own position, with the game's
+            // running correction that keeps every position near a fifth of the MVP awards.
+            val cands = eligible.map { dev.uem.em.comp.FairAward.Cand(it.first.id, it.first.mainRole, avg(it)) }
+            dev.uem.em.comp.FairAward.pick(cands, cands, w, id).takeIf { it >= 0 }?.let { give(w, id, "${t.short} Season MVP", it) }
+            val young = eligible.filter { Dates.ageAt(it.first.birth, w.day) <= 20 }.map { it.first.id }.toHashSet()
+            dev.uem.em.comp.FairAward.pick(cands.filter { it.id in young }, cands).takeIf { it >= 0 }?.let { give(w, id, "${t.short} Rookie of the Year", it) }
             for (role in t.lineup) eligible.filter { it.first.mainRole == role }.maxByOrNull { avg(it) }?.let { (p, _, _) -> give(w, id, "${t.short} All-Pro ${t.role(role).short}", p.id) }
             w.comps.firstOrNull { it.season == w.season && it.titleId == id && it.tier == CompTier.WORLDS && it.mvp >= 0 }?.let { give(w, id, "${it.short} MVP", it.mvp, it.id) }
             leagueAwards(w, id)
@@ -146,7 +150,8 @@ object Career {
             val gp = HashMap<Int, Int>(); val r = HashMap<Int, Double>()
             for (c in comps) for ((pid, st) in c.pstats) { gp.merge(pid, st.gp, Int::plus); r.merge(pid, st.r, Double::plus) }
             val maxGp = gp.values.maxOrNull() ?: continue
-            val best = gp.keys.filter { gp[it]!! >= maxGp * 0.6 }.maxByOrNull { r[it]!! / gp[it]!! } ?: continue
+            val cands = gp.keys.filter { gp[it]!! >= maxGp * 0.6 }.map { dev.uem.em.comp.FairAward.Cand(it, w.players.getOrNull(it)?.mainRole, r[it]!! / gp[it]!!) }
+            val best = dev.uem.em.comp.FairAward.pick(cands, cands, w, titleId).takeIf { it >= 0 } ?: continue
             give(w, titleId, "${lg.short} Player of the Year", best, comps.maxBy { it.split }.id)
         }
     }
@@ -165,8 +170,10 @@ object Career {
             val elig = gp.keys.filter { gp[it]!! >= maxGp * 0.6 }
             fun avg(pid: Int) = r[pid]!! / gp[pid]!!
             val label = if (al.short.contains("Academy")) al.short else "${al.short} Academy"
-            elig.maxByOrNull { avg(it) }?.let { give(w, titleId, "$label MVP", it) }
-            elig.filter { Dates.ageAt(w.players[it].birth, w.day) <= 19 }.maxByOrNull { avg(it) }?.let { give(w, titleId, "${al.short} Rookie of the Season", it) }
+            val cands = elig.map { dev.uem.em.comp.FairAward.Cand(it, w.players.getOrNull(it)?.mainRole, avg(it)) }
+            dev.uem.em.comp.FairAward.pick(cands, cands, w, titleId).takeIf { it >= 0 }?.let { give(w, titleId, "$label MVP", it) }
+            val young = elig.filter { Dates.ageAt(w.players[it].birth, w.day) <= 19 }.toHashSet()
+            dev.uem.em.comp.FairAward.pick(cands.filter { it.id in young }, cands).takeIf { it >= 0 }?.let { give(w, titleId, "${al.short} Rookie of the Season", it) }
             val wins = HashMap<Int, Int>()
             for (c in comps) for (st in c.stages) for (row in st.standings) wins.merge(row.teamId, row.w, Int::plus)
             for (c in comps) c.placements.firstOrNull()?.let { wins.merge(it, 3, Int::plus) }

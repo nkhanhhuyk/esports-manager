@@ -13,6 +13,18 @@ import dev.uem.em.titles.TitleDef
  * Valorant agents are chosen per team (no bans); CS2 has no characters.
  */
 object Draft {
+    /** Weight of the patch (character strength −10..10, per 10) in a player's preference list; comfort weighs 1.1. */
+    @JvmField var META_PREF = System.getenv("UEM_META_PREF")?.toDoubleOrNull() ?: 1.3
+    /** Weight of the patch in a pick (per standard score of strength, times how well the team reads the patch). */
+    @JvmField var META_PICK = System.getenv("UEM_META_PICK")?.toDoubleOrNull() ?: 0.55
+    /** Weight of taking away what an enemy player still to pick is good on and wants (deny picks). */
+    @JvmField var DENY = System.getenv("UEM_DENY")?.toDoubleOrNull() ?: 0.6
+    /**
+     * Weight of the patch's power picks in a ban, per standard score of strength above +0.8 (about the strongest fifth),
+     * on top of the outright overpowered ones (above +4.5 of ±10): the first bans take what the patch made strongest.
+     */
+    @JvmField var META_BAN = System.getenv("UEM_META_BAN")?.toDoubleOrNull() ?: 0.6
+
     /** `order`: the draft step by step ("b|team|character" or "p|team|character|player"), team = series team. */
     class Result(val picks: Array<ArrayList<String>>, val bans: List<String>, val assign: Array<HashMap<Int, String>>, val firstPick: Int, val order: List<String> = emptyList(),
                  /** Why steps happened when earlier games shaped them (see [DraftNotes]). */
@@ -93,14 +105,20 @@ object Draft {
         val role = t.lineupRoles[roleIdx]
         val cf = comfort(t, p)
         val fitAny = t.characters.any { it.lanes.isNotEmpty() || it.classes.isNotEmpty() }
-        // The bot-side carry slot follows the bot-lane meta (marksmen, mage APCs, bruisers...).
-        val isBot = t.isMoba && dev.uem.em.titles.RoleMeta.pos(role.id) == dev.uem.em.titles.RoleMeta.BOT
-        val isTop = t.isMoba && dev.uem.em.titles.RoleMeta.pos(role.id) == "top"
+        // Each position follows its role meta (see RoleMeta.posBias: junglers, supports, mids, tops and the pace of
+        // games); the bot-side carry slot follows the bot-lane meta (marksmen, mage APCs, bruisers...).
+        val pos = if (t.isMoba) dev.uem.em.titles.RoleMeta.pos(role.id) else ""
+        val isBot = t.isMoba && pos == dev.uem.em.titles.RoleMeta.BOT
         // In a mage APC or bruiser bot meta, bot laners practise those characters: part of their carry comfort carries over.
         val best = if (isBot && (bot == "bot-mage" || bot == "bot-bruiser")) t.characters.filter { it.fits(role) }.maxOfOrNull { cf(it) } ?: 0.0 else 0.0
         fun comfortIn(c: CharDef) = if (isBot && !c.fits(role) && dev.uem.em.titles.RoleMeta.botExtra(t, bot, c)) maxOf(cf(c), best * 0.4) else cf(c)
+        // The strategies the patch made stronger or weaker ("teamfight strategies stronger"): characters built for them.
+        fun styleMeta(c: CharDef): Double { var v = 0.0; for ((k, m) in patch.styles) v += (m - 1.0) * ((c.styles[k] ?: 5.0) - 5.0) / 5.0; return v }
+        // The patch counts for more than it did (0.8): pro players practise what is strong, and the comfort pick only
+        // beats the meta pick when the player is clearly better on it.
         return t.characters.asSequence().filter { !fitAny || it.fits(role) || (isBot && dev.uem.em.titles.RoleMeta.botExtra(t, bot, it)) }
-            .map { it to ((patch.charMeta[it.id] ?: 0.0) / 10 * 0.8 + comfortIn(it) / 100 * 1.1 + ((it.styles[style] ?: 5.0) - 5) / 10 + (if (isBot) dev.uem.em.titles.RoleMeta.botBias(bot, it) else 0.0) + (if (isTop) dev.uem.em.titles.RoleMeta.topBias(top, it) else 0.0)) }
+            .map { it to ((patch.charMeta[it.id] ?: 0.0) / 10 * META_PREF + comfortIn(it) / 100 * 1.1 + ((it.styles[style] ?: 5.0) - 5) / 10 + styleMeta(it) * 0.8 +
+                (if (isBot) dev.uem.em.titles.RoleMeta.botBias(bot, it) else 0.0) + (if (t.isMoba) dev.uem.em.titles.RoleMeta.posBias(top, pos, it) else 0.0)) }
             .sortedByDescending { it.second }.take(14).map { it.first }.toList()
     }
 
@@ -291,7 +309,8 @@ class DraftSession(
     }
 
     /**
-     * Ban choice: overpowered characters (only those well above the patch), the opponents' comfort
+     * Ban choice: the patch's power picks (its strongest fifth, most in the first bans; the overpowered ones well
+     * above the patch on every patch that has them), the opponents' comfort
      * picks (weighted by the player's level), what the opponents already showed in earlier games
      * through `locked`, minus "handshake" picks this team wants to take itself next.
      */
@@ -326,6 +345,9 @@ class DraftSession(
         banNote = null
         if (know[team] > 0.5) for (i in open[team]) prefs[team][i].firstOrNull()?.let { mp -> cv.countersTo(mp.id, 2).forEach { cid -> t.charIndex[cid]?.let { cand.add(it) } } }
         val mineNext = nextPickIsMine(team)
+        // How far the draft is (0 before the first pick, 1 after the last): the first bans take the patch's power picks,
+        // the later ones what the enemy still needs.
+        val banPhase = (picks[0].size + picks[1].size).toDouble() / maxOf(1, lineups[0].size + lineups[1].size)
         // Everything below that does not depend on the candidate, worked out once per ban (it was worked out again for
         // every candidate: a tenth of a season's simulation). The same values and the same order, so the same bans.
         // Who the enemy wants (their comfort on it, by how good the player is) and what we want.
@@ -341,7 +363,10 @@ class DraftSession(
             if (!legal(team, true, c.id)) continue
             // Overpowered by the patch's absolute strength (meta above +4.5 of ±10): a balanced patch has
             // none, a broken one several — the count changes with every patch.
-            val op = (((patch.charMeta[c.id] ?: 0.0) - 4.5) / 2.5).coerceAtLeast(0.0)
+            // The patch's power picks by rank (standard score above +0.8): banned first on any patch, the overpowered
+            // ones (above) on every patch that has them.
+            val op = maxOf((((patch.charMeta[c.id] ?: 0.0) - 4.5) / 2.5).coerceAtLeast(0.0),
+                Draft.META_BAN * (((metaZ[c.id] ?: 0.0).coerceAtMost(2.5)) - 0.8).coerceAtLeast(0.0) * (1.0 - 0.5 * banPhase))
             val target = targetOf[c.id] ?: 0.0
             val mine = mineOf[c.id] ?: 0.0
             // A counter we are comfortable on: the overpowered pick can stay open (we answer it).
@@ -374,17 +399,27 @@ class DraftSession(
         if (!ban) {
             val enemyBySlot = HashMap<Int, String>()
             for ((pid, cid) in assign[enemy]) { val slot = lineups[enemy].indexOfFirst { it.id == pid }; if (slot >= 0) enemyBySlot[slot] = cid }
+            val phase = picks[team].size.toDouble() / maxOf(1, lineups[team].size - 1)
+            val deny = denyTargets(team)
             for (i in open[team]) for ((idx, c) in prefs[team][i].withIndex()) {
                 if (!legal(team, false, c.id) || idx > 7) continue
                 val why = ArrayList<String>()
                 val cf = comfortOf[team][i](c)
                 var v = (14 - idx) / 14.0 * 3.0
                 why.add("${lineups[team][i].handle}: comfort %.0f".format(cf))
-                if (meta(c) >= 2.5) why.add("strong this patch (%+.1f)".format(meta(c)))
-                enemyBySlot[i]?.let { e -> val sc = cv.score(c.id, e); v += 1.6 * sc; if (sc > 0.15) why.add("counters ${t.charIndex[e]?.name ?: e} in lane") else if (sc < -0.15) why.add("weak into ${t.charIndex[e]?.name ?: e}") }
+                val z = (metaZ[c.id] ?: 0.0).coerceIn(-2.5, 2.5)
+                v += Draft.META_PICK * z * (1.0 - 0.4 * phase)
+                if (z < -1.0 && cf < 85.0) v -= 0.5 * (-1.0 - z)
+                if (meta(c) >= 2.5) why.add("strong this patch (%+.1f)".format(meta(c))) else if (z < -1.0) why.add("weak this patch (%+.1f)".format(meta(c)))
+                enemyBySlot[i]?.let { e -> val sc = cv.score(c.id, e); v += 1.6 * (1.0 + 0.3 * phase) * sc; if (sc > 0.15) why.add("counters ${t.charIndex[e]?.name ?: e} in lane") else if (sc < -0.15) why.add("weak into ${t.charIndex[e]?.name ?: e}") }
                 if (picks[team].isNotEmpty()) { val syn = picks[team].sumOf { cv.synergy(c.id, it) } / picks[team].size; v += 0.7 * syn; if (syn > 0.15) why.add("fits your picks") }
-                if (picks[enemy].isNotEmpty()) { val ctr = picks[enemy].sumOf { cv.score(c.id, it) } / picks[enemy].size; v += 0.9 * ctr; if (ctr > 0.15) why.add("good against their comp") }
-                if (t.isMoba && dev.uem.em.titles.RoleMeta.pos(t.lineupRoles[i].id) == dev.uem.em.titles.RoleMeta.BOT && dev.uem.em.titles.RoleMeta.botBias(botMeta, c) > 0.1) why.add("fits the bot-lane meta")
+                if (picks[enemy].isNotEmpty()) { val ctr = picks[enemy].sumOf { cv.score(c.id, it) } / picks[enemy].size; v += 0.9 * (1.0 + 0.3 * phase) * ctr; if (ctr > 0.15) why.add("good against their comp") }
+                deny[c.id]?.let { (d, who) -> v += Draft.DENY * d; if (d > 0.15) why.add("denies ${who.handle} a comfort pick") }
+                if (t.isMoba) {
+                    val pos = dev.uem.em.titles.RoleMeta.pos(t.lineupRoles[i].id)
+                    if (pos == dev.uem.em.titles.RoleMeta.BOT) { if (dev.uem.em.titles.RoleMeta.botBias(botMeta, c) > 0.1) why.add("fits the bot-lane meta") }
+                    else if (dev.uem.em.titles.RoleMeta.fitsMeta(topLane, botMeta, pos, c)) why.add("fits the ${dev.uem.em.titles.RoleMeta.posName(t.id, pos)} meta")
+                }
                 // Earlier games of the series.
                 val (sv, sn) = seriesPick(team, i, c)
                 v += sv
@@ -402,8 +437,10 @@ class DraftSession(
             for (c in cand) {
                 if (!legal(team, true, c.id)) continue
                 val why = ArrayList<String>()
-                val op = ((meta(c) - 4.5) / 2.5).coerceAtLeast(0.0)
-                if (op > 0) why.add("overpowered this patch (%+.1f)".format(meta(c)))
+                val z = metaZ[c.id] ?: 0.0
+                val banPhase = (picks[0].size + picks[1].size).toDouble() / maxOf(1, lineups[0].size + lineups[1].size)
+                val op = maxOf(((meta(c) - 4.5) / 2.5).coerceAtLeast(0.0), Draft.META_BAN * (z.coerceAtMost(2.5) - 0.8).coerceAtLeast(0.0) * (1.0 - 0.5 * banPhase))
+                if (meta(c) >= 4.5) why.add("overpowered this patch (%+.1f)".format(meta(c))) else if (z >= 1.2) why.add("one of the patch's strongest (%+.1f)".format(meta(c)))
                 var target = 0.0; var who = ""
                 for (i in enemySlots) if (c in prefs[enemy][i].take(5)) { val v = comfortOf[enemy][i](c) / 100 * (0.6 + lineups[enemy][i].ca / 200); if (v > target) { target = v; who = lineups[enemy][i].handle } }
                 if (target > 0.3) why.add("$who's comfort pick")
@@ -449,6 +486,27 @@ class DraftSession(
         order.add("p|$team|$id|${lineups[team][idx].id}")
     }
 
+    /**
+     * What the enemy players still to pick want and are good on (their comfort, by how good the player is), above a
+     * floor: taking one of these away is a deny pick (pro teams first-pick or counter-pick the opponents' signatures).
+     */
+    private fun denyTargets(team: Int): Map<String, Pair<Double, Player>> {
+        val enemy = 1 - team
+        if (open[enemy].isEmpty()) return emptyMap()
+        val out = HashMap<String, Pair<Double, Player>>()
+        for (j in open[enemy]) {
+            val pl = lineups[enemy][j]
+            var seen = 0
+            for (x in prefs[enemy][j]) {
+                if (!legal(enemy, false, x.id)) continue
+                if (++seen > 4) break
+                val v = comfortOf[enemy][j](x) / 100 * (0.6 + pl.ca / 200) - 0.3
+                if (v > 0 && v > (out[x.id]?.first ?: 0.0)) out[x.id] = v to pl
+            }
+        }
+        return out
+    }
+
     /** The AI acts for whichever team's turn it is. */
     fun aiStep() {
         val cur = current() ?: return
@@ -472,6 +530,10 @@ class DraftSession(
         // Lane opponents already shown by the enemy (their character by lineup slot).
         val enemyBySlot = HashMap<Int, String>()
         for ((pid, cid) in assign[enemy]) { val slot = lineups[enemy].indexOfFirst { it.id == pid }; if (slot >= 0) enemyBySlot[slot] = cid }
+        // How far into its picks the team is (0 first pick .. 1 last): the first picks secure the patch's power picks
+        // before the enemy can, the last ones answer what the enemy showed.
+        val phase = picks[team].size.toDouble() / maxOf(1, lineups[team].size - 1)
+        val deny = denyTargets(team)
         for (i in open[team]) {
             val list = prefs[team][i]
             var legalSeen = 0
@@ -479,11 +541,17 @@ class DraftSession(
                 if (!legal(team, false, c.id)) continue
                 if (++legalSeen > 6) break
                 var v = (14 - idx) / 14.0 * 3.0
-                // Counter-pick: the lane opponent first, then the rest of their picks.
-                enemyBySlot[i]?.let { v += k * 1.6 * cv.score(c.id, it) }
-                if (picks[enemy].isNotEmpty()) v += k * 0.9 * picks[enemy].sumOf { cv.score(c.id, it) } / picks[enemy].size
+                // The patch: what is strong is picked first, what is weak only by a player who is clearly best on it.
+                val z = (metaZ[c.id] ?: 0.0).coerceIn(-2.5, 2.5)
+                v += k * Draft.META_PICK * z * (1.0 - 0.4 * phase)
+                if (z < -1.0 && comfortOf[team][i](c) < 85.0) v -= k * 0.5 * (-1.0 - z)
+                // Counter-pick: the lane opponent first, then the rest of their picks (worth more the later the pick).
+                enemyBySlot[i]?.let { v += k * 1.6 * (1.0 + 0.3 * phase) * cv.score(c.id, it) }
+                if (picks[enemy].isNotEmpty()) v += k * 0.9 * (1.0 + 0.3 * phase) * picks[enemy].sumOf { cv.score(c.id, it) } / picks[enemy].size
                 if (picks[team].isNotEmpty()) v += k * 0.7 * picks[team].sumOf { cv.synergy(c.id, it) } / picks[team].size
                 v += k * 0.5 * (cv.power(c.id) - 0.5)
+                // Deny: what an enemy player still to pick is good on and wants is taken away from him.
+                deny[c.id]?.let { v += k * Draft.DENY * it.first }
                 // Earlier games of the series: keep what won, move off what lost, deny, answer.
                 val (sv, sn) = seriesPick(team, i, c)
                 v += sv

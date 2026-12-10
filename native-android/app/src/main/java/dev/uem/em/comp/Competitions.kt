@@ -1508,6 +1508,8 @@ object Progress {
         if (!Stages.stageDone(w, c, f.stageIdx)) return
         stage.status = 2
         stage.placements = dev.uem.em.model.IntList.of(Stages.placements(w, stage))
+        // The stage's MVP, kept (position-fair; see mvpFrom).
+        if (c.stages.size >= 2) c.stageRows(f.stageIdx).takeIf { it.isNotEmpty() }?.let { stage.mvp = mvpFrom(w, it, stage.placements, fair = true, titleId = c.titleId) }
         val next = c.stages.getOrNull(f.stageIdx + 1)
         if (next != null) {
             val n = if (stage.type == StageType.GROUPS) stage.advance * maxOf(1, stage.groups) else if (stage.advance > 0) stage.advance else stage.placements.size
@@ -1521,32 +1523,47 @@ object Progress {
 
     /**
      * Competition MVP, as event awards go: a player of a team that went deep (the top four of the final
-     * standings, the top two in events with few teams), who played most of his team's games, by average
+     * standings, the top two in events with few teams), who played most of their team's games, by average
      * rating with a bonus for the placing — never a player whose team went out early.
      */
-    fun mvpOf(c: Competition): Int = mvpFrom(c.pstats, c.placements)
+    fun mvpOf(w: World, c: Competition): Int = mvpFrom(w, c.pstats, c.placements, fair = true, titleId = c.titleId)
 
     /**
      * A stage's MVP (once the stage is over): the best rating per game among regular players of the teams that went
      * deepest in that stage, as for the competition MVP. -1 when the stage has no stats (older saves) or is not over.
+     * Kept when the stage ends; stages that ended before stage MVPs were kept are chosen again by the rule of the
+     * time (the raw best average), so an existing career's history does not change.
      */
     fun stageMvp(w: World, c: Competition, si: Int): Int {
         if (si >= c.stages.size || !(c.done || c.current > si)) return -1
+        c.stages[si].mvp.takeIf { it != -2 }?.let { return it }
         val rows = c.stageRows(si)
         if (rows.isEmpty()) return -1
-        return mvpFrom(rows, Stages.placements(w, c.stages[si]))
+        return mvpFrom(w, rows, Stages.placements(w, c.stages[si]), fair = false)
     }
 
-    private fun mvpFrom(stats: Map<Int, dev.uem.em.model.CompStats>, order: List<Int>): Int {
+    /**
+     * [fair]: each candidate measured against the regulars of their own position (FairAward), so supports and junglers
+     * (whose averages run higher over many games) no longer take most event MVPs, with the game's running correction
+     * by position ([titleId]; the award is tallied, so only where it is given); false: the raw best average, the rule
+     * for stages that ended before (their MVPs are not kept and are chosen again when shown).
+     */
+    private fun mvpFrom(w: World, stats: Map<Int, dev.uem.em.model.CompStats>, order: List<Int>, fair: Boolean, titleId: String? = null): Int {
         if (stats.isEmpty()) return -1
         val deep = if (order.size >= 6) 4 else 2
         val rank = HashMap<Int, Int>().also { m -> order.forEachIndexed { i, t -> m.putIfAbsent(t, i) } }
         val teamGp = HashMap<Int, Int>().also { m -> for (st in stats.values) m[st.teamId] = maxOf(m[st.teamId] ?: 0, st.gp) }
         fun bonus(r: Int) = when (r) { 0 -> 0.12; 1 -> 0.07; 2, 3 -> 0.03; else -> 0.0 }
-        val pool = stats.entries.filter { (_, st) -> st.gp > 0 && (rank[st.teamId] ?: 99) < deep && st.gp * 10 >= (teamGp[st.teamId] ?: 0) * 6 }
+        fun regular(st: dev.uem.em.model.CompStats) = st.gp > 0 && st.gp * 10 >= (teamGp[st.teamId] ?: 0) * 6
+        val pool = stats.entries.filter { (_, st) -> regular(st) && (rank[st.teamId] ?: 99) < deep }
             .ifEmpty { stats.entries.filter { it.value.gp > 0 && (rank[it.value.teamId] ?: 99) < deep } }
             .ifEmpty { stats.entries.filter { it.value.gp > 0 } }
-        return pool.maxByOrNull { (_, st) -> st.r / st.gp + bonus(rank[st.teamId] ?: 99) }?.key ?: -1
+        if (!fair) return pool.maxByOrNull { (_, st) -> st.r / st.gp + bonus(rank[st.teamId] ?: 99) }?.key ?: -1
+        fun cand(pid: Int, st: dev.uem.em.model.CompStats, withBonus: Boolean) =
+            FairAward.Cand(pid, w.players.getOrNull(pid)?.mainRole, st.r / st.gp, if (withBonus) bonus(rank[st.teamId] ?: 99) else 0.0)
+        // Each position's standard comes from every regular of the event (all teams), not only the deep runs.
+        val ref = stats.entries.filter { regular(it.value) }.map { (pid, st) -> cand(pid, st, false) }
+        return FairAward.pick(pool.map { (pid, st) -> cand(pid, st, true) }, ref, w, titleId)
     }
 
     fun finish(w: World, c: Competition) {
@@ -1560,7 +1577,7 @@ object Progress {
             w.teams[champ].trophies.add(Trophy(c.season, c.id, c.name))
             if (c.tier != CompTier.CHALLENGER) w.news.add(dev.uem.em.model.News(w.day, "${w.teams[champ].name} win ${c.name}", "${w.teams[champ].name} are champions of ${c.name}.", listOf(champ)))
         }
-        c.mvp = mvpOf(c)
+        c.mvp = mvpOf(w, c)
         dev.uem.em.mgmt.Economy.onCompetitionFinished(w, c)
         if (c.name.startsWith(Season.EWC)) Season.ewcClubPayout(w, c.season)
         dev.uem.em.mgmt.Career.onCompetitionFinished(w, c)

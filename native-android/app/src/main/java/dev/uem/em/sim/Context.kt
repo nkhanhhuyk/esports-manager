@@ -201,6 +201,9 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
             // Each position's spread of ratings before scaling (see [spreadScale]).
             val sd = w.ratingCal["${t.id}|sd"]?.takeIf { it.size == n } ?: DoubleArray(n) { SD0 }.also { w.ratingCal["${t.id}|sd"] = it }
             val sc = spreadScale(sd) ?: return
+            // Each position's average rating in won and lost games (before the correction of [resultShift]).
+            val wl = w.ratingCal["${t.id}|wl"]?.takeIf { it.size == 2 * n } ?: DoubleArray(2 * n) { if (it < n) 1.0 + WIN_BONUS else 1.0 - WIN_BONUS }.also { w.ratingCal["${t.id}|wl"] = it }
+            val shift = resultShift(wl, n)
             for (g in games) for (l in g.lines) {
                 val slot = t.lineup.indexOf(l.roleId)
                 if (slot < 0) continue
@@ -208,7 +211,30 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
                 val bonus = if (g.winner >= 0) (if (l.team == g.winner) WIN_BONUS else -WIN_BONUS) else 0.0
                 val dev = (l.rating - 1.0 - bonus) / sc[slot]
                 sd[slot] = (sd[slot] + 0.01 * (dev * dev - sd[slot])).coerceIn(0.002, 0.5)
+                if (g.winner >= 0) {
+                    val won = l.team == g.winner
+                    val j = if (won) slot else n + slot
+                    val before = l.rating + (if (won) shift[slot] else -shift[slot])
+                    wl[j] += 0.01 * (before - wl[j])
+                }
             }
+        }
+
+        /**
+         * Every position's rating rides on the result by the same amount. A support's or jungler's rating rose far more in
+         * wins than a carry's (assists and kill participation follow the team's kills, and few of their kills come in
+         * defeats), so over a season the supports and junglers of winning teams topped the rating tables (League of
+         * Legends: 21 of the 30 best season averages). Each position's gap between won and lost games is brought to the
+         * average gap: half the difference comes off its wins and is added to its losses (its average stays the same).
+         * On by default; UEM_WL_EQ=0 turns it off (measurements).
+         */
+        @JvmField var WL_EQ = System.getenv("UEM_WL_EQ")?.let { it != "0" } ?: true
+
+        private fun resultShift(wl: DoubleArray?, n: Int): DoubleArray {
+            if (!WL_EQ || wl == null || wl.size != 2 * n) return DoubleArray(n)
+            val gaps = DoubleArray(n) { wl[it] - wl[n + it] }
+            val g = gaps.average()
+            return DoubleArray(n) { ((gaps[it] - g) / 2).coerceIn(-0.08, 0.08) }
         }
 
         private const val SD0 = 0.04
@@ -299,10 +325,14 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
         val avg = vals.sum() / maxOf(1, vals.size)
         // Every position's spread of ratings is the same (see [spreadScale]).
         val sc = if (norm != null) spreadScale(metaWorld?.ratingCal?.get("${t.id}|sd")?.takeIf { it.size == t.lineup.size }) else null
+        // The same dependence on the result for every position (see [WL_EQ]).
+        val shift = if (norm != null && winner >= 0) resultShift(metaWorld?.ratingCal?.get("${t.id}|wl"), t.lineup.size) else null
         lines.forEachIndexed { i, l ->
+            val slot = t.lineup.indexOf(l.roleId)
             val bonus = if (winner >= 0) (if (l.team == winner) WIN_BONUS else -WIN_BONUS) else 0.0
-            val k = sc?.getOrNull(t.lineup.indexOf(l.roleId)) ?: 1.0
-            l.rating = (clamp(1.0 + 0.65 * (vals[i] / avg - 1) * k + bonus, 0.15, 2.8) * 100).roundToInt() / 100.0
+            val k = sc?.getOrNull(slot) ?: 1.0
+            val sh = shift?.getOrNull(slot)?.let { if (l.team == winner) -it else it } ?: 0.0
+            l.rating = (clamp(1.0 + 0.65 * (vals[i] / avg - 1) * k + bonus + sh, 0.15, 2.8) * 100).roundToInt() / 100.0
         }
     }
 }

@@ -70,7 +70,10 @@ Phones are slower per core but have 6–8 cores, which the native app uses.
   staff, contracts); market (free agents, transfer list, shortlist, search, offers, history);
   finances (breakdowns, balance chart, 12-month forecast, ledger); history (champions, GOAT
   rankings, Hall of Fame, dynasties, retired); world (games, national scenes, rankings,
-  organisations); player comparison; schedule calendar; inbox filters; board objectives.
+  organisations, staff, and Transfers: every move of every season by game, with Year, Split and
+  League dropdowns: transfers between clubs, free agents signing, contracts ending and releases
+  to free agency, loans, trades and academy promotions); player comparison; schedule calendar;
+  inbox filters; board objectives.
 
 * **Your job and your staff**: start as Head Coach & GM, Head Coach, General Manager, Sporting
   Director, Owner (no board) or Commissioner (sandbox); the staff run whatever your job does not

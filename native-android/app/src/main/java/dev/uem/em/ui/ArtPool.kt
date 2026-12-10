@@ -241,13 +241,19 @@ object ArtPool {
     fun duotone(dark: Color, light: Color): ColorFilter = ColorFilter.colorMatrix(ColorMatrix(duotoneMatrix(dark, light)))
 }
 
-/** A bundled picture filling [size] (cropped to a square), or [own] when it cannot be shown. */
+/**
+ * A bundled picture filling [size] (cropped to a square). The game's own drawn picture ([own]) shows while the
+ * painted one loads, and stays when it cannot be shown; once the painted picture is in, the drawn one is dropped.
+ */
 @Composable
 fun PoolPic(path: String, size: Dp, filter: ColorFilter? = null, mirror: Boolean = false, own: @Composable () -> Unit) {
     var failed by remember(path) { mutableStateOf(false) }
+    var loaded by remember(path) { mutableStateOf(false) }
     if (failed) { own(); return }
     Box(Modifier.size(size)) {
+        if (!loaded) own()
         AsyncImage(model = ArtPool.uri(path), contentDescription = null, contentScale = ContentScale.Crop, colorFilter = filter,
-            modifier = Modifier.size(size).then(if (mirror) Modifier.graphicsLayer(scaleX = -1f) else Modifier), onError = { failed = true })
+            modifier = Modifier.size(size).then(if (mirror) Modifier.graphicsLayer(scaleX = -1f) else Modifier),
+            onSuccess = { loaded = true }, onError = { failed = true })
     }
 }

@@ -120,7 +120,63 @@ object RoleMeta {
         return listOfNotNull(m.getOrNull(4)?.takeIf { it.startsWith("top-") }, if (m.firstOrNull() == "top-carry") "top-carry" else null).joinToString(",")
     }
 
+    /** Every role meta in force for the draft (carry, jungle, support, mid, top, pace; the bot lane is passed apart): see [posBias]. */
+    fun drafting(w: World?, titleId: String): String = current(w, titleId).dropLast(1).joinToString(",")
+
     private val TANK = Regex("tank|guardian|vanguard|defender", RegexOption.IGNORE_CASE)
+    private val ASSASSIN = Regex("assassin", RegexOption.IGNORE_CASE)
+    private val ENCHANTER = Regex("support|enchanter|healer|catalyst", RegexOption.IGNORE_CASE)
+
+    /**
+     * How much the role metas in force ([metas]: options, comma-separated, as [drafting] gives them) favour [c] in
+     * position [pos] (added to the draft's preference score; the bot slot takes [botBias]). Junglers: gankers (assassins,
+     * fighters; early and pick styles), farmers (damage dealers who scale), control junglers (tanks, fighters; teamfight),
+     * carry junglers. Supports: engage tanks, enchanters who babysit, roamers (early, pick). Mids: roaming assassins,
+     * control mages (poke, teamfight), utility picks, carries. Top: [topBias]. The pace of games favours early, scaling or
+     * teamfight characters in every position. What the patch notes announce is what teams draft.
+     */
+    fun posBias(metas: String, pos: String, c: CharDef): Double {
+        if (metas.isEmpty()) return 0.0
+        val m = metas.split(',')
+        fun st(k: String) = ((c.styles[k] ?: 5.0) - 5.0) / 10.0
+        val tank = isA(c, TANK); val enchanter = isA(c, ENCHANTER) && !tank; val assassin = isA(c, ASSASSIN); val mage = isA(c, MAGE)
+        val mm = isA(c, MARKSMAN); val fighter = isA(c, FIGHTER) && !assassin
+        val damage = !tank && !enchanter && (assassin || mage || mm || fighter)
+        var v = 0.0
+        when (pos) {
+            JUNGLE -> {
+                if ("jungle-gank" in m) v += (if (assassin || fighter) 0.12 else 0.0) + (st("early") + st("pick")) * 0.4
+                if ("jungle-farm" in m) v += (if (damage) 0.1 else 0.0) + st("scaling") * 0.5
+                if ("jungle-control" in m) v += (if (tank || fighter) 0.12 else 0.0) + st("teamfight") * 0.4
+                if ("jungle-carry" in m) v += if (damage) 0.18 else if (tank) -0.12 else 0.0
+            }
+            SUPPORT -> {
+                if ("support-engage" in m) v += if (tank) 0.24 else if (enchanter) -0.06 else 0.0
+                if ("support-babysit" in m) v += if (enchanter) 0.24 else if (tank) -0.04 else 0.0
+                if ("support-roam" in m) v += (if (tank || assassin || fighter) 0.08 else 0.0) + (st("early") + st("pick")) * 0.4
+            }
+            MID -> {
+                if ("mid-roam" in m) v += (if (assassin) 0.16 else 0.0) + (st("early") + st("pick")) * 0.35
+                if ("mid-control" in m) v += (if (mage) 0.12 else 0.0) + (st("poke") + st("teamfight")) * 0.3
+                if ("mid-support" in m) v += if (enchanter || tank) 0.24 else if (mage) 0.04 + st("teamfight") * 0.3 else -0.05
+                if ("mid-carry" in m) v += (if (damage) 0.12 else 0.0) + st("scaling") * 0.3
+            }
+            TOP -> v += topBias(metas, c)
+        }
+        if ("early-skirmish" in m) v += st("early") * 0.25
+        if ("scaling" in m) v += st("scaling") * 0.25
+        if ("objective-control" in m) v += st("teamfight") * 0.2
+        return v
+    }
+
+    /**
+     * Whether [c] is the kind of character the role meta in force asks for in position [pos] (tier lists, draft notes):
+     * in a marksman bot-lane meta, the marksmen.
+     */
+    fun fitsMeta(metas: String, botMeta: String, pos: String, c: CharDef): Boolean =
+        if (pos == BOT && botMeta == "bot-marksman") isA(c, MARKSMAN)
+        else (if (pos == BOT) botBias(botMeta, c) else posBias(metas, pos, c) - posBias(metas.split(',').filter { it in PACE }.joinToString(","), pos, c)) >= 0.1
+    private val PACE = setOf("early-skirmish", "scaling", "objective-control")
 
     /** What the top laner drafts under the top metas: carries when the top side carries, tanks, bruisers or split-pushers by the top meta. */
     fun topBias(top: String, c: CharDef): Double {

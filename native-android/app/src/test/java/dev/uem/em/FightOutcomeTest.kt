@@ -26,7 +26,9 @@ class FightOutcomeTest {
         val problems = ArrayList<String>()
         val n = System.getenv("UEM_FIGHT_GAMES")?.toIntOrNull() ?: 400
         val phase = HashMap<String, Array<IntArray>>()
+        val only = System.getenv("UEM_FIGHT_TITLES")?.split(",")?.map { it.trim() }?.toSet()
         for ((k, id) in listOf("mlbb", "wildrift", "hok", "lol", "dota2").withIndex()) {
+            if (only != null && id !in only) continue
             val t = Catalogue.get(id)
             val comp = w.comps.first { it.titleId == id && it.tier == CompTier.LEAGUE && it.circuit.isBlank() }
             val teams = w.teams.filter { it.titleId == id && it.active && it.kind.isEmpty() && it.nationalOf.isEmpty() && it.parentId < 0 && it.roster.size >= t.teamSize }.sortedByDescending { it.elo }.take(16)

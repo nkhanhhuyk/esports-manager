@@ -32,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.List
@@ -687,6 +688,7 @@ fun MoreScreen(vm: GameVm, w: World) {
             MoreEntry("Teams", "All leagues and teams, team directory", Icons.Rounded.AccountCircle, Screen.Teams),
             MoreEntry("Players", "Search, filter and compare every player", Icons.Rounded.Face, Screen.Players, Ui.accent2),
             MoreEntry("Staff", "Every coach, analyst, scout and support staff member: clubs, ability, titles", Icons.Rounded.Person, Screen.StaffDir, Ui.win),
+            MoreEntry("Transfers", "Transfer history by game, year, split and league: moves, free agents signed, contracts ended", Icons.AutoMirrored.Rounded.ArrowForward, Screen.Transfers, Ui.accent2),
             MoreEntry("Stats hub", "Leaderboards, records, head-to-head, season preview & review", Icons.AutoMirrored.Rounded.List, Screen.Stats, Ui.gold),
             MoreEntry("World rankings", "Club and organisation rankings, countries and territories, from results", Icons.Rounded.Star, Screen.Rankings, Ui.gold),
             MoreEntry("World", "Games, national scenes, global rankings, organisations", Icons.Rounded.Place, Screen.World, Ui.win),

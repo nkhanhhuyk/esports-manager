@@ -140,7 +140,9 @@ object Nations {
         val (gap, trust) = when {
             team == null -> -4.0 to 0.6
             team.kind.isNotEmpty() -> -12.0 to 0.3
-            team.parentId >= 0 -> -7.0 to 0.5
+            // An academy: big scores against other second teams say little (a strong nation calls academy players only when
+            // they are clearly better than its tier-1 players at the position).
+            team.parentId >= 0 -> -11.0 to 0.3
             else -> when (w.leagues.getOrNull(team.leagueId)?.tier ?: 3) { 1 -> 0.0 to 1.0; 2 -> -6.0 to 0.5; else -> -9.0 to 0.4 }
         }
         val reg = team?.let { regionGap(w, it) } ?: 0.0

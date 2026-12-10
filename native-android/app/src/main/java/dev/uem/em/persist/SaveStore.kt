@@ -306,8 +306,8 @@ class SaveStore(private val root: File) {
     /** Older saves: Nations Cup events not started yet take the Nations Cup draft rule (they used the mid-season event's). */
     private fun fixUp(w: World) {
         for (c in w.comps) if (c.status == 0 && dev.uem.em.comp.Fearless.scopeOf(c) == "nations") dev.uem.em.comp.Fearless.assign(w, dev.uem.em.titles.Catalogue.get(c.titleId), c)
-        // Event MVPs of older saves were sometimes players whose team went out early: chosen again by the current rule.
-        for (c in w.comps) if (c.status == 2 && c.pstats.isNotEmpty() && c.placements.isNotEmpty()) c.mvp = dev.uem.em.comp.Progress.mvpOf(c)
+        // (Event MVPs used to be chosen again here at every load, by the rule of the time. No longer: the events'
+        // MVPs are now position-fair for events that end from now on, and the ones already awarded stay as they were.)
         // Finished events' player stats and players' lines of finished seasons packed (the same numbers in a fraction
         // of the memory; most were packed while reading).
         for (c in w.comps) if (c.status == 2) c.packStats()

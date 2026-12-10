@@ -215,8 +215,14 @@ object AiArt {
 @Composable
 fun AiOr(kind: String, id: String?, size: Dp, pool: String? = null, own: @Composable () -> Unit) {
     val f = remember(kind, id, AiArt.revision) { id?.let { AiArt.file(kind, it) } }
+    var loaded by remember(f) { androidx.compose.runtime.mutableStateOf(false) }
+    var failed by remember(f) { androidx.compose.runtime.mutableStateOf(false) }
     when {
-        f != null -> Box(Modifier.size(size)) { AsyncImage(model = f, contentDescription = id, contentScale = ContentScale.Crop, modifier = Modifier.size(size)) }
+        // The game's own drawn picture shows until the AI picture is in (and stays if it cannot be read).
+        f != null && !failed -> Box(Modifier.size(size)) {
+            if (!loaded) { if (pool != null) PoolPic(pool, size, own = own) else own() }
+            AsyncImage(model = f, contentDescription = id, contentScale = ContentScale.Crop, modifier = Modifier.size(size), onSuccess = { loaded = true }, onError = { failed = true })
+        }
         pool != null -> PoolPic(pool, size, own = own)
         else -> own()
     }

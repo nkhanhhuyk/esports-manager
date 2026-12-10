@@ -224,29 +224,59 @@ object TierList {
      * A past patch: its balance state (the first [k] patches of the game, as the engines used it then) and
      * what was picked, won and banned on that patch. Null = the live view (current patch, this season's results).
      */
-    class View(val patch: Patch, val use: Map<String, IntArray>, val k: Int, val season: Int, val day: Int)
+    class View(val patch: Patch, val use: Map<String, IntArray>, val k: Int, val season: Int, val day: Int,
+               /** The role metas in force on that patch (RoleMeta groups, comma-separated; empty for old records). */
+               val roleMetas: String = "")
 
     /** The view for a game's patch record (null for the current patch: the live tier list). */
     fun view(w: World, t: TitleDef, rec: dev.uem.em.model.PatchRec?): View? {
         val mine = w.patches.filter { it.titleId == t.id }
         if (rec == null || rec === mine.lastOrNull()) return null
         val k = mine.indexOf(rec) + 1
-        return View(dev.uem.em.mgmt.PatchState.patchAt(w, t, k), dev.uem.em.mgmt.PatchState.usage(w, rec, t.id), k, dev.uem.em.mgmt.PatchState.seasonOf(rec), rec.day)
+        return View(dev.uem.em.mgmt.PatchState.patchAt(w, t, k), dev.uem.em.mgmt.PatchState.usage(w, rec, t.id), k, dev.uem.em.mgmt.PatchState.seasonOf(rec), rec.day, rec.roleMetas)
     }
 
-    private fun usage(w: World, key: String, at: View? = null): IntArray? = if (at != null) at.use[key]?.takeIf { it[0] + it[2] >= 3 }
+    /**
+     * The live tier list reads the current patch's games once there are enough of them (25 games' worth of picks):
+     * the season's totals mixed every earlier patch in, so a character nerfed weeks ago stayed on top.
+     */
+    private fun liveUse(w: World, t: TitleDef): Map<String, IntArray>? {
+        val m = dev.uem.em.mgmt.PatchState.usage(w, null, t.id)
+        return m.takeIf { u -> u.entries.sumOf { (k, v) -> if ('|' in k) 0 else v[0] } >= t.teamSize * 2 * 25 }
+    }
+
+    private fun usage(w: World, key: String, at: View? = null, live: Map<String, IntArray>? = null): IntArray? = if (at != null) at.use[key]?.takeIf { it[0] + it[2] >= 3 }
+        else if (live != null) live[key]?.takeIf { it[0] + it[2] >= 3 }
         else w.charStats["${w.season}|$key"]?.takeIf { it[0] + it[2] >= 3 } ?: w.charStats["${w.season - 1}|$key"]?.takeIf { it[0] + it[2] >= 3 }
 
     private fun usageNote(u: IntArray?) = if (u == null) "" else "${u[0]} games, ${if (u[0] > 0) "${100 * u[1] / u[0]}% wins" else "—"}${if (u[2] > 0) ", ${u[2]} bans" else ""}"
 
-    fun charScore(w: World, t: TitleDef, patch: Patch, c: CharDef, mapId: String? = null, at: View? = null): Pair<Double, String> {
+    /**
+     * A character's tier score: its patch strength, the strategies the patch favours that it is built for, how well it
+     * fits the role meta of the position (role views: "Support engage meta" lifts engage tanks), and what pro play made
+     * of it on the patch (win rate and presence; presence counts less than it did, so the list follows the patch rather
+     * than the most practised characters).
+     */
+    fun charScore(w: World, t: TitleDef, patch: Patch, c: CharDef, mapId: String? = null, at: View? = null, role: RoleDef? = null,
+                  live: Map<String, IntArray>? = null, metas: List<String>? = null): Pair<Double, String> {
         val meta = patch.charMeta[c.id] ?: 0.0
-        val u = usage(w, if (mapId != null) "$mapId|${c.id}" else c.id, at)
+        val u = usage(w, if (mapId != null) "$mapId|${c.id}" else c.id, at, live)
         var score = meta
+        var st = 0.0
+        for ((k, m) in patch.styles) st += (m - 1.0) * ((c.styles[k] ?: 5.0) - 5.0) / 5.0
+        score += st * 6
+        if (role != null && t.isMoba && !metas.isNullOrEmpty()) {
+            val pos = dev.uem.em.titles.RoleMeta.pos(role.id)
+            score += 8 * (if (pos == dev.uem.em.titles.RoleMeta.BOT) dev.uem.em.titles.RoleMeta.botBias(metas.getOrNull(6) ?: "bot-marksman", c)
+                else dev.uem.em.titles.RoleMeta.posBias(metas.take(6).joinToString(","), pos, c))
+        }
         if (u != null) {
             val wr = if (u[0] > 0) u[1].toDouble() / u[0] else 0.5
             val conf = minOf(1.0, (u[0] + u[2]) / 20.0)
-            score += ((wr - 0.5) * 8 + ln(1.0 + u[0] + u[2]) * 0.6) * conf
+            // Pro results count within limits (win rates past 30-70% and presence count no further than a tier's worth):
+            // a character the patch made weak does not reach the top tiers on a hot streak or because many players are
+            // comfortable on it.
+            score += (((wr - 0.5) * 8).coerceIn(-1.6, 1.6) + ln(1.0 + u[0] + u[2]) * 0.3) * conf
         }
         if (mapId != null) score += mapAffinity(w, t, c.id, mapId, at?.k)
         return score to usageNote(u)
@@ -279,7 +309,9 @@ object TierList {
         // A past patch: not the characters released after it (by day; older saves only know the season).
         val later = if (at == null) emptySet() else w.customChars.filter { it.titleId == t.id && (if (it.day > 0) it.day > at.day else it.season > at.season) }.map { it.id }.toSet()
         val pool = t.characters.filter { (role == null || it.fits(role)) && (cls == null || cls in classesOf(it)) && it.id !in later }
-        return tiers(pool.map { c -> val (s, n) = charScore(w, t, patch, c, mapId, at); Entry(c.id, c.name, s, n) })
+        val live = if (at == null) liveUse(w, t) else null
+        val metas = if (!t.isMoba) null else if (at != null) at.roleMetas.split(',').filter { it.isNotBlank() }.takeIf { it.size == 7 } else dev.uem.em.titles.RoleMeta.current(w, t.id)
+        return tiers(pool.map { c -> val (s, n) = charScore(w, t, patch, c, mapId, at, role, live, metas); Entry(c.id, c.name, s, n) })
     }
 
     /** Weapon strength from its stats within its category, plus patch changes. */

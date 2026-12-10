@@ -181,7 +181,7 @@ object Scrims {
         team.lineup.forEachIndexed { i, pid ->
             if (pid < 0 || i >= t.lineupRoles.size) return@forEachIndexed
             val p = w.players[pid]
-            val all = Draft.prefs(t, patch, p, i, team.style, dev.uem.em.titles.RoleMeta.bot(w, t.id)).filter { it.id !in used }
+            val all = Draft.prefs(t, patch, p, i, team.style, dev.uem.em.titles.RoleMeta.bot(w, t.id), dev.uem.em.titles.RoleMeta.drafting(w, t.id)).filter { it.id !in used }
             val cands = all.take(7)
             if (cands.isEmpty()) return@forEachIndexed
             // Scrims are for experimenting: early in a patch (little scrim data for this player's pool) a third of the

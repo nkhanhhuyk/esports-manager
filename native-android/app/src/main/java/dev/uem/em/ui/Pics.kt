@@ -99,20 +99,27 @@ object Pics {
 fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, color: Color = Color(0xFF2B3550), filter: androidx.compose.ui.graphics.ColorFilter? = null, fallback: (@Composable () -> Unit)? = null) {
     val shape = if (round) CircleShape else RoundedCornerShape(6.dp)
     var attempt by remember(url) { mutableStateOf(0) }
+    // Until the picture is in, the game's own drawn one shows in its place (and stays if the picture never comes).
+    var loaded by remember(url) { mutableStateOf(false) }
     val stored = remember(url) { PictureStore.local(url) }
+    @Composable fun own() {
+        if (fallback != null) fallback() else
+        Text(label.filter { it.isLetterOrDigit() }.take(2).uppercase(), color = Color(0xFFDDE3F0), fontSize = (size.value * 0.38).sp)
+    }
     // One image for accessibility and tests: a placeholder's initials are part of the picture.
     Box(Modifier.size(size).clip(shape).background(color).clearAndSetSemantics { contentDescription = label; role = androidx.compose.ui.semantics.Role.Image }, contentAlignment = Alignment.Center) {
         if (stored != null && attempt == 0) {
             // Downloaded for good (Settings → Pictures): shown with or without internet.
-            AsyncImage(model = stored, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.size(size), colorFilter = filter, onError = { attempt = 1 })
+            if (!loaded) own()
+            AsyncImage(model = stored, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.size(size), colorFilter = filter, onSuccess = { loaded = true }, onError = { attempt = 1 })
         } else if (url == null || attempt > 1 || !Pics.online) {
-            if (fallback != null) fallback() else
-            Text(label.filter { it.isLetterOrDigit() }.take(2).uppercase(), color = Color(0xFFDDE3F0), fontSize = (size.value * 0.38).sp)
+            own()
         } else {
             // First try: the usual address (the proxy for hotlink-protected or very large pictures); second: the other one.
             val first = Pics.display(url)
             val shown = if (attempt == 0) first else if (first == url) Pics.proxied(url) else url
-            AsyncImage(model = shown, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.size(size), colorFilter = filter, onError = { attempt++ })
+            if (!loaded) own()
+            AsyncImage(model = shown, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.size(size), colorFilter = filter, onSuccess = { loaded = true }, onError = { attempt++ })
         }
     }
 }

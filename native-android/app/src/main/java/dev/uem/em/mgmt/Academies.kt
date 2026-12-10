@@ -150,6 +150,69 @@ object Academies {
     /** The level an academy of this club scouts for (its main team's strength, less a development gap). */
     private fun level(w: World, academy: Team) = clamp((parent(w, academy)?.let { Lineups.strength(w, it) } ?: 60.0) - 13, 38.0, 68.0)
 
+    private val barCache = HashMap<String, Pair<Int, Double>>()
+
+    /**
+     * The ability of a tier-1 starter in the region of an academy (or of a main team): across the clubs of its top
+     * league, the average of each club's weakest starter (worked out once a day). A young player at or above it is a
+     * senior player: academies do not sign him, and one already in an academy moves up (promoted, or sold).
+     */
+    @Synchronized fun seniorBar(w: World, team: Team): Double {
+        val home = parent(w, team) ?: team
+        var lg = w.leagues.getOrNull(home.leagueId) ?: return 99.0
+        var hops = 0
+        while (lg.tier > 1 && hops++ < 4) lg = w.leagues.getOrNull(lg.upperId) ?: break
+        val key = "${System.identityHashCode(w)}|${lg.id}"
+        barCache[key]?.takeIf { it.first == w.day }?.let { return it.second }
+        val weakest = lg.teamIds.mapNotNull { w.teams.getOrNull(it) }.filter { it.active && it.parentId < 0 && it.kind.isEmpty() }
+            .mapNotNull { tm -> tm.lineup.mapNotNull { pid -> w.players.getOrNull(pid)?.takeIf { !it.retired }?.ca }.takeIf { it.isNotEmpty() }?.minOrNull() }
+        val bar = if (weakest.size >= 4) weakest.average() else 99.0
+        if (barCache.size > 200) barCache.clear()
+        barCache[key] = w.day to bar
+        return bar
+    }
+
+    /**
+     * Transfer windows, AI clubs: an academy player clearly better than the main team's starter at his position is
+     * promoted (the starter he replaces stays as a substitute, or goes down to the academy if he is young enough, or
+     * is listed when the roster is full). An academy player of tier-1 level who is not better than the starter is
+     * listed, so a club where he would start can buy him (good players do not sit in second teams).
+     */
+    fun aiMoveUp(w: World, team: Team): Boolean {
+        if (w.isUserTeam(team.id) || isAcademy(team) || team.kind.isNotEmpty() || team.nationalOf.isNotEmpty()) return false
+        val academy = of(w, team) ?: return false
+        val t = Catalogue.get(team.titleId)
+        val fits = Imports.fitter(w, team)
+        val lineup = team.lineup.ifEmpty { Lineups.auto(w, team) }
+        val bar = seniorBar(w, team)
+        var moved = false
+        for ((slot, role) in t.lineup.withIndex()) {
+            val starter = w.players.getOrNull(lineup.getOrElse(slot) { -1 })?.takeIf { it.teamId == team.id && (it.mainRole == role || it.roles.getOrNull(1) == role) }
+            val best = academy.roster.mapNotNull { w.players.getOrNull(it) }
+                .filter { it.mainRole == role && it.loanFrom < 0 && it.callUpFrom < 0 && !it.retired && Lineups.available(w, it) && PlayerGen.age(it, w.day) >= t.minAge }
+                .maxByOrNull { it.ca } ?: continue
+            if (starter == null || best.ca >= starter.ca + 2.5) {
+                if (!fits(best)) continue
+                academy.roster.remove(best.id)
+                academy.lineup = academy.lineup.map { if (it == best.id) -1 else it }.toMutableList()
+                join(w, best, team, "promoted")
+                best.listed = false
+                w.news.add(dev.uem.em.model.News(w.day, "${team.name} promote ${best.handle}", "${best.handle} moves up from ${academy.name} to ${team.name}" + (starter?.let { " ahead of ${it.handle}" } ?: "") + ".", listOf(team.id)))
+                // The starter he replaces: a young one goes down to the academy, else he stays as a substitute (listed when the roster is full).
+                if (starter != null && team.roster.size > t.teamSize + 3) {
+                    if (canSign(w, starter) && academy.roster.size < Deals.maxRoster(academy.titleId) && Imports.blocks(w, academy, starter) == null) {
+                        team.roster.remove(starter.id)
+                        team.lineup = team.lineup.map { if (it == starter.id) -1 else it }.toMutableList()
+                        join(w, starter, academy, "demoted")
+                    } else starter.listed = true
+                }
+                moved = true
+            } else if (best.ca >= bar && !best.listed) best.listed = true
+        }
+        if (moved) { team.lineup = Lineups.auto(w, team); academy.lineup = Lineups.auto(w, academy); team.lineupSig = 0; academy.lineupSig = 0 }
+        return moved
+    }
+
     /** Young unsigned players of a position on the academy's ladder (its region's servers), best prospects first (as its scouts see them). */
     fun ladderProspects(w: World, academy: Team, role: String?, pool: List<Player>? = null): List<Player> {
         val regs = GameData.expand(academy.region).toSet()
@@ -242,8 +305,10 @@ object Academies {
             // The scouts judge potential (seenPa): a club with good scouts finds the real prospects, a poor one misses some
             // and signs a few who never come good.
             val sd = misread(w, academy.orgId)
+            // A young player already good enough to start in the region's top league is left to the senior clubs.
+            val bar = seniorBar(w, academy)
             val found = ladderProspects(w, academy, role, pool[academy.titleId]).firstOrNull { p ->
-                p.teamId < 0 && (if (weakest != null) seenValue(w, academy.orgId, p, sd) > seenValue(w, academy.orgId, weakest, sd) + 4 else p.ca >= lvl - 6 || seenPa(w, academy.orgId, p, sd) >= lvl + 12)
+                p.teamId < 0 && p.ca < bar && (if (weakest != null) seenValue(w, academy.orgId, p, sd) > seenValue(w, academy.orgId, weakest, sd) + 4 else p.ca >= lvl - 6 || seenPa(w, academy.orgId, p, sd) >= lvl + 12)
             }
             val p = found ?: if (weakest != null) return false else {
                 val c = gen()
@@ -429,7 +494,8 @@ object Academies {
             val regs = GameData.expand(academy.region).toSet()
             val org = w.orgs[academy.orgId]
             val n = if (org.facilities.getOrElse(2) { 3 } >= 6) 2 else 1
-            val pick = byTitle[academy.titleId].orEmpty().filter { it.teamId < 0 && GameData.regionOf(it.nat) in regs }.sortedByDescending { it.pa }.take(n)
+            val bar = seniorBar(w, academy)
+            val pick = byTitle[academy.titleId].orEmpty().filter { it.teamId < 0 && it.ca < bar && GameData.regionOf(it.nat) in regs }.sortedByDescending { it.pa }.take(n)
             for (p in pick) {
                 join(w, p, academy, "youth")
                 p.contractEnd = w.season + 2

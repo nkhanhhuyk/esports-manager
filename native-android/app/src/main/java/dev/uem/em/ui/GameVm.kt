@@ -82,6 +82,8 @@ sealed class Screen {
     data object Business : Screen()
     /** Every coach and staff member of every game (World → Staff). */
     data object StaffDir : Screen()
+    /** The transfer history of every game by year, split and league (World → Transfers). */
+    data object Transfers : Screen()
 }
 
 class Busy(val label: String, val done: Int, val total: Int)
