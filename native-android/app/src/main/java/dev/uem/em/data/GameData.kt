@@ -91,9 +91,13 @@ object GameData {
     fun economy(id: String): Double = expand(id).let { r -> if (r.isEmpty()) 0.5 else r.sumOf { regions[it]!!.economy } / r.size }
     fun regionOf(nat: String) = countries[nat]?.region ?: "NA"
 
-    /** A fictional person's (first, last) names: the country's name pools (see [NameBank]), else its culture's lists. */
+    /**
+     * A fictional person's (first, last) names: the country's name pools (see [NameBank]; men's names), else a British
+     * man's for a code without pools, else (no name bank at all) its culture's lists.
+     */
     fun personName(rng: Rng, nat: String): Pair<String, String> {
         NameBank.person(rng, nat)?.let { return it }
+        NameBank.person(rng, "GB")?.let { return it }
         val c = cultures[countries[nat]?.culture ?: "english"] ?: cultures["english"]!!
         return rng.pick(c.first) to rng.pick(c.last)
     }

@@ -26,8 +26,9 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 | Academy players in national teams (BC7), good players in academies (BC8) | in progress | code changed; not measured over seasons |
 | Winners' deaths and farm gap (BC1) | in progress | engine knobs changed in `33d3f5d`; not re-measured |
 | No blocking pages for squad selections and the season's close (BD2) | done | same world as the old code after a squad naming and a season close (`StepsEquivalenceProbeTest`); `NationsTest`, `SeasonTest`, `ui.SimLoopTest`, `ui.SaveBindingTest`, `ImportRulesTest`, `DayPhaseProbeTest` pass; not seen on a phone |
-| Male-only players and staff (BD4) | todo | plan in `docs/HANDOVER.md` |
-| GOAT / Hall of Fame filter (BE2) | todo | spec in `docs/HANDOVER.md` |
+| Male-only players and staff (BD4) | done | `MaleOnlyTest` (3), `ui.ArtPoolTest` (4), `NamesTest`, `NationsTest` (3), `CircuitTest`, `CountryCircuitTest`, `MgmtTest`, `SeatsTest` pass; not seen on a phone |
+| GOAT / Hall of Fame filter (BE2) | in progress | scoring and scope logic written (`mgmt/LegacyFilter.kt`, not committed); UI and tests to do |
+| Agent skills for every coding agent (BF1) | done | `.agents/skills/` (82 skills + router), `AGENTS.md` §9 |
 | Collaboration docs (BE1) | done | this folder, `AGENTS.md`, `CLAUDE.md` |
 
 ## Builds

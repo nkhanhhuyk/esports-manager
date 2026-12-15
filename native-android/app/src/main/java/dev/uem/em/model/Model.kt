@@ -167,6 +167,8 @@ class World(
     var newsArchive: MutableList<NewsBlock> = ArrayList(),
     /** Solo queue weekly snapshots from two or more seasons ago, packed per game and season (see SoloArchive). */
     var soloArchive: MutableList<SoloPack> = ArrayList(),
+    /** Men-only conversion of an older save done (see mgmt.MaleOnly; 0: not yet). */
+    var maleFix: Int = 0,
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

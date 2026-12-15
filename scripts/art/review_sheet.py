@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 out, dest = sys.argv[1], sys.argv[2]
 items = [("char/lol/mage-1", "LoL-style mage"), ("char/hok/mage-1", "HoK-style mage"), ("char/dota2/strength-core-4", "Dota-style strength hero"),
-         ("char/mlbb/marksman-2", "MLBB-style marksman *"), ("face/korea/m-1", "Player: Korea"), ("face/europe/f-1", "Player: Europe"),
+         ("char/mlbb/marksman-2", "MLBB-style marksman *"), ("face/korea/m-1", "Player: Korea"), ("face/europe/m-1", "Player: Europe"),
          ("item/fantasy/physical-cleaver", "Item: ...Cleaver"), ("rune/keystone/onslaught", "Rune: Onslaught"),
          ("weapon/valorant/rifle-harrow", "Valorant gun: Harrow *"), ("logo/wolves", "Club emblem: ...Wolves")]
 cell, lab, cols = 220, 26, 5

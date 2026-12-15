@@ -72,21 +72,17 @@ class ArtPoolTest {
         // Real people never get a painted face, real clubs never a painted emblem.
         assertNull(ArtPool.face(player(1, "Sang-hyeok", "Lee", "KR", real = true)))
         assertNull(ArtPool.logo(Org(1, "T1", "T1", "KR", "KR").also { it.real = true }))
-        // Fictional players: their origin's faces of their gender (mirrored for some, so twice the variety).
+        // Fictional players: their origin's men's faces (mirrored for some, so twice the variety). The game's people are
+        // men: no generated name is a woman's (NameBank.FEMALE), and even a woman's name in an older save shows a man's face.
         val rng = Rng.of("faces")
-        var women = 0; var n = 0
         repeat(400) { i ->
             val (first, last) = NameBank.person(rng, "KR")!!
-            val p = player(1000 + i, first, last, "KR")
-            val f = ArtPool.face(p)!!
-            assertTrue(f.path, f.path.startsWith("face/korea/"))
-            if (f.path.startsWith("face/korea/f-")) women++
-            n++
+            assertTrue("$first $last", NameBank.origin("KR", first, last)?.female == false)
+            val f = ArtPool.face(player(1000 + i, first, last, "KR"))!!
+            assertTrue(f.path, f.path.startsWith("face/korea/m-"))
         }
-        // About a quarter of generated people have women's names (NameBank.FEMALE).
-        val share = women.toDouble() / n
-        println("Korean fictional players with women's names: ${"%.2f".format(share)}")
-        assertTrue("women's share $share", share in 0.15..0.35)
+        assertTrue(NameBank.origin("KR", "Seo-yeon", "Kim")?.female == true)
+        assertTrue(ArtPool.face(player(2000, "Seo-yeon", "Kim", "KR"))!!.path.startsWith("face/korea/m-"))
         assertEquals("korea", ArtPool.regionOf(player(5, "Min-jun", "Kim", "KR")))
         // An organisation named after an animal shows that animal; others a general emblem, consecutive clubs different ones.
         assertEquals("logo/wolves.webp", ArtPool.logo(Org(2, "Crimson Wolves", "CW", "KR", "KR")))
@@ -137,9 +133,11 @@ class ArtPoolTest {
         for ((el, _) in Release.ELEMENT) assertNotNull(el, ArtPool.drake("$el Drake"))
         for (tid in listOf("valorant", "cs2")) for ((cat, names) in Release.GUN_NAMES) for (nm in names)
             assertEquals("weapon/$tid/${slug(cat)}-${slug(nm)}.webp", ArtPool.weapon(tid, "x", nm, cat))
-        // Faces of both genders for every origin; an emblem for every word clubs are named after.
-        for (r in listOf("korea", "china", "japan", "sea", "south-asia", "mena", "europe", "latam", "africa")) for (g in listOf("m", "f"))
-            assertTrue("face/$r/$g", paths.any { it.startsWith("face/$r/$g-") })
+        // Men's faces for every origin and no women's (never shown: the game's people are men); an emblem for every word
+        // clubs are named after.
+        for (r in listOf("korea", "china", "japan", "sea", "south-asia", "mena", "europe", "latam", "africa"))
+            assertTrue("face/$r/m", paths.any { it.startsWith("face/$r/m-") })
+        assertTrue(paths.none { it.startsWith("face/") && it.substringAfterLast('/').startsWith("f-") })
         val words = Json.parseToJsonElement(TestData.source.read("gamedata.json")).jsonObject["orgWords"]!!.jsonObject["b"]!!.jsonArray.map { it.jsonPrimitive.content.lowercase() }
         val generic = setOf("esports", "gaming", "squad", "unit")
         for (wd in words) if (wd !in generic) assertTrue("logo/$wd", "logo/$wd.webp" in paths)

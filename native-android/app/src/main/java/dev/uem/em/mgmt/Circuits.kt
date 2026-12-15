@@ -32,8 +32,9 @@ import dev.uem.em.titles.TitleDef
  *   to amateur status. Amateur clubs also enter open qualifiers (VALORANT 2027, CS2 Majors, Dota 2 TI).
  * * **University League** (fictional preset): enrolled students aged 25 or under without a professional
  *   contract (LoL, VALORANT, CS2 in the Americas and Europe).
- * * **VALORANT Game Changers**: Riot's circuit for women and marginalized genders. The game records
- *   eligibility only for its own fictional Game Changers players (never inferred for real people).
+ * * **VALORANT Game Changers** (Riot's circuit for women and marginalized genders) is no longer run: the
+ *   game's players and staff are men (the owner's choice, 15 Dec 2026; see [GAME_CHANGERS]). Older saves'
+ *   Game Changers clubs fold once their last event is over.
  *
  * Every event's eligibility is checked per player when the event registers its rosters and when a
  * team is fielded; players keep one identity (the same Player record) from the ladder to the pros.
@@ -47,7 +48,13 @@ object Circuits {
     /** Which development circuits a game runs in a top league's region. */
     fun collegiateRegion(titleId: String, league: dev.uem.em.model.League): Boolean =
         titleId in setOf("lol", "valorant", "cs2") && (league.region.startsWith("AMER") || league.region == "NA" || league.region.startsWith("EMEA"))
-    fun gcRegion(titleId: String, league: dev.uem.em.model.League): Boolean = titleId == "valorant" && league.region != "CN"
+    /**
+     * Whether VALORANT Game Changers runs: not any more, as the game's players and staff are men (the owner's choice,
+     * 15 Dec 2026). No new Game Changers clubs or events; older saves' events not yet started are cancelled
+     * ([MaleOnly]) and their clubs fold once their last event is over ([daily]).
+     */
+    const val GAME_CHANGERS = false
+    fun gcRegion(titleId: String, league: dev.uem.em.model.League): Boolean = GAME_CHANGERS && titleId == "valorant" && league.region != "CN"
 
     fun isDevelopment(team: Team) = team.kind.isNotEmpty()
 
@@ -283,7 +290,7 @@ object Circuits {
                     listOf(Stage("Group Stage", StageType.RR, day(5, 12), 3, listOf(2, 4), advance = 4, daysBetween = 2), stage("Playoffs", StageType.SINGLE_ELIM, day(6, 16), 3, listOf(2, 4), daysBetween = 2)), 20_000.0, 14, "${t.id}:L${l.id}:gc")
             }
             // Game Changers Championship: the two best of each region.
-            if (id == "valorant") {
+            if (id == "valorant" && GAME_CHANGERS) {
                 val regional = w.comps.filter { it.season == season && it.titleId == id && it.circuit == GC && it.leagueId >= 0 }
                 if (regional.isNotEmpty() && Dates.day(season, 11, 10) >= from) event(w, Catalogue.get(id), season, null, "VCT Game Changers Championship $season", "GC Champs", GC,
                     regional.map { "top:${it.id}:2" }, "circuit:gc", listOf(stage("Bracket", StageType.DOUBLE_ELIM, Dates.day(season, 11, 10), 3, listOf(1, 2, 3, 4, 5), daysBetween = 1)), 60_000.0, 30, "valorant:gc:champs")
@@ -327,8 +334,32 @@ object Circuits {
         return w.teams.filter { it.titleId == titleId && it.active && it.kind == kind && (league == null || ownerOf(it.region) == league.id) }
     }
 
+    /**
+     * Older saves' Game Changers clubs fold once they have no event left to play (the circuit is not run any more, see
+     * [GAME_CHANGERS]): their players stay unsigned, free to join any club, and lose the circuit registration.
+     */
+    fun windDownGameChangers(w: World) {
+        if (w.teams.none { it.active && it.kind == GC }) return
+        val playing = HashSet<Int>()
+        for (c in w.comps) if (c.circuit == GC && c.status == 1) playing.addAll(c.teamIds)
+        val folded = ArrayList<Team>()
+        for (team in w.teams) {
+            if (!team.active || team.kind != GC || team.id in playing) continue
+            for (pid in team.roster) dropRegistrations(w, team, pid)
+            team.active = false
+            team.roster.clear(); team.lineup = Lineups.auto(w, team)
+            folded.add(team)
+        }
+        if (folded.isEmpty()) return
+        if (w.teams.none { it.active && it.kind == GC }) for (p in w.players) if (p.circuits.isNotBlank())
+            p.circuits = p.circuits.split(',').filter { it.isNotBlank() && it != GC }.joinToString(",")
+        w.news.add(News(w.day, if (folded.size == 1) "${folded[0].name} fold" else "${folded.size} Game Changers clubs fold",
+            "The Game Changers circuit has ended: ${folded.joinToString(", ") { it.name }} leave the development circuits; their players are free to join any club.", folded.map { it.id }.take(8)))
+    }
+
     /** Each day: signed or retired players leave development rosters, which refill from the region's unsigned players. */
     fun daily(w: World) {
+        windDownGameChangers(w)
         var dirty = false
         for (team in w.teams) {
             if (!team.active || team.kind.isEmpty()) continue

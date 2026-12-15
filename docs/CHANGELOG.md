@@ -13,6 +13,12 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 * **No blocking pages** (BD2): the days when national teams name their squads and the season's close (awards,
   contracts, promotions) run in small steps like every other day; the game stays usable and the sim strip shows
   what is happening. Same results as before.
+* **Men only** (BD4): new players and staff get men's names and fictional players men's portraits; the VALORANT
+  Game Changers circuit is no longer created. An older career is converted once when it loads: fictional players
+  and staff with women's names get men's names of the same country (in-game names, careers, stats and honours
+  stay; coaches who were players keep the same name as their player), Game Changers events that had not started
+  are cancelled and its clubs fold after their last event; the inbox explains it. Real players and coaches keep
+  their real names; older news items keep their text.
 * Repository only (not in the app): the owner's *awesome-gamedev-agent-skills* library (82 skills and a router,
   Apache-2.0) is in `.agents/skills/` for every coding agent, linked for Claude Code at `.claude/skills`; source,
   licence and review in `third_party/awesome-gamedev-agent-skills/`, rules in `AGENTS.md` §9 (BF1). `GEMINI.md`

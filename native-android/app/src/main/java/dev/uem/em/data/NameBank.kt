@@ -49,7 +49,14 @@ object NameBank {
         /** Look-up sets for [origin], made when first needed. */
         val femaleFirst: Set<String> by lazy { set(ff) }
         val maleFirst: Set<String> by lazy { set(fm) }
+        /** Given and middle names together (Vietnamese "Ngọc" is a man's middle name and a woman's given name). */
+        val femaleAny: Set<String> by lazy { set(ff, mf) }
+        val maleAny: Set<String> by lazy { set(fm, mm) }
         val family: Set<String> by lazy { set(lm, lf) }
+        /** Words of the men's and of the women's family names (Petrov / Petrova, Kowalski / Kowalska), for [maleOf]. */
+        val maleFamilyWords: Set<String> by lazy { words(lm) }
+        val femaleFamilyWords: Set<String> by lazy { words(lf) }
+        private fun words(n: Names?): Set<String> { val s = HashSet<String>(); n?.forEach { e -> for (x in e.split(' ', '-')) if (x.isNotBlank()) s.add(x) }; return s }
     }
 
     /** Where a fictional person's names come from: the name pool (en_us, es_mx, ko...) and whether the given name is a woman's. */
@@ -65,8 +72,11 @@ object NameBank {
     private var flavours: Map<String, List<String>> = emptyMap()
     private var cultFlavour: Map<String, String> = emptyMap()
 
-    /** Share of generated people with female names (the others male). */
-    const val FEMALE = 0.25
+    /**
+     * Share of generated people with women's names: none. The game's players and staff are men (the owner's choice,
+     * 15 Dec 2026). The draw is still made, so every other name of a world comes out as it did before.
+     */
+    const val FEMALE = 0.0
 
     @Synchronized
     fun init(src: DataSource) {
@@ -132,7 +142,27 @@ object NameBank {
     /** A fictional person's (first, last) names for a nationality, or null when the country has no pools. */
     fun person(rng: Rng, nat: String): Pair<String, String>? {
         val m = mixes[nat] ?: return null
-        val p = pool(rng, m)
+        return fromPool(rng, pool(rng, m))
+    }
+
+    /**
+     * A man's names for a fictional person whose given name is a woman's (saves from before the game's people were all
+     * men): new given names (middle names too: Thị, -ovna) from the person's own name pool. The family name stays unless
+     * it is a woman's form (Petrova, Kowalska, Jónsdóttir), which becomes a man's family name of the pool. Null when the
+     * country has no pools.
+     */
+    fun maleOf(rng: Rng, nat: String, first: String, last: String): Pair<String, String>? {
+        val m = mixes[nat] ?: return null
+        val id = origin(nat, first, last)?.pool
+        val p = m.pools.firstOrNull { it.id == id } ?: pool(rng, m)
+        val (f, l) = fromPool(rng, p)
+        val words = last.trim().split(' ', '-').filter { it.isNotBlank() }
+        val womans = words.isEmpty() || words.any { it in p.femaleFamilyWords && it !in p.maleFamilyWords }
+        return f to (if (womans) l else last.trim())
+    }
+
+    /** A person's (first, last) names from one pool: a pattern, then each part from its list (see [FEMALE]). */
+    private fun fromPool(rng: Rng, p: Pool): Pair<String, String> {
         val female = rng.chance(FEMALE)
         var total = 0.0
         for (pt in p.patterns) total += pt.weight
@@ -183,7 +213,26 @@ object NameBank {
             val score = (if (g != null) 2.0 else 0.0) + (if (fams.any { it in p.family }) 1.0 else 0.0) + m.weights[i] / 1000.0
             if (score > bestScore) { bestScore = score; best = p; bestGiven = g ?: "" }
         }
-        return Origin(best.id, bestGiven.isNotEmpty() && bestGiven in best.femaleFirst && bestGiven !in best.maleFirst)
+        return Origin(best.id, bestGiven.isNotEmpty() && womans(best, first.trim()))
+    }
+
+    /**
+     * Whether given names read as a woman's in this pool: the whole name when the lists hold it as one entry (Seo-yeon,
+     * Mary Ann), else word by word, where a word used for men too (as a given or a middle name) is no sign either way.
+     * Any word only men use makes it a man's name (Vietnamese Ngọc Thức: Ngọc is also a woman's name, Thức only a man's).
+     */
+    private fun womans(p: Pool, first: String): Boolean {
+        val f = first in p.femaleFirst; val m = first in p.maleFirst
+        if (f != m) return f
+        var woman = false
+        for (word in first.split(' ')) {
+            if (word.isBlank()) continue
+            val wf = word in p.femaleAny || word.substringBefore('-') in p.femaleFirst
+            val wm = word in p.maleAny || word.substringBefore('-') in p.maleFirst
+            if (wm && !wf) return false
+            if (wf && !wm) woman = true
+        }
+        return woman
     }
 
     /** Family name first (East Asian, Hungarian order) for this person, or null when the country has no pools. */

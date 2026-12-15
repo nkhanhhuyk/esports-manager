@@ -11,8 +11,8 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
   with classes, styles and kits, items, runes / emblems / arcana, spells, neutral objectives and maps.
 * **Generation** (`gen/WorldGen.kt`): real leagues, clubs, players and coaches from `src/data/real/`, historical
   teams and former players as free agents, fictional leagues and players where there is no real data; or a fully
-  generated world. Names by country (`data/NameBank.kt`; a quarter of generated names are women's today, task BD4
-  makes everyone male).
+  generated world. Names by country (`data/NameBank.kt`); players and staff are men (`NameBank.FEMALE = 0`, older
+  saves converted once by `mgmt/MaleOnly.kt`), so the VALORANT Game Changers circuit is not created.
 * **Players** (`model/Model.kt` `Player`): 86 attributes, current and potential ability (CA / PA, dynamic, with
   yearly swings), positions (main and second), proficiencies by game, role, character and map, morale, form,
   fatigue, injuries, personality and ambitions, up to five nationalities (`nat`, `nat2`, `natMore`), contracts and a

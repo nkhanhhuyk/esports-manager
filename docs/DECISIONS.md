@@ -14,7 +14,8 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
   suppress the error as a workaround."* Packing data is fine; dropping history is not.
 * **Every finished build: both APKs** (release and debug), sent in the chat and attached to a GitHub release
   (15 Dec 2026).
-* **Male-only** players and staff (15 Dec 2026; not implemented yet: task BD4).
+* **Male-only** players and staff (15 Dec 2026; implemented in BD4: generated people are men, older saves are
+  converted once; real people keep their real names and game heroes are not people).
 * **Long days run in the background**: national squad selection and the season's close must not show a page that
   stops the owner from browsing the game (15 Dec 2026; task BD2).
 * **MVP awards spread evenly by position**: each of the five positions wins about 20 % of MVP awards.

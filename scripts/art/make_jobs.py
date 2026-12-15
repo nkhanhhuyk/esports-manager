@@ -123,7 +123,9 @@ FACE = {
 }
 HAIR_M = ["short black hair", "neat undercut", "messy fringe", "buzz cut", "wavy hair tied back", "short curly hair", "side-parted hair", "short spiky hair"]
 HAIR_F = ["long straight hair", "shoulder-length bob", "ponytail", "wavy shoulder-length hair", "short pixie cut", "hair tied in a bun"]
-FACE_COUNT = {"korea": (16, 6), "china": (16, 6), "sea": (16, 6), "europe": (16, 6), "latam": (16, 6), "japan": (10, 4), "south-asia": (10, 4), "mena": (10, 4), "africa": (10, 4)}
+# (men's, women's) portraits per region. No women's portraits since 15 Dec 2026: the game's players and staff are men
+# (the owner's choice), so the 46 drawn earlier were removed from the app.
+FACE_COUNT = {"korea": (16, 0), "china": (16, 0), "sea": (16, 0), "europe": (16, 0), "latam": (16, 0), "japan": (10, 0), "south-asia": (10, 0), "mena": (10, 0), "africa": (10, 0)}
 EXTRA = ["", "thin glasses", "", "slight smile", "", "focused expression"]
 # "thin glasses" turned every woman into a man in a first run, so the women's portraits use earrings there instead.
 EXTRA_F = ["", "small stud earrings", "", "slight smile", "", "focused expression"]

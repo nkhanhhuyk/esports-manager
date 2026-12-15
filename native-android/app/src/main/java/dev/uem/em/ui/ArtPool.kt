@@ -181,18 +181,15 @@ object ArtPool {
         }
     }
 
-    /** Whether a player's given name is a woman's (from the name bank; unknown names count as men's). */
-    fun femaleOf(p: Player): Boolean = runCatching { NameBank.origin(p.nat, p.first, p.last)?.female }.getOrNull() ?: false
-
     /**
-     * A fictional player's face: one of their origin's portraits of their gender, picked by the player's id (and shown
-     * mirrored for every other player). Real players: null (their photo, or the drawn badge).
+     * A fictional player's face: one of their origin's portraits (men's: the game's players are men), picked by the
+     * player's id (and shown mirrored for every other player). Real players: null (their photo, or the drawn badge).
      */
     fun face(p: Player): Face? {
         if (p.real) return null
         val o = runCatching { NameBank.origin(p.nat, p.first, p.last) }.getOrNull()
         val region = regionOf(p, o)
-        val g = if (o?.female == true) "f-" else "m-"
+        val g = "m-"
         val dir = "face/$region"
         val own = files(dir).filter { it.startsWith(g) }
         val (d, list) = if (own.isNotEmpty()) dir to own else "face/europe" to files("face/europe").filter { it.startsWith(g) }

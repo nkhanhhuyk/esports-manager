@@ -30,7 +30,11 @@ The owner's requests of 10–15 Dec 2026 (task IDs in `docs/TASK_BOARD.md`):
   run as main-thread steps like ordinary days (`Nations.dailySteps`, `Advance.rolloverSteps`, `GameVm.runSim`).
   Checked: the world after the first squad naming and after a season close is identical to the old code's
   (`UEM_STEPS_EQ=1 …StepsEquivalenceProbeTest`).
-* **In progress**: BD4 (male-only). **Not started**: BE2 (GOAT / Hall of Fame filter).
+* **Done after `671a339`**: BD4, men only: men's names and portraits for generated people, no Game Changers circuit,
+  older saves converted once (`mgmt/MaleOnly.kt`, `World.maleFix`); BF1, the owner's agent-skill library in
+  `.agents/skills/` (`AGENTS.md` §9).
+* **In progress**: BE2 (GOAT / Hall of Fame filter): scoring and scope in `mgmt/LegacyFilter.kt` (uncommitted until
+  its UI and tests are done).
 
 ## 2. Important files changed in this batch
 
@@ -55,12 +59,9 @@ Paths are under `native-android/app/src/main/java/dev/uem/em/` (tests under `…
 
 1. **BD2**: done (see §1). Possible follow-up, not needed for the owner's request: split the slowest season-close
    steps (`KNOWN_ISSUES.md`).
-2. **BD4: male-only players and staff** (P1). `data/NameBank.kt`: `FEMALE = 0.25` → 0; `ui/ArtPool.kt`: `femaleOf`
-   false, `face()` always "m-"; leave `ui/GenPortrait.kt` (game heroes, not people). Old saves: give women's-named
-   fictional players and staff men's names from the same nationality pool, chosen by id (keep handles, careers and
-   history); real people keep their names (check the real data first). Game Changers (`Circuits.gcRegion`, Valorant
-   women's circuit): stop creating it; existing teams wind down at the season's end and their players become free
-   agents; unstarted Game Changers competitions are cancelled. Test: no female names in a new world; migration test.
+2. **BD4**: done (see §1). Telling women's names from men's relies on the name pools (`NameBank.origin`, word by
+   word, so Vietnamese "Ngọc" as a middle name stays a man's); `MaleOnlyTest` draws 500 names in each of 14
+   countries and allows at most 2 misreadings per country (names that are a man's in one pool and a woman's in another).
 3. **BC1, BC4, BC7, BC8: measure and finish** (P2). `FightOutcomeTest`, `UEM_FARM=1 …FarmDiagTest`,
    `UEM_AWARDS_PROBE=1 UEM_AWARDS_DAYS=368 …RoleAwardsProbeTest`; national squads and academy rosters over a few
    seasons. Write the results in `UPGRADE_REPORT.md` (Forty-sixth follow-up) and `KNOWN_ISSUES.md`.
@@ -109,10 +110,10 @@ Both APKs built from `671a339` on 15 Dec (release 9,281,189 bytes, debug 24,715,
 
 * Decisions of this batch are in `docs/DECISIONS.md` (club country for naturalisation; draft knob values).
 * Risk: BD2 changes when the world is seen mid-update; test screens between steps.
-* Risk: BD4 renames people in old saves; keep ids and histories, and never touch real players' names.
+* BD4 renames fictional people in old saves once (ids, handles and histories kept; real people never renamed).
 
 ## 8. How to resume
 
 1. Read `AGENTS.md`, this file and `docs/TASK_BOARD.md`; `git fetch` and check the branch for newer commits.
-2. Start with **BD2** (§3.1), then BD4, then the measurements, then BE2.
+2. Continue with BE2 (UI in `ui/Directory.kt` and `ui/StaffUi.kt`, a test), then the measurements (§3.3), then BC9.
 3. Build both APKs at the end of each finished task group and deliver them (`AGENTS.md` §8).

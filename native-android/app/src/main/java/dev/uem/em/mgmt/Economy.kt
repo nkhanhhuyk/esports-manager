@@ -231,6 +231,7 @@ object Economy {
     fun ensureSetup(w: World, src: dev.uem.em.data.DataSource? = null) {
         Nations.migrate(w)
         Holds.migrate(w)
+        MaleOnly.migrate(w)
         // Older saves: the clubs' earlier names and the career records' teams join as dormant historical teams (once).
         if (src != null && w.histTeams < 1) { dev.uem.em.gen.HistoricalTeams.add(w, src); w.histTeams = 1 }
         // Clubs over their import limit in a save from before the season of grace get it now (see Imports).
