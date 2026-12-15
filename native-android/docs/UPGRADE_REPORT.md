@@ -2675,5 +2675,94 @@ as the change. The players still counted were not broken down further; the 4-poi
 count's 3 points), the monthly rhythm of the check and players listed for sale who wait for a window are the likely
 reasons (not verified). The award shares and national call-ups did not change.
 
-<!-- Other items and tests: filled in below -->
+### The other items
+
+* **Transfers page (BC3, `ui/TransfersScreen.kt`).** More → World → Transfers lists every move of a season:
+  * transfers between clubs, free agents signing, and contracts ending or players released to free agency;
+  * loans, trades, and promotions to and from academies.
+
+  It has tabs for each game and All, and three dropdowns:
+  * **Year.**
+  * **Split** (All splits, Split 1–3). The window leading into a split counts as that split, so the off-season
+    before split 1 is split 1. Splits are read from the league events of that game, or of the chosen league.
+  * **League:** All leagues, or each league that played that year under its name then. A league shows the moves in
+    or out of its clubs that season.
+
+  A line above the list counts the moves between clubs, the free-agent signings and the moves to free agency.
+* **Drawn pictures while painted ones load (BC2).** The game's own drawn picture shows until the real one has
+  loaded, and stays if the real one cannot be shown. This applies both to the bundled painted pictures
+  (`ui/ArtPool.kt`) and to downloaded ones (`ui/Pics.kt`, `Pic`). Before, only the box's background colour showed
+  while a picture loaded.
+* **Drafts and tier lists follow the patch (BC5).**
+  * The role metas announced in a patch's notes count in picks and in each player's list of characters.
+  * The patch's strongest characters are picked and banned first.
+  * Late picks counter, and teams deny opponents their comfort picks.
+  * The tier lists follow the current patch.
+
+  League bot laners playing a mage (`MetaTest` → `app/build/bot-meta.txt`):
+
+  | Game | Mage APC meta | Marksman meta |
+  | --- | --- | --- |
+  | League of Legends | 81 % | 2 % |
+  | Wild Rift | 90 % | 17 % |
+  | Honor of Kings | 92 % | 0 % |
+  | Mobile Legends | 33 % | 0 % |
+
+  The draft weights are recorded in `docs/DECISIONS.md`.
+* **Upsets (BC6): measured, no change.** In the long run of 9 December (`app/build/harness-regress.txt`), the team
+  lower on Elo at the season's start won:
+
+  | Elo gap | Lower team won |
+  | --- | --- |
+  | under 50 | 41 % |
+  | 50–100 | 24 % |
+  | 100–200 | 13 % |
+  | 200 or more | 5 % |
+
+  That is realistic, and nothing pointed to weaker teams winning too often.
+* **Nationalities (BD3).** Seasons counted toward the country of the club's organisation. A multi-region
+  organisation took the country of whichever of its teams was made first. That is how an American player at
+  American clubs was "naturalised in Indonesia".
+  * Each club now has its own country (`Team.country`). An academy is based with its club; an organisation's clubs
+    in other regions count their own region's country.
+  * Five seasons at clubs in a country earn its nationality.
+  * Old saves are recounted once from every player's clubs. Nationalities from countries a player never played in
+    are removed, and an inbox message lists them.
+  * Heritage nationalities are four times rarer.
+  * Tests: `ClubCountryTest`, `NationsTest`.
+* **No blocking pages (BD2).**
+  * The days when national teams name their squads, and the season's close (awards, contracts, promotions), now run
+    as main-thread steps like every other day (`Nations.dailySteps`, `Advance.rolloverSteps`). The game stays usable,
+    and the sim strip shows what is happening.
+  * The world after the first squad naming and after a season close is identical to the old code's
+    (`UEM_STEPS_EQ=1 …StepsEquivalenceProbeTest`).
+  * Some season-close steps still take up to about 0.27 s each on the build machine (`DayPhaseProbeTest`). This is
+    listed in `docs/KNOWN_ISSUES.md`.
+* **Men only (BD4, `mgmt/MaleOnly.kt`).**
+  * New players and staff get men's names, and fictional players get men's portraits.
+  * The VALORANT Game Changers circuit is no longer created.
+  * An older career is converted once when it loads:
+    * fictional players and staff with women's names get men's names of the same country, keeping in-game names,
+      careers, stats and honours;
+    * Game Changers events that had not started are cancelled, and its clubs fold after their last event.
+  * Real players and coaches keep their real names, and older news keeps its text.
+  * Tests: `MaleOnlyTest`, `ui.ArtPoolTest`, `NamesTest`, `CircuitTest`, `CountryCircuitTest`.
+* **GOAT and Hall of Fame filter (BE2, `mgmt/LegacyFilter.kt`).** A Filter button sits on the players' and the
+  coaches' GOAT rankings and Hall of Fame. It has three dropdowns (League, Nation, Competition), each starting at
+  None, which means not used.
+  * A league or competition counts only what was won and played there: trophies, awards, games, win rate, rating,
+    seasons and the legacy score.
+  * A nation shows its players with their whole careers.
+  * The dropdowns combine. For example, LCK players at Worlds means Worlds played for LCK clubs.
+  * Real titles before the save count where the records name the event.
+  * The Hall of Fame keeps its members; the filter narrows and re-ranks them.
+  * Tests: `LegacyFilterTest`, `ui.LegacyFilterShotTest`. The search box of long lists is not exercised by a test
+    (Robolectric, `docs/BUILD_AND_TEST.md`).
+* **Agent skills (BF1, repository only).** The owner's *awesome-gamedev-agent-skills* library (82 skills and a
+  router, Apache-2.0) is in `.agents/skills/` for every coding agent. Rules are in `AGENTS.md` §9; source, licence
+  and review are in `third_party/awesome-gamedev-agent-skills/`.
+
+### Tests and builds
+
+<!-- RESULTS -->
 

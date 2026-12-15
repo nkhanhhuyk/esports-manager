@@ -1,13 +1,13 @@
 # Development status
 
-Snapshot of where the game stands, as of **15 Dec 2026** (commit `671a339` plus docs). Update it when a batch is
+Snapshot of where the game stands, as of **15–16 Dec 2026** (commit `37a31f6` plus docs). Update it when a batch is
 finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by an agent.
 
 ## Overall
 
 * The **native Android app** (`native-android/`, Kotlin + Jetpack Compose) is the game the owner plays. It is
   feature-complete for a long single-player career across seven games (see `docs/PROJECT_OVERVIEW.md` and
-  `docs/GAME_MECHANICS.md`), with 45 follow-up batches documented in `native-android/docs/UPGRADE_REPORT.md`.
+  `docs/GAME_MECHANICS.md`), with 46 follow-up batches documented in `native-android/docs/UPGRADE_REPORT.md`.
 * The **web version** (repository root, TypeScript) is the older edition; it is kept and not developed further.
 * Saves: streaming chunked format with migrations; old saves are migrated on load (`docs/ARCHITECTURE.md`).
 * Last full unit suite: **9 Dec 2026**, 235 tests, 21 skipped (opt-in probes), no failures, 43 minutes. The code has
@@ -23,7 +23,8 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 | Transfers page (BC3) | done in code | `LinkAuditTest` passes; not seen on a phone |
 | Drawn pictures while painted ones load (BC2) | done in code | not seen on a phone |
 | Ratings and MVPs by position (BC4) | done, measured | `RoleAwardsProbeTest` (15 Dec, one season): every position averages 1.00 a game and the same in wins and losses; pooled over the five MOBAs supports take 19–21 % of competition, stage, finals and season awards; series MVPs 20 % each |
-| Academy players in national teams (BC7), good players in academies (BC8) | in progress | code changed; not measured over seasons |
+| Academy players in national teams (BC7) | done, measured; selection left as it was | `RoleAwardsProbeTest`, two seasons (800 days), three runs: of about 700 academy call-ups a run, 1–3 had a better tier-1 player of the same nation and position left out; academies now count 11 points below a tier-1 club (was 7) |
+| Good players in academies (BC8) | done, measured; remainder in `KNOWN_ISSUES.md` | same probe, two seasons: academy signings of players already at the senior bar 69 → 0; promotions between windows in the second season 1 → 51; the monthly count of academy players above every senior of their position did not fall clearly (218 → 205, within the run-to-run difference) |
 | Winners' deaths and farm gap (BC1) | done, measured; small remainders listed | `FightOutcomeTest` (15 Dec): winners' deaths / losers' 0.54–0.69 (was 0.70–0.82; pro about 0.5); `FarmDiagTest`: team cs a minute, winners against losers, MLBB +1 %, Wild Rift −2 %, HoK −12 % (was −17 / −24 / −35 %) |
 | No blocking pages for squad selections and the season's close (BD2) | done | same world as the old code after a squad naming and a season close (`StepsEquivalenceProbeTest`); `NationsTest`, `SeasonTest`, `ui.SimLoopTest`, `ui.SaveBindingTest`, `ImportRulesTest`, `DayPhaseProbeTest` pass; not seen on a phone |
 | Male-only players and staff (BD4) | done | `MaleOnlyTest` (3), `ui.ArtPoolTest` (4), `NamesTest`, `NationsTest` (3), `CircuitTest`, `CountryCircuitTest`, `MgmtTest`, `SeatsTest` pass; not seen on a phone |
