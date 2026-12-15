@@ -61,15 +61,30 @@ names with `git show --stat` on the batch's commits (`33d3f5d` to `37a31f6`).
 
 ## 3. Unfinished work, in priority order
 
-Nothing the owner asked for is unfinished. Open problems that may be picked up (all in `docs/KNOWN_ISSUES.md`):
+Nothing the owner asked for is unfinished. The open problems below are all in `docs/KNOWN_ISSUES.md`, with how to
+measure each.
 
-1. Academy players who outgrow every senior of their position still build up between windows (0–13 per game a
-   month in the second season); in the frozen first season 11–41 per game by November. Not broken down further;
-   whether prospects grow too fast against real seniors in the first season was not checked.
-2. Honor of Kings: the losers still show more creep score a minute (−12 %).
-3. Winners' deaths a little above pro games (0.54–0.69 against about 0.5).
-4. Season close: a few steps take up to ~0.27 s on the main thread.
-5. Memory growth over very long careers; phone profiling needs a recording from the owner.
+**Recommended next task**, if the owner has no new request: item 1. It is the remainder of the owner's own complaint
+about good players stuck in academies.
+
+1. **Academy build-up between windows.** Academy players who outgrow every senior of their position still build up
+   between windows: 0–13 per game a month in the second season, and 11–41 per game by November in the frozen first
+   season.
+   * The players counted were not broken down further.
+   * Not checked: whether prospects grow too fast against real seniors in the first season.
+   * Measure with `UEM_AWARDS_PROBE=1 UEM_AWARDS_DAYS=800 …RoleAwardsProbeTest` (about 7 minutes; writes
+     `app/build/role-awards.txt`).
+2. **Medium priority:**
+   * memory still grows every season of a long career;
+   * phone heat and lag are measured only on the build machine (this needs a performance log from the owner);
+   * league dynasties in fictional leagues;
+   * in Mobile Legends' mage APC meta, only about a third of gold laners switch to a mage.
+3. **Low priority:**
+   * Honor of Kings: the losers still show more creep score a minute (−12 %);
+   * winners' deaths are a little above pro games (0.54–0.69 against about 0.5);
+   * a few season-close steps take up to ~0.27 s on the main thread;
+   * the GOAT filter's and the men-only conversion's limits;
+   * the unfiltered GOAT rankings count play-in wins as trophies.
 
 ## 4. Bugs and blockers
 
