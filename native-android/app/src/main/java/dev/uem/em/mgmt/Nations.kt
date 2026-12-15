@@ -39,8 +39,11 @@ object Nations {
 
     // --------------------------------------------------------------------------------- eligibility
 
-    /** Older saves: a nationality earned by residency becomes residency (import status only); empty squads between events. */
-    fun migrate(w: World) {
+    /**
+     * Older saves: a nationality earned by residency becomes residency (import status only); empty squads between events;
+     * seasons counted again by the clubs' countries. [upTo] stops after that level (tests of an older level).
+     */
+    fun migrate(w: World, upTo: Int = 3) {
         if (w.natFix < 1) {
             for (p in w.players) if (p.nat2.isNotEmpty() && p.nat2 == p.resCountry && p.resYears >= 3) { p.residency = p.nat2; p.nat2 = "" }
             for (team in w.teams) if (team.nationalOf.isNotEmpty() && !team.active) stepDown(w, team, -1)
@@ -49,7 +52,20 @@ object Nations {
             w.natFix = 1
         }
         // Seasons toward a nationality are counted over the career (five earn it); residency no longer makes a local.
-        if (w.natFix < 2) { Naturalise.migrate(w); w.natFix = 2 }
+        if (w.natFix < 2 && upTo >= 2) { Naturalise.migrate(w); w.natFix = 2 }
+        // Seasons were counted toward the organisation's country, not the club's (see Naturalise.clubCountry): counted again.
+        if (w.natFix < 3 && upTo >= 3) {
+            val lost = Naturalise.repair(w)
+            if (lost.isNotEmpty()) {
+                val names = lost.sortedByDescending { it.first.rep }.take(15).joinToString(", ") { (p, c) -> "${p.handle} (${Naturalise.countryName(c)})" }
+                w.inbox.add(Message(w.day, "Game", "Nationalities corrected",
+                    "Seasons at clubs were counted toward the home country of the club's organisation instead of the country the club plays in " +
+                    "(an organisation with teams in several regions, such as NAVI or Team Liquid, counted all of them as one country). " +
+                    "Every player's seasons were counted again from their clubs, and ${lost.size} player${if (lost.size == 1) "" else "s"} lost a nationality " +
+                    "gained that way: $names${if (lost.size > 15) " and others" else ""}. Their games for those nations stay in the records."))
+            }
+            w.natFix = 3
+        }
     }
 
     /**

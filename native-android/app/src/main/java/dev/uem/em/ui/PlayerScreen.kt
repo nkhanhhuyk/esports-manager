@@ -756,7 +756,7 @@ private fun PlayerEligibility(w: World, p: Player) {
         Muted("Up to ${dev.uem.em.model.MAX_NATS} nationalities. Each one makes the player local in the leagues of its region (not an import) and eligible for its national team.", 11)
     }
     val club = w.teams.getOrNull(p.teamId)?.takeIf { it.nationalOf.isEmpty() }
-    val clubCountry = club?.let { w.orgs.getOrNull(it.orgId)?.country }?.takeIf { it.isNotBlank() && it in GameData.countries }
+    val clubCountry = club?.let { dev.uem.em.mgmt.Naturalise.clubCountry(w, it) }
     val progress = dev.uem.em.mgmt.Naturalise.progress(p)
     Card("Toward a nationality") {
         if (progress.isEmpty()) Muted("No seasons counted toward another nationality yet.")

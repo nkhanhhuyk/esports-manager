@@ -42,8 +42,9 @@ Phones are slower per core but have 6–8 cores, which the native app uses.
   dismissal and job offers, scouting (potential is a range until scouted), injuries and breaks,
   morale and chemistry, monthly development.
 * **Game life**: minor / medium / major patches with written notes that change the meta and, after
-  Worlds, the game itself; season awards (MVP, Rookie, All-Pro, Worlds MVP); youth intake; season
-  preview and review; news and inbox.
+  Worlds, the game itself; season awards (MVP, Rookie, All-Pro, Worlds MVP), with every MVP award
+  measured against each player's own position so every position wins about a fifth of them; youth
+  intake; season preview and review; news and inbox.
 * **Screens**: home, events (standings, groups, brackets, matches, player stats with KDA and stat
   groups), squad, market, team, player, match report, inbox, finances, board, history & awards,
   patch notes, schedule, stats hub, teams, players, settings (difficulty, autosave, pictures),
@@ -85,12 +86,18 @@ Phones are slower per core but have 6–8 cores, which the native app uses.
   (rosters generated, labelled), top teams of other leagues with a Challengers division field one,
   AI organisations found more over time, and you can found one (cost depends on the region).
   Academies sign the best of the region's youth intake every year, develop players faster, and AI
-  clubs promote from them before signing anyone; move players up or down from their page.
+  clubs promote from them before signing anyone: in every transfer window a club promotes an academy
+  player who is clearly better than its starter, and lists one who is good enough to start somewhere
+  else. Academies leave players already at the senior level to the senior clubs, and national teams
+  call up an academy player only when that player is clearly better than the nation's tier-1 players.
+  Move players up or down from their page.
 * **Simulate 2, 5 or 10 seasons** from the Continue menu: the staff run everything meanwhile and
   the game is saved after every season (stop at any time).
 * **Tier lists and character / weapon sheets**: S–D tiers per role (MOBAs), per role / map /
-  weapon type (Valorant), weapons and loadouts per role (CS2); tap any champion, hero, agent or
-  weapon icon for base stats and skills. Patches can release new fictional characters and weapons,
+  weapon type (Valorant), weapons and loadouts per role (CS2), following the current patch (its
+  strength changes, the role metas in its notes and pro play on it); AI drafts take the patch's
+  strongest picks first, counter-pick late and deny opponents their comfort picks. Tap any champion,
+  hero, agent or weapon icon for base stats and skills. Patches can release new fictional characters and weapons,
   which show painted pictures that come with the game; Fearless rules (none / soft / hard / insane)
   per game and event, changed by major patches.
 

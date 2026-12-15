@@ -237,13 +237,20 @@ object TierList {
     }
 
     /**
-     * The live tier list reads the current patch's games once there are enough of them (25 games' worth of picks):
-     * the season's totals mixed every earlier patch in, so a character nerfed weeks ago stayed on top.
+     * The live tier list reads only the current patch's games, from the patch's first day: the season's totals (or,
+     * early in a patch, last season's) mixed every earlier patch in, so a character nerfed weeks ago stayed on top.
+     * A character with few games on the patch counts for little ([charScore] weighs pro results by games played), so
+     * a new patch's list follows the patch notes until pro play has had its say.
      */
-    private fun liveUse(w: World, t: TitleDef): Map<String, IntArray>? {
-        val m = dev.uem.em.mgmt.PatchState.usage(w, null, t.id)
-        return m.takeIf { u -> u.entries.sumOf { (k, v) -> if ('|' in k) 0 else v[0] } >= t.teamSize * 2 * 25 }
-    }
+    private fun liveUse(w: World, t: TitleDef): Map<String, IntArray>? = dev.uem.em.mgmt.PatchState.usage(w, null, t.id)
+        .takeIf { u -> LIVE_MIN <= 0 || u.entries.sumOf { (k, v) -> if ('|' in k) 0 else v[0] } >= LIVE_MIN }
+
+    /**
+     * Picks on the current patch before the live tier list reads them (until then: the season's totals). 0, the
+     * default: from the patch's first game. Measurements only (env UEM_TIER_LIVE_MIN; the old rule was 250, 25
+     * games' worth in a five-player game).
+     */
+    @JvmField var LIVE_MIN = System.getenv("UEM_TIER_LIVE_MIN")?.toIntOrNull() ?: 0
 
     private fun usage(w: World, key: String, at: View? = null, live: Map<String, IntArray>? = null): IntArray? = if (at != null) at.use[key]?.takeIf { it[0] + it[2] >= 3 }
         else if (live != null) live[key]?.takeIf { it[0] + it[2] >= 3 }

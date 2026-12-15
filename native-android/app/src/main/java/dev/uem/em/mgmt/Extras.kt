@@ -192,8 +192,9 @@ object Extras {
         for (p in w.players) {
             if (!p.retired && p.nats().size < dev.uem.em.model.MAX_NATS) {
                 val rng = Rng.derive(w.seed, "nationality", w.season, p.id)
-                // Family heritage (a parent's or grandparent's country, on the same continent): rare.
-                if (rng.chance(0.004)) {
+                // Family heritage (a parent's or grandparent's country, on the same continent): rare (one player in a
+                // thousand a season; it was four, and with thousands of players it looked like random nationalities).
+                if (rng.chance(0.001)) {
                     val cont = GameData.continentOf(p.nat)
                     val opts = GameData.countries.values.filter { it.continent == cont && it.code !in p.nats() && it.code !in UNINHABITED }
                     if (opts.isNotEmpty()) {
@@ -210,8 +211,8 @@ object Extras {
             if (p.retired || p.teamId < 0) continue
             val team = w.teams[p.teamId]
             if (team.nationalOf.isNotEmpty()) continue
-            val c = w.orgs[team.orgId].country
-            if (c.isBlank() || c !in GameData.countries) continue
+            // The club's own country, not its organisation's (one organisation can field teams in several regions).
+            val c = Naturalise.clubCountry(w, team) ?: continue
             if (Naturalise.season(w, p, c)) {
                 val country = GameData.countries[c]?.name ?: c
                 val n = Naturalise.seasonsIn(p, c)

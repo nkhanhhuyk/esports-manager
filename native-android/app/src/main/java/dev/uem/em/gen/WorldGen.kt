@@ -489,7 +489,7 @@ object WorldGen {
                 val est = ArrayList<String>()
                 if (sp.str("role_source")?.startsWith("estimate") == true) est.add("role (from recent matches)")
                 val roleId = known[i] ?: (missing.removeFirstOrNull() ?: Rng.of("realrole|$titleId|${norm(handle)}").pick(t.lineup)).also { est.add("role (game assignment)") }
-                val nat = valid(sp.str("nationality")) ?: (valid(sp.str("nationality_estimate")) ?: parent.let { w.orgs[it.orgId].country }).also { est.add("nationality") }
+                val nat = valid(sp.str("nationality")) ?: (valid(sp.str("nationality_estimate")) ?: dev.uem.em.mgmt.Naturalise.clubCountry(w, academy) ?: w.orgs[parent.orgId].country).also { est.add("nationality") }
                 est.add("age")
                 val starter = sp["starter"]?.jsonPrimitive?.booleanOrNull == true
                 val pctx = realCtx(b, titleId, handle)
@@ -645,6 +645,10 @@ object WorldGen {
             }
         }
         val team = createTeam(b, org, titleId, league.region, league, st.str("name")!!, st.str("short") ?: st.str("name")!!)
+        // The club's own country (an organisation can field teams in several regions): the data's or its players', when
+        // in the league's region; otherwise worked out from the organisation and the region (Naturalise.clubCountry).
+        val leagueRegions = GameData.expand(league.region)
+        team.country = listOfNotNull(orgCountry, top?.takeIf { it.value >= 3 }?.key).firstOrNull { it in GameData.countries && (leagueRegions.isEmpty() || GameData.regionOf(it) in leagueRegions) } ?: ""
         team.real = true
         team.realSrc = st.str("source_url") ?: ""
         if (parent != null) team.parentId = parent.id
@@ -662,7 +666,7 @@ object WorldGen {
             // Positions worked out from recent pro matches (agents played, lanes and farm) rather than listed by the source.
             if (sp.str("role_source")?.startsWith("estimate") == true) est.add("role (from recent matches)")
             val roleId = known[i] ?: (missing.removeFirstOrNull() ?: Rng.of("realrole|$titleId|${norm(sp.str("handle") ?: "")}").pick(t.lineup)).also { est.add("role (game assignment)") }
-            val nat = natOf(sp) ?: (valid(sp.str("nationality_estimate")) ?: org.country).also { est.add("nationality") }
+            val nat = natOf(sp) ?: (valid(sp.str("nationality_estimate")) ?: dev.uem.em.mgmt.Naturalise.clubCountry(b.world, team) ?: org.country).also { est.add("nationality") }
             est.add("age")
             val starter = roleId in t.lineup && (if (flagged) sp["starter"]?.jsonPrimitive?.contentOrNull == "true" else i in firstOfRole || known[i] == null)
             val pctx = realCtx(b, titleId, sp.str("handle")!!)

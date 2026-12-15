@@ -1,0 +1,30 @@
+# Known issues
+
+Open problems, with how to reproduce or measure them and what was tried. The long-form history of each (with
+numbers from every run) is in `native-android/docs/QA_RESULTS.md` §4 and `native-android/docs/UPGRADE_REPORT.md`.
+Add new issues at the top of the right section; never delete an entry without saying how it was resolved.
+
+## Open
+
+| Priority | Issue | Reproduce / measure | State |
+| --- | --- | --- | --- |
+| high | Long days block the screens: when national teams name their squads or a season closes, a full-screen "working" page shows until it is done (seconds on a phone). The owner wants these to run in the background | play to a national selection window or a season's end | **in progress (BD2)**: those days will run in small main-thread steps like every other day; see HANDOVER.md |
+| medium | Female players and staff exist; the owner wants male-only | new career: a quarter of generated names are women's (`data/NameBank.kt` `FEMALE = 0.25`) | **todo (BD4)**; plan in HANDOVER.md |
+| medium | MLBB, HoK and Wild Rift: winners die more often than in pro games (winners' deaths / losers' about 0.7–0.8; pro games about 0.5) | `FightOutcomeTest` (writes `app/build/fights.txt`), `BoxScoreTest` | improved several times (death timers by level, hunts by strength, vision); engine knobs changed again in `33d3f5d`, **not re-measured since** |
+| medium | MLBB, HoK and Wild Rift: the losing side shows more creep score a minute than the winners (−17 / −35 / −24 % in the 9 Dec build) | `UEM_FARM=1 UEM_FARM_N=200 …FarmDiagTest` | four engine changes tried and removed; needs the team ahead to keep its side lanes pushed between objectives. Not re-measured after `33d3f5d` |
+| medium | Ratings and MVP awards by position: supports may rate too high in some games; the owner wants each position to take about 20 % of MVP awards | `UEM_AWARDS_PROBE=1 UEM_AWARDS_DAYS=368 …RoleAwardsProbeTest` | per-engine rating calibration with an anchor added (`sim/Context.kt`); **not re-measured over a season since** |
+| medium | Real careers: national teams may still call up academy players, and good players may stay in or join academies | long run; look at national squads and academy rosters | penalty for academy players in national scores, academy players listed / moved up when too good (`Nations.kt`, `Academies.kt`); **not measured over seasons yet** |
+| medium | Mage APC meta in Mobile Legends: only about a third of gold laners switch to a mage (80–90 % in LoL, Wild Rift, HoK) | `MetaTest.botLaneMetaDrivesTheDraft` → `app/build/bot-meta.txt`; `UEM_BOTSCAN=1 …BotMetaScanProbeTest` | within the test's bounds (30–95 %); MLBB's mage pool competes with its mid laners and the strongest "mages" there are hybrids (supports / assassins) that no longer count fully |
+| medium | A long career's memory still grows every season | `HeapSoakTest` with `UEM_TEST_HEAP=448m` | much improved by packing; new players, events and records still add to it each season |
+| medium | Phone heat, lag and memory measured only on the build machine | `DayPhaseProbeTest`; on a phone Settings → Performance log | the app records a performance log on the phone; no recording from the owner yet |
+| medium | League dynasties in fictional leagues built from their own academies | `UEM_DYN=1 UEM_DYN_SEASONS=24 …DynastyProbeTest` | improved; still listed |
+| low | Quick model and positional engine give different results for the same seed | — | by design |
+| low | Signing key lives only in Claude Code's environment | `docs/BUILD_AND_TEST.md` → Signing | an APK built elsewhere cannot install over the owner's app without uninstalling (saves must be exported first) |
+
+## Resolved recently
+
+| When | Issue | Resolution |
+| --- | --- | --- |
+| 15 Dec 2026 | Players became nationals of countries they never played in (e.g. a US player "naturalised in Indonesia" after seasons at an American academy) | seasons were counted toward the club's organisation's country, and an organisation with teams in several regions (NAVI, Team Liquid…) took the country of whichever of its teams was made first. Each club now has its own country (`Team.country`, `Naturalise.clubCountry`); old saves are recounted from every player's clubs once (`Naturalise.repair`, `World.natFix = 3`), nationalities gained the wrong way are removed (games already played for those nations stay in the records) and the inbox explains it. Heritage nationalities (one in a thousand players a season instead of four) no longer look random |
+| 15 Dec 2026 | Mage APC meta: the bot slot went to hybrids (supports / tanks / assassins that are also mages) or, once fixed, to mages in 96–100 % of drafts | hybrids count less; the meta's pull halved (`RoleMeta.BOT_SWITCH`) |
+| 9 Dec 2026 and before | See `native-android/docs/QA_RESULTS.md` §4 ("fixed" rows) | |

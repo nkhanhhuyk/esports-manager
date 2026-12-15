@@ -15,7 +15,8 @@ import dev.uem.em.titles.Engine
  * parallel on all CPU cores and are applied afterwards in a fixed order), or played game by game
  * when you play a match live (your draft or map veto, then each game watched on the 2D map).
  */
-class SeriesOutcome(val fixture: Fixture, val winner: Int, val wins: IntArray, val record: MatchRecord, val mvp: Int)
+/** [quick]: which of the record's games the quick model played (their ratings are calibrated apart; see StatBook.calibrate). */
+class SeriesOutcome(val fixture: Fixture, val winner: Int, val wins: IntArray, val record: MatchRecord, val mvp: Int, val quick: BooleanArray? = null)
 
 /**
  * A match event (stored compactly in [dev.uem.em.model.Replay]). Teams are series team indexes once
@@ -166,6 +167,8 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     private val dayForm = DoubleArray(2) { si -> 1 + Rng.derive(w.seed, f.id, "day", si).normal(0.0, TeamContexts.DAY_FORM_SD) }
     /** Fast simulation: games that keep no replay use the quick model. */
     var quick = false
+    /** The games the quick model played (by identity; see [SeriesOutcome.quick]). */
+    private val quickGames = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<GameRecord, Boolean>())
 
     /** Undo the last game (to replay it, e.g. with a timeout the user called). */
     fun undoLast() {
@@ -222,6 +225,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
             g = GameRecord(winnerSeries, out.duration, s.mapId, firstAttack, IntArray(0), emptyList(), draft.picks[0] + draft.picks[1], out.score, out.book.lines, econ = out.econ)
         }
         if (rec != null) g.replay = ReplayCodec.encode(rec)
+        if (quick && rec == null) quickGames.add(g)
         g.subs = takeSubs()
         lastEvents = rec?.events ?: emptyList()
         games.add(g)
@@ -275,7 +279,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         val need = mvpGames(games.size)
         val mvp = (sums.filter { it.value.second >= need }.ifEmpty { sums })
             .maxByOrNull { (pid, v) -> dev.uem.em.sim.StatBook.mvpScore(w, tdef, slotOf[pid], v.first / v.second) }?.key ?: -1
-        return SeriesOutcome(f, winner, wins, MatchRecord(f.id, f.day, games), mvp)
+        return SeriesOutcome(f, winner, wins, MatchRecord(f.id, f.day, games), mvp, BooleanArray(games.size) { games[it] in quickGames })
     }
 
     companion object {

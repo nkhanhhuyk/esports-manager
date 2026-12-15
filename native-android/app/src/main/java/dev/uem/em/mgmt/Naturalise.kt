@@ -1,9 +1,13 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.Rng
 import dev.uem.em.data.GameData
+import dev.uem.em.model.ContractRec
 import dev.uem.em.model.MAX_NATS
 import dev.uem.em.model.Player
+import dev.uem.em.model.Team
 import dev.uem.em.model.World
+import dev.uem.em.model.forEachHead
 
 /**
  * Naturalisation: every season a player ends at a club of a country counts toward its nationality, over the whole
@@ -97,4 +101,103 @@ object Naturalise {
     }
 
     fun countryName(cc: String) = GameData.countries[cc]?.name ?: cc
+
+    /**
+     * The country a club's seasons count toward: where the club is based. One organisation can field teams in several
+     * regions (NAVI in the LEC and in Indonesia's MPL, Team Liquid in the LCS and the Philippines), and its own country
+     * comes from whichever of its teams was made first, so it named the wrong country for many clubs. The club's country
+     * is worked out once and kept: an academy's is its main team's; then the organisation's when that lies in the region
+     * the club plays in; else the region's main country (for a league of several regions, one picked for the club). None
+     * for national teams.
+     */
+    fun clubCountry(w: World, team: Team): String? {
+        if (team.nationalOf.isNotEmpty()) return null
+        if (team.country.isNotEmpty()) return team.country.takeIf { it in GameData.countries }
+        val c = homeCountry(w, team) ?: return null
+        team.country = c
+        return c
+    }
+
+    private fun homeCountry(w: World, team: Team): String? {
+        w.teams.getOrNull(team.parentId)?.takeIf { it.id != team.id && it.parentId < 0 }?.let { main -> clubCountry(w, main)?.let { return it } }
+        val league = w.leagues.getOrNull(team.leagueId)
+        val regions = HashSet<String>()
+        league?.let { regions.addAll(GameData.expand(it.region)) }
+        regions.addAll(GameData.expand(team.region))
+        val oc = w.orgs.getOrNull(team.orgId)?.country?.takeIf { it in GameData.countries }
+        if (oc != null && (regions.isEmpty() || GameData.regionOf(oc) in regions)) return oc
+        val region = league?.region?.takeIf { GameData.expand(it).isNotEmpty() } ?: team.region.takeIf { GameData.expand(it).isNotEmpty() } ?: return oc
+        return GameData.pickCountry(Rng.of("club-country|${team.titleId}|${team.id}"), region)
+    }
+
+    /**
+     * Older saves counted seasons toward the organisation's country ([clubCountry] says why that was wrong): players at
+     * an organisation's team in another region earned seasons, and after five a nationality, of a country they never
+     * played in. Every player's count is redone from where they were when each season of the save ended (contract
+     * records, else the club they played most for that season), and a nationality gained by naturalisation that the new
+     * count does not reach is taken back; the games already played for that nation stay in the records. Returns the
+     * players who lost a nationality, with it.
+     */
+    fun repair(w: World): List<Pair<Player, String>> {
+        val lost = ArrayList<Pair<Player, String>>()
+        for (p in w.players) {
+            val earned = p.natVia.split(';').filter { it.substringAfter(':', "").startsWith("n") }.map { it.substringBefore(':') }
+            if (p.natSeasons.isEmpty() && earned.isEmpty() && p.residency.isEmpty() && p.resCountry.isEmpty()) continue
+            val counts = recount(w, p)
+            store(p, counts)
+            for (c in earned) {
+                if (c == p.nat || (counts[c] ?: 0) >= SEASONS) continue
+                if (dropNat(p, c)) lost.add(p to c)
+                p.natVia = p.natVia.split(';').filter { it.isNotBlank() && !it.startsWith("$c:") }.joinToString(";")
+            }
+            if (p.residency.isNotEmpty() && (counts[p.residency] ?: 0) < 3) p.residency = ""
+            val here = w.teams.getOrNull(p.teamId)?.let { clubCountry(w, it) }
+            p.resCountry = here ?: counts.keys.lastOrNull() ?: ""
+            p.resYears = counts[p.resCountry] ?: 0
+        }
+        return lost
+    }
+
+    /** Seasons at clubs of each country over the save, from where the player was when each season ended. */
+    fun recount(w: World, p: Player): LinkedHashMap<String, Int> {
+        val counts = LinkedHashMap<String, Int>()
+        val recs = p.contracts
+        val first = if (w.firstSeason > 0) w.firstSeason else (recs.firstOrNull()?.season ?: w.season)
+        if (first >= w.season) return counts
+        // The club played for most in each season (club lines only), for seasons before the first contract record.
+        val played = HashMap<Int, IntArray>()
+        p.stats.forEachHead { s, _, teamId, gp ->
+            if (gp > 0 && w.teams.getOrNull(teamId)?.nationalOf?.isEmpty() == true) {
+                val cur = played[s]
+                if (cur == null || cur[1] < gp) played[s] = intArrayOf(teamId, gp)
+            }
+        }
+        var ri = 0
+        var last: ContractRec? = null
+        for (s in first until w.season) {
+            if (p.retiredSeason in 1..s) break
+            while (ri < recs.size && recs[ri].season <= s) last = recs[ri++]
+            val tid: Int? = when {
+                last != null -> if (last.type in Contracts.ENDS) null else last.teamId
+                recs.isNotEmpty() && recs[0].type in Contracts.ENDS -> recs[0].teamId
+                played[s] != null -> played[s]!![0]
+                recs.isEmpty() && p.teamId >= 0 -> p.teamId
+                else -> null
+            }
+            val team = tid?.let { w.teams.getOrNull(it) } ?: continue
+            val c = clubCountry(w, team) ?: continue
+            counts[c] = (counts[c] ?: 0) + 1
+        }
+        return counts
+    }
+
+    /** Takes a nationality off a player (never the first); the ones after it move up. */
+    private fun dropNat(p: Player, c: String): Boolean {
+        if (c == p.nat) return false
+        val more = p.natMore.split(',').map { it.trim() }.filter { it.isNotBlank() }
+        if (p.nat2 == c) { p.nat2 = more.firstOrNull() ?: ""; p.natMore = more.drop(1).joinToString(","); return true }
+        if (c !in more) return false
+        p.natMore = (more - c).joinToString(",")
+        return true
+    }
 }

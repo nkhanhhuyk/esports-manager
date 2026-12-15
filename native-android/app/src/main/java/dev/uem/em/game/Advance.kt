@@ -415,7 +415,7 @@ object Advance {
             for (b in g.bans) w.patchRun.getOrPut("${t.id}|$b") { IntArray(3) }[2]++
         }
         // Ratings: every position's average stays level through meta changes.
-        dev.uem.em.sim.StatBook.calibrate(w, t, o.record.games)
+        dev.uem.em.sim.StatBook.calibrate(w, t, o.record.games, o.quick)
         // Series MVPs: every position near an equal share over a season.
         dev.uem.em.sim.StatBook.tallyMvp(w, t, o.record.games, o.mvp)
         // What each team showed: the next opponents' drafts read it (MOBAs with a ban / pick draft).

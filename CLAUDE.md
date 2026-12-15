@@ -1,0 +1,33 @@
+# CLAUDE.md — notes for Claude Code
+
+**Read `AGENTS.md` first.** Its rules apply to Claude Code in full; this file only adds what is specific to
+Claude Code's sessions. Then read `docs/HANDOVER.md` and `docs/TASK_BOARD.md`.
+
+## Environment (Claude Code on the web / cloud sessions)
+
+* The repository is cloned at `/home/user/esports-manager`; the Android project is `native-android/`.
+* The Android SDK is at `/opt/android-sdk`: every Gradle command needs `ANDROID_HOME=/opt/android-sdk`.
+* There is no phone or emulator. Never claim a change was tested on a device; Robolectric screen tests and JVM
+  tests are what can be run (`docs/BUILD_AND_TEST.md`).
+* The release and debug APKs are signed with `~/.android/debug.keystore` of this environment (see `AGENTS.md` §8).
+  It must never be committed or pasted anywhere.
+* GitHub: `gh api` (REST) works; `gh` porcelain commands that use GraphQL do not. Releases are created with
+  `gh api repos/nkhanhhuyk/esports-manager/releases` and assets uploaded to
+  `https://uploads.github.com/repos/nkhanhhuyk/esports-manager/releases/<id>/assets?name=<file>`
+  (`docs/BUILD_AND_TEST.md` → Releases).
+* Push with retries: `for i in 1 2 3 4; do git push -u origin <branch> && break || sleep $((2**i)); done`.
+
+## Working habits that have mattered here
+
+* Long Gradle runs go in the background; never two Gradle builds at once; do not edit `app/src/main` while a
+  build is compiling it (the build would pick up half an edit).
+* Probes (measurements) are JUnit tests gated by an environment variable (`UEM_…`), so the normal suite skips
+  them; they write their results under `native-android/app/build/` (the test working directory is `app/`).
+* Experiments and scratch files go in the session's scratchpad, not in the repository.
+* Python helpers are run with `python3 -I`.
+* Keep the owner informed with short status lines during long work.
+* In texts about players and staff, use they/them.
+* Commit messages: describe the change; no model names in commits or files.
+* No requests to Liquipedia, Fandom or Leaguepedia; stop at the first HTTP 429 from Wikidata. AI Horde requests
+  (art scripts) use the anonymous client agent `art-batch:1.0:anonymous` and the key from the environment's
+  network secret, never a key in a file.

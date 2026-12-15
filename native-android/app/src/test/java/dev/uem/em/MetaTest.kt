@@ -82,7 +82,7 @@ class MetaTest {
     @Test
     fun botLaneMetaDrivesTheDraft() {
         val w = MobaBalanceTest.world()
-        val sb = StringBuilder()
+        val sb = StringBuilder(); val bad = ArrayList<String>()
         for (id in listOf("lol", "mlbb", "wildrift", "hok")) {
             val t = Catalogue.get(id)
             val patch = Patch.of(w, t)
@@ -107,9 +107,11 @@ class MetaTest {
             val normal = share("bot-marksman", mage); val apc = share("bot-mage", mage)
             sb.appendLine("$id: mages in the bot slot ${"%.0f".format(normal * 100)}% (marksman meta) → ${"%.0f".format(apc * 100)}% (mage APC meta)")
             // Not every bot laner switches: comfort, bans and counters keep some marksmen.
-            assertTrue("$id: a mage APC meta drafts mages bot ($normal → $apc)", apc >= 0.3 && apc > normal + 0.2 && apc <= 0.95)
+            if (!(apc >= 0.3 && apc > normal + 0.2 && apc <= 0.95)) bad.add("$id: a mage APC meta drafts mages bot ($normal → $apc)")
         }
+        // Every game measured before any is judged (the file shows all four).
         println(sb); java.io.File("build/bot-meta.txt").writeText(sb.toString())
+        assertTrue(bad.joinToString("; "), bad.isEmpty())
     }
 
     @Test

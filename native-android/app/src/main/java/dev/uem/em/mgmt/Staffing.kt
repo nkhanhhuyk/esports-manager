@@ -564,7 +564,7 @@ object Staffing {
                     (!def(role).titleBound || it.titleId == team.titleId) && refusal(w, it, team, role) == null && it.quality <= level + 12 }
                 .maxByOrNull { it.quality + (if (it.role == role) 3 else 0) + (if (role == "position-coach" && it.spec == spec) 4 else 0) }
             val org = w.orgs[team.orgId]
-            val s = if (cand != null && cand.quality >= level - 14) cand else create(w, rng, role, org.country, team.titleId, rng.normal(level - (if (role == "head-coach") 0.0 else 4.0), 6.0), spec)
+            val s = if (cand != null && cand.quality >= level - 14) cand else create(w, rng, role, Naturalise.clubCountry(w, team) ?: org.country, team.titleId, rng.normal(level - (if (role == "head-coach") 0.0 else 4.0), 6.0), spec)
             pool?.remove(s)
             hire(w, s, team, role, rng.int(1, 3), demand(w, s, team.region, role) * rng.float(0.9, 1.1), spec = spec, quiet = !news)
             n++
@@ -622,7 +622,7 @@ object Staffing {
             if (!special && team != null && role == "head-coach" && members(w, team).any { it.role == "head-coach" && it.real }) role = "assistant-coach"
             val teamBonus = team?.let { (it.elo - 1500) / 14 } ?: 0.0
             val q = clamp(47 + teamBonus * 0.8 + kotlin.math.min(24.0, sqrt(pts) * 2.7) + rng.normal(0.0, 3.5) - (if (role == "head-coach") 0 else 3), 35.0, 90.0)
-            val nat = o.s("nat")?.takeIf { it.length == 2 } ?: team?.let { w.orgs[it.orgId].country } ?: GameData.pickCountry(rng, w.leagues.firstOrNull { it.titleId == title }?.region ?: "NA")
+            val nat = o.s("nat")?.takeIf { it.length == 2 } ?: team?.let { Naturalise.clubCountry(w, it) ?: w.orgs[it.orgId].country } ?: GameData.pickCountry(rng, w.leagues.firstOrNull { it.titleId == title }?.region ?: "NA")
             val birth = o.s("birth")?.let { b -> runCatching { java.time.LocalDate.parse(b.take(10)).toEpochDay().toInt() }.getOrNull() }
                 ?: (w.day - ((30 + rng.int(-3, 9) + (past.size.coerceAtMost(8))) * 365.25).toInt())
             val name = o.s("name").orEmpty().replace("&nbsp;", " ").trim()

@@ -1,0 +1,104 @@
+# Build and test
+
+Everything below is for the native Android app in `native-android/` (the version the owner plays). Commands run
+from `native-android/`.
+
+## Requirements
+
+* JDK 17 and the Android SDK (compile SDK 36, build-tools 36). Set `ANDROID_HOME` (Claude Code's environment:
+  `/opt/android-sdk`).
+* The Gradle wrapper (`./gradlew`) downloads Gradle and the libraries on first use (needs network access to
+  Maven Central and Google's Maven repository).
+* About 3 GB of heap for the unit tests (`app/build.gradle.kts` sets `maxHeapSize`, override with `UEM_TEST_HEAP`).
+* Run one Gradle build at a time per machine.
+
+## Build the APKs
+
+```
+cd native-android
+ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon assembleRelease assembleDebug
+```
+
+| Output | Path | Copy delivered to the owner |
+| --- | --- | --- |
+| Release (optimised, not debuggable; the one to play) | `app/build/outputs/apk/release/app-release.apk` | `release/esports-manager-native.apk` |
+| Debug | `app/build/outputs/apk/debug/app-debug.apk` | `release/esports-manager-native-debug.apk` |
+
+`native-android/release/` is git-ignored. Both builds have application id `dev.uem.em` and the same version, so
+either installs over the other and keeps the saves (when signed with the same key).
+
+### Signing
+
+`app/build.gradle.kts`: a release build is signed with your own key when `UEM_STORE_FILE`, `UEM_STORE_PASSWORD`,
+`UEM_KEY_ALIAS` and `UEM_KEY_PASSWORD` are set; otherwise with the machine's Android debug key
+(`~/.android/debug.keystore`), like the debug build.
+
+Every APK the owner has installed so far was signed with the debug key of Claude Code's cloud environment
+(certificate SHA-256 `8B:4D:41:B1:3E:F3:6A:6F:51:F0:DC:18:AD:36:2B:90:23:A1:4D:5E:93:41:B0:94:2F:46:52:D2:87:AB:AB:FB`).
+A build signed with any other key does not install over it: Android requires uninstalling first, which deletes
+the saves. Check a build's key with
+
+```
+/opt/android-sdk/build-tools/36.0.0/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+```
+
+If the key differs, tell the owner before they install: export every career first (Settings → "Back up this
+career" → Export save…), uninstall, install, then import from the title screen. Never commit a keystore; if the
+owner wants other agents to sign with the same key, they hand it over privately as a secret of that agent's
+environment.
+
+## Releases (GitHub)
+
+Every finished APK pair is also attached to a GitHub release so the owner can download it on any device. With
+the GitHub CLI's REST access (`gh api`; GraphQL-based `gh release …` commands may not work everywhere):
+
+```
+# create the release (and its tag) on the working branch's head
+gh api repos/nkhanhhuyk/esports-manager/releases -f tag_name=<tag> -f target_commitish=<branch> \
+  -f name="<title>" -f body="<notes>" -F prerelease=true
+# upload each APK (id from the response above)
+gh api -X POST -H "Content-Type: application/vnd.android.package-archive" --input release/esports-manager-native.apk \
+  "https://uploads.github.com/repos/nkhanhhuyk/esports-manager/releases/<id>/assets?name=esports-manager-native.apk"
+```
+
+Tags so far: see `docs/HANDOVER.md` (latest build) and `docs/CHANGELOG.md`.
+
+## Tests
+
+```
+ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest                      # the full suite (40-55 min)
+ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests dev.uem.em.MetaTest   # one class
+```
+
+* Results: `app/build/test-results/testDebugUnitTest/TEST-*.xml` (and the HTML report under
+  `app/build/reports/tests/`). Add `--rerun` to run tests whose inputs did not change.
+* The tests are JVM tests (JUnit 4); the screen tests use Robolectric with native graphics
+  (`app/src/test/java/dev/uem/em/ui/`, e.g. `ScreenshotTest` renders real screens to `app/build/screens/*.png`).
+  There is no instrumented (device) test.
+* **Probes** are tests that measure something and are skipped unless an environment variable is set
+  (`Assume.assumeTrue(System.getenv("UEM_…") != null)`); examples: `UEM_FARM=1 … FarmDiagTest`,
+  `UEM_DAYPROBE=150 … DayPhaseProbeTest`, `UEM_BOTSCAN=1 … BotMetaScanProbeTest`, `UEM_DYN=1 … DynastyProbeTest`.
+  Their results are written under `app/build/` (the tests' working directory is `app/`).
+* Some knobs can be overridden for a test run with environment variables (`UEM_ROLE_META`, `UEM_META_PREF`, …;
+  see the `@JvmField var` constants in `sim/Draft.kt`, `titles/RoleMeta.kt`, `sim/Context.kt`).
+* The last full-suite results are recorded in `native-android/docs/QA_RESULTS.md` and in each follow-up of
+  `native-android/docs/UPGRADE_REPORT.md`. As of the Forty-fifth follow-up (9 Dec 2026): 235 tests, 21 skipped
+  probes, no failures, 43 minutes. Later runs are recorded in `docs/HANDOVER.md` and the session reports.
+
+### Tests that matter for common changes
+
+| Change | Run at least |
+| --- | --- |
+| Draft, metas, patches | `MetaTest`, `DraftVarietyTest`, `DraftAdaptTest`, `PickVarietyTest` |
+| MOBA engine | `MobaBalanceTest`, `BoxScoreTest`, `FightOutcomeTest`, `KillSpreadTest`, `ClassKillsTest`, `RoleDeathsTest` |
+| Shooters | `ShooterBalanceTest`, `ShooterMapsTest`, `MapTest` |
+| Nations, naturalisation | `NationsTest`, `ClubCountryTest`, `ImportRulesTest` |
+| Saves, model fields | `SaveTest`, `SaveFormatTest`, `MigrationTest`, `OldSaveFixtureTest`, `SaveRecoveryTest`, `CompactTest` |
+| Season loop, competitions | `SeasonTest`, `FormatsTest`, `QualificationTest`, `IntegrityTest`, `SimLoopTest` (ui) |
+| Screens | `ui/ScreenshotTest`, `ui/LinkAuditTest` (`UEM_LINKS=1`), `ui/LaunchTest` |
+| Memory | `HeapSoakTest`, `CompactTest` |
+
+## The web version (not developed any more)
+
+The repository root holds the older web / Capacitor version (`npm`, Vite, Playwright; see `README.md`,
+`TESTING.md`, `ANDROID_BUILD.md`). Only its data folder `src/data/real/` is used by the native app.

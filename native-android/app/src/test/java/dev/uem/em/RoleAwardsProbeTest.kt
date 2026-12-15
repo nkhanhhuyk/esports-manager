@@ -56,6 +56,13 @@ class RoleAwardsProbeTest {
         val pctCache = HashMap<String, Map<String, Double>>()
         val poolFitCache = HashMap<String, Double>()
         val seenMeta = HashSet<Int>()
+        // Fixtures the quick model played (the rest: the full engines).
+        val quickIds = HashSet<Int>()
+        // Tier lists sampled on the 1st of every month: S+A's mean place on the patch; by position, S+A that fit the role meta and the pool's share.
+        val tierAcc = HashMap<String, DoubleArray>()
+        // The rating calibration on the 1st of every month: the levels' average (full engines / quick model), the largest level, the largest spread.
+        val calMonths = HashMap<String, ArrayList<String>>()
+        val tierPos = HashMap<String, DoubleArray>()
         class MetaNow(val key: String, val pct: Map<String, Double>, val top10: Set<String>, val top5: Set<String>, val drafting: String, val bot: String)
         fun metaNow(t: dev.uem.em.titles.TitleDef): MetaNow {
             val p = Patch.of(w, t)
@@ -78,7 +85,16 @@ class RoleAwardsProbeTest {
                 val key = "${nt.id}|${nt.squadFor}"
                 if (key in squads) continue
                 val squad = nt.roster.mapNotNull { w.players.getOrNull(it) }
-                val acad = squad.filter { p -> (w.teams.getOrNull(p.teamId)?.parentId ?: -1) >= 0 }.map { "${it.handle} CA %.0f".format(it.ca) }
+                // Each academy call-up against the best tier-1 player of the nation left out in the same position, and the
+                // starter in that position at the academy's main team (why the player is still in the academy).
+                fun tier1(p: dev.uem.em.model.Player) = w.teams.getOrNull(p.teamId)?.let { it.parentId < 0 && it.leagueId >= 0 && w.leagues.getOrNull(it.leagueId)?.tier == 1 } == true
+                val acad = squad.filter { p -> (w.teams.getOrNull(p.teamId)?.parentId ?: -1) >= 0 }.map { a ->
+                    val same = w.players.filter { p -> p.titleId == nt.titleId && p.nat == nt.nationalOf && p.id !in nt.roster && !p.retired && tier1(p) && p.mainRole == a.mainRole }.maxOfOrNull { it.ca }
+                    val main = w.teams.getOrNull(w.teams[a.teamId].parentId)
+                    val starter = main?.let { m -> dev.uem.em.sim.Lineups.auto(w, m).mapNotNull { w.players.getOrNull(it) }.firstOrNull { it.mainRole == a.mainRole } }
+                    "${a.handle} CA %.0f %s (same position, tier 1 left out: %s; main team's starter: %s)".format(a.ca, a.mainRole,
+                        same?.let { "CA %.0f".format(it) } ?: "none", starter?.let { "CA %.0f".format(it.ca) } ?: "none")
+                }
                 val left = w.players.filter { p -> p.titleId == nt.titleId && p.nat == nt.nationalOf && p.id !in nt.roster && !p.retired &&
                     (w.teams.getOrNull(p.teamId)?.let { it.parentId < 0 && it.leagueId >= 0 && w.leagues.getOrNull(it.leagueId)?.tier == 1 } == true) }.maxOfOrNull { it.ca } ?: 0.0
                 squads[key] = Triple(acad, squad.size, left)
@@ -88,9 +104,29 @@ class RoleAwardsProbeTest {
             // Advance.run plays the next day (it moves the date first).
             val today = w.fixtures.filter { !it.done && (it.day == w.day || it.day == w.day + 1) }
             val quick = today.associate { it.id to Advance.usesQuick(w, it) }
+            for ((fid, q) in quick) if (q) quickIds.add(fid)
             for (f in today) for (tid in f.teams) if (tid >= 0 && tid !in str) str[tid] = Lineups.strength(w, w.teams[tid])
             val metas = w.titles.map { Catalogue.get(it) }.filter { it.isMoba }.associate { it.id to metaNow(it) }
             Advance.run(w, 1)
+            if (Dates.dom(w.day) == 1) for (tid in w.titles) {
+                fun mean(k: String) = w.ratingCal[k]?.average()?.let { "%+.2f".format(it) } ?: "-"
+                fun big(k: String) = w.ratingCal[k]?.maxOfOrNull { kotlin.math.abs(it) }?.let { "%.2f".format(it) } ?: "-"
+                calMonths.getOrPut(tid) { ArrayList() }.add("${mean(tid)}/${mean("$tid|q")} (${big(tid)}/${big("$tid|q")}) sd ${big("$tid|sd")}")
+            }
+            if (Dates.dom(w.day) == 1) for (t in w.titles.map { Catalogue.get(it) }.filter { it.isMoba }) {
+                val m = metaNow(t)
+                val sa = dev.uem.em.mgmt.TierList.characters(w, t, null).filter { it.first == "S" || it.first == "A" }.flatMap { it.second }
+                if (sa.isNotEmpty()) tierAcc.getOrPut(t.id) { DoubleArray(2) }.let { it[0] += sa.map { e -> m.pct[e.id] ?: 0.5 }.average(); it[1] += 1.0 }
+                for (role in t.lineup) {
+                    val rl = dev.uem.em.mgmt.TierList.characters(w, t, t.role(role)).filter { it.first == "S" || it.first == "A" }.flatMap { it.second }.mapNotNull { t.charIndex[it.id] }
+                    if (rl.isEmpty()) continue
+                    tierPos.getOrPut("${t.id}|$role") { DoubleArray(4) }.let {
+                        it[0] += rl.count { c -> RoleMeta.fitsMeta(m.drafting, m.bot, RoleMeta.pos(role), c) }.toDouble() / rl.size
+                        it[1] += poolFit(t, role, m); it[2] += 1.0
+                        it[3] += rl.map { c -> m.pct[c.id] ?: 0.5 }.average()
+                    }
+                }
+            }
             for (f in today) {
                 if (!f.done || f.id in seenMeta) continue
                 val m = metas[f.titleId] ?: continue
@@ -144,7 +180,9 @@ class RoleAwardsProbeTest {
             }
         }
         val out = StringBuilder()
-        val season = w.comps.filter { it.done }.maxOfOrNull { it.season } ?: w.season
+        // The last season played to its end (its Worlds done): a run past the turn of the season has only a few
+        // events of the new one.
+        val season = w.comps.filter { it.done && it.tier == CompTier.WORLDS }.maxOfOrNull { it.season } ?: (w.comps.filter { it.done }.maxOfOrNull { it.season } ?: w.season)
         out.appendLine("${days} days from 21 Nov 2026 (sim detail ${w.simDetail}); last finished season $season")
         for (id in w.titles) {
             val t = Catalogue.get(id)
@@ -204,6 +242,29 @@ class RoleAwardsProbeTest {
                 for (g in rec.games) if (g.winner >= 0) for (l in g.lines) wl.getOrPut(l.roleId) { DoubleArray(4) }.let { if (l.team == g.winner) { it[0] += l.rating; it[1] += 1.0 } else { it[2] += l.rating; it[3] += 1.0 } }
             }
             out.appendLine("  rating in wins / losses: " + t.lineup.joinToString(" | ") { role -> wl[role]?.let { "%s %.3f / %.3f".format(t.role(role).short, it[0] / it[1].coerceAtLeast(1.0), it[2] / it[3].coerceAtLeast(1.0)) } ?: "${t.role(role).short} -" })
+            // The same by engine (full engines / quick model) and by level (tier-1 leagues and internationals / the rest).
+            val eng = HashMap<String, DoubleArray>()
+            for (f in w.fixtures) {
+                if (!f.done || f.titleId != id) continue
+                val rec = BoxStore.get(w, f.id) ?: continue
+                val q = f.id in quickIds
+                val c = w.comps.getOrNull(f.compId)
+                val top = c != null && (c.tier == CompTier.INTERNATIONAL || c.tier == CompTier.WORLDS || (c.tier == CompTier.LEAGUE && c.leagueId >= 0 && w.leagues[c.leagueId].tier == 1 && !w.leagues[c.leagueId].academy))
+                for (g in rec.games) if (g.winner >= 0) for (l in g.lines) eng.getOrPut(l.roleId) { DoubleArray(16) }.let {
+                    val o = (if (q) 4 else 0) + (if (l.team == g.winner) 0 else 2)
+                    it[o] += l.rating; it[o + 1] += 1.0
+                    val o2 = 8 + (if (top) 0 else 4) + (if (l.team == g.winner) 0 else 2)
+                    it[o2] += l.rating; it[o2 + 1] += 1.0
+                }
+            }
+            fun av(e: DoubleArray, o: Int) = e[o] / e[o + 1].coerceAtLeast(1.0)
+            out.appendLine("  ratings W/L by engine (full | quick): " + t.lineup.joinToString(" | ") { role -> eng[role]?.let { e -> "%s %.2f/%.2f (%.3f) | %.2f/%.2f (%.3f)".format(t.role(role).short, av(e, 0), av(e, 2), (e[0] + e[2]) / (e[1] + e[3]).coerceAtLeast(1.0), av(e, 4), av(e, 6), (e[4] + e[6]) / (e[5] + e[7]).coerceAtLeast(1.0)) } ?: "-" } +
+                "; games full %.0f%%".format(100 * (eng.values.firstOrNull()?.let { e -> (e[1] + e[3]) / (e[1] + e[3] + e[5] + e[7]).coerceAtLeast(1.0) } ?: 0.0)))
+            // The running calibration at the end: each slot's level (full engines | quick model), spread, and won / lost averages.
+            fun arr(k: String) = w.ratingCal[k]?.joinToString(" ") { "%.3f".format(it) } ?: "-"
+            out.appendLine("  calibration: level full [${arr(id)}] quick [${arr("$id|q")}]; spread [${arr("$id|sd")}]; W/L full [${arr("$id|wl")}] quick [${arr("$id|wl|q")}]")
+            out.appendLine("  calibration by month (levels' average full/quick, largest level full/quick, largest spread): " + (calMonths[id]?.joinToString(" | ") ?: "-"))
+            out.appendLine("  ratings W/L by level (tier 1 + internationals | rest): " + t.lineup.joinToString(" | ") { role -> eng[role]?.let { e -> "%s %.2f/%.2f (%.3f) | %.2f/%.2f (%.3f)".format(t.role(role).short, av(e, 8), av(e, 10), (e[8] + e[10]) / (e[9] + e[11]).coerceAtLeast(1.0), av(e, 12), av(e, 14), (e[12] + e[14]) / (e[13] + e[15]).coerceAtLeast(1.0)) } ?: "-" })
             val slope = HashMap<String, ArrayList<Pair<Double, Double>>>()
             for (p in w.players) {
                 val s = p.stats.ofSeason(season).filter { it.titleId == id && (w.teams.getOrNull(it.teamId)?.parentId ?: -1) < 0 }
@@ -254,6 +315,9 @@ class RoleAwardsProbeTest {
                 val sa = tl.filter { it.first == "S" || it.first == "A" }.flatMap { it.second }
                 out.appendLine("    tier list (all positions): S+A %d characters, mean place on the patch %.2f; S %s".format(sa.size, sa.map { m.pct[it.id] ?: 0.5 }.average(),
                     tl.first().second.take(6).joinToString { "${it.name} %.2f".format(m.pct[it.id] ?: 0.5) }))
+                tierAcc[id]?.let { a -> out.appendLine("    tier list (all positions), sampled monthly: S+A mean place on the patch %.2f (%d months)".format(a[0] / a[1], a[1].toInt())) }
+                out.appendLine("    tier lists by position, sampled monthly (S+A that fit the role meta, against the pool; S+A mean place): " + t.lineup.joinToString(" | ") { role ->
+                    tierPos["$id|$role"]?.let { v -> "%s %.0f%% (pool %.0f%%; %.2f)".format(t.role(role).short, 100 * v[0] / v[2], 100 * v[1] / v[2], v[3] / v[2]) } ?: "${t.role(role).short} -" })
                 out.appendLine("    tier lists by position (S+A that fit the role meta, against the pool): " + t.lineup.joinToString(" | ") { role ->
                     val rl = dev.uem.em.mgmt.TierList.characters(w, t, t.role(role)).filter { it.first == "S" || it.first == "A" }.flatMap { it.second }.mapNotNull { t.charIndex[it.id] }
                     "%s %.0f%% (pool %.0f%%)".format(t.role(role).short, 100.0 * rl.count { RoleMeta.fitsMeta(m.drafting, m.bot, RoleMeta.pos(role), it) } / rl.size.coerceAtLeast(1), 100 * poolFit(t, role, m))
@@ -264,7 +328,9 @@ class RoleAwardsProbeTest {
             val mine = squads.filterKeys { k -> w.teams.getOrNull(k.substringBefore('|').toInt())?.titleId == id }
             val totalAcad = mine.values.sumOf { it.first.size }; val totalPlayers = mine.values.sumOf { it.second }
             out.appendLine("    national squads named: ${mine.size}, players ${totalPlayers}, from academy teams $totalAcad")
-            for (nt in natTeams().filter { it.titleId == id }.sortedByDescending { pool[it.nationalOf] ?: 0 }.take(6)) {
+            // The biggest player pools, and the United States in every game (a big nation whose clubs field many imports).
+            val shown = natTeams().filter { it.titleId == id }.sortedByDescending { pool[it.nationalOf] ?: 0 }.let { l -> (l.take(6) + l.filter { it.nationalOf == "US" }).distinct() }
+            for (nt in shown) {
                 val named = mine.filterKeys { it.startsWith("${nt.id}|") }.values
                 if (named.isEmpty()) continue
                 out.appendLine("    national ${nt.nationalOf} (pool ${pool[nt.nationalOf] ?: 0}): squads ${named.size}, academy call-ups ${named.sumOf { it.first.size }}" +

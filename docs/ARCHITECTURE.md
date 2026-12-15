@@ -1,0 +1,76 @@
+# Architecture (native Android app)
+
+Source root: `native-android/app/src/main/java/dev/uem/em/`. Kotlin, Jetpack Compose, no server; everything runs
+on the phone.
+
+## Packages
+
+| Package | What is in it |
+| --- | --- |
+| `core` | seeded RNG (sfc32 / cyrb128, deterministic), calendar (`Dates`: days since an epoch), helpers |
+| `model` | the saved world: `World`, `Player`, `Team`, `Org`, `League`, `Competition`, `Fixture`, `Staff`, contracts, careers, news, inbox…; the 86 attributes (`Attributes.kt`); packed / compact storage of old statistics (`Packed.kt`, `Compact.kt`, `Archive.kt`) |
+| `titles` | the seven games' rules: roles and positions, characters (classes, styles, kits), items, runes, spells, neutral objectives, maps, draft modes (`Catalogue`, `Titles`), patch role metas (`RoleMeta`) |
+| `data` | data loading (`GameData`: countries, regions, scenes), name banks by country (`NameBank`), spreadsheet import / export (`Xlsx`) |
+| `gen` | world generation from the real-data snapshot (`WorldGen`), player generation (`PlayerGen`), historical teams |
+| `comp` | competitions: calendar and formats (`Competitions`, `Formats`, `Leagues`), qualification (`Ecosystem`, `Race`), custom events, prizes, Fearless rules, the regional evolution of formats (`LivingWorld`), integrity checks |
+| `sim` | match simulation: ratings, team contexts, drafts (`Draft`), the positional MOBA engine (`MobaEngine`, `MobaMap`, `Abilities`), the shooter engines (`TacticalEngine`, `ShooterRound`, `ShooterEconomy`), the quick model (`QuickSim`, `QuickTables`), series (`SeriesSim`), substitutions, replays, broadcast data, rating calibration (`Context.kt` → `StatBook`) |
+| `game` | the day loop (`Advance`), box-score pages on disk (`BoxStore`), retention, speed caches (`Caches`) |
+| `mgmt` | everything between matches: contracts, market, deals, academies, development, staff, economy, sponsors, fans, nations and naturalisation, ambitions, awards and careers, history and legacy (GOAT / Hall of Fame), patches and meta, solo queue, scrims, social media, rankings… |
+| `persist` | saves (`SaveStore`, `ChunkedSave`, string interning) |
+| `ui` | Compose screens (`App.kt` navigation, one file per area), the view model (`GameVm`), picture handling (`Pics`, `PictureStore`, `ArtPool`, generated art) |
+| root | `MainActivity`, `SimService` (foreground service while simulating), `Thermal`, `PerfLog` (on-phone performance log) |
+
+## The day loop and threads (`game/Advance.kt`, `ui/GameVm.kt`)
+
+* A day is run by `Advance.DayRun`: **start steps** (the date moves on; academy call-ups; circuits; ecosystem;
+  national squads; events starting; patches), then **batches** of series (`nextBatch` → `sims` → `applyBatch`, until
+  no series is left today), then **finish steps** (daily upkeep; monthly and weekly management; the market; the
+  season's end, `rollover`).
+* Series are simulated in parallel on a thread pool from a world they only read; results are applied on the
+  calling thread in fixture order, so results do not depend on threads (determinism tests exist).
+* In the app (`GameVm.runSim`), every step that changes the world runs **on the main thread**, with a `yield()`
+  between steps so taps and frames are handled; read-only work (series, scrim games, `Step.compute`) runs on
+  background threads. Screens read the world directly (one mutable object graph), so **no background thread may
+  change the world**.
+* Until this batch, the two long kinds of day (a season's end, and national squads being named,
+  `Advance.heavyDay`) ran off the main thread behind a blocking "working" screen. Task BD2 moves them to the same
+  stepwise model (see `docs/HANDOVER.md`).
+* `Advance.day(w)` runs a whole day in a row (tests, probes).
+* Pacing: the phone's thermal state sets rests between days (`Advance.heat`, `restAfter`), never the results.
+
+## Saves (`persist/`)
+
+* Binary (protobuf-style) + gzip, written in chunks by a streaming writer to a temporary file and renamed into
+  place; the previous save is kept as a backup; checksums; recovery from the backup.
+* Box scores live in page files next to the save (`BoxStore`), loaded when a match report opens; retention
+  settings decide how long they are kept.
+* Saved once per season while simulating several seasons, at the end of each run, on request, and when the app
+  goes to the background.
+* **Model changes need a migration**: new fields get defaults that keep old saves meaningful; one-off repairs run
+  from `Economy.ensureSetup` → e.g. `Nations.migrate` (levels in `World.natFix`). Tests: `MigrationTest`,
+  `OldSaveFixtureTest`, `SaveFormatTest`, `SaveRecoveryTest`, `RoundTripProbeTest`.
+* Export / import of a whole career as one zip (Settings → "Back up this career"; title screen → import).
+
+## Memory
+
+Old statistics are packed (`model/Packed.kt`, `Compact.kt`), finished events' player stats compressed, caches
+bounded and dropped when memory runs low (`Caches.relieve`). The owner's rule: no deleting history and no bigger
+heap as a fix. Measured with `HeapSoakTest` (`UEM_TEST_HEAP=448m`).
+
+## Data and assets
+
+* Real data: `src/data/real/` at the repository root (teams, players, coaches, careers, competitions, characters,
+  maps), served as the app's assets (`app/build.gradle.kts` → `sourceSets["main"].assets`). Provenance and limits:
+  `native-android/docs/DATA_PROVENANCE.md`, `DATA_SOURCES.md`.
+* `app/src/main/assets/gamedata.json`: countries, regions and name pools (exported from the web sources by
+  `scripts/native-export.ts`).
+* Pictures: real photos and logos downloaded on demand and stored for good (`PictureStore`); bundled painted
+  pictures for fictional content (557, `ArtPool`, made with `scripts/art/`); generated art as fallback while
+  pictures load or when none exist (`GenArt*`, `GenPortrait`, `GenLogos`).
+
+## UI
+
+Compose, one `World` graph read directly; `GameVm.version` / `touch()` triggers redraws (about once a second while
+simulating). Navigation by `Screen` objects; Back keeps scroll position and tabs. Wide / two-pane layouts for
+tablets and foldables; light and dark themes. Every name of a player, team, organisation, competition or staff
+member is a link (`LinkAuditTest`).

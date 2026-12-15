@@ -20,6 +20,19 @@ object Draft {
     /** Weight of taking away what an enemy player still to pick is good on and wants (deny picks). */
     @JvmField var DENY = System.getenv("UEM_DENY")?.toDoubleOrNull() ?: 0.6
     /**
+     * Weight of the role metas the patch notes announce (RoleMeta.posBias, botBias for the bot slot) in a pick, on top
+     * of their place in each player's list: with the patch's strong characters counting more in picks, the teams
+     * followed the announced metas less than the tier list.
+     */
+    @JvmField var ROLE_META = System.getenv("UEM_ROLE_META")?.toDoubleOrNull() ?: 1.5
+
+    /**
+     * Weight of the same role metas in each player's list of characters (1.0 before; the patch's strong characters
+     * count 1.3 there, [META_PREF]). The mage APC meta's bot laners are measured in MetaTest and BotMetaScanProbeTest:
+     * 80-90 % of them play a mage in League, Wild Rift and Honor of Kings, a third in Mobile Legends.
+     */
+    @JvmField var ROLE_PREF = System.getenv("UEM_ROLE_PREF")?.toDoubleOrNull() ?: 1.3
+    /**
      * Weight of the patch's power picks in a ban, per standard score of strength above +0.8 (about the strongest fifth),
      * on top of the outright overpowered ones (above +4.5 of ±10): the first bans take what the patch made strongest.
      */
@@ -118,7 +131,7 @@ object Draft {
         // beats the meta pick when the player is clearly better on it.
         return t.characters.asSequence().filter { !fitAny || it.fits(role) || (isBot && dev.uem.em.titles.RoleMeta.botExtra(t, bot, it)) }
             .map { it to ((patch.charMeta[it.id] ?: 0.0) / 10 * META_PREF + comfortIn(it) / 100 * 1.1 + ((it.styles[style] ?: 5.0) - 5) / 10 + styleMeta(it) * 0.8 +
-                (if (isBot) dev.uem.em.titles.RoleMeta.botBias(bot, it) else 0.0) + (if (t.isMoba) dev.uem.em.titles.RoleMeta.posBias(top, pos, it) else 0.0)) }
+                ROLE_PREF * ((if (isBot) dev.uem.em.titles.RoleMeta.botBias(bot, it) else 0.0) + (if (t.isMoba) dev.uem.em.titles.RoleMeta.posBias(top, pos, it) else 0.0))) }
             .sortedByDescending { it.second }.take(14).map { it.first }.toList()
     }
 
@@ -158,6 +171,13 @@ class DraftSession(
     val mapId: String = "",
 ) {
     val picks = arrayOf(ArrayList<String>(), ArrayList<String>())
+    // Each lineup slot's position and what the role metas in force ask of it (see Draft.ROLE_META).
+    private val slotPos = t.lineupRoles.map { dev.uem.em.titles.RoleMeta.pos(it.id) }
+    private fun roleMeta(i: Int, c: CharDef): Double {
+        if (!t.isMoba) return 0.0
+        val pos = slotPos.getOrNull(i) ?: return 0.0
+        return if (pos == dev.uem.em.titles.RoleMeta.BOT) dev.uem.em.titles.RoleMeta.botBias(botMeta, c) else dev.uem.em.titles.RoleMeta.posBias(topLane, pos, c)
+    }
     val assign = arrayOf(HashMap<Int, String>(), HashMap<Int, String>())
     val bans = ArrayList<String>()
     /** Every ban and pick in order (see [Draft.Result.order]). */
@@ -415,9 +435,10 @@ class DraftSession(
                 if (picks[team].isNotEmpty()) { val syn = picks[team].sumOf { cv.synergy(c.id, it) } / picks[team].size; v += 0.7 * syn; if (syn > 0.15) why.add("fits your picks") }
                 if (picks[enemy].isNotEmpty()) { val ctr = picks[enemy].sumOf { cv.score(c.id, it) } / picks[enemy].size; v += 0.9 * (1.0 + 0.3 * phase) * ctr; if (ctr > 0.15) why.add("good against their comp") }
                 deny[c.id]?.let { (d, who) -> v += Draft.DENY * d; if (d > 0.15) why.add("denies ${who.handle} a comfort pick") }
+                v += Draft.ROLE_META * roleMeta(i, c)
                 if (t.isMoba) {
                     val pos = dev.uem.em.titles.RoleMeta.pos(t.lineupRoles[i].id)
-                    if (pos == dev.uem.em.titles.RoleMeta.BOT) { if (dev.uem.em.titles.RoleMeta.botBias(botMeta, c) > 0.1) why.add("fits the bot-lane meta") }
+                    if (pos == dev.uem.em.titles.RoleMeta.BOT) { if (botMeta != "bot-marksman" && dev.uem.em.titles.RoleMeta.botBias(botMeta, c) > 0.1) why.add("fits the bot-lane meta") }
                     else if (dev.uem.em.titles.RoleMeta.fitsMeta(topLane, botMeta, pos, c)) why.add("fits the ${dev.uem.em.titles.RoleMeta.posName(t.id, pos)} meta")
                 }
                 // Earlier games of the series.
@@ -552,6 +573,8 @@ class DraftSession(
                 v += k * 0.5 * (cv.power(c.id) - 0.5)
                 // Deny: what an enemy player still to pick is good on and wants is taken away from him.
                 deny[c.id]?.let { v += k * Draft.DENY * it.first }
+                // The role metas the patch notes announce (the bot lane's, each position's).
+                v += k * Draft.ROLE_META * roleMeta(i, c)
                 // Earlier games of the series: keep what won, move off what lost, deny, answer.
                 val (sv, sn) = seriesPick(team, i, c)
                 v += sv

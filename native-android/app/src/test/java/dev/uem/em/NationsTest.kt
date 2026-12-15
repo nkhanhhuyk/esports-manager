@@ -109,7 +109,8 @@ class NationsTest {
         old.nat2 = "US"; old.resCountry = "US"; old.resYears = 3; w.natFix = 0
         val res = w.players.first { it.titleId == "lol" && it.nat == "BR" && it.nat2.isEmpty() && it.natMore.isEmpty() && it.natSeasons.isEmpty() }
         res.residency = "PT"
-        Nations.migrate(w)
+        // The levels before the clubs' countries (level 3 counts every season again from the clubs: ClubCountryTest).
+        Nations.migrate(w, upTo = 2)
         assertEquals(2, w.natFix)
         assertTrue("older saves: residency again", old.nat2.isEmpty() && old.residency == "US")
         assertEquals(3, dev.uem.em.mgmt.Naturalise.seasonsIn(old, "US"))

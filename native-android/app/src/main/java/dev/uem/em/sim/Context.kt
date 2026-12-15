@@ -159,6 +159,8 @@ object TeamContexts {
 class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
     /** The world whose role metas tilt ratings toward its carries (null: the game's starting meta). */
     var metaWorld: dev.uem.em.model.World? = null
+    /** The quick model made this box score: its ratings use the quick model's own calibration (see [calibrate]). */
+    var quick = false
     companion object {
         /**
          * What each lineup slot's raw game impact averages relative to the team (from league games on
@@ -191,42 +193,78 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
          * After a series is applied (in order, between game days, so results stay reproducible): each slot's
          * calibration moves toward its target, so a meta that hands one position more kills or more of the
          * game does not leave that position on top of the ratings and the MVP lists for a whole patch.
+         *
+         * The full engines and the quick model keep their own level and result gap ([quick]: which of [games] the
+         * quick model played). Their box scores differ by position, so one shared calibration left every position at
+         * 1.00 over all games but not within either: League of Legends supports averaged 1.06 and top laners 0.97 in
+         * the full-engine games (the top leagues and every international event, where the season's regulars play), and
+         * 0.99 and 1.01 in the quick model's, so supports led the season tables.
          */
-        fun calibrate(w: dev.uem.em.model.World, t: TitleDef, games: List<dev.uem.em.model.GameRecord>) {
+        fun calibrate(w: dev.uem.em.model.World, t: TitleDef, games: List<dev.uem.em.model.GameRecord>, quick: BooleanArray? = null) {
             if (normFor(t) == null) return
-            val cal = w.ratingCal.getOrPut(t.id) { DoubleArray(t.lineup.size) }
-            if (cal.size != t.lineup.size) return
             val n = t.lineup.size
+            val calFull = w.ratingCal.getOrPut(t.id) { DoubleArray(n) }
+            if (calFull.size != n) return
             w.ratingCal.remove("${t.id}|win") // older saves: the winners' rating spread, no longer used
             // Each position's spread of ratings before scaling (see [spreadScale]).
             val sd = w.ratingCal["${t.id}|sd"]?.takeIf { it.size == n } ?: DoubleArray(n) { SD0 }.also { w.ratingCal["${t.id}|sd"] = it }
             val sc = spreadScale(sd) ?: return
             // Each position's average rating in won and lost games (before the correction of [resultShift]).
-            val wl = w.ratingCal["${t.id}|wl"]?.takeIf { it.size == 2 * n } ?: DoubleArray(2 * n) { if (it < n) 1.0 + WIN_BONUS else 1.0 - WIN_BONUS }.also { w.ratingCal["${t.id}|wl"] = it }
-            val shift = resultShift(wl, n)
-            for (g in games) for (l in g.lines) {
-                val slot = t.lineup.indexOf(l.roleId)
-                if (slot < 0) continue
-                cal[slot] = (cal[slot] + 0.01 * (l.rating - target(w, t, slot)) / 0.65).coerceIn(-0.5, 0.5)
-                val bonus = if (g.winner >= 0) (if (l.team == g.winner) WIN_BONUS else -WIN_BONUS) else 0.0
-                val dev = (l.rating - 1.0 - bonus) / sc[slot]
-                sd[slot] = (sd[slot] + 0.01 * (dev * dev - sd[slot])).coerceIn(0.002, 0.5)
-                if (g.winner >= 0) {
-                    val won = l.team == g.winner
-                    val j = if (won) slot else n + slot
-                    val before = l.rating + (if (won) shift[slot] else -shift[slot])
-                    wl[j] += 0.01 * (before - wl[j])
+            val wlFull = w.ratingCal["${t.id}|wl"]?.takeIf { it.size == 2 * n } ?: DoubleArray(2 * n) { if (it < n) 1.0 + WIN_BONUS else 1.0 - WIN_BONUS }.also { w.ratingCal["${t.id}|wl"] = it }
+            val anyQuick = CAL_BY_ENGINE && quick != null && quick.any { it }
+            // The quick model's own (older saves: starting from the shared calibration).
+            val calQuick = if (anyQuick) w.ratingCal["${t.id}$QUICK"]?.takeIf { it.size == n } ?: calFull.copyOf().also { w.ratingCal["${t.id}$QUICK"] = it } else calFull
+            val wlQuick = if (anyQuick) w.ratingCal["${t.id}|wl$QUICK"]?.takeIf { it.size == 2 * n } ?: wlFull.copyOf().also { w.ratingCal["${t.id}|wl$QUICK"] = it } else wlFull
+            val shiftFull = resultShift(wlFull, n)
+            val shiftQuick = if (anyQuick) resultShift(wlQuick, n) else shiftFull
+            for ((gi, g) in games.withIndex()) {
+                val q = anyQuick && quick?.getOrNull(gi) == true
+                val cal = if (q) calQuick else calFull
+                val wl = if (q) wlQuick else wlFull
+                val shift = if (q) shiftQuick else shiftFull
+                for (l in g.lines) {
+                    val slot = t.lineup.indexOf(l.roleId)
+                    if (slot < 0) continue
+                    cal[slot] = (cal[slot] + 0.01 * (l.rating - target(w, t, slot)) / 0.65).coerceIn(-0.5, 0.5)
+                    val bonus = if (g.winner >= 0) (if (l.team == g.winner) WIN_BONUS else -WIN_BONUS) else 0.0
+                    val dev = (l.rating - 1.0 - bonus) / sc[slot]
+                    sd[slot] = (sd[slot] + 0.01 * (dev * dev - sd[slot])).coerceIn(0.002, 0.5)
+                    if (g.winner >= 0) {
+                        val won = l.team == g.winner
+                        val j = if (won) slot else n + slot
+                        val before = l.rating + (if (won) shift[slot] else -shift[slot])
+                        wl[j] += 0.01 * (before - wl[j])
+                    }
                 }
+                if (ANCHOR) { val m = cal.average(); for (s in 0 until n) cal[s] -= 0.05 * m }
             }
         }
 
         /**
-         * Every position's rating rides on the result by the same amount. A support's or jungler's rating rose far more in
-         * wins than a carry's (assists and kill participation follow the team's kills, and few of their kills come in
-         * defeats), so over a season the supports and junglers of winning teams topped the rating tables (League of
-         * Legends: 21 of the 30 best season averages). Each position's gap between won and lost games is brought to the
-         * average gap: half the difference comes off its wins and is added to its losses (its average stays the same).
-         * On by default; UEM_WL_EQ=0 turns it off (measurements).
+         * Moving every position's level by the same amount leaves the average rating where it is and only widens or
+         * narrows the spread of ratings, so nothing held that common part in place: losers' ratings that stop at the
+         * floor (0.15) kept the average a little above 1.00, every level crept up to pull it back, ratings spread wider
+         * and more of them hit the floor. After each game the levels' average is pulled a twentieth of the way back to
+         * zero, so the spread stays as designed. On by default; UEM_CAL_ANCHOR=0 turns it off (measurements).
+         */
+        @JvmField var ANCHOR = System.getenv("UEM_CAL_ANCHOR")?.let { it != "0" } ?: true
+
+        /** The suffix of the quick model's calibration keys in [dev.uem.em.model.World.ratingCal] (see [calibrate]). */
+        private const val QUICK = "|q"
+
+        /**
+         * Measurements only: UEM_CAL_ENGINE=0 rates the quick model's games with the full engines' calibration (and
+         * leaves the quick keys alone), as before each engine had its own.
+         */
+        @JvmField var CAL_BY_ENGINE = System.getenv("UEM_CAL_ENGINE")?.let { it != "0" } ?: true
+
+        /**
+         * Every position's rating rides on the result by the same amount. A support's rating fell less in defeats than
+         * other positions' (League of Legends without this: supports 1.28 in wins and 0.76 in losses, the others about
+         * 1.30 and 0.70), so on a team that lost more than it won the support out-rated the rest of the lineup over a
+         * season. Each position's gap between won and lost games is brought to the average gap: half the difference comes
+         * off its wins and is added to its losses, or the other way round (its average stays the same). On by default;
+         * UEM_WL_EQ=0 turns it off (measurements).
          */
         @JvmField var WL_EQ = System.getenv("UEM_WL_EQ")?.let { it != "0" } ?: true
 
@@ -311,8 +349,11 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
         // The position's usual level is shifted (not scaled): a support's big-assist games no longer turn into 9.5s.
         val raw = lines.map { maxOf(0.01, impact(it)) }
         val rawAvg = raw.sum() / maxOf(1, raw.size)
-        // The running calibration of each slot (see [calibrate]) keeps every position's average where it should be.
-        val cal = metaWorld?.ratingCal?.get(t.id)
+        // The running calibration of each slot (see [calibrate]) keeps every position's average where it should be,
+        // in each engine.
+        val rc = metaWorld?.ratingCal
+        val q = quick && CAL_BY_ENGINE
+        val cal = (if (q) rc?.get("${t.id}$QUICK") else null) ?: rc?.get(t.id)
         val vals = lines.mapIndexed { i, l ->
             val slot = t.lineup.indexOf(l.roleId)
             val n0 = norm?.getOrNull(slot)
@@ -326,7 +367,7 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
         // Every position's spread of ratings is the same (see [spreadScale]).
         val sc = if (norm != null) spreadScale(metaWorld?.ratingCal?.get("${t.id}|sd")?.takeIf { it.size == t.lineup.size }) else null
         // The same dependence on the result for every position (see [WL_EQ]).
-        val shift = if (norm != null && winner >= 0) resultShift(metaWorld?.ratingCal?.get("${t.id}|wl"), t.lineup.size) else null
+        val shift = if (norm != null && winner >= 0) resultShift((if (q) rc?.get("${t.id}|wl$QUICK") else null) ?: rc?.get("${t.id}|wl"), t.lineup.size) else null
         lines.forEachIndexed { i, l ->
             val slot = t.lineup.indexOf(l.roleId)
             val bonus = if (winner >= 0) (if (l.team == winner) WIN_BONUS else -WIN_BONUS) else 0.0

@@ -53,7 +53,7 @@ object Hosts {
             c.hostNote = "Permanent home (host policy): ${last.host} hosts every edition."
             return
         }
-        val champCountry = if (policy == "champion") last?.placements?.firstOrNull()?.let { w.orgs[w.teams[it].orgId].country } else null
+        val champCountry = if (policy == "champion") last?.placements?.firstOrNull()?.let { w.teams[it].let { t -> dev.uem.em.mgmt.Naturalise.clubCountry(w, t) ?: w.orgs[t.orgId].country } } else null
         val champRegion = champCountry?.let { GameData.countries[it]?.region }
         val pop = Catalogue.POPULARITY[c.titleId] ?: emptyMap()
         val past = w.comps.filter { it.defKey == c.defKey && it.season < c.season && it.host.isNotEmpty() }.sortedByDescending { it.season }.take(2)

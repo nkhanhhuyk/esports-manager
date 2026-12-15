@@ -407,6 +407,11 @@ class Team(
     var importGrace: Int = 0,
     var importGraceLimit: Int = -1,
     var importGraceCap: Int = -1,
+    /**
+     * Country the club is based in: seasons there count toward its nationality (see
+     * [dev.uem.em.mgmt.Naturalise.clubCountry]). Blank until first worked out, and for national teams.
+     */
+    var country: String = "",
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */

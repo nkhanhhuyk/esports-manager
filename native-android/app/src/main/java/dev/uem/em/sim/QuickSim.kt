@@ -188,6 +188,7 @@ object QuickSim {
         }
         book.finalise()
         book.metaWorld = world
+        book.quick = true
         book.rate(winner) { l ->
             val kk = book.get(l, K); val d = book.get(l, D); val a = book.get(l, A)
             (kk * 3 + a * 1.5 + 1) / (d * 2 + 2) + book.get(l, GOLD) / MobaEngine.showGold(t.id) / 1000 * 0.25 + book.get(l, DMG) / 15000 + book.get(l, HEAL) / 20000 + book.get(l, OBJ) * 0.4 + book.get(l, TOWERS) * 0.3 + book.get(l, VISION) / 40
@@ -291,6 +292,7 @@ object QuickSim {
         }
         book.finalise()
         book.metaWorld = world
+        book.quick = true
         book.rate(winner) { l ->
             0.4 + book.get(l, K) - book.get(l, D) * 0.55 + book.get(l, A) * 0.3 + book.get(l, KAST) / maxOf(1, rounds) * 2.2 + book.get(l, FK) * 0.4 - book.get(l, FD) * 0.2 + book.get(l, CLUTCH) * 0.9 + book.get(l, MK) * 0.5 + book.get(l, DMG) / 1200
         }

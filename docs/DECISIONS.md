@@ -1,0 +1,45 @@
+# Decisions
+
+The detailed record of design decisions, formulas and constants is in `DESIGN_DECISIONS.md` (repository root,
+written for the web version and still valid for the shared rules) and in each follow-up of
+`native-android/docs/UPGRADE_REPORT.md` (native app, newest at the end). This file lists the decisions every agent
+must respect, and the owner's stated preferences. Add new decisions at the end of the right list with a date.
+
+## Owner's preferences (stated by the owner; follow them)
+
+* **The native Android app is the product.** Changes go into `native-android/`; the web version is not developed.
+* **Never delete or reset save data.** Old saves must keep loading and playing; changes to the saved model come
+  with a migration. *"Do not delete or reset my save data."*
+* **No workarounds for memory or crashes:** *"Do not simply delete historical data, increase the heap limit, or
+  suppress the error as a workaround."* Packing data is fine; dropping history is not.
+* **Every finished build: both APKs** (release and debug), sent in the chat and attached to a GitHub release
+  (15 Dec 2026).
+* **Male-only** players and staff (15 Dec 2026; not implemented yet: task BD4).
+* **Long days run in the background**: national squad selection and the season's close must not show a page that
+  stops the owner from browsing the game (15 Dec 2026; task BD2).
+* **MVP awards spread evenly by position**: each of the five positions wins about 20 % of MVP awards.
+* **Realism first**: real leagues, teams, players, coaches, histories and formats where data exists; fictional
+  content only where none does, and marked as such. Drafts should follow the patch (power picks, the role metas
+  the patch notes announce, counters and denial), not only comfort.
+* **National teams** pick by recent form and level (tier-1 players first; academy players only when clearly
+  better); a player's nationalities come from birth, heritage, or five seasons at clubs in a country.
+* **Academies** develop young players; good players should move up to senior teams, not stay or sign there.
+* **Transparency**: when something cannot be done or was only partly done, say so plainly; never claim a test,
+  build or device check that did not happen.
+* **Collaboration**: several AI agents may continue the work (AGENTS.md). Hand over before running out of usage,
+  with the APK released.
+
+## Technical decisions (selected; see the files above for the full list)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| Nov 2026 | Native Kotlin + Jetpack Compose app replaces the WebView / Capacitor APK | speed (every CPU core), compact saves, no WebView |
+| Nov 2026 | Saves: protobuf + gzip, chunked streaming format, written to a temporary file and renamed; previous save kept as backup; box scores in weekly page files | large careers crashed the old format (out of memory) |
+| Nov 2026 | Determinism: seeded RNG (sfc32 / cyrb128), series simulated in parallel from a frozen world and applied in fixture order | results do not depend on threads |
+| Nov–Dec 2026 | Simulate while browsing: the day's world changes run on the main thread in small steps with pauses; series run on simulation threads | screens stay usable while simulating (Basketball GM style) |
+| Dec 2026 | Release APK: not debuggable, R8 on libraries (the game's own code kept), signed with the same key as the debug APK | speed on phones; either build installs over the other |
+| Dec 2026 | Old statistics are packed in memory (varints, packed season lines), never deleted | memory over long careers without losing history |
+| Dec 2026 | Naturalisation: five seasons at clubs in a country (pauses when away, never restarts); up to five nationalities; no cap-tying | owner's rules |
+| 15 Dec 2026 | A club's country is its own (`Team.country`), not its organisation's | organisations with teams in several regions gave players nationalities of countries they never played in |
+| 15 Dec 2026 | Role metas weigh in draft picks and lists (`Draft.ROLE_META` 1.5, `Draft.ROLE_PREF` 1.3); bot-lane class metas pull at half strength (`RoleMeta.BOT_SWITCH` 0.5) and count hybrids less | the drafts did not follow the announced metas; measured in `MetaTest` |
+| Dec 2026 | Probes are opt-in tests (environment variables) writing to `app/build/` | measurements stay out of the normal suite's time |

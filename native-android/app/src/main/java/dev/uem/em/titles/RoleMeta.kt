@@ -123,7 +123,9 @@ object RoleMeta {
     /** Every role meta in force for the draft (carry, jungle, support, mid, top, pace; the bot lane is passed apart): see [posBias]. */
     fun drafting(w: World?, titleId: String): String = current(w, titleId).dropLast(1).joinToString(",")
 
-    private val TANK = Regex("tank|guardian|vanguard|defender", RegexOption.IGNORE_CASE)
+    // Dota 2's classes: its initiators are the front line (an "offlane tank meta" drafts them), its strength cores the
+    // fighters and its agility carries the marksmen; no hero matched a tank, fighter or marksman meta before.
+    private val TANK = Regex("tank|guardian|vanguard|defender|initiator", RegexOption.IGNORE_CASE)
     private val ASSASSIN = Regex("assassin", RegexOption.IGNORE_CASE)
     private val ENCHANTER = Regex("support|enchanter|healer|catalyst", RegexOption.IGNORE_CASE)
 
@@ -153,7 +155,11 @@ object RoleMeta {
             SUPPORT -> {
                 if ("support-engage" in m) v += if (tank) 0.24 else if (enchanter) -0.06 else 0.0
                 if ("support-babysit" in m) v += if (enchanter) 0.24 else if (tank) -0.04 else 0.0
-                if ("support-roam" in m) v += (if (tank || assassin || fighter) 0.08 else 0.0) + (st("early") + st("pick")) * 0.4
+                // Roamers: tanks, fighters and assassins first, then the supports with the most early and pick strength,
+                // mages and the rest less often. Before, no Honor of Kings support and a tenth to a sixth of the other
+                // games' fitted this meta, so a roaming patch changed nothing in the drafts; now 12 % (Honor of Kings,
+                // mostly enchanters) to 64 % of a support pool do, like the engage and babysitting metas (20-66 %).
+                if ("support-roam" in m) v += (if (tank || assassin || fighter) 0.16 else if (enchanter) 0.13 else 0.05) + (st("early") + st("pick")) * 0.8
             }
             MID -> {
                 if ("mid-roam" in m) v += (if (assassin) 0.16 else 0.0) + (st("early") + st("pick")) * 0.35
@@ -191,8 +197,8 @@ object RoleMeta {
     }
 
     private val MAGE = Regex("mage|nuker|caster|spell", RegexOption.IGNORE_CASE)
-    private val MARKSMAN = Regex("marksman|ranged|archer|shooter|hunter", RegexOption.IGNORE_CASE)
-    private val FIGHTER = Regex("fighter|bruiser|warrior|duelist|assassin|juggernaut|slayer|diver", RegexOption.IGNORE_CASE)
+    private val MARKSMAN = Regex("marksman|ranged|archer|shooter|hunter|agility carry", RegexOption.IGNORE_CASE)
+    private val FIGHTER = Regex("fighter|bruiser|warrior|duelist|assassin|juggernaut|slayer|diver|strength core", RegexOption.IGNORE_CASE)
     // Asked for every candidate in every draft: worked out once per character.
     private val isACache = java.util.concurrent.ConcurrentHashMap<Regex, java.util.concurrent.ConcurrentHashMap<String, Boolean>>()
     private fun isA(c: CharDef, rx: Regex) = isACache.getOrPut(rx) { java.util.concurrent.ConcurrentHashMap() }
@@ -209,15 +215,26 @@ object RoleMeta {
     }
 
     /** How much the bot-side meta favours [c] in the bot slot (added to the draft's preference score). */
+    /**
+     * How strongly a mage or bruiser bot meta pulls those classes into the carry slot (probe: UEM_BOT_SWITCH). Half the
+     * first pull: once hybrids stopped taking the slot, the full pull switched 96-100 % of the bot laners of three of the
+     * four MOBAs (comfort, bans and counters keep some marksmen in reality).
+     */
+    @JvmField var BOT_SWITCH = System.getenv("UEM_BOT_SWITCH")?.toDoubleOrNull() ?: 0.5
+
     fun botBias(botMeta: String, c: CharDef): Double {
         val mm = isA(c, MARKSMAN); val mage = isA(c, MAGE); val fighter = isA(c, FIGHTER)
         fun st(k: String) = ((c.styles[k] ?: 5.0) - 5.0) / 10.0
         return when (botMeta) {
-            "bot-marksman" -> 0.0 // the lanes the game lists for the bot slot are marksmen already
-            "bot-mage" -> if (mage && !mm) 0.32 else if (mm) -0.05 else 0.0
+            // The bot slot's lists hold some mages and fighters too; in a marksman meta the marksmen come first (a
+            // fifth to a quarter of bot picks were other classes without this).
+            "bot-marksman" -> if (mm) 0.12 else 0.0
+            // Mages first by their main class: hybrids with a mage side (a support or tank that is also a mage) counted
+            // in full put Faramis, Nunu or Galio in the bot lane of a mage APC meta whenever the patch made them strong.
+            "bot-mage" -> if (mage && !mm) (if (MAGE.containsMatchIn(c.cls)) 0.32 else 0.12) * BOT_SWITCH else if (mm) -0.05 else 0.0
             "bot-hypercarry" -> (if (mm) 0.1 else 0.0) + st("scaling") * 0.8
             "bot-lethality" -> (if (mm) 0.1 else 0.0) + (st("early") + st("poke")) * 0.5
-            "bot-bruiser" -> if (fighter && !mm) 0.3 else if (mm) -0.05 else 0.0
+            "bot-bruiser" -> if (fighter && !mm) (if (FIGHTER.containsMatchIn(c.cls)) 0.3 else 0.12) * BOT_SWITCH else if (mm) -0.05 else 0.0
             "bot-utility" -> (if (mm) 0.1 else 0.0) + (st("teamfight") + st("poke")) * 0.4
             else -> 0.0
         }

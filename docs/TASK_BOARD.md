@@ -1,0 +1,34 @@
+# Task board
+
+Status values: `todo`, `in progress`, `done`, `blocked`, `parked`. Priority: P1 (do next) … P3. "Agent" is who
+holds the task now; free tasks say `—`. Update this file when a task changes state (AGENTS.md §4).
+
+Older work (tasks 1–327, the "follow-ups" one to forty-five) is done and described in
+`native-android/docs/UPGRADE_REPORT.md`; it is not repeated here.
+
+## Current batch (owner's requests of 10–15 Dec 2026)
+
+| ID | Task | Priority | Depends on | Agent | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| BD1 | Interim APK pair for the owner, also on GitHub Releases | P1 | BD3 | Claude Code | in progress | see HANDOVER.md for the tag |
+| BD3 | Players gain nationalities of countries they never played in | P1 | — | Claude Code | done (code + tests) | seasons counted toward the club's country, not its organisation's; old saves repaired once (natFix 3) with an inbox note; `ClubCountryTest`, `NationsTest` pass |
+| BC5 | Drafts and tier lists follow the patch meta (power picks, counters, denial) | P1 | — | Claude Code | done (tests) | live tier list; role metas weigh in picks (`Draft.ROLE_META`) and lists (`Draft.ROLE_PREF`); hybrid mages no longer take the bot slot of a mage APC meta (`RoleMeta.BOT_SWITCH`); `MetaTest`, draft tests pass. Real-career effect not measured over a season |
+| BD2 | National squads and season close run in the background (no blocking page) | P1 | — | Claude Code | in progress | plan in HANDOVER.md: run those days as main-thread steps like ordinary days (sequence of steps), cache the coaches' title index per day |
+| BD4 | Male-only players and staff | P1 | — | — | todo | plan in HANDOVER.md (names, faces, Game Changers circuit, old saves) |
+| BC1 | Winners die nearly as often as losers; losers out-farm winners (MLBB, HoK, Wild Rift) | P2 | — | — | in progress | engine knobs committed in `33d3f5d`; not re-measured with `FightOutcomeTest` / `FarmDiagTest` since |
+| BC2 | Drawn pictures while bundled pictures load | P2 | — | Claude Code | done (code) | committed in `33d3f5d`; not verified on a phone |
+| BC3 | More → World → Transfers page (Year / Split / League dropdowns, game tabs, contract ends and free-agent signings) | P2 | — | Claude Code | done (code) | `TransfersScreen.kt`, `LinkAuditTest` passes; not verified on a phone |
+| BC4 | Support ratings and MVP share by role (20 % each) | P2 | — | Claude Code | in progress | per-engine rating calibration with an anchor (`sim/Context.kt` StatBook); `RoleAwardsProbeTest` not re-run since |
+| BC6 | Upset rates (weaker teams winning) | P3 | — | Claude Code | done | measured; see UPGRADE_REPORT.md when written |
+| BC7 | National teams pick too many academy players | P2 | — | Claude Code | in progress | academy penalty in `Nations.nationalScore`; not re-measured |
+| BC8 | Good players stuck in / signing with academy teams | P2 | — | Claude Code | in progress | `Academies.aiMoveUp` lists players too good for the academy; not measured over seasons |
+| BC9 | Full suite, docs (Forty-sixth follow-up), both APKs, commit, push | P1 | BC1–BC8, BD2, BD4 | — | todo | |
+| BE1 | Collaboration protocol docs (AGENTS.md, CLAUDE.md, docs/*) | P1 | — | Claude Code | in progress | this file and its siblings |
+| BE2 | GOAT / Hall of Fame filter: League, Nation, Competition dropdowns (players and coaches) | P2 | BD2, BD4 | — | todo | spec in HANDOVER.md |
+
+## Backlog (asked for earlier, still open)
+
+| ID | Task | Priority | Notes |
+| --- | --- | --- | --- |
+| KI-farm | Winners' side lanes pushed between objectives (farm gap in mobile MOBAs) | P2 | `docs/KNOWN_ISSUES.md` |
+| KI-device | Profile on a real phone (Settings → Performance log) | P3 | needs the owner's recording |

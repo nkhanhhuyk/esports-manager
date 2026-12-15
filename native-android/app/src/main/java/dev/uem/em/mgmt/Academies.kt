@@ -176,7 +176,8 @@ object Academies {
      * Transfer windows, AI clubs: an academy player clearly better than the main team's starter at his position is
      * promoted (the starter he replaces stays as a substitute, or goes down to the academy if he is young enough, or
      * is listed when the roster is full). An academy player of tier-1 level who is not better than the starter is
-     * listed, so a club where he would start can buy him (good players do not sit in second teams).
+     * listed, so a club where he would start can buy him (good players do not sit in second teams); so is one the main
+     * team's import limit keeps out.
      */
     fun aiMoveUp(w: World, team: Team): Boolean {
         if (w.isUserTeam(team.id) || isAcademy(team) || team.kind.isNotEmpty() || team.nationalOf.isNotEmpty()) return false
@@ -192,7 +193,8 @@ object Academies {
                 .filter { it.mainRole == role && it.loanFrom < 0 && it.callUpFrom < 0 && !it.retired && Lineups.available(w, it) && PlayerGen.age(it, w.day) >= t.minAge }
                 .maxByOrNull { it.ca } ?: continue
             if (starter == null || best.ca >= starter.ca + 2.5) {
-                if (!fits(best)) continue
+                // Over the main team's import limit: listed if of tier-1 level, so a club with room can sign him.
+                if (!fits(best)) { if (best.ca >= bar && !best.listed) best.listed = true; continue }
                 academy.roster.remove(best.id)
                 academy.lineup = academy.lineup.map { if (it == best.id) -1 else it }.toMutableList()
                 join(w, best, team, "promoted")
