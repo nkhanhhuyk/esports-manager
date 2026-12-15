@@ -4,6 +4,7 @@ import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.data.GameData
+import dev.uem.em.game.Advance
 import dev.uem.em.model.Competition
 import dev.uem.em.model.Message
 import dev.uem.em.model.News
@@ -331,8 +332,11 @@ object Nations {
         return out.distinctBy { it.second to it.third.id }.sortedWith(compareByDescending<Triple<Int, Int, Team>> { it.first }.thenByDescending { it.second })
     }
 
-    /** Name a nation's squad (and coaches) for a competition; [announce] records it and tells the news, inbox and fans. */
-    fun select(w: World, team: Team, compId: Int, pool0: List<Player>? = null, pools: Map<String, List<Player>>? = null, announce: Boolean = true, chose: Map<Int, Choice> = emptyMap()): Result {
+    /**
+     * Name a nation's squad (and coaches) for a competition; [announce] records it and tells the news, inbox and fans.
+     * [pass]: the day's squad naming this belongs to (tables shared by its nations).
+     */
+    fun select(w: World, team: Team, compId: Int, pool0: List<Player>? = null, pools: Map<String, List<Player>>? = null, announce: Boolean = true, chose: Map<Int, Choice> = emptyMap(), pass: Pass? = null): Result {
         val t = Catalogue.get(team.titleId)
         val nat = team.nationalOf
         val base = pool0 ?: w.players.filter { nat in it.nats() && it.titleId == team.titleId && !it.retired }
@@ -384,7 +388,7 @@ object Nations {
         team.lineup = Lineups.auto(w, team)
         val squadElo = 1500 + (starters.map { it.ca }.average() - 65) * 18
         team.elo = if (team.elo == 1500.0 && team.trophies.isEmpty()) squadElo else team.elo * 0.5 + squadElo * 0.5
-        val coaches = appointCoaches(w, team)
+        val coaches = appointCoaches(w, team, pass)
         val newIn = picked.map { it.id }.filter { it !in prevSquad }
         val dropped = prevSquad.filter { it !in team.roster }
         // Notable players of the nationality left out (in the conversation and the news).
@@ -395,8 +399,18 @@ object Nations {
         return res
     }
 
-    /** The head coach (best record and results this season among the nation's coaches) and an analyst; they keep their clubs. */
-    private val tallies = ThreadLocal<HashMap<String, HashMap<Int, IntArray>>?>()
+    /**
+     * What one day's squad naming shares between its nations (no match is played in between): each game's series won
+     * and lost by club in the last 200 days, and the titles index for the coaches' honours. Each is built once a pass;
+     * both went through every fixture of the save, once for each of some 200 nations.
+     */
+    class Pass(private val w: World) {
+        private val tallies = HashMap<String, HashMap<Int, IntArray>>()
+        private var titles: Staffing.Titles? = null
+        @Synchronized fun tally(titleId: String): HashMap<Int, IntArray> = tallies.getOrPut(titleId) { seriesTally(w, titleId) }
+        @Synchronized fun titles(): Staffing.Titles = titles ?: Staffing.titles(w).also { titles = it }
+    }
+
     private fun seriesTally(w: World, titleId: String): HashMap<Int, IntArray> {
         val season = HashMap<Int, IntArray>()
         for (f in w.fixtures) if (f.done && f.titleId == titleId && f.day > w.day - 200 && f.a >= 0 && f.b >= 0) {
@@ -406,12 +420,12 @@ object Nations {
         return season
     }
 
-    private fun appointCoaches(w: World, team: Team): List<Pair<Staff, String>> {
+    /** The head coach (best record and results this season among the nation's coaches) and an analyst; they keep their clubs. */
+    private fun appointCoaches(w: World, team: Team, pass: Pass?): List<Pair<Staff, String>> {
         val nat = team.nationalOf
-        val idx = Staffing.titles(w)
-        // Series won and lost in the last 200 days by club (shared by every nation named in one daily pass: no match is
-        // played between them; it went through every fixture of the save for each of some 200 nations).
-        val season = tallies.get()?.getOrPut(team.titleId) { seriesTally(w, team.titleId) } ?: seriesTally(w, team.titleId)
+        val idx = pass?.titles() ?: Staffing.titles(w)
+        // Series won and lost in the last 200 days by club (shared by every nation of one daily pass, see [Pass]).
+        val season = pass?.tally(team.titleId) ?: seriesTally(w, team.titleId)
         fun winRate(s: Staff) = season[s.teamId]?.let { if (it.sum() >= 4) it[0].toDouble() / it.sum() else null }
         fun coachScore(s: Staff): Double {
             val titles = Staffing.honours(w, s, idx).filter { !it.past && it.season >= w.season - 1 }.sumOf { it.pts }
@@ -524,18 +538,25 @@ object Nations {
         !c.done && national(c) && c.status == 0 && c.startDay - day in 0..SELECT_DAYS && (nationsFor(w, c)?.any { it.squadFor != c.id } ?: false)
     }
 
-    fun daily(w: World) {
-        tallies.set(HashMap())
-        try { dailyPass(w) } finally { tallies.set(null) }
-    }
+    fun daily(w: World) { for (s in dailySteps(w)) { s.compute?.invoke(); s.work() } }
 
-    private fun dailyPass(w: World) {
-        for (c in w.comps) {
+    /**
+     * The day's squad naming in short steps, so the app can run it between frames like the rest of a day (it used to
+     * take a second or two in one go, behind a page that blocked the game): for each national event naming squads
+     * today, the players' nation choices and the form tables (read-only: any thread), one step per nation, strongest
+     * first, then the announcements. Steps are made as the sequence is read, each after the one before has run (an
+     * event's nations depend on the squads named for the events before it). Run in a row they do what one pass did.
+     */
+    fun dailySteps(w: World): Sequence<Advance.DayRun.Step> = sequence {
+        val pass = Pass(w)
+        val n = w.comps.size
+        for (i in 0 until n) {
+            val c = w.comps[i]
             if (c.done || !national(c) || (c.status == 0 && c.startDay - w.day !in 0..SELECT_DAYS)) continue
             val teams = nationsFor(w, c) ?: continue
             // An event already under way (an older save, a late entrant) names any squad it is missing at once.
             val todo = teams.filter { it.squadFor != c.id && (c.status == 0 || it.roster.isEmpty()) }
-            nameSquads(w, c.titleId, c.id, todo)
+            yieldAll(nameSquadSteps(w, c.titleId, c.id, todo, pass))
         }
     }
 
@@ -545,17 +566,37 @@ object Nations {
      * player in two pools all the same joins the stronger one), then recorded and announced.
      */
     fun nameSquads(w: World, titleId: String, compId: Int, todo: List<Team>) {
-        if (todo.isEmpty()) return
-        val all = w.players.filter { it.titleId == titleId && !it.retired }
-        val byNat = all.groupBy { it.nat }
-        val dual = byOtherNats(all)
-        val chose = choose(w, titleId, todo.map { it.nationalOf }.toSet(), all)
-        val res = todo.sortedByDescending { it.elo }.map { team ->
+        for (s in nameSquadSteps(w, titleId, compId, todo, Pass(w))) { s.compute?.invoke(); s.work() }
+    }
+
+    private fun nameSquadSteps(w: World, titleId: String, compId: Int, todo: List<Team>, pass: Pass): Sequence<Advance.DayRun.Step> = sequence {
+        if (todo.isEmpty()) return@sequence
+        var byNat: Map<String, List<Player>> = emptyMap()
+        var dual: Map<String, List<Player>> = emptyMap()
+        var chose: Map<Int, Choice> = emptyMap()
+        var last: Map<Int, String> = emptyMap()
+        val nats = todo.map { it.nationalOf }.toSet()
+        // Reading only (the simulation threads in the app): the game's players by nationality, who chooses which nation,
+        // the nations each player last played for, and the tables every nation's selection reads.
+        yield(Advance.DayRun.Step(work = {}, compute = {
+            val all = w.players.filter { it.titleId == titleId && !it.retired }
+            byNat = all.groupBy { it.nat }
+            dual = byOtherNats(all)
+            chose = choose(w, titleId, nats, all)
+            last = if (chose.isEmpty()) emptyMap() else lastNations(w, titleId)
+            recentForm(w, titleId); pass.tally(titleId); pass.titles()
+        }, name = "national squads (pools)"))
+        val res = ArrayList<Result>()
+        for (team in todo.sortedByDescending { it.elo }) yield(Advance.DayRun.Step(work = {
             val nat = team.nationalOf
             val pool = (byNat[nat].orEmpty() + dual[nat].orEmpty()).filter { p -> chose[p.id]?.let { it.nat == nat } ?: true }
-            select(w, team, compId, pool, byNat, announce = false, chose = chose)
-        }
-        val last = if (chose.isEmpty()) emptyMap() else lastNations(w, titleId)
+            res.add(select(w, team, compId, pool, byNat, announce = false, chose = chose, pass = pass))
+        }, name = "national squad"))
+        yield(Advance.DayRun.Step(work = { announce(w, compId, res, last) }, name = "national squads (news)"))
+    }
+
+    /** The squads named for one event recorded and announced, strongest nation first, with notable players' switches of nation. */
+    private fun announce(w: World, compId: Int, res: List<Result>, last: Map<Int, String>) {
         for (r in res.sortedByDescending { it.team.elo }) {
             record(w, r)
             // A notable player switching nations is news.

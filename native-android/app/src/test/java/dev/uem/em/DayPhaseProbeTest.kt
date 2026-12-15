@@ -26,21 +26,29 @@ class DayPhaseProbeTest {
         val cpu0 = cpuNs(); val wall0 = System.nanoTime()
         val start = LongArray(n!!); val prep = LongArray(n); val sims = LongArray(n); val app = LongArray(n); val fin = LongArray(n)
         // As the app runs a day: steps on the main thread with a pause between them (the longest one is what a tap
-        // may wait for), the series and the scrims' games on the simulation threads; long days (the app runs them
-        // off the main thread behind a banner) are left out of the longest step.
+        // may wait for), the series, the scrims' games and the national pools on the simulation threads. The long days
+        // (national squads named, the season's end) run the same way and count too; they are also listed apart.
         var longest = 0L; var longestDay = 0; var offMain = 0L; var later = 0L; var laterAt = ""; val slow = ArrayList<Pair<Long, String>>()
+        val heavyDays = ArrayList<String>()
         for (i in 0 until n) {
-            val heavy = Advance.heavyDay(w) != null
+            val label = Advance.heavyDay(w)
+            val heavy = label != null
+            var heavyMax = 0L; var heavyMaxAt = ""; var heavyMain = 0L; var heavySteps = 0
             val r = Advance.DayRun(w)
             var where = ""
             fun main(f: () -> Unit): Long {
                 val t = System.nanoTime(); f(); val e = System.nanoTime() - t
-                if (!heavy && e > longest) { longest = e; longestDay = i + 1 }
-                if (!heavy && i > 0 && e > later) { later = e; laterAt = "day ${i + 1} ${Dates.format(w.day)}, $where" }
-                if (!heavy && i > 0 && e > 40_000_000) slow.add(e to "${Dates.format(w.day)} $where")
+                if (e > longest) { longest = e; longestDay = i + 1 }
+                if (i > 0 && e > later) { later = e; laterAt = "day ${i + 1} ${Dates.format(w.day)}, $where${if (heavy) " (long day)" else ""}" }
+                if (i > 0 && e > 40_000_000) slow.add(e to "${Dates.format(w.day)} $where")
+                if (heavy) { heavyMain += e; heavySteps++; if (e > heavyMax) { heavyMax = e; heavyMaxAt = where } }
                 return e
             }
-            for ((k, st) in r.startSteps().withIndex()) { where = listOf("call-ups", "circuits", "ecosystem", "nations", "events starting", "patches").getOrElse(k) { "start $k" }; start[i] += main(st) }
+            for (st in r.startSteps()) {
+                where = st.name
+                st.compute?.let { c -> val t = System.nanoTime(); c(); offMain += System.nanoTime() - t }
+                start[i] += main(st.work)
+            }
             while (true) {
                 var t = System.nanoTime(); val b = r.nextBatch(); prep[i] += System.nanoTime() - t
                 if (b == null) break
@@ -52,6 +60,7 @@ class DayPhaseProbeTest {
                 st.compute?.let { c -> val t = System.nanoTime(); c(); offMain += System.nanoTime() - t }
                 fin[i] += main(st.work)
             }
+            if (heavy) heavyDays.add("%s (%s): %d steps, %.0f ms on the main thread, longest %.0f ms (%s)".format(Dates.format(w.day), label, heavySteps, heavyMain / 1e6, heavyMax / 1e6, heavyMaxAt))
         }
         fun ms(a: LongArray) = "avg %.0f ms, max %.0f ms (day %d)".format(a.average() / 1e6, a.max() / 1e6, a.indices.maxBy { a[it] } + 1)
         val out = "days $n to ${Dates.format(w.day)}\nstart  ${ms(start)}\nlineups ${ms(prep)}\nsims   ${ms(sims)}\napply  ${ms(app)}\nfinish ${ms(fin)}\nmain-thread per day ${ms(LongArray(n) { start[it] + prep[it] + app[it] + fin[it] })}\nlongest main-thread step %.0f ms (day $longestDay, long days excluded; after the first day %.0f ms: $laterAt); scrims' games off the main thread %.1f s\nprocessor time %.1f s over %.1f s (config '$cfg')".format(longest / 1e6, later / 1e6, offMain / 1e9, (cpuNs() - cpu0) / 1e9, (System.nanoTime() - wall0) / 1e9)
@@ -60,7 +69,8 @@ class DayPhaseProbeTest {
         val st = "\nstart steps: " + sn.indices.joinToString { "${sn[it]} %.1f s (max %.0f ms)".format(Advance.startTiming[it] / 1e9, Advance.startMax[it] / 1e6) }
         val tm = st + "\n" + Advance.timing.joinToString { "%.1f s".format(it / 1e9) } + "\nweekly / monthly steps: " + names.indices.sortedByDescending { Advance.subTiming[it] }.joinToString { "${names[it]} %.1f s".format(Advance.subTiming[it] / 1e9) }
         Advance.recordAll = false
-        val top = "\nslowest main-thread steps after the first day: " + slow.sortedByDescending { it.first }.take(12).joinToString { "%.0f ms %s".format(it.first / 1e6, it.second) }
+        val top = "\nslowest main-thread steps after the first day: " + slow.sortedByDescending { it.first }.take(16).joinToString { "%.0f ms %s".format(it.first / 1e6, it.second) } +
+            "\nlong days:\n" + heavyDays.joinToString("\n")
         println(out + top); File("build/day-phases${if (cfg.isEmpty()) "" else "-$cfg"}.txt").writeText(out + top + "\nAdvance.timing (start, fixtures, daily, monthly/weekly, market, rollover): " + tm)
     }
 }

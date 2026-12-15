@@ -25,7 +25,7 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 | Ratings and MVPs by position (BC4) | in progress | calibration added; `RoleAwardsProbeTest` not re-run |
 | Academy players in national teams (BC7), good players in academies (BC8) | in progress | code changed; not measured over seasons |
 | Winners' deaths and farm gap (BC1) | in progress | engine knobs changed in `33d3f5d`; not re-measured |
-| No blocking pages for squad selections and the season's close (BD2) | todo (next) | plan in `docs/HANDOVER.md` |
+| No blocking pages for squad selections and the season's close (BD2) | done | same world as the old code after a squad naming and a season close (`StepsEquivalenceProbeTest`); `NationsTest`, `SeasonTest`, `ui.SimLoopTest`, `ui.SaveBindingTest`, `ImportRulesTest`, `DayPhaseProbeTest` pass; not seen on a phone |
 | Male-only players and staff (BD4) | todo | plan in `docs/HANDOVER.md` |
 | GOAT / Hall of Fame filter (BE2) | todo | spec in `docs/HANDOVER.md` |
 | Collaboration docs (BE1) | done | this folder, `AGENTS.md`, `CLAUDE.md` |

@@ -8,6 +8,12 @@ APK files: `esports-manager-native.apk` (release: optimised, not debuggable) and
 `esports-manager-native-debug.apk`; application id `dev.uem.em`, version 0.2.0-native (code 2). All builds so far
 are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was tested on a phone by an agent.
 
+## Not yet in a build
+
+* **No blocking pages** (BD2): the days when national teams name their squads and the season's close (awards,
+  contracts, promotions) run in small steps like every other day; the game stays usable and the sim strip shows
+  what is happening. Same results as before.
+
 ## Interim build: 15 Dec 2026 (commit `671a339`)
 
 Sent in the chat (release 9.3 MB, debug 24.7 MB). No GitHub release: this session type may not create releases

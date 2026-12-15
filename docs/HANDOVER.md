@@ -26,7 +26,11 @@ The owner's requests of 10–15 Dec 2026 (task IDs in `docs/TASK_BOARD.md`):
 * **Done in code, not measured or seen on a phone**: Transfers page (BC3), drawn pictures while painted ones load
   (BC2), rating calibration per position (BC4), academy penalties for national teams (BC7) and academy listings (BC8),
   engine knobs for winners' deaths and farm (BC1).
-* **Not started**: BD2 (no blocking pages), BD4 (male-only), BE2 (GOAT / Hall of Fame filter).
+* **Done after `671a339`**: BD2, no blocking pages: the days national teams name their squads and the season's close
+  run as main-thread steps like ordinary days (`Nations.dailySteps`, `Advance.rolloverSteps`, `GameVm.runSim`).
+  Checked: the world after the first squad naming and after a season close is identical to the old code's
+  (`UEM_STEPS_EQ=1 …StepsEquivalenceProbeTest`).
+* **In progress**: BD4 (male-only). **Not started**: BE2 (GOAT / Hall of Fame filter).
 
 ## 2. Important files changed in this batch
 
@@ -49,28 +53,8 @@ Paths are under `native-android/app/src/main/java/dev/uem/em/` (tests under `…
 
 ## 3. Unfinished work, in priority order
 
-1. **BD2: squad selections and the season's close without a blocking page** (P1). Today `GameVm.runSim`
-   (`ui/GameVm.kt` ~line 713) treats a day `Advance.heavyDay(w)` names (national squads, season end) differently:
-   it shows a full-screen `Busy` page and runs `Advance.day(w)` on `Dispatchers.Default`. Ordinary days run as
-   steps on the main thread with `yield()` between them (`Advance.DayRun`: `startSteps()`, `nextBatch` /
-   `applyBatch`, `finishSteps()`; a `Step` has `work` on the main thread and an optional `compute` off it).
-   Plan:
-   * `DayRun.startPlan(): Sequence<Step>`: start steps as `Step`s; the nations step (index 3) expands into
-     `Nations.dailySteps(w)`: per competition that names squads today, one read-only compute step (pools, choices,
-     recent form, the series tally and `Staffing.titles(w)` cached once for the pass instead of once per nation),
-     then one main-thread step per nation (`select`), then one step for records, news and `lastNations`.
-     `Nations.daily(w)` stays as "run all steps in a row" so tests and `Advance.day` behave as now.
-   * Replace the `ThreadLocal tallies` in `Nations.kt` (line ~399) with a pass context object that also holds the
-     cached titles index used by `appointCoaches` (big cost: it scans every fixture per nation).
-   * `Advance.rolloverSteps(w)`: the body of `rollover` (~line 460) as a list of steps in the **same order**, with the
-     shared `rng` and `seats` created in the first step; `finishSteps()` appends them on the season's last day;
-     `rollover(w)` runs them in a row. Keep `w.season++` → `Season.plan` → `w.rebuildSchedule()` as they are; the UI may
-     see the world between steps, so check that screens tolerate the gap (no `!!` / `.first {}` on current-season data
-     was found in `ui/` on 15 Dec).
-   * `GameVm.runSim`: drop the `busyState` branch; heavy days run through the same step loop, with the heavy label
-     shown in the sim strip (`SimState`) instead of a page; keep `touch()` after heavy days.
-   * Verify: `NationsTest`, `SeasonTest`, `ui/SimLoopTest`, `DayPhaseProbeTest`-style timing of every step of a
-     selection day and a season end (no step over ~50 ms on the build machine is the goal), screen tests.
+1. **BD2**: done (see §1). Possible follow-up, not needed for the owner's request: split the slowest season-close
+   steps (`KNOWN_ISSUES.md`).
 2. **BD4: male-only players and staff** (P1). `data/NameBank.kt`: `FEMALE = 0.25` → 0; `ui/ArtPool.kt`: `femaleOf`
    false, `face()` always "m-"; leave `ui/GenPortrait.kt` (game heroes, not people). Old saves: give women's-named
    fictional players and staff men's names from the same nationality pool, chosen by id (keep handles, careers and

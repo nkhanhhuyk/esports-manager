@@ -165,9 +165,9 @@ object Advance {
     class Batch(val calls: List<Callable<SeriesOutcome>>, val resume: dev.uem.em.model.LiveState?)
 
     /**
-     * The next day's long steps, if any (seconds on a phone): the season's end, or national squads being named. The
-     * app runs those days off its main thread behind a short "working" screen; every other day it simulates while you
-     * browse. Null for an ordinary day.
+     * What makes the next day longer than most, if anything: the season's end, or national squads being named. The app
+     * shows it on the simulation bar while that day runs (in steps, like every other day, so you can keep browsing).
+     * Null for an ordinary day.
      */
     fun heavyDay(w: World): String? = when {
         w.day + 1 == Season.endDay(w.season) -> "Closing season ${w.season} (awards, contracts, promotions)…"
@@ -195,17 +195,24 @@ object Advance {
         private val busy = HashSet<Int>()
         private var d = 0
 
-        fun start() { for (st in startSteps()) st() }
+        fun start() { for (st in startSteps()) { st.compute?.invoke(); st.work() } }
 
-        /** The start of the day (the date moves on, then call-ups, circuits, ecosystem, nations, events, patches) as steps, like [finishSteps]. */
-        fun startSteps(): List<() -> Unit> = listOf(
-            { w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } },
-            { timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w); dev.uem.em.mgmt.Circuits.daily(w) } } },
-            { timed(0) { startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) } } },
-            { timed(0) { startSub(3) { dev.uem.em.mgmt.Nations.daily(w) } } },
-            { timed(0) { startSub(4) { Progress.startDue(w, d) } } },
-            { timed(0) { startSub(5) { dev.uem.em.mgmt.Patches.daily(w) } } },
-        )
+        /**
+         * The start of the day (the date moves on, then call-ups, circuits, ecosystem, nations, events, patches) as steps,
+         * like [finishSteps]. National squads are named in a step per nation ([dev.uem.em.mgmt.Nations.dailySteps]);
+         * steps are made as the sequence is read, each after the one before has run.
+         */
+        fun startSteps(): Sequence<Step> = sequence {
+            yield(Step({ w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
+            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w); dev.uem.em.mgmt.Circuits.daily(w) } } }, name = "circuits"))
+            yield(Step({ timed(0) { startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) } } }, name = "ecosystem"))
+            for (s in dev.uem.em.mgmt.Nations.dailySteps(w)) {
+                val c = s.compute
+                yield(Step({ timed(0) { startSub(3) { s.work() } } }, if (c == null) null else ({ timed(0) { startSub(3) { c() } } }), s.name))
+            }
+            yield(Step({ timed(0) { startSub(4) { Progress.startDue(w, d) } } }, name = "events starting"))
+            yield(Step({ timed(0) { startSub(5) { dev.uem.em.mgmt.Patches.daily(w) } } }, name = "patches"))
+        }
 
         /** The next series to play today (brackets can schedule follow-ups the same day), or null when the day's play is over. */
         fun nextBatch(): Batch? {
@@ -314,7 +321,8 @@ object Advance {
                 step("commerce") { timed(3) { sub(14) { dev.uem.em.mgmt.Commerce.weekly(w) } } }
             }
             step("market") { timed(4) { dev.uem.em.mgmt.Market.daily(w); dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) } }
-            step("season end") { timed(5) { if (d == Season.endDay(w.season)) rollover(w) } }
+            // The season's end, in its own steps (the steps above never change the season).
+            if (d == Season.endDay(w.season)) for (s in rolloverSteps(w)) step("season end: ${s.name}") { timed(5) { s.work() } }
             return out
         }
 
@@ -456,84 +464,97 @@ object Advance {
         }
     }
 
-    /** End of season: history, contracts, roster upkeep, next season's calendar. */
-    private fun rollover(w: World) {
-        for (team in w.teams) {
-            if (!team.active) continue
-            // Every active team keeps its end-of-season roster (team page → Past rosters).
-            if (team.leagueId < 0) { team.history.add(TeamSeason(w.season, -1, 0, 0, 0, team.elo, team.roster.toIntArray())); continue }
-            val split3 = w.comps.lastOrNull { it.season == w.season && it.leagueId == team.leagueId }
-            val pos = split3?.placements?.indexOf(team.id)?.plus(1) ?: 0
-            val lines = w.comps.filter { it.season == w.season && it.leagueId == team.leagueId }.flatMap { it.stages.flatMap { s -> s.standings.filter { r -> r.teamId == team.id } } }
-            team.history.add(TeamSeason(w.season, team.leagueId, pos, lines.sumOf { it.w }, lines.sumOf { it.l }, team.elo, team.roster.toIntArray()))
+    /**
+     * End of season (history, contracts, roster upkeep, next season's calendar) as steps in their order: the app runs
+     * them between frames like the rest of a day, so the season closes while every screen stays usable (it used to be
+     * one block of a few seconds on a phone, behind a page that blocked the game). Run in a row they do what the one
+     * block did; the shared draws ([rng]) and the leagues' sizes are taken in the first step.
+     */
+    fun rolloverSteps(w: World): List<DayRun.Step> {
+        val out = ArrayList<DayRun.Step>()
+        fun step(name: String, f: () -> Unit) = out.add(DayRun.Step(f, name = name))
+        lateinit var rng: dev.uem.em.core.Rng
+        lateinit var seats: Map<Int, Int>
+        step("team histories") {
+            // This season's competitions of each league, in their order (one pass, not one per team).
+            val byLeague = HashMap<Int, ArrayList<dev.uem.em.model.Competition>>()
+            for (c in w.comps) if (c.season == w.season && c.leagueId >= 0) byLeague.getOrPut(c.leagueId) { ArrayList() }.add(c)
+            for (team in w.teams) {
+                if (!team.active) continue
+                // Every active team keeps its end-of-season roster (team page → Past rosters).
+                if (team.leagueId < 0) { team.history.add(TeamSeason(w.season, -1, 0, 0, 0, team.elo, team.roster.toIntArray())); continue }
+                val comps = byLeague[team.leagueId].orEmpty()
+                val split3 = comps.lastOrNull()
+                val pos = split3?.placements?.indexOf(team.id)?.plus(1) ?: 0
+                val lines = comps.flatMap { it.stages.flatMap { s -> s.standings.filter { r -> r.teamId == team.id } } }
+                team.history.add(TeamSeason(w.season, team.leagueId, pos, lines.sumOf { it.w }, lines.sumOf { it.l }, team.elo, team.roster.toIntArray()))
+            }
+            rng = dev.uem.em.core.Rng.derive(w.seed, "rollover", w.season)
+            seats = w.leagues.associate { it.id to it.teamIds.size }
         }
-        val rng = dev.uem.em.core.Rng.derive(w.seed, "rollover", w.season)
-        val seats = w.leagues.associate { it.id to it.teamIds.size }
         // The luxury tax of the season (before clubs move between leagues).
-        dev.uem.em.mgmt.SalaryCap.seasonEnd(w)
-        Season.applyPromotions(w)
-        dev.uem.em.mgmt.Circuits.seasonEnd(w)
-        dev.uem.em.mgmt.Extras.residency(w)
-        dev.uem.em.mgmt.Career.awards(w)
-        dev.uem.em.mgmt.Extras.seasonReview(w)
-        dev.uem.em.mgmt.Career.seasonEnd(w)
+        step("luxury tax") { dev.uem.em.mgmt.SalaryCap.seasonEnd(w) }
+        step("promotions") { Season.applyPromotions(w) }
+        step("circuits") { dev.uem.em.mgmt.Circuits.seasonEnd(w) }
+        step("residency") { dev.uem.em.mgmt.Extras.residency(w) }
+        step("awards") { dev.uem.em.mgmt.Career.awards(w) }
+        step("season review") { dev.uem.em.mgmt.Extras.seasonReview(w) }
+        step("board") { dev.uem.em.mgmt.Career.seasonEnd(w) }
         // Expensive rosters that failed may be blown up (by each organisation's strategy).
-        dev.uem.em.mgmt.Ambitions.ensure(w)
-        dev.uem.em.mgmt.Ambitions.seasonReview(w, rng)
+        step("ambitions") { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.seasonReview(w, rng) }
         // The season's last peak (club rosters), before the off-season swing.
-        dev.uem.em.mgmt.Peaks.weekly(w)
-        for (p in w.players) if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) }
+        step("peaks") { dev.uem.em.mgmt.Peaks.weekly(w) }
+        step("yearly ratings") { for (p in w.players) if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) } }
         // The off-season swing (BBGM style): ratings move once between seasons, by age, the season played and chance.
-        dev.uem.em.mgmt.Swings.offSeason(w)
-        dev.uem.em.comp.Prestige.update(w, w.season)
-        dev.uem.em.comp.Prizes.rollover(w)
-        w.season++
-        // The new season's ratings after the swing: its first peak.
-        dev.uem.em.mgmt.Peaks.weekly(w)
-        // Each league's salary cap and rules for the new season (renewals below already follow them).
-        dev.uem.em.mgmt.SalaryCap.plan(w, w.season)
+        step("rating swings") { dev.uem.em.mgmt.Swings.offSeason(w) }
+        step("prestige") { dev.uem.em.comp.Prestige.update(w, w.season) }
+        step("prize money") { dev.uem.em.comp.Prizes.rollover(w) }
+        step("new season") {
+            w.season++
+            // The new season's ratings after the swing: its first peak.
+            dev.uem.em.mgmt.Peaks.weekly(w)
+            // Each league's salary cap and rules for the new season (renewals below already follow them).
+            dev.uem.em.mgmt.SalaryCap.plan(w, w.season)
+        }
         // Old box scores and 2D replays the settings no longer keep (Settings → Save old box scores).
-        runCatching { BoxRetention.apply(w) }
+        step("box scores") { runCatching { BoxRetention.apply(w) } }
         // Map pool changes announced by last season's major patches come into force.
-        dev.uem.em.mgmt.MapPools.rollover(w)
-        dev.uem.em.mgmt.MapPools.prune(w)
-        dev.uem.em.mgmt.SoloQueue.rollover(w)
-        dev.uem.em.mgmt.Deals.returnLoans(w)
-        dev.uem.em.mgmt.Deals.executePreContracts(w)
-        dev.uem.em.mgmt.Market.seasonEnd(w, rng)
+        step("map pools") { dev.uem.em.mgmt.MapPools.rollover(w); dev.uem.em.mgmt.MapPools.prune(w) }
+        step("solo queue") { dev.uem.em.mgmt.SoloQueue.rollover(w) }
+        step("loans and pre-contracts") { dev.uem.em.mgmt.Deals.returnLoans(w); dev.uem.em.mgmt.Deals.executePreContracts(w) }
+        step("contracts") { dev.uem.em.mgmt.Market.seasonEnd(w, rng) }
         // Clubs whose season of grace is over and still over their import limit lose the extra imports.
-        dev.uem.em.mgmt.Imports.enforce(w)
-        for (p in w.players) if (!p.retired && p.teamId < 0 && Dates.ageAt(p.birth, w.day) >= 33 && rng.chance(0.4)) p.retiredSeason = w.season
+        step("import limits") { dev.uem.em.mgmt.Imports.enforce(w) }
+        step("retirements") { for (p in w.players) if (!p.retired && p.teamId < 0 && Dates.ageAt(p.birth, w.day) >= 33 && rng.chance(0.4)) p.retiredSeason = w.season }
         // Staff: growth, reputation, contracts, the coaching carousel; retired players may join the staff.
-        dev.uem.em.mgmt.Staffing.seasonEnd(w, rng)
-        dev.uem.em.mgmt.Career.youthIntake(w)
-        dev.uem.em.mgmt.Academies.aiFound(w)
-        fillRosters(w)
+        step("staff") { dev.uem.em.mgmt.Staffing.seasonEnd(w, rng) }
+        step("youth intake") { dev.uem.em.mgmt.Career.youthIntake(w) }
+        step("academies founded") { dev.uem.em.mgmt.Academies.aiFound(w) }
+        step("rosters") { fillRosters(w) }
         // Academies left short by contracts ending refill from the solo queue ladders (young players only).
-        dev.uem.em.mgmt.Academies.scoutDaily(w, rng, perDay = 8)
+        step("academy scouting") { dev.uem.em.mgmt.Academies.scoutDaily(w, rng, perDay = 8) }
         // Your teams too: a lineup left short by contracts ending (or a hard salary cap) is covered at once.
-        dev.uem.em.mgmt.Market.coverUserRosters(w)
-        dev.uem.em.mgmt.Mentoring.aiSuccession(w)
+        step("your rosters") { dev.uem.em.mgmt.Market.coverUserRosters(w) }
+        step("succession") { dev.uem.em.mgmt.Mentoring.aiSuccession(w) }
         // Second teams follow their clubs between leagues (academy leagues).
-        dev.uem.em.mgmt.Academies.ensureLeagues(w)
+        step("academy leagues") { dev.uem.em.mgmt.Academies.ensureLeagues(w) }
         // Lower leagues keep their number of clubs (promotion across several lower leagues, second teams moving).
-        dev.uem.em.mgmt.Circuits.rebalance(w, seats)
-        Season.plan(w, w.season)
-        dev.uem.em.mgmt.SalaryCap.plan(w, w.season)
-        dev.uem.em.mgmt.Circuits.plan(w, w.season)
-        dev.uem.em.comp.CustomComps.rollover(w)
+        step("lower leagues") { dev.uem.em.mgmt.Circuits.rebalance(w, seats) }
+        step("calendar") { Season.plan(w, w.season) }
+        step("league rules") { dev.uem.em.mgmt.SalaryCap.plan(w, w.season); dev.uem.em.mgmt.Circuits.plan(w, w.season); dev.uem.em.comp.CustomComps.rollover(w) }
         // Clubs over their import limit as the season begins (new limits, promotions) get the season to get within it.
-        dev.uem.em.mgmt.Imports.review(w)
-        if (!w.sacked) dev.uem.em.mgmt.Career.setupBoard(w)
-        dev.uem.em.mgmt.Extras.seasonPreview(w)
-        w.news.add(News(w.day, "Season ${w.season} begins", "The ${w.season} calendar is out: three splits, First Stand, MSI and Worlds."))
-        w.rebuildSchedule()
+        step("import review") { dev.uem.em.mgmt.Imports.review(w) }
+        step("preview") {
+            if (!w.sacked) dev.uem.em.mgmt.Career.setupBoard(w)
+            dev.uem.em.mgmt.Extras.seasonPreview(w)
+            w.news.add(News(w.day, "Season ${w.season} begins", "The ${w.season} calendar is out: three splits, First Stand, MSI and Worlds."))
+        }
+        step("schedule") { w.rebuildSchedule() }
         // Events, news and solo queue weeks from two seasons ago are packed from now on; players' lines of the season
         // just finished at once (only this season's lines change).
-        dev.uem.em.model.SeasonLines.packAll(w)
-        dev.uem.em.model.CompPacking.packOld(w)
-        dev.uem.em.model.NewsArchive.packOld(w)
-        dev.uem.em.model.SoloArchive.packOld(w)
+        step("season lines") { dev.uem.em.model.SeasonLines.packAll(w) }
+        step("packing") { dev.uem.em.model.CompPacking.packOld(w); dev.uem.em.model.NewsArchive.packOld(w); dev.uem.em.model.SoloArchive.packOld(w) }
+        return out
     }
 
     /** Teams short of players sign the best available free agents of their title (stage-1 market). */

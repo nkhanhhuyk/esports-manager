@@ -674,7 +674,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /**
      * Simulate while every screen stays usable (like Basketball GM): the world changes on the main thread a day at a
      * time, between screens, while the day's series run on the simulation threads; results, tables and news appear as
-     * the days pass. The few long days (the season's end, national squads) run behind a short working screen. A
+     * the days pass. The longer days (the season's end, national squads named) run the same way, in more steps, with
+     * what is happening shown on the simulation bar. A
      * foreground service keeps it going with the screen off or the app in the background, and the screen stays on
      * while it runs in front. Saved at the end of each season it runs through and when it ends (each save writes the
      * whole career, so none in between), and at once when asked: Save, or the app going to the background.
@@ -710,25 +711,26 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     Advance.heat = dev.uem.em.Thermal.level(app)
                     val dayStart = System.nanoTime()
                     val season = w.season
+                    // The season's end and the days national squads are named take longer: they run like every other
+                    // day (every screen stays usable), with what is going on shown on the simulation bar.
                     val heavy = Advance.heavyDay(w)
-                    if (heavy != null) {
-                        // No screen reads the world while this runs off the main thread.
-                        busyState.value = Busy(heavy, done, days ?: 0)
-                        try { withContext(Dispatchers.Default) { Advance.day(w) } } finally { busyState.value = null }
-                    } else {
-                        // The day in small steps with a pause between each (taps and frames are handled in between);
-                        // what only reads the world (the series, the scrims' games) runs on the simulation threads.
-                        val r = Advance.DayRun(w)
-                        for (st in r.startSteps()) { st(); yield() }
-                        while (true) {
-                            val b = r.nextBatch() ?: break
-                            val out = withContext(Dispatchers.Default) { Advance.sims(b) }
-                            r.applyBatch(b, out); yield()
-                        }
-                        for (st in r.finishSteps()) {
-                            st.compute?.let { c -> withContext(Dispatchers.Default) { c() } }
-                            st.work(); yield()
-                        }
+                    if (heavy != null) sim = SimState(heavy, done, days ?: 0, endDay ?: 0, Advance.heat)
+                    // The day in small steps with a pause between each (taps and frames are handled in between);
+                    // what only reads the world (the series, the scrims' games, the national pools) runs on the
+                    // simulation threads.
+                    val r = Advance.DayRun(w)
+                    for (st in r.startSteps()) {
+                        st.compute?.let { c -> withContext(Dispatchers.Default) { c() } }
+                        st.work(); yield()
+                    }
+                    while (true) {
+                        val b = r.nextBatch() ?: break
+                        val out = withContext(Dispatchers.Default) { Advance.sims(b) }
+                        r.applyBatch(b, out); yield()
+                    }
+                    for (st in r.finishSteps()) {
+                        st.compute?.let { c -> withContext(Dispatchers.Default) { c() } }
+                        st.work(); yield()
                     }
                     // Close to the memory limit (late in a long career's season), the speed caches make room first.
                     withContext(Dispatchers.Default) { dev.uem.em.game.Caches.relieve(w) }
