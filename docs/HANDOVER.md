@@ -11,7 +11,7 @@ handovers live in `docs/SESSIONS/`.
 | Incoming agent | not known yet (Codex or Gemini when the owner switches) |
 | Written | 15 Dec 2026 |
 | Branch | `claude/ultimate-esports-manager-et6ogw` (the working branch; `main` is behind it) |
-| Latest code commit | `671a339` (APKs built from it); later commits on the branch are docs only unless the table in §3 says otherwise |
+| Latest code commit | the BE2 commit (GOAT filter; `git log -1 -- native-android/app/src/main/java/dev/uem/em/mgmt/LegacyFilter.kt`); APKs last built from `671a339`, so BD2, BD4 and BE2 are in no build yet |
 | Working tree | clean after each commit; build outputs and `native-android/release/` are git-ignored |
 
 This is a **checkpoint** handover, not a final one: Claude Code keeps working on the tasks below. If the owner says
@@ -33,8 +33,9 @@ The owner's requests of 10–15 Dec 2026 (task IDs in `docs/TASK_BOARD.md`):
 * **Done after `671a339`**: BD4, men only: men's names and portraits for generated people, no Game Changers circuit,
   older saves converted once (`mgmt/MaleOnly.kt`, `World.maleFix`); BF1, the owner's agent-skill library in
   `.agents/skills/` (`AGENTS.md` §9).
-* **In progress**: BE2 (GOAT / Hall of Fame filter): scoring and scope in `mgmt/LegacyFilter.kt` (uncommitted until
-  its UI and tests are done).
+* **Done after `671a339`**: BE2, the GOAT / Hall of Fame filter (League, Nation, Competition) for players and
+  coaches: `mgmt/LegacyFilter.kt` (scope and scores), `ui/Directory.kt` (Filter button, dropdowns), `ui/StaffUi.kt`
+  (coaches), `ui/Detail.kt` (`SearchSelect`: long lists open with a search box).
 
 ## 2. Important files changed in this batch
 
@@ -52,6 +53,10 @@ The owner's requests of 10–15 Dec 2026 (task IDs in `docs/TASK_BOARD.md`):
 | `sim/Context.kt` | `StatBook` per-engine rating calibration with an anchor |
 | `mgmt/Academies.kt` | `seniorBar`, `aiMoveUp` lists players too good for the academy |
 | tests | `ClubCountryTest` (new), `MetaTest.botLaneMetaDrivesTheDraft`, `NationsTest`, probes `BotListProbeTest`, `BotMetaScanProbeTest`, `MetaFitProbeTest` (env-gated) |
+| `mgmt/LegacyFilter.kt` (new) | BE2: the filter's choices (`leagues`, `nations`, `competitions`), scope (`Scope`: competitions, each club's league by season, real events), filtered players' and coaches' rankings |
+| `mgmt/HistoryBook.kt`, `mgmt/Legacy.kt` | `Past.ev` (the event of a real title), `teamKeys` / `teamMatch` / `eventNamed`; Samsung White / Blue as Gen.G; `Legacy.HOF` |
+| `ui/Directory.kt`, `ui/StaffUi.kt`, `ui/Detail.kt` | Filter bar on the GOAT / Hall of Fame tabs (players and coaches); `SearchSelect` |
+| tests | `LegacyFilterTest`, `ui.LegacyFilterShotTest` (new) |
 
 Paths are under `native-android/app/src/main/java/dev/uem/em/` (tests under `…/src/test/…`).
 
@@ -66,9 +71,10 @@ Paths are under `native-android/app/src/main/java/dev/uem/em/` (tests under `…
    `UEM_AWARDS_PROBE=1 UEM_AWARDS_DAYS=368 …RoleAwardsProbeTest`; national squads and academy rosters over a few
    seasons. Write the results in `UPGRADE_REPORT.md` (Forty-sixth follow-up) and `KNOWN_ISSUES.md`.
 4. **BC9**: full suite, both APKs, docs.
-5. **BE2: GOAT / Hall of Fame filter** (P2), spec below.
+5. **BE2**: done (see §1); spec kept below for reference. Limits in `KNOWN_ISSUES.md` (legends without a
+   nationality, real titles only for events in the records, play-in "titles" in the unfiltered ranking).
 
-### BE2 spec (owner's words summarised; approved)
+### BE2 spec (owner's words summarised; approved; implemented)
 
 * A **Filter** button on the players' GOAT rankings, the Hall of Fame and the coaches' GOAT / Hall of Fame
   (`ui/Directory.kt` History tabs, `ui/StaffUi.kt` coach rankings; scoring in `mgmt/Legacy.kt`, pre-save careers in
@@ -98,6 +104,9 @@ Paths are under `native-android/app/src/main/java/dev/uem/em/` (tests under `…
 * Run on 15 Dec on the code of `671a339`: `ClubCountryTest` 2/2, `NationsTest` 3/3, `MetaTest` 4/4, `DraftAdaptTest`
   4/4, `DraftVarietyTest` 1/1, `PickVarietyTest` 1/1, `BatchFixesTest` 6/6, `ImportRulesTest` 6/6, `StaffTest` 7/7
   (earlier in the session, before the last draft change). All passed.
+* 15 Dec, BE2: `LegacyFilterTest` 1/1, `ui.LegacyFilterShotTest` 1/1 (screenshots `app/build/screens/goat-filter*.png`),
+  `HistoryTest` 1/1, `StaffTest` 7/7, `ui.LinkAuditTest` 1/1. BD4: `MaleOnlyTest` 3/3, `ui.ArtPoolTest` 4/4,
+  `NamesTest`, `NationsTest` 3/3, `CircuitTest`, `CountryCircuitTest`, `MgmtTest`, `SeatsTest`.
 * Not run on this code: the full suite (last full run 9 Dec: 235 tests, 21 skipped, no failures).
 * Not done: anything on a phone.
 
@@ -115,5 +124,5 @@ Both APKs built from `671a339` on 15 Dec (release 9,281,189 bytes, debug 24,715,
 ## 8. How to resume
 
 1. Read `AGENTS.md`, this file and `docs/TASK_BOARD.md`; `git fetch` and check the branch for newer commits.
-2. Continue with BE2 (UI in `ui/Directory.kt` and `ui/StaffUi.kt`, a test), then the measurements (§3.3), then BC9.
+2. Continue with the measurements (§3.3), then BC9 (full suite, both APKs).
 3. Build both APKs at the end of each finished task group and deliver them (`AGENTS.md` §8).

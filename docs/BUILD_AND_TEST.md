@@ -84,6 +84,11 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 * The tests are JVM tests (JUnit 4); the screen tests use Robolectric with native graphics
   (`app/src/test/java/dev/uem/em/ui/`, e.g. `ScreenshotTest` renders real screens to `app/build/screens/*.png`).
   There is no instrumented (device) test.
+* Screen tests and dialogs: under Robolectric a **text field inside a dialog** never lets Compose go idle (a plain
+  dialog, the same list without the field, and the field outside a dialog all do; checked 15 Dec 2026), so any
+  `waitForIdle` or node lookup hangs for 60 s and fails. The app's searchable lists (`SearchSelect` in
+  `ui/Detail.kt`) have a test switch, `searchListsInDialogs = false`, that makes them plain dropdowns (see
+  `ui/LegacyFilterShotTest`); reset it in an `@After`.
 * **Probes** are tests that measure something and are skipped unless an environment variable is set
   (`Assume.assumeTrue(System.getenv("UEM_…") != null)`); examples: `UEM_FARM=1 … FarmDiagTest`,
   `UEM_DAYPROBE=150 … DayPhaseProbeTest`, `UEM_BOTSCAN=1 … BotMetaScanProbeTest`, `UEM_DYN=1 … DynastyProbeTest`.

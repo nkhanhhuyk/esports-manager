@@ -37,6 +37,7 @@ import dev.uem.em.core.Dates
 import dev.uem.em.core.formatMoney
 import dev.uem.em.data.GameData
 import dev.uem.em.mgmt.Legacy
+import dev.uem.em.mgmt.LegacyFilter
 import dev.uem.em.mgmt.Roles
 import dev.uem.em.mgmt.Staffing
 import dev.uem.em.model.Staff
@@ -383,29 +384,43 @@ fun LazyListScope.staffMarket(vm: GameVm, w: World, title: String, state: TableS
 
 /** Coaches ranked by legacy (GOAT) or inducted (Hall of Fame: retired, or a real career with no club in the save). */
 @Composable
-fun CoachLegacy(vm: GameVm, w: World, title: String?, hof: Boolean) {
-    // Off the main thread (one pass over every fixture and title won), again weekly or when a season turns over.
-    val rows = rememberOffMain(title, hof, w.season, w.day / 7) {
-        val idx = Staffing.titles(w)
-        Staffing.coaches(w, title).map { s -> val hs = Staffing.honours(w, s, idx); Triple(s, Staffing.legacy(w, s, hs), hs.count { it.trophy }) }
-            .filter { (s, sc, _) -> !hof || (sc.total >= COACH_HOF && (s.retired || (s.teamId < 0 && s.spells.isEmpty() && s.past.isNotEmpty()))) }
-            .sortedByDescending { it.second.total }.take(200)
+fun CoachLegacy(vm: GameVm, w: World, title: String?, hof: Boolean, filter: LegacyFilter.Filter = LegacyFilter.Filter(), compName: String? = null) {
+    // Off the main thread (one pass over every fixture and title won), again weekly, when a season turns over or the
+    // filter changes.
+    val key = "$title|$hof|${filter.leagueId}|${filter.nation}|${filter.series}"
+    val result = rememberOffMain(title, hof, w.season, w.day / 7, filter.leagueId, filter.nation, filter.series) {
+        key to LegacyFilter.coaches(w, title, filter, if (hof) COACH_HOF else null)
     }
-    Card(if (hof) "Coaching Hall of Fame (legacy ≥ ${COACH_HOF.toInt()})" else (title?.let { "${Catalogue.get(it).name}: greatest coaches" } ?: "Greatest coaches of all time")) {
-        Muted("Titles as head coach count in full, as an assistant, draft or positional coach 40%. Real careers before the save count (League of Legends tournament rosters since 2011; compiled CS Majors, The International and VCT titles).", 11)
+    val rows = result?.second
+    val described = LegacyFilter.describe(w, filter, compName, coaches = true)
+    Card(when {
+        described != null -> if (hof) "Coaching Hall of Fame · $described" else described
+        hof -> "Coaching Hall of Fame (legacy ≥ ${COACH_HOF.toInt()})"
+        else -> title?.let { "${Catalogue.get(it).name}: greatest coaches" } ?: "Greatest coaches of all time"
+    }) {
+        Muted(if (filter.scoped) "Only titles won in the chosen league / competition count, and the seasons spent coaching a club that played there (before the save: the years a final was reached there)." +
+                (if (hof) " Hall of Fame members stay the same; the filter ranks them by this score." else "")
+            else "Titles as head coach count in full, as an assistant, draft or positional coach 40%. Real careers before the save count (League of Legends tournament rosters since 2011; compiled CS Majors, The International and VCT titles).", 11)
         Gap(4)
+        if (result != null && result.first != key) Muted("Updating…", 11)
         if (rows == null) Muted("Working out every coach's legacy…")
-        else if (rows.isEmpty()) Muted(if (hof) "Nobody yet: coaches enter when they retire with a legacy of ${COACH_HOF.toInt()}+." else "No coaches yet.")
+        else if (rows.isEmpty()) Muted(when {
+            filter.active -> "Nobody matches this filter yet."
+            hof -> "Nobody yet: coaches enter when they retire with a legacy of ${COACH_HOF.toInt()}+."
+            else -> "No coaches yet."
+        })
         else SortTable(rows, listOf(
-            SCol<Triple<Staff, Legacy.Score, Int>>("Coach", 120.dp, false) { (s, _, _) -> Row(verticalAlignment = Alignment.CenterVertically) { flag(s.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); androidx.compose.foundation.layout.Spacer(Modifier.width(3.dp)) }; StaffChip(s, vm) } },
-            SCol("Title", 52.dp, false) { (s, _, _) -> TitleTag(s.titleId) },
-            SCol("Titles", 46.dp, key = { it.third.toDouble() }) { Num("${it.third}", Ui.gold) },
-            SCol("Achieve.", 58.dp, key = { it.second.achievements }) { Num("%.1f".format(it.second.achievements)) },
-            SCol("Real past", 58.dp, key = { it.second.pastPts }) { Num(if (it.second.pastPts > 0) "%.1f".format(it.second.pastPts) else "—", Ui.muted) },
-            SCol("Longev.", 52.dp, key = { it.second.longevity }) { Num("%.1f".format(it.second.longevity)) },
-            SCol("Legacy", 52.dp, key = { it.second.total }) { Num("%.1f".format(it.second.total), Ui.gold, bold = true) },
-            SCol("Now", 110.dp, false) { (s, _, _) -> Muted(if (s.retired) "retired ${s.retiredSeason}" else s.teamId.takeIf { it >= 0 }?.let { "${Staffing.label(s)}, ${w.teams[it].short}" } ?: "free agent", 11) },
-        ), initialSort = 6, onRow = { vm.go(Screen.Staff(it.first.id)) })
+            SCol<LegacyFilter.CoachRow>("Coach", 120.dp, false) { r -> Row(verticalAlignment = Alignment.CenterVertically) { flag(r.s.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); androidx.compose.foundation.layout.Spacer(Modifier.width(3.dp)) }; StaffChip(r.s, vm) } },
+            SCol("Title", 52.dp, false) { r -> TitleTag(r.s.titleId) },
+            SCol("Titles", 46.dp, key = { it.titles.toDouble() }) { Num("${it.titles}", Ui.gold) },
+            // Seasons coaching a club that played in the filter's league / competition (only with one chosen).
+            SCol("Seasons", 54.dp, key = { it.seasons.toDouble() }) { Num(if (filter.scoped) "${it.seasons}" else "—", if (filter.scoped) Ui.text else Ui.muted) },
+            SCol("Achieve.", 58.dp, key = { it.score.achievements }) { Num("%.1f".format(it.score.achievements)) },
+            SCol("Real past", 58.dp, key = { it.score.pastPts }) { Num(if (it.score.pastPts > 0) "%.1f".format(it.score.pastPts) else "—", Ui.muted) },
+            SCol("Longev.", 52.dp, key = { it.score.longevity }) { Num("%.1f".format(it.score.longevity)) },
+            SCol("Legacy", 52.dp, key = { it.score.total }) { Num("%.1f".format(it.score.total), Ui.gold, bold = true) },
+            SCol("Now", 110.dp, false) { r -> val s = r.s; Muted(if (s.retired) "retired ${s.retiredSeason}" else s.teamId.takeIf { it >= 0 }?.let { "${Staffing.label(s)}, ${w.teams[it].short}" } ?: "free agent", 11) },
+        ), initialSort = 7, onRow = { vm.go(Screen.Staff(it.s.id)) })
     }
 }
 

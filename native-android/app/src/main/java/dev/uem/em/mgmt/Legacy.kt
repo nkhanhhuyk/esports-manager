@@ -13,10 +13,13 @@ import dev.uem.em.titles.Catalogue
 object Legacy {
     /** [team] names the team for honours from before the save ([past]); in-game honours have [compId] / [teamId]. */
     class Honour(val season: Int, val titleId: String, val label: String, val compId: Int, val teamId: Int, val pts: Double, val trophy: Boolean, val team: String = "", val past: Boolean = false)
+    /** Legacy needed for a player's Hall of Fame place (retired). */
+    const val HOF = 60.0
+
     /** [pastPts]: the part of the achievements from real history before the save. */
     class Score(val achievements: Double, val peak: Double, val longevity: Double, val volume: Double, val total: Double, val byTitle: Map<String, Double>, val pastPts: Double = 0.0)
 
-    private fun trophyPts(tier: CompTier, prestige: Int) = when (tier) {
+    internal fun trophyPts(tier: CompTier, prestige: Int) = when (tier) {
         CompTier.WORLDS -> 12.0
         CompTier.INTERNATIONAL -> 5.0 + prestige / 20.0
         CompTier.LEAGUE -> 2.0 + prestige / 40.0
@@ -24,7 +27,7 @@ object Legacy {
         CompTier.CUSTOM -> 0.5 + prestige / 80.0 // user-created events count little toward legacy
     }
 
-    private fun awardPts(name: String) = when {
+    internal fun awardPts(name: String) = when {
         name.contains("Season MVP") -> 6.0
         name.contains("MVP") -> 5.0
         name.contains("Player of the Year") -> 3.0

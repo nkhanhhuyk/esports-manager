@@ -19,6 +19,14 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
   stay; coaches who were players keep the same name as their player), Game Changers events that had not started
   are cancelled and its clubs fold after their last event; the inbox explains it. Real players and coaches keep
   their real names; older news items keep their text.
+* **GOAT and Hall of Fame filter** (BE2): a Filter button on the players' GOAT rankings and Hall of Fame and on
+  the coaches' GOAT and Hall of Fame (History & awards). Three dropdowns, League, Nation and Competition, each
+  starting at None (not used); long lists open with a search box. A league or competition counts only what was won
+  and played there (trophies, awards, games, win rate, rating, seasons and the legacy score); a nation shows players
+  from that country with their whole careers; they combine (e.g. Vietnamese players in the LCK; LCK players at
+  Worlds = Worlds played for LCK clubs). Real titles before the save count where the records name the event (world
+  championships, MSI, First Stand, Masters, EWC and league titles); Samsung White and Samsung Blue now count as
+  today's Gen.G in club histories. The Hall of Fame keeps its members; the filter narrows and re-ranks them.
 * Repository only (not in the app): the owner's *awesome-gamedev-agent-skills* library (82 skills and a router,
   Apache-2.0) is in `.agents/skills/` for every coding agent, linked for Claude Code at `.claude/skills`; source,
   licence and review in `third_party/awesome-gamedev-agent-skills/`, rules in `AGENTS.md` §9 (BF1). `GEMINI.md`

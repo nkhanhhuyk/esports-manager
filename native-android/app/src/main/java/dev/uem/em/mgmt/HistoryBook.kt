@@ -22,8 +22,8 @@ object HistoryBook {
                 /** MVP of the final (Leaguepedia, where recorded), else empty. */
                 val finalsMvp: String = "")
     class Award(val titleId: String, val year: Int, val name: String, val player: String, val source: String)
-    /** One past honour of a player: a title won (or a final reached) or an award. */
-    class Past(val year: Int, val titleId: String, val label: String, val team: String, val pts: Double, val trophy: Boolean, val final: Boolean)
+    /** One past honour of a player: a title won (or a final reached) or an award; [ev] is the event of a title or final. */
+    class Past(val year: Int, val titleId: String, val label: String, val team: String, val pts: Double, val trophy: Boolean, val final: Boolean, val ev: Event? = null)
     /** A real-history player (key "title|handle"), with the handle as written in the record. */
     class Legend(val titleId: String, val handle: String, val honours: List<Past>) {
         val points get() = honours.sumOf { it.pts }
@@ -67,8 +67,8 @@ object HistoryBook {
             // Games where only the biggest events are recorded (CS Majors, TI, VCT internationals) count them double,
             // so a career there compares with a League of Legends career that also lists every league title.
             val k = coverageFactor(e.source)
-            for (h in e.winners) add(e.titleId, h, Past(e.year, e.titleId, e.name, e.winner, points(e.tier, e.prestige, true) * k, true, true))
-            for (h in e.runners) add(e.titleId, h, Past(e.year, e.titleId, "${e.name} (runner-up)", e.runnerUp, points(e.tier, e.prestige, false) * k, false, true))
+            for (h in e.winners) add(e.titleId, h, Past(e.year, e.titleId, e.name, e.winner, points(e.tier, e.prestige, true) * k, true, true, e))
+            for (h in e.runners) add(e.titleId, h, Past(e.year, e.titleId, "${e.name} (runner-up)", e.runnerUp, points(e.tier, e.prestige, false) * k, false, true, e))
         }
         for (a in awards) add(a.titleId, a.player, Past(a.year, a.titleId, "${a.name} ${a.year}", "", 6.0 * coverageFactor(a.source), false, false))
         byKey = acc.entries.associate { (k, v) -> k to Legend(k.substringBefore('|'), v.first, v.second.sortedByDescending { it.year }) }
@@ -138,19 +138,32 @@ object HistoryBook {
     }
 
     /** A club's earlier names in the records (renamed and merged organisations). */
-    private val TEAM_ALIAS = mapOf("t1" to listOf("sktelecomt1", "skt1"), "geng" to listOf("samsunggalaxy", "ksv"), "dpluskia" to listOf("damwongaming", "dwgkia", "damwon"),
+    private val TEAM_ALIAS = mapOf("t1" to listOf("sktelecomt1", "skt1"), "geng" to listOf("samsunggalaxy", "samsungwhite", "samsungblue", "ksv"), "dpluskia" to listOf("damwongaming", "dwgkia", "damwon"),
         "drx" to listOf("kingzonedragonx", "dragonx"), "beijingjdgesports" to listOf("jdgaming"), "kiwoomdrx" to listOf("drx", "kingzonedragonx", "dragonx"))
+
+    /** Match keys for a club's names (normalised, with its earlier names in the records). */
+    fun teamKeys(names: List<String>): Set<String> {
+        val keys = names.map { norm(it) }.filter { it.length >= 2 }.toMutableSet()
+        for (k in keys.toList()) TEAM_ALIAS[k]?.let { keys.addAll(it) }
+        return keys
+    }
+
+    /** Whether a team name in the records is one of the clubs behind [keys] (same name, or one containing the other). */
+    fun teamMatch(keys: Set<String>, x: String): Boolean {
+        val n = norm(x)
+        if (n.isEmpty()) return false
+        return keys.any { k -> n == k || (k.length >= 4 && n.length >= 4 && (n.contains(k) || k.contains(n))) }
+    }
 
     /** A real team's titles (true) and lost finals (false) before the save, by its names. */
     fun forTeam(titleId: String, names: List<String>): List<Pair<Event, Boolean>> {
-        val keys = names.map { norm(it) }.filter { it.length >= 2 }.toMutableSet()
-        for (k in keys.toList()) TEAM_ALIAS[k]?.let { keys.addAll(it) }
-        fun match(x: String): Boolean {
-            val n = norm(x)
-            if (n.isEmpty()) return false
-            return keys.any { k -> n == k || (k.length >= 4 && n.length >= 4 && (n.contains(k) || k.contains(n))) }
-        }
+        val keys = teamKeys(names)
+        fun match(x: String) = teamMatch(keys, x)
         return events.filter { it.titleId == titleId }.flatMap { e -> listOfNotNull(if (match(e.winner)) e to true else null, if (e.runnerUp.isNotBlank() && match(e.runnerUp)) e to false else null) }
             .sortedWith(compareByDescending<Pair<Event, Boolean>> { it.first.year }.thenBy { tierRank(it.first.tier) })
     }
+
+    /** The recorded event of this name in this game and year (coaches' real titles name their events), or null. */
+    fun eventNamed(titleId: String, year: Int, name: String): Event? =
+        events.firstOrNull { it.titleId == titleId && it.year == year && it.name == name } ?: events.firstOrNull { it.titleId == titleId && it.name == name }
 }

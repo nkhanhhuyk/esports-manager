@@ -31,6 +31,7 @@ import dev.uem.em.data.GameData
 import dev.uem.em.mgmt.Economy
 import dev.uem.em.mgmt.Extras
 import dev.uem.em.mgmt.Legacy
+import dev.uem.em.mgmt.LegacyFilter
 import dev.uem.em.model.AttrGroup
 import dev.uem.em.model.Attrs
 import dev.uem.em.model.CompTier
@@ -237,14 +238,65 @@ fun CompareScreen(vm: GameVm, w: World, a: Int, b: Int) {
 
 private val HISTORY_TABS = listOf("Champions by season", "GOAT rankings", "Hall of Fame", "Dynasties", "Retired archive", "Before the save", "Coach GOAT", "Coach Hall of Fame")
 
-/** A legacy table row: a player of this world, or a real legend who retired before the save. */
-private class LegacyRow(val p: Player?, val legend: dev.uem.em.mgmt.HistoryBook.Legend?, val name: String, val titleId: String, val score: Legacy.Score, val trophies: Int, val awards: Int, val status: String)
-private const val HOF_THRESHOLD = 60.0
+private const val HOF_THRESHOLD = Legacy.HOF
+
+/**
+ * The Filter of the GOAT rankings and Halls of Fame: a button that opens three dropdowns, League, Nation and
+ * Competition, each starting at "None" (not used). The choices are listed for the game tab that is open.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun LegacyFilterBar(w: World, title: String?, open: Boolean, onOpen: (Boolean) -> Unit, f: LegacyFilter.Filter,
+                            onLeague: (LegacyFilter.Option?) -> Unit, onNation: (String) -> Unit, onComp: (LegacyFilter.Option?) -> Unit, onClear: () -> Unit) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
+        val on = (if (f.leagueId >= 0) 1 else 0) + (if (f.nation.isNotEmpty()) 1 else 0) + (if (f.series.isNotEmpty()) 1 else 0)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Pill(if (on > 0) "Filter · $on on" else "Filter", if (on > 0 || open) Ui.accent else Ui.card2, if (on > 0 || open) Color.White else Ui.text) { onOpen(!open) }
+            if (on > 0) Pill("Clear", onClick = onClear)
+        }
+        if (!open) return@Column
+        // Listed off the main thread (every player's nationalities, every competition), again when a season turns over.
+        val opts = rememberOffMain(title, w.season, w.comps.size, w.leagues.size) {
+            Triple(LegacyFilter.leagues(w, title), LegacyFilter.nations(w, title), LegacyFilter.competitions(w, title))
+        }
+        if (opts == null) { Muted("Listing leagues, nations and competitions…", 11); return@Column }
+        val (leagues, nations0, comps) = opts
+        // A nation chosen on another game's tab stays chosen (nationality is not per game).
+        val nations = if (f.nation.isNotEmpty() && f.nation !in nations0) listOf(f.nation) + nations0 else nations0
+        androidx.compose.foundation.layout.FlowRow {
+            SearchSelect("League", listOf("None") + leagues.map { it.label }, leagues.indexOfFirst { it.key == "${f.leagueId}" } + 1) { i -> onLeague(leagues.getOrNull(i - 1)) }
+            SearchSelect("Nation", listOf("None") + nations.map { "${flag(it)} ${GameData.countries[it]?.name ?: it}".trim() }, nations.indexOf(f.nation) + 1) { i -> onNation(nations.getOrNull(i - 1) ?: "") }
+            SearchSelect("Competition", listOf("None") + comps.map { it.label }, comps.indexOfFirst { it.key == f.series } + 1) { i -> onComp(comps.getOrNull(i - 1)) }
+        }
+        Muted("League: only what was won and played in that league counts. Competition: only that competition, every edition. " +
+            "Nation: players from that country with their whole careers. Combine them: Nation + League (e.g. Vietnamese players in the LCK), " +
+            "League + Competition (that league's clubs at the competition, e.g. LCK players at Worlds).", 11)
+    }
+}
 
 @Composable
 fun HistoryScreen(vm: GameVm, w: World) {
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    // The GOAT / Hall of Fame filter (players and coaches): League, Nation, Competition; -1 / "" = None.
+    var fOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var fLeague by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
+    var fLeagueTitle by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var fNation by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var fComp by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var fCompTitle by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var fCompName by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    // A league or competition of another game is not applied while one game's tab is open (it comes back on its tab).
+    val filter = LegacyFilter.Filter(if (fLeague >= 0 && (title == null || fLeagueTitle == title)) fLeague else -1, fNation,
+        if (fComp.isNotEmpty() && (title == null || fCompTitle == title)) fComp else "")
+    val compName = fCompName.takeIf { filter.series.isNotEmpty() }
+    val filterBar: @Composable () -> Unit = {
+        LegacyFilterBar(w, title, fOpen, { fOpen = it }, filter,
+            onLeague = { o -> fLeague = o?.key?.toIntOrNull() ?: -1; fLeagueTitle = o?.titleId ?: "" },
+            onNation = { fNation = it },
+            onComp = { o -> fComp = o?.key ?: ""; fCompTitle = o?.titleId ?: ""; fCompName = o?.name ?: "" },
+            onClear = { fLeague = -1; fLeagueTitle = ""; fNation = ""; fComp = ""; fCompTitle = ""; fCompName = "" })
+    }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -279,46 +331,51 @@ fun HistoryScreen(vm: GameVm, w: World) {
                     }
                 }
             }
-            1, 2 -> item {
-                // Worked out off the main thread (every player's honours over every finished competition), again when a
-                // week has passed or new awards are given; the last table stays on screen meanwhile.
-                val rows = rememberOffMain(title, tab, w.season, w.awards.size, w.day / 7) {
-                    // Players of this world (real careers before the save count), and real legends who retired before it.
-                    val players = ArrayList<Player>(w.players.size)
-                    for (i in 0 until w.players.size) {
-                        val p = w.players[i]
-                        if ((title == null || p.titleId == title || p.stats.anyLine { _, ti, _ -> ti == title }) && (p.stats.isNotEmpty() || p.awards.isNotEmpty() || dev.uem.em.mgmt.HistoryBook.of(w, p).isNotEmpty())) players.add(p)
+            1, 2 -> {
+                item { filterBar() }
+                item {
+                    val hof = tab == 2
+                    // Worked out off the main thread (every player's honours over every finished competition), again when
+                    // a week has passed, new awards are given or the filter changes; the last table stays on screen meanwhile.
+                    val key = "$title|$tab|${filter.leagueId}|${filter.nation}|${filter.series}"
+                    val result = rememberOffMain(title, tab, w.season, w.awards.size, w.day / 7, filter.leagueId, filter.nation, filter.series) {
+                        key to LegacyFilter.players(w, title, filter, if (hof) HOF_THRESHOLD else null)
                     }
-                    // Hall of Fame: retired in the save, or a real career that ended before it (no team, no games in the save).
-                    val inWorld = players.filter { p -> tab == 1 || p.retired || (p.teamId < 0 && p.stats.isEmpty()) }
-                        .map { p -> p to Legacy.of(w, p) }
-                        .filter { (_, sc) -> tab == 1 || sc.total >= HOF_THRESHOLD }
-                        .sortedByDescending { it.second.total }.take(200)
-                        .map { (p, sc) -> val (tr, aw) = Legacy.counts(w, p)
-                            LegacyRow(p, null, p.handle, p.titleId, sc, tr, aw,
-                                if (p.retired) "retired ${p.retiredSeason}" else p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.stats.isEmpty()) "retired before the save" else "free agent") }
-                    val legends = if (w.fictional) emptyList() else dev.uem.em.mgmt.HistoryBook.absent(w, title).map { l -> val sc = Legacy.ofLegend(l)
-                        LegacyRow(null, l, l.handle, l.titleId, sc, l.titles, l.honours.count { !it.trophy && !it.final }, "retired before the save (${l.firstYear}–${l.lastYear})") }
-                        .filter { tab == 1 || it.score.total >= HOF_THRESHOLD }
-                    (inWorld + legends).sortedByDescending { it.score.total }.take(200)
-                }
-                Card(if (tab == 1) (title?.let { "${Catalogue.get(it).name} all-time greats" } ?: "Greatest of all time (prestige-weighted)") else "Hall of Fame (retired, legacy ≥ ${HOF_THRESHOLD.toInt()})") {
-                    Muted("Real careers before the save count (League of Legends events since 2011, CS Majors, The International, VCT internationals); legends who retired before it are inducted on their real records.", 11)
-                    Gap(4)
-                    if (rows == null) Muted("Working out every career's legacy…")
-                    else if (rows.isEmpty()) Muted(if (tab == 2) "Nobody has been inducted yet: players enter when they retire with a legacy of ${HOF_THRESHOLD.toInt()}+." else "No players yet.")
-                    else SortTable(rows, listOf(
-                        SCol<LegacyRow>("Player", 130.dp, false) { r -> if (r.p != null) Row(verticalAlignment = Alignment.CenterVertically) { natFlags(r.p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(r.p, vm, 18.dp) } else Text(r.name, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
-                        SCol("Title", 52.dp, false) { r -> TitleTag(r.titleId) },
-                        SCol("Trophies", 56.dp, key = { it.trophies.toDouble() }) { r -> Num("${r.trophies}", Ui.gold) },
-                        SCol("Awards", 50.dp, key = { it.awards.toDouble() }) { r -> Num("${r.awards}") },
-                        SCol("Achieve.", 58.dp, key = { it.score.achievements }) { Num("%.1f".format(it.score.achievements)) },
-                        SCol("Real past", 58.dp, key = { it.score.pastPts }) { Num(if (it.score.pastPts > 0) "%.1f".format(it.score.pastPts) else "—", Ui.muted) },
-                        SCol("Peak", 44.dp, key = { it.score.peak }) { Num("%.1f".format(it.score.peak)) },
-                        SCol("Longev.", 52.dp, key = { it.score.longevity }) { Num("%.1f".format(it.score.longevity)) },
-                        SCol("Legacy", 52.dp, key = { it.score.total }) { Num("%.1f".format(it.score.total), Ui.gold, bold = true) },
-                        SCol("Status", 150.dp, false) { r -> Muted(r.status, 11) },
-                    ), initialSort = 8, onRow = { r -> r.p?.let { vm.go(Screen.Player(it.id)) } })
+                    val rows = result?.second
+                    val described = LegacyFilter.describe(w, filter, compName, coaches = false)
+                    Card(when {
+                        described != null -> if (hof) "Hall of Fame · $described" else described
+                        !hof -> title?.let { "${Catalogue.get(it).name} all-time greats" } ?: "Greatest of all time (prestige-weighted)"
+                        else -> "Hall of Fame (retired, legacy ≥ ${HOF_THRESHOLD.toInt()})"
+                    }) {
+                        Muted(if (filter.scoped) "Only what was won and played in the chosen league / competition counts: its trophies, awards, games and seasons make the score (real titles before the save count where the records name the event)." +
+                                (if (hof) " Hall of Fame members stay the same; the filter ranks them by this score." else "")
+                            else "Real careers before the save count (League of Legends events since 2011, CS Majors, The International, VCT internationals); legends who retired before it are inducted on their real records." +
+                                (if (filter.nation.isNotEmpty()) " Legends who retired before the save have no nationality on record and are left out." else ""), 11)
+                        Gap(4)
+                        if (result != null && result.first != key) Muted("Updating…", 11)
+                        if (rows == null) Muted("Working out every career's legacy…")
+                        else if (rows.isEmpty()) Muted(when {
+                            filter.active -> "Nobody matches this filter yet."
+                            hof -> "Nobody has been inducted yet: players enter when they retire with a legacy of ${HOF_THRESHOLD.toInt()}+."
+                            else -> "No players yet."
+                        })
+                        else SortTable(rows, listOf(
+                            SCol<LegacyFilter.Row>("Player", 130.dp, false) { r -> if (r.p != null) Row(verticalAlignment = Alignment.CenterVertically) { natFlags(r.p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(r.p, vm, 18.dp) } else Text(r.name, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
+                            SCol("Title", 52.dp, false) { r -> TitleTag(r.titleId) },
+                            SCol("Trophies", 56.dp, key = { it.trophies.toDouble() }) { r -> Num("${r.trophies}", Ui.gold) },
+                            SCol("Awards", 50.dp, key = { it.awards.toDouble() }) { r -> Num("${r.awards}") },
+                            SCol("Games", 50.dp, key = { it.games.toDouble() }) { r -> Num(if (r.games > 0) "${r.games}" else "—", Ui.muted) },
+                            SCol("Win %", 48.dp, key = { it.winPct }) { r -> Num(if (r.games > 0) "%.0f".format(r.winPct) else "—") },
+                            SCol("Rating", 50.dp, key = { it.rating }) { r -> Num(if (r.games > 0) "%.2f".format(r.rating) else "—") },
+                            SCol("Achieve.", 58.dp, key = { it.score.achievements }) { Num("%.1f".format(it.score.achievements)) },
+                            SCol("Real past", 58.dp, key = { it.score.pastPts }) { Num(if (it.score.pastPts > 0) "%.1f".format(it.score.pastPts) else "—", Ui.muted) },
+                            SCol("Peak", 44.dp, key = { it.score.peak }) { Num("%.1f".format(it.score.peak)) },
+                            SCol("Longev.", 52.dp, key = { it.score.longevity }) { Num("%.1f".format(it.score.longevity)) },
+                            SCol("Legacy", 52.dp, key = { it.score.total }) { Num("%.1f".format(it.score.total), Ui.gold, bold = true) },
+                            SCol("Status", 150.dp, false) { r -> Muted(r.status, 11) },
+                        ), initialSort = 11, onRow = { r -> r.p?.let { vm.go(Screen.Player(it.id)) } })
+                    }
                 }
             }
             3 -> item {
@@ -342,7 +399,10 @@ fun HistoryScreen(vm: GameVm, w: World) {
                     }
                 }
             }
-            6, 7 -> item { CoachLegacy(vm, w, title, hof = tab == 7) }
+            6, 7 -> {
+                item { filterBar() }
+                item { CoachLegacy(vm, w, title, hof = tab == 7, filter = filter, compName = compName) }
+            }
             5 -> {
                 val evs = dev.uem.em.mgmt.HistoryBook.champions(title)
                 item {

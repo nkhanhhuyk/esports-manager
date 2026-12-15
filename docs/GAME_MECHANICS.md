@@ -76,8 +76,10 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 * **World life**: news, inbox, social media (`mgmt/Social*.kt`), solo queue ladders (`SoloQueue.kt`), scrims
   (`Scrims.kt`), rankings (`Rankings.kt`), ambitions and roster blow-ups (`Ambitions.kt`).
 * **History** (`mgmt/HistoryBook.kt`, `Legacy.kt`, `PastRosters.kt`): champions, awards, records, past rosters,
-  GOAT rankings and Hall of Fame for players and coaches (real careers before the save count too). Task BE2 adds
-  League / Nation / Competition filters.
+  GOAT rankings and Hall of Fame for players and coaches (real careers before the save count too), with a Filter
+  (`mgmt/LegacyFilter.kt`): League (only that league's own competitions: splits, playoffs, regional finals),
+  Competition (every edition, its play-in included), Nation (born there or by family, not naturalised; whole
+  careers), combinable; League + Competition = the competition while at a club of that league that season.
 
 ## Where the rules are explained in detail
 
