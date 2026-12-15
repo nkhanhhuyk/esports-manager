@@ -49,19 +49,28 @@ environment.
 
 ## Releases (GitHub)
 
-Every finished APK pair is also attached to a GitHub release so the owner can download it on any device. With
-the GitHub CLI's REST access (`gh api`; GraphQL-based `gh release …` commands may not work everywhere):
+The owner wants every finished APK pair on the repository's Releases page as well, so it can be downloaded on any
+device.
+
+**Claude Code cloud sessions cannot create releases.** On 15 Dec 2026 the REST call below was refused with HTTP 403
+"Creating, editing, or deleting releases is not permitted for this session type". From such a session, send the
+APKs in the chat and remind the owner of the manual steps below. An agent whose session is allowed to create
+releases can use the API:
 
 ```
-# create the release (and its tag) on the working branch's head
-gh api repos/nkhanhhuyk/esports-manager/releases -f tag_name=<tag> -f target_commitish=<branch> \
+# create the release (and its tag) on a commit of the working branch
+gh api -X POST repos/nkhanhhuyk/esports-manager/releases -f tag_name=<tag> -f target_commitish=<commit sha> \
   -f name="<title>" -f body="<notes>" -F prerelease=true
 # upload each APK (id from the response above)
 gh api -X POST -H "Content-Type: application/vnd.android.package-archive" --input release/esports-manager-native.apk \
   "https://uploads.github.com/repos/nkhanhhuyk/esports-manager/releases/<id>/assets?name=esports-manager-native.apk"
 ```
 
-Tags so far: see `docs/HANDOVER.md` (latest build) and `docs/CHANGELOG.md`.
+By hand, in a web browser on github.com: the repository → Releases → "Draft a new release" → "Choose a tag" and
+type a new tag (e.g. `native-2026-12-15`) → target: the working branch → a title → attach the two APK files
+(downloaded from the chat) → tick "Set as a pre-release" → "Publish release".
+
+No release exists yet (the repository had none on 15 Dec 2026). Builds are listed in `docs/CHANGELOG.md`.
 
 ## Tests
 

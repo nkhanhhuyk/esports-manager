@@ -1,0 +1,42 @@
+# Changelog
+
+Builds delivered to the owner and the changes in each, newest first. Each entry names the commit the APKs were
+built from. The detailed history with measurements is `native-android/docs/UPGRADE_REPORT.md` (one section a
+"follow-up"); this file is the short version and also lists interim builds.
+
+APK files: `esports-manager-native.apk` (release: optimised, not debuggable) and
+`esports-manager-native-debug.apk`; application id `dev.uem.em`, version 0.2.0-native (code 2). All builds so far
+are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was tested on a phone by an agent.
+
+## Interim build: 15 Dec 2026 (commit `671a339`)
+
+Sent in the chat (release 9.3 MB, debug 24.7 MB). No GitHub release: this session type may not create releases
+(HTTP 403); the owner can add one by hand (`docs/BUILD_AND_TEST.md` → Releases).
+
+* **Nationalities**: each club has its own country (an academy is based with its club; an organisation's clubs in
+  other regions count their own region's country). Five seasons at clubs in a country earn its nationality. Old
+  saves are recounted once from every player's clubs, nationalities earned in countries a player never played in
+  are removed, and an inbox message lists them. Heritage nationalities are four times rarer.
+* **Drafts and tier lists follow the patch**: the role metas announced in the patch notes count in picks and in each
+  player's list of characters; the patch's strongest characters are picked and banned first; late picks counter;
+  teams deny opponents their comfort picks. In a mage APC meta, 81 % of League bot laners play a mage (2 % in a
+  marksman meta), 90 % in Wild Rift (17 %), 92 % in Honor of Kings (0 %), 33 % in Mobile Legends (0 %)
+  (`MetaTest` → `app/build/bot-meta.txt`). The tier lists follow the current patch.
+* From the 10 Dec work-in-progress commit `33d3f5d`, first shipped in this build: More → World → **Transfers** (Year /
+  Split / League dropdowns, game tabs; transfers, contracts ending and free-agent signings); drawn pictures while
+  the painted pictures load; MVP awards measured against each player's own position; ratings calibrated per engine
+  and position; national teams call up academy players only when clearly better; academies list players good enough
+  for senior teams; engine changes for winners' deaths and farm (not re-measured).
+* Tests run for this build: `ClubCountryTest`, `NationsTest`, `MetaTest`, `DraftAdaptTest`, `DraftVarietyTest`,
+  `PickVarietyTest` (passed), and earlier in the session `BatchFixesTest`, `ImportRulesTest`, `StaffTest`. The full
+  suite was **not** run on this build.
+
+## 9 Dec 2026: painted pictures for fictional content (commits up to `9e84ea9`)
+
+Forty-fifth follow-up in `UPGRADE_REPORT.md`: 557 bundled pictures (heroes, items, runes, spells, drakes, guns,
+portraits, club emblems). Release APK 8.8 MB, debug 20.8 MB. Full suite: 235 tests, 21 skipped, no failures.
+
+## 9 Dec 2026 and earlier
+
+Forty-fourth follow-up (death timers by level and game time) and everything before: see `UPGRADE_REPORT.md`, which
+lists every follow-up from the native rewrite on, with its tests and APKs.

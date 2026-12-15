@@ -97,8 +97,9 @@ Every time an APK is finished:
 * build **both** APKs (`assembleRelease` and `assembleDebug`, see `docs/BUILD_AND_TEST.md`);
 * copy them to `native-android/release/esports-manager-native.apk` and `…-debug.apk` (git-ignored);
 * send both to the owner in the chat, **and** attach both to a GitHub release of the repository (Releases page),
-  so they can be downloaded on other devices;
-* note the build in `docs/CHANGELOG.md` and the release tag in `docs/HANDOVER.md`.
+  so they can be downloaded on other devices. If your session may not create releases (Claude Code cloud sessions
+  may not), say so and point the owner to the manual steps in `docs/BUILD_AND_TEST.md` → Releases;
+* note the build in `docs/CHANGELOG.md` and the release tag (if any) in `docs/HANDOVER.md`.
 
 **Signing:** the APKs so far are signed with one debug key that exists only in Claude Code's cloud environment
 (certificate SHA-256 `8B:4D:41:B1:3E:F3:6A:6F:51:F0:DC:18:AD:36:2B:90:23:A1:4D:5E:93:41:B0:94:2F:46:52:D2:87:AB:AB:FB`).

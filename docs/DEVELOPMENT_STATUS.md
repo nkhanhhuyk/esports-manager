@@ -1,0 +1,37 @@
+# Development status
+
+Snapshot of where the game stands, as of **15 Dec 2026** (commit `671a339` plus docs). Update it when a batch is
+finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by an agent.
+
+## Overall
+
+* The **native Android app** (`native-android/`, Kotlin + Jetpack Compose) is the game the owner plays. It is
+  feature-complete for a long single-player career across seven games (see `docs/PROJECT_OVERVIEW.md` and
+  `docs/GAME_MECHANICS.md`), with 45 follow-up batches documented in `native-android/docs/UPGRADE_REPORT.md`.
+* The **web version** (repository root, TypeScript) is the older edition; it is kept and not developed further.
+* Saves: streaming chunked format with migrations; old saves are migrated on load (`docs/ARCHITECTURE.md`).
+* Last full unit suite: **9 Dec 2026**, 235 tests, 21 skipped (opt-in probes), no failures, 43 minutes. The code has
+  changed since (commits `33d3f5d`, `671a339`); only the targeted tests listed below ran on it.
+
+## Current batch (owner's requests of 10–15 Dec 2026)
+
+| Area | State | Verified by |
+| --- | --- | --- |
+| Nationalities only from clubs in that country (BD3) | done | `ClubCountryTest` (2), `NationsTest` (3) pass; old saves repaired once |
+| Drafts and tier lists follow the patch metas (BC5) | done | `MetaTest` (4), `DraftAdaptTest` (4), `DraftVarietyTest`, `PickVarietyTest` pass; bot-meta shares in `CHANGELOG.md` |
+| Upset rates (BC6) | measured, no change needed | 9 Dec long run (`app/build/harness-regress.txt`): the team lower on Elo at the season start wins 41 % of matches when the gap is under 50, 24 % at 50–100, 13 % at 100–200, 5 % at 200+ |
+| Transfers page (BC3) | done in code | `LinkAuditTest` passes; not seen on a phone |
+| Drawn pictures while painted ones load (BC2) | done in code | not seen on a phone |
+| Ratings and MVPs by position (BC4) | in progress | calibration added; `RoleAwardsProbeTest` not re-run |
+| Academy players in national teams (BC7), good players in academies (BC8) | in progress | code changed; not measured over seasons |
+| Winners' deaths and farm gap (BC1) | in progress | engine knobs changed in `33d3f5d`; not re-measured |
+| No blocking pages for squad selections and the season's close (BD2) | todo (next) | plan in `docs/HANDOVER.md` |
+| Male-only players and staff (BD4) | todo | plan in `docs/HANDOVER.md` |
+| GOAT / Hall of Fame filter (BE2) | todo | spec in `docs/HANDOVER.md` |
+| Collaboration docs (BE1) | done | this folder, `AGENTS.md`, `CLAUDE.md` |
+
+## Builds
+
+Latest APK pair: 15 Dec 2026, commit `671a339` (release 9.3 MB, debug 24.7 MB), signed with the usual key and checked
+with `apksigner`. Sent in the chat; no GitHub release (not permitted for Claude Code sessions, see
+`docs/BUILD_AND_TEST.md` → Releases).

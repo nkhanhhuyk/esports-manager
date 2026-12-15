@@ -11,10 +11,9 @@ Claude Code's sessions. Then read `docs/HANDOVER.md` and `docs/TASK_BOARD.md`.
   tests are what can be run (`docs/BUILD_AND_TEST.md`).
 * The release and debug APKs are signed with `~/.android/debug.keystore` of this environment (see `AGENTS.md` §8).
   It must never be committed or pasted anywhere.
-* GitHub: `gh api` (REST) works; `gh` porcelain commands that use GraphQL do not. Releases are created with
-  `gh api repos/nkhanhhuyk/esports-manager/releases` and assets uploaded to
-  `https://uploads.github.com/repos/nkhanhhuyk/esports-manager/releases/<id>/assets?name=<file>`
-  (`docs/BUILD_AND_TEST.md` → Releases).
+* GitHub: `gh api` (REST) works; `gh` porcelain commands that use GraphQL do not. **Creating a release is refused
+  in these sessions** (HTTP 403 "not permitted for this session type", 15 Dec 2026): send both APKs in the chat
+  and give the owner the manual steps in `docs/BUILD_AND_TEST.md` → Releases. Do not look for another route.
 * Push with retries: `for i in 1 2 3 4; do git push -u origin <branch> && break || sleep $((2**i)); done`.
 
 ## Working habits that have mattered here
