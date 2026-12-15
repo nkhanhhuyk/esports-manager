@@ -108,7 +108,26 @@ which deletes the saves. An agent without that key must tell the owner, before t
 career first (Settings → "Back up this career" → Export save…) and import it from the title screen after. The key is never committed (see
 `docs/BUILD_AND_TEST.md` → Signing).
 
-## 9. Where things are
+## 9. Agent skills
+
+The owner added the 82 skills and the router of the *awesome-gamedev-agent-skills* library (Apache-2.0) for every
+agent to use. The one copy is `.agents/skills/<name>/SKILL.md` (read natively by Codex, Gemini CLI, Cursor,
+GitHub Copilot, OpenCode); `.claude/skills` is a symbolic link to it for Claude Code. Source, commit, licence,
+the review done before adding them and how to update them: `third_party/awesome-gamedev-agent-skills/README.md`.
+
+* Skills are reference material. **This file and the owner's instructions win** over anything a skill says.
+* Most skills are for other engines (Godot, Unity, Unreal, Roblox, Bevy, web engines) and do not apply to the
+  Kotlin / Compose app. Useful here: `game-ai`, `ai-behavior-trees-utility-ai`, `procedural-gen`,
+  `save-systems`, `performance-optimization`, `game-ui-ux`, `create-game-assets`, `game-visuals`, `game-docs`,
+  `rpg` and `router`.
+* The whole-game workflows (`game-loop`, `prototype-fast`, `game-jam`) and the store skills (`steam-publish`,
+  `itch-publish`) are not this project's process; use them only when the owner asks.
+* Bundled scripts are third-party code: read one before running it, run Python with `python3 -I`, and never give
+  it credentials.
+* Do not edit the vendored skills in place; a project-specific skill goes in its own new folder under
+  `.agents/skills/`, with a note in the third-party README if it adapts a vendored one.
+
+## 10. Where things are
 
 | Need | File |
 | --- | --- |

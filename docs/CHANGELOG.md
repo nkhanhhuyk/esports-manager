@@ -13,6 +13,10 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 * **No blocking pages** (BD2): the days when national teams name their squads and the season's close (awards,
   contracts, promotions) run in small steps like every other day; the game stays usable and the sim strip shows
   what is happening. Same results as before.
+* Repository only (not in the app): the owner's *awesome-gamedev-agent-skills* library (82 skills and a router,
+  Apache-2.0) is in `.agents/skills/` for every coding agent, linked for Claude Code at `.claude/skills`; source,
+  licence and review in `third_party/awesome-gamedev-agent-skills/`, rules in `AGENTS.md` §9 (BF1). `GEMINI.md`
+  points Gemini's agents to `AGENTS.md`.
 
 ## Interim build: 15 Dec 2026 (commit `671a339`)
 

@@ -24,7 +24,8 @@ Older work (tasks 1–327, the "follow-ups" one to forty-five) is done and descr
 | BC8 | Good players stuck in / signing with academy teams | P2 | — | Claude Code | in progress | `Academies.aiMoveUp` lists players too good for the academy; not measured over seasons |
 | BC9 | Full suite, docs (Forty-sixth follow-up), both APKs, commit, push | P1 | BC1–BC8, BD2, BD4 | — | todo | |
 | BE1 | Collaboration protocol docs (AGENTS.md, CLAUDE.md, docs/*) | P1 | — | Claude Code | done | keep them current (AGENTS.md §4) |
-| BE2 | GOAT / Hall of Fame filter: League, Nation, Competition dropdowns (players and coaches) | P2 | BD2, BD4 | — | todo | spec in HANDOVER.md |
+| BE2 | GOAT / Hall of Fame filter: League, Nation, Competition dropdowns (players and coaches) | P2 | BD2, BD4 | Claude Code | in progress | spec in HANDOVER.md; scoring and scope logic in `mgmt/LegacyFilter.kt` (not committed yet), UI and tests to do |
+| BF1 | Add the owner's *awesome-gamedev-agent-skills* skills to the project for every agent | P2 | — | Claude Code | done | 82 skills + router in `.agents/skills/` (Claude Code: `.claude/skills` link), provenance and review in `third_party/awesome-gamedev-agent-skills/`, rules in `AGENTS.md` §9; `GEMINI.md` points Gemini's agents to `AGENTS.md`. Whether Claude Code lists them shows at the next session start |
 
 ## Backlog (asked for earlier, still open)
 

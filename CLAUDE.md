@@ -15,6 +15,9 @@ Claude Code's sessions. Then read `docs/HANDOVER.md` and `docs/TASK_BOARD.md`.
   in these sessions** (HTTP 403 "not permitted for this session type", 15 Dec 2026): send both APKs in the chat
   and give the owner the manual steps in `docs/BUILD_AND_TEST.md` → Releases. Do not look for another route.
 * Push with retries: `for i in 1 2 3 4; do git push -u origin <branch> && break || sleep $((2**i)); done`.
+* Project skills: `.claude/skills` is a symbolic link to `.agents/skills` (82 game-development skills and a router,
+  `AGENTS.md` §9). Claude Code reads the skill list when a session starts, and with this many skills it may
+  shorten some descriptions in the list (its listing budget); `/skills` shows them all.
 
 ## Working habits that have mattered here
 
