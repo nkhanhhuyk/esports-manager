@@ -10,6 +10,20 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
+* **Academies** (BC8): prospects the academy scouts find on the ladder stay under the level of the region's senior
+  players, so players already good enough for a senior team no longer sign for academies (69 such signings in two
+  simulated seasons before, none after). From the second season, AI clubs also promote an academy player who is
+  clearly better than the starter of his position (4 points or more) between transfer windows, once a month, instead
+  of waiting for the next window.
+* Checked and written up, no further change to the game: winners' deaths and the farm gap (BC1), ratings and MVP
+  awards by position (BC4), academy players in national squads (BC7, the call-ups were deserved). Numbers in
+  `native-android/docs/UPGRADE_REPORT.md`, forty-sixth follow-up.
+
+## Interim build: 15 Dec 2026 (commit `643b40c`)
+
+Sent in the chat (release 9.0 MB, debug 24.7 MB). No GitHub release (this session type may not create one; the owner
+can add it by hand, `docs/BUILD_AND_TEST.md` → Releases).
+
 * **No blocking pages** (BD2): the days when national teams name their squads and the season's close (awards,
   contracts, promotions) run in small steps like every other day; the game stays usable and the sim strip shows
   what is happening. Same results as before.
@@ -31,6 +45,11 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
   Apache-2.0) is in `.agents/skills/` for every coding agent, linked for Claude Code at `.claude/skills`; source,
   licence and review in `third_party/awesome-gamedev-agent-skills/`, rules in `AGENTS.md` §9 (BF1). `GEMINI.md`
   points Gemini's agents to `AGENTS.md`.
+* Tests run for these changes, each on the code of its commit: `LegacyFilterTest`, `ui.LegacyFilterShotTest`,
+  `HistoryTest`, `StaffTest`, `ui.LinkAuditTest`, `MaleOnlyTest`, `ui.ArtPoolTest`, `NamesTest`, `NationsTest`,
+  `CircuitTest`, `CountryCircuitTest`, `MgmtTest`, `SeatsTest`, `SeasonTest`, `ui.SimLoopTest`,
+  `ui.SaveBindingTest`, `ImportRulesTest` and the probes `StepsEquivalenceProbeTest` and `DayPhaseProbeTest`
+  (passed). The full suite was **not** run on this build.
 
 ## Interim build: 15 Dec 2026 (commit `671a339`)
 

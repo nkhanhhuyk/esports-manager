@@ -22,9 +22,9 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 | Upset rates (BC6) | measured, no change needed | 9 Dec long run (`app/build/harness-regress.txt`): the team lower on Elo at the season start wins 41 % of matches when the gap is under 50, 24 % at 50–100, 13 % at 100–200, 5 % at 200+ |
 | Transfers page (BC3) | done in code | `LinkAuditTest` passes; not seen on a phone |
 | Drawn pictures while painted ones load (BC2) | done in code | not seen on a phone |
-| Ratings and MVPs by position (BC4) | in progress | calibration added; `RoleAwardsProbeTest` not re-run |
+| Ratings and MVPs by position (BC4) | done, measured | `RoleAwardsProbeTest` (15 Dec, one season): every position averages 1.00 a game and the same in wins and losses; pooled over the five MOBAs supports take 19–21 % of competition, stage, finals and season awards; series MVPs 20 % each |
 | Academy players in national teams (BC7), good players in academies (BC8) | in progress | code changed; not measured over seasons |
-| Winners' deaths and farm gap (BC1) | in progress | engine knobs changed in `33d3f5d`; not re-measured |
+| Winners' deaths and farm gap (BC1) | done, measured; small remainders listed | `FightOutcomeTest` (15 Dec): winners' deaths / losers' 0.54–0.69 (was 0.70–0.82; pro about 0.5); `FarmDiagTest`: team cs a minute, winners against losers, MLBB +1 %, Wild Rift −2 %, HoK −12 % (was −17 / −24 / −35 %) |
 | No blocking pages for squad selections and the season's close (BD2) | done | same world as the old code after a squad naming and a season close (`StepsEquivalenceProbeTest`); `NationsTest`, `SeasonTest`, `ui.SimLoopTest`, `ui.SaveBindingTest`, `ImportRulesTest`, `DayPhaseProbeTest` pass; not seen on a phone |
 | Male-only players and staff (BD4) | done | `MaleOnlyTest` (3), `ui.ArtPoolTest` (4), `NamesTest`, `NationsTest` (3), `CircuitTest`, `CountryCircuitTest`, `MgmtTest`, `SeatsTest` pass; not seen on a phone |
 | GOAT / Hall of Fame filter (BE2) | done | `LegacyFilterTest` (nation, league, competition, league + competition, in-save titles, coaches, Hall of Fame), `ui.LegacyFilterShotTest` (filter used on the screen, screenshots), `HistoryTest`, `StaffTest`, `ui.LinkAuditTest` pass; the search box of long lists not exercised by a test (Robolectric, `BUILD_AND_TEST.md`); not seen on a phone |

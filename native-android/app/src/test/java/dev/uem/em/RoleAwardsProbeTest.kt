@@ -46,6 +46,18 @@ class RoleAwardsProbeTest {
         fun natTeams() = w.teams.filter { it.nationalOf.isNotEmpty() && !it.nationalOf.startsWith("*") }
         // Every player's ability at the start (academy players who grew past the main team's starters).
         val ca0 = w.players.associate { it.id to it.ca }
+        // Academies, sampled on the 1st of every month, per title: players old enough for the main team and clearly
+        // better (CA 3+) than every senior player of their position at the main club; of them, those listed for sale;
+        // and those the main club's import limit keeps out.
+        val stuckMonthly = HashMap<String, ArrayList<String>>()
+        // Academy signings (free agents or players of other clubs), per title: signings, and those at or above the senior
+        // bar (Academies.seniorBar) on the day.
+        val acadSign = HashMap<String, IntArray>()
+        val acadSignEx = HashMap<String, ArrayList<String>>()
+        var prevTeam = IntArray(w.players.size) { w.players[it].teamId }
+        // National call-ups of academy players, per title: call-ups, and those for which a tier-1 player of the same
+        // nation and position with a higher CA was left out.
+        val acadJust = HashMap<String, IntArray>()
         // Meta: does the draft follow the patch? Each character's place among the game's characters on the patch in
         // force (0 weakest, 1 strongest; random drafting averages 0.5).
         // [title] -> picks, picks' place sum, picks in the patch's top 10, top 5, bottom 20%, bans, bans' place sum, bans in the top 10.
@@ -90,6 +102,7 @@ class RoleAwardsProbeTest {
                 fun tier1(p: dev.uem.em.model.Player) = w.teams.getOrNull(p.teamId)?.let { it.parentId < 0 && it.leagueId >= 0 && w.leagues.getOrNull(it.leagueId)?.tier == 1 } == true
                 val acad = squad.filter { p -> (w.teams.getOrNull(p.teamId)?.parentId ?: -1) >= 0 }.map { a ->
                     val same = w.players.filter { p -> p.titleId == nt.titleId && p.nat == nt.nationalOf && p.id !in nt.roster && !p.retired && tier1(p) && p.mainRole == a.mainRole }.maxOfOrNull { it.ca }
+                    acadJust.getOrPut(nt.titleId) { IntArray(2) }.let { it[0]++; if (same != null && same > a.ca) it[1]++ }
                     val main = w.teams.getOrNull(w.teams[a.teamId].parentId)
                     val starter = main?.let { m -> dev.uem.em.sim.Lineups.auto(w, m).mapNotNull { w.players.getOrNull(it) }.firstOrNull { it.mainRole == a.mainRole } }
                     "${a.handle} CA %.0f %s (same position, tier 1 left out: %s; main team's starter: %s)".format(a.ca, a.mainRole,
@@ -108,6 +121,37 @@ class RoleAwardsProbeTest {
             for (f in today) for (tid in f.teams) if (tid >= 0 && tid !in str) str[tid] = Lineups.strength(w, w.teams[tid])
             val metas = w.titles.map { Catalogue.get(it) }.filter { it.isMoba }.associate { it.id to metaNow(it) }
             Advance.run(w, 1)
+            for (p in w.players) {
+                val before = prevTeam.getOrElse(p.id) { -1 }
+                if (p.teamId < 0 || p.teamId == before) continue
+                val to = w.teams.getOrNull(p.teamId) ?: continue
+                // Into an academy, not down from its own main team.
+                if (to.parentId < 0 || before == to.parentId) continue
+                val bar = dev.uem.em.mgmt.Academies.seniorBar(w, to)
+                acadSign.getOrPut(to.titleId) { IntArray(2) }.let { it[0]++; if (p.ca >= bar) it[1]++ }
+                if (p.ca >= bar) acadSignEx.getOrPut(to.titleId) { ArrayList() }.takeIf { it.size < 6 }?.add(
+                    "${p.handle} CA %.0f (bar %.0f) age %d, %s, from %s".format(p.ca, bar, Dates.ageAt(p.birth, w.day), Dates.format(w.day),
+                        if (before >= 0) w.teams.getOrNull(before)?.short ?: "?" else if (p.id >= prevTeam.size) "new" else "free agency"))
+            }
+            prevTeam = IntArray(w.players.size) { w.players[it].teamId }
+            if (Dates.dom(w.day) == 1) for (tid in w.titles) {
+                val tt = Catalogue.get(tid)
+                if (tt.lineup.size < 2) continue
+                var stuck = 0; var listed = 0; var blocked = 0
+                for (at in w.teams) {
+                    if (at.titleId != tid || at.parentId < 0 || !at.active) continue
+                    val parent = w.teams.getOrNull(at.parentId) ?: continue
+                    val fits = dev.uem.em.mgmt.Imports.fitter(w, parent)
+                    for (pid in at.roster) {
+                        val p = w.players.getOrNull(pid) ?: continue
+                        if (p.retired || Dates.ageAt(p.birth, w.day) < tt.minAge) continue
+                        val best = parent.roster.mapNotNull { w.players.getOrNull(it) }.filter { it.mainRole == p.mainRole && !it.retired }.maxOfOrNull { it.ca } ?: continue
+                        if (p.ca <= best + 3) continue
+                        if (!fits(p)) blocked++ else { stuck++; if (p.listed) listed++ }
+                    }
+                }
+                stuckMonthly.getOrPut(tid) { ArrayList() }.add("${Dates.format(w.day).takeLast(8)} $stuck/$listed/$blocked")
+            }
             if (Dates.dom(w.day) == 1) for (tid in w.titles) {
                 fun mean(k: String) = w.ratingCal[k]?.average()?.let { "%+.2f".format(it) } ?: "-"
                 fun big(k: String) = w.ratingCal[k]?.maxOfOrNull { kotlin.math.abs(it) }?.let { "%.2f".format(it) } ?: "-"
@@ -350,6 +394,11 @@ class RoleAwardsProbeTest {
                     val flags = listOfNotNull("under age".takeIf { Dates.ageAt(p.birth, w.day) < t.minAge }, "import-blocked".takeIf { parent != null && !dev.uem.em.mgmt.Imports.fitter(w, parent)(p) })
                     "${p.handle} CA %.0f (start %s) age %d, joined %s %s%s".format(p.ca, ca0[p.id]?.let { "%.0f".format(it) } ?: "new", Dates.ageAt(p.birth, w.day),
                         joined?.type ?: "?", joined?.let { Dates.format(it.day) } ?: "?", if (flags.isEmpty()) "" else " [" + flags.joinToString() + "]") })
+            out.appendLine("    academy players old enough and clearly better than every senior player of their position at the main club, on the 1st of each month (eligible / of them listed / import-blocked): " +
+                (stuckMonthly[id]?.joinToString(" | ") ?: "-"))
+            acadSign[id]?.let { out.appendLine("    academy signings (free agents or other clubs' players): ${it[0]}; at or above the senior bar on the day: ${it[1]}" +
+                (acadSignEx[id]?.joinToString("; ", " (", ")") ?: "")) }
+            acadJust[id]?.let { out.appendLine("    national call-ups of academy players: ${it[0]}; with a tier-1 player of the same nation and position and a higher CA left out: ${it[1]}") }
             val promoted = w.transfers.filter { it.kind == "promoted" && w.teams.getOrNull(it.toTeam)?.titleId == id }
             out.appendLine("    academy players promoted during the run: ${promoted.size}" + promoted.groupingBy { Dates.format(it.day).takeLast(8) }.eachCount().entries.joinToString(prefix = " (", postfix = ")") { "${it.key}: ${it.value}" })
             for (c in w.comps.filter { it.titleId == id && it.tier == CompTier.LEAGUE && it.season == season && it.done && it.split > 0 && it.leagueId >= 0 && w.leagues[it.leagueId].tier == 1 && !w.leagues[it.leagueId].academy }) {

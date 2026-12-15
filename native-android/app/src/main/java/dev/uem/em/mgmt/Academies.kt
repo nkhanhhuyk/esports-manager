@@ -178,8 +178,13 @@ object Academies {
      * is listed when the roster is full). An academy player of tier-1 level who is not better than the starter is
      * listed, so a club where he would start can buy him (good players do not sit in second teams); so is one the main
      * team's import limit keeps out.
+     *
+     * Between windows ([midSeason]): only a promotion inside the organisation (not a transfer; the competitions'
+     * registration amendments let him play), and only past a starter he is clearly better than ([margin]); academy
+     * players who stay are not listed. Players who grew during a season used to wait up to five months for the next
+     * window.
      */
-    fun aiMoveUp(w: World, team: Team): Boolean {
+    fun aiMoveUp(w: World, team: Team, margin: Double = 2.5, midSeason: Boolean = false): Boolean {
         if (w.isUserTeam(team.id) || isAcademy(team) || team.kind.isNotEmpty() || team.nationalOf.isNotEmpty()) return false
         val academy = of(w, team) ?: return false
         val t = Catalogue.get(team.titleId)
@@ -192,9 +197,11 @@ object Academies {
             val best = academy.roster.mapNotNull { w.players.getOrNull(it) }
                 .filter { it.mainRole == role && it.loanFrom < 0 && it.callUpFrom < 0 && !it.retired && Lineups.available(w, it) && PlayerGen.age(it, w.day) >= t.minAge }
                 .maxByOrNull { it.ca } ?: continue
-            if (starter == null || best.ca >= starter.ca + 2.5) {
+            // Mid-season, a missing starter (injured, on a break) is covered by a call-up, not a promotion.
+            if (midSeason && starter == null) continue
+            if (starter == null || best.ca >= starter.ca + margin) {
                 // Over the main team's import limit: listed if of tier-1 level, so a club with room can sign him.
-                if (!fits(best)) { if (best.ca >= bar && !best.listed) best.listed = true; continue }
+                if (!fits(best)) { if (!midSeason && best.ca >= bar && !best.listed) best.listed = true; continue }
                 academy.roster.remove(best.id)
                 academy.lineup = academy.lineup.map { if (it == best.id) -1 else it }.toMutableList()
                 join(w, best, team, "promoted")
@@ -209,7 +216,7 @@ object Academies {
                     } else starter.listed = true
                 }
                 moved = true
-            } else if (best.ca >= bar && !best.listed) best.listed = true
+            } else if (!midSeason && best.ca >= bar && !best.listed) best.listed = true
         }
         if (moved) { team.lineup = Lineups.auto(w, team); academy.lineup = Lineups.auto(w, academy); team.lineupSig = 0; academy.lineupSig = 0 }
         return moved
@@ -223,11 +230,15 @@ object Academies {
             .map { it to seenValue(w, academy.orgId, it, sd) }.sortedByDescending { it.second }.take(12).map { it.first }.toList()
     }
 
-    /** Scouts find a young player on the ladder of the academy's region (the ladder is far bigger than the names the world tracks). */
-    private fun discover(w: World, ctx: GenCtx, academy: Team, role: String, rng: Rng): Player {
+    /**
+     * Scouts find a young player on the ladder of the academy's region (the ladder is far bigger than the names the world
+     * tracks). His ability stays under [cap] (the region's senior bar): a strong club's academy in a weaker region drew
+     * prospects already good enough to start in its top league, who then sat in the academy.
+     */
+    private fun discover(w: World, ctx: GenCtx, academy: Team, role: String, rng: Rng, cap: Double = 99.0): Player {
         val t = Catalogue.get(academy.titleId)
         val regs = GameData.expand(academy.region)
-        val p = PlayerGen.generate(ctx, t.id, role, GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!), rng.int(16, 19), clamp(rng.normal(level(w, academy), 3.5), 30.0, 80.0), rng.normal(5.0, 3.0))
+        val p = PlayerGen.generate(ctx, t.id, role, GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!), rng.int(16, 19), clamp(rng.normal(level(w, academy), 3.5), 30.0, 80.0).coerceAtMost(cap), rng.normal(5.0, 3.0))
         p.amateur = true
         p.soloGrind = rng.float(0.3, 1.0)
         p.soloMmr = SoloQueue.target(w, p, 18.0) + rng.normal(0.0, 50.0)
@@ -314,7 +325,8 @@ object Academies {
             }
             val p = found ?: if (weakest != null) return false else {
                 val c = gen()
-                discover(w, c, academy, role, rng).also { c.handles.add(it.handle.lowercase()) }
+                // Two points under the bar: the generator lands within about a point of the ability it aims for.
+                discover(w, c, academy, role, rng, cap = bar - 2.0).also { c.handles.add(it.handle.lowercase()) }
             }
             Market.signYouth(w, p, academy, rng.int(1, 2))
             if (user) {

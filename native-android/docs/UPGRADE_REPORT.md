@@ -2498,3 +2498,182 @@ pictures changed after the suite (the 34 gun squares rebuilt, six pictures repla
 load or check pictures (`ArtPoolTest`, `AiArtTest`, the seven screen tests, `LaunchTest`, `LinkAuditTest`) ran again on
 the final set: 22 tests, no failures. Release (8.8 MB, not debuggable) and debug (20.8 MB) APKs built from the final
 code and pictures, signed with the usual key and signature-checked; not run on a device.
+
+## Forty-sixth follow-up: fights and farm, awards by position, academies, nationalities, men only, GOAT filter
+
+The owner's requests of 10–15 December 2026. Task IDs (BC1…BF1) are those of `docs/TASK_BOARD.md`; the short
+version of each change is in `docs/CHANGELOG.md`.
+
+### Winners' deaths and the farm gap (BC1)
+
+The engine changes (commit `33d3f5d`, first shipped in the APKs of 15 December):
+
+* **Form on the day.** Each team's form is drawn once a game (a good or a bad day, about ±3.5 %), and its
+  minute-to-minute sharpness moves around it by about ±2 % (`MobaEngine.DAY_FORM`, `MINUTE_FORM`). Before, a fresh
+  swing every minute (about ±7.5 %) outweighed a 10–15 % gold lead, so fights went back and forth whatever the state
+  of the game and the eventual winners died almost as often as the losers.
+* **Items multiply.** A hero's item power grows a little faster than the item count (exponent 0.8 → 1.15,
+  `ITEM_EXP`): a team ahead on items closes the game out instead of trading kills evenly.
+* **Less catch-up experience**: a hero behind the enemy's average level gets 5 % more experience a level behind
+  (was 15 %, `CATCHUP_XP`).
+* **Super waves** (a lane whose enemy base is broken, or a push buff) keep the normal number of minions and hit
+  structures as hard as the bigger wave would have (`SUP_MODE` 2). They used to have two extra minions, which were
+  extra last hits for the defenders: the losing team out-farmed the winners whose waves it cleared.
+* **Under its own tower** a defender keeps 65 % of a wave's last hits; the tower's shots take the rest
+  (`UNDER_TOWER`).
+* **The team ahead catches side waves** while it takes an objective, not only while it sieges (`CATCH_OBJ`).
+* **Counter-jungling**: a jungler whose team is 3 % or more ahead in gold (was 8 %) goes for enemy camps, and only an
+  enemy within a quarter of the map of the camp keeps it away (a box half the map wide did before, so a team ahead
+  never took an enemy camp).
+* **Dives read the death timers**: a team going up into a base counts the defenders back from their fountain within
+  10 seconds; deep in the enemy base a hero counts those back within 4 seconds and leaves a fight against twice its
+  power.
+
+The quick model's class tables were measured again from the full engines with these changes (`QuickTables.kt`).
+
+Measured on 15 December on the code of `643b40c` (the engines have not changed since `33d3f5d`). Winners' deaths
+divided by losers' (pro games about 0.5), `FightOutcomeTest`, 600 games a game (LoL and Dota 2: 400):
+
+| Game | 9 Dec build | Now | Deaths a game now, winners / losers | Kills a game now |
+| --- | --- | --- | --- | --- |
+| MLBB | 0.73 | 0.64 | 12.8 / 20.0 | 32.0 |
+| Wild Rift | 0.70 | 0.54 | 8.9 / 16.3 | 24.3 |
+| Honor of Kings | 0.82 | 0.68 | 10.2 / 15.2 | 24.8 |
+| League of Legends | 0.74 | 0.69 | 11.3 / 16.5 | 25.0 |
+| Dota 2 | 0.60 | 0.57 | 22.9 / 40.0 | 59.6 |
+
+(The 9 Dec column is `BoxScoreTest`'s, 600 games, from the forty-fourth follow-up.) `FightOutcomeTest` now holds
+every game to 0.75 (was 0.8, Honor of Kings 0.85).
+
+Team creep score a minute, winners against losers (`UEM_FARM=1 UEM_FARM_N=200 …FarmDiagTest`, 200 games a game):
+
+| Game | 9 Dec build | Now | Gold a minute now: winners ahead in every position, by |
+| --- | --- | --- | --- |
+| MLBB | −17 % | +1 % | 23–34 % |
+| Wild Rift | −24 % | −2 % | 34–52 % |
+| Honor of Kings | −35 % | −12 % | 22–31 % |
+| League of Legends | −7 % | 0 % | 20–28 % |
+| Dota 2 | +2 % | +3 % | 21–31 % |
+
+Honor of Kings still shows the losers ahead in creep score in three positions (clash lane 2.13 cs a minute against
+the winners' 1.80, mid 2.45 against 2.17, farm lane 2.86 against 2.46): they still clear the winners' waves in their
+own half (50 cs a game against the winners' 13) while the winners take objectives (325 seconds a game against 216)
+and catch waves (155 seconds against 51). It stays on the known-issues list, for Honor of Kings only.
+
+### Supports' ratings and the MVP share of each position (BC4)
+
+The owner asked whether supports got very high ratings too often, and whether each position won about a fifth of the
+MVP awards. The changes (commit `33d3f5d`):
+
+* **The same gap between wins and losses in every position.** Each position's average game rating in won and lost
+  games is now tracked per game (`World.ratingCal["<game>|wl"]`), and each position's gap between the two is brought
+  to the average gap of all positions: half the difference moves between its wins and its losses, so its average
+  stays the same (`StatBook.resultShift`; `UEM_WL_EQ=0` turns it off for measurements). Without it the gap differed
+  by position: in two runs of 420 days on 10 December, League of Legends supports averaged 1.28 in wins and 0.76 in
+  losses against the mid laners' 1.32 and 0.71; with it every position was within 0.03 of the others, and on
+  15 December all five were 1.28 / 0.73.
+* **Event, stage and season awards measure a player against their own position** (`comp/FairAward.kt`): how far above
+  the regulars of the same position a player's average is, in that position's spread. A running correction per game
+  (`World.ratingCal["<game>|award"]`), like the series MVPs' (eighteenth follow-up), keeps every position near a fifth
+  of these awards over time. Rookie awards use the same measure without the correction.
+
+Measured with `RoleAwardsProbeTest` (`UEM_AWARDS_PROBE=1`; one season of 368 days from the start, all seven games), on
+10 December before the change and on 15 December on the code of `643b40c`:
+
+| | Before | Now |
+| --- | --- | --- |
+| Game ratings by position, MOBAs | 1.00–1.03 (Wild Rift supports 1.03), spread ±0.41–0.53 | 1.00 in every position of every game, spread ±0.39–0.44 |
+| The support's share of the best rating of a game (an even share is 20 %) | 14–20 % | 16–19 % |
+| LoL season averages of regulars: top, jungle, mid, bot, support | 1.013, 1.059, 1.017, 1.014, 1.067 | 1.017, 1.030, 1.019, 1.011, 1.015 |
+| LoL supports among the 30 best season averages | 9 (junglers 12) | 6 (junglers 8) |
+
+MVP shares by position, the five MOBAs pooled (position 5 is the support, roamer or hard support):
+
+| Award (awards in the season) | Before: positions 1–5 | Now: positions 1–5 |
+| --- | --- | --- |
+| Series MVPs (17,500) | 20 / 20 / 20 / 20 / 20 % | 20 / 20 / 20 / 20 / 20 % |
+| Competition MVPs (375) | 23 / 23 / 17 / 19 / 18 % | 19 / 20 / 22 / 20 / 19 % |
+| Stage MVPs (502) | 20 / 24 / 19 / 19 / 19 % | 21 / 20 / 19 / 20 / 20 % |
+| Finals MVPs (370) | 20 / 20 / 15 / 19 / 25 % | 19 / 24 / 19 / 17 / 21 % |
+| Season MVP and Player of the Year (59) | 29 / 27 / 7 / 17 / 21 % | 26 / 24 / 12 / 19 / 20 % |
+
+Runs of two seasons (800 days) gave, over the five MOBAs, competition MVPs 19 / 20 / 20 / 21 / 20 %, stage MVPs
+20 / 20 / 20 / 19 / 21 % and finals MVPs 19 / 22 / 20 / 18 / 21 % (and 20 / 20 / 20 / 20 / 21, 20 / 20 / 20 / 20 / 19,
+18 / 20 / 17 / 22 / 24 % in a second run with the academy changes below). The season awards are few (118 in two
+seasons) and vary from run to run: 29 / 24 / 15 / 17 / 16 % in the first, 18 / 20 / 21 / 22 / 20 % in the second.
+Supports do not get high ratings more often than other positions.
+
+### Academy players in national teams (BC7)
+
+The owner saw the United States' League of Legends squad with two academy players. National selection already weighed
+a player's club level; commit `33d3f5d` made an academy count for less (`Nations.tierLevel`): 11 ability points below
+a tier-1 club (was 7; a third-division club is 9) and its form at 0.3 of a tier-1 player's weight (was 0.5), since
+big scores against other second teams say little. `RoleAwardsProbeTest` now counts, for every national squad named,
+the academy players called up and whether a tier-1 player of the same nation and position with a higher current
+ability was left out. Two seasons (800 days, 510 squads a game), on the code of `643b40c`:
+
+| Game | Players called up | From academy teams | Of them, with a better tier-1 player left out |
+| --- | --- | --- | --- |
+| MLBB | 3,371 | 45 (1.3 %) | 0 |
+| Wild Rift | 2,900 | 111 (3.8 %) | 0 |
+| Honor of Kings | 3,389 | 52 (1.5 %) | 0 |
+| League of Legends | 3,328 | 91 (2.7 %) | 1 |
+| Dota 2 | 3,165 | 116 (3.7 %) | 0 |
+| Valorant | 2,737 | 111 (4.1 %) | 0 |
+| CS2 | 2,822 | 174 (6.2 %) | 0 |
+
+The selection was right in all but one of 700 cases: the academy players called up were better than every tier-1
+player of their nation and position who was left out. The United States' League of Legends squad is an example: a top
+laner of ability 83 (the best American tier-1 top laner left out: 69; the main team's own starter: 70) and a mid
+laner of 79 (left out: 67; starter: 76). Selection was not changed; the problem was that those players were still in
+an academy, which the next section is about.
+
+### Good players in academies (BC8)
+
+`RoleAwardsProbeTest` also counts, on the first of each month, the academy players old enough to play who are more
+than 3 points of current ability above every senior player of their position at the main club (of them, how many
+are listed for sale and how many the main team's import limit keeps out), and every academy signing of a player
+already at or above the senior bar (`Academies.seniorBar`: the average ability of the weakest starter of each club
+in the region's top league). Two seasons (800 days), before the changes:
+
+* **First season**: the count grows from none to 11–36 per game by November 2027 (League of Legends 36, Wild Rift
+  32, Honor of Kings 27, Valorant 21, MLBB 20, Dota 2 14, CS2 11). The first season's rosters stay as they started
+  (real rosters: the owner asked earlier for no transfer window in the first season, and `Market.frozen` holds
+  promotions inside an organisation back too), and in the first window nearly all of them move up (League of
+  Legends: 96 promotions in November 2027). Whether academy prospects grow too fast against real senior players in that season was not
+  checked.
+* **Second season**: clubs promoted only in windows, so the count built up again between them, to 4–15 per game
+  before the next window (League of Legends 15 in November 2028, and 5 more kept out by the import limit).
+* **Senior-level signings**: 69 academy signings over the seven games (2–14 per game, about 1.5 % of all academy
+  signings) were of players already at or above the senior bar. They were prospects the scouts generate off the
+  ladder when no tracked player fits (`Academies.discover`): their ability was drawn around the academy's level with
+  no ceiling, so a strong club's academy in a weaker region could draw one already good enough to start in its top
+  league. Tracked ladder players at that level were already left to the senior clubs.
+
+The changes:
+
+* **Promotions between windows** (from the second season on): once a month each AI club promotes an academy player
+  at least 4 points better than the starter of his position, inside the organisation (not a transfer; the
+  competitions' registration amendments let him play). The starter he replaces stays as a substitute, goes down to
+  the academy if young enough, or is listed when the roster is full, as in windows; nobody else is listed between
+  windows (`Academies.aiMoveUp(…, midSeason = true)`, called from `Market.daily`).
+* **Generated prospects stay under the bar**: two points under the region's senior bar (`Academies.discover`, `cap`).
+
+Measured over two seasons, seven games. The worlds of different runs drift apart, so each run is one sample:
+
+| | Before | Promotions between windows | Both changes |
+| --- | --- | --- | --- |
+| Academy signings at or above the senior bar | 69 | 61 | **0** |
+| Promotions between windows in the second season (February–April, July–October) | 1 | 41 | 51 |
+| Second season: the monthly counts above, summed | 218 | 172 | 205 |
+| League of Legends: highest monthly count in the second season | 15 | 8 | 13 |
+| Academy call-ups to national squads / with a better tier-1 player left out | 700 / 1 | 694 / 2 | 674 / 3 |
+
+Senior-level players no longer sign for academies, and clubs now promote between windows. The monthly count of
+academy players above every senior of their position did not fall clearly: the difference between runs is as large
+as the change. The players still counted were not broken down further; the 4-point promotion margin (against the
+count's 3 points), the monthly rhythm of the check and players listed for sale who wait for a window are the likely
+reasons (not verified). The award shares and national call-ups did not change.
+
+<!-- Other items and tests: filled in below -->
+

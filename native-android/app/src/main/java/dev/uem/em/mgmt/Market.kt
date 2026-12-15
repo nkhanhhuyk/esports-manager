@@ -310,6 +310,9 @@ object Market {
             // In a window, once a week: an academy player better than the starter moves up (one of tier-1 level who is
             // not is listed for the clubs where he would start).
             if (window && (w.day + team.id) % 7 == 0) Academies.aiMoveUp(w, team)
+            // Between windows (not in the first season, whose rosters stay as they started), once a month: an academy
+            // player clearly better than the starter of his position moves up inside the organisation.
+            else if (!window && !frozen(w) && (w.day + team.id) % 30 == 0) Academies.aiMoveUp(w, team, margin = 4.0, midSeason = true)
             val browse = if (window) Ambitions.marketChance(w, team) else 0.0
             if (!short && !missing && !rng.chance(browse)) continue
             if (missing && Academies.aiPromote(w, team)) continue

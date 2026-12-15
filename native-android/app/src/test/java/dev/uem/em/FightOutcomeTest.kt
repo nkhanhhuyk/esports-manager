@@ -76,8 +76,11 @@ class FightOutcomeTest {
             // the result too little) until real death timers (Wild Rift's published table, longer MLBB / HoK timers), map
             // awareness after laning (a lone hero backs off when enemies gather; side laners stay in their tower's reach),
             // leaving lost trades and collapses scaled by the power lead: 600 games here MLBB 0.74, Wild Rift 0.62, Honor
-            // of Kings 0.75 (three other samples of 400: 0.71-0.73, 0.50-0.63, 0.78-0.80). The limits follow (were 0.83 / 0.92).
-            val limit = when (id) { "hok" -> 0.85; else -> 0.8 }
+            // of Kings 0.75 (three other samples of 400: 0.71-0.73, 0.50-0.63, 0.78-0.80). The limits followed (were 0.83 / 0.92).
+            // December 2026 (form on the day instead of large minute-to-minute swings, items that multiply, dives that read
+            // the defenders' death timers): MLBB 0.64, Wild Rift 0.54, HoK 0.68, LoL 0.69, Dota 2 0.57. Limits 0.75 (were
+            // 0.8, HoK 0.85).
+            val limit = 0.75
             if (ratio > limit) problems.add("${t.short}: winners die almost as often as losers (%.2f)".format(ratio))
         }
         for ((id, ph) in phase) out.appendLine("$id deaths (0-5 min / 5-12 / 12+ / executions): winners ${ph[0].joinToString("/")}, losers ${ph[1].joinToString("/")}")
