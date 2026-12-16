@@ -214,7 +214,7 @@ private fun ShellBody(vm: GameVm, w: World, openMenu: () -> Unit, content: @Comp
                 if (!phone) ArenaBar(vm, tabs + extra, layout)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     val edges = if (phone) WindowInsetsSides.Horizontal else WindowInsetsSides.End
-                    Box(Modifier.zIndex(1f)) { TopBar(vm, w, openMenu, WindowInsetsSides.Top + edges) }
+                    Box(Modifier.zIndex(1f)) { TopBar(vm, w, openMenu, WindowInsetsSides.Top + edges, compact = phone) }
                     val safe = if (phone) edges else edges + WindowInsetsSides.Bottom
                     Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().windowInsetsPadding(WindowInsets.safeDrawing.only(safe))) { content() }
                     if (phone) ArenaBar(vm, tabs, layout)
@@ -342,7 +342,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
 }
 
 @Composable
-private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: WindowInsetsSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal) {
+private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: WindowInsetsSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal, compact: Boolean = false) {
     var menu by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var years by remember { mutableStateOf<GameVm.Span?>(null) }
     var pickDate by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -356,11 +356,12 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                 // Names in the title (a match's teams, a road's team…) open their pages.
                 LinkedText(screenTitle(w, vm.screen), weight = FontWeight.Bold, size = 16.sp, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(Dates.format(w.day, true), color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(Dates.format(w.day, !compact), color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     val due = dev.uem.em.game.Advance.userFixtureDue(w)
                     if (due != null) {
                         Spacer(Modifier.width(6.dp))
-                        Text(if (due.day <= w.day) "MATCH DAY" else "MATCH TOMORROW", color = Ui.gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, maxLines = 1,
+                        val whenDue = if (due.day <= w.day) "MATCH DAY" else if (compact) "TOMORROW" else "MATCH TOMORROW"
+                        Text(whenDue, color = Ui.gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, maxLines = 1,
                             modifier = Modifier.background(Ui.goldSoft, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
                     } else if (vm.unsaved) {
                         Spacer(Modifier.width(6.dp))
@@ -378,11 +379,16 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                 Text("Stop", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             } else Button(
                 onClick = { vm.advance(GameVm.Span.NEXT_MATCH) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent, contentColor = Ui.onAccent),
-                shape = if (arena) Ui.shape else RoundedCornerShape(12.dp), contentPadding = PaddingValues(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                shape = if (arena) Ui.shape else RoundedCornerShape(12.dp),
+                modifier = if (compact) Modifier.size(48.dp) else Modifier,
+                contentPadding = if (compact) PaddingValues(0.dp) else PaddingValues(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
             ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(if (arena) "Advance" else "Continue", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                if (compact) Icon(Icons.Rounded.PlayArrow, contentDescription = "Advance to next match", modifier = Modifier.size(26.dp))
+                else {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (arena) "Advance" else "Continue", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Simulate further and save", tint = Ui.text) }

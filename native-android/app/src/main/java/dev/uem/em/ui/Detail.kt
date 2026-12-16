@@ -111,7 +111,7 @@ fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layo
                 .padding(horizontal = 10.dp, vertical = 10.dp)
             else Modifier.weight(1f).padding(4.dp).background(Ui.card, RoundedCornerShape(14.dp)).border(1.dp, Ui.line.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
-            Text(t.label.uppercase(), color = Ui.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, letterSpacing = 0.6.sp)
+            Text(t.label.uppercase(), color = Ui.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = if (arena) 2 else 1, overflow = TextOverflow.Ellipsis, letterSpacing = 0.6.sp)
             Text(t.value, color = t.color, fontSize = 18.sp, fontWeight = if (arena) FontWeight.Black else FontWeight.Bold,
                 maxLines = if (arena) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
                 textDecoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,

@@ -8,6 +8,8 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import java.math.BigDecimal
+import java.math.MathContext
+import java.math.RoundingMode
 import java.util.Base64
 
 /**
@@ -126,8 +128,22 @@ fun jsNum(x: Double): String {
     if (x == Math.rint(x) && ax < 1e21) return BigDecimal(x).toPlainString()
     val s = x.toString()
     if ('E' !in s) return s
-    if (ax >= 1e-6 && ax < 1e21) return BigDecimal(s).stripTrailingZeros().toPlainString()
-    val mant = s.substringBefore('E').let { if (it.endsWith(".0")) it.dropLast(2) else it }
-    val exp = s.substringAfter('E').toInt()
-    return mant + "e" + (if (exp >= 0) "+" else "-") + kotlin.math.abs(exp)
+    // JDK 17 sometimes prints an extra digit for powers of two (e.g. 2^-44).
+    // Only shorten a scientific decimal if the result parses back to the same coordinate.
+    var decimal = BigDecimal(s).stripTrailingZeros()
+    if (decimal.precision() > 1) {
+        val exact = BigDecimal(x)
+        while (decimal.precision() > 1) {
+            val digits = decimal.precision() - 1
+            val nearest = exact.round(MathContext(digits, RoundingMode.HALF_EVEN))
+            val shorter = if (nearest.toDouble() == x) nearest else {
+                // At a power of two the interval is wider away from zero.
+                val upper = exact.round(MathContext(digits, RoundingMode.UP))
+                if (upper.toDouble() != x) break
+                upper
+            }
+            decimal = shorter.stripTrailingZeros()
+        }
+    }
+    return if (ax >= 1e-6 && ax < 1e21) decimal.toPlainString() else decimal.toString().replace('E', 'e')
 }

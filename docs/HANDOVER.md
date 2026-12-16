@@ -11,7 +11,10 @@ See BUILD_AND_TEST. The release and Arena manifests resolve to different names, 
 Detail.kt and ScreensMain.kt add an adaptive shell, title, dashboard and shared styles. Player, team, staff,
 event, match, squad and Settings pages use two scrollable panes where space permits. Base Arena build passed FitColumnsTest (2) and SaveBindingTest (1) before the design changes.
 The first design compile found three nested width references. Fixed those, extended the adaptive pages
-and queued a repeat with UI coverage. No APK or device check. The previous report is preserved below.
+and ran Arena UI coverage with UEM_LINKS enabled. 36 of 38 passed. Addressed the two findings
+(JDK 17 face coordinate formatting and catalog / tournament format false positives in LinkAuditTest).
+Screenshot review also prompted a shorter phone toolbar, wrapping stat labels and a raised live title card.
+Repeat pending on both editions. No APK or device check. The previous report is preserved below.
 
 ## Header
 

@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,7 +76,9 @@ object BroadcastUi {
         val ctx = seriesContext(w, f, g)
         val c = w.comps[f.compId]
         val patch = w.patches.lastOrNull { it.titleId == t.id && it.day <= f.day }?.version
-        Column(Modifier.align(Alignment.Center).padding(16.dp).background(SCRIM, RoundedCornerShape(12.dp)).clickable { onClose() }.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Markers also live in the overlay Box. Keep the opening card readable above them.
+        Column(Modifier.align(Alignment.Center).zIndex(if (arena) 2f else 0f).padding(16.dp)
+            .background(if (arena) Ui.card else SCRIM, RoundedCornerShape(12.dp)).clickable { onClose() }.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(c.name, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
             c.stages.getOrNull(f.stageIdx)?.name?.takeIf { it.isNotBlank() }?.let { Text(it, color = Ui.muted, fontSize = 11.sp) }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {

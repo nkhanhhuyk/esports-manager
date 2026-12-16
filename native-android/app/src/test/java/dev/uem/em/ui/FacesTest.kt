@@ -72,6 +72,8 @@ class FacesTest {
         assertEquals("0.000001", jsNum(1e-6))
         assertEquals("1e-7", jsNum(1e-7))
         assertEquals("5.684341886080802e-14", jsNum(5.684341886080802e-14))
+        assertEquals("-5.684341886080802e-14", jsNum(-Math.scalb(1.0, -44)))
+        assertEquals("1e+21", jsNum(1e21))
         assertEquals("12345678.5", jsNum(12345678.5))
     }
 

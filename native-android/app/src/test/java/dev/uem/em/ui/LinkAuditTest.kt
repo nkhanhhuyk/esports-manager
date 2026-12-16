@@ -104,6 +104,18 @@ class LinkAuditTest {
         val faker = w.players.first { it.handle == "Faker" }
         val coach = w.staff.first { it.teamId == t1.id }
         val nat = dev.uem.em.mgmt.Extras.nationalTeam(w, "lol", "KR")
+        // The tier catalog and format tile can match handles. Only exclude their exact labels
+        // on the relevant page, after checking layout. Audit those names elsewhere as usual.
+        val catalogLabels = buildSet {
+            for (id in listOf("valorant", "cs2")) {
+                val t = dev.uem.em.titles.Catalogue.get(id)
+                for ((_, entries) in dev.uem.em.mgmt.TierList.weapons(w, t)) for (entry in entries) {
+                    add(entry.name)
+                    add(entry.note)
+                }
+            }
+        }
+        val stageLengths = comp.stages.joinToString(" / ") { "Bo${it.bestOf}" }
         val screens = listOf(
             "home" to Screen.Home, "comps" to Screen.Comps, "comp" to Screen.Comp(comp.id), "team" to Screen.Team(t1.id), "org" to Screen.Org(t1.orgId),
             "player" to Screen.Player(faker.id), "staff" to Screen.Staff(coach.id), "match" to Screen.Match(match.id), "stats" to Screen.Stats,
@@ -143,6 +155,8 @@ class LinkAuditTest {
                 for (a in texts(n)) {
                     val s = clean(a.text)
                     if (tappable(n) || a.getLinkAnnotations(0, a.length).isNotEmpty()) continue
+                    val page = where.substringBefore('/')
+                    if ((page == "tiers" && s in catalogLabels) || (page == "comp" && s == stageLengths)) continue
                     val kind = names[s]
                     if (kind != null) {
                         if (s !in own) {
