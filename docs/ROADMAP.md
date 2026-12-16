@@ -9,7 +9,7 @@ The owner's requests of 10–15 Dec 2026 are done (BD2 no blocking pages, BD4 me
 finished, BE2 the GOAT and Hall of Fame filter, BF1 the agent skills; see `docs/TASK_BOARD.md` and
 `docs/CHANGELOG.md`). Asked on 16 Dec 2026, when the owner handed over to Codex (CX1, FC1, FC2 and CX2 are done):
 
-0. **UI3** Rebuild the UI (the owner's next request, for ChatGPT / OpenAI Codex; the owner writes the prompt).
+0. **UI3** Compare Arena and the original as two installed apps. Code and UI tests complete on `codex/ui3-arena`. Claude Code to merge and deliver both optimised builds.
 1. **CX1** Mobile Legends and Honor of Kings: heroes buy items anywhere on the map. *Done.*
 2. **CX2** Farm follows the game: the losers should not be close to the winners in creep score unless the game was
    close. *Done.*

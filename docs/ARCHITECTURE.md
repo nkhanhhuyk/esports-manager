@@ -74,3 +74,18 @@ Compose, one `World` graph read directly; `GameVm.version` / `touch()` triggers 
 simulating). Navigation by `Screen` objects; Back keeps scroll position and tabs. Wide / two-pane layouts for
 tablets and foldables; light and dark themes. Every name of a player, team, organisation, competition or staff
 member is a link (`LinkAuditTest`).
+
+### Original and Arena
+
+The app module builds two editions from one set of Kotlin sources. `BuildConfig.ARENA` selects the
+presentation at compile time. The original uses `dev.uem.em` and Arena uses `dev.uem.em.arena`. Their
+Android storage, preferences, caches and notifications are independent. They share the same save format,
+simulation and data assets. Use the existing export and import flow to copy a career between them.
+See [Build and test](BUILD_AND_TEST.md#ui3--compare-two-installs) for the APK tasks.
+
+`ui/App.kt` supplies the same navigation stack to both. `ui/Arena.kt` chooses the bottom bar or a compact
+or expanded rail from the current window dimensions. `DetailPage` renders the same summary and detail
+blocks in a single list or in two independently scrolling lists when Arena has at least 720 dp of
+content width after navigation and insets. Smaller windows fall back to a single list. The launcher
+splits at 700 dp. Home uses an adaptive grid. Use shared components in `Common.kt` and `Detail.kt`
+so colours, controls and tables follow the edition and the selected theme.

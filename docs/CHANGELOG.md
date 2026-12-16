@@ -10,7 +10,7 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
-UI3 · Arena package and launcher identity added alongside the original. Arena adds a new navigation layout, career launcher, home dashboard, split detail pages, dark and light themes, controls and tables. Extended responsive layouts to player, staff and team directories, market, transfers, calendar, finances and live matches. Arena uses plain text for Settings help to avoid links to unrelated players. Adjusted the cover date, stat labels and live opening card after screenshot review. Fixed a JDK 17 face coordinate mismatch and scoped link checks for tournament formats and tier labels. Both editions passed 38 UI tests with link checks on `183901f`. Matched Arena's Continue button and tip to the autosave and menu wording.
+UI3 · Arena package and launcher identity added alongside the original. Arena adds a new navigation layout, career launcher, home dashboard, split detail pages, dark and light themes, controls and tables. Extended responsive layouts to player, staff and team directories, market, transfers, calendar, finances and live matches. Arena uses plain text for Settings help to avoid links to unrelated players. Adjusted the cover date, stat labels and live opening card after screenshot review. Fixed a JDK 17 face coordinate mismatch and scoped link checks for tournament formats and tier labels. Both editions passed 38 UI tests with link checks on `183901f`. Matched Arena’s Continue button and tip to the autosave and menu wording. All five Arena screenshot cases passed again on `2712402`. Pending Claude Code builds.
 
 ## Build: 16 Dec 2026, third (commit `e827e0f`)
 

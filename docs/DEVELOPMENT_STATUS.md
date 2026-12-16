@@ -1,14 +1,16 @@
 # Development status
 
-Snapshot of where the game stands, as of **16 Dec 2026** (code at `e827e0f`: FC2 faces and CX2 farm, full suite run,
+Last shipped builds as of **16 Dec 2026** (code at `e827e0f`: FC2 faces and CX2 farm, full suite run,
 both APKs built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by an agent.
 
-## Arena comparison · work in progress
+## Arena comparison · ready for Claude Code
 
 From `6ec44e4`, original and Arena share every route, save format and game system. The original release
 manifest still uses dev.uem.em. Arena uses dev.uem.em.arena with its own launcher resources. Checked both
 merged manifests. ScreenshotWideTest now covers 400×920, 920×400, 860×946 and 946×860 dp. Base checks passed 3/3 in 9m44. The first UI compile failed with three ambiguous
-BoxWithConstraints width references in Arena and ScreensMain. Fixed using explicit receivers. First Arena UI run on 4b83bd8 passed 36/38. Updated face number formatting and link test context. On `183901f` both editions passed 38/38 UI tests with link checks enabled. Rechecking the Arena tutorial wording and button label.
+BoxWithConstraints width references in Arena and ScreensMain. Fixed using explicit receivers. First Arena UI run on 4b83bd8 passed 36/38. Updated face number formatting and link test context. On `183901f` both editions passed 38/38 UI tests with link checks enabled. On `2712402`, Arena passed five more screenshot tests after a wording change. Reviewed representative
+screens at all four target shapes and in both themes. See [session and screenshots](SESSIONS/2026-12-16-codex.md).
+Full gameplay suite, APK assembly, device testing and the comparison by the owner remain outside this run.
 
 ## Overall
 
@@ -56,9 +58,8 @@ most one-sided third was +1 to +12 %). A round of 13 engine test classes (16 tes
 chat). On `e827e0f` (only a help text changed) `ui.ScreenshotTest`, `ui.FaceShotTest`, `ui.FacesTest` and
 `FeaturesTest` passed.
 
-Next is **UI3**, a rebuild of the UI by ChatGPT / OpenAI Codex (the owner writes the prompt; notes in `docs/HANDOVER.md`
-§3), then **CX4** the open issues and the proposed features CF1–CF3. Details: `docs/HANDOVER.md` §3,
-`docs/TASK_BOARD.md`.
+Next, Claude Code merges UI3 and delivers the two optimised editions. Keep both until the owner
+compares them. The next gameplay work is CX4, then proposed features CF1–CF3 if requested.
 
 ## Previous batch (owner's requests of 10–15 Dec 2026): finished
 

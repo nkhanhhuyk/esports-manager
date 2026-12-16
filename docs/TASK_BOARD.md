@@ -35,8 +35,8 @@ Three optional ideas for long careers are in [Roadmap](ROADMAP.md#suggestions-no
 The owner handed over to Codex on 16 Dec 2026; Codex did CX1 and stopped, and Claude Code took the batch back (CX1
 checked, FC1, FC2, CX2, CX3). CX tasks are the owner's requests; CF tasks are features Claude Code proposed at the
 owner's request ("tell Codex what features it should implement next"); details and acceptance checks in
-`docs/HANDOVER.md` §3 and `docs/ROADMAP.md`. The owner's next request for ChatGPT / OpenAI Codex is a rebuild of the UI
-(UI3 below); the owner writes that prompt.
+`docs/HANDOVER.md` §3 and `docs/ROADMAP.md`. UI3 adds a second install for comparison.
+Claude Code signs and delivers both playable editions once merged.
 
 | ID | Task | Priority | Depends on | Agent | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ owner's request ("tell Codex what features it should implement next"); details a
 | CF1 | League awards per split: All-Pro first / second / third teams per league, Rookie, Coach and Most Improved awards | P2 | CX3 | — (next agent) | todo (proposed) | existing awards (`mgmt/Career.kt`): per game a Season MVP, Rookie of the Year, one All-Pro team and the Worlds MVP; each league's Player of the Year; academy MVP, Rookie and Team of the Season; competition, stage and finals MVPs. Extend these; balance by position like `comp/FairAward.kt` |
 | CF2 | Early-game and objective statistics (gold / XP / CS difference at 10 and 15 minutes, first blood / tower / objective rates, objective control, kill participation, damage share) with the usual Year / Split / League / Competition filters | P2 | CX3 | — (next agent) | todo (proposed) | pack the new numbers (memory, `docs/DECISIONS.md`); respect box score retention |
 | CF3 | Player contracts: buyout (release) clauses, signing and performance bonuses | P3 | CX3 | — (next agent) | todo (proposed) | today a player under contract moves only for a fee the selling club accepts (`mgmt/Market.kt`), every signing pays a flat bonus of 5 % of the salary, and staff have release compensation (`Staffing.compensation`). Old saves get contracts without clauses |
-| UI3 | Side-by-side Arena UI for cover and inner screens in both orientations | P1 | — | OpenAI Codex | in progress | Both merged manifests checked. Arena navigation, responsive pages, dashboard, title and shared components plus calendar, directories, market and live frame. Fixed three Compose width references. 36/38 Arena UI tests passed. Addressed face decimals, link audit collisions and screenshot findings. 38/38 UI tests passed in both editions. Aligned Arena's Continue action with the tutorial and settings. Focused screenshot repeat pending. |
+| UI3 | Side-by-side Arena UI for cover and inner screens in both orientations | P1 | — | OpenAI Codex | done (code + UI tests) | `2712402` on `codex/ui3-arena`. 38 UI tests passed per edition on `183901f`. Arena screenshots passed 5/5 again after copy changes. [Screenshots](SESSIONS/2026-12-16-codex.md). Pending merge, both signed releases from Claude Code and owner device comparison. |
 
 ## Backlog (asked for earlier, still open)
 
