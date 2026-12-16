@@ -29,6 +29,10 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
   build or device check that did not happen.
 * **Collaboration**: several AI agents may continue the work (AGENTS.md). Hand over before running out of usage,
   with the APK released.
+* **Mobile Legends and Honor of Kings: heroes buy items anywhere on the map**, as in the real games; LoL and Wild Rift
+  buy in base; Dota 2 keeps its courier (16 Dec 2026; task CX1).
+* **Farm follows the game**: the losing team should not farm about as much as the winners unless the game was close;
+  in one-sided games the winners are clearly ahead in creep score (16 Dec 2026; task CX2).
 
 ## Technical decisions (selected; see the files above for the full list)
 

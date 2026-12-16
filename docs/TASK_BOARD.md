@@ -28,6 +28,22 @@ Older work (tasks 1–327, the "follow-ups" one to forty-five) is done and descr
 | BE2 | GOAT / Hall of Fame filter: League, Nation, Competition dropdowns (players and coaches) | P2 | BD2, BD4 | Claude Code | done (code + tests) | `mgmt/LegacyFilter.kt` (scope and scores), Filter button and three dropdowns (searchable lists) in `ui/Directory.kt`, coaches in `ui/StaffUi.kt`; `LegacyFilterTest`, `ui.LegacyFilterShotTest` (screenshots), `HistoryTest`, `StaffTest`, `ui.LinkAuditTest` pass; not seen on a phone |
 | BF1 | Add the owner's *awesome-gamedev-agent-skills* skills to the project for every agent | P2 | — | Claude Code | done | 82 skills + router in `.agents/skills/` (Claude Code: `.claude/skills` link), provenance and review in `third_party/awesome-gamedev-agent-skills/`, rules in `AGENTS.md` §9; `GEMINI.md` points Gemini's agents to `AGENTS.md`. Whether Claude Code lists them shows at the next session start |
 
+## Next batch (owner's requests of 16 Dec 2026, handed over to the next agent)
+
+The owner handed over to Codex on 16 Dec 2026. CX tasks are the owner's requests; CF tasks are features Claude Code
+proposed at the owner's request ("tell Codex what features it should implement next"); details and acceptance
+checks in `docs/HANDOVER.md` §3 and `docs/ROADMAP.md`.
+
+| ID | Task | Priority | Depends on | Agent | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| CX1 | Mobile Legends and Honor of Kings: heroes buy items anywhere on the map | P1 | — | — (next agent) | todo | owner 16 Dec; start from the courier path in `MobaEngine` (`RULES`, `R.courier`); full round of engine tests |
+| CX2 | Farm follows the game: losers clearly behind in creep score unless the game was close | P1 | — | — (next agent) | todo | owner 16 Dec; first split `FarmDiagTest` by how close games were; full engine and quick model |
+| CX3 | Full suite, both APKs, docs, commit, push | P1 | CX1, CX2 | — (next agent) | todo | the next agent's APKs are signed with another key (`AGENTS.md` §8) |
+| CX4 | Open problems in `docs/KNOWN_ISSUES.md`, in priority order (academy build-up first; re-measure the quick model's tables after CX1 and CX2) | P2 | CX3 | — (next agent) | todo | owner 16 Dec: "fix whatever issues as well" |
+| CF1 | League awards per split: All-Pro first / second / third teams per league, Rookie, Coach and Most Improved awards | P2 | CX3 | — (next agent) | todo (proposed) | existing awards (`mgmt/Career.kt`): per game a Season MVP, Rookie of the Year, one All-Pro team and the Worlds MVP; each league's Player of the Year; academy MVP, Rookie and Team of the Season; competition, stage and finals MVPs. Extend these; balance by position like `comp/FairAward.kt` |
+| CF2 | Early-game and objective statistics (gold / XP / CS difference at 10 and 15 minutes, first blood / tower / objective rates, objective control, kill participation, damage share) with the usual Year / Split / League / Competition filters | P2 | CX3 | — (next agent) | todo (proposed) | pack the new numbers (memory, `docs/DECISIONS.md`); respect box score retention |
+| CF3 | Player contracts: buyout (release) clauses, signing and performance bonuses | P3 | CX3 | — (next agent) | todo (proposed) | today a player under contract moves only for a fee the selling club accepts (`mgmt/Market.kt`), every signing pays a flat bonus of 5 % of the salary, and staff have release compensation (`Staffing.compensation`). Old saves get contracts without clauses |
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

@@ -15,7 +15,7 @@ Commits:
 * `d764b79` (16 Dec): the full suite's three failures (kill order, reverse sweeps, VALORANT flex kills).
 * `fad1ab5` (16 Dec): the full suite's two failures on `d764b79` (one position's share of kills, a hero who ended a
   game with no item), and bot-lane hybrids such as Senna counted as carries.
-* Later commits change docs only.
+* Later commits change docs only; the last of them (16 Dec) is the handover to Codex.
 
 ## Asked for
 
@@ -42,6 +42,13 @@ Commits:
      "HANDOVER".
    * Every APK in the chat and on the Releases page.
    * Add the owner's game-development agent skills to the project.
+4. **16 Dec**, after the `fad1ab5` build, in one message:
+   * Mobile Legends and Honor of Kings: buy items anywhere;
+   * then "actually" a handover to Codex instead: a handover prompt that also tells Codex which features to build
+     next;
+   * farm should follow the game: the losers should not be close to the winners in farm unless the game was close
+     (for Codex to fix);
+   * Codex should also fix the other open issues.
 
 ## Done
 
@@ -85,6 +92,16 @@ Numbers for each item are in `native-android/docs/UPGRADE_REPORT.md`, forty-sixt
     ends a game without an item in `ItemProbeTest` (one in 3,580 before), and 3 end with a single item (58 before).
   * Senna and Seraphine (enchanters by their first class) count as the marksman or mage they are when they play the
     bot carry (`RoleMeta.playFamily`). Without this, LoL's bot carries fell below mid's kills again.
+* **Handover to Codex (16 Dec).**
+  * The owner's two new requests recorded as preferences (`docs/DECISIONS.md`) and as high-priority issues
+    (`docs/KNOWN_ISSUES.md`); the farm row gives the current numbers and says `FarmDiagTest` does not yet split games
+    by how close they were.
+  * `docs/TASK_BOARD.md` → Next batch: CX1 buy anywhere, CX2 farm follows the game, CX3 suite and APKs, CX4 the open
+    issues, and features proposed at the owner's request: CF1 league awards per split, CF2 early-game and objective
+    statistics, CF3 player contract clauses. The proposals were checked against the code so they extend what exists
+    (awards in `mgmt/Career.kt`, first blood in `sim/Broadcast.kt`, signing bonus in `mgmt/Market.kt`).
+  * `docs/HANDOVER.md` rewritten for Codex (code pointers for CX1, method and suggested targets for CX2), plus
+    `docs/ROADMAP.md` and `docs/DEVELOPMENT_STATUS.md`. A standalone prompt for Codex was given in the chat.
 
 ## Not done or blocked
 
@@ -93,8 +110,11 @@ Numbers for each item are in `native-android/docs/UPGRADE_REPORT.md`, forty-sixt
 * Open problems from this batch: academy build-up between windows, the Honor of Kings farm gap, winners' deaths a
   little above pro games, the quick model's 10 Dec kill shares and LoL's narrow pass of the kill order
   (`docs/KNOWN_ISSUES.md`).
+* **CX1 and CX2 not started**: the owner asked for them in the message that handed over to Codex, so they were
+  recorded for Codex instead of coded (`AGENTS.md` §5: stop starting new features at a handover).
 * Found on 16 Dec and not changed (also in `docs/KNOWN_ISSUES.md`):
-  * Mobile Legends and Honor of Kings let players buy items anywhere, but the engine makes their heroes go home to buy;
+  * Mobile Legends and Honor of Kings let players buy items anywhere, but the engine makes their heroes go home to buy
+    (now the owner's request, CX1);
   * supports still end some mid-length games with at most two items (Wild Rift 30 % of games of 15+ minutes);
   * LoL league games average 39 minutes on the full engine (pro play about 32).
 

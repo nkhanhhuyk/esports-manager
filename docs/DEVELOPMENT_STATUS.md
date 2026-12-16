@@ -14,7 +14,13 @@ finished. "Verified" means tests or measurements that were actually run; nothing
   fixed in `d764b79`, task BC10 below). On `d764b79`: 247 tests, 25 skipped, 2 failed (fixed in `fad1ab5`). **On
   `fad1ab5`: 248 tests, 26 skipped, no failures (61 minutes).**
 
-## Current batch (owner's requests of 10–15 Dec 2026)
+## Next batch (owner's requests of 16 Dec 2026): handed over to Codex
+
+On 16 Dec 2026 the owner handed over to Codex. Not started (no code yet): **CX1** Mobile Legends and Honor of Kings
+buy items anywhere, **CX2** farm follows the game (losers clearly behind in creep score unless the game was close),
+**CX4** the open issues, then the proposed features CF1–CF3. Details: `docs/HANDOVER.md` §3, `docs/TASK_BOARD.md`.
+
+## Previous batch (owner's requests of 10–15 Dec 2026): finished
 
 | Area | State | Verified by |
 | --- | --- | --- |
@@ -26,7 +32,7 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 | Ratings and MVPs by position (BC4) | done, measured | `RoleAwardsProbeTest` (15 Dec, one season): every position averages 1.00 a game and the same in wins and losses; pooled over the five MOBAs supports take 19–21 % of competition, stage, finals and season awards; series MVPs 20 % each |
 | Academy players in national teams (BC7) | done, measured; selection left as it was | `RoleAwardsProbeTest`, two seasons (800 days), three runs: of about 700 academy call-ups a run, 1–3 had a better tier-1 player of the same nation and position left out; academies now count 11 points below a tier-1 club (was 7) |
 | Good players in academies (BC8) | done, measured; remainder in `KNOWN_ISSUES.md` | same probe, two seasons: academy signings of players already at the senior bar 69 → 0; promotions between windows in the second season 1 → 51; the monthly count of academy players above every senior of their position did not fall clearly (218 → 205, within the run-to-run difference) |
-| Winners' deaths and farm gap (BC1) | done, measured; small remainders listed | `FightOutcomeTest` (15 Dec): winners' deaths / losers' 0.54–0.69 (was 0.70–0.82; pro about 0.5); `FarmDiagTest`: team cs a minute, winners against losers, MLBB +1 %, Wild Rift −2 %, HoK −12 % (was −17 / −24 / −35 %) |
+| Winners' deaths and farm gap (BC1) | done, measured; small remainders listed; the owner wants farm to follow the game (CX2, next batch) | `FightOutcomeTest` (15 Dec): winners' deaths / losers' 0.54–0.69 (was 0.70–0.82; pro about 0.5); `FarmDiagTest`: team cs a minute, winners against losers, MLBB +1 %, Wild Rift −2 %, HoK −12 % (was −17 / −24 / −35 %) |
 | No blocking pages for squad selections and the season's close (BD2) | done | same world as the old code after a squad naming and a season close (`StepsEquivalenceProbeTest`); `NationsTest`, `SeasonTest`, `ui.SimLoopTest`, `ui.SaveBindingTest`, `ImportRulesTest`, `DayPhaseProbeTest` pass; not seen on a phone |
 | Male-only players and staff (BD4) | done | `MaleOnlyTest` (3), `ui.ArtPoolTest` (4), `NamesTest`, `NationsTest` (3), `CircuitTest`, `CountryCircuitTest`, `MgmtTest`, `SeatsTest` pass; not seen on a phone |
 | GOAT / Hall of Fame filter (BE2) | done | `LegacyFilterTest` (nation, league, competition, league + competition, in-save titles, coaches, Hall of Fame), `ui.LegacyFilterShotTest` (filter used on the screen, screenshots), `HistoryTest`, `StaffTest`, `ui.LinkAuditTest` pass; the search box of long lists not exercised by a test (Robolectric, `BUILD_AND_TEST.md`); not seen on a phone |
