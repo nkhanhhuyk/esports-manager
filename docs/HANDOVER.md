@@ -6,7 +6,7 @@ handovers live in `docs/SESSIONS/`.
 ## Codex work in progress · 16 Dec 2026
 
 OpenAI Codex took CX1 on `codex/cx1-buy-anywhere` from `b52def2` (last code `fad1ab5`). Merged Claude’s documentation update `43b7520`. No open PR or
-overlapping remote branch at checkout. Baseline 18/18 passed on JDK 17 and SDK 36. First CX1 run 17/18. Fix MLBB EXP KDA, then repeat. No APK
+overlapping remote branch at checkout. Baseline 18/18 passed on JDK 17 and SDK 36. First CX1 run 17/18. Testing MLBB backGuard 0.80 in place of 0.86. Repeat the CX1 round. No APK
 or device verification yet. Claude's signing key is unavailable here. The prior handover below is the baseline.
 
 **Owner update, 16 Dec.** Codex pushes at every milestone. Claude Code will build and send both APKs from
