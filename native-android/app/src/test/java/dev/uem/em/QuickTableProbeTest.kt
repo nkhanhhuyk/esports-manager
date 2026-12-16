@@ -128,7 +128,9 @@ class QuickTableProbeTest {
             for ((key, rv) in ratios.entries.sortedBy { it.key }) {
                 fun r(i: Int) = if (i < 0) 1.0 else rv[i].coerceIn(0.1, 4.0)
                 val stats = keys.indices.filter { it != ki && it != di && it != ai }.joinToString(", ") { i -> "\"${keys[i]}\" to ${"%.3f".format(java.util.Locale.ROOT, r(i))}" }
-                sb.appendLine("            \"$key\" to Cls(k = ${"%.3f".format(java.util.Locale.ROOT, r(ki))}, d = ${"%.3f".format(java.util.Locale.ROOT, r(di))}, a = ${"%.3f".format(java.util.Locale.ROOT, r(ai))}, stats = mapOf($stats)), // ${rN[key]} random-hero lines")
+                // A kill multiplier set by hand (QuickTables.HAND_K) is written as a reference to it, not measured over.
+                val kStr = if (dev.uem.em.sim.QuickTables.HAND_K.containsKey("$id|$key")) "HAND_K.getValue(\"$id|$key\")" else "%.3f".format(java.util.Locale.ROOT, r(ki))
+                sb.appendLine("            \"$key\" to Cls(k = $kStr, d = ${"%.3f".format(java.util.Locale.ROOT, r(di))}, a = ${"%.3f".format(java.util.Locale.ROOT, r(ai))}, stats = mapOf($stats)), // ${rN[key]} random-hero lines")
             }
             // Each class over every position it played in those games (for a position and class too rare to measure).
             val pooled = LinkedHashMap<String, Array<DoubleArray>>() // actual, expected

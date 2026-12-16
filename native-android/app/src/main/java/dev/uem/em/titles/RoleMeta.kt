@@ -271,10 +271,23 @@ object RoleMeta {
      * and enchanters least.
      */
     fun classKill(family: String): Double = when (family) {
-        "assassin" -> 1.15; "marksman" -> 1.1; "mage" -> 1.0; "core" -> 0.92; "fighter" -> 0.82
+        "assassin" -> 1.15; "marksman" -> CK_MM; "mage" -> CK_MAGE; "core" -> 0.92; "fighter" -> 0.82
         "initiator" -> 0.7; "pusher" -> 0.75; "tank" -> 0.42; "support" -> 0.48
         else -> 0.75
     }
+
+    /**
+     * Marksmen's and mages' readiness to take the last hit (tuning probes: UEM_CK_MM, UEM_CK_MAGE). A mage's burst
+     * finishes heroes by itself (in LoL games with random heroes the full engine gave mages 1.24 times the average
+     * kills and marksmen 1.03), and once drafts followed the patch meta, LoL's mid laners were mostly mages and out-killed
+     * the bot carry. Teams play for their marksman: since December 2026 marksmen take the last hit more readily (1.3, was
+     * 1.1) and mages less (0.9, was 1.0).
+     */
+    @JvmField var CK_MM = System.getenv("UEM_CK_MM")?.toDoubleOrNull() ?: 1.3
+    @JvmField var CK_MAGE = System.getenv("UEM_CK_MAGE")?.toDoubleOrNull() ?: 0.9
+
+    /** Mid's kill priority against its usual value: 0.85 since December 2026, was 1 (tuning probe: UEM_MID_PRIO). */
+    @JvmField var MID_PRIO = System.getenv("UEM_MID_PRIO")?.toDoubleOrNull() ?: 0.85
 
     /**
      * How much a team lets each position take the kill when it helped (1 = the carry). The usual
@@ -284,7 +297,7 @@ object RoleMeta {
         val m = current(w, titleId)
         // Dota 2 mids reach high levels first and burst heroes alone: the safe-lane carry is still given the kills.
         // MLBB and Honor of Kings junglers are carries too (assassins and fighters who farm first and finish fights).
-        val p = hashMapOf(BOT to 1.0, MID to (if (titleId == "dota2") 0.5 else 0.7), TOP to 0.58, JUNGLE to (if (titleId == "mlbb" || titleId == "hok") 0.82 else 0.56), SUPPORT to 0.1)
+        val p = hashMapOf(BOT to 1.0, MID to (if (titleId == "dota2") 0.5 else 0.7) * MID_PRIO, TOP to 0.58, JUNGLE to (if (titleId == "mlbb" || titleId == "hok") 0.82 else 0.56), SUPPORT to 0.1)
         val carry = carry(w, titleId)
         if (carry != BOT) { p[carry] = 1.0; p[BOT] = 0.7 }
         if ("jungle-farm" in m) p[JUNGLE] = p[JUNGLE]!! + 0.08

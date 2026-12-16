@@ -48,6 +48,25 @@ class RoleDeathsTest {
                 if (bot < mid * 0.95 || mid < maxOf(top, jng) || sup > minOf(top, jng)) killOrder.add("${t.short} bot %.2f mid %.2f top %.2f jng %.2f sup %.2f".format(bot, mid, top, jng, sup))
             }
             out.appendLine("${t.short} (${sums.values.first()[3].toInt()} player-games per role): " + t.lineup.joinToString(" | ") { r -> sums[r]?.let { s -> "%s K %.2f D %.2f A %.2f".format(t.role(r).short, s[0] / s[3], s[1] / s[3], s[2] / s[3]) } ?: "$r -" })
+            // What the drafts put in the bot and mid slots: class shares and kills a game by class (the kill order above
+            // follows them: a mage takes more kills than a marksman on the full engines, wherever it plays).
+            for (pos in listOf("bot", "mid")) {
+                val cls = HashMap<String, DoubleArray>()
+                val names = HashMap<String, HashMap<String, Int>>()
+                for (f in w.fixtures) {
+                    if (!f.done || f.titleId != id) continue
+                    val rec = BoxStore.get(w, f.id) ?: continue
+                    for (g in rec.games) for (l in g.lines) if (dev.uem.em.titles.RoleMeta.pos(l.roleId) == pos) {
+                        val fam = dev.uem.em.titles.RoleMeta.classFamily(t.charIndex[l.charId]?.cls ?: "")
+                        cls.getOrPut(fam) { DoubleArray(2) }.let { it[0] += l.s[k]; it[1] += 1.0 }
+                        names.getOrPut(fam) { HashMap() }.merge(t.charIndex[l.charId]?.name ?: l.charId, 1, Int::plus)
+                    }
+                }
+                val n = cls.values.sumOf { it[1] }.coerceAtLeast(1.0)
+                out.appendLine("  $pos: " + cls.entries.sortedByDescending { it.value[1] }.joinToString("  ") { (c, v) -> "%s %.0f%% %.2f k".format(c, v[1] * 100 / n, v[0] / v[1]) })
+                // Which heroes play the slot outside its usual classes (the three most played of each).
+                for (fam in listOf("support", "fighter", "tank")) names[fam]?.let { m -> out.appendLine("    $pos $fam: " + m.entries.sortedByDescending { it.value }.take(3).joinToString(", ") { "${it.key} ${it.value}" }) }
+            }
             // The top / EXP / Baron / Clash lane against the other non-support positions (Dota 2's
             // carry dying least is normal there, so Dota is reported only).
             if (id != "dota2") {

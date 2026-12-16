@@ -110,8 +110,17 @@ object MobaEngine {
     /**
      * How strongly teams hand kills to their carry, per title (tuning): between damage dealers (kills are shared). Dota 2
      * was 0.5: after the December 2026 positioning changes its mid laners drew level with the position 1 carry in kills.
+     * Every title 0.75 since mid-December 2026 (was 0.6): drafts that follow the patch meta put more mages in mid, and
+     * mid laners out-killed the bot carries of LoL and Dota 2 (tuning probe UEM_CREDIT).
      */
-    val CREDIT = HashMap(mapOf("lol" to 0.6f, "wildrift" to 0.6f, "mlbb" to 0.6f, "hok" to 0.6f, "dota2" to 0.6f))
+    val CREDIT = HashMap(mapOf("lol" to 0.75f, "wildrift" to 0.75f, "mlbb" to 0.75f, "hok" to 0.75f, "dota2" to 0.75f)).also { m ->
+        System.getenv("UEM_CREDIT")?.toFloatOrNull()?.let { v -> for (k in m.keys) m[k] = v } }
+    /**
+     * Share of the team's kills above which the meta's carry starts leaving last hits to teammates (others: 0.38). Teams
+     * play for their carry, who may take up to half of a team's kills; 0.5 since December 2026, was 0.38 (tuning probe
+     * UEM_HOG_CARRY).
+     */
+    @JvmField var HOG_CARRY = System.getenv("UEM_HOG_CARRY")?.toFloatOrNull() ?: 0.5f
     /** How many times more readily a tank or a support leaves the last hit to a damage dealer (tuning). */
     val GIVE = HashMap(mapOf("lol" to 3f, "wildrift" to 3f, "mlbb" to 3f, "hok" to 3f, "dota2" to 3f))
     /** MLBB and Honor of Kings have no wards (vision comes from heroes, towers and bushes). */
@@ -923,7 +932,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         if (killer != null && killer.kills >= 4) {
             val teamKills = bySide[ks].sumOf { it.kills }
             val share = killer.kills.toFloat() / maxOf(1, teamKills)
-            if (share > 0.38f) {
+            if (share > (if (killer.pos == carryPos) MobaEngine.HOG_CARRY else 0.38f)) {
                 // A damage dealer with few kills first; a tank, an enchanter or the support only when no other damage dealer helped.
                 val other = assisters.filter { it.alive(now) && v.dmgBy[it.gi] >= now - 8 }
                     .minWithOrNull(compareBy<Hero>({ it.giver || it.pc.role.isSupport }, { it.kills }))
@@ -1847,6 +1856,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     // Role metas of the patch: who the carry is (kill priority, farm share), ganking or farming junglers,
     // roaming or lane-bound supports and mids, the pace of fights.
     val roleMetas = dev.uem.em.titles.RoleMeta.current(world, t.id)
+    /** The meta's carry position (see [MobaEngine.HOG_CARRY]). */
+    val carryPos = dev.uem.em.titles.RoleMeta.carry(world, t.id)
     val gankEvery = if ("jungle-gank" in roleMetas) 4 else if ("jungle-farm" in roleMetas) 9 else 6
     val gankBias = if ("jungle-gank" in roleMetas) -0.12f else if ("jungle-farm" in roleMetas) 0.15f else 0f
     val roamMid = "mid-roam" in roleMetas

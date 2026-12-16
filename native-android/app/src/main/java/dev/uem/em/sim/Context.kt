@@ -95,8 +95,12 @@ object TeamContexts {
      * professional play) and fewer series go the distance.
      */
     const val DAY_FORM_SD = 0.015
-    /** Momentum in a series: per game of lead (at most two), for the side ahead and against the side behind. */
-    const val MOMENTUM = 0.01
+    /**
+     * Momentum in a series: per game of lead (at most two), for the side ahead and against the side behind. 0.02 since
+     * December 2026 (was 0.01): over four simulated seasons 7.8 % of 2-0 leads were reversed (professional play: about
+     * 5-7 %), 6.7 % with 0.02 and 4.6 % with 0.03 (`ComebackProbeTest`; tuning probe UEM_MOMENTUM).
+     */
+    @JvmField var MOMENTUM = System.getenv("UEM_MOMENTUM")?.toDoubleOrNull() ?: 0.02
     private val TEAM_PHASES = setOf(Phase.TEAMFIGHT, Phase.UTILITY, Phase.SUPPORT, Phase.OBJECTIVE, Phase.IGL, Phase.MACRO)
 
     fun player(w: World, t: TitleDef, playerId: Int, role: RoleDef, charId: String?, mapId: String?, pressure: Double, rng: Rng?): PlayerCtx {

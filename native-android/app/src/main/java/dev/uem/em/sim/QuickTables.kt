@@ -19,6 +19,14 @@ object QuickTables {
     /** The class adjustment for a hero of this class family in this position (null: as the position does). */
     fun cls(tab: Table?, roleId: String, family: String): Cls? = tab?.cls?.get("$roleId|$family") ?: tab?.cls?.get(family)
 
+    /**
+     * Kill multipliers set by hand where the measured ratio misleads the quick model (see the comment above Valorant's
+     * table). QuickTableProbeTest writes these references, not its measurement, so regenerating the tables keeps them.
+     */
+    val HAND_K: Map<String, Double> = mapOf(
+        "valorant|flex|controller" to 1.100, "valorant|flex|duelist" to 1.290, "valorant|flex|initiator" to 0.752, "valorant|flex|sentinel" to 1.043,
+    )
+
     // Measured from the full engines by QuickTableProbeTest (200 series per game).
     val T: Map<String, Table> = mapOf(
         "mlbb" to Table(len = 1053.7912, kills = 27.2714, rounds = 27.2714, roles = mapOf(
@@ -199,6 +207,11 @@ object QuickTables {
             "marksman" to Cls(k = 0.919, d = 1.067, a = 0.934, stats = mapOf("gold" to 0.975, "cs" to 0.980, "dn" to 0.963, "dmg" to 0.884, "heal" to 0.810, "vision" to 0.961, "obj" to 0.991, "towers" to 1.008, "bb" to 0.924)), // 2721 random-hero lines, all positions
             "support" to Cls(k = 0.467, d = 0.989, a = 0.949, stats = mapOf("gold" to 0.890, "cs" to 0.839, "dn" to 0.100, "dmg" to 0.518, "heal" to 0.686, "vision" to 1.180, "obj" to 0.894, "towers" to 1.034, "bb" to 0.708)), // 246 random-hero lines, all positions
         )),
+        // Valorant's flex kill multipliers (December 2026) are set so the quick model's flex players kill by agent class as on
+        // the full engine (duelist 17.5, controller 16.3, sentinel 15.5, initiator 12.2 kills a map): measured as they were,
+        // the quick model shared a flex player's kills out almost evenly across classes (the killer is drawn among teammates,
+        // so a weight moves a share by less than itself). They live in HAND_K: a regeneration on 10 Dec 2026 wrote the measured
+        // values over them and the quick model's flex controllers out-killed its duelists.
         "valorant" to Table(len = 1056.4556, kills = 135.8800, rounds = 20.2822, roles = mapOf(
             "duelist" to Role(killShare = 0.2341, deathShare = 0.1986, assist = 0.1966, stats = mapOf("dmg" to Rate(251.1744, 182.8404, 0.4110), "fk" to Rate(0.1233, 0.0807, 1.0319), "fd" to Rate(0.0220, 0.0392, 2.4023), "clutch" to Rate(0.0099, 0.0058, 2.9316), "plant" to Rate(0.1641, 0.0920, 0.7742), "defuse" to Rate(0.0088, 0.0056, 3.1463), "kast" to Rate(0.9532, 0.8720, 0.0867), "hs" to Rate(0.6109, 0.4558, 0.4484), "mk" to Rate(0.0603, 0.0312, 1.3156), "util" to Rate(0.2636, 0.2110, 0.7348))),
             "initiator" to Role(killShare = 0.1884, deathShare = 0.1881, assist = 0.1806, stats = mapOf("dmg" to Rate(220.3511, 149.8840, 0.4019), "fk" to Rate(0.0987, 0.0605, 1.2462), "fd" to Rate(0.0303, 0.0509, 2.1330), "clutch" to Rate(0.0069, 0.0057, 3.1760), "plant" to Rate(0.0555, 0.0309, 1.3666), "defuse" to Rate(0.0070, 0.0041, 3.1787), "kast" to Rate(0.9482, 0.8671, 0.0830), "hs" to Rate(0.5228, 0.3652, 0.4581), "mk" to Rate(0.0444, 0.0238, 1.3786), "util" to Rate(0.2399, 0.1670, 0.9018))),
@@ -208,10 +221,10 @@ object QuickTables {
         ), cls = mapOf(
             "controller|controller" to Cls(k = 1.000, d = 1.000, a = 1.000, stats = mapOf("dmg" to 1.000, "fk" to 1.000, "fd" to 1.000, "clutch" to 1.000, "plant" to 1.000, "defuse" to 1.000, "kast" to 1.000, "hs" to 1.000, "mk" to 1.000, "util" to 1.000)), // 2000 random-hero lines
             "duelist|duelist" to Cls(k = 1.000, d = 1.000, a = 1.000, stats = mapOf("dmg" to 1.000, "fk" to 1.000, "fd" to 1.000, "clutch" to 1.000, "plant" to 1.000, "defuse" to 1.000, "kast" to 1.000, "hs" to 1.000, "mk" to 1.000, "util" to 1.000)), // 2000 random-hero lines
-            "flex|controller" to Cls(k = 1.066, d = 1.008, a = 1.100, stats = mapOf("dmg" to 1.086, "fk" to 0.945, "fd" to 0.750, "clutch" to 1.031, "plant" to 1.127, "defuse" to 0.995, "kast" to 1.009, "hs" to 1.080, "mk" to 1.118, "util" to 1.342)), // 447 random-hero lines
-            "flex|duelist" to Cls(k = 1.115, d = 1.030, a = 1.120, stats = mapOf("dmg" to 1.137, "fk" to 1.071, "fd" to 0.433, "clutch" to 0.988, "plant" to 1.064, "defuse" to 1.292, "kast" to 1.007, "hs" to 1.127, "mk" to 1.250, "util" to 0.872)), // 641 random-hero lines
-            "flex|initiator" to Cls(k = 0.818, d = 0.954, a = 0.775, stats = mapOf("dmg" to 0.767, "fk" to 0.929, "fd" to 1.713, "clutch" to 1.048, "plant" to 0.933, "defuse" to 0.920, "kast" to 0.986, "hs" to 0.785, "mk" to 0.624, "util" to 0.979)), // 465 random-hero lines
-            "flex|sentinel" to Cls(k = 0.995, d = 1.025, a = 1.013, stats = mapOf("dmg" to 1.033, "fk" to 1.185, "fd" to 1.448, "clutch" to 0.753, "plant" to 0.547, "defuse" to 0.164, "kast" to 0.992, "hs" to 1.022, "mk" to 1.012, "util" to 0.358)), // 447 random-hero lines
+            "flex|controller" to Cls(k = HAND_K.getValue("valorant|flex|controller"), d = 1.008, a = 1.100, stats = mapOf("dmg" to 1.086, "fk" to 0.945, "fd" to 0.750, "clutch" to 1.031, "plant" to 1.127, "defuse" to 0.995, "kast" to 1.009, "hs" to 1.080, "mk" to 1.118, "util" to 1.342)), // 447 random-hero lines
+            "flex|duelist" to Cls(k = HAND_K.getValue("valorant|flex|duelist"), d = 1.030, a = 1.120, stats = mapOf("dmg" to 1.137, "fk" to 1.071, "fd" to 0.433, "clutch" to 0.988, "plant" to 1.064, "defuse" to 1.292, "kast" to 1.007, "hs" to 1.127, "mk" to 1.250, "util" to 0.872)), // 641 random-hero lines
+            "flex|initiator" to Cls(k = HAND_K.getValue("valorant|flex|initiator"), d = 0.954, a = 0.775, stats = mapOf("dmg" to 0.767, "fk" to 0.929, "fd" to 1.713, "clutch" to 1.048, "plant" to 0.933, "defuse" to 0.920, "kast" to 0.986, "hs" to 0.785, "mk" to 0.624, "util" to 0.979)), // 465 random-hero lines
+            "flex|sentinel" to Cls(k = HAND_K.getValue("valorant|flex|sentinel"), d = 1.025, a = 1.013, stats = mapOf("dmg" to 1.033, "fk" to 1.185, "fd" to 1.448, "clutch" to 0.753, "plant" to 0.547, "defuse" to 0.164, "kast" to 0.992, "hs" to 1.022, "mk" to 1.012, "util" to 0.358)), // 447 random-hero lines
             "initiator|initiator" to Cls(k = 1.000, d = 1.000, a = 1.000, stats = mapOf("dmg" to 1.000, "fk" to 1.000, "fd" to 1.000, "clutch" to 1.000, "plant" to 1.000, "defuse" to 1.000, "kast" to 1.000, "hs" to 1.000, "mk" to 1.000, "util" to 1.000)), // 2000 random-hero lines
             "sentinel|sentinel" to Cls(k = 1.000, d = 1.000, a = 1.000, stats = mapOf("dmg" to 1.000, "fk" to 1.000, "fd" to 1.000, "clutch" to 1.000, "plant" to 1.000, "defuse" to 1.000, "kast" to 1.000, "hs" to 1.000, "mk" to 1.000, "util" to 1.000)), // 2000 random-hero lines
             "controller" to Cls(k = 1.015, d = 1.001, a = 1.022, stats = mapOf("dmg" to 1.019, "fk" to 0.994, "fd" to 0.995, "clutch" to 1.017, "plant" to 1.044, "defuse" to 0.998, "kast" to 1.002, "hs" to 1.018, "mk" to 1.033, "util" to 1.077)), // 2447 random-hero lines, all positions
