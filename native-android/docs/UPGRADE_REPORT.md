@@ -2791,7 +2791,8 @@ The full unit suite on `37a31f6` (16 December) failed three tests, all engine st
     | ×0.85 and 0.75, with the class weights below | 3.33 | 3.56 |
     | ×0.85 and 0.75, with the carry's threshold below instead | 3.30 | 3.66 |
 
-  * Kept, all together:
+  * Kept in `d764b79`, all together (the class weights and the carry's threshold changed again after the full suite on
+    `d764b79`; see the next section):
     * marksmen take the last hit more readily and mages less (`RoleMeta.classKill` 1.3 and 0.9, were 1.1 and 1.0);
     * mid's kill priority ×0.85 (`RoleMeta.MID_PRIO`);
     * a kill passes to a higher-priority teammate who helped a little more often (`MobaEngine.CREDIT` 0.75 in every
@@ -2820,6 +2821,87 @@ The full unit suite on `37a31f6` (16 December) failed three tests, all engine st
     * the team higher on Elo won 72–76 % of best-of-fives (70–75 %) and 76–78 % of best-of-threes (76–77 %).
   * The test now pools three worlds (about 760 leads) under the same 9 % limit: 6.5 % on `d764b79`.
 
+### The full suite on `d764b79`: kill shares and heroes without items (BC10, second part)
+
+The full unit suite on `d764b79` (16 December, 60 minutes) ran 247 tests, skipped 25 (opt-in probes) and failed two,
+both engine statistics. They are fixed in `fad1ab5`.
+
+* **One position took 39 % of its team's kills** in Honor of Kings (the farm lane) and Dota 2 (position 1);
+  `KillSpreadTest` allows 38 %. The meta's carry kept last hits until it had half of the team's kills, which was too
+  long.
+* **A Wild Rift support ended a 17-minute game with no item and 7,000 gold** (`ObjTallyTest` checks that every hero's
+  build is kept in the record). That support never died and never dropped low enough to go home.
+  * Heroes buy items only in their base (Dota 2 has a courier that delivers anywhere). They went home only when low on
+    health or mana, or when rich while their team was laning.
+  * New probe `ItemProbeTest` (`UEM_ITEMPROBE`, value = pairs of teams per game, default 40). Over full-engine league
+    series it counts the heroes who end a game with no item, with one item, or with at most two items in games of
+    15 minutes or more, by position. It writes `app/build/itemprobe.txt`.
+  * Before the change, on kill settings B below (about 70 games per MOBA, 3,580 hero-games):
+    * one hero ended with no item (an MLBB roamer who never died, with 6,078 gold);
+    * 58 ended with a single item, mostly Wild Rift supports (11), LoL supports (10) and Honor of Kings roamers (8);
+    * at most two items in games of 15+ minutes: Wild Rift supports 65 of 146, LoL supports 26 of 140, Honor of Kings
+      roamers 23 of 144.
+
+**Kill settings tried** (`RoleDeathsTest` and `KillSpreadTest`; mid's kill priority ×0.85 and kill credit 0.75 kept
+from `d764b79`):
+
+| | Marksmen / mages take the last hit | The carry keeps last hits up to | Result |
+| --- | --- | --- | --- |
+| A | 1.3 / 0.9 | 44 % of the team's kills | Dota 2 position 1 still 39 %; Dota 2 bot carry 9.23 kills a game against mid 9.93 (needs 95 %): fails |
+| B | 1.2 / 0.8 | 38 % (like everyone else) | passes. Largest shares: MLBB gold lane 32 %, Wild Rift dragon lane 34 %, HoK farm lane 35 %, LoL bot 35 %, Dota 2 position 1 36 %. Bot carry / mid: LoL 3.46 / 3.61, Dota 2 9.59 / 9.75 |
+| C | 1.1 / 0.75 | 38 % | Dota 2 9.02 against 9.63: fails |
+
+B is kept (`RoleMeta.CK_MM` 1.2, `RoleMeta.CK_MAGE` 0.8, `MobaEngine.HOG_CARRY` 0.38).
+
+**Shopping.** A hero who has been away from base for 180 seconds and can afford its next item now goes home to buy it,
+when no enemy is near, it has not fought for 8 seconds and its team is not taking or defending an objective
+(`MobaEngine.SHOP_AWAY`, tuning switch `UEM_SHOP_AWAY`). This does not apply in Dota 2, whose courier delivers
+anywhere.
+
+* With B and this rule, every engine test passed except `RoleDeathsTest`: LoL bot carries 3.29 kills a game against
+  mid 3.59.
+* With 240 and 300 seconds instead of 180: 3.29 / 3.52 and 3.32 / 3.65, also failing. The rule's timing was not the
+  cause: any engine change reshuffles this one-world sample of LoL games by a few per cent.
+
+**Bot-lane hybrids.** LoL's data lists Senna (Enchanter, Marksman) and Seraphine (Enchanter, Mage) as enchanters by
+their first class. When they played the bot carry, the engine treated them as supports: they passed kills to their
+teammates and had a support's kill priority.
+
+* New `RoleMeta.playFamily`: in the bot-side carry lane, a hero listed first as an enchanter, a tank or a fighter who
+  also has a damage dealer's class plays that class (marksman first, then mage, then assassin).
+* Used by the full engine, the quick model's class tables and the kill tests (`RoleDeathsTest`, `ClassKillsTest`,
+  `QuickTableProbeTest`).
+
+**Result on `fad1ab5`.** Twelve engine test classes passed: `BoxScoreTest`, `ClassKillsTest`, `ComebackProbeTest`,
+`FightOutcomeTest`, `ItemProbeTest`, `ItemsTest`, `KdaTest`, `KillSpreadTest`, `ObjTallyTest`, `PacingTest`,
+`QuickBoxScoreTest`, `RoleDeathsTest`.
+
+* `RoleDeathsTest`, kills a game, bot carry / mid:
+  * LoL 3.53 / 3.58. The bot carries were marksmen in 78 % of games (3.45 kills), assassins in 12 % (3.20) and mages
+    in 10 % (4.52).
+  * Dota 2 9.59 / 9.75; MLBB 4.31 / 3.38; Wild Rift 4.12 / 3.19; Honor of Kings 3.84 / 3.00.
+  * Series MVPs 16–27 % per position (Honor of Kings, 150 series: clash lane 27 %); game ratings 0.98–1.02 by
+    position.
+* `KillSpreadTest`, largest share of a team's kills on the full engine: MLBB gold lane 31 %, Wild Rift dragon lane
+  35 %, Honor of Kings farm lane 37 %, LoL bot 35 %, Dota 2 position 1 36 %.
+* `ItemProbeTest` (3,520 hero-games):
+  * no hero ended without an item;
+  * 3 ended with a single item (58 before);
+  * at most two items in games of 15+ minutes: Wild Rift supports 41 of 136, LoL supports 15 of 142, Honor of Kings
+    roamers 23 of 140, MLBB roamers 0.
+  * Average game lengths there: MLBB 17.6, Wild Rift 21.4, Honor of Kings 19.1, LoL 39.0, Dota 2 42.3 minutes.
+* `FightOutcomeTest`, winners' deaths / losers': MLBB 0.65, Wild Rift 0.55, Honor of Kings 0.68, LoL 0.68, Dota 2
+  0.59.
+* `ComebackProbeTest` (three worlds): 51 of 772 two-game leads reversed (6.6 %). In LoL the team higher on Elo won
+  71.8–75.1 % of best-of-fives and 76.5–77.7 % of best-of-threes.
+
+**Found and not changed: where heroes may shop.** Mobile Legends and Honor of Kings let players buy items anywhere on
+the map ([MLBB App Store listing](https://apps.apple.com/la/app/id1160056295),
+[Honor of Kings launch guide](https://itemlevel.net/honor-of-kings-everything-you-need-to-know-about-global-launch-guide)).
+Wild Rift and LoL need the base. The engine still makes MLBB and Honor of Kings heroes buy in base and go home to
+shop. Changing it touches gold, fights and kill shares in two games, so it needs a full round of engine tests; it is
+listed in `docs/KNOWN_ISSUES.md`.
+
 ### Tests and builds
 
 * **Full unit suite on `37a31f6`** (16 December, 58 minutes): 247 tests, 25 skipped (opt-in probes), 3 failed: the
@@ -2829,7 +2911,9 @@ The full unit suite on `37a31f6` (16 December) failed three tests, all engine st
   * `RoleDeathsTest`, `ClassKillsTest` and `ComebackProbeTest` pass;
   * on the same kill settings with the old momentum, `FightOutcomeTest` (winners' deaths / losers' 0.54–0.68),
     `BoxScoreTest` and `QuickBoxScoreTest` passed as well.
-* **Full unit suite on `d764b79`:** started on 16 December; see `docs/HANDOVER.md` §5 for the result.
+* **Full unit suite on `d764b79`** (16 December, 60 minutes): 247 tests, 25 skipped, 2 failed (`KillSpreadTest`,
+  `ObjTallyTest`); fixed in `fad1ab5` (section above).
+* **On `fad1ab5`:** the twelve engine test classes listed in the section above pass (run together, 16 December).
 * **APKs from `d764b79`:** release 9.0 MB, debug 24.7 MB (the same sizes as `37a31f6`'s to the byte because of the
   archive's padding; the new code is in them: its `classes.dex` differs). Same signing key, checked with `apksigner`;
   sent in the chat. No GitHub release (refused for this session type).

@@ -91,10 +91,12 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
   `ui/LegacyFilterShotTest`); reset it in an `@After`.
 * **Probes** are tests that measure something and are skipped unless an environment variable is set
   (`Assume.assumeTrue(System.getenv("UEM_…") != null)`); examples: `UEM_FARM=1 … FarmDiagTest`,
-  `UEM_DAYPROBE=150 … DayPhaseProbeTest`, `UEM_BOTSCAN=1 … BotMetaScanProbeTest`, `UEM_DYN=1 … DynastyProbeTest`.
+  `UEM_DAYPROBE=150 … DayPhaseProbeTest`, `UEM_BOTSCAN=1 … BotMetaScanProbeTest`, `UEM_DYN=1 … DynastyProbeTest`,
+  `UEM_ITEMPROBE=30 … ItemProbeTest` (heroes who end games with few items).
   Their results are written under `app/build/` (the tests' working directory is `app/`).
-* Some knobs can be overridden for a test run with environment variables (`UEM_ROLE_META`, `UEM_META_PREF`, …;
-  see the `@JvmField var` constants in `sim/Draft.kt`, `titles/RoleMeta.kt`, `sim/Context.kt`).
+* Some knobs can be overridden for a test run with environment variables (`UEM_ROLE_META`, `UEM_META_PREF`,
+  `UEM_CK_MM`, `UEM_HOG_CARRY`, `UEM_SHOP_AWAY`, …; see the `@JvmField var` constants in `sim/Draft.kt`,
+  `titles/RoleMeta.kt`, `sim/Context.kt`, `sim/MobaEngine.kt`).
 * The last full-suite results are recorded in `native-android/docs/QA_RESULTS.md` and in each follow-up of
   `native-android/docs/UPGRADE_REPORT.md`. As of the Forty-fifth follow-up (9 Dec 2026): 235 tests, 21 skipped
   probes, no failures, 43 minutes. Later runs are recorded in `docs/HANDOVER.md` and the session reports.
@@ -104,7 +106,7 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 | Change | Run at least |
 | --- | --- |
 | Draft, metas, patches | `MetaTest`, `DraftVarietyTest`, `DraftAdaptTest`, `PickVarietyTest` |
-| MOBA engine | `MobaBalanceTest`, `BoxScoreTest`, `FightOutcomeTest`, `KillSpreadTest`, `ClassKillsTest`, `RoleDeathsTest` |
+| MOBA engine | `MobaBalanceTest`, `BoxScoreTest`, `FightOutcomeTest`, `KillSpreadTest`, `ClassKillsTest`, `RoleDeathsTest`, `ObjTallyTest`, `ComebackProbeTest` |
 | Shooters | `ShooterBalanceTest`, `ShooterMapsTest`, `MapTest` |
 | Nations, naturalisation | `NationsTest`, `ClubCountryTest`, `ImportRulesTest` |
 | Saves, model fields | `SaveTest`, `SaveFormatTest`, `MigrationTest`, `OldSaveFixtureTest`, `SaveRecoveryTest`, `CompactTest` |

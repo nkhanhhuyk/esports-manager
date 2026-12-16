@@ -10,7 +10,14 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
-Nothing yet.
+* **Kills by position**: no position takes more than 38 % of its team's kills any more (the carry took 39 % in Honor
+  of Kings and Dota 2). Marksmen still take the last hit more readily than mages, a little less than in the previous
+  build, and the meta's carry starts leaving kills to teammates at the same share as everyone else.
+* **Heroes buy their items**: a hero who has been away from base for three minutes and can afford their next item now
+  goes home to buy it when nothing is happening around them. Before, a support who never died or dropped low could end
+  a game with no item (a Wild Rift support finished a 17-minute game with 7,000 gold and an empty inventory).
+* **Senna and Seraphine in the bot lane** count as the team's marksman or mage. They were treated as supports there
+  (by their first class) and passed their kills to teammates.
 
 ## Build: 16 Dec 2026 (commit `d764b79`)
 

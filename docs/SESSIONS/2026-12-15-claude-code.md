@@ -13,6 +13,8 @@ Commits:
 * `643b40c`: GOAT and Hall of Fame filter.
 * `37a31f6`: academies, plus the batch's measurements.
 * `d764b79` (16 Dec): the full suite's three failures (kill order, reverse sweeps, VALORANT flex kills).
+* `fad1ab5` (16 Dec): the full suite's two failures on `d764b79` (one position's share of kills, a hero who ended a
+  game with no item), and bot-lane hybrids such as Senna counted as carries.
 * Later commits change docs only.
 
 ## Asked for
@@ -76,6 +78,13 @@ Numbers for each item are in `native-android/docs/UPGRADE_REPORT.md`, forty-sixt
     95 %; Dota 2 9.91 against 9.24).
   * Series momentum 2 % a game of lead: 6.7 % of 2-0 leads reversed over four simulated seasons (7.8 % before).
   * VALORANT's hand-set flex kill multipliers are protected from table re-measurements.
+* **BC10, second part:** the two failures of the full suite on `d764b79`.
+  * No position takes more than 38 % of its team's kills (31–37 % on `fad1ab5`): marksmen take the last hit at 1.2 and
+    mages at 0.8, and the meta's carry passes last hits above 38 % of the team's kills like everyone else.
+  * Heroes away from base for three minutes who can afford their next item go home to buy it when it is safe. No hero
+    ends a game without an item in `ItemProbeTest` (one in 3,580 before), and 3 end with a single item (58 before).
+  * Senna and Seraphine (enchanters by their first class) count as the marksman or mage they are when they play the
+    bot carry (`RoleMeta.playFamily`). Without this, LoL's bot carries fell below mid's kills again.
 
 ## Not done or blocked
 
@@ -84,6 +93,10 @@ Numbers for each item are in `native-android/docs/UPGRADE_REPORT.md`, forty-sixt
 * Open problems from this batch: academy build-up between windows, the Honor of Kings farm gap, winners' deaths a
   little above pro games, the quick model's 10 Dec kill shares and LoL's narrow pass of the kill order
   (`docs/KNOWN_ISSUES.md`).
+* Found on 16 Dec and not changed (also in `docs/KNOWN_ISSUES.md`):
+  * Mobile Legends and Honor of Kings let players buy items anywhere, but the engine makes their heroes go home to buy;
+  * supports still end some mid-length games with at most two items (Wild Rift 30 % of games of 15+ minutes);
+  * LoL league games average 39 minutes on the full engine (pro play about 32).
 
 ## Tests actually run
 
@@ -103,4 +116,11 @@ Numbers for each item are in `native-android/docs/UPGRADE_REPORT.md`, forty-sixt
   momentum 1 %, 2 % and 3 %.
 * **On `d764b79`:** `RoleDeathsTest`, `ClassKillsTest`, `ComebackProbeTest` pass; `FightOutcomeTest`, `BoxScoreTest`,
   `QuickBoxScoreTest` passed on the same kill settings with the old momentum. Both APKs of `d764b79` sent in the chat.
-* **Full unit suite on `d764b79`:** see `docs/HANDOVER.md` §5.
+* **Full unit suite on `d764b79`** (60 minutes): 247 tests, 25 skipped, 2 failed (`KillSpreadTest`, `ObjTallyTest`;
+  fixed in `fad1ab5`).
+* **BC10 second part, measurements:** three kill settings on `RoleDeathsTest` and `KillSpreadTest`; `ItemProbeTest`
+  before and after the shopping rule; the rule at 180, 240 and 300 seconds; then the twelve engine test classes
+  together on the final code (`BoxScoreTest`, `ClassKillsTest`, `ComebackProbeTest`, `FightOutcomeTest`,
+  `ItemProbeTest`, `ItemsTest`, `KdaTest`, `KillSpreadTest`, `ObjTallyTest`, `PacingTest`, `QuickBoxScoreTest`,
+  `RoleDeathsTest`): all passed.
+* **Full unit suite on `fad1ab5`:** see `docs/HANDOVER.md` §5.
