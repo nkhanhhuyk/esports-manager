@@ -138,11 +138,12 @@ fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, wei
     val go = Links.go
     val spans = remember(text, w) { if (w == null || go == null) emptyList() else Links.find(w, text) }
     if (spans.isEmpty()) { Text(text, color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = modifier); return }
+    val linkStyle = if (arena) TextLinkStyles(SpanStyle(color = Ui.accent2)) else LINK_STYLE
     val s: AnnotatedString = buildAnnotatedString {
         var at = 0
         for ((a, b, t) in spans) {
             if (a > at) append(text.substring(at, a))
-            withLink(LinkAnnotation.Clickable("l$a", LINK_STYLE) { Links.go?.invoke(t.screen) }) { append(text.substring(a, b)) }
+            withLink(LinkAnnotation.Clickable("l$a", linkStyle) { Links.go?.invoke(t.screen) }) { append(text.substring(a, b)) }
             at = b
         }
         if (at < text.length) append(text.substring(at))

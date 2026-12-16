@@ -44,7 +44,7 @@ fun PerfLogCard(vm: GameVm) {
     val saver = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")) { uri -> if (uri != null) vm.exportPerfLog(uri) }
     Card("Performance log") {
-        Muted("For reporting heat or lag from your phone. While recording, the game notes how long each simulated day takes and the rest after it, the phone's thermal status and throttling forecast, the battery temperature, processor and memory use, and how smoothly the screen draws. It changes nothing in the game, and the log stays on the phone until you share it.", 11)
+        Instructions("For reporting heat or lag from your phone. While recording, the game notes how long each simulated day takes and the rest after it, the phone's thermal status and throttling forecast, the battery temperature, processor and memory use, and how smoothly the screen draws. It changes nothing in the game, and the log stays on the phone until you share it.", 11)
         Gap(6)
         Tabs(listOf("Off", "Recording"), if (on) 1 else 0) { on = it == 1; PerfLog.setOn(ctx, on) }
         Gap(6)
@@ -54,7 +54,7 @@ fun PerfLogCard(vm: GameVm) {
             TextButton(onClick = { saver.launch("esports-manager-performance-${java.time.LocalDate.now()}.csv") }) { Text("Save as file…", color = Ui.accent) }
             TextButton(onClick = { PerfLog.clear(ctx); refresh++ }) { Text("Clear", color = Ui.muted) }
         }
-        Muted("The 15-minute test: charge to at least half and unplug; close other apps; leave Simulation speed on Auto; switch Recording on. In a career, simulate a few months (Sim to a date) for 10 minutes with the screen on, opening a few screens while it runs, then 3 more minutes with the screen off. Stop, then Share summary or Save as file and send it. Running it again on Full speed shows the difference.", 10)
+        Instructions("The 15-minute test: charge to at least half and unplug; close other apps; leave Simulation speed on Auto; switch Recording on. In a career, simulate a few months (Sim to a date) for 10 minutes with the screen on, opening a few screens while it runs, then 3 more minutes with the screen off. Stop, then Share summary or Save as file and send it. Running it again on Full speed shows the difference.", 10)
     }
 }
 

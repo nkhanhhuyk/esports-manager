@@ -266,7 +266,7 @@ private fun StartLayout(content: @Composable (Boolean) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         val split = arena && maxWidth >= 700.dp
         Row(Modifier.fillMaxSize()) {
-            if (split) ArenaCover(Modifier.fillMaxHeight().width(maxWidth * 0.42f).padding(10.dp), true)
+            if (split) ArenaCover(Modifier.fillMaxHeight().width(this@BoxWithConstraints.maxWidth * 0.42f).padding(10.dp), true)
             Box(Modifier.weight(1f)) { content(split) }
         }
     }
@@ -487,7 +487,7 @@ internal fun QuickActions(vm: GameVm, w: World, spectator: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     if (arena) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
-            for (group in items.chunked(if (maxWidth >= 660.dp) 8 else 4)) {
+            for (group in items.chunked(if (this@BoxWithConstraints.maxWidth >= 660.dp) 8 else 4)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (s in group) Column(Modifier.weight(1f).clip(Ui.shape).background(Ui.card)
                         .clickable { vm.go(s.screen) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -832,7 +832,7 @@ fun rememberInt(v: Int) = remember { mutableIntStateOf(v) }
 fun SpeedSetting(vm: GameVm) {
     var mode by remember { mutableStateOf(vm.speedMode()) }
     Text("Simulation speed", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-    Muted("Auto (recommended) uses half of the CPU cores and slows down by itself when the phone warms up: fewer cores and short rests between days, before the phone has to throttle. Full speed uses every core (fastest; slows down only when the phone is very hot). Cool uses two cores and rests after every day (slowest, coolest, easiest on the battery). The results are the same in every mode. A cooler phone also comes from Simulation detail: Fast.", 11)
+    Instructions("Auto (recommended) uses half of the CPU cores and slows down by itself when the phone warms up: fewer cores and short rests between days, before the phone has to throttle. Full speed uses every core (fastest; slows down only when the phone is very hot). Cool uses two cores and rests after every day (slowest, coolest, easiest on the battery). The results are the same in every mode. A cooler phone also comes from Simulation detail: Fast.", 11)
     val modes = listOf("auto", "full", "cool")
     Tabs(listOf("Auto", "Full speed", "Cool"), modes.indexOf(mode).coerceAtLeast(0)) { mode = modes[it]; vm.setSpeedMode(mode) }
 }

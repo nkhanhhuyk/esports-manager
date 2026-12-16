@@ -3,6 +3,8 @@ package dev.uem.em.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import dev.uem.em.TestData
@@ -71,7 +73,16 @@ class ScreenshotWideTest {
             shot("start")
             rule.runOnIdle { vm.back() }
         }
-        for ((name, s) in screens) { rule.runOnIdle { vm.tab(s) }; shot(name) }
+        for ((name, s) in screens) {
+            rule.runOnIdle { vm.tab(s) }
+            shot(name)
+            if (arena && name == "player") {
+                for (tag in listOf("arena:summary", "arena:details")) {
+                    val pane = rule.onNodeWithTag(tag)
+                    if (prefix == "cover-port") pane.assertDoesNotExist() else pane.assertIsDisplayed()
+                }
+            }
+        }
         if (arena && !light) {
             rule.runOnIdle { vm.tab(Screen.Squad) }
             shot("squad")

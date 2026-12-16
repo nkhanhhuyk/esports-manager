@@ -9,7 +9,9 @@ OpenAI Codex on `codex/ui3-arena` from `6ec44e4`. The owner wants two installs, 
 Same game and data with independent app storage. Claude Code builds and signs both in its original environment.
 See BUILD_AND_TEST. The release and Arena manifests resolve to different names, icons and IDs. Arena.kt, App.kt, Common.kt,
 Detail.kt and ScreensMain.kt add an adaptive shell, title, dashboard and shared styles. Player, team, staff,
-event, match, squad and Settings pages use two scrollable panes where space permits. Screen tests pending. The previous report is preserved below.
+event, match, squad and Settings pages use two scrollable panes where space permits. Base Arena build passed FitColumnsTest (2) and SaveBindingTest (1) before the design changes.
+The first design compile found three nested width references. Fixed those, extended the adaptive pages
+and queued a repeat with UI coverage. No APK or device check. The previous report is preserved below.
 
 ## Header
 

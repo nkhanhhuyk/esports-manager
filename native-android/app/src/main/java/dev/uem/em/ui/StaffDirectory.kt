@@ -55,7 +55,7 @@ fun StaffDirectoryScreen(vm: GameVm, w: World) {
         }.sortedByDescending { it.quality }.take(400)
             .map { s -> StaffRow(s, Staffing.honours(w, s, idx).count { it.trophy }) }.toList()
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("${rows.size}${if (rows.size == 400) "+" else ""} staff match · head coaches, assistants, draft and positional coaches, analysts, scouts, performance and organisation staff", 12)
@@ -70,6 +70,7 @@ fun StaffDirectoryScreen(vm: GameVm, w: World) {
                 Select("Show", DIR_STATUS, status) { status = it }
             }
         }
+    }) {
         if (rows.isEmpty()) item { Card { Muted("Nobody matches.") } }
         lazySortTable(table, rows, listOf(
             SCol<StaffRow>("Name", 150.dp, false) { r -> Row(verticalAlignment = Alignment.CenterVertically) { StaffPic(r.s, 20.dp); Spacer(Modifier.width(4.dp)); flag(r.s.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); Spacer(Modifier.width(3.dp)) }; StaffChip(r.s, vm) } },

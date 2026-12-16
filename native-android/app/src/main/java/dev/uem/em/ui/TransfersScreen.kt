@@ -120,7 +120,7 @@ fun TransfersScreen(vm: GameVm, w: World) {
             true
         }.sortedWith(compareByDescending<Transfer> { it.day }.thenByDescending { it.fee }).toList()
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item { Tabs(titles.map { it?.let { id -> Catalogue.get(id).short } ?: "All" }, titles.indexOf(title).coerceAtLeast(0)) { title = titles[it] } }
         item {
             FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
@@ -137,6 +137,7 @@ fun TransfersScreen(vm: GameVm, w: World) {
                 Muted("${rows.size} moves · $moved between clubs · $freeIn free agents signed · $out to free agency (contracts ended or released)", 12)
             }
         }
+    }) {
         if (rows.isEmpty()) item { Card { Muted(if (w.transfers.isEmpty()) "No moves yet: the transfer history fills in as the seasons are played." else "No moves match.") } }
         items(rows) { x -> TransferRow(vm, w, x, showTitle = title == null) }
         item { Gap(24) }

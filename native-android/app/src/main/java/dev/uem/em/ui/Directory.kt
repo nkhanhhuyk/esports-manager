@@ -55,7 +55,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
     var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("Your divisions and every active team", 12)
@@ -72,6 +72,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
                 Muted("following ${w.followed.size}", 11)
             }
         }
+    }) {
         if (mode == 0) {
             val mine = w.teams.filter { w.isUserTeam(it.id) && (title == null || it.titleId == title) }
             if (mine.isNotEmpty()) item {
@@ -136,7 +137,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
                 (q.isBlank() || it.handle.contains(q, true) || "${it.first} ${it.last}".contains(q, true))
         }.sortedByDescending { it.ca }.take(400).toList()
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -154,6 +155,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
                 Select("Age", listOf("any", "≤19", "≤21", "≤23", "≤26", "≤30"), maxAge) { maxAge = it }
             }
         }
+    }) {
         lazySortTable(table, list, listOf(
                     SCol<Player>("✓", 30.dp, false) { p -> Text(if (p.id in sel) "☑" else "☐", color = if (p.id in sel) Ui.accent else Ui.muted, fontSize = 15.sp, modifier = Modifier.clickable { if (p.id in sel) sel.remove(p.id) else { sel.add(p.id); if (sel.size > 2) sel.removeAt(0) } }) },
                     SCol("Player", 130.dp, false) { p -> Row(verticalAlignment = Alignment.CenterVertically) { natFlags(p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(p, vm, 20.dp) } },

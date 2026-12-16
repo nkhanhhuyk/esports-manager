@@ -110,7 +110,20 @@ internal fun ViewerLayout(header: @Composable ColumnScope.() -> Unit, map: @Comp
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val W = maxWidth; val H = maxHeight
         val wide = W >= 560.dp && W > H * 0.85f
-        if (!wide) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { header(); map(); rest() }
+        if (arena && W >= 720.dp && H >= 300.dp) {
+            // Leave space for the controls and inventory on the inner screen. A short cover keeps
+            // the square map as large as the window permits, while the scoreboard scrolls beside it.
+            val side = minOf(H, W - 360.dp, W * 0.58f)
+            Row(Modifier.fillMaxSize()) {
+                if (H - side >= 144.dp) {
+                    Column(Modifier.width(side).fillMaxHeight().verticalScroll(rememberScrollState())) { header(); map() }
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { rest() }
+                } else {
+                    Box(Modifier.width(side).fillMaxHeight(), contentAlignment = Alignment.Center) { map() }
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { header(); rest() }
+                }
+            }
+        } else if (!wide) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { header(); map(); rest() }
         else if (W * 0.6f >= H) Row(Modifier.fillMaxSize()) {
             // Very wide: the map is as tall as the screen.
             Box(Modifier.fillMaxHeight().width(H)) { map() }

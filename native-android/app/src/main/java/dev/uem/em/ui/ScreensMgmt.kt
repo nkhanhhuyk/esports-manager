@@ -309,13 +309,12 @@ fun MarketScreen(vm: GameVm, w: World) {
     var staffRole by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var staffStatus by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var staffQ by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = controls@{
         item { Tabs(listOf("Players", "Staff"), mode) { mode = it; MarketMode.mode = it } }
         if (mode == 1) {
             item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
             item { Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Muted("Free agents sign at once; staff under contract need their club to accept compensation. Former and retired coaches are free agents. Coaching roles are for one game; support and organisation roles work in any.", 11) } }
-            staffMarket(vm, w, title, staffTable, staffRole, staffStatus, staffQ, { staffRole = it }, { staffStatus = it }, { staffQ = it })
-            return@LazyColumn
+            return@controls
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -334,8 +333,13 @@ fun MarketScreen(vm: GameVm, w: World) {
         }
         item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it]; role = null } }
         item { Tabs(MARKET_TABS.mapIndexed { i, l -> when (i) { 2 -> "$l (${w.shortlist.size})"; 4 -> "$l ($pendingIn)"; else -> l } }, tab) { tab = it } }
-        if (tab == 4) { item { OffersList(vm, w) }; return@LazyColumn }
-        if (tab == 5) { item { TransferHistory(vm, w, title) }; return@LazyColumn }
+    }) results@{
+        if (mode == 1) {
+            staffMarket(vm, w, title, staffTable, staffRole, staffStatus, staffQ, { staffRole = it }, { staffStatus = it }, { staffQ = it })
+            return@results
+        }
+        if (tab == 4) { item { OffersList(vm, w) }; return@results }
+        if (tab == 5) { item { TransferHistory(vm, w, title) }; return@results }
         item { Tabs(listOf("All roles") + t.lineupRoles.map { it.short }, if (role == null) 0 else t.lineup.indexOf(role) + 1) { role = if (it == 0) null else t.lineup[it - 1] } }
         item {
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -595,7 +599,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
     val org = w.orgs[w.userOrg]
     val b = Economy.monthly(w, org)
     val prizes = org.ledger.filter { it.kind == "prize" }.sumOf { it.amount }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Muted("${org.name} — organisation-wide accounts", 12)
@@ -609,6 +613,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
                 Tile("Months in the red", "${org.months.count { it.balance < 0 }}", "of ${org.months.size}"),
             ))
         }
+    }) {
         item { CommercialCard(vm, w, org) }
         item {
             for ((label, map, col) in listOf(Triple("Revenue breakdown (projected month)", b.revenue, Ui.win), Triple("Expenditure breakdown (projected month)", b.expenses, Ui.loss))) {

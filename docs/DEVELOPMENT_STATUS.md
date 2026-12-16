@@ -7,7 +7,8 @@ both APKs built and sent; see `docs/CHANGELOG.md`). Update it when a batch is fi
 
 From `6ec44e4`, original and Arena share every route, save format and game system. The original release
 manifest still uses dev.uem.em. Arena uses dev.uem.em.arena with its own launcher resources. Checked both
-merged manifests. ScreenshotWideTest now covers 400×920, 920×400, 860×946 and 946×860 dp. UI runs pending.
+merged manifests. ScreenshotWideTest now covers 400×920, 920×400, 860×946 and 946×860 dp. Base checks passed 3/3 in 9m44. The first UI compile failed with three ambiguous
+BoxWithConstraints width references in Arena and ScreensMain. Fixed using explicit receivers. Retest pending.
 
 ## Overall
 

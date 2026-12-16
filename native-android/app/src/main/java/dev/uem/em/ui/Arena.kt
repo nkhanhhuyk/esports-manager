@@ -185,7 +185,7 @@ internal fun DetailPage(summary: LazyListScope.() -> Unit, details: LazyListScop
     val secondary = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 720.dp) Row(Modifier.fillMaxSize()) {
-            val width = (maxWidth * 0.43f).coerceIn(330.dp, 420.dp)
+            val width = (this@BoxWithConstraints.maxWidth * 0.43f).coerceIn(330.dp, 420.dp)
             LazyColumn(Modifier.fillMaxHeight().width(width).testTag("arena:summary"), state = primary,
                 contentPadding = PaddingValues(vertical = 6.dp), content = summary)
             Box(Modifier.fillMaxHeight().width(1.dp).background(Ui.line))

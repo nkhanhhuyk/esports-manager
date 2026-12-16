@@ -78,7 +78,9 @@ fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
     var revealed by androidx.compose.runtime.saveable.rememberSaveable(live.game) { androidx.compose.runtime.mutableStateOf(false) }
     val shown = s.wins.copyOf().also { wn -> val g = live.game; if (live.stage == "watch" && !revealed && g != null && wn[g.winner] > 0) wn[g.winner]-- }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(Ui.card).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(Ui.card).arenaLines(Ui.accent)
+            .padding(horizontal = 12.dp, vertical = if (arena) 4.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (arena) { ArenaSlash(); HGap(8) }
             Column(Modifier.weight(1f)) {
                 Text("${s.teams[0].short} ${shown[0]} - ${shown[1]} ${s.teams[1].short}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Muted("${s.comp.name} · Bo${s.f.bestOf}${if (s.fearlessMode != "none") " · " + dev.uem.em.comp.Fearless.LABEL[s.fearlessMode] else ""}${if (live.spectator) " · watching" else ""}${if (live.resumed) " · resumed" else ""}")

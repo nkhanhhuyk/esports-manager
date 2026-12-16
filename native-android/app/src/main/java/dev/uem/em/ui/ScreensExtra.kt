@@ -54,7 +54,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
     val upcoming = w.fixtures.filter { !it.done && (it.a in ids || it.b in ids) }.sortedBy { it.day }.take(80)
     val recent = w.fixtures.filter { it.done && (it.a in ids || it.b in ids) }.sortedByDescending { it.day }.take(40)
     var monthOffset by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("${upcoming.size} upcoming · ${recent.size} recent", 12)
@@ -93,6 +93,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
                 }
             }
         }
+    }) {
         if (upcoming.isEmpty()) item { Card { Muted("Nothing scheduled yet: competitions add their matches as they start.") } }
         for ((day, list) in upcoming.groupBy { it.day }) {
             item(key = "ud$day") { Text(when (day - w.day) { 0 -> "Today"; 1 -> "Tomorrow"; else -> Dates.format(day, true) }, color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 8.dp)) }
@@ -111,7 +112,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
         item { AppearanceCard(vm) }
         item {
             Card("Simulation detail") {
-                Muted("Full: every match in the world on the full match engines, Nations Cup qualifiers included (most detailed, slowest, warmest). Balanced (default): the top leagues of the games you manage or follow and every international event on the full engines; second-tier leagues (Challengers, academies), the other games' regular leagues and Nations Cup qualifiers on a quick model. Fast: the quick model for everything else. In every mode your and followed teams' matches, World Championships, international events and league finals use the full engines, and matches you watch live play on the 2D engines. No mode keeps 2D replays.", 11)
+                Instructions("Full: every match in the world on the full match engines, Nations Cup qualifiers included (most detailed, slowest, warmest). Balanced (default): the top leagues of the games you manage or follow and every international event on the full engines; second-tier leagues (Challengers, academies), the other games' regular leagues and Nations Cup qualifiers on a quick model. Fast: the quick model for everything else. In every mode your and followed teams' matches, World Championships, international events and league finals use the full engines, and matches you watch live play on the 2D engines. No mode keeps 2D replays.", 11)
                 val modes = listOf("full", "balanced", "fast")
                 Tabs(listOf("Full", "Balanced", "Fast"), modes.indexOf(w.simDetail).coerceAtLeast(0)) { w.simDetail = modes[it]; vm.edit() }
                 Gap(8)
@@ -143,7 +144,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
                     Muted(label, 12)
                 }
                 Gap(6)
-                Muted("Change job (the club's staff take over what you no longer control):", 11)
+                Instructions("Change job (the club's staff take over what you no longer control):", 11)
                 Tabs(listOf("Coach & GM", "Head coach", "General manager", "Sporting director", "Owner", "Commissioner"), R.IDS.indexOf(w.role).coerceAtLeast(0)) {
                     w.role = R.IDS[it]
                     if (!R.hasBoard(w)) w.board = null else if (w.board == null) dev.uem.em.mgmt.Career.setupBoard(w)
@@ -154,7 +155,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
         if (w.userOrg >= 0) item {
             Card("Delegation") {
                 val R = dev.uem.em.mgmt.Roles
-                Muted("Hand any area you control to your staff. Areas outside your job are always run by the staff.", 11)
+                Instructions("Hand any area you control to your staff. Areas outside your job are always run by the staff.", 11)
                 Gap(4)
                 for (a in R.AREAS) {
                     val allowed = R.can(w, a.perm)
@@ -172,45 +173,45 @@ fun SettingsScreen(vm: GameVm, w: World) {
                         })
                     }
                 }
-                Muted("On = staff handle it. When you simulate several seasons at once the staff run every area until it ends.", 10)
+                Instructions("On = staff handle it. When you simulate several seasons at once the staff run every area until it ends.", 10)
             }
         }
         item {
             val exporter = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip")) { uri -> if (uri != null) vm.exportSave(uri) }
             Card("Back up this career") {
-                Muted("Exports the save and its box scores / replays as one file (with checksums) that you can keep or move to another phone; import it from the title screen. Useful before reinstalling or updating the app.", 11)
+                Instructions("Exports the save and its box scores / replays as one file (with checksums) that you can keep or move to another phone; import it from the title screen. Useful before reinstalling or updating the app.", 11)
                 TextButton(onClick = { exporter.launch("${w.name.replace(Regex("[^A-Za-z0-9_-]"), "_")}-S${w.season}.uemsave.zip") }) { Text("Export save…", color = Ui.accent) }
             }
         }
         item {
             Card("2D matches") {
-                Muted("No 2D replays are kept, to save storage and memory: matches are simulated exactly as before (the same engines; Simulation detail above chooses which use the full ones), but only their box scores, drafts and statistics are stored. To see a match on the 2D engine, watch it live (Watch, or a fixture's Watch live); its replay goes when you leave the result screen. Replays saved before this change go when this season ends (Save old box scores below), or now:", 11)
+                Instructions("No 2D replays are kept, to save storage and memory: matches are simulated exactly as before (the same engines; Simulation detail above chooses which use the full ones), but only their box scores, drafts and statistics are stored. To see a match on the 2D engine, watch it live (Watch, or a fixture's Watch live); its replay goes when you leave the result screen. Replays saved before this change go when this season ends (Save old box scores below), or now:", 11)
                 TextButton(onClick = { vm.deleteAllReplays() }) { Text("Delete all stored 2D replays now", color = Ui.accent) }
                 if (w.userOrg < 0) {
                     Gap(6)
                     Tabs(listOf("Stop before followed teams play", "Do not stop"), if (w.stopForFollowed) 0 else 1) { w.stopForFollowed = it == 0; vm.edit() }
-                    Muted("Stopping lets you watch your followed teams' matches live.", 10)
+                    Instructions("Stopping lets you watch your followed teams' matches live.", 10)
                 }
             }
         }
         item {
             Card("Difficulty") {
                 Tabs(listOf("Easy", "Normal", "Hard"), listOf("easy", "normal", "hard").indexOf(w.difficulty).coerceAtLeast(0)) { w.difficulty = listOf("easy", "normal", "hard")[it]; vm.edit() }
-                Muted("Easy: 25% more income and a more patient board. Hard: 15% less income and a stricter board.")
+                Instructions("Easy: 25% more income and a more patient board. Hard: 15% less income and a stricter board.")
             }
         }
         item {
             Card("Autosave") {
                 val opts = listOf("advance" to "Every change and every Continue", "off" to "Off")
                 Tabs(opts.map { it.second }, if (w.autosave == "off") 1 else 0) { w.autosave = opts[it].first; vm.edit() }
-                Muted("Every change you make (signings, lineups, tactics, settings, staff…) is saved a few seconds later — at most every 15 seconds, so several quick changes go in one save — and every Continue saves when it ends, whatever its length (a day, a month, to a date, seasons, infinite); long runs also save every two months (three on endless and multi-season runs) and at each season's end. The game also saves when you leave the app.")
+                Instructions("Every change you make (signings, lineups, tactics, settings, staff…) is saved a few seconds later — at most every 15 seconds, so several quick changes go in one save — and every Continue saves when it ends, whatever its length (a day, a month, to a date, seasons, infinite); long runs also save every two months (three on endless and multi-season runs) and at each season's end. The game also saves when you leave the app.")
             }
         }
         item { BoxScoreSettings(vm, w) }
         item { AiPicturesCard(vm, w) }
         item {
             Card("Pictures offline") {
-                Muted("Pictures you have seen stay on the phone (up to 400 MB). Download them all now to see them without internet:", 11)
+                Instructions("Pictures you have seen stay on the phone (up to 400 MB). Download them all now to see them without internet:", 11)
                 val mine = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it].titleId }?.toSet() ?: w.followed.mapNotNull { w.teams.getOrNull(it)?.titleId }.toSet()
                 Row {
                     if (mine.isNotEmpty()) androidx.compose.material3.TextButton(onClick = { vm.downloadPictures(mine) }) { Text("My games", color = Ui.accent) }
@@ -221,13 +222,13 @@ fun SettingsScreen(vm: GameVm, w: World) {
         item {
             Card("Pictures") {
                 Tabs(listOf("Online pictures on", "Off (badges only)"), if (Pics.online) 0 else 1) { Pics.online = it == 0; vm.setPicturesOnline(it == 0); vm.touch() }
-                Muted("Pictures load from their owners' servers; without a connection the game shows its own badges.")
+                Instructions("Pictures load from their owners' servers; without a connection the game shows its own badges.")
             }
         }
         item {
             Card("Faces") {
                 Tabs(FaceArt.MODE_LABELS, FaceArt.MODES.indexOf(FaceArt.mode).coerceAtLeast(0)) { vm.setFaceMode(FaceArt.MODES[it]) }
-                Muted("Players and staff without a photo get cartoon faces made on the phone with facesjs (the zengm face editor's faces), without internet: a face of their own, in their club's colours and shirt, that changes as they age. Photos, else faces (the default): real players and coaches keep their photos. Faces for all: cartoon faces instead of photos. Painted: the painted portraits of earlier versions. Tap the picture of someone without a photo on their page to change their face or bring one from the zengm face editor.", 11)
+                Instructions("Players and staff without a photo get cartoon faces made on the phone with facesjs (the zengm face editor's faces), without internet: a face of their own, in their club's colours and shirt, that changes as they age. Photos, else faces (the default): real players and coaches keep their photos. Faces for all: cartoon faces instead of photos. Painted: the painted portraits of earlier versions. Tap the picture of someone without a photo on their page to change their face or bring one from the zengm face editor.", 11)
             }
         }
         item {
@@ -357,12 +358,12 @@ fun DatabaseEditorCard(vm: GameVm, w: World) {
 @Composable
 fun AppearanceCard(vm: GameVm) {
     Card("Appearance") {
-        Muted("Dark suits the broadcast-style 2D matches; light is easier to read outdoors. Follow phone switches with the phone's setting.", 11)
+        Instructions("Dark suits the broadcast-style 2D matches; light is easier to read outdoors. Follow phone switches with the phone's setting.", 11)
         val modes = listOf("dark", "light", "system")
         Tabs(listOf("Dark", "Light", "Follow phone"), modes.indexOf(vm.themeMode).coerceAtLeast(0)) { vm.setTheme(modes[it]) }
         Gap(4)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Muted("Tips for a new career on Home", 12)
+            Instructions("Tips for a new career on Home", 12)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { vm.resetTips(); vm.toast = "Tips will show on Home again" }) { Text("Show tips again", color = Ui.accent) }
         }
@@ -381,7 +382,7 @@ internal fun BoxScoreSettings(vm: GameVm, w: World) {
     var bytes by remember { mutableStateOf(-1L) }
     LaunchedEffect(vm.version) { bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { vm.boxBytes() } }
     Card("Save old box scores") {
-        Muted("Per-game box scores (and the 2D replays of matches you watched) are kept on the phone beside the save, in weekly files" +
+        Instructions("Per-game box scores (and the 2D replays of matches you watched) are kept on the phone beside the save, in weekly files" +
             (if (bytes >= 0) " (now %.1f MB)".format(bytes / 1_048_576.0) else "") +
             ". Results, tables, statistics, awards and history always stay; only the per-game pages of older matches go. Applied when each season ends, or now. Deleting cannot be undone.", 11)
         Gap(6)
@@ -424,7 +425,7 @@ internal fun AiPicturesCard(vm: GameVm, w: World) {
     val missing = remember(vm.aiKinds, dev.uem.em.ui.AiArt.revision, vm.version) { AiArt.missing(w, vm.aiKinds).size }
     val stored = remember(AiArt.revision) { AiArt.stored() }
     Card("AI pictures (optional)") {
-        Muted("Fictional characters, items, runes, spells, objectives, guns, players and clubs show painted pictures that come with the game (drawn once with open image models; similar ones share a picture). With your own key for an image model, each fictional character, item, rune, spell, objective or gun can get a picture of its own instead: drawn once, kept on the phone (about 20 KB each), shown everywhere. It costs a few cents per picture on your account with the provider. Only the fictional entity's name and game details are sent; the key stays on this phone.", 11)
+        Instructions("Fictional characters, items, runes, spells, objectives, guns, players and clubs show painted pictures that come with the game (drawn once with open image models; similar ones share a picture). With your own key for an image model, each fictional character, item, rune, spell, objective or gun can get a picture of its own instead: drawn once, kept on the phone (about 20 KB each), shown everywhere. It costs a few cents per picture on your account with the provider. Only the fictional entity's name and game details are sent; the key stays on this phone.", 11)
         Gap(6)
         val providers = listOf("off" to "Off", "openai" to "OpenAI", "gemini" to "Google Gemini")
         Tabs(providers.map { it.second }, providers.indexOfFirst { it.first == vm.aiProvider }.coerceAtLeast(0)) { vm.setAi(provider = providers[it].first) }
@@ -462,13 +463,13 @@ internal fun AiPicturesCard(vm: GameVm, w: World) {
                 }
             }
             val per = AiArt.costPer(vm.aiProvider, model, vm.aiQuality)
-            Muted("$missing without a picture of their own · about \$${"%.3f".format(per)} each" + (if (missing > 0) " (all: about \$${"%.2f".format(per * missing)})" else ""), 11)
+            Instructions("$missing without a picture of their own · about \$${"%.3f".format(per)} each" + (if (missing > 0) " (all: about \$${"%.2f".format(per * missing)})" else ""), 11)
             Row {
                 for (n in listOf(10, 50, 500)) if (missing > 0) TextButton(onClick = { vm.setAi(key = key, model = model); vm.generateAiArt(n) }, enabled = key.isNotBlank()) { Text(if (n >= missing) "Draw all ($missing)" else "Draw $n", color = Ui.accent) }
             }
         }
         if (stored.first > 0) {
-            Muted("${stored.first} AI pictures kept (%.1f MB).".format(stored.second / 1_048_576.0), 11)
+            Instructions("${stored.first} AI pictures kept (%.1f MB).".format(stored.second / 1_048_576.0), 11)
             TextButton(onClick = { vm.clearAiArt() }) { Text("Remove AI pictures", color = Ui.muted) }
         }
     }

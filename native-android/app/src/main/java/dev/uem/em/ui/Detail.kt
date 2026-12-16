@@ -273,9 +273,9 @@ fun <T> SortTable(rows: List<T>, cols: List<SCol<T>>, initialSort: Int = -1, lim
                     }
                 }
             }
-            for (r in sorted.take(limit)) {
+            for ((index, r) in sorted.take(limit).withIndex()) {
                 Row(
-                    Modifier.background(if (highlight(r)) Ui.rowHi else Color.Transparent, RoundedCornerShape(8.dp)).let { if (onRow != null) it.clickable { onRow(r) } else it }.padding(vertical = 6.dp),
+                    Modifier.background(if (highlight(r)) Ui.rowHi else if (arena && index % 2 == 1) Ui.card2.copy(alpha = 0.48f) else Color.Transparent, if (arena) RoundedCornerShape(2.dp) else RoundedCornerShape(8.dp)).let { if (onRow != null) it.clickable { onRow(r) } else it }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     cols.forEachIndexed { i, c -> Box(Modifier.width(fit.width(i, c.width)).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.fitReport(fit, i)) { c.cell(r) } } }
@@ -348,15 +348,15 @@ fun <T> androidx.compose.foundation.lazy.LazyListScope.lazySortTable(state: Tabl
             }
         }
     }
-    if (key != null) items(sorted.size, key = { key(sorted[it]) }) { i -> TableRow(state, sorted[i], cols, onRow, highlight) }
-    else items(sorted.size) { i -> TableRow(state, sorted[i], cols, onRow, highlight) }
+    if (key != null) items(sorted.size, key = { key(sorted[it]) }) { i -> TableRow(state, sorted[i], cols, onRow, highlight, i) }
+    else items(sorted.size) { i -> TableRow(state, sorted[i], cols, onRow, highlight, i) }
 }
 
 @Composable
-private fun <T> TableRow(state: TableState, r: T, cols: List<SCol<T>>, onRow: ((T) -> Unit)?, highlight: (T) -> Boolean) {
+private fun <T> TableRow(state: TableState, r: T, cols: List<SCol<T>>, onRow: ((T) -> Unit)?, highlight: (T) -> Boolean, index: Int) {
     Column {
         Row(
-            Modifier.fillMaxWidth().background(if (highlight(r)) Ui.rowHi else Color.Transparent).let { if (onRow != null) it.clickable { onRow(r) } else it }.horizontalScroll(state.scroll).padding(horizontal = 8.dp, vertical = 7.dp),
+            Modifier.fillMaxWidth().background(if (highlight(r)) Ui.rowHi else if (arena && index % 2 == 0) Ui.card else Color.Transparent).let { if (onRow != null) it.clickable { onRow(r) } else it }.horizontalScroll(state.scroll).padding(horizontal = 8.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             cols.forEachIndexed { i, c -> Box(Modifier.width(state.fit.width(i, c.width)).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.fitReport(state.fit, i)) { c.cell(r) } } }
