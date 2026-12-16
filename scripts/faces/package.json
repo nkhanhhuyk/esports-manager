@@ -1,0 +1,13 @@
+{
+  "name": "uem-face-parts",
+  "private": true,
+  "type": "module",
+  "description": "Builds the offline face-part bundle for the Android app from a facesjs checkout",
+  "scripts": {
+    "build": "node build-face-parts.mjs"
+  },
+  "devDependencies": {
+    "svg-path-bbox": "2.1.0",
+    "svgo": "4.1.0"
+  }
+}
