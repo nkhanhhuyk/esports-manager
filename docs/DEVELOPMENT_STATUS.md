@@ -16,8 +16,17 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 
 ## Next batch (owner's requests of 16 Dec 2026): handed over to Codex
 
-On 16 Dec 2026 the owner handed over to Codex. OpenAI Codex is measuring the baseline for **CX1** Mobile Legends and Honor of Kings
-buy items anywhere, **CX2** farm follows the game (losers clearly behind in creep score unless the game was close),
+**CX1** · `MobaEngine.kt` and `ItemsTest.kt` add in-lane shopping and check replay events against the final build.
+No save changes. Baseline on `b52def2` passed all 18 tests in 21m05. The first run after the change passed 17/18
+in 21m17. Only KdaTest failed. MLBB EXP KDA rose from 2.87 to 3.02, above mid 2.94 and gold 2.75.
+Both runs included RoleDeathsTest, KillSpreadTest, FightOutcomeTest, ObjTallyTest, ComebackProbeTest,
+MobaBalanceTest, ClassKillsTest, BoxScoreTest, QuickBoxScoreTest, KdaTest, PacingTest, ItemsTest, ItemProbeTest
+(`UEM_ITEMPROBE=30`) and FarmDiagTest (`UEM_FARM=1 UEM_FARM_N=200`). Reverse sweeps stayed 51/772.
+First three recorded games per title had 130 MLBB and 121 HoK purchases away from base, 118 by Dota courier,
+zero for LoL and Wild Rift. Inspected MobaView2 and MatchTabs code, no device check.
+
+Next are **CX2** farm follows the game (losers clearly behind in creep score unless the game was close),
+**CX3** suite and build request,
 **CX4** the open issues, then the proposed features CF1–CF3. Details: `docs/HANDOVER.md` §3, `docs/TASK_BOARD.md`.
 
 ## Previous batch (owner's requests of 10–15 Dec 2026): finished

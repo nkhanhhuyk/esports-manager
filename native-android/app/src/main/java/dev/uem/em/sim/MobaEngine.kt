@@ -123,7 +123,7 @@ object MobaEngine {
     @JvmField var HOG_CARRY = System.getenv("UEM_HOG_CARRY")?.toFloatOrNull() ?: 0.38f
     /**
      * Seconds away from base after which a hero who can afford its next item goes back to buy it when it is safe
-     * (titles without a courier). Added in December 2026: heroes buy only in base, and supports who rarely died or
+     * (LoL and Wild Rift). Added in December 2026 because supports who rarely died or
      * dropped low stayed out with their gold (tuning probe UEM_SHOP_AWAY).
      */
     @JvmField var SHOP_AWAY = System.getenv("UEM_SHOP_AWAY")?.toIntOrNull() ?: 180
@@ -250,12 +250,14 @@ object MobaEngine {
         val supportXp: Double = 1.0,
         /** Dota 2's position 4 (the roaming support). */
         val pos4Xp: Double = 1.0,
+        /** MLBB and Honor of Kings allow purchases in lane without waiting for a courier. */
+        val shopAnywhere: Boolean = false,
     )
 
     val RULES = mapOf(
-        "mlbb" to Rules(27f, 25, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 70, intArrayOf(4, 8, 12), true, false, 1f, 1.0, 1.8, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2, showMin = 10.0, supportXp = 0.8),
+        "mlbb" to Rules(27f, 25, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 70, intArrayOf(4, 8, 12), true, false, 1f, 1.0, 1.8, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2, showMin = 10.0, supportXp = 0.8, shopAnywhere = true),
         "wildrift" to Rules(26f, 30, 5, 5, 15, 17.0, 80f, 2900f, 4400f, 270f, 90, intArrayOf(5, 9, 13), true, false, 1f, 1.0, 2.0, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2, showMin = 11.5, supportXp = 0.85),
-        "hok" to Rules(27f, 30, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 75, intArrayOf(4, 8, 12), true, false, 1f, 1.1, 2.6, 1f, 0.12f, lateCaution = 0.12f, backGuard = 0.9f, peel = 0.3f, soloStance = -0.06f, topGroup = 2, showMin = 9.5, supportXp = 0.8),
+        "hok" to Rules(27f, 30, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 75, intArrayOf(4, 8, 12), true, false, 1f, 1.1, 2.6, 1f, 0.12f, lateCaution = 0.12f, backGuard = 0.9f, peel = 0.3f, soloStance = -0.06f, topGroup = 2, showMin = 9.5, supportXp = 0.8, shopAnywhere = true),
         "lol" to Rules(22f, 65, 6, 8, 18, 34.0, 80f, 4200f, 5400f, 300f, 120, intArrayOf(6, 11, 16), true, false, 1f, 0.7, 2.0, 1f, 0.55f, showMin = 18.5, supportXp = 0.8),
         "dota2" to Rules(20f, 0, 4, 0, 30, 50.0, 100f, 4400f, 6000f, 290f, 60, intArrayOf(6, 12, 18), false, true, 1f, 1.4, 1.3, 2.3f, lateCaution = 0.15f, backGuard = 0.9f, showMin = 37.0, supportXp = 0.6, pos4Xp = 0.75),
     )
@@ -1792,9 +1794,16 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         if (h.st(REGEN) > 0f) h.hp = min(h.maxHp, h.hp + (h.maxHp - h.hp) * h.st(REGEN) / 5f * DTF)
         if (h.hbuffs.isNotEmpty() && h.hbuffs.removeAll { it.until <= now }) h.retally()
         if (h.shieldUntil <= nowF) h.shield = 0f
-        // Passive gold (and the Dota courier).
+        // Passive gold, in-lane purchases and the Dota courier.
         addGold(h, gpmPerSec() * 0.25f * DTF)
         if (R.courier && now % 60 == 0) shop(h)
+        // Spending uses the same build choices, stat updates and replay events as the fountain.
+        // Skip catalogue work until a purchase is possible. Revisit the first-item fallback every six seconds.
+        if (R.shopAnywhere && !inBase && h.items < 6) {
+            val next = h.nextItem
+            if (next != null && h.gold >= next.cost * itemScale ||
+                now % 6 == 0 && (next == null || h.items == 0 && now >= 420)) shop(h)
+        }
         if (now % 60 == 0) addXp(h, if (h.supportCls) 0.25 else 0.15)
         // Cleanse / Purify out of crowd control when enemies are close.
         if (h.cc(nowF) && h.spells.isNotEmpty()) h.spellOf("cleanse").takeIf { it >= 0 && nearestEnemyDist(h) < 60f }?.let { h.stunUntil = 0f; h.rootUntil = 0f; h.slowUntil = 0f; useSpell(h, it) }
@@ -1817,17 +1826,15 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         if (fight(h)) return
         // Map awareness: after laning, a hero alone in the enemy half backs off when enemies gather toward it.
         if (now >= laneEndS && h.huntUntil <= now && wary(h)) { h.focus = -1; val f = fountain(h.side); moveTo(h, f[0], f[1]); return }
-        // Go home when low (or rich in the early game).
-        if (!inBase && R.recall > 0 && (h.hpPct() < 0.3f || (h.mana < h.maxMana * 0.15f && h.hpPct() < 0.6f) || (h.gold > gpmPerSec() * 60f * 4.5f && plan[h.side] == 0 && h.lastCombat < now - 8))) {
-            if (nearestEnemyDist(h) > 70f) { h.recallUntil = now + R.recall; return }
-        }
-        // Nobody stays out for minutes with a whole item's gold in the pocket: a hero away from base for a while who can
-        // buy its next item goes back when nothing is happening around it (not while its team takes or defends an
-        // objective). Heroes buy only in base, and without this a support who never died or dropped low could play a
-        // whole game with no item.
-        if (!inBase && R.recall > 0 && !R.courier && now - h.baseAt > MobaEngine.SHOP_AWAY && h.lastCombat < now - 8 && plan[h.side] != 2 && plan[h.side] != 3 && h.inv.size < 6) {
-            val next = h.nextItem
-            if (next != null && h.gold >= next.cost * itemScale && nearestEnemyDist(h) > 70f) { h.recallUntil = now + R.recall; return }
+        if (!inBase && R.recall > 0) {
+            // Recover at low health even in titles with a shop on the map.
+            val low = h.hpPct() < 0.3f || (h.mana < h.maxMana * 0.15f && h.hpPct() < 0.6f)
+            val shopInBase = !R.shopAnywhere && !R.courier && h.lastCombat < now - 8
+            val rich = shopInBase && plan[h.side] == 0 && h.gold > gpmPerSec() * 60f * 4.5f
+            // A healthy hero who can afford an item should not spend the whole game away from the shop.
+            val overdue = shopInBase && now - h.baseAt > MobaEngine.SHOP_AWAY && plan[h.side] != 2 &&
+                plan[h.side] != 3 && h.inv.size < 6 && h.nextItem?.let { h.gold >= it.cost * itemScale } == true
+            if ((low || rich || overdue) && nearestEnemyDist(h) > 70f) { h.recallUntil = now + R.recall; return }
         }
         if (!inBase && R.recall == 0 && h.hpPct() < 0.25f) { h.task = 4; val f = fountain(h.side); moveTo(h, f[0], f[1]); return }
         if (h.lastCombat >= now - 3 || (tick + h.gi) % 2 == 0) decide(h)

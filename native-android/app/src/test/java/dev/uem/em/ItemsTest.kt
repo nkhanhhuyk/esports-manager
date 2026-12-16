@@ -3,10 +3,16 @@ package dev.uem.em
 import dev.uem.em.core.Rng
 import dev.uem.em.sim.CompEval
 import dev.uem.em.sim.MobaEngine
+import dev.uem.em.sim.MobaMap
 import dev.uem.em.sim.Patch
+import dev.uem.em.sim.Recorder
+import dev.uem.em.sim.ReplayCodec
+import dev.uem.em.sim.ReplayPos
 import dev.uem.em.sim.TeamContexts
 import dev.uem.em.titles.Catalogue
 import dev.uem.em.titles.Items
+import kotlin.math.hypot
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,6 +28,7 @@ class ItemsTest {
             assertTrue("$id has items", Items.of(w, id).size >= 40)
             val teams = w.teams.filter { it.titleId == id && it.active && it.leagueId >= 0 && it.parentId < 0 }.sortedByDescending { it.elo }
             var physMarks = 0; var marks = 0; var magMages = 0; var mages = 0; var defTanks = 0; var tanks = 0; var itemsTotal = 0; var lines = 0
+            var awayBuys = 0
             repeat(12) { i ->
                 val rng = Rng.of("items|$id|$i")
                 val a = teams[i % teams.size]; val b = teams[(i * 5 + 1) % teams.size].let { if (it == a) teams[(i + 1) % teams.size] else it }
@@ -31,7 +38,31 @@ class ItemsTest {
                     lineup.forEachIndexed { k, pid -> if (pid >= 0) { val opts = t.characters.filter { it.fits(t.lineupRoles[k]) && it.id !in used }; val c = opts[(i * 11 + k * 3 + side) % opts.size]; used.add(c.id); chars[pid] = c.id } }
                     TeamContexts.build(w, team, lineup, side, chars, null, 0.0, rng)
                 }
-                val o = MobaEngine.simulate(t, ctxs, arrayOf(CompEval.NEUTRAL, CompEval.NEUTRAL), rng, Patch.of(w, t), null, MobaEngine.Opts(world = w))
+                val rec = if (i < 3) Recorder() else null
+                val o = MobaEngine.simulate(t, ctxs, arrayOf(CompEval.NEUTRAL, CompEval.NEUTRAL), rng, Patch.of(w, t), rec, MobaEngine.Opts(world = w))
+                if (rec != null) {
+                    // The live inventory filters these same events by player and elapsed time.
+                    val replay = ReplayCodec.encode(rec)
+                    val purchases = ReplayCodec.events(replay, t, w).filter { it.kind == "item" }.groupBy { it.a }
+                    for (line in o.book.lines) {
+                        val events = purchases[line.playerId].orEmpty()
+                        assertEquals("$id replay build order", line.items, events.map { it.text })
+                        val pi = replay.pids.indexOf(line.playerId)
+                        val f = MobaMap.of(id).fountains[line.team]
+                        for ((slot, event) in events.withIndex()) {
+                            assertEquals(slot + 1, event.x)
+                            // Require distance on both sides of the tick to exclude recalls and respawns.
+                            val index = event.t / replay.step
+                            if (index > 0 && (index - 1..index).all { sample ->
+                                val v = ReplayPos.unit(replay, sample, pi)
+                                MobaEngine.unitHp(v) > 0 && hypot(MobaEngine.unitX(v) - f[0], MobaEngine.unitY(v) - f[1]) > 180f
+                            }) {
+                                awayBuys++
+                                if (id == "dota2") assertEquals("courier minute", 0, event.t % 60)
+                            }
+                        }
+                    }
+                }
                 for (l in o.book.lines) {
                     lines++; itemsTotal += l.items.size
                     val cls = (t.charIndex[l.charId]?.cls ?: "").lowercase()
@@ -42,6 +73,9 @@ class ItemsTest {
                     if (i < 2 && l.items.isNotEmpty()) sb.appendLine("  ${t.short} ${t.charIndex[l.charId]?.name} (${cls}): " + l.items.mapNotNull { Items.get(w, it)?.name }.joinToString(", "))
                 }
             }
+            sb.appendLine("$id: $awayBuys purchases away from base in the first three replays")
+            if (id == "mlbb" || id == "hok" || id == "dota2") assertTrue("$id shops on the map", awayBuys > 0)
+            else assertEquals("$id shops at base", 0, awayBuys)
             sb.appendLine("${t.short}: ${"%.1f".format(itemsTotal.toDouble() / lines)} items per player; marksmen physical $physMarks/$marks, mages magic $magMages/$mages, tanks defensive $defTanks/$tanks")
             if (itemsTotal.toDouble() / lines < 3.0) fails.add("$id: players finish games with items")
             if (marks > 3 && physMarks < marks * 0.7) fails.add("$id marksmen build damage")

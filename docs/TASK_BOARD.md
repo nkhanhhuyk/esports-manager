@@ -36,7 +36,7 @@ checks in `docs/HANDOVER.md` §3 and `docs/ROADMAP.md`.
 
 | ID | Task | Priority | Depends on | Agent | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| CX1 | Mobile Legends and Honor of Kings: heroes buy items anywhere on the map | P1 | — | OpenAI Codex | in progress | Baseline from `b52def2` on `codex/cx1-buy-anywhere`. Keep courier behavior separate. |
+| CX1 | Mobile Legends and Honor of Kings: heroes buy items anywhere on the map | P1 | — | OpenAI Codex | in progress | Shopping and replay tests implemented. First run 17/18, MLBB EXP KDA too high. |
 | CX2 | Farm follows the game: losers clearly behind in creep score unless the game was close | P1 | — | — (next agent) | todo | owner 16 Dec; first split `FarmDiagTest` by how close games were; full engine and quick model |
 | CX3 | Full suite, docs, commit, push and signing handoff | P1 | CX1, CX2 | Codex → Claude Code | todo | Owner update 16 Dec. Claude builds and delivers both APKs with the original key. |
 | CX4 | Open problems in `docs/KNOWN_ISSUES.md`, in priority order (academy build-up first; re-measure the quick model's tables after CX1 and CX2) | P2 | CX3 | — (next agent) | todo | owner 16 Dec: "fix whatever issues as well" |

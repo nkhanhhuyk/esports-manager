@@ -50,6 +50,9 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
   lower-tier matches, calibrated to the full engines' box scores (`QuickTables`).
 * **Ratings and MVPs** (`sim/Context.kt` `StatBook`): game ratings calibrated per position and engine so each
   position's average stays level; series and event MVPs spread about evenly over positions (~20 % each).
+* **Item purchases** (`sim/MobaEngine.kt`). Mobile Legends and Honor of Kings heroes buy as soon as they can
+  afford their next item, even in lane. Health and mana still trigger recalls. LoL and Wild Rift shop at base.
+  Dota 2 keeps its courier. The live scoreboard and final build use the same order of purchases.
 * Live matches: the owner's own draft / veto, a 2D view, coach calls and timeouts; replays kept only for matches
   watched live.
 
