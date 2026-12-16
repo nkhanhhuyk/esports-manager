@@ -36,6 +36,6 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 
 ## Builds
 
-Latest APK pair: 16 Dec 2026, commit `d764b79` (release 9.0 MB, debug 24.7 MB), signed with the usual key and checked
+Latest APK pair: 16 Dec 2026, commit `fad1ab5` (release 9.0 MB, debug 24.7 MB), signed with the usual key and checked
 with `apksigner`. Sent in the chat; no GitHub release (not permitted for Claude Code sessions, see
-`docs/BUILD_AND_TEST.md` → Releases). Earlier pairs of the batch: `671a339`, `643b40c`, `37a31f6`.
+`docs/BUILD_AND_TEST.md` → Releases). Earlier pairs of the batch: `671a339`, `643b40c`, `37a31f6`, `d764b79`.

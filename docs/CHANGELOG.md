@@ -10,6 +10,14 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
+Nothing yet.
+
+## Build: 16 Dec 2026 (commit `fad1ab5`)
+
+Sent in the chat (release 9.0 MB, debug 24.7 MB), signed with the usual key. Full unit suite on this commit: 248 tests,
+26 skipped (opt-in probes), no failures. No GitHub release (this session type may not create one; the owner can add it
+by hand, `docs/BUILD_AND_TEST.md` → Releases).
+
 * **Kills by position**: no position takes more than 38 % of its team's kills any more (the carry took 39 % in Honor
   of Kings and Dota 2). Marksmen still take the last hit more readily than mages, a little less than in the previous
   build, and the meta's carry starts leaving kills to teammates at the same share as everyone else.

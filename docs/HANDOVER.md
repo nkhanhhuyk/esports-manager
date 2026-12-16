@@ -12,7 +12,7 @@ handovers live in `docs/SESSIONS/`.
 | Written | 16 Dec 2026 |
 | Branch | `claude/ultimate-esports-manager-et6ogw` (the working branch; `main` is behind it) |
 | Latest code commit | `fad1ab5` (BC10, second part: kill shares, heroes who never shopped, bot-lane hybrids). Later commits change docs only |
-| APKs | latest delivered: `d764b79`; the pair from `fad1ab5` follows its full suite (see §6) |
+| APKs | built from `fad1ab5` and sent in the chat (see §6) |
 | Working tree | clean after each commit; build outputs and `native-android/release/` are git-ignored |
 
 The owner's requests of 10–16 Dec 2026 are finished, and so are the full-suite failures found afterwards (BC10, two
@@ -145,10 +145,11 @@ about good players stuck in academies.
 
 ## 6. Build and APK status
 
-Interim pairs sent in the chat on 15 Dec: `671a339` and `643b40c`; on 16 Dec: `37a31f6` and `d764b79` (release
-9.0 MB, debug 24.7 MB), signed with the usual key (checked with `apksigner`); copies in `native-android/release/`
-(git-ignored). The pair from `fad1ab5` is built after its full suite. No GitHub release (refused for this session
-type).
+Interim pairs sent in the chat on 15 Dec: `671a339` and `643b40c`; on 16 Dec: `37a31f6` and `d764b79`. Final pair of
+the batch: `fad1ab5` (release 9.0 MB, debug 24.7 MB), built after its full suite passed, signed with the usual key
+(checked with `apksigner`; certificate SHA-256 `8b4d41b1…ababfb`) and sent in the chat; copies in
+`native-android/release/` (git-ignored). The new code is in both (their app dex files differ from `d764b79`'s and
+contain `RoleMeta.playFamily`). No GitHub release (refused for this session type).
 
 ## 7. Decisions and risks
 
