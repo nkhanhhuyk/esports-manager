@@ -383,11 +383,11 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                 modifier = if (compact) Modifier.size(48.dp) else Modifier,
                 contentPadding = if (compact) PaddingValues(0.dp) else PaddingValues(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
             ) {
-                if (compact) Icon(Icons.Rounded.PlayArrow, contentDescription = "Advance to next match", modifier = Modifier.size(26.dp))
+                if (compact) Icon(Icons.Rounded.PlayArrow, contentDescription = "Continue to next match", modifier = Modifier.size(26.dp))
                 else {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(if (arena) "Advance" else "Continue", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Continue", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             Box {

@@ -25,7 +25,9 @@ import dev.uem.em.model.World
 object Tips {
     class Tip(val id: String, val title: String, val text: String, val go: Screen?, val manager: Boolean = true)
     val ALL = listOf(
-        Tip("continue", "Moving through the season", "Continue (top bar) plays the calendar up to your next match and stops there. The ⋮ menu next to it jumps a day, a week, a month, to the World Championships, to the end of the season or several seasons.", null, false),
+        Tip("continue", "Moving through the season",
+            if (arena) "Tap the play arrow in the top bar to continue to your next match. Use ⋮ next to it to skip a day, a week, a month or several seasons, or jump to the World Championships or season end."
+            else "Continue (top bar) plays the calendar up to your next match and stops there. The ⋮ menu next to it jumps a day, a week, a month, to the World Championships, to the end of the season or several seasons.", null, false),
         Tip("matchday", "Match day", "On match day the card on Home lets you play the series live (you draft and watch every game on the 2D map), prepare a plan first, or let your staff simulate it.", null),
         Tip("squad", "Your squad", "Squad holds the lineup, tactics, training, staff and contracts of each of your teams. Tap a position in the lineup to choose the player yourself.", Screen.Squad),
         Tip("market", "Signing players", "Free agents can be signed any time; other players only in the transfer windows. Shortlist and scout players first: their potential is uncertain until your scouts know them.", Screen.Market),

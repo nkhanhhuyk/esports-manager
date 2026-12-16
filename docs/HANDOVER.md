@@ -14,7 +14,7 @@ The first design compile found three nested width references. Fixed those, exten
 and ran Arena UI coverage with UEM_LINKS enabled. 36 of 38 passed. Addressed the two findings
 (JDK 17 face coordinate formatting and catalog / tournament format false positives in LinkAuditTest).
 Screenshot review also prompted a shorter phone toolbar, wrapping stat labels and a raised live title card.
-Repeat pending on both editions. No APK or device check. The previous report is preserved below.
+Both editions passed 38/38 UI tests with link checks on 183901f. Aligned the Arena tutorial and toolbar wording. Focused repeat pending. No APK or device check. The previous report is preserved below.
 
 ## Header
 
