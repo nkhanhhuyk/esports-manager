@@ -38,7 +38,8 @@ checks in `docs/HANDOVER.md` §3 and `docs/ROADMAP.md`.
 
 | ID | Task | Priority | Depends on | Agent | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| CX1 | Mobile Legends and Honor of Kings: heroes buy items anywhere on the map | P1 | — | OpenAI Codex | in progress | Shopping and replay tests implemented. First run 17/18, MLBB EXP KDA too high. Retesting MLBB back-line protection at 0.80. ShoppingUiTest queued. |
+| CX1 | Mobile Legends and Honor of Kings: heroes buy items anywhere on the map | P1 | — | OpenAI Codex, verified by Claude Code | done | Codex: `c0be418`, `5634fb7`, `a964c56`. Claude Code reran the 15 engine and UI test classes on `a964c56` (19 tests, all passed, 9 min 45 s); MLBB KDA EXP 2.85 below mid 3.10 and gold 2.92 |
+| FC1 | Player and staff faces made with facesjs (the zengm face editor), drawn offline in the app | P1 | — | Claude Code | in progress | owner 16 Dec: "use zengm face editor to make the faces … if u can get the face to generate offline that will be amazing"; source: the owner's fork github.com/nkhanhhuyk/facesjs (Apache-2.0) |
 | CX2 | Farm follows the game: losers clearly behind in creep score unless the game was close | P1 | — | — (next agent) | todo | owner 16 Dec; first split `FarmDiagTest` by how close games were; full engine and quick model |
 | CX3 | Full suite, docs, commit, push; build request for Claude Code (branch, commit, changes, tests) | P1 | CX1, CX2 | — (next agent) | todo | owner 16 Dec: only Claude Code builds and sends APKs, with the owner's key (`AGENTS.md` §8) |
 | CX4 | Open problems in `docs/KNOWN_ISSUES.md`, in priority order (academy build-up first; re-measure the quick model's tables after CX1 and CX2) | P2 | CX3 | — (next agent) | todo | owner 16 Dec: "fix whatever issues as well" |
@@ -51,7 +52,6 @@ checks in `docs/HANDOVER.md` §3 and `docs/ROADMAP.md`.
 | ID | Task | Priority | Notes |
 | --- | --- | --- | --- |
 | KI-academy | Academy players who outgrow every senior of their position build up between windows | P1 | recommended next task (`docs/HANDOVER.md` §3); `docs/KNOWN_ISSUES.md` |
-| KI-shop | Mobile Legends and Honor of Kings: buy items anywhere, as in the real games (the engine makes heroes go home) | P2 | found 16 Dec; needs a full round of engine tests; `docs/KNOWN_ISSUES.md` |
 | KI-farm | Winners' side lanes pushed between objectives (farm gap in mobile MOBAs) | P2 | `docs/KNOWN_ISSUES.md` |
 | KI-qtables | Re-measure the quick model's tables (kill shares from 10 Dec) | P3 | `UEM_QTABLE=200 …QuickTableProbeTest`; keep `HAND_K` references |
 | KI-lollength | LoL league games average 39 minutes on the full engine (pro about 32) | P3 | seen in `ItemProbeTest`, not investigated |

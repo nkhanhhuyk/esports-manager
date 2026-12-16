@@ -10,7 +10,13 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
-16 Dec 2026 · Codex took over CX1 from `b52def2`. MLBB and HoK shop away from base. Replay and box scores agree. Testing stronger MLBB back-line protection after the initial KDA regression in DEVELOPMENT_STATUS. Added a Robolectric inventory check for the 2D viewer and Economy tab, verification pending. The owner assigned APK signing and delivery to Claude Code to preserve in-place upgrades.
+16 Dec 2026 · **Mobile Legends and Honor of Kings heroes buy items anywhere** (CX1, OpenAI Codex; verified by Claude Code):
+they buy in lane once they can afford their next item instead of going home, as in the real games. LoL and Wild Rift heroes still
+buy in base, and Dota 2's courier still delivers. MLBB back lines are protected a little more so the EXP laner does not out-KDA
+the carries. The 2D view and the Economy tab show the items in the order they were bought.
+
+16 Dec 2026 · From now on only Claude Code signs and sends APKs, so every build installs over the last one (owner's rule,
+`AGENTS.md` §8).
 
 ## Build: 16 Dec 2026 (commit `fad1ab5`)
 

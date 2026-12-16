@@ -16,14 +16,15 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 
 ## Next batch (owner's requests of 16 Dec 2026): handed over to Codex
 
-**CX1** · `MobaEngine.kt` and `ItemsTest.kt` add in-lane shopping and check replay events against the final build.
-No save changes. Baseline on `b52def2` passed all 18 tests in 21m05. The first run after the change passed 17/18
-in 21m17. Only KdaTest failed. MLBB EXP KDA rose from 2.87 to 3.02, above mid 2.94 and gold 2.75.
-Both runs included RoleDeathsTest, KillSpreadTest, FightOutcomeTest, ObjTallyTest, ComebackProbeTest,
-MobaBalanceTest, ClassKillsTest, BoxScoreTest, QuickBoxScoreTest, KdaTest, PacingTest, ItemsTest, ItemProbeTest
-(`UEM_ITEMPROBE=30`) and FarmDiagTest (`UEM_FARM=1 UEM_FARM_N=200`). Reverse sweeps stayed 51/772.
-First three recorded games per title had 130 MLBB and 121 HoK purchases away from base, 118 by Dota courier,
-zero for LoL and Wild Rift. Inspected MobaView2 and MatchTabs code, no device check.
+**CX1 (done)** · OpenAI Codex added in-lane shopping for MLBB and HoK (`MobaEngine.kt`: `Rules.shopAnywhere`; heroes buy as soon
+as they can afford the next item and no longer recall only to shop) and lowered MLBB back-line protection from 0.86 to 0.80;
+`ItemsTest` checks replay purchase events against the final builds and `ui/ShoppingUiTest` the inventories on the 2D view and
+the Economy tab. No save changes. Codex's first run had one failure (MLBB EXP KDA 3.02 above both carries) and stopped
+before the rerun. Claude Code reran the round on `a964c56`: 15 classes, 19 tests, all passed (RoleDeathsTest, KillSpreadTest,
+FightOutcomeTest, ObjTallyTest, ComebackProbeTest, MobaBalanceTest, ClassKillsTest, BoxScoreTest, QuickBoxScoreTest, KdaTest,
+PacingTest, ItemsTest, ItemProbeTest with `UEM_ITEMPROBE=30`, FarmDiagTest with `UEM_FARM=1 UEM_FARM_N=200`, ShoppingUiTest).
+MLBB KDA: EXP 2.85, mid 3.10, gold 2.92. Purchases away from base in the first three games: MLBB 106, HoK 121, Dota 2
+courier 118, LoL and Wild Rift 0. Reverse sweeps 51 of 772 (6.6 %). Not seen on a phone.
 
 Next are **CX2** farm follows the game (losers clearly behind in creep score unless the game was close),
 **CX3** suite and build request,

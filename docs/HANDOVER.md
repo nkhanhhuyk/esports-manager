@@ -3,15 +3,14 @@
 The latest state for whichever agent works next. Rewrite this file at every handover (AGENTS.md §5); older
 handovers live in `docs/SESSIONS/`.
 
-## Codex work in progress · 16 Dec 2026
+## Claude Code took over again · 16 Dec 2026
 
-OpenAI Codex took CX1 on `codex/cx1-buy-anywhere` from `b52def2` (last code `fad1ab5`). Merged Claude’s documentation update `43b7520`. No open PR or
-overlapping remote branch at checkout. Baseline 18/18 passed on JDK 17 and SDK 36. First CX1 run 17/18. Testing MLBB backGuard 0.80 in place of 0.86. Repeating the CX1 round. ShoppingUiTest is queued for both games on Robolectric API 35. No APK
-or device verification yet. Claude's signing key is unavailable here. The prior handover below is the baseline.
-
-**Owner update, 16 Dec.** Codex pushes at every milestone. Claude Code will build and send both APKs from
-the exact pushed commit using the original signing environment. See `docs/BUILD_AND_TEST.md` and `AGENTS.md` §8.
-This replaces the APK instructions in the earlier handover.
+OpenAI Codex worked on CX1 on `codex/cx1-buy-anywhere` (from `b52def2`; commits up to `a964c56`) and stopped before
+rerunning its tests. The owner asked Claude Code to check that work and continue where Codex stopped, and to add
+player faces made with facesjs (the zengm face editor), generated offline. Claude Code merged the branch into
+`claude/ultimate-esports-manager-et6ogw` (a fast-forward, no history rewritten), reran the CX1 round on `a964c56`
+(19 tests, all passed) and marked CX1 done. Next in this session: the faces (task FC1 in `docs/TASK_BOARD.md`), a build
+of both APKs, then CX2, CX4 and CF1–CF3. The handover below is Claude Code's handover to Codex, kept as the baseline.
 
 ## Header
 
