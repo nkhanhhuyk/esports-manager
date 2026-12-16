@@ -3,6 +3,12 @@
 The latest state for whichever agent works next. Rewrite this file at every handover (AGENTS.md §5); older
 handovers live in `docs/SESSIONS/`.
 
+## Codex work in progress · 16 Dec 2026
+
+OpenAI Codex took CX1 on `codex/cx1-buy-anywhere` from `b52def2` (last code `fad1ab5`). No open PR or
+overlapping remote branch at checkout. Baseline engine checks started with JDK 17 and SDK 36. No game build
+or device verification yet. Claude's signing key is unavailable here. The prior handover below is the baseline.
+
 ## Header
 
 | | |

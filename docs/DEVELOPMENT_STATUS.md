@@ -16,7 +16,7 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 
 ## Next batch (owner's requests of 16 Dec 2026): handed over to Codex
 
-On 16 Dec 2026 the owner handed over to Codex. Not started (no code yet): **CX1** Mobile Legends and Honor of Kings
+On 16 Dec 2026 the owner handed over to Codex. OpenAI Codex is measuring the baseline for **CX1** Mobile Legends and Honor of Kings
 buy items anywhere, **CX2** farm follows the game (losers clearly behind in creep score unless the game was close),
 **CX4** the open issues, then the proposed features CF1–CF3. Details: `docs/HANDOVER.md` §3, `docs/TASK_BOARD.md`.
 
