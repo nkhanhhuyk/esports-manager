@@ -12,8 +12,9 @@ player faces made with facesjs (the zengm face editor), generated offline. Claud
 (19 tests, all passed) and marked CX1 done. Then the faces (task FC1 in `docs/TASK_BOARD.md`; done: facesjs ported to
 Kotlin, faces drawn on the phone without a connection, a face editor page that reads and makes zengm editor links,
 club kit colours, Settings → Faces; method and checks in `native-android/docs/UPGRADE_REPORT.md`, forty-seventh
-follow-up). Next in this session: a build of both APKs, then CX2, CX4 and CF1–CF3. The handover below is Claude
-Code's handover to Codex, kept as the baseline.
+follow-up), and a build of both APKs from `06e682f`, sent in the chat (§6). Next in this session: CX2 (Claude Code
+took it over from the queue), then CX4 and CF1–CF3. The handover below is Claude Code's handover to Codex, kept as
+the baseline.
 
 ## Header
 
@@ -231,6 +232,9 @@ the batch: `fad1ab5` (release 9.0 MB, debug 24.7 MB), built after its full suite
 (checked with `apksigner`; certificate SHA-256 `8b4d41b1…ababfb`) and sent in the chat; copies in
 `native-android/release/` (git-ignored; they are not in a fresh clone). The new code is in both (their app dex files
 differ from `d764b79`'s and contain `RoleMeta.playFamily`). No GitHub release (refused for this session type).
+
+16 Dec, after the takeover: a pair from `06e682f` (CX1 and the faces; release 9.2 MB, debug 24.8 MB), the same key
+(both checked), sent in the chat and copied to `native-android/release/`; tests listed in `docs/CHANGELOG.md`.
 
 ## 7. Decisions and risks
 

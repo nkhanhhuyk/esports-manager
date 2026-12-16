@@ -10,6 +10,16 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
+Nothing yet.
+
+## Build: 16 Dec 2026, second (commit `06e682f`)
+
+Sent in the chat (release 9.2 MB, debug 24.8 MB), both signed with the usual key (certificate checked on both; the
+release is not debuggable). Tests: every screen test (`ui.*`) and the save tests on this commit, 49 tests, 2 skipped
+(opt-in probes), no failures; CX1's round of 15 engine and screen test classes on `a964c56` (19 tests, all passed).
+The full suite was not run since `fad1ab5`. No GitHub release (this session type may not create one; the owner can
+add it by hand, `docs/BUILD_AND_TEST.md` → Releases).
+
 16 Dec 2026 · **Faces for players and staff** (FC1): everyone has a cartoon face made on the phone with facesjs, the
 library of the zengm face editor, without internet. A face never changes, follows where the person's names come from
 (a Korean name gets an East Asian face), wears the club's shirt in the club's colours, and older staff may go grey or
