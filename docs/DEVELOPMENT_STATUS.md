@@ -1,7 +1,7 @@
 # Development status
 
-Snapshot of where the game stands, as of **16 Dec 2026** (FC2 and CX2 committed; full suite and build of CX3 under
-way, see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by an agent.
+Snapshot of where the game stands, as of **16 Dec 2026** (code at `e827e0f`: FC2 faces and CX2 farm, full suite run,
+both APKs built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by an agent.
 
 ## Overall
 
@@ -12,7 +12,9 @@ way, see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" me
 * Saves: streaming chunked format with migrations; old saves are migrated on load (`docs/ARCHITECTURE.md`).
 * Full unit suite on `37a31f6` (16 Dec 2026): 247 tests, 25 skipped (opt-in probes), 3 failed (engine statistics,
   fixed in `d764b79`, task BC10 below). On `d764b79`: 247 tests, 25 skipped, 2 failed (fixed in `fad1ab5`). **On
-  `fad1ab5`: 248 tests, 26 skipped, no failures (61 minutes).**
+  `fad1ab5`: 248 tests, 26 skipped, no failures (61 minutes).** On `285a5ae` (FC2 and CX2): 262 tests, 26 skipped, 1
+  failed, the wall-clock comparison in `FeaturesTest` (a slower machine, not slower code: timed back to back, the old
+  code was as slow; it passes on its own; `docs/KNOWN_ISSUES.md`).
 
 ## Next batch (owner's requests of 16 Dec 2026): taken back by Claude Code
 
@@ -43,7 +45,9 @@ and `ui.FaceShotTest` passed on `ee44c3d`; with FC1, every `ui.*` screen test an
 most one-sided third was +1 to +12 %). A round of 13 engine test classes (16 tests) passed in 10 min 17 s. Remainders in
 `KNOWN_ISSUES.md`.
 
-**CX3 (in progress)** · full suite on the CX2 commit, then both APKs.
+**CX3 (done)** · full suite on the CX2 commit (above), then both APKs from `e827e0f` (built, checked, sent in the
+chat). On `e827e0f` (only a help text changed) `ui.ScreenshotTest`, `ui.FaceShotTest`, `ui.FacesTest` and
+`FeaturesTest` passed.
 
 Next is **UI3**, a rebuild of the UI by ChatGPT / OpenAI Codex (the owner writes the prompt; notes in `docs/HANDOVER.md`
 §3), then **CX4** the open issues and the proposed features CF1–CF3. Details: `docs/HANDOVER.md` §3,
@@ -71,6 +75,6 @@ Next is **UI3**, a rebuild of the UI by ChatGPT / OpenAI Codex (the owner writes
 
 ## Builds
 
-Latest APK pair: 16 Dec 2026, commit `06e682f` (release 9.2 MB, debug 24.8 MB), signed with the usual key and checked
+Latest APK pair: 16 Dec 2026, commit `e827e0f` (release 9.2 MB, debug 24.8 MB), signed with the usual key and checked
 with `apksigner`. Sent in the chat; no GitHub release (not permitted for Claude Code sessions, see
-`docs/BUILD_AND_TEST.md` → Releases). Earlier pairs: `fad1ab5`, `d764b79`, `37a31f6`, `643b40c`, `671a339`.
+`docs/BUILD_AND_TEST.md` → Releases). Earlier pairs: `06e682f`, `fad1ab5`, `d764b79`, `37a31f6`, `643b40c`, `671a339`.

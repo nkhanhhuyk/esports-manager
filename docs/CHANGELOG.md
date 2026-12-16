@@ -10,6 +10,18 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
+Nothing yet.
+
+## Build: 16 Dec 2026, third (commit `e827e0f`)
+
+Sent in the chat (release 9.2 MB, debug 24.8 MB), both signed with the usual key (certificate checked on both; the
+release is not debuggable; both contain the new code). Tests: full unit suite on `285a5ae` (the farm change), 262
+tests, 26 skipped (opt-in probes), one failure: `FeaturesTest`'s wall-clock comparison of the quick model with the
+full engines, which took as long on the previous build's code when timed back to back on the same machine (a slower
+machine, not slower code; `docs/KNOWN_ISSUES.md`). On `e827e0f`, which only adds the Settings → Faces text, the screen
+tests that show Settings and faces and `FeaturesTest` passed. No GitHub release (this session type may not create one;
+the owner can add it by hand, `docs/BUILD_AND_TEST.md` → Releases).
+
 16 Dec 2026 · **Everyone has their own face** (FC2): no two players, and no two staff members, share a face. Faces now
 follow where a person comes from for all 250 countries and territories and the name pools of their peoples (46 looks,
 mixed for each country), and they are made as people join the game, not picked from a ready-made list. Faces change with
@@ -25,6 +37,9 @@ close games stay close (within a few per cent; in Honor of Kings and Wild Rift t
 10 % more). Leagues simulated with the quick model (challenger and academy leagues, and leagues of games you do not
 manage) follow the same pattern, a little less sharply, and their kill shares now match the full engines (the carry
 takes the most kills).
+
+16 Dec 2026 · Settings → Faces explains the new rules: faces change with age, and real players and coaches keep
+their photos (the editor is only for people without one).
 
 ## Build: 16 Dec 2026, second (commit `06e682f`)
 

@@ -9,9 +9,9 @@ handovers live in `docs/SESSIONS/`.
 | --- | --- |
 | Outgoing agent | Claude Code (cloud session) |
 | Incoming agent | **ChatGPT / OpenAI Codex** for the UI rebuild (task UI3; the owner's plan, 16 Dec 2026; the owner writes that prompt). Builds and APKs stay with Claude Code (`AGENTS.md` §8) |
-| Written | 16 Dec 2026, about 14:45 UTC; §5 and §6 completed after the full suite and the build |
-| Branch | `claude/ultimate-esports-manager-et6ogw`. `main` is 260 commits behind it: start from this branch, not from `main`. The remote also has `codex/cx1-buy-anywhere` (Codex's CX1 work, already merged here) |
-| Latest code commit | `285a5ae` (CX2) and, in the handover commit, a corrected help text in Settings → Faces (`ui/ScreensExtra.kt`). The newest commit is `git log -1` |
+| Written | 16 Dec 2026, about 14:45 UTC; §5 and §6 completed about 16:00 UTC, after the full suite and the build |
+| Branch | `claude/ultimate-esports-manager-et6ogw`. `main` is more than 260 commits behind it: start from this branch, not from `main`. The remote also has `codex/cx1-buy-anywhere` (Codex's CX1 work, already merged here) |
+| Latest code commit | `e827e0f` (the handover commit: `285a5ae`, CX2, plus a corrected help text in Settings → Faces, `ui/ScreensExtra.kt`). Later commits change docs only; the newest is `git log -1` |
 | APKs | see §6 |
 | Working tree | clean after the handover commit; build outputs and `native-android/release/` are git-ignored |
 
@@ -107,6 +107,9 @@ what must keep working (each point an earlier owner request; tests named where t
   all"), the face editor (`Screen.Face`) only where `FaceArt.editable` allows; club colours from `TeamColors.of(org)`;
   painted art from `ui/ArtPool.kt`. Pictures load from their owners' servers; offline, the game's own drawings show.
 * **Search and tips**: global search (`ui/SearchUi.kt`), walkthrough tips (`ui/TipsUi.kt`).
+* **Names in free text** (news, inbox, history lines) become links through `LinkedText` (`ui/Links.kt`). Help texts go
+  through it too (`Muted`), so ordinary words that are also player handles turn into links (Settings: "Follow",
+  "Cool", "heat", "nothing", "Save"; `docs/KNOWN_ISSUES.md`): link names only in game text.
 * **Screen tests**: the 18 classes in `app/src/test/java/dev/uem/em/ui/` must pass, updated with the same coverage if
   pages move. Under Robolectric a text field inside a dialog never lets Compose go idle: tests set
   `searchListsInDialogs = false` (`ui/Detail.kt`, `docs/BUILD_AND_TEST.md`); that is why the face editor is a page.
@@ -189,14 +192,28 @@ when the owner asks. Current list, most useful first:
   most one-sided third +1 to +12 %); all games +6 to +15 %. Winners' deaths / losers' 0.53–0.68. Quick model, kill
   shares: MLBB gold lane 33 % against mid 30 %, HoK farm lane 34 / 30, LoL bot 35 / 30, Dota 2 position 1 36 /
   position 2 31. Reverse sweeps: 49 of 780 two-game leads (6.3 %).
-* **Full unit suite on `285a5ae`**: running at the time of writing (about an hour); the result is added below.
+* **Full unit suite on `285a5ae`** (16 Dec, 66 minutes): 262 tests, 26 skipped (opt-in probes), **1 failed**:
+  `FeaturesTest.fastSimulationAndLadders`, a wall-clock comparison (60 days on the quick model took 8,358 ms against
+  10,454 ms on the full engines; it needs under 75 %). Not caused by this session's code: run back to back on the same
+  machine, the quick run took as long on `fad1ab5` (8.5 and 8.9 s), where the morning's suite passed, as on the new
+  code (8.4 and 9.9 s); the test passes on its own. Recorded in `docs/KNOWN_ISSUES.md`; no limit was loosened.
+* On `e827e0f` (with the corrected Settings → Faces text): `ui.ScreenshotTest`, `ui.FaceShotTest`, `ui.FacesTest`
+  (10 tests) and `FeaturesTest` (3 tests) passed.
 * Not done: anything on a phone.
 
 ## 6. Build and APK status
 
-16 Dec, earlier: the pair from `06e682f` (CX1 and FC1; release 9.2 MB, debug 24.8 MB), signed with the usual key (both
-checked), sent in the chat. This session's final pair: built after the full suite; added below. Copies in
-`native-android/release/` (git-ignored; not in a fresh clone). No GitHub release (refused for this session type).
+* **Latest pair: from `e827e0f`** (16 Dec, after the full suite): FC2 faces, CX2 farm and the corrected Settings →
+  Faces text. Release 9.2 MB (9,170,536 bytes, not debuggable), debug 24.8 MB (24,798,582 bytes, debuggable), both
+  signed with the usual key (`apksigner verify` passed on both, the same certificate as every earlier build, so they
+  install over the previous version and keep the save). Both contain the new code (the new Settings text and the CX2
+  map-control setting are in their dex files). Sent in the chat.
+* Earlier on 16 Dec: the pair from `06e682f` (CX1 and FC1), sent in the chat.
+* Copies of the latest pair are in `native-android/release/` (`esports-manager-native.apk`,
+  `esports-manager-native-debug.apk`; git-ignored, not in a fresh clone).
+* No GitHub release: this session type may not create one. The owner can add it by hand (`docs/BUILD_AND_TEST.md` →
+  Releases).
+* The next build: whoever finishes UI3 tells Claude Code which commit to build (`AGENTS.md` §8).
 
 ## 7. Decisions and risks
 

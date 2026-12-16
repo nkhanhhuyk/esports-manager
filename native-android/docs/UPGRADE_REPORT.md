@@ -3217,3 +3217,15 @@ limits are unchanged.
 Among their numbers: LoL top-carry top laners with many deaths in 12 % of losing games; LoL bot carries 3.55 kills a game
 against mid 3.54; reverse sweeps 49 of 780 two-game leads (6.3 %) over three worlds; series MVPs 17–26 % per position.
 An earlier round with map control (19 engine classes, 27 tests) failed only the two noisy measures above.
+
+### Full suite and build
+
+**Full unit suite on `285a5ae`** (16 Dec, 66 minutes): 262 tests, 26 skipped (opt-in probes), one failure:
+`FeaturesTest.fastSimulationAndLadders`, which needs 60 days on the quick model to take under 75 % of the wall-clock
+time of 60 days on the full engines (8,358 against 10,454 ms, 80 %). The same test passed in the morning's suite on
+`fad1ab5` (6,862 against 9,747 ms). Timed back to back on the same machine in the afternoon, the quick run took as long
+on `fad1ab5` (8.5 and 8.9 s) as on the new code (8.4 and 9.9 s), phase by phase (scrims and development 4.3–4.9 s,
+matches 0.3 s): the machine had slowed down, the code had not. The test passes on its own. No limit was changed; the
+row in `docs/KNOWN_ISSUES.md` suggests timing only the matches phase. The screen tests that show Settings and faces
+(`ui.ScreenshotTest`, `ui.FaceShotTest`, `ui.FacesTest`) and `FeaturesTest` passed again on `e827e0f`, which adds the
+corrected Settings → Faces text. Both APKs were built from `e827e0f` (`docs/CHANGELOG.md`).
