@@ -15,7 +15,8 @@ import java.io.File
 /**
  * Who dies in MOBA games: in pro play the winners die far less than the losers (LoL ≈ 8 against 17 a game),
  * because the team that wins the game wins its fights. Plays many single games on the full engine between
- * league teams of each MOBA and compares winners' and losers' deaths and kills.
+ * league teams of each MOBA and compares winners' and losers' deaths and kills, and their creep score by how
+ * one-sided the games were (the farm follows the game).
  */
 class FightOutcomeTest {
     @Test
@@ -32,7 +33,10 @@ class FightOutcomeTest {
             val t = Catalogue.get(id)
             val comp = w.comps.first { it.titleId == id && it.tier == CompTier.LEAGUE && it.circuit.isBlank() }
             val teams = w.teams.filter { it.titleId == id && it.active && it.kind.isEmpty() && it.nationalOf.isEmpty() && it.parentId < 0 && it.roster.size >= t.teamSize }.sortedByDescending { it.elo }.take(16)
-            val d = t.statIndex["d"]!!; val kk = t.statIndex["k"]!!
+            val d = t.statIndex["d"]!!; val kk = t.statIndex["k"]!!; val cs = t.statIndex["cs"]!!; val gold = t.statIndex["gold"]!!
+            // Per game, for the farm by how one-sided it was (FarmDiagTest.closeness): the winners' gold lead, both teams'
+            // creep score and gold, the length and the winners' share of the kills.
+            val farm = ArrayList<DoubleArray>()
             var wd = 0.0; var ld = 0.0; var wk = 0.0; var lk = 0.0; var games = 0; var dur = 0.0
             val byRole = HashMap<String, DoubleArray>()
             var moreKillsWon = 0; var moreKillsGames = 0; var moreObjWon = 0; var moreObjGames = 0; var strongerWon = 0; var agree = 0; var agreeGames = 0
@@ -64,6 +68,9 @@ class FightOutcomeTest {
                     if ((a.elo >= b.elo) == (g.winner == 0)) strongerWon++
                     for (l in g.lines) if (l.team == g.winner) { wd += l.s[d]; wk += l.s[kk] } else { ld += l.s[d]; lk += l.s[kk] }
                     for (l in g.lines) byRole.getOrPut(l.roleId) { DoubleArray(4) }.let { it[0] += l.s[kk]; it[1] += l.s[d]; it[2] += l.s[t.statIndex["a"]!!]; it[3] += 1.0 }
+                    val tot = DoubleArray(6)
+                    for (l in g.lines) { val wl = if (l.team == g.winner) 0 else 1; tot[wl * 2] += l.s[cs]; tot[wl * 2 + 1] += l.s[gold]; tot[4 + wl] += l.s[kk] }
+                    farm += doubleArrayOf(tot[1] / maxOf(1.0, tot[3]) - 1, tot[0], tot[1], tot[2], tot[3], g.duration / 60.0, tot[4] / maxOf(1.0, tot[4] + tot[5]))
                 }
             }
             val ratio = (wd / games) / (ld / games).coerceAtLeast(0.01)
@@ -82,6 +89,15 @@ class FightOutcomeTest {
             // 0.8, HoK 0.85).
             val limit = 0.75
             if (ratio > limit) problems.add("${t.short}: winners die almost as often as losers (%.2f)".format(ratio))
+            // The farm follows the game (December 2026): in games one team ran away with, its creep score is well ahead
+            // (pro play: a stomp is won on the map as well as in the fights); in the middle third it is still ahead; close
+            // games are farmed about evenly either way. Before map control (MobaEngine.MAP_PRESSURE) the losers matched
+            // the winners even in the most one-sided third (Honor of Kings +1%, LoL +5%) and out-farmed them in the middle.
+            out.append(FarmDiagTest.closeness(farm))
+            val th = FarmDiagTest.thirds(farm)
+            if (th[2] < 0.10) problems.add("${t.short}: winners of the most one-sided games barely out-farm the losers (%+.0f%% creep score)".format(100 * th[2]))
+            if (th[1] < 0.0) problems.add("${t.short}: losers out-farm the winners in the middle third by gold lead (%+.0f%% creep score)".format(100 * th[1]))
+            if (th[0] < -0.15) problems.add("${t.short}: losers of close games out-farm the winners by far (%+.0f%% creep score)".format(100 * th[0]))
         }
         for ((id, ph) in phase) out.appendLine("$id deaths (0-5 min / 5-12 / 12+ / executions): winners ${ph[0].joinToString("/")}, losers ${ph[1].joinToString("/")}")
         println(out); File("build/fights.txt").writeText(out.toString())

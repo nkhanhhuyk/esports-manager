@@ -29,7 +29,9 @@ class ItemsTest {
             val teams = w.teams.filter { it.titleId == id && it.active && it.leagueId >= 0 && it.parentId < 0 }.sortedByDescending { it.elo }
             var physMarks = 0; var marks = 0; var magMages = 0; var mages = 0; var defTanks = 0; var tanks = 0; var itemsTotal = 0; var lines = 0
             var awayBuys = 0
-            repeat(12) { i ->
+            // 40 games a game: with 12, items per player moved by about ±0.3 from noise (Wild Rift 3.0 to 3.5 for
+            // the same engine), at the 3.0 floor; 3.3–3.4 over 60 games.
+            repeat(System.getenv("UEM_ITEM_GAMES")?.toIntOrNull() ?: 40) { i ->
                 val rng = Rng.of("items|$id|$i")
                 val a = teams[i % teams.size]; val b = teams[(i * 5 + 1) % teams.size].let { if (it == a) teams[(i + 1) % teams.size] else it }
                 val ctxs = listOf(a, b).mapIndexed { side, team ->

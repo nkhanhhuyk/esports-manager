@@ -30,29 +30,33 @@ Older work (tasks 1–327, the "follow-ups" one to forty-five) is done and descr
 
 Three optional ideas for long careers are in [Roadmap](ROADMAP.md#suggestions-not-approved). They are outside the approved queue.
 
-## Next batch (owner's requests of 16 Dec 2026, handed over to the next agent)
+## Next batch (owner's requests of 16 Dec 2026)
 
-The owner handed over to Codex on 16 Dec 2026. CX tasks are the owner's requests; CF tasks are features Claude Code
-proposed at the owner's request ("tell Codex what features it should implement next"); details and acceptance
-checks in `docs/HANDOVER.md` §3 and `docs/ROADMAP.md`.
+The owner handed over to Codex on 16 Dec 2026; Codex did CX1 and stopped, and Claude Code took the batch back (CX1
+checked, FC1, FC2, CX2, CX3). CX tasks are the owner's requests; CF tasks are features Claude Code proposed at the
+owner's request ("tell Codex what features it should implement next"); details and acceptance checks in
+`docs/HANDOVER.md` §3 and `docs/ROADMAP.md`. The owner's next request for ChatGPT / OpenAI Codex is a rebuild of the UI
+(UI3 below); the owner writes that prompt.
 
 | ID | Task | Priority | Depends on | Agent | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | CX1 | Mobile Legends and Honor of Kings: heroes buy items anywhere on the map | P1 | — | OpenAI Codex, verified by Claude Code | done | Codex: `c0be418`, `5634fb7`, `a964c56`. Claude Code reran the 15 engine and UI test classes on `a964c56` (19 tests, all passed, 9 min 45 s); MLBB KDA EXP 2.85 below mid 3.10 and gold 2.92 |
 | FC1 | Player and staff faces made with facesjs (the zengm face editor), drawn offline in the app | P1 | — | Claude Code | done (code + tests) | owner 16 Dec: "use zengm face editor to make the faces … if u can get the face to generate offline that will be amazing"; source: the owner's fork github.com/nkhanhhuyk/facesjs (Apache-2.0). Parts bundle + Kotlin port of `generate()` / `display()` + own SVG renderer (`faces/`), faces from seeds with palettes from name pools, club kit colours (`ui/TeamColors.kt`), editor page (`ui/FaceEditor.kt`, faces kept in `World.faces`), Settings → Faces. Drawings match facesjs in Chromium (24 faces: mean difference 0.05–0.25 of 255). `ui.FacesTest` (9) and the new `ui.FaceShotTest` pass; with every `ui.*` screen test and the save tests: 49 tests, 2 skipped (opt-in probes), no failures; full suite not run for this change; not seen on a phone |
-| CX2 | Farm follows the game: losers clearly behind in creep score unless the game was close | P1 | — | Claude Code (from 16 Dec, after Codex stopped) | in progress | owner 16 Dec; first split `FarmDiagTest` by how close games were; full engine and quick model |
-| CX3 | Full suite, docs, commit, push; build request for Claude Code (branch, commit, changes, tests) | P1 | CX1, CX2 | — (next agent) | todo | owner 16 Dec: only Claude Code builds and sends APKs, with the owner's key (`AGENTS.md` §8) |
+| FC2 | Faces: everyone's own face, looks by background, made as the game goes and changing with age; real photos kept | P1 | FC1 | Claude Code | done (code + tests) | owner 16 Dec: "distinct from every player and every race … generated as the game goes on … use all the nations and countries and territories and ethnic identities … players and coaches who alr have their real life pictures … shld keep their real life pictures". Builds from the id, one to one in layers of 98,838 (`FaceGen.structure`); 46 look profiles mixed for 250 countries and territories and 107 name pools (`faces/Looks.kt`); the rest of the face from the age (`FaceGen.person`); nothing saved, no migration; no drawn face and no editor for people with a photo (`FaceArt.editable`). `FaceLooksTest` (4, new), `ui.FacesTest` (8), `ui.FaceShotTest`: 13 tests passed on `ee44c3d`. facesjs has no logo maker: the generated logos stay. Not seen on a phone |
+| CX2 | Farm follows the game: losers clearly behind in creep score unless the game was close | P1 | — | Claude Code (from 16 Dec, after Codex stopped) | done (code + tests) | owner 16 Dec: "losers shldnt be close farm to winners unless its a close game". `FarmDiagTest` splits games into thirds by how close they were. Full engine: after laning the team behind in gold gives up last hits (`MobaEngine.MAP_PRESSURE` 0.55, `MAP_CAP` 0.6, `MAP_EXP` 0.5). Quick model: creep score and gold split by closeness (`QuickSim.farmRate`, `FARM_SHARE` 0.656); its five MOBA tables measured again. Winners against losers, closest / middle / most one-sided third (200 games a game): MLBB −2 / +17 / +40 %, HoK −10 / +10 / +30 %, Wild Rift −10 / +8 / +32 %, LoL −3 / +6 / +22 %, Dota 2 −4 / +16 / +33 %. Round of 13 engine test classes (16 tests) passed in 10 min 17 s; `BoxScoreTest` now 1,500 games and `ItemsTest` 40 (noise). Remainders (HoK / Wild Rift close games, quick model less sharp) in KNOWN_ISSUES |
+| CX3 | Full suite, docs, commit, push; build and send both APKs | P1 | CX1, CX2 | Claude Code | in progress | owner 16 Dec: only Claude Code builds and sends APKs, with the owner's key (`AGENTS.md` §8) |
 | CX4 | Open problems in `docs/KNOWN_ISSUES.md`, in priority order (academy build-up first; re-measure the quick model's tables after CX1 and CX2) | P2 | CX3 | — (next agent) | todo | owner 16 Dec: "fix whatever issues as well" |
 | CF1 | League awards per split: All-Pro first / second / third teams per league, Rookie, Coach and Most Improved awards | P2 | CX3 | — (next agent) | todo (proposed) | existing awards (`mgmt/Career.kt`): per game a Season MVP, Rookie of the Year, one All-Pro team and the Worlds MVP; each league's Player of the Year; academy MVP, Rookie and Team of the Season; competition, stage and finals MVPs. Extend these; balance by position like `comp/FairAward.kt` |
 | CF2 | Early-game and objective statistics (gold / XP / CS difference at 10 and 15 minutes, first blood / tower / objective rates, objective control, kill participation, damage share) with the usual Year / Split / League / Competition filters | P2 | CX3 | — (next agent) | todo (proposed) | pack the new numbers (memory, `docs/DECISIONS.md`); respect box score retention |
 | CF3 | Player contracts: buyout (release) clauses, signing and performance bonuses | P3 | CX3 | — (next agent) | todo (proposed) | today a player under contract moves only for a fee the selling club accepts (`mgmt/Market.kt`), every signing pays a flat bonus of 5 % of the salary, and staff have release compensation (`Staffing.compensation`). Old saves get contracts without clauses |
+| UI3 | Rebuild the UI (third time; every feature kept) | P1 (owner's next request) | — | ChatGPT / OpenAI Codex (the owner's plan) | todo | the owner writes the prompt (16 Dec: "my next prompt for chatgpt will be to rebuild the ui again"). Notes for it in `docs/HANDOVER.md` §3 (screens, tests, faces and photos, what must keep working) |
 
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |
 | --- | --- | --- | --- |
 | KI-academy | Academy players who outgrow every senior of their position build up between windows | P1 | recommended next task (`docs/HANDOVER.md` §3); `docs/KNOWN_ISSUES.md` |
-| KI-farm | Winners' side lanes pushed between objectives (farm gap in mobile MOBAs) | P2 | `docs/KNOWN_ISSUES.md` |
-| KI-qtables | Re-measure the quick model's tables (kill shares from 10 Dec) | P3 | `UEM_QTABLE=200 …QuickTableProbeTest`; keep `HAND_K` references |
+| KI-farm | Winners' side lanes pushed between objectives (farm gap in mobile MOBAs) | — | resolved by CX2 (16 Dec): the team behind in gold gives up last hits after laning (`MobaEngine.MAP_PRESSURE`) |
+| KI-qtables | Re-measure the quick model's tables (kill shares from 10 Dec) | P3 | the five MOBAs re-measured on 16 Dec after CX2 (`UEM_QTABLE=200 UEM_TITLES=mlbb,wildrift,hok,lol,dota2 …QuickTableProbeTest`); VALORANT and CS2 tables older; keep `HAND_K` references |
 | KI-lollength | LoL league games average 39 minutes on the full engine (pro about 32) | P3 | seen in `ItemProbeTest`, not investigated |
 | KI-device | Profile on a real phone (Settings → Performance log) | P3 | needs the owner's recording |

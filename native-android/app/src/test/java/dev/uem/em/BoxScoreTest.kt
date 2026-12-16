@@ -75,9 +75,11 @@ class BoxScoreTest {
         TestData.init(); BoxStore.clear()
         val w = WorldGen.create(TestData.source, TestData.seed("boxscores"), "B", Dates.day(2026, 11, 21))
         val out = StringBuilder(); val problems = ArrayList<String>()
-        // 600 games a measure: with 200 the share of losing games with many deaths moved by ±2.5 points from noise
-        // alone (16 % at 200 games, 12 % at 600 for the same engine), close to the caps; with 400, by ±2 between worlds.
-        val n = System.getenv("UEM_BOX_GAMES")?.toIntOrNull() ?: 600
+        // 1,500 games a measure: with 200 the share of losing games with many deaths moved by ±2.5 points from noise
+        // alone (16 % at 200 games, 12 % at 600 for the same engine), close to the caps; with 600 still by ±2 (LoL's
+        // top-carry top laners: 13 % and 16 % at 600 games, 11 % and 12 % at 1,500, before and after map control
+        // took last hits from the team behind, Dec 2026).
+        val n = System.getenv("UEM_BOX_GAMES")?.toIntOrNull() ?: 1500
         for (id in listOf("mlbb", "wildrift", "hok", "lol", "dota2")) measure(w, id, n, out, problems, "start")
         // A top-lane carry meta: the kills go to top laners on carries, not to tanks.
         for (id in listOf("lol", "mlbb")) {

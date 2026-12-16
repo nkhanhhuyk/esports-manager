@@ -37,6 +37,25 @@ object QuickSim {
     private val KILLS = mapOf("mlbb" to 28.0, "wildrift" to 30.0, "hok" to 27.0, "lol" to 30.0, "dota2" to 42.0)
 
     /**
+     * The winners' usual share of a game's kills in this model (the average of `share` in [moba]: 0.62 plus a little
+     * for a gap in strength): the farm and gold tilt ([farmRate]) is centred on it, so a game as one-sided as most gets
+     * the tables' winner and loser rates.
+     */
+    const val FARM_SHARE = 0.656
+
+    /**
+     * Creep score and gold per minute for one side, by how one-sided the game was (December 2026): the full engines'
+     * winners out-farm the losers little in close games and by far in stomps, since the team behind gives up last hits to
+     * the side that controls the map (MobaEngine.MAP_PRESSURE). [lead]: the winners' kill share against the usual one
+     * (0: even kills, 1: as one-sided as most games, 2: twice as much). The two sides' total stays the tables'.
+     */
+    fun farmRate(r: QuickTables.Rate, winner: Boolean, lead: Double): Double {
+        val mid = (r.win + r.lose) / 2
+        val half = maxOf(0.0, r.win - r.lose) / 2 * lead
+        return if (winner) mid + minOf(half, mid) else maxOf(0.0, mid - half)
+    }
+
+    /**
      * Which neutral objectives a fast-simulated game's teams took (the same codes as the full engine):
      * spawned ones only, weighted by how often each is taken, League's drake rule and souls.
      */
@@ -126,6 +145,8 @@ object QuickSim {
             }
         }
         val minutes = dur / 60.0
+        // How one-sided the game was: the farm and gold follow it (farmRate).
+        val lead = clamp((share - 0.5) / (FARM_SHARE - 0.5), 0.0, 2.5)
         // Every other statistic per minute by position, for a winning or a losing team, as on the full engines.
         val tabled = tab != null && teams.all { tc -> tc.players.all { tab.roles.containsKey(it.roleId) } }
         val objCount = IntArray(2)
@@ -137,7 +158,8 @@ object QuickSim {
             val ca = cls(pc)
             for ((key, r) in role.stats) {
                 val i = idx(key); if (i < 0) continue
-                val mean = (if (side == winner) r.win else r.lose) * minutes * skill * (ca?.stats?.get(key) ?: 1.0)
+                val rate = if (key == "cs" || key == "gold") farmRate(r, side == winner, lead) else if (side == winner) r.win else r.lose
+                val mean = rate * minutes * skill * (ca?.stats?.get(key) ?: 1.0)
                 val v = if (mean < 4) poisson(mean, rng).toDouble() else mean * lognormal(minOf(r.cv, 1.5), rng)
                 book.add(pc.p.id, i, v)
                 if (i == OBJ) objCount[side] += v.roundToInt()

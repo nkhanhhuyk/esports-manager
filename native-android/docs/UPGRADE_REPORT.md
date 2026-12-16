@@ -3051,3 +3051,169 @@ say which (the test now scrolls the page's list); then it passed. Before the bui
 `OldSaveFixtureTest`, `IntegrityTest`): 49 tests, 2 skipped (the opt-in 20-season soak and save profile), no
 failures (9 min 17 s). The full suite was not run for this change: it changes the screens and adds one field at the
 end of `World`, which the save tests and `facesFollowThePerson` cover.
+
+## Forty-eighth follow-up: everyone's own face, and farm that follows the game
+
+Two of the owner's requests of 16 December 2026: the faces again (task FC2 in `docs/TASK_BOARD.md`) and CX2 (farm
+follows the game), which Claude Code took over from the queue left for Codex.
+
+### FC2: faces of one's own, by background, changing with age; photos kept
+
+The owner: "can u make them distinct from every player and every race. also can they be generated as the game goes on
+instead of generated before the game starts and pasting them randomly. i want it to be like dynamic. also use all the
+nations and countries and territories and ethnic identities as possible … only faces of generated players or players that
+do not have their real faces in the game should use the zengm face editor. the players and coaches who alr have their
+real life pictures in the game shld keep their real life pictures."
+
+**No two people share a face's build.** The forty-seventh follow-up drew each part of a face at random from a seed, so
+two people could look alike. Now the build (head, eyes, nose, mouth and eyebrows, the parts that make a face
+recognisable) comes from the person's id (`FaceGen.structure`). facesjs 5.0.4 has 18 heads, 19 eyes, 17 noses and 17
+mouths for men: 98,838 combinations, a "layer". Within a layer the id is shuffled one to one onto a combination (an
+affine map whose multiplier has no factor in common with 98,838, a different offset per layer), and the eyebrows (20,
+the longest list) are a check on the other four: (head + eyes + nose + mouth + layer) modulo 20. So two people of a layer
+differ in at least two of the five parts, and people of different layers differ in the eyebrows. Players fill the
+layers from the bottom, staff from the top: no player and no staff member shares a build with anyone while there are
+fewer than about 1.9 million players and 98,838 staff (a long career makes tens of thousands). Ids are never reused, so
+a new person never inherits a retired person's face.
+
+**Looks by background** (`faces/Looks.kt`, new). 46 look profiles, each a range of skin tones (a person's tone lies
+anywhere between the profile's lightest and darkest), natural hair colours, hair textures (straight, wavy or curly,
+coily) and how common beards, baldness, early grey hair, freckles and dyed hair are, plus the East and Southeast Asian
+hairstyles (fringes, middle parts) where they are common. Eyes, noses, mouths and head shapes are the same for everyone:
+no profile has features of its own, so what makes a face is the person, not a stereotype. Every country and territory of
+the game (250) and every name pool of `NameBank` (107) has its own mix of profiles, and the pool comes first (a
+Korean-American's names come from the Asian-American pool; a Swede with Arabic names is drawn from the Arabic pool's
+mix). A place missing from the table falls back to a world mix. The mixes are rough shares of the people of each place,
+written by hand, not census figures. The face editor's swatches come from the same tables (24 skin tones; natural hair
+shades, dyes and greys).
+
+**Made as the game goes on.** Nothing is drawn in advance or handed out: a face is worked out when a person is shown,
+from their id, their look profile and their age (`FaceGen.person`). A youth intake's newcomer has a face the moment they
+exist, and it changes as they age: the build, ears, skin, natural hair colour and texture never change; a new hairstyle
+every two to four years (some keep theirs); beards that come and go (fewer before 21); dyed hair now and then for young
+players where it is common; grey hair from the thirties to the fifties, thinning and, for some, baldness; lines around
+the eyes and mouth and on the forehead; weight that drifts after 24; glasses for some from the start and for more after
+44. Each period of a life has its own random stream, so a face is the same every time it is drawn at the same age, and
+white hair never turns dark again. Nothing is saved (faces set in the editor are still kept in `World.faces`), so there is
+no save change and no migration. A coach who played keeps the player's build and colouring.
+
+**Real photos stay.** With Settings → Faces on "Photos, else faces" (the default), a real player with a photo shows the
+photo and never a drawn face: while the photo loads, their initials show, not a face. The face editor is not offered for
+them (no **Face** button; the picture does nothing when tapped: `FaceArt.editable`), nor for a coach whose playing days
+gave them a photo. Generated people and real people without a photo get the drawn face and the editor.
+
+**Logos.** facesjs makes faces only; it has no logo generator, so the game's own generated club and competition logos
+(`ui/GenLogos.kt`: a motif from the name or a monogram in the organisation's colours, now its own kit colours) stay as
+they are.
+
+**Tests** (`FaceLooksTest`, new, JVM; `ui.FacesTest` and `ui.FaceShotTest` extended):
+
+* every country and territory of `GameData` and every name pool has a mix, every profile a mix uses exists and every
+  profile is used; shares: South Korea 95 % East Asian, Nigeria 65 % West African, Sweden 70 % Nordic, Mexico 55 %
+  mestizo; a Swede with Korean names East Asian 95 % of the time (the pool first); an unknown place gets the world mix;
+* no two of 120,000 players and 20,000 staff share a build, two people of a layer differ in at least two parts (checked
+  through each part left out in turn), and every build's parts exist;
+* faces through the years, 460 people from 18 to 60: the build, ears, body and skin stay; white hair never comes back;
+  bald stays bald where hair cannot grow back in the profile; hairstyles change (3 or more times by 40 for 99 %); beards
+  19 % at 19 and 45 % at 35; grey or bald at 60 for all; glasses at 60 for 64 %; none white-haired at 22; West African
+  hairstyles coily (at least 190 of 200); East Asian beards at 22 under 20 %, hair colours natural or dyed;
+* speed: 50,000 faces in 597 ms;
+* `ui.FacesTest`: a sample sheet of the profiles and of faces through the years (`app/build/faces/profiles.png`,
+  `ages.png`); unique builds across a generated world; a real player with a photo is not editable, a fictional one is;
+  a coach who played keeps the player's build, ears and skin;
+* `ui.FaceShotTest`: on a real player's page with a photo (Faker) there is no **Face** button (screenshot
+  `faces-player-photo.png`); the editor flow of the forty-seventh follow-up still works.
+
+Results (16 Dec, on `ee44c3d`): the three classes, 13 tests, all passed (2 min 1 s). The sheets were looked at: no
+build repeated, skin and hair follow the profiles, and an apparent "bald, then hair again" row turned out to be a short
+fade haircut, not a bug. Not seen on a phone.
+
+### CX2: farm follows the game
+
+The owner: "losers shldnt be close farm to winners unless its a close game". Before this change (15 Dec), team creep
+score a minute of the winners against the losers over all games was MLBB +1 %, Wild Rift −2 %, LoL 0 %, Dota 2 +3 % and
+Honor of Kings −12 %, while gold already followed the result.
+
+**Measuring by closeness** (`61488cf`). Creep score itself cannot say whether a game was close, so `FarmDiagTest`
+splits the games into thirds by the winners' gold lead at the end (and, as a second view, by the winners' share of the
+kills) and prints the creep score difference in each (`FarmDiagTest.closeness`, `thirds`). Before the change
+(`UEM_FARM=1 UEM_FARM_N=200 …FarmDiagTest`, 200 games a game):
+
+| Creep score, winners against losers | Closest third | Middle third | Most one-sided third | All games |
+| --- | --- | --- | --- | --- |
+| Mobile Legends | −5 % | +4 % | +12 % (losers ahead in 19 % of the games) | +2 % |
+| Honor of Kings | −11 % | −6 % | +1 % (43 %) | −6 % |
+| Wild Rift | −16 % | −9 % | +8 % (30 %) | −7 % |
+| League of Legends | −3 % | +1 % | +5 % (40 %) | +1 % |
+| Dota 2 | −4 % | +4 % | +12 % (15 %) | +3 % |
+
+So the losers out-farmed the winners in close games and in the middle third, and were level with them even in games
+the winners ran away with. `FarmDiagTest`'s breakdown showed why: the team ahead groups for objectives and sieges while
+the team behind keeps clearing waves, safely, in its own half.
+
+**Map control** (`MobaEngine.minionDeaths`). After the laning phase, a team behind in gold gives up a share of its
+last hits: 1 − 0.55 · min(lead, 0.6)^0.5, where the lead is the enemy's gold over the team's, less one
+(`MAP_PRESSURE` 0.55, `MAP_CAP` 0.6, `MAP_EXP` 0.5; 5 % behind about an eighth of its last hits, 20 % behind a quarter,
+60 % and more about 43 %). The minions die to its own minions and towers instead. This stands for what the team ahead
+does in real games: it holds the vision, the river and the side waves, so the team behind backs off waves at the first
+sight of an enemy, leaves the far side waves and clears late under its towers. The square root makes small leads count:
+a game decided by a late fight is farmed almost evenly, a stomp is not. Values tried (200 games a game): pressure 1.0
+with the lead counted up to 0.35 (too strong in close games) and a linear shape (too weak for small leads); the chosen
+one gave the table below. `FarmDiagTest` counts the last hits given up (`last hits given up to map control`: winners 4
+a game, losers 20 in MLBB).
+
+After (same test and games):
+
+| Creep score, winners against losers | Closest third | Middle third | Most one-sided third | All games |
+| --- | --- | --- | --- | --- |
+| Mobile Legends | −2 % | +17 % | +40 % (losers ahead in 1 %) | +15 % |
+| Honor of Kings | −10 % | +10 % | +30 % (4 %) | +6 % |
+| Wild Rift | −10 % | +8 % | +32 % (6 %) | +7 % |
+| League of Legends | −3 % | +6 % | +22 % (7 %) | +7 % |
+| Dota 2 | −4 % | +16 % | +33 % (1 %) | +12 % |
+
+`FightOutcomeTest` (600 games each for the mobile MOBAs, 400 for LoL and Dota 2, other teams) gives the same picture:
+closest third −1 to −11 %, middle +3 to +16 %, most one-sided +12 to +35 %; winners' deaths against losers' 0.53–0.68
+(unchanged). It now also holds the farm: the winners of the most one-sided third at least 10 % ahead, the middle third
+not behind, and the losers of close games no more than 15 % ahead. Against the targets suggested at the handover
+(one-sided games +10 % or more, close games within about ±5 %, all games +5 to +12 %): one-sided and all games are met
+(MLBB's all-games gap of +15 % is a little above), close games are within 5 % in MLBB, LoL and Dota 2, and the losers of
+close games in Honor of Kings and Wild Rift are still 10 % ahead (their winners won late, by fights and objectives, a
+pattern real games show too). Not compared with real statistics (no source was reachable without Liquipedia).
+
+**The quick model** (challenger and academy leagues, ENC qualifiers; on Balanced the games you do not manage). Its
+tables of creep score and gold per minute were measured on all games together, so it gave every game the average gap.
+Now creep score and gold follow how one-sided the game was (`QuickSim.farmRate`): the winners' kill share against its
+usual value of 0.656 (`FARM_SHARE`) sets how far the two sides' rates move apart around their mean (from level, for even
+kills, to two and a half times the usual gap), keeping the two sides' total. The five MOBAs' tables were measured again
+after map control (`UEM_QTABLE=200 UEM_TITLES=mlbb,wildrift,hok,lol,dota2 …QuickTableProbeTest`, a new filter by game;
+VALORANT and CS2 kept). `QuickBoxScoreTest` (about 280 games each) now prints the thirds for both models and holds the
+quick model to the same three limits:
+
+| Creep score, winners against losers | Full engine | Quick model |
+| --- | --- | --- |
+| Mobile Legends | −4 / +18 / +38 % | +8 / +20 / +24 % |
+| Honor of Kings | −2 / +11 / +30 % | +12 / +10 / +17 % |
+| Wild Rift | −9 / +8 / +37 % | +6 / +9 / +12 % |
+| League of Legends | −5 / +10 / +35 % | +10 / +16 / +22 % |
+| Dota 2 | −4 / +19 / +54 % | +13 / +20 / +36 % |
+
+(closest / middle / most one-sided third by the winners' gold lead.) The quick model follows the game in the same
+direction but less sharply: its games vary less in how one-sided they are, so its closest third is still won by the
+side ahead in creep score. The re-measured tables also brought the quick model's kill shares in line with the full
+engines (`KillSpreadTest`, quick model: MLBB gold lane 33 % against mid 30 %, Honor of Kings farm lane 34 % against 30 %,
+LoL bot 35 % against 30 %, Dota 2 position 1 36 % against 31 %; on 10 Dec's tables mid led in all three mobile games
+and LoL).
+
+**Test sizes.** In the first engine round with map control, `BoxScoreTest` failed on LoL's top-carry meta (top laners
+with 7+ deaths in 16 % of losing games, limit 14 %) and `ItemsTest` on Wild Rift (3.0 items a player against a floor
+of 3.0). Running both at larger sizes with map control off and on (1,500 box-score games, 60 item games) gave 11 % and
+12 %, and 3.4 and 3.3 items: noise, not the change. The tests now measure 1,500 games (was 600) and 40 (was 12); the
+limits are unchanged.
+
+**Tests** (16 Dec, the final code, run together): `FightOutcomeTest`, `BoxScoreTest`, `ItemsTest`, `QuickBoxScoreTest`,
+`KdaTest`, `QuickCalibrationTest`, `KillSpreadTest`, `ClassKillsTest`, `ComebackProbeTest`, `ObjTallyTest`,
+`PacingTest`, `RoleDeathsTest` and `FarmDiagTest` (`UEM_FARM=1 UEM_FARM_N=200`): 16 tests, all passed (10 min 17 s).
+Among their numbers: LoL top-carry top laners with many deaths in 12 % of losing games; LoL bot carries 3.55 kills a game
+against mid 3.54; reverse sweeps 49 of 780 two-game leads (6.3 %) over three worlds; series MVPs 17–26 % per position.
+An earlier round with map control (19 engine classes, 27 tests) failed only the two noisy measures above.

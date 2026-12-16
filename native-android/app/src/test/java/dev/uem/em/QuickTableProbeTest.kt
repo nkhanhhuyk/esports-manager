@@ -57,9 +57,12 @@ class QuickTableProbeTest {
         TestData.init(); BoxStore.clear()
         val w = WorldGen.create(TestData.source, "qtable", "Q", Dates.day(2026, 11, 21))
         val sb = StringBuilder()
+        // UEM_TITLES=mlbb,lol...: only these games (their entries go in place of the old ones; the rest stay as they are).
+        val only = System.getenv("UEM_TITLES")?.split(',')?.map { it.trim() }?.toSet()
         sb.appendLine("    // Measured from the full engines by QuickTableProbeTest (${per} series per game).")
         sb.appendLine("    val T: Map<String, Table> = mapOf(")
         for (id in w.titles) {
+            if (only != null && id !in only) continue
             val t = Catalogue.get(id)
             val keys = t.stats.map { it.key }
             val ki = keys.indexOf("k"); val di = keys.indexOf("d"); val ai = keys.indexOf("a")

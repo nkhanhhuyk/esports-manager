@@ -40,6 +40,10 @@ class QuickBoxScoreTest {
             for (c in comps) { val teams = w.leagues[c.leagueId].teamIds.filter { w.teams[it].active }; for (i in teams.indices) for (j in i + 1 until teams.size) pairs.add(teams[i] to teams[j]) }
             val pick = dev.uem.em.core.Rng.of("box-$id").shuffle(pairs.toMutableList()).take(per)
             val acc = arrayOf(Acc(keys.size), Acc(keys.size))
+            // Per game, both ways: the winners' gold lead, both teams' creep score and gold, minutes, winners' kill share
+            // (FarmDiagTest.closeness), for the farm by how one-sided the game was.
+            val farm = arrayOf(ArrayList<DoubleArray>(), ArrayList<DoubleArray>())
+            val csI = keys.indexOf("cs"); val goldI = keys.indexOf("gold")
             for ((k, ab) in pick.withIndex()) {
                 val (a, b) = ab
                 val la = w.teams[a].lineup.takeIf { l -> l.isNotEmpty() && l.all { it >= 0 } } ?: Lineups.auto(w, w.teams[a])
@@ -50,6 +54,11 @@ class QuickBoxScoreTest {
                     val A = acc[q]
                     for (g in o.record.games) {
                         A.games++; A.dur += g.duration; A.rounds += g.score.sum()
+                        if (t.isMoba && csI >= 0 && goldI >= 0 && ki >= 0) {
+                            val tot = DoubleArray(6) // cs, gold of the winners; cs, gold of the losers; kills of each
+                            for (l in g.lines) { val o2 = if (l.team == g.winner) 0 else 2; tot[o2] += l.s[csI]; tot[o2 + 1] += l.s[goldI]; tot[4 + o2 / 2] += l.s[ki] }
+                            farm[q] += doubleArrayOf(tot[1] / maxOf(1.0, tot[3]) - 1, tot[0], tot[1], tot[2], tot[3], g.duration / 60.0, tot[4] / maxOf(1.0, tot[4] + tot[5]))
+                        }
                         for (l in g.lines) {
                             A.lines++
                             for (i in keys.indices) A.sum[i] += l.s.getOrElse(i) { 0.0 }
@@ -75,6 +84,16 @@ class QuickBoxScoreTest {
             for (key in listOf("k", "d", "a")) { val i = keys.indexOf(key); if (i >= 0 && m(F, i) > 0.5 && abs(m(Q, i) / m(F, i) - 1) > 0.25) bad.add("$id $key ${fmt(m(F, i))} full vs ${fmt(m(Q, i))} quick") }
             if (abs((Q.dur / Q.games) / (F.dur / F.games) - 1) > 0.25) bad.add("$id length")
             if (abs(Q.rSum / Q.lines - F.rSum / F.lines) > 0.15) bad.add("$id rating")
+            // The farm follows the game in the quick model too (December 2026): winners of one-sided games far ahead in
+            // creep score, close games about even (FightOutcomeTest checks the full engines the same way).
+            if (farm[1].size >= 30) {
+                out.appendLine("   farm by how one-sided the game was, full engine:"); out.append(FarmDiagTest.closeness(farm[0]))
+                out.appendLine("   quick model:"); out.append(FarmDiagTest.closeness(farm[1]))
+                val th = FarmDiagTest.thirds(farm[1])
+                if (th[2] < 0.10) bad.add("$id quick: winners of the most one-sided games barely out-farm the losers (%+.0f%%)".format(100 * th[2]))
+                if (th[1] < 0.0) bad.add("$id quick: losers out-farm the winners in the middle third (%+.0f%%)".format(100 * th[1]))
+                if (th[0] < -0.15) bad.add("$id quick: losers of close games out-farm the winners by far (%+.0f%%)".format(100 * th[0]))
+            }
         }
         println(out)
         java.io.File("build/quick-boxscores.txt").writeText(out.toString())

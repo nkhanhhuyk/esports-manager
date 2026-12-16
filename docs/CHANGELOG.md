@@ -10,7 +10,21 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
-Nothing yet.
+16 Dec 2026 · **Everyone has their own face** (FC2): no two players, and no two staff members, share a face. Faces now
+follow where a person comes from for all 250 countries and territories and the name pools of their peoples (46 looks,
+mixed for each country), and they are made as people join the game, not picked from a ready-made list. Faces change with
+age: hairstyles change over the years, beards come and go, hair greys or thins and some people start wearing glasses.
+Real players and coaches keep their real photos: drawn faces and the face editor are only for generated people and
+people without a photo. Faces you made in the editor stay as they are. Club logos are still the generated ones in the
+club's colours (facesjs, the face library, has no logo maker).
+
+16 Dec 2026 · **Farm follows the game** (CX2): the losers were often level with the winners in creep score, even in
+one-sided games. After the laning phase a team that falls behind now loses control of the map and gives up part of its
+waves, so a stomp shows a clear creep score gap (the winners 22–40 % ahead in the most one-sided third of games) while
+close games stay close (within a few per cent; in Honor of Kings and Wild Rift the losers of close games still have about
+10 % more). Leagues simulated with the quick model (challenger and academy leagues, and leagues of games you do not
+manage) follow the same pattern, a little less sharply, and their kill shares now match the full engines (the carry
+takes the most kills).
 
 ## Build: 16 Dec 2026, second (commit `06e682f`)
 

@@ -1,20 +1,20 @@
 # Development status
 
-Snapshot of where the game stands, as of **16 Dec 2026** (commit `fad1ab5` plus docs). Update it when a batch is
-finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by an agent.
+Snapshot of where the game stands, as of **16 Dec 2026** (FC2 and CX2 committed; full suite and build of CX3 under
+way, see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by an agent.
 
 ## Overall
 
 * The **native Android app** (`native-android/`, Kotlin + Jetpack Compose) is the game the owner plays. It is
   feature-complete for a long single-player career across seven games (see `docs/PROJECT_OVERVIEW.md` and
-  `docs/GAME_MECHANICS.md`), with 46 follow-up batches documented in `native-android/docs/UPGRADE_REPORT.md`.
+  `docs/GAME_MECHANICS.md`), with 48 follow-up batches documented in `native-android/docs/UPGRADE_REPORT.md`.
 * The **web version** (repository root, TypeScript) is the older edition; it is kept and not developed further.
 * Saves: streaming chunked format with migrations; old saves are migrated on load (`docs/ARCHITECTURE.md`).
 * Full unit suite on `37a31f6` (16 Dec 2026): 247 tests, 25 skipped (opt-in probes), 3 failed (engine statistics,
   fixed in `d764b79`, task BC10 below). On `d764b79`: 247 tests, 25 skipped, 2 failed (fixed in `fad1ab5`). **On
   `fad1ab5`: 248 tests, 26 skipped, no failures (61 minutes).**
 
-## Next batch (owner's requests of 16 Dec 2026): handed over to Codex
+## Next batch (owner's requests of 16 Dec 2026): taken back by Claude Code
 
 **CX1 (done)** · OpenAI Codex added in-lane shopping for MLBB and HoK (`MobaEngine.kt`: `Rules.shopAnywhere`; heroes buy as soon
 as they can afford the next item and no longer recall only to shop) and lowered MLBB back-line protection from 0.86 to 0.80;
@@ -26,9 +26,28 @@ PacingTest, ItemsTest, ItemProbeTest with `UEM_ITEMPROBE=30`, FarmDiagTest with 
 MLBB KDA: EXP 2.85, mid 3.10, gold 2.92. Purchases away from base in the first three games: MLBB 106, HoK 121, Dota 2
 courier 118, LoL and Wild Rift 0. Reverse sweeps 51 of 772 (6.6 %). Not seen on a phone.
 
-Next are **CX2** farm follows the game (losers clearly behind in creep score unless the game was close),
-**CX3** suite and build request,
-**CX4** the open issues, then the proposed features CF1–CF3. Details: `docs/HANDOVER.md` §3, `docs/TASK_BOARD.md`.
+**FC1 and FC2 (done)** · Faces: everyone without a real photo has a facesjs face drawn on the phone without internet
+(`faces/`, from the owner's fork of the zengm face editor's library). Each person's face is their own (no two players and
+no two staff share one), follows their background for 250 countries and territories and 107 name pools (46 looks,
+`faces/Looks.kt`), is made as people join the game, and changes with age (hairstyles, beards, grey hair, baldness,
+glasses). Real players and coaches keep their photos; the face editor (`ui/FaceEditor.kt`, a page) only opens for people
+without one. Club colours for badges and shirts (`ui/TeamColors.kt`). Verified: `FaceLooksTest` (4), `ui.FacesTest` (8)
+and `ui.FaceShotTest` passed on `ee44c3d`; with FC1, every `ui.*` screen test and the save tests passed on `06e682f`
+(49 tests, 2 skipped). Not seen on a phone.
+
+**CX2 (done)** · Farm follows the game. After laning, a team behind in gold gives up part of its last hits
+(`MobaEngine.MAP_PRESSURE`); the quick model splits creep score and gold by how one-sided the game was
+(`QuickSim.farmRate`), and its five MOBA tables were measured again (kill shares now match the full engines).
+`FarmDiagTest`, 200 games a game, winners against losers in the closest / middle / most one-sided third: MLBB −2 / +17 /
++40 %, HoK −10 / +10 / +30 %, Wild Rift −10 / +8 / +32 %, LoL −3 / +6 / +22 %, Dota 2 −4 / +16 / +33 % (before, the
+most one-sided third was +1 to +12 %). A round of 13 engine test classes (16 tests) passed in 10 min 17 s. Remainders in
+`KNOWN_ISSUES.md`.
+
+**CX3 (in progress)** · full suite on the CX2 commit, then both APKs.
+
+Next is **UI3**, a rebuild of the UI by ChatGPT / OpenAI Codex (the owner writes the prompt; notes in `docs/HANDOVER.md`
+§3), then **CX4** the open issues and the proposed features CF1–CF3. Details: `docs/HANDOVER.md` §3,
+`docs/TASK_BOARD.md`.
 
 ## Previous batch (owner's requests of 10–15 Dec 2026): finished
 
@@ -52,6 +71,6 @@ Next are **CX2** farm follows the game (losers clearly behind in creep score unl
 
 ## Builds
 
-Latest APK pair: 16 Dec 2026, commit `fad1ab5` (release 9.0 MB, debug 24.7 MB), signed with the usual key and checked
+Latest APK pair: 16 Dec 2026, commit `06e682f` (release 9.2 MB, debug 24.8 MB), signed with the usual key and checked
 with `apksigner`. Sent in the chat; no GitHub release (not permitted for Claude Code sessions, see
-`docs/BUILD_AND_TEST.md` → Releases). Earlier pairs of the batch: `671a339`, `643b40c`, `37a31f6`, `d764b79`.
+`docs/BUILD_AND_TEST.md` → Releases). Earlier pairs: `fad1ab5`, `d764b79`, `37a31f6`, `643b40c`, `671a339`.

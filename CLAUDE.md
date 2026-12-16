@@ -3,6 +3,21 @@
 **Read `AGENTS.md` first.** Its rules apply to Claude Code in full; this file only adds what is specific to
 Claude Code's sessions. Then read `docs/HANDOVER.md` and `docs/TASK_BOARD.md`.
 
+## The owner's standing requests to Claude Code
+
+* **Suggest what to build next, every time** (the owner, 16 Dec 2026: "at the end of each reply and github push can
+  u also suggest what features shld be implemented next"):
+  * end **every reply** to the owner with a short "Suggested next features" list (three to five items, most
+    useful first, one line each saying what it adds for the player);
+  * with **every push**, keep `docs/HANDOVER.md` → "Suggested next features" current, and end the message of the
+    push's last commit with a `Suggested next features:` paragraph (the same items, one short line each);
+  * suggest features that do not exist yet: read the code and `docs/TASK_BOARD.md` first, and do not suggest what
+    the owner deferred (`docs/ROADMAP.md` → Deferred). Suggestions are not approved work; build them only when the
+    owner asks.
+* **Both APKs with every build** (release and debug), sent in the chat as attachments (`AGENTS.md` §8).
+* **Pictures of people:** real players and coaches keep their real photos; drawn faces (facesjs) and the face editor
+  are only for generated people and people without a photo (16 Dec 2026, `docs/DECISIONS.md`).
+
 ## Environment (Claude Code on the web / cloud sessions)
 
 * The repository is cloned at `/home/user/esports-manager`; the Android project is `native-android/`.

@@ -7,11 +7,12 @@ ideas nobody has approved. Task IDs match `docs/TASK_BOARD.md`.
 
 The owner's requests of 10–15 Dec 2026 are done (BD2 no blocking pages, BD4 men only, the BC batch measured and
 finished, BE2 the GOAT and Hall of Fame filter, BF1 the agent skills; see `docs/TASK_BOARD.md` and
-`docs/CHANGELOG.md`). Asked on 16 Dec 2026, when the owner handed over to Codex:
+`docs/CHANGELOG.md`). Asked on 16 Dec 2026, when the owner handed over to Codex (CX1, FC1, FC2 and CX2 are done):
 
-1. **CX1** Mobile Legends and Honor of Kings: heroes buy items anywhere on the map.
+0. **UI3** Rebuild the UI (the owner's next request, for ChatGPT / OpenAI Codex; the owner writes the prompt).
+1. **CX1** Mobile Legends and Honor of Kings: heroes buy items anywhere on the map. *Done.*
 2. **CX2** Farm follows the game: the losers should not be close to the winners in creep score unless the game was
-   close.
+   close. *Done.*
 3. **CX4** "Fix whatever issues as well": the open problems in `docs/KNOWN_ISSUES.md`, in priority order.
 4. **Features to implement next**: the owner asked Claude Code to name them for Codex. Claude Code proposed CF1–CF3
    below; they go to Codex in the owner's handover prompt.
@@ -36,10 +37,10 @@ Standing:
 
 ## Open problems to keep working on (approved earlier)
 
-`docs/KNOWN_ISSUES.md` → Open: the farm gap (now CX2) and winners' deaths a little above pro games, academy players
-who outgrow their seniors between windows, memory growth over long careers, phone profiling (needs a recording from
-the owner), league dynasties, the slowest season-close steps, the quick model's kill shares, long LoL league games,
-supports with few items.
+`docs/KNOWN_ISSUES.md` → Open: winners' deaths a little above pro games, academy players who outgrow their seniors
+between windows, memory growth over long careers, phone profiling (needs a recording from the owner), league
+dynasties, the slowest season-close steps, long LoL league games, supports with few items. (The farm gap was resolved
+by CX2 on 16 Dec 2026.)
 
 ## Deferred by the owner
 
@@ -47,7 +48,11 @@ supports with few items.
 
 ## Suggestions (not approved)
 
-Ideas requested by the owner on 16 Dec 2026. Await approval before scheduling any of these.
+Claude Code's current list of suggested next features is in `docs/HANDOVER.md` → Suggested next features (kept
+current with every push, the owner's request of 16 Dec 2026). Besides CF1–CF3 above it proposes a crest maker for
+club logos (facesjs has no logo maker) and faces through the years on a player's page.
+
+Ideas requested by the owner on 16 Dec 2026 (recorded by Codex). Await approval before scheduling any of these.
 
 1. **Transfer-window planner.** Compare keeping a starter, promoting an academy player and signing a
    shortlisted import side by side. Reuse the chemistry, import, salary cap and cash forecast rules. Show

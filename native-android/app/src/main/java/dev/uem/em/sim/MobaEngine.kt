@@ -75,6 +75,21 @@ object MobaEngine {
     @JvmField var INVADE_SIGHT = System.getenv("UEM_INVADE_SIGHT")?.toFloatOrNull() ?: 230f
     /** The share of a wave's last hits its defenders keep under their own tower (the tower's shots take the rest). */
     @JvmField var UNDER_TOWER = System.getenv("UEM_UT")?.toFloatOrNull() ?: 0.65f
+    /**
+     * Map control after laning (December 2026): a team behind in gold gives up a share of its last hits that grows with
+     * the square root of the enemy's lead ([MAP_EXP]; the lead is the enemy's gold over its own, less one, counted up to
+     * [MAP_CAP]): 5% behind about an eighth, 20% behind a quarter, 60% behind and more about 43%. The team ahead holds
+     * the vision, the river and the side waves, so the team behind farms looking over its shoulder: it backs off waves at
+     * the first sight of an enemy, leaves the far side waves and clears late, under its towers. Without it the losing
+     * team out-farmed the winners in close games and matched them in one-sided ones (on 200 games a game: creep score
+     * of the winners against the losers in the most one-sided third of the games by gold lead MLBB +12%, Honor of Kings
+     * +1%, Wild Rift +8%, LoL +5%, Dota 2 +12%; with it +40%, +30%, +32%, +22%, +33%; see FarmDiagTest). 0: off.
+     */
+    @JvmField var MAP_PRESSURE = System.getenv("UEM_MAPZ")?.toFloatOrNull() ?: 0.55f
+    /** The largest gold lead (enemy gold over the farmer's team's, less one) that [MAP_PRESSURE] counts. */
+    @JvmField var MAP_CAP = System.getenv("UEM_MAPZ_CAP")?.toFloatOrNull() ?: 0.6f
+    /** The shape of [MAP_PRESSURE] (1: in step with the lead; 0.5, the square root: small leads count for more). */
+    @JvmField var MAP_EXP = System.getenv("UEM_MAPZ_EXP")?.toFloatOrNull() ?: 0.5f
     /** Wave catching (the team ahead): also while the team takes an objective, not only while it sieges. */
     @JvmField var CATCH_OBJ = System.getenv("UEM_CATCH_OBJ") != "0"
     /** How far into the enemy half (share of the lane) a side wave may be and still be caught. */
@@ -1338,6 +1353,13 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val underTower = frontStruct(farmer, li)?.let { st -> st.f >= 0f && abs(st.f - p.f) < 0.07f } == true
         val towerShare = if (underTower) MobaEngine.UNDER_TOWER else 1f
         if (share > 0) MobaEngine.farmAcc?.let { a -> a[farmer * 16 + 13] += n.toDouble() }
+        // Map control ([MobaEngine.MAP_PRESSURE]): after laning, a team behind in gold farms looking over its shoulder
+        // and gives up part of its last hits (the minions die to its own minions and towers).
+        var held = 1f
+        if (share > 0 && MobaEngine.MAP_PRESSURE > 0f && now / 60.0 >= cfg.laneEnd) {
+            val behind = teamGold[1 - farmer] / max(1f, teamGold[farmer]) - 1f
+            if (behind > 0f) held = 1f - MobaEngine.MAP_PRESSURE * Math.pow(behind.coerceAtMost(MobaEngine.MAP_CAP).toDouble(), MobaEngine.MAP_EXP.toDouble()).toFloat()
+        }
         for (h in bySide[farmer]) {
             if (!h.alive(now) || abs(h.x - fx) >= 60f || abs(h.y - fy) >= 60f) continue
             addXp(h, n / (R.waveSize * 2.0) * (if (share > 1) 0.75 else 1.0) * 0.95)
@@ -1346,8 +1368,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             // support beside it keeps the wave (the support leaves it to the carry).
             val shared = if (cores > 1 && !h.supportCls) (if (h.pc.role.isCarry) 1f else 1.3f) else 1f
             val lastHit = (if (h.supportCls && share > 1) 0.12f else h.laning) * (if (h === killer) 1.1f else 0.92f) / shared
-            val cs = n * lastHit.coerceIn(0.05f, 1f) * towerShare
-            MobaEngine.farmAcc?.let { a -> a[farmer * 16 + (if (killer == null) 0 else if ((p.f < 0.5f) == (farmer == 0)) 1 else 2)] += cs.toDouble() }
+            val cs = n * lastHit.coerceIn(0.05f, 1f) * towerShare * held
+            MobaEngine.farmAcc?.let { a -> a[farmer * 16 + (if (killer == null) 0 else if ((p.f < 0.5f) == (farmer == 0)) 1 else 2)] += cs.toDouble(); if (held < 1f) a[farmer * 16 + 14] += (cs / held * (1f - held)).toDouble(); if (underTower) a[farmer * 16 + 15] += cs.toDouble() }
             stat(h, CS, cs.toDouble() * csShow)
             addGold(h, cs * csGold)
         }
