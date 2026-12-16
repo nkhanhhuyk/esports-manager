@@ -8,11 +8,12 @@ import dev.uem.em.sim.Patch
 import dev.uem.em.sim.TeamContexts
 import dev.uem.em.titles.Catalogue
 import org.junit.Test
+import kotlin.math.max
 
 /**
  * Tuning aid (UEM_FARM=1, UEM_FARM_N games per game title, default 80): creep score and gold a minute and deaths of the
- * winners against the losers, by position, on the full MOBA engines, and how often the stronger side wins.
- * build/farm-diag.txt. (In MLBB, HoK and Wild Rift the losers show more creep score a minute: see QA_RESULTS known issues.) UEM_FARM_TITLES picks the games.
+ * winners against the losers, by position, on the full MOBA engines, and how often the stronger side wins; then the
+ * team creep score gap by how one-sided the games were ([closeness]). build/farm-diag.txt. UEM_FARM_TITLES picks the games.
  */
 class FarmDiagTest {
     @Test
@@ -31,6 +32,8 @@ class FarmDiagTest {
             val agg = Array(2) { HashMap<String, DoubleArray>() }
             var mins = 0.0; var favWins = 0
             val src = Array(2) { DoubleArray(16) }
+            // Per game: the winners' gold lead at the end, their creep score and gold, the losers', the length.
+            val games = ArrayList<DoubleArray>()
             for (g in 0 until n) {
                 val a = teams[g % teams.size]; val b = teams[(g * 7 + 3) % teams.size].takeIf { it.id != a.id } ?: teams[(g + 1) % teams.size]
                 val rng = Rng.of("farm|$id|$g")
@@ -46,11 +49,14 @@ class FarmDiagTest {
                 for (side in 0..1) for (k in 0 until 16) src[if (side == o.winner) 0 else 1][k] += acc[side * 16 + k]
                 val m = o.duration / 60.0; mins += m
                 if ((o.winner == 0) == (Lineups.strength(w, a) >= Lineups.strength(w, b))) favWins++
+                val tot = DoubleArray(4)
                 for (l in o.book.lines) {
                     val wl = if (l.team == o.winner) 0 else 1
                     val v = agg[wl].getOrPut(l.roleId) { DoubleArray(4) }
                     v[0] += l.s[cs]; v[1] += l.s[gold]; v[2] += l.s[d]; v[3] += m
+                    tot[wl * 2] += l.s[cs]; tot[wl * 2 + 1] += l.s[gold]
                 }
+                games += doubleArrayOf(tot[1] / max(1.0, tot[3]) - 1, tot[0], tot[1], tot[2], tot[3], m)
             }
             sb.appendLine("${t.short}: $n games, %.1f min, stronger side wins %d%%".format(mins / n, 100 * favWins / n))
             for (role in t.lineup) {
@@ -61,7 +67,34 @@ class FarmDiagTest {
             for ((i, nm) in listOf("win ", "lose").withIndex()) { val v = src[i]; sb.appendLine("  %s per game: lane cs by clash %.0f, by clear in own half %.0f, in enemy half %.0f (minions that died beside a farmer %.0f); camps own %.0f enemy %.0f; plan secs farm %.0f group %.0f objective %.0f defend %.0f; own minions lost to towers %.0f; catching secs %.0f; jungler secs in jungle %.0f, at a camp %.0f".format(nm, v[0] / n, v[1] / n, v[2] / n, v[13] / n, v[3] / n, v[4] / n, v[6] / n, v[7] / n, v[8] / n, v[9] / n, v[11] / n, v[12] / n, v[5] / n, v[10] / n)) }
             val tw = t.lineup.sumOf { agg[0][it]?.get(0) ?: 0.0 } / mins; val tl = t.lineup.sumOf { agg[1][it]?.get(0) ?: 0.0 } / mins
             sb.appendLine("  team cs/min win %.2f lose %.2f (%+.0f%%)".format(tw, tl, 100 * (tw / tl - 1)))
+            sb.append(closeness(games))
         }
         println(sb); java.io.File("build/farm-diag.txt").writeText(sb.toString())
+    }
+
+    companion object {
+        /**
+         * The farm gap by how one-sided the games were: games sorted by the winners' gold lead at the end (gold of the
+         * winning team over the losing team's), in thirds and in fixed bands; for each, the winners' creep score over the
+         * losers' (team totals) and the gold lead. Rows: [gold lead, cs win, gold win, cs lose, gold lose, minutes].
+         */
+        fun closeness(games: List<DoubleArray>): String {
+            val sb = StringBuilder()
+            fun row(name: String, g: List<DoubleArray>) {
+                if (g.isEmpty()) { sb.appendLine("    %-22s no games".format(name)); return }
+                val csW = g.sumOf { it[1] }; val csL = g.sumOf { it[3] }; val gW = g.sumOf { it[2] }; val gL = g.sumOf { it[4] }
+                val m = g.sumOf { it[5] } / g.size
+                // Games in which the losers had more creep score than the winners.
+                val behind = g.count { it[3] > it[1] }
+                sb.appendLine("    %-22s %3d games, %4.1f min: gold %+4.0f%%, creep score %+4.0f%% (losers ahead in %d%%)".format(
+                    name, g.size, m, 100 * (gW / gL - 1), 100 * (csW / max(1.0, csL) - 1), 100 * behind / g.size))
+            }
+            val s = games.sortedBy { it[0] }
+            val third = s.size / 3
+            sb.appendLine("  by the winners' gold lead at the end:")
+            row("closest third", s.take(third)); row("middle third", s.subList(third, s.size - third)); row("most one-sided third", s.takeLast(third))
+            row("lead under 10%", s.filter { it[0] < 0.10 }); row("lead 10-25%", s.filter { it[0] >= 0.10 && it[0] < 0.25 }); row("lead 25% or more", s.filter { it[0] >= 0.25 })
+            return sb.toString()
+        }
     }
 }
