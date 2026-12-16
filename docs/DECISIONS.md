@@ -12,10 +12,12 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
   with a migration. *"Do not delete or reset my save data."*
 * **No workarounds for memory or crashes:** *"Do not simply delete historical data, increase the heap limit, or
   suppress the error as a workaround."* Packing data is fine; dropping history is not.
-* **Owner update, 16 Dec 2026**. Codex pushes each task and leaves both APKs to Claude Code in the original
-  signing environment. Give Claude the remote branch and exact tested commit. No key transfer through chat or Git.
 * **Every finished build: both APKs** (release and debug), sent in the chat and attached to a GitHub release
-  (15 Dec 2026).
+  (15 Dec 2026). Claude Code makes every build (see the next point).
+* **APKs come from Claude Code only** (16 Dec 2026): Codex and other agents do not send APKs. They push their work
+  and leave a build request (branch, commit, changes, tests run; `AGENTS.md` §8); Claude Code merges it, builds both
+  APKs with the owner's signing key and sends them, so every build installs over the owner's app without exporting
+  saves.
 * **Male-only** players and staff (15 Dec 2026; implemented in BD4: generated people are men, older saves are
   converted once; real people keep their real names and game heroes are not people).
 * **Long days run in the background**: national squad selection and the season's close must not show a page that
@@ -30,7 +32,7 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
 * **Transparency**: when something cannot be done or was only partly done, say so plainly; never claim a test,
   build or device check that did not happen.
 * **Collaboration**: several AI agents may continue the work (AGENTS.md). Hand over before running out of usage,
-  with the APK released.
+  with the work pushed (the APK comes from Claude Code).
 * **Mobile Legends and Honor of Kings: heroes buy items anywhere on the map**, as in the real games; LoL and Wild Rift
   buy in base; Dota 2 keeps its courier (16 Dec 2026; task CX1).
 * **Farm follows the game**: the losing team should not farm about as much as the winners unless the game was close;

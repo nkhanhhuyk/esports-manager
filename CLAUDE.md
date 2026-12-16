@@ -15,6 +15,12 @@ Claude Code's sessions. Then read `docs/HANDOVER.md` and `docs/TASK_BOARD.md`.
   in these sessions** (HTTP 403 "not permitted for this session type", 15 Dec 2026): send both APKs in the chat
   and give the owner the manual steps in `docs/BUILD_AND_TEST.md` → Releases. Do not look for another route.
 * Push with retries: `for i in 1 2 3 4; do git push -u origin <branch> && break || sleep $((2**i)); done`.
+* **Builds for the other agents** (the owner's rule, 16 Dec 2026; `AGENTS.md` §8): Claude Code makes every APK.
+  When the owner forwards another agent's build request, or says that agent stopped: `git fetch origin`, find its
+  branch (`git branch -r`), read its commits and its `docs/HANDOVER.md` / `docs/TASK_BOARD.md` to see where it
+  stopped, merge the branch into `claude/ultimate-esports-manager-et6ogw` (a plain merge; never rewrite its
+  history), run at least the tests that cover the change, then build, check and send both APKs and note the build
+  in `docs/CHANGELOG.md`. Only what the other agent pushed can be seen.
 * Project skills: `.claude/skills` is a symbolic link to `.agents/skills` (82 game-development skills and a router,
   `AGENTS.md` §9). Claude Code reads the skill list when a session starts, and with this many skills it may
   shorten some descriptions in the list (its listing budget); `/skills` shows them all.

@@ -30,7 +30,7 @@ either installs over the other and keeps the saves (when signed with the same ke
 ### Signing
 
 Owner update, 16 Dec 2026. For the Codex batch, Claude Code builds and delivers both APKs from the pushed
-Codex commit in the original environment. Fetch that branch and use a clean checkout of the requested commit.
+Codex commit in the original environment. Fetch that branch, verify the requested commit, merge and retest per `AGENTS.md` §8.
 Check the certificate fingerprint below on **both** outputs before delivery. Stop if it differs and notify
 the owner. Do not overwrite or regenerate the original keystore. Reusing a filename does not recover a key.
 
