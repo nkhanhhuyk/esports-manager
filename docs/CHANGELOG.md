@@ -10,10 +10,29 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
+Nothing yet.
+
+## Build: 16 Dec 2026 (commit `d764b79`)
+
+Sent in the chat (release 9.0 MB, debug 24.7 MB). No GitHub release (this session type may not create one; the owner
+can add it by hand, `docs/BUILD_AND_TEST.md` → Releases).
+
+* **Kills by position**: in LoL and Dota 2 the bot carry again takes about as many kills as the mid laner or more.
+  Once drafts followed the patch metas, mid laners were mostly mages and out-killed the carries. Now marksmen take
+  the last hit more readily than mages, mid laners leave more kills to the carry, and the meta's carry may take up to
+  half of the team's kills.
+* **Fewer reverse sweeps**: a 2-0 lead carries a little more momentum (2 % a game of lead instead of 1 %). Over four
+  simulated seasons, 6.7 % of 2-0 leads were thrown (7.8 % before; pro play about 5–7 %).
+* **VALORANT, fast-simulated maps**: flex duelists out-kill flex controllers again.
+
+## Build: 16 Dec 2026 (commit `37a31f6`)
+
+Sent in the chat (release 9.0 MB, debug 24.7 MB). No GitHub release.
+
 * **Academies** (BC8): prospects the academy scouts find on the ladder stay under the level of the region's senior
   players, so players already good enough for a senior team no longer sign for academies (69 such signings in two
   simulated seasons before, none after). From the second season, AI clubs also promote an academy player who is
-  clearly better than the starter of his position (4 points or more) between transfer windows, once a month, instead
+  clearly better than the starter in their position (4 points or more) between transfer windows, once a month, instead
   of waiting for the next window.
 * Checked and written up, no further change to the game: winners' deaths and the farm gap (BC1), ratings and MVP
   awards by position (BC4), academy players in national squads (BC7, the call-ups were deserved). Numbers in

@@ -9,13 +9,14 @@ handovers live in `docs/SESSIONS/`.
 | --- | --- |
 | Outgoing agent | Claude Code (cloud session) |
 | Incoming agent | not known yet (Codex or Gemini when the owner switches) |
-| Written | 15–16 Dec 2026 |
+| Written | 16 Dec 2026 |
 | Branch | `claude/ultimate-esports-manager-et6ogw` (the working branch; `main` is behind it) |
-| Latest code commit | `37a31f6` (academies; the batch's last code change). Later commits change docs only |
-| APKs | built from `37a31f6` (see §6) |
+| Latest code commit | `d764b79` (BC10: the full suite's three failures). Later commits change docs only |
+| APKs | built from `d764b79` (see §6) |
 | Working tree | clean after each commit; build outputs and `native-android/release/` are git-ignored |
 
-The owner's requests of 10–15 Dec 2026 are finished. No task is half-done.
+The owner's requests of 10–15 Dec 2026 are finished, and so are the three full-suite failures found afterwards (BC10).
+No task is half-done.
 
 ## 1. Summary of the session
 
@@ -38,6 +39,11 @@ Task IDs are those of `docs/TASK_BOARD.md`; numbers and method for each are in
 * **BD2** no blocking pages for squad naming and the season's close; **BD3** nationalities only from clubs in that
   country; **BD4** men only; **BE2** GOAT / Hall of Fame filter (League, Nation, Competition); **BE1** collaboration
   docs; **BF1** the owner's agent-skill library in `.agents/skills/`.
+* **BC10 the full suite's three failures** (on `37a31f6`, fixed in `d764b79`):
+  * bot carries again take about as many kills as mid laners or more in LoL and Dota 2 (class weights, mid's kill
+    priority, kill credit, the carry's threshold);
+  * series momentum is 2 % a game of lead, so 6.7 % of 2-0 leads are reversed (pro play about 5–7 %);
+  * VALORANT's hand-set flex kill multipliers are protected from table re-measurements (`QuickTables.HAND_K`).
 
 ## 2. Important files changed in this batch
 
@@ -54,10 +60,11 @@ Task IDs are those of `docs/TASK_BOARD.md`; numbers and method for each are in
 | `game/Advance.kt`, `ui/GameVm.kt` | BD2: squad naming and season close as main-thread steps |
 | `mgmt/MaleOnly.kt` (new), `gen/NameBank.kt`, `mgmt/Circuits.kt` | BD4: men only, old saves converted once |
 | `mgmt/LegacyFilter.kt` (new), `mgmt/HistoryBook.kt`, `mgmt/Legacy.kt`, `ui/Directory.kt`, `ui/StaffUi.kt`, `ui/Detail.kt` | BE2: the filter |
-| tests | `FightOutcomeTest` (limit 0.75), `RoleAwardsProbeTest` (env-gated probe: ratings, awards, call-ups, academies), `ClubCountryTest`, `MaleOnlyTest`, `LegacyFilterTest`, `ui.LegacyFilterShotTest`, `StepsEquivalenceProbeTest` |
+| `titles/RoleMeta.kt`, `sim/MobaEngine.kt`, `sim/Context.kt`, `sim/QuickTables.kt` | BC10: `classKill` (`CK_MM`, `CK_MAGE`), `MID_PRIO`, `CREDIT`, `HOG_CARRY`, `TeamContexts.MOMENTUM`, `QuickTables.HAND_K`; each new constant keeps an environment override for tuning probes |
+| tests | `FightOutcomeTest` (limit 0.75), `RoleAwardsProbeTest` (env-gated probe: ratings, awards, call-ups, academies), `ClubCountryTest`, `MaleOnlyTest`, `LegacyFilterTest`, `ui.LegacyFilterShotTest`, `StepsEquivalenceProbeTest`; BC10: `ComebackProbeTest` pools three worlds (`UEM_COMEBACK_SEEDS`) and reports favourites' series wins, `RoleDeathsTest` prints kills by hero class, `QuickTableProbeTest` keeps `HAND_K` references |
 
 Paths are under `native-android/app/src/main/java/dev/uem/em/` (tests under `…/src/test/…`). Check exact file
-names with `git show --stat` on the batch's commits (`33d3f5d` to `37a31f6`).
+names with `git show --stat` on the batch's commits (`33d3f5d` to `d764b79`).
 
 ## 3. Unfinished work, in priority order
 
@@ -80,6 +87,9 @@ about good players stuck in academies.
    * league dynasties in fictional leagues;
    * in Mobile Legends' mage APC meta, only about a third of gold laners switch to a mage.
 3. **Low priority:**
+   * the quick model's tables still have the 10 Dec kill shares (LoL mid above the bot carry): re-measure with
+     `UEM_QTABLE=200 …QuickTableProbeTest`, keeping the comments and `HAND_K` references in `QuickTables.kt`;
+   * LoL's kill order passes `RoleDeathsTest` with little room (3.42 against 3.52, the test needs 3.34);
    * Honor of Kings: the losers still show more creep score a minute (−12 %);
    * winners' deaths are a little above pro games (0.54–0.69 against about 0.5);
    * a few season-close steps take up to ~0.27 s on the main thread;
@@ -98,7 +108,11 @@ about good players stuck in academies.
 
 ## 5. Tests
 
-* Full unit suite on `37a31f6`: see §6 and `docs/DEVELOPMENT_STATUS.md` (filled in when the run finishes).
+* Full unit suite on `37a31f6` (16 Dec, 58 minutes): 247 tests, 25 skipped (opt-in probes), 3 failed: the engine
+  statistics fixed in `d764b79` (BC10).
+* On `d764b79`: `RoleDeathsTest`, `ClassKillsTest`, `ComebackProbeTest` pass; `FightOutcomeTest`, `BoxScoreTest` and
+  `QuickBoxScoreTest` passed on the same kill settings with the old momentum.
+* Full unit suite on `d764b79`: started 16 Dec (result below when it finishes).
 * Measurements on 15 Dec: `FightOutcomeTest`, `UEM_FARM=1 UEM_FARM_N=200 …FarmDiagTest` (code of `643b40c`; the
   engines are unchanged since `33d3f5d`); `UEM_AWARDS_PROBE=1 …RoleAwardsProbeTest` for 368 days (`643b40c`) and
   800 days (three runs: `643b40c`, with promotions between windows, and `37a31f6`).
@@ -111,12 +125,14 @@ about good players stuck in academies.
 
 ## 6. Build and APK status
 
-Interim pairs sent in the chat on 15 Dec: `671a339` and `643b40c`. Final pair of the batch: built from `37a31f6`
-(filled in below when the build finishes). No GitHub release (refused for this session type).
+Interim pairs sent in the chat on 15 Dec: `671a339` and `643b40c`; on 16 Dec: `37a31f6`. Final pair of the batch:
+`d764b79` (release 9.0 MB, debug 24.7 MB), signed with the usual key (checked with `apksigner`) and sent in the chat;
+copies in `native-android/release/` (git-ignored). No GitHub release (refused for this session type).
 
 ## 7. Decisions and risks
 
-* Decisions of this batch are in `docs/DECISIONS.md` (club country for naturalisation; draft knob values).
+* Decisions of this batch are in `docs/DECISIONS.md` (club country for naturalisation; draft knob values; kill credit
+  and series momentum).
 * The first season stays frozen (no transfers and no promotions inside organisations), as the owner asked earlier;
   academy players who outgrow their seniors in that season move up in the first window.
 * BD4 renames fictional people in old saves once (ids, handles and histories kept; real people never renamed).

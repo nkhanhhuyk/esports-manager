@@ -2653,8 +2653,8 @@ in the region's top league). Two seasons (800 days), before the changes:
 The changes:
 
 * **Promotions between windows** (from the second season on): once a month each AI club promotes an academy player
-  at least 4 points better than the starter of his position, inside the organisation (not a transfer; the
-  competitions' registration amendments let him play). The starter he replaces stays as a substitute, goes down to
+  at least 4 points better than the starter in their position, inside the organisation (not a transfer; the
+  competitions' registration amendments let them play). The starter they replace stays as a substitute, goes down to
   the academy if young enough, or is listed when the roster is full, as in windows; nobody else is listed between
   windows (`Academies.aiMoveUp(…, midSeason = true)`, called from `Market.daily`).
 * **Generated prospects stay under the bar**: two points under the region's senior bar (`Academies.discover`, `cap`).
@@ -2762,7 +2762,82 @@ reasons (not verified). The award shares and national call-ups did not change.
   router, Apache-2.0) is in `.agents/skills/` for every coding agent. Rules are in `AGENTS.md` §9; source, licence
   and review are in `third_party/awesome-gamedev-agent-skills/`.
 
+### The full suite's three failures (BC10)
+
+The full unit suite on `37a31f6` (16 December) failed three tests, all engine statistics. They are fixed in
+`d764b79`:
+
+* **VALORANT flex kills** (`ClassKillsTest`).
+  * In the quick model, flex controllers out-killed flex duelists (16.1 against 15.6 kills a map).
+  * Cause: the quick tables re-measured in `33d3f5d` had written measured values over the flex kill multipliers that
+    were set by hand earlier in December.
+  * Fix: the hand-set values live in `QuickTables.HAND_K`, and `QuickTableProbeTest` writes references to them instead
+    of its measurement, so later re-measurements keep them.
+* **Mid laners out-killed the bot carries** (`RoleDeathsTest`).
+  * LoL 3.93 against 3.04 kills a game, Dota 2 10.61 against 8.78; the test wants the bot carry at 95 % of mid or
+    more.
+  * Cause: once drafts followed the patch metas (BC5), LoL mid laners were 73 % mages (49 % with the draft changes
+    switched off). The full engine lets mages finish heroes more readily than marksmen (in LoL games with random heroes,
+    mages took 1.24 times their position's average kills and marksmen 1.03).
+  * With the draft changes switched off, LoL, MLBB and Honor of Kings still failed narrowly; with BC1's engine changes
+    switched off, LoL and Dota 2 did.
+  * Tried, LoL bot / mid kills a game:
+
+    | Setting | Bot | Mid |
+    | --- | --- | --- |
+    | mid's kill priority ×0.85 | 3.04 | 3.72 |
+    | the same, with kills passed to the carry at 0.75 (Dota 2 passed) | 3.22 | 3.78 |
+    | mid's kill priority ×0.7 | 3.14 | 3.55 |
+    | ×0.85 and 0.75, with the class weights below | 3.33 | 3.56 |
+    | ×0.85 and 0.75, with the carry's threshold below instead | 3.30 | 3.66 |
+
+  * Kept, all together:
+    * marksmen take the last hit more readily and mages less (`RoleMeta.classKill` 1.3 and 0.9, were 1.1 and 1.0);
+    * mid's kill priority ×0.85 (`RoleMeta.MID_PRIO`);
+    * a kill passes to a higher-priority teammate who helped a little more often (`MobaEngine.CREDIT` 0.75 in every
+      MOBA, was 0.6);
+    * the meta's carry keeps last hits until it has half of the team's kills, not 38 % (`MobaEngine.HOG_CARRY`).
+  * Result on `d764b79` (`RoleDeathsTest`, kills a game, bot carry / mid): LoL 3.42 / 3.52, Dota 2 9.91 / 9.24, MLBB
+    4.59 / 3.46, Wild Rift 4.33 / 3.19, Honor of Kings 3.93 / 2.88.
+    * LoL passes with little room (the test needs 3.34). Runs of the same settings differ by a few per cent (3.59 /
+      3.54 before the momentum change below).
+    * Series MVPs 16–24 % per position; game ratings 0.96–1.03 by position.
+  * Not changed: the quick model's tables (`QuickTables`, measured 10 December). The quick model plays challenger and
+    academy leagues and, on Balanced, the leagues of games you do not manage. There, LoL mid laners keep a slightly
+    larger share of the kills than bot carries (32.6 % against 30.4 %). This is listed in `docs/KNOWN_ISSUES.md`.
+* **Reverse sweeps** (`ComebackProbeTest`: 9.1 % of 2-0 leads lost; the limit is 9 %).
+  * Measured over four worlds (one season each, LoL and VALORANT best-of-fives) instead of one:
+    * 8.2 % of 970 leads with the code of `37a31f6`;
+    * 7.0 % of 943 with the draft changes switched off;
+    * 7.8 % of 928 with the kill changes above.
+
+    One season's sample (about 240 leads) moved the rate by about ±1.8 points.
+  * Momentum in a series is now 2 % a game of lead, at most two games (`TeamContexts.MOMENTUM`, was 1 %). Over the
+    same four worlds, 6.7 % of 1,021 leads were reversed (pro play: about 5–7 %); 3 % gave 4.6 %.
+  * With 2 % instead of 1 %, in LoL:
+    * the 2-0 leader won game 3 in 74–76 % of series (68–70 % before);
+    * about 20–25 % of best-of-fives went to game 5 (24–30 %);
+    * the team higher on Elo won 72–76 % of best-of-fives (70–75 %) and 76–78 % of best-of-threes (76–77 %).
+  * The test now pools three worlds (about 760 leads) under the same 9 % limit: 6.5 % on `d764b79`.
+
 ### Tests and builds
 
-<!-- RESULTS -->
+* **Full unit suite on `37a31f6`** (16 December, 58 minutes): 247 tests, 25 skipped (opt-in probes), 3 failed: the
+  three engine statistics fixed above (BC10). Both APKs of `37a31f6` were built, checked with `apksigner` and sent in
+  the chat (release 9.0 MB, debug 24.7 MB).
+* **On `d764b79` (BC10):**
+  * `RoleDeathsTest`, `ClassKillsTest` and `ComebackProbeTest` pass;
+  * on the same kill settings with the old momentum, `FightOutcomeTest` (winners' deaths / losers' 0.54–0.68),
+    `BoxScoreTest` and `QuickBoxScoreTest` passed as well.
+* **Full unit suite on `d764b79`:** started on 16 December; see `docs/HANDOVER.md` §5 for the result.
+* **APKs from `d764b79`:** release 9.0 MB, debug 24.7 MB (the same sizes as `37a31f6`'s to the byte because of the
+  archive's padding; the new code is in them: its `classes.dex` differs). Same signing key, checked with `apksigner`;
+  sent in the chat. No GitHub release (refused for this session type).
+* **Earlier in the batch,** each on its commit; all passed:
+  * `ClubCountryTest`, `NationsTest`, `MetaTest`, `DraftAdaptTest`, `DraftVarietyTest`, `PickVarietyTest`;
+  * `BatchFixesTest`, `ImportRulesTest`, `StaffTest`, `LegacyFilterTest`, `ui.LegacyFilterShotTest`, `HistoryTest`;
+  * `ui.LinkAuditTest`, `MaleOnlyTest`, `ui.ArtPoolTest`, `NamesTest`, `CircuitTest`, `CountryCircuitTest`;
+  * `MgmtTest`, `SeatsTest`, `SeasonTest`, `ui.SimLoopTest`, `ui.SaveBindingTest`, `StepsEquivalenceProbeTest`,
+    `DayPhaseProbeTest`.
+* Not done: anything on a phone.
 

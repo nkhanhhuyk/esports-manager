@@ -12,6 +12,7 @@ Commits:
 * `121af80`: men only.
 * `643b40c`: GOAT and Hall of Fame filter.
 * `37a31f6`: academies, plus the batch's measurements.
+* `d764b79` (16 Dec): the full suite's three failures (kill order, reverse sweeps, VALORANT flex kills).
 * Later commits change docs only.
 
 ## Asked for
@@ -70,13 +71,19 @@ Numbers for each item are in `native-android/docs/UPGRADE_REPORT.md`, forty-sixt
 * **BE1:** collaboration docs.
 * **BE2:** the GOAT / Hall of Fame filter.
 * **BF1:** the agent skills (`.agents/skills/`, `AGENTS.md` §9).
+* **BC10:** the three failures of the full suite on `37a31f6`.
+  * Bot carries again take about as many kills as mid laners or more (LoL 3.42 against 3.52 a game, inside the test's
+    95 %; Dota 2 9.91 against 9.24).
+  * Series momentum 2 % a game of lead: 6.7 % of 2-0 leads reversed over four simulated seasons (7.8 % before).
+  * VALORANT's hand-set flex kill multipliers are protected from table re-measurements.
 
 ## Not done or blocked
 
 * GitHub release: refused for this session type (HTTP 403). The owner adds releases by hand
   (`docs/BUILD_AND_TEST.md` → Releases).
-* Open problems from this batch: academy build-up between windows, the Honor of Kings farm gap, and winners' deaths a
-  little above pro games (`docs/KNOWN_ISSUES.md`).
+* Open problems from this batch: academy build-up between windows, the Honor of Kings farm gap, winners' deaths a
+  little above pro games, the quick model's 10 Dec kill shares and LoL's narrow pass of the kill order
+  (`docs/KNOWN_ISSUES.md`).
 
 ## Tests actually run
 
@@ -89,4 +96,11 @@ Numbers for each item are in `native-android/docs/UPGRADE_REPORT.md`, forty-sixt
 * **Measurements:**
   * `FarmDiagTest` (200 games a game);
   * `RoleAwardsProbeTest`: one run of 368 days and three of 800 days.
-* **Full unit suite and both APKs on `37a31f6`:** see `docs/HANDOVER.md` §5–6.
+* **Full unit suite on `37a31f6`** (58 minutes): 247 tests, 25 skipped, 3 failed (fixed in BC10). Both APKs of
+  `37a31f6` sent in the chat.
+* **BC10 measurements** (environment switches on `RoleDeathsTest` and `ComebackProbeTest`, four worlds): draft and
+  engine changes switched off one at a time; mid priority, kill credit, class weights and the carry's threshold;
+  momentum 1 %, 2 % and 3 %.
+* **On `d764b79`:** `RoleDeathsTest`, `ClassKillsTest`, `ComebackProbeTest` pass; `FightOutcomeTest`, `BoxScoreTest`,
+  `QuickBoxScoreTest` passed on the same kill settings with the old momentum. Both APKs of `d764b79` sent in the chat.
+* **Full unit suite on `d764b79`:** see `docs/HANDOVER.md` §5.

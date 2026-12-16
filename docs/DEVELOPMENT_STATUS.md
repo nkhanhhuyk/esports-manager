@@ -1,6 +1,6 @@
 # Development status
 
-Snapshot of where the game stands, as of **15–16 Dec 2026** (commit `37a31f6` plus docs). Update it when a batch is
+Snapshot of where the game stands, as of **16 Dec 2026** (commit `d764b79` plus docs). Update it when a batch is
 finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by an agent.
 
 ## Overall
@@ -10,8 +10,8 @@ finished. "Verified" means tests or measurements that were actually run; nothing
   `docs/GAME_MECHANICS.md`), with 46 follow-up batches documented in `native-android/docs/UPGRADE_REPORT.md`.
 * The **web version** (repository root, TypeScript) is the older edition; it is kept and not developed further.
 * Saves: streaming chunked format with migrations; old saves are migrated on load (`docs/ARCHITECTURE.md`).
-* Last full unit suite: **9 Dec 2026**, 235 tests, 21 skipped (opt-in probes), no failures, 43 minutes. The code has
-  changed since (commits `33d3f5d`, `671a339`); only the targeted tests listed below ran on it.
+* Full unit suite on `37a31f6` (16 Dec 2026): 247 tests, 25 skipped (opt-in probes), 3 failed (engine statistics,
+  fixed in `d764b79`, task BC10 below). Full suite on `d764b79`: see `docs/HANDOVER.md` §5.
 
 ## Current batch (owner's requests of 10–15 Dec 2026)
 
@@ -31,9 +31,10 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 | GOAT / Hall of Fame filter (BE2) | done | `LegacyFilterTest` (nation, league, competition, league + competition, in-save titles, coaches, Hall of Fame), `ui.LegacyFilterShotTest` (filter used on the screen, screenshots), `HistoryTest`, `StaffTest`, `ui.LinkAuditTest` pass; the search box of long lists not exercised by a test (Robolectric, `BUILD_AND_TEST.md`); not seen on a phone |
 | Agent skills for every coding agent (BF1) | done | `.agents/skills/` (82 skills + router), `AGENTS.md` §9 |
 | Collaboration docs (BE1) | done | this folder, `AGENTS.md`, `CLAUDE.md` |
+| The full suite's three failures (BC10) | done | `RoleDeathsTest` (LoL bot carry 3.42 kills a game against mid 3.52; Dota 2 9.91 against 9.24), `ClassKillsTest`, `ComebackProbeTest` (6.5 % of 764 two-game leads reversed over three worlds) pass on `d764b79`; `FightOutcomeTest`, `BoxScoreTest`, `QuickBoxScoreTest` passed on the same kill settings before the momentum change |
 
 ## Builds
 
-Latest APK pair: 15 Dec 2026, commit `671a339` (release 9.3 MB, debug 24.7 MB), signed with the usual key and checked
+Latest APK pair: 16 Dec 2026, commit `d764b79` (release 9.0 MB, debug 24.7 MB), signed with the usual key and checked
 with `apksigner`. Sent in the chat; no GitHub release (not permitted for Claude Code sessions, see
-`docs/BUILD_AND_TEST.md` → Releases).
+`docs/BUILD_AND_TEST.md` → Releases). Earlier pairs of the batch: `671a339`, `643b40c`, `37a31f6`.
