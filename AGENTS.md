@@ -76,8 +76,12 @@ When the owner says **HANDOVER** (or an agent is about to run out of its usage l
 5. Give the owner a standalone prompt for the incoming agent (repository, branch, latest commit, docs to read,
    completed and unfinished work, blockers, the exact next task).
 
-An agent that expects to hit its usage limit during a request says so **before** starting, ships what is done
-(APK included), and hands over instead of leaving work half-done.
+An agent that expects to hit its usage limit during a request says so **before** starting, pushes what is done (the
+APK comes from Claude Code, §8), and hands over instead of leaving work half-done.
+
+**Push early and often.** The next agent sees only what reached GitHub; work left in an agent's own sandbox is lost
+to everyone else if its usage runs out. An agent that cannot push from its environment says so to the owner at the
+end of every task, so the owner can push it (for example by creating a pull request from the task).
 
 ## 6. Returning after another agent
 
@@ -92,6 +96,22 @@ are disclosed, the docs are updated, and it is committed with a known remote sta
 
 ## 8. Delivering builds to the owner
 
+**Only Claude Code delivers APKs** (the owner's rule, 16 Dec 2026), because only its environment has the owner's
+signing key (below). Other agents (Codex, Gemini…) may build APKs to check their work but do not send them to the
+owner. Instead, when a task group is finished (or they stop), they push their branch and end with this note, which
+the owner forwards to Claude Code:
+
+```
+FOR CLAUDE CODE: build request
+Branch: <their branch>   Commit: <hash>   Started from: <the claude/… commit it was made from>
+Changed: <one line per change>
+Tests run: <names and results; "not run" where not>
+```
+
+Claude Code then fetches that branch, merges it into `claude/ultimate-esports-manager-et6ogw` (a plain merge, never
+rewriting the other agent's history), runs at least the tests that cover the change, and delivers the build as
+below.
+
 Every time an APK is finished:
 
 * build **both** APKs (`assembleRelease` and `assembleDebug`, see `docs/BUILD_AND_TEST.md`);
@@ -104,8 +124,8 @@ Every time an APK is finished:
 **Signing:** the APKs so far are signed with one debug key that exists only in Claude Code's cloud environment
 (certificate SHA-256 `8B:4D:41:B1:3E:F3:6A:6F:51:F0:DC:18:AD:36:2B:90:23:A1:4D:5E:93:41:B0:94:2F:46:52:D2:87:AB:AB:FB`).
 An APK signed with another key does **not** install over the owner's app; Android makes them uninstall it first,
-which deletes the saves. An agent without that key must tell the owner, before they install, to export each
-career first (Settings → "Back up this career" → Export save…) and import it from the title screen after. The key is never committed (see
+which deletes the saves. If the owner asks another agent for an APK anyway, that agent must tell the owner, before
+they install, to export each career first (Settings → "Back up this career" → Export save…) and import it from the title screen after. The key is never committed (see
 `docs/BUILD_AND_TEST.md` → Signing).
 
 ## 9. Agent skills

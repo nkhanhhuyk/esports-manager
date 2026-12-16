@@ -102,6 +102,9 @@ Numbers for each item are in `native-android/docs/UPGRADE_REPORT.md`, forty-sixt
     (awards in `mgmt/Career.kt`, first blood in `sim/Broadcast.kt`, signing bonus in `mgmt/Market.kt`).
   * `docs/HANDOVER.md` rewritten for Codex (code pointers for CX1, method and suggested targets for CX2), plus
     `docs/ROADMAP.md` and `docs/DEVELOPMENT_STATUS.md`. A standalone prompt for Codex was given in the chat.
+  * Then the owner's rule for builds: Codex sends no APKs; it pushes and leaves a build request, and Claude Code
+    builds and sends both APKs with the owner's key (`AGENTS.md` §5 and §8, `CLAUDE.md`, `docs/DECISIONS.md`). The
+    Codex prompt was given again with this change.
 
 ## Not done or blocked
 

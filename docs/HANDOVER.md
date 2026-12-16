@@ -131,12 +131,11 @@ every position).
    (`QuickBoxScoreTest`, re-measured tables). Add a test that holds the new targets, as `FightOutcomeTest` does for
    deaths.
 
-### CX3 (P1): full suite, both APKs, docs
+### CX3 (P1): full suite, docs, and a build request for Claude Code
 
-Full unit suite (about an hour), both APKs (`AGENTS.md` §8), docs, commit, push. **Signing**: Codex's APKs are
-signed with another key and do not install over the owner's app; tell the owner first to export each career
-(Settings → "Back up this career" → Export save…) and to import it after reinstalling. Attach both APKs to a GitHub
-release if Codex's environment may create one.
+Full unit suite (about an hour), docs, commit, push. **No APKs from Codex** (the owner's rule, `AGENTS.md` §8): only
+Claude Code has the owner's signing key. End with the build-request note of `AGENTS.md` §8 (branch, commit,
+changes, tests run); the owner forwards it, and Claude Code merges the branch, builds both APKs and sends them.
 
 ### CX4 (P2, owner 16 Dec: "fix whatever issues as well"): the open problems in `docs/KNOWN_ISSUES.md`
 
@@ -180,10 +179,10 @@ The owner deferred press conferences and promises (`docs/ROADMAP.md` → Deferre
 
 ## 4. Bugs and blockers
 
-* **Signing key**: it exists only in Claude Code's environment (`AGENTS.md` §8). APKs built by Codex are signed with
-  another key: the owner must export saves before installing them.
-* **Releases**: creating GitHub releases is refused in Claude Code sessions (HTTP 403). Codex may be able to; if not,
-  the owner adds them by hand (`docs/BUILD_AND_TEST.md` → Releases).
+* **Signing key**: it exists only in Claude Code's environment, so only Claude Code delivers APKs (the owner's rule,
+  `AGENTS.md` §8). An APK built by Codex would not install over the owner's app.
+* **Releases**: creating GitHub releases is refused in Claude Code sessions (HTTP 403); the owner adds them by hand
+  (`docs/BUILD_AND_TEST.md` → Releases).
 * **No phone or emulator** in the agents' environments: Robolectric screen tests and JVM tests only. Never claim a
   change was tested on a device.
 * AI Horde art scripts need the owner's key as a secret of the environment (`scripts/art/README.md`); never in a
@@ -239,12 +238,12 @@ differ from `d764b79`'s and contain `RoleMeta.playFamily`). No GitHub release (r
 1. Read `AGENTS.md`, this file, `docs/TASK_BOARD.md`, `docs/KNOWN_ISSUES.md`, `docs/BUILD_AND_TEST.md` and
    `docs/DECISIONS.md` (Owner's preferences).
 2. `git fetch origin`; check `claude/ultimate-esports-manager-et6ogw` for commits newer than this file. Work on your
-   own branch made from it (for example `codex/cx1-buy-anywhere`); never force-push, rewrite or revert another
-   agent's branch.
+   own branch made from it (for example `codex/cx1-buy-anywhere`), **not from `main`, which is 245 commits behind**;
+   never force-push, rewrite or revert another agent's branch.
 3. Build and run a few tests to check the environment (`docs/BUILD_AND_TEST.md`: Android SDK path, JDK, one Gradle
    build at a time), for example `FightOutcomeTest` and `KillSpreadTest`.
 4. Do CX1, then CX2, then CX3; mark each in `docs/TASK_BOARD.md`, update the docs, commit and push after each
-   milestone (`AGENTS.md` §4).
-5. Build both APKs at the end of each finished task group and deliver them (`AGENTS.md` §8), with the save-export
-   warning.
+   milestone, unfinished work included (`AGENTS.md` §4, §5): the next agent sees only what was pushed.
+5. Send no APK: at the end of each finished task group (or when you stop), end with the build-request note for
+   Claude Code (`AGENTS.md` §8).
 6. Before your usage runs out: hand over the same way (`AGENTS.md` §5), with a prompt for the next agent.
