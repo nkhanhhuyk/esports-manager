@@ -94,23 +94,26 @@ object Pics {
     fun display(url: String) = if (PROXIED.any { url.contains(it) }) proxied(url) else url
 }
 
-/** A picture with generated art (or the game's own badge: initials on a colour) as fallback. */
+/**
+ * A picture with generated art (or the game's own badge: initials on a colour) as fallback; [loading], when given,
+ * shows instead of the fallback while the picture loads (a photo's initials, so no drawn face flashes before it).
+ */
 @Composable
-fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, color: Color = Color(0xFF2B3550), filter: androidx.compose.ui.graphics.ColorFilter? = null, fallback: (@Composable () -> Unit)? = null) {
+fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, color: Color = Color(0xFF2B3550), filter: androidx.compose.ui.graphics.ColorFilter? = null, fallback: (@Composable () -> Unit)? = null, loading: (@Composable () -> Unit)? = null) {
     val shape = if (round) CircleShape else RoundedCornerShape(6.dp)
     var attempt by remember(url) { mutableStateOf(0) }
     // Until the picture is in, the game's own drawn one shows in its place (and stays if the picture never comes).
     var loaded by remember(url) { mutableStateOf(false) }
     val stored = remember(url) { PictureStore.local(url) }
     @Composable fun own() {
-        if (fallback != null) fallback() else
-        Text(label.filter { it.isLetterOrDigit() }.take(2).uppercase(), color = Color(0xFFDDE3F0), fontSize = (size.value * 0.38).sp)
+        if (fallback != null) fallback() else Initials(label, size)
     }
+    @Composable fun wait() { if (loading != null) loading() else own() }
     // One image for accessibility and tests: a placeholder's initials are part of the picture.
     Box(Modifier.size(size).clip(shape).background(color).clearAndSetSemantics { contentDescription = label; role = androidx.compose.ui.semantics.Role.Image }, contentAlignment = Alignment.Center) {
         if (stored != null && attempt == 0) {
             // Downloaded for good (Settings → Pictures): shown with or without internet.
-            if (!loaded) own()
+            if (!loaded) wait()
             AsyncImage(model = stored, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.size(size), colorFilter = filter, onSuccess = { loaded = true }, onError = { attempt = 1 })
         } else if (url == null || attempt > 1 || !Pics.online) {
             own()
@@ -118,22 +121,30 @@ fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, c
             // First try: the usual address (the proxy for hotlink-protected or very large pictures); second: the other one.
             val first = Pics.display(url)
             val shown = if (attempt == 0) first else if (first == url) Pics.proxied(url) else url
-            if (!loaded) own()
+            if (!loaded) wait()
             AsyncImage(model = shown, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.size(size), colorFilter = filter, onSuccess = { loaded = true }, onError = { attempt++ })
         }
     }
 }
 
+/** The game's own badge: up to two letters of a name. */
+@Composable
+fun Initials(label: String, size: Dp) {
+    Text(label.filter { it.isLetterOrDigit() }.take(2).uppercase(), color = Color(0xFFDDE3F0), fontSize = (size.value * 0.38).sp)
+}
+
 /**
- * A player's picture, by the Faces setting ([FaceArt.mode]): their photo where the game has one, else their cartoon
- * face (facesjs, made on the phone; see [FaceArt]); or, in "painted" mode, the painted portrait of earlier versions.
+ * A player's picture, by the Faces setting ([FaceArt.mode]): their photo where the game has one (their initials while
+ * it loads; their cartoon face only if it cannot be shown), else their cartoon face (facesjs, made on the phone; see
+ * [FaceArt]); or, in "painted" mode, the painted portrait of earlier versions.
  */
 @Composable
 fun PlayerPic(p: Player, size: Dp = 28.dp, round: Boolean = true) {
     val mode = FaceArt.mode
     if (mode == "painted") { PaintedPlayerPic(p, size, round); return }
     val face = rememberPlayerFace(p)
-    Pic(if (mode == "auto") Pics.player(p) else null, p.handle, size, round, color = FaceArt.BG, fallback = { FaceImage(face, size) })
+    val url = if (mode == "auto") Pics.player(p) else null
+    Pic(url, p.handle, size, round, color = FaceArt.BG, fallback = { FaceImage(face, size) }, loading = if (url != null) ({ Initials(p.handle, size) }) else null)
 }
 
 /** A player's photo; a fictional player's painted portrait (see [ArtPool]); else a drawn portrait in the team's colours. */

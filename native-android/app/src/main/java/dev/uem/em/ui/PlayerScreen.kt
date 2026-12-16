@@ -85,12 +85,13 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
     val own = w.isUserTeam(p.teamId)
     val seasonLines = p.stats.ofSeason(w.season)
     val sgp = seasonLines.sumOf { it.gp }
-    // The face editor (tap the picture, or Face): FaceEditorScreen.
+    // The face editor (tap the picture, or Face): FaceEditorScreen. Only for players without a photo: those with one keep it.
+    val faceEditable = FaceArt.editable(p)
     val editFace = { vm.go(Screen.Face(FaceArt.playerKey(p))) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).padding(16.dp), verticalAlignment = Alignment.Top) {
-                Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { editFace() }) { PlayerPic(p, 76.dp, round = true) }
+                Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).then(if (faceEditable) Modifier.clickable { editFace() } else Modifier)) { PlayerPic(p, 76.dp, round = true) }
                 HGap(14)
                 Column(Modifier.weight(1f)) {
                     // The original nationality before the name; the ones gained later after it, in the order they came.
@@ -130,7 +131,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                     if (p.id in w.shortlist) w.shortlist.remove(p.id) else w.shortlist.add(p.id); vm.edit()
                 }
                 Pill("Edit") { editing = true }
-                Pill("Face") { editFace() }
+                if (faceEditable) Pill("Face") { editFace() }
                 if (p.teamId >= 0) Pill("Team page") { vm.go(Screen.Team(p.teamId)) }
             }
             if (editing) EditPlayerDialog(vm, w, p) { editing = false }

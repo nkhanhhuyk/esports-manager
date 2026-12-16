@@ -73,7 +73,8 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).padding(16.dp), verticalAlignment = Alignment.Top) {
                 // Tap the picture for the face editor (FaceEditorScreen): a former player's face is theirs until one is set here.
-                androidx.compose.foundation.layout.Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { vm.go(Screen.Face(FaceArt.staffKey(s))) }) { StaffPic(s, 76.dp) }
+                // Not for a former player with a photo, who keeps it.
+                androidx.compose.foundation.layout.Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).then(if (FaceArt.editable(w, s)) Modifier.clickable { vm.go(Screen.Face(FaceArt.staffKey(s))) } else Modifier)) { StaffPic(s, 76.dp) }
                 androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -96,7 +97,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                         Pill("Release", Ui.loss.copy(alpha = 0.25f)) { confirmRelease = true }
                     } else if (!s.retired) Pill(if (s.teamId >= 0) "Approach (compensation)" else "Offer a job", Ui.accent, androidx.compose.ui.graphics.Color.White) { offer = true }
                 }
-                Pill("Face") { vm.go(Screen.Face(FaceArt.staffKey(s))) }
+                if (FaceArt.editable(w, s)) Pill("Face") { vm.go(Screen.Face(FaceArt.staffKey(s))) }
             }
         }
         item {

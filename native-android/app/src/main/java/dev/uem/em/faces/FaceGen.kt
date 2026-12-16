@@ -4,10 +4,12 @@ import kotlin.math.floor
 import kotlin.math.roundToLong
 
 /**
- * Men's faces the way facesjs's `generate()` makes them (src/generate.ts: the same part lists, number ranges, odds and
- * colour palettes), from a seed instead of `Math.random()`, so a player always gets the same face without anything
- * being saved. The palette (facesjs's four "races") follows the pool the person's names come from ([poolWeights]),
- * else their nationality ([weights]).
+ * Men's faces from facesjs's parts. [person] makes each player's and staff member's own face (December 2026): a build
+ * no one else has ([structure]), the looks of their background ([Looks]: skin, hair colour and texture, beards,
+ * baldness, greying) and the changes of a life (hairstyles, beards, dyed hair, grey hair, lines, weight, glasses),
+ * worked out from their id, seed and age, so nothing is saved and the face moves on as the game does. [generate] is
+ * facesjs's own `generate()` (src/generate.ts: the same part lists, number ranges, odds and colour palettes) from a seed
+ * instead of `Math.random()`.
  */
 object FaceGen {
     /** facesjs's colour palettes (`colors` in generate.ts). */
@@ -60,86 +62,10 @@ object FaceGen {
     }
 
     /**
-     * The palette ("white", "asian", "brown" or "black") for a nationality, picked with the weights below. [continent]
-     * and [culture] come from the country table (GameData); unknown countries use the world mix.
-     */
-    fun race(r: Rand, nat: String, continent: String, culture: String): String = pick(r, weights(nat, continent, culture))
-
-    /** One palette from weights. */
-    fun pick(r: Rand, w: Map<String, Double>): String {
-        var x = r.d() * w.values.sum()
-        for ((k, v) in w) { x -= v; if (x < 0) return k }
-        return w.keys.last()
-    }
-
-    /**
-     * The palette weights for a name pool (data/NameBank: the pool a person's names come from says more about their
-     * looks than their passport: a Korean-American's names come from the Asian-American pool). Null for the pools of
-     * Europe and the rest, which use the country's weights ([weights]).
-     */
-    fun poolWeights(pool: String): Map<String, Double>? = when (pool) {
-        "ko", "zh", "tw", "hk", "mn", "ja" -> mix(asian = 1.0)
-        "vi", "th", "kh", "la", "mm" -> mix(asian = 0.9, brown = 0.1)
-        "sg" -> mix(asian = 0.8, brown = 0.2)
-        "ph" -> mix(asian = 0.75, brown = 0.25)
-        "id", "my" -> mix(asian = 0.55, brown = 0.45)
-        "kz", "uz_uz" -> mix(asian = 0.5, white = 0.3, brown = 0.2)
-        "pac_poly", "pac_mel" -> mix(brown = 0.75, black = 0.25)
-        "in", "pk", "bd", "lk", "mv" -> mix(brown = 1.0)
-        "np", "bt" -> mix(brown = 0.6, asian = 0.4)
-        "ar_eg", "ar_gulf", "ar_lev", "maghreb", "fa", "afg" -> mix(brown = 0.65, white = 0.35)
-        "tr_tr", "az_az", "hy_am" -> mix(white = 0.55, brown = 0.45)
-        "ka_ge" -> mix(white = 0.8, brown = 0.2)
-        "he" -> mix(white = 0.7, brown = 0.3)
-        "es_ar" -> mix(white = 0.75, brown = 0.25)
-        "es_cl" -> mix(white = 0.55, brown = 0.45)
-        "es_co" -> mix(brown = 0.55, white = 0.35, black = 0.1)
-        "es_mx" -> mix(brown = 0.6, white = 0.35, black = 0.05)
-        "pt_br" -> mix(white = 0.45, brown = 0.35, black = 0.2)
-        "cw" -> mix(black = 0.6, brown = 0.3, white = 0.1)
-        "asam" -> mix(asian = 0.95, brown = 0.05)
-        "en_us" -> mix(white = 0.62, black = 0.17, brown = 0.16, asian = 0.05)
-        "en_gb" -> mix(white = 0.8, brown = 0.12, black = 0.08)
-        "af_za" -> mix(white = 0.6, brown = 0.4)
-        "so", "et" -> mix(black = 0.7, brown = 0.3)
-        "km_com", "mg" -> mix(black = 0.55, brown = 0.45)
-        "affr", "pt_af" -> mix(black = 0.85, brown = 0.15)
-        "gh", "ke", "namibia", "ng", "rw", "shona", "sotho", "ss", "sw", "ug", "za_zu", "zm_mw", "ht" -> mix(black = 0.95, brown = 0.05)
-        else -> null
-    }
-
-    private fun mix(white: Double = 0.0, asian: Double = 0.0, brown: Double = 0.0, black: Double = 0.0) =
-        linkedMapOf("white" to white, "asian" to asian, "brown" to brown, "black" to black).filterValues { it > 0 }
-
-    private val EAST_ASIA = setOf("korean", "japanese", "chinese", "cantonese", "taiwanese", "vietnamese", "thai", "khmer", "burmese", "mongolian")
-    private val CARIBBEAN = setOf("AG", "AI", "BB", "BS", "DM", "GD", "JM", "KN", "LC", "MS", "TC", "TT", "VC", "VG", "VI", "HT", "GP", "MQ", "BL", "MF", "AW", "BQ", "CW", "SX", "KY", "BM")
-
-    fun weights(nat: String, continent: String, culture: String): Map<String, Double> = when {
-        culture in EAST_ASIA -> mix(asian = 1.0)
-        nat == "SG" -> mix(asian = 0.8, brown = 0.2)
-        culture == "filipino" -> mix(asian = 0.8, brown = 0.2)
-        culture == "malay" || culture == "indonesian" -> mix(asian = 0.6, brown = 0.4)
-        culture == "central_asian" -> mix(asian = 0.5, white = 0.3, brown = 0.2)
-        culture == "indian" || culture == "bengali" || culture == "pakistani" -> mix(brown = 1.0)
-        culture == "arabic" || culture == "persian" -> mix(brown = 0.65, white = 0.35)
-        culture == "turkish" || culture == "caucasus" -> mix(white = 0.55, brown = 0.45)
-        nat == "ZA" -> mix(black = 0.7, white = 0.15, brown = 0.15)
-        continent == "Africa" && culture in setOf("french", "english") -> mix(black = 0.5, brown = 0.4, asian = 0.1)
-        continent == "Africa" -> mix(black = 0.95, brown = 0.05)
-        nat in CARIBBEAN -> mix(black = 0.8, brown = 0.15, white = 0.05)
-        nat == "US" -> mix(white = 0.58, black = 0.14, brown = 0.13, asian = 0.15)
-        nat == "CA" -> mix(white = 0.65, asian = 0.2, brown = 0.08, black = 0.07)
-        nat == "BR" -> mix(white = 0.45, brown = 0.35, black = 0.2)
-        continent == "North America" || continent == "South America" -> mix(white = 0.4, brown = 0.48, black = 0.12)
-        nat == "AU" || nat == "NZ" -> mix(white = 0.75, asian = 0.15, brown = 0.1)
-        continent == "Oceania" -> mix(brown = 0.8, black = 0.2)
-        continent == "Europe" -> mix(white = 0.88, brown = 0.07, black = 0.05)
-        else -> mix(white = 0.35, asian = 0.35, brown = 0.2, black = 0.1)
-    }
-
-    /**
-     * A man's face. [race] picks the palette; [jersey] the shirt (a team's style, or null for a random one);
-     * [age] greys some older people's hair; [teamColors] the shirt colours.
+     * A random man's face the way facesjs's `generate()` makes one (its four palettes). The game's people get their own
+     * faces from [person]; this one is kept as the faithful port (tests compare it with facesjs). [race] picks the
+     * palette; [jersey] the shirt (a team's style, or null for a random one); [age] greys some older people's hair;
+     * [teamColors] the shirt colours.
      */
     fun generate(seed: Long, race: String, teamColors: List<String> = FaceConfig.DEFAULT_COLORS, jersey: String? = null, age: Int = 25): FaceConfig {
         val r = Rand(seed)
@@ -179,5 +105,219 @@ object FaceGen {
         parts["glasses"] = FacePart(if (r.d() < 0.15) r.pick(GLASSES) else "none")
         parts["accessories"] = FacePart(if (r.d() < 0.1) r.pick(ACCESSORIES) else "none")
         return FaceConfig(fatness, teamColors, parts)
+    }
+
+    // ------------------------------------------------------------------ everyone's own face (December 2026)
+
+    /**
+     * Whose face it is: [index] (the player's or staff member's id: ids are never reused, so no two people of a kind
+     * share one), [staff], [seed] (the rest of their looks) and their look [profile] ([Looks]).
+     */
+    class Identity(val index: Int, val staff: Boolean, val seed: Long, val profile: Looks.Profile)
+
+    /** The five features that make up a face's build, in the order [structure] gives them. */
+    val BUILD = listOf("head", "eye", "nose", "mouth", "eyebrow")
+
+    @Volatile private var multFor = 0L
+    @Volatile private var multVal = 1L
+
+    /** A multiplier with no factor in common with [per] (so multiplying by it shuffles 0 until per one to one). */
+    private fun mult(per: Long): Long {
+        if (multFor == per) return multVal
+        var a = (per * 0.6180339887).toLong().coerceAtLeast(1)
+        fun gcd(x: Long, y: Long): Long { var p = x; var q = y; while (q != 0L) { val t = p % q; p = q; q = t }; return p }
+        while (gcd(a, per) != 1L) a++
+        multVal = a; multFor = per
+        return a
+    }
+
+    /**
+     * A face's build for the [index]-th person of a kind: indices into the men's heads, eyes, noses, mouths and eyebrows
+     * (FaceParts.maleIds), given how many there are ([n], in that order). People come in layers of
+     * n0 · n1 · n2 · n3 (98,838 with facesjs 5.0.4): within a layer the head, eyes, nose and mouth are a shuffled count,
+     * one to one, and the eyebrows a check on them (their sum and the layer, modulo the number of eyebrows, which is the
+     * largest list), so any two people of a layer differ in at least two of the five features; people of different
+     * layers differ in the check. No two people share a build. Players fill the layers from the bottom, staff from the
+     * top.
+     */
+    fun structure(index: Int, staff: Boolean, n: IntArray): IntArray {
+        val per = n[0].toLong() * n[1] * n[2] * n[3]
+        if (per <= 0 || n[4] <= 0) return IntArray(5)
+        val i = index.toLong().coerceAtLeast(0)
+        val layer0 = ((i / per) % n[4]).toInt()
+        val layer = if (staff) n[4] - 1 - layer0 else layer0
+        var q = Math.floorMod((i % per) * mult(per) + layer * 7919L, per)
+        val m = (q % n[3]).toInt(); q /= n[3]
+        val no = (q % n[2]).toInt(); q /= n[2]
+        val e = (q % n[1]).toInt(); q /= n[1]
+        val h = (q % n[0]).toInt()
+        return intArrayOf(h, e, no, m, (h + e + no + m + layer) % n[4])
+    }
+
+    /** The build's part ids for a person (head, eye, nose, mouth, eyebrow). */
+    fun buildIds(index: Int, staff: Boolean): List<String> {
+        val lists = BUILD.map { FaceParts.maleIds(it) }
+        val b = structure(index, staff, IntArray(5) { lists[it].size })
+        return List(5) { lists[it].getOrNull(b[it]) ?: "none" }
+    }
+
+    /** Hairstyles by hair texture, with how common they are. */
+    val STRAIGHT = mapOf("short" to 8.0, "short2" to 6.0, "short3" to 6.0, "crop" to 6.0, "crop-fade" to 6.0, "crop-fade2" to 4.0, "short-fade" to 6.0,
+        "short-fade-2" to 4.0, "parted" to 6.0, "middle-part" to 4.0, "messy-short" to 5.0, "messy" to 4.0, "shortBangs" to 3.0, "spike" to 2.0,
+        "spike2" to 2.0, "spike3" to 1.0, "spike4" to 1.0, "faux-hawk" to 2.0, "fauxhawk-fade" to 3.0, "hair" to 3.0, "emo" to 1.5, "shaggy1" to 1.5,
+        "shaggy2" to 1.5, "longHair" to 1.0)
+    /** Straight hair as East and Southeast Asian men often wear it (fringes, middle parts, soft layers). */
+    val EAST = mapOf("shortBangs" to 9.0, "middle-part" to 8.0, "emo" to 4.0, "messy-short" to 6.0, "messy" to 5.0, "parted" to 5.0, "short" to 5.0,
+        "short2" to 4.0, "short3" to 4.0, "crop" to 3.0, "crop-fade" to 3.0, "fauxhawk-fade" to 3.0, "spike" to 2.0, "spike2" to 2.0, "hair" to 3.0,
+        "longHair" to 1.0, "shaggy1" to 1.0, "shaggy2" to 1.0)
+    val WAVY = mapOf("curly" to 4.0, "curly2" to 3.0, "curly3" to 1.0, "curlyFade1" to 3.0, "curlyFade2" to 3.0, "short" to 6.0, "short2" to 5.0,
+        "short3" to 5.0, "crop" to 5.0, "crop-fade" to 6.0, "crop-fade2" to 3.0, "short-fade" to 6.0, "short-fade-2" to 4.0, "parted" to 5.0, "messy" to 4.0,
+        "messy-short" to 4.0, "hair" to 4.0, "faux-hawk" to 2.0, "fauxhawk-fade" to 3.0, "middle-part" to 3.0, "shaggy1" to 1.5, "shaggy2" to 1.5)
+    val COILY = mapOf("short-fade" to 9.0, "short-fade-2" to 7.0, "crop-fade" to 5.0, "crop-fade2" to 3.0, "curlyFade1" to 5.0, "curlyFade2" to 5.0,
+        "high" to 3.0, "tall-fade" to 4.0, "blowoutFade" to 3.0, "afro" to 2.0, "afro2" to 2.0, "cornrows" to 3.0, "dreads" to 3.0, "juice" to 2.0,
+        "curly3" to 3.0, "short" to 4.0, "bald" to 3.0)
+    /** Styles older men wear less (a third as often from 35). */
+    private val YOUTHFUL = setOf("emo", "spike", "spike2", "spike3", "spike4", "faux-hawk", "fauxhawk-fade", "longHair", "shaggy1", "shaggy2", "afro", "afro2",
+        "high", "tall-fade", "blowoutFade", "juice", "dreads", "cornrows", "messy", "shortBangs")
+    /** Light facial hair, which young men wear more; every other men's beard counts as a full one. */
+    val THIN_BEARDS = setOf("goatee-thin", "goatee-thin-stache", "mustache-thin", "soul", "soul-stache", "chin-strap", "chin-strapStache", "sideburns1",
+        "sideburns2", "sideburns3", "goatee1", "goatee1-stache", "goatee2", "goatee3", "mustache1")
+    /** Grey hair: salt and pepper, then silver, then white. */
+    val GREY_RAMP = listOf("#8f8b86", "#c2c2c2", "#e8e8e8")
+
+    private fun rgb(hex: String): Int = hex.removePrefix("#").toInt(16)
+    private fun hex(c: Int) = "#%06x".format(c and 0xffffff)
+    /** Between two colours ([t] from 0 to 1). */
+    fun mixHex(a: String, b: String, t: Double): String {
+        val x = rgb(a); val y = rgb(b); val k = t.coerceIn(0.0, 1.0)
+        fun ch(s: Int) = (((x shr s) and 255) * (1 - k) + ((y shr s) and 255) * k).toInt().coerceIn(0, 255)
+        return hex((ch(16) shl 16) or (ch(8) shl 8) or ch(0))
+    }
+
+    /** A hair colour going grey ([g] from 0, none, to 1, white). */
+    fun greyed(natural: String, g: Double): String = when {
+        g <= 0 -> natural
+        g < 0.5 -> mixHex(natural, GREY_RAMP[0], g * 2)
+        else -> mixHex(GREY_RAMP[1], GREY_RAMP[2], (g - 0.5) * 2)
+    }
+
+    private fun <K> pickWeighted(r: Rand, w: Map<K, Double>): K {
+        var x = r.d() * w.values.sum()
+        for ((k, v) in w) { x -= v; if (x < 0) return k }
+        return w.keys.last()
+    }
+
+    /** A random stream for one part of a life (a hairstyle period, a beard period...), the same every time. */
+    private fun sub(seed: Long, tag: Int, k: Int) = Rand(Rand(seed xor (tag.toLong() * 0x2545F4914F6CDD1DL) xor (k.toLong() * -0x604de39ae16720dbL)).next())
+
+    /**
+     * A person's face at [age] (years). The build ([structure]) and the skin, natural hair colour and texture never
+     * change; what changes in a life is worked out from the age: a new hairstyle every two to four years (some keep
+     * theirs), beards that come and go (fewer before 21), dyed hair now and then for young players of the places where
+     * that is common, hair going grey from the thirties to the fifties and thinning, then going, for some, lines around the
+     * eyes and mouth and on the forehead, weight that drifts after 24, and glasses (for some from the start, for more
+     * after 44). [jersey]: the club's shirt (null: the person's own pick); [teamColors]: its colours.
+     */
+    fun person(id: Identity, age: Int, teamColors: List<String> = FaceConfig.DEFAULT_COLORS, jersey: String? = null): FaceConfig {
+        val prof = id.profile
+        val r = Rand(id.seed)
+        fun ids(f: String) = FaceParts.maleIds(f)
+        fun pickId(rr: Rand, f: String) = ids(f).let { if (it.isEmpty()) "none" else rr.pick(it) }
+        val build = buildIds(id.index, id.staff)
+        // What the person is born with (drawn in a fixed order: a draw added later goes at the end).
+        val tone = (r.d() + r.d()) / 2
+        val skin = mixHex(prof.light, prof.dark, tone)
+        val texture = pickWeighted(r, mapOf(0 to prof.texture[0], 1 to prof.texture[1], 2 to prof.texture[2]))
+        val natural = r.pick(Looks.HAIR[pickWeighted(r, prof.hair)] ?: Looks.HAIR.getValue("black"))
+        val fat0 = r.d()
+        val fatDrift = r.d() * 0.5 - 0.1
+        val eyeAngle = r.int(-10, 15).toDouble()
+        val browAngle = r.int(-15, 20).toDouble()
+        val noseSize = r.u2(0.5, 1.25); val noseFlip = r.d() < 0.5
+        val mouthFlip = r.d() < 0.5
+        val ear = pickId(r, "ear"); val earSize = r.u2(0.5, 1.5)
+        val body = pickId(r, "body"); val bodySize = r.u2(0.95, 1.05)
+        val ownJersey = r.pick(JERSEYS)
+        val hairLen = 2 + r.int(0, 2); val hairPhase = r.int(0, hairLen - 1)
+        val beardLen = 1 + r.int(0, 2); val beardPhase = r.int(0, beardLen - 1)
+        val beardLike = r.d(); val dyeLike = r.d(); val stubbleLike = r.d()
+        val baldRoll = r.d(); val baldStyle = if (r.d() < 0.6) "short-bald" else "bald"
+        val greyStart = 31 + 27 * Math.pow(r.d(), 0.8) / prof.grey
+        val eyeLineAge = 24 + 18 * r.d(); val eyeLineId = pickId(r, "eyeLine")
+        val smileAge = 20 + 22 * r.d(); val smileId = r.pick(ids("smileLine").filter { it != "none" }.ifEmpty { listOf("none") })
+        val foreheadAge = 33 + 20 * r.d(); val foreheadId = r.pick(listOf("forehead1", "forehead2", "forehead3", "forehead4", "forehead5"))
+        val chin = if (r.d() < 0.22) r.pick(listOf("chin1", "chin2")) else null
+        val freckles = if (r.d() < prof.freckles) r.pick(listOf("freckles1", "freckles2")) else null
+        val myopic = r.d() < 0.2; val glassesId = r.pick(GLASSES); val readRoll = r.d()
+
+        // Hair: a style for each period of two to four years, kept into the next period now and then.
+        val epoch = Math.floorDiv(age + hairPhase, hairLen)
+        var styleEpoch = epoch
+        for (i in 0 until 6) if (sub(id.seed, 1, styleEpoch).d() < 0.4) styleEpoch-- else break
+        val sr = sub(id.seed, 2, styleEpoch)
+        val base = when (texture) { 2 -> COILY; 1 -> WAVY; else -> if (prof.east) EAST else STRAIGHT }
+        val styles = if (age >= 35) base.mapValues { (k, v) -> if (k in YOUTHFUL) v / 3 else v } else base
+        var style = pickWeighted(sr, styles)
+        val flip = sr.d() < 0.5
+        val bgRoll = sr.d()
+        // Thinning, then bald, for some (more often and earlier where that is common).
+        fun baldP(a: Double) = (prof.bald * (a - 27) / 50.0).coerceIn(0.0, 0.72)
+        if (baldRoll < baldP(age.toDouble())) style = baldStyle
+        else if (baldRoll < baldP(age + 6.0) && style !in COILY.keys) style = if (sr.d() < 0.5) "crop" else "short-fade"
+        val hairBg = when (style) {
+            "longHair" -> if (bgRoll < 0.7) "longHair" else "none"
+            "shaggy1", "shaggy2" -> if (bgRoll < 0.5) "shaggy" else "none"
+            "emo", "middle-part", "messy", "dreads" -> if (bgRoll < 0.12) "longHair" else "none"
+            else -> "none"
+        }
+        // Colour: natural, a dye now and then while young, grey with the years.
+        val g = ((age - greyStart) / 22.0).coerceIn(0.0, 1.0)
+        var hairColor = natural
+        if (age <= 27 && g <= 0.0 && sub(id.seed, 3, epoch).d() < prof.dye * (0.3 + 1.4 * dyeLike)) hairColor = sub(id.seed, 4, epoch).pick(Looks.DYES)
+        if (g > 0) hairColor = greyed(natural, g)
+        // Facial hair: periods of one to three years; more men wear it as they get older.
+        val bk = Math.floorDiv(age + beardPhase, beardLen)
+        val br = sub(id.seed, 5, bk)
+        val ageF = when { age < 18 -> 0.1; age < 21 -> 0.45; age < 25 -> 0.75; age < 40 -> 1.0; else -> 1.1 }
+        val pBeard = (prof.beard * ageF * (0.35 + 1.3 * beardLike)).coerceIn(0.0, 0.95)
+        val beards = ids("facialHair").filter { it != "none" }
+        val facialHair = if (beards.isNotEmpty() && br.d() < pBeard) {
+            val thin = br.d() < (if (age < 24) 0.7 else if (age < 35) 0.4 else 0.25)
+            br.pick(beards.filter { (it in THIN_BEARDS) == thin }.ifEmpty { beards })
+        } else "none"
+        val shave = when {
+            facialHair != "none" -> br.u2(0.0, 0.12)
+            br.d() < prof.beard * 0.5 * (0.5 + stubbleLike) && age >= 18 -> br.u2(0.05, 0.18)
+            else -> 0.0
+        }
+        // Lines and freckles with the years.
+        val misc = when {
+            age >= foreheadAge -> foreheadId
+            chin != null -> chin
+            freckles != null && age < 32 -> freckles
+            else -> "none"
+        }
+        val fatness = (fat0 * 0.9 + fatDrift * ((age - 24).coerceAtLeast(0) / 30.0)).coerceIn(0.0, 1.0)
+        val glasses = if ((myopic && sub(id.seed, 6, epoch).d() < 0.75) || (age >= 44 && readRoll < (age - 44) / 26.0)) glassesId else "none"
+        val accessories = if (age < 30 && sub(id.seed, 7, epoch).d() < 0.04) sub(id.seed, 8, epoch).pick(ACCESSORIES) else "none"
+
+        val parts = LinkedHashMap<String, FacePart>()
+        parts["hairBg"] = FacePart(if (FaceParts.part("hairBg", hairBg) != null) hairBg else "none")
+        parts["body"] = FacePart(body, color = skin, size = bodySize)
+        parts["jersey"] = FacePart(jersey ?: ownJersey)
+        parts["ear"] = FacePart(ear, size = earSize)
+        parts["head"] = FacePart(build[0], shave = "rgba(0,0,0,${jsNum(shave)})")
+        parts["eyeLine"] = FacePart(if (age >= eyeLineAge) eyeLineId else "none")
+        parts["smileLine"] = FacePart(if (age >= smileAge) smileId else "none", size = (0.5 + (age - smileAge) * 0.05).coerceIn(0.25, 2.25).let { Math.round(it * 100) / 100.0 })
+        parts["miscLine"] = FacePart(if (FaceParts.part("miscLine", misc) != null) misc else "none")
+        parts["facialHair"] = FacePart(facialHair)
+        parts["eye"] = FacePart(build[1], angle = eyeAngle)
+        parts["eyebrow"] = FacePart(build[4], angle = browAngle)
+        parts["hair"] = FacePart(if (FaceParts.part("hair", style) != null) style else "short", color = hairColor, flip = flip)
+        parts["mouth"] = FacePart(build[3], flip = mouthFlip)
+        parts["nose"] = FacePart(build[2], flip = noseFlip, size = noseSize)
+        parts["glasses"] = FacePart(glasses)
+        parts["accessories"] = FacePart(accessories)
+        return FaceConfig(Math.round(fatness * 100) / 100.0, teamColors, parts)
     }
 }

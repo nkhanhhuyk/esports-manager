@@ -11,6 +11,7 @@ import dev.uem.em.faces.FaceConfig
 import dev.uem.em.faces.FaceGen
 import dev.uem.em.faces.FaceParts
 import dev.uem.em.faces.FaceSvg
+import dev.uem.em.faces.Looks
 import dev.uem.em.faces.MiniSvg
 import dev.uem.em.faces.PathData
 import dev.uem.em.faces.PathSink
@@ -29,8 +30,9 @@ import java.io.File
 
 /**
  * Faces made with facesjs's parts and rules (the zengm face editor's), drawn offline: every part draws, a face from an
- * editor link comes back the same, faces are the same every time for a seed, and the palettes follow nationality.
- * Writes sample pictures to build/faces/ for a look (and for comparison with facesjs itself in a browser).
+ * editor link comes back the same, faces are the same every time for a seed, people's looks follow their background
+ * and players with a photo keep it (FaceLooksTest checks the looks themselves). Writes sample pictures to build/faces/
+ * for a look (and for comparison with facesjs itself in a browser).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -145,27 +147,39 @@ class FacesTest {
         assertTrue(a["body"]!!.color in FaceGen.PALETTES.getValue("asian").skin)
     }
 
-    @Test fun palettesFollowNationality() {
-        val r = FaceGen.Rand(5)
-        assertEquals("asian", FaceGen.race(r, "KR", "Asia", "korean"))
-        assertEquals("brown", FaceGen.race(r, "IN", "Asia", "indian"))
-        val eu = (0 until 400).map { FaceGen.race(r, "DE", "Europe", "german") }
-        assertTrue("mostly the white palette in Germany", eu.count { it == "white" } > 300)
-        val ng = (0 until 400).map { FaceGen.race(r, "NG", "Africa", "african_west") }
-        assertTrue("mostly the black palette in Nigeria", ng.count { it == "black" } > 340)
-    }
-
     /** Sample faces for a look, and their configs for a comparison with facesjs in a browser (scripts/faces/README.md). */
     @Test fun sampleSheet() {
         load()
-        val nats = listOf("KR" to "asian", "CN" to "asian", "VN" to "asian", "PH" to "asian", "US" to "white", "BR" to "brown", "DE" to "white", "TR" to "brown",
-            "NG" to "black", "IN" to "brown", "SE" to "white", "MX" to "brown")
+        val kit = listOf("#1f6feb", "#0b1f44", "#f5f5f5")
         val faces = ArrayList<FaceConfig>()
         FaceConfig.fromEditorLink(ownerLink)?.let { faces += it }
+        // People of many backgrounds and ages, as the game makes them (FaceGen.person).
+        val profiles = Looks.PROFILES.values.toList()
         for (i in 0 until 23) {
-            val (nat, race) = nats[i % nats.size]
-            faces += FaceGen.generate(FaceGen.seed("sample", i, nat), race, listOf("#1f6feb", "#0b1f44", "#f5f5f5"), FaceGen.JERSEYS[i % FaceGen.JERSEYS.size], age = if (i % 5 == 4) 58 else 24)
+            val prof = profiles[(i * 7) % profiles.size]
+            val who = FaceGen.Identity(1000 + i * 37, false, FaceGen.seed("sample", i, prof.id), prof)
+            faces += FaceGen.person(who, if (i % 5 == 4) 58 else 19 + i % 9, kit, FaceGen.JERSEYS[i % FaceGen.JERSEYS.size])
         }
+        // Every profile at 24, and one person through the years: 17 to 72.
+        val all = Bitmap.createBitmap(120 * 12, 180 * ((profiles.size + 11) / 12), Bitmap.Config.ARGB_8888)
+        Canvas(all).also { c ->
+            c.drawColor(0xFFFFFFFF.toInt())
+            profiles.forEachIndexed { i, prof ->
+                val f = FaceGen.person(FaceGen.Identity(500 + i, false, FaceGen.seed("profile", prof.id), prof), 24, kit, "football")
+                c.drawBitmap(render(f, 120), (i % 12) * 120f, (i / 12) * 180f, null)
+            }
+        }
+        save(all, "profiles.png")
+        val ages = listOf(17, 20, 23, 26, 29, 33, 37, 42, 47, 53, 60, 72)
+        val life = Bitmap.createBitmap(120 * ages.size, 180 * 3, Bitmap.Config.ARGB_8888)
+        Canvas(life).also { c ->
+            c.drawColor(0xFFFFFFFF.toInt())
+            for ((row, prof) in listOf("westeuro", "eastasian", "westafrican").withIndex()) {
+                val who = FaceGen.Identity(77 + row, false, FaceGen.seed("life", row), Looks.PROFILES.getValue(prof))
+                ages.forEachIndexed { k, a -> c.drawBitmap(render(FaceGen.person(who, a, kit, "football"), 120), k * 120f, row * 180f, null) }
+            }
+        }
+        save(life, "ages.png")
         File(out, "samples.json").writeText(JsonArray(faces.map { it.toJson() }).toString())
         val cell = 160
         val sheet = Bitmap.createBitmap(cell * 6, cell * 3 / 2 * 4, Bitmap.Config.ARGB_8888)
@@ -219,7 +233,7 @@ class FacesTest {
         val org = FaceArt.orgOf(w, p.teamId, p.retired)!!
         assertEquals("club colours", TeamColors.of(org), f1.teamColors)
         assertEquals("club shirt", FaceArt.jersey(org), f1["jersey"]!!.id)
-        assertTrue("a Korean player gets the asian palette", f1["body"]!!.color in FaceGen.PALETTES.getValue("asian").skin)
+        assertEquals("a Korean player looks East Asian", "eastasian", FaceArt.identity(p).profile.id)
         // Another club: another shirt, the same face.
         val other = w.teams.first { it.orgId != org.id && it.titleId == p.titleId }
         val old = p.teamId
@@ -236,12 +250,13 @@ class FacesTest {
         assertEquals(TeamColors.of(org), f3.teamColors)
         w.faces.remove(FaceArt.playerKey(p))
         assertEquals(f1.toJsonString(), FaceArt.player(w, p).toJsonString())
-        // A coach who played keeps the player's face (the hair may go grey with age).
+        // A coach who played keeps the player's face: the same build and skin (hair, beard and lines move on with age).
         val s = w.staff.first { it.playerId < 0 }
         s.playerId = p.id
         val fs = FaceArt.staff(w, s)
         s.playerId = -1
-        for (k in FaceConfig.FEATURES - "jersey" - "hair") assertEquals(k, f1.toJson()[k], fs.toJson()[k])
+        for (k in FaceGen.BUILD + "ear") assertEquals(k, f1[k]!!.id, fs[k]!!.id)
+        assertEquals(f1["body"]!!.color, fs["body"]!!.color)
         // Real players: the same face in another save (seed by game and handle).
         val w2 = WorldGen.create(TestData.source, "faces2", "Faces 2", Dates.day(2026, 11, 21))
         val p2 = w2.players.first { it.real && it.handle == "Faker" && it.titleId == p.titleId }
@@ -254,8 +269,28 @@ class FacesTest {
         // Drawn into a picture.
         val bmp = FaceArt.draw(f1, 96, FaceArt.HEAD)!!
         assertTrue("the round picture is filled", coverage(bmp) > 0.4)
-        // Most generated players of a nation get its usual palette.
-        val kr = w.players.filter { it.nat == "KR" && !it.real }.take(200).map { FaceArt.player(w, it)["body"]!!.color }
-        assertTrue("Korean players: asian palette (${kr.size})", kr.isEmpty() || kr.count { it in FaceGen.PALETTES.getValue("asian").skin } >= kr.size * 0.95)
+        // Most generated players of a nation have its people's looks.
+        val kr = w.players.filter { it.nat == "KR" && !it.real }.take(200).map { FaceArt.identity(it).profile.id }
+        assertTrue("Korean players look East Asian (${kr.size})", kr.isEmpty() || kr.count { it == "eastasian" } >= kr.size * 0.95)
+        // Everyone's face is their own: no two players or staff of the world share a build.
+        val builds = HashSet<List<String>>()
+        var people = 0
+        for (q in w.players) { builds += FaceGen.buildIds(q.id, false); people++ }
+        for (st in w.staff) if (st.playerId < 0) { builds += FaceGen.buildIds(st.id, true); people++ }
+        assertEquals("one build per person", people, builds.size)
+        // Players with a photo keep it (photos mode): the face editor is for the others.
+        Pics.init(TestData.source)
+        val mode = FaceArt.mode
+        try {
+            FaceArt.mode = "auto"
+            assertTrue("Faker has a photo in the data", Pics.player(p) != null)
+            assertTrue("no face editor for a player with a photo", !FaceArt.editable(p))
+            assertTrue("a generated player's face can be edited", FaceArt.editable(w.players.first { !it.real }))
+            val coach = w.staff.first { it.playerId < 0 }
+            assertTrue("a coach who never played: their face can be edited", FaceArt.editable(w, coach))
+            coach.playerId = p.id
+            assertTrue("a coach who played and has a photo keeps it", !FaceArt.editable(w, coach))
+            coach.playerId = -1
+        } finally { FaceArt.mode = mode }
     }
 }

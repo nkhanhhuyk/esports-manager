@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.faces.FaceConfig
-import dev.uem.em.faces.FaceGen
 import dev.uem.em.faces.FacePart
 import dev.uem.em.faces.FaceParts
 import dev.uem.em.model.World
@@ -133,8 +132,9 @@ private val PARTS = listOf(
     "miscLine" to "Face lines", "glasses" to "Glasses", "accessories" to "Headwear", "body" to "Body",
 )
 
-private val SKINS = FaceGen.PALETTES.values.flatMap { it.skin }.distinct()
-private val HAIRS = (FaceGen.PALETTES.values.flatMap { it.hair } + FaceGen.GREY).map { it.lowercase() }.distinct()
+// The tones and hair colours faces are made with (dev.uem.em.faces.Looks): light to dark; natural, dyed, grey.
+private val SKINS get() = dev.uem.em.faces.Looks.SKIN_SWATCHES
+private val HAIRS get() = dev.uem.em.faces.Looks.HAIR_SWATCHES
 
 @Composable
 private fun PartRow(label: String, feature: String, id: String?, set: (String) -> Unit) {
@@ -152,8 +152,10 @@ private fun PartRow(label: String, feature: String, id: String?, set: (String) -
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Swatches(colors: List<String>, current: String?, set: (String) -> Unit) {
+    // A face's own colour comes first when it is not one of the swatches (tones are mixed within a range).
+    val shown = if (current != null && colors.none { it.equals(current, ignoreCase = true) }) listOf(current) + colors else colors
     FlowRow(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        for (c in colors) {
+        for (c in shown) {
             val on = c.equals(current, ignoreCase = true)
             val col = GenArt.parse(c) ?: Color.Gray
             Box(Modifier.padding(3.dp).size(26.dp).clip(CircleShape).background(col)

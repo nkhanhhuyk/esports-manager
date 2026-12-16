@@ -6,6 +6,7 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -91,6 +92,14 @@ class FaceShotTest {
         rule.waitForIdle()
         assertFalse("reset", key in w.faces)
         assertEquals(before, FaceArt.player(w, fict).toJsonString())
+        // A real player with a photo keeps it: no face editor on their page (photos mode).
+        w.players.firstOrNull { it.real && !it.retired && Pics.player(it) != null }?.let { real ->
+            rule.runOnIdle { vm.tab(Screen.Home) }; rule.waitForIdle()
+            rule.runOnIdle { vm.go(Screen.Player(real.id)) }
+            rule.waitForIdle()
+            assertTrue("no Face button for ${real.handle}", rule.onAllNodesWithText("Face").fetchSemanticsNodes().isEmpty())
+            shot("faces-player-photo")
+        }
 
         rule.runOnIdle { vm.tab(Screen.Home) }; rule.waitForIdle()
         rule.runOnIdle { vm.go(Screen.Team(team.id)) }

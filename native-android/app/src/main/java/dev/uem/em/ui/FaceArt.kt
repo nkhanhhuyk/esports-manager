@@ -21,12 +21,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.uem.em.core.Dates
-import dev.uem.em.data.GameData
 import dev.uem.em.data.NameBank
 import dev.uem.em.faces.FaceConfig
 import dev.uem.em.faces.FaceGen
 import dev.uem.em.faces.FaceParts
 import dev.uem.em.faces.FaceSvg
+import dev.uem.em.faces.Looks
 import dev.uem.em.faces.MiniSvg
 import dev.uem.em.model.Org
 import dev.uem.em.model.Player
@@ -38,12 +38,13 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /**
- * Cartoon faces for players and staff, made on the phone with facesjs's parts and rules (see dev.uem.em.faces).
- * Everyone's face comes from a seed: real players from their game and handle (the same face in every save), everyone
- * else from their id and birthday. So a face is never saved, yet stays the same. The palette comes from the pool the
- * person's names come from (else their country); the shirt is their club's, in its colours ([TeamColors]); some older
- * staff go grey or bald. A face set in the face editor ([FaceEditorScreen], kept in World.faces) replaces the seed's.
- * Faces are drawn once per size into a small bitmap cache, off the main thread.
+ * Cartoon faces for players and staff, made on the phone with facesjs's parts and rules (see dev.uem.em.faces), for
+ * the people the game has no photo of: real players and coaches with a photo keep it ("auto" mode, the default).
+ * Everyone's face is their own (FaceGen.person): a build no one else has (from their id), the looks of their background
+ * (the pool their names come from, else their country: dev.uem.em.faces.Looks) and the changes of a life, worked out
+ * from their age, so faces are made as people enter the game and move on with the career, and nothing is saved. The
+ * shirt is their club's, in its colours ([TeamColors]). A face set in the face editor ([FaceEditorScreen], kept in
+ * World.faces) replaces the game's. Faces are drawn once per size into a small bitmap cache, off the main thread.
  */
 object FaceArt {
     /**
@@ -84,17 +85,10 @@ object FaceArt {
     /** A club's shirt: one of facesjs's sleeved jerseys, the same for everyone at the club. */
     fun jersey(org: Org?): String? = org?.let { FaceGen.JERSEYS[((FaceGen.seed("kit", it.id, it.name) ushr 1) % FaceGen.JERSEYS.size).toInt()] }
 
-    /** Palette weights for a person: from the pool their names come from, else from their country. */
-    fun weights(nat: String, first: String, last: String): Map<String, Double> {
-        runCatching { NameBank.origin(nat, first, last)?.pool }.getOrNull()?.let { FaceGen.poolWeights(it) }?.let { return it }
-        val c = runCatching { GameData.countries[nat] }.getOrNull()
-        return FaceGen.weights(nat, c?.continent ?: "", c?.culture ?: "")
-    }
-
-    /** The face a seed makes, in the club's colours and shirt. */
-    fun generated(seed: Long, nat: String, first: String, last: String, age: Int, org: Org?): FaceConfig {
-        val race = FaceGen.pick(FaceGen.Rand(seed xor 0x7ace5eedL), weights(nat, first, last))
-        return FaceGen.generate(seed, race, TeamColors.of(org), jersey(org), age)
+    /** A person's look profile: from the pool their names come from, else their country's mix ([Looks]). */
+    fun profile(seed: Long, nat: String, first: String, last: String): Looks.Profile {
+        val pool = runCatching { NameBank.origin(nat, first, last)?.pool }.getOrNull()
+        return Looks.pick(seed, Looks.mix(nat, pool))
     }
 
     /** A player's seed: real players by game and handle, others by id and birthday. */
@@ -102,11 +96,16 @@ object FaceArt {
 
     fun seed(s: Staff): Long = if (s.real) FaceGen.seed("real-staff", s.titleId, s.name().lowercase()) else FaceGen.seed("staff", s.id, s.birth)
 
-    /** A player's face now: the editor's or their seed's, in their club's colours and shirt. */
+    /** Who a player's face belongs to: their id (their own build), seed and look profile. */
+    fun identity(p: Player): FaceGen.Identity = seed(p).let { FaceGen.Identity(p.id, false, it, profile(it, p.nat, p.first, p.last)) }
+
+    fun identity(s: Staff): FaceGen.Identity = seed(s).let { FaceGen.Identity(s.id, true, it, profile(it, s.nat, s.first, s.last)) }
+
+    /** A player's face now: the editor's or their own at their age, in their club's colours and shirt. */
     fun player(w: World?, p: Player): FaceConfig {
         val org = orgOf(w, p.teamId, p.retired)
         edited(w, playerKey(p))?.let { return dress(it, org) }
-        return generated(seed(p), p.nat, p.first, p.last, if (w != null) Dates.ageAt(p.birth, w.day) else 25, org)
+        return FaceGen.person(identity(p), if (w != null) Dates.ageAt(p.birth, w.day) else 25, TeamColors.of(org), jersey(org))
     }
 
     /** A staff member's face: a former player keeps their player face (and ages), others have their own. */
@@ -117,13 +116,29 @@ object FaceArt {
         val p = if (s.playerId >= 0) w?.players?.getOrNull(s.playerId) else null
         if (p != null) {
             edited(w, playerKey(p))?.let { return dress(it, org) }
-            return generated(seed(p), p.nat, p.first, p.last, age, org)
+            return FaceGen.person(identity(p), age, TeamColors.of(org), jersey(org))
         }
-        return generated(seed(s), s.nat, s.first, s.last, age, org)
+        return FaceGen.person(identity(s), age, TeamColors.of(org), jersey(org))
+    }
+
+    /**
+     * Whether the face editor is offered for a player: only for people the game has no photo of (generated players,
+     * real players without one). Players with a photo keep it; "painted" mode shows no cartoon faces.
+     */
+    fun editable(p: Player): Boolean = mode != "painted" && Pics.player(p) == null
+
+    /** For staff: a former player with a photo keeps it (staff pictures are their faces otherwise). */
+    fun editable(w: World?, s: Staff): Boolean {
+        val former = if (s.playerId >= 0) w?.players?.getOrNull(s.playerId) else null
+        return former == null || Pics.player(former) == null
     }
 
     /** Whose face a key is ([playerKey], [staffKey]): their name, face now, club, and random faces for them. */
     class Subject(val name: String, val face: FaceConfig, val org: Org?, val random: (Long) -> FaceConfig)
+
+    /** A random face for the editor: another build, in the person's looks and at their age. */
+    private fun randomFace(k: Long, who: FaceGen.Identity, age: Int, org: Org?) =
+        FaceGen.person(FaceGen.Identity(((k ushr 1) % 1_900_000L).toInt(), false, k, who.profile), age, TeamColors.of(org), jersey(org))
 
     fun subject(w: World, key: String): Subject? {
         val id = key.substringAfter(':').toIntOrNull() ?: return null
@@ -131,12 +146,12 @@ object FaceArt {
             "p" -> w.players.getOrNull(id)?.let { p ->
                 val org = orgOf(w, p.teamId, p.retired)
                 val age = Dates.ageAt(p.birth, w.day)
-                Subject(p.handle, player(w, p), org) { s -> generated(s, p.nat, p.first, p.last, age, org) }
+                Subject(p.handle, player(w, p), org) { k -> randomFace(k, identity(p), age, org) }
             }
             "s" -> w.staff.getOrNull(id)?.let { s ->
                 val org = orgOf(w, s.teamId, s.retired)
                 val age = Dates.ageAt(s.birth, w.day)
-                Subject(s.name(), staff(w, s), org) { k -> generated(k, s.nat, s.first, s.last, age, org) }
+                Subject(s.name(), staff(w, s), org) { k -> randomFace(k, identity(s), age, org) }
             }
             else -> null
         }
@@ -213,11 +228,14 @@ fun rememberStaffFace(s: Staff): FaceConfig {
     return remember(s.id, s.nat, s.first, s.last, s.birth, s.playerId, org?.id, org?.name, org?.colors, age, edited, asPlayer) { FaceArt.staff(w, s) }
 }
 
-/** A staff member's picture: a former player's photo where there is one (photo mode), else their face. */
+/**
+ * A staff member's picture: a former player's photo where there is one (photo mode; their initials while it loads,
+ * their face only if it cannot be shown), else their face.
+ */
 @Composable
 fun StaffPic(s: Staff, size: Dp = 28.dp) {
     val face = rememberStaffFace(s)
     val former = if (s.playerId >= 0) Sheets.world?.players?.getOrNull(s.playerId) else null
     val url = if (FaceArt.mode == "auto" && former != null) Pics.player(former) else null
-    Pic(url, s.name(), size, round = true, color = FaceArt.BG, fallback = { FaceImage(face, size) })
+    Pic(url, s.name(), size, round = true, color = FaceArt.BG, fallback = { FaceImage(face, size) }, loading = if (url != null) ({ Initials(s.name(), size) }) else null)
 }
