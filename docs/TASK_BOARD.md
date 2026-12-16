@@ -28,6 +28,8 @@ Older work (tasks 1–327, the "follow-ups" one to forty-five) is done and descr
 | BE2 | GOAT / Hall of Fame filter: League, Nation, Competition dropdowns (players and coaches) | P2 | BD2, BD4 | Claude Code | done (code + tests) | `mgmt/LegacyFilter.kt` (scope and scores), Filter button and three dropdowns (searchable lists) in `ui/Directory.kt`, coaches in `ui/StaffUi.kt`; `LegacyFilterTest`, `ui.LegacyFilterShotTest` (screenshots), `HistoryTest`, `StaffTest`, `ui.LinkAuditTest` pass; not seen on a phone |
 | BF1 | Add the owner's *awesome-gamedev-agent-skills* skills to the project for every agent | P2 | — | Claude Code | done | 82 skills + router in `.agents/skills/` (Claude Code: `.claude/skills` link), provenance and review in `third_party/awesome-gamedev-agent-skills/`, rules in `AGENTS.md` §9; `GEMINI.md` points Gemini's agents to `AGENTS.md`. Whether Claude Code lists them shows at the next session start |
 
+Three optional ideas for long careers are in [Roadmap](ROADMAP.md#suggestions-not-approved). They are outside the approved queue.
+
 ## Next batch (owner's requests of 16 Dec 2026, handed over to the next agent)
 
 The owner handed over to Codex on 16 Dec 2026. CX tasks are the owner's requests; CF tasks are features Claude Code

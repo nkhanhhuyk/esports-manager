@@ -47,4 +47,15 @@ supports with few items.
 
 ## Suggestions (not approved)
 
-None recorded. An agent with an idea writes it here and asks the owner before building it.
+Ideas requested by the owner on 16 Dec 2026. Await approval before scheduling any of these.
+
+1. **Transfer-window planner.** Compare keeping a starter, promoting an academy player and signing a
+   shortlisted import side by side. Reuse the chemistry, import, salary cap and cash forecast rules. Show
+   which choices leave a role uncovered or run out of money before next season. Previewing a plan should
+   never submit a bid, advance time or change a lineup.
+2. **Academy class tracker.** Pick an intake year to follow the whole class through promotions, loans, sales,
+   national call-ups and trophies. Link each graduate to their current team. Show how many reached a first
+   team and how much the club earned in fees. Extend the existing former players view.
+3. **Transfer review.** Open a completed deal from Transfers one or two seasons later. Compare fee, games
+   started, performance relative to others in the same role and the selling club’s replacement. Use retained
+   career records and make missing historical data explicit.
