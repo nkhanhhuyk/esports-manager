@@ -66,7 +66,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
     var gi by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(0) }
     // The section stays when another game is picked (the same tab of game 2), and when coming back (Back).
     var sec by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf("Overview") }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item {
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { vm.go(Screen.Comp(c.id)) }) {
@@ -118,6 +118,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
                 }
             }
         }
+    }) {
         if (!f.done) item { MatchPreview(vm, w, f, t) }
         else if (rec == null) item { Card { Muted(if (f.page == dev.uem.em.game.BoxRetention.DELETED) "This match's box score was removed by your settings (Settings → Save old box scores). The result and the statistics stay."
             else "Box scores are not available for this match (they are kept for every match from now on; very old weekly pages may have been trimmed).") } }

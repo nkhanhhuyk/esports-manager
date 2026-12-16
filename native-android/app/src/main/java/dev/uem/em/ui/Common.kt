@@ -58,9 +58,9 @@ class Palette(
  * green / red for results. Every screen draws with these, so the whole app follows them.
  */
 object Ui {
-    val DARK = Palette(true, Color(0xFF090D16), Color(0xFF121827), Color(0xFF1B2335), Color(0xFF232D43), Color(0xFF253049), Color(0xFFE9EDF5), Color(0xFF8C96AD), Color(0xFF5E6880),
+    val DARK = if (arena) ArenaStyle.night else Palette(true, Color(0xFF090D16), Color(0xFF121827), Color(0xFF1B2335), Color(0xFF232D43), Color(0xFF253049), Color(0xFFE9EDF5), Color(0xFF8C96AD), Color(0xFF5E6880),
         Color(0xFF4F8CFF), Color(0xFF8B6CFF), Color(0xFFF5C451), Color(0xFF34D399), Color(0xFFFF6B6B), Color(0xFFFF5A6E))
-    val LIGHT = Palette(false, Color(0xFFF2F4F9), Color(0xFFFFFFFF), Color(0xFFEEF1F7), Color(0xFFE2E7F0), Color(0xFFD7DDE8), Color(0xFF131A2A), Color(0xFF5A6478), Color(0xFF98A1B3),
+    val LIGHT = if (arena) ArenaStyle.day else Palette(false, Color(0xFFF2F4F9), Color(0xFFFFFFFF), Color(0xFFEEF1F7), Color(0xFFE2E7F0), Color(0xFFD7DDE8), Color(0xFF131A2A), Color(0xFF5A6478), Color(0xFF98A1B3),
         Color(0xFF2F6FEB), Color(0xFF6E52D9), Color(0xFFB07D12), Color(0xFF12985F), Color(0xFFD93F3F), Color(0xFFD9364F))
 
     /** The colours in use; screens read them while composing, so switching redraws the whole app. */
@@ -83,20 +83,21 @@ object Ui {
     val goldSoft: Color get() = palette.gold.copy(alpha = 0.15f)
     val win: Color get() = palette.win
     val loss: Color get() = palette.loss
-    val blue: Color get() = palette.accent
+    val blue: Color get() = if (arena) palette.accent2 else palette.accent
+    val onAccent: Color get() = if (arena && palette.dark) ink else Color.White
     val red: Color get() = palette.red
 
-    val radius = 16.dp
+    val radius = if (arena) 8.dp else 16.dp
     val shape = RoundedCornerShape(radius)
     /** Banner cards with white text (the same in both themes). */
-    val hero = Brush.linearGradient(listOf(Color(0xFF1C3B7A), Color(0xFF3A2A7A), Color(0xFF151C2E)))
-    val heroGold = Brush.linearGradient(listOf(Color(0xFF5A4316), Color(0xFF2A2240), Color(0xFF151C2E)))
+    val hero = if (arena) ArenaStyle.hero else Brush.linearGradient(listOf(Color(0xFF1C3B7A), Color(0xFF3A2A7A), Color(0xFF151C2E)))
+    val heroGold = if (arena) ArenaStyle.club else Brush.linearGradient(listOf(Color(0xFF5A4316), Color(0xFF2A2240), Color(0xFF151C2E)))
     /** Page headers drawn with the theme's text colours. */
-    val heroSoft: Brush get() = if (palette.dark) hero else Brush.linearGradient(listOf(Color(0xFFDCE6FF), Color(0xFFE8E0FF), Color(0xFFF7F8FC)))
-    val heroGoldSoft: Brush get() = if (palette.dark) heroGold else Brush.linearGradient(listOf(Color(0xFFFFEBC2), Color(0xFFEDE6FF), Color(0xFFF7F8FC)))
+    val heroSoft: Brush get() = if (palette.dark) hero else if (arena) Brush.horizontalGradient(listOf(card, card2)) else Brush.linearGradient(listOf(Color(0xFFDCE6FF), Color(0xFFE8E0FF), Color(0xFFF7F8FC)))
+    val heroGoldSoft: Brush get() = if (palette.dark) heroGold else if (arena) Brush.horizontalGradient(listOf(card, goldSoft)) else Brush.linearGradient(listOf(Color(0xFFFFEBC2), Color(0xFFEDE6FF), Color(0xFFF7F8FC)))
 
     private val darkScheme = darkColorScheme(
-        primary = DARK.accent, onPrimary = Color.White, primaryContainer = Color(0xFF1E3A70), onPrimaryContainer = Color(0xFFD6E3FF),
+        primary = DARK.accent, onPrimary = if (arena) ink else Color.White, primaryContainer = if (arena) Color(0xFF27433C) else Color(0xFF1E3A70), onPrimaryContainer = Color(0xFFD6E3FF),
         secondary = DARK.gold, onSecondary = Color(0xFF231A00), tertiary = DARK.accent2,
         background = DARK.bg, onBackground = DARK.text, surface = DARK.card, onSurface = DARK.text, surfaceVariant = DARK.card2, onSurfaceVariant = DARK.muted,
         surfaceContainer = DARK.card, surfaceContainerHigh = DARK.card2, surfaceContainerHighest = DARK.card3, surfaceContainerLow = DARK.card, surfaceContainerLowest = DARK.bg,
@@ -121,24 +122,28 @@ object Ui {
         labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium),
         labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
     )
-    val shapes = Shapes(extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(10.dp), medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(18.dp), extraLarge = RoundedCornerShape(24.dp))
+    val shapes = if (arena) Shapes(extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(6.dp), medium = shape, large = RoundedCornerShape(12.dp), extraLarge = RoundedCornerShape(16.dp)) else Shapes(extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(10.dp), medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(18.dp), extraLarge = RoundedCornerShape(24.dp))
 }
 
 /** A content card: raised surface, hairline border, optional title with an accent mark and a right-hand action. */
 @Composable
 fun Card(title: String? = null, modifier: Modifier = Modifier, right: (@Composable () -> Unit)? = null, onTitle: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).clip(Ui.shape).background(Ui.card)
+        modifier.fillMaxWidth().padding(horizontal = if (arena) 10.dp else 12.dp, vertical = 5.dp).clip(Ui.shape).background(Ui.card)
             .border(1.dp, Ui.line.copy(alpha = 0.7f), Ui.shape).padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         if (title != null) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                Box(Modifier.size(width = 3.dp, height = 15.dp).background(Ui.accent, RoundedCornerShape(2.dp)))
+                if (arena) ArenaSlash() else Box(Modifier.size(width = 3.dp, height = 15.dp).background(Ui.accent, RoundedCornerShape(2.dp)))
                 Spacer(Modifier.width(8.dp))
                 // A title that names a team, player, league… opens its page ([onTitle], or the names in it as links).
                 if (onTitle != null) Text(title, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.weight(1f).clickable { onTitle() }, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 else LinkedText(title, color = Ui.text, weight = FontWeight.SemiBold, size = 15.sp, maxLines = 2, modifier = Modifier.weight(1f))
                 right?.invoke()
+            }
+            if (arena) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Ui.line))
+                Gap(10)
             }
         }
         content()
@@ -148,7 +153,7 @@ fun Card(title: String? = null, modifier: Modifier = Modifier, right: (@Composab
 /** A small uppercase section label between cards. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) =
-    Text(text.uppercase(), color = Ui.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 4.dp))
+    Text(text.uppercase(), color = if (arena) Ui.accent else Ui.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 4.dp))
 
 /** "Open ›" style link used in card headers. */
 @Composable
@@ -158,7 +163,7 @@ fun CardLink(text: String, onClick: () -> Unit) =
 /** A round icon badge (menus, quick actions). */
 @Composable
 fun IconBadge(icon: ImageVector, tint: Color = Ui.accent, size: Dp = 36.dp) {
-    Box(Modifier.size(size).background(tint.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).background(tint.copy(alpha = 0.16f), if (arena) Ui.shape else CircleShape), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.55f))
     }
 }
@@ -167,7 +172,7 @@ fun IconBadge(icon: ImageVector, tint: Color = Ui.accent, size: Dp = 36.dp) {
 @Composable
 fun CountBubble(n: Int, color: Color = Ui.loss) {
     if (n <= 0) return
-    Text(if (n > 99) "99+" else "$n", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(color, RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 1.dp))
+    Text(if (n > 99) "99+" else "$n", color = if (arena && Ui.palette.dark) ink else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(color, RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 1.dp))
 }
 
 /** Results as coloured squares, oldest first (W green, L red). */
@@ -254,7 +259,7 @@ fun Table(cols: List<Col>, rows: Int, onRow: ((Int) -> Unit)? = null, highlight:
             }
             for (r in 0 until rows) {
                 Row(
-                    Modifier.background(if (highlight(r)) Ui.rowHi else Color.Transparent, RoundedCornerShape(8.dp)).let { if (onRow != null) it.clickable { onRow(r) } else it }.padding(vertical = 6.dp),
+                    Modifier.background(if (highlight(r)) Ui.rowHi else if (arena && r % 2 == 1) Ui.card2.copy(alpha = 0.48f) else Color.Transparent, if (arena) RoundedCornerShape(2.dp) else RoundedCornerShape(8.dp)).let { if (onRow != null) it.clickable { onRow(r) } else it }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     cols.forEachIndexed { ci, c -> Box(Modifier.width(fit.width(ci, c.width)).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.fitReport(fit, ci)) { cell(r, ci) } } }
@@ -272,14 +277,15 @@ fun Num(v: String, color: Color = Ui.text, bold: Boolean = false) = Text(v, colo
 @Composable
 fun Pill(text: String, color: Color = Ui.card2, fg: Color = Ui.text, onClick: (() -> Unit)? = null) {
     Text(
-        text, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-        modifier = Modifier.padding(end = 6.dp, bottom = 6.dp).clip(RoundedCornerShape(50)).background(color).let { if (onClick != null) it.clickable { onClick() } else it }.padding(horizontal = 12.dp, vertical = 6.dp),
+        text, color = if (arena && color == Ui.accent && fg == Color.White) Ui.onAccent else fg, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+        modifier = Modifier.padding(end = 6.dp, bottom = 6.dp).clip(if (arena) RoundedCornerShape(6.dp) else RoundedCornerShape(50)).background(color).let { if (onClick != null) it.clickable { onClick() } else it }.padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }
 
 /** Segmented choice (screen tabs, filters): one row of chips that scrolls sideways when long. */
 @Composable
 fun Tabs(items: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    if (arena) { ArenaTabs(items, selected, modifier, onSelect); return }
     // In a Row next to other things, pass Modifier.weight(1f): a full-width row of tabs leaves its neighbours no width
     // (a squeezed button then wraps letter by letter and opens a tall empty gap).
     Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

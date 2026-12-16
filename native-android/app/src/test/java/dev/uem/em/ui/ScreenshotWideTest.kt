@@ -66,7 +66,18 @@ class ScreenshotWideTest {
         }
         val screens = if (light) listOf("home" to Screen.Home, "team" to Screen.Team(t1.id))
         else listOf("home" to Screen.Home, "more" to Screen.More, "team" to Screen.Team(t1.id), "player" to Screen.Player(faker.id), "comp" to Screen.Comp(comp.id), "market" to Screen.Market, "search" to Screen.Search, "business" to Screen.Business)
+        if (arena && !light) {
+            rule.runOnIdle { vm.go(Screen.Start) }
+            shot("start")
+            rule.runOnIdle { vm.back() }
+        }
         for ((name, s) in screens) { rule.runOnIdle { vm.tab(s) }; shot(name) }
+        if (arena && !light) {
+            rule.runOnIdle { vm.tab(Screen.Squad) }
+            shot("squad")
+            rule.runOnIdle { vm.tab(Screen.Settings) }
+            shot("settings")
+        }
         if (!light) {
             LiveDefaults.autoplay = false
             LiveDefaults.startFraction = 0.45f
@@ -82,8 +93,9 @@ class ScreenshotWideTest {
         rule.runOnIdle { vm.setTheme("dark"); Ui.palette = Ui.DARK }
     }
 
-    @Test @Config(qualifiers = "w950dp-h446dp-land-xhdpi") fun coverLandscape() = shoot("cover-land")
-    @Test @Config(qualifiers = "w856dp-h945dp-port-xhdpi") fun innerPortrait() = shoot("inner-port")
-    @Test @Config(qualifiers = "w945dp-h856dp-land-xhdpi") fun innerLandscape() = shoot("inner-land")
-    @Test @Config(qualifiers = "w856dp-h945dp-port-xhdpi") fun innerLight() = shoot("inner-light", light = true)
+    @Test @Config(qualifiers = "w400dp-h920dp-port-xhdpi") fun coverPortrait() = shoot("cover-port")
+    @Test @Config(qualifiers = "w920dp-h400dp-land-xhdpi") fun coverLandscape() = shoot("cover-land")
+    @Test @Config(qualifiers = "w860dp-h946dp-port-xhdpi") fun innerPortrait() = shoot("inner-port")
+    @Test @Config(qualifiers = "w946dp-h860dp-land-xhdpi") fun innerLandscape() = shoot("inner-land")
+    @Test @Config(qualifiers = "w860dp-h946dp-port-xhdpi") fun innerLight() = shoot("inner-light", light = true)
 }

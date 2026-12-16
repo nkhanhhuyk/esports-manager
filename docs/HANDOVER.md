@@ -7,7 +7,9 @@ handovers live in `docs/SESSIONS/`.
 
 OpenAI Codex on `codex/ui3-arena` from `6ec44e4`. The owner wants two installs, original and Arena, for comparison.
 Same game and data with independent app storage. Claude Code builds and signs both in its original environment.
-See BUILD_AND_TEST. UI changes and checks pending. The previous report is preserved below.
+See BUILD_AND_TEST. The release and Arena manifests resolve to different names, icons and IDs. Arena.kt, App.kt, Common.kt,
+Detail.kt and ScreensMain.kt add an adaptive shell, title, dashboard and shared styles. Player, team, staff,
+event, match, squad and Settings pages use two scrollable panes where space permits. Screen tests pending. The previous report is preserved below.
 
 ## Header
 

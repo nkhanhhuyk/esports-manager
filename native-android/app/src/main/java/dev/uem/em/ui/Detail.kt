@@ -100,13 +100,20 @@ class Tile(val label: String, val value: String, val sub: String? = null, val co
 @Composable
 fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     // Three a row on phones, more when the screen is wide.
-    val n = if (perRow > 0) perRow else if (maxWidth >= 840.dp) minOf(6, tiles.size.coerceAtLeast(1)) else if (maxWidth >= 600.dp) 4 else 3
+    val n = if (arena) {
+        val capacity = ((maxWidth - 12.dp) / 112.dp).toInt().coerceIn(1, 6)
+        val desired = if (perRow > 0) perRow else if (tiles.size == 6 && capacity in 3..5) 3 else capacity
+        minOf(capacity, desired)
+    } else if (perRow > 0) perRow else if (maxWidth >= 840.dp) minOf(6, tiles.size.coerceAtLeast(1)) else if (maxWidth >= 600.dp) 4 else 3
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), maxItemsInEachRow = n) {
         for (t in tiles) Column(
-            Modifier.weight(1f).padding(4.dp).background(Ui.card, RoundedCornerShape(14.dp)).border(1.dp, Ui.line.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+            if (arena) Modifier.weight(1f).padding(3.dp).background(Ui.card, Ui.shape)
+                .padding(horizontal = 10.dp, vertical = 10.dp)
+            else Modifier.weight(1f).padding(4.dp).background(Ui.card, RoundedCornerShape(14.dp)).border(1.dp, Ui.line.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
             Text(t.label.uppercase(), color = Ui.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, letterSpacing = 0.6.sp)
-            Text(t.value, color = t.color, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(t.value, color = t.color, fontSize = 18.sp, fontWeight = if (arena) FontWeight.Black else FontWeight.Bold,
+                maxLines = if (arena) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
                 textDecoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,
                 modifier = Modifier.padding(top = 2.dp).then(if (t.go != null) Modifier.clickable { Links.go?.invoke(t.go) } else Modifier))
             if (t.sub != null) {
@@ -131,7 +138,7 @@ fun TitleTag(id: String) = Tag(Catalogue.get(id).short, TITLE_COLORS[id] ?: Ui.c
 fun Select(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Box(Modifier.padding(end = 6.dp, bottom = 6.dp)) {
-        Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Ui.card2).border(1.dp, Ui.line, RoundedCornerShape(10.dp)).clickable { open = true }.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.clip(if (arena) Ui.shape else RoundedCornerShape(10.dp)).background(if (arena) Ui.card else Ui.card2).border(1.dp, Ui.line, if (arena) Ui.shape else RoundedCornerShape(10.dp)).clickable { open = true }.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             if (label.isNotEmpty()) Text("$label  ", color = Ui.muted, fontSize = 12.sp)
             Text(options.getOrElse(selected) { "—" }, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.KeyboardArrowDown, null, tint = Ui.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))
@@ -159,7 +166,7 @@ fun SearchSelect(label: String, options: List<String>, selected: Int, searchFrom
     if (options.size < searchFrom || !searchListsInDialogs) { Select(label, options, selected, onSelect); return }
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Box(Modifier.padding(end = 6.dp, bottom = 6.dp)) {
-        Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Ui.card2).border(1.dp, Ui.line, RoundedCornerShape(10.dp)).clickable { open = true }.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.clip(if (arena) Ui.shape else RoundedCornerShape(10.dp)).background(if (arena) Ui.card else Ui.card2).border(1.dp, Ui.line, if (arena) Ui.shape else RoundedCornerShape(10.dp)).clickable { open = true }.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             if (label.isNotEmpty()) Text("$label  ", color = Ui.muted, fontSize = 12.sp)
             Text(options.getOrElse(selected) { "—" }, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.KeyboardArrowDown, null, tint = Ui.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))

@@ -197,7 +197,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
         else (playIn?.stages?.size ?: 0) + c.current.coerceIn(0, maxOf(0, c.stages.size - 1))) }
     val piLabel = dev.uem.em.comp.Formats.playInLabel(c.titleId)
     val editions = w.comps.filter { seriesKey(it) == seriesKey(c) }.sortedByDescending { it.season * 1000 + it.startDay }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 CompPic(w, c, 52.dp)
@@ -238,6 +238,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                 Select("Edition", editions.map { "${it.season}${if (it.split > 0) " S${it.split}" else ""}" }, editions.indexOf(c)) { vm.replace(Screen.Comp(editions[it].id)) }
             }
         }
+    }) {
         if (c.defKey.endsWith(":rivalry")) item {
             // Region pride: series won by each league in this edition, and over every edition.
             val leagues = c.entrants.firstOrNull()?.split(':')?.let { listOfNotNull(it.getOrNull(1)?.toIntOrNull(), it.getOrNull(2)?.toIntOrNull()) }.orEmpty().mapNotNull { w.leagues.getOrNull(it) }

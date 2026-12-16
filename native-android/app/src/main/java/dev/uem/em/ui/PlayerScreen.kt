@@ -88,9 +88,9 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
     // The face editor (tap the picture, or Face): FaceEditorScreen. Only for players without a photo: those with one keep it.
     val faceEditable = FaceArt.editable(p)
     val editFace = { vm.go(Screen.Face(FaceArt.playerKey(p))) }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).padding(16.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(if (arena) Ui.shape else androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).arenaLines(Ui.accent).padding(if (arena) 12.dp else 16.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).then(if (faceEditable) Modifier.clickable { editFace() } else Modifier)) { PlayerPic(p, 76.dp, round = true) }
                 HGap(14)
                 Column(Modifier.weight(1f)) {
@@ -150,6 +150,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Trophies", "${honours.count { it.trophy }}", honours.firstOrNull { it.trophy }?.let { "last: ${it.season}" } ?: "none yet"),
             ))
         }
+    }) {
         item { Tabs(PLAYER_TABS, tab) { tab = it } }
         item {
             when (tab) {

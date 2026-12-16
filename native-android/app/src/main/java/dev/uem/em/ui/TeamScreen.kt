@@ -56,9 +56,9 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
     val staff = team.staffIds.map { w.staff[it] }
     val playerPay = team.roster.sumOf { w.players[it].salary }
     val staffPay = staff.sumOf { it.salary }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (w.isUserTeam(id)) Ui.heroGoldSoft else Ui.heroSoft).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(if (arena) Ui.shape else androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (w.isUserTeam(id)) Ui.heroGoldSoft else Ui.heroSoft).arenaLines(Ui.accent).padding(if (arena) 12.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 TeamPic(team, 60.dp)
                 HGap(12)
                 Column(Modifier.weight(1f)) {
@@ -105,6 +105,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${it.season}" }),
             ))
         }
+    }) {
         item { Tabs(TEAM_TABS, tab) { tab = it } }
         item {
             when (tab) {

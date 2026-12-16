@@ -96,7 +96,7 @@ import java.util.Date
 /** Primary action button (filled accent). */
 @Composable
 fun PrimaryButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, container: Color = Ui.accent, content: Color = Color.White, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier, colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content), shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+    Button(onClick = onClick, modifier = modifier, colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = if (arena && container == Ui.accent && content == Color.White) Ui.onAccent else content), shape = if (arena) Ui.shape else RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
         if (icon != null) { Icon(icon, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
         Text(text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
     }
@@ -105,7 +105,7 @@ fun PrimaryButton(text: String, icon: ImageVector? = null, modifier: Modifier = 
 /** Secondary action button (outlined). */
 @Composable
 fun SecondaryButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, color: Color = Ui.text, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.35f)), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
+    OutlinedButton(onClick = onClick, modifier = modifier, shape = if (arena) Ui.shape else RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.35f)), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
         if (icon != null) { Icon(icon, null, tint = color, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
         Text(text, color = color, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
     }
@@ -116,8 +116,10 @@ fun StartScreen(vm: GameVm) {
     var name by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("Career") }
     var fictional by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var saves by remember(vm.slot, vm.unsaved, vm.busy) { mutableStateOf(vm.saves()) }
-    LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
+    StartLayout { split ->
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        if (arena && !split) item { ArenaCover(Modifier.fillMaxWidth().padding(10.dp), false) }
+        if (!arena) item {
             Column(Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(20.dp)).background(Ui.hero).padding(horizontal = 20.dp, vertical = 24.dp)) {
                 Text("ESPORTS", color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.Black, fontSize = 14.sp, letterSpacing = 4.sp)
                 Text("MANAGER", color = Color.White, fontWeight = FontWeight.Black, fontSize = 32.sp, letterSpacing = 2.sp)
@@ -165,6 +167,14 @@ fun StartScreen(vm: GameVm) {
                 }
             }
         }
+        if (arena) item {
+            val importer = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importSave(uri) { saves = vm.saves() } }
+            Card("Compare a career") {
+                Text("Export a save from Esports Manager and open a copy here. Progress stays separate.", color = Ui.muted, fontSize = 13.sp)
+                Gap(8)
+                SecondaryButton("Import a save", Icons.Rounded.Add, Modifier.fillMaxWidth()) { importer.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }
+            }
+        }
         item {
             Card("New career") {
                 OutlinedTextField(value = name, onValueChange = { name = it.take(24) }, label = { Text("Save name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -177,7 +187,7 @@ fun StartScreen(vm: GameVm) {
                 PrimaryButton("Generate world", Icons.Rounded.Add, Modifier.fillMaxWidth()) { vm.newGame(name, fictional) }
             }
         }
-        item {
+        if (arena) item { SectionLabel("Arena saves on this phone (${saves.size})") } else item {
             val importer = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importSave(uri) { saves = vm.saves() } }
             Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel("Saves on this phone (${saves.size})", Modifier.weight(1f))
@@ -246,6 +256,18 @@ fun StartScreen(vm: GameVm) {
             Card("Performance") { SpeedSetting(vm) }
             PerfLogCard(vm)
             AppearanceCard(vm)
+        }
+    }
+    }
+}
+
+@Composable
+private fun StartLayout(content: @Composable (Boolean) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        val split = arena && maxWidth >= 700.dp
+        Row(Modifier.fillMaxSize()) {
+            if (split) ArenaCover(Modifier.fillMaxHeight().width(maxWidth * 0.42f).padding(10.dp), true)
+            Box(Modifier.weight(1f)) { content(split) }
         }
     }
 }
@@ -380,21 +402,21 @@ private fun NextMatchHero(vm: GameVm, w: World) {
     val f = nextUserFixture(w)
     val due = f != null && f.day <= w.day + 1
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(if (due) Ui.heroGold else Ui.hero)
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(20.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(if (arena) Ui.shape else RoundedCornerShape(20.dp)).background(if (due) Ui.heroGold else Ui.hero).arenaLines()
+            .border(1.dp, Color.White.copy(alpha = 0.08f), if (arena) Ui.shape else RoundedCornerShape(20.dp)).padding(if (arena) 12.dp else 16.dp),
     ) {
         if (f == null) {
             Text("NO MATCH SCHEDULED", color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Gap(4)
             Text("Your teams have no fixture yet. Continue the calendar to the next event, or check the road to qualify.", color = Color.White, fontSize = 13.sp)
             Gap(10)
-            PrimaryButton("Continue", Icons.Rounded.PlayArrow, container = Color.White, content = Color(0xFF111827)) { vm.advance(GameVm.Span.NEXT_MATCH) }
+            PrimaryButton("Continue", Icons.Rounded.PlayArrow, container = if (arena) lime else Color.White, content = Color(0xFF111827)) { vm.advance(GameVm.Span.NEXT_MATCH) }
             return@Column
         }
         val mine = if (w.isUserTeam(f.a)) f.a else f.b
         val comp = w.comps[f.compId]
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (due) (if (f.day <= w.day) "MATCH DAY · TODAY" else "MATCH DAY · TOMORROW") else "NEXT MATCH", color = if (due) Ui.gold else Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+            Text(if (due) (if (f.day <= w.day) "MATCH DAY · TODAY" else "MATCH DAY · TOMORROW") else "NEXT MATCH", color = if (arena) lime else if (due) Ui.gold else Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
             TitleTag(w.teams[mine].titleId)
         }
         Text(comp.name, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { vm.go(Screen.Comp(comp.id)) })
@@ -402,7 +424,7 @@ private fun NextMatchHero(vm: GameVm, w: World) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             HeroTeam(vm, w, f.a, Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
-                Text("VS", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                Text("VS", color = if (arena) lime else Color.White, fontSize = if (arena) 26.sp else 20.sp, fontWeight = FontWeight.Black)
                 Text("Bo${f.bestOf}", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
             }
             HeroTeam(vm, w, f.b, Modifier.weight(1f))
@@ -413,7 +435,7 @@ private fun NextMatchHero(vm: GameVm, w: World) {
         val coach = dev.uem.em.mgmt.Roles.can(w, "tactics")
         val pp = dev.uem.em.mgmt.Prep.planFor(w, f.id, mine)
         if (due) {
-            PrimaryButton(if (coach) "Play live" else "Watch live", Icons.Rounded.PlayArrow, Modifier.fillMaxWidth(), container = Color.White, content = Color(0xFF111827)) { vm.startLive(f.id) }
+            PrimaryButton(if (coach) "Play live" else "Watch live", Icons.Rounded.PlayArrow, Modifier.fillMaxWidth(), container = if (arena) lime else Color.White, content = Color(0xFF111827)) { vm.startLive(f.id) }
             Gap(6)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton("Prepare", Icons.Rounded.Create, Modifier.weight(1f), Color.White) { vm.go(Screen.Prepare(f.id)) }
@@ -421,7 +443,7 @@ private fun NextMatchHero(vm: GameVm, w: World) {
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryButton("Go to match day", Icons.Rounded.PlayArrow, Modifier.weight(1f), container = Color.White, content = Color(0xFF111827)) { vm.advance(GameVm.Span.NEXT_MATCH) }
+                PrimaryButton("Go to match day", Icons.Rounded.PlayArrow, Modifier.weight(1f), container = if (arena) lime else Color.White, content = Color(0xFF111827)) { vm.advance(GameVm.Span.NEXT_MATCH) }
                 SecondaryButton("Prepare", Icons.Rounded.Create, Modifier.weight(1f), Color.White) { vm.go(Screen.Prepare(f.id)) }
             }
         }
@@ -438,7 +460,7 @@ private fun NextMatchHero(vm: GameVm, w: World) {
 private fun HeroTeam(vm: GameVm, w: World, id: Int, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = id >= 0) { vm.go(Screen.Team(id)) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         val t = w.teams.getOrNull(id)
-        if (t != null) TeamPic(t, 56.dp) else Box(Modifier.size(56.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Text("?", color = Color.White, fontSize = 22.sp) }
+        if (t != null) TeamPic(t, if (arena) 48.dp else 56.dp) else Box(Modifier.size(56.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Text("?", color = Color.White, fontSize = 22.sp) }
         Gap(6)
         Text(t?.name ?: "TBD", color = if (t != null && w.isUserTeam(id)) Ui.gold else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         if (t != null) Text("Elo ${t.elo.toInt()}", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp)
@@ -463,6 +485,25 @@ internal fun QuickActions(vm: GameVm, w: World, spectator: Boolean = false) {
         Shortcut("Social", Icons.Rounded.ThumbUp, Screen.Social, tint = Ui.accent2), Shortcut("Stats", Icons.AutoMirrored.Rounded.List, Screen.Stats, tint = Ui.gold),
     )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
+    if (arena) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
+            for (group in items.chunked(if (maxWidth >= 660.dp) 8 else 4)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (s in group) Column(Modifier.weight(1f).clip(Ui.shape).background(Ui.card)
+                        .clickable { vm.go(s.screen) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box {
+                            Icon(s.icon, null, tint = s.tint, modifier = Modifier.size(20.dp))
+                            if (s.badge > 0) Box(Modifier.align(Alignment.TopEnd)) { CountBubble(s.badge) }
+                        }
+                        Gap(4)
+                        Text(s.label, color = Ui.text, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+                Gap(4)
+            }
+        }
+        return@BoxWithConstraints
+    }
     // Wide screens: the shortcuts share the whole width; phones: a row that scrolls sideways.
     val fill = maxWidth >= (items.size * 84 + 24).dp
     Row(Modifier.fillMaxWidth().let { if (fill) it else it.horizontalScroll(rememberScrollState()) }.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -485,13 +526,20 @@ internal fun QuickActions(vm: GameVm, w: World, spectator: Boolean = false) {
 private fun ClubHeader(vm: GameVm, w: World, org: dev.uem.em.model.Org, teams: List<Team>) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         // The club's crest opens the organisation page.
-        Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Org(org.id)) }) { Pic(teams.firstNotNullOfOrNull { Pics.team(it) }, org.short, 48.dp) }
+        Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Org(org.id)) }) { if (arena && teams.isNotEmpty()) TeamPic(teams.first(), 46.dp) else Pic(teams.firstNotNullOfOrNull { Pics.team(it) }, org.short, 48.dp) }
         HGap(12)
         Column(Modifier.weight(1f)) {
             Text(org.name, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { vm.go(Screen.Org(org.id)) })
             Text("${dev.uem.em.mgmt.Roles.LABEL[w.role] ?: "Manager"} · season ${w.season}", color = Ui.muted, fontSize = 12.sp)
             Gap(3)
             Row(Modifier.horizontalScroll(rememberScrollState())) { for (t in teams.distinctBy { it.titleId }) TitleTag(t.titleId) }
+        }
+        if (arena) {
+            Column(horizontalAlignment = Alignment.End) {
+                Text("BALANCE", color = Ui.muted, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
+                Text(formatMoney(org.balance), color = if (org.balance < 0) Ui.loss else Ui.accent,
+                    fontWeight = FontWeight.Black, fontSize = 18.sp, modifier = Modifier.clickable { vm.go(Screen.Finances) })
+            }
         }
     }
 }
@@ -502,13 +550,14 @@ fun HomeScreen(vm: GameVm, w: World) {
     val org = w.orgs[w.userOrg]
     val teams = org.teams.map { w.teams[it] }.filter { it.active }
     // One column on phones; on wide screens (unfolded, tablets, sideways) the cards flow into two or more.
-    LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Adaptive(380.dp), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+    LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Adaptive(if (arena) 346.dp else 380.dp), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item(key = "header", span = StaggeredGridItemSpan.FullLine) { ClubHeader(vm, w, org, teams) }
         item(key = "resume", span = StaggeredGridItemSpan.FullLine) { ResumeLiveCard(vm, w) }
-        item(key = "tips", span = StaggeredGridItemSpan.FullLine) { TipCard(vm, w) }
-        item(key = "next", span = StaggeredGridItemSpan.FullLine) { NextMatchHero(vm, w) }
-        item(key = "actions", span = StaggeredGridItemSpan.FullLine) { QuickActions(vm, w) }
-        item(key = "tiles", span = StaggeredGridItemSpan.FullLine) {
+        val panel = if (arena) StaggeredGridItemSpan.SingleLane else StaggeredGridItemSpan.FullLine
+        if (!arena) item(key = "tips", span = panel) { TipCard(vm, w) }
+        item(key = "next", span = panel) { NextMatchHero(vm, w) }
+        item(key = "actions", span = panel) { QuickActions(vm, w) }
+        item(key = "tiles", span = panel) {
             val fin = dev.uem.em.mgmt.Economy.monthly(w, org)
             val net = fin.income - fin.costs
             val unread = w.inbox.count { !it.read }
@@ -524,6 +573,7 @@ fun HomeScreen(vm: GameVm, w: World) {
                 if (b != null) Tile("Board confidence", "${b.confidence.toInt()}/100", if (b.contractEnd > 0) "your contract: end of ${b.contractEnd}" else null, Rate.color(b.confidence)) else null,
             ))
         }
+        if (arena) item(key = "tips") { TipCard(vm, w) }
         item(key = "road") {
             // Qualification: invitations waiting for an answer, and each team's road to the next events.
             val inv = dev.uem.em.comp.Ecosystem.pending(w)
@@ -708,13 +758,25 @@ fun MoreScreen(vm: GameVm, w: World) {
     )
     BoxWithConstraints(Modifier.fillMaxSize()) {
     // Two tiles a row on phones, more on wide screens.
-    val perRow = (maxWidth / 210.dp).toInt().coerceIn(2, 5)
+    val perRow = if (arena) (maxWidth / 270.dp).toInt().coerceIn(1, 4) else (maxWidth / 210.dp).toInt().coerceIn(2, 5)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         for ((head, entries) in sections) {
             item(key = "h$head") { SectionLabel(head) }
             for (pair in entries.chunked(perRow)) item(key = "e${pair[0].title}") {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 8.dp)) {
-                    for (e in pair) Column(
+                    for (e in pair) if (arena) Row(
+                        Modifier.weight(1f).fillMaxHeight().padding(4.dp).clip(Ui.shape).background(Ui.card)
+                            .clickable { vm.go(e.screen) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconBadge(e.icon, e.tint, 36.dp)
+                        HGap(10)
+                        Column(Modifier.weight(1f)) {
+                            Text(e.title, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(e.sub, color = Ui.muted, fontSize = 12.sp, lineHeight = 16.sp)
+                        }
+                        CountBubble(e.badge)
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ui.muted)
+                    } else Column(
                         Modifier.weight(1f).fillMaxHeight().padding(4.dp).clip(RoundedCornerShape(16.dp)).background(Ui.card).border(1.dp, Ui.line.copy(alpha = 0.7f), RoundedCornerShape(16.dp)).clickable { vm.go(e.screen) }.padding(12.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

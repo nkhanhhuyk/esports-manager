@@ -71,7 +71,7 @@ fun SquadScreen(vm: GameVm, w: World) {
     val team = teams[ti.coerceIn(0, teams.size - 1)]
     val t = Catalogue.get(team.titleId)
     var pickSlot by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         if (teams.size > 1) item { Tabs(teams.map { Catalogue.get(it.titleId).short + " · " + it.short }, ti) { ti = it } }
         item {
             Tiles(listOf(
@@ -81,6 +81,7 @@ fun SquadScreen(vm: GameVm, w: World) {
             ))
         }
         item { AcademyCard(vm, w, team) }
+    }) {
         item { Tabs(SQUAD_TABS, tab) { tab = it } }
         item {
             val coach = Roles.can(w, "tactics")

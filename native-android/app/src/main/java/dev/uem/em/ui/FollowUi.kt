@@ -70,7 +70,7 @@ fun FollowTicker(vm: GameVm, w: World) {
     val (past, next) = remember(vm.version, team) { Follow.schedule(w, team) }
     if (past.isEmpty() && next.isEmpty() && choices.size <= 1) return
     // The team switcher is the strip's first chip (it used to float over the pages, on top of their content).
-    Row(Modifier.fillMaxWidth().background(Ui.card).padding(start = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(if (arena) Ui.bg else Ui.card).padding(start = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     FollowSwitch(vm, w, choices, team)
     Spacer(Modifier.width(6.dp))
     Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -100,7 +100,7 @@ fun FollowTicker(vm: GameVm, w: World) {
 @Composable
 private fun FollowSwitch(vm: GameVm, w: World, choices: List<Int>, cur: Int) {
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    Row(Modifier.background(Ui.card2, RoundedCornerShape(16.dp)).border(1.dp, Ui.line, RoundedCornerShape(16.dp)).clickable { if (choices.size > 1) open = true else vm.go(Screen.Team(cur)) }.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.background(if (arena) Ui.accentSoft else Ui.card2, Ui.shape).border(1.dp, Ui.line, Ui.shape).clickable { if (choices.size > 1) open = true else vm.go(Screen.Team(cur)) }.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         TeamPic(w.teams[cur], 18.dp)
         Spacer(Modifier.width(5.dp))
         Text(w.teams[cur].short, color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)

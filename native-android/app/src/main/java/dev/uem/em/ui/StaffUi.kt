@@ -69,9 +69,9 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
     var renew by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
     var roleDlg by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
     var confirmRelease by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).padding(16.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(if (arena) Ui.shape else androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).arenaLines(Ui.accent).padding(if (arena) 12.dp else 16.dp), verticalAlignment = Alignment.Top) {
                 // Tap the picture for the face editor (FaceEditorScreen): a former player's face is theirs until one is set here.
                 // Not for a former player with a photo, who keeps it.
                 androidx.compose.foundation.layout.Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).then(if (FaceArt.editable(w, s)) Modifier.clickable { vm.go(Screen.Face(FaceArt.staffKey(s))) } else Modifier)) { StaffPic(s, 76.dp) }
@@ -108,6 +108,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Coaching legacy", "%.1f".format(lg.total), "${hs.count { it.trophy }} titles", Ui.gold),
             ))
         }
+    }) {
         item {
             Card("Attributes") {
                 val key = Staffing.def(s.role).weights.map { it.first }.toSet()

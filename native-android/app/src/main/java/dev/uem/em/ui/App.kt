@@ -198,6 +198,30 @@ private fun Shell(vm: GameVm, w: World, openMenu: () -> Unit, content: @Composab
 @Composable
 private fun ShellBody(vm: GameVm, w: World, openMenu: () -> Unit, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (arena) {
+            val layout = arenaLayout(maxWidth, maxHeight)
+            val phone = layout == ArenaLayout.PHONE
+            val tabs = navItems(vm)
+            val extra = if (phone || layout == ArenaLayout.SHORT) emptyList() else buildList {
+                add(NavItem("Schedule", Icons.Rounded.DateRange, Screen.Schedule))
+                if (w.userOrg >= 0) add(NavItem("Inbox", Icons.Rounded.Email, Screen.Inbox, w.inbox.count { !it.read }))
+                add(NavItem("Stats", Icons.AutoMirrored.Rounded.List, Screen.Stats))
+                add(NavItem("Transfers", Icons.Rounded.ShoppingCart, Screen.Transfers))
+                add(NavItem("Settings", Icons.Rounded.Info, Screen.Settings))
+            }
+            // Keep the page in one composition slot when the cover is opened or the window rotates.
+            Row(Modifier.fillMaxSize()) {
+                if (!phone) ArenaBar(vm, tabs + extra, layout)
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    val edges = if (phone) WindowInsetsSides.Horizontal else WindowInsetsSides.End
+                    Box(Modifier.zIndex(1f)) { TopBar(vm, w, openMenu, WindowInsetsSides.Top + edges) }
+                    val safe = if (phone) edges else edges + WindowInsetsSides.Bottom
+                    Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().windowInsetsPadding(WindowInsets.safeDrawing.only(safe))) { content() }
+                    if (phone) ArenaBar(vm, tabs, layout)
+                }
+            }
+            return@BoxWithConstraints
+        }
         val rail = maxWidth >= 600.dp || maxWidth > maxHeight
         val tall = maxHeight >= 560.dp
         if (rail) Row(Modifier.fillMaxSize()) {
@@ -222,7 +246,8 @@ private fun LoadingScreen(vm: GameVm) {
     Box(Modifier.fillMaxSize().background(Ui.bg).windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp), contentAlignment = Alignment.Center) {
         val err = vm.startupError
         Column(Modifier.fillMaxWidth().widthIn(max = 520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("ESPORTS MANAGER", color = Ui.accent, fontWeight = FontWeight.Black, fontSize = 22.sp, letterSpacing = 2.sp)
+            if (arena) { ArenaMark(64.dp, Ui.accent); Gap(10) }
+            Text(if (arena) "ARENA" else "ESPORTS MANAGER", color = Ui.accent, fontWeight = FontWeight.Black, fontSize = 22.sp, letterSpacing = 2.sp)
             Gap(16)
             if (err == null) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)), color = Ui.accent, trackColor = Ui.card2)
@@ -323,8 +348,8 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
     var pickDate by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val deep = vm.stack.size > 1
     Column(Modifier.fillMaxWidth().background(Ui.card).windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) {
-        Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = openMenu) { Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = Ui.text) }
+        Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 6.dp, top = if (arena) 1.dp else 4.dp, bottom = if (arena) 1.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = openMenu) { Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = if (arena) Ui.accent else Ui.text) }
             IconButton(onClick = { vm.go(Screen.Search) }) { Icon(Icons.Rounded.Search, contentDescription = "Search", tint = Ui.text) }
             if (deep) IconButton(onClick = { vm.back() }, modifier = Modifier.padding(start = 0.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Ui.text) }
             Column(Modifier.weight(1f).padding(start = 2.dp, end = 6.dp)) {
@@ -352,12 +377,12 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                 Spacer(Modifier.width(6.dp))
                 Text("Stop", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             } else Button(
-                onClick = { vm.advance(GameVm.Span.NEXT_MATCH) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent, contentColor = Color.White),
-                shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                onClick = { vm.advance(GameVm.Span.NEXT_MATCH) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent, contentColor = Ui.onAccent),
+                shape = if (arena) Ui.shape else RoundedCornerShape(12.dp), contentPadding = PaddingValues(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Continue", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (arena) "Advance" else "Continue", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Simulate further and save", tint = Ui.text) }
@@ -436,7 +461,7 @@ fun YearsDialog(vm: GameVm, w: World, span: GameVm.Span, close: () -> Unit) {
         text = { Text("Plays every match to the end of season $last. " + (if (w.userOrg >= 0) "Your staff pick lineups, train the team, sign and renew players, hire staff and upgrade facilities meanwhile. " else "") + "The game is saved after each season and you can stop at any time.") })
 }
 
-private class NavItem(val label: String, val icon: ImageVector, val screen: Screen, val badge: Int = 0)
+internal class NavItem(val label: String, val icon: ImageVector, val screen: Screen, val badge: Int = 0)
 
 private fun navItems(vm: GameVm): List<NavItem> {
     val unread = vm.world?.inbox?.count { !it.read } ?: 0

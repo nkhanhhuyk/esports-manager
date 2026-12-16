@@ -3,6 +3,12 @@
 Snapshot of where the game stands, as of **16 Dec 2026** (code at `e827e0f`: FC2 faces and CX2 farm, full suite run,
 both APKs built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by an agent.
 
+## Arena comparison · work in progress
+
+From `6ec44e4`, original and Arena share every route, save format and game system. The original release
+manifest still uses dev.uem.em. Arena uses dev.uem.em.arena with its own launcher resources. Checked both
+merged manifests. ScreenshotWideTest now covers 400×920, 920×400, 860×946 and 946×860 dp. UI runs pending.
+
 ## Overall
 
 * The **native Android app** (`native-android/`, Kotlin + Jetpack Compose) is the game the owner plays. It is

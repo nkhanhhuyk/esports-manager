@@ -10,7 +10,7 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
-UI3 · Arena package and launcher identity added alongside the original. UI and verification in progress.
+UI3 · Arena package and launcher identity added alongside the original. Arena adds a new navigation layout, career launcher, home dashboard, split detail pages, dark and light themes, controls and tables. UI tests pending.
 
 ## Build: 16 Dec 2026, third (commit `e827e0f`)
 

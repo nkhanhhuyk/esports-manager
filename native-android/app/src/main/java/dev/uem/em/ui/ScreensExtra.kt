@@ -107,7 +107,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
 
 @Composable
 fun SettingsScreen(vm: GameVm, w: World) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    DetailPage(summary = {
         item { AppearanceCard(vm) }
         item {
             Card("Simulation detail") {
@@ -119,6 +119,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
             }
         }
         item { PerfLogCard(vm) }
+    }) {
         item { DatabaseEditorCard(vm, w) }
         item {
             Card("Career") {
