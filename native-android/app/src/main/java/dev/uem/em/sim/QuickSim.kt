@@ -98,9 +98,10 @@ object QuickSim {
         val prio0 = dev.uem.em.titles.RoleMeta.killPriority(null, t.id)
         fun posOf(pc: PlayerCtx) = dev.uem.em.titles.RoleMeta.pos(pc.roleId)
         // What the hero is matters as well as where it plays (a tank in mid takes fewer kills than a mage there, a marksman
-        // in the top lane more than a fighter): each class against its position, as measured on the full engines.
+        // in the top lane more than a fighter): each class against its position, as measured on the full engines (the class
+        // it plays there: Senna in the bot lane is a marksman, see RoleMeta.playFamily).
         val clsAdj = HashMap<PlayerCtx, QuickTables.Cls?>()
-        fun cls(pc: PlayerCtx) = clsAdj.getOrPut(pc) { QuickTables.cls(tab, pc.roleId, dev.uem.em.titles.RoleMeta.classFamily(pc.char?.cls ?: "")) }
+        fun cls(pc: PlayerCtx) = clsAdj.getOrPut(pc) { QuickTables.cls(tab, pc.roleId, dev.uem.em.titles.RoleMeta.playFamily(pc.char, pc.roleId)) }
         fun killW(pc: PlayerCtx): Double {
             val r = tab?.roles?.get(pc.roleId) ?: return (0.25 + 1.3 * (prio[posOf(pc)] ?: 0.6)) * (pc.phase[sk] / 70).let { it * it }
             val meta = (prio[posOf(pc)] ?: 0.6) / (prio0[posOf(pc)] ?: 0.6)

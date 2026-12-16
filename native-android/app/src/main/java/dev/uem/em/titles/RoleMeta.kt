@@ -249,6 +249,22 @@ object RoleMeta {
      * cores, initiators and pushers; Valorant: duelist, initiator, controller, sentinel.
      */
     fun classFamily(cls: String): String = families.getOrPut(cls) { familyOf(cls) }
+
+    /**
+     * The class family a hero plays as in this position, for kill shares: its first class's, except in the bot-side carry
+     * lane, where a hero listed first as an enchanter, a tank or a fighter who also has a damage dealer's class plays that
+     * class. Senna and Seraphine are enchanters by their first class in LoL's data (the Wild Rift data lists Senna as a
+     * marksman first); in the bot lane they are the team's marksman or mage, and teams play for them as they would for
+     * any carry (since December 2026; the first class alone was used before).
+     */
+    fun playFamily(c: CharDef?, roleId: String): String {
+        val first = classFamily(c?.cls ?: "")
+        if (c == null || c.classes.size < 2 || first !in BOT_SWAP || pos(roleId) != BOT) return first
+        val fams = c.classes.map { classFamily(it) }
+        return BOT_DAMAGE.firstOrNull { it in fams } ?: first
+    }
+    private val BOT_SWAP = setOf("support", "tank", "fighter")
+    private val BOT_DAMAGE = listOf("marksman", "mage", "assassin")
     private val families = java.util.concurrent.ConcurrentHashMap<String, String>()
     private fun familyOf(cls: String): String {
         val c = cls.lowercase()
@@ -280,11 +296,12 @@ object RoleMeta {
      * Marksmen's and mages' readiness to take the last hit (tuning probes: UEM_CK_MM, UEM_CK_MAGE). A mage's burst
      * finishes heroes by itself (in LoL games with random heroes the full engine gave mages 1.24 times the average
      * kills and marksmen 1.03), and once drafts followed the patch meta, LoL's mid laners were mostly mages and out-killed
-     * the bot carry. Teams play for their marksman: since December 2026 marksmen take the last hit more readily (1.3, was
-     * 1.1) and mages less (0.9, was 1.0).
+     * the bot carry. Teams play for their marksman: since December 2026 marksmen take the last hit more readily (1.2, was
+     * 1.1) and mages less (0.8, was 1.0). 1.3 and 0.9 with a looser cap on the carry's share were tried first: the carry
+     * then took 39% of the team's kills in HoK and Dota 2 (KillSpreadTest allows 38%).
      */
-    @JvmField var CK_MM = System.getenv("UEM_CK_MM")?.toDoubleOrNull() ?: 1.3
-    @JvmField var CK_MAGE = System.getenv("UEM_CK_MAGE")?.toDoubleOrNull() ?: 0.9
+    @JvmField var CK_MM = System.getenv("UEM_CK_MM")?.toDoubleOrNull() ?: 1.2
+    @JvmField var CK_MAGE = System.getenv("UEM_CK_MAGE")?.toDoubleOrNull() ?: 0.8
 
     /** Mid's kill priority against its usual value: 0.85 since December 2026, was 1 (tuning probe: UEM_MID_PRIO). */
     @JvmField var MID_PRIO = System.getenv("UEM_MID_PRIO")?.toDoubleOrNull() ?: 0.85

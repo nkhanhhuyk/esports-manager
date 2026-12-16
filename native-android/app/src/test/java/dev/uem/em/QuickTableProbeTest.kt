@@ -41,7 +41,7 @@ class QuickTableProbeTest {
                 else dev.uem.em.sim.TacticalEngine.simulate(t, ctx, evals, g % 2, grng, patch, null, mapId, dev.uem.em.sim.TimeoutPlan(2), world = w)
             val units = if (t.isMoba) o.duration / 60.0 else o.score.sum().toDouble()
             for (l in o.book.lines) {
-                val fam = dev.uem.em.titles.RoleMeta.classFamily(t.charIndex[l.charId]?.cls ?: "")
+                val fam = dev.uem.em.titles.RoleMeta.playFamily(t.charIndex[l.charId], l.roleId)
                 out.add(PLine(l.roleId, fam, if (l.team == o.winner) 1 else 0, DoubleArray(keys.size) { i -> l.s.getOrElse(i) { 0.0 } / (if (i == ki || i == di || i == ai) 1.0 else units) }))
             }
         }
@@ -91,7 +91,7 @@ class QuickTableProbeTest {
                         val win = if (l.team == g.winner) 1 else 0
                         val arr = sums.getOrPut(l.roleId) { Array(keys.size * 2) { DoubleArray(3) } }
                         for (i in keys.indices) { val v = l.s.getOrElse(i) { 0.0 } / units; val c = arr[i * 2 + win]; c[0] += v; c[1] += v * v; c[2]++ }
-                        val fam = dev.uem.em.titles.RoleMeta.classFamily(t.charIndex[l.charId]?.cls ?: "")
+                        val fam = dev.uem.em.titles.RoleMeta.playFamily(t.charIndex[l.charId], l.roleId)
                         pls.add(PLine(l.roleId, fam, win, DoubleArray(keys.size) { i -> l.s.getOrElse(i) { 0.0 } / (if (i == ki || i == di || i == ai) 1.0 else units) }))
                     }
                 }

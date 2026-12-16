@@ -116,11 +116,17 @@ object MobaEngine {
     val CREDIT = HashMap(mapOf("lol" to 0.75f, "wildrift" to 0.75f, "mlbb" to 0.75f, "hok" to 0.75f, "dota2" to 0.75f)).also { m ->
         System.getenv("UEM_CREDIT")?.toFloatOrNull()?.let { v -> for (k in m.keys) m[k] = v } }
     /**
-     * Share of the team's kills above which the meta's carry starts leaving last hits to teammates (others: 0.38). Teams
-     * play for their carry, who may take up to half of a team's kills; 0.5 since December 2026, was 0.38 (tuning probe
-     * UEM_HOG_CARRY).
+     * Share of the team's kills above which the meta's carry starts leaving last hits to teammates (others: 0.38). The
+     * same 0.38 as everyone else: 0.5 and 0.44 were tried in December 2026, and the carry position then took 39% of the
+     * team's kills in HoK and Dota 2 (tuning probe UEM_HOG_CARRY).
      */
-    @JvmField var HOG_CARRY = System.getenv("UEM_HOG_CARRY")?.toFloatOrNull() ?: 0.5f
+    @JvmField var HOG_CARRY = System.getenv("UEM_HOG_CARRY")?.toFloatOrNull() ?: 0.38f
+    /**
+     * Seconds away from base after which a hero who can afford its next item goes back to buy it when it is safe
+     * (titles without a courier). Added in December 2026: heroes buy only in base, and supports who rarely died or
+     * dropped low stayed out with their gold (tuning probe UEM_SHOP_AWAY).
+     */
+    @JvmField var SHOP_AWAY = System.getenv("UEM_SHOP_AWAY")?.toIntOrNull() ?: 180
     /** How many times more readily a tank or a support leaves the last hit to a damage dealer (tuning). */
     val GIVE = HashMap(mapOf("lol" to 3f, "wildrift" to 3f, "mlbb" to 3f, "hok" to 3f, "dota2" to 3f))
     /** MLBB and Honor of Kings have no wards (vision comes from heroes, towers and bushes). */
@@ -361,8 +367,11 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val mage = MobaEngine.RX_MAGE.containsMatchIn(cls)
         val assassin = "assassin" in cls
         val supportCls = MobaEngine.RX_SUPPORT.containsMatchIn(cls) || pc.role.isSupport
-        /** What the hero is, wherever it plays (a mage at support is a mage, a tank in mid a tank): kills follow it. */
-        val family = dev.uem.em.titles.RoleMeta.classFamily(cls)
+        /**
+         * What the hero is, wherever it plays (a mage at support is a mage, a tank in mid a tank): kills follow it. A hero
+         * with a damage dealer's second class plays it in the bot-side carry lane ([dev.uem.em.titles.RoleMeta.playFamily]).
+         */
+        val family = dev.uem.em.titles.RoleMeta.playFamily(pc.char, pc.roleId)
         /** Tanks and enchanters leave kills to their damage dealers. */
         val giver = family == "tank" || family == "support"
         /**
@@ -423,6 +432,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         /** The slot of a ready spell with this effect, or -1. */
         fun spellOf(effect: String): Int { for (i in spells.indices) if (spells[i].effect == effect && spellReady[i] <= nowF) return i; return -1 }
         var recallUntil = 0; var lastCombat = -99; var lastHitBy = -1; var engagedAt = 0
+        /** Last second this hero was in its base (where it buys items, unless the title has a courier). */
+        var baseAt = 0
         /** Last second an enemy tower shot this hero. */
         var towerAt = -99
         val dmgBy = IntArray(10) { -99 } // last time each enemy (gi) damaged or controlled this hero
@@ -1776,7 +1787,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         if (!h.alive(now)) return
         h.mana = min(h.maxMana, h.mana + (2f + 0.4f * h.plevel) * DTF)
         val inBase = hypot(h.x - fountain(h.side)[0], h.y - fountain(h.side)[1]) < 60f
-        if (inBase) { h.hp = min(h.maxHp, h.hp + h.maxHp * 0.12f * DTF); h.mana = h.maxMana; shop(h) }
+        if (inBase) { h.baseAt = now; h.hp = min(h.maxHp, h.hp + h.maxHp * 0.12f * DTF); h.mana = h.maxMana; shop(h) }
         else if (h.lastCombat < now - 6) h.hp = min(h.maxHp, h.hp + h.maxHp * 0.004f * DTF)
         if (h.st(REGEN) > 0f) h.hp = min(h.maxHp, h.hp + (h.maxHp - h.hp) * h.st(REGEN) / 5f * DTF)
         if (h.hbuffs.isNotEmpty() && h.hbuffs.removeAll { it.until <= now }) h.retally()
@@ -1809,6 +1820,14 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         // Go home when low (or rich in the early game).
         if (!inBase && R.recall > 0 && (h.hpPct() < 0.3f || (h.mana < h.maxMana * 0.15f && h.hpPct() < 0.6f) || (h.gold > gpmPerSec() * 60f * 4.5f && plan[h.side] == 0 && h.lastCombat < now - 8))) {
             if (nearestEnemyDist(h) > 70f) { h.recallUntil = now + R.recall; return }
+        }
+        // Nobody stays out for minutes with a whole item's gold in the pocket: a hero away from base for a while who can
+        // buy its next item goes back when nothing is happening around it (not while its team takes or defends an
+        // objective). Heroes buy only in base, and without this a support who never died or dropped low could play a
+        // whole game with no item.
+        if (!inBase && R.recall > 0 && !R.courier && now - h.baseAt > MobaEngine.SHOP_AWAY && h.lastCombat < now - 8 && plan[h.side] != 2 && plan[h.side] != 3 && h.inv.size < 6) {
+            val next = h.nextItem
+            if (next != null && h.gold >= next.cost * itemScale && nearestEnemyDist(h) > 70f) { h.recallUntil = now + R.recall; return }
         }
         if (!inBase && R.recall == 0 && h.hpPct() < 0.25f) { h.task = 4; val f = fountain(h.side); moveTo(h, f[0], f[1]); return }
         if (h.lastCombat >= now - 3 || (tick + h.gi) % 2 == 0) decide(h)

@@ -88,7 +88,7 @@ class ClassKillsTest {
                         val tk = ls.sumOf { it.s[ki] }; val mx = ls.maxOf { it.s[ki] }
                         val tops = ls.count { it.s[ki] == mx }
                         for (l in ls) {
-                            val fam = RoleMeta.classFamily(t.charIndex[l.charId]?.cls ?: "")
+                            val fam = RoleMeta.playFamily(t.charIndex[l.charId], l.roleId)
                             lines[eng].add(L(l.roleId, fam, l.s[ki], l.s[di], l.s[ai], tk, if (tk >= 5 && l.s[ki] == mx) 1.0 / tops else 0.0))
                         }
                     }

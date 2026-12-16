@@ -57,7 +57,7 @@ class RoleDeathsTest {
                     if (!f.done || f.titleId != id) continue
                     val rec = BoxStore.get(w, f.id) ?: continue
                     for (g in rec.games) for (l in g.lines) if (dev.uem.em.titles.RoleMeta.pos(l.roleId) == pos) {
-                        val fam = dev.uem.em.titles.RoleMeta.classFamily(t.charIndex[l.charId]?.cls ?: "")
+                        val fam = dev.uem.em.titles.RoleMeta.playFamily(t.charIndex[l.charId], l.roleId)
                         cls.getOrPut(fam) { DoubleArray(2) }.let { it[0] += l.s[k]; it[1] += 1.0 }
                         names.getOrPut(fam) { HashMap() }.merge(t.charIndex[l.charId]?.name ?: l.charId, 1, Int::plus)
                     }
