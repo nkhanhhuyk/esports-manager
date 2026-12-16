@@ -226,7 +226,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
         item {
             Card("Faces") {
                 Tabs(FaceArt.MODE_LABELS, FaceArt.MODES.indexOf(FaceArt.mode).coerceAtLeast(0)) { vm.setFaceMode(FaceArt.MODES[it]) }
-                Muted("Players and staff get cartoon faces made on the phone with facesjs (the zengm face editor's faces), without internet: everyone keeps the same face, in their club's colours and shirt. Photos, else faces: real players' photos where the game has one. Faces for all: no photos. Painted: the painted portraits of earlier versions. Tap a picture on a player's or staff member's page to change their face or bring one from the zengm face editor.", 11)
+                Muted("Players and staff without a photo get cartoon faces made on the phone with facesjs (the zengm face editor's faces), without internet: a face of their own, in their club's colours and shirt, that changes as they age. Photos, else faces (the default): real players and coaches keep their photos. Faces for all: cartoon faces instead of photos. Painted: the painted portraits of earlier versions. Tap the picture of someone without a photo on their page to change their face or bring one from the zengm face editor.", 11)
             }
         }
         item {
