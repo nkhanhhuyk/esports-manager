@@ -3,6 +3,12 @@
 The latest state for whichever agent works next. Rewrite this file at every handover (AGENTS.md §5); older
 handovers live in `docs/SESSIONS/`.
 
+## UI3 in progress · 16 Dec 2026
+
+OpenAI Codex on `codex/ui3-arena` from `6ec44e4`. The owner wants two installs, original and Arena, for comparison.
+Same game and data with independent app storage. Claude Code builds and signs both in its original environment.
+See BUILD_AND_TEST. UI changes and checks pending. The previous report is preserved below.
+
 ## Header
 
 | | |

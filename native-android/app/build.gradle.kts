@@ -12,6 +12,8 @@ android {
     defaultConfig {
         // Separate id from the web-based app (dev.uem.esportsmanager): both can be installed side by side.
         applicationId = "dev.uem.em"
+        buildConfigField("boolean", "ARENA", "false")
+        manifestPlaceholders.putAll(mapOf("gameName" to "@string/app_name", "gameIcon" to "@mipmap/ic_launcher", "gameRound" to "@mipmap/ic_launcher_round"))
         minSdk = 26
         targetSdk = 36
         // Both builds share the version, so either installs over the other (keeping the saves).
@@ -39,13 +41,23 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (System.getenv("UEM_STORE_FILE") != null) signingConfigs.getByName("own") else signingConfigs.getByName("debug")
         }
+        // Same sources, resources and signing path. Android gives Arena its own saves and settings.
+        for ((name, base) in listOf("arena" to "release", "arenaDebug" to "debug")) {
+            create(name) {
+                initWith(getByName(base))
+                matchingFallbacks += base
+                applicationIdSuffix = ".arena"
+                buildConfigField("boolean", "ARENA", "true")
+                manifestPlaceholders.putAll(mapOf("gameName" to "@string/arena_name", "gameIcon" to "@drawable/arena_icon", "gameRound" to "@drawable/arena_icon"))
+            }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     // The real-data snapshot is shared with the web build (one copy in the repository).
     sourceSets["main"].assets.srcDirs("../../src/data/real")
     testOptions {
@@ -82,4 +94,5 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+    add("arenaDebugImplementation", "androidx.compose.ui:ui-test-manifest")
 }

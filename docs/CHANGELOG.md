@@ -10,7 +10,7 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
-Nothing yet.
+UI3 · Arena package and launcher identity added alongside the original. UI and verification in progress.
 
 ## Build: 16 Dec 2026, third (commit `e827e0f`)
 

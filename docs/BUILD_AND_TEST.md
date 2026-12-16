@@ -123,3 +123,19 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 
 The repository root holds the older web / Capacitor version (`npm`, Vite, Playwright; see `README.md`,
 `TESTING.md`, `ANDROID_BUILD.md`). Only its data folder `src/data/real/` is used by the native app.
+
+## UI3 · compare two installs
+
+From `native-android/` with the usual SDK and JDK, Claude Code runs `./gradlew assembleRelease assembleArena`
+in one invocation. Keep the original signing environment. Verify each certificate, package ID and label.
+For this comparison the owner requested two playable APKs, both optimised. Copy separately and never
+overwrite the classic output with Arena.
+
+| Edition | Application ID | APK under app/build/outputs/apk | File in release/ | JVM tests |
+| --- | --- | --- | --- | --- |
+| Esports Manager | dev.uem.em | release/app-release.apk | esports-manager-native.apk | testDebugUnitTest |
+| Esports Manager Arena | dev.uem.em.arena | arena/app-arena.apk | esports-manager-arena.apk | testArenaDebugUnitTest |
+
+The debug tasks remain `assembleDebug` and `assembleArenaDebug` for development. Keep both apps installed.
+Use Settings → Back up this career → Export save… in one edition and Import on the other's title screen.
+Use a new slot. Each app keeps its own copy. Saves and simulation progress do not sync.

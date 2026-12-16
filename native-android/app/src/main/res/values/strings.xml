@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Esports Manager</string>
+    <string name="arena_name">Esports Manager Arena</string>
 </resources>
