@@ -10,7 +10,7 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
-16 Dec 2026 · Codex took over CX1 from `b52def2`. MLBB and HoK shop away from base. Replay and box scores agree. Testing stronger MLBB back-line protection after the initial KDA regression in DEVELOPMENT_STATUS. The owner assigned APK signing and delivery to Claude Code to preserve in-place upgrades.
+16 Dec 2026 · Codex took over CX1 from `b52def2`. MLBB and HoK shop away from base. Replay and box scores agree. Testing stronger MLBB back-line protection after the initial KDA regression in DEVELOPMENT_STATUS. Added a Robolectric inventory check for the 2D viewer and Economy tab, verification pending. The owner assigned APK signing and delivery to Claude Code to preserve in-place upgrades.
 
 ## Build: 16 Dec 2026 (commit `fad1ab5`)
 
