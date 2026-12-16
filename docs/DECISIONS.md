@@ -12,6 +12,8 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
   with a migration. *"Do not delete or reset my save data."*
 * **No workarounds for memory or crashes:** *"Do not simply delete historical data, increase the heap limit, or
   suppress the error as a workaround."* Packing data is fine; dropping history is not.
+* **Owner update, 16 Dec 2026**. Codex pushes each task and leaves both APKs to Claude Code in the original
+  signing environment. Give Claude the remote branch and exact tested commit. No key transfer through chat or Git.
 * **Every finished build: both APKs** (release and debug), sent in the chat and attached to a GitHub release
   (15 Dec 2026).
 * **Male-only** players and staff (15 Dec 2026; implemented in BD4: generated people are men, older saves are

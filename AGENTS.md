@@ -92,6 +92,11 @@ are disclosed, the docs are updated, and it is committed with a known remote sta
 
 ## 8. Delivering builds to the owner
 
+Owner update, 16 Dec 2026. Codex pushes each task to its branch and hands off the exact tested commit to
+Claude Code for APK signing and delivery. Claude should use the original environment and check the certificate
+below before sending either APK. Codex should not send replacement-key builds. This supersedes earlier delivery
+instructions for this handoff.
+
 Every time an APK is finished:
 
 * build **both** APKs (`assembleRelease` and `assembleDebug`, see `docs/BUILD_AND_TEST.md`);

@@ -29,6 +29,11 @@ either installs over the other and keeps the saves (when signed with the same ke
 
 ### Signing
 
+Owner update, 16 Dec 2026. For the Codex batch, Claude Code builds and delivers both APKs from the pushed
+Codex commit in the original environment. Fetch that branch and use a clean checkout of the requested commit.
+Check the certificate fingerprint below on **both** outputs before delivery. Stop if it differs and notify
+the owner. Do not overwrite or regenerate the original keystore. Reusing a filename does not recover a key.
+
 `app/build.gradle.kts`: a release build is signed with your own key when `UEM_STORE_FILE`, `UEM_STORE_PASSWORD`,
 `UEM_KEY_ALIAS` and `UEM_KEY_PASSWORD` are set; otherwise with the machine's Android debug key
 (`~/.android/debug.keystore`), like the debug build.

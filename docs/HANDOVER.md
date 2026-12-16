@@ -9,6 +9,10 @@ OpenAI Codex took CX1 on `codex/cx1-buy-anywhere` from `b52def2` (last code `fad
 overlapping remote branch at checkout. Baseline engine checks started with JDK 17 and SDK 36. No game build
 or device verification yet. Claude's signing key is unavailable here. The prior handover below is the baseline.
 
+**Owner update, 16 Dec.** Codex pushes at every milestone. Claude Code will build and send both APKs from
+the exact pushed commit using the original signing environment. See `docs/BUILD_AND_TEST.md` and `AGENTS.md` §8.
+This replaces the APK instructions in the earlier handover.
+
 ## Header
 
 | | |

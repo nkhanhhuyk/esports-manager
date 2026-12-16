@@ -10,7 +10,7 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
-16 Dec 2026 · Codex took over CX1 from `b52def2`. Baseline checks started. No gameplay change yet.
+16 Dec 2026 · Codex took over CX1 from `b52def2`. Baseline checks started. The owner assigned APK signing and delivery to Claude Code to preserve in-place upgrades.
 
 ## Build: 16 Dec 2026 (commit `fad1ab5`)
 
