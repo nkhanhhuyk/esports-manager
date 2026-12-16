@@ -2914,6 +2914,9 @@ listed in `docs/KNOWN_ISSUES.md`.
 * **Full unit suite on `d764b79`** (16 December, 60 minutes): 247 tests, 25 skipped, 2 failed (`KillSpreadTest`,
   `ObjTallyTest`); fixed in `fad1ab5` (section above).
 * **On `fad1ab5`:** the twelve engine test classes listed in the section above pass (run together, 16 December).
+* **Full unit suite on `fad1ab5`** (16 December, 61 minutes): 248 tests, 26 skipped (opt-in probes, now including
+  `ItemProbeTest`), no failures. `MobaBalanceTest`'s lopsided pairs: LoL 27.4 minutes (21–31; 26.9 and 21–70 on
+  `d764b79`).
 * **APKs from `d764b79`:** release 9.0 MB, debug 24.7 MB (the same sizes as `37a31f6`'s to the byte because of the
   archive's padding; the new code is in them: its `classes.dex` differs). Same signing key, checked with `apksigner`;
   sent in the chat. No GitHub release (refused for this session type).

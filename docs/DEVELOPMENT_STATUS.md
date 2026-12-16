@@ -11,8 +11,8 @@ finished. "Verified" means tests or measurements that were actually run; nothing
 * The **web version** (repository root, TypeScript) is the older edition; it is kept and not developed further.
 * Saves: streaming chunked format with migrations; old saves are migrated on load (`docs/ARCHITECTURE.md`).
 * Full unit suite on `37a31f6` (16 Dec 2026): 247 tests, 25 skipped (opt-in probes), 3 failed (engine statistics,
-  fixed in `d764b79`, task BC10 below). On `d764b79`: 247 tests, 25 skipped, 2 failed (fixed in `fad1ab5`). Full suite
-  on `fad1ab5`: see `docs/HANDOVER.md` §5.
+  fixed in `d764b79`, task BC10 below). On `d764b79`: 247 tests, 25 skipped, 2 failed (fixed in `fad1ab5`). **On
+  `fad1ab5`: 248 tests, 26 skipped, no failures (61 minutes).**
 
 ## Current batch (owner's requests of 10–15 Dec 2026)
 

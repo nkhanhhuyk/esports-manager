@@ -123,4 +123,4 @@ Numbers for each item are in `native-android/docs/UPGRADE_REPORT.md`, forty-sixt
   together on the final code (`BoxScoreTest`, `ClassKillsTest`, `ComebackProbeTest`, `FightOutcomeTest`,
   `ItemProbeTest`, `ItemsTest`, `KdaTest`, `KillSpreadTest`, `ObjTallyTest`, `PacingTest`, `QuickBoxScoreTest`,
   `RoleDeathsTest`): all passed.
-* **Full unit suite on `fad1ab5`:** see `docs/HANDOVER.md` §5.
+* **Full unit suite on `fad1ab5`** (61 minutes): 248 tests, 26 skipped (opt-in probes), no failures.

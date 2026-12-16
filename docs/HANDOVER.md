@@ -130,7 +130,9 @@ about good players stuck in academies.
 * On `fad1ab5`, run together before the commit: `BoxScoreTest`, `ClassKillsTest`, `ComebackProbeTest`,
   `FightOutcomeTest`, `ItemProbeTest`, `ItemsTest`, `KdaTest`, `KillSpreadTest`, `ObjTallyTest`, `PacingTest`,
   `QuickBoxScoreTest`, `RoleDeathsTest`: all passed.
-* Full unit suite on `fad1ab5`: running (started 16 Dec 05:23 UTC); the result goes here when it finishes.
+* **Full unit suite on `fad1ab5`** (16 Dec, 61 minutes): 248 tests, 26 skipped (opt-in probes, now including
+  `ItemProbeTest`), **no failures**. `MobaBalanceTest` there: average lengths MLBB 14.2, Wild Rift 16.4, Honor of
+  Kings 13.7, LoL 27.4 (21–31), Dota 2 32.2 minutes for its lopsided pairs.
 * Measurements on 15 Dec: `FightOutcomeTest`, `UEM_FARM=1 UEM_FARM_N=200 …FarmDiagTest` (code of `643b40c`);
   `UEM_AWARDS_PROBE=1 …RoleAwardsProbeTest` for 368 days (`643b40c`) and 800 days (three runs: `643b40c`, with
   promotions between windows, and `37a31f6`).
