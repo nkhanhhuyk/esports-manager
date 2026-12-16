@@ -224,6 +224,12 @@ fun SettingsScreen(vm: GameVm, w: World) {
             }
         }
         item {
+            Card("Faces") {
+                Tabs(FaceArt.MODE_LABELS, FaceArt.MODES.indexOf(FaceArt.mode).coerceAtLeast(0)) { vm.setFaceMode(FaceArt.MODES[it]) }
+                Muted("Players and staff get cartoon faces made on the phone with facesjs (the zengm face editor's faces), without internet: everyone keeps the same face, in their club's colours and shirt. Photos, else faces: real players' photos where the game has one. Faces for all: no photos. Painted: the painted portraits of earlier versions. Tap a picture on a player's or staff member's page to change their face or bring one from the zengm face editor.", 11)
+            }
+        }
+        item {
             Card("Manager") {
                 var name by remember { mutableStateOf(w.managerName) }
                 OutlinedTextField(name, { name = it.take(30); w.managerName = name }, label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth())

@@ -169,6 +169,11 @@ class World(
     var soloArchive: MutableList<SoloPack> = ArrayList(),
     /** Men-only conversion of an older save done (see mgmt.MaleOnly; 0: not yet). */
     var maleFix: Int = 0,
+    /**
+     * Faces you set in the face editor: "p:12" (player 12), "s:3" (staff member 3) → the face in facesjs's JSON (see
+     * ui.FaceArt). Everyone else's face is made from their seed and never saved.
+     */
+    val faces: MutableMap<String, String> = HashMap(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

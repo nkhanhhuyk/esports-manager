@@ -72,6 +72,9 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).padding(16.dp), verticalAlignment = Alignment.Top) {
+                // Tap the picture for the face editor (FaceEditorScreen): a former player's face is theirs until one is set here.
+                androidx.compose.foundation.layout.Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { vm.go(Screen.Face(FaceArt.staffKey(s))) }) { StaffPic(s, 76.dp) }
+                androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         flag(s.nat).takeIf { it.isNotEmpty() }?.let { Text("$it ", fontSize = 18.sp) }
@@ -85,12 +88,15 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                     if (s.playerId >= 0) w.players.getOrNull(s.playerId)?.let { p -> Text("Former player: ${p.handle} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Player(p.id)) }) }
                 }
             }
-            if (canManage(w)) FlowRow(Modifier.padding(horizontal = 12.dp)) {
-                if (own) {
-                    Pill("Extend contract") { renew = true }
-                    Pill("Change role") { roleDlg = true }
-                    Pill("Release", Ui.loss.copy(alpha = 0.25f)) { confirmRelease = true }
-                } else if (!s.retired) Pill(if (s.teamId >= 0) "Approach (compensation)" else "Offer a job", Ui.accent, androidx.compose.ui.graphics.Color.White) { offer = true }
+            FlowRow(Modifier.padding(horizontal = 12.dp)) {
+                if (canManage(w)) {
+                    if (own) {
+                        Pill("Extend contract") { renew = true }
+                        Pill("Change role") { roleDlg = true }
+                        Pill("Release", Ui.loss.copy(alpha = 0.25f)) { confirmRelease = true }
+                    } else if (!s.retired) Pill(if (s.teamId >= 0) "Approach (compensation)" else "Offer a job", Ui.accent, androidx.compose.ui.graphics.Color.White) { offer = true }
+                }
+                Pill("Face") { vm.go(Screen.Face(FaceArt.staffKey(s))) }
             }
         }
         item {
@@ -281,6 +287,8 @@ fun StaffList(vm: GameVm, w: World, team: Team, manage: Boolean) {
     for ((group, list) in all.groupBy { Staffing.def(it.role).group }.toList().sortedBy { (g, _) -> listOf("Coaching", "Performance", "Recruitment", "Operations", "Organisation").indexOf(g) }) {
         Text(group, color = Ui.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
         for (s in list.sortedBy { Staffing.ROLES.indexOfFirst { d -> d.id == it.role } }) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Staff(s.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            StaffPic(s, 28.dp)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
             Text(flag(s.nat).ifEmpty { "·" }, fontSize = 14.sp, modifier = Modifier.width(24.dp))
             Column(Modifier.weight(1f)) {
                 Text(s.name(), color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

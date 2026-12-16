@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.RectF
 import dev.uem.em.TestData
+import dev.uem.em.core.Dates
+import dev.uem.em.gen.WorldGen
+import dev.uem.em.model.Org
 import dev.uem.em.faces.FaceConfig
 import dev.uem.em.faces.FaceGen
 import dev.uem.em.faces.FaceParts
@@ -174,11 +177,85 @@ class FacesTest {
             c.drawBitmap(Bitmap.createScaledBitmap(b, cell, cell * 3 / 2, true), (i % 6) * cell.toFloat(), (i / 6) * cell * 1.5f, null)
         }
         save(sheet, "sheet.png")
-        // Heads cropped for round pictures.
-        val heads = Bitmap.createBitmap(96 * 8, 96 * 3, Bitmap.Config.ARGB_8888)
+        // Round pictures: the app's crop (FaceArt.HEAD) and two others, on the dark picture background and a light one.
+        val crops = listOf(FaceArt.HEAD, RectF(-25f, 60f, 425f, 510f), RectF(-75f, 20f, 475f, 570f))
+        val px = 72
+        val heads = Bitmap.createBitmap(px * 12, px * crops.size * 2, Bitmap.Config.ARGB_8888)
         val hc = Canvas(heads)
-        hc.drawColor(0xFF1B2233.toInt())
-        faces.forEachIndexed { i, f -> hc.drawBitmap(render(f, 96, RectF(20f, 40f, 380f, 400f)), (i % 8) * 96f, (i / 8) * 96f, null) }
+        hc.drawColor(0xFF10141C.toInt())
+        val clip = android.graphics.Path()
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        for ((ci, crop) in crops.withIndex()) for (bg in 0..1) for (i in 0 until 12) {
+            val x = i * px.toFloat(); val y = (ci * 2 + bg) * px.toFloat()
+            hc.save()
+            clip.reset(); clip.addCircle(x + px / 2f, y + px / 2f, px / 2f - 2, android.graphics.Path.Direction.CW)
+            hc.clipPath(clip)
+            paint.color = if (bg == 0) 0xFF2B3550.toInt() else 0xFFE9EDF3.toInt()
+            hc.drawRect(x, y, x + px, y + px, paint)
+            hc.drawBitmap(render(faces[i], px, crop), x, y, null)
+            hc.restore()
+        }
         save(heads, "heads.png")
+    }
+
+    @Test fun teamColours() {
+        val kits = (0 until 60).map { TeamColors.of(Org(it, "Club $it", "C$it", "KR", "KR")) }
+        assertTrue("clubs that keep the default colours get kits of their own: ${kits.distinct().size}", kits.distinct().size >= 25)
+        assertEquals("the same club, the same kit", kits[7], TeamColors.of(Org(7, "Club 7", "C7", "KR", "KR")))
+        assertTrue(kits.all { k -> k.size == 3 && k.all { FaceSvg.validColor(it) } })
+        val edited = Org(1, "Edited", "E", "KR", "KR").also { it.colors = listOf("#112233", "#445566") }
+        assertEquals("colours set in the database editor stay", listOf("#112233", "#445566", "#f5f5f5"), TeamColors.of(edited))
+        assertEquals("#e2012d", TeamColors.of(Org(2, "T1", "T1", "KR", "KR").also { it.real = true })[0])
+        assertNotEquals("a fictional club named like a real one is not dressed as it", "#e2012d", TeamColors.of(Org(3, "T1", "T1", "KR", "KR"))[0])
+        assertEquals(TeamColors.FREE, TeamColors.of(null))
+    }
+
+    @Test fun facesFollowThePerson() {
+        TestData.init(); load()
+        val w = WorldGen.create(TestData.source, "faces", "Faces", Dates.day(2026, 11, 21))
+        val p = w.players.first { it.real && it.teamId >= 0 && !it.retired && it.handle == "Faker" }
+        val f1 = FaceArt.player(w, p)
+        assertEquals("the same face every time", f1.toJsonString(), FaceArt.player(w, p).toJsonString())
+        val org = FaceArt.orgOf(w, p.teamId, p.retired)!!
+        assertEquals("club colours", TeamColors.of(org), f1.teamColors)
+        assertEquals("club shirt", FaceArt.jersey(org), f1["jersey"]!!.id)
+        assertTrue("a Korean player gets the asian palette", f1["body"]!!.color in FaceGen.PALETTES.getValue("asian").skin)
+        // Another club: another shirt, the same face.
+        val other = w.teams.first { it.orgId != org.id && it.titleId == p.titleId }
+        val old = p.teamId
+        p.teamId = other.id
+        val f2 = FaceArt.player(w, p)
+        p.teamId = old
+        for (k in FaceConfig.FEATURES - "jersey") assertEquals(k, f1.toJson()[k], f2.toJson()[k])
+        assertEquals(TeamColors.of(w.orgs[other.orgId]), f2.teamColors)
+        // A face from the editor replaces it, dressed in the club's kit; reset brings the seed's back.
+        val mine = FaceConfig.fromEditorLink(ownerLink)!!
+        w.faces[FaceArt.playerKey(p)] = mine.toJsonString()
+        val f3 = FaceArt.player(w, p)
+        assertEquals("curlyFade2", f3["hair"]!!.id)
+        assertEquals(TeamColors.of(org), f3.teamColors)
+        w.faces.remove(FaceArt.playerKey(p))
+        assertEquals(f1.toJsonString(), FaceArt.player(w, p).toJsonString())
+        // A coach who played keeps the player's face (the hair may go grey with age).
+        val s = w.staff.first { it.playerId < 0 }
+        s.playerId = p.id
+        val fs = FaceArt.staff(w, s)
+        s.playerId = -1
+        for (k in FaceConfig.FEATURES - "jersey" - "hair") assertEquals(k, f1.toJson()[k], fs.toJson()[k])
+        // Real players: the same face in another save (seed by game and handle).
+        val w2 = WorldGen.create(TestData.source, "faces2", "Faces 2", Dates.day(2026, 11, 21))
+        val p2 = w2.players.first { it.real && it.handle == "Faker" && it.titleId == p.titleId }
+        assertEquals(FaceArt.seed(p), FaceArt.seed(p2))
+        // The editor's faces are saved with the world.
+        w.faces["p:${p.id}"] = mine.toJsonString()
+        val bytes = java.io.ByteArrayOutputStream().also { dev.uem.em.persist.ChunkedSave.write(w, emptyList(), it) }.toByteArray()
+        val back = dev.uem.em.persist.ChunkedSave.read(bytes.inputStream()).first
+        assertEquals(mine.toJsonString(), back.faces["p:${p.id}"])
+        // Drawn into a picture.
+        val bmp = FaceArt.draw(f1, 96, FaceArt.HEAD)!!
+        assertTrue("the round picture is filled", coverage(bmp) > 0.4)
+        // Most generated players of a nation get its usual palette.
+        val kr = w.players.filter { it.nat == "KR" && !it.real }.take(200).map { FaceArt.player(w, it)["body"]!!.color }
+        assertTrue("Korean players: asian palette (${kr.size})", kr.isEmpty() || kr.count { it in FaceGen.PALETTES.getValue("asian").skin } >= kr.size * 0.95)
     }
 }

@@ -57,6 +57,8 @@ sealed class Screen {
     data class Org(val id: Int) : Screen()
     data class Player(val id: Int) : Screen()
     data class Staff(val id: Int) : Screen()
+    /** The face editor for a player ("p:<id>") or a staff member ("s:<id>"). */
+    data class Face(val key: String) : Screen()
     data class Match(val id: Int) : Screen()
     data class Compare(val a: Int, val b: Int) : Screen()
     data object World : Screen()
@@ -168,6 +170,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
 
     private val prefs = app.getSharedPreferences("uem", android.content.Context.MODE_PRIVATE)
     fun setPicturesOnline(on: Boolean) { prefs.edit().putBoolean("pictures", on).apply() }
+    /** People's pictures (FaceArt.MODES): photos then cartoon faces, cartoon faces for everyone, or the painted portraits. */
+    fun setFaceMode(mode: String) { FaceArt.mode = mode; prefs.edit().putString("faces", mode).apply(); version++ }
     /** Interface colours: "dark", "light" or "system" (follow the phone). */
     var themeMode by mutableStateOf(prefs.getString("theme", "dark") ?: "dark")
     fun setTheme(mode: String) { themeMode = mode; prefs.edit().putString("theme", mode).apply() }
@@ -184,6 +188,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         AiArt.dir = File(app.filesDir, "pictures/ai")
         // The saved choice; without one, whatever is set already (on by default; tests switch it off first).
         Pics.online = prefs.getBoolean("pictures", Pics.online)
+        FaceArt.mode = prefs.getString("faces", FaceArt.mode)?.takeIf { it in FaceArt.MODES } ?: FaceArt.mode
         dev.uem.em.game.Advance.speedMode = prefs.getString("speed", "auto") ?: "auto"
         runCatching { dev.uem.em.PerfLog.init(app) }
         BoxStore.store = store.pages()
@@ -194,6 +199,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 Catalogue.init(src)
                 Pics.init(src)
                 ArtPool.init(src)
+                dev.uem.em.faces.FaceParts.init(src)
                 Maps.init(src)
                 GameInfo.init(src)
             } catch (e: Throwable) {

@@ -124,11 +124,23 @@ fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, c
     }
 }
 
-/** A player's photo; a fictional player's painted portrait (see [ArtPool]); else a drawn portrait in the team's colours. */
+/**
+ * A player's picture, by the Faces setting ([FaceArt.mode]): their photo where the game has one, else their cartoon
+ * face (facesjs, made on the phone; see [FaceArt]); or, in "painted" mode, the painted portrait of earlier versions.
+ */
 @Composable
 fun PlayerPic(p: Player, size: Dp = 28.dp, round: Boolean = true) {
+    val mode = FaceArt.mode
+    if (mode == "painted") { PaintedPlayerPic(p, size, round); return }
+    val face = rememberPlayerFace(p)
+    Pic(if (mode == "auto") Pics.player(p) else null, p.handle, size, round, color = FaceArt.BG, fallback = { FaceImage(face, size) })
+}
+
+/** A player's photo; a fictional player's painted portrait (see [ArtPool]); else a drawn portrait in the team's colours. */
+@Composable
+private fun PaintedPlayerPic(p: Player, size: Dp, round: Boolean) {
     val team = Sheets.world?.teams?.getOrNull(p.teamId)
-    val jersey = team?.let { Sheets.world?.orgs?.getOrNull(it.orgId)?.colors?.firstOrNull() }?.let { GenArt.parse(it) } ?: GenArt.hue(p.id)
+    val jersey = team?.let { Sheets.world?.orgs?.getOrNull(it.orgId) }?.let { GenArt.parse(TeamColors.of(it)[0]) } ?: GenArt.hue(p.id)
     val face = remember(p.id, p.first, p.last, p.nat, p.real) { ArtPool.face(p) }
     Pic(Pics.player(p), p.handle, size, round, fallback = {
         if (face != null) PoolPic(face.path, size, mirror = face.mirror) { GenFace(p.id * 31 + p.handle.hashCode(), size, jersey) }
@@ -143,8 +155,9 @@ fun PlayerPic(p: Player, size: Dp = 28.dp, round: Boolean = true) {
 @Composable
 fun TeamPic(t: Team, size: Dp = 28.dp, round: Boolean = false) {
     val org = Sheets.world?.orgs?.getOrNull(t.orgId)
-    val c1 = org?.colors?.getOrNull(0)?.let { GenArt.parse(it) }
-    val c2 = org?.colors?.getOrNull(1)?.let { GenArt.parse(it) }
+    val kit = org?.let { TeamColors.of(it) }
+    val c1 = kit?.getOrNull(0)?.let { GenArt.parse(it) }
+    val c2 = kit?.getOrNull(1)?.let { GenArt.parse(it) }
     val own: @Composable () -> Unit = { GenTeamLogo(t.orgId * 17 + t.name.hashCode(), size, t.name, t.short, c1, c2) }
     val logo = remember(org?.id, org?.name, org?.real, t.nationalOf, t.real) { if (t.nationalOf.isEmpty() && !t.real) ArtPool.logo(org) else null }
     Pic(Pics.team(t), t.short, size, round, fallback = { if (logo != null) OrgEmblem(logo, size, c1, c2, own) else own() })

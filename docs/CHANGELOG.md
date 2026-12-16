@@ -10,6 +10,17 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
+16 Dec 2026 · **Faces for players and staff** (FC1): everyone has a cartoon face made on the phone with facesjs, the
+library of the zengm face editor, without internet. A face never changes, follows where the person's names come from
+(a Korean name gets an East Asian face), wears the club's shirt in the club's colours, and older staff may go grey or
+bald. Tap the picture (or **Face**) on a player's or staff member's page to change the face part by part, draw a random
+one, open it in the zengm editor, or paste a face made there. Settings → Faces: photos where the game has them and faces
+for everyone else (default), faces for everyone, or the painted portraits of earlier versions.
+
+16 Dec 2026 · **Club colours**: every club had the same blue and yellow. Each organisation now has its own colours (the
+real ones for 20 well-known clubs such as T1, Gen.G, G2 and Fnatic, a scheme of its own for the others, or the colours
+set in the database editor), used for drawn badges, shirts, the team page's header and social media pictures.
+
 16 Dec 2026 · **Mobile Legends and Honor of Kings heroes buy items anywhere** (CX1, OpenAI Codex; verified by Claude Code):
 they buy in lane once they can afford their next item instead of going home, as in the real games. LoL and Wild Rift heroes still
 buy in base, and Dota 2's courier still delivers. MLBB back lines are protected a little more so the EXP laner does not out-KDA

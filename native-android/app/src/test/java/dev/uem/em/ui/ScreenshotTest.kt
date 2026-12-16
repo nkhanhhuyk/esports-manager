@@ -39,6 +39,9 @@ class ScreenshotTest {
         Pics.init(TestData.source)
         Pics.online = false
         Maps.init(TestData.source)
+        // Faces drawn as they are composed, so the screenshots show them.
+        dev.uem.em.faces.FaceParts.init(TestData.source)
+        FaceArt.inline = true
         BoxStore.clear()
         val w = WorldGen.create(TestData.source, "shots", "Shots", Dates.day(2026, 11, 21))
         val t1 = w.teams.first { it.name == "T1" }

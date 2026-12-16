@@ -238,7 +238,7 @@ private fun LensPost(w: World, p: Social.Post) {
 @Composable
 private fun LensImage(w: World, img: Social.Image) {
     val a = w.teams.getOrNull(img.teamA); val b = w.teams.getOrNull(img.teamB)
-    val col = a?.let { w.orgs.getOrNull(it.orgId)?.colors?.firstOrNull() }?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() } ?: Ui.accent
+    val col = a?.let { w.orgs.getOrNull(it.orgId) }?.let { TeamColors.of(it)[0] }?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() } ?: Ui.accent
     Box(Modifier.fillMaxWidth().aspectRatio(1.25f).background(Brush.linearGradient(listOf(col.copy(alpha = 0.85f), Color(0xFF0B0F14)))), contentAlignment = Alignment.Center) {
         when (img.kind) {
             "score" -> Row(verticalAlignment = Alignment.CenterVertically) {

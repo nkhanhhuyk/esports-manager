@@ -72,7 +72,7 @@ fun StaffDirectoryScreen(vm: GameVm, w: World) {
         }
         if (rows.isEmpty()) item { Card { Muted("Nobody matches.") } }
         lazySortTable(table, rows, listOf(
-            SCol<StaffRow>("Name", 130.dp, false) { r -> Row(verticalAlignment = Alignment.CenterVertically) { flag(r.s.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); Spacer(Modifier.width(3.dp)) }; StaffChip(r.s, vm) } },
+            SCol<StaffRow>("Name", 150.dp, false) { r -> Row(verticalAlignment = Alignment.CenterVertically) { StaffPic(r.s, 20.dp); Spacer(Modifier.width(4.dp)); flag(r.s.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); Spacer(Modifier.width(3.dp)) }; StaffChip(r.s, vm) } },
             SCol("Title", 52.dp, false) { r -> TitleTag(r.s.titleId) },
             SCol("Role", 110.dp, false) { r -> Muted(Staffing.label(r.s), 11) },
             SCol("Age", 34.dp, key = { Staffing.age(w, it.s).toDouble() }) { r -> Num("${Staffing.age(w, r.s)}") },

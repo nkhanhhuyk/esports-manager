@@ -333,7 +333,8 @@ fun OrgScreen(vm: GameVm, w: World, id: Int) {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val first = org.teams.firstOrNull { w.teams[it].active } ?: org.teams.firstOrNull()
                 if (first != null) TeamPic(w.teams[first], 60.dp) else {
-                    val c1 = org.colors.getOrNull(0)?.let { GenArt.parse(it) }; val c2 = org.colors.getOrNull(1)?.let { GenArt.parse(it) }
+                    val kit = TeamColors.of(org)
+                    val c1 = GenArt.parse(kit[0]); val c2 = GenArt.parse(kit[1])
                     val own: @Composable () -> Unit = { GenTeamLogo(id * 17 + org.name.hashCode(), 60.dp, org.name, org.short, c1, c2) }
                     ArtPool.logo(org)?.let { OrgEmblem(it, 60.dp, c1, c2, own) } ?: own()
                 }

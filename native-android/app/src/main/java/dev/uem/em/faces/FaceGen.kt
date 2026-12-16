@@ -6,7 +6,8 @@ import kotlin.math.roundToLong
 /**
  * Men's faces the way facesjs's `generate()` makes them (src/generate.ts: the same part lists, number ranges, odds and
  * colour palettes), from a seed instead of `Math.random()`, so a player always gets the same face without anything
- * being saved. The palette (facesjs's four "races") follows the person's nationality.
+ * being saved. The palette (facesjs's four "races") follows the pool the person's names come from ([poolWeights]),
+ * else their nationality ([weights]).
  */
 object FaceGen {
     /** facesjs's colour palettes (`colors` in generate.ts). */
@@ -21,7 +22,7 @@ object FaceGen {
     const val WHITE_SKIN = "#f2d6cb"
     const val WHITE_HAIR = "#272421"
     /** Grey and white hair for older staff (not in facesjs's palettes). */
-    private val GREY = listOf("#8d8d8d", "#a9a9a9", "#c8c8c8", "#6e6a66")
+    val GREY = listOf("#8d8d8d", "#a9a9a9", "#c8c8c8", "#6e6a66")
 
     /** Esports shirts: facesjs's sleeved jerseys (football, hockey, baseball) look like team shirts; the vests do not. */
     val JERSEYS = listOf("football", "football2", "football3", "football4", "football5", "hockey", "hockey2", "hockey3", "hockey4", "baseball", "baseball2", "baseball3", "baseball4")
@@ -62,11 +63,49 @@ object FaceGen {
      * The palette ("white", "asian", "brown" or "black") for a nationality, picked with the weights below. [continent]
      * and [culture] come from the country table (GameData); unknown countries use the world mix.
      */
-    fun race(r: Rand, nat: String, continent: String, culture: String): String {
-        val w = weights(nat, continent, culture)
+    fun race(r: Rand, nat: String, continent: String, culture: String): String = pick(r, weights(nat, continent, culture))
+
+    /** One palette from weights. */
+    fun pick(r: Rand, w: Map<String, Double>): String {
         var x = r.d() * w.values.sum()
         for ((k, v) in w) { x -= v; if (x < 0) return k }
         return w.keys.last()
+    }
+
+    /**
+     * The palette weights for a name pool (data/NameBank: the pool a person's names come from says more about their
+     * looks than their passport: a Korean-American's names come from the Asian-American pool). Null for the pools of
+     * Europe and the rest, which use the country's weights ([weights]).
+     */
+    fun poolWeights(pool: String): Map<String, Double>? = when (pool) {
+        "ko", "zh", "tw", "hk", "mn", "ja" -> mix(asian = 1.0)
+        "vi", "th", "kh", "la", "mm" -> mix(asian = 0.9, brown = 0.1)
+        "sg" -> mix(asian = 0.8, brown = 0.2)
+        "ph" -> mix(asian = 0.75, brown = 0.25)
+        "id", "my" -> mix(asian = 0.55, brown = 0.45)
+        "kz", "uz_uz" -> mix(asian = 0.5, white = 0.3, brown = 0.2)
+        "pac_poly", "pac_mel" -> mix(brown = 0.75, black = 0.25)
+        "in", "pk", "bd", "lk", "mv" -> mix(brown = 1.0)
+        "np", "bt" -> mix(brown = 0.6, asian = 0.4)
+        "ar_eg", "ar_gulf", "ar_lev", "maghreb", "fa", "afg" -> mix(brown = 0.65, white = 0.35)
+        "tr_tr", "az_az", "hy_am" -> mix(white = 0.55, brown = 0.45)
+        "ka_ge" -> mix(white = 0.8, brown = 0.2)
+        "he" -> mix(white = 0.7, brown = 0.3)
+        "es_ar" -> mix(white = 0.75, brown = 0.25)
+        "es_cl" -> mix(white = 0.55, brown = 0.45)
+        "es_co" -> mix(brown = 0.55, white = 0.35, black = 0.1)
+        "es_mx" -> mix(brown = 0.6, white = 0.35, black = 0.05)
+        "pt_br" -> mix(white = 0.45, brown = 0.35, black = 0.2)
+        "cw" -> mix(black = 0.6, brown = 0.3, white = 0.1)
+        "asam" -> mix(asian = 0.95, brown = 0.05)
+        "en_us" -> mix(white = 0.62, black = 0.17, brown = 0.16, asian = 0.05)
+        "en_gb" -> mix(white = 0.8, brown = 0.12, black = 0.08)
+        "af_za" -> mix(white = 0.6, brown = 0.4)
+        "so", "et" -> mix(black = 0.7, brown = 0.3)
+        "km_com", "mg" -> mix(black = 0.55, brown = 0.45)
+        "affr", "pt_af" -> mix(black = 0.85, brown = 0.15)
+        "gh", "ke", "namibia", "ng", "rw", "shona", "sotho", "ss", "sw", "ug", "za_zu", "zm_mw", "ht" -> mix(black = 0.95, brown = 0.05)
+        else -> null
     }
 
     private fun mix(white: Double = 0.0, asian: Double = 0.0, brown: Double = 0.0, black: Double = 0.0) =

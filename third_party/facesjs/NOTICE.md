@@ -18,10 +18,15 @@ What the app contains, and what was changed:
   `display()` (src/display.ts, with the bounding-box method of src/faceToSvgString.ts), so faces are made and drawn
   on the phone without a browser, JavaScript or network. Changes from facesjs: men's faces only (the game is
   male-only); a seeded random generator instead of `Math.random()` so a person keeps one face; the colour palette
-  chosen from the person's nationality; shirts limited to facesjs's sleeved jerseys, the team's own style for
-  everyone in a team; glasses a little more common (15 % instead of 10 %) and without the sports face mask;
-  accessories less common (10 % instead of 20 %) and without eye black and the Santa hat; older staff may go grey or
-  bald. The drawing itself follows facesjs's `display()` exactly, including how a browser shrinks stroke widths.
+  (facesjs's four "races") chosen from the pool the person's names come from, else their nationality; shirts
+  limited to facesjs's sleeved jerseys, the team's own style for everyone in a team, in the club's colours (the
+  game's own table, `ui/TeamColors.kt`, not from facesjs); glasses a little more common (15 % instead of 10 %) and
+  without the sports face mask; accessories less common (10 % instead of 20 %) and without eye black and the Santa
+  hat; older staff may go grey or bald. The drawing itself follows facesjs's `display()` exactly, including how a
+  browser shrinks stroke widths.
+* Faces are kept in facesjs's JSON format, so the game's face editor (`ui/FaceEditor.kt`) reads and makes links of
+  the zengm face editor (`https://zengm.com/facesjs/editor/#` followed by the face as base64 JSON, the editor's own
+  link format). Opening that page needs a connection; nothing else does.
 * A small SVG renderer of its own (`MiniSvg.kt`, `PathData.kt`), not from facesjs.
 
 This game is not affiliated with or endorsed by facesjs or zengm.

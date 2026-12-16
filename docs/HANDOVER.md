@@ -9,8 +9,11 @@ OpenAI Codex worked on CX1 on `codex/cx1-buy-anywhere` (from `b52def2`; commits 
 rerunning its tests. The owner asked Claude Code to check that work and continue where Codex stopped, and to add
 player faces made with facesjs (the zengm face editor), generated offline. Claude Code merged the branch into
 `claude/ultimate-esports-manager-et6ogw` (a fast-forward, no history rewritten), reran the CX1 round on `a964c56`
-(19 tests, all passed) and marked CX1 done. Next in this session: the faces (task FC1 in `docs/TASK_BOARD.md`), a build
-of both APKs, then CX2, CX4 and CF1–CF3. The handover below is Claude Code's handover to Codex, kept as the baseline.
+(19 tests, all passed) and marked CX1 done. Then the faces (task FC1 in `docs/TASK_BOARD.md`; done: facesjs ported to
+Kotlin, faces drawn on the phone without a connection, a face editor page that reads and makes zengm editor links,
+club kit colours, Settings → Faces; method and checks in `native-android/docs/UPGRADE_REPORT.md`, forty-seventh
+follow-up). Next in this session: a build of both APKs, then CX2, CX4 and CF1–CF3. The handover below is Claude
+Code's handover to Codex, kept as the baseline.
 
 ## Header
 
