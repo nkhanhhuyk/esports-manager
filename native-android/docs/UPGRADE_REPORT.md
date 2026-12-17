@@ -3341,3 +3341,87 @@ it, it passed on both editions (no name shown that cannot be tapped, no squeezed
 tests passed 48 of 48 (`ui.*` and `FaceLooksTest`). A new screen test, `ui.NameLinksTest`, checks the owner's case: an
 all-star page whose players are called "13", "Viper", "Hope", "ON" and "Ga" shows each in "Squads that played" as
 its own link, and tapping "ON" opens that player. The four APKs were built from `8bd7986` (`docs/CHANGELOG.md`).
+
+## Fiftieth follow-up: UI4 merged, search, national squads of every season, academy cover, a pooled kill-order test
+
+The owner's requests of 17 December 2026, evening (tasks UI4, SR1, NS1, NP1, SI1, RD1 and FIN2 in `docs/TASK_BOARD.md`).
+OpenAI Codex rebuilt the Arena interface (UI4) at the same time, on its own branch. Claude Code fixed the bugs and merged.
+
+### UI4: the Arena interface rebuilt (OpenAI Codex), merged
+
+`codex/ui4-studio` (code `129fac7`, tip `255a0c7`, made from `20fa20b`) was merged into the working branch with a plain
+merge (`8475be3`). The new Arena layouts are in `ui/Arena.kt`, `ui/StudioShell.kt`, `ui/ClubDesk.kt`,
+`ui/StudioWorkspace.kt`, `ui/StudioGrid.kt` and `ui/StudioLive.kt`. Screens describe their content once, and
+`Workspace(...)` lays it out: one list in the original edition, two panes in Arena. Tabs keep one tag per tab
+(`tab:<name>`) in both editions. In Arena the tab itself takes the click, not its text. One file conflicted,
+`ui/SearchUi.kt`: Codex's layout around the search was kept, with SR1's off-thread index and ranking inside it.
+`ui/TeamScreen.kt` merged by itself (Codex's passport header and starting five; NS1's squads and NP1's past rosters).
+After the merge, the Arena screen tests ran 55 tests with one failure: `ui.NationalPagesTest`, new in this batch,
+clicked the Roster tab by its text. It now clicks the tab's tag and passes in both editions (`5354b7c`).
+
+### SR1: the search froze and crashed
+
+Two results with the same kind, name and description (two free agents sharing a handle, name and nationality) gave
+the result list a duplicate key, and Compose crashed. Every keystroke also scanned the whole world on the main thread:
+21–113 ms a key on a fresh world, and more on a long career. Now the names are copied once per visit (7 ms on the main
+thread), and they are normalised and ranked on a worker (2 ms a query). Rows are keyed by the record's id. The scoring
+was compared with the old code over 246,829 name/query pairs and gives the same results. `ui.SearchTest` (2).
+
+### NS1 and NP1: national squads of every season; everyone called up
+
+Squads older than two years (730 days) were deleted whenever a new squad was named, so the Year list of a national
+team's squad selections offered only the current season and the last one. Every squad is now kept. Years two or more back are packed per
+event and year into compressed packs (`model/Archive.kt` `SquadPack` / `SquadArchive`, `World.squadArchive`), at the
+season's end and when a save loads. A pack takes about 100 bytes a squad; the opt-in `SquadSizeProbeTest` estimates
+1.2 MB over 20 years of a long career. Nothing is deleted. A national team's past rosters (and those of all-star and
+select squads; `mgmt/NationalRosters.kt`) list every player called up that year. The list comes from every squad named,
+each event's roster (stand-ins included), the squad of an event under way, and anyone with games for the team. Each
+row shows how often the player was named and how many events they played, and names are links. `NationalHistoryTest` (2), `ui.NationalPagesTest`,
+`SaveFormatTest`.
+
+### SI1: academy stand-ins and under-age starters
+
+A new opt-in probe (`AcademyStandInProbeTest`, `UEM_ACADSTAND=<days>`) counts academy stand-ins and sorts each by
+cause. Over 200 days of a LoL world there were 77 stand-ins in 2,056 academy appearances (0.7 % of seats):
+
+* 32 for short absences;
+* 26 for a regular who was out while their back-up was needed at another position in the line-up;
+* 19 because the only player of the position was 16 (LoL's minimum age is 17).
+
+No unregistered player had to be replaced. The probe also found a bug: a 15-year-old started league matches for an
+academy. The line-up fallback includes under-age players, and `Subs.standIns` checked only that the player was
+available.
+
+The changes:
+
+* A player under the game's minimum age never starts.
+* Before the day's stand-in, an AI academy registers its own unregistered player of the position.
+* An AI academy signs a young player of the position when nobody on its roster can take the seat within four weeks
+  (`Subs.longGap`, `LONG_ABSENCE` = 28 days). The player is a ladder prospect, or one the scouts find. They are old
+  enough, under the senior bar, eligible and within the import limit, and are registered at once, with a news item
+  (`Academies.signCover`).
+* Academy scouting fills an empty position with players old enough to play.
+
+The same world afterwards had 58 stand-ins, all for short absences (48 players unavailable for a few days, 10 under
+age for a few days), with no long gaps and at most 12 for one academy over 200 days. `AcademyCoverTest` checks three
+cases: a 42-day injury gets a signing; a 10-day one gets a stand-in with the roster unchanged; and a position whose
+players are 15 gets an older starter and a signing.
+
+### RD1: `RoleDeathsTest` pools three worlds
+
+The 17 Dec suite's one failure was the test's single world, not the engines: from one world to the next, Dota 2's
+bot/mid kill ratio moved between 0.94 and 1.22, and Honor of Kings' between 0.90 and 1.35. The test now plays the first
+62 days of three worlds (`roles`, `roles2`, `roles3`). It pools kills, deaths, MVP shares and ratings, and checks them
+against the same limits. In the full suite after the merge, the bot carry's kills a game against the mid's, pooled:
+Dota 2 9.36 against 9.28 kills a game (1.01), Honor of Kings 3.30 against 3.01 (1.10), MLBB 4.00 against 3.67 (1.09), LoL 3.65 against 3.29 (1.11), Wild Rift 4.02 against 3.24 (1.24). The test takes 58 s instead of 17 s.
+
+### Tests and build
+
+The changed classes were tested in rounds as the work went (`docs/SESSIONS/2026-12-17-claude-code.md`, evening). The
+**full unit suite on `5354b7c`** (the merge and the test fix; original edition with `UEM_LINKS=1`, 79 minutes) ran 168
+classes and 295 tests, 28 skipped (opt-in probes), with **no failures**. It includes the screen tests (23 classes, 51
+tests) with the link audit: no name shown that cannot be tapped, no squeezed label. The pooled `RoleDeathsTest` gave
+the bot carry's kills a game against the mid's: Dota 2 9.36 against 9.28 kills a game (1.01), Honor of Kings 3.30 against 3.01 (1.10), MLBB 4.00 against 3.67 (1.09), LoL 3.65 against 3.29 (1.11), Wild Rift 4.02 against 3.24 (1.24). Series MVP shares were 16–22 % per position.
+`FeaturesTest`'s wall-clock check passed this time. In the Arena edition, the screen tests after the merge ran 55 tests
+with one failure, in this batch's `ui.NationalPagesTest` (fixed, above), then passed; Arena's link audit was clean too.
+The four APKs were built from `5354b7c` (`docs/CHANGELOG.md`).

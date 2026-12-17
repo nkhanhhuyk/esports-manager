@@ -5,30 +5,21 @@ ideas nobody has approved. Task IDs match `docs/TASK_BOARD.md`.
 
 ## Approved (asked for by the owner), in order
 
-The owner's requests of 10–15 Dec 2026 are done (BD2 no blocking pages, BD4 men only, the BC batch measured and
-finished, BE2 the GOAT and Hall of Fame filter, BF1 the agent skills; see `docs/TASK_BOARD.md` and
-`docs/CHANGELOG.md`). Asked on 16 Dec 2026, when the owner handed over to Codex (CX1, FC1, FC2 and CX2 are done):
+Everything asked for up to 17 Dec 2026 is done: the 16 Dec handover (UI3, CX1, CX2, faces), the 17 Dec batch (CF1–CF5,
+NM1, CX5, WS1, CT1, LK1) and the evening batch (UI4 by Codex, merged and built; SR1, NS1, NP1, SI1, RD1). See
+`docs/TASK_BOARD.md` and `docs/CHANGELOG.md`. Asked on 17 Dec 2026 for Codex, after UI4 (the prompt is
+`docs/HANDOVER.md` §5):
 
-0. **UI3** Compare Arena and the original as two installed apps. Code and UI tests complete on `codex/ui3-arena`. Claude Code to merge and deliver both optimised builds.
-1. **CX1** Mobile Legends and Honor of Kings: heroes buy items anywhere on the map. *Done.*
-2. **CX2** Farm follows the game: the losers should not be close to the winners in creep score unless the game was
-   close. *Done.*
-3. **CX4** "Fix whatever issues as well": the open problems in `docs/KNOWN_ISSUES.md`, in priority order.
-4. **Features to implement next**: the owner asked Claude Code to name them for Codex. Claude Code proposed CF1–CF3
-   below; they go to Codex in the owner's handover prompt.
-   * **CF1 League awards per split**: All-Pro first, second and third teams for every league and split, Rookie of the
-     Split, Coach of the Split and a yearly Most Improved award, on league pages, Awards tabs and history, balanced by
-     position like the MVP awards. The game already gives season awards per game (Season MVP, Rookie of the Year,
-     one All-Pro team, Worlds MVP), each league's Player of the Year, academy awards, and competition, stage and
-     finals MVPs.
-   * **CF2 Early-game and objective statistics**: gold, XP and creep score difference at 10 and 15 minutes, first
-     blood, first tower and first objective rates, objective control shares, kill participation and damage share, on
-     match, player and team pages and leaderboards, with the Year / Split / League / Competition filters used
-     elsewhere. These also show the owner whether CX2 worked.
-   * **CF3 Player contract clauses**: buyout (release) clauses that a club can pay without the selling club's
-     agreement, negotiable signing bonuses (today a flat 5 % of the salary) and performance bonuses (trophies, awards,
-     games played), paid through the organisation's ledger; AI clubs use them too; old saves get contracts without
-     clauses.
+0. **UI4 feedback**: the owner compares the original and Arena installs; fix what they report first.
+1. **NF1 Region standings page**: each region's international results, strength, prestige and the standing the format
+   reviews use; its places at First Stand, MSI and Worlds; regions close to gaining or losing a place.
+2. **NF2 Opponent early-game scouting** in Prepare for Match, from the early-game statistics (CF2).
+3. **NF3 Player milestones**: career kills, games, wins, titles and seasons, with news, social posts and a section
+   on the player page.
+4. **NF4 Form chart**: a player's rating game by game this season, on the player page.
+5. **NF5 Transfer-window planner** (Codex's idea 1 below): keep, promote or sign side by side by position.
+6. **CX4** "Fix whatever issues as well": the open problems in `docs/KNOWN_ISSUES.md`, in the order of
+   `docs/HANDOVER.md` §5.
 
 Standing:
 
@@ -37,10 +28,11 @@ Standing:
 
 ## Open problems to keep working on (approved earlier)
 
-`docs/KNOWN_ISSUES.md` → Open: winners' deaths a little above pro games, academy players who outgrow their seniors
-between windows, memory growth over long careers, phone profiling (needs a recording from the owner), league
-dynasties, the slowest season-close steps, long LoL league games, supports with few items. (The farm gap was resolved
-by CX2 on 16 Dec 2026.)
+`docs/KNOWN_ISSUES.md` → Open: academy players who outgrow their seniors between windows, MLBB's mage APC meta, memory
+growth over long careers, league dynasties, phone profiling (needs a recording from the owner), long LoL league games,
+the farm that is left, winners' deaths a little above pro games, supports with few items,
+play-in wins counted as trophies in the unfiltered GOAT rankings, the slowest season-close steps, help texts that link
+ordinary words. (Resolved on 17 Dec: academy stand-ins for most of a season, SI1; the one-world kill-order test, RD1.)
 
 ## Deferred by the owner
 
@@ -49,12 +41,12 @@ by CX2 on 16 Dec 2026.)
 ## Suggestions (not approved)
 
 Claude Code's current list of suggested next features is in `docs/HANDOVER.md` → Suggested next features (kept
-current with every push, the owner's request of 16 Dec 2026). Besides CF1–CF3 above it proposes a crest maker for
-club logos (facesjs has no logo maker) and faces through the years on a player's page.
+current with every push, the owner's request of 16 Dec 2026). Its earlier suggestions were approved and built (CF1–CF5
+on 17 Dec) or handed to Codex (NF1–NF5).
 
 Ideas requested by the owner on 16 Dec 2026 (recorded by Codex). Await approval before scheduling any of these.
 
-1. **Transfer-window planner.** Compare keeping a starter, promoting an academy player and signing a
+1. **Transfer-window planner** (approved on 17 Dec as NF5). Compare keeping a starter, promoting an academy player and signing a
    shortlisted import side by side. Reuse the chemistry, import, salary cap and cash forecast rules. Show
    which choices leave a role uncovered or run out of money before next season. Previewing a plan should
    never submit a bid, advance time or change a lineup.

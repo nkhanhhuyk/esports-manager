@@ -12,12 +12,61 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-**Arena UI4** · `codex/ui4-studio` at `129fac7`. The new career library leads to a club desk with the
-next fixture, lineups, results and club business. On the inner display, filters and results scroll separately.
-Arena also has a skill chart, player pinning and comparison, side-by-side editing, tables with a fixed first
-column where space allows, and profiles that open during a match. The original edition remains available.
-Both editions passed 52 UI and face tests each. [Screenshots](SESSIONS/2026-12-17-codex.md#screenshots).
-Claude Code will merge and build both editions under FIN2.
+Nothing.
+
+## Build: 17 Dec 2026, evening (commit `5354b7c`): UI4 and the evening fixes, two editions
+
+Four APKs sent in the chat, all signed with the usual key. The certificate SHA-256 and the v2 signature were checked on
+all four. The release APKs are not debuggable and the debug APKs are. Version 0.2.0-native, code 2:
+
+* `esports-manager-native.apk` (release, 9.3 MB) and `esports-manager-native-debug.apk` (25.1 MB): application id
+  `dev.uem.em`, "Esports Manager", the original UI. Installs over the current app and keeps its saves.
+* `esports-manager-arena.apk` (release, 9.2 MB) and `esports-manager-arena-debug.apk` (24.3 MB): application id
+  `dev.uem.em.arena`, "Esports Manager Arena", now with Codex's UI4 interface. Installs over the earlier Arena build
+  and keeps its saves. It is a separate app next to the original, with its own saves.
+
+Tests: the full unit suite on `5354b7c` (original edition, `UEM_LINKS=1`): 168 classes, 295 tests, 28 skipped (opt-in probes),
+**no failures** (79 min). That includes the screen tests (23 classes, 51 tests) with the link audit: 0 names that cannot
+be tapped, 0 squeezed labels. It also includes the pooled `RoleDeathsTest` (bot carry against mid: Dota 2 9.36 against 9.28 kills a game (1.01), Honor of Kings 3.30 against 3.01 (1.10), MLBB 4.00 against 3.67 (1.09), LoL 3.65 against 3.29 (1.11), Wild Rift 4.02 against 3.24 (1.24))
+and `FeaturesTest`, whose timing check passed this time. The Arena edition's screen tests after the merge (`ui.*` and
+`FaceLooksTest`, `UEM_LINKS=1`) ran 55 tests with one failure: a new test of this batch, `ui.NationalPagesTest`, clicked
+a tab by its text, and Arena's tabs take the click on the tab itself. It now clicks the tab's tag, and it and
+`ui.SearchTest` then passed in Arena. Arena's link audit found 0 names that cannot be tapped and 0 squeezed labels. No
+GitHub release: this session type may not create one; the owner can add it by hand (`docs/BUILD_AND_TEST.md` →
+Releases).
+
+17 Dec 2026 · **UI4, the Arena interface rebuilt** by OpenAI Codex (`codex/ui4-studio`, code `129fac7`, tip `255a0c7`,
+merged by Claude Code as `8475be3`; the owner: "rebuild the ui from scratch and keep everything in the code and
+gameplay, dont hide anything"). A career library opens on a club desk: the next fixture, lineups, results and the
+club's business. On the inner display, filters and results scroll separately. Arena also has a skill chart, player
+pinning and comparison, side-by-side editing, tables with a fixed first column where there is room, and profiles that
+open during a match without leaving it. It is laid out for the Find N5's cover and inner screens in both orientations.
+The original edition keeps its look. No gameplay, simulation or save-format change.
+[Screenshots](SESSIONS/2026-12-17-codex.md#screenshots).
+
+17 Dec 2026 · **Search no longer freezes or crashes** (SR1; the owner: "when using the search button, the game freezes
+and crashes"). Two results with the same kind, name and description (two free agents sharing a handle, name and
+nationality) crashed the list. Every keystroke also scanned the whole world on the main thread. The names are now
+copied once per visit and ranked on a worker, and rows are keyed by the record's id. The results are the same as
+before.
+
+17 Dec 2026 · **National teams: every season's squads, and everyone called up** (NS1, NP1; the owner: "the national team
+selections page only shows this season and season before? can u keep for all seasons. also past roster in national
+team pages put all the players that were called up for each yr, not just the final roster"). Squads older than two
+years used to be deleted. Now they are packed and kept: about 100 bytes a squad, 1.2 MB over 20 years. The Year
+list offers every season. Past rosters of national teams, and of all-star and select squads, list every player called
+up that year, with how often they were named and how many events they played. Squads that an old save had already
+deleted cannot come back.
+
+17 Dec 2026 · **Academy cover signings; no under-age starters** (SI1; "the stand in failure"). An AI academy now signs
+a young player of the position, registered at once, when nobody on its roster can take the seat for four weeks.
+Before that, the same unsigned stand-in played for most of a season. The academy registers its own unregistered
+player first, and fills an empty position with someone old enough to play. A player under the game's minimum age no
+longer starts (a 15-year-old had started LoL league matches). Over 200 days of a LoL world: 77 academy stand-ins
+before, 58 after, all of them for absences of a few days.
+
+17 Dec 2026 · **`RoleDeathsTest` pools three worlds** (RD1; "the dota 2 failure"). The 17 Dec suite's one failure was
+the noise of one test world, not a change to the game. The test now reads three worlds with the same limits.
 
 ## Build: 17 Dec 2026 (commit `8bd7986`): the 17 Dec batch, two editions
 

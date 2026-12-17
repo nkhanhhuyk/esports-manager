@@ -1,23 +1,23 @@
 # Development status
 
-Last shipped builds as of **17 Dec 2026** (code at `8bd7986`: the 17 Dec batch — real names, Honor of Kings and Wild
-Rift farm, the five suggested features, Worlds places for the First Stand and MSI winners' regions, career timelines,
-names as links — full suite run, four APKs of the two editions built and sent; see `docs/CHANGELOG.md`). Update it when
-a batch is finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by
-an agent.
+Last shipped builds as of **17 Dec 2026, evening** (code at `5354b7c`: Codex's UI4 Arena interface merged, the
+search freeze and crash fixed, national squads of every season, past national rosters with everyone called up, academy
+cover signings and no under-age starters, the pooled kill-order test; full suite run, four APKs of the two editions
+built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
+that were actually run; nothing has been run on a phone by an agent.
 
-## Arena edition · UI4 ready for integration
+## Arena edition · UI4 merged and built
 
-UI3 merged on 16 Dec (`35efa83`). UI4 on `codex/ui4-studio` (code `129fac7`, base `20fa20b`)
-rebuilds the Arena presentation with the original edition still available. Both UI and face runs
-passed 52/52 with link audits enabled. See the [report and screenshots](SESSIONS/2026-12-17-codex.md).
-Claude Code owns integration and the next signed builds under FIN2. No UI4 APK or phone test yet.
+UI3 merged on 16 Dec (`35efa83`). Codex's UI4 rebuild (`codex/ui4-studio`, code `129fac7`, tip `255a0c7`) was merged on
+17 Dec as `8475be3` and built in both editions (FIN2). The original edition is still built and kept. Codex's checks:
+52/52 per edition with link audits. After the merge, Arena's screen tests ran 55 tests with one failure in a new test of this batch (fixed: it clicked a tab by its text), and the full suite passed (below). The [report and screenshots](SESSIONS/2026-12-17-codex.md)
+are Codex's. The owner compares the two installs; nothing was tried on a phone by an agent.
 
 ## Overall
 
 * The **native Android app** (`native-android/`, Kotlin + Jetpack Compose) is the game the owner plays. It is
   feature-complete for a long single-player career across seven games (see `docs/PROJECT_OVERVIEW.md` and
-  `docs/GAME_MECHANICS.md`), with 49 follow-up batches documented in `native-android/docs/UPGRADE_REPORT.md`.
+  `docs/GAME_MECHANICS.md`), with 50 follow-up batches documented in `native-android/docs/UPGRADE_REPORT.md`.
 * The **web version** (repository root, TypeScript) is the older edition; it is kept and not developed further.
 * Saves: streaming chunked format with migrations; old saves are migrated on load (`docs/ARCHITECTURE.md`).
 * Full unit suite on `37a31f6` (16 Dec 2026): 247 tests, 25 skipped (opt-in probes), 3 failed (engine statistics,
@@ -29,6 +29,20 @@ Claude Code owns integration and the next signed builds under FIN2. No UI4 APK o
   9.21 kills a game against the mid's 9.77 (the test asks for at least 0.95 × the mid). No change of the batch touches
   Dota 2's fights; on five worlds the ratio is 0.94, 1.12, 1.07, 1.22, 0.94 (pooled 1.05), so one world is too small a
   sample (`docs/KNOWN_ISSUES.md`; the limit was not changed).
+  **On `5354b7c` (UI4 merged and the evening fixes): 168 classes, 295 tests, 28 skipped, no failures (79 minutes)**, with
+  the link audit on (0 names that cannot be tapped). `RoleDeathsTest` now pools three worlds (RD1).
+
+## Batch of 17 Dec 2026, evening (owner's requests): finished
+
+| Area | State | Verified by |
+| --- | --- | --- |
+| UI4 merged into the working branch (FIN2) | done | Arena screen tests after the merge (`ui.*`, `FaceLooksTest`, `UEM_LINKS=1`): 55 tests, 1 failure in a new test (`ui.NationalPagesTest` clicked a tab by its text), fixed; then passed in both editions |
+| Search freeze and crash (SR1) | done | `ui.SearchTest` (2): reproduced the crash first; scoring unchanged over 246,829 name/query pairs |
+| National squads of every season (NS1) | done | `NationalHistoryTest` (2), `ui.NationalPagesTest`, `SaveFormatTest`; opt-in `SquadSizeProbeTest` (about 100 bytes a squad) |
+| Past national rosters with everyone called up (NP1) | done | `NationalHistoryTest`, `ui.NationalPagesTest` |
+| Academy cover signings; no under-age starters (SI1) | done, measured | opt-in `AcademyStandInProbeTest` (77 → 58 stand-ins over 200 days of a LoL world, all short after the fix), `AcademyCoverTest`, `SubsTest` |
+| `RoleDeathsTest` pools three worlds (RD1) | done | the full suite below |
+| Full suite and build (FIN2) | done | full suite on `5354b7c`: 295 tests, 0 failures; four APKs from `5354b7c` built, checked and sent (`docs/CHANGELOG.md`) |
 
 ## Batch of 17 Dec 2026 (owner's requests): finished
 

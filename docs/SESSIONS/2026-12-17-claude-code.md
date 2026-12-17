@@ -68,3 +68,48 @@ Nothing was run on a phone.
 * UI4: the owner will ask Codex to rebuild the UI (`docs/HANDOVER.md` §3 has the brief).
 * CX4: the open rows of `docs/KNOWN_ISSUES.md`.
 * The Worlds rule applies to seasons planned from now on; a season already drawn up keeps its rule.
+
+## Evening: the owner's bug reports, UI4 merge and build (FIN2)
+
+### Asked for
+
+1. "when using the search button, the game freezes and crashes. also the national team selections page only shows
+   this season and season before? can u keep for all seasons. also past roster in national team pages put all the
+   players that were called up for each yr, not just the final roster … u fix the dota 2 failure, the stand in failure
+   and these new bugs i found while codex will rebuild the ui" (with screenshots of the South Korea and China pages).
+2. Codex's build request for `codex/ui4-studio` (commit `255a0c7`): merge it, keep the concurrent fixes, repeat the
+   checks, complete FIN2, build and sign all four APKs. The owner also asked to "write a handover prompt for codex to
+   continue after its ui rebuild", with the five next features and the remaining issues.
+
+### Commits
+
+* `0160904` SR1 search; `50cba88` NS1 and NP1 national squads and past rosters; `bd2c0e0` SI1 academy cover and no
+  under-age starters; `2e3b008` RD1 pooled `RoleDeathsTest`.
+* `8475be3` merge of `codex/ui4-studio` (one conflict, `ui/SearchUi.kt`); `5354b7c` `ui.NationalPagesTest` clicks the
+  Roster tab by its tag (both editions). The four APKs were built from `5354b7c`.
+* The last commit: docs (task board, known issues, changelog, status, upgrade report, handover with the Codex prompt,
+  this report).
+
+### Tests run (actual results)
+
+| Round | Classes / tests | Result |
+| --- | --- | --- |
+| `ui.SearchTest` (new) before the fix | 1 / 1 | failed as expected, reproducing the crash: `Key "Player|BeryL|LoL · free agent · Jo Geonhee" was already used` |
+| `ui.SearchTest` after the fix (2 tests: results with the same names, and scoring as before) | 1 / 2 | passed |
+| National: `NationalHistoryTest` (2), `NationsTest` (3), `SaveFormatTest`, `ui.NationalPagesTest` (new), `ui.SearchTest` (2) | 5 / 9 | all passed |
+| `AcademyStandInProbeTest` (new, opt-in, `UEM_ACADSTAND=200`, LoL) | 1 / 1 | before the fix 77 stand-ins in 2,056 academy appearances (32 short, 26 back-up needed elsewhere, 19 under age; a 15-year-old starter); after it 58, all short |
+| SI1 round 1: `SubsTest`, `AcademyCoverTest` (new) | 2 / 4 | 3 passed; `AcademyCoverTest` failed: injuring every player who plays bot also emptied jungle and support (second positions). Fixed in the test (academies whose players at the position all have it as their main position) |
+| SI1 round 2: `AcademyCoverTest` | 1 / 1 | passed |
+| `RoleDeathsTest` pooled over three worlds | 1 / 1 | covered by the full suite below |
+| Arena edition after the merge: `ui.*` and `FaceLooksTest`, `UEM_LINKS=1` | 24 / 55 | 54 passed; `ui.NationalPagesTest` failed (it clicked the Roster tab by its text, which Arena's tabs do not take); fixed in `5354b7c`. Link audit: 0 names that cannot be tapped, 0 squeezed labels |
+| Arena edition: `ui.NationalPagesTest`, `ui.SearchTest` | 2 / 3 | passed |
+| Full unit suite, original edition, `5354b7c`, `UEM_LINKS=1` | 168 / 295, 28 skipped | all passed (79 min 34 s). Screen tests 23 classes / 51 tests with the link audit (0 names that cannot be tapped, 0 squeezed labels). Pooled `RoleDeathsTest` (58 s), bot carry against mid: Dota 2 9.36 against 9.28 kills a game (1.01), Honor of Kings 3.30 against 3.01 (1.10), MLBB 4.00 against 3.67 (1.09), LoL 3.65 against 3.29 (1.11), Wild Rift 4.02 against 3.24 (1.24); series MVP shares 16–22 % per position. `FeaturesTest` passed, timing included. Slowest: `QualificationTest` 7.0 min, `AmbitionsTest` 6.5, `CareerModesTest` 5.0 |
+| Build of the four APKs from `5354b7c` | | built in 8 min 35 s; four APKs signed with the usual key (SHA-256 and v2 checked), ids `dev.uem.em` / `dev.uem.em.arena`, releases not debuggable; sent in the chat (`docs/CHANGELOG.md`) |
+
+Nothing was run on a phone.
+
+### Open
+
+* The owner compares the two installs (UI4 in Arena; the original as before), especially live controls and rotation on
+  the Find N5.
+* Codex's next batch (`docs/HANDOVER.md` §5): NF1–NF5 and the open rows of `docs/KNOWN_ISSUES.md`.
