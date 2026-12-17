@@ -183,3 +183,39 @@ internal fun TeamEarlyCard(vm: GameVm, w: World, team: dev.uem.em.model.Team, t:
         }
     }
 }
+
+@Composable
+internal fun EarlyComparison(w: World, t: TitleDef, teams: List<dev.uem.em.mgmt.LaneScout>) {
+    Card("Early-game scouting") {
+        Muted("This season · firsts from running totals. Lanes use retained games at each mark. A win means more gold than the same position across the lane.", 11)
+        for ((i, team) in teams.withIndex()) {
+            TeamLink(w, team.team, label = (if (i == 0) "Us · " else "Opponent · ") +
+                w.teams[team.team].name + " · ${team.games} games", color = Ui.accent, maxLines = 2)
+        }
+        fun rate(i: Int, slot: Int) = teams[i].rate(slot)?.let { "%.1f%%".format(it) } ?: "—"
+        for ((label, slot) in listOf("First blood" to Early.T_FB, "First tower" to Early.T_FT, "First objective" to Early.T_FO))
+            KV(label, rate(0, slot) + "  /  " + rate(1, slot))
+        for ((m, minute) in teams.first().marks.withIndex()) {
+            Muted("$minute min · average differences and lane wins", 12)
+            if (teams.all { it.lanes[m].all { lane -> lane.n == 0 } }) {
+                Muted("No retained games with this mark.", 11)
+                continue
+            }
+            Table(listOf(Col("Position", 86.dp, false), Col("Side", 54.dp, false),
+                Col("Gold", 58.dp), Col("CS", 48.dp), Col("Wins", 55.dp)), t.lineup.size * 2) { r, c ->
+                val lane = teams[r % 2].lanes[m][r / 2]
+                when {
+                    c == 0 -> Num(t.lineupRoles[r / 2].short)
+                    c == 1 -> Num(if (r % 2 == 0) "Us" else "Them")
+                    lane.n == 0 -> Num("—", Ui.muted)
+                    c == 4 -> Num("${lane.ahead}/${lane.n}", if (lane.ahead * 2 > lane.n) Ui.win else Ui.text)
+                    else -> {
+                        val value = (if (c == 2) lane.gold else lane.cs) / lane.n
+                        Num((if (c == 2) "%+.0f" else "%+.1f").format(value),
+                            if (value > 0) Ui.win else if (value < 0) Ui.loss else Ui.muted)
+                    }
+                }
+            }
+        }
+    }
+}

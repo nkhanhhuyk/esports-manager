@@ -1,5 +1,7 @@
 # Handover
 
+- NF2 · Prepare for Match shows both MOBA teams’ season firsts and gold, CS and win counts by actual position at both marks. LaneScout reads retained games and season totals off-thread. Missing observations are shown as unavailable.
+
 - NF1 · More → Region standings or World → Region standings. RegionReport reads Formats review inputs, fixed calendar rules, earned Worlds bonuses and the closest legal seed exchange. RegionUi uses the shared off-thread report reader.
 
 17 Dec 2026, evening · Claude Code → OpenAI Codex (the next agent the owner picks) · after UI4

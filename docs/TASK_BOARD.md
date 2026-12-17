@@ -97,7 +97,7 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 | ID | Task | Priority | Depends on | Agent | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | NF1 | Region standings page: each region's international results, strength, prestige and the standing the format reviews use; its places at First Stand, MSI and Worlds; regions close to gaining or losing a place | P1 | — | OpenAI Codex | implemented, checks pending | `comp/Formats.kt` `standing`; WS1's places for the First Stand and MSI winners' regions |
-| NF2 | Opponent early-game scouting in Prepare for Match (MOBAs) | P1 | — | OpenAI Codex | todo | `ui/PrepareUi.kt`; data from `sim/Early.kt` (`GameRecord.early`, running totals) |
+| NF2 | Opponent early-game scouting in Prepare for Match (MOBAs) | P1 | — | OpenAI Codex | implemented, checks pending | `ui/PrepareUi.kt`; data from `sim/Early.kt` (`GameRecord.early`, running totals) |
 | NF3 | Player milestones (career kills, games, wins, titles, seasons) with news, social posts and a section on the player page | P2 | — | OpenAI Codex | todo | a new saved field needs a migration; say how history from before the save counts |
 | NF4 | Form chart: this season's rating game by game on the player page | P2 | — | OpenAI Codex | todo | this season's box scores (`GameRecord.lines[].rating`, weekly pages, `BoxRetention`), read off the main thread |
 | NF5 | Transfer-window planner: keep, promote or sign side by side by position | P2 | — | OpenAI Codex | todo | `docs/ROADMAP.md`; chemistry, import limits, salary cap, contract ends, release clauses (`mgmt/Clauses.kt`), cash forecast; a preview never bids or changes anything |
