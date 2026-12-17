@@ -28,6 +28,30 @@ class NextFeaturesTest {
         rule.onAllNodesWithText(text, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
     }
 
+    @Test fun onlyEntityTextUsesHandleLinks() {
+        val w = ScreenshotWideTest.world()
+        val oldWorld = Sheets.world
+        val oldGo = Links.go
+        val label = "Faker"
+        try {
+            Sheets.world = w
+            Links.go = {}
+            rule.setContent {
+                androidx.compose.foundation.layout.Column {
+                    Instructions(label)
+                    LinkedText(label)
+                }
+            }
+            val labels = rule.onAllNodesWithText(label).fetchSemanticsNodes().map {
+                it.config[androidx.compose.ui.semantics.SemanticsProperties.Text].single()
+            }
+            org.junit.Assert.assertEquals(listOf(0, 1), labels.map { it.getLinkAnnotations(0, it.length).size })
+        } finally {
+            Links.go = oldGo
+            Sheets.world = oldWorld
+        }
+    }
+
     @Test fun reportsAndRetainedGame() {
         val w = ScreenshotWideTest.world()
         val team = w.teams.first { it.name == "T1" && it.titleId == "lol" }

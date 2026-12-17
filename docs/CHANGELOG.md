@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- CX4 · Static Settings and performance help use plain text in both editions. Keep name matching in news, history, inbox and social posts.
+
 - CX4 · Split rating snapshots, swing calculations, staff work and academy scouting across main-thread yields in season close. Preserve player order, keep one shared scouting pool and reuse the random stream.
 
 - CX4 · Exclude international play-in wins from player honours and the unfiltered player and coach GOAT trophy counts. Actual results and match histories remain available.
