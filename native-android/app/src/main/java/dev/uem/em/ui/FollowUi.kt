@@ -98,7 +98,7 @@ fun FollowTicker(vm: GameVm, w: World) {
 
 /** The strip's first chip: which followed team the schedule strip shows (with a search, and a way to the team's page). */
 @Composable
-private fun FollowSwitch(vm: GameVm, w: World, choices: List<Int>, cur: Int) {
+internal fun FollowSwitch(vm: GameVm, w: World, choices: List<Int>, cur: Int) {
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Row(Modifier.background(if (arena) Ui.accentSoft else Ui.card2, Ui.shape).border(1.dp, Ui.line, Ui.shape).clickable { if (choices.size > 1) open = true else vm.go(Screen.Team(cur)) }.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         TeamPic(w.teams[cur], 18.dp)

@@ -410,13 +410,13 @@ private fun NextMatchHero(vm: GameVm, w: World) {
             Gap(4)
             Text("Your teams have no fixture yet. Continue the calendar to the next event, or check the road to qualify.", color = Color.White, fontSize = 13.sp)
             Gap(10)
-            PrimaryButton("Continue", Icons.Rounded.PlayArrow, container = if (arena) lime else Color.White, content = Color(0xFF111827)) { vm.advance(GameVm.Span.NEXT_MATCH) }
+            PrimaryButton("Continue", Icons.Rounded.PlayArrow, container = if (arena) sea else Color.White, content = Color(0xFF111827)) { vm.advance(GameVm.Span.NEXT_MATCH) }
             return@Column
         }
         val mine = if (w.isUserTeam(f.a)) f.a else f.b
         val comp = w.comps[f.compId]
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (due) (if (f.day <= w.day) "MATCH DAY · TODAY" else "MATCH DAY · TOMORROW") else "NEXT MATCH", color = if (arena) lime else if (due) Ui.gold else Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+            Text(if (due) (if (f.day <= w.day) "MATCH DAY · TODAY" else "MATCH DAY · TOMORROW") else "NEXT MATCH", color = if (arena) sea else if (due) Ui.gold else Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
             TitleTag(w.teams[mine].titleId)
         }
         Text(comp.name, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { vm.go(Screen.Comp(comp.id)) })
@@ -424,7 +424,7 @@ private fun NextMatchHero(vm: GameVm, w: World) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             HeroTeam(vm, w, f.a, Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
-                Text("VS", color = if (arena) lime else Color.White, fontSize = if (arena) 26.sp else 20.sp, fontWeight = FontWeight.Black)
+                Text("VS", color = if (arena) sea else Color.White, fontSize = if (arena) 26.sp else 20.sp, fontWeight = FontWeight.Black)
                 Text("Bo${f.bestOf}", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
             }
             HeroTeam(vm, w, f.b, Modifier.weight(1f))
@@ -435,7 +435,7 @@ private fun NextMatchHero(vm: GameVm, w: World) {
         val coach = dev.uem.em.mgmt.Roles.can(w, "tactics")
         val pp = dev.uem.em.mgmt.Prep.planFor(w, f.id, mine)
         if (due) {
-            PrimaryButton(if (coach) "Play live" else "Watch live", Icons.Rounded.PlayArrow, Modifier.fillMaxWidth(), container = if (arena) lime else Color.White, content = Color(0xFF111827)) { vm.startLive(f.id) }
+            PrimaryButton(if (coach) "Play live" else "Watch live", Icons.Rounded.PlayArrow, Modifier.fillMaxWidth(), container = if (arena) sea else Color.White, content = Color(0xFF111827)) { vm.startLive(f.id) }
             Gap(6)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton("Prepare", Icons.Rounded.Create, Modifier.weight(1f), Color.White) { vm.go(Screen.Prepare(f.id)) }
@@ -443,7 +443,7 @@ private fun NextMatchHero(vm: GameVm, w: World) {
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryButton("Go to match day", Icons.Rounded.PlayArrow, Modifier.weight(1f), container = if (arena) lime else Color.White, content = Color(0xFF111827)) { vm.advance(GameVm.Span.NEXT_MATCH) }
+                PrimaryButton("Go to match day", Icons.Rounded.PlayArrow, Modifier.weight(1f), container = if (arena) sea else Color.White, content = Color(0xFF111827)) { vm.advance(GameVm.Span.NEXT_MATCH) }
                 SecondaryButton("Prepare", Icons.Rounded.Create, Modifier.weight(1f), Color.White) { vm.go(Screen.Prepare(f.id)) }
             }
         }

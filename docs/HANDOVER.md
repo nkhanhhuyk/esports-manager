@@ -11,6 +11,8 @@
 ## UI4 in progress · OpenAI Codex
 
 Working on `codex/ui4-studio` from `20fa20b`. See [UI4 report](SESSIONS/2026-12-17-codex.md).
+New Arena navigation, results dock, visual system, stadium artwork and detail layouts in Arena.kt and StudioShell.kt. Shared the existing simulation menu. Compilation pending.
+
 Claude Code owns the concurrent fixes and integration. Preserve the brief below.
 
 ## 1. Completed (17 Dec 2026, Claude Code)

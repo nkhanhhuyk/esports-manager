@@ -200,27 +200,7 @@ private fun Shell(vm: GameVm, w: World, openMenu: () -> Unit, content: @Composab
 private fun ShellBody(vm: GameVm, w: World, openMenu: () -> Unit, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (arena) {
-            val layout = arenaLayout(maxWidth, maxHeight)
-            val phone = layout == ArenaLayout.PHONE
-            val tabs = navItems(vm)
-            val extra = if (phone || layout == ArenaLayout.SHORT) emptyList() else buildList {
-                add(NavItem("Schedule", Icons.Rounded.DateRange, Screen.Schedule))
-                if (w.userOrg >= 0) add(NavItem("Inbox", Icons.Rounded.Email, Screen.Inbox, w.inbox.count { !it.read }))
-                add(NavItem("Stats", Icons.AutoMirrored.Rounded.List, Screen.Stats))
-                add(NavItem("Transfers", Icons.Rounded.ShoppingCart, Screen.Transfers))
-                add(NavItem("Settings", Icons.Rounded.Info, Screen.Settings))
-            }
-            // Keep the page in one composition slot when the cover is opened or the window rotates.
-            Row(Modifier.fillMaxSize()) {
-                if (!phone) ArenaBar(vm, tabs + extra, layout)
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    val edges = if (phone) WindowInsetsSides.Horizontal else WindowInsetsSides.End
-                    Box(Modifier.zIndex(1f)) { TopBar(vm, w, openMenu, WindowInsetsSides.Top + edges, compact = phone) }
-                    val safe = if (phone) edges else edges + WindowInsetsSides.Bottom
-                    Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().windowInsetsPadding(WindowInsets.safeDrawing.only(safe))) { content() }
-                    if (phone) ArenaBar(vm, tabs, layout)
-                }
-            }
+            StudioShell(vm, w, openMenu, navItems(vm), content)
             return@BoxWithConstraints
         }
         val rail = maxWidth >= 600.dp || maxWidth > maxHeight
@@ -345,9 +325,6 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
 
 @Composable
 private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: WindowInsetsSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal, compact: Boolean = false) {
-    var menu by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    var years by remember { mutableStateOf<GameVm.Span?>(null) }
-    var pickDate by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val deep = vm.stack.size > 1
     Column(Modifier.fillMaxWidth().background(Ui.card).windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) {
         Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 6.dp, top = if (arena) 1.dp else 4.dp, bottom = if (arena) 1.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -392,7 +369,20 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                     Text("Continue", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Box {
+            SimMenu(vm, w)
+        }
+        HorizontalDivider(color = Ui.line, thickness = 0.5.dp)
+        vm.sim?.let { SimBanner(vm, w, it) }
+        FollowTicker(vm, w)
+    }
+}
+
+@Composable
+internal fun SimMenu(vm: GameVm, w: World) {
+    var menu by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var years by remember { mutableStateOf<GameVm.Span?>(null) }
+    var pickDate by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Simulate further and save", tint = Ui.text) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Ui.card2) {
                     Text("SIMULATE", color = Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
@@ -409,18 +399,13 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                     DropdownMenuItem(text = { Text("Save as new file…") }, onClick = { menu = false; vm.saveAsOpen = true })
                 }
             }
-        }
-        HorizontalDivider(color = Ui.line, thickness = 0.5.dp)
-        vm.sim?.let { SimBanner(vm, w, it) }
-        FollowTicker(vm, w)
-    }
     years?.let { span -> YearsDialog(vm, w, span) { years = null } }
     if (pickDate) SimDateDialog(vm, w) { pickDate = false }
 }
 
 /** A simulation running: what it does, the date reached, progress and Stop (the screens stay usable meanwhile). */
 @Composable
-private fun SimBanner(vm: GameVm, w: World, s: SimState) {
+internal fun SimBanner(vm: GameVm, w: World, s: SimState) {
     Column(Modifier.fillMaxWidth().background(Ui.card2).padding(horizontal = 12.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(s.label, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

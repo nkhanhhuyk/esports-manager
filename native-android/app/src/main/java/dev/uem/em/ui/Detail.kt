@@ -100,11 +100,11 @@ class Tile(val label: String, val value: String, val sub: String? = null, val co
 @Composable
 fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     // Three a row on phones, more when the screen is wide.
-    val n = if (arena) {
-        val capacity = ((maxWidth - 12.dp) / 112.dp).toInt().coerceIn(1, 6)
-        val desired = if (perRow > 0) perRow else if (tiles.size == 6 && capacity in 3..5) 3 else capacity
-        minOf(capacity, desired)
-    } else if (perRow > 0) perRow else if (maxWidth >= 840.dp) minOf(6, tiles.size.coerceAtLeast(1)) else if (maxWidth >= 600.dp) 4 else 3
+    if (arena) {
+        StudioMetrics(tiles, perRow)
+        return@BoxWithConstraints
+    }
+    val n = if (perRow > 0) perRow else if (maxWidth >= 840.dp) minOf(6, tiles.size.coerceAtLeast(1)) else if (maxWidth >= 600.dp) 4 else 3
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), maxItemsInEachRow = n) {
         for (t in tiles) Column(
             if (arena) Modifier.weight(1f).padding(3.dp).background(Ui.card, Ui.shape)
