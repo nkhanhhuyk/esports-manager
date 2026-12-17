@@ -50,7 +50,7 @@ import kotlin.math.roundToInt
 import dev.uem.em.titles.TitleDef
 import dev.uem.em.model.ofSeason
 
-private val PLAYER_TABS = listOf("Overview", "Attributes", "Proficiencies", "Career", "Statistics", "Contract", "Development", "History", "Awards", "Ratings by year", "Eligibility")
+private val PLAYER_TABS = listOf("Overview", "Attributes", "Proficiencies", "Career", "Statistics", "Contract", "Development", "History", "Awards", "Ratings by year", "Eligibility", "Form")
 private val INPUT_LABEL = listOf("Touch", "Mouse & keyboard", "Controller")
 
 internal fun inputOf(t: TitleDef) = if (t.inputMkb) 1 else 0
@@ -166,6 +166,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 7 -> PlayerHistory(vm, w, p)
                 8 -> PlayerAwards(vm, w, p, honours, lg)
                 9 -> PlayerYearly(vm, w, p, know)
+                11 -> SeasonFormCard(vm, w, p)
                 else -> PlayerEligibility(w, p)
             }
             Gap(16)

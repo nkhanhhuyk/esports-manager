@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- NF4 · Player → Form loads weekly box scores off-thread, marks wins and losses, links to the chosen match and compares retained games with the full season average. No retained games produces an explicit message.
+
 - NF3 · Career milestones from in-save games only. Every 1,000 kills, 100 games or wins, five seasons overall or at one organisation, first and every fifth title trigger news and a Chirp post. News.milestonePlayer defaults to −1 for old live and packed stories. Transient counters rebuild from season lines.
 
 - NF2 · Prepare for Match shows both MOBA teams’ season firsts and gold, CS and win counts by actual position at both marks. LaneScout reads retained games and season totals off-thread. Missing observations are shown as unavailable.
