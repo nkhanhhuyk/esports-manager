@@ -14,6 +14,36 @@ import org.junit.Test
 /** Every club of every game has a second team; MOBA top leagues' second teams play academy leagues, the others are development squads. */
 class AcademiesTest {
     @Test
+    fun promotionsWaitForTheFreezeThenCheckEveryWeek() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "promotion", "A", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        val p = w.players.first {
+            val a = w.teams.getOrNull(it.teamId) ?: return@first false
+            val parent = w.teams.getOrNull(a.parentId) ?: return@first false
+            a.active && parent.active && parent.kind.isEmpty() && it.loanFrom < 0 && !it.retired &&
+                dev.uem.em.mgmt.Imports.fitter(w, parent)(it) &&
+                parent.lineup.any { id -> w.players.getOrNull(id)?.mainRole == it.mainRole }
+        }
+        val a = w.teams[p.teamId]
+        val senior = w.teams[a.parentId]
+        p.birth = Dates.day(2008, 1, 1)
+        p.injuryUntil = 0
+        p.visaUntil = 0
+        p.ca = senior.roster.map { w.players[it] }.maxOf { it.ca } + 3.5
+        assertTrue(dev.uem.em.mgmt.Market.frozen(w))
+        assertTrue(!Academies.aiMoveUp(w, senior, margin = 3.0, midSeason = true))
+        assertEquals(a.id, p.teamId)
+        w.season++
+        w.day = Dates.day(w.season, 3, 1)
+        repeat(7) {
+            if (p.teamId == a.id) dev.uem.em.mgmt.Market.daily(w)
+            w.day++
+        }
+        assertEquals(senior.id, p.teamId)
+        assertTrue(p.id in senior.roster && p.id !in a.roster)
+    }
+
+    @Test
     fun everyClubHasAnAcademy() {
         TestData.init()
         val t0 = System.currentTimeMillis()

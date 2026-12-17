@@ -188,14 +188,17 @@ object Academies {
         if (w.isUserTeam(team.id) || isAcademy(team) || team.kind.isNotEmpty() || team.nationalOf.isNotEmpty()) return false
         val academy = of(w, team) ?: return false
         val t = Catalogue.get(team.titleId)
-        val fits = Imports.fitter(w, team)
+        if (midSeason && Market.frozen(w)) return false
+        var fits = Imports.fitter(w, team)
         val lineup = team.lineup.ifEmpty { Lineups.auto(w, team) }
-        val bar = seniorBar(w, team)
+        val bar = if (midSeason) 0.0 else seniorBar(w, team)
         var moved = false
         for ((slot, role) in t.lineup.withIndex()) {
             val starter = w.players.getOrNull(lineup.getOrElse(slot) { -1 })?.takeIf { it.teamId == team.id && (it.mainRole == role || it.roles.getOrNull(1) == role) }
             val best = academy.roster.mapNotNull { w.players.getOrNull(it) }
                 .filter { it.mainRole == role && it.loanFrom < 0 && it.callUpFrom < 0 && !it.retired && Lineups.available(w, it) && PlayerGen.age(it, w.day) >= t.minAge }
+                // A blocked import must not keep a local prospect from moving up.
+                .filter { !midSeason || fits(it) }
                 .maxByOrNull { it.ca } ?: continue
             // Mid-season, a missing starter (injured, on a break) is covered by a call-up, not a promotion.
             if (midSeason && starter == null) continue
@@ -215,6 +218,7 @@ object Academies {
                         join(w, starter, academy, "demoted")
                     } else starter.listed = true
                 }
+                fits = Imports.fitter(w, team)
                 moved = true
             } else if (!midSeason && best.ca >= bar && !best.listed) best.listed = true
         }

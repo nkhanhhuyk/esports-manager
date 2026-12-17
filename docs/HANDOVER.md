@@ -1,5 +1,7 @@
 # Handover
 
+CX4 · Review AI academy promotions weekly after the first season at +3 ability. Recheck imports after each move. No changes to the freeze, temporary call-ups or user lineups.
+
 NF2 follow-up · NextFeaturesTest on 6606c63 failed when opening Prepare for Match (Compose start/end imbalance). Moved both loading states outside the lazy item bodies in PrepareUi. Retest pending. FightOutcomeTest, QuickBoxScoreTest and BotMetaScanProbeTest passed.
 
 OpenAI Codex · codex/next-features from 6316f76. Original and Arena each passed 64/64 on 2ec1b9a. Both link audits found 0 untappable names and 0 squeezed labels. Added NextFeaturesTest and extended LinkAuditTest for the new reports.
