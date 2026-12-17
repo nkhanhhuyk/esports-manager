@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- CX4 · Added the slowest timed main-thread simulation step and date to the shared performance summary. Existing log files remain readable. The Find N5 still needs a repeat run.
+
 - CX4 · In fictional top leagues after the freeze, academy discovery level now draws on regional and senior-team strength. No forced results or changes to established real leagues.
 
 - NF1–NF5 · Expanded checks at d22b157 passed 23/25, including academy, meta and compact storage tests. Linked region place counts to events after two untappable labels (MSI and Worlds). Removed early exits in composable loops and use the actual app navigation host in NextFeaturesTest after a repeated Compose failure. Pending retest.

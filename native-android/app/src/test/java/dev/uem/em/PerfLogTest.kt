@@ -30,6 +30,18 @@ class PerfLogTest {
     }
 
     @Test
+    fun longestStepSurvivesSharingWithOldRows() {
+        val steps = PerfLog.MainSteps()
+        steps.record("season end: staff", 129_500_000)
+        steps.record("daily", 1_000_000)
+        val old = PerfLog.Row(t = 0.5, kind = "day", dayMs = 800)
+        val timed = PerfLog.Row(t = 1.0, kind = "day", date = "2028-11-22", dayMs = 600, note = steps.note())
+        val s = PerfLog.Summary.of(sequenceOf(PerfLog.HEADER, old.csv(), timed.csv()))
+        assertEquals(2, s.days)
+        assertTrue(s.text().contains("season end: staff on 2028-11-22 (129 ms)"))
+    }
+
+    @Test
     fun framePercentiles() {
         val h = IntArray(101); h[8] = 90; h[30] = 9; h[100] = 1
         assertEquals(8, PerfLog.percentile(h, 0.5))

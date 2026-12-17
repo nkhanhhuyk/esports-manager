@@ -734,18 +734,28 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     // what only reads the world (the series, the scrims' games, the national pools) runs on the
                     // simulation threads.
                     val r = Advance.DayRun(w)
+                    val steps = if (dev.uem.em.PerfLog.on) dev.uem.em.PerfLog.MainSteps() else null
                     for (st in r.startSteps()) {
                         st.compute?.let { c -> withContext(Dispatchers.Default) { c() } }
-                        st.work(); yield()
+                        val start = if (steps != null) System.nanoTime() else 0L
+                        st.work()
+                        steps?.record(st.name, System.nanoTime() - start)
+                        yield()
                     }
                     while (true) {
                         val b = r.nextBatch() ?: break
                         val out = withContext(Dispatchers.Default) { Advance.sims(b) }
-                        r.applyBatch(b, out); yield()
+                        val start = if (steps != null) System.nanoTime() else 0L
+                        r.applyBatch(b, out)
+                        steps?.record("match results", System.nanoTime() - start)
+                        yield()
                     }
                     for (st in r.finishSteps()) {
                         st.compute?.let { c -> withContext(Dispatchers.Default) { c() } }
-                        st.work(); yield()
+                        val start = if (steps != null) System.nanoTime() else 0L
+                        st.work()
+                        steps?.record(st.name, System.nanoTime() - start)
+                        yield()
                     }
                     // Close to the memory limit (late in a long career's season), the speed caches make room first.
                     withContext(Dispatchers.Default) { dev.uem.em.game.Caches.relieve(w) }
@@ -762,7 +772,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     var left = rest
                     while (left > 0 && !cancel.get() && !saveRequested) { val d = minOf(left, 100L); delay(d); left -= d }
                     // Settings → Performance log (when recording): the day's time, the rest and the phone's state.
-                    if (dev.uem.em.PerfLog.on) dev.uem.em.PerfLog.day(app, w.day, workMs, rest)
+                    if (dev.uem.em.PerfLog.on) dev.uem.em.PerfLog.day(app, w.day, workMs, rest, steps)
                     // Saved at the end of each season it runs through (and when it ends, below), not every few weeks:
                     // a save writes the whole career. Also when asked ("Save now", or the app going to the background).
                     if (saveRequested || w.season != season) {

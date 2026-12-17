@@ -118,10 +118,21 @@ object PerfLog {
     }
 
     /** One simulated day: its work and the rest after it, at the pacing level and threads it ran with. */
-    fun day(ctx: Context, day: Int, workMs: Long, restMs: Long) {
+    fun day(ctx: Context, day: Int, workMs: Long, restMs: Long, steps: MainSteps? = null) {
         if (!on) return
         row(ctx, "day", date = runCatching { dev.uem.em.core.Dates.date(day).toString() }.getOrDefault(""), dayMs = workMs, restMs = restMs,
-            heat = dev.uem.em.game.Advance.heat)
+            heat = dev.uem.em.game.Advance.heat, note = steps?.note().orEmpty())
+    }
+
+    /** Times synchronous work only. Background simulations and the scheduler's yields
+     * must not be mistaken for UI stalls. Names are fixed phase labels, no save data. */
+    class MainSteps {
+        private var slowest = 0L
+        private var phase = ""
+        fun record(label: String, elapsedNs: Long) {
+            if (elapsedNs > slowest) { phase = label; slowest = elapsedNs }
+        }
+        fun note() = if (phase.isEmpty()) "" else "step $slowest $phase"
     }
 
     /** A frame drawn (frame-metrics thread): its total time in nanoseconds. */
@@ -323,6 +334,8 @@ object PerfLog {
         var minutes = 0.0
         var device = ""
         val dayMs = ArrayList<Long>()
+        private var longestNs = 0L
+        private var longest = ""
         var restMs = 0L
         var runSecs = 0.0
         var runDays = 0
@@ -377,6 +390,14 @@ object PerfLog {
                     if (r.heapMb > s.heapMax) s.heapMax = r.heapMb
                     if (r.heapMaxMb > 0) s.heapLimit = r.heapMaxMb
                     if (r.kind == "day" && r.dayMs >= 0) {
+                        if (r.note.startsWith("step ")) {
+                            val fields = r.note.split(' ', limit = 3)
+                            val ns = fields.getOrNull(1)?.toLongOrNull() ?: 0
+                            if (fields.size == 3 && ns > s.longestNs) {
+                                s.longestNs = ns
+                                s.longest = "${fields[2]} on ${r.date}"
+                            }
+                        }
                         s.dayMs.add(r.dayMs)
                         s.restMs += r.restMs.coerceAtLeast(0)
                         val h = r.heat.coerceIn(0, 3); s.heat[h]++
@@ -412,6 +433,7 @@ object PerfLog {
             sb.append(String.format(Locale.ROOT, "Recorded %.1f min in %d session%s.", minutes, sessions, if (sessions == 1) "" else "s"))
             if (days > 0) {
                 val med = median(dayMs); val p90 = quantile(dayMs, 0.9)
+                if (longestNs > 0) sb.append("\nLongest recorded main-thread step was $longest (${longestNs / 1_000_000} ms).")
                 val work = dayMs.sum()
                 sb.append(String.format(Locale.ROOT, "\nSimulation: %d days at %.1f days a minute; a day takes %d ms (slowest tenth %d ms or more); rests %d%% of the time%s.",
                     days, daysPerMinute(), med, p90, if (work + restMs > 0) Math.round(100.0 * restMs / (work + restMs)).toInt() else 0,
