@@ -8,6 +8,11 @@
 - Session report: [SESSIONS/2026-12-17-claude-code.md](SESSIONS/2026-12-17-claude-code.md). Codex's previous
   handover (UI3, the Arena edition) is at `git show 35efa83:docs/HANDOVER.md`.
 
+## UI4 in progress · OpenAI Codex
+
+Working on `codex/ui4-studio` from `20fa20b`. See [UI4 report](SESSIONS/2026-12-17-codex.md).
+Claude Code owns the concurrent fixes and integration. Preserve the brief below.
+
 ## 1. Completed (17 Dec 2026, Claude Code)
 
 The owner's requests of 17 Dec, all built (details, files and measurements in `docs/TASK_BOARD.md`, 17 Dec batch):

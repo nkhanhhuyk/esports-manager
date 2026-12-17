@@ -12,7 +12,7 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-Nothing yet.
+UI4 · Arena interface rebuild started on `codex/ui4-studio`. No build yet.
 
 ## Build: 17 Dec 2026 (commit `8bd7986`): the 17 Dec batch, two editions
 
