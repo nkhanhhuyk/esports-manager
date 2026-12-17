@@ -69,7 +69,7 @@ object BroadcastUi {
                     Text(" ${ctx.second[0]}–${ctx.second[1]} ", color = Ui.text, fontSize = 11.sp)
                     TeamLink(w, f.b, short = true, size = 11.sp, weight = FontWeight.Bold)
                 } else Text("${w.teams[f.a].short} ${ctx.second[0]}–${ctx.second[1]} ${w.teams[f.b].short}", color = Ui.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                if (point.isNotEmpty() && f.bestOf > 1) Text(if (point.size == 2) "  decider" else "  series point ${w.teams[if (point[0] == 0) f.a else f.b].short}", color = Ui.loss, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                if (point.isNotEmpty() && f.bestOf > 1) BroadcastTeam(w, if (point.size == 2) -1 else if (point[0] == 0) f.a else f.b, if (point.size == 2) "  decider" else "  series point ${w.teams[if (point[0] == 0) f.a else f.b].short}", color = Ui.loss, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             } else Text("Bo${f.bestOf}", color = Ui.muted, fontSize = 11.sp)
         }
     }
@@ -125,9 +125,9 @@ object BroadcastUi {
 
     /** A big moment's banner (first seconds after it). */
     @Composable
-    fun BoxScope.MomentBanner(m: Broadcast.Moment?, ti: Int, teamName: (Int) -> String, colOf: (Int) -> Color) {
+    fun BoxScope.MomentBanner(w: World, f: Fixture, m: Broadcast.Moment?, ti: Int, teamName: (Int) -> String, colOf: (Int) -> Color) {
         if (m == null || ti - m.t !in 0..3 || m.priority < 5) return
-        Text("${if (m.team >= 0) teamName(m.team) + " · " else ""}${m.text}", color = if (m.team >= 0) colOf(m.team) else Ui.gold, fontWeight = FontWeight.Black, fontSize = 15.sp,
+        BroadcastTeam(w, when (m.team) { 0 -> f.a; 1 -> f.b; else -> -1 }, "${if (m.team >= 0) teamName(m.team) + " · " else ""}${m.text}", color = if (m.team >= 0) colOf(m.team) else Ui.gold, fontWeight = FontWeight.Black, fontSize = 15.sp,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 34.dp).background(SCRIM, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 5.dp))
     }
 
@@ -149,7 +149,7 @@ object BroadcastUi {
 
     /** Key moments of the game as bookmarks; tapping one seeks the replay a few seconds before it. */
     @Composable
-    fun Bookmarks(moments: List<Broadcast.Moment>, ti: Int, teamName: (Int) -> String, colOf: (Int) -> Color, seek: (Int) -> Unit) {
+    fun Bookmarks(w: World, f: Fixture, moments: List<Broadcast.Moment>, ti: Int, teamName: (Int) -> String, colOf: (Int) -> Color, seek: (Int) -> Unit) {
         val shown = moments.filter { it.priority >= 4 }
         if (shown.isEmpty()) return
         Card("Key moments", right = { Muted("${shown.size} · tap to jump", 10) }) {
@@ -157,7 +157,7 @@ object BroadcastUi {
                 for (m in shown) Column(Modifier.background(if (m.t <= ti) Ui.card2 else Ui.card, RoundedCornerShape(6.dp)).clickable { seek(m.t) }.padding(horizontal = 6.dp, vertical = 3.dp)) {
                     Text(clock(m.t.coerceAtLeast(0)), color = Ui.muted, fontSize = 9.sp)
                     Text(m.text, color = if (m.team >= 0) colOf(m.team) else Ui.gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    if (m.team >= 0) Text(teamName(m.team), color = Ui.muted, fontSize = 9.sp)
+                    if (m.team >= 0) BroadcastTeam(w, if (m.team == 0) f.a else f.b, teamName(m.team), color = Ui.muted, fontSize = 9.sp)
                 }
             }
         }
@@ -171,7 +171,7 @@ object BroadcastUi {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 for (s in 0..1) {
                     Column(Modifier.weight(1f), horizontalAlignment = if (s == 0) Alignment.Start else Alignment.End) {
-                        Text("${teams[s].short} · ${if (s == r.attack) "attack" else "defence"}", color = colOf(s), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        BroadcastTeam(w, teams[s].id, "${teams[s].short} · ${if (s == r.attack) "attack" else "defence"}", color = colOf(s), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Row { for (k in 0 until 5) Box(Modifier.padding(1.dp).size(9.dp).background(if (k < r.alive[s]) colOf(s) else Ui.card, CircleShape)) }
                         Text("${(if (s == r.attack) r.buys.first else r.buys.second).ifBlank { "—" }} · $${r.credits[s]} bank · $${r.loadout[s]} loadout", color = Ui.muted, fontSize = 9.sp)
                     }
@@ -180,7 +180,7 @@ object BroadcastUi {
                         Text("${r.score[0]} – ${r.score[1]}", color = Ui.text, fontSize = 16.sp, fontWeight = FontWeight.Black)
                         val phase = when (r.phase) { "buy" -> "BUY PHASE"; "post-plant" -> if (r.defused) "DEFUSED" else "${if (t.id == "cs2") "BOMB" else "SPIKE"} ${r.bombLeft}s"; "ended" -> "round over"; else -> clock(r.clock) }
                         Text(phase, color = if (r.phase == "post-plant") Ui.loss else if (r.phase == "buy") Ui.gold else Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        if (r.matchPoint >= 0) Text(if (r.matchPoint == 2) "MATCH POINT ×2" else "MATCH POINT ${teams[r.matchPoint].short}", color = Ui.loss, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        if (r.matchPoint >= 0) BroadcastTeam(w, teams.getOrNull(r.matchPoint)?.id ?: -1, if (r.matchPoint == 2) "MATCH POINT ×2" else "MATCH POINT ${teams[r.matchPoint].short}", color = Ui.loss, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }

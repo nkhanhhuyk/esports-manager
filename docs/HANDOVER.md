@@ -19,6 +19,8 @@ Rebuilt the management, competition, reference and social screen layouts, live c
 
 Added read-only profiles over live play, links in the broadcast and scoreboards, draft lineups, a stacked fixture scorecard, responsive directory and menu, wrapping filters and interaction checks. Initial renders on 19ed975 showed overlapping wide badges (now inline). In Arena photo mode, a known photo uses initials while unavailable. Faces for all remains an explicit override. Verification in progress.
 
+Connected both generations of replay to Arena profiles by ID, including the map labels, scoreboards, objective counts, eliminations and assists. Live profiles use the current lineup. At 1f089cb the original passed 52 tests and Arena passed 51 of 52. The audit matched Str in the fixture scorecard to a player. The strength and Elo line now opens the team and spells out Strength. Final checks pending.
+
 Claude Code owns the concurrent fixes and integration. Preserve the brief below.
 
 ## 1. Completed (17 Dec 2026, Claude Code)

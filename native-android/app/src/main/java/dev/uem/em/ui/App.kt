@@ -107,7 +107,7 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                 else -> null
             }
             if (arena && w != null && vm.live != null && busy0(vm)) {
-                inspection?.let { LiveProfile(w, it) { inspection = null } }
+                inspection?.let { LiveProfile(w, vm.live!!, it) { inspection = null } }
             }
             // The screen stays on while a simulation runs in front (it also keeps running with the screen off).
             val view = androidx.compose.ui.platform.LocalView.current

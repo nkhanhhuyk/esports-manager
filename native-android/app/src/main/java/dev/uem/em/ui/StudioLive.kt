@@ -97,7 +97,7 @@ internal fun StudioBroadcast(header:@Composable ColumnScope.()->Unit,map:@Compos
 
 /** Inspect without changing the career back stack, exposing transfer actions or simulating time. */
 @Composable
-internal fun LiveProfile(w: World, page: Screen, close: () -> Unit) {
+internal fun LiveProfile(w: World, live: LiveMatch, page: Screen, close: () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = close) {
         Column(Modifier.fillMaxWidth().clip(Ui.shape).background(Ui.card).testTag("arena:inspection")) {
             Row(Modifier.fillMaxWidth().background(ArenaStyle.hero).arenaLines().padding(start = 14.dp),
@@ -126,7 +126,9 @@ internal fun LiveProfile(w: World, page: Screen, close: () -> Unit) {
                         TeamLink(w, team.id, size = 20.sp, weight = FontWeight.Black, maxLines = 3)
                         if (team.orgId >= 0) OrgLink(w, team.orgId, color = Ui.accent, maxLines = 2)
                         KV("Elo", team.elo.toInt().toString())
-                        StudioLineup(w, team, team.lineup.toList())
+                        val side = live.series.teams.indexOfFirst { it.id == team.id }
+                        val lineup = if (side >= 0) live.series.lineups[side].toList() else team.lineup.toList()
+                        StudioLineup(w, team, lineup)
                     }
                     is Screen.Org -> {
                         OrgLink(w, page.id, size = 20.sp, weight = FontWeight.Black, maxLines = 3)
@@ -180,12 +182,50 @@ internal fun FixtureScore(w: World, f: dev.uem.em.model.Fixture) {
                     Column(Modifier.weight(1f)) {
                         TeamLink(w, id, color = tint, weight = FontWeight.Black, size = 16.sp, maxLines = 3)
                         val strength = dev.uem.em.sim.Lineups.strength(w, team)
-                        Text("Str %.1f · Elo ${team.elo.toInt()}".format(strength), color = Color.White, fontSize = 11.sp)
+                        TeamLink(w, id, label = "Strength %.1f · Elo ${team.elo.toInt()}".format(strength),
+                            color = Color.White, size = 11.sp, maxLines = 2)
                     }
                 }
                 if (f.done) Text((if (side == 0) f.scoreA else f.scoreB).toString(), color = tint,
                     fontSize = 30.sp, fontWeight = FontWeight.Black)
             }
+        }
+    }
+}
+
+/** Only the name opens a profile. The row and portrait retain their camera controls. */
+@Composable
+internal fun BroadcastTeam(
+    w: World, id: Int, label: String, color: Color, fontSize: TextUnit = TextUnit.Unspecified,
+    fontWeight: FontWeight? = null, modifier: Modifier = Modifier,
+) {
+    if (arena) TeamLink(w, id, label = label, color = color, size = fontSize, weight = fontWeight,
+        maxLines = Int.MAX_VALUE, modifier = modifier)
+    else Text(label, color = color, fontSize = fontSize, fontWeight = fontWeight, modifier = modifier)
+}
+
+@Composable
+internal fun BroadcastPlayer(
+    w: World, id: Int, label: String, color: Color, fontSize: TextUnit, fontWeight: FontWeight? = null,
+    modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip,
+) {
+    if (arena) PlayerLink(w, id, label = label, color = color, size = fontSize, weight = fontWeight,
+        maxLines = maxLines, modifier = modifier)
+    else Text(label, color = color, fontSize = fontSize, fontWeight = fontWeight, modifier = modifier,
+        maxLines = maxLines, overflow = overflow)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun RoundElimination(w: World, killer: Int, victim: Int, assist: Int, weapon: String, color: Color) {
+    FlowRow(Modifier.fillMaxWidth()) {
+        PlayerLink(w, killer, color = color, size = 12.sp)
+        Text(" [$weapon] ", color = color, fontSize = 12.sp)
+        PlayerLink(w, victim, color = color, size = 12.sp)
+        if (assist >= 0) {
+            Text(" (assist ", color = color, fontSize = 12.sp)
+            PlayerLink(w, assist, color = color, size = 12.sp)
+            Text(")", color = color, fontSize = 12.sp)
         }
     }
 }
