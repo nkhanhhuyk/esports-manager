@@ -107,7 +107,7 @@ object MobaEngine {
      * and most one-sided thirds stayed about +10% and +30%. Wild Rift's last few percent are the waves the losers clear
      * in their own half while the winners take objectives, as in real close games.
      */
-    val TOWER_BY_TITLE = mapOf("hok" to 0.16f, "wildrift" to 0.2f)
+    val TOWER_BY_TITLE = mapOf("hok" to 0.16f, "wildrift" to 0.26f)
     fun towerWeight(titleId: String) = if (MAP_TOWER >= 0f) MAP_TOWER else TOWER_BY_TITLE[titleId] ?: 0f
     /** Wave catching (the team ahead): also while the team takes an objective, not only while it sieges. */
     @JvmField var CATCH_OBJ = System.getenv("UEM_CATCH_OBJ") != "0"
@@ -802,7 +802,12 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     fun laneIndex(lane: String) = when (lane) { "top" -> 0; "mid" -> 1; else -> 2 }
     fun gpmPerSec() = (cfg.gpm / 60.0).toFloat()
     /** Siege escalation in very long games (stalemates end): minions hit structures harder. */
-    fun overtime(): Float = (1f + ((now / 60f - cfg.avgLength.toFloat() * 1.4f) / 5f).coerceAtLeast(0f)).coerceAtMost(4f)
+    fun overtime(): Float {
+        // League waves scale into late sieges from minute 25. Still requires a real
+        // wave at the enemy structure, with the usual cap. Early pushes are unchanged.
+        val start = if (t.id == "lol") 25f else cfg.avgLength.toFloat() * 1.4f
+        return (1f + ((now / 60f - start) / 5f).coerceAtLeast(0f)).coerceAtMost(4f)
+    }
     fun addGold(h: Hero, g: Float) { val v = g * h.econ; h.gold += v; h.earned += v }
     /** Average shown level per side (refreshed each step; Wild Rift's death timer reads it). */
     val avgLevel = DoubleArray(2) { 1.0 }
@@ -1878,7 +1883,13 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         if (h.hbuffs.isNotEmpty() && h.hbuffs.removeAll { it.until <= now }) h.retally()
         if (h.shieldUntil <= nowF) h.shield = 0f
         // Passive gold, in-lane purchases and the Dota courier.
-        addGold(h, gpmPerSec() * 0.25f * DTF)
+        // A support economy for the designated position, independent of class.
+        // The early stipend ends at three purchases or 18 minutes, so it cannot
+        // keep scaling an established build. Carries still take the last hits.
+        val stipend = if (h.pos == dev.uem.em.titles.RoleMeta.SUPPORT && h.items < 3 && now < 1080)
+            when (t.id) { "wildrift" -> 0.085f; "hok", "lol" -> 0.045f; else -> 0f }
+        else 0f
+        addGold(h, gpmPerSec() * (0.25f + stipend) * DTF)
         if (R.courier && now % 60 == 0) shop(h)
         // Spending uses the same build choices, stat updates and replay events as the fountain.
         // Skip catalogue work until a purchase is possible. Revisit the first-item fallback every six seconds.

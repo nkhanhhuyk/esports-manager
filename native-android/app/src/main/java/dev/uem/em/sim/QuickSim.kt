@@ -158,7 +158,13 @@ object QuickSim {
             val ca = cls(pc)
             for ((key, r) in role.stats) {
                 val i = idx(key); if (i < 0) continue
-                val rate = if (key == "cs" || key == "gold") farmRate(r, side == winner, lead) else if (side == winner) r.win else r.lose
+                // Small leads leave both teams free to farm. Once one side controls
+                // the map, its opponents lose access to waves much more quickly.
+                val rate = when (key) {
+                    "cs" -> farmRate(r, side == winner, clamp((lead - 0.55) / 0.45, 0.0, 2.5))
+                    "gold" -> farmRate(r, side == winner, lead)
+                    else -> if (side == winner) r.win else r.lose
+                }
                 val mean = rate * minutes * skill * (ca?.stats?.get(key) ?: 1.0)
                 val v = if (mean < 4) poisson(mean, rng).toDouble() else mean * lognormal(minOf(r.cv, 1.5), rng)
                 book.add(pc.p.id, i, v)

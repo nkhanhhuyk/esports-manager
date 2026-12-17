@@ -1,5 +1,7 @@
 # Handover
 
+CX4 · Trial earlier late-game wave scaling in LoL, Wild Rift tower pressure, sharper quick-model creep score differences and early support income in WR, HoK and LoL. Verify balance before merging.
+
 CX4 · Added the slowest timed main-thread simulation step and date to the shared performance summary. Existing log files remain readable. The Find N5 still needs a repeat run.
 
 CX4 · In fictional top leagues after the freeze, academy discovery level now draws on regional and senior-team strength. No forced results or changes to established real leagues.
