@@ -1605,6 +1605,7 @@ object Progress {
         c.status = 2
         order.firstOrNull()?.let { champ ->
             w.teams[champ].trophies.add(Trophy(c.season, c.id, c.name))
+            dev.uem.em.mgmt.Milestones.crowned(w, c, champ)
             // Performance bonuses in the champions' contracts (qualifiers and other challenger events do not count).
             if (c.tier != CompTier.CHALLENGER) dev.uem.em.mgmt.Clauses.onTrophy(w, w.teams[champ], c.name)
             if (c.tier != CompTier.CHALLENGER) w.news.add(dev.uem.em.model.News(w.day, "${w.teams[champ].name} win ${c.name}", "${w.teams[champ].name} are champions of ${c.name}.", listOf(champ)))

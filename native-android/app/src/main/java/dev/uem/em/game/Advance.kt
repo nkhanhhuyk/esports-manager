@@ -384,6 +384,8 @@ object Advance {
             if (won) sl.w++ else sl.l++
             sl.ratingSum += l.rating
             for (i in 0 until nStats) sl.s[i] += l.s[i]
+            dev.uem.em.mgmt.Milestones.played(w, p, tid, won,
+                l.s.getOrNull(t.statIndex["k"] ?: -1)?.toInt() ?: 0, sl.gp == 1)
             // Early-game and objective totals after the game's statistics (MOBAs, see sim.Early).
             if (t.isMoba) sl.s = dev.uem.em.sim.Early.add(t, g, li, sl.s)
             // The competition's totals and the stage's own (stage MVPs, the stats range).

@@ -333,6 +333,8 @@ class Player(
     /** Performance bonus of the contract: paid for every trophy the club wins with the player and every individual award (0: none). */
     var perfBonus: Double = 0.0,
 ) {
+    // Rebuilt from the save's own season lines on first use. Never shared across careers.
+    @kotlinx.serialization.Transient internal var milestoneTotals: IntArray? = null
     val retired get() = retiredSeason != 0
     /** Every nationality, up to five (the first is the main one). A player may play for any of these nations (no cap-tying). */
     fun nats(): List<String> = buildList { add(nat); if (nat2.isNotEmpty()) add(nat2); if (natMore.isNotEmpty()) natMore.split(',').forEach { if (it.isNotBlank()) add(it.trim()) } }.distinct().take(MAX_NATS)
@@ -800,7 +802,9 @@ class Fixture(
 }
 
 @Serializable
-class News(val day: Int, val title: String, val body: String, val teamIds: List<Int> = emptyList())
+class News(val day: Int, val title: String, val body: String, val teamIds: List<Int> = emptyList(),
+    // Append-only protobuf field. Decoding old live or archived stories migrates them to ordinary news.
+    val milestonePlayer: Int = -1)
 
 /** Box scores of one series. Not part of the world save: kept in weekly box-score pages. */
 @Serializable

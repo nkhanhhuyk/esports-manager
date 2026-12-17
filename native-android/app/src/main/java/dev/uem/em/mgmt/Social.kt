@@ -147,6 +147,17 @@ object Social {
         selections(w, titleId, teams, out)
         patches(w, titleId, teams, out)
         formatChanges(w, titleId, teams, out)
+        // One stable post per stored milestone in the same recent window as the match feed.
+        for (i in w.news.indices.reversed()) {
+            val story = w.news[i]
+            if (story.day < from) break
+            val player = w.players.getOrNull(story.milestonePlayer) ?: continue
+            val club = w.teams.getOrNull(story.teamIds.firstOrNull() ?: -1) ?: continue
+            if (titleId != null && club.titleId != titleId) continue
+            out.add(Post("milestone-${story.day}-${player.id}-${story.title}", CHIRP, story.day, story.day * 10.0 + 3,
+                PRESS.first(), null, story.body, "news", club.titleId, story.teamIds, listOf(player.id),
+                0, 0, IntArray(6), emptyList()))
+        }
         streaks(w, titleId, teams, out)
         titlesWon(w, titleId, teams, out)
         form(w, titleId, teams, out)

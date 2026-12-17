@@ -24,6 +24,7 @@ import dev.uem.em.model.World
 @Composable
 fun NewsItem(vm: GameVm, w: World, index: Int, n: News, preview: Boolean = true) {
     Column(Modifier.fillMaxWidth().clickable { vm.go(Screen.NewsArticle(index)) }.padding(vertical = 2.dp)) {
+        if (n.milestonePlayer >= 0) PlayerLink(w, n.milestonePlayer, color = Ui.accent, weight = FontWeight.Bold)
         Text(n.title, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         if (preview && n.body.isNotBlank() && n.body != n.title) Text(n.body, color = Ui.muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Muted(Dates.format(n.day), 10)
@@ -40,6 +41,7 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
         if (n == null) { item { Card { Muted("This story is no longer available.") } }; return@summary }
         item {
             Card {
+                if (n.milestonePlayer >= 0) PlayerLink(w, n.milestonePlayer, color = Ui.accent, weight = FontWeight.Bold)
                 Text(n.title, color = Ui.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Muted(Dates.format(n.day), 11)
                 Gap(8)

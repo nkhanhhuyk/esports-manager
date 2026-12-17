@@ -207,6 +207,10 @@ private fun ChirpPost(w: World, p: Social.Post) {
                 Text(p.author.name + badge(p.author), color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 HGap(4); Muted("@${p.author.handle} · ${Social.ago(w, p.day)}", 10)
             }
+            if (p.key.startsWith("milestone-")) {
+                PlayerLink(w, p.players.first(), color = Ui.accent, weight = FontWeight.Bold)
+                TeamLink(w, p.teams.first(), color = Ui.accent)
+            }
             LinkedText(p.text, Ui.text, 13.sp)
             Gap(4)
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {

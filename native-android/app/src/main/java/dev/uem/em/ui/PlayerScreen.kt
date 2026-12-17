@@ -325,6 +325,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
 
 @Composable
 private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
+    MilestoneCard(vm, w, p)
     // Their face season by season (a drawn face only: a photo stays a photo).
     PlayerYearsCard(vm, w, p)
     // Before the save: the real career (team spells with months and positions where the wikis record them).
