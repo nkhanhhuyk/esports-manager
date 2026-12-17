@@ -68,6 +68,9 @@ object Subs {
      *  4. nobody in the academy either: an unsigned player stands in for the day: of the nation for a national team;
      *     else someone around the team (of its country for a country's amateur side, of its region for the others),
      *     not a player of another amateur side, and anybody only when nobody around plays the position.
+     * An AI academy (second team) first registers its own player who plays the position (signed after the competition's
+     * list was made), and when nobody on its roster can take the seat for weeks it signs a young player for it
+     * ([dev.uem.em.mgmt.Academies.signCover]): its day's stand-in covers a short absence only.
      * Returns the lineup and the notes (reasons "call-up", "promoted", "signed", "stand-in").
      */
     fun standIns(w: World, c: Competition?, team: Team, lineup: List<Int>, busy: Set<Int>, side: Int = 0): Pair<List<Int>, List<String>> {
@@ -81,8 +84,9 @@ object Subs {
         val club = team.nationalOf.isEmpty() && team.kind.isEmpty() && team.parentId < 0
         for (i in out.indices) {
             val role = t.lineupRoles[i]
-            // An injured or unavailable player in the lineup (a short roster's last resort) counts as an empty seat.
-            val cur = out[i].takeIf { it >= 0 }?.let { w.players[it] }?.takeIf { Lineups.available(w, it) }
+            // An injured or unavailable player in the lineup (a short roster's last resort) counts as an empty seat, and so
+            // does one too young to play the game's competitions yet (a 15-year-old academy prospect once started league matches).
+            val cur = out[i].takeIf { it >= 0 }?.let { w.players[it] }?.takeIf { Lineups.available(w, it) && Dates.ageAt(it.birth, w.day) >= t.minAge }
             if (cur != null && plays(cur, role.id)) continue
             val curEff = cur?.let { Ratings.effectiveness(it, t, role) } ?: 0.0
             // 1. Somebody on the roster who plays it (the lineup may have come from a registration or busy swap).
@@ -146,6 +150,24 @@ object Subs {
                         ". Keep them full-time or send them back from their page." + (if (long) suggestions(w, t, role, freeAgents().toList(), absentP) else "")))
                 continue
             }
+            // 3b. An AI academy (second team): its own player who plays the position but was signed after the competition's
+            // list was made (its amendments used) gets an emergency registration; when nobody on its roster can take the
+            // seat for weeks, it signs a young player for it (Academies.signCover). A short absence keeps the day's
+            // stand-in below (before, a second team played the same unsigned stand-in for most of a season).
+            if (!user && team.parentId >= 0 && team.kind.isEmpty() && nat.isEmpty()) {
+                val reg = c?.registrations?.get(team.id)
+                val own = if (c == null || reg == null) null else team.roster.asSequence().map { w.players[it] }
+                    .filter { it.id !in out && it.id !in busy && it.id !in reg.players && plays(it, role.id) && canPlay(w, null, team, it) &&
+                        dev.uem.em.mgmt.Circuits.eligible(w, c, it) == null && importsOk(w, team, out, i, it) }
+                    .minWithOrNull(compareBy<Player>({ tier(it, role.id) }, { -Ratings.effectiveness(it, t, role) }))
+                if (own != null && reg != null) { reg.players.add(own.id); out[i] = own.id; continue }
+                val signed = if (longGap(w, c, team, role.id, out, i)) dev.uem.em.mgmt.Academies.signCover(w, team, role.id, c) { it.id !in busy && it.id !in out && importsOk(w, team, out, i, it) } else null
+                if (signed != null) {
+                    out[i] = signed.id
+                    notes.add("$side|$i|${absentP?.id ?: -1}|${signed.id}|signed")
+                    continue
+                }
+            }
             // 4. Nobody in the academy: an unsigned player stands in for the day, from around the team when anyone there can.
             val fa = (if (nat.isNotEmpty()) freeAgents().maxByOrNull { eff(it) } else standInFor(w, team, freeAgents(), ::eff)) ?: continue
             if (cur != null && Ratings.effectiveness(fa, t, role) < curEff - 5) continue
@@ -157,6 +179,21 @@ object Subs {
                     (if (club && long) suggestions(w, t, role, freeAgents().toList() + fa, absentP) else "")))
         }
         return out to notes
+    }
+
+    /**
+     * Whether nobody on a team's roster can take a position for weeks: nobody plays it (besides players the line-up
+     * needs at another position), or everyone who does is out for longer than [LONG_ABSENCE] (injury, visa), still too
+     * young to play by then, not eligible for the competition or kept out of the line-up by its import limit.
+     */
+    internal fun longGap(w: World, c: Competition?, team: Team, roleId: String, lineup: List<Int>, slot: Int): Boolean {
+        val t = Catalogue.get(team.titleId)
+        val by = w.day + LONG_ABSENCE
+        // Players already in the line-up at another position are needed there.
+        return team.roster.asSequence().map { w.players[it] }.filter { plays(it, roleId) && !it.retired && lineup.indexOf(it.id).let { k -> k < 0 || k == slot } }.none { p ->
+            maxOf(p.injuryUntil, p.visaUntil) <= by && Dates.ageAt(p.birth, by) >= t.minAge &&
+                (c == null || dev.uem.em.mgmt.Circuits.eligible(w, c, p) == null) && importsOk(w, team, lineup, slot, p)
+        }
     }
 
     /**

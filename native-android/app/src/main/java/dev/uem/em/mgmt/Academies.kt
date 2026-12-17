@@ -235,15 +235,44 @@ object Academies {
      * tracks). His ability stays under [cap] (the region's senior bar): a strong club's academy in a weaker region drew
      * prospects already good enough to start in its top league, who then sat in the academy.
      */
-    private fun discover(w: World, ctx: GenCtx, academy: Team, role: String, rng: Rng, cap: Double = 99.0): Player {
+    private fun discover(w: World, ctx: GenCtx, academy: Team, role: String, rng: Rng, cap: Double = 99.0, minAge: Int = 16): Player {
         val t = Catalogue.get(academy.titleId)
         val regs = GameData.expand(academy.region)
-        val p = PlayerGen.generate(ctx, t.id, role, GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!), rng.int(16, 19), clamp(rng.normal(level(w, academy), 3.5), 30.0, 80.0).coerceAtMost(cap), rng.normal(5.0, 3.0))
+        val p = PlayerGen.generate(ctx, t.id, role, GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!), rng.int(maxOf(16, minAge), maxOf(19, minAge)), clamp(rng.normal(level(w, academy), 3.5), 30.0, 80.0).coerceAtMost(cap), rng.normal(5.0, 3.0))
         p.amateur = true
         p.soloGrind = rng.float(0.3, 1.0)
         p.soloMmr = SoloQueue.target(w, p, 18.0) + rng.normal(0.0, 50.0)
         p.soloPeak = p.soloMmr
         p.career.add(CareerEntry(w.season, w.day, -1, "amateur"))
+        return p
+    }
+
+    /**
+     * An AI academy's seat that nobody on its roster can take for weeks (the regular out for long, nobody playing the
+     * position, everyone who does too young to play yet, over the line-up's import limit or not eligible): it signs a
+     * young player who plays the position, as its scouts would ([canSign], under the region's senior bar): the best
+     * unsigned one of its region's ladder who can play today, else a new name the scouts find there (old enough to
+     * play). Registered for the competition at once (an emergency registration, as for a club's call-up). `ok`: the
+     * caller's own checks (busy today, the line-up's import limit). Null when the roster is full or nobody suits: a
+     * day's stand-in plays then.
+     */
+    fun signCover(w: World, academy: Team, roleId: String, c: dev.uem.em.model.Competition?, ok: (Player) -> Boolean): Player? {
+        val t = Catalogue.get(academy.titleId)
+        if (w.isUserTeam(academy.id) || academy.roster.size >= Deals.maxRoster(academy.titleId)) return null
+        val bar = seniorBar(w, academy)
+        fun fits(p: Player) = p.teamId < 0 && !p.retired && p.ca < bar && dev.uem.em.core.Dates.ageAt(p.birth, w.day) >= t.minAge && Lineups.available(w, p) &&
+            (c == null || Circuits.eligible(w, c, p) == null) && Imports.blocks(w, academy, p) == null && ok(p)
+        val p = ladderProspects(w, academy, roleId).firstOrNull(::fits) ?: run {
+            val rng = Rng.derive(w.seed, "academy-cover", academy.id, w.day)
+            val ctx = GenCtx(w, rng).also { g -> for (x in w.players) g.handles.add(x.handle.lowercase()) }
+            val made = discover(w, ctx, academy, roleId, rng, cap = bar - 2.0, minAge = t.minAge)
+            // Not one to sign after all (another nationality's import, say): the new name is dropped again.
+            if (fits(made)) made else { if (w.players.lastOrNull() === made) w.players.removeAt(w.players.lastIndex); null }
+        } ?: return null
+        Market.signYouth(w, p, academy, 1)
+        c?.registrations?.get(academy.id)?.players?.let { if (p.id !in it) it.add(p.id) }
+        academy.lineupSig = 0
+        w.news.add(dev.uem.em.model.News(w.day, "${academy.name} sign ${p.handle}", "${academy.name} sign ${p.handle} (${dev.uem.em.core.Dates.ageAt(p.birth, w.day)}, ${t.role(roleId).name}) off the solo queue ladder: nobody on the roster could play the position for weeks.", listOf(academy.id)))
         return p
     }
 
@@ -320,13 +349,17 @@ object Academies {
             val sd = misread(w, academy.orgId)
             // A young player already good enough to start in the region's top league is left to the senior clubs.
             val bar = seniorBar(w, academy)
+            // An empty position is filled with someone old enough to play it now (a 16-year-old there left the seat to a
+            // day's stand-in until their birthday); substitutes and upgrades may be younger.
+            val minAge = if (missing != null) t.minAge else 0
             val found = ladderProspects(w, academy, role, pool[academy.titleId]).firstOrNull { p ->
-                p.teamId < 0 && p.ca < bar && (if (weakest != null) seenValue(w, academy.orgId, p, sd) > seenValue(w, academy.orgId, weakest, sd) + 4 else p.ca >= lvl - 6 || seenPa(w, academy.orgId, p, sd) >= lvl + 12)
+                p.teamId < 0 && p.ca < bar && dev.uem.em.core.Dates.ageAt(p.birth, w.day) >= minAge &&
+                    (if (weakest != null) seenValue(w, academy.orgId, p, sd) > seenValue(w, academy.orgId, weakest, sd) + 4 else p.ca >= lvl - 6 || seenPa(w, academy.orgId, p, sd) >= lvl + 12)
             }
             val p = found ?: if (weakest != null) return false else {
                 val c = gen()
                 // Two points under the bar: the generator lands within about a point of the ability it aims for.
-                discover(w, c, academy, role, rng, cap = bar - 2.0).also { c.handles.add(it.handle.lowercase()) }
+                discover(w, c, academy, role, rng, cap = bar - 2.0, minAge = minAge).also { c.handles.add(it.handle.lowercase()) }
             }
             Market.signYouth(w, p, academy, rng.int(1, 2))
             if (user) {
