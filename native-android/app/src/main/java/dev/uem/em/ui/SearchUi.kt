@@ -33,18 +33,81 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.Normalizer
 
-/** One search hit: what it is, its name, a detail line and where it leads. */
-class Hit(val kind: String, val name: String, val detail: String, val score: Int, val open: () -> Unit, val pic: (@Composable () -> Unit)? = null)
+/** One search hit: what it is, its name, a detail line, where it leads, and a key no other hit in the list has. */
+class Hit(val kind: String, val name: String, val detail: String, val score: Int, val open: () -> Unit, val pic: (@Composable () -> Unit)? = null, val key: String = "$kind|$name|$detail")
+
+/**
+ * The names search looks through, copied from the world by [Search.index] and made lower case without accents by
+ * [ready] (off the main thread: the game changes the world on the main thread, so the copy is taken there first).
+ * One group per kind: ids, a first and an optional second name each (the second scores [Group.bPenalty] less) and a
+ * boost each. Made once per visit to the search page instead of once per letter typed.
+ */
+class SearchIndex internal constructor(internal val groups: List<Group>, internal val chars: List<Pair<String, dev.uem.em.titles.CharDef>>) {
+    internal class Group(val kind: Int, val ids: IntArray, val a: Array<String>, val b: Array<String>?, val bPenalty: Int, val boost: IntArray)
+    @Volatile private var normalised = false
+
+    /** Lower case without accents (once; on a worker thread). */
+    fun ready(): SearchIndex {
+        if (!normalised) {
+            for (g in groups) { for (i in g.a.indices) g.a[i] = Search.norm(g.a[i]); g.b?.let { b -> for (i in b.indices) b[i] = Search.norm(b[i]) } }
+            normalised = true
+        }
+        return this
+    }
+
+    /** A hit before it is drawn: its kind ([Search.KINDS]), the id (or the screen's or character's index) and its score. */
+    class Found(val kind: Int, val id: Int, val score: Int)
+
+    /** The best [limit] matches for [raw], best first (ties in the order screens, players, staff, teams, organisations, competitions, characters). */
+    fun rank(raw: String, limit: Int = 60): List<Found> {
+        ready()
+        val q = Search.norm(raw.trim())
+        if (q.length < 2) return emptyList()
+        val qSep = q.any { it in Search.SEPS }
+        val out = ArrayList<Found>()
+        for ((i, s) in Search.SCREENS.withIndex()) {
+            val sc = maxOf(Search.scoreNorm(Search.norm(s.first), q, qSep), if (s.second.split(' ').any { it.startsWith(q) }) 55 else 0)
+            if (sc > 0) out.add(Found(0, i, sc + 15))
+        }
+        for (g in groups) {
+            val a = g.a; val b = g.b
+            for (i in a.indices) {
+                var sc = Search.scoreNorm(a[i], q, qSep)
+                if (b != null) sc = maxOf(sc, Search.scoreNorm(b[i], q, qSep) - g.bPenalty)
+                if (sc > 0) out.add(Found(g.kind, g.ids[i], sc + g.boost[i]))
+            }
+        }
+        // Stable: equal scores keep the order above.
+        return out.sortedByDescending { it.score }.take(limit)
+    }
+}
 
 object Search {
-    /** Lower case without accents, so "faker" finds "Faker" and "jose" finds "José". */
-    fun norm(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
+    private val MARKS = Regex("\\p{M}+")
+    internal const val SEPS = " -_."
+    /** The kinds of hits, in the order they are listed when scores are equal. */
+    val KINDS = listOf("Screen", "Player", "Staff", "Team", "Organisation", "Competition", "Character")
 
-    private fun score(name: String, q: String): Int {
-        val n = norm(name)
-        return when { n == q -> 100; n.startsWith(q) -> 80; n.split(' ', '-', '_', '.').any { it.startsWith(q) } -> 60; q in n -> 40; else -> 0 }
+    /** Lower case without accents, so "faker" finds "Faker" and "jose" finds "José" (plain ASCII skips the decomposition). */
+    fun norm(s: String): String {
+        for (ch in s) if (ch.code >= 128) return MARKS.replace(Normalizer.normalize(s, Normalizer.Form.NFD), "").lowercase()
+        return s.lowercase()
+    }
+
+    /**
+     * [n] and [q] already through [norm]: 100 the same, 80 [n] starts with [q], 60 a word of [n] (words split at
+     * space, '-', '_' and '.') starts with [q] (never when [q] has one of those: [qSep]), 40 [q] inside [n], 0 not found.
+     */
+    internal fun scoreNorm(n: String, q: String, qSep: Boolean): Int {
+        var i = n.indexOf(q)
+        if (i < 0) return 0
+        if (i == 0) return if (n.length == q.length) 100 else 80
+        if (!qSep) while (i > 0) { if (SEPS.indexOf(n[i - 1]) >= 0) return 60; i = n.indexOf(q, i + 1) }
+        return 40
     }
 
     /** Screens and menu destinations by name and keywords. */
@@ -64,46 +127,76 @@ object Search {
         Triple("Neutral objectives", "objectives dragon baron lord turtle roshan", Screen.Library("objectives")), Triple("Maps", "maps map pool layouts sites valorant cs2", Screen.MapBook()), Triple("Settings", "settings theme light dark delegation difficulty save export", Screen.Settings),
     )
 
+    /**
+     * The names to search, copied from the world. Call it where the world is changed (the main thread); then
+     * [SearchIndex.ready] and [SearchIndex.rank] can run on a worker thread.
+     */
+    fun index(w: World): SearchIndex {
+        val groups = ArrayList<SearchIndex.Group>()
+        run {
+            val n = w.players.size
+            val ids = IntArray(n); val a = arrayOfNulls<String>(n); val b = arrayOfNulls<String>(n); val boost = IntArray(n)
+            for (i in 0 until n) {
+                val p = w.players[i]
+                ids[i] = p.id; a[i] = p.handle; b[i] = "${p.first} ${p.last}"; boost[i] = (if (p.retired) 0 else 6) + (p.ca / 20).toInt()
+            }
+            groups.add(SearchIndex.Group(1, ids, a.requireNoNulls(), b.requireNoNulls(), 10, boost))
+        }
+        run {
+            val st = w.staff.filter { !(it.retired && it.past.isEmpty()) }
+            groups.add(SearchIndex.Group(2, IntArray(st.size) { st[it].id }, Array(st.size) { st[it].name() }, Array(st.size) { st[it].fullName() }, 10,
+                IntArray(st.size) { (if (st[it].real) 6 else 0) + (st[it].rep / 25).toInt() }))
+        }
+        run {
+            val ts = w.teams
+            groups.add(SearchIndex.Group(3, IntArray(ts.size) { ts[it].id }, Array(ts.size) { ts[it].name }, Array(ts.size) { ts[it].short }, 0, IntArray(ts.size) { if (ts[it].active) 8 else 0 }))
+        }
+        run {
+            val os = w.orgs
+            groups.add(SearchIndex.Group(4, IntArray(os.size) { os[it].id }, Array(os.size) { os[it].name }, Array(os.size) { os[it].short }, 0, IntArray(os.size) { -5 }))
+        }
+        run {
+            // Competitions: the newest edition of each name.
+            val cs = w.comps.sortedByDescending { it.season }.distinctBy { it.name }
+            groups.add(SearchIndex.Group(5, IntArray(cs.size) { cs[it].id }, Array(cs.size) { cs[it].name }, Array(cs.size) { cs[it].short }, 0, IntArray(cs.size) { -2 }))
+        }
+        val chars = Catalogue.IDS.flatMap { id -> Catalogue.get(id).characters.map { id to it } }
+        groups.add(SearchIndex.Group(6, IntArray(chars.size) { it }, Array(chars.size) { chars[it].second.name }, null, 0, IntArray(chars.size) { -4 }))
+        return SearchIndex(groups, chars)
+    }
+
+    /** The hits to draw for [found] (on the main thread: the detail lines read the world). One hit per key. */
+    fun hits(vm: GameVm, w: World, ix: SearchIndex, found: List<SearchIndex.Found>): List<Hit> = found.mapNotNull { f ->
+        when (f.kind) {
+            0 -> SCREENS.getOrNull(f.id)?.let { (name, _, s) -> Hit("Screen", name, "Open", f.score, { vm.go(s) }, key = "screen:${f.id}") }
+            1 -> w.players.getOrNull(f.id)?.let { p ->
+                val team = w.teams.getOrNull(p.teamId)
+                Hit("Player", p.handle, listOfNotNull(Catalogue.get(p.titleId).short, team?.name ?: if (p.retired) "retired" else "free agent", realName(p).takeIf { it.isNotBlank() }).joinToString(" · "),
+                    f.score, { vm.go(Screen.Player(p.id)) }, { PlayerPic(p, 30.dp) }, key = "player:${p.id}")
+            }
+            2 -> w.staff.getOrNull(f.id)?.let { s ->
+                Hit("Staff", s.name(), listOfNotNull(Catalogue.get(s.titleId).short, dev.uem.em.mgmt.Staffing.label(s), w.teams.getOrNull(s.teamId)?.name ?: if (s.retired) "retired" else "free agent").joinToString(" · "),
+                    f.score, { vm.go(Screen.Staff(s.id)) }, key = "staff:${s.id}")
+            }
+            3 -> w.teams.getOrNull(f.id)?.let { t ->
+                Hit("Team", t.name, listOfNotNull(Catalogue.get(t.titleId).short, t.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, if (!t.active) "inactive" else null).joinToString(" · "),
+                    f.score, { vm.go(Screen.Team(t.id)) }, { TeamPic(t, 30.dp) }, key = "team:${t.id}")
+            }
+            4 -> w.orgs.getOrNull(f.id)?.let { o -> Hit("Organisation", o.name, "${o.teams.size} team(s) · reputation ${o.rep.toInt()}", f.score, { vm.go(Screen.Org(o.id)) }, key = "org:${o.id}") }
+            5 -> w.comps.getOrNull(f.id)?.let { c ->
+                Hit("Competition", c.name, "${Catalogue.get(c.titleId).short} · ${c.season}${if (c.done) " · finished" else if (c.status == 1) " · in progress" else ""}", f.score, { vm.go(Screen.Comp(c.id)) }, key = "comp:${c.id}")
+            }
+            6 -> ix.chars.getOrNull(f.id)?.let { (tid, ch) ->
+                Hit("Character", ch.name, "${Catalogue.get(tid).short} · ${ch.cls}", f.score, { Sheets.openChar(ch.id) }, { CharPic(ch.id, ch.name, 30.dp, round = true, tap = false) }, key = "char:$tid:${ch.id}")
+            }
+            else -> null
+        }
+    }.distinctBy { it.key }
+
+    /** Everything matching [raw], best first, in one go (the search page does the same in steps, off the main thread). */
     fun find(vm: GameVm, w: World, raw: String, limit: Int = 60): List<Hit> {
-        val q = norm(raw.trim())
-        if (q.length < 2) return emptyList()
-        val out = ArrayList<Hit>()
-        for ((name, keys, s) in SCREENS) {
-            val sc = maxOf(score(name, q), if (keys.split(' ').any { it.startsWith(q) }) 55 else 0)
-            if (sc > 0) out.add(Hit("Screen", name, "Open", sc + 15, { vm.go(s) }))
-        }
-        for (p in w.players) {
-            val sc = maxOf(score(p.handle, q), score("${p.first} ${p.last}", q) - 10)
-            if (sc <= 0) continue
-            val team = w.teams.getOrNull(p.teamId)
-            val boost = (if (p.retired) 0 else 6) + (p.ca / 20).toInt()
-            out.add(Hit("Player", p.handle, listOfNotNull(Catalogue.get(p.titleId).short, team?.name ?: if (p.retired) "retired" else "free agent", realName(p).takeIf { it.isNotBlank() }).joinToString(" · "), sc + boost, { vm.go(Screen.Player(p.id)) }) { PlayerPic(p, 30.dp) })
-        }
-        for (s in w.staff) {
-            if (s.retired && s.past.isEmpty()) continue
-            val sc = maxOf(score(s.name(), q), score(s.fullName(), q) - 10)
-            if (sc <= 0) continue
-            out.add(Hit("Staff", s.name(), listOfNotNull(Catalogue.get(s.titleId).short, dev.uem.em.mgmt.Staffing.label(s), w.teams.getOrNull(s.teamId)?.name ?: if (s.retired) "retired" else "free agent").joinToString(" · "), sc + (if (s.real) 6 else 0) + (s.rep / 25).toInt(), { vm.go(Screen.Staff(s.id)) }))
-        }
-        for (t in w.teams) {
-            val sc = maxOf(score(t.name, q), score(t.short, q))
-            if (sc <= 0) continue
-            out.add(Hit("Team", t.name, listOfNotNull(Catalogue.get(t.titleId).short, t.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, if (!t.active) "inactive" else null).joinToString(" · "), sc + (if (t.active) 8 else 0), { vm.go(Screen.Team(t.id)) }) { TeamPic(t, 30.dp) })
-        }
-        for (o in w.orgs) {
-            val sc = maxOf(score(o.name, q), score(o.short, q))
-            if (sc > 0) out.add(Hit("Organisation", o.name, "${o.teams.size} team(s) · reputation ${o.rep.toInt()}", sc - 5, { vm.go(Screen.Org(o.id)) }))
-        }
-        // Competitions: the newest edition of each name first.
-        for (c in w.comps.sortedByDescending { it.season }.distinctBy { it.name }) {
-            val sc = maxOf(score(c.name, q), score(c.short, q))
-            if (sc > 0) out.add(Hit("Competition", c.name, "${Catalogue.get(c.titleId).short} · ${c.season}${if (c.done) " · finished" else if (c.status == 1) " · in progress" else ""}", sc - 2, { vm.go(Screen.Comp(c.id)) }))
-        }
-        for (id in Catalogue.IDS) for (ch in Catalogue.get(id).characters) {
-            val sc = score(ch.name, q)
-            if (sc > 0) out.add(Hit("Character", ch.name, "${Catalogue.get(id).short} · ${ch.cls}", sc - 4, { Sheets.openChar(ch.id) }) { CharPic(ch.id, ch.name, 30.dp, round = true, tap = false) })
-        }
-        return out.sortedByDescending { it.score }.take(limit)
+        val ix = index(w).ready()
+        return hits(vm, w, ix, ix.rank(raw, limit))
     }
 }
 
@@ -113,20 +206,35 @@ fun SearchScreen(vm: GameVm, w: World) {
     var q by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    val hits = remember(q, vm.version) { Search.find(vm, w, q) }
+    // The names are copied here (the main thread) and made searchable on a worker, once per visit; each query then
+    // runs on a worker too, so typing never waits for a pass over every player. The page does not search again while
+    // the game runs (the hits' lines are read when they are shown).
+    var index by remember(w) { mutableStateOf<SearchIndex?>(null) }
+    LaunchedEffect(w) { val copy = Search.index(w); index = withContext(Dispatchers.Default) { copy.ready() } }
+    var shown by remember(w) { mutableStateOf("" to emptyList<Hit>()) }
+    LaunchedEffect(q, index) {
+        val ix = index ?: return@LaunchedEffect
+        val asked = q
+        if (asked.trim().length < 2) { shown = asked to emptyList(); return@LaunchedEffect }
+        val found = withContext(Dispatchers.Default) { ix.rank(asked) }
+        shown = asked to Search.hits(vm, w, ix, found)
+    }
+    val hits = shown.second
+    val current = shown.first == q
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item {
+        item(key = "field") {
             OutlinedTextField(
                 value = q, onValueChange = { q = it.take(40) }, singleLine = true, placeholder = { Text("Players, teams, events, characters, screens…") },
                 leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Ui.muted) },
                 modifier = Modifier.fillMaxWidth().padding(12.dp).focusRequester(focus), shape = RoundedCornerShape(14.dp),
             )
         }
-        if (q.trim().length < 2) item { EmptyNote("Type at least two letters. Accents and case do not matter.") }
-        else if (hits.isEmpty()) item { EmptyNote("Nothing found for “${q.trim()}”.") }
-        for ((kind, group) in hits.groupBy { it.kind }) {
-            item(key = "h$kind") { SectionLabel("$kind (${group.size})") }
-            items(group, key = { "$kind|${it.name}|${it.detail}" }) { h ->
+        if (q.trim().length < 2) item(key = "note") { EmptyNote("Type at least two letters. Accents and case do not matter.") }
+        else if (!current && hits.isEmpty()) item(key = "note") { EmptyNote("Searching…") }
+        else if (current && hits.isEmpty()) item(key = "note") { EmptyNote("Nothing found for “${q.trim()}”.") }
+        if (q.trim().length >= 2) for ((kind, group) in hits.groupBy { it.kind }) {
+            item(key = "h:$kind") { SectionLabel("$kind (${group.size})") }
+            items(group, key = { it.key }) { h ->
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).clip(RoundedCornerShape(12.dp)).clickable { h.open() }.padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
