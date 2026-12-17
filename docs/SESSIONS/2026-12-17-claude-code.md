@@ -1,0 +1,60 @@
+# Session report: Claude Code, 17 Dec 2026
+
+Agent: Claude Code (cloud session). Branch `claude/ultimate-esports-manager-et6ogw`. Continues
+`2026-12-16-claude-code.md` and Codex's UI3 session (`2026-12-16-codex.md`).
+
+Commits:
+
+* `35efa83`: Codex's UI3 branch (`codex/ui3-arena`), merged as a fast-forward; four APKs built and sent.
+* `3abc95e`: real names for real people shown with only their handle (NM1); the two-edition build recorded.
+* `ab36b93`: the five suggested features (CF1–CF5), the Honor of Kings and Wild Rift farm fix (CX5), Worlds places for
+  the international winners' regions (WS1), career timelines (CT1), names as links (LK1), docs.
+* The final commits of the session: the full suite's results, the build record and this report.
+
+## Asked for
+
+1. (Morning) "chatgpt pushed the ui rebuild can u check and build the 2 apks. also btw some players dont have a real
+   name? like its just their ign u might wanna fix. then next is to fix the farm problem in hok and wild rift. and then
+   implement the next features u suggested, all 5 of them", with Codex's build request (two editions, check
+   certificates and package ids, keep both editions, do not touch saves).
+2. (Later, with four screenshots) Continue the features (Codex will rebuild the UI after); Worlds: one extra place for
+   the First Stand winner's region and one for the MSI winner's region instead of MSI's winner's and runner-up's regions;
+   do places per region, event sizes and play-ins change with region performance, strength and prestige; career
+   timelines miss academy, senior and amateur teams for some players; some names are grey and not links (all-star and
+   select squads).
+
+## Done
+
+* UI3 merged, screen tests on both editions, four APKs built, checked and sent (`docs/CHANGELOG.md`, build of 16 Dec,
+  fourth).
+* NM1 real names; CX5 farm; CF2 early-game statistics; CF1 split awards; CF4 crest maker; CF5 faces through the
+  years; CF3 contract clauses; WS1 Worlds places and the region standing at format reviews; CT1 timelines; LK1 links.
+  Details, files and numbers: `docs/TASK_BOARD.md` (17 Dec batch), `docs/CHANGELOG.md`, `native-android/docs/
+  UPGRADE_REPORT.md` (forty-ninth follow-up).
+
+The owner's question on evolving places, answered: yes. At the format reviews after major patches (at most every two
+seasons) seeds move between regions, events grow or shrink (First Stand 4–10, MSI 6–16, Worlds 8–24), play-ins are
+added, removed or resized and their direct places change, and regional finals and leagues change too. A region's case
+was its international results (and a little of the game's following there); it is now results + strength + prestige
+(`Formats.standing`).
+
+## Tests run (actual results)
+
+| Round | Classes / tests | Result |
+| --- | --- | --- |
+| UI3, original edition, `ui.*` + `FaceLooksTest`, links on | 19 / 42 | all passed (6 min 29 s) |
+| UI3, Arena edition, same | 19 / 42 | 41 passed; the link audit's word list ("Tap"), fixed; Arena link audit then passed (after a second word-list fix for weapon names) |
+| NM1 names with save, face, name and link tests | 12 / 33 | all passed |
+| Farm and early stats iterations (`FarmDiagTest`, `EarlyStatsTest`, `SplitAwardsTest`, `ui.CrestTest`) | 3 / 5–6 each | one failure each, both fixed (a test world with no MOBA games played; a crest's letters) |
+| Engine round after CX5 (15 engine classes incl. `FarmDiagTest`, `EarlyStatsTest`, `ui.CrestTest`) | 15 / 21 | all passed (9 min 46 s) |
+| Features round 1 (`ContractClausesTest`, `ui.CrestTest`, `SplitAwardsTest`, `MgmtTest`, `DealsTest`, `LeagueRulesTest`, `EarlyStatsTest`, `ui.FaceYearsTest`) | 8 / 18 | 4 failed: Dota 2 quick early marks not monotonic (fixed: shared per-player noise, no shrinking totals); three `FaceYearsTest` cases with no fictional player on a club in a real-data world (fixed in the test) |
+| Features round 2 (`CareerRowsTest`, `ui.FaceYearsTest`, `EarlyStatsTest`, `QualificationTest`, `SubsTest`, `FormatsTest`, `FormatTimingTest`, `EcosystemEvolutionTest`, `FeaturesTest`, `ui.LinkAuditTest`, `ui.RulesShotTest`, `ui.NewCardsShotTest`) | 12 / 23 | 22 passed; `FaceYearsTest` compared faces with each season's shirt on (fixed in the test) |
+| Full suite on the final code | see `docs/CHANGELOG.md` (build entry) | |
+
+Nothing was run on a phone.
+
+## Open
+
+* UI4: the owner will ask Codex to rebuild the UI (`docs/HANDOVER.md` §3 has the brief).
+* CX4: the open rows of `docs/KNOWN_ISSUES.md`.
+* The Worlds rule applies to seasons planned from now on; a season already drawn up keeps its rule.
