@@ -149,13 +149,23 @@ fun Select(label: String, options: List<String>, selected: Int, onSelect: (Int) 
     }
 }
 
-/**
- * Screen tests turn this off: under Robolectric a text field inside a dialog never lets Compose go idle (a plain
- * dialog, the same list without the field, and the field outside a dialog all do), so [SearchSelect] falls back to the
- * dropdown there. The app always uses the searchable list.
- */
-@androidx.annotation.VisibleForTesting
-internal var searchListsInDialogs = true
+/** An anchored, focusable menu keeps search fields out of a second dialog layout.
+ * Bound the width, and let the menu scroll when the keyboard reduces the window. */
+@Composable
+internal fun SearchMenu(title: String, close: () -> Unit, extra: @Composable () -> Unit = {},
+                        body: @Composable () -> Unit) {
+    DropdownMenu(expanded = true, onDismissRequest = close, containerColor = Ui.card2,
+        modifier = Modifier.width(340.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = Ui.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                extra()
+                androidx.compose.material3.TextButton(onClick = close) { Text("Close", color = Ui.accent) }
+            }
+            body()
+        }
+    }
+}
 
 /**
  * A select for long lists (nations, competitions): looks like [Select]; from [searchFrom] choices on it opens a list
@@ -163,7 +173,7 @@ internal var searchListsInDialogs = true
  */
 @Composable
 fun SearchSelect(label: String, options: List<String>, selected: Int, searchFrom: Int = 16, onSelect: (Int) -> Unit) {
-    if (options.size < searchFrom || !searchListsInDialogs) { Select(label, options, selected, onSelect); return }
+    if (options.size < searchFrom) { Select(label, options, selected, onSelect); return }
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Box(Modifier.padding(end = 6.dp, bottom = 6.dp)) {
         Row(Modifier.clip(if (arena) Ui.shape else RoundedCornerShape(10.dp)).background(if (arena) Ui.card else Ui.card2).border(1.dp, Ui.line, if (arena) Ui.shape else RoundedCornerShape(10.dp)).clickable { open = true }.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -171,27 +181,20 @@ fun SearchSelect(label: String, options: List<String>, selected: Int, searchFrom
             Text(options.getOrElse(selected) { "—" }, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.KeyboardArrowDown, null, tint = Ui.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))
         }
-    }
-    if (open) {
-        var q by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-        androidx.compose.material3.AlertDialog(onDismissRequest = { open = false }, containerColor = Ui.card2,
-            title = { Text(label, fontSize = 16.sp) },
-            text = {
-                Column {
-                    androidx.compose.material3.OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text("Search") }, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(6.dp))
-                    val needle = q.trim()
-                    val shown = options.indices.filter { it == 0 || needle.isEmpty() || options[it].contains(needle, ignoreCase = true) }
-                    // A plain scrolling column (a lazy list inside a dialog's text never settled its layout).
-                    Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-                        for (i in shown.take(400)) Text(options[i], color = if (i == selected) Ui.accent else Ui.text, fontSize = 14.sp,
-                            fontWeight = if (i == selected) FontWeight.Bold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().clickable { open = false; q = ""; onSelect(i) }.padding(vertical = 8.dp))
-                        if (shown.size == 1 && needle.isNotEmpty()) Text("Nothing matches “$needle”.", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
-                    }
-                }
-            },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { open = false }) { Text("Close", color = Ui.accent) } })
+        if (open) {
+            var q by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+            SearchMenu(label, { open = false }) {
+                androidx.compose.material3.OutlinedTextField(q, { q = it }, singleLine = true,
+                    placeholder = { Text("Search") }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                val needle = q.trim()
+                val shown = options.indices.filter { it == 0 || needle.isEmpty() || options[it].contains(needle, ignoreCase = true) }
+                for (i in shown.take(400)) Text(options[i], color = if (i == selected) Ui.accent else Ui.text, fontSize = 14.sp,
+                    fontWeight = if (i == selected) FontWeight.Bold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().clickable { open = false; q = ""; onSelect(i) }.padding(vertical = 8.dp))
+                if (shown.size == 1 && needle.isNotEmpty()) Text("Nothing matches “$needle”.", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+            }
+        }
     }
 }
 

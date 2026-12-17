@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- CX4 · Use focusable scrolling menus for searchable selectors and the schedule picker. Removed the test-only dropdown fallback and added a real search and select test.
+
 - CX4 · FeaturesTest now compares match-phase nanoseconds for identical 60-day schedules with the same strict 75% limit.
 
 - CX4 · Static Settings and performance help use plain text in both editions. Keep name matching in news, history, inbox and social posts.
