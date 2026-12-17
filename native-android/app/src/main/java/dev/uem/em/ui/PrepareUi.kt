@@ -66,8 +66,9 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
             }
         }
         if (t.isMoba && scouting != null) item { EarlyComparison(w, t, scouting.third) }
-        item {
-            val report = scouting?.first ?: return@item EmptyNote("Loading scouting report…")
+        if (scouting == null) item { EmptyNote("Loading scouting report…") }
+        else item {
+            val report = scouting.first
             Card("Opponent report · confidence ${report.confidence}") {
                 Muted("${report.games} recorded ${if (t.isMoba) "games" else "maps"}${if (report.newest < 999) ", newest ${report.newest} days ago" else ""} · lead analyst %.0f. Labels: observed = from recorded matches; assumed = from the team's profile; estimated = the analysts' reading.".format(report.analyst), 10)
                 for ((k, value) in report.lines) KV(k, value)
@@ -89,8 +90,9 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
             }
         }
     }) {
-        item {
-            val rec = scouting?.second ?: return@item EmptyNote("Waiting for staff…")
+        if (scouting == null) item { EmptyNote("Waiting for staff…") }
+        else item {
+            val rec = scouting.second
             Card("Staff recommendation") {
                 KV("Plan", Prep.LABEL[rec.first.emphasis] ?: rec.first.emphasis)
                 if (rec.first.map.isNotBlank()) KV("Map", t.mapName(rec.first.map))

@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- NF2 follow-up · NextFeaturesTest on 6606c63 failed when opening Prepare for Match (Compose start/end imbalance). Moved both loading states outside the lazy item bodies in PrepareUi. Retest pending. FightOutcomeTest, QuickBoxScoreTest and BotMetaScanProbeTest passed.
+
 - NF5 · Market → Transfer planner compares independent keep, promote and shortlist options for each position. WindowPlan applies chemistry, imports, salary cap, clause and sponsor-aware cash projections without committing a deal. Other starters stay on payroll. Baseline probes completed successfully on 6316f76.
 
 - NF4 · Player → Form loads weekly box scores off-thread, marks wins and losses, links to the chosen match and compares retained games with the full season average. No retained games produces an explicit message.
