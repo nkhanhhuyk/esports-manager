@@ -57,14 +57,18 @@ object BroadcastUi {
         val c = w.comps[f.compId]
         val stage = c.stages.getOrNull(f.stageIdx)?.name.orEmpty()
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).background(Ui.card2, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(c.short.ifBlank { c.name }, color = Ui.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            if (arena) CompLink(w, c.id, c.short.ifBlank { c.name }, Ui.gold, 11.sp, FontWeight.Bold) else Text(c.short.ifBlank { c.name }, color = Ui.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             if (stage.isNotBlank()) Text(" · $stage", color = Ui.muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             Box(Modifier.weight(1f))
             if (ctx != null) {
                 val need = f.bestOf / 2 + 1
                 val point = (0..1).filter { ctx.second[it] == need - 1 }
                 Text("Game ${ctx.first} · Bo${f.bestOf}  ", color = Ui.text, fontSize = 11.sp)
-                Text("${w.teams[f.a].short} ${ctx.second[0]}–${ctx.second[1]} ${w.teams[f.b].short}", color = Ui.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                if (arena) {
+                    TeamLink(w, f.a, short = true, size = 11.sp, weight = FontWeight.Bold)
+                    Text(" ${ctx.second[0]}–${ctx.second[1]} ", color = Ui.text, fontSize = 11.sp)
+                    TeamLink(w, f.b, short = true, size = 11.sp, weight = FontWeight.Bold)
+                } else Text("${w.teams[f.a].short} ${ctx.second[0]}–${ctx.second[1]} ${w.teams[f.b].short}", color = Ui.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (point.isNotEmpty() && f.bestOf > 1) Text(if (point.size == 2) "  decider" else "  series point ${w.teams[if (point[0] == 0) f.a else f.b].short}", color = Ui.loss, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             } else Text("Bo${f.bestOf}", color = Ui.muted, fontSize = 11.sp)
         }
@@ -79,12 +83,12 @@ object BroadcastUi {
         // Markers also live in the overlay Box. Keep the opening card readable above them.
         Column(Modifier.align(Alignment.Center).zIndex(if (arena) 2f else 0f).padding(16.dp)
             .background(if (arena) Ui.card else SCRIM, RoundedCornerShape(12.dp)).clickable { onClose() }.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(c.name, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
+            if (arena) CompLink(w, c.id, color = Ui.gold, weight = FontWeight.Bold, maxLines = 3) else Text(c.name, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
             c.stages.getOrNull(f.stageIdx)?.name?.takeIf { it.isNotBlank() }?.let { Text(it, color = Ui.muted, fontSize = 11.sp) }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
-                TeamPic(w.teams[f.a], 34.dp); Text("  ${w.teams[f.a].short}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                TeamPic(w.teams[f.a], 34.dp); if (arena) TeamLink(w, w.teams[f.a].id, label = "  ${w.teams[f.a].short}", color = Ui.text, weight = FontWeight.Black, size = 18.sp) else Text("  ${w.teams[f.a].short}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Text("  vs  ", color = Ui.muted, fontSize = 13.sp)
-                Text("${w.teams[f.b].short}  ", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 18.sp); TeamPic(w.teams[f.b], 34.dp)
+                if (arena) TeamLink(w, w.teams[f.b].id, label = "${w.teams[f.b].short}  ", color = Ui.text, weight = FontWeight.Black, size = 18.sp) else Text("${w.teams[f.b].short}  ", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 18.sp); TeamPic(w.teams[f.b], 34.dp)
             }
             Text(listOfNotNull(ctx?.let { "Game ${it.first} of Bo${f.bestOf} · series ${it.second[0]}–${it.second[1]}" } ?: "Bo${f.bestOf}", mapName, patch?.let { "patch $it" }).joinToString(" · "), color = Ui.text, fontSize = 11.sp, textAlign = TextAlign.Center)
             Text("tap to close", color = Ui.muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
@@ -100,11 +104,11 @@ object BroadcastUi {
                 val kl = g.lines.firstOrNull { it.playerId == k.killer }; val vl = g.lines.firstOrNull { it.playerId == k.victim }
                 if (k.killer >= 0) {
                     if (t.characters.isNotEmpty() && kl != null) { CharPic(kl.charId, kl.charId, 14.dp, round = true, tap = false); HGap(2) }
-                    Text(w.players[k.killer].handle, color = colOf(k.team), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    if (arena) PlayerLink(w, w.players[k.killer].id, color = colOf(k.team), size = 9.sp, weight = FontWeight.Bold, maxLines = 1) else Text(w.players[k.killer].handle, color = colOf(k.team), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 } else Text("executed", color = Ui.muted, fontSize = 9.sp)
                 Text(weapon?.invoke(k)?.let { " [$it] " } ?: (if (k.assists > 0) " +${k.assists} › " else " › "), color = Ui.muted, fontSize = 9.sp)
                 if (t.characters.isNotEmpty() && vl != null) { CharPic(vl.charId, vl.charId, 14.dp, round = true, tap = false); HGap(2) }
-                Text(if (k.victim >= 0) w.players[k.victim].handle else "", color = colOf(1 - k.team.coerceIn(0, 1)).copy(alpha = 0.85f), fontSize = 9.sp, maxLines = 1)
+                if (arena && k.victim >= 0) PlayerLink(w, k.victim, size = 9.sp, color = colOf(1 - k.team.coerceIn(0, 1)).copy(alpha = 0.85f)) else Text(if (k.victim >= 0) w.players[k.victim].handle else "", color = colOf(1 - k.team.coerceIn(0, 1)).copy(alpha = 0.85f), fontSize = 9.sp, maxLines = 1)
                 if (k.tag.isNotEmpty() && k.tag != "executed") Text(" ${k.tag}", color = Ui.gold, fontSize = 9.sp, fontWeight = FontWeight.Black)
             }
         }
@@ -136,7 +140,7 @@ object BroadcastUi {
             if (t.characters.isNotEmpty()) CharPic(l.charId, l.charId, 26.dp, round = true, tap = false) else PlayerPic(p, 26.dp)
             HGap(5)
             Column {
-                Text(p.handle, color = col, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                if (arena) PlayerLink(w, p.id, color = col, size = 11.sp, weight = FontWeight.Bold) else Text(p.handle, color = col, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("${t.role(l.roleId).short}${if (t.characters.isNotEmpty()) " · " + (t.charIndex[l.charId]?.name ?: l.charId) else ""}", color = Ui.muted, fontSize = 9.sp)
                 Text(line, color = Ui.text, fontSize = 9.sp)
             }

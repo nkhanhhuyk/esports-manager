@@ -192,33 +192,44 @@ internal fun StartingFive(w:World,team:Team) {
 internal fun DirectoryIndex(vm:GameVm,sections:List<Pair<String,List<MoreEntry>>>,gameActions:LazyListScope.()->Unit) {
     val state=rememberLazyListState()
     val scope=rememberCoroutineScope()
-    Column(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val across = if (maxWidth >= 680.dp) 2 else 1
+        Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(10.dp)) {
             for((i,section) in sections.withIndex()) {
-                val target=sections.take(i).sumOf { it.second.size+1 }
+                val target=sections.take(i).sumOf { (it.second.size + across - 1) / across + 1 }
                 Pill(section.first,Ui.accentSoft,Ui.accent){scope.launch {state.scrollToItem(target)}}
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=state,contentPadding=PaddingValues(bottom=16.dp)){
             sections.forEachIndexed { i,(name,entries) ->
                 item { Kicker("0${i+1}   /   $name",Modifier.padding(16.dp),Ui.accent) }
-                items(entries) { e ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal=10.dp).background(Ui.card).clickable {vm.go(e.screen)}.padding(14.dp),
-                        verticalAlignment=Alignment.CenterVertically){
-                        IconBadge(e.icon,e.tint,38.dp)
-                        HGap(14)
-                        Column(Modifier.weight(1f)){
-                            Text(e.title,fontSize=16.sp,fontWeight=FontWeight.Bold,color=Ui.text)
-                            Text(e.sub,fontSize=12.sp,color=Ui.muted)
-                        }
-                        CountBubble(e.badge)
-                        Text(" ›",fontSize=24.sp,color=Ui.accent)
+                items(entries.chunked(across)) { group ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (e in group) DirectoryEntry(vm, e, Modifier.weight(1f))
+                        if (group.size < across) Spacer(Modifier.weight(1f))
                     }
-                    HorizontalDivider(color=Ui.line,modifier=Modifier.padding(horizontal=14.dp))
                 }
             }
             gameActions()
         }
+        }
+    }
+}
+
+@Composable
+private fun DirectoryEntry(vm: GameVm, e: MoreEntry, modifier: Modifier) {
+    Row(modifier.clip(Ui.shape).background(Ui.card).clickable {vm.go(e.screen)}.padding(14.dp),
+        verticalAlignment=Alignment.CenterVertically){
+        IconBadge(e.icon,e.tint,38.dp)
+        HGap(14)
+        Column(Modifier.weight(1f)){
+            Text(e.title,fontSize=16.sp,fontWeight=FontWeight.Bold,color=Ui.text)
+            Text(e.sub,fontSize=12.sp,color=Ui.muted)
+        }
+        CountBubble(e.badge)
+        Text(" ›",fontSize=24.sp,color=Ui.accent)
     }
 }
 
@@ -244,12 +255,13 @@ internal fun Passport(category:String, classic:Modifier, portrait:@Composable ()
 }
 
 @Composable
-internal fun ScoutingChart(p: Player, moba:Boolean) {
+internal fun ScoutingChart(p: Player, moba:Boolean, showAttributes: () -> Unit) {
     val skills=dev.uem.em.model.Attrs.summaries(p.attrs).filter { it.first != (if (moba) "Shooter" else "MOBA") }
     val accent=Ui.accent
     val line=Ui.line
-    Card("Skill profile"){
-        Row(verticalAlignment=Alignment.CenterVertically) {
+    Card("Skill profile", right = { CardLink("Attributes", showAttributes) }) {
+        Row(Modifier.clickable(onClickLabel = "View attributes", onClick = showAttributes),
+            verticalAlignment=Alignment.CenterVertically) {
             Canvas(Modifier.weight(.9f).aspectRatio(1f).padding(5.dp)) {
                 val r=size.minDimension/2
                 fun point(i:Int,scale:Float):Offset {

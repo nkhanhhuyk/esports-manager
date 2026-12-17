@@ -17,6 +17,8 @@ Career library, club desk, More index, match ticket, lineup portraits, player ra
 
 Rebuilt the management, competition, reference and social screen layouts, live coverage, selection, editors and data tables. The cover test on b6cdea6 failed with nested scrolling in the title art. Removed the inner scroll. Expanded ScreenshotWideTest to both themes at all four sizes with blank-frame detection. Both suites pending.
 
+Added read-only profiles over live play, links in the broadcast and scoreboards, draft lineups, a stacked fixture scorecard, responsive directory and menu, wrapping filters and interaction checks. Initial renders on 19ed975 showed overlapping wide badges (now inline). In Arena photo mode, a known photo uses initials while unavailable. Faces for all remains an explicit override. Verification in progress.
+
 Claude Code owns the concurrent fixes and integration. Preserve the brief below.
 
 ## 1. Completed (17 Dec 2026, Claude Code)

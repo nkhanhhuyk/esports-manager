@@ -224,6 +224,15 @@ private fun DraftView(live: LiveMatch) {
                     }
                 }
             }
+        } else if (arena) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                for (side in 0..1) item {
+                    Card {
+                        TeamLink(s.w, s.teams[side].id, size = 17.sp, weight = FontWeight.Black, maxLines = 2)
+                        StudioLineup(s.w, s.teams[side], s.lineups[side].toList())
+                    }
+                }
+            }
         }
     }
 }
@@ -237,7 +246,9 @@ internal fun WatchDone(live: LiveMatch) {
     val canSub = live.me >= 0 && !s.done && s.bench[live.me].isNotEmpty()
     Column(Modifier.fillMaxWidth().padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("${s.teams[g.winner].name} win game ${s.gi}", color = Ui.gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (arena) TeamLink(s.w, s.teams[g.winner].id, label = "${s.teams[g.winner].name} win game ${s.gi}",
+                color = Ui.gold, weight = FontWeight.Bold, maxLines = 3, modifier = Modifier.weight(1f))
+            else Text("${s.teams[g.winner].name} win game ${s.gi}", color = Ui.gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (canSub) TextButton(onClick = { subs = true }) { Text("Substitutions", color = Ui.accent) }
             Button(onClick = { live.afterGame() }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text(if (s.done) "Result" else "Next game") }
         }
@@ -269,7 +280,12 @@ private fun SubsDialog(live: LiveMatch, onClose: () -> Unit) {
                     val outP = s.lineups[me].getOrNull(sg.slot)?.let { w.players.getOrNull(it) }
                     Row(Modifier.fillMaxWidth().background(Ui.card2, RoundedCornerShape(8.dp)).clickable { live.substitute(sg.slot, sg.inPid) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Coach suggests: ${inP.handle} for ${outP?.handle ?: "?"}", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            if (arena) Row {
+                                Text("Coach suggests ", color = Ui.text, fontSize = 13.sp)
+                                PlayerLink(w, inP.id, color = Ui.accent)
+                                Text(" for ", color = Ui.text, fontSize = 13.sp)
+                                PlayerLink(w, outP?.id ?: -1, color = Ui.accent)
+                            } else Text("Coach suggests: ${inP.handle} for ${outP?.handle ?: "?"}", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             Muted("${t.lineupRoles[sg.slot].name} · ${dev.uem.em.sim.Subs.reasonText(sg.reason)}", 11)
                         }
                         Text("Make it", color = Ui.accent, fontSize = 12.sp)
@@ -280,7 +296,8 @@ private fun SubsDialog(live: LiveMatch, onClose: () -> Unit) {
                     val cur = s.lineups[me].getOrNull(slot)?.takeIf { it >= 0 }?.let { w.players[it] }
                     val r = last?.lines?.firstOrNull { it.team == me && it.playerId == cur?.id }?.rating
                     Gap(6)
-                    Text("${role.name}: ${cur?.handle ?: "—"}${if (r != null) " · last game %.2f".format(r) else ""}", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    if (arena && cur != null) PlayerLink(w, cur.id, label = "${role.name} · ${cur.handle}${if (r != null) " · last game %.2f".format(r) else ""}", weight = FontWeight.Bold, maxLines = 2)
+                    else Text("${role.name}: ${cur?.handle ?: "—"}${if (r != null) " · last game %.2f".format(r) else ""}", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     val opts = s.bench[me].map { w.players[it] }.filter { dev.uem.em.sim.Subs.plays(it, role.id) }
                         .sortedWith(compareBy({ dev.uem.em.sim.Subs.tier(it, role.id) }, { -dev.uem.em.sim.Ratings.effectiveness(it, t, role) }))
                     if (opts.isEmpty()) Muted("Nobody on the bench plays ${role.name}.", 11)
@@ -289,7 +306,7 @@ private fun SubsDialog(live: LiveMatch, onClose: () -> Unit) {
                         Row(Modifier.fillMaxWidth().alpha(if (allowed) 1f else 0.4f).clickable(enabled = allowed) { live.substitute(slot, q.id) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                             PlayerPic(q, 26.dp, round = true); HGap(8)
                             Column(Modifier.weight(1f)) {
-                                Text(q.handle, color = Ui.text, fontSize = 13.sp)
+                                if (arena) PlayerLink(w, q.id) else Text(q.handle, color = Ui.text, fontSize = 13.sp)
                                 val extra = if (!t.isMoba && t.maps.size > 1) " · map %.0f vs %.0f".format(q.profMap[map] ?: 20.0, cur?.profMap?.get(map) ?: 20.0) else ""
                                 Muted("${when (dev.uem.em.sim.Subs.tier(q, role.id)) { 0 -> "main position"; 1 -> "second position"; else -> "flex" }} · fit %.1f vs %.1f$extra${if (!allowed) " · import limit" else ""}".format(
                                     dev.uem.em.sim.Ratings.effectiveness(q, t, role), cur?.let { dev.uem.em.sim.Ratings.effectiveness(it, t, role) } ?: 0.0), 11)

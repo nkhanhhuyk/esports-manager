@@ -237,6 +237,12 @@ fun rememberStaffFace(s: Staff): FaceConfig {
 fun StaffPic(s: Staff, size: Dp = 28.dp) {
     val face = rememberStaffFace(s)
     val former = if (s.playerId >= 0) Sheets.world?.players?.getOrNull(s.playerId) else null
+    if (arena && FaceArt.mode != "cartoon" && former != null) {
+        Pics.player(former)?.let {
+            Pic(it, s.name(), size, round = true, color = FaceArt.BG)
+            return
+        }
+    }
     val url = if (FaceArt.mode == "auto" && former != null) Pics.player(former) else null
     Pic(url, s.name(), size, round = true, color = FaceArt.BG, fallback = { FaceImage(face, size) }, loading = if (url != null) ({ Initials(s.name(), size) }) else null)
 }

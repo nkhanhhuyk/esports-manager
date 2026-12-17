@@ -154,7 +154,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
             when (tab) {
                 0 -> {
                     if (p.visaUntil > w.day) Card { Text("Waiting for a work visa: can play from ${dev.uem.em.core.Dates.format(p.visaUntil)}", color = Ui.gold, fontSize = 12.sp) }
-                    if(arena) ScoutingChart(p,t.isMoba)
+                    if (arena) ScoutingChart(p, t.isMoba) { tab = PLAYER_TABS.indexOf("Attributes") }
                     PlayerOverview(vm, w, p, t, know); AmbitionsCard(w, p, know); PlayerDevelopmentCard(vm, w, p); SoloQueueCard(vm, w, p); CircuitEvidenceCard(w, p)
                 }
                 1 -> PlayerAttributes(p, t)

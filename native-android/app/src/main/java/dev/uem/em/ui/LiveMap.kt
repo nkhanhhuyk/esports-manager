@@ -370,9 +370,9 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TeamPic(teams[blue], 26.dp)
-            Text(" ${teams[blue].short}", color = Ui.blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            if (arena) TeamLink(w, teams[blue].id, label = " ${teams[blue].short}", color = Ui.blue, weight = FontWeight.Bold, size = 15.sp) else Text(" ${teams[blue].short}", color = Ui.blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text("${kills[0]} – ${kills[1]}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 22.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-            Text("${teams[1 - blue].short} ", color = Ui.red, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            if (arena) TeamLink(w, teams[1 - blue].id, label = "${teams[1 - blue].short} ", color = Ui.red, weight = FontWeight.Bold, size = 15.sp) else Text("${teams[1 - blue].short} ", color = Ui.red, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             TeamPic(teams[1 - blue], 26.dp)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -493,7 +493,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
                 val ms = mapSide(team)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
                     Box(Modifier.size(10.dp).background(teamCol[ms], CircleShape)); HGap(6)
-                    Text("${if (ms == 0) sideNames.first else sideNames.second} · ${teams[team].name}", color = teamCol[ms], fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    if (arena) TeamLink(w, teams[team].id, label = "${if (ms == 0) sideNames.first else sideNames.second} · ${teams[team].name}", color = teamCol[ms], weight = FontWeight.Bold, size = 12.sp, modifier = Modifier.weight(1f)) else Text("${if (ms == 0) sideNames.first else sideNames.second} · ${teams[team].name}", color = teamCol[ms], fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
                     Muted("Lv", 10); Spacer(Modifier.width(22.dp)); Muted("K/D/A", 10); Spacer(Modifier.width(28.dp)); Muted("Gold", 10); Spacer(Modifier.width(6.dp))
                 }
                 val rows = g.lines.filter { it.team == team }.sortedBy { t.lineup.indexOf(it.roleId).let { i -> if (i < 0) 9 else i } }
@@ -508,7 +508,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
                         Box(Modifier.alpha(if (left != null) 0.4f else 1f)) { CharPic(l.charId, t.charIndex[l.charId]?.name ?: l.charId, 30.dp, round = true, color = teamCol[ms].copy(alpha = 0.5f)) }
                         HGap(6)
                         Column(Modifier.weight(1f)) {
-                            Text(p.handle, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (arena) PlayerLink(w, p.id, color = Ui.text, size = 13.sp, weight = FontWeight.SemiBold, maxLines = 1) else Text(p.handle, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Muted("${t.role(l.roleId).short} · ${t.charIndex[l.charId]?.name ?: "—"} · ${status(l)}", 10)
                         }
                         Text("${level(l)}", color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(26.dp), textAlign = TextAlign.Center)
@@ -533,15 +533,15 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
                             val ka = g.lines.firstOrNull { it.playerId == e.a }
                             val kb = g.lines.firstOrNull { it.playerId == e.b }
                             CharPic(ka?.charId, ka?.charId ?: "", 20.dp, round = true); HGap(4)
-                            Text(w.players[e.a].handle, color = teamCol[ms], fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            if (arena) PlayerLink(w, w.players[e.a].id, color = teamCol[ms], size = 12.sp, weight = FontWeight.Bold) else Text(w.players[e.a].handle, color = teamCol[ms], fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Text("  killed  ", color = Ui.muted, fontSize = 11.sp)
                             CharPic(kb?.charId, kb?.charId ?: "", 20.dp, round = true); HGap(4)
-                            Text(w.players[e.b].handle, color = teamCol[1 - ms], fontSize = 12.sp)
+                            if (arena) PlayerLink(w, w.players[e.b].id, color = teamCol[1 - ms], size = 12.sp) else Text(w.players[e.b].handle, color = teamCol[1 - ms], fontSize = 12.sp)
                         }
-                        "obj" -> Text("${teams[e.team].short} take ${e.text}", color = teamCol[ms], fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        "obj" -> if (arena) TeamLink(w, teams[e.team].id, label = "${teams[e.team].short} take ${e.text}", color = teamCol[ms], size = 12.sp, weight = FontWeight.SemiBold) else Text("${teams[e.team].short} take ${e.text}", color = teamCol[ms], fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         "tower" -> Text("${teams[e.team].short} destroy the ${t.moba.structures.tierNames.getOrElse(e.a - 1) { "tower" }} in ${laneId(t, e.x, 1 - ms)}", color = teamCol[ms], fontSize = 12.sp)
-                        "fight" -> Text("Teamfight: ${teams[e.team].short} win it ${e.a} for ${e.b}", color = teamCol[ms], fontSize = 12.sp)
-                        else -> Text("${teams[e.team].short} break into the base (${t.moba.structures.baseName})", color = teamCol[ms], fontSize = 12.sp)
+                        "fight" -> if (arena) TeamLink(w, teams[e.team].id, label = "Teamfight: ${teams[e.team].short} win it ${e.a} for ${e.b}", color = teamCol[ms], size = 12.sp) else Text("Teamfight: ${teams[e.team].short} win it ${e.a} for ${e.b}", color = teamCol[ms], fontSize = 12.sp)
+                        else -> if (arena) TeamLink(w, teams[e.team].id, label = "${teams[e.team].short} break into the base (${t.moba.structures.baseName})", color = teamCol[ms], size = 12.sp) else Text("${teams[e.team].short} break into the base (${t.moba.structures.baseName})", color = teamCol[ms], fontSize = 12.sp)
                     }
                 }
             }
@@ -644,9 +644,9 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TeamPic(teams[0], 26.dp)
-            Text(" ${teams[0].short}", color = Ui.blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            if (arena) TeamLink(w, teams[0].id, label = " ${teams[0].short}", color = Ui.blue, weight = FontWeight.Bold, size = 15.sp) else Text(" ${teams[0].short}", color = Ui.blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text("${score[0]} – ${score[1]}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 22.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-            Text("${teams[1].short} ", color = Ui.red, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            if (arena) TeamLink(w, teams[1].id, label = "${teams[1].short} ", color = Ui.red, weight = FontWeight.Bold, size = 15.sp) else Text("${teams[1].short} ", color = Ui.red, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             TeamPic(teams[1], 26.dp)
         }
         Text("Round ${r + 1} · ${map?.name ?: t.mapName(g.mapId)}", color = Ui.text, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
@@ -754,7 +754,7 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
             for (sd in 0..1) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
                     Box(Modifier.size(10.dp).background(teamCol[sd], CircleShape)); HGap(6)
-                    Text("${teams[sd].name} · ${sideName(sd)}", color = teamCol[sd], fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    if (arena) TeamLink(w, teams[sd].id, label = "${teams[sd].name} · ${sideName(sd)}", color = teamCol[sd], weight = FontWeight.Bold, size = 12.sp, modifier = Modifier.weight(1f)) else Text("${teams[sd].name} · ${sideName(sd)}", color = teamCol[sd], fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
                     Muted("K / D / A", 10); Spacer(Modifier.width(44.dp))
                 }
                 for (l in roster[sd]) {
@@ -768,7 +768,7 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
                         Box(Modifier.alpha(if (dead) 0.4f else 1f)) { Pic(if (l.charId.isNotEmpty()) Pics.char(l.charId) else Pics.player(p), p.handle, 30.dp, round = true, color = teamCol[sd].copy(alpha = 0.5f)) }
                         HGap(6)
                         Column(Modifier.weight(1f)) {
-                            Text(p.handle, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (arena) PlayerLink(w, p.id, color = Ui.text, size = 13.sp, weight = FontWeight.SemiBold, maxLines = 1) else Text(p.handle, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Muted(listOfNotNull(t.role(l.roleId).short, t.charIndex[l.charId]?.name).joinToString(" · "), 10)
                         }
                         Text("${kMap[l.playerId] ?: 0}/${dMap[l.playerId] ?: 0}/${aMap[l.playerId] ?: 0}", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
@@ -785,10 +785,10 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
                         val ka = g.lines.firstOrNull { it.playerId == e.a }
                         val kb = g.lines.firstOrNull { it.playerId == e.b }
                         Pic(ka?.charId?.takeIf { it.isNotEmpty() }?.let { Pics.char(it) } ?: Pics.player(w.players[e.a]), w.players[e.a].handle, 20.dp, round = true); HGap(4)
-                        Text(w.players[e.a].handle, color = teamCol[e.team], fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        if (arena) PlayerLink(w, w.players[e.a].id, color = teamCol[e.team], size = 12.sp, weight = FontWeight.Bold) else Text(w.players[e.a].handle, color = teamCol[e.team], fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Text("  ▸  ", color = Ui.muted, fontSize = 11.sp)
                         Pic(kb?.charId?.takeIf { it.isNotEmpty() }?.let { Pics.char(it) } ?: Pics.player(w.players[e.b]), w.players[e.b].handle, 20.dp, round = true); HGap(4)
-                        Text(w.players[e.b].handle, color = teamCol[1 - e.team], fontSize = 12.sp)
+                        if (arena) PlayerLink(w, w.players[e.b].id, color = teamCol[1 - e.team], size = 12.sp) else Text(w.players[e.b].handle, color = teamCol[1 - e.team], fontSize = 12.sp)
                     }
                     "plant" -> Text("${t.tactical!!.objectiveName} planted on ${site?.id ?: ""}", color = teamCol[e.team], fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     else -> Text("${t.tactical!!.objectiveName} defused", color = teamCol[e.team], fontSize = 12.sp, fontWeight = FontWeight.SemiBold)

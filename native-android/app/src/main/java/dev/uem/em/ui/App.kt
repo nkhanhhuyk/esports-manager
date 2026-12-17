@@ -98,7 +98,17 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
             LaunchedEffect(vm.closedPages.size) { if (vm.closedPages.isNotEmpty()) { vm.closedPages.toList().forEach { pages.removeState(it) }; vm.closedPages.clear() } }
             val w = vm.world
             Sheets.world = w
-            Links.go = if (vm.live == null && busy0(vm)) { s -> vm.go(s) } else null
+            // Live play owns navigation. Arena can safely show read-only details above it.
+            var inspection by remember(vm.live) { mutableStateOf<Screen?>(null) }
+            Links.go = when {
+                !busy0(vm) -> null
+                vm.live == null -> { s -> vm.go(s) }
+                arena -> { s -> inspection = s }
+                else -> null
+            }
+            if (arena && w != null && vm.live != null && busy0(vm)) {
+                inspection?.let { LiveProfile(w, it) { inspection = null } }
+            }
             // The screen stays on while a simulation runs in front (it also keeps running with the screen off).
             val view = androidx.compose.ui.platform.LocalView.current
             // Read through derivedStateOf: the simulation's progress changes every day, and reading it here would

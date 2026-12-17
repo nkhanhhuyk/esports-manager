@@ -121,10 +121,12 @@ internal fun ArenaCover(modifier: Modifier, expanded: Boolean) {
     }
 }
 
+private val toolsPane = staticCompositionLocalOf { false }
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ArenaTabs(items: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=10.dp,vertical=5.dp),
-        horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+    @Composable fun options() {
         items.forEachIndexed { i, title ->
             val on = i == selected
             Box(Modifier.testTag("tab:$title").clip(RoundedCornerShape(22.dp)).background(if (on) Ui.accent else Ui.card2)
@@ -135,6 +137,10 @@ internal fun ArenaTabs(items: List<String>, selected: Int, modifier: Modifier, o
             }
         }
     }
+    val strip = modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)
+    if (toolsPane.current) FlowRow(strip, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) { options() }
+    else Row(strip.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) { options() }
 }
 
 @Composable
@@ -194,8 +200,10 @@ internal fun StudioSpread(fraction:Float=.40f, left: LazyListScope.()->Unit, rig
         if(maxWidth<680.dp) {
             LazyColumn(Modifier.fillMaxSize(),state=main,contentPadding=PaddingValues(bottom=24.dp)) { left(); right() }
         } else Row(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.width(pane).fillMaxHeight().background(Ui.card2.copy(alpha=.55f)).testTag("arena:summary"),
-                state=main,contentPadding=PaddingValues(top=6.dp,bottom=24.dp),content=left)
+            CompositionLocalProvider(toolsPane provides true) {
+                LazyColumn(Modifier.width(pane).fillMaxHeight().background(Ui.card2.copy(alpha=.55f)).testTag("arena:summary"),
+                    state=main,contentPadding=PaddingValues(top=6.dp,bottom=24.dp),content=left)
+            }
             Box(Modifier.width(1.dp).fillMaxHeight().background(Ui.line))
             LazyColumn(Modifier.weight(1f).fillMaxHeight().testTag("arena:details"),state=side,
                 contentPadding=PaddingValues(top=6.dp,bottom=24.dp),content=right)

@@ -3,6 +3,9 @@ package dev.uem.em.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -43,6 +46,19 @@ class ScreenshotWideTest {
             Advance.run(w, 75)
             world = w; w
         }
+    }
+
+    @Test @Config(qualifiers = "w860dp-h946dp-port-xhdpi")
+    fun scoutComparisonUsesTheTwoPinnedPlayers() {
+        val w = world()
+        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        vm.setWorldForTest(w)
+        val players = w.players.take(3)
+        rule.setContent { ScoutBench(vm, w, players) }
+        rule.onAllNodesWithText("Pin")[0].performClick()
+        rule.onAllNodesWithText("Pin")[1].performClick()
+        rule.onNodeWithText("Full report ›").performClick()
+        rule.runOnIdle { assertTrue(vm.screen == Screen.Compare(players.first().id, players.last().id)) }
     }
 
     private fun shoot(prefix: String, light: Boolean = false) {
@@ -105,6 +121,14 @@ class ScreenshotWideTest {
             val fx = next()!!
             rule.runOnIdle { vm.startLive(fx.id, spectate = true); vm.live!!.aiFinish(); vm.live!!.startGame() }
             shot("live-moba")
+            if (arena) {
+                val match = vm.live
+                rule.onNodeWithTag("arena:live-team").performClick()
+                rule.onNodeWithTag("arena:inspection").assertIsDisplayed()
+                rule.onNodeWithText("Close").performClick()
+                rule.onNodeWithTag("arena:inspection").assertDoesNotExist()
+                rule.runOnIdle { assertTrue("inspection lost live session", match === vm.live) }
+            }
             rule.runOnIdle { vm.live!!.simRest(); vm.endLive() }
         }
         rule.runOnIdle { vm.setTheme("dark"); Ui.palette = Ui.DARK }

@@ -70,6 +70,23 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
     ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = drawer.isOpen, scrimColor = Color(0x99000000), drawerContent = {
         ModalDrawerSheet(drawerContainerColor = Ui.bg, drawerShape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp), modifier = Modifier.width(310.dp)) {
             Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+                if (arena) {
+                    Row(Modifier.fillMaxWidth().background(ArenaStyle.hero).arenaLines().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        ArenaMark(30.dp)
+                        HGap(8)
+                        Kicker("Arena  /  Menu", Modifier.weight(1f), Color.White)
+                        Text("Close", Modifier.clickable { close() }.padding(8.dp), color = sea, fontSize = 14.sp)
+                    }
+                    Row(Modifier.fillMaxWidth().padding(10.dp)) {
+                        for ((name, page) in listOf("Home" to Screen.Home, "Search" to Screen.Search, "Settings" to Screen.Settings)) {
+                            Box(Modifier.weight(1f).padding(2.dp).clip(Ui.shape).background(Ui.accentSoft)
+                                .clickable { vm.tab(page); close() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                                Text(name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ui.accent)
+                            }
+                        }
+                    }
+                }
                 // Header: who you are and when.
                 val org = w.orgs.getOrNull(w.userOrg)
                 Column(Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(16.dp)).background(Ui.hero).arenaLines().padding(16.dp)) {
@@ -89,11 +106,17 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                 }
                 val root = vm.stack.firstOrNull()
                 fun go(s: Screen) { vm.tab(s); close() }
-                @Composable fun head(t: String) = Text(t, color = Ui.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 24.dp, end = 16.dp, top = 14.dp, bottom = 4.dp))
+                @Composable fun head(t: String) = if (arena) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Kicker(t, tint = Ui.accent)
+                        HGap(12)
+                        androidx.compose.material3.HorizontalDivider(Modifier.weight(1f), color = Ui.line)
+                    }
+                } else Text(t, color = Ui.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 24.dp, end = 16.dp, top = 14.dp, bottom = 4.dp))
                 @Composable fun item(t: String, icon: ImageVector, sub: String? = null, screen: Screen? = null, badge: Int = 0, onClick: () -> Unit) {
                     val on = screen != null && root == screen
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 1.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Ui.accentSoft else Color.Transparent).clickable { onClick() }.padding(horizontal = 12.dp, vertical = 9.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 1.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Ui.accentSoft else if (arena) Ui.card else Color.Transparent).clickable { onClick() }.padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(icon, null, tint = if (on) Ui.accent else Ui.muted, modifier = Modifier.size(20.dp))

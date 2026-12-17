@@ -42,7 +42,7 @@ internal fun SeriesDesk(w: World, ids:List<Int>, score:IntArray, event:Int, info
                 HGap(12)
                 TeamPic(w.teams[ids[0]],22.dp)
                 HGap(6)
-                TeamLink(w,ids[0],short=true,color=Color.White,size=16.sp,weight=FontWeight.Black)
+                TeamLink(w,ids[0],short=true,color=Color.White,size=16.sp,weight=FontWeight.Black,modifier=Modifier.testTag("arena:live-team"))
                 Text(" ${score[0]} – ${score[1]} ",fontWeight=FontWeight.Black,color=sea,fontSize=18.sp)
                 TeamLink(w,ids[1],short=true,color=Color.White,size=16.sp,weight=FontWeight.Black)
                 HGap(6)
@@ -89,6 +89,102 @@ internal fun StudioBroadcast(header:@Composable ColumnScope.()->Unit,map:@Compos
                 Column(Modifier.fillMaxWidth().background(Ui.card).padding(vertical=6.dp),content=header)
                 Box(Modifier.fillMaxWidth().background(ink).padding(6.dp)){map()}
                 rest()
+            }
+        }
+    }
+}
+
+
+/** Inspect without changing the career back stack, exposing transfer actions or simulating time. */
+@Composable
+internal fun LiveProfile(w: World, page: Screen, close: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = close) {
+        Column(Modifier.fillMaxWidth().clip(Ui.shape).background(Ui.card).testTag("arena:inspection")) {
+            Row(Modifier.fillMaxWidth().background(ArenaStyle.hero).arenaLines().padding(start = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                ArenaMark(22.dp)
+                HGap(6)
+                Kicker("Match centre", Modifier.weight(1f), sea)
+                TextButton(onClick = close) { Text("Close", color = Color.White) }
+            }
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (page) {
+                    is Screen.Player -> {
+                        val p = w.players[page.id]
+                        val title = Catalogue.get(p.titleId)
+                        PlayerPic(p, 64.dp)
+                        PlayerLink(w, p.id, size = 22.sp, weight = FontWeight.Black, maxLines = 2)
+                        if (p.teamId >= 0) TeamLink(w, p.teamId, color = Ui.accent, maxLines = 2)
+                        Text(p.roles.joinToString(" / ") { title.role(it).name }, color = Ui.text)
+                        KV("Age", Dates.ageAt(p.birth, w.day).toString())
+                        KV("Current ability", "%.1f".format(p.ca))
+                    }
+                    is Screen.Team -> {
+                        val team = w.teams[page.id]
+                        TeamPic(team, 56.dp)
+                        TeamLink(w, team.id, size = 20.sp, weight = FontWeight.Black, maxLines = 3)
+                        if (team.orgId >= 0) OrgLink(w, team.orgId, color = Ui.accent, maxLines = 2)
+                        KV("Elo", team.elo.toInt().toString())
+                        StudioLineup(w, team, team.lineup.toList())
+                    }
+                    is Screen.Org -> {
+                        OrgLink(w, page.id, size = 20.sp, weight = FontWeight.Black, maxLines = 3)
+                        for (id in w.orgs[page.id].teams) Row(verticalAlignment = Alignment.CenterVertically) {
+                            TitleTag(w.teams[id].titleId)
+                            HGap(8)
+                            TeamLink(w, id, color = Ui.accent, maxLines = 2)
+                        }
+                    }
+                    is Screen.Comp -> {
+                        val c = w.comps[page.id]
+                        TitleTag(c.titleId)
+                        CompLink(w, c.id, size = 20.sp, weight = FontWeight.Black, maxLines = 3)
+                        Kicker("Season ${c.season}")
+                        for (stage in c.stages) Text(stage.name, color = Ui.text, fontSize = 13.sp)
+                    }
+                    else -> Text(screenTitle(w, page), color = Ui.text)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun StudioLineup(w: World, team: dev.uem.em.model.Team, lineup: List<Int>) {
+    for ((slot, role) in Catalogue.get(team.titleId).lineupRoles.withIndex()) {
+        val player = w.players.getOrNull(lineup.getOrNull(slot) ?: -1) ?: continue
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Kicker(role.short, Modifier.width(52.dp))
+            PlayerPic(player, 30.dp)
+            HGap(8)
+            PlayerLink(w, player.id, size = 14.sp, weight = FontWeight.Bold, maxLines = 2, modifier = Modifier.weight(1f))
+            Rating(player.ca, 1, 12)
+        }
+    }
+}
+
+@Composable
+internal fun FixtureScore(w: World, f: dev.uem.em.model.Fixture) {
+    Column(Modifier.fillMaxWidth().clip(Ui.shape).background(ArenaStyle.club).arenaLines().padding(12.dp)) {
+        Kicker(if (f.done) "Final" else "VS   /   " + Dates.short(f.day), tint = sea)
+        for ((side, id) in listOf(f.a, f.b).withIndex()) {
+            if (side > 0) HorizontalDivider(color = Color.White.copy(alpha = .23f))
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val team = w.teams.getOrNull(id)
+                val tint = if (f.done && f.winner == id) sea else Color.White
+                if (team == null) Text("TBD", Modifier.weight(1f), color = Color.White)
+                else {
+                    Box(Modifier.clickable { Links.go?.invoke(Screen.Team(id)) }) { TeamPic(team, 40.dp) }
+                    HGap(10)
+                    Column(Modifier.weight(1f)) {
+                        TeamLink(w, id, color = tint, weight = FontWeight.Black, size = 16.sp, maxLines = 3)
+                        val strength = dev.uem.em.sim.Lineups.strength(w, team)
+                        Text("Str %.1f · Elo ${team.elo.toInt()}".format(strength), color = Color.White, fontSize = 11.sp)
+                    }
+                }
+                if (f.done) Text((if (side == 0) f.scoreA else f.scoreB).toString(), color = tint,
+                    fontSize = 30.sp, fontWeight = FontWeight.Black)
             }
         }
     }

@@ -76,7 +76,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
                 val fm = if (dev.uem.em.comp.Fearless.applies(t)) dev.uem.em.comp.Fearless.effective(t, dev.uem.em.comp.Fearless.modeOf(c)) else "none"
                 Muted("${fixtureLabel(w, f)} · ${Dates.format(f.day, true)} · Bo${f.bestOf}${if (fm != "none") " · " + dev.uem.em.comp.Fearless.LABEL[fm] else ""}", 12)
                 Gap(10)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (arena) FixtureScore(w, f) else Row(verticalAlignment = Alignment.CenterVertically) {
                     for (side in 0..1) {
                         val tid = if (side == 0) f.a else f.b
                         if (side == 1) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(96.dp)) {

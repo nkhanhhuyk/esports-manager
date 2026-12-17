@@ -144,12 +144,13 @@ private fun Destination(vm:GameVm,item:NavItem,mod:Modifier,wide:Boolean) {
     @Composable fun glyph(){
         Box {
             Icon(item.icon,null,tint=color,modifier=Modifier.size(if(wide) 17.dp else 21.dp))
-            if (item.badge>0) Box(Modifier.align(Alignment.TopEnd).offset(x=12.dp,y=(-7).dp)){CountBubble(item.badge)}
+            if (!wide && item.badge>0) Box(Modifier.align(Alignment.TopEnd).offset(x=12.dp,y=(-7).dp)){CountBubble(item.badge)}
         }
     }
     @Composable fun label() { Text(item.label,color=color,fontSize=if(wide) 13.sp else 11.sp,fontWeight=FontWeight.Bold) }
-    if(wide) Row(target.padding(horizontal=13.dp),verticalAlignment=Alignment.CenterVertically) {
-        glyph(); HGap(8); label()
+    if(wide) Row(target.padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
+        glyph(); HGap(6); label()
+        if (item.badge > 0) { HGap(4); CountBubble(item.badge) }
     } else Column(target,horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
         glyph(); Gap(2); label()
     }
