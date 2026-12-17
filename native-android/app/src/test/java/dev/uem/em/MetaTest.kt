@@ -107,7 +107,8 @@ class MetaTest {
             val normal = share("bot-marksman", mage); val apc = share("bot-mage", mage)
             sb.appendLine("$id: mages in the bot slot ${"%.0f".format(normal * 100)}% (marksman meta) → ${"%.0f".format(apc * 100)}% (mage APC meta)")
             // Not every bot laner switches: comfort, bans and counters keep some marksmen.
-            if (!(apc >= 0.3 && apc > normal + 0.2 && apc <= 0.95)) bad.add("$id: a mage APC meta drafts mages bot ($normal → $apc)")
+            val minimum = if (id == "mlbb") 0.60 else 0.30
+            if (!(apc >= minimum && apc > normal + 0.2 && apc <= 0.95)) bad.add("$id: a mage APC meta drafts mages bot ($normal → $apc)")
         }
         // Every game measured before any is judged (the file shows all four).
         println(sb); java.io.File("build/bot-meta.txt").writeText(sb.toString())

@@ -274,7 +274,7 @@ object TierList {
         score += st * 6
         if (role != null && t.isMoba && !metas.isNullOrEmpty()) {
             val pos = dev.uem.em.titles.RoleMeta.pos(role.id)
-            score += 8 * (if (pos == dev.uem.em.titles.RoleMeta.BOT) dev.uem.em.titles.RoleMeta.botBias(metas.getOrNull(6) ?: "bot-marksman", c)
+            score += 8 * (if (pos == dev.uem.em.titles.RoleMeta.BOT) dev.uem.em.titles.RoleMeta.botBias(metas.getOrNull(6) ?: "bot-marksman", c, t.id)
                 else dev.uem.em.titles.RoleMeta.posBias(metas.take(6).joinToString(","), pos, c))
         }
         if (u != null) {

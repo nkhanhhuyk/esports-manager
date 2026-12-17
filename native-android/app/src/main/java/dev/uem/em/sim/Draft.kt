@@ -131,7 +131,7 @@ object Draft {
         // beats the meta pick when the player is clearly better on it.
         return t.characters.asSequence().filter { !fitAny || it.fits(role) || (isBot && dev.uem.em.titles.RoleMeta.botExtra(t, bot, it)) }
             .map { it to ((patch.charMeta[it.id] ?: 0.0) / 10 * META_PREF + comfortIn(it) / 100 * 1.1 + ((it.styles[style] ?: 5.0) - 5) / 10 + styleMeta(it) * 0.8 +
-                ROLE_PREF * ((if (isBot) dev.uem.em.titles.RoleMeta.botBias(bot, it) else 0.0) + (if (t.isMoba) dev.uem.em.titles.RoleMeta.posBias(top, pos, it) else 0.0))) }
+                ROLE_PREF * ((if (isBot) dev.uem.em.titles.RoleMeta.botBias(bot, it, t.id) else 0.0) + (if (t.isMoba) dev.uem.em.titles.RoleMeta.posBias(top, pos, it) else 0.0))) }
             .sortedByDescending { it.second }.take(14).map { it.first }.toList()
     }
 
@@ -176,7 +176,7 @@ class DraftSession(
     private fun roleMeta(i: Int, c: CharDef): Double {
         if (!t.isMoba) return 0.0
         val pos = slotPos.getOrNull(i) ?: return 0.0
-        return if (pos == dev.uem.em.titles.RoleMeta.BOT) dev.uem.em.titles.RoleMeta.botBias(botMeta, c) else dev.uem.em.titles.RoleMeta.posBias(topLane, pos, c)
+        return if (pos == dev.uem.em.titles.RoleMeta.BOT) dev.uem.em.titles.RoleMeta.botBias(botMeta, c, t.id) else dev.uem.em.titles.RoleMeta.posBias(topLane, pos, c)
     }
     val assign = arrayOf(HashMap<Int, String>(), HashMap<Int, String>())
     val bans = ArrayList<String>()
@@ -438,7 +438,7 @@ class DraftSession(
                 v += Draft.ROLE_META * roleMeta(i, c)
                 if (t.isMoba) {
                     val pos = dev.uem.em.titles.RoleMeta.pos(t.lineupRoles[i].id)
-                    if (pos == dev.uem.em.titles.RoleMeta.BOT) { if (botMeta != "bot-marksman" && dev.uem.em.titles.RoleMeta.botBias(botMeta, c) > 0.1) why.add("fits the bot-lane meta") }
+                    if (pos == dev.uem.em.titles.RoleMeta.BOT) { if (botMeta != "bot-marksman" && dev.uem.em.titles.RoleMeta.botBias(botMeta, c, t.id) > 0.1) why.add("fits the bot-lane meta") }
                     else if (dev.uem.em.titles.RoleMeta.fitsMeta(topLane, botMeta, pos, c)) why.add("fits the ${dev.uem.em.titles.RoleMeta.posName(t.id, pos)} meta")
                 }
                 // Earlier games of the series.
