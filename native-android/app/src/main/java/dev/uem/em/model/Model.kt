@@ -180,6 +180,8 @@ class World(
     val crests: MutableMap<Int, String> = HashMap(),
     /** Awards whose performance bonuses are paid (an index into [awards]; -1: start counting now, see mgmt.Clauses). */
     var bonusAwards: Int = -1,
+    /** National squads named two or more years ago, packed per game and year (see SquadArchive; [squads] keeps the last two years). */
+    var squadArchive: MutableList<SquadPack> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

@@ -284,7 +284,7 @@ class SaveStore(private val root: File) {
         var source = ""
         // The previous world's unpacked event details are dropped before the next world is read.
         dev.uem.em.model.CompPacking.clear()
-        dev.uem.em.model.NewsArchive.clear(); dev.uem.em.model.SoloArchive.clear()
+        dev.uem.em.model.NewsArchive.clear(); dev.uem.em.model.SoloArchive.clear(); dev.uem.em.model.SquadArchive.clear()
         for ((name, f) in listOf("save" to file(slot), "unfinished save" to File(root, "$slot.tmp"), "backup" to File(root, "$slot.bak"))) {
             if (!f.exists()) continue
             try { sf = read(f); source = name; break } catch (e: Throwable) { failed.add("$name (${f.name}): ${e.message ?: e.javaClass.simpleName}") }
@@ -316,9 +316,10 @@ class SaveStore(private val root: File) {
         // most of them already while reading); those packed while reading get their end day now.
         dev.uem.em.model.CompPacking.packOld(w)
         dev.uem.em.model.CompPacking.endDays(w)
-        // News and solo queue weeks from two or more seasons ago, packed the same way.
+        // News, solo queue weeks and national squads from two or more seasons ago, packed the same way.
         dev.uem.em.model.NewsArchive.packOld(w)
         dev.uem.em.model.SoloArchive.packOld(w)
+        dev.uem.em.model.SquadArchive.packOld(w)
         dev.uem.em.mgmt.Ambitions.ensure(w)
         // Saves made before empty stages completed on their own: a running event stuck on a stage with nothing to play
         // (an amateur championship of two clubs in two groups) moves on now; no result is changed.

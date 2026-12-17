@@ -553,10 +553,10 @@ object Advance {
             w.news.add(News(w.day, "Season ${w.season} begins", "The ${w.season} calendar is out: three splits, First Stand, MSI and Worlds."))
         }
         step("schedule") { w.rebuildSchedule() }
-        // Events, news and solo queue weeks from two seasons ago are packed from now on; players' lines of the season
+        // Events, news, solo queue weeks and national squads from two seasons ago are packed from now on; players' lines of the season
         // just finished at once (only this season's lines change).
         step("season lines") { dev.uem.em.model.SeasonLines.packAll(w) }
-        step("packing") { dev.uem.em.model.CompPacking.packOld(w); dev.uem.em.model.NewsArchive.packOld(w); dev.uem.em.model.SoloArchive.packOld(w) }
+        step("packing") { dev.uem.em.model.CompPacking.packOld(w); dev.uem.em.model.NewsArchive.packOld(w); dev.uem.em.model.SoloArchive.packOld(w); dev.uem.em.model.SquadArchive.packOld(w) }
         return out
     }
 

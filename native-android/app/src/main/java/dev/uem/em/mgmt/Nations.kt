@@ -480,7 +480,7 @@ object Nations {
         if (!notable) return
         w.squads.add(SquadPick(w.day, team.id, compId, team.titleId, picked.map { it.id }, picked.map { roleOf[it.id] ?: it.mainRole }, notes,
             coaches.map { it.first.id }, coaches.map { it.second }, newIn, dropped, snubs))
-        w.squads.removeAll { it.day < w.day - 730 }
+        // Every squad is kept: years two or more back are packed at the season's end (model.SquadArchive).
         val event = c?.short ?: "the next event"
         val lines = picked.mapIndexed { i, p -> "${p.handle}: ${notes[i]}" } + coaches.map { (s, n) -> "${Staffing.label(s)} ${s.name()}: $n" }
         val changes = if (newIn.isEmpty() && dropped.isEmpty()) "Unchanged from the last squad." else

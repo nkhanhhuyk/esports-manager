@@ -491,14 +491,23 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
 /** The roster of every season: the current one, then each season's roster at its end (and who left during it). */
 @Composable
 private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
-    // National teams: only players of the nationality; day stand-ins from older versions are listed apart.
+    // National teams: only players of the nationality; day stand-ins from older versions are listed apart. All-star
+    // and select squads ("*…") have no nationality.
     val nat = team.nationalOf
-    fun eligible(pid: Int) = nat.isEmpty() || w.players.getOrNull(pid)?.let { nat in it.nats() } == true
+    fun eligible(pid: Int) = nat.isEmpty() || nat.startsWith("*") || w.players.getOrNull(pid)?.let { nat in it.nats() } == true
     // Games for the team by season and the seasons it has lines in: one pass over the players (not one per season).
     val played = remember(team.id, w.season, vm.version / 20) {
         val gp = HashMap<Int, HashMap<Int, Int>>()
         for (i in 0 until w.players.size) w.players[i].stats.forEachHead { s, _, te, g -> if (te == team.id) gp.getOrPut(s) { HashMap() }.merge(i, g, Int::plus) }
         gp
+    }
+    // National teams, all-star and select squads: everyone called up each season, not only the last event's squad
+    // (mgmt.NationalRosters: squads named, each event's roster with its stand-ins, anyone who played).
+    val calls = remember(team.id, w.season, vm.version / 20, w.squads.size, w.squadArchive.size) {
+        if (nat.isEmpty()) emptyMap() else dev.uem.em.mgmt.NationalRosters.bySeason(w, team, played.mapValues { (_, m) -> m.filterValues { it > 0 }.keys }).mapValues { (_, l) -> l.associateBy { it.playerId } }
+    }
+    fun callLine(season: Int, pid: Int): String? = calls[season]?.get(pid)?.let { c ->
+        listOfNotNull(c.named.takeIf { it > 0 }?.let { "named $it×" }, c.events.takeIf { it > 0 }?.let { "$it event${if (it == 1) "" else "s"}" }).joinToString(" · ").ifEmpty { null }
     }
     @Composable fun roster(title: String, ids0: List<Int>, sub: String?, leftDuring: List<Int>, season: Int) = Card(title, right = { if (sub != null) Muted(sub, 11) }) {
         val ids = ids0.filter { eligible(it) }
@@ -519,7 +528,7 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
                 val peak = dev.uem.em.mgmt.Peaks.of(p, season)?.toString()
                     ?: (if (season == w.season) "%.0f".format(p.ca) else dev.uem.em.mgmt.Yearly.rows(p).lastOrNull { it.season == season }?.ca?.let { "≈$it" })
                 Column(horizontalAlignment = Alignment.End) {
-                    Muted("$gp games", 10)
+                    Muted((callLine(season, pid)?.let { "$it · " } ?: "") + "$gp games", 10)
                     if (peak != null) Text("peak CA $peak", color = Ui.text, fontSize = 11.sp)
                 }
             }
@@ -528,12 +537,17 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
         if (old.isNotEmpty()) { Gap(4); PlayerNames(w, old, "Day stand-ins from an older version (not of this nationality; no longer possible): ") { " ${flag(w.players[it].nat)}" } }
     }
     val seasonsOut = w.transfers.filter { it.fromTeam == team.id }.groupBy { it.season }
-    roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, seasonsOut[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster }, w.season)
+    // A national (all-star, select) team's season: its events and placings ("ENC #2 · NC #5").
+    fun eventsLine(s: Int) = dev.uem.em.mgmt.NationalRosters.events(team, s).joinToString(" · ") { h -> (w.comps.getOrNull(h.compId)?.short ?: "event") + if (h.position > 0) " #${h.position}" else "" }.ifBlank { null }
+    if (nat.isEmpty()) roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, seasonsOut[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster }, w.season)
+    else roster("Season ${w.season} (current)", (team.roster.toList() + calls[w.season]?.keys.orEmpty()).distinct(), eventsLine(w.season), emptyList(), w.season)
     // Earlier seasons: the end-of-season snapshot, or (older saves) the players who played for the team that season.
-    val seasons = (team.history.map { it.season } + played.keys).filter { it < w.season }.distinct().sortedDescending()
+    // National teams: everyone called up that season.
+    val seasons = (team.history.map { it.season } + played.keys + calls.keys).filter { it < w.season }.distinct().sortedDescending()
     if (seasons.isEmpty()) Card { Muted("Rosters of the seasons you play appear here from the end of the first season.") }
     for (s in seasons) {
         val h = team.history.lastOrNull { it.season == s }
+        if (nat.isNotEmpty()) { roster("Season $s", calls[s]?.keys?.toList().orEmpty(), eventsLine(s), emptyList(), s); continue }
         val ids = h?.roster?.toList()?.takeIf { it.isNotEmpty() } ?: played[s].orEmpty().filter { it.value > 0 }.keys.toList()
         val left = seasonsOut[s].orEmpty().map { it.playerId }.distinct().filter { it !in ids }
         roster("Season $s", ids, h?.let { hh -> listOfNotNull(w.leagues.getOrNull(hh.leagueId)?.short, if (hh.position > 0) "#${hh.position}" else null).joinToString(" · ").ifBlank { null } }, left, s)
@@ -634,15 +648,14 @@ private fun TeamTransfers(vm: GameVm, w: World, team: Team) {
 /** A national team: the current squad's announcement (or when the next one is named) and earlier squads, with the selectors' reasons. */
 @Composable
 private fun NationalSquads(vm: GameVm, w: World, team: Team) {
-    val all = w.squads.filter { it.teamId == team.id }.reversed()
-    // The squads of one year at a time (the latest first).
-    val years = all.map { Dates.year(it.day) }.distinct()
+    // The squads of one year at a time, the latest first: every year is kept (older years packed, model.SquadArchive).
+    val years = remember(team.id, w.squads.size, w.squadArchive.size) { dev.uem.em.model.SquadArchive.years(w, team.id) }
     var yi by androidx.compose.runtime.saveable.rememberSaveable(team.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     val year = years.getOrNull(yi) ?: years.firstOrNull()
-    val picks = all.filter { Dates.year(it.day) == year }
+    val picks = remember(team.id, year, w.squads.size, w.squadArchive.size) { year?.let { dev.uem.em.model.SquadArchive.of(w, team.id, it).reversed() }.orEmpty() }
     Card("Squad selections") {
         if (team.roster.isEmpty()) Muted("No squad between events: the selectors name one ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before each event this nation plays, and it steps down when the event ends.", 12)
-        if (all.isEmpty()) Muted("No squad named yet.", 12)
+        if (years.isEmpty()) Muted("No squad named yet.", 12)
         if (years.size > 1) Select("Year", years.map { "$it" }, years.indexOf(year)) { yi = it }
         for ((i, sp) in picks.withIndex()) {
             val t = Catalogue.get(sp.titleId)

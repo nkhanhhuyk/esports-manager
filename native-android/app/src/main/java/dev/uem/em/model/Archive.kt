@@ -134,3 +134,65 @@ object SoloArchive {
 
     fun clear() { synchronized(cache) { cache.clear() } }
 }
+
+/** One game's national squad selections of one calendar year (every recorded nation's), packed; [teams] holds each squad's team, in order. */
+@Serializable
+class SquadPack(val titleId: String, val year: Int, val count: Int, val teams: IntArray, val bytes: ByteArray)
+
+/**
+ * National squad selections: this year's and last year's in [World.squads], older years packed per game and year in
+ * [World.squadArchive] (a 2047 career names about 590 squads a year: about 1 MB a year as they are, 60 KB packed).
+ * Nothing is deleted (until 17 Dec 2026 selections older than two years were dropped); pages read every year through
+ * [years], [of] and [all].
+ */
+@OptIn(ExperimentalSerializationApi::class)
+object SquadArchive {
+    private val ser = ListSerializer(SquadPick.serializer())
+    private val cache = object : LinkedHashMap<SquadPack, List<SquadPick>>(4, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<SquadPack, List<SquadPick>>?) = size > 8
+    }
+
+    private fun picks(p: SquadPack): List<SquadPick> {
+        synchronized(cache) { cache[p]?.let { return it } }
+        val list = try { ProtoBuf.decodeFromByteArray(ser, Blob.decompress(p.bytes)) } catch (e: Exception) { emptyList() }
+        synchronized(cache) { cache[p] = list }
+        return list
+    }
+
+    private fun year(sp: SquadPick) = dev.uem.em.core.Dates.year(sp.day)
+
+    /** Years in which this national team named squads (kept or packed), latest first. */
+    fun years(w: World, teamId: Int): List<Int> {
+        val out = java.util.TreeSet<Int>()
+        for (p in w.squadArchive) if (teamId in p.teams) out.add(p.year)
+        for (sp in w.squads) if (sp.teamId == teamId) out.add(year(sp))
+        return out.descendingSet().toList()
+    }
+
+    /** This national team's squads named in [year], in the order they were named. */
+    fun of(w: World, teamId: Int, year: Int): List<SquadPick> {
+        val out = ArrayList<SquadPick>()
+        for (p in w.squadArchive) if (p.year == year && teamId in p.teams) picks(p).filterTo(out) { it.teamId == teamId }
+        for (sp in w.squads) if (sp.teamId == teamId && year(sp) == year) out.add(sp)
+        out.sortBy { it.day }
+        return out
+    }
+
+    /** Every squad this national team named, oldest first. */
+    fun all(w: World, teamId: Int): List<SquadPick> = years(w, teamId).asReversed().flatMap { of(w, teamId, it) }
+
+    /** Moves the squads named two or more years before the season into packs (a season's end, an older save loading). */
+    fun packOld(w: World): Int {
+        val last = w.season - 2
+        val old = w.squads.filter { year(it) <= last }
+        if (old.isEmpty()) return 0
+        val packs = ArrayList(w.squadArchive)
+        for ((key, list) in old.groupBy { it.titleId to year(it) })
+            packs.add(SquadPack(key.first, key.second, list.size, IntArray(list.size) { list[it].teamId }, Blob.compress(ProtoBuf.encodeToByteArray(ser, list))))
+        w.squadArchive = packs
+        w.squads.removeAll { year(it) <= last }
+        return old.size
+    }
+
+    fun clear() { synchronized(cache) { cache.clear() } }
+}
