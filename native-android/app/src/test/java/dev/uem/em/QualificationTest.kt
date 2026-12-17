@@ -58,12 +58,15 @@ class QualificationTest {
         val v26 = w26.comps.drop(firstNew).filter { it.titleId == "valorant" }
         assertTrue(v26.any { it.name.contains("Split") } && v26.all { it.rules == "vct-2026" })
         for ((id, e) in before) assertEquals(e, w.comps[id].entrants)
-        // LoL 2026 handbook: CBLOL sends one team to MSI, the other regions two. Worlds (this game's rule): no MSI winner route; the two regions that did best at MSI get an extra place each.
+        // LoL 2026 handbook: CBLOL sends one team to MSI, the other regions two. Worlds (this game's rule): no MSI winner route;
+        // the region of the First Stand winner and the region of the MSI winner get an extra place each.
         val msi = w.comps.first { it.titleId == "lol" && it.season == w.season && it.defKey == "lol:msi" }
         assertTrue(msi.entrants.any { it.endsWith(":1") } && msi.entrants.count { it.endsWith(":2") } >= 4)
         val worlds = w.comps.first { it.titleId == "lol" && it.season == w.season && it.defKey == "lol:worlds" }
         assertTrue(worlds.entrants.none { it.startsWith("msiwin:") || it.startsWith("msiseed:") })
-        assertEquals(listOf("msiregion:${msi.id}:0", "msiregion:${msi.id}:1"), worlds.entrants.filter { it.startsWith("msiregion:") })
+        val fst = w.comps.first { it.titleId == "lol" && it.season == w.season && it.defKey == "lol:fs" }
+        assertTrue(worlds.entrants.none { it.startsWith("msiregion:") })
+        assertEquals(listOf("winregion:${fst.id}", "winregion:${msi.id}"), worlds.entrants.filter { it.startsWith("winregion:") })
         // CS2 Majors and The International: invitations plus open / regional qualifiers.
         val major = w.comps.first { it.titleId == "cs2" && it.defKey == "cs2:msi" && it.season == w.season }
         assertTrue(major.entrants.any { it.startsWith("invite:") } && major.entrants.any { it.startsWith("qual:") })
@@ -138,6 +141,14 @@ class QualificationTest {
                 val notes = Ecosystem.earned(w, last)
                 for (e in inn) assertTrue("${league.short} $season: ${w.teams[e.teamId].short} has its note", notes[e.teamId].orEmpty().any { (id, _) -> id == wc.id || pis.any { it.id == id } })
                 if (league.id in Season.bonusLeagues(w, wc)) assertTrue("${league.short} $season: the extra seed is labelled", inn.any { it.how.contains("extra seed from") })
+                // The extra places: the regions of the season's First Stand and MSI winners (a region that won both has two).
+                for (r in wc.entrants.filter { it.startsWith("winregion:") }) {
+                    val src = w.comps[r.split(':')[1].toInt()]
+                    assertTrue("$season: an extra place for First Stand's or MSI's winner's region ($r)", src.defKey in setOf("lol:fs", "lol:msi") && src.season == season)
+                    assertTrue("$season: ${src.short}'s winner's region has the extra place", w.teams[src.placements[0]].leagueId in Season.bonusLeagues(w, wc))
+                }
+                val winners = wc.entrants.filter { it.startsWith("winregion:") }.map { w.teams[w.comps[it.split(':')[1].toInt()].placements[0]].leagueId }
+                assertEquals("$season: ${league.short}'s extra places", winners.count { it == league.id }, Season.bonusLeagues(w, wc).count { it == league.id })
                 val total = inn.size + wc.entries.count { it.route.startsWith("msiwin") && it.status == "in" && w.teams[it.teamId].leagueId == league.id }
                 when {
                     total <= 2 -> assertTrue("${league.short} $season: only playoff places", pointsOnly.isEmpty())

@@ -42,6 +42,7 @@ internal fun gameSections(t: TitleDef, g: GameRecord): List<String> = buildList 
     add("Overview")
     if (t.characters.isNotEmpty() && g.lines.any { it.charId.isNotEmpty() }) add("Draft")
     add("Box score")
+    if (t.isMoba && dev.uem.em.sim.Early.has(g)) add("Early game")
     if (t.isMoba) { add("Objectives"); add("Economy") } else add("Rounds & economy")
     if (t.characters.isNotEmpty() && g.lines.any { it.charId.isNotEmpty() }) add("Classes")
     add("Analysis")
@@ -56,6 +57,7 @@ internal fun GameSection(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameR
     when (section) {
         "Draft" -> { DraftCard(vm, w, f, t, g, gi); PicksDetail(vm, w, f, t, g, order) }
         "Box score" -> { BoxScoreCard(vm, w, f, t, g); RatesCard(vm, w, f, t, g, order) }
+        "Early game" -> EarlyGameCard(vm, w, f, t, g)
         "Objectives" -> { ObjectivesCard(w, f, t, g); StructuresCard(vm, w, f, t, g, order); ObjTimeline(w, f, t, g) }
         "Economy" -> MobaEconomy(vm, w, f, t, g, order)
         "Rounds & economy" -> { EconomyCard(vm, w, t, f, g); RatesCard(vm, w, f, t, g, order) }

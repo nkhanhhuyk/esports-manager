@@ -167,6 +167,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
             }
         }
         item {
+            StaffYearsCard(vm, w, s)
             val before = remember(id) { if (s.real) dev.uem.em.mgmt.Careers.of(s.titleId, s.handle.ifEmpty { s.name() }) else emptyList() }
             if (before.isNotEmpty()) Card("Career before the save") { CareerSpells(vm, w, s.titleId, before) }
             Card(if (before.isNotEmpty()) "Career in the save" else "Career") {
@@ -421,7 +422,7 @@ fun CoachLegacy(vm: GameVm, w: World, title: String?, hof: Boolean, filter: Lega
             else -> "No coaches yet."
         })
         else SortTable(rows, listOf(
-            SCol<LegacyFilter.CoachRow>("Coach", 120.dp, false) { r -> Row(verticalAlignment = Alignment.CenterVertically) { flag(r.s.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); androidx.compose.foundation.layout.Spacer(Modifier.width(3.dp)) }; StaffChip(r.s, vm) } },
+            SCol<LegacyFilter.CoachRow>("Coach", 146.dp, false) { r -> Row(verticalAlignment = Alignment.CenterVertically) { flag(r.s.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); androidx.compose.foundation.layout.Spacer(Modifier.width(3.dp)) }; LastJobPic(r.s, 18.dp); androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp)); StaffChip(r.s, vm) } },
             SCol("Title", 52.dp, false) { r -> TitleTag(r.s.titleId) },
             SCol("Titles", 46.dp, key = { it.titles.toDouble() }) { Num("${it.titles}", Ui.gold) },
             // Seasons coaching a club that played in the filter's league / competition (only with one chosen).

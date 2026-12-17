@@ -185,7 +185,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
     val c = w.comps[id]
     val t = Catalogue.get(c.titleId)
     // A league page has a Circuit points tab; switching the year or split keeps the tab open.
-    val tabs = if (c.leagueId >= 0 && c.split > 0) COMP_TABS + "Circuit points" else COMP_TABS
+    val tabs = if (c.leagueId >= 0 && c.split > 0) COMP_TABS + "Circuit points" + "Awards" else COMP_TABS
     var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf((UiDefaults.keepTab.takeIf { it >= 0 }?.also { UiDefaults.keepTab = -1 } ?: UiDefaults.tab).coerceAtMost(tabs.size - 1)) }
     // Stages shown: an event's play-in (its own competition) first, as a separate Play-Ins stage, then the event's stages.
     val playIn = w.comps.firstOrNull { it.season == c.season && c.defKey.isNotEmpty() && it.defKey == c.defKey + ":playin" }
@@ -346,6 +346,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             5 -> item { CompHistory(vm, w, c) }
             6 -> item { RuleChanges(vm, w, c) }
             7 -> item { CircuitPointsTab(vm, w, c) }
+            8 -> item { SplitAwardsTab(vm, w, c) }
             else -> { item { Entrants(vm, w, c) }; item { RaceCard(vm, w, c) }; if (c.tier == CompTier.WORLDS && dev.uem.em.comp.Formats.applies(c.titleId)) item { FormatCard(w, c.titleId) } }
         }
         item { Gap(16) }
@@ -648,7 +649,7 @@ internal fun entrantSummary(c: dev.uem.em.model.Competition): String = c.entrant
     when (it) {
         "league" -> "league teams"; "top", "pseed" -> "qualified from leagues"; "circuit" -> "circuit points"; "invite" -> "invited"
         "rest" -> "best of the rest"; "allstar" -> "all-star squads"; "rivalstar" -> "leagues' select squads"; "rivalcont" -> "continents' select squads"; "qual", "lcq" -> "qualifiers"; "msiwin" -> "mid-season champion"
-        "msiseed", "msiregion" -> "best regions' extra seeds"; "rival" -> "rival leagues' best"; "bottom", "bottomnth" -> "league's last places"; "promo", "promonth" -> "lower leagues' best"
+        "msiseed", "msiregion" -> "best regions' extra seeds"; "winregion" -> "winners' regions' extra seeds"; "rival" -> "rival leagues' best"; "bottom", "bottomnth" -> "league's last places"; "promo", "promonth" -> "lower leagues' best"
         "nation", "nations" -> "national teams"; else -> it
     }
 }

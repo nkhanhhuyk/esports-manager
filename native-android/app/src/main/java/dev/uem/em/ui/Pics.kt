@@ -160,8 +160,8 @@ private fun PaintedPlayerPic(p: Player, size: Dp, round: Boolean) {
 }
 
 /**
- * A team's logo (a flag for national teams); a fictional club's painted mascot emblem in its colours (see [ArtPool]);
- * else a drawn crest in the organisation's colours.
+ * A team's logo (a flag for national teams); a crest made in the crest editor ([Crest]); a fictional club's painted
+ * mascot emblem in its colours (see [ArtPool]); else a drawn crest in the organisation's colours.
  */
 @Composable
 fun TeamPic(t: Team, size: Dp = 28.dp, round: Boolean = false) {
@@ -169,9 +169,12 @@ fun TeamPic(t: Team, size: Dp = 28.dp, round: Boolean = false) {
     val kit = org?.let { TeamColors.of(it) }
     val c1 = kit?.getOrNull(0)?.let { GenArt.parse(it) }
     val c2 = kit?.getOrNull(1)?.let { GenArt.parse(it) }
-    val own: @Composable () -> Unit = { GenTeamLogo(t.orgId * 17 + t.name.hashCode(), size, t.name, t.short, c1, c2) }
+    // A crest made in the crest editor replaces the drawn logo and the painted emblem (not a real logo or a picture link).
+    val spec = if (t.nationalOf.isEmpty()) Sheets.world?.crests?.get(t.orgId) else null
+    val crest = remember(spec) { Crest.parse(spec) }
+    val own: @Composable () -> Unit = { if (crest != null) CrestLogo(crest, size, t.name) else GenTeamLogo(t.orgId * 17 + t.name.hashCode(), size, t.name, t.short, c1, c2) }
     val logo = remember(org?.id, org?.name, org?.real, t.nationalOf, t.real) { if (t.nationalOf.isEmpty() && !t.real) ArtPool.logo(org) else null }
-    Pic(Pics.team(t), t.short, size, round, fallback = { if (logo != null) OrgEmblem(logo, size, c1, c2, own) else own() })
+    Pic(Pics.team(t), t.short, size, round, fallback = { if (logo != null && crest == null) OrgEmblem(logo, size, c1, c2, own) else own() })
 }
 
 /** A fictional organisation's painted emblem in its two colours. */

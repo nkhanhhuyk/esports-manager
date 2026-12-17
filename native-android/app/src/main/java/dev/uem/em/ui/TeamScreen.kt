@@ -84,6 +84,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
             FlowRow(Modifier.padding(horizontal = 12.dp)) {
                 FollowButton(vm, w, team)
                 Pill("Edit") { editing = true }
+                if (team.nationalOf.isEmpty() && Pics.team(team) == null) Pill("Crest") { vm.go(Screen.Crest(org.id)) }
                 if (w.isUserTeam(id)) Pill("Squad & tactics") { vm.tab(Screen.Squad) }
                 if (team.nationalOf.isEmpty()) Pill("Road to the next events") { vm.go(Screen.Road(id)) }
                 team.leagueId.takeIf { it >= 0 }?.let { lid -> w.comps.lastOrNull { it.leagueId == lid && it.season == w.season && it.status > 0 }?.let { c -> Pill("League table") { vm.go(Screen.Comp(c.id)) } } }
@@ -164,7 +165,7 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
         KV("Nationalities", roster.map { it.nat }.distinct().joinToString(" ") { flag(it).ifEmpty { it } })
         KV("Starting five average CA", team.lineup.filter { it >= 0 }.map { w.players[it].ca }.average().takeIf { !it.isNaN() }?.let { "%.1f".format(it) } ?: "—")
         KV("Bench", "${roster.count { it.id !in team.lineup }} players")
-        roster.filter { it.callUpFrom >= 0 }.takeIf { it.isNotEmpty() }?.let { up -> KV("Called up from the academy", up.joinToString { p -> p.handle + (w.players.getOrNull(p.callUpFor)?.let { " (for ${it.handle})" } ?: "") }) }
+        roster.filter { it.callUpFrom >= 0 }.takeIf { it.isNotEmpty() }?.let { up -> KV("Called up from the academy") { PlayerNames(w, up.map { it.id }, color = Ui.text, size = 13.sp) { pid -> w.players.getOrNull(w.players[pid].callUpFor)?.let { " (for ${it.handle})" } ?: "" } } }
         KV("Injured", "${roster.count { it.injuryUntil > w.day }}")
         KV("Contracts ending this season", "${roster.count { it.contractEnd <= w.season }}")
         KV("Scrims per week", "${team.scrims}")
@@ -225,6 +226,7 @@ private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
             SCol("MVP", 38.dp, key = { it.second.mvps.toDouble() }) { Num("${it.second.mvps}") },
             initialSort = 3, onRow = { vm.go(Screen.Player(it.first.id)) })
     }
+    TeamEarlyCard(vm, w, team, t, season)
     val comps = w.comps.filter { it.season == season && team.id in it.teamIds }.sortedBy { it.startDay }
     if (comps.isNotEmpty()) Card("By competition") {
         for (c in comps) {
@@ -336,8 +338,9 @@ fun OrgScreen(vm: GameVm, w: World, id: Int) {
                 if (first != null) TeamPic(w.teams[first], 60.dp) else {
                     val kit = TeamColors.of(org)
                     val c1 = GenArt.parse(kit[0]); val c2 = GenArt.parse(kit[1])
-                    val own: @Composable () -> Unit = { GenTeamLogo(id * 17 + org.name.hashCode(), 60.dp, org.name, org.short, c1, c2) }
-                    ArtPool.logo(org)?.let { OrgEmblem(it, 60.dp, c1, c2, own) } ?: own()
+                    val mine = Crest.saved(w, id)
+                    val own: @Composable () -> Unit = { if (mine != null) CrestLogo(mine, 60.dp, org.name) else GenTeamLogo(id * 17 + org.name.hashCode(), 60.dp, org.name, org.short, c1, c2) }
+                    if (mine == null) ArtPool.logo(org)?.let { OrgEmblem(it, 60.dp, c1, c2, own) } ?: own() else own()
                 }
                 HGap(12)
                 Column(Modifier.weight(1f)) {
@@ -346,6 +349,7 @@ fun OrgScreen(vm: GameVm, w: World, id: Int) {
                     FlowRow { for (tid in org.teams) if (w.teams[tid].active) TitleTag(w.teams[tid].titleId) }
                 }
             }
+            if (Crest.editable(org, w)) FlowRow(Modifier.padding(horizontal = 12.dp)) { Pill("Crest") { vm.go(Screen.Crest(id)) } }
         }
         item { OrgDetails(vm, w, id, -1); Gap(16) }
     }
@@ -413,7 +417,7 @@ private fun TeamRegistration(vm: GameVm, w: World, team: Team, t: TitleDef) {
                 Muted("Amendments used: ${reg.amendments} of 2", 11)
                 FlowRow { for (pid in reg.players) Pill(w.players[pid].handle + if (pid !in team.roster) " (left)" else "") { vm.go(Screen.Player(pid)) } }
                 val missing = team.roster.filter { it !in reg.players }
-                if (missing.isNotEmpty()) Muted("Not registered: ${missing.joinToString { w.players[it].handle }}", 11)
+                if (missing.isNotEmpty()) PlayerNames(w, missing, "Not registered: ")
             }
         }
     }
@@ -464,16 +468,17 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
             val cap = dev.uem.em.mgmt.Imports.cap(w, team)
             val counted = dev.uem.em.mgmt.Imports.onRoster(w, team)
             KV("Imports", "${imports.size} on the roster${if (counted > imports.size) " + ${counted - imports.size} out on loan" else ""}${if (cap >= 0) " (limit $cap)" else ""} · league rule: ${dev.uem.em.mgmt.Imports.ruleText(w, team)}")
-            if (imports.isNotEmpty()) Muted("Imports: " + imports.joinToString { w.players[it].handle }, 11)
+            if (imports.isNotEmpty()) PlayerNames(w, imports, "Imports: ")
             if (dev.uem.em.mgmt.Imports.inGrace(w, team)) {
                 val o = dev.uem.em.mgmt.Imports.outlook(w, team)
                 Muted("Over the limit: a season of grace until the end of ${team.importGrace}. All the imports can play until then, but none can be signed or renewed; " +
                     "any still over the limit when ${team.importGrace + 1} begins are released by the league (the substitutes first, then the weakest)" +
-                    (if (o == null || o.released.isEmpty()) ". Contracts ending bring the roster within it." else ". As things stand: " + o.released.joinToString { it.handle } + "."), 11)
+                    (if (o == null || o.released.isEmpty()) ". Contracts ending bring the roster within it." else "."), 11)
+                if (o != null && o.released.isNotEmpty()) PlayerNames(w, o.released.map { it.id }, "As things stand: ", tail = ".")
             } else if (cap >= 0 && counted > cap) Muted("Over the limit: no import can be signed or renewed, and only $cap can play in a lineup until the club's season of grace begins (within a week).", 11)
             dev.uem.em.mgmt.SalaryCap.rules(w, team.leagueId, w.season)?.importsNext?.takeIf { it != -2 }?.let { Muted("Announced for ${w.season + 1}: ${dev.uem.em.mgmt.Imports.capText(it)}${if (it >= 0) " (substitutes included)" else ""}.", 11) }
             val waiting = team.roster.filter { w.players[it].visaUntil > w.day }
-            if (waiting.isNotEmpty()) Muted("Waiting for a work visa: " + waiting.joinToString { "${w.players[it].handle} (until ${Dates.short(w.players[it].visaUntil)})" }, 11)
+            if (waiting.isNotEmpty()) PlayerNames(w, waiting, "Waiting for a work visa: ") { " (until ${Dates.short(w.players[it].visaUntil)})" }
             if (w.role == "commissioner") Row(verticalAlignment = Alignment.CenterVertically) {
                 Muted("Commissioner: imports allowed on a roster ", 11)
                 for (v in dev.uem.em.mgmt.Imports.STEPS) Pill(if (v < 0) "no limit" else "$v") { dev.uem.em.mgmt.Imports.setByCommissioner(w, team.leagueId, v); vm.edit() }
@@ -519,8 +524,8 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
                 }
             }
         }
-        if (leftDuring.isNotEmpty()) { Gap(4); Muted("Left during the season: " + leftDuring.joinToString { w.players[it].handle }, 11) }
-        if (old.isNotEmpty()) { Gap(4); Muted("Day stand-ins from an older version (not of this nationality; no longer possible): " + old.joinToString { "${w.players[it].handle} ${flag(w.players[it].nat)}" }, 11) }
+        if (leftDuring.isNotEmpty()) { Gap(4); PlayerNames(w, leftDuring, "Left during the season: ") }
+        if (old.isNotEmpty()) { Gap(4); PlayerNames(w, old, "Day stand-ins from an older version (not of this nationality; no longer possible): ") { " ${flag(w.players[it].nat)}" } }
     }
     val seasonsOut = w.transfers.filter { it.fromTeam == team.id }.groupBy { it.season }
     roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, seasonsOut[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster }, w.season)
@@ -668,7 +673,9 @@ private fun NationalSquads(vm: GameVm, w: World, team: Team) {
         if (past.isNotEmpty()) {
             Gap(6)
             Text("Squads that played", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            for (h in past.filter { year == null || it.season == year || w.comps.getOrNull(it.compId)?.season == year }.take(8)) Muted("${w.comps.getOrNull(h.compId)?.short ?: h.season.toString()}: ${if (h.position > 0) "${h.position}. · " else ""}${h.w}-${h.l} · " + h.roster.joinToString { w.players[it].handle }, 11)
+            // Each name opens the player (by id: a handle like "ON", "13" or "Viper" would not link as free text).
+            for (h in past.filter { year == null || it.season == year || w.comps.getOrNull(it.compId)?.season == year }.take(8))
+                PlayerNames(w, h.roster.asList(), "${w.comps.getOrNull(h.compId)?.short ?: h.season.toString()}: ${if (h.position > 0) "${h.position}. · " else ""}${h.w}-${h.l} · ")
         }
     }
 }

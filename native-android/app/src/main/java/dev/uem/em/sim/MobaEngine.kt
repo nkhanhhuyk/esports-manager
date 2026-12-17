@@ -12,7 +12,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** One simulated game's outcome. Team index 0/1 is the series' team order. */
-class GameOutcome(val winner: Int, val duration: Int, val score: IntArray, val book: StatBook, val econ: IntArray = IntArray(0), val objs: IntArray = IntArray(0))
+class GameOutcome(val winner: Int, val duration: Int, val score: IntArray, val book: StatBook, val econ: IntArray = IntArray(0), val objs: IntArray = IntArray(0),
+    /** MOBAs: the early-game numbers, map sides (see [Early]). */
+    val early: IntArray = IntArray(0))
 
 /**
  * Positional, ability-aware MOBA simulation on the title's real map (1-second ticks).
@@ -90,6 +92,23 @@ object MobaEngine {
     @JvmField var MAP_CAP = System.getenv("UEM_MAPZ_CAP")?.toFloatOrNull() ?: 0.6f
     /** The shape of [MAP_PRESSURE] (1: in step with the lead; 0.5, the square root: small leads count for more). */
     @JvmField var MAP_EXP = System.getenv("UEM_MAPZ_EXP")?.toFloatOrNull() ?: 0.5f
+    /**
+     * Map control from towers (17 Dec 2026): each lane tower a team has lost more than the enemy counts for [MAP_PRESSURE]
+     * as this much gold behind (the larger of the two counts). With the outer towers gone the enemy's waves and vision
+     * reach deeper, so the team farms nearer its base, in sight of the enemy. Gold alone left the losers of close games
+     * in Honor of Kings and Wild Rift about 10% ahead in creep score: they cleared the waves the winners pushed into
+     * their half while the winners took the towers and objectives. 0: off; below 0: by game ([TOWER_BY_TITLE]).
+     */
+    @JvmField var MAP_TOWER = System.getenv("UEM_MAPZ_TOWER")?.toFloatOrNull() ?: -1f
+    /**
+     * [MAP_TOWER] by game when it is below 0 (the default): only the mobile MOBAs whose close games needed it. Measured
+     * 17 Dec 2026 (FarmDiagTest, 200 games a step; the creep score of the winners of the closest third against the
+     * losers'): Honor of Kings -10% at 0, -3% at 0.1, +1% at 0.16, -1% at 0.2; Wild Rift -10%, -5%, -5%, -4%. The middle
+     * and most one-sided thirds stayed about +10% and +30%. Wild Rift's last few percent are the waves the losers clear
+     * in their own half while the winners take objectives, as in real close games.
+     */
+    val TOWER_BY_TITLE = mapOf("hok" to 0.16f, "wildrift" to 0.2f)
+    fun towerWeight(titleId: String) = if (MAP_TOWER >= 0f) MAP_TOWER else TOWER_BY_TITLE[titleId] ?: 0f
     /** Wave catching (the team ahead): also while the team takes an objective, not only while it sieges. */
     @JvmField var CATCH_OBJ = System.getenv("UEM_CATCH_OBJ") != "0"
     /** How far into the enemy half (share of the lane) a side wave may be and still be caught. */
@@ -616,6 +635,16 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     val executeUntil = IntArray(2)
     val kills = IntArray(2)
     val teamGold = FloatArray(2)
+    /** Lane towers each side has lost (map control, [MobaEngine.MAP_TOWER]). */
+    val towersLost = IntArray(2)
+    val towerWeight = MobaEngine.towerWeight(t.id)
+    /** Early-game numbers (see [Early]): every hero at the two marks (by hero index), and the game's firsts. */
+    val marks = Early.marks(t.id)
+    var markIdx = 0
+    val markVals = IntArray(10 * Early.PER) { -1 }
+    var fbTeam = -1; var fbAt = -1; var fbKiller = -1; var fbVictim = -1
+    var ftTeam = -1; var ftAt = -1
+    var foTeam = -1; var foAt = -1; var foCode = -1
     val sideBuff = floatArrayOf(1f, 1f)
     /** How sharp each team plays this minute (communication, focus): variance that lets games turn. */
     val teamForm = floatArrayOf(1f, 1f)
@@ -974,6 +1003,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             }
         }
         kills[ks]++
+        if (fbTeam < 0) { fbTeam = ks; fbAt = now; fbVictim = v.gi; fbKiller = (killer ?: assisters.maxByOrNull { v.dmgBy[it.gi] })?.gi ?: -1 }
         if (killer == null) { // finished by a tower or monster after enemy heroes hurt him: the best assister scores
             val credit = assisters.maxByOrNull { v.dmgBy[it.gi] }
             if (credit != null) { assisters.remove(credit); mask = mask and (1 shl credit.idx).inv(); dieCredit(v, credit, assisters, mask, ks); return }
@@ -1224,6 +1254,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             tickStructures(); lap(5)
             tickObjectives(); lap(6)
             trackFights(); lap(7)
+            if (markIdx < 2 && now >= marks[markIdx] * 60) { markEarly(markIdx); markIdx++ }
             if (now % MobaEngine.SAMPLE_STEP == 0) sample()
             MobaEngine.debug?.let { d -> if (now % 60 == 0) d("${now / 60}' plan ${plan.toList()} lane ${planLane.toList()} obj ${planObj.toList()} | " + heroes.joinToString(" ") { h ->
                 "${h.side}${h.pc.roleId.take(3)}@${h.x.toInt()},${h.y.toInt()} t${h.task} hp${(h.hpPct() * 100).toInt()} L${h.level} i${h.items} m${h.mana.toInt()}${if (!h.alive(now)) " DEAD" else ""}" }) }
@@ -1247,7 +1278,30 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         }
         ev(Ev(now, "end", winner))
         ev?.sortBy { it.t }
-        return GameOutcome(winner, now, intArrayOf(kills[0], kills[1]), book, objs = objTakes.toIntArray())
+        return GameOutcome(winner, now, intArrayOf(kills[0], kills[1]), book, objs = objTakes.toIntArray(), early = earlyRecord())
+    }
+
+    /** Every hero's gold, creep score and exact level at early mark [m] (0 or 1). */
+    fun markEarly(m: Int) {
+        for (h in heroes) {
+            val o = h.gi * Early.PER + m * 3
+            markVals[o] = (h.earned * goldShow).roundToInt()
+            markVals[o + 1] = book.value(h.pc.p.id, CS).roundToInt()
+            markVals[o + 2] = (10 * (1 + (R.cap - 1) * Math.pow(min(1.0, h.xp / R.showMin), 0.72)).coerceIn(1.0, R.cap.toDouble())).roundToInt()
+        }
+    }
+
+    /** The early-game numbers in box-score line order (see [Early]). */
+    fun earlyRecord(): IntArray {
+        val lines = book.lines
+        val out = IntArray(Early.HEAD + Early.PER * lines.size) { -1 }
+        out[0] = Early.VERSION; out[Early.H_MA] = marks[0] * 60; out[Early.H_MB] = marks[1] * 60
+        fun line(gi: Int): Int { if (gi < 0) return -1; val pid = heroes.firstOrNull { it.gi == gi }?.pc?.p?.id ?: return -1; return lines.indexOfFirst { it.playerId == pid } }
+        out[Early.H_FB] = fbTeam; out[Early.H_FBK] = line(fbKiller); out[Early.H_FBV] = line(fbVictim); out[Early.H_FBT] = fbAt
+        out[Early.H_FT] = ftTeam; out[Early.H_FTT] = ftAt
+        out[Early.H_FO] = foTeam; out[Early.H_FOT] = foAt; out[Early.H_FOC] = foCode
+        for (h in heroes) { val li = line(h.gi); if (li >= 0) for (k in 0 until Early.PER) out[Early.HEAD + Early.PER * li + k] = markVals[h.gi * Early.PER + k] }
+        return out
     }
 
     // ------------------------------------------------------------------------------ minion waves
@@ -1357,7 +1411,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         // and gives up part of its last hits (the minions die to its own minions and towers).
         var held = 1f
         if (share > 0 && MobaEngine.MAP_PRESSURE > 0f && now / 60.0 >= cfg.laneEnd) {
-            val behind = teamGold[1 - farmer] / max(1f, teamGold[farmer]) - 1f
+            val gold = teamGold[1 - farmer] / max(1f, teamGold[farmer]) - 1f
+            // Towers lost beyond the enemy's count as gold behind too ([MobaEngine.MAP_TOWER]).
+            val behind = max(gold, (towersLost[farmer] - towersLost[1 - farmer]) * towerWeight)
             if (behind > 0f) held = 1f - MobaEngine.MAP_PRESSURE * Math.pow(behind.coerceAtMost(MobaEngine.MAP_CAP).toDouble(), MobaEngine.MAP_EXP.toDouble()).toFloat()
         }
         for (h in bySide[farmer]) {
@@ -1439,6 +1495,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val mod = (patch?.objValue(o.o.id) ?: 1.0).toFloat()
         objKills[o.o.id] = (objKills[o.o.id] ?: 0) + 1
         objTakes.add((if (o.kind != null) kindCode(o.kind) else 500 + o.idx) * 2 + side)
+        // The first neutral objective (a monster: Dota's Wisdom Runes are captured, not slain).
+        if (foTeam < 0 && o.o.kind != "xp") { foTeam = side; foAt = now; foCode = objTakes.last() / 2 }
         if (kindsOf(o.o.id).isNotEmpty()) { takeKinds(o, side, taker, mod); return }
         val v = (o.o.value * mod).toFloat()
         val team = bySide[side]
@@ -1567,6 +1625,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     fun destroy(st: Struct, side: Int, h: Hero?) {
         if (st.dead) return
         st.dead = true; st.deadAt = now; st.hp = 0f
+        if (st.s.kind == "tower" && st.s.lane != null) { towersLost[st.s.team]++; if (ftTeam < 0) { ftTeam = side; ftAt = now } }
         refreshActive()
         val near = bySide[side].filter { it.alive(now) && hypot(it.x - st.s.x, it.y - st.s.y) < 80f }
         // The structure counts for one player: the last hero to hit it, else the closest.

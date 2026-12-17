@@ -156,7 +156,7 @@ fun QualificationCard(vm: GameVm, w: World, c: Competition) {
             for (i in inv.sortedBy { it.rank }) Muted("${dev.uem.em.core.ordinal(i.rank)} ${w.teams[i.teamId].name}: ${i.status} (${Dates.short(i.day)})", 11)
         }
         // Where this event's places lead.
-        val next = w.comps.filter { o -> o.season == c.season && o.entrants.any { r -> r.split(':').getOrNull(1) == c.id.toString() && r.split(':')[0] in setOf("top", "qual", "promo", "bottom", "msiwin", "msiseed") } }
+        val next = w.comps.filter { o -> o.season == c.season && o.entrants.any { r -> r.split(':').getOrNull(1) == c.id.toString() && r.split(':')[0] in setOf("top", "qual", "promo", "bottom", "msiwin", "msiseed", "msiregion", "winregion") } }
         if (next.isNotEmpty()) {
             Gap(6)
             Text("Places lead to", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)

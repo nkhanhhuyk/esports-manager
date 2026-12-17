@@ -50,13 +50,16 @@ object Economy {
 
     fun regionOfPlayer(w: World, p: Player) = if (p.teamId >= 0) w.teams[p.teamId].region else GameData.regionOf(p.nat)
 
-    fun marketValue(w: World, p: Player): Double {
-        if (p.retired) return 0.0
+    fun marketValue(w: World, p: Player): Double =
+        if (p.retired) 0.0 else valueWith(w, p, regionOfPlayer(w, p), if (p.teamId >= 0) max(0, p.contractEnd - w.season) else -1)
+
+    /** The value with [yearsLeft] seasons after this one left on a contract (-1: a free agent), at a club in [region]. */
+    fun valueWith(w: World, p: Player, region: String, yearsLeft: Int): Double {
         val age = Dates.ageAt(p.birth, w.day)
-        val sal = expectedSalary(p, region = regionOfPlayer(w, p))
+        val sal = expectedSalary(p, region = region)
         val head = max(0.0, p.pa - p.ca)
         val youth = if (age <= 21) 1 + head / 12 else if (age <= 25) 1 + head / 25 else max(0.35, 1 - (age - 25) * 0.08)
-        val contract = if (p.teamId >= 0) 0.6 + minOf(1.4, (max(0, p.contractEnd - w.season) + 0.5) * 0.45) else 0.25
+        val contract = if (yearsLeft >= 0) 0.6 + minOf(1.4, (yearsLeft + 0.5) * 0.45) else 0.25
         return (sal * 1.4 * youth * contract / 1000).roundToInt() * 1000.0
     }
 

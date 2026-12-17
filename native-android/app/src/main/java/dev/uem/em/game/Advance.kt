@@ -375,7 +375,7 @@ object Advance {
         f.mvp = o.mvp
         val nStats = t.stats.size
         c.unpackStats()
-        for (g in o.record.games) for (l in g.lines) {
+        for (g in o.record.games) for ((li, l) in g.lines.withIndex()) {
             val p = w.players[l.playerId]
             val tid = teamIds[l.team]
             val won = l.team == g.winner
@@ -384,6 +384,8 @@ object Advance {
             if (won) sl.w++ else sl.l++
             sl.ratingSum += l.rating
             for (i in 0 until nStats) sl.s[i] += l.s[i]
+            // Early-game and objective totals after the game's statistics (MOBAs, see sim.Early).
+            if (t.isMoba) sl.s = dev.uem.em.sim.Early.add(t, g, li, sl.s)
             // The competition's totals and the stage's own (stage MVPs, the stats range).
             for (cs in listOf(c.pstats.getOrPut(p.id) { CompStats(tid, v = DoubleArray(nStats)) }, c.stageStats.getOrPut(f.stageIdx * dev.uem.em.model.STAGE_KEY + p.id) { CompStats(tid, v = DoubleArray(nStats)) })) {
                 cs.gp++
@@ -391,6 +393,7 @@ object Advance {
                 cs.r += l.rating
                 cs.teamId = tid
                 for (i in 0 until nStats) cs.v[i] += l.s[i]
+                if (t.isMoba) cs.v = dev.uem.em.sim.Early.add(t, g, li, cs.v)
             }
             // Learning by playing.
             val learn = 0.5 + p.attrs[Attrs.LEARNING] / 100

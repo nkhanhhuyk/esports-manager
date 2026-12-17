@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import dev.uem.em.core.Dates
 import dev.uem.em.core.formatMoney
 import dev.uem.em.mgmt.Career
+import dev.uem.em.mgmt.Clauses
 import dev.uem.em.mgmt.Development
 import dev.uem.em.mgmt.Economy
 import dev.uem.em.mgmt.Market
@@ -362,6 +363,8 @@ fun MarketScreen(vm: GameVm, w: World) {
                     SCol("Value", 64.dp, key = { Economy.marketValue(w, it) }) { p -> Num(formatMoney(Economy.marketValue(w, p))) },
                     SCol("Salary", 64.dp, key = { it.salary }) { p -> Num(if (p.teamId >= 0) formatMoney(p.salary) else "—", Ui.muted) },
                     SCol("Until", 42.dp, key = { it.contractEnd.toDouble() }) { p -> Num(if (p.teamId >= 0) "${p.contractEnd}" else "—", Ui.muted) },
+                    // Release clause: any club may pay it in a window (Clauses).
+                    SCol("Clause", 64.dp, key = { if (it.teamId >= 0) it.buyout else 0.0 }) { p -> Num(if (p.teamId >= 0 && p.buyout > 0) formatMoney(p.buyout) else "—", if (p.teamId >= 0 && p.buyout > 0) Ui.gold else Ui.muted) },
                     SCol("Status", 80.dp, false) { p ->
                         val bid = w.offers.lastOrNull { it.playerId == p.id && w.isUserTeam(it.fromTeam) }
                         Text(when { bid != null -> "bid ${bid.status}"; p.listed -> "listed"; p.teamId < 0 -> "free agent"; p.contractEnd <= w.season -> "expiring"; else -> "" }, color = if (bid != null) Ui.accent else Ui.muted, fontSize = 11.sp)
@@ -427,6 +430,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
     Card("Actions") {
         if (own) {
             Muted("Contract: ${formatMoney(p.salary)} per season until ${p.contractEnd} · value ${formatMoney(Economy.marketValue(w, p))}${if (p.listed) " · transfer listed" else ""}")
+            Clauses.describe(p) { formatMoney(it) }.takeIf { it.isNotEmpty() }?.let { Muted(it.replaceFirstChar { c -> c.uppercase() }, 11) }
             Row {
                 if (canC) Btn("Renew") { dialog = "renew" }
                 if (canT) Ghost(if (p.listed) "Unlist" else "Transfer list") { p.listed = !p.listed; vm.edit() }
@@ -466,26 +470,28 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
                 if (acad != null && Academies.canSign(w, p)) Ghost("Sign to ${acad.short} (youth deal)") { vm.toast = Academies.userSign(w, p, acad).text; vm.edit() }
             }
         } else if (accepted != null) {
-            Muted("${w.teams[p.teamId].name} accepted ${formatMoney(accepted.fee)}. Agree personal terms (asks about ${formatMoney(Market.asking(w, myTeam, p))}).")
+            Muted("${w.teams[p.teamId].name} accepted ${formatMoney(accepted.fee)}${if (accepted.kind == "clause") " (the release clause)" else ""}. Agree personal terms (asks about ${formatMoney(Market.asking(w, myTeam, p))}).")
             Btn("Agree terms") { dialog = "terms" }
         } else {
             Muted("${w.teams[p.teamId].name} · value ${formatMoney(Economy.marketValue(w, p))} · ${Market.windowLabel(w)}${if (p.loanFrom >= 0) " · on loan from ${w.teams[p.loanFrom].short}" else ""}")
+            Clauses.describe(p) { formatMoney(it) }.takeIf { it.isNotEmpty() }?.let { Muted(it.replaceFirstChar { c -> c.uppercase() }, 11) }
             Row {
                 Btn("Make a bid") { dialog = "bid" }
                 Ghost("Propose trade") { dialog = "trade" }
                 if (p.contractEnd == w.season && Dates.month(w.day) >= 9) Ghost("Pre-contract") { dialog = "pre" }
             }
+            if (p.buyout > 0 && p.loanFrom < 0) Ghost("Pay release clause (${formatMoney(p.buyout)})", Ui.gold) { dialog = "clause" }
         }
     }
     when (dialog) {
-        "sign", "renew", "terms" -> MoneyDialog(
+        "sign", "renew", "terms" -> ContractDialog(w, p, myTeam,
             title = if (dialog == "terms") "Personal terms: ${p.handle}" else if (dialog == "renew") "Extend ${p.handle}" else "Sign ${p.handle}",
-            label = "Salary per season", start = Market.asking(w, myTeam, p), withYears = true,
+            afterTransfer = dialog == "terms",
             onCancel = { dialog = null },
-        ) { money, years ->
+        ) { money, years, terms ->
             val r = when (dialog) {
-                "terms" -> Market.completeTransfer(w, accepted!!, money, years)
-                else -> Market.offerContract(w, p.id, myTeam.id, money, years)
+                "terms" -> Market.completeTransfer(w, accepted!!, money, years, terms)
+                else -> Market.offerContract(w, p.id, myTeam.id, money, years, terms)
             }
             vm.toast = r.text
             dialog = null
@@ -517,10 +523,60 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
                 }
             }, confirmButton = { Ghost("Propose") { if (pick >= 0) vm.toast = dev.uem.em.mgmt.Deals.trade(w, pick, p.id, cash).text; dialog = null; vm.edit() } }, dismissButton = { Ghost("Cancel") { dialog = null } })
         }
+        "clause" -> AlertDialog(onDismissRequest = { dialog = null }, title = { Text("Pay ${p.handle}'s release clause?") },
+            text = { Text("${formatMoney(p.buyout)} to ${w.teams.getOrNull(p.teamId)?.name ?: "their club"}, who cannot refuse. ${p.handle} must still agree personal terms; the fee is paid when they sign.") },
+            confirmButton = { Ghost("Pay the clause", Ui.gold) { vm.toast = Market.payClause(w, p.id, myTeam.id).text; dialog = null; vm.edit() } }, dismissButton = { Ghost("Cancel") { dialog = null } })
         "release" -> AlertDialog(onDismissRequest = { dialog = null }, title = { Text("Release ${p.handle}?") },
             text = { Text("You pay half of the remaining contract (${formatMoney(p.salary * (maxOf(0, p.contractEnd - w.season) + 0.5) * 0.5)}).") },
             confirmButton = { Ghost("Release", Ui.loss) { vm.toast = Market.release(w, p.id).text; dialog = null; vm.edit() } }, dismissButton = { Ghost("Cancel") { dialog = null } })
     }
+}
+
+/**
+ * A contract offer with its clauses (mgmt.Clauses): salary, length, signing bonus, performance bonus and an optional
+ * release clause, with what the package is worth to the player against what they ask. [afterTransfer]: personal terms
+ * after an agreed fee (the player expects no signing bonus then).
+ */
+@Composable
+private fun ContractDialog(w: World, p: Player, team: Team, title: String, afterTransfer: Boolean, onCancel: () -> Unit, onOk: (Double, Int, Clauses.Terms) -> Unit) {
+    val ask = Market.asking(w, team, p)
+    var factor by remember { mutableDoubleStateOf(1.0) }
+    var years by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(2) }
+    var signShare by remember { mutableDoubleStateOf(if (afterTransfer) 0.0 else Clauses.USUAL_SIGNING) }
+    var perfShare by remember { mutableDoubleStateOf(0.0) }
+    var clauseOn by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var clauseX by remember { mutableDoubleStateOf(2.5) }
+    val salary = (ask * factor / 1000).roundToInt() * 1000.0
+    val value = Clauses.valueSigned(w, p, team, years)
+    val terms = Clauses.Terms(
+        signing = (salary * signShare / 500).roundToInt() * 500.0,
+        perf = (salary * perfShare / 500).roundToInt() * 500.0,
+        buyout = if (clauseOn) (value * clauseX / 10000).roundToInt().coerceAtLeast(1) * 10000.0 else 0.0,
+    )
+    val worth = salary + Clauses.extraPerSeason(salary, years, terms, if (afterTransfer) 0.0 else salary * Clauses.USUAL_SIGNING)
+    val discount = Clauses.clauseDiscount(w, p, value, terms.buyout)
+    AlertDialog(onDismissRequest = onCancel, title = { Text(title) }, text = {
+        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            Text("Salary per season: ${formatMoney(salary)}", color = Ui.text)
+            Slider(value = factor.toFloat(), onValueChange = { factor = it.toDouble() }, valueRange = 0.6f..1.8f)
+            Text("Length: $years season${if (years > 1) "s" else ""}", color = Ui.text)
+            Slider(value = years.toFloat(), onValueChange = { years = it.roundToInt() }, valueRange = 1f..4f, steps = 2)
+            Text("Signing bonus (paid now): ${if (terms.signing > 0) formatMoney(terms.signing) else "none"}", color = Ui.text)
+            Slider(value = signShare.toFloat(), onValueChange = { signShare = it.toDouble() }, valueRange = 0f..1f)
+            Text("Performance bonus per trophy or award: ${if (terms.perf > 0) formatMoney(terms.perf) else "none"}", color = Ui.text)
+            Slider(value = perfShare.toFloat(), onValueChange = { perfShare = it.toDouble() }, valueRange = 0f..0.3f)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(clauseOn, { clauseOn = it })
+                Text(if (clauseOn) "Release clause: ${formatMoney(terms.buyout)}" else "Release clause: none", color = Ui.text)
+            }
+            if (clauseOn) {
+                Slider(value = clauseX.toFloat(), onValueChange = { clauseX = it.toDouble() }, valueRange = 1f..5f)
+                Muted("%.1f × the value once signed (${formatMoney(value)}). Any club may pay it in a transfer window once ${p.handle} has spent a season with you.".format(clauseX), 11)
+            }
+            Gap(6)
+            Muted("Worth about ${formatMoney(worth)} a season to ${p.handle}, who asks about ${formatMoney(ask)}${if (discount > 0) " (a low clause takes about ${(discount * 100).roundToInt()}% off)" else ""}.", 12)
+        }
+    }, confirmButton = { Ghost("Offer") { onOk(salary, years, terms) } }, dismissButton = { Ghost("Cancel") { onCancel() } })
 }
 
 @Composable
@@ -930,7 +986,7 @@ private fun AcademyCard(vm: GameVm, w: World, team: Team) {
     } else if (academy != null) {
         Card("Academy · ${academy.name}") {
             val best = Academies.prospects(w, academy, null).take(3)
-            Muted("${league(academy)} · ${academy.roster.size} players · best prospects: " + best.joinToString { "${it.handle} (${Catalogue.get(it.titleId).role(it.mainRole).short}, %.0f, age ${Dates.ageAt(it.birth, w.day)})".format(it.ca) }, 12)
+            PlayerNames(w, best.map { it.id }, "${league(academy)} · ${academy.roster.size} players · best prospects: ", size = 12.sp) { pid -> w.players[pid].let { " (${Catalogue.get(it.titleId).role(it.mainRole).short}, %.0f, age ${Dates.ageAt(it.birth, w.day)})".format(it.ca) } }
             Row { TextButton(onClick = { vm.go(Screen.Team(academy.id)) }) { Text("Open academy", color = Ui.accent, fontSize = 13.sp) } }
         }
     } else {

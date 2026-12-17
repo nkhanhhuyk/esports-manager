@@ -10,6 +10,65 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
+17 Dec 2026 · **Worlds places for the international winners' regions** (the owner: "one extra spot for the region of
+the winners of first stand and one extra spot for the region of the winners of msi"): the region (top league) of the
+First Stand winner and the region of the MSI winner each get one extra Worlds place, filled from that region's own
+standings; a region that wins both gets both, and the MSI winner still does not qualify directly. This replaces MSI's
+two best-performing regions. It applies to every season planned from now on; a season already drawn up keeps the rule
+it was planned with. The format reviews at major patches can still switch either place off and on again (they now
+name the First Stand winner's region and the MSI winner's region). Region places at those reviews now follow a region
+standing: its teams' results at the last two seasons' internationals (most of it), the strength of its four best teams
+now, and its titles and finals at the internationals over the last six seasons (prestige); the same standing decides
+which regions an enlarged event's new places go to.
+
+17 Dec 2026 · **Career timeline shows every club played for** (the owner: "academy teams dont show up for some … senior
+teams also and amateur teams also"): an unsigned player who fills a seat for a match (a day stand-in) recorded no move,
+so those teams were in the player's Clubs table but not on the timeline. The timeline now adds a "stand-in" row with the
+games played for every club, academy or amateur side the player played for without joining it (saves from before too,
+from the season statistics), and moves made in the database spreadsheet are recorded. Day stand-ins now come from
+around the team (an amateur country side's own nationals first, then players of its region or who last played there),
+not the best free agent anywhere in the world.
+
+17 Dec 2026 · **Names in lists are links again** (the owner: "sometimes the names are greyed out and not links"): lists
+of players that were written as text (a team's squads that played, academy call-ups, released, imports, visa waits,
+left during the season, stand-ins, the match-preparation fatigue warning, academy prospects) linked a name only when the
+text scanner recognised it, which it does not for short or common handles ("ON", "13", "Viper", "Hope"). They now link
+every player by id.
+
+17 Dec 2026 · **Honor of Kings and Wild Rift farm** (CX5): in close games the losers no longer out-farm the winners.
+Each lane tower a team has lost more than the enemy now counts as being behind for map control, so the team farms
+nearer its base. Winners' creep score against the losers' in the closest third of 200 games: Honor of Kings +1 % (was
+−10 %), Wild Rift −4 % (was −10 %); the middle and most one-sided thirds stay about +10 % and +30 %; the other three
+games unchanged (`FarmDiagTest`).
+
+17 Dec 2026 · **Early-game and objective statistics** (CF2) for the five MOBAs: every player's gold, creep score and
+level at 10 and 15 minutes (5 and 10 in the mobile games), first blood (killer, victim, time), first tower and first
+objective, recorded for every game, the quick simulation too (its rate of firsts matched to the full engines'). Shown on
+the match page (a line of firsts and an Early game tab), on the team page (an early-game card for the season) and as
+columns in the stats pages with the usual filters (gold, creep score and experience difference at both marks, first
+blood and first death rates). Saved in packed form with the box score; box score retention applies.
+
+17 Dec 2026 · **League awards per split** (CF1): every professional league names All-Pro first, second and third teams
+(one player per position), the Rookie of the Split, the Most Improved Player and the Coach of the Split when a split
+ends. A league's Awards tab shows them by split; they are on the player's Awards tab and the coach's page, in the news,
+and count a little toward the GOAT and Hall of Fame.
+
+17 Dec 2026 · **Crest maker** (CF4): a Crest button on the team page of a club without a real logo opens an editor:
+shape, two-colour field, pattern, emblem (a drawn motif or up to three letters), border and colours, a random crest or
+the game's logo. A saved crest replaces the drawn logo on all the organisation's teams; real logos stay. Generated clubs
+get a crest made from their name by default.
+
+17 Dec 2026 · **Faces through the years** (CF5): player and coach pages show the drawn face at each season of the
+career (that age, that season's club colours), and the Hall of Fame shows each player at their peak. Only for people
+with a drawn face; real photos stay. Nothing extra is saved.
+
+17 Dec 2026 · **Contract clauses** (CF3): contracts can have a signing bonus (negotiable; it was a flat 5 % of the
+salary), a performance bonus paid for each trophy and individual award while the contract runs, and a release clause
+that any club can pay in a window without the selling club's agreement (the player still agrees terms, and not in
+their first season at the club). Players weigh the clauses (a low release clause buys a little salary), AI clubs use
+them, and the Market list has a Clause column (a player with a clause shows a "Pay release clause" button). Old
+contracts have no clauses.
+
 17 Dec 2026 · **Real names for everyone real** (the owner: "some players dont have a real name? like its just their
 ign"): the rosters of past seasons and most MLBB, Dota 2 and VALORANT rosters list only handles, so those players and
 coaches showed their in-game name alone. Each now gets a name of their country made by the game, the same in every

@@ -59,6 +59,8 @@ sealed class Screen {
     data class Staff(val id: Int) : Screen()
     /** The face editor for a player ("p:<id>") or a staff member ("s:<id>"). */
     data class Face(val key: String) : Screen()
+    /** The crest editor for an organisation (its teams without a real logo). */
+    data class Crest(val orgId: Int) : Screen()
     data class Match(val id: Int) : Screen()
     data class Compare(val a: Int, val b: Int) : Screen()
     data object World : Screen()

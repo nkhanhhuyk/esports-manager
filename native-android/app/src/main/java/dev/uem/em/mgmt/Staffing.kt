@@ -810,6 +810,8 @@ object Staffing {
             out.add(Legacy.Honour(c.season, c.titleId, c.name + if (sp.role == "head-coach") "" else " (${roleLabel(sp.role, c.titleId).lowercase()})", c.id, spell.teamId, pts, true))
             }
         }
+        // Individual awards (the Coach of the Split).
+        for (i in 0 until w.awards.size) { val a = w.awards[i]; if (a.staffId == s.id) out.add(Legacy.Honour(a.season, a.titleId, a.name, a.compId, a.teamId, SplitAwards.pts(a.name) ?: 1.0, false)) }
         val start = w.firstSeason
         for (e in s.past) {
             val f = e.split('|')

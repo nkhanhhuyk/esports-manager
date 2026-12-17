@@ -65,7 +65,9 @@ object Subs {
      *     suits the club better (a strong academy and a tight budget lean to the prospect, a clearly better free
      *     agent is signed). Your club gets the academy call-up for the match and a list of free agents to sign,
      *     and decides;
-     *  4. nobody in the academy either: an unsigned player stands in for the day (of the nation for a national team).
+     *  4. nobody in the academy either: an unsigned player stands in for the day: of the nation for a national team;
+     *     else someone around the team (of its country for a country's amateur side, of its region for the others),
+     *     not a player of another amateur side, and anybody only when nobody around plays the position.
      * Returns the lineup and the notes (reasons "call-up", "promoted", "signed", "stand-in").
      */
     fun standIns(w: World, c: Competition?, team: Team, lineup: List<Int>, busy: Set<Int>, side: Int = 0): Pair<List<Int>, List<String>> {
@@ -144,8 +146,8 @@ object Subs {
                         ". Keep them full-time or send them back from their page." + (if (long) suggestions(w, t, role, freeAgents().toList(), absentP) else "")))
                 continue
             }
-            // 4. Nobody in the academy: an unsigned player stands in for the day.
-            val fa = freeAgents().maxByOrNull { eff(it) } ?: continue
+            // 4. Nobody in the academy: an unsigned player stands in for the day, from around the team when anyone there can.
+            val fa = (if (nat.isNotEmpty()) freeAgents().maxByOrNull { eff(it) } else standInFor(w, team, freeAgents(), ::eff)) ?: continue
             if (cur != null && Ratings.effectiveness(fa, t, role) < curEff - 5) continue
             val absent = absentP?.id ?: -1
             out[i] = fa.id
@@ -155,6 +157,26 @@ object Subs {
                     (if (club && long) suggestions(w, t, role, freeAgents().toList() + fa, absentP) else "")))
         }
         return out to notes
+    }
+
+    /**
+     * A day's stand-in for a club, an academy or an amateur side: the best unsigned player of the side's country (an
+     * amateur side of a country), else of its region (by a nationality, or their last club), else the best anywhere.
+     * Players of another amateur side are theirs and are left alone.
+     */
+    internal fun standInFor(w: World, team: Team, pool: Sequence<Player>, eff: (Player) -> Double): Player? {
+        val amateurs = w.teams.asSequence().filter { it.kind.isNotEmpty() && it.active && it.id != team.id }.flatMap { it.roster }.toHashSet()
+        val free = pool.filter { it.id !in amateurs }.toList()
+        if (free.isEmpty()) return null
+        val regs = dev.uem.em.data.GameData.expand(team.region).toHashSet()
+        val country = if (team.kind == dev.uem.em.mgmt.Circuits.COUNTRY) w.orgs[team.orgId].country else ""
+        fun around(p: Player): Boolean {
+            if (p.nats().any { dev.uem.em.data.GameData.regionOf(it) in regs }) return true
+            val last = p.career.lastOrNull { it.teamId >= 0 }?.teamId ?: return false
+            return w.teams.getOrNull(last)?.let { t -> dev.uem.em.data.GameData.expand(t.region).any { it in regs } } == true
+        }
+        if (country.isNotEmpty()) free.filter { country in it.nats() }.maxByOrNull(eff)?.let { return it }
+        return free.filter(::around).maxByOrNull(eff) ?: free.maxByOrNull(eff)
     }
 
     /** A free agent's salary for an emergency contract (as AI clubs pay free agents). */

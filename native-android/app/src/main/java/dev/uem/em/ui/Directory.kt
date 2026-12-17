@@ -321,7 +321,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                             Column(Modifier.weight(1f)) { TeamChip(w, c.placements[0], vm, 18.dp) }
                             if (c.placements.size > 1) Muted("def. ${w.teams[c.placements[1]].short}", 10)
                         }
-                        val aw = w.awards.filter { it.season == s && (title == null || it.titleId == title) }
+                        val aw = w.awards.filter { it.season == s && (title == null || it.titleId == title) && !dev.uem.em.mgmt.SplitAwards.isSplitAward(it.name) }
                         if (aw.isNotEmpty()) {
                             Gap(6)
                             Text("Awards", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -363,7 +363,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                             else -> "No players yet."
                         })
                         else SortTable(rows, listOf(
-                            SCol<LegacyFilter.Row>("Player", 130.dp, false) { r -> if (r.p != null) Row(verticalAlignment = Alignment.CenterVertically) { natFlags(r.p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(r.p, vm, 18.dp) } else Text(r.name, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
+                            SCol<LegacyFilter.Row>("Player", 130.dp, false) { r -> if (r.p != null) Row(verticalAlignment = Alignment.CenterVertically) { natFlags(r.p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PeakChip(r.p, vm, 18.dp) } else Text(r.name, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
                             SCol("Title", 52.dp, false) { r -> TitleTag(r.titleId) },
                             SCol("Trophies", 56.dp, key = { it.trophies.toDouble() }) { r -> Num("${r.trophies}", Ui.gold) },
                             SCol("Awards", 50.dp, key = { it.awards.toDouble() }) { r -> Num("${r.awards}") },

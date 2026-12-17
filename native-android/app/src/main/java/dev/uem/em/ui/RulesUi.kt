@@ -79,7 +79,7 @@ object RuleBook {
             "pseed" -> i(4)?.let { s -> i(3)?.let { f -> (s - f).coerceAtLeast(0) } }
             // lcq:worlds:league:teams:...
             "lcq" -> i(3)
-            "msiregion", "msiwin", "msiseed", "allstar", "rivalstar" -> 1
+            "msiregion", "msiwin", "msiseed", "winregion", "allstar", "rivalstar" -> 1
             else -> null
         }
     }
@@ -97,7 +97,7 @@ object RuleBook {
         c.entrants.firstOrNull { it.startsWith("fill:") }?.substringAfterLast(':')?.toIntOrNull()?.let { return it }
         // Events planned by older builds: the extra seeds of the regions that did best at the mid-season event play
         // the play-in when there is one (the main event's rule names them; the play-in's rules do not).
-        val extra = { r: String -> r.startsWith("msiregion:") || r.startsWith("msiseed:") }
+        val extra = { r: String -> r.startsWith("msiregion:") || r.startsWith("msiseed:") || r.startsWith("winregion:") }
         val playIn = c.defKey.endsWith(":playin")
         val main = if (playIn) w.comps.firstOrNull { it.season == c.season && it.defKey == c.defKey.removeSuffix(":playin") } else null
         val hasPi = !playIn && c.defKey.isNotEmpty() && w.comps.any { it.season == c.season && it.defKey == c.defKey + ":playin" }

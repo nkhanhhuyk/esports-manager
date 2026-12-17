@@ -162,12 +162,14 @@ object Database {
     private fun teamRef(w: World, titleId: String, id: String, name: String): Team? =
         id.toIntOrNull()?.let { w.teams.getOrNull(it) }?.takeIf { it.titleId == titleId } ?: name.takeIf { it.isNotBlank() }?.let { n -> w.teams.firstOrNull { it.titleId == titleId && it.name.equals(n, true) && it.active } ?: w.teams.firstOrNull { it.titleId == titleId && it.name.equals(n, true) } }
 
-    private fun move(w: World, p: Player, to: Team?) {
+    private fun move(w: World, p: Player, to: Team?, type: String = if (to != null) "moved (database)" else "released") {
         val from = w.teams.getOrNull(p.teamId)
         if (from?.id == to?.id) return
         from?.roster?.remove(p.id); from?.lineup?.let { l -> val i = l.indexOf(p.id); if (i >= 0) l[i] = -1 }
         p.teamId = to?.id ?: -1
         if (to != null) { to.roster.add(p.id); p.joinedDay = w.day; if (p.contractEnd < w.season) p.contractEnd = w.season + 1 }
+        // On the career timeline like any move (a release names the club left).
+        p.career.add(dev.uem.em.model.CareerEntry(w.season, w.day, to?.id ?: from?.id ?: -1, type))
     }
 
     private fun importPlayer(w: World, cell: (String) -> String, where: String, byKey: Boolean, r: Report) {
@@ -224,7 +226,7 @@ object Database {
         cell("potential").toDoubleOrNull()?.let { v -> val c = clamp(v, 1.0, 99.0); if (c != pl.pa) { pl.pa = c; changed = true } }
         cell("salary").toDoubleOrNull()?.let { v -> if (v >= 0 && v != pl.salary) { pl.salary = v; changed = true } }
         cell("contract until (season)").toIntOrNull()?.let { v -> if (v != pl.contractEnd) { pl.contractEnd = v; changed = true } }
-        cell("retired (y/n)").uppercase().takeIf { it == "Y" || it == "N" }?.let { v -> val ret = v == "Y"; if (ret != pl.retired) { pl.retiredSeason = if (ret) w.season else 0; if (ret) move(w, pl, null); changed = true } }
+        cell("retired (y/n)").uppercase().takeIf { it == "Y" || it == "N" }?.let { v -> val ret = v == "Y"; if (ret != pl.retired) { pl.retiredSeason = if (ret) w.season else 0; if (ret) move(w, pl, null, "retired"); changed = true } }
         var attrs = false
         for ((i, a) in Attrs.ALL.withIndex()) {
             val v = cell(a.name.lowercase()).toDoubleOrNull() ?: continue

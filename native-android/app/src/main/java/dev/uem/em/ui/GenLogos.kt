@@ -31,9 +31,13 @@ import dev.uem.em.model.Competition
  * (wolves, dragons, tigers, eagles, crowns, flames, bolts...) or a monogram, in the organisation's
  * colours; a competition logo follows its tier (trophy, globe, shield, banner).
  */
-private enum class Motif { WOLF, DRAGON, CAT, BIRD, FOX, BEAR, SNAKE, CROWN, STAR, FLAME, BOLT, ICE, GHOST, SWORD, MOUNTAIN, WAVE, ROCKET, SKULL, NONE }
+internal enum class Motif(val label: String) {
+    WOLF("Wolf"), DRAGON("Dragon"), CAT("Big cat"), BIRD("Bird"), FOX("Fox"), BEAR("Bear"), SNAKE("Snake"), CROWN("Crown"), STAR("Star"),
+    FLAME("Flame"), BOLT("Lightning"), ICE("Snowflake"), GHOST("Ghost"), SWORD("Sword"), MOUNTAIN("Mountain"), WAVE("Waves"), ROCKET("Rocket"),
+    SKULL("Skull"), NONE("None")
+}
 
-private fun motifOf(name: String): Motif {
+internal fun motifOf(name: String): Motif {
     val n = name.lowercase()
     fun has(vararg w: String) = w.any { n.contains(it) }
     return when {
@@ -59,7 +63,7 @@ private fun motifOf(name: String): Motif {
     }
 }
 
-private fun DrawScope.motif(m: Motif, w: Float, c: Color) {
+internal fun DrawScope.motif(m: Motif, w: Float, c: Color) {
     val cx = w / 2; val cy = w / 2
     when (m) {
         Motif.WOLF -> { drawPath(Path().apply { moveTo(cx - w * 0.26f, cy - w * 0.22f); lineTo(cx - w * 0.14f, cy - w * 0.02f); lineTo(cx + w * 0.14f, cy - w * 0.02f); lineTo(cx + w * 0.26f, cy - w * 0.22f); lineTo(cx + w * 0.2f, cy + w * 0.12f); lineTo(cx, cy + w * 0.3f); lineTo(cx - w * 0.2f, cy + w * 0.12f); close() }, c)
@@ -89,29 +93,14 @@ private fun DrawScope.motif(m: Motif, w: Float, c: Color) {
     }
 }
 
-/** A generated team / organisation logo (motif from the name, or a monogram) in its colours. */
+/**
+ * A generated team / organisation logo (motif from the name, or a monogram) in its colours: the crest the game makes
+ * for the club ([Crest.default]); a crest made in the crest editor replaces it (see [TeamPic]).
+ */
 @Composable
 fun GenTeamLogo(seed: Int, size: Dp, name: String, short: String, c1: Color?, c2: Color?) {
-    val m = motifOf(name)
-    val a = c1 ?: GenArt.hue(seed, 0.6f, 0.7f)
-    val b = c2 ?: GenArt.hue(seed + 7, 0.35f, 0.95f)
-    // A picture (its monogram is part of the logo, not a text to read or tap).
-    Box(Modifier.size(size).clearAndSetSemantics { contentDescription = name; role = androidx.compose.ui.semantics.Role.Image }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size)) {
-            val w = this.size.width
-            val shape = when (GenArt.mix(seed, 2) % 4) {
-                0 -> Path().apply { moveTo(w * 0.08f, w * 0.08f); lineTo(w * 0.92f, w * 0.08f); lineTo(w * 0.92f, w * 0.55f); quadraticTo(w * 0.92f, w * 0.86f, w * 0.5f, w * 0.98f); quadraticTo(w * 0.08f, w * 0.86f, w * 0.08f, w * 0.55f); close() }
-                1 -> Path().apply { for (k in 0 until 6) { val ang = Math.toRadians(60.0 * k - 90); val x = w / 2 + w * 0.47f * Math.cos(ang).toFloat(); val y = w / 2 + w * 0.47f * Math.sin(ang).toFloat(); if (k == 0) moveTo(x, y) else lineTo(x, y) }; close() }
-                2 -> Path().apply { addOval(androidx.compose.ui.geometry.Rect(w * 0.03f, w * 0.03f, w * 0.97f, w * 0.97f)) }
-                else -> Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(w * 0.06f, w * 0.06f, w * 0.94f, w * 0.94f, androidx.compose.ui.geometry.CornerRadius(w * 0.22f))) }
-            }
-            drawPath(shape, Brush.linearGradient(listOf(a, a.copy(red = a.red * 0.6f, green = a.green * 0.6f, blue = a.blue * 0.6f)), Offset(0f, 0f), Offset(w, w)))
-            clipPath(shape) { if (GenArt.mix(seed, 4) % 2 == 0) for (k in -2..6) drawLine(b.copy(alpha = 0.12f), Offset(k * w * 0.18f, 0f), Offset(k * w * 0.18f + w * 0.5f, w), strokeWidth = w * 0.05f) }
-            drawPath(shape, b, style = Stroke(w * 0.055f))
-            motif(m, w, b)
-        }
-        if (m == Motif.NONE) Text(short.filter { it.isLetterOrDigit() }.take(3).uppercase(), color = b, fontWeight = FontWeight.Black, fontSize = (size.value * (if (short.length <= 2) 0.36f else 0.27f)).sp)
-    }
+    val crest = androidx.compose.runtime.remember(seed, name, short, c1, c2) { Crest.default(seed, name, short, c1, c2) }
+    CrestLogo(crest, size, name)
 }
 
 /** A generated competition logo by tier: trophy (world championship), globe (international), shield (league), banner (other). */

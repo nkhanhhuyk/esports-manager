@@ -27,7 +27,7 @@ object Legacy {
         CompTier.CUSTOM -> 0.5 + prestige / 80.0 // user-created events count little toward legacy
     }
 
-    internal fun awardPts(name: String) = when {
+    internal fun awardPts(name: String) = SplitAwards.pts(name) ?: when {
         name.contains("Season MVP") -> 6.0
         name.contains("MVP") -> 5.0
         name.contains("Player of the Year") -> 3.0

@@ -57,6 +57,9 @@ object ObjTally {
 
     fun fromRecord(w: World?, t: TitleDef, objs: IntArray) = rows(w, t, objs.map { (it shr 1) to (it and 1) })
 
+    /** One objective's name from its code (a GameRecord.objs entry without the side), or null. */
+    fun name(w: World?, t: TitleDef, code: Int): String? = if (code < 0) null else rows(w, t, listOf(code to 0)).firstOrNull()?.name
+
     /** From a replay's events up to a moment (the live viewer). */
     fun fromEvents(w: World?, t: TitleDef, ev: List<Ev>, upTo: Int, mapSide: (Int) -> Int = { it }): List<Row> = rows(w, t, ev.filter { it.t <= upTo && (it.kind == "obj" || it.kind == "soul") && it.team >= 0 }.map { e ->
         val code = when { e.kind == "soul" -> 1000 + e.m; e.m > 0 -> e.m; else -> 500 + e.x }

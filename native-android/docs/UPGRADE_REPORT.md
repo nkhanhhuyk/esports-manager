@@ -3229,3 +3229,95 @@ matches 0.3 s): the machine had slowed down, the code had not. The test passes o
 row in `docs/KNOWN_ISSUES.md` suggests timing only the matches phase. The screen tests that show Settings and faces
 (`ui.ScreenshotTest`, `ui.FaceShotTest`, `ui.FacesTest`) and `FeaturesTest` passed again on `e827e0f`, which adds the
 corrected Settings → Faces text. Both APKs were built from `e827e0f` (`docs/CHANGELOG.md`).
+
+## Forty-ninth follow-up: the five suggested features, Worlds places for the winners' regions, timelines and links
+
+The owner's requests of 17 December 2026 (tasks NM1, CX5, CF1–CF5, WS1, CT1 and LK1 in `docs/TASK_BOARD.md`). The UI3
+merge and the real names (NM1) are described in `docs/CHANGELOG.md`.
+
+### CX5: farm in Honor of Kings and Wild Rift
+
+After CX2 the losers of the closest third of games still had about 10 % more creep score than the winners in these two
+games: they cleared the waves the winners pushed into their half while the winners took towers and objectives. Map
+control now also counts lane towers: each lane tower a team has lost more than the enemy counts as `MAP_TOWER` of gold
+behind for `MAP_PRESSURE` (the larger of the two counts), so with its outer towers gone a team farms nearer its base.
+Measured with `FarmDiagTest` (200 games a step; winners' creep score against the losers' in the closest third): Honor of
+Kings −10 % at 0, −3 % at 0.1, +1 % at 0.16, −1 % at 0.2; Wild Rift −10 %, −5 %, −5 %, −4 %. The values chosen are 0.16
+and 0.2 (`TOWER_BY_TITLE`); the other games keep 0. Middle and most one-sided thirds: HoK +10 / +32 %, Wild Rift +8 /
++29 % (were +10 / +30 and +8 / +32). Round of 15 engine test classes (21 tests) passed (9 min 46 s).
+
+### CF2: early-game and objective statistics
+
+Every MOBA game records each player's gold, creep score and level at two marks (10 and 15 minutes in LoL and Dota 2, 5
+and 10 in the mobile games) and the game's firsts: first blood (team, killer, victim, time), first lane tower and first
+neutral objective (`sim/Early.kt`; packed into `GameRecord.early`, removed with the box score under the retention
+settings). Players' season lines and competition stats keep running totals right after the game's statistics: lane
+differences at both marks against the opponent of the same position, first bloods and first deaths, kill participation,
+damage share, and the team's firsts and objective control in the player's games. The quick model makes the same numbers
+from its own box score: marks from the final gold and creep score with per-player noise drawn once (so a total never
+shrinks between the marks), and firsts with chances set so its share of firsts matches the full engines' (the
+"quick-matched" line of `EarlyStatsTest`'s probe, 120 games a game). Shown on the match page (a line of firsts and an
+Early game tab), the team page (an early-game card for the season) and as stats columns with the usual filters.
+
+### CF1: league awards per split
+
+Every professional league names, when a split ends, All-Pro first, second and third teams (one player per position), the
+Rookie of the Split, the Most Improved Player and the Coach of the Split (`mgmt/SplitAwards.kt`). Players are judged on
+the split's regular season (regulars with 60 % of their team's games, by average rating with a small bonus for the
+team's place); a rookie is in a first split at this level, aged 22 or younger; the most improved gained the most
+average rating since the previous split; the coach's team finished highest above where it was expected to. Stored as
+awards of the split's competition (the coach's with the staff id), shown on the league's Awards tab, the player's
+Awards tab, the coach's honours and in the news, with small GOAT and Hall of Fame points.
+
+### CF4 and CF5: crests, and faces through the years
+
+The crest maker (`ui/Crest.kt`, `ui/CrestEditor.kt`): a shape, a field split in two colours, a pattern, an emblem (a
+drawn motif or up to three letters) and a border; a club without a real logo gets one made from its seed and name, and a
+crest made in the editor (the Crest button on the team page) is kept under the organisation (`World.crests`) and used by
+all its teams. Faces through the years (`ui/FaceYears.kt`): a person's drawn face at each season of their career, at
+that age and in that season's club colours, on player and coach pages; the Hall of Fame shows players at their peak.
+Only drawn faces; real photos stay; nothing is saved.
+
+### CF3: contract clauses
+
+`mgmt/Clauses.kt`: a signing bonus (negotiable; was a flat 5 % of the salary), a performance bonus paid for each trophy
+the club wins and each individual award the player wins while the contract runs, and a release clause any club may pay
+in a window without the selling club's agreement (personal terms still needed; not in a player's first season at the
+club). Players weigh the package (`Economy.valueWith`): a low release clause makes them accept up to 8 % less salary.
+AI clubs agree a performance bonus in about 40 % of contracts and a release clause in about 30 %, and trigger clauses
+(`Market.payClauseAi`). Old contracts have none.
+
+### WS1: Worlds places for the international winners' regions
+
+The owner: "instead of 1 extra spot for the region of the winners of msi and one extra spot for region of the runners up
+of msi, it will now be one extra spot for the region of the winners of first stand and one extra spot for the region of
+the winners of msi". A new entrant rule, `winregion:<event id>`, gives the tier-1 league of that event's winner one
+place, filled from its own standings (a region that wins both events gets both; the MSI winner does not qualify
+directly). When First Stand or MSI finishes, `Season.afterFinish` adjusts that league's regional finals or places for the
+new seed. Seasons planned before keep their rule (`msiregion`, `msiseed` still resolve). The format reviews' switches
+now name the two places ("winner": the MSI winner's region; "runner": the First Stand winner's region).
+
+The owner also asked whether places per region, event sizes and play-ins change: they do, at the format reviews after
+major patches (at most every two seasons): seeds move between regions, events grow or shrink (First Stand 4–10, MSI
+6–16, Worlds 8–24), play-ins are added, removed or resized and their direct places change, and regional finals and
+leagues change too. Until now a region's case at a review was its results at the last two seasons' internationals plus a
+little of the game's following there. It is now a standing (`Formats.standing`): those results, plus 0.2 × the strength
+of its four best teams now (0–1 between the weakest and strongest top league) and 0.15 × its prestige (titles at the
+internationals over six seasons: Worlds 3, MSI 2, First Stand 1, finals 40 %; 0–1). The standing ranks the regions (who
+gets an enlarged event's new places) and decides seed moves (more than 0.15 apart; 0.12 before, on results alone).
+
+### CT1 and LK1: career timelines and names as links
+
+The owner's screenshots (BayMaxxx): the Clubs table listed SK Gaming Academy, Vivo Keyd Stars Academy, Guatemala
+Esports, Indonesia Legends and Fnatic Academy, but the timeline showed none of them. All were day stand-ins: an unsigned
+player filling a seat for one match records no move. `mgmt/CareerRows.kt` builds the timeline from the moves plus a
+"stand-in" row (with the games) for every club, academy or amateur side in a season's statistics that the player never
+joined, dated by that season's first competition with the team; national, all-star and select squads stay out. It
+works for old saves as it reads the statistics. Moves made in the database spreadsheet are now recorded. And the stand-in
+for the day is now someone from around the team (`Subs.standInFor`): for an amateur country side its own nationals
+first, then players with a nationality of the region or whose last club was there, then anyone.
+
+Names in lists written as text (team pages' squads that played, academy call-ups, released, imports, visa waits, left
+during the season, stand-ins; the match-preparation fatigue warning; academy prospects) linked only what the free-text
+scanner recognised, and it skips short, all-digit and common-word handles ("ON", "13", "Viper", "Hope"). They are now
+drawn as explicit links by id (`PlayerNames` in `ui/Links.kt`).

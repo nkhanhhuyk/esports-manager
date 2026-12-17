@@ -1,94 +1,95 @@
 # Handover
 
-## UI3 · two editions for comparison
+17 Dec 2026 · Outgoing agent Claude Code · Incoming agent OpenAI Codex (the owner will ask it to rebuild the UI)
 
-16 Dec 2026, 23:22 UTC · Outgoing agent OpenAI Codex · Incoming agent Claude Code
+- Repository https://github.com/nkhanhhuyk/esports-manager, branch `claude/ultimate-esports-manager-et6ogw`.
+- Latest commit: the tip of that branch (`git log -1`); the build of this batch and its commit are recorded in
+  `docs/CHANGELOG.md` (top entry). Working tree clean at the push.
+- Session report: [SESSIONS/2026-12-17-claude-code.md](SESSIONS/2026-12-17-claude-code.md). Codex's previous
+  handover (UI3, the Arena edition) is at `git show 35efa83:docs/HANDOVER.md`.
 
-- Repository https://github.com/nkhanhhuyk/esports-manager
-- Branch `codex/ui3-arena`, based on `claude/ultimate-esports-manager-et6ogw` at `6ec44e4`.
-  Latest code `2712402` committed and pushed. Clean tree at that checkpoint. This report and screenshots
-  follow in a documentation commit. Fetch the branch tip. No merge or release by Codex.
-- [Session, screenshots and exact verification](SESSIONS/2026-12-16-codex.md). Claude's previous handover
-  remains at `git show 6ec44e4:docs/HANDOVER.md`.
+## 1. Completed (17 Dec 2026, Claude Code)
 
-## 1. Completed
+The owner's requests of 17 Dec, all built (details, files and measurements in `docs/TASK_BOARD.md`, 17 Dec batch):
 
-The owner wants to run two copies to compare the UI on the Find N5. Keep the existing app installed.
-Arena shares all game code, data and save format and has a separate Android ID, icon and storage.
-No migration. Export a copy via Settings → Back up this career → Export save… and choose Import a save
-on Arena's title screen. The two careers advance independently. No existing save is overwritten.
-
-`app/build.gradle.kts`, the manifest and resources define the editions. `ui/Arena.kt`, `App.kt`,
-`Common.kt`, `Detail.kt` and `ScreensMain.kt` provide dark and light styles, title, navigation, dashboard
-and controls. Fourteen pages use adaptive summary and detail lists, including player, team, event, match,
-directories, market, transfers, squad, calendar, finances and Settings. Other pages inherit the shared
-shell and styling. Live play has updated framing and opening overlay. `faces/FaceConfig.kt` handles
-a JDK 17 formatting discrepancy in the shared portrait renderer.
+* **UI3 merged and built** as two editions (original `dev.uem.em`, Arena `dev.uem.em.arena`); the owner tried Arena
+  and wants the UI rebuilt again (section 3).
+* **Real names** for real people shown with only their handle (NM1).
+* **Farm in Honor of Kings and Wild Rift** (CX5): close games' losers no longer out-farm the winners.
+* **The five suggested features**: early-game and objective statistics (CF2), league awards per split (CF1), a crest
+  maker (CF4), faces through the years (CF5), contract clauses (CF3).
+* **Worlds extra places** (WS1): one for the First Stand winner's region and one for the MSI winner's region; region
+  places at format reviews follow results, strength and prestige.
+* **Career timeline** (CT1): every club, academy and amateur side a player played for; day stand-ins come from around
+  the team.
+* **Names as links** (LK1): name lists drawn by id, so short or common handles ("ON", "13", "Viper") link too.
 
 ## 2. Verification and risks
 
-After fixing three compile errors and two UI test failures, both `testArenaDebugUnitTest` and
-`testDebugUnitTest` passed all 38 `dev.uem.em.ui.*` tests each with UEM_LINKS=1 on `183901f`.
-Arena ScreenshotWideTest passed 5/5 again on `2712402` after adjusting the Continue label and first tip.
-The Arena link audit logged interrupted image decodes in Coil during Robolectric testing, with zero test failures.
-Robolectric coverage includes 400×920, 920×400, 860×946 and 946×860 dp, and light mode.
-Checked generated release flags, manifest package names and separate startup authorities.
-No full game suite, APK build, signing, installation or phone / emulator testing by Codex.
-Actual phone insets, resizing mid-session, large fonts and cross-app import remain unverified.
-The original edition still has the static help text issue in KNOWN_ISSUES.
+Tests actually run are listed with their results in `docs/TASK_BOARD.md` and in the session report (rounds of the
+changed classes; the full suite and the four APKs of this batch are recorded in `docs/CHANGELOG.md`). Nothing was run on
+a phone. Risks: the new screens (early-game card and tab, Awards tab, crest editor, faces-through-the-years card,
+contract clause fields, timeline stand-in rows) were checked by screen tests and the link audit, not seen on a device;
+the Worlds rule applies to seasons planned from now on (a season already drawn up keeps its rule).
 
 ## 3. Pending tasks, in priority order
 
-### UI3 · merge, test and deliver: done by Claude Code (17 Dec 2026)
+### UI4 · rebuild the UI (OpenAI Codex, next)
 
-Merged by fast-forward to `35efa83` (no history rewritten), screen tests repeated (original 42/42; Arena 41/42, the
-link audit's word list, fixed), four APKs built, checked and sent (`docs/CHANGELOG.md`, build of 16 Dec, fourth).
-Still open: the owner compares both editions on the Find N5 and chooses; keep both until then.
+The owner (17 Dec 2026): "codex didnt hit what i expected for the ui so ill ask it to rebuild it fully". The owner
+describes the look they want in their own message; ask them for references or screenshots if it is not clear.
 
-### CX4 (P2, owner 16 Dec: "fix whatever issues as well"): the open problems in `docs/KNOWN_ISSUES.md`
+* Start from the tip of `claude/ultimate-esports-manager-et6ogw` (UI3 is already merged there), on a new branch
+  `codex/ui4-…`. Unless the owner says otherwise, build the new UI as the Arena edition (`BuildConfig.ARENA`,
+  `dev.uem.em.arena`, `ui/Arena.kt` and the `if (BuildConfig.ARENA)` branches) and keep the original edition working
+  as the fallback, so the owner can compare and keep playing.
+* UI only: no change to game rules, simulation or the saved model (a model change needs a migration and the owner's
+  saves must keep loading; `docs/DECISIONS.md`).
+* Keep every page and feature reachable (`ui/App.kt` lists the routes, `Screen.*`). The 17 Dec features live in:
+  `ui/EarlyUi.kt` (match page firsts line and Early game tab, team page early-game card), `ui/ScreensData.kt`
+  `earlyGroups` (stats columns), `ui/AwardsUi.kt` (league page Awards tab), `ui/CrestEditor.kt` and `ui/Crest.kt`
+  (Crest button on the team page of a club without a real logo), `ui/FaceYears.kt` (player and coach pages, Hall of
+  Fame peak faces), `ui/ScreensMgmt.kt` (contract dialog clause fields, Market Clause column, Pay release clause),
+  `ui/PlayerScreen.kt` (career timeline with stand-in rows from `mgmt/CareerRows.kt`), `ui/Links.kt` (`PlayerNames`).
+* Every name of a person, team, organisation or competition stays a link: use the explicit link composables of
+  `ui/Links.kt` (`PlayerLink`, `PlayerNames`, team and competition links) wherever the ids are known; free-text
+  linking (`LinkedText`) is only for news-like text. Real photos stay; drawn faces only for people without one.
+* Check both editions with the screen tests (`testDebugUnitTest` and `testArenaDebugUnitTest`, `dev.uem.em.ui.*`,
+  `UEM_LINKS=1` for the link audit) and screenshots at the Find N5 shapes (400×920, 920×400, 860×946, 946×860 dp) in
+  both themes (`ui.ScreenshotWideTest`).
+* Do not send APKs: end with the build request note for Claude Code (`AGENTS.md` §8).
+
+### CX4 (P2, after UI4 unless the owner reorders): the open problems in `docs/KNOWN_ISSUES.md`
 
 1. Academy players who outgrow their seniors between windows (the owner's own complaint; keep the frozen first
    season, an owner preference).
 2. Medium rows: the MLBB mage APC meta; memory growth in long careers (the owner's rule: no deleting history, no larger
    heap, no hiding errors); league dynasties in fictional leagues; phone profiling (needs a performance log from the
    owner: ask them).
-3. Low rows: farm after CX2 (close games in Honor of Kings and Wild Rift, the quick model less sharp), LoL's narrow kill
-   order, supports with few items, LoL league games of 39 minutes, winners' deaths a little above pro games, slow
-   season-close steps, play-in wins counted as trophies in the unfiltered GOAT rankings. Rows marked "by design" stay.
-
-### CF1–CF3: features Claude Code proposed (after UI3 and CX4 unless the owner reorders)
-
-Read the code first and extend what exists. Every change to the saved model needs a migration (`docs/ARCHITECTURE.md`
-→ Saves) and attention to memory (`docs/DECISIONS.md`: packing).
-
-* **CF1 League awards per split**: All-Pro first, second and third teams for every league and split, Rookie of the
-  Split, Coach of the Split and a yearly Most Improved award, on league pages, the player's Awards tab, staff pages and
-  news. Existing awards are in `mgmt/Career.kt` and `comp/Competitions.kt`; balance by position like
-  `comp/FairAward.kt`; decide how they weigh in the GOAT and Hall of Fame (`mgmt/Legacy.kt`).
-* **CF2 Early-game and objective statistics** for the five MOBAs: gold, experience and creep score difference at 10 and
-  15 minutes, first blood, first tower and first objective rates, objective control, kill participation and damage
-  share, with the usual Year / Split / League / Competition filters. Record them when a game is simulated (replays are
-  not kept for most games), in packed form, for the quick model too; respect box score retention.
-* **CF3 Player contract clauses**: buyout (release) clauses, negotiable signing bonuses (today a flat 5 % of the
-  salary, `mgmt/Market.kt`) and performance bonuses paid through the ledger (`mgmt/Economy.kt`); AI clubs use them;
-  old saves get contracts without clauses.
+3. Low rows: the quick model's farm less sharp than the full engines', LoL's narrow kill order, supports with few
+   items, LoL league games of 39 minutes, winners' deaths a little above pro games, slow season-close steps, play-in
+   wins counted as trophies in the unfiltered GOAT rankings, help texts that link ordinary words. Rows marked "by
+   design" stay.
 
 The owner deferred press conferences and promises (`docs/ROADMAP.md` → Deferred): do not build them.
+
+## 4. Resume instructions
+
+Read `AGENTS.md`, this file, `docs/TASK_BOARD.md` and the latest session report. Gradle needs
+`ANDROID_HOME=/opt/android-sdk` (JDK 21); see `docs/BUILD_AND_TEST.md` for the test tasks, probes and both editions.
 
 ## Suggested next features
 
 The owner's standing request (16 Dec 2026, `CLAUDE.md`): Claude Code ends every reply and every push with a short
 list of features to build next and keeps this list current. They are suggestions, not approved work: build them only
-when the owner asks.
+when the owner asks. The five of 16 Dec were approved and built on 17 Dec. Current list, most useful first:
 
-On 17 Dec 2026 the owner approved the previous five (early-game stats CF2, split awards CF1, a crest maker, faces
-through the years, contract clauses CF3); Claude Code is building them (`docs/TASK_BOARD.md`, 17 Dec batch). Current
-list, most useful first:
-
-1. **Opponent early-game scouting** in Prepare for Match: the opponent's first blood and first tower rates, gold lead
-   at 10 and 15 minutes and lanes won, from the new early-game numbers, so the player sees how a team starts games.
-2. **Player milestones**: career kills, games, titles and seasons (a 1,000th kill, a 100th game, a first title) with
+1. **Region standings page**: each region's international results, strength and prestige, the standing the format
+   reviews use, and which regions are close to gaining or losing a Worlds place.
+2. **Opponent early-game scouting** in Prepare for Match: the opponent's first blood and first tower rates, gold lead
+   at the two marks and lanes won, from the new early-game numbers.
+3. **Player milestones**: career kills, games, titles and seasons (a 1,000th kill, a 100th game, a first title) with
    news, social posts and a section on the player page.
-3. **Form chart**: a player's rating game by game this season, with wins and losses, on the player page.
-4. **Transfer-window planner** (Codex's idea, `docs/ROADMAP.md`): keep, promote or sign side by side before a window.
-5. **Academy class tracker** (Codex's idea): follow each year's academy intake through promotions, sales and titles.
+4. **Form chart**: a player's rating game by game this season, with wins and losses, on the player page.
+5. **Transfer-window planner** (Codex's idea, `docs/ROADMAP.md`): keep, promote or sign side by side before a window,
+   with release clauses and contract ends in view.

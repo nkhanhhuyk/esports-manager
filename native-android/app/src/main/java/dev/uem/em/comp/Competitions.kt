@@ -350,7 +350,7 @@ object Season {
             // Esports World Cup (after the mid-season event): its top four and the strongest other teams; club championship across all games.
             ewcFor(w, t, season, msi, D(7, 14))
             val target = maxOf(4, minOf(16, tier1.size * 4 / 4 * 4))
-            // LoL (2026 handbook): the MSI winner qualifies directly and the MSI runner-up's region gets an extra seed — two of the 16 places.
+            // LoL: two of the 16 places are extra seeds for the regions of the First Stand winner and of the MSI winner.
             val slots = allocate(tier1.map { leagueStrength(it) }, if (lol && target >= 8) target - 2 else target, 4)
             val dota = titleId == "dota2"
             // The world championship's shape (main-event size, play-in / wild card on by default) — reviewed by the organiser, see Formats.simpleWorld.
@@ -366,8 +366,8 @@ object Season {
                 cs -> tier1.mapIndexed { i, l -> "invite:cs2:L${l.id}:${csInv[i]}" }
                 // The International: invitations on results, then two places from each region's qualifier.
                 dota -> listOf("invite:dota2:all:$dotaInv")
-                // The two regions that did best at the mid-season event get an extra place each (nobody qualifies by winning it).
-                lol && target >= 8 -> tier1.mapIndexed { i, l -> "circuit:${l.id}:${minOf(slots[i], l.teamIds.size)}" } + "msiregion:${msi.id}:0" + "msiregion:${msi.id}:1"
+                // The regions of the First Stand winner and of the MSI winner get an extra place each (nobody qualifies by winning).
+                lol && target >= 8 -> tier1.mapIndexed { i, l -> "circuit:${l.id}:${minOf(slots[i], l.teamIds.size)}" } + "winregion:${fs.id}" + "winregion:${msi.id}"
                 else -> tier1.mapIndexed { i, l -> "circuit:${l.id}:${minOf(slots[i], l.teamIds.size)}" }
             }
             val wN = name("worlds", "World Championship", "Worlds")
@@ -462,9 +462,10 @@ object Season {
         val wSeeds = Formats.seeds(w, t.id, "worlds", tier1)
         val circuitRule = { l: League, s: Int, from: Int, count: Int -> if (from == 0 && count == s && mode == "placings") "circuit:${l.id}:$s" else "circuit:${l.id}:$s:$from:$count:$mode" }
         val worlds = planEvent(w, t, season, "worlds", name("worlds", "World Championship", "Worlds"), CompTier.WORLDS, D(9, 24), tier1, rank, wSeeds, wef,
-            // The places the mid-season event used to give its winner and its runner-up's region now go to the two
-            // regions that did best there (one region each, filled from its own standings).
-            emptyList(), (listOf(Formats.winnerSpot(t.id, wef), Formats.runnerSeed(t.id, wef)).count { it }).takeIf { it > 0 }?.let { n -> (0 until n).joinToString("|") { "msiregion:${msi.id}:$it" } },
+            // Extra places for the regions of the winners of the year's internationals: MSI's winner's region (the
+            // "winner" place) and First Stand's winner's region (the "runner" place), each filled from that region's own
+            // standings; a region that wins both gets both.
+            emptyList(), listOfNotNull(if (Formats.runnerSeed(t.id, wef)) "winregion:${fs.id}" else null, if (Formats.winnerSpot(t.id, wef)) "winregion:${msi.id}" else null).takeIf { it.isNotEmpty() }?.joinToString("|"),
             circuitRule, { mainId, l, from, s -> "pseed:$mainId:${l.id}:$from:$s:$mode" }, { n, st -> international(t, n, st) }, t.prizeScale * 1_000_000, 100, emptyList())
         // Regional finals (LPL-style last chance) for the places the placings do not decide.
         if (tf.lastChance) tier1.forEachIndexed { i, l -> regionalFinals(w, t, season, worlds, l, wSeeds[i], wSeeds[i], mode) }
@@ -603,13 +604,19 @@ object Season {
         }.map { it.key }
     }
 
-    /** The leagues a world championship's mid-season region places went to (old saves: the runner-up's region). */
-    fun bonusLeagues(w: World, main: Competition): List<Int> {
+    /**
+     * The leagues a world championship's extra places went to: the regions of the First Stand and MSI winners (older
+     * saves: MSI's best regions, or its runner-up's region), once those events are over; [from]: only one event's.
+     */
+    fun bonusLeagues(w: World, main: Competition, from: Int = -1): List<Int> {
         val out = ArrayList<Int>()
         for (r in main.entrants) {
             val p = r.split(':')
+            if (p[0] != "winregion" && p[0] != "msiregion" && p[0] != "msiseed") continue
             val src = w.comps.getOrNull(p.getOrNull(1)?.toIntOrNull() ?: -1)?.takeIf { it.done } ?: continue
+            if (from >= 0 && src.id != from) continue
             when (p[0]) {
+                "winregion" -> winnerLeague(w, src)?.let { out.add(it) }
                 "msiregion" -> msiRegions(w, src).getOrNull(p[2].toInt())?.let { out.add(it) }
                 "msiseed" -> src.placements.getOrNull(1)?.let { out.add(w.teams[it].leagueId) }
             }
@@ -617,10 +624,16 @@ object Season {
         return out
     }
 
+    /** The top league of an event's winner (null: no winner yet, or not a top league's team). */
+    fun winnerLeague(w: World, src: Competition): Int? =
+        src.placements.firstOrNull()?.let { w.teams.getOrNull(it)?.leagueId }?.takeIf { w.leagues.getOrNull(it)?.tier == 1 }
+
     internal fun afterFinish(w: World, c: Competition) {
-        if (!Formats.applies(c.titleId) || c.defKey != "${c.titleId}:msi") return
-        val worlds = w.comps.firstOrNull { it.season == c.season && it.defKey == "${c.titleId}:worlds" && it.status == 0 && it.entrants.any { r -> r == "msiseed:${c.id}" || r.startsWith("msiregion:${c.id}:") } } ?: return
-        for (lid in bonusLeagues(w, worlds).distinct()) extraSeed(w, c, worlds, lid)
+        if (!Formats.applies(c.titleId) || (c.defKey != "${c.titleId}:msi" && c.defKey != "${c.titleId}:fs")) return
+        val worlds = w.comps.firstOrNull { it.season == c.season && it.defKey == "${c.titleId}:worlds" && it.status == 0 &&
+            it.entrants.any { r -> r == "msiseed:${c.id}" || r.startsWith("msiregion:${c.id}:") || r == "winregion:${c.id}" } } ?: return
+        // Only the places this event gives (First Stand's, then MSI's): a region's count includes both when it won both.
+        for (lid in bonusLeagues(w, worlds, c.id).distinct()) extraSeed(w, c, worlds, lid)
     }
 
     /** One more Worlds place for a league after the mid-season event: regional finals added or made unnecessary. */
@@ -637,7 +650,7 @@ object Season {
         if (rf != null && rf.status == 0 && places - Formats.direct(places) <= 0) {
             rf.status = 2
             rf.name = "${rf.name} (cancelled)"
-            w.news.add(dev.uem.em.model.News(w.day, "${rf.short} cancelled", "${league.short} gets an extra Worlds seed for its results at ${c.short}: its $places places go to ${Formats.directText(places)}, so the regional finals are not needed."))
+            w.news.add(dev.uem.em.model.News(w.day, "${rf.short} cancelled", "${league.short} gets an extra Worlds seed ${seedWhy(w, c)}: its $places places go to ${Formats.directText(places)}, so the regional finals are not needed."))
             return
         }
         if (rf != null && rf.status == 0 && !rf.name.endsWith("(cancelled)")) {
@@ -648,9 +661,12 @@ object Season {
             return
         }
         if (rf == null && w.formats[c.titleId]?.lastChance != false) regionalFinals(w, Catalogue.get(c.titleId), c.season, worlds, league, places, base, mode)?.let {
-            w.news.add(dev.uem.em.model.News(w.day, "${it.short} added", "${league.short} gets an extra Worlds seed for its results at ${c.short}: ${Formats.directText(Formats.direct(places))} go, and the next teams on circuit points play ${it.name} for the last place."))
+            w.news.add(dev.uem.em.model.News(w.day, "${it.short} added", "${league.short} gets an extra Worlds seed ${seedWhy(w, c)}: ${Formats.directText(Formats.direct(places))} go, and the next teams on circuit points play ${it.name} for the last place."))
         }
     }
+
+    /** Why a region has an extra Worlds seed after an event: its team won it (older saves: its results there). */
+    private fun seedWhy(w: World, c: Competition) = c.placements.firstOrNull()?.let { "as ${w.teams[it].name} won ${c.short}" } ?: "for its results at ${c.short}"
 
     /** Esports World Cup (after the mid-season event): its top four and the strongest other teams; club championship across all games. */
     private fun ewcFor(w: World, t: TitleDef, season: Int, src: Competition, start: Int) {
@@ -1355,6 +1371,17 @@ object Progress {
                     league.teamIds.filter { !has(it) }.sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo }).firstOrNull()
                         ?.let { add(it, rule, "extra ${league.short} seed (${dev.uem.em.core.ordinal(p[2].toInt() + 1)} best region at ${src.short})", note = "${(pts[it] ?: 0.0).toInt()} circuit points") }
                 }
+                // An extra place for the region (top league) of an earlier international's winner (LoL: First Stand, MSI),
+                // filled from the league's own order when it has a rule here, else on circuit points.
+                "winregion" -> {
+                    val src = w.comps[p[1].toInt()]
+                    if (!src.done) return null
+                    val league = Season.winnerLeague(w, src)?.let { w.leagues.getOrNull(it) } ?: continue
+                    if (c.entrants.any { it.startsWith("circuit:${league.id}:") } || w.comps.any { it.season == c.season && it.defKey == c.defKey + ":playin" }) continue
+                    val pts = circuitPoints(w, c.season, c.titleId)
+                    league.teamIds.filter { !has(it) }.sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo }).firstOrNull()
+                        ?.let { add(it, rule, "extra ${league.short} seed (${src.short} winner's region)", note = "${(pts[it] ?: 0.0).toInt()} circuit points") }
+                }
                 // Older saves: an extra place for the league of an earlier international's runner-up, filled on circuit points.
                 "msiseed" -> {
                     val src = w.comps[p[1].toInt()]
@@ -1415,7 +1442,10 @@ object Progress {
         // direct ones, or the regional finals / points places beyond the base number's.
         val baseP = p[2].toInt()
         val dBase = Formats.direct(baseP)
-        val bonusFrom = main.entrants.firstOrNull { it.startsWith("msiregion:") || it.startsWith("msiseed:") }?.split(':')?.getOrNull(1)?.toIntOrNull()?.let { w.comps.getOrNull(it)?.short } ?: "the mid-season event"
+        // The events that gave this league its extra seeds (First Stand, MSI; older saves: MSI).
+        val bonusFrom = main.entrants.filter { it.startsWith("winregion:") || it.startsWith("msiregion:") || it.startsWith("msiseed:") }
+            .mapNotNull { r -> w.comps.getOrNull(r.split(':')[1].toIntOrNull() ?: -1) }.distinct()
+            .filter { src -> Season.bonusLeagues(w, main, src.id).contains(league.id) }.joinToString(" and ") { it.short }.ifEmpty { "the mid-season event" }
         fun tag(k: Int, directPart: Boolean) = if (extra > 0 && (if (directPart) k >= dBase else k - direct >= baseP - dBase)) " · extra seed from $bonusFrom" else ""
         val out = ArrayList<QualEntry>()
         fun inOut(id: Int) = out.any { it.teamId == id }
@@ -1575,9 +1605,12 @@ object Progress {
         c.status = 2
         order.firstOrNull()?.let { champ ->
             w.teams[champ].trophies.add(Trophy(c.season, c.id, c.name))
+            // Performance bonuses in the champions' contracts (qualifiers and other challenger events do not count).
+            if (c.tier != CompTier.CHALLENGER) dev.uem.em.mgmt.Clauses.onTrophy(w, w.teams[champ], c.name)
             if (c.tier != CompTier.CHALLENGER) w.news.add(dev.uem.em.model.News(w.day, "${w.teams[champ].name} win ${c.name}", "${w.teams[champ].name} are champions of ${c.name}.", listOf(champ)))
         }
         c.mvp = mvpOf(w, c)
+        dev.uem.em.mgmt.SplitAwards.give(w, c)
         dev.uem.em.mgmt.Economy.onCompetitionFinished(w, c)
         if (c.name.startsWith(Season.EWC)) Season.ewcClubPayout(w, c.season)
         dev.uem.em.mgmt.Career.onCompetitionFinished(w, c)

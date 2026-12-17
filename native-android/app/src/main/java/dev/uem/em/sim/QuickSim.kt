@@ -216,7 +216,11 @@ object QuickSim {
             val kk = book.get(l, K); val d = book.get(l, D); val a = book.get(l, A)
             (kk * 3 + a * 1.5 + 1) / (d * 2 + 2) + book.get(l, GOLD) / MobaEngine.showGold(t.id) / 1000 * 0.25 + book.get(l, DMG) / 15000 + book.get(l, HEAL) / 20000 + book.get(l, OBJ) * 0.4 + book.get(l, TOWERS) * 0.3 + book.get(l, VISION) / 40
         }
-        return GameOutcome(winner, dur, kills, book, objs = objTakes)
+        // Early-game numbers consistent with this box score (its own random stream: the game itself is unchanged).
+        val byPid = HashMap<Int, PlayerCtx>(); for (tc in teams) for (pc in tc.players) byPid[pc.p.id] = pc
+        val early = Early.quick(t, book.lines, winner, dur, objTakes, { l -> byPid[l.playerId]?.let { killW(it) } ?: 0.0 }, { l -> byPid[l.playerId]?.let { deathW(it) } ?: 0.0 },
+            Rng.derive("qearly", t.id, dur, winner, teams[0].players.firstOrNull()?.p?.id ?: 0))
+        return GameOutcome(winner, dur, kills, book, objs = objTakes, early = early)
     }
 
     fun shooter(t: TitleDef, teams: List<TeamCtx>, comp: Array<CompEval>, firstAttack: Int, rng: Rng, world: dev.uem.em.model.World? = null): GameOutcome {

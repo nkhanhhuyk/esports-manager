@@ -1,6 +1,7 @@
 package dev.uem.em.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -129,7 +130,30 @@ object Links {
     }
 }
 
-private val LINK_STYLE = TextLinkStyles(SpanStyle(color = Color(0xFF8DB4FF)))
+/** The colour of names that open a page inside text (free-text links and [PlayerNames]). */
+val LINK_COLOR = Color(0xFF8DB4FF)
+private val LINK_STYLE = TextLinkStyles(SpanStyle(color = LINK_COLOR))
+
+/**
+ * Players named in a list, each an explicit link by id. Free text links only the names it can tell apart from
+ * ordinary words and numbers, so a handle like "ON", "13", "Viper" or "Hope" stays plain there: any list of players
+ * whose ids are known goes through here. [label] first (its competition and team names link as in free text),
+ * [extra] after each name, [tail] at the end.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun PlayerNames(w: World, ids: List<Int>, label: String = "", tail: String = "", color: Color = Ui.muted, size: TextUnit = 11.sp, extra: (Int) -> String = { "" }) {
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth()) {
+        if (label.isNotEmpty()) LinkedText(label, color, size)
+        ids.forEachIndexed { j, pid ->
+            PlayerLink(w, pid, color = LINK_COLOR, size = size)
+            val x = extra(pid)
+            if (x.isNotEmpty()) Text(x, color = color, fontSize = size)
+            if (j < ids.size - 1) Text(", ", color = color, fontSize = size)
+        }
+        if (tail.isNotEmpty()) LinkedText(tail, color, size)
+    }
+}
 
 /** Text whose names of teams, organisations, competitions and players are tappable. */
 @Composable

@@ -13,15 +13,23 @@ object Contracts {
     val ENDS = setOf("released", "contract ended", "released (club relegated)")
     private const val KEEP = 60
 
-    /** Record the player's current contract (call after the club, salary and expiry are set). */
-    fun record(w: World, p: Player, type: String) {
+    /** Contract types that continue the contract in force: its clauses stay unless new terms are given. */
+    private val KEEPS_CLAUSES = setOf("renewed", "traded")
+
+    /**
+     * Record the player's current contract (call after the club, salary and expiry are set) with its clauses: the
+     * agreed [terms] (see Clauses), else the clauses in force for a renewal or a trade, else none.
+     */
+    fun record(w: World, p: Player, type: String, terms: Clauses.Terms? = null) {
         if (p.teamId < 0) return
-        p.contracts.add(ContractRec(w.day, w.season, p.teamId, p.salary, p.contractEnd, type))
+        if (terms != null) Clauses.apply(p, terms) else if (type !in KEEPS_CLAUSES) Clauses.clear(p)
+        p.contracts.add(ContractRec(w.day, w.season, p.teamId, p.salary, p.contractEnd, type, terms?.signing ?: 0.0, p.buyout, p.perfBonus))
         if (p.contracts.size > KEEP) p.contracts.removeAt(0)
     }
 
-    /** Record a departure to free agency from [teamId]. */
+    /** Record a departure to free agency from [teamId] (the contract's clauses end with it). */
     fun ended(w: World, p: Player, teamId: Int, type: String) {
+        Clauses.clear(p)
         p.contracts.add(ContractRec(w.day, w.season, teamId, 0.0, w.season, type))
         if (p.contracts.size > KEEP) p.contracts.removeAt(0)
     }

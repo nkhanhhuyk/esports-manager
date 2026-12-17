@@ -176,6 +176,10 @@ class World(
     val faces: MutableMap<String, String> = HashMap(),
     /** Names for real people whose real name the data lacks, given in an older save (see mgmt.RealNames; 0: not yet). */
     var nameFix: Int = 0,
+    /** Crests you made in the crest editor: organisation id → the crest (ui.Crest's saved form). Other clubs' logos are drawn from their seeds. */
+    val crests: MutableMap<Int, String> = HashMap(),
+    /** Awards whose performance bonuses are paid (an index into [awards]; -1: start counting now, see mgmt.Clauses). */
+    var bonusAwards: Int = -1,
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -322,6 +326,10 @@ class Player(
      * mgmt.RealNames). Shown as generated on the player's page; faces ignore it.
      */
     var nameGen: Boolean = false,
+    /** Release clause of the contract: a club that pays this fee takes the player, the selling club has no say (0: none; mgmt.Clauses). */
+    var buyout: Double = 0.0,
+    /** Performance bonus of the contract: paid for every trophy the club wins with the player and every individual award (0: none). */
+    var perfBonus: Double = 0.0,
 ) {
     val retired get() = retiredSeason != 0
     /** Every nationality, up to five (the first is the main one). A player may play for any of these nations (no cap-tying). */
@@ -342,7 +350,9 @@ class Player(
 
 /** A contract (or a departure: salary 0, [type] "released" / "contract ended") as it was signed. */
 @Serializable
-class ContractRec(val day: Int, val season: Int, val teamId: Int, val salary: Double, val until: Int, val type: String)
+class ContractRec(val day: Int, val season: Int, val teamId: Int, val salary: Double, val until: Int, val type: String,
+    /** The clauses agreed (mgmt.Clauses): signing bonus paid, release clause, performance bonus (0: none; older records have none). */
+    val signing: Double = 0.0, val buyout: Double = 0.0, val perf: Double = 0.0)
 
 @Serializable
 class Dev(var trajectory: String = "steady", var peakAge: Int = 23, var declineAge: Int = 26, var declineRate: Double = 1.0, var growthRate: Double = 1.0)
@@ -819,6 +829,8 @@ class GameRecord(
     val draftNotes: List<String> = emptyList(),
     /** Substitutions and stand-ins for this game: "side|slot|out|in|reason" (see sim.Subs). */
     var subs: List<String> = emptyList(),
+    /** MOBAs: the early-game numbers (see sim.Early): the firsts, and each line's gold, creep score and level at two marks. */
+    @ProtoPacked val early: IntArray = IntArray(0),
 )
 
 /**
@@ -969,7 +981,9 @@ class Board(var season: Int, var confidence: Double, val objectives: MutableList
 class BoardObjective(val text: String, val kind: String, val teamId: Int, val target: Int, var status: String = "pending")
 
 @Serializable
-class Award(val season: Int, val titleId: String, val name: String, val playerId: Int = -1, val teamId: Int = -1, val compId: Int = -1)
+class Award(val season: Int, val titleId: String, val name: String, val playerId: Int = -1, val teamId: Int = -1, val compId: Int = -1,
+    /** A staff member's award (the Coach of the Split, see mgmt.SplitAwards), or -1. */
+    val staffId: Int = -1)
 
 /** A balance patch: minor (random), medium (before First Stand / MSI / Worlds) or major (after Worlds). */
 @Serializable

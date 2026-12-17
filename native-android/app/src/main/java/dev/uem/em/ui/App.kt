@@ -142,6 +142,7 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         is Screen.Player -> PlayerScreen(vm, w, s.id)
                         is Screen.Staff -> StaffScreen(vm, w, s.id)
                         is Screen.Face -> FaceEditorScreen(vm, w, s.key)
+                        is Screen.Crest -> CrestEditorScreen(vm, w, s.orgId)
                         is Screen.Match -> MatchScreen(vm, w, s.id)
                         is Screen.Compare -> CompareScreen(vm, w, s.a, s.b)
                         Screen.World -> WorldScreen(vm, w)
@@ -319,6 +320,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     is Screen.Player -> w.players.getOrNull(s.id)?.handle ?: "Player"
     is Screen.Staff -> w.staff.getOrNull(s.id)?.name() ?: "Staff"
     is Screen.Face -> "Face"
+    is Screen.Crest -> "Crest"
     is Screen.Match -> w.fixtures.getOrNull(s.id)?.let { f -> "${w.teams.getOrNull(f.a)?.short ?: "TBD"} vs ${w.teams.getOrNull(f.b)?.short ?: "TBD"}" } ?: "Match"
     is Screen.Compare -> "Compare players"
     Screen.World -> "World & nations"

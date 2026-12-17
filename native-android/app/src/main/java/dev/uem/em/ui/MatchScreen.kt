@@ -208,6 +208,7 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
             Text("${w.players[mvp.playerId].handle}${t.charIndex[mvp.charId]?.let { " (${it.name})" } ?: ""} · %.2f".format(mvp.rating), color = Ui.text, fontSize = 12.sp)
         }
         Gap(4)
+        earlyLine(w, f, t, g)?.let { Gap(2); LinkedText(it, size = 12.sp) }
         if (g.replay != null) Button(onClick = { vm.go(Screen.Replay(f.id, gi)) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Watch 2D replay") }
         else Muted("No 2D replays are kept (box scores only). Watch a match live to see it on the 2D engine.", 11)
         if (t.isMoba && g.sel.size >= 3) {
@@ -229,6 +230,7 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
     BoxScoreCard(vm, w, f, t, g)
     if (!t.isMoba) EconomyCard(vm, w, t, f, g)
     ObjectivesCard(w, f, t, g)
+    EarlyGameCard(vm, w, f, t, g)
     TeamCompare(w, t, f, g.lines, order)
     // Analysis from the recorded game comes after the draft and the box score.
     if (t.isMoba) MobaAnalysisCard(vm, w, f, t, g, gi) else ShooterAnalysisCard(vm, w, f, t, g, gi)

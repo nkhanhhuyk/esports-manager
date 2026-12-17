@@ -326,26 +326,32 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
 
 @Composable
 private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
+    // Their face season by season (a drawn face only: a photo stays a photo).
+    PlayerYearsCard(vm, w, p)
     // Before the save: the real career (team spells with months and positions where the wikis record them).
     val before = remember(p.id) { if (p.real) dev.uem.em.mgmt.Careers.of(p.titleId, p.handle) else emptyList() }
     if (before.isNotEmpty()) Card("Career before the save") {
         CareerSpells(vm, w, p.titleId, before)
     }
-    // A long career: one season at a time (or all of it).
-    val seasons = listOf(0) + p.career.map { it.season }.distinct().sortedDescending()
+    // A long career: one season at a time (or all of it). The moves, and every team played for without a move (a day's
+    // stand-in for a club, an academy or an amateur side), so each team of the Clubs table is on the timeline.
+    val rows = remember(p.id, w.day, p.career.size, p.stats.size) { dev.uem.em.mgmt.CareerRows.of(w, p) }
+    val seasons = listOf(0) + rows.map { it.season }.distinct().sortedDescending()
     var si by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(0) }
     Card(if (before.isNotEmpty()) "Moves in the save" else "Career timeline", right = { if (seasons.size > 2) Select("", seasons.map { if (it == 0) "All seasons" else "$it" }, si) { si = it } }) {
-        if (p.career.isEmpty()) Muted("No moves recorded.")
-        for (e in p.career.reversed().filter { si == 0 || it.season == seasons[si] }) {
-            val fee = w.transfers.firstOrNull { it.playerId == p.id && it.day == e.day && it.toTeam == e.teamId }?.fee ?: 0.0
+        if (rows.isEmpty()) Muted("No moves recorded.")
+        for (e in rows.reversed().filter { si == 0 || it.season == seasons[si.coerceIn(0, seasons.size - 1)] }) {
+            val fee = if (e.games > 0) 0.0 else w.transfers.firstOrNull { it.playerId == p.id && it.day == e.day && it.toTeam == e.teamId }?.fee ?: 0.0
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(Dates.format(e.day), color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(88.dp))
                 e.teamId.takeIf { it >= 0 }?.let { TitleTag(w.teams[it].titleId) }
                 Tag(e.type)
                 Column(Modifier.weight(1f)) { if (e.teamId >= 0) TeamChip(w, e.teamId, vm, 16.dp) else Muted("—") }
                 if (fee > 0) Text(formatMoney(fee), color = Ui.gold, fontSize = 12.sp)
+                if (e.games > 0) Text("${e.games} game${if (e.games == 1) "" else "s"}", color = Ui.muted, fontSize = 12.sp, maxLines = 1, softWrap = false)
             }
         }
+        if (rows.any { it.games > 0 }) Muted("Stand-in: games that season for a team the player never joined (filling a seat for the day while unsigned, or short of players there).", 11)
     }
     val teams = p.stats.groupBy { it.teamId }
     if (teams.isNotEmpty()) Card("Clubs") {
@@ -473,6 +479,9 @@ private fun PlayerContract(vm: GameVm, w: World, p: Player, own: Boolean) {
             KV("Market value", formatMoney(Economy.marketValue(w, p)))
             KV("Expected salary (market)", formatMoney(Economy.expectedSalary(p, p.titleId, w.teams[p.teamId].region)))
             if (own) KV("Release cost", formatMoney(p.salary * (maxOf(0, p.contractEnd - w.season) + 0.5) * 0.5), Ui.loss)
+            // Clauses (mgmt.Clauses): any club may pay the release clause in a window; the bonus is paid per trophy or award.
+            KV("Release clause", if (p.buyout > 0) formatMoney(p.buyout) else "none", if (p.buyout > 0) Ui.gold else Ui.muted)
+            if (p.perfBonus > 0) KV("Performance bonus", formatMoney(p.perfBonus) + " per trophy or award")
             if (p.loanFrom >= 0) KV("On loan from") { TeamChip(w, p.loanFrom, vm, 16.dp) }
             if (p.loanFrom >= 0) KV("Loan ends", "end of ${p.loanUntil}")
             if (p.preContractTeam >= 0) KV("Pre-contract", "${w.teams[p.preContractTeam].name}, ${formatMoney(p.preContractSalary)} from next season")
@@ -502,6 +511,9 @@ private fun ContractsByYear(vm: GameVm, w: World, p: Player) {
             if (!s.fromStart) KV("Signed", Dates.format(r.day))
             KV("Runs until", "end of ${r.until}")
             KV("Year", "${(season - r.season + 1).coerceAtLeast(1)} of ${(r.until - r.season + 1).coerceAtLeast(1)}")
+            if (r.signing > 0) KV("Signing bonus", formatMoney(r.signing))
+            if (r.perf > 0) KV("Performance bonus", formatMoney(r.perf) + " per trophy or award")
+            if (r.buyout > 0) KV("Release clause", formatMoney(r.buyout))
             s.endedDay?.let { if (it > r.day) KV("Ended", Dates.format(it), Ui.muted) }
         }
     }
@@ -511,7 +523,7 @@ private fun ContractsByYear(vm: GameVm, w: World, p: Player) {
             Text(Dates.format(r.day), color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(88.dp))
             Column(Modifier.weight(1f)) {
                 if (r.teamId >= 0) TeamChip(w, r.teamId, vm, 14.dp) else Muted("—")
-                Muted(if (r.type in dev.uem.em.mgmt.Contracts.ENDS) r.type else "${r.type} · until ${r.until}", 11)
+                Muted(if (r.type in dev.uem.em.mgmt.Contracts.ENDS) r.type else "${r.type} · until ${r.until}" + (if (r.buyout > 0) " · clause ${formatMoney(r.buyout)}" else "") + (if (r.perf > 0) " · bonus ${formatMoney(r.perf)}" else ""), 11)
             }
             if (r.salary > 0) Text(formatMoney(r.salary), color = Ui.gold, fontSize = 12.sp, maxLines = 1, softWrap = false)
         }

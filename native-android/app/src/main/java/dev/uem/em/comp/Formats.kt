@@ -219,8 +219,8 @@ object Formats {
 
     /**
      * Every game's world championship has a play-in (a wildcard in MLBB and Dota 2) by default; after that only the
-     * game's reviews change it (major patches here, see [evolve]). LoL: a best-of-five decider for one place (the two
-     * regions that did best at MSI send their extra seeds to it); MLBB, Honor of Kings, Wild Rift: a four-team group for
+     * game's reviews change it (major patches here, see [evolve]). LoL: a best-of-five decider for one place (the
+     * regions of the First Stand and MSI winners send their extra seeds to it); MLBB, Honor of Kings, Wild Rift: a four-team group for
      * two places. The main event keeps its size: the play-in's extra teams are seeds given to the best-ranked leagues.
      * Applied once per save, when a season's calendar is drawn up (an older save: announced, from that season).
      */
@@ -470,7 +470,7 @@ object Formats {
             val total = s.sum() + (if (win) 1 else 0) + (if (run) 1 else 0)
             val pi = ef?.playIn.orEmpty()
             val head = "${eventName(titleId, key)}: " + tier1.indices.filter { s[it] > 0 }.joinToString { "${tier1[it].short} ${s[it]}" } +
-                (if (win) ", MSI winner" else "") + (if (run) ", +1 for the MSI runner-up's region" else "")
+                (if (run) ", +1 for the ${eventName(titleId, "fs")} winner's region" else "") + (if (win) ", +1 for the ${eventName(titleId, "msi")} winner's region" else "")
             val size = if (pi.isNotEmpty() && ef != null && ef.size > 0) "main event ${ef.size} teams after a play-in — ${playInText(pi, total - ef.size + ef.playInAdvance, ef.playInAdvance)}" else "$total teams"
             val stage = "${effGroup(key, ef, if (pi.isNotEmpty() && ef != null && ef.size > 0) ef.size else total).let { if (it == "none") "straight to the bracket" else if (it == "swiss") "Swiss stage" else "group stage" }} (Bo${effGroupBo(t, ef)}), " +
                 "${effBracket(key, ef)} elimination (Bo${effBo(t, ef)})"
@@ -530,7 +530,7 @@ object Formats {
             if ((ea?.bo ?: 0) != (eb?.bo ?: 0) || (ea?.groupBo ?: 0) != (eb?.groupBo ?: 0)) lines.add("best-of: first stage Bo${effGroupBo(Catalogue.get(titleId), ea)} → Bo${effGroupBo(Catalogue.get(titleId), eb)}, bracket Bo${effBo(Catalogue.get(titleId), ea)} → Bo${effBo(Catalogue.get(titleId), eb)}")
             if ((ea?.playIn ?: "") != (eb?.playIn ?: "")) lines.add("play-in: ${ea?.playIn?.ifEmpty { null } ?: "none"} → ${eb?.playIn?.ifEmpty { null } ?: "none"}")
             if (key == "worlds" && (ea?.qual ?: "") != (eb?.qual ?: "")) lines.add("league places by ${if (ea?.qual == "points") "circuit points" else "playoff placings"} → by ${if (eb?.qual == "points") "circuit points" else "playoff placings"}")
-            if (key == "worlds" && (winnerSpot(titleId, ea) != winnerSpot(titleId, eb) || runnerSeed(titleId, ea) != runnerSeed(titleId, eb))) lines.add("MSI winner's direct place ${if (winnerSpot(titleId, ea)) "yes" else "no"} → ${if (winnerSpot(titleId, eb)) "yes" else "no"}, runner-up region seed ${if (runnerSeed(titleId, ea)) "yes" else "no"} → ${if (runnerSeed(titleId, eb)) "yes" else "no"}")
+            if (key == "worlds" && (winnerSpot(titleId, ea) != winnerSpot(titleId, eb) || runnerSeed(titleId, ea) != runnerSeed(titleId, eb))) lines.add("Extra seed for the ${eventName(titleId, "msi")} winner's region ${if (winnerSpot(titleId, ea)) "yes" else "no"} → ${if (winnerSpot(titleId, eb)) "yes" else "no"}, for the ${eventName(titleId, "fs")} winner's region ${if (runnerSeed(titleId, ea)) "yes" else "no"} → ${if (runnerSeed(titleId, eb)) "yes" else "no"}")
             if (lines.isNotEmpty()) out.add("$ev: " + lines.joinToString("; ") + " · about ${estMatches(key, ea, ma) + (if (pa > 1) pa else 0)} → ${estMatches(key, eb, mb) + (if (pb > 1) pb else 0)} series")
             if (key == "worlds" && moved.isNotEmpty()) {
                 val pts = Progress.circuitPoints(w, w.season, titleId)
@@ -579,9 +579,35 @@ object Formats {
 
     private fun pct(score: Double) = "${((1 - score) * 100).roundToInt().coerceIn(1, 100)}%"
 
+    /**
+     * Each top league's standing at a format review: its teams' results at the internationals over the last two seasons
+     * ([perf], the main part; 0.35 without enough of them), its strength now (its four best teams' rating against the
+     * other top leagues', 0..1) and its prestige (titles and finals at the internationals over the last six seasons, the
+     * world championship counting most, 0..1). Regions gain and lose places on it.
+     */
+    fun standing(w: World, titleId: String, tier1: List<League>, perf: Map<Int, Pair<Double, Int>>): Map<Int, Double> {
+        if (tier1.isEmpty()) return emptyMap()
+        val elo = tier1.associate { l -> l.id to (l.teamIds.map { w.teams[it] }.filter { it.active }.map { it.elo }.sortedDescending().take(4).takeIf { it.isNotEmpty() }?.average() ?: 1500.0) }
+        val lo = elo.values.min(); val hi = elo.values.max()
+        val titles = HashMap<Int, Double>()
+        for (c in w.comps) {
+            if (c.titleId != titleId || !c.done || c.season < w.season - 6 || c.placements.isEmpty()) continue
+            val wgt = when (c.defKey.removePrefix("$titleId:")) { "worlds" -> 3.0; "msi" -> 2.0; "fs" -> 1.0; else -> continue }
+            w.teams.getOrNull(c.placements[0])?.let { titles.merge(it.leagueId, wgt, Double::plus) }
+            c.placements.getOrNull(1)?.let { w.teams.getOrNull(it) }?.let { titles.merge(it.leagueId, wgt * 0.4, Double::plus) }
+        }
+        val top = titles.values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
+        return tier1.associate { l ->
+            val p = perf[l.id]?.takeIf { it.second >= 2 }?.first ?: 0.35
+            val strength = if (hi > lo) (elo[l.id]!! - lo) / (hi - lo) else 0.5
+            l.id to (p + 0.2 * strength + 0.15 * (titles[l.id] ?: 0.0) / top)
+        }
+    }
+
     // ------------------------------------------------------------------ evolution (major patches)
 
-    private class Ctx(val w: World, val t: TitleDef, val tf: TitleFormat, val tier1: List<League>, val rng: Rng, val perf: Map<Int, Pair<Double, Int>>) {
+    private class Ctx(val w: World, val t: TitleDef, val tf: TitleFormat, val tier1: List<League>, val rng: Rng, val perf: Map<Int, Pair<Double, Int>>,
+                      val standing: Map<Int, Double> = emptyMap()) {
         val rank: List<Int> get() = rankIdx(w, t.id, tier1)
         fun seedsOf(key: String) = seeds(w, t.id, key, tier1)
         fun set(key: String, s: IntArray) { tier1.forEachIndexed { i, l -> tf.seeds["$key:${l.id}"] = s[i] } }
@@ -727,8 +753,10 @@ object Formats {
     private fun review(w: World, t: TitleDef, tf: TitleFormat, tier1: List<League>, rng: Rng): Ctx {
         for (key in KEYS) { val s = seeds(w, t.id, key, tier1); tier1.forEachIndexed { i, l -> tf.seeds.putIfAbsent("$key:${l.id}", s[i]) } }
         val perf = performance(w, t.id, w.season - 1, w.season)
-        tf.rank = tier1.sortedByDescending { l -> (perf[l.id]?.takeIf { it.second >= 2 }?.first ?: 0.35) + Season.leagueStrength(l) / 700.0 }.map { it.id }
-        return Ctx(w, t, tf, tier1, rng, perf)
+        // Results, strength and prestige, and a little of the game's following in the region.
+        val st = standing(w, t.id, tier1, perf)
+        tf.rank = tier1.sortedByDescending { l -> (st[l.id] ?: 0.35) + Season.leagueStrength(l) / 700.0 }.map { it.id }
+        return Ctx(w, t, tf, tier1, rng, perf, st)
     }
 
     /**
@@ -760,9 +788,11 @@ object Formats {
                 var gap = 0.0
                 for (a in x.tier1.indices) for (b in x.tier1.indices) {
                     if (a == b) continue
-                    val pa = x.perf[x.tier1[a].id]?.takeIf { it.second >= 2 }?.first ?: continue
-                    val pb = x.perf[x.tier1[b].id]?.takeIf { it.second >= 2 }?.first ?: continue
-                    if (pa - pb > 0.12 && s[a] <= s[b] && s[a] < cap(key, x.tier1[a]) && s[b] > 1 && pa - pb > gap) { gap = pa - pb; best = a to b }
+                    // Both with results to go on; the standing adds their strength and prestige to the results.
+                    if ((x.perf[x.tier1[a].id]?.second ?: 0) < 2 || (x.perf[x.tier1[b].id]?.second ?: 0) < 2) continue
+                    val pa = x.standing[x.tier1[a].id] ?: continue
+                    val pb = x.standing[x.tier1[b].id] ?: continue
+                    if (pa - pb > 0.15 && s[a] <= s[b] && s[a] < cap(key, x.tier1[a]) && s[b] > 1 && pa - pb > gap) { gap = pa - pb; best = a to b }
                 }
                 val (a, b) = best ?: return null
                 val after = s.copyOf().also { it[a]++; it[b]-- }
@@ -770,7 +800,8 @@ object Formats {
                 x.set(key, after)
                 val la = x.tier1[a]; val lb = x.tier1[b]
                 return fc("seeds", "$ev seeds: ${la.short} ${s[a]} → ${after[a]}, ${lb.short} ${s[b]} → ${after[b]}",
-                    "Over the last two seasons' internationals ${la.short} teams finished in the top ${pct(x.perf[la.id]!!.first)} on average, ${lb.short} teams in the top ${pct(x.perf[lb.id]!!.first)}.",
+                    "Over the last two seasons' internationals ${la.short} teams finished in the top ${pct(x.perf[la.id]!!.first)} on average, ${lb.short} teams in the top ${pct(x.perf[lb.id]!!.first)}" +
+                        " (their teams' strength now and their titles of the last six seasons counted too).",
                     listOf(la.id, lb.id), listOf(la.id))
             }
             // Expansion or reduction of an event.
@@ -932,11 +963,11 @@ object Formats {
                 val after = x.adjust("worlds", if (on) 1 else -1) ?: return null
                 x.set("worlds", after)
                 if (kind == "winner") ef.winner = if (on) 0 else 1 else ef.runner = if (on) 0 else 1
-                val msi = eventName(x.t.id, "msi")
-                return if (kind == "winner") fc("winner", if (on) "The $msi champion no longer qualifies directly for Worlds (${x.diff("worlds", before, after)})" else "The $msi champion now qualifies directly for Worlds (${x.diff("worlds", before, after)})",
-                    if (on) "Every Worlds place is earned in the leagues." else "Winning $msi now means a ticket to Worlds.")
-                else fc("runner", if (on) "No more extra Worlds seed for the $msi runner-up's region (${x.diff("worlds", before, after)})" else "The $msi runner-up's region gets an extra Worlds seed (${x.diff("worlds", before, after)})",
-                    if (on) "Seeds come from the leagues only." else "A deep $msi run earns the whole region a place.")
+                val msi = eventName(x.t.id, "msi"); val fs = eventName(x.t.id, "fs")
+                return if (kind == "winner") fc("winner", if (on) "No more extra Worlds seed for the $msi winner's region (${x.diff("worlds", before, after)})" else "The $msi winner's region gets an extra Worlds seed (${x.diff("worlds", before, after)})",
+                    if (on) "Every Worlds place is earned in the leagues." else "Winning $msi earns the whole region a place.")
+                else fc("runner", if (on) "No more extra Worlds seed for the $fs winner's region (${x.diff("worlds", before, after)})" else "The $fs winner's region gets an extra Worlds seed (${x.diff("worlds", before, after)})",
+                    if (on) "Seeds come from the leagues only." else "The season's first international counts for the whole region.")
             }
             "lcq" -> {
                 x.tf.lastChance = !x.tf.lastChance

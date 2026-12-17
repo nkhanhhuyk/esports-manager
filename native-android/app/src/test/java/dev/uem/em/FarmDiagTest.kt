@@ -22,6 +22,10 @@ class FarmDiagTest {
         val w = MobaBalanceTest.world()
         val n = System.getenv("UEM_FARM_N")?.toIntOrNull() ?: 80
         val sb = StringBuilder()
+        // UEM_FARM_TOWERS=0,0.04,0.08: the same games with each tower weight (MobaEngine.MAP_TOWER) in turn.
+        val towers = System.getenv("UEM_FARM_TOWERS")?.split(',')?.mapNotNull { it.trim().toFloatOrNull() } ?: listOf(MobaEngine.MAP_TOWER)
+        val keep = MobaEngine.MAP_TOWER
+        for (tower in towers) { MobaEngine.MAP_TOWER = tower; if (towers.size > 1) sb.appendLine("=== tower weight $tower")
         for (id in System.getenv("UEM_FARM_TITLES")?.split(',') ?: listOf("mlbb", "hok", "wildrift", "lol", "dota2")) {
             if (id !in w.titles) continue
             val t = Catalogue.get(id)
@@ -81,6 +85,9 @@ class FarmDiagTest {
                         nm, who, v[o], v[o + 1], v[o + 2], v[o + 15], v[o + 6], v[o + 7], v[o + 8], v[o + 9], v[o + 12], v[o + 11], v[o + 3], v[o + 4])) }
             }
         }
+        java.io.File("build/farm-diag.txt").writeText(sb.toString())
+        }
+        MobaEngine.MAP_TOWER = keep
         println(sb); java.io.File("build/farm-diag.txt").writeText(sb.toString())
     }
 

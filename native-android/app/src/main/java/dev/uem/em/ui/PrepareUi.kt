@@ -81,7 +81,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                     }
                 }
                 val warn = ready.filter { it.injured || it.fatigue > 60 }
-                if (warn.isNotEmpty()) Text("⚠ ${warn.joinToString { w.players[it.playerId].handle }}: ${if (warn.any { it.injured }) "injury" else "high fatigue"} — consider resting or rotating (Team → Lineup).", color = Ui.gold, fontSize = 11.sp)
+                if (warn.isNotEmpty()) PlayerNames(w, warn.map { it.playerId }, "⚠ ", tail = ": ${if (warn.any { it.injured }) "injury" else "high fatigue"} — consider resting or rotating (Team → Lineup).", color = Ui.gold)
             }
         }
         item {
