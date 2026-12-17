@@ -70,6 +70,25 @@ rift. and then implement the next features u suggested, all 5 of them."
 | LK1 | Names shown grey instead of links (all-star and select squads, and other name lists) | P1 | — | Claude Code | done (code + tests) | owner 17 Dec. Lists with known ids link by id (`ui/Links.kt` `PlayerNames`): team page lists, match preparation warning, academy prospects. `ui.NameLinksTest` (new: "13", "Viper", "Hope", "ON" on an all-star page are links and open the player) and `ui.LinkAuditTest` with `UEM_LINKS=1` on both editions |
 | FIN1 | Full suite, docs, both editions' APKs (four), commit, push | P1 | all above | Claude Code | done | full suite 280 of 281 (the one failure is Dota 2 kill-order noise between worlds, `docs/SESSIONS/2026-12-17-claude-code.md`); build of 17 Dec in `docs/CHANGELOG.md` |
 
+## Batch of 17 Dec 2026, evening (owner's requests)
+
+The owner, 17 Dec 2026 (with screenshots of the South Korea and China national team pages): "when using the search
+button, the game freezes and crashes. also the national team selections page only shows this season and season before?
+can u keep for all seasons. also past roster in national team pages put all the players that were called up for each
+yr, not just the final roster. after this, handover, in ur handover prompt just tell codex to rebuild the ui from
+scratch and keep everything in the code and gameplay, dont hide anything. okay ill ask codex to rebuild the ui now, u
+fix the dota 2 failure, the stand in failure and these new bugs".
+
+| ID | Task | Priority | Depends on | Agent | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| UI4 | Rebuild the UI from scratch in the Arena edition; keep everything, hide nothing | P1 | — | OpenAI Codex | in progress (started by the owner 17 Dec) | brief in `docs/HANDOVER.md` §3 |
+| SR1 | The global search freezes the game and crashes it | P1 | — | Claude Code | in progress | |
+| NS1 | National team squad selections: keep every season (the Year list showed only this season and the last) | P1 | — | Claude Code | in progress | |
+| NP1 | National team past rosters: everyone called up in each year, not only the final squad | P1 | — | Claude Code | in progress | |
+| SI1 | Academy teams short at a position keep one unsigned stand-in for most of a season | P1 | — | Claude Code | in progress | `docs/KNOWN_ISSUES.md` |
+| RD1 | `RoleDeathsTest`: pool several worlds (Dota 2's kill order moves from world to world) | P2 | — | Claude Code | in progress | `docs/KNOWN_ISSUES.md` |
+| FIN2 | Merge UI4 when Codex is done, tests, four APKs, docs, push | P1 | all above | Claude Code | pending | |
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

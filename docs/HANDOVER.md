@@ -36,8 +36,16 @@ the Worlds rule applies to seasons planned from now on (a season already drawn u
 
 ### UI4 · rebuild the UI (OpenAI Codex, next)
 
-The owner (17 Dec 2026): "codex didnt hit what i expected for the ui so ill ask it to rebuild it fully". The owner
-describes the look they want in their own message; ask them for references or screenshots if it is not clear.
+The owner (17 Dec 2026): "codex didnt hit what i expected for the ui so ill ask it to rebuild it fully", and later the
+same day: "tell codex to rebuild the ui from scratch and keep everything in the code and gameplay, dont hide anything".
+So: rebuild the whole UI from scratch in the Arena edition. Every page, tab, table, card, button, setting, statistic and
+feature that exists now must exist in the new UI and be reachable; nothing is hidden, dropped or left out. The original
+edition (`dev.uem.em`) stays as it is. If the owner describes a look or sends screenshots, follow them.
+
+**Claude Code works at the same time** on SR1 (the global search freezes and crashes), NS1 and NP1 (the national team
+page's squad selections and past rosters), SI1 (academy stand-ins) and RD1 (a test), see `docs/TASK_BOARD.md`. Do not
+work on those; Claude Code merges your branch when you are done. Where you rebuild those pages, call the same
+functions as the current pages do (Claude Code keeps the logic out of the UI files).
 
 * Start from the tip of `claude/ultimate-esports-manager-et6ogw` (UI3 is already merged there), on a new branch
   `codex/ui4-…`. Unless the owner says otherwise, build the new UI as the Arena edition (`BuildConfig.ARENA`,
