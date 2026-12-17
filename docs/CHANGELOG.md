@@ -12,7 +12,12 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-UI4 · Arena interface rebuild started on `codex/ui4-studio`. New Arena navigation, results dock, visual system, stadium artwork and detail layouts in Arena.kt and StudioShell.kt. Shared the existing simulation menu. Compilation pending. Career library, club desk, More index, match ticket, lineup portraits, player radar and profile pages implemented. First shell compile needed a full JDK (the system Java 21 runtime lacks javac). Verified Temurin 21 via publisher SHA-256 and compiled dd67f20 successfully. New pages awaiting tests. Rebuilt the management, competition, reference and social screen layouts, live coverage, selection, editors and data tables. The cover test on b6cdea6 failed with nested scrolling in the title art. Removed the inner scroll. Expanded ScreenshotWideTest to both themes at all four sizes with blank-frame detection. Both suites pending. Added read-only profiles over live play, links in the broadcast and scoreboards, draft lineups, a stacked fixture scorecard, responsive directory and menu, wrapping filters and interaction checks. Initial renders on 19ed975 showed overlapping wide badges (now inline). In Arena photo mode, a known photo uses initials while unavailable. Faces for all remains an explicit override. Verification in progress. Connected both generations of replay to Arena profiles by ID, including the map labels, scoreboards, objective counts, eliminations and assists. Live profiles use the current lineup. At 1f089cb the original passed 52 tests and Arena passed 51 of 52. The audit matched Str in the fixture scorecard to a player. The strength and Elo line now opens the team and spells out Strength. Final checks pending. No build yet.
+**Arena UI4** · `codex/ui4-studio` at `129fac7`. The new career library leads to a club desk with the
+next fixture, lineups, results and club business. On the inner display, filters and results scroll separately.
+Arena also has a skill chart, player pinning and comparison, side-by-side editing, tables with a fixed first
+column where space allows, and profiles that open during a match. The original edition remains available.
+Both editions passed 52 UI and face tests each. [Screenshots](SESSIONS/2026-12-17-codex.md#screenshots).
+Claude Code will merge and build both editions under FIN2.
 
 ## Build: 17 Dec 2026 (commit `8bd7986`): the 17 Dec batch, two editions
 
