@@ -794,7 +794,7 @@ object Staffing {
         val end = IntArray(w.comps.size)
         for (f in w.fixtures) if (f.compId in end.indices && f.day > end[f.compId]) end[f.compId] = f.day
         val by = HashMap<Int, ArrayList<Pair<dev.uem.em.model.Competition, Int>>>()
-        for (c in w.comps) if (c.done && c.placements.isNotEmpty() && c.tier != CompTier.CHALLENGER) by.getOrPut(c.placements[0]) { ArrayList() }.add(c to maxOf(end[c.id], c.startDay))
+        for (c in w.comps) if (c.done && c.placements.isNotEmpty() && c.tier != CompTier.CHALLENGER && !c.defKey.endsWith(":playin")) by.getOrPut(c.placements[0]) { ArrayList() }.add(c to maxOf(end[c.id], c.startDay))
         return Titles(by)
     }
 
