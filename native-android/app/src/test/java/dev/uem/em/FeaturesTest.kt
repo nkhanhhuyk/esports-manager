@@ -86,13 +86,17 @@ class FeaturesTest {
         val fast = WorldGen.create(TestData.source, "fast", "F2", Dates.day(2026, 11, 21))
         fast.simDetail = "fast"; fast.replays = "off"
         full.replays = "off"
-        var t0 = System.currentTimeMillis(); Advance.run(full, 60); val msFull = System.currentTimeMillis() - t0
+        // Management work is shared. Compare only the phase whose simulator changes.
         Advance.timing.fill(0)
-        t0 = System.currentTimeMillis(); Advance.run(fast, 60); val msFast = System.currentTimeMillis() - t0
+        Advance.run(full, 60)
+        val fullNs = Advance.timing[1]
+        Advance.timing.fill(0)
+        Advance.run(fast, 60)
+        val fastNs = Advance.timing[1]
         println("fast split (ms): " + listOf("start/patches", "matches", "daily", "monthly/weekly", "market/roles", "rollover").mapIndexed { i, n -> "$n ${Advance.timing[i] / 1_000_000}" }.joinToString(", "))
-        println("60 days: full $msFull ms, fast $msFast ms (${full.fixtures.count { it.done }} / ${fast.fixtures.count { it.done }} series)")
+        println("60 days, matches only: full $fullNs ns, fast $fastNs ns (${full.fixtures.count { it.done }} / ${fast.fixtures.count { it.done }} series)")
         assertEquals(full.fixtures.count { it.done }, fast.fixtures.count { it.done })
-        assertTrue("fast simulation should be faster ($msFast vs $msFull ms)", msFast * 4 < msFull * 3)
+        assertTrue("fast simulation should be faster ($fastNs vs $fullNs ns)", fastNs > 0 && fastNs * 4 < fullNs * 3)
         // Box scores exist for fast games with sensible numbers.
         val f = fast.fixtures.first { it.done && fast.teams[it.a].titleId == "lol" }
         val rec = BoxStore.get(fast, f.id)!!
