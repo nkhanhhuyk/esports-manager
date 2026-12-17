@@ -83,9 +83,21 @@ Android storage, preferences, caches and notifications are independent. They sha
 simulation and data assets. Use the existing export and import flow to copy a career between them.
 See [Build and test](BUILD_AND_TEST.md#ui3--compare-two-installs) for the APK tasks.
 
-`ui/App.kt` supplies the same navigation stack to both. `ui/Arena.kt` chooses the bottom bar or a compact
-or expanded rail from the current window dimensions. `DetailPage` renders the same summary and detail
-blocks in a single list or in two independently scrolling lists when Arena has at least 720 dp of
-content width after navigation and insets. Smaller windows fall back to a single list. The launcher
-splits at 700 dp. Home uses an adaptive grid. Use shared components in `Common.kt` and `Detail.kt`
-so colours, controls and tables follow the edition and the selected theme.
+`ui/App.kt` supplies the same navigation stack to both. Arena routes use the following layouts.
+
+- `StudioShell.kt` puts navigation below the content on the cover. At 690 dp and above it uses a top row or,
+  below 500 dp tall, a scrollable side rail. The schedule ribbon and simulation controls stay outside the page.
+- `Arena.kt` supplies the palettes, custom stadium drawing, metrics, panels, tabs and `StudioSpread`.
+  The latter renders summary and detail slots in one list below 680 dp of available content width.
+  Larger windows get two independent scroll positions and wrapping filter groups in the left pane.
+- `ClubDesk.kt` renders the launcher, home, directory, portraits and skill chart. `StudioWorkspace.kt`
+  provides `Workspace` for filter and result pages, `Workbench` for editors with previews at 660 dp,
+  `PositionBoard` and `ScoutBench`. The latter opens the existing player comparison page.
+- `StudioGrid.kt` keeps the first column visible when it takes less than 56% of the available width
+  and there are other columns. All rows share scrolling, measurements and the existing sort handlers.
+- `StudioLive.kt` arranges the score, map and controls according to available height and width.
+  The live session owns navigation. Entity links open a read-only dialog there. Dismissing it leaves
+  the session in place. Both generations of replays use the existing simulation records.
+
+Keep content, permissions and game actions shared across editions. Extend both slots in a page when needed.
+Use ID-based links for known entities. Check both editions with `UEM_LINKS=1` and the screen tests.

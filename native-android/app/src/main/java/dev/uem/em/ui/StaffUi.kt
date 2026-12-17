@@ -71,23 +71,21 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
     var confirmRelease by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
     DetailPage(summary = {
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(if (arena) Ui.shape else androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).arenaLines(Ui.accent).padding(if (arena) 12.dp else 16.dp), verticalAlignment = Alignment.Top) {
+            Passport("Staff", Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(if (arena) Ui.shape else androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).arenaLines(Ui.accent).padding(if (arena) 12.dp else 16.dp), portrait = {
                 // Tap the picture for the face editor (FaceEditorScreen): a former player's face is theirs until one is set here.
                 // Not for a former player with a photo, who keeps it.
-                androidx.compose.foundation.layout.Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).then(if (FaceArt.editable(w, s)) Modifier.clickable { vm.go(Screen.Face(FaceArt.staffKey(s))) } else Modifier)) { StaffPic(s, 76.dp) }
-                androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        flag(s.nat).takeIf { it.isNotEmpty() }?.let { Text("$it ", fontSize = 18.sp) }
-                        Text(s.name(), color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (s.handle.isNotEmpty() && s.fullName().isNotEmpty()) Muted(s.fullName(), 13)
-                    FlowRow { TitleTag(s.titleId); Text(Staffing.label(s), color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-                    Gap(2)
-                    if (team != null) TeamChip(w, team.id, vm, 18.dp) else Muted(if (s.retired) "Retired ${s.retiredSeason}" else "Free agent", 12)
-                    Muted("Age ${Staffing.age(w, s)} · ${GameData.countries[s.nat]?.name ?: s.nat} · reputation ${s.rep.roundToInt()}" + (if (s.real) " · real person" else ""), 12)
-                    if (s.playerId >= 0) w.players.getOrNull(s.playerId)?.let { p -> Text("Former player: ${p.handle} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Player(p.id)) }) }
+                androidx.compose.foundation.layout.Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).then(if (FaceArt.editable(w, s)) Modifier.clickable { vm.go(Screen.Face(FaceArt.staffKey(s))) } else Modifier)) { StaffPic(s, if(arena) 96.dp else 76.dp) }
+            }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    flag(s.nat).takeIf { it.isNotEmpty() }?.let { Text("$it ", fontSize = 18.sp) }
+                    if(arena) Text(s.name(),color=Ui.text,fontWeight=FontWeight.Black,fontSize=23.sp,modifier=Modifier.clickable { vm.go(Screen.Staff(s.id)) }) else Text(s.name(), color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                if (s.handle.isNotEmpty() && s.fullName().isNotEmpty()) Muted(s.fullName(), 13)
+                FlowRow { TitleTag(s.titleId); Text(Staffing.label(s), color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                Gap(2)
+                if (team != null) TeamChip(w, team.id, vm, 18.dp) else Muted(if (s.retired) "Retired ${s.retiredSeason}" else "Free agent", 12)
+                Muted("Age ${Staffing.age(w, s)} · ${GameData.countries[s.nat]?.name ?: s.nat} · reputation ${s.rep.roundToInt()}" + (if (s.real) " · real person" else ""), 12)
+                if (s.playerId >= 0) w.players.getOrNull(s.playerId)?.let { p -> Text("Former player: ${p.handle} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Player(p.id)) }) }
             }
             FlowRow(Modifier.padding(horizontal = 12.dp)) {
                 if (canManage(w)) {

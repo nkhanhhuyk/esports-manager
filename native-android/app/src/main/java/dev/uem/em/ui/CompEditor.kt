@@ -37,7 +37,7 @@ fun CompEditorScreen(vm: GameVm, w: World) {
     var rev by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val c = w.customComps.firstOrNull { it.id == editing }
     if (c == null) {
-        LazyColumn(Modifier.fillMaxSize()) {
+        Workspace(vm, "Event studio", "Custom events", listOf(Screen.Comps), summary = {
             item {
                 Card("Custom competitions") {
                     Muted("Create a fictional event for any of the seven games: invite teams or take qualifiers from leagues and finished competitions, pick a format, match lengths, dates and prize money. Every draft is checked before it can be published; published editions are played and paid like official events and recurring ones return every season.", 12)
@@ -49,6 +49,7 @@ fun CompEditorScreen(vm: GameVm, w: World) {
                     }) { Text("+ New competition", color = Ui.accent) }
                 }
             }
+        }) {
             for (cc in w.customComps.sortedByDescending { it.id }) item(key = cc.id) {
                 Card {
                     Row(Modifier.fillMaxWidth().clickable { editing = cc.id }, verticalAlignment = Alignment.CenterVertically) {
@@ -67,7 +68,7 @@ fun CompEditorScreen(vm: GameVm, w: World) {
     rev.let { }
     val chk = CustomComps.validate(w, c)
     fun changed() { rev++; vm.edit() }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Competition format", "Invitations and review", listOf(Screen.Comps), .49f, summary = {
         item {
             Card(if (c.published) "Edit ${c.name} (published)" else "New competition (draft)", right = { TextButton(onClick = { editing = -1 }) { Text("Done", color = Ui.accent) } }) {
                 OutlinedTextField(c.name, { c.name = it.take(40); changed() }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -103,6 +104,7 @@ fun CompEditorScreen(vm: GameVm, w: World) {
                 Tabs(listOf("Every season", "One-off"), if (c.recurring) 0 else 1) { c.recurring = it == 0; changed() }
             }
         }
+    }) {
         item {
             Card("Teams (${chk.teams.size})") {
                 val pool = w.teams.filter { it.titleId == c.titleId && it.active && it.nationalOf.isEmpty() }.sortedByDescending { it.elo }

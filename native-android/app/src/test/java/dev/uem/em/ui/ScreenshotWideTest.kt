@@ -3,6 +3,9 @@ package dev.uem.em.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -45,6 +48,19 @@ class ScreenshotWideTest {
         }
     }
 
+    @Test @Config(qualifiers = "w860dp-h946dp-port-xhdpi")
+    fun scoutComparisonUsesTheTwoPinnedPlayers() {
+        val w = world()
+        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        vm.setWorldForTest(w)
+        val players = w.players.take(3)
+        rule.setContent { ScoutBench(vm, w, players) }
+        rule.onAllNodesWithText("Pin")[0].performClick()
+        rule.onAllNodesWithText("Pin")[1].performClick()
+        rule.onNodeWithText("Full report ›").performClick()
+        rule.runOnIdle { assertTrue(vm.screen == Screen.Compare(players.first().id, players.last().id)) }
+    }
+
     private fun shoot(prefix: String, light: Boolean = false) {
         val w = world()
         val vm = GameVm(ApplicationProvider.getApplicationContext())
@@ -62,13 +78,19 @@ class ScreenshotWideTest {
             val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             v.draw(Canvas(bmp))
             File(out, "$prefix-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            // A uniform background is opaque too. Sample the interior for content.
+            val sample = bmp.getPixel(1, 1)
+            var different = 0
+            for (x in 1..24) for (y in 1..24) {
+                if (bmp.getPixel(v.width * x / 25, v.height * y / 25) != sample) different++
+            }
+            assertTrue("$prefix-$name: empty frame", different > 10)
             // The frame paints the whole window: no corner is left unpainted (transparent).
             for ((x, y) in listOf(1 to 1, v.width - 2 to 1, 1 to v.height - 2, v.width - 2 to v.height - 2, v.width / 2 to v.height / 2))
                 assertTrue("$prefix-$name: unpainted pixel at $x,$y", (bmp.getPixel(x, y) ushr 24) == 0xFF)
         }
-        val screens = if (light) listOf("home" to Screen.Home, "team" to Screen.Team(t1.id))
-        else listOf("home" to Screen.Home, "more" to Screen.More, "team" to Screen.Team(t1.id), "player" to Screen.Player(faker.id), "comp" to Screen.Comp(comp.id), "market" to Screen.Market, "search" to Screen.Search, "business" to Screen.Business)
-        if (arena && !light) {
+        val screens = listOf("home" to Screen.Home, "more" to Screen.More, "team" to Screen.Team(t1.id), "player" to Screen.Player(faker.id), "comp" to Screen.Comp(comp.id), "market" to Screen.Market, "search" to Screen.Search, "business" to Screen.Business)
+        if (arena) {
             rule.runOnIdle { vm.go(Screen.Start) }
             shot("start")
             rule.runOnIdle { vm.back() }
@@ -79,17 +101,17 @@ class ScreenshotWideTest {
             if (arena && name == "player") {
                 for (tag in listOf("arena:summary", "arena:details")) {
                     val pane = rule.onNodeWithTag(tag)
-                    if (prefix == "cover-port") pane.assertDoesNotExist() else pane.assertIsDisplayed()
+                    if (prefix.startsWith("cover-port")) pane.assertDoesNotExist() else pane.assertIsDisplayed()
                 }
             }
         }
-        if (arena && !light) {
+        if (arena) {
             rule.runOnIdle { vm.tab(Screen.Squad) }
             shot("squad")
             rule.runOnIdle { vm.tab(Screen.Settings) }
             shot("settings")
         }
-        if (!light) {
+        run {
             LiveDefaults.autoplay = false
             LiveDefaults.startFraction = 0.45f
             // The world is shared by the tests and each one plays a match: move to the next match day when today's are used up.
@@ -99,6 +121,14 @@ class ScreenshotWideTest {
             val fx = next()!!
             rule.runOnIdle { vm.startLive(fx.id, spectate = true); vm.live!!.aiFinish(); vm.live!!.startGame() }
             shot("live-moba")
+            if (arena) {
+                val match = vm.live
+                rule.onNodeWithTag("arena:live-team").performClick()
+                rule.onNodeWithTag("arena:inspection").assertIsDisplayed()
+                rule.onNodeWithText("Close").performClick()
+                rule.onNodeWithTag("arena:inspection").assertDoesNotExist()
+                rule.runOnIdle { assertTrue("inspection lost live session", match === vm.live) }
+            }
             rule.runOnIdle { vm.live!!.simRest(); vm.endLive() }
         }
         rule.runOnIdle { vm.setTheme("dark"); Ui.palette = Ui.DARK }
@@ -108,5 +138,8 @@ class ScreenshotWideTest {
     @Test @Config(qualifiers = "w920dp-h400dp-land-xhdpi") fun coverLandscape() = shoot("cover-land")
     @Test @Config(qualifiers = "w860dp-h946dp-port-xhdpi") fun innerPortrait() = shoot("inner-port")
     @Test @Config(qualifiers = "w946dp-h860dp-land-xhdpi") fun innerLandscape() = shoot("inner-land")
+    @Test @Config(qualifiers = "w400dp-h920dp-port-xhdpi") fun coverPortraitLight() = shoot("cover-port-light", light = true)
+    @Test @Config(qualifiers = "w920dp-h400dp-land-xhdpi") fun coverLandscapeLight() = shoot("cover-land-light", light = true)
+    @Test @Config(qualifiers = "w946dp-h860dp-land-xhdpi") fun innerLandscapeLight() = shoot("inner-land-light", light = true)
     @Test @Config(qualifiers = "w860dp-h946dp-port-xhdpi") fun innerLight() = shoot("inner-light", light = true)
 }

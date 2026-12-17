@@ -54,7 +54,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
     val upcoming = w.fixtures.filter { !it.done && (it.a in ids || it.b in ids) }.sortedBy { it.day }.take(80)
     val recent = w.fixtures.filter { it.done && (it.a in ids || it.b in ids) }.sortedByDescending { it.day }.take(40)
     var monthOffset by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
-    DetailPage(summary = {
+    Workspace(vm, "Calendar", "Fixtures and results", listOf(Screen.Watch, Screen.Comps), .44f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("${upcoming.size} upcoming · ${recent.size} recent", 12)
@@ -108,7 +108,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
 
 @Composable
 fun SettingsScreen(vm: GameVm, w: World) {
-    DetailPage(summary = {
+    Workspace(vm, "Display and performance", "Career and storage", listOf(Screen.More), .41f, summary = {
         item { AppearanceCard(vm) }
         item {
             Card("Simulation detail") {

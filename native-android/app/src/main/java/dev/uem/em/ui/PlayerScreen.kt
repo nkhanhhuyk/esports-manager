@@ -90,39 +90,37 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
     val editFace = { vm.go(Screen.Face(FaceArt.playerKey(p))) }
     DetailPage(summary = {
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(if (arena) Ui.shape else androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).arenaLines(Ui.accent).padding(if (arena) 12.dp else 16.dp), verticalAlignment = Alignment.Top) {
-                Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).then(if (faceEditable) Modifier.clickable { editFace() } else Modifier)) { PlayerPic(p, 76.dp, round = true) }
-                HGap(14)
-                Column(Modifier.weight(1f)) {
-                    // The original nationality before the name; the ones gained later after it, in the order they came.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val ns = p.nats()
-                        if (ns.isNotEmpty()) Text("${flag(ns[0])} ", fontSize = 18.sp)
-                        Text(p.handle, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (ns.size > 1) Text(" " + ns.drop(1).joinToString("") { flag(it) }, fontSize = 18.sp, maxLines = 1, softWrap = false)
-                    }
-                    realName(p).takeIf { it.isNotEmpty() }?.let { Muted(it, 13) }
-                    FlowRow(verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-                        TitleTag(t.id)
-                        Text("${t.role(p.roles[0]).name}${p.roles.getOrNull(1)?.let { " / " + t.role(it).name } ?: ""}", color = Ui.text, fontSize = 12.sp)
-                    }
-                    Gap(2)
-                    if (p.teamId >= 0) TeamChip(w, p.teamId, vm, 18.dp) else Muted(if (p.retired) "Retired ${p.retiredSeason}" else "Free agent")
-                    // A retired player who moved into staff work.
-                    w.staff.firstOrNull { it.playerId == p.id }?.let { s -> Text("Now: ${dev.uem.em.mgmt.Staffing.label(s).lowercase()}${w.teams.getOrNull(s.teamId)?.let { " at ${it.name}" } ?: " (free agent)"} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Staff(s.id)) }) }
-                    Muted("Age ${Dates.ageAt(p.birth, w.day)} (born ${Dates.format(p.birth)}) · ${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}", 12)
-                    if (p.resCountry.isNotEmpty() && p.resCountry !in p.nats() && p.nats().size < dev.uem.em.model.MAX_NATS && p.resYears in 1 until dev.uem.em.mgmt.Extras.NATURALISE_YEARS)
-                        Muted("${p.resYears} of ${dev.uem.em.mgmt.Extras.NATURALISE_YEARS} seasons in ${GameData.countries[p.resCountry]?.name ?: p.resCountry} toward naturalisation${if (p.resYears < 3) " (a local player after 3)" else ""}", 11)
-                    if (p.nats().size > 1) Muted("May play for ${p.nats().size} national teams: ${p.nats().joinToString(", ") { GameData.countries[it]?.name ?: it }} (no cap-tying)", 11)
-                    val notes = buildList {
-                        if (p.injuryUntil > w.day) add("Injured (${p.injury}) until ${Dates.format(p.injuryUntil)}")
-                        if (p.loanFrom >= 0) add("On loan from ${w.teams[p.loanFrom].name} until the end of ${p.loanUntil}")
-                        if (p.preContractTeam >= 0) add("Pre-contract: joins ${w.teams[p.preContractTeam].name} next season")
-                        if (p.listed) add("Transfer listed")
-                        if (p.unhappy > 60) add("Unhappy at the club")
-                    }
-                    for (n in notes) Text(n, color = Ui.gold, fontSize = 12.sp)
+            Passport("Player", Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(if (arena) Ui.shape else androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (own) Ui.heroGoldSoft else Ui.heroSoft).arenaLines(Ui.accent).padding(if (arena) 12.dp else 16.dp), portrait = {
+                Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).then(if (faceEditable) Modifier.clickable { editFace() } else Modifier)) { PlayerPic(p, if(arena) 96.dp else 76.dp, round = true) }
+            }) {
+                // The original nationality before the name; the ones gained later after it, in the order they came.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val ns = p.nats()
+                    if (ns.isNotEmpty()) Text("${flag(ns[0])} ", fontSize = 18.sp)
+                    if(arena) PlayerLink(w,p.id,size=24.sp,weight=FontWeight.Black,modifier=Modifier.weight(1f,fill=false)) else Text(p.handle, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (ns.size > 1) Text(" " + ns.drop(1).joinToString("") { flag(it) }, fontSize = 18.sp, maxLines = 1, softWrap = false)
                 }
+                realName(p).takeIf { it.isNotEmpty() }?.let { Muted(it, 13) }
+                FlowRow(verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+                    TitleTag(t.id)
+                    Text("${t.role(p.roles[0]).name}${p.roles.getOrNull(1)?.let { " / " + t.role(it).name } ?: ""}", color = Ui.text, fontSize = 12.sp)
+                }
+                Gap(2)
+                if (p.teamId >= 0) TeamChip(w, p.teamId, vm, 18.dp) else Muted(if (p.retired) "Retired ${p.retiredSeason}" else "Free agent")
+                // A retired player who moved into staff work.
+                w.staff.firstOrNull { it.playerId == p.id }?.let { s -> Text("Now: ${dev.uem.em.mgmt.Staffing.label(s).lowercase()}${w.teams.getOrNull(s.teamId)?.let { " at ${it.name}" } ?: " (free agent)"} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Staff(s.id)) }) }
+                Muted("Age ${Dates.ageAt(p.birth, w.day)} (born ${Dates.format(p.birth)}) · ${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}", 12)
+                if (p.resCountry.isNotEmpty() && p.resCountry !in p.nats() && p.nats().size < dev.uem.em.model.MAX_NATS && p.resYears in 1 until dev.uem.em.mgmt.Extras.NATURALISE_YEARS)
+                    Muted("${p.resYears} of ${dev.uem.em.mgmt.Extras.NATURALISE_YEARS} seasons in ${GameData.countries[p.resCountry]?.name ?: p.resCountry} toward naturalisation${if (p.resYears < 3) " (a local player after 3)" else ""}", 11)
+                if (p.nats().size > 1) Muted("May play for ${p.nats().size} national teams: ${p.nats().joinToString(", ") { GameData.countries[it]?.name ?: it }} (no cap-tying)", 11)
+                val notes = buildList {
+                    if (p.injuryUntil > w.day) add("Injured (${p.injury}) until ${Dates.format(p.injuryUntil)}")
+                    if (p.loanFrom >= 0) add("On loan from ${w.teams[p.loanFrom].name} until the end of ${p.loanUntil}")
+                    if (p.preContractTeam >= 0) add("Pre-contract: joins ${w.teams[p.preContractTeam].name} next season")
+                    if (p.listed) add("Transfer listed")
+                    if (p.unhappy > 60) add("Unhappy at the club")
+                }
+                for (n in notes) Text(n, color = Ui.gold, fontSize = 12.sp)
             }
             var editing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             FlowRow(Modifier.padding(horizontal = 12.dp)) {
@@ -156,6 +154,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
             when (tab) {
                 0 -> {
                     if (p.visaUntil > w.day) Card { Text("Waiting for a work visa: can play from ${dev.uem.em.core.Dates.format(p.visaUntil)}", color = Ui.gold, fontSize = 12.sp) }
+                    if (arena) ScoutingChart(p, t.isMoba) { tab = PLAYER_TABS.indexOf("Attributes") }
                     PlayerOverview(vm, w, p, t, know); AmbitionsCard(w, p, know); PlayerDevelopmentCard(vm, w, p); SoloQueueCard(vm, w, p); CircuitEvidenceCard(w, p)
                 }
                 1 -> PlayerAttributes(p, t)

@@ -1,12 +1,25 @@
 # Handover
 
-17 Dec 2026 · Outgoing agent Claude Code · Incoming agent OpenAI Codex (the owner will ask it to rebuild the UI)
+17 Dec 2026, 09:32 UTC · OpenAI Codex to Claude Code · UI4
 
-- Repository https://github.com/nkhanhhuyk/esports-manager, branch `claude/ultimate-esports-manager-et6ogw`.
-- Latest commit: the tip of that branch (`git log -1`); the build of this batch (four APKs from `8bd7986`) is
-  recorded in `docs/CHANGELOG.md` ("Build: 17 Dec 2026"). Working tree clean at the push.
-- Session report: [SESSIONS/2026-12-17-claude-code.md](SESSIONS/2026-12-17-claude-code.md). Codex's previous
-  handover (UI3, the Arena edition) is at `git show 35efa83:docs/HANDOVER.md`.
+- https://github.com/nkhanhhuyk/esports-manager · `codex/ui4-studio` from `20fa20b` on `claude/ultimate-esports-manager-et6ogw`.
+  Last code commit `129fac7` pushed with a clean tree. The final report and screenshots follow as a docs commit.
+  Fetch the branch tip for the complete handoff. No merge, APK or release by Codex.
+- [Session report and screenshots](SESSIONS/2026-12-17-codex.md) · [Previous handoff](SESSIONS/2026-12-17-claude-code.md).
+  The original UI4 brief is in `git show 20fa20b:docs/HANDOVER.md` §3.
+- Arena only. New launcher, navigation, match desk, profiles, workspaces, editors, comparison, grids and live presentation.
+  The shared actions and route handlers remain. No model, save format or gameplay change. Existing export/import still
+  copies a career between the separate installs. Known photos use initials in Arena when unavailable in photo mode.
+- Final JDK 21 runs with `UEM_LINKS=1` on `dev.uem.em.ui.*` and `dev.uem.em.FaceLooksTest` passed 52/52 per
+  edition with no skips. Both audits reported zero missing links and zero squeezed labels on the pages they checked.
+  Earlier failures in the cover layout and the audit were fixed. No phone, emulator, full engine suite or signed build.
+- **Next task for Claude Code** is FIN2. Keep SR1, NS1, NP1, SI1 and RD1 on Claude’s branch. Fetch and merge
+  `origin/codex/ui4-studio` without rewriting history. Preserve the query and roster fixes when reconciling `SearchUi.kt`,
+  `TeamScreen.kt` and related documents. Repeat both test commands from the report after integration.
+  Use Claude’s existing key for all four APKs and follow `AGENTS.md` §8 and `docs/BUILD_AND_TEST.md`.
+  Ask the owner to compare the two installs, especially live controls and screen rotation on the Find N5.
+
+## Earlier context from Claude Code · 17 Dec 2026
 
 ## 1. Completed (17 Dec 2026, Claude Code)
 
@@ -34,38 +47,9 @@ the Worlds rule applies to seasons planned from now on (a season already drawn u
 
 ## 3. Pending tasks, in priority order
 
-### UI4 · rebuild the UI (OpenAI Codex, next)
+### FIN2 · integrate the tested UI4 branch
 
-The owner (17 Dec 2026): "codex didnt hit what i expected for the ui so ill ask it to rebuild it fully", and later the
-same day: "tell codex to rebuild the ui from scratch and keep everything in the code and gameplay, dont hide anything".
-So: rebuild the whole UI from scratch in the Arena edition. Every page, tab, table, card, button, setting, statistic and
-feature that exists now must exist in the new UI and be reachable; nothing is hidden, dropped or left out. The original
-edition (`dev.uem.em`) stays as it is. If the owner describes a look or sends screenshots, follow them.
-
-**Claude Code works at the same time** on SR1 (the global search freezes and crashes), NS1 and NP1 (the national team
-page's squad selections and past rosters), SI1 (academy stand-ins) and RD1 (a test), see `docs/TASK_BOARD.md`. Do not
-work on those; Claude Code merges your branch when you are done. Where you rebuild those pages, call the same
-functions as the current pages do (Claude Code keeps the logic out of the UI files).
-
-* Start from the tip of `claude/ultimate-esports-manager-et6ogw` (UI3 is already merged there), on a new branch
-  `codex/ui4-…`. Unless the owner says otherwise, build the new UI as the Arena edition (`BuildConfig.ARENA`,
-  `dev.uem.em.arena`, `ui/Arena.kt` and the `if (BuildConfig.ARENA)` branches) and keep the original edition working
-  as the fallback, so the owner can compare and keep playing.
-* UI only: no change to game rules, simulation or the saved model (a model change needs a migration and the owner's
-  saves must keep loading; `docs/DECISIONS.md`).
-* Keep every page and feature reachable (`ui/App.kt` lists the routes, `Screen.*`). The 17 Dec features live in:
-  `ui/EarlyUi.kt` (match page firsts line and Early game tab, team page early-game card), `ui/ScreensData.kt`
-  `earlyGroups` (stats columns), `ui/AwardsUi.kt` (league page Awards tab), `ui/CrestEditor.kt` and `ui/Crest.kt`
-  (Crest button on the team page of a club without a real logo), `ui/FaceYears.kt` (player and coach pages, Hall of
-  Fame peak faces), `ui/ScreensMgmt.kt` (contract dialog clause fields, Market Clause column, Pay release clause),
-  `ui/PlayerScreen.kt` (career timeline with stand-in rows from `mgmt/CareerRows.kt`), `ui/Links.kt` (`PlayerNames`).
-* Every name of a person, team, organisation or competition stays a link: use the explicit link composables of
-  `ui/Links.kt` (`PlayerLink`, `PlayerNames`, team and competition links) wherever the ids are known; free-text
-  linking (`LinkedText`) is only for news-like text. Real photos stay; drawn faces only for people without one.
-* Check both editions with the screen tests (`testDebugUnitTest` and `testArenaDebugUnitTest`, `dev.uem.em.ui.*`,
-  `UEM_LINKS=1` for the link audit) and screenshots at the Find N5 shapes (400×920, 920×400, 860×946, 946×860 dp) in
-  both themes (`ui.ScreenshotWideTest`).
-* Do not send APKs: end with the build request note for Claude Code (`AGENTS.md` §8).
+Follow the merge and build instructions above. Leave the remaining items below for the owner to approve.
 
 ### CX4 (P2, after UI4 unless the owner reorders): the open problems in `docs/KNOWN_ISSUES.md`
 

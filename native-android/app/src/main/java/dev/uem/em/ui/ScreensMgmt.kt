@@ -72,7 +72,7 @@ fun SquadScreen(vm: GameVm, w: World) {
     val team = teams[ti.coerceIn(0, teams.size - 1)]
     val t = Catalogue.get(team.titleId)
     var pickSlot by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
-    DetailPage(summary = {
+    Workspace(vm, "Team operations", "Squad management", listOf(Screen.Schedule, Screen.Market), .40f, summary = {
         if (teams.size > 1) item { Tabs(teams.map { Catalogue.get(it.titleId).short + " · " + it.short }, ti) { ti = it } }
         item {
             Tiles(listOf(
@@ -81,6 +81,7 @@ fun SquadScreen(vm: GameVm, w: World) {
                 Tile("Meta adaptation", "%.0f".format(team.metaAdapt), color = Rate.color(team.metaAdapt)),
             ))
         }
+        if(arena) item { StartingFive(w,team) }
         item { AcademyCard(vm, w, team) }
     }) {
         item { Tabs(SQUAD_TABS, tab) { tab = it } }
@@ -129,6 +130,7 @@ private fun SquadLineup(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.T
     Card("Starting lineup · ${team.name}", right = { Ghost(if (team.manualLineup) "Auto-pick" else "Coach picks") { team.manualLineup = false; team.lineupSig = 0; dev.uem.em.sim.Lineups.ensure(w, team); vm.edit() } }) {
         Muted(if (team.manualLineup) "Your lineup (kept while everyone is available)." else "The coach picks the strongest available lineup. Tap a position to choose yourself.", 11)
         Gap(6)
+        if (arena) PositionBoard(w, team, t, pick) else {
         Row(Modifier.padding(bottom = 2.dp)) {
             Text("Pos", color = Ui.muted, fontSize = 10.sp, modifier = Modifier.width(40.dp)); Text("Player", color = Ui.muted, fontSize = 10.sp, modifier = Modifier.weight(1f))
             for (h in listOf("E", "CA", "Form", "Fat.")) Text(h, color = Ui.muted, fontSize = 10.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
@@ -146,6 +148,7 @@ private fun SquadLineup(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.T
                     Text("%.0f".format(p.fatigue) + if (p.injuryUntil > w.day) "✚" else "", color = if (p.fatigue > 60 || p.injuryUntil > w.day) Ui.loss else Ui.text, fontSize = 12.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 } else Text("— empty —", color = Ui.loss, modifier = Modifier.weight(1f))
             }
+        }
         }
     }
     val bench = team.roster.filter { it !in team.lineup }.map { w.players[it] }
@@ -310,7 +313,7 @@ fun MarketScreen(vm: GameVm, w: World) {
     var staffRole by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var staffStatus by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var staffQ by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
-    DetailPage(summary = controls@{
+    Workspace(vm, "Recruitment", "Market desk", listOf(Screen.Players, Screen.Transfers), .40f, summary = controls@{
         item { Tabs(listOf("Players", "Staff"), mode) { mode = it; MarketMode.mode = it } }
         if (mode == 1) {
             item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
@@ -334,6 +337,7 @@ fun MarketScreen(vm: GameVm, w: World) {
         }
         item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it]; role = null } }
         item { Tabs(MARKET_TABS.mapIndexed { i, l -> when (i) { 2 -> "$l (${w.shortlist.size})"; 4 -> "$l ($pendingIn)"; else -> l } }, tab) { tab = it } }
+        if (arena && tab < 4) item { ScoutBench(vm, w, list) }
     }) results@{
         if (mode == 1) {
             staffMarket(vm, w, title, staffTable, staffRole, staffStatus, staffQ, { staffRole = it }, { staffStatus = it }, { staffQ = it })
@@ -605,7 +609,7 @@ fun InboxScreen(vm: GameVm, w: World) {
     val msgs = all.filter { m ->
         when (filter) { 1 -> !m.read; 2 -> m.offerId >= 0; 3 -> m.offerId < 0 && m.from != "Board"; 4 -> m.from == "Board"; else -> true }
     }.take(200)
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Mailbox", "Messages", listOf(Screen.Schedule), .36f, summary = {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -615,6 +619,7 @@ fun InboxScreen(vm: GameVm, w: World) {
             }
         }
         item { Tabs(listOf("All", "Unread", "Offers", "Reports", "Board"), filter) { filter = it } }
+    }) {
         if (msgs.isEmpty()) item { Card { Muted("No messages.") } }
         items(msgs.size) { i ->
             val m = msgs[i]
@@ -655,7 +660,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
     val org = w.orgs[w.userOrg]
     val b = Economy.monthly(w, org)
     val prizes = org.ledger.filter { it.kind == "prize" }.sumOf { it.amount }
-    DetailPage(summary = {
+    Workspace(vm, "Financial position", "Accounts and facilities", listOf(Screen.Business, Screen.Board), .43f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Muted("${org.name} — organisation-wide accounts", 12)
@@ -785,7 +790,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
 @Composable
 fun BoardScreen(vm: GameVm, w: World) {
     val b = w.board
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Board review", "Objectives", listOf(Screen.Finances, Screen.Business), .42f, summary = {
         item {
             Card("Board confidence") {
                 if (b == null) { Muted("No board yet."); return@Card }
@@ -803,6 +808,7 @@ fun BoardScreen(vm: GameVm, w: World) {
                 KV("Difficulty", w.difficulty)
             }
         }
+    }) {
         if (b != null) {
             item {
                 Card("Objectives ${b.season}") {
@@ -838,8 +844,9 @@ fun BoardScreen(vm: GameVm, w: World) {
 @Composable
 fun JobOffersScreen(vm: GameVm, w: World) {
     val offers = Career.jobOffers(w)
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Next job", "Offers", listOf(), .38f, summary = {
         item { Card("You have been dismissed") { Muted("These organisations would hire you:") } }
+    }) {
         items(offers) { oid ->
             val o = w.orgs[oid]
             Card {
@@ -866,7 +873,7 @@ fun PatchesScreen(vm: GameVm, w: World) {
     val yearRecs = recs.filter { dev.uem.em.mgmt.PatchState.seasonOf(it) == year }
     var pick by androidx.compose.runtime.saveable.rememberSaveable(title, year) { androidx.compose.runtime.mutableStateOf(0) } // 0 = all patches of the season
     val rec = yearRecs.getOrNull(pick - 1)
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Patch archive", "Patch report", listOf(Screen.Tiers, Screen.Stats), .36f, summary = {
         item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
         item {
             Row(Modifier.padding(horizontal = 12.dp)) {
@@ -874,6 +881,7 @@ fun PatchesScreen(vm: GameVm, w: World) {
                 if (yearRecs.isNotEmpty()) Select("Patch", listOf("All patches in $year") + yearRecs.map { "${it.version.substringAfterLast(' ')} · ${it.kind}" }, pick.coerceIn(0, yearRecs.size)) { pick = it }
             }
         }
+    }) {
         if (rec == null) {
             // The season's patches; the live meta for the current season.
             if (year == w.season) item { MetaCard(w, t, recs.size, recs.lastOrNull(), "Current meta · ${recs.lastOrNull()?.version ?: "launch"}") }

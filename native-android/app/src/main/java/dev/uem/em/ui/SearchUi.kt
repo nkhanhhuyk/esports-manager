@@ -221,7 +221,7 @@ fun SearchScreen(vm: GameVm, w: World) {
     }
     val hits = shown.second
     val current = shown.first == q
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+    Workspace(vm, "Find in career", "Results", listOf(Screen.Teams, Screen.Players), .39f, bottom = 16, summary = {
         item(key = "field") {
             OutlinedTextField(
                 value = q, onValueChange = { q = it.take(40) }, singleLine = true, placeholder = { Text("Players, teams, events, characters, screens…") },
@@ -229,6 +229,7 @@ fun SearchScreen(vm: GameVm, w: World) {
                 modifier = Modifier.fillMaxWidth().padding(12.dp).focusRequester(focus), shape = RoundedCornerShape(14.dp),
             )
         }
+    }) {
         if (q.trim().length < 2) item(key = "note") { EmptyNote("Type at least two letters. Accents and case do not matter.") }
         else if (!current && hits.isEmpty()) item(key = "note") { EmptyNote("Searching…") }
         else if (current && hits.isEmpty()) item(key = "note") { EmptyNote("Nothing found for “${q.trim()}”.") }

@@ -87,7 +87,7 @@ object Ui {
     val onAccent: Color get() = if (arena && palette.dark) ink else Color.White
     val red: Color get() = palette.red
 
-    val radius = if (arena) 8.dp else 16.dp
+    val radius = if (arena) 14.dp else 16.dp
     val shape = RoundedCornerShape(radius)
     /** Banner cards with white text (the same in both themes). */
     val hero = if (arena) ArenaStyle.hero else Brush.linearGradient(listOf(Color(0xFF1C3B7A), Color(0xFF3A2A7A), Color(0xFF151C2E)))
@@ -97,7 +97,7 @@ object Ui {
     val heroGoldSoft: Brush get() = if (palette.dark) heroGold else if (arena) Brush.horizontalGradient(listOf(card, goldSoft)) else Brush.linearGradient(listOf(Color(0xFFFFEBC2), Color(0xFFEDE6FF), Color(0xFFF7F8FC)))
 
     private val darkScheme = darkColorScheme(
-        primary = DARK.accent, onPrimary = if (arena) ink else Color.White, primaryContainer = if (arena) Color(0xFF27433C) else Color(0xFF1E3A70), onPrimaryContainer = Color(0xFFD6E3FF),
+        primary = DARK.accent, onPrimary = if (arena) ink else Color.White, primaryContainer = if (arena) Color(0xFF14355B) else Color(0xFF1E3A70), onPrimaryContainer = Color(0xFFD6E3FF),
         secondary = DARK.gold, onSecondary = Color(0xFF231A00), tertiary = DARK.accent2,
         background = DARK.bg, onBackground = DARK.text, surface = DARK.card, onSurface = DARK.text, surfaceVariant = DARK.card2, onSurfaceVariant = DARK.muted,
         surfaceContainer = DARK.card, surfaceContainerHigh = DARK.card2, surfaceContainerHighest = DARK.card3, surfaceContainerLow = DARK.card, surfaceContainerLowest = DARK.bg,
@@ -128,13 +128,14 @@ object Ui {
 /** A content card: raised surface, hairline border, optional title with an accent mark and a right-hand action. */
 @Composable
 fun Card(title: String? = null, modifier: Modifier = Modifier, right: (@Composable () -> Unit)? = null, onTitle: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    if (arena) { StudioPanel(title, modifier, right, onTitle, content); return }
     Column(
         modifier.fillMaxWidth().padding(horizontal = if (arena) 10.dp else 12.dp, vertical = 5.dp).clip(Ui.shape).background(Ui.card)
             .border(1.dp, Ui.line.copy(alpha = 0.7f), Ui.shape).padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         if (title != null) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                if (arena) ArenaSlash() else Box(Modifier.size(width = 3.dp, height = 15.dp).background(Ui.accent, RoundedCornerShape(2.dp)))
+                Box(Modifier.size(width = 3.dp, height = 15.dp).background(Ui.accent, RoundedCornerShape(2.dp)))
                 Spacer(Modifier.width(8.dp))
                 // A title that names a team, player, league… opens its page ([onTitle], or the names in it as links).
                 if (onTitle != null) Text(title, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.weight(1f).clickable { onTitle() }, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -248,6 +249,16 @@ fun Modifier.fitReport(fit: FitWidths, i: Int, pad: Dp = 8.dp): Modifier = this.
 fun Table(cols: List<Col>, rows: Int, onRow: ((Int) -> Unit)? = null, highlight: (Int) -> Boolean = { false }, cell: @Composable (row: Int, col: Int) -> Unit) {
     val scroll = rememberScrollState()
     val fit = rememberFitWidths(cols.size)
+    if (arena) {
+        val widths = cols.map { it.width }
+        val ends = cols.map { it.alignEnd }
+        Column {
+            StudioRow(scroll, fit, widths, ends, -1) { i -> GridLabel(cols[i].title) }
+            for (r in 0 until rows) StudioRow(scroll, fit, widths, ends, r, highlight(r),
+                onRow?.let { action -> { action(r) } }) { i -> cell(r, i) }
+        }
+        return
+    }
     Box(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
         Column {
             Row(Modifier.background(Ui.card2, RoundedCornerShape(8.dp)).padding(vertical = 5.dp)) {
@@ -278,7 +289,7 @@ fun Num(v: String, color: Color = Ui.text, bold: Boolean = false) = Text(v, colo
 fun Pill(text: String, color: Color = Ui.card2, fg: Color = Ui.text, onClick: (() -> Unit)? = null) {
     Text(
         text, color = if (arena && color == Ui.accent && fg == Color.White) Ui.onAccent else fg, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-        modifier = Modifier.padding(end = 6.dp, bottom = 6.dp).clip(if (arena) RoundedCornerShape(6.dp) else RoundedCornerShape(50)).background(color).let { if (onClick != null) it.clickable { onClick() } else it }.padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier = Modifier.padding(end = 6.dp, bottom = 6.dp).clip(if (arena) RoundedCornerShape(18.dp) else RoundedCornerShape(50)).background(color).let { if (onClick != null) it.clickable { onClick() } else it }.padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }
 

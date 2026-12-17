@@ -206,9 +206,9 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
         if (bc) BroadcastUi.SeriesBar(w, f, g)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TeamPic(teams[blue], 26.dp)
-            Text(" ${teams[blue].short}", color = Ui.blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            BroadcastTeam(w, teams[blue].id, " ${teams[blue].short}", color = Ui.blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text("${kills[0]} – ${kills[1]}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 22.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-            Text("${teams[1 - blue].short} ", color = Ui.red, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            BroadcastTeam(w, teams[1 - blue].id, "${teams[1 - blue].short} ", color = Ui.red, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             TeamPic(teams[1 - blue], 26.dp)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -219,7 +219,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
         val down = IntArray(2).also { d -> for ((i, s) in map.structs.withIndex()) if (structHp[i] == 0) d[s.team]++ }
         Text("${map.name} · structures destroyed ${down[1]}–${down[0]} · objectives ${objs[0]}–${objs[1]} · gold lead ${k1(abs(teamGold[0] - teamGold[1]))}", color = Ui.muted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp))
         // Every kind of neutral objective each team has taken so far (drakes by element, Baron, Turtles, Lords...).
-        Column(Modifier.padding(horizontal = 12.dp)) { ObjTallyStrip(ObjTally.fromEvents(w, t, ev, Ti, ::mapSide), listOf(teams[blue].short, teams[1 - blue].short)) }
+        Column(Modifier.padding(horizontal = 12.dp)) { ObjTallyStrip(ObjTally.fromEvents(w, t, ev, Ti, ::mapSide), w, listOf(teams[blue].id, teams[1 - blue].id)) }
         }, map = {
         MapFrame(cam, draw = { W ->
             val u = W / 1000f
@@ -369,14 +369,14 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
             if (bc) with(BroadcastUi) {
                 KillFeed(w, t, g, dev.uem.em.sim.Broadcast.feedAt(feedAll, Ti), { st -> teamCol[mapSide(st.coerceIn(0, 1))] })
                 Timers(dev.uem.em.sim.Broadcast.mobaTimers(t, ev, Ti), Ti)
-                MomentBanner(shot?.moment ?: moments.lastOrNull { it.t <= Ti && it.priority >= 6 }, Ti, { teams[it].short }, { teamCol[mapSide(it)] })
+                MomentBanner(w, f, shot?.moment ?: moments.lastOrNull { it.t <= Ti && it.priority >= 6 }, Ti, { teams[it].short }, { teamCol[mapSide(it)] })
                 val cardPid = if (cam.follow >= 0) cam.follow else shot?.moment?.player ?: -1
                 if (cardPid >= 0) PlayerCard(w, t, g, cardPid, "K/D/A ${kNow[cardPid] ?: 0}/${dNow[cardPid] ?: 0}/${aNow[cardPid] ?: 0} · ${k1(snap(cardPid, 0).toDouble())} gold · level ${snap(cardPid, 2).coerceAtLeast(1)}",
                     teamCol[mapSide(g.lines.firstOrNull { it.playerId == cardPid }?.team ?: 0)])
                 if (slate && T - start < 6f) TitleSlate(w, t, f, g, map.name) { slate = false }
             }
             if (coreEv != null && Ti >= coreEv.t) Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
-                Text("${teams[coreEv.team.coerceIn(0, 1)].short} destroy the ${t.moba.structures.coreName} — victory", color = Ui.gold, fontWeight = FontWeight.Black, fontSize = 16.sp,
+                BroadcastTeam(w, teams[coreEv.team.coerceIn(0, 1)].id, "${teams[coreEv.team.coerceIn(0, 1)].short} destroy the ${t.moba.structures.coreName} — victory", color = Ui.gold, fontWeight = FontWeight.Black, fontSize = 16.sp,
                     modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
             }
             for (i in 0 until n) {
@@ -390,7 +390,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                 val respawn = if (dead) (snap(l.playerId, 3) - Ti).takeIf { it > 0 } else null
                 Box(Modifier.alpha(if (flags and 8 != 0) 0.45f else 1f)) {
                     Token(side, cam.view(Offset(v[0] / 1000f, v[1] / 1000f)), Pics.char(l.charId), t.charIndex[l.charId]?.name ?: p.handle, p.handle + (if (flags and 2 != 0) " ✦" else "") + (if (flags and 4 != 0) " ⟲" else ""),
-                        teamCol[ms], if (health) v[2] / 100f else null, snap(l.playerId, 2).coerceAtLeast(1), dead, cam.follow == l.playerId, names, deadText = respawn?.toString())
+                        teamCol[ms], if (health) v[2] / 100f else null, snap(l.playerId, 2).coerceAtLeast(1), dead, cam.follow == l.playerId, names, world = w, playerId = p.id, deadText = respawn?.toString())
                 }
             }
         }
@@ -441,7 +441,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
             }
             drawLine(Color.White, Offset(Wd * (T / dur), 0f), Offset(Wd * (T / dur), size.height), strokeWidth = 2f)
         }
-        if (bc) BroadcastUi.Bookmarks(moments, Ti, { teams[it].short }, { teamCol[mapSide(it)] }) { s -> time = (s - 4).coerceAtLeast(0).toFloat(); playing = false; slate = false }
+        if (bc) BroadcastUi.Bookmarks(w, f, moments, Ti, { teams[it].short }, { teamCol[mapSide(it)] }) { s -> time = (s - 4).coerceAtLeast(0).toFloat(); playing = false; slate = false }
         // Your live game: coach calls (the rest of the game is played again from now with the call in effect).
         LiveHooks.onCall?.let { call ->
             if (time < dur - 5f) Card("Coach calls", right = { Muted("${LiveHooks.callsLeft} left this game", 11) }) {
@@ -463,7 +463,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                 val ms = mapSide(team)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
                     Box(Modifier.size(10.dp).background(teamCol[ms], CircleShape)); HGap(6)
-                    Text("${if (ms == 0) sideNames.first else sideNames.second} · ${teams[team].name}", color = teamCol[ms], fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    BroadcastTeam(w, teams[team].id, "${if (ms == 0) sideNames.first else sideNames.second} · ${teams[team].name}", color = teamCol[ms], fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
                     Muted("Lv", 10); Spacer(Modifier.width(18.dp)); Muted("K/D/A", 10); Spacer(Modifier.width(24.dp)); Muted("Gold", 10); Spacer(Modifier.width(6.dp))
                 }
                 for (l in g.lines.filter { it.team == team }.sortedBy { t.lineup.indexOf(it.roleId).let { i -> if (i < 0) 9 else i } }) {
@@ -476,7 +476,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                         Box(Modifier.alpha(if (dead) 0.4f else 1f)) { CharPic(l.charId, t.charIndex[l.charId]?.name ?: l.charId, 30.dp, round = true, color = teamCol[ms].copy(alpha = 0.5f)) }
                         HGap(6)
                         Column(Modifier.weight(1f)) {
-                            Text(p.handle, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            BroadcastPlayer(w, p.id, p.handle, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Muted("${t.role(l.roleId).short} · ${(v[2]).toInt()}% HP · ult ${if (ult > 0) "${ult}s" else "ready"}${if (dead) " · dead" else ""}", 10)
                         }
                         Text("${snap(l.playerId, 2).coerceAtLeast(1)}", color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(22.dp), textAlign = TextAlign.Center)
@@ -533,22 +533,22 @@ private fun PlayFeed(w: World, t: dev.uem.em.titles.TitleDef, ev: List<Ev>, g: G
                 Text(clock(e.t.coerceAtLeast(0)), color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(38.dp))
                 val who = { pid: Int -> if (pid >= 0) w.players[pid].handle else "" }
                 when (e.kind) {
-                    "kill" -> if (e.team < 0) Text("${who(e.b)} was executed", color = Ui.muted, fontSize = 12.sp) else {
+                    "kill" -> if (e.team < 0) BroadcastPlayer(w, e.b, "${who(e.b)} was executed", color = Ui.muted, fontSize = 12.sp) else {
                         val ka = g.lines.firstOrNull { it.playerId == e.a }; val kb = g.lines.firstOrNull { it.playerId == e.b }
                         CharPic(ka?.charId, ka?.charId ?: "", 20.dp, round = true); HGap(4)
-                        Text(who(e.a), color = teamCol[ms], fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        BroadcastPlayer(w, e.a, who(e.a), color = teamCol[ms], fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Text("  killed  ", color = Ui.muted, fontSize = 11.sp)
                         CharPic(kb?.charId, kb?.charId ?: "", 20.dp, round = true); HGap(4)
-                        Text(who(e.b), color = teamCol[1 - ms], fontSize = 12.sp)
+                        BroadcastPlayer(w, e.b, who(e.b), color = teamCol[1 - ms], fontSize = 12.sp)
                     }
-                    "obj" -> Text("${teams[e.team].short} take ${e.text}", color = teamCol[ms], fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    "steal" -> Text("${who(e.a)} steals ${e.text}!", color = Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    "tower" -> Text("${teams[e.team].short} destroy ${MobaMap.of(t.id).structs.getOrNull(e.n)?.name ?: "a tower"}", color = teamCol[ms], fontSize = 12.sp)
-                    "base" -> Text("${teams[e.team].short} destroy ${MobaMap.of(t.id).structs.getOrNull(e.n)?.name ?: "a base structure"}", color = teamCol[ms], fontSize = 12.sp)
-                    "core" -> Text("${teams[e.team].short} destroy the ${t.moba!!.structures.coreName} — victory", color = teamCol[ms], fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    "fight" -> Text("Teamfight: ${teams[e.team].short} win it ${e.a} for ${e.b} (${e.m}s)", color = teamCol[ms], fontSize = 12.sp)
-                    "aegis" -> Text("${who(e.a)} comes back with the Aegis", color = Ui.gold, fontSize = 12.sp)
-                    "buyback" -> Text("${who(e.a)} buys back", color = teamCol[ms], fontSize = 12.sp)
+                    "obj" -> BroadcastTeam(w, teams[e.team].id, "${teams[e.team].short} take ${e.text}", color = teamCol[ms], fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    "steal" -> BroadcastPlayer(w, e.a, "${who(e.a)} steals ${e.text}!", color = Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    "tower" -> BroadcastTeam(w, teams[e.team].id, "${teams[e.team].short} destroy ${MobaMap.of(t.id).structs.getOrNull(e.n)?.name ?: "a tower"}", color = teamCol[ms], fontSize = 12.sp)
+                    "base" -> BroadcastTeam(w, teams[e.team].id, "${teams[e.team].short} destroy ${MobaMap.of(t.id).structs.getOrNull(e.n)?.name ?: "a base structure"}", color = teamCol[ms], fontSize = 12.sp)
+                    "core" -> BroadcastTeam(w, teams[e.team].id, "${teams[e.team].short} destroy the ${t.moba!!.structures.coreName} — victory", color = teamCol[ms], fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    "fight" -> BroadcastTeam(w, teams[e.team].id, "Teamfight: ${teams[e.team].short} win it ${e.a} for ${e.b} (${e.m}s)", color = teamCol[ms], fontSize = 12.sp)
+                    "aegis" -> BroadcastPlayer(w, e.a, "${who(e.a)} comes back with the Aegis", color = Ui.gold, fontSize = 12.sp)
+                    "buyback" -> BroadcastPlayer(w, e.a, "${who(e.a)} buys back", color = teamCol[ms], fontSize = 12.sp)
                 }
             }
         }

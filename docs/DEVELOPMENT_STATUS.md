@@ -6,17 +6,12 @@ names as links — full suite run, four APKs of the two editions built and sent;
 a batch is finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by
 an agent.
 
-## Arena edition (UI3): merged and built; UI4 next
+## Arena edition · UI4 ready for integration
 
-Claude Code merged Codex's UI3 branch on 16 Dec (`35efa83`) and has built both editions since (four APKs a build).
-The owner (17 Dec) wants the UI rebuilt again: UI4, OpenAI Codex next (`docs/HANDOVER.md` §3). Codex's notes of 16 Dec:
-
-From `6ec44e4`, original and Arena share every route, save format and game system. The original release
-manifest still uses dev.uem.em. Arena uses dev.uem.em.arena with its own launcher resources. Checked both
-merged manifests. ScreenshotWideTest now covers 400×920, 920×400, 860×946 and 946×860 dp. Base checks passed 3/3 in 9m44. The first UI compile failed with three ambiguous
-BoxWithConstraints width references in Arena and ScreensMain. Fixed using explicit receivers. First Arena UI run on 4b83bd8 passed 36/38. Updated face number formatting and link test context. On `183901f` both editions passed 38/38 UI tests with link checks enabled. On `2712402`, Arena passed five more screenshot tests after a wording change. Reviewed representative
-screens at all four target shapes and in both themes. See [session and screenshots](SESSIONS/2026-12-16-codex.md).
-Full gameplay suite, APK assembly, device testing and the comparison by the owner remain outside this run.
+UI3 merged on 16 Dec (`35efa83`). UI4 on `codex/ui4-studio` (code `129fac7`, base `20fa20b`)
+rebuilds the Arena presentation with the original edition still available. Both UI and face runs
+passed 52/52 with link audits enabled. See the [report and screenshots](SESSIONS/2026-12-17-codex.md).
+Claude Code owns integration and the next signed builds under FIN2. No UI4 APK or phone test yet.
 
 ## Overall
 
@@ -88,7 +83,7 @@ chat). On `e827e0f` (only a help text changed) `ui.ScreenshotTest`, `ui.FaceShot
 `FeaturesTest` passed.
 
 UI3 was merged and built as two editions on 16 Dec (`35efa83`); CF1–CF5 were asked for and built on 17 Dec (above).
-Open: UI4 (Codex) and CX4 (the open rows of `docs/KNOWN_ISSUES.md`).
+Open: FIN2 (Claude Code integration and builds) and CX4 (the open rows of `docs/KNOWN_ISSUES.md`).
 
 ## Previous batch (owner's requests of 10–15 Dec 2026): finished
 

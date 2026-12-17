@@ -70,13 +70,14 @@ fun CompsScreen(vm: GameVm, w: World) {
     var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
     val seasons = w.comps.map { it.season }.distinct().sortedDescending()
-    Column(Modifier.fillMaxSize()) {
+    Workbench("Competition calendar", preview = {
         Tabs(TITLE_TABS, titleIdx(title)) { title = if (it == 0) null else Catalogue.IDS[it - 1] }
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Tabs(listOf("Season", "All competitions"), mode, Modifier.weight(1f)) { mode = it }
             Text("+ Create", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable { vm.go(Screen.CompEditor) }.padding(horizontal = 10.dp, vertical = 7.dp))
         }
+    }) {
         if (mode == 0) {
             Row(Modifier.padding(horizontal = 12.dp)) { Select("Season", seasons.map { "$it" }, seasons.indexOf(season).coerceAtLeast(0)) { season = seasons[it] } }
             // Leagues first (one entry each, all its splits; top divisions before lower ones, strongest first), then the other events by date.
@@ -199,28 +200,26 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
     val editions = w.comps.filter { seriesKey(it) == seriesKey(c) }.sortedByDescending { it.season * 1000 + it.startDay }
     DetailPage(summary = {
         item {
-            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                CompPic(w, c, 52.dp)
-                HGap(12)
-                Column(Modifier.weight(1f)) {
-                    // A league: its name and year (the split is chosen below).
-                    Text(if (c.leagueId >= 0 && c.split > 0) leagueYearName(c) else c.name, color = if (c.tier == CompTier.WORLDS) Ui.gold else Ui.text, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                    FlowRow { TitleTag(t.id); Text("${tierLabel(c.tier)} · ${if (c.region.isNotEmpty()) GameData.regionName(c.region) else "international"} · ${statusLabel(c.status)}", color = Ui.muted, fontSize = 12.sp) }
-                    Muted("${Dates.format(c.startDay)} – ${c.stages.lastOrNull()?.let { st -> w.fixtures.getOrNull(st.fixtureIds.lastOrNull() ?: -1)?.day?.let { Dates.format(it) } ?: "TBD" } ?: ""}", 11)
-                    // Match rules of this competition (coach comms, timeouts, import limit).
-                    val rules = buildList {
-                        if (t.isMoba) add("coach comms " + when (c.coachComms) { 1 -> "allowed"; 0 -> "not allowed"; else -> if (t.id in w.coachCommsTitles) "allowed (game rule)" else "not allowed (game rule)" })
-                        else add("${c.timeouts.takeIf { it >= 0 } ?: dev.uem.em.sim.TacticalEngine.defaultTimeouts(t.id)} tactical timeouts per map")
-                        c.leagueId.takeIf { it >= 0 }?.let { lid -> w.teams.firstOrNull { it.leagueId == lid }?.let { add(dev.uem.em.mgmt.Imports.ruleText(w, it)) } }
-                    }
-                    Muted("Rules: " + rules.joinToString(" · "), 11)
-                    // Host city and prestige (each edition keeps the prestige it started with; the family's evolves).
-                    val prev = w.comps.filter { it.defKey == c.defKey && c.defKey.isNotEmpty() && it.season < c.season }.maxByOrNull { it.season }
-                    Muted(listOfNotNull(c.host.takeIf { it.isNotEmpty() }?.let { "Host: $it" }, "Prestige ${c.prestige}" + (prev?.let { p0 -> if (p0.prestige != c.prestige) " (${if (c.prestige > p0.prestige) "▲" else "▼"} from ${p0.prestige} in ${p0.season})" else "" } ?: "")).joinToString(" · "), 11)
-                    if (w.role == "commissioner" && !c.done) Row {
-                        if (t.isMoba) { Pill("Comms: rule") { c.coachComms = -1; vm.edit() }; Pill("allow") { c.coachComms = 1; vm.edit() }; Pill("ban") { c.coachComms = 0; vm.edit() } }
-                        else for (k in listOf(1, 2, 3, 4)) Pill("$k timeouts") { c.timeouts = k; vm.edit() }
-                    }
+            Passport("Competition", Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp), portrait = {
+                CompPic(w, c, if(arena) 76.dp else 52.dp)
+            }) {
+                // A league: its name and year (the split is chosen below).
+                if(arena) CompLink(w,c.id,label=if(c.leagueId>=0 && c.split>0) leagueYearName(c) else c.name,size=22.sp,weight=FontWeight.Black,maxLines=4) else Text(if (c.leagueId >= 0 && c.split > 0) leagueYearName(c) else c.name, color = if (c.tier == CompTier.WORLDS) Ui.gold else Ui.text, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                FlowRow { TitleTag(t.id); Text("${tierLabel(c.tier)} · ${if (c.region.isNotEmpty()) GameData.regionName(c.region) else "international"} · ${statusLabel(c.status)}", color = Ui.muted, fontSize = 12.sp) }
+                Muted("${Dates.format(c.startDay)} – ${c.stages.lastOrNull()?.let { st -> w.fixtures.getOrNull(st.fixtureIds.lastOrNull() ?: -1)?.day?.let { Dates.format(it) } ?: "TBD" } ?: ""}", 11)
+                // Match rules of this competition (coach comms, timeouts, import limit).
+                val rules = buildList {
+                    if (t.isMoba) add("coach comms " + when (c.coachComms) { 1 -> "allowed"; 0 -> "not allowed"; else -> if (t.id in w.coachCommsTitles) "allowed (game rule)" else "not allowed (game rule)" })
+                    else add("${c.timeouts.takeIf { it >= 0 } ?: dev.uem.em.sim.TacticalEngine.defaultTimeouts(t.id)} tactical timeouts per map")
+                    c.leagueId.takeIf { it >= 0 }?.let { lid -> w.teams.firstOrNull { it.leagueId == lid }?.let { add(dev.uem.em.mgmt.Imports.ruleText(w, it)) } }
+                }
+                Muted("Rules: " + rules.joinToString(" · "), 11)
+                // Host city and prestige (each edition keeps the prestige it started with; the family's evolves).
+                val prev = w.comps.filter { it.defKey == c.defKey && c.defKey.isNotEmpty() && it.season < c.season }.maxByOrNull { it.season }
+                Muted(listOfNotNull(c.host.takeIf { it.isNotEmpty() }?.let { "Host: $it" }, "Prestige ${c.prestige}" + (prev?.let { p0 -> if (p0.prestige != c.prestige) " (${if (c.prestige > p0.prestige) "▲" else "▼"} from ${p0.prestige} in ${p0.season})" else "" } ?: "")).joinToString(" · "), 11)
+                if (w.role == "commissioner" && !c.done) Row {
+                    if (t.isMoba) { Pill("Comms: rule") { c.coachComms = -1; vm.edit() }; Pill("allow") { c.coachComms = 1; vm.edit() }; Pill("ban") { c.coachComms = 0; vm.edit() } }
+                    else for (k in listOf(1, 2, 3, 4)) Pill("$k timeouts") { c.timeouts = k; vm.edit() }
                 }
             }
             if (c.leagueId >= 0 && c.split > 0) {

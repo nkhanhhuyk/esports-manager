@@ -100,11 +100,11 @@ class Tile(val label: String, val value: String, val sub: String? = null, val co
 @Composable
 fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     // Three a row on phones, more when the screen is wide.
-    val n = if (arena) {
-        val capacity = ((maxWidth - 12.dp) / 112.dp).toInt().coerceIn(1, 6)
-        val desired = if (perRow > 0) perRow else if (tiles.size == 6 && capacity in 3..5) 3 else capacity
-        minOf(capacity, desired)
-    } else if (perRow > 0) perRow else if (maxWidth >= 840.dp) minOf(6, tiles.size.coerceAtLeast(1)) else if (maxWidth >= 600.dp) 4 else 3
+    if (arena) {
+        StudioMetrics(tiles, perRow)
+        return@BoxWithConstraints
+    }
+    val n = if (perRow > 0) perRow else if (maxWidth >= 840.dp) minOf(6, tiles.size.coerceAtLeast(1)) else if (maxWidth >= 600.dp) 4 else 3
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), maxItemsInEachRow = n) {
         for (t in tiles) Column(
             if (arena) Modifier.weight(1f).padding(3.dp).background(Ui.card, Ui.shape)
@@ -261,6 +261,23 @@ fun <T> SortTable(rows: List<T>, cols: List<SCol<T>>, initialSort: Int = -1, lim
         }
     }
     val fit = rememberFitWidths(cols.size)
+    if (arena) {
+        val scroll = rememberScrollState()
+        Column {
+            StudioSortedRow(scroll, fit, cols, -1) { i ->
+                GridLabel(cols[i].title, i == sort, desc, cols[i].key?.let {
+                    { if (sort == i) desc = !desc else { sort = i; desc = true } }
+                })
+            }
+            sorted.take(limit).forEachIndexed { i, row ->
+                StudioSortedRow(scroll, fit, cols, i, highlight(row), onRow?.let { action -> { action(row) } }) { col ->
+                    cols[col].cell(row)
+                }
+            }
+            if (sorted.size > limit) Muted("… and ${sorted.size - limit} more", 11)
+        }
+        return
+    }
     Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         Column {
             Row(Modifier.background(Ui.card2, RoundedCornerShape(8.dp)).padding(vertical = 6.dp)) {
@@ -321,6 +338,7 @@ fun rememberTableState(sort: Int = -1, desc: Boolean = true) = remember { TableS
  * A sortable table inside a LazyColumn: only the rows on screen are composed (big lists stay
  * smooth); every row scrolls sideways together with the header.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Suppress("UNCHECKED_CAST")
 fun <T> androidx.compose.foundation.lazy.LazyListScope.lazySortTable(state: TableState, rows: List<T>, cols: List<SCol<T>>, key: ((T) -> Any)? = null, onRow: ((T) -> Unit)? = null, highlight: (T) -> Boolean = { false }) {
     val ck = Triple(System.identityHashCode(rows), state.sort, state.desc)
@@ -336,6 +354,22 @@ fun <T> androidx.compose.foundation.lazy.LazyListScope.lazySortTable(state: Tabl
     val sorted = state.cache as List<T>
     if (state.fit.size != cols.size) state.fit = FitWidths(cols.size)
     val fit = state.fit
+    if (arena) {
+        stickyHeader(key = "table-header") {
+            StudioSortedRow(state.scroll, fit, cols, -1) { i ->
+                GridLabel(cols[i].title, i == state.sort, state.desc, cols[i].key?.let {
+                    { if (state.sort == i) state.desc = !state.desc else { state.sort = i; state.desc = true } }
+                })
+            }
+        }
+        items(sorted.size, key = key?.let { id -> { i -> id(sorted[i]) } }) { index ->
+            val row = sorted[index]
+            StudioSortedRow(state.scroll, fit, cols, index, highlight(row), onRow?.let { action -> { action(row) } }) { i ->
+                cols[i].cell(row)
+            }
+        }
+        return
+    }
     item(key = "table-header") {
         Row(Modifier.fillMaxWidth().background(Ui.card2).horizontalScroll(state.scroll).padding(horizontal = 8.dp, vertical = 8.dp)) {
             cols.forEachIndexed { i, c ->

@@ -55,7 +55,7 @@ fun SocialScreen(vm: GameVm, w: World) {
     val feed = remember(w.day, vm.version, game, mine) { Social.feed(w, games[game], if (mine) mineTeams else emptySet()) }
     val pf = Social.PLATFORMS[platform]
     val shown = feed.filter { it.platform == pf && (tone == 0 || Social.toneLabel(it.tone) == Social.TONES[tone]) }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Channels", "Posts", listOf(Screen.World, Screen.Comps), .4f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("What fans, analysts, the press and team accounts are saying about the last ten days and the matches coming up. Fictional networks and fans; it changes with every result, transfer and patch.", 11)
@@ -71,6 +71,7 @@ fun SocialScreen(vm: GameVm, w: World) {
         }
         item { Tabs(Social.TONES, tone) { tone = it } }
         if (mineTeams.isNotEmpty() && (pf == Social.FANBASE)) item { FanMood(w, mineTeams) }
+    }) {
         if (shown.isEmpty()) item { Card { Muted("Quiet here. Play some matches (or pick another network or filter) and the fans will have plenty to say.") } }
         items(shown, key = { it.key + it.platform }) { p ->
             when (p.platform) {

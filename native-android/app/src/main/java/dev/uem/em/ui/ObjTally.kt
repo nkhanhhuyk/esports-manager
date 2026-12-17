@@ -89,11 +89,11 @@ fun ObjTallyCard(w: World, t: TitleDef, names: List<String>, rows: List<ObjTally
 
 /** During the game: a compact strip per team (blue first). */
 @Composable
-fun ObjTallyStrip(rows: List<ObjTally.Row>, teams: List<String>) {
+fun ObjTallyStrip(rows: List<ObjTally.Row>, w: World, teamIds: List<Int>) {
     if (rows.isEmpty()) return
     for (s in 0..1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(6.dp).padding(end = 2.dp).background(if (s == 0) Ui.blue else Ui.red, RoundedCornerShape(3.dp))) { Text(" ", fontSize = 9.sp) }
-        Text(teams.getOrElse(s) { "" } + " ", color = if (s == 0) Ui.blue else Ui.red, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        BroadcastTeam(w, teamIds[s], w.teams[teamIds[s]].short + " ", color = if (s == 0) Ui.blue else Ui.red, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         val mine = rows.filter { it.counts[s] > 0 }
         if (mine.isEmpty()) Muted("—", 10)
         for (r in mine) { ObjPic(r.img, r.name, 16.dp, r.variant); Text(" ${short(r.name)} ${r.counts[s]}  ", color = Ui.text, fontSize = 10.sp) }

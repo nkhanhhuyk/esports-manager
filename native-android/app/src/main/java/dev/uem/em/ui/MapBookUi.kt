@@ -80,7 +80,7 @@ private fun MapList(vm: GameVm, w: World) {
     val mine = w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId }
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(if (mine in SHOOTERS) mine!! else SHOOTERS.first()) }
     val t = Catalogue.get(title)
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Map pool", "Layouts", listOf(Screen.Tiers, Screen.Patches), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text("Maps", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -88,6 +88,7 @@ private fun MapList(vm: GameVm, w: World) {
             }
         }
         item { Tabs(SHOOTERS.map { Catalogue.get(it).short }, SHOOTERS.indexOf(title)) { title = SHOOTERS[it] } }
+    }) {
         for ((head, list) in rows(w, t)) {
             item { Text(head, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 4.dp)) }
             items(list.size) { i ->
@@ -174,7 +175,7 @@ private fun MapDetail(vm: GameVm, w: World, id: String) {
     var pick by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(0) } // 0 = all seasons, then each season
     val season = if (pick == 0) null else seasons.getOrNull(pick - 1)
     var showCallouts by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Map overview", "Season analysis", listOf(Screen.Tiers, Screen.Stats), .48f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text(t.mapName(id), color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 20.sp)
@@ -195,6 +196,7 @@ private fun MapDetail(vm: GameVm, w: World, id: String) {
             Muted("  Red dot: ${atkName} spawn · blue dot: ${defName} spawn · blue circles: sites. " + legend(m), 10)
         }
         item { Facts(t, m, cm != null) }
+    }) {
         if (seasons.isNotEmpty()) item {
             Column(Modifier.padding(horizontal = 12.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

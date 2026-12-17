@@ -81,7 +81,7 @@ fix the dota 2 failure, the stand in failure and these new bugs".
 
 | ID | Task | Priority | Depends on | Agent | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| UI4 | Rebuild the UI from scratch in the Arena edition; keep everything, hide nothing | P1 | — | OpenAI Codex | in progress (started by the owner 17 Dec) | brief in `docs/HANDOVER.md` §3 |
+| UI4 | Rebuild the Arena interface and preserve the original | P1 | — | OpenAI Codex | implemented and tested, awaiting FIN2 | `codex/ui4-studio` code `129fac7`. Both editions 52/52 including link audits. [UI4 report](SESSIONS/2026-12-17-codex.md). |
 | SR1 | The global search freezes the game and crashes it | P1 | — | Claude Code | in progress | |
 | NS1 | National team squad selections: keep every season (the Year list showed only this season and the last) | P1 | — | Claude Code | in progress | |
 | NP1 | National team past rosters: everyone called up in each year, not only the final squad | P1 | — | Claude Code | in progress | |

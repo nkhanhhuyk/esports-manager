@@ -141,6 +141,12 @@ fun Initials(label: String, size: Dp) {
 @Composable
 fun PlayerPic(p: Player, size: Dp = 28.dp, round: Boolean = true) {
     val mode = FaceArt.mode
+    if (arena && mode != "cartoon") {
+        Pics.player(p)?.let {
+            Pic(it, p.handle, size, round, color = FaceArt.BG)
+            return
+        }
+    }
     if (mode == "painted") { PaintedPlayerPic(p, size, round); return }
     val face = rememberPlayerFace(p)
     val url = if (mode == "auto") Pics.player(p) else null

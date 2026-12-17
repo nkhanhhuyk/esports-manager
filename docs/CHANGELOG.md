@@ -12,7 +12,12 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-Nothing yet.
+**Arena UI4** · `codex/ui4-studio` at `129fac7`. The new career library leads to a club desk with the
+next fixture, lineups, results and club business. On the inner display, filters and results scroll separately.
+Arena also has a skill chart, player pinning and comparison, side-by-side editing, tables with a fixed first
+column where space allows, and profiles that open during a match. The original edition remains available.
+Both editions passed 52 UI and face tests each. [Screenshots](SESSIONS/2026-12-17-codex.md#screenshots).
+Claude Code will merge and build both editions under FIN2.
 
 ## Build: 17 Dec 2026 (commit `8bd7986`): the 17 Dec batch, two editions
 

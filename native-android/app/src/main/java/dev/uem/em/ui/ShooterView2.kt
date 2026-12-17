@@ -133,13 +133,13 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
     ViewerLayout(header = {
         if (bc) BroadcastUi.SeriesBar(w, f, g)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            TeamPic(teams[0], 24.dp); Text(" ${teams[0].short}", color = teamCol[0], fontWeight = FontWeight.Bold)
+            TeamPic(teams[0], 24.dp); BroadcastTeam(w, teams[0].id, " ${teams[0].short}", color = teamCol[0], fontWeight = FontWeight.Bold)
             Text("${score[0]} – ${score[1]}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 22.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-            Text("${teams[1].short} ", color = teamCol[1], fontWeight = FontWeight.Bold); TeamPic(teams[1], 24.dp)
+            BroadcastTeam(w, teams[1].id, "${teams[1].short} ", color = teamCol[1], fontWeight = FontWeight.Bold); TeamPic(teams[1], 24.dp)
         }
         val rt = Ti - (round?.t ?: 0)
         val bombLeft = inRound.lastOrNull { it.kind == "plant" }?.let { (if (t.id == "cs2") 40 else 45) - (Ti - it.t) }
-        Text("${map.name} · round ${ri + 1} · ${teams[atkSide].short} attacking (${round?.text?.split("|")?.getOrNull(0) ?: ""} vs ${round?.text?.split("|")?.getOrNull(1) ?: ""}) · ${clock(rt.coerceAtLeast(0))}" + (bombLeft?.let { " · ${if (t.id == "cs2") "bomb" else "spike"} ${max(0, it)}s" } ?: ""),
+        BroadcastTeam(w, teams[atkSide].id, "${map.name} · round ${ri + 1} · ${teams[atkSide].short} attacking (${round?.text?.split("|")?.getOrNull(0) ?: ""} vs ${round?.text?.split("|")?.getOrNull(1) ?: ""}) · ${clock(rt.coerceAtLeast(0))}" + (bombLeft?.let { " · ${if (t.id == "cs2") "bomb" else "spike"} ${max(0, it)}s" } ?: ""),
             color = Ui.muted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp))
         if (bc) dev.uem.em.sim.Broadcast.shooterRound(t, g, ev, Ti, need)?.let { BroadcastUi.RoundHud(w, t, f, it) { s -> teamCol[s.coerceIn(0, 1)] } }
         }, map = {
@@ -193,14 +193,14 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
                 val how = if (rd != null && rd.how >= 0) "${RoundIcons.icon(rd.how)} ${RoundIcons.label(cs, rd.how).lowercase()}"
                     else ev.filter { it.t > (rounds.getOrNull(ri2)?.t ?: 0) && it.t <= e.t }.let { r -> when { r.any { it.kind == "defuse" } -> "defuse"; r.any { it.kind == "plant" } && e.team == rounds.getOrNull(ri2)?.team -> "detonation"; else -> "elimination / time" } }
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
-                    Text("${teams[e.team.coerceIn(0, 1)].short} win round ${ri2 + 1} · $how · ${e.a}–${e.b}", color = Ui.gold, fontWeight = FontWeight.Black, fontSize = 15.sp,
+                    BroadcastTeam(w, teams[e.team.coerceIn(0, 1)].id, "${teams[e.team.coerceIn(0, 1)].short} win round ${ri2 + 1} · $how · ${e.a}–${e.b}", color = Ui.gold, fontWeight = FontWeight.Black, fontSize = 15.sp,
                         modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
                 }
             }
             if (bc) with(BroadcastUi) {
                 val roundStart = round?.t ?: 0
                 KillFeed(w, t, g, dev.uem.em.sim.Broadcast.feedAt(feedAll.filter { it.t >= roundStart }, Ti, keep = 20), { s -> teamCol[s.coerceIn(0, 1)] }) { k -> Weapons.of(t.id).getOrNull(k.x)?.name ?: "" }
-                MomentBanner(shot?.moment, Ti, { teams[it.coerceIn(0, 1)].short }, { teamCol[it.coerceIn(0, 1)] })
+                MomentBanner(w, f, shot?.moment, Ti, { teams[it.coerceIn(0, 1)].short }, { teamCol[it.coerceIn(0, 1)] })
                 val cardPid = if (follow >= 0) follow else shot?.moment?.player ?: -1
                 if (cardPid >= 0) {
                     val k = ev.count { it.kind == "kill" && it.a == cardPid && it.t <= Ti }; val d = ev.count { it.kind == "kill" && it.b == cardPid && it.t <= Ti }
@@ -216,7 +216,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
                 val isDead = flags and 1 != 0 || pid in dead
                 val p = w.players[pid]
                 Token(side, cam.view(Offset(v[0], v[1])), if (t.characters.isNotEmpty()) Pics.char(l.charId) else Pics.player(p), if (t.characters.isNotEmpty()) t.charIndex[l.charId]?.name ?: p.handle else p.handle,
-                    p.handle + (if (flags and 2 != 0) " ✺" else "") + (if (flags and 4 != 0) " ⏳" else ""), teamCol[l.team.coerceIn(0, 1)], v[2] / 100f, null, isDead, follow == pid, names, size = 28.dp)
+                    p.handle + (if (flags and 2 != 0) " ✺" else "") + (if (flags and 4 != 0) " ⏳" else ""), teamCol[l.team.coerceIn(0, 1)], v[2] / 100f, null, isDead, follow == pid, names, world = w, playerId = p.id, size = 28.dp)
             }
         }
         }, rest = {
@@ -251,7 +251,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
             for (e in ends) drawRect(teamCol[e.team.coerceIn(0, 1)], Offset(Wd * e.t / dur - 2f, 0f), Size(4f, size.height))
             drawLine(Color.White, Offset(Wd * T / dur, 0f), Offset(Wd * T / dur, size.height), strokeWidth = 2f)
         }
-        if (bc) BroadcastUi.Bookmarks(moments, Ti, { teams[it.coerceIn(0, 1)].short }, { teamCol[it.coerceIn(0, 1)] }) { s -> time = (s - 3).coerceAtLeast(0).toFloat(); playing = false; slate = false }
+        if (bc) BroadcastUi.Bookmarks(w, f, moments, Ti, { teams[it.coerceIn(0, 1)].short }, { teamCol[it.coerceIn(0, 1)] }) { s -> time = (s - 3).coerceAtLeast(0).toFloat(); playing = false; slate = false }
         if (econ != null) Column(Modifier.padding(horizontal = 12.dp)) { RoundStrip(econ, cs, t.tactical?.half ?: 12, ri) { r -> rounds.getOrNull(r)?.let { time = it.t.toFloat(); playing = false } } }
         if (utilOn) Muted("  Utility on the map: grey disc smoke · white ring flash / concussion / blind · orange disc molly, incendiary or HE · blue line wall · dashed ring recon / trap", 9)
         if (time >= dur) after?.invoke()
@@ -265,7 +265,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
                 val wid = ReplayCodec.value(rp, si, pid, 2)
                 Row(Modifier.fillMaxWidth().clickable { follow = if (follow == pid) -1 else pid; if (cam.zoom < 1.8f) cam.zoom = 2f }.background(if (follow == pid) Ui.card2 else Color.Transparent, RoundedCornerShape(6.dp)).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).background(teamCol[team], CircleShape)); HGap(6)
-                    Text(w.players[pid].handle, color = if (pid in dead) Ui.muted else Ui.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    BroadcastPlayer(w, pid, w.players[pid].handle, color = if (pid in dead) Ui.muted else Ui.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     Muted("${Weapons.of(t.id).getOrNull(wid)?.name ?: ""} · ${if (i >= 0) units[i][2].toInt() else 0} HP · $${ReplayCodec.value(rp, si, pid, 0)}", 11)
                     Text("  $kills/$deaths", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(48.dp), textAlign = TextAlign.End)
                 }
@@ -293,11 +293,13 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
                 Text(clock((e.t - (round?.t ?: 0)).coerceAtLeast(0)), color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(40.dp))
                 val c = teamCol[e.team.coerceIn(0, 1)]
                 when (e.kind) {
-                    "kill" -> Text("${w.players[e.a].handle} [${Weapons.of(t.id).getOrNull(e.x)?.name ?: ""}] ${w.players[e.b].handle}" + (if (e.n >= 0) " (assist ${w.players[e.n].handle})" else ""), color = c, fontSize = 12.sp)
-                    "plant" -> Text("${w.players[e.a].handle} plants on ${map.sites.getOrNull(e.x)?.id ?: ""}", color = c, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    "defuse" -> Text("${w.players[e.a].handle} defuses", color = c, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    "util" -> Text("${w.players[e.a].handle}: ${UTIL_NAMES.getOrElse(e.x) { "utility" }}", color = c.copy(alpha = 0.8f), fontSize = 11.sp)
-                    "timeout" -> Text("${teams[e.team.coerceIn(0, 1)].short} call a tactical timeout (${e.a} left)", color = Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    "kill" -> if (arena) RoundElimination(w, e.a, e.b, e.n,
+                        Weapons.of(t.id).getOrNull(e.x)?.name.orEmpty(), c)
+                    else Text("${w.players[e.a].handle} [${Weapons.of(t.id).getOrNull(e.x)?.name ?: ""}] ${w.players[e.b].handle}" + (if (e.n >= 0) " (assist ${w.players[e.n].handle})" else ""), color = c, fontSize = 12.sp)
+                    "plant" -> BroadcastPlayer(w, e.a, "${w.players[e.a].handle} plants on ${map.sites.getOrNull(e.x)?.id ?: ""}", color = c, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    "defuse" -> BroadcastPlayer(w, e.a, "${w.players[e.a].handle} defuses", color = c, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    "util" -> BroadcastPlayer(w, e.a, "${w.players[e.a].handle}: ${UTIL_NAMES.getOrElse(e.x) { "utility" }}", color = c.copy(alpha = 0.8f), fontSize = 11.sp)
+                    "timeout" -> BroadcastTeam(w, teams[e.team.coerceIn(0, 1)].id, "${teams[e.team.coerceIn(0, 1)].short} call a tactical timeout (${e.a} left)", color = Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

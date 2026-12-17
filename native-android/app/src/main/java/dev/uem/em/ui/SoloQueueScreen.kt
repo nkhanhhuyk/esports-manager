@@ -57,7 +57,7 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
         val bySrv = if (server == null) rows else rows.filter { it.server == server }
         bySrv.withIndex().filter { !unsigned || it.value.team < 0 }.take(150)
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Ladder filters", "Ranked players", listOf(Screen.Players, Screen.Rankings), .38f, summary = {
         item {
             Card("Solo queue") {
                 Muted("Ranked ladders of each game's servers. The ladder rewards mechanics and time spent queueing; teamwork, macro and shotcalling count for much more in professional play, so ladder stars are not always good professionals (and some strong professionals rank lower). Unsigned players near the top are worth scouting.", 11)
@@ -75,6 +75,7 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
             Tabs(listOf("All servers") + servers.take(12).map { GameData.regionShort(it) }, if (server == null) 0 else servers.indexOf(server) + 1) { server = if (it == 0) null else servers[it - 1] }
             Tabs(listOf("Everyone", "Unsigned only"), if (unsigned) 1 else 0) { unsigned = it == 1 }
         }
+    }) {
         items(list, key = { it.value.p.id }) { (place, r) -> LadderRow(vm, w, r, place + 1) }
         if (list.isEmpty()) item { Card { Muted(if (history) "Nobody on this ladder that week." else "Nobody on this ladder yet: ratings appear after the first week of play.") } }
         item { Gap(16) }

@@ -123,7 +123,7 @@ fun TierScreen(vm: GameVm, w: World) {
         }
     }
     val patch = rec ?: w.patches.lastOrNull { it.titleId == title }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Patch and role", "Tier report", listOf(Screen.Patches, Screen.Stats), .39f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("${t.name} · patch ${patch?.version ?: "launch"} · " + (if (at == null) "live: the patch's balance (what the matches use) and this season's picks, bans and wins."
@@ -141,6 +141,7 @@ fun TierScreen(vm: GameVm, w: World) {
         item { Tabs(views, view) { view = it; pick = 0 } }
         if (options.isNotEmpty()) item { Tabs(options, sel) { pick = it } }
         if (roleClasses.size > 2) item { Tabs(roleClasses, csel) { clsPick = it } }
+    }) {
         if (noPatch) item { Card { Muted("No patch was released for ${t.short} in $year, so there is no tier list to show for it.") } }
         else item {
             Card {

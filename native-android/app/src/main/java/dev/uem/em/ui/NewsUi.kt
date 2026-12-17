@@ -36,8 +36,8 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
     // Numbered over the whole history (older news is packed; see NewsArchive).
     val n = dev.uem.em.model.NewsArchive.at(w, index)
     val total = dev.uem.em.model.NewsArchive.count(w)
-    LazyColumn(Modifier.fillMaxSize()) {
-        if (n == null) { item { Card { Muted("This story is no longer available.") } }; return@LazyColumn }
+    Workspace(vm, "Headlines", "Related stories", listOf(Screen.Social), .56f, summary = summary@{
+        if (n == null) { item { Card { Muted("This story is no longer available.") } }; return@summary }
         item {
             Card {
                 Text(n.title, color = Ui.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -51,7 +51,8 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
                 }
             }
         }
-        item {
+    }) {
+        if (n != null) item {
             Card("More news") {
                 // The stories around it (newest first), and the latest ones.
                 val around = (maxOf(0, index - 12) until minOf(total, index + 13)).filter { it != index }.reversed()

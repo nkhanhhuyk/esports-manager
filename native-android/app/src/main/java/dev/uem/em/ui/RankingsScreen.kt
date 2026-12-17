@@ -39,7 +39,7 @@ fun RankingsScreen(vm: GameVm, w: World) {
     var all by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val titleId = titles.getOrNull(game - 1)
     val day = w.day
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Ranking filters", "Leaderboard", listOf(Screen.Stats, Screen.History), .37f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("Points from results: every finished event scores by placing, scaled by its prestige.", 12)
@@ -47,6 +47,7 @@ fun RankingsScreen(vm: GameVm, w: World) {
         }
         item { Tabs(RANK_TABS, tab) { tab = it } }
         item { Row(Modifier.padding(horizontal = 12.dp)) { Select("Game", listOf("All games") + titles.map { Catalogue.get(it).name }, game) { game = it } } }
+    }) {
         val limit = if (all) Int.MAX_VALUE else 50
         when {
             tab == 0 && titleId != null -> {
