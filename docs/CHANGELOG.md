@@ -12,7 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-Nothing.
+- NF1 · More → Region standings or World → Region standings. RegionReport reads Formats review inputs, fixed calendar rules, earned Worlds bonuses and the closest legal seed exchange. RegionUi uses the shared off-thread report reader.
+
 
 ## Build: 17 Dec 2026, evening (commit `5354b7c`): UI4 and the evening fixes, two editions
 

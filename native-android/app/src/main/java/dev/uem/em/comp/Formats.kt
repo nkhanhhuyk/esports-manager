@@ -585,7 +585,8 @@ object Formats {
      * other top leagues', 0..1) and its prestige (titles and finals at the internationals over the last six seasons, the
      * world championship counting most, 0..1). Regions gain and lose places on it.
      */
-    fun standing(w: World, titleId: String, tier1: List<League>, perf: Map<Int, Pair<Double, Int>>): Map<Int, Double> {
+    fun standing(w: World, titleId: String, tier1: List<League>, perf: Map<Int, Pair<Double, Int>>,
+                 components: ((Int, Double, Double) -> Unit)? = null): Map<Int, Double> {
         if (tier1.isEmpty()) return emptyMap()
         val elo = tier1.associate { l -> l.id to (l.teamIds.map { w.teams[it] }.filter { it.active }.map { it.elo }.sortedDescending().take(4).takeIf { it.isNotEmpty() }?.average() ?: 1500.0) }
         val lo = elo.values.min(); val hi = elo.values.max()
@@ -600,6 +601,7 @@ object Formats {
         return tier1.associate { l ->
             val p = perf[l.id]?.takeIf { it.second >= 2 }?.first ?: 0.35
             val strength = if (hi > lo) (elo[l.id]!! - lo) / (hi - lo) else 0.5
+            components?.invoke(l.id, strength, (titles[l.id] ?: 0.0) / top)
             l.id to (p + 0.2 * strength + 0.15 * (titles[l.id] ?: 0.0) / top)
         }
     }

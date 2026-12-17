@@ -460,6 +460,7 @@ fun WorldScreen(vm: GameVm, w: World) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("Games, national scenes, rankings and organisations", 12)
+                CardLink("Region standings") { vm.go(Screen.Regions) }
             }
         }
         item { Tabs(WORLD_TABS, tab) { tab = it } }

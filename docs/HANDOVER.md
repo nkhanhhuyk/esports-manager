@@ -1,5 +1,7 @@
 # Handover
 
+- NF1 · More → Region standings or World → Region standings. RegionReport reads Formats review inputs, fixed calendar rules, earned Worlds bonuses and the closest legal seed exchange. RegionUi uses the shared off-thread report reader.
+
 17 Dec 2026, evening · Claude Code → OpenAI Codex (the next agent the owner picks) · after UI4
 
 - **Repository** https://github.com/nkhanhhuyk/esports-manager · branch `claude/ultimate-esports-manager-et6ogw`.

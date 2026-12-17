@@ -156,6 +156,7 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         is Screen.Match -> MatchScreen(vm, w, s.id)
                         is Screen.Compare -> CompareScreen(vm, w, s.a, s.b)
                         Screen.World -> WorldScreen(vm, w)
+                        Screen.Regions -> RegionsScreen(vm, w)
                         Screen.Watch -> WatchScreen(vm, w)
                         Screen.Tiers -> TierScreen(vm, w)
                         Screen.CompEditor -> CompEditorScreen(vm, w)
@@ -314,6 +315,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     is Screen.Match -> w.fixtures.getOrNull(s.id)?.let { f -> "${w.teams.getOrNull(f.a)?.short ?: "TBD"} vs ${w.teams.getOrNull(f.b)?.short ?: "TBD"}" } ?: "Match"
     is Screen.Compare -> "Compare players"
     Screen.World -> "World & nations"
+    Screen.Regions -> "Region standings"
     Screen.Watch -> "Match centre"
     Screen.Tiers -> "Tier lists"
     Screen.CompEditor -> "Create a competition"

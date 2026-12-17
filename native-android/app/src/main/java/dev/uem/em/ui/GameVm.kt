@@ -64,6 +64,7 @@ sealed class Screen {
     data class Match(val id: Int) : Screen()
     data class Compare(val a: Int, val b: Int) : Screen()
     data object World : Screen()
+    data object Regions : Screen()
     data object Watch : Screen()
     data object Tiers : Screen()
     data object CompEditor : Screen()
@@ -167,6 +168,11 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     val stack = mutableStateListOf<Screen>(Screen.Start)
     private val cancel = AtomicBoolean(false)
     private val saveLock = Mutex()
+
+    // runSim waits on this same lock before changing the world. Do not start a scan in a running sim.
+    internal suspend fun <T : Any> readReport(w: World, read: () -> T): T? = saveLock.withLock {
+        if (world !== w || sim != null || busy != null) null else withContext(Dispatchers.Default) { read() }
+    }
     private var simJob: Job? = null
     private var lastAutosaveDay = 0
 

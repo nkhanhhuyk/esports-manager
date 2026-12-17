@@ -738,6 +738,7 @@ fun MoreScreen(vm: GameVm, w: World) {
             MoreEntry("Transfers", "Transfer history by game, year, split and league: moves, free agents signed, contracts ended", Icons.AutoMirrored.Rounded.ArrowForward, Screen.Transfers, Ui.accent2),
             MoreEntry("Stats hub", "Leaderboards, records, head-to-head, season preview & review", Icons.AutoMirrored.Rounded.List, Screen.Stats, Ui.gold),
             MoreEntry("World rankings", "Club and organisation rankings, countries and territories, from results", Icons.Rounded.Star, Screen.Rankings, Ui.gold),
+            MoreEntry("Region standings", "International results, strength and places", Icons.Rounded.Place, Screen.Regions, Ui.win),
             MoreEntry("World", "Games, national scenes, global rankings, organisations", Icons.Rounded.Place, Screen.World, Ui.win),
             MoreEntry("Solo queue ladders", "Every server's ranked ladder: pros, streamers and unsigned talent", Icons.Rounded.Search, Screen.SoloQ),
             MoreEntry("Social media", "Fans, analysts and teams on Agora, Chirp, Lens and Fanbase: reactions, ratings, debates, hot takes", Icons.Rounded.ThumbUp, Screen.Social, Ui.accent2),
