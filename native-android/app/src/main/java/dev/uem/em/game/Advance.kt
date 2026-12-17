@@ -509,9 +509,25 @@ object Advance {
         step("ambitions") { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.seasonReview(w, rng) }
         // The season's last peak (club rosters), before the off-season swing.
         step("peaks") { dev.uem.em.mgmt.Peaks.weekly(w) }
-        step("yearly ratings") { for (p in w.players) if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) } }
-        // The off-season swing (BBGM style): ratings move once between seasons, by age, the season played and chance.
-        step("rating swings") { dev.uem.em.mgmt.Swings.offSeason(w) }
+        // The schedule is built before market and youth moves run. The last chunk
+        // therefore includes any entries added since we built it.
+        fun chunks(label: String, size: () -> Int, block: Int, work: (IntRange) -> Unit) {
+            val planned = maxOf(1, size())
+            for (first in 0 until planned step block) step(label) {
+                val end = if (first + block >= planned) size() else minOf(first + block, size())
+                work(first until end)
+            }
+        }
+        chunks("yearly ratings", { w.players.size }, 800) { ids ->
+            for (i in ids) {
+                val p = w.players[i]
+                if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) }
+            }
+        }
+        val swing by lazy { dev.uem.em.mgmt.Swings.SeasonPass(w) }
+        chunks("swing outlook", { w.players.size }, 800) { swing.measure(it) }
+        chunks("rating swings", { w.players.size }, 800) { swing.applyChanges(it) }
+        step("rating news") { swing.publish() }
         step("prestige") { dev.uem.em.comp.Prestige.update(w, w.season) }
         step("prize money") { dev.uem.em.comp.Prizes.rollover(w) }
         step("new season") {
@@ -532,12 +548,16 @@ object Advance {
         step("import limits") { dev.uem.em.mgmt.Imports.enforce(w) }
         step("retirements") { for (p in w.players) if (!p.retired && p.teamId < 0 && Dates.ageAt(p.birth, w.day) >= 33 && rng.chance(0.4)) p.retiredSeason = w.season }
         // Staff: growth, reputation, contracts, the coaching carousel; retired players may join the staff.
-        step("staff") { dev.uem.em.mgmt.Staffing.seasonEnd(w, rng) }
+        step("staff contracts") { dev.uem.em.mgmt.Staffing.staffContracts(w, rng) }
+        step("coaching moves") { dev.uem.em.mgmt.Staffing.coachingMoves(w, rng) }
+        chunks("staff hiring", { w.teams.size }, 80) { dev.uem.em.mgmt.Staffing.fillClubs(w, rng, it) }
+        step("staff pool") { dev.uem.em.mgmt.Staffing.pool(w, rng) }
         step("youth intake") { dev.uem.em.mgmt.Career.youthIntake(w) }
         step("academies founded") { dev.uem.em.mgmt.Academies.aiFound(w) }
         step("rosters") { fillRosters(w) }
         // Academies left short by contracts ending refill from the solo queue ladders (young players only).
-        step("academy scouting") { dev.uem.em.mgmt.Academies.scoutDaily(w, rng, perDay = 8) }
+        val scouting by lazy { dev.uem.em.mgmt.Academies.scoutPass(w, rng, perDay = 8) }
+        chunks("academy scouting", { w.teams.size }, 80) { scouting(it) }
         // Your teams too: a lineup left short by contracts ending (or a hard salary cap) is covered at once.
         step("your rosters") { dev.uem.em.mgmt.Market.coverUserRosters(w) }
         step("succession") { dev.uem.em.mgmt.Mentoring.aiSuccession(w) }

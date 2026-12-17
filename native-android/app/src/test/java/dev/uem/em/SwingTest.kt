@@ -17,6 +17,22 @@ import kotlin.math.sqrt
  * below ability).
  */
 class SwingTest {
+    @org.junit.Test fun chunkedSwingsMatchOnePass() {
+        TestData.init()
+        fun world() = dev.uem.em.gen.WorldGen.create(TestData.source, "chunk", "A",
+            dev.uem.em.core.Dates.day(2026,11,21), titles = listOf("lol"))
+        val a = world()
+        val b = world()
+        Swings.offSeason(a)
+        val pass = Swings.SeasonPass(b)
+        val ranges = b.players.indices.chunked(117).map { it.first()..it.last() }
+        ranges.forEach(pass::measure)
+        ranges.forEach(pass::applyChanges)
+        pass.publish()
+        org.junit.Assert.assertEquals(a.players.map { it.ca to it.pa }, b.players.map { it.ca to it.pa })
+        org.junit.Assert.assertEquals(a.news.map { it.body }, b.news.map { it.body })
+    }
+
     @Test
     fun offSeasonSwingsGoBothWaysAndDoNotCarryOver() {
         TestData.init(); BoxStore.clear()

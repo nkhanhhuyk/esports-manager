@@ -1,5 +1,7 @@
 # Handover
 
+CX4 · Split rating snapshots, swing calculations, staff work and academy scouting across main-thread yields in season close. Preserve player order, keep one shared scouting pool and reuse the random stream.
+
 CX4 · Exclude international play-in wins from player honours and the unfiltered player and coach GOAT trophy counts. Actual results and match histories remain available.
 
 CX4 · Trial earlier late-game wave scaling in LoL, Wild Rift tower pressure, sharper quick-model creep score differences and early support income in WR, HoK and LoL. Verify balance before merging.

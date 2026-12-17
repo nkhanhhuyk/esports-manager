@@ -729,6 +729,13 @@ object Staffing {
 
     /** Season end: growth and decline, reputation from titles, contracts, the coaching carousel, retirements. */
     fun seasonEnd(w: World, rng: Rng) {
+        staffContracts(w, rng)
+        coachingMoves(w, rng)
+        fillClubs(w, rng, w.teams.indices)
+        pool(w, rng)
+    }
+
+    internal fun staffContracts(w: World, rng: Rng) {
         val champions = HashMap<Int, Double>()
         for (c in w.comps) if (c.done && c.season == w.season - 1 && c.placements.isNotEmpty()) {
             val pts = when (c.tier) { CompTier.WORLDS -> 12.0; CompTier.INTERNATIONAL -> 6.0; CompTier.LEAGUE -> 3.0; else -> 0.5 }
@@ -760,6 +767,9 @@ object Staffing {
             if (w.isUserTeam(team.id) || wantsOut || s.quality < 35 || (!loyal && rng.chance(0.2))) release(w, s, if (stepUp) "left to look for a bigger role" else if (wantsOut) "left for a bigger challenge" else "contract ended", severance = false)
             else s.contractEnd = w.season + rng.int(0, 2)
         }
+    }
+
+    internal fun coachingMoves(w: World, rng: Rng) {
         // The coaching carousel: big clubs replace a weaker head coach with a clearly better one.
         val clubs = w.teams.filter { it.active && !w.isUserTeam(it.id) && it.parentId < 0 && it.kind.isEmpty() && it.nationalOf.isEmpty() && w.orgs[it.orgId].rep >= 55 }.sortedByDescending { w.orgs[it.orgId].rep }
         for (team in clubs.take(60)) {
@@ -773,9 +783,16 @@ object Staffing {
             hire(w, target, team, "head-coach", rng.int(2, 3), demand(w, target, team.region, "head-coach") * rng.float(1.0, 1.15), compensation(w, target))
         }
         // Players who retired this season may join the staff pool.
-        for (p in w.players) if (p.retired && p.retiredSeason == w.season && w.staff.none { it.playerId == p.id }) fromPlayer(w, p, Rng.derive(w.seed, "player-to-staff", p.id))
-        for (team in w.teams) if (team.active && !w.isUserTeam(team.id)) fill(w, team, rng)
-        pool(w, rng)
+        val represented = w.staff.mapTo(HashSet()) { it.playerId }
+        for (p in w.players) if (p.retired && p.retiredSeason == w.season && p.id !in represented)
+            fromPlayer(w, p, Rng.derive(w.seed, "player-to-staff", p.id))
+    }
+
+    internal fun fillClubs(w: World, rng: Rng, indices: IntRange) {
+        for (i in indices) {
+            val team = w.teams[i]
+            if (team.active && !w.isUserTeam(team.id)) fill(w, team, rng)
+        }
     }
 
     /** September: the user's staff whose contracts end this season. */

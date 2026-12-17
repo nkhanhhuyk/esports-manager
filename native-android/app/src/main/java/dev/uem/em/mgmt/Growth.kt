@@ -187,43 +187,66 @@ object Swings {
 
     /** Every active player's swing at the end of the season (before the season number moves on). */
     fun offSeason(w: World) {
-        val ctx = Growth.ctx(w)
-        val big = ArrayList<Pair<Player, Double>>()
-        // The season's outlook counts against the average of the players with a club: a season better than the
-        // others' lifts a player, a worse one holds them back, and the game as a whole does not drift up or down.
-        val outlook = DoubleArray(w.players.size) { i -> val p = w.players[i]; if (p.retired) 0.0 else Growth.outlook(w, p, ctx).score }
-        val signed = w.players.indices.filter { !w.players[it].retired && w.players[it].teamId >= 0 }
-        val mean = if (signed.isEmpty()) 0.0 else signed.sumOf { outlook[it] } / signed.size
-        for (p in w.players) {
-            if (p.retired) continue
-            val rng = dev.uem.em.core.Rng.derive(w.seed, "swing", w.season, p.id)
-            val age = Dates.ageFloat(p.birth, w.day)
-            val g = outlook[p.id] - mean
-            val (d, kind) = draw(age, g, p.ca, rng)
-            val ca0 = p.ca
-            apply(p, d, rng)
-            val got = p.ca - ca0
-            // The potential: a breakout lifts the ceiling, a young player's moves with the swing, an older one's
-            // never drops below the ability.
-            p.pa = when {
-                age <= 23.5 -> clamp(p.pa + got * 0.5 + rng.normal(0.0, 1.0), p.ca, 99.0)
-                kind == "breakout" || kind == "surge" -> maxOf(p.pa, p.ca + rng.float(0.0, 2.0)).coerceAtMost(99.0)
-                else -> maxOf(p.pa + minOf(got, 0.0) * 0.3, p.ca)
+        val pass = SeasonPass(w)
+        pass.measure(w.players.indices)
+        pass.applyChanges(w.players.indices)
+        pass.publish()
+    }
+
+    /** Keep the original two passes and summation order even when the UI yields between chunks. */
+    internal class SeasonPass(private val w: World) {
+        private val ctx = Growth.ctx(w)
+        private val big = ArrayList<Pair<Player, Double>>()
+        private val outlook = DoubleArray(w.players.size)
+        private var sum = 0.0
+        private var signed = 0
+
+        fun measure(indices: IntRange) {
+            for (i in indices) {
+                val p = w.players[i]
+                if (p.retired) continue
+                outlook[i] = Growth.outlook(w, p, ctx).score
+                if (p.teamId >= 0) { sum += outlook[i]; signed++ }
             }
-            p.swing = got.toFloat(); p.swingSeason = w.season; p.swingKind = kind
-            if (kotlin.math.abs(got) >= 4 && p.teamId >= 0) big.add(p to got)
         }
-        // News: the biggest moves among players of note, and every big move on the user's or followed teams.
-        for ((p, got) in big.sortedByDescending { kotlin.math.abs(it.second) }) {
-            val team = w.teams[p.teamId]
-            val mine = w.isUserTeam(team.id) || team.id in w.followed
-            if (!mine && (p.rep < 55 || w.news.count { it.day == w.day && it.title.contains("off-season") } >= 12)) continue
-            val up = got > 0
-            w.news.add(dev.uem.em.model.News(w.day,
-                if (up) "${p.handle} takes a big step forward in the off-season" else "${p.handle} drops off in the off-season",
-                if (up) "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, up %.1f on last season%s.".format(p.ca, got, when (p.swingKind) { "breakout" -> " — a breakout"; "surge" -> " — a dramatic rise"; else -> "" })
-                else "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, down %.1f on last season%s.".format(p.ca, -got, when (p.swingKind) { "slump" -> " — a real slump"; "collapse" -> " — a collapse in form"; else -> "" }),
-                listOf(team.id)))
+
+        fun applyChanges(indices: IntRange) {
+            val mean = if (signed == 0) 0.0 else sum / signed
+            for (i in indices) {
+                val p = w.players[i]
+                if (p.retired) continue
+                val rng = dev.uem.em.core.Rng.derive(w.seed, "swing", w.season, p.id)
+                val age = Dates.ageFloat(p.birth, w.day)
+                val g = outlook[p.id] - mean
+                val (d, kind) = draw(age, g, p.ca, rng)
+                val ca0 = p.ca
+                apply(p, d, rng)
+                val got = p.ca - ca0
+                // The potential: a breakout lifts the ceiling, a young player's moves with the swing, an older one's
+                // never drops below the ability.
+                p.pa = when {
+                    age <= 23.5 -> clamp(p.pa + got * 0.5 + rng.normal(0.0, 1.0), p.ca, 99.0)
+                    kind == "breakout" || kind == "surge" -> maxOf(p.pa, p.ca + rng.float(0.0, 2.0)).coerceAtMost(99.0)
+                    else -> maxOf(p.pa + minOf(got, 0.0) * 0.3, p.ca)
+                }
+                p.swing = got.toFloat(); p.swingSeason = w.season; p.swingKind = kind
+                if (kotlin.math.abs(got) >= 4 && p.teamId >= 0) big.add(p to got)
+            }
+        }
+
+        fun publish() {
+            // News: the biggest moves among players of note, and every big move on the user's or followed teams.
+            for ((p, got) in big.sortedByDescending { kotlin.math.abs(it.second) }) {
+                val team = w.teams[p.teamId]
+                val mine = w.isUserTeam(team.id) || team.id in w.followed
+                if (!mine && (p.rep < 55 || w.news.count { it.day == w.day && it.title.contains("off-season") } >= 12)) continue
+                val up = got > 0
+                w.news.add(dev.uem.em.model.News(w.day,
+                    if (up) "${p.handle} takes a big step forward in the off-season" else "${p.handle} drops off in the off-season",
+                    if (up) "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, up %.1f on last season%s.".format(p.ca, got, when (p.swingKind) { "breakout" -> " — a breakout"; "surge" -> " — a dramatic rise"; else -> "" })
+                    else "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, down %.1f on last season%s.".format(p.ca, -got, when (p.swingKind) { "slump" -> " — a real slump"; "collapse" -> " — a collapse in form"; else -> "" }),
+                    listOf(team.id)))
+            }
         }
     }
 }

@@ -325,13 +325,19 @@ object Academies {
      * weeks away), so you can pick from the ladder yourself first.
      */
     fun scoutDaily(w: World, rng: Rng, perDay: Int = 2, wait: Boolean = true) {
+        scoutPass(w, rng, perDay, wait)(w.teams.indices)
+    }
+
+    /** One ladder snapshot and set of generated handles shared across all chunks. */
+    internal fun scoutPass(w: World, rng: Rng, perDay: Int, wait: Boolean = true): (IntRange) -> Unit {
         var ctx: GenCtx? = null
         val pool: Map<String, List<Player>> by lazy { w.players.filter { it.teamId < 0 && !it.retired && canSign(w, it) }.groupBy { it.titleId } }
-        for (academy in w.teams) {
+        return { indices -> for (i in indices) {
+            val academy = w.teams[i]
             if (!academy.active || !isAcademy(academy) || academy.kind.isNotEmpty()) continue
             // Up to `perDay` signings a day (a new academy fills in a few days): positions first, then a substitute.
             for (k in 0 until perDay) if (!scoutOne(w, academy, rng, pool, wait) { ctx ?: GenCtx(w, rng).also { g -> for (x in w.players) g.handles.add(x.handle.lowercase()); ctx = g } }) break
-        }
+        } }
     }
 
     /** One scouting step for an academy; false when it needs nobody (or waits). */
