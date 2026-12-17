@@ -6,6 +6,10 @@ cover signings and no under-age starters, the pooled kill-order test; full suite
 built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
 that were actually run; nothing has been run on a phone by an agent.
 
+## In development on codex/next-features
+
+NF1–NF5 are implemented for both editions. Original passed 64 focused tests with the link audit enabled on `2ec1b9a`. Arena verification in progress. The new live report checks extend this coverage. See [the session record](SESSIONS/2026-12-17-codex.md). No APK produced here.
+
 ## Arena edition · UI4 merged and built
 
 UI3 merged on 16 Dec (`35efa83`). Codex's UI4 rebuild (`codex/ui4-studio`, code `129fac7`, tip `255a0c7`) was merged on

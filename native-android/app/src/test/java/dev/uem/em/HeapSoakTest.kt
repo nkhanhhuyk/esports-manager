@@ -25,6 +25,8 @@ class HeapSoakTest {
         val rt = Runtime.getRuntime()
         fun live(): Long { repeat(3) { System.gc(); Thread.sleep(80) }; return rt.totalMemory() - rt.freeMemory() }
         val w = store.load(slot)
+        // Optional reproducible quick-model comparison, applied to the probe copy only.
+        if (System.getenv("UEM_SOAK_FAST") == "1") w.simDetail = "fast"
         val log = StringBuilder()
         fun say(s: String) { println(s); log.appendLine(s) }
         say("max heap ${rt.maxMemory() shr 20} MB; ${Dates.format(w.day)}: ${w.players.size} players, ${w.comps.size} events, ${w.fixtures.size} fixtures; live ${live() shr 20} MB")

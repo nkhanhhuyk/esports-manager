@@ -38,7 +38,13 @@ on the phone.
 * `Advance.day(w)` runs a whole day in a row (tests, probes).
 * Pacing: the phone's thermal state sets rests between days (`Advance.heat`, `restAfter`), never the results.
 
+### Shared reports
+
+`ui/RegionUi.report` invalidates results when the world, version, key or simulation state changes. `GameVm.readReport` reads under the simulation's save mutex on a worker. Region standings, early scouting, milestones, form and transfer forecasts use this path. Form and lane samples are derived from retained weekly pages. Neither writes additional game records.
+
 ## Saves (`persist/`)
+
+NF3 appends `News.milestonePlayer` to the protobuf message. Missing values decode as −1 in ordinary saves and compressed archives, so older stories remain ordinary news. The player cache `milestoneTotals` is transient. The first recorded game after a load rebuilds it from season lines including that game. Prior achievements count toward totals without replaying old announcements.
 
 * Binary (protobuf-style) + gzip, written in chunks by a streaming writer to a temporary file and renamed into
   place; the previous save is kept as a backup; checksums; recovery from the backup.

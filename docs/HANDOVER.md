@@ -1,5 +1,7 @@
 # Handover
 
+OpenAI Codex · codex/next-features from 6316f76. Original 64/64 on 2ec1b9a. Arena running. Added NextFeaturesTest and extended LinkAuditTest for the new reports.
+
 - NF5 · Market → Transfer planner compares independent keep, promote and shortlist options for each position. WindowPlan applies chemistry, imports, salary cap, clause and sponsor-aware cash projections without committing a deal. Other starters stay on payroll. Baseline probes completed successfully on 6316f76.
 
 - NF4 · Player → Form loads weekly box scores off-thread, marks wins and losses, links to the chosen match and compares retained games with the full season average. No retained games produces an explicit message.

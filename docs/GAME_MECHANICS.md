@@ -4,6 +4,14 @@ A map of the game's systems: what each does, where it lives, and where its detai
 under `native-android/app/src/main/java/dev/uem/em/`. Formulas and constants: `DESIGN_DECISIONS.md` (shared
 rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its changes with measurements).
 
+## Career reports and planning (NF1–NF5, both editions)
+
+* More → Region standings uses the same two-season international performance, current strength and prestige as format reviews. Regional entries include known Worlds bonuses. Global invitations and shared qualifiers remain unallocated. A potential exchange is conditional on a review.
+* Prepare for Match compares MOBA firsts over the season. Lane figures use retained games at each title's two checkpoints. Winning a lane here means having more gold than the opposing player at that position. Equal gold is a tie.
+* Player → Career counts appearances in this save across teams. News and Chirp announce each 100 games or wins, 1,000 kills, five seasons overall or at one organisation, first title and every fifth title. A season needs an appearance. Club seasons need not be consecutive. An eligible title needs a game on the winning team. Pre-save biographical honours stay separate.
+* Player → Form plots retained games from weekly pages with the full season average. Select a result to open the match. The season average includes games whose boxes were discarded under the owner's retention setting.
+* Market → Transfer planner compares one position at a time. The outgoing starter stays on payroll. Renewal and signing costs are estimates. Cash forecasts include expiring sponsorships and exclude speculative prize money. No offer, selection or transfer is committed.
+
 ## The world
 
 * **Titles** (`titles/`): seven games with their positions (MOBAs: top, jungle, mid, bot carry, support under each
