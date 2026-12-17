@@ -314,6 +314,7 @@ fun MarketScreen(vm: GameVm, w: World) {
     var staffStatus by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var staffQ by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     Workspace(vm, "Recruitment", "Market desk", listOf(Screen.Players, Screen.Transfers), .40f, summary = controls@{
+        item { CardLink("Transfer planner") { vm.go(Screen.Planner) } }
         item { Tabs(listOf("Players", "Staff"), mode) { mode = it; MarketMode.mode = it } }
         if (mode == 1) {
             item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
@@ -708,8 +709,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
                 for (i in 1..12) {
                     val m = (startMonth - 1 + i) % 12 + 1
                     val seasonOf = w.season + (startMonth - 1 + i) / 12
-                    val lost = org.sponsors.filter { it.untilSeason < seasonOf }.sumOf { it.perMonth }
-                    bal += net - lost
+                    bal += Economy.forecastNet(w, org, net, i)
                     if (bal < 0 && shortfall == null) shortfall = i
                     if (i % 3 == 0 || (shortfall == i)) KV("Month $m/${seasonOf}", formatMoney(bal), if (bal >= 0) Ui.text else Ui.loss)
                 }

@@ -42,6 +42,7 @@ sealed class Screen {
     data object More : Screen()
     data object Squad : Screen()
     data object Market : Screen()
+    data object Planner : Screen()
     data object Inbox : Screen()
     data object Finances : Screen()
     data object Board : Screen()

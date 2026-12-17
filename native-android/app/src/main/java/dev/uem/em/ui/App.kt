@@ -138,6 +138,7 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         Screen.More -> MoreScreen(vm, w)
                         Screen.Squad -> SquadScreen(vm, w)
                         Screen.Market -> MarketScreen(vm, w)
+                        Screen.Planner -> PlannerScreen(vm, w)
                         Screen.Inbox -> InboxScreen(vm, w)
                         Screen.Finances -> FinancesScreen(vm, w)
                         Screen.Board -> BoardScreen(vm, w)
@@ -297,6 +298,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     Screen.More -> "More"
     Screen.Squad -> "Squad"
     Screen.Market -> "Market"
+    Screen.Planner -> "Transfer planner"
     Screen.Inbox -> "Inbox"
     Screen.Finances -> "Finances"
     Screen.Board -> "Board"

@@ -103,6 +103,12 @@ object Economy {
         return loanSums
     }
 
+    /** Sponsor expiry used by both Finances and the read-only transfer scenarios. */
+    fun forecastNet(w: World, org: Org, net: Double, months: Int): Double {
+        val season = w.season + (Dates.month(w.day) - 1 + months) / 12
+        return net - org.sponsors.filter { it.untilSeason < season }.sumOf { it.perMonth }
+    }
+
     fun monthly(w: World, org: Org): Breakdown {
         val econ = GameData.economy(org.region)
         var media = 0.0
