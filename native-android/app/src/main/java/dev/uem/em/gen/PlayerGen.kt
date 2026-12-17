@@ -86,7 +86,7 @@ object PlayerGen {
             val v = when (r.id) { roleId -> T - 4 + rng.normal(0.0, 5.0); second -> T * 0.65 + rng.normal(0.0, 8.0); else -> T * 0.3 + rng.normal(0.0, 8.0) }
             profRole["${t.id}:${r.id}".intern()] = clamp(v, 5.0, 99.0).roundToInt().toDouble()
         }
-        val profChar = dev.uem.em.model.StrDoubleMap(12)
+        val profChar = dev.uem.em.model.StrDoubleMap(if (t.characters.isEmpty()) 0 else 12)
         if (t.characters.isNotEmpty()) {
             val role = t.role(roleId)
             val pool = t.characters.filter { it.fits(role) }
@@ -96,9 +96,9 @@ object PlayerGen {
             chosen.forEachIndexed { i, c -> profChar[c.id] = clamp(T + 2 - i * 3.5 + rng.normal(0.0, 5.0), 10.0, 99.0).roundToInt().toDouble() }
             for (c in rng.sample(others, rng.int(1, 4))) profChar[c.id] = clamp(T * 0.55 + rng.normal(0.0, 10.0), 5.0, 85.0).roundToInt().toDouble()
         }
-        val profMap = dev.uem.em.model.StrDoubleMap(t.maps.size.coerceAtLeast(1))
+        val profMap = dev.uem.em.model.StrDoubleMap(if (t.maps.size > 1) t.maps.size else 0)
         if (t.maps.size > 1) for (m in t.maps) profMap[m.id] = clamp(T - 10 + rng.normal(0.0, 10.0), 5.0, 99.0).roundToInt().toDouble()
-        val profWeapon = dev.uem.em.model.StrDoubleMap(t.weaponClasses.size.coerceAtLeast(1))
+        val profWeapon = dev.uem.em.model.StrDoubleMap(t.weaponClasses.size)
         if (t.weaponClasses.isNotEmpty()) {
             val role = t.role(roleId)
             for (wc in t.weaponClasses) profWeapon[wc] = clamp((if (role.weapons?.contains(wc) == true) T else T * 0.6) + rng.normal(0.0, 7.0), 5.0, 99.0).roundToInt().toDouble()

@@ -19,10 +19,12 @@ import kotlinx.serialization.encoding.Encoder
  * A small string → number map in two parallel arrays (keys with their hashes, values), in insertion order. Proficiency
  * maps hold a few dozen entries each; a lookup compares hashes first. About a quarter of a HashMap's memory.
  */
-class StrDoubleMap(capacity: Int = 4) : AbstractMutableMap<String, Double>() {
-    private var ks = arrayOfNulls<String>(capacity)
-    private var hs = IntArray(capacity)
-    private var vs = DoubleArray(capacity)
+class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
+    // Every player has all five maps, including weapons in MOBAs. The first insertion
+    // always allocates private storage before it writes to an empty map.
+    private var ks = if (capacity == 0) NO_KEYS else arrayOfNulls<String>(capacity)
+    private var hs = if (capacity == 0) EMPTY_INTS else IntArray(capacity)
+    private var vs = if (capacity == 0) NO_VALUES else DoubleArray(capacity)
     private var n = 0
 
     override val size: Int get() = n
@@ -61,7 +63,11 @@ class StrDoubleMap(capacity: Int = 4) : AbstractMutableMap<String, Double>() {
     /** The keys replaced by shared instances (after loading a save). */
     fun internKeys(intern: (String) -> String) { for (i in 0 until n) ks[i] = intern(ks[i]!!) }
     /** Drop spare capacity. */
-    fun trim() { if (ks.size > n) { ks = ks.copyOf(n); hs = hs.copyOf(n); vs = vs.copyOf(n) } }
+    fun trim() {
+        if (ks.size <= n) return
+        if (n == 0) { ks = NO_KEYS; hs = EMPTY_INTS; vs = NO_VALUES }
+        else { ks = ks.copyOf(n); hs = hs.copyOf(n); vs = vs.copyOf(n) }
+    }
 
     override val entries: MutableSet<MutableMap.MutableEntry<String, Double>>
         get() = object : AbstractMutableSet<MutableMap.MutableEntry<String, Double>>() {
@@ -88,7 +94,9 @@ class StrDoubleMap(capacity: Int = 4) : AbstractMutableMap<String, Double>() {
         }
 
     companion object {
-        fun of(m: Map<String, Double>): StrDoubleMap = if (m is StrDoubleMap) m else StrDoubleMap(maxOf(1, m.size)).also { c -> for ((k, v) in m) c.put(k, v) }
+        private val NO_KEYS = arrayOfNulls<String>(0)
+        private val NO_VALUES = DoubleArray(0)
+        fun of(m: Map<String, Double>): StrDoubleMap = if (m is StrDoubleMap) m else StrDoubleMap(m.size).also { c -> for ((k, v) in m) c.put(k, v) }
     }
 }
 
@@ -156,7 +164,7 @@ class FloatList(capacity: Int = 4) : AbstractMutableList<Float>(), RandomAccess 
  * turns the list into an ordinary list of strings, so nothing is ever changed.
  */
 class SoloHistory : AbstractMutableList<String>(), RandomAccess {
-    private var a = IntArray(0)
+    private var a = EMPTY_INTS
     private var n = 0
     private var other: ArrayList<String>? = null
 
@@ -480,6 +488,19 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
         /** Every player's lines of finished seasons packed (a new season, a save read). */
         fun packAll(w: World) {
             for (p in w.players) {
+                // New intakes and role changes leave spare map capacity. Keep every entry.
+                (p.profChar as? StrDoubleMap)?.trim()
+                (p.profRole as? StrDoubleMap)?.trim()
+                (p.profTitle as? StrDoubleMap)?.trim()
+                (p.profMap as? StrDoubleMap)?.trim()
+                (p.profWeapon as? StrDoubleMap)?.trim()
+                if (p.retired) {
+                    p.ratingCache = null
+                    p.prefCache = null
+                    p.milestoneTotals = null
+                    (p.caHistory as? FloatList)?.trim()
+                    (p.soloHistory as? SoloHistory)?.trim()
+                }
                 val s = p.stats
                 if (s is SeasonLines) s.pack(w.season) else if (s.isNotEmpty()) p.stats = of(s).also { it.pack(w.season) }
             }

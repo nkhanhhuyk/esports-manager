@@ -37,6 +37,20 @@ import org.junit.Test
 @OptIn(ExperimentalSerializationApi::class)
 class CompactTest {
     @Test
+    fun emptyMapsGrowIndependentlyAfterCompaction() {
+        val a = StrDoubleMap()
+        val b = StrDoubleMap(12)
+        b.trim()
+        a["one"] = 1.5
+        b["one"] = 3.0
+        a.clear()
+        a.trim()
+        a["two"] = 2.0
+        assertEquals(mapOf("two" to 2.0), a)
+        assertEquals(mapOf("one" to 3.0), b)
+    }
+
+    @Test
     fun strDoubleMapActsLikeAMap() {
         val m = StrDoubleMap()
         val ref = LinkedHashMap<String, Double>()

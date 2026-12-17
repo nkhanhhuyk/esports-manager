@@ -305,7 +305,7 @@ class Player(
      * and the nine attribute summaries (mechanics, combat, macro, game sense, mentality, teamplay, strategy, MOBA,
      * shooter), each rounded to a whole number.
      */
-    var yearly: ByteArray = ByteArray(0),
+    var yearly: ByteArray = EMPTY_BYTES,
     /** Third to fifth nationalities, comma-separated (gained by naturalisation or heritage; empty for most players). */
     var natMore: String = "",
     /** The last off-season swing to current ability (see [dev.uem.em.mgmt.Swings]) and the season it ended. */
@@ -314,7 +314,7 @@ class Player(
     /** "breakout", "slump", "surge" (a dramatic rise), "collapse" (a dramatic fall) or "" (an ordinary swing). */
     var swingKind: String = "",
     /** Each season's highest current ability on a club roster (see [dev.uem.em.mgmt.Peaks]): two bytes a season, season - 2000 and CA. */
-    var peaks: ByteArray = ByteArray(0),
+    var peaks: ByteArray = EMPTY_BYTES,
     /**
      * Seasons at clubs in each country, counted at the end of every season and never reset: leaving a country pauses its
      * count, which goes on when the player comes back ("KR:3,CN:2"; see [dev.uem.em.mgmt.Naturalise]). Five seasons in a

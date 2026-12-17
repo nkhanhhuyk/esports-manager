@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- CX4 · Empty proficiency maps share zero-length storage and allocate on first write. Trim spare capacity at season close and release retired players’ rebuildable speed caches. History stays intact.
+
 - CX4 · MLBB mage patches now use the full mage preference in the gold lane. Other patches and games keep their draft preferences. Raised the MLBB regression floor to 60%.
 
 - CX4 · Review AI academy promotions weekly after the first season at +3 ability. Recheck imports after each move. No changes to the freeze, temporary call-ups or user lineups.
