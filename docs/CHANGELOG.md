@@ -12,7 +12,7 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-UI4 · Arena interface rebuild started on `codex/ui4-studio`. New Arena navigation, results dock, visual system, stadium artwork and detail layouts in Arena.kt and StudioShell.kt. Shared the existing simulation menu. Compilation pending. Career library, club desk, More index, match ticket, lineup portraits, player radar and profile pages implemented. First shell compile needed a full JDK (the system Java 21 runtime lacks javac). Verified Temurin 21 via publisher SHA-256 and compiled dd67f20 successfully. New pages awaiting tests. No build yet.
+UI4 · Arena interface rebuild started on `codex/ui4-studio`. New Arena navigation, results dock, visual system, stadium artwork and detail layouts in Arena.kt and StudioShell.kt. Shared the existing simulation menu. Compilation pending. Career library, club desk, More index, match ticket, lineup portraits, player radar and profile pages implemented. First shell compile needed a full JDK (the system Java 21 runtime lacks javac). Verified Temurin 21 via publisher SHA-256 and compiled dd67f20 successfully. New pages awaiting tests. Rebuilt the management, competition, reference and social screen layouts, live coverage, selection, editors and data tables. The cover test on b6cdea6 failed with nested scrolling in the title art. Removed the inner scroll. Expanded ScreenshotWideTest to both themes at all four sizes with blank-frame detection. Both suites pending. No build yet.
 
 ## Build: 17 Dec 2026 (commit `8bd7986`): the 17 Dec batch, two editions
 

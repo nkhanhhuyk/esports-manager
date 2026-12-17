@@ -275,7 +275,7 @@ fun SpectatorPickScreen(vm: GameVm, w: World) {
             .sortedWith(compareBy<dev.uem.em.model.Team> { t -> if (t.kind.isNotEmpty()) 9 else if (t.parentId >= 0) 5 else w.leagues.getOrNull(t.leagueId)?.tier ?: 4 }
                 .thenBy { t -> w.leagues.getOrNull(t.leagueId)?.name ?: "~" }.thenByDescending { it.elo })
     }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Workbench("Follow teams", Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), preview = {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 4.dp)) {
             Text("SPECTATOR MODE", color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text("Choose the teams to follow", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
@@ -284,6 +284,7 @@ fun SpectatorPickScreen(vm: GameVm, w: World) {
             OutlinedTextField(value = query, onValueChange = { query = it.take(30) }, singleLine = true, placeholder = { Text("Search teams") }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, modifier = Modifier.fillMaxWidth())
         }
         Tabs(w.titles.map { id -> Catalogue.get(id).short + (picked.count { w.teams[it].titleId == id }.takeIf { it > 0 }?.let { " ($it)" } ?: "") }, w.titles.indexOf(title).coerceAtLeast(0)) { title = w.titles[it] }
+    }) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 8.dp)) {
             var lastGroup = ""
             for (t in teams) {
@@ -324,7 +325,7 @@ fun PickOrgScreen(vm: GameVm, w: World) {
         w.orgs.filter { o -> o.teams.any { w.teams[it].active && (title == null || w.teams[it].titleId == title) } }
             .sortedWith(compareByDescending<dev.uem.em.model.Org> { it.real }.thenByDescending { it.rep })
     }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Workbench("Club selection", Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), preview = {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 4.dp)) {
             Text("STEP 1 OF 2", color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text("Choose your job", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
@@ -351,6 +352,7 @@ fun PickOrgScreen(vm: GameVm, w: World) {
         }
         Gap(4)
         Tabs(listOf("All") + Catalogue.IDS.map { Catalogue.get(it).short }, if (title == null) 0 else Catalogue.IDS.indexOf(title) + 1) { i -> title = if (i == 0) null else Catalogue.IDS[i - 1] }
+    }) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(orgs, key = { it.id }) { o ->
                 val teams = o.teams.map { w.teams[it] }.filter { it.active }

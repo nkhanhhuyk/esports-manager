@@ -40,7 +40,7 @@ fun RoadScreen(vm: GameVm, w: World, teamId: Int) {
     val rules = Rulesets.of(team.titleId, w.season)
     val road = Ecosystem.road(w, team)
     val invites = w.invites.filter { it.teamId == teamId && w.comps[it.compId].season >= w.season - 1 }.sortedByDescending { it.day }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Qualification route", "Next events", listOf(Screen.Comps, Screen.Schedule), .44f, summary = {
         item {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 TeamPic(team, 44.dp); HGap(10)
@@ -57,6 +57,7 @@ fun RoadScreen(vm: GameVm, w: World, teamId: Int) {
             }
         }
         if (dev.uem.em.comp.Formats.applies(team.titleId)) item { FormatCard(w, team.titleId) }
+    }) {
         val pending = invites.filter { it.status == "pending" }
         if (pending.isNotEmpty()) item {
             Card("Invitations to answer") {

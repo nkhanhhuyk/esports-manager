@@ -55,7 +55,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
     var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
-    DetailPage(summary = {
+    Workspace(vm, "Team search", "Clubs and divisions", listOf(Screen.Players, Screen.Rankings), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("Your divisions and every active team", 12)
@@ -137,7 +137,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
                 (q.isBlank() || it.handle.contains(q, true) || "${it.first} ${it.last}".contains(q, true))
         }.sortedByDescending { it.ca }.take(400).toList()
     }
-    DetailPage(summary = {
+    Workspace(vm, "Player search", "Player directory", listOf(Screen.Teams, Screen.SoloQ), .36f, summary = {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -181,7 +181,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
 fun CompareScreen(vm: GameVm, w: World, a: Int, b: Int) {
     val ps = listOf(w.players[a], w.players[b])
     val cols = listOf(Ui.blue, Ui.red)
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Head to head", "Player comparison", listOf(Screen.Players, Screen.Stats), .42f, summary = {
         item {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 for ((i, p) in ps.withIndex()) Column(Modifier.weight(1f).clickable { vm.go(Screen.Player(p.id)) }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -199,6 +199,7 @@ fun CompareScreen(vm: GameVm, w: World, a: Int, b: Int) {
                 }, 30f, 100f)
             }
         }
+    }) {
         item {
             Card("Summary") {
                 @Composable fun row(label: String, f: (Player) -> String) = Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -299,7 +300,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
             onComp = { o -> fComp = o?.key ?: ""; fCompTitle = o?.titleId ?: ""; fCompName = o?.name ?: "" },
             onClear = { fLeague = -1; fLeagueTitle = ""; fNation = ""; fComp = ""; fCompTitle = ""; fCompName = "" })
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Trophy room", "Honours and records", listOf(Screen.Rankings, Screen.Stats), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("${w.comps.map { it.season }.distinct().size} seasons · ${w.comps.count { it.done }} competitions finished", 12)
@@ -307,6 +308,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
         }
         item { Tabs(ALL_TITLES, idxOf(title)) { title = titleAt(it) } }
         item { Tabs(HISTORY_TABS, tab) { tab = it } }
+    }) {
         when (tab) {
             0 -> {
                 val seasons = w.comps.filter { (title == null || it.titleId == title) && it.done }.map { it.season }.distinct().sortedDescending()
@@ -454,13 +456,14 @@ private val WORLD_TABS = listOf("Titles", "Countries & scenes", "Global rankings
 fun WorldScreen(vm: GameVm, w: World) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId ?: "lol") }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "International scene", "World report", listOf(Screen.Circuits, Screen.Comps), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("Games, national scenes, rankings and organisations", 12)
             }
         }
         item { Tabs(WORLD_TABS, tab) { tab = it } }
+    }) {
         when (tab) {
             0 -> item {
                 Card("Games") {

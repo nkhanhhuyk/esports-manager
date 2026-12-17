@@ -114,7 +114,7 @@ fun SearchScreen(vm: GameVm, w: World) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val hits = remember(q, vm.version) { Search.find(vm, w, q) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+    Workspace(vm, "Find in career", "Results", listOf(Screen.Teams, Screen.Players), .39f, bottom = 16, summary = {
         item {
             OutlinedTextField(
                 value = q, onValueChange = { q = it.take(40) }, singleLine = true, placeholder = { Text("Players, teams, events, characters, screens…") },
@@ -122,6 +122,7 @@ fun SearchScreen(vm: GameVm, w: World) {
                 modifier = Modifier.fillMaxWidth().padding(12.dp).focusRequester(focus), shape = RoundedCornerShape(14.dp),
             )
         }
+    }) {
         if (q.trim().length < 2) item { EmptyNote("Type at least two letters. Accents and case do not matter.") }
         else if (hits.isEmpty()) item { EmptyNote("Nothing found for “${q.trim()}”.") }
         for ((kind, group) in hits.groupBy { it.kind }) {

@@ -54,7 +54,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
     val ready = remember(f.id, v) { Prep.readiness(w, team) }
     val rec = remember(f.id, v) { Prep.recommend(w, f, team) }
     var labN by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Scouting report", "Game plan", listOf(Screen.Schedule, Screen.Stats), .44f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text("Prepare for match", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -84,6 +84,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                 if (warn.isNotEmpty()) PlayerNames(w, warn.map { it.playerId }, "⚠ ", tail = ": ${if (warn.any { it.injured }) "injury" else "high fatigue"} — consider resting or rotating (Team → Lineup).", color = Ui.gold)
             }
         }
+    }) {
         item {
             Card("Staff recommendation") {
                 KV("Plan", Prep.LABEL[rec.first.emphasis] ?: rec.first.emphasis)

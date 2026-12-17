@@ -38,7 +38,7 @@ fun CircuitsScreen(vm: GameVm, w: World) {
     val titleId = games[g]
     val t = Catalogue.get(titleId)
     val regions = w.leagues.filter { it.titleId == titleId && it.tier == 1 }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Development pathways", "Regional circuits", listOf(Screen.World, Screen.SoloQ), .4f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("Community clubs of unsigned players, university teams and VALORANT Game Changers, with their own events. A roster place there is not a contract: professional teams can sign any of these players. Results are scouting evidence (with how much they say), not hidden ratings.", 11)
@@ -55,6 +55,7 @@ fun CircuitsScreen(vm: GameVm, w: World) {
                 }, 11)
             }
         }
+    }) {
         items(regions) { l ->
             val clubs = w.teams.filter { it.titleId == titleId && it.active && it.kind.isNotEmpty() && it.region == l.region }
             val events = w.comps.filter { c -> c.season == w.season && c.titleId == titleId && c.circuit.isNotBlank() && c.entrants.any { it.split(':').getOrNull(2) == "L${l.id}" } }.sortedBy { it.startDay }

@@ -242,7 +242,7 @@ fun LibraryScreen(vm: GameVm, w: World, kind: String) {
     val t = Catalogue.get(title)
     var open by remember(kind, title) { mutableStateOf<(@Composable () -> Unit)?>(null) }
     val heading = when (kind) { "items" -> "Items"; "runes" -> "Runes, emblems, arcana & talents"; "spells" -> "Spells"; else -> "Neutral objectives" }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Game library", "Collection", listOf(Screen.Tiers, Screen.Patches), .37f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text(heading, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -250,6 +250,7 @@ fun LibraryScreen(vm: GameVm, w: World, kind: String) {
             }
         }
         item { Tabs(games.map { Catalogue.get(it).short }, games.indexOf(title)) { title = games[it] } }
+    }) {
         when (kind) {
             "items" -> item { ItemsLibrary(w, title) { open = it } }
             "runes" -> item { RunesLibrary(w, t) { open = it } }

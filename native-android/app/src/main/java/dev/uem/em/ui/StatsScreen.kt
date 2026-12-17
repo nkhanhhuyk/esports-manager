@@ -41,9 +41,10 @@ private val STATS_TABS = listOf("Leaderboards", "Records", "Head-to-head", "Seas
 fun StatsScreen(vm: GameVm, w: World) {
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId } ?: "lol") }
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Analysis", "Statistics", listOf(Screen.Rankings, Screen.History), .34f, summary = {
         item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
         item { Tabs(STATS_TABS, tab) { tab = it } }
+    }) {
         item {
             when (tab) {
                 0 -> Leaderboards(vm, w, title)

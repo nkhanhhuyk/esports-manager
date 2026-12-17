@@ -109,7 +109,7 @@ internal fun Kicker(text: String, modifier: Modifier = Modifier, tint: Color = U
 
 @Composable
 internal fun ArenaCover(modifier: Modifier, expanded: Boolean) {
-    Column(modifier.stadium().verticalScroll(rememberScrollState()).padding(24.dp),
+    Column(modifier.stadium().padding(24.dp),
         horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Center) {
         ArenaMark(if (expanded) 84.dp else 54.dp)
         Kicker("Esports Manager", tint=Color.White)

@@ -249,6 +249,16 @@ fun Modifier.fitReport(fit: FitWidths, i: Int, pad: Dp = 8.dp): Modifier = this.
 fun Table(cols: List<Col>, rows: Int, onRow: ((Int) -> Unit)? = null, highlight: (Int) -> Boolean = { false }, cell: @Composable (row: Int, col: Int) -> Unit) {
     val scroll = rememberScrollState()
     val fit = rememberFitWidths(cols.size)
+    if (arena) {
+        val widths = cols.map { it.width }
+        val ends = cols.map { it.alignEnd }
+        Column {
+            StudioRow(scroll, fit, widths, ends, -1) { i -> GridLabel(cols[i].title) }
+            for (r in 0 until rows) StudioRow(scroll, fit, widths, ends, r, highlight(r),
+                onRow?.let { action -> { action(r) } }) { i -> cell(r, i) }
+        }
+        return
+    }
     Box(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
         Column {
             Row(Modifier.background(Ui.card2, RoundedCornerShape(8.dp)).padding(vertical = 5.dp)) {

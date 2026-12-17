@@ -89,7 +89,7 @@ fun WatchScreen(vm: GameVm, w: World) {
             else -> return@remember w.watched.asReversed().mapNotNull { w.fixtures.getOrNull(it) }.filter { it.done && (title == null || it.titleId == title) }.take(120)
         }.filter { title == null || it.titleId == title }.sortedWith(compareByDescending<Fixture> { weight(w, it) }.thenBy { it.day }).take(120)
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Match filters", "Fixtures", listOf(Screen.Schedule, Screen.Comps), .37f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("Watch any match live: both coaches draft (shown step by step), then every game plays on the 2D map. The result counts — it is the same simulation as when you do not watch.", 12)
@@ -98,6 +98,7 @@ fun WatchScreen(vm: GameVm, w: World) {
         item { ResumeLiveCard(vm, w) }
         item { Tabs(listOf("Today & tomorrow", "Next 10 days", "Watched"), tab) { tab = it } }
         item { Tabs(listOf("All") + Catalogue.IDS.map { Catalogue.get(it).short }, if (title == null) 0 else Catalogue.IDS.indexOf(title) + 1) { title = if (it == 0) null else Catalogue.IDS[it - 1] } }
+    }) {
         if (list.isEmpty()) item { Card { Muted(when (tab) { 0 -> "No matches today or tomorrow. Try the next days, or continue the calendar."; 1 -> "Nothing scheduled in the next ten days yet."; else -> "No series watched live yet. The series you watch are listed here with their match reports (no 2D replay is kept)." }) } }
         items(list, key = { it.id }) { f -> WatchRow(vm, w, f) }
         item { Gap(16) }
@@ -144,7 +145,7 @@ fun ReplayScreen(vm: GameVm, w: World, fixtureId: Int, game: Int) {
 fun SpectatorHome(vm: GameVm, w: World) {
     val followed = w.followed.mapNotNull { w.teams.getOrNull(it) }
     val today = w.fixtures.filter { !it.done && it.day <= w.day + 1 && it.a >= 0 && it.b >= 0 }.sortedByDescending { weight(w, it) }
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Following", "Live and upcoming", listOf(Screen.Watch, Screen.Schedule), .44f, summary = {
         item {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBadge(androidx.compose.material.icons.Icons.Rounded.PlayArrow, Ui.accent, 48.dp)
@@ -165,6 +166,7 @@ fun SpectatorHome(vm: GameVm, w: World) {
             ))
         }
         item { ResumeLiveCard(vm, w) }
+    }) {
         if (today.isNotEmpty()) item {
             Card("Watch now", right = { CardLink("Match centre") { vm.go(Screen.Watch) } }) {
                 for (f in today.take(6)) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

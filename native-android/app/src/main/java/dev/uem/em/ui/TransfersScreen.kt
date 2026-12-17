@@ -120,7 +120,7 @@ fun TransfersScreen(vm: GameVm, w: World) {
             true
         }.sortedWith(compareByDescending<Transfer> { it.day }.thenByDescending { it.fee }).toList()
     }
-    DetailPage(summary = {
+    Workspace(vm, "Transfer filters", "Transfer log", listOf(Screen.Players, Screen.Teams), .36f, summary = {
         item { Tabs(titles.map { it?.let { id -> Catalogue.get(id).short } ?: "All" }, titles.indexOf(title).coerceAtLeast(0)) { title = titles[it] } }
         item {
             FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {

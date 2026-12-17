@@ -51,7 +51,7 @@ fun CrestEditorScreen(vm: GameVm, w: World, orgId: Int) {
     var crest by remember(orgId) { mutableStateOf(Crest.saved(w, orgId) ?: Crest.defaultFor(w, org)) }
     var seed by remember(orgId) { mutableStateOf(System.nanoTime()) }
     fun change(edit: (Crest) -> Unit) { crest = crest.copy().also(edit) }
-    Column(Modifier.fillMaxSize()) {
+    Workbench("Crest studio", preview = {
         // The crest and the main actions stay at the top while the choices scroll under them.
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(Ui.heroSoft).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -68,6 +68,7 @@ fun CrestEditorScreen(vm: GameVm, w: World, orgId: Int) {
                 }
             }
         }
+    }) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Card("New crest") {
                 FlowRow {

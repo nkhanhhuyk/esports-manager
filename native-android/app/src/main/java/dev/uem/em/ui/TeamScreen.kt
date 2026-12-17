@@ -330,7 +330,7 @@ private fun TeamOrg(vm: GameVm, w: World, team: Team) = OrgDetails(vm, w, team.o
 @Composable
 fun OrgScreen(vm: GameVm, w: World, id: Int) {
     val org = w.orgs[id]
-    LazyColumn(Modifier.fillMaxSize()) {
+    Workspace(vm, "Organisation", "Divisions", listOf(Screen.Teams), .40f, summary = {
         item {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val first = org.teams.firstOrNull { w.teams[it].active } ?: org.teams.firstOrNull()
@@ -350,6 +350,7 @@ fun OrgScreen(vm: GameVm, w: World, id: Int) {
             }
             if (Crest.editable(org, w)) FlowRow(Modifier.padding(horizontal = 12.dp)) { Pill("Crest") { vm.go(Screen.Crest(id)) } }
         }
+    }) {
         item { OrgDetails(vm, w, id, -1); Gap(16) }
     }
 }

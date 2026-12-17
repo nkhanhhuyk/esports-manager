@@ -64,7 +64,7 @@ fun FaceEditorScreen(vm: GameVm, w: World, key: String) {
     val clip = LocalClipboardManager.current
     val saved = key in w.faces
     fun change(edit: (FaceConfig) -> Unit) { face = FaceArt.dress(face.copy().also(edit), who.org) }
-    Column(Modifier.fillMaxSize()) {
+    Workbench("Face studio", preview = {
         // The face and the main actions stay at the top while the parts scroll under them.
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(Ui.heroSoft).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -81,6 +81,7 @@ fun FaceEditorScreen(vm: GameVm, w: World, key: String) {
                 }
             }
         }
+    }) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Card("New face") {
                 FlowRow {

@@ -78,7 +78,13 @@ fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
     var revealed by androidx.compose.runtime.saveable.rememberSaveable(live.game) { androidx.compose.runtime.mutableStateOf(false) }
     val shown = s.wins.copyOf().also { wn -> val g = live.game; if (live.stage == "watch" && !revealed && g != null && wn[g.winner] > 0) wn[g.winner]-- }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(Ui.card).arenaLines(Ui.accent)
+        if (arena) SeriesDesk(w, listOf(s.f.a, s.f.b), shown, s.comp.id,
+            " · Bo${s.f.bestOf}" + (if (s.fearlessMode != "none") " · " + dev.uem.em.comp.Fearless.LABEL[s.fearlessMode] else "") +
+                (if (live.spectator) " · watching" else "") + (if (live.resumed) " · resumed" else ""),
+            live.stage, if (live.stage == "result") null else if (live.spectator) "Skip to result" else "Sim rest") {
+                live.simRest(); vm.edit()
+            }
+        else Row(Modifier.fillMaxWidth().background(Ui.card).arenaLines(Ui.accent)
             .padding(horizontal = 12.dp, vertical = if (arena) 4.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (arena) { ArenaMark(24.dp, Ui.accent); HGap(8) }
             Column(Modifier.weight(1f)) {
@@ -140,7 +146,7 @@ private fun DraftView(live: LiveMatch) {
     val cur = d.current()
     val myTurn = cur?.first == live.me
     var role by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
-    Column(Modifier.fillMaxSize()) {
+    Workbench("Draft room", preview = {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
             val st = live.setup
             if (st != null && t.isMoba) {
@@ -157,7 +163,7 @@ private fun DraftView(live: LiveMatch) {
                 }
             }
             for (side in 0..1) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-                Text(s.teams[side].short, color = if (side == live.me) Ui.gold else Ui.text, fontSize = 12.sp, modifier = Modifier.width(48.dp))
+                if (arena) TeamLink(s.w, s.teams[side].id, short = true, size = 12.sp, modifier = Modifier.width(48.dp)) else Text(s.teams[side].short, color = if (side == live.me) Ui.gold else Ui.text, fontSize = 12.sp, modifier = Modifier.width(48.dp))
                 for (id in d.picks[side]) { CharPic(id, t.charIndex[id]?.name ?: id, 26.dp); HGap(2) }
             }
             if (d.bans.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { Muted("Bans ", 11); for (b in d.bans) { Box(Modifier.alpha(0.5f)) { CharPic(b, t.charIndex[b]?.name ?: b, 20.dp) }; HGap(2) } }
@@ -203,6 +209,7 @@ private fun DraftView(live: LiveMatch) {
                 }
             }
         }
+    }) {
         if (d.sequential && !d.done && !live.spectator) {
             Tabs(listOf("All") + t.lineupRoles.map { it.short }, role + 1) { role = it - 1 }
             val chars = t.characters.filter { role < 0 || it.fits(t.lineupRoles[role]) }.sortedByDescending { s.patch.charMeta[it.id] ?: 0.0 }
@@ -302,7 +309,11 @@ private fun ResultView(vm: GameVm, w: World, live: LiveMatch) {
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Card("Final") {
-                Text("${s.teams[0].name} ${s.wins[0]} - ${s.wins[1]} ${s.teams[1].name}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                if (arena) {
+                    TeamLink(w, s.teams[0].id, size = 18.sp, weight = FontWeight.Black, maxLines = 2)
+                    Text("${s.wins[0]} – ${s.wins[1]}", color = Ui.accent, fontSize = 32.sp, fontWeight = FontWeight.Black)
+                    TeamLink(w, s.teams[1].id, size = 18.sp, weight = FontWeight.Black, maxLines = 2)
+                } else Text("${s.teams[0].name} ${s.wins[0]} - ${s.wins[1]} ${s.teams[1].name}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Gap()
                 Row {
                     Button(onClick = { vm.endLive(); vm.go(Screen.Match(f.id)) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Match report") }

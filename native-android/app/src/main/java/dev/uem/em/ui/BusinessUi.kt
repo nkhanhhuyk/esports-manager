@@ -33,7 +33,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
     if (org == null) { Card("Business") { EmptyNote("Spectator careers have no organisation to run.") }; return }
     var note by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     @Suppress("UNUSED_EXPRESSION") vm.version
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+    Workspace(vm, "Commercial office", "Partnerships and events", listOf(Screen.Finances, Screen.Board), .46f, bottom = 16, summary = {
         item {
             val b = dev.uem.em.mgmt.Economy.monthly(w, org)
             Tiles(listOf(
@@ -48,6 +48,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
         }
         item { CommercialCard(vm, w, org) }
         // Content creators.
+    }) {
         item {
             Card("Content creators", right = { Muted("${org.creators.size} of ${Business.maxCreators(org)}", 11) }) {
                 Muted("Creators bring fans, reputation and revenue (ad share, sponsored segments, merchandise) for a monthly fee. Their audiences grow with your results. A bigger venue makes room for more.", 11)

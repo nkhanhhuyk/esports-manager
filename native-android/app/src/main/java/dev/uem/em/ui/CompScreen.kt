@@ -70,13 +70,14 @@ fun CompsScreen(vm: GameVm, w: World) {
     var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
     val seasons = w.comps.map { it.season }.distinct().sortedDescending()
-    Column(Modifier.fillMaxSize()) {
+    Workbench("Competition calendar", preview = {
         Tabs(TITLE_TABS, titleIdx(title)) { title = if (it == 0) null else Catalogue.IDS[it - 1] }
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Tabs(listOf("Season", "All competitions"), mode, Modifier.weight(1f)) { mode = it }
             Text("+ Create", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable { vm.go(Screen.CompEditor) }.padding(horizontal = 10.dp, vertical = 7.dp))
         }
+    }) {
         if (mode == 0) {
             Row(Modifier.padding(horizontal = 12.dp)) { Select("Season", seasons.map { "$it" }, seasons.indexOf(season).coerceAtLeast(0)) { season = seasons[it] } }
             // Leagues first (one entry each, all its splits; top divisions before lower ones, strongest first), then the other events by date.
