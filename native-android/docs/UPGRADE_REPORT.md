@@ -3321,3 +3321,23 @@ Names in lists written as text (team pages' squads that played, academy call-ups
 during the season, stand-ins; the match-preparation fatigue warning; academy prospects) linked only what the free-text
 scanner recognised, and it skips short, all-digit and common-word handles ("ON", "13", "Viper", "Hope"). They are now
 drawn as explicit links by id (`PlayerNames` in `ui/Links.kt`).
+
+### Tests and build
+
+The changed classes were tested in rounds as the work went (`docs/SESSIONS/2026-12-17-claude-code.md`). **Full unit
+suite on `ab36b93`** (17 Dec, 53 minutes; the later commits add only tests and docs): 160 classes, 281 tests, 26
+skipped (opt-in probes), one failure: `RoleDeathsTest.deathsSpreadOverPositions`, Dota 2's bot carry 9.21 kills a game
+against the mid's 9.77 (the test asks for at least 0.95 × the mid; 0.94). No change of this batch reaches Dota 2's
+fights: CX5's tower pressure is set only for Honor of Kings and Wild Rift, and Dota 2's bot lane still drafts
+marksmen (98 % in the test's world). A new opt-in probe, `RoleSeedsProbeTest` (`UEM_ROLESEEDS=roles,roles2,…`), builds the
+test's world from several seeds. On five, Dota 2's bot/mid ratio is 0.94, 1.12, 1.07, 1.22 and 0.94 (pooled 9.61
+against 9.12, 1.05), each world resting on about 520 games of each position; pooled, every game's bot carry leads the
+mid (Wild Rift 1.29, LoL 1.13, Honor of Kings 1.12, MLBB 1.12), and single worlds dip in other games too (Honor of
+Kings 0.90 on one). Earlier suites read 0.97–1.01 for Dota 2. The limit was not changed; `docs/KNOWN_ISSUES.md` suggests
+pooling several worlds in the test.
+
+The link audit had passed in the feature rounds without checking anything: it runs only with `UEM_LINKS=1`. Run with
+it, it passed on both editions (no name shown that cannot be tapped, no squeezed label), and the Arena edition's screen
+tests passed 48 of 48 (`ui.*` and `FaceLooksTest`). A new screen test, `ui.NameLinksTest`, checks the owner's case: an
+all-star page whose players are called "13", "Viper", "Hope", "ON" and "Ga" shows each in "Squads that played" as
+its own link, and tapping "ON" opens that player. The four APKs were built from `8bd7986` (`docs/CHANGELOG.md`).

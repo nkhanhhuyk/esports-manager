@@ -3,8 +3,8 @@
 17 Dec 2026 · Outgoing agent Claude Code · Incoming agent OpenAI Codex (the owner will ask it to rebuild the UI)
 
 - Repository https://github.com/nkhanhhuyk/esports-manager, branch `claude/ultimate-esports-manager-et6ogw`.
-- Latest commit: the tip of that branch (`git log -1`); the build of this batch and its commit are recorded in
-  `docs/CHANGELOG.md` (top entry). Working tree clean at the push.
+- Latest commit: the tip of that branch (`git log -1`); the build of this batch (four APKs from `8bd7986`) is
+  recorded in `docs/CHANGELOG.md` ("Build: 17 Dec 2026"). Working tree clean at the push.
 - Session report: [SESSIONS/2026-12-17-claude-code.md](SESSIONS/2026-12-17-claude-code.md). Codex's previous
   handover (UI3, the Arena edition) is at `git show 35efa83:docs/HANDOVER.md`.
 
@@ -63,14 +63,14 @@ describes the look they want in their own message; ask them for references or sc
 
 1. Academy players who outgrow their seniors between windows (the owner's own complaint; keep the frozen first
    season, an owner preference). New on 17 Dec: academy teams short at a position use the same unsigned stand-in for
-   most of a season instead of signing someone (the first row of `docs/KNOWN_ISSUES.md`).
+   most of a season instead of signing someone (the "Academy (second) teams" row of `docs/KNOWN_ISSUES.md`).
 2. Medium rows: the MLBB mage APC meta; memory growth in long careers (the owner's rule: no deleting history, no larger
    heap, no hiding errors); league dynasties in fictional leagues; phone profiling (needs a performance log from the
    owner: ask them).
 3. Low rows: the quick model's farm less sharp than the full engines', LoL's narrow kill order, supports with few
    items, LoL league games of 39 minutes, winners' deaths a little above pro games, slow season-close steps, play-in
-   wins counted as trophies in the unfiltered GOAT rankings, help texts that link ordinary words. Rows marked "by
-   design" stay.
+   wins counted as trophies in the unfiltered GOAT rankings, help texts that link ordinary words, `RoleDeathsTest` reading
+   one world (pool several; the full suite's one failure on 17 Dec). Rows marked "by design" stay.
 
 The owner deferred press conferences and promises (`docs/ROADMAP.md` → Deferred): do not build them.
 

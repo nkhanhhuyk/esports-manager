@@ -5,10 +5,34 @@ built from. The detailed history with measurements is `native-android/docs/UPGRA
 "follow-up"); this file is the short version and also lists interim builds.
 
 APK files: `esports-manager-native.apk` (release: optimised, not debuggable) and
-`esports-manager-native-debug.apk`; application id `dev.uem.em`, version 0.2.0-native (code 2). All builds so far
-are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was tested on a phone by an agent.
+`esports-manager-native-debug.apk`; application id `dev.uem.em`, version 0.2.0-native (code 2). Since the fourth build
+of 16 Dec also the Arena edition: `esports-manager-arena.apk` and `esports-manager-arena-debug.apk`, application id
+`dev.uem.em.arena`. All builds so far are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was
+tested on a phone by an agent.
 
 ## Not yet in a build
+
+Nothing yet.
+
+## Build: 17 Dec 2026 (commit `8bd7986`): the 17 Dec batch, two editions
+
+Four APKs sent in the chat, all signed with the usual key (certificate SHA-256 and the v2 signature checked on all four;
+the release APKs are not debuggable, the debug APKs are; version 0.2.0-native, code 2):
+
+* `esports-manager-native.apk` (release, 9.3 MB) and `esports-manager-native-debug.apk` (24.9 MB): application id
+  `dev.uem.em`, "Esports Manager", the original UI. Installs over the current app and keeps its saves.
+* `esports-manager-arena.apk` (release, 9.2 MB) and `esports-manager-arena-debug.apk` (24.2 MB): application id
+  `dev.uem.em.arena`, "Esports Manager Arena", the Arena UI. A separate app next to the original, with its own saves.
+
+Tests: the full unit suite on `ab36b93` (the app code of this build; the build commit adds two tests): 160 classes, 281
+tests, 26 skipped (opt-in probes), 280 passed, 1 failed (53 min). The failure is `RoleDeathsTest`: Dota 2's bot carry
+must average at least 0.95 × the mid's kills a game, and the test's one world had 9.21 against 9.77 (0.94). Nothing in
+this batch changed Dota 2's fights; on five worlds of this code the ratio is 0.94, 1.12, 1.07, 1.22 and 0.94 (pooled
+1.05, `RoleSeedsProbeTest`), so one world is too small a sample (`docs/KNOWN_ISSUES.md`; the limit was not changed).
+The link audit (`ui.LinkAuditTest` with `UEM_LINKS=1`) passed on both editions with no name that cannot be tapped,
+the new `ui.NameLinksTest` passed on both, and the Arena edition's screen tests (`ui.*`, `FaceLooksTest`) passed 48 of
+48. No GitHub release (this session type may not create one; the owner can add it by hand, `docs/BUILD_AND_TEST.md` →
+Releases).
 
 17 Dec 2026 · **Worlds places for the international winners' regions** (the owner: "one extra spot for the region of
 the winners of first stand and one extra spot for the region of the winners of msi"): the region (top league) of the

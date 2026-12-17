@@ -1,9 +1,15 @@
 # Development status
 
-Last shipped builds as of **16 Dec 2026** (code at `e827e0f`: FC2 faces and CX2 farm, full suite run,
-both APKs built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by an agent.
+Last shipped builds as of **17 Dec 2026** (code at `8bd7986`: the 17 Dec batch — real names, Honor of Kings and Wild
+Rift farm, the five suggested features, Worlds places for the First Stand and MSI winners' regions, career timelines,
+names as links — full suite run, four APKs of the two editions built and sent; see `docs/CHANGELOG.md`). Update it when
+a batch is finished. "Verified" means tests or measurements that were actually run; nothing has been run on a phone by
+an agent.
 
-## Arena comparison · ready for Claude Code
+## Arena edition (UI3): merged and built; UI4 next
+
+Claude Code merged Codex's UI3 branch on 16 Dec (`35efa83`) and has built both editions since (four APKs a build).
+The owner (17 Dec) wants the UI rebuilt again: UI4, OpenAI Codex next (`docs/HANDOVER.md` §3). Codex's notes of 16 Dec:
 
 From `6ec44e4`, original and Arena share every route, save format and game system. The original release
 manifest still uses dev.uem.em. Arena uses dev.uem.em.arena with its own launcher resources. Checked both
@@ -16,16 +22,39 @@ Full gameplay suite, APK assembly, device testing and the comparison by the owne
 
 * The **native Android app** (`native-android/`, Kotlin + Jetpack Compose) is the game the owner plays. It is
   feature-complete for a long single-player career across seven games (see `docs/PROJECT_OVERVIEW.md` and
-  `docs/GAME_MECHANICS.md`), with 48 follow-up batches documented in `native-android/docs/UPGRADE_REPORT.md`.
+  `docs/GAME_MECHANICS.md`), with 49 follow-up batches documented in `native-android/docs/UPGRADE_REPORT.md`.
 * The **web version** (repository root, TypeScript) is the older edition; it is kept and not developed further.
 * Saves: streaming chunked format with migrations; old saves are migrated on load (`docs/ARCHITECTURE.md`).
 * Full unit suite on `37a31f6` (16 Dec 2026): 247 tests, 25 skipped (opt-in probes), 3 failed (engine statistics,
   fixed in `d764b79`, task BC10 below). On `d764b79`: 247 tests, 25 skipped, 2 failed (fixed in `fad1ab5`). **On
   `fad1ab5`: 248 tests, 26 skipped, no failures (61 minutes).** On `285a5ae` (FC2 and CX2): 262 tests, 26 skipped, 1
   failed, the wall-clock comparison in `FeaturesTest` (a slower machine, not slower code: timed back to back, the old
-  code was as slow; it passes on its own; `docs/KNOWN_ISSUES.md`).
+  code was as slow; it passes on its own; `docs/KNOWN_ISSUES.md`). **On `ab36b93` (17 Dec batch; later commits add
+  only tests and docs): 160 classes, 281 tests, 26 skipped, 1 failed (53 minutes)**: `RoleDeathsTest`, Dota 2's bot carry
+  9.21 kills a game against the mid's 9.77 (the test asks for at least 0.95 × the mid). No change of the batch touches
+  Dota 2's fights; on five worlds the ratio is 0.94, 1.12, 1.07, 1.22, 0.94 (pooled 1.05), so one world is too small a
+  sample (`docs/KNOWN_ISSUES.md`; the limit was not changed).
 
-## Next batch (owner's requests of 16 Dec 2026): taken back by Claude Code
+## Batch of 17 Dec 2026 (owner's requests): finished
+
+| Area | State | Verified by |
+| --- | --- | --- |
+| Real names for real people shown with only their handle (NM1) | done | `RealNamesTest` (2) with the save, face, name and link tests: 33 tests passed |
+| Honor of Kings and Wild Rift farm (CX5) | done, measured | `FarmDiagTest`, 200 games a game, winners' creep score against the losers' in the closest third: HoK +1 % (was −10 %), Wild Rift −4 % (was −10 %); a round of 15 engine classes (21 tests) passed |
+| Early-game and objective statistics (CF2) | done | `EarlyStatsTest`, `ui.NewCardsShotTest` |
+| League awards per split (CF1) | done | `SplitAwardsTest` |
+| Crest maker (CF4) | done | `ui.CrestTest` |
+| Faces through the years (CF5) | done | `ui.FaceYearsTest` |
+| Contract clauses (CF3) | done | `ContractClausesTest`, `MgmtTest`, `DealsTest` |
+| Worlds places for the First Stand and MSI winners' regions; region standing at format reviews (WS1) | done | `QualificationTest`, `FormatsTest`, `FormatTimingTest`, `EcosystemEvolutionTest` |
+| Career timelines with every club played for (CT1) | done | `CareerRowsTest` (2), `SubsTest` |
+| Names in lists as links (LK1) | done | `ui.NameLinksTest` (new) and `ui.LinkAuditTest` with `UEM_LINKS=1` on both editions: 0 names that cannot be tapped |
+| Full suite and build (FIN1) | done | full suite above (280 of 281); Arena screen tests 48 of 48 with link checks; four APKs built from `8bd7986` and checked (`docs/CHANGELOG.md`) |
+
+None of it was seen on a phone. Found on the way and listed in `docs/KNOWN_ISSUES.md`: academy teams play the same
+unsigned stand-in for most of a season.
+
+## Previous batch (owner's requests of 16 Dec 2026): taken back by Claude Code, finished
 
 **CX1 (done)** · OpenAI Codex added in-lane shopping for MLBB and HoK (`MobaEngine.kt`: `Rules.shopAnywhere`; heroes buy as soon
 as they can afford the next item and no longer recall only to shop) and lowered MLBB back-line protection from 0.86 to 0.80;
@@ -58,8 +87,8 @@ most one-sided third was +1 to +12 %). A round of 13 engine test classes (16 tes
 chat). On `e827e0f` (only a help text changed) `ui.ScreenshotTest`, `ui.FaceShotTest`, `ui.FacesTest` and
 `FeaturesTest` passed.
 
-Next, Claude Code merges UI3 and delivers the two optimised editions. Keep both until the owner
-compares them. The next gameplay work is CX4, then proposed features CF1–CF3 if requested.
+UI3 was merged and built as two editions on 16 Dec (`35efa83`); CF1–CF5 were asked for and built on 17 Dec (above).
+Open: UI4 (Codex) and CX4 (the open rows of `docs/KNOWN_ISSUES.md`).
 
 ## Previous batch (owner's requests of 10–15 Dec 2026): finished
 
@@ -83,6 +112,8 @@ compares them. The next gameplay work is CX4, then proposed features CF1–CF3 i
 
 ## Builds
 
-Latest APK pair: 16 Dec 2026, commit `e827e0f` (release 9.2 MB, debug 24.8 MB), signed with the usual key and checked
-with `apksigner`. Sent in the chat; no GitHub release (not permitted for Claude Code sessions, see
-`docs/BUILD_AND_TEST.md` → Releases). Earlier pairs: `06e682f`, `fad1ab5`, `d764b79`, `37a31f6`, `643b40c`, `671a339`.
+Latest: 17 Dec 2026, commit `8bd7986`: four APKs, the original edition (`dev.uem.em`) and the Arena edition
+(`dev.uem.em.arena`), each as release and debug, signed with the usual key and checked with `apksigner` and `aapt`
+(sizes in `docs/CHANGELOG.md`). Sent in the chat; no GitHub release (not permitted for Claude Code sessions, see
+`docs/BUILD_AND_TEST.md` → Releases). Earlier builds: `35efa83` (the first of two editions), `e827e0f`, `06e682f`,
+`fad1ab5`, `d764b79`, `37a31f6`, `643b40c`, `671a339`.
