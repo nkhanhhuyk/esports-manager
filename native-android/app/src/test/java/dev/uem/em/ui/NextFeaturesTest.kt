@@ -4,6 +4,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import dev.uem.em.mgmt.SeasonForm
@@ -34,27 +36,18 @@ class NextFeaturesTest {
         val vm = GameVm(ApplicationProvider.getApplicationContext())
         vm.setWorldForTest(w)
         vm.tab(Screen.Regions)
-        rule.setContent {
-            when (val page = vm.screen) {
-                Screen.Regions -> RegionsScreen(vm, w)
-                Screen.Planner -> PlannerScreen(vm, w)
-                is Screen.Prepare -> PrepareScreen(vm, w, page.fixtureId)
-                is Screen.Player -> androidx.compose.foundation.layout.Column {
-                    MilestoneCard(vm, w, player)
-                    SeasonFormCard(vm, w, player)
-                }
-                else -> Unit
-            }
-        }
+        rule.setContent { AppRoot(vm) {} }
         awaitLabel("International results")
-        rule.runOnIdle { vm.tab(Screen.Planner) }
+        rule.runOnIdle { vm.go(Screen.Planner) }
         awaitLabel("Promote")
-        rule.runOnIdle { vm.tab(Screen.Prepare(fixture.id)) }
+        rule.runOnIdle { vm.go(Screen.Prepare(fixture.id)) }
         awaitLabel("average differences and lane wins")
-        rule.runOnIdle { vm.tab(Screen.Player(player.id)) }
+        rule.runOnIdle { vm.go(Screen.Player(player.id)) }
+        rule.onNodeWithTag("tab:Career", useUnmergedTree = true).performScrollTo().performClick()
         awaitLabel("next 100")
+        rule.onNodeWithTag("tab:Form", useUnmergedTree = true).performScrollTo().performClick()
         awaitLabel("Open match")
-        rule.onNodeWithText("Open match", substring = true, ignoreCase = true).performClick()
+        rule.onNodeWithText("Open match", substring = true, ignoreCase = true).performScrollTo().performClick()
         rule.runOnIdle { assertTrue(vm.screen is Screen.Match) }
     }
 }

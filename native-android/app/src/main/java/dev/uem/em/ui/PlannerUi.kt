@@ -45,32 +45,32 @@ internal fun PlannerScreen(vm: GameVm, w: World) {
                         Text(listOf("Keep", "Promote", "Sign")[i], color = Ui.text, fontWeight = FontWeight.Bold)
                         if (pool.isEmpty()) {
                             Muted(listOf("Position uncovered", "No academy cover", "No matching shortlist entry")[i])
-                            return@Column
-                        }
-                        val option = pool[pos]
-                        val p = w.players[option.player]
-                        Row {
-                            if (pool.size > 1) {
-                                Pill("‹") { chosen = (pos + pool.size - 1) % pool.size }
-                                Muted("${pos + 1} / ${pool.size}  ")
-                                Pill("›") { chosen = (pos + 1) % pool.size }
+                        } else {
+                            val option = pool[pos]
+                            val p = w.players[option.player]
+                            Row {
+                                if (pool.size > 1) {
+                                    Pill("‹") { chosen = (pos + pool.size - 1) % pool.size }
+                                    Muted("${pos + 1} / ${pool.size}  ")
+                                    Pill("›") { chosen = (pos + 1) % pool.size }
+                                }
                             }
+                            PlayerPic(p, 38.dp)
+                            PlayerLink(w, p.id, color = Ui.accent, weight = FontWeight.Bold, maxLines = 2)
+                            if (p.teamId >= 0) TeamLink(w, p.teamId, maxLines = 2) else Muted("Free agent")
+                            KV("Ability", "%.1f".format(p.ca))
+                            KV("Chemistry", "%.1f".format(option.chemistry))
+                            KV("Imports", "${option.imports} / " + if (option.cap < 0) "∞" else option.cap.toString())
+                            KV("Current end", if (p.teamId >= 0) p.contractEnd.toString() else "—")
+                            KV("Release", if (p.buyout > 0) formatMoney(p.buyout) else "—")
+                            KV("Yearly pay", formatMoney(option.wage))
+                            KV("Fee", formatMoney(option.fee))
+                            KV("Signing", formatMoney(option.bonus))
+                            KV("Extra tax", formatMoney(option.tax))
+                            KV("Cash left", formatMoney(option.cash), if (option.cash < 0) Ui.loss else Ui.text)
+                            option.shortfall?.let { Text(if (it == 0) "Shortfall now" else "Shortfall in month $it", color = Ui.loss, fontSize = 12.sp) }
+                            for (warning in option.warnings) Text(warning, color = Ui.gold, fontSize = 12.sp)
                         }
-                        PlayerPic(p, 38.dp)
-                        PlayerLink(w, p.id, color = Ui.accent, weight = FontWeight.Bold, maxLines = 2)
-                        if (p.teamId >= 0) TeamLink(w, p.teamId, maxLines = 2) else Muted("Free agent")
-                        KV("Ability", "%.1f".format(p.ca))
-                        KV("Chemistry", "%.1f".format(option.chemistry))
-                        KV("Imports", "${option.imports} / " + if (option.cap < 0) "∞" else option.cap.toString())
-                        KV("Current end", if (p.teamId >= 0) p.contractEnd.toString() else "—")
-                        KV("Release", if (p.buyout > 0) formatMoney(p.buyout) else "—")
-                        KV("Yearly pay", formatMoney(option.wage))
-                        KV("Fee", formatMoney(option.fee))
-                        KV("Signing", formatMoney(option.bonus))
-                        KV("Extra tax", formatMoney(option.tax))
-                        KV("Cash left", formatMoney(option.cash), if (option.cash < 0) Ui.loss else Ui.text)
-                        option.shortfall?.let { Text(if (it == 0) "Shortfall now" else "Shortfall in month $it", color = Ui.loss, fontSize = 12.sp) }
-                        for (warning in option.warnings) Text(warning, color = Ui.gold, fontSize = 12.sp)
                     }
                 }
             }

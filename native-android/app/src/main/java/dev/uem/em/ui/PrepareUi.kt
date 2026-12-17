@@ -65,7 +65,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                 Muted(if (locked) "The plan is locked: it was fixed when the match started." else "The plan locks when the match starts (playing it live or simulating the day). Changes after that do not count.", 10)
             }
         }
-        if (t.isMoba && scouting != null) item { EarlyComparison(w, t, scouting.third) }
+        if (t.isMoba && scouting != null) item(key = "early-comparison") { EarlyComparison(w, t, scouting.third) }
         if (scouting == null) item { EmptyNote("Loading scouting report…") }
         else item {
             val report = scouting.first

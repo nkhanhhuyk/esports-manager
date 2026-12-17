@@ -43,7 +43,8 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
             else if (data.moves.isEmpty()) Muted("No eligible exchange yet. Both leagues need two entries and the event must stay within its seed limits.")
             else for (m in data.moves) {
                 val diff = m.gap * 100
-                Muted(labels[m.event] + if (diff > 15) " · eligible now, no guarantee" else " · needs over %.2f more points".format(15 - diff))
+                CompLink(w, data.events[m.event], label = labels[m.event], color = Ui.accent)
+                Muted(if (diff > 15) "Eligible now, no guarantee" else "Needs over %.2f more points".format(15 - diff))
                 KV("Gap", "%.2f / 15".format(diff))
                 Muted("Could gain one")
                 league(data.rows.first { it.league == m.to })
@@ -60,7 +61,12 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
                 KV("International results", row.results?.let { "%.1f%% · %d entries".format(it.first * 100, it.second) } ?: "No entries")
                 KV("Strength", "%.1f / 100".format(row.strength * 100))
                 KV("Prestige", "%.1f / 100".format(row.prestige * 100))
-                for (i in labels.indices) KV(labels[i], row.places[i].toString())
+                for ((i, event) in data.events.withIndex()) if (event >= 0) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        CompLink(w, event, label = labels[i], color = Ui.accent, modifier = Modifier.weight(1f))
+                        Num(row.places[i].toString())
+                    }
+                }
                 for (id in row.bonuses) CompLink(w, id, label = "Bonus from " + w.comps[id].name, color = Ui.win, maxLines = 3)
                 if (row.finishes.isNotEmpty()) Muted("Best finishes")
                 for ((id, place) in row.finishes) CompLink(w, id, label = "$place · " + w.comps[id].name, color = Ui.accent, maxLines = 3)

@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- NF1–NF5 · Expanded checks at d22b157 passed 23/25, including academy, meta and compact storage tests. Linked region place counts to events after two untappable labels (MSI and Worlds). Removed early exits in composable loops and use the actual app navigation host in NextFeaturesTest after a repeated Compose failure. Pending retest.
+
 - CX4 · Empty proficiency maps share zero-length storage and allocate on first write. Trim spare capacity at season close and release retired players’ rebuildable speed caches. History stays intact.
 
 - CX4 · MLBB mage patches now use the full mage preference in the gold lane. Other patches and games keep their draft preferences. Raised the MLBB regression floor to 60%.
