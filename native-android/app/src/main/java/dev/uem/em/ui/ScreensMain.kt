@@ -116,9 +116,7 @@ fun StartScreen(vm: GameVm) {
     var name by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("Career") }
     var fictional by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var saves by remember(vm.slot, vm.unsaved, vm.busy) { mutableStateOf(vm.saves()) }
-    StartLayout { split ->
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        if (arena && !split) item { ArenaCover(Modifier.fillMaxWidth().padding(10.dp), false) }
+    CareerLibrary(play = {
         if (!arena) item {
             Column(Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(20.dp)).background(Ui.hero).padding(horizontal = 20.dp, vertical = 24.dp)) {
                 Text("ESPORTS", color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.Black, fontSize = 14.sp, letterSpacing = 4.sp)
@@ -167,6 +165,7 @@ fun StartScreen(vm: GameVm) {
                 }
             }
         }
+    }, create = {
         if (arena) item {
             val importer = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importSave(uri) { saves = vm.saves() } }
             Card("Compare a career") {
@@ -187,6 +186,7 @@ fun StartScreen(vm: GameVm) {
                 PrimaryButton("Generate world", Icons.Rounded.Add, Modifier.fillMaxWidth()) { vm.newGame(name, fictional) }
             }
         }
+    }, archive = {
         if (arena) item { SectionLabel("Arena saves on this phone (${saves.size})") } else item {
             val importer = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importSave(uri) { saves = vm.saves() } }
             Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -257,19 +257,7 @@ fun StartScreen(vm: GameVm) {
             PerfLogCard(vm)
             AppearanceCard(vm)
         }
-    }
-    }
-}
-
-@Composable
-private fun StartLayout(content: @Composable (Boolean) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        val split = arena && maxWidth >= 700.dp
-        Row(Modifier.fillMaxSize()) {
-            if (split) ArenaCover(Modifier.fillMaxHeight().width(this@BoxWithConstraints.maxWidth * 0.42f).padding(10.dp), true)
-            Box(Modifier.weight(1f)) { content(split) }
-        }
-    }
+    })
 }
 
 /**
@@ -388,10 +376,10 @@ fun PickOrgScreen(vm: GameVm, w: World) {
 }
 
 /** The next fixture of one of your teams (today first), or null. */
-private fun nextUserFixture(w: World): Fixture? =
+internal fun nextUserFixture(w: World): Fixture? =
     dev.uem.em.game.Advance.userFixtureDue(w) ?: w.fixtures.filter { !it.done && it.day >= w.day && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) }.minByOrNull { it.day }
 
-private fun whenText(w: World, day: Int): String {
+internal fun whenText(w: World, day: Int): String {
     val d = day - w.day
     return when { d <= 0 -> "Today"; d == 1 -> "Tomorrow"; else -> "In $d days · ${Dates.short(day)}" }
 }
@@ -486,20 +474,14 @@ internal fun QuickActions(vm: GameVm, w: World, spectator: Boolean = false) {
     )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     if (arena) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
-            for (group in items.chunked(if (this@BoxWithConstraints.maxWidth >= 660.dp) 8 else 4)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (s in group) Column(Modifier.weight(1f).clip(Ui.shape).background(Ui.card)
-                        .clickable { vm.go(s.screen) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box {
-                            Icon(s.icon, null, tint = s.tint, modifier = Modifier.size(20.dp))
-                            if (s.badge > 0) Box(Modifier.align(Alignment.TopEnd)) { CountBubble(s.badge) }
-                        }
-                        Gap(4)
-                        Text(s.label, color = Ui.text, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                    }
-                }
-                Gap(4)
+        Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=6.dp).clip(Ui.shape).background(Ui.card)
+            .horizontalScroll(rememberScrollState()).padding(horizontal=5.dp)) {
+            for (s in items) Row(Modifier.clickable {vm.go(s.screen)}.padding(horizontal=10.dp,vertical=14.dp),
+                verticalAlignment=Alignment.CenterVertically) {
+                Icon(s.icon,null,tint=s.tint,modifier=Modifier.size(17.dp))
+                HGap(6)
+                Text(s.label,color=Ui.text,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                if(s.badge>0) { HGap(4); CountBubble(s.badge) }
             }
         }
         return@BoxWithConstraints
@@ -549,6 +531,161 @@ fun HomeScreen(vm: GameVm, w: World) {
     if (w.userOrg < 0) { SpectatorHome(vm, w); return }
     val org = w.orgs[w.userOrg]
     val teams = org.teams.map { w.teams[it] }.filter { it.active }
+    @Composable fun tilesBlock() {
+        val fin = dev.uem.em.mgmt.Economy.monthly(w, org)
+        val net = fin.income - fin.costs
+        val unread = w.inbox.count { !it.read }
+        val pending = w.offers.count { it.status == "pending" && w.isUserTeam(w.players[it.playerId].teamId) }
+        val b = w.board
+        SectionLabel("Club at a glance")
+        Tiles(listOfNotNull(
+            Tile("Balance", formatMoney(org.balance), "${if (net >= 0) "+" else ""}${formatMoney(net)} / month", if (org.balance >= 0) Ui.text else Ui.loss),
+            Tile("Reputation", "${org.rep.toInt()}", "%,.0f fans".format(org.fans), Rate.color(org.rep)),
+            Tile("Divisions", "${teams.size}", teams.joinToString { Catalogue.get(it.titleId).short }),
+            Tile("Trophies", "${teams.sumOf { it.trophies.size }}", "prestige ${org.prestige.toInt()}", Ui.gold),
+            Tile("Unread inbox", "$unread", if (pending > 0) "$pending offer(s) for your players" else null, if (unread > 0) Ui.accent else Ui.text),
+            if (b != null) Tile("Board confidence", "${b.confidence.toInt()}/100", if (b.contractEnd > 0) "your contract: end of ${b.contractEnd}" else null, Rate.color(b.confidence)) else null,
+        ))
+    }
+    @Composable fun roadBlock() {
+        // Qualification: invitations waiting for an answer, and each team's road to the next events.
+        val inv = dev.uem.em.comp.Ecosystem.pending(w)
+        Card("Road to the next events", right = { if (inv.isNotEmpty()) Tag("${inv.size} INVITATION(S)", Ui.goldSoft, Ui.gold) }) {
+            for (tm in teams.filter { it.nationalOf.isEmpty() }) {
+                val road = dev.uem.em.comp.Ecosystem.road(w, tm).firstOrNull { !it.comp.done && it.comp.tier != dev.uem.em.model.CompTier.LEAGUE }
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Road(tm.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TeamPic(tm, 24.dp); HGap(10)
+                    Column(Modifier.weight(1f)) {
+                        Text(road?.comp?.name ?: "No upcoming event in reach", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Muted(road?.let { "${it.status}: ${it.detail.lineSequence().first()}" } ?: tm.name, 11)
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ui.muted)
+                }
+            }
+        }
+    }
+    @Composable fun upcomingBlock() {
+        val next = w.fixtures.filter { !it.done && it.day >= w.day && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) }.sortedBy { it.day }.take(6)
+        if (next.isNotEmpty()) Card("Upcoming matches", right = { CardLink("Schedule") { vm.go(Screen.Schedule) } }) {
+            for (f in next) {
+                val mine = if (w.isUserTeam(f.a)) f.a else f.b
+                val opp = if (mine == f.a) f.b else f.a
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.width(54.dp)) { Text(Dates.short(f.day), color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold); Muted(w.comps[f.compId].short, 9) }
+                    TitleTag(w.teams[mine].titleId)
+                    Text("vs ", color = Ui.muted, fontSize = 12.sp)
+                    Column(Modifier.weight(1f)) { if (opp >= 0) TeamChip(w, opp, vm, 20.dp) else Muted("TBD") }
+                    Tag("Bo${f.bestOf}")
+                }
+            }
+        }
+    }
+    @Composable fun divisionBlock(team: Team) {
+        val t = Catalogue.get(team.titleId)
+        Card(null) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Team(team.id)) }) {
+                TeamPic(team, 36.dp)
+                HGap(10)
+                Column(Modifier.weight(1f)) {
+                    Text(team.name, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(team.titleId); Muted("Strength ${"%.1f".format(Lineups.strength(w, team))} · Elo ${team.elo.toInt()}", 11) }
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ui.muted)
+            }
+            val upcoming = w.fixtures.filter { !it.done && (it.a == team.id || it.b == team.id) }.minByOrNull { it.day }
+            val recent = w.fixtures.filter { it.done && (it.a == team.id || it.b == team.id) }.sortedByDescending { it.day }.take(5)
+            Gap(10)
+            if (upcoming != null) {
+                val opp = if (upcoming.a == team.id) upcoming.b else upcoming.a
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().background(Ui.card2, RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Comp(upcoming.compId)) }.padding(10.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Muted("NEXT · ${Dates.format(upcoming.day, true)} · ${w.comps[upcoming.compId].short} · Bo${upcoming.bestOf}", 10)
+                        Gap(2)
+                        TeamChip(w, opp, vm, 20.dp, bold = true)
+                    }
+                }
+            } else {
+                val next = w.comps.filter { it.status == 0 && it.titleId == team.titleId && (it.leagueId == team.leagueId || it.leagueId < 0) }.minByOrNull { it.startDay }
+                Muted(if (next != null) "No match scheduled · next event: ${next.name} (${Dates.short(next.startDay)})" else "No match scheduled.")
+            }
+            if (recent.isNotEmpty()) {
+                Gap(10)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Form", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(46.dp))
+                    FormStrip(recent.reversed().map { it.winner == team.id })
+                }
+                Gap(4)
+                for (f in recent) {
+                    val won = f.winner == team.id
+                    val opp = if (f.a == team.id) f.b else f.a
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 4.dp)) {
+                        Text(if (won) "W" else "L", color = if (won) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, modifier = Modifier.width(18.dp))
+                        Text(if (f.a == team.id) "${f.scoreA}-${f.scoreB}" else "${f.scoreB}-${f.scoreA}", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.width(34.dp))
+                        Box(Modifier.weight(1f)) { TeamChip(w, opp, vm, 18.dp) }
+                        Muted(Dates.short(f.day), 11)
+                    }
+                }
+            }
+            // Current league standings.
+            val comp = w.comps.lastOrNull { it.leagueId == team.leagueId && it.status == 1 } ?: w.comps.lastOrNull { it.leagueId == team.leagueId && it.done && it.season == w.season }
+            val stage = comp?.stages?.firstOrNull { it.type == StageType.RR || it.type == StageType.DRR }
+            if (comp != null && stage != null && stage.standings.isNotEmpty()) {
+                Gap(10)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(comp.name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    CardLink("Event") { vm.go(Screen.Comp(comp.id)) }
+                }
+                StandingsTable(vm, w, Stages.sortStandings(w, stage.standings))
+            }
+            if (t.isMoba || !t.isMoba) Unit
+        }
+    }
+    @Composable fun boardBlock() {
+        val b = w.board ?: return
+        Card("Board ${b.season}", right = { CardLink("Board") { vm.go(Screen.Board) } }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Confidence", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(84.dp))
+                Bar(b.confidence, color = Rate.color(b.confidence), modifier = Modifier.weight(1f), h = 8.dp)
+                Text(" ${b.confidence.toInt()}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            Gap(6)
+            for (o in b.objectives) Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(when (o.status) { "met" -> "✔"; "failed" -> "✖"; else -> "•" }, color = when (o.status) { "met" -> Ui.win; "failed" -> Ui.loss; else -> Ui.muted }, modifier = Modifier.width(20.dp))
+                Text(o.text, color = Ui.text, fontSize = 13.sp)
+            }
+        }
+    }
+    @Composable fun inboxBlock() {
+        val msgs = w.inbox.filter { !it.read }.takeLast(4).reversed().ifEmpty { w.inbox.takeLast(3).reversed() }
+        if (msgs.isNotEmpty()) Card("Inbox", right = { CardLink("Open") { vm.go(Screen.Inbox) } }) {
+            for (m in msgs) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Inbox) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).background(if (m.read) Color.Transparent else Ui.accent, CircleShape))
+                HGap(10)
+                Column(Modifier.weight(1f)) {
+                    Text(m.subject, color = Ui.text, fontSize = 13.sp, fontWeight = if (m.read) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Muted("${m.from} · ${Dates.short(m.day)}", 10)
+                }
+            }
+        }
+    }
+    @Composable fun newsBlock() {
+        Card("News") {
+            // Tap a story to read it.
+            val total = dev.uem.em.model.NewsArchive.count(w)
+            val news = (total - 1 downTo maxOf(0, total - 8)).toList()
+            news.forEachIndexed { i, ix ->
+                val n = dev.uem.em.model.NewsArchive.at(w, ix) ?: return@forEachIndexed
+                NewsItem(vm, w, ix, n)
+                if (i < news.size - 1) Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(0.5.dp).background(Ui.line))
+            }
+            if (w.news.isEmpty()) EmptyNote("Nothing yet.")
+        }
+    }
+    if (arena) {
+        ClubDesk(vm, w, teams, { tilesBlock() }, { roadBlock() }, { upcomingBlock() },
+            { divisionBlock(it) }, { boardBlock() }, { inboxBlock() }, { newsBlock() })
+        return
+    }
     // One column on phones; on wide screens (unfolded, tablets, sideways) the cards flow into two or more.
     LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Adaptive(if (arena) 346.dp else 380.dp), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item(key = "header", span = StaggeredGridItemSpan.FullLine) { ClubHeader(vm, w, org, teams) }
@@ -557,165 +694,23 @@ fun HomeScreen(vm: GameVm, w: World) {
         if (!arena) item(key = "tips", span = panel) { TipCard(vm, w) }
         item(key = "next", span = panel) { NextMatchHero(vm, w) }
         item(key = "actions", span = panel) { QuickActions(vm, w) }
-        item(key = "tiles", span = panel) {
-            val fin = dev.uem.em.mgmt.Economy.monthly(w, org)
-            val net = fin.income - fin.costs
-            val unread = w.inbox.count { !it.read }
-            val pending = w.offers.count { it.status == "pending" && w.isUserTeam(w.players[it.playerId].teamId) }
-            val b = w.board
-            SectionLabel("Club at a glance")
-            Tiles(listOfNotNull(
-                Tile("Balance", formatMoney(org.balance), "${if (net >= 0) "+" else ""}${formatMoney(net)} / month", if (org.balance >= 0) Ui.text else Ui.loss),
-                Tile("Reputation", "${org.rep.toInt()}", "%,.0f fans".format(org.fans), Rate.color(org.rep)),
-                Tile("Divisions", "${teams.size}", teams.joinToString { Catalogue.get(it.titleId).short }),
-                Tile("Trophies", "${teams.sumOf { it.trophies.size }}", "prestige ${org.prestige.toInt()}", Ui.gold),
-                Tile("Unread inbox", "$unread", if (pending > 0) "$pending offer(s) for your players" else null, if (unread > 0) Ui.accent else Ui.text),
-                if (b != null) Tile("Board confidence", "${b.confidence.toInt()}/100", if (b.contractEnd > 0) "your contract: end of ${b.contractEnd}" else null, Rate.color(b.confidence)) else null,
-            ))
-        }
+        item(key = "tiles", span = panel) { tilesBlock() }
         if (arena) item(key = "tips") { TipCard(vm, w) }
-        item(key = "road") {
-            // Qualification: invitations waiting for an answer, and each team's road to the next events.
-            val inv = dev.uem.em.comp.Ecosystem.pending(w)
-            Card("Road to the next events", right = { if (inv.isNotEmpty()) Tag("${inv.size} INVITATION(S)", Ui.goldSoft, Ui.gold) }) {
-                for (tm in teams.filter { it.nationalOf.isEmpty() }) {
-                    val road = dev.uem.em.comp.Ecosystem.road(w, tm).firstOrNull { !it.comp.done && it.comp.tier != dev.uem.em.model.CompTier.LEAGUE }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Road(tm.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TeamPic(tm, 24.dp); HGap(10)
-                        Column(Modifier.weight(1f)) {
-                            Text(road?.comp?.name ?: "No upcoming event in reach", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Muted(road?.let { "${it.status}: ${it.detail.lineSequence().first()}" } ?: tm.name, 11)
-                        }
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ui.muted)
-                    }
-                }
-            }
-        }
-        item(key = "upcoming") {
-            val next = w.fixtures.filter { !it.done && it.day >= w.day && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) }.sortedBy { it.day }.take(6)
-            if (next.isNotEmpty()) Card("Upcoming matches", right = { CardLink("Schedule") { vm.go(Screen.Schedule) } }) {
-                for (f in next) {
-                    val mine = if (w.isUserTeam(f.a)) f.a else f.b
-                    val opp = if (mine == f.a) f.b else f.a
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.width(54.dp)) { Text(Dates.short(f.day), color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold); Muted(w.comps[f.compId].short, 9) }
-                        TitleTag(w.teams[mine].titleId)
-                        Text("vs ", color = Ui.muted, fontSize = 12.sp)
-                        Column(Modifier.weight(1f)) { if (opp >= 0) TeamChip(w, opp, vm, 20.dp) else Muted("TBD") }
-                        Tag("Bo${f.bestOf}")
-                    }
-                }
-            }
-        }
+        item(key = "road") { roadBlock() }
+        item(key = "upcoming") { upcomingBlock() }
         for (team in teams) {
-            val t = Catalogue.get(team.titleId)
-            item(key = "t${team.id}") {
-                Card(null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Team(team.id)) }) {
-                        TeamPic(team, 36.dp)
-                        HGap(10)
-                        Column(Modifier.weight(1f)) {
-                            Text(team.name, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(team.titleId); Muted("Strength ${"%.1f".format(Lineups.strength(w, team))} · Elo ${team.elo.toInt()}", 11) }
-                        }
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ui.muted)
-                    }
-                    val upcoming = w.fixtures.filter { !it.done && (it.a == team.id || it.b == team.id) }.minByOrNull { it.day }
-                    val recent = w.fixtures.filter { it.done && (it.a == team.id || it.b == team.id) }.sortedByDescending { it.day }.take(5)
-                    Gap(10)
-                    if (upcoming != null) {
-                        val opp = if (upcoming.a == team.id) upcoming.b else upcoming.a
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().background(Ui.card2, RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Comp(upcoming.compId)) }.padding(10.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Muted("NEXT · ${Dates.format(upcoming.day, true)} · ${w.comps[upcoming.compId].short} · Bo${upcoming.bestOf}", 10)
-                                Gap(2)
-                                TeamChip(w, opp, vm, 20.dp, bold = true)
-                            }
-                        }
-                    } else {
-                        val next = w.comps.filter { it.status == 0 && it.titleId == team.titleId && (it.leagueId == team.leagueId || it.leagueId < 0) }.minByOrNull { it.startDay }
-                        Muted(if (next != null) "No match scheduled · next event: ${next.name} (${Dates.short(next.startDay)})" else "No match scheduled.")
-                    }
-                    if (recent.isNotEmpty()) {
-                        Gap(10)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Form", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(46.dp))
-                            FormStrip(recent.reversed().map { it.winner == team.id })
-                        }
-                        Gap(4)
-                        for (f in recent) {
-                            val won = f.winner == team.id
-                            val opp = if (f.a == team.id) f.b else f.a
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 4.dp)) {
-                                Text(if (won) "W" else "L", color = if (won) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, modifier = Modifier.width(18.dp))
-                                Text(if (f.a == team.id) "${f.scoreA}-${f.scoreB}" else "${f.scoreB}-${f.scoreA}", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.width(34.dp))
-                                Box(Modifier.weight(1f)) { TeamChip(w, opp, vm, 18.dp) }
-                                Muted(Dates.short(f.day), 11)
-                            }
-                        }
-                    }
-                    // Current league standings.
-                    val comp = w.comps.lastOrNull { it.leagueId == team.leagueId && it.status == 1 } ?: w.comps.lastOrNull { it.leagueId == team.leagueId && it.done && it.season == w.season }
-                    val stage = comp?.stages?.firstOrNull { it.type == StageType.RR || it.type == StageType.DRR }
-                    if (comp != null && stage != null && stage.standings.isNotEmpty()) {
-                        Gap(10)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(comp.name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            CardLink("Event") { vm.go(Screen.Comp(comp.id)) }
-                        }
-                        StandingsTable(vm, w, Stages.sortStandings(w, stage.standings))
-                    }
-                    if (t.isMoba || !t.isMoba) Unit
-                }
-            }
+            item(key = "t${team.id}") { divisionBlock(team) }
         }
         w.board?.let { b ->
-            item(key = "board") {
-                Card("Board ${b.season}", right = { CardLink("Board") { vm.go(Screen.Board) } }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Confidence", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(84.dp))
-                        Bar(b.confidence, color = Rate.color(b.confidence), modifier = Modifier.weight(1f), h = 8.dp)
-                        Text(" ${b.confidence.toInt()}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Gap(6)
-                    for (o in b.objectives) Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(when (o.status) { "met" -> "✔"; "failed" -> "✖"; else -> "•" }, color = when (o.status) { "met" -> Ui.win; "failed" -> Ui.loss; else -> Ui.muted }, modifier = Modifier.width(20.dp))
-                        Text(o.text, color = Ui.text, fontSize = 13.sp)
-                    }
-                }
-            }
+            item(key = "board") { boardBlock() }
         }
-        item(key = "inbox") {
-            val msgs = w.inbox.filter { !it.read }.takeLast(4).reversed().ifEmpty { w.inbox.takeLast(3).reversed() }
-            if (msgs.isNotEmpty()) Card("Inbox", right = { CardLink("Open") { vm.go(Screen.Inbox) } }) {
-                for (m in msgs) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Inbox) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).background(if (m.read) Color.Transparent else Ui.accent, CircleShape))
-                    HGap(10)
-                    Column(Modifier.weight(1f)) {
-                        Text(m.subject, color = Ui.text, fontSize = 13.sp, fontWeight = if (m.read) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Muted("${m.from} · ${Dates.short(m.day)}", 10)
-                    }
-                }
-            }
-        }
+        item(key = "inbox") { inboxBlock() }
         item(key = "followed") { FollowedCard(vm, w) }
-        item(key = "news") {
-            Card("News") {
-                // Tap a story to read it.
-                val total = dev.uem.em.model.NewsArchive.count(w)
-                val news = (total - 1 downTo maxOf(0, total - 8)).toList()
-                news.forEachIndexed { i, ix ->
-                    val n = dev.uem.em.model.NewsArchive.at(w, ix) ?: return@forEachIndexed
-                    NewsItem(vm, w, ix, n)
-                    if (i < news.size - 1) Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(0.5.dp).background(Ui.line))
-                }
-                if (w.news.isEmpty()) EmptyNote("Nothing yet.")
-            }
-        }
+        item(key = "news") { newsBlock() }
     }
 }
 
-private class MoreEntry(val title: String, val sub: String, val icon: ImageVector, val screen: Screen, val tint: Color = Ui.accent, val badge: Int = 0)
+internal class MoreEntry(val title: String, val sub: String, val icon: ImageVector, val screen: Screen, val tint: Color = Ui.accent, val badge: Int = 0)
 
 @Composable
 fun MoreScreen(vm: GameVm, w: World) {
@@ -757,6 +752,21 @@ fun MoreScreen(vm: GameVm, w: World) {
         ),
     )
     BoxWithConstraints(Modifier.fillMaxSize()) {
+    val gameActions: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
+        item {
+            SectionLabel("Game")
+            Card("Save") {
+                Muted("Saves are written in the background and the game saves itself every simulated week and when you leave the app.")
+                Gap(10)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PrimaryButton("Save now", Icons.Rounded.Done, Modifier.weight(1f)) { vm.save() }
+                    SecondaryButton("Title screen", Icons.AutoMirrored.Rounded.ExitToApp, Modifier.weight(1f)) { vm.save(silent = true); vm.tab(Screen.Start) }
+                }
+            }
+        }
+        item { Card("Career") { Muted("${w.name} · ${w.players.size} players · ${w.teams.count { it.active }} active teams · ${w.comps.size} competitions · ${w.transfers.size} transfers") } }
+    }
+    if (arena) { DirectoryIndex(vm, sections, gameActions); return@BoxWithConstraints }
     // Two tiles a row on phones, more on wide screens.
     val perRow = if (arena) (maxWidth / 270.dp).toInt().coerceIn(1, 4) else (maxWidth / 210.dp).toInt().coerceIn(2, 5)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -793,18 +803,7 @@ fun MoreScreen(vm: GameVm, w: World) {
                 }
             }
         }
-        item {
-            SectionLabel("Game")
-            Card("Save") {
-                Muted("Saves are written in the background and the game saves itself every simulated week and when you leave the app.")
-                Gap(10)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton("Save now", Icons.Rounded.Done, Modifier.weight(1f)) { vm.save() }
-                    SecondaryButton("Title screen", Icons.AutoMirrored.Rounded.ExitToApp, Modifier.weight(1f)) { vm.save(silent = true); vm.tab(Screen.Start) }
-                }
-            }
-        }
-        item { Card("Career") { Muted("${w.name} · ${w.players.size} players · ${w.teams.count { it.active }} active teams · ${w.comps.size} competitions · ${w.transfers.size} transfers") } }
+        gameActions()
     }
     }
 }

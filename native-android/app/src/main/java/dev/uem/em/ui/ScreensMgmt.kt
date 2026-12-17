@@ -81,6 +81,7 @@ fun SquadScreen(vm: GameVm, w: World) {
                 Tile("Meta adaptation", "%.0f".format(team.metaAdapt), color = Rate.color(team.metaAdapt)),
             ))
         }
+        if(arena) item { StartingFive(w,team) }
         item { AcademyCard(vm, w, team) }
     }) {
         item { Tabs(SQUAD_TABS, tab) { tab = it } }
