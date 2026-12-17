@@ -97,9 +97,10 @@ object FaceArt {
     fun seed(s: Staff): Long = if (s.real) FaceGen.seed("real-staff", s.titleId, s.name().lowercase()) else FaceGen.seed("staff", s.id, s.birth)
 
     /** Who a player's face belongs to: their id (their own build), seed and look profile. */
-    fun identity(p: Player): FaceGen.Identity = seed(p).let { FaceGen.Identity(p.id, false, it, profile(it, p.nat, p.first, p.last)) }
+    fun identity(p: Player): FaceGen.Identity = seed(p).let { FaceGen.Identity(p.id, false, it, profile(it, p.nat, if (p.nameGen) "" else p.first, if (p.nameGen) "" else p.last)) }
 
-    fun identity(s: Staff): FaceGen.Identity = seed(s).let { FaceGen.Identity(s.id, true, it, profile(it, s.nat, s.first, s.last)) }
+    /** A name the game made for a real person (mgmt.RealNames) says nothing about their looks: the country decides, as before. */
+    fun identity(s: Staff): FaceGen.Identity = seed(s).let { FaceGen.Identity(s.id, true, it, profile(it, s.nat, if (s.nameGen) "" else s.first, if (s.nameGen) "" else s.last)) }
 
     /** A player's face now: the editor's or their own at their age, in their club's colours and shirt. */
     fun player(w: World?, p: Player): FaceConfig {

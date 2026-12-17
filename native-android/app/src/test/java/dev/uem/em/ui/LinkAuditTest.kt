@@ -52,6 +52,12 @@ class LinkAuditTest {
         dev.uem.em.model.Attrs.ALL.forEach { other.add(it.name) }
         for (id in w.titles) dev.uem.em.titles.Catalogue.get(id).allMaps.forEach { other.add(it.name) }
         other.addAll(listOf("Career", "Elite", "Core", "Focus", "Legacy", "Tactical", "Mental", "Touch", "Echo", "VS", "CA", "WW", "ban", "Summit", "Abyss"))
+        // An instruction's first word that a generated handle can also be (the Arena home tip: "Tap the play arrow…").
+        other.add("Tap")
+        // Weapons and weapon classes, and each word of a weapon's name ("Desert Eagle", "SSG 08", "Nova", "SMG · $1250" on the
+        // Arena tier lists): they name the weapon, also when a generated handle or a team's short name is the same word.
+        for (wp in dev.uem.em.sim.Weapons.CS2 + dev.uem.em.sim.Weapons.VAL) { other.add(wp.name); wp.name.split(' ').forEach { other.add(it) } }
+        for (id in w.titles) dev.uem.em.titles.Catalogue.get(id).let { t -> t.weaponClasses.forEach { other.add(it) }; t.roles.forEach { r -> r.weapons?.forEach { other.add(it) } } }
         // Dates, positions' short names and words of game names that are also someone's handle ("Jan", "Sat", "CLS", "Rift").
         other.addAll(listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Rift", "ADC", "veto"))
         for (id in w.titles) dev.uem.em.titles.Catalogue.get(id).roles.forEach { other.add(it.short) }

@@ -505,7 +505,7 @@ object Staffing {
             p.pers.getOrElse(5) { 30 } >= 70 -> "media-manager"
             else -> if (rng.chance(0.5)) "scout" else "position-coach"
         }
-        val s = Staff(w.staff.size, p.first, p.last, p.nat, p.birth, role, 0.0, p.titleId, handle = p.handle, spec = if (role == "position-coach") p.mainRole else "", real = p.real, realSrc = p.realSrc, playerId = p.id)
+        val s = Staff(w.staff.size, p.first, p.last, p.nat, p.birth, role, 0.0, p.titleId, handle = p.handle, spec = if (role == "position-coach") p.mainRole else "", real = p.real, realSrc = p.realSrc, playerId = p.id, nameGen = p.nameGen)
         val ar = IntArray(ATTRS.size) { 30 }
         ar[TACTICS] = tact.roundToInt(); ar[DRAFTING] = know.roundToInt(); ar[TEACHING] = (people * 0.7 + know * 0.3 - 6).roundToInt()
         ar[MOTIVATION] = (people - 4).roundToInt(); ar[DISCIPLINE] = a("professionalism").roundToInt(); ar[ANALYSIS] = (know - 4).roundToInt()
@@ -629,6 +629,8 @@ object Staffing {
             val parts = name.split(' ').filter { it.isNotBlank() }
             val st = Staff(w.staff.size, parts.dropLast(1).joinToString(" "), parts.lastOrNull() ?: "", nat, birth, role, 0.0, title, handle = handle,
                 spec = o.s("spec").orEmpty(), real = true, realSrc = o.s("src").orEmpty())
+            // No real name in the data: one of their country, marked as generated (see RealNames).
+            RealNames.give(st)
             st.attrs = attrsFor(role, q, rng)
             refresh(st)
             st.past.addAll(past)

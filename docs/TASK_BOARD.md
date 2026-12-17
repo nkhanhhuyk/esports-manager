@@ -49,7 +49,22 @@ Claude Code signs and delivers both playable editions once merged.
 | CF1 | League awards per split: All-Pro first / second / third teams per league, Rookie, Coach and Most Improved awards | P2 | CX3 | — (next agent) | todo (proposed) | existing awards (`mgmt/Career.kt`): per game a Season MVP, Rookie of the Year, one All-Pro team and the Worlds MVP; each league's Player of the Year; academy MVP, Rookie and Team of the Season; competition, stage and finals MVPs. Extend these; balance by position like `comp/FairAward.kt` |
 | CF2 | Early-game and objective statistics (gold / XP / CS difference at 10 and 15 minutes, first blood / tower / objective rates, objective control, kill participation, damage share) with the usual Year / Split / League / Competition filters | P2 | CX3 | — (next agent) | todo (proposed) | pack the new numbers (memory, `docs/DECISIONS.md`); respect box score retention |
 | CF3 | Player contracts: buyout (release) clauses, signing and performance bonuses | P3 | CX3 | — (next agent) | todo (proposed) | today a player under contract moves only for a fee the selling club accepts (`mgmt/Market.kt`), every signing pays a flat bonus of 5 % of the salary, and staff have release compensation (`Staffing.compensation`). Old saves get contracts without clauses |
-| UI3 | Side-by-side Arena UI for cover and inner screens in both orientations | P1 | — | OpenAI Codex | done (code + UI tests) | `2712402` on `codex/ui3-arena`. 38 UI tests passed per edition on `183901f`. Arena screenshots passed 5/5 again after copy changes. [Screenshots](SESSIONS/2026-12-16-codex.md). Pending merge, both signed releases from Claude Code and owner device comparison. |
+| UI3 | Side-by-side Arena UI for cover and inner screens in both orientations | P1 | — | OpenAI Codex; merged and built by Claude Code | done (code + UI tests); owner to compare | `2712402` on `codex/ui3-arena`, merged by fast-forward to `35efa83` (17 Dec). Screen tests on `35efa83`: original 42/42, Arena 41/42 (link audit word "Tap", fixed; the Arena audit then passed). Four APKs (original and Arena, release and debug) built, checked and sent. [Screenshots](SESSIONS/2026-12-16-codex.md). The owner compares on the Find N5; keep both editions until then |
+
+## Batch of 17 Dec 2026 (owner's requests)
+
+The owner, 17 Dec 2026: "some players dont have a real name? … then next is to fix the farm problem in hok and wild
+rift. and then implement the next features u suggested, all 5 of them."
+
+| ID | Task | Priority | Depends on | Agent | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| NM1 | Real players and coaches shown with only their handle get a real-looking name | P1 | — | Claude Code | done (code + tests) | `mgmt/RealNames.kt`; `RealNamesTest` (2) with the save, face, name and link tests: 33 tests passed |
+| CX5 | Honor of Kings and Wild Rift: close games' losers out-farm the winners | P1 | CX2 | Claude Code | in progress | `docs/KNOWN_ISSUES.md` (farm row) |
+| CF2 | Early-game and objective statistics | P1 | — | Claude Code | in progress | see Next batch above |
+| CF1 | League awards per split | P1 | — | Claude Code | in progress | see Next batch above |
+| CF4 | Crest maker for club logos | P2 | — | Claude Code | todo | the owner approved it 17 Dec |
+| CF5 | Faces through the years (player and coach pages, Hall of Fame) | P2 | — | Claude Code | todo | the owner approved it 17 Dec |
+| CF3 | Player contract clauses (buyouts, signing and performance bonuses) | P2 | — | Claude Code | todo | see Next batch above |
 
 ## Backlog (asked for earlier, still open)
 

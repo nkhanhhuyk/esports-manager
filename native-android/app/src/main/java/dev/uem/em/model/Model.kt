@@ -174,6 +174,8 @@ class World(
      * ui.FaceArt). Everyone else's face is made from their seed and never saved.
      */
     val faces: MutableMap<String, String> = HashMap(),
+    /** Names for real people whose real name the data lacks, given in an older save (see mgmt.RealNames; 0: not yet). */
+    var nameFix: Int = 0,
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -315,6 +317,11 @@ class Player(
     var natSeasons: String = "",
     /** How each nationality after the first was gained: "CN:n2031" (naturalised in 2031), "PH:h2028" (family heritage). */
     var natVia: String = "",
+    /**
+     * The real name is not in the data: [first] and [last] were made by the game for the player's country (see
+     * mgmt.RealNames). Shown as generated on the player's page; faces ignore it.
+     */
+    var nameGen: Boolean = false,
 ) {
     val retired get() = retiredSeason != 0
     /** Every nationality, up to five (the first is the main one). A player may play for any of these nations (no cap-tying). */
@@ -904,6 +911,8 @@ class Staff(
     var retiredSeason: Int = 0,
     /** Weights (percent) of what the person wants from a job, like a player's ambitions (Staffing.AMB_KEYS). */
     @ProtoPacked var ambitions: IntArray = IntArray(0),
+    /** The real name is not in the data: made by the game (see mgmt.RealNames). */
+    var nameGen: Boolean = false,
 ) {
     fun name() = handle.ifEmpty { "$first $last".trim() }
     fun fullName() = "$first $last".trim()

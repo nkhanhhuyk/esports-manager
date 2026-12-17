@@ -163,6 +163,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                 Gap(4)
                 KV("Legacy", "%.1f (titles %.1f · real career %.1f · years %.1f · peak %.1f)".format(lg.total, lg.achievements, lg.pastPts, lg.longevity, lg.peak))
                 if (s.past.isNotEmpty()) Muted("Titles before the save: " + if (s.realSrc == "compiled") "compiled from public records." else "Leaguepedia tournament rosters.", 10)
+                if (s.nameGen) Muted("Real name not in the data: ${s.fullName()} is a name made by the game.", 10)
             }
         }
         item {

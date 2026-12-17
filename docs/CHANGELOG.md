@@ -10,6 +10,32 @@ are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was te
 
 ## Not yet in a build
 
+17 Dec 2026 · **Real names for everyone real** (the owner: "some players dont have a real name? like its just their
+ign"): the rosters of past seasons and most MLBB, Dota 2 and VALORANT rosters list only handles, so those players and
+coaches showed their in-game name alone. Each now gets a name of their country made by the game, the same in every
+save (seeded by game and handle); the player's page says so (Data provenance: "Real name — not in the data: made by the
+game") and so does a coach's Honours card. A real name in the data always wins, a name you type in the database
+spreadsheet is yours, and faces stay as they were. Saves from before get the same names once, with an inbox note.
+
+## Build: 16 Dec 2026, fourth (commit `35efa83`): two editions
+
+The UI rebuild (UI3, by Codex) merged without rewriting its history (a fast-forward from `6ec44e4`) and built as two
+apps. Four APKs sent in the chat, all signed with the usual key (certificate SHA-256 checked on all four; the release
+APKs are not debuggable, the debug APKs are):
+
+* `esports-manager-native.apk` (release, 9.2 MB) and `esports-manager-native-debug.apk` (24.8 MB): application id
+  `dev.uem.em`, "Esports Manager", the original UI. Installs over the current app and keeps its saves.
+* `esports-manager-arena.apk` (release, 9.1 MB) and `esports-manager-arena-debug.apk` (21.1 MB): application id
+  `dev.uem.em.arena`, "Esports Manager Arena", the new UI. A separate app next to the original, with its own saves.
+
+Tests on `35efa83`: the screen tests (`ui.*` and `FaceLooksTest`, link checks on): original edition 42 of 42 passed;
+Arena 41 of 42. The one failure was the link audit's word list, not the app: the Arena home tip starts with "Tap", and a
+generated player in the test world is called "Tap". After the build "Tap" joined the audit's ordinary words, and so did
+weapon names and weapon classes ("Desert Eagle", "SSG 08", "SMG" on the Arena tier lists, which the next test world's
+handles and team names happened to match); the Arena link audit then passed. The full suite was not run for this build
+(a screen-only change); it runs before the next one. No GitHub release (this session type may not create one; the owner
+can add it by hand, `docs/BUILD_AND_TEST.md` → Releases).
+
 UI3 · Arena package and launcher identity added alongside the original. Arena adds a new navigation layout, career launcher, home dashboard, split detail pages, dark and light themes, controls and tables. Extended responsive layouts to player, staff and team directories, market, transfers, calendar, finances and live matches. Arena uses plain text for Settings help to avoid links to unrelated players. Adjusted the cover date, stat labels and live opening card after screenshot review. Fixed a JDK 17 face coordinate mismatch and scoped link checks for tournament formats and tier labels. Both editions passed 38 UI tests with link checks on `183901f`. Matched Arena’s Continue button and tip to the autosave and menu wording. All five Arena screenshot cases passed again on `2712402`. Pending Claude Code builds.
 
 ## Build: 16 Dec 2026, third (commit `e827e0f`)

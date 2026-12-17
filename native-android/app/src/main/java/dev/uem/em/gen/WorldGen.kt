@@ -506,6 +506,8 @@ object WorldGen {
                 p.realEst = est
                 applyFacts(p)
                 curate(b, p)
+                // No real name in the data: one of the player's country, marked as generated (the owner, 17 Dec 2026).
+                dev.uem.em.mgmt.RealNames.give(p)
                 b.ctx.handles.add(handle.lowercase())
                 taken.add("$titleId|${norm(handle)}")
                 // Signed with the academy's own stream (the world's stream is left as it was).
@@ -683,6 +685,8 @@ object WorldGen {
             p.realEst = est
             applyFacts(p)
             curate(b, p)
+            // No real name in the data: one of the player's country, marked as generated (the owner, 17 Dec 2026).
+            dev.uem.em.mgmt.RealNames.give(p)
             b.ctx.handles.add(p.handle.lowercase())
             sign(b, p, team)
         }
@@ -780,6 +784,8 @@ object WorldGen {
             p.realEst = listOfNotNull("free agent", "age", if (roleId == null) "role (game assignment)" else if (factRole != null && hp.title == "dota2") "role (from recent matches)" else null, if (hp.nat == null) "nationality" else null)
             applyFacts(p)
             curate(b, p)
+            // No real name in the data: one of the player's country, marked as generated (the owner, 17 Dec 2026).
+            dev.uem.em.mgmt.RealNames.give(p)
             if (team != null) p.career.add(CareerEntry(w.season - 1, w.day, team.id, "released"))
         }
     }
@@ -917,13 +923,15 @@ object WorldGen {
             val ca = clamp((avg[t.id] ?: 62.0) - 5 - 2.2 * since + pctx.rng.normal(0.0, 3.0), 30.0, 85.0)
             val p = PlayerGen.generate(pctx, t.id, roleId ?: pctx.rng.pick(t.lineup), nat, age, ca)
             p.handle = g.handle
-            // Real names only where the facts snapshot has them (the rosters list handles).
+            // Real names only where the facts snapshot has them (the rosters list handles); else RealNames gives one below.
             p.first = ""; p.last = ""
             p.real = true
             p.realSrc = "Past rosters: " + g.src.mapNotNull { sources.getOrNull(it) }.ifEmpty { listOf("real-data snapshot") }.joinToString(", ")
             p.realEst = listOfNotNull("free agent", "age", if (roleId == null) "role (game assignment)" else null, if (flag == null) "nationality" else null)
             applyFacts(p)
             curate(b, p)
+            // No real name in the data: one of the player's country, marked as generated (the owner, 17 Dec 2026).
+            dev.uem.em.mgmt.RealNames.give(p)
             if (team != null) p.career.add(CareerEntry(w.season - 1, w.day, team.id, "released"))
         }
     }

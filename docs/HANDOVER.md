@@ -39,17 +39,11 @@ The original edition still has the static help text issue in KNOWN_ISSUES.
 
 ## 3. Pending tasks, in priority order
 
-### UI3 · merge, test and deliver
+### UI3 · merge, test and deliver: done by Claude Code (17 Dec 2026)
 
-1. Read AGENTS, TASK_BOARD, KNOWN_ISSUES, BUILD_AND_TEST, DECISIONS and the session report.
-   Fetch origin and inspect changes to both branches. Check conflicts and merge the tip of
-   `origin/codex/ui3-arena` into the latest `claude/ultimate-esports-manager-et6ogw` without rewriting.
-2. Repeat both UI test runs in the session report. Run one Gradle process at a time.
-3. From `native-android` in Claude Code's original signing environment run
-   `./gradlew assembleRelease assembleArena`. The owner wants two optimised playable editions for
-   this comparison. Verify IDs and certificates and follow BUILD_AND_TEST → UI3 for filenames.
-   Deliver both, record the build and report any GitHub release limitation. Never ask for a signing key.
-4. Get owner feedback on both screens and orientations before choosing a UI. Preserve both editions.
+Merged by fast-forward to `35efa83` (no history rewritten), screen tests repeated (original 42/42; Arena 41/42, the
+link audit's word list, fixed), four APKs built, checked and sent (`docs/CHANGELOG.md`, build of 16 Dec, fourth).
+Still open: the owner compares both editions on the Find N5 and chooses; keep both until then.
 
 ### CX4 (P2, owner 16 Dec: "fix whatever issues as well"): the open problems in `docs/KNOWN_ISSUES.md`
 
@@ -85,16 +79,16 @@ The owner deferred press conferences and promises (`docs/ROADMAP.md` → Deferre
 
 The owner's standing request (16 Dec 2026, `CLAUDE.md`): Claude Code ends every reply and every push with a short
 list of features to build next and keeps this list current. They are suggestions, not approved work: build them only
-when the owner asks. Current list, most useful first:
+when the owner asks.
 
-1. **Early-game and objective stats (CF2)**: CS, gold and XP difference at 10 and 15 minutes, first blood / tower /
-   objective rates, kill participation and damage share on match, player and team pages, so the player sees who wins
-   lanes and how the new farm gaps build up.
-2. **League awards per split (CF1)**: All-Pro first / second / third teams, Rookie, Coach and Most Improved for every
-   league: more to win and more history on league and player pages.
-3. **Crest maker for club logos**: shapes, charges and monograms in the club's colours, editable like faces, so a club
-   can have a logo of its own (facesjs has no logo maker).
-4. **Faces through the years**: a player's or coach's face at each age on their page and in the Hall of Fame, now that
-   faces change with age.
-5. **Contract clauses (CF3)**: buyout clauses, signing and performance bonuses, for more ways to win or lose a
-   transfer.
+On 17 Dec 2026 the owner approved the previous five (early-game stats CF2, split awards CF1, a crest maker, faces
+through the years, contract clauses CF3); Claude Code is building them (`docs/TASK_BOARD.md`, 17 Dec batch). Current
+list, most useful first:
+
+1. **Opponent early-game scouting** in Prepare for Match: the opponent's first blood and first tower rates, gold lead
+   at 10 and 15 minutes and lanes won, from the new early-game numbers, so the player sees how a team starts games.
+2. **Player milestones**: career kills, games, titles and seasons (a 1,000th kill, a 100th game, a first title) with
+   news, social posts and a section on the player page.
+3. **Form chart**: a player's rating game by game this season, with wins and losses, on the player page.
+4. **Transfer-window planner** (Codex's idea, `docs/ROADMAP.md`): keep, promote or sign side by side before a window.
+5. **Academy class tracker** (Codex's idea): follow each year's academy intake through promotions, sales and titles.

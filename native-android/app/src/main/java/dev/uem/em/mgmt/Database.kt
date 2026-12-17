@@ -195,8 +195,8 @@ object Database {
         }
         val pl = p!!
         cell("handle").takeIf { it.isNotBlank() && it != pl.handle }?.let { pl.handle = it; changed = true }
-        cell("first name").takeIf { it != pl.first && cell("first name").isNotBlank() }?.let { pl.first = it; changed = true }
-        cell("last name").takeIf { it != pl.last && cell("last name").isNotBlank() }?.let { pl.last = it; changed = true }
+        cell("first name").takeIf { it != pl.first && cell("first name").isNotBlank() }?.let { pl.first = it; pl.nameGen = false; changed = true }
+        cell("last name").takeIf { it != pl.last && cell("last name").isNotBlank() }?.let { pl.last = it; pl.nameGen = false; changed = true }
         cell("nationality").uppercase().takeIf { it.isNotBlank() && it != pl.nat }?.let { if (it in GameData.countries) { pl.nat = it; changed = true } else r.errors.add("$where: unknown nationality '$it'") }
         // Second nationality: a code sets it, "-" removes it, an empty cell (or an older sheet) keeps it.
         cell("second nationality").uppercase().let { v -> if (v.isNotBlank() && v != pl.nat2) { if (v == "-") { if (pl.nat2.isNotEmpty()) { pl.nat2 = ""; changed = true } } else if (v in GameData.countries) { pl.nat2 = if (v == pl.nat) "" else v; changed = true } else r.errors.add("$where: unknown second nationality '$v'") } }
@@ -306,8 +306,8 @@ object Database {
         val s = (if (byKey) w.staff.firstOrNull { "${it.titleId}|${it.name()}" == cell("match key") } ?: w.staff.firstOrNull { "${it.titleId}|${it.first} ${it.last}" == cell("match key") } else cell("id").toIntOrNull()?.let { w.staff.getOrNull(it) })
             ?: run { if (!byKey) r.errors.add("$where: no staff member with id ${cell("id")}"); return }
         var ch = false
-        cell("first name").takeIf { it.isNotBlank() && it != s.first }?.let { s.first = it; ch = true }
-        cell("last name").takeIf { it.isNotBlank() && it != s.last }?.let { s.last = it; ch = true }
+        cell("first name").takeIf { it.isNotBlank() && it != s.first }?.let { s.first = it; s.nameGen = false; ch = true }
+        cell("last name").takeIf { it.isNotBlank() && it != s.last }?.let { s.last = it; s.nameGen = false; ch = true }
         cell("nationality").uppercase().takeIf { it.isNotBlank() && it != s.nat }?.let { if (it in GameData.countries) { s.nat = it; ch = true } else r.errors.add("$where: unknown nationality '$it'") }
         cell("date of birth").takeIf { it.isNotBlank() }?.let { v -> parseDate(v)?.let { d -> if (d != s.birth) { s.birth = d; ch = true } } ?: r.errors.add("$where: date '$v' is not YYYY-MM-DD") }
         cell("quality").toDoubleOrNull()?.let { v -> val c = clamp(v, 1.0, 99.0); if (c != s.quality) {
