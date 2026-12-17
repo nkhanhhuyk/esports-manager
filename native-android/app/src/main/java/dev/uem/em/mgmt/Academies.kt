@@ -147,8 +147,21 @@ object Academies {
     /** [prospectValue] as a club's scouts see it ([seenPa]). */
     fun seenValue(w: World, orgId: Int, p: Player, sd: Double = misread(w, orgId)) = 0.55 * seenPa(w, orgId, p, sd) + 0.45 * p.ca + ((p.soloMmr - 2300) / 60).coerceIn(-4.0, 8.0)
 
-    /** The level an academy of this club scouts for (its main team's strength, less a development gap). */
-    private fun level(w: World, academy: Team) = clamp((parent(w, academy)?.let { Lineups.strength(w, it) } ?: 60.0) - 13, 38.0, 68.0)
+    /** Fictional leagues draw new prospects from a regional pool. Winning a split does
+     * not give a club exclusive access to the most talented local rookies. Scouting
+     * quality, selection, development and the existing youth ceiling still matter. */
+    private fun level(w: World, academy: Team): Double {
+        val senior = parent(w, academy) ?: return 47.0
+        val club = Lineups.strength(w, senior)
+        val league = w.leagues.getOrNull(senior.leagueId)
+        if (league == null || league.real || league.tier != 1 || Market.frozen(w))
+            return clamp(club - 13, 38.0, 68.0)
+        val bar = seniorBar(w, senior)
+        // The regional bar measures weakest starters. Keep part of the club pull
+        // and narrow the gap between clubs without guaranteeing the weaker one a star.
+        val reference = if (bar < 99.0) 0.25 * club + 0.75 * (bar + 4) else club
+        return clamp(reference - 13, 38.0, 68.0)
+    }
 
     private val barCache = HashMap<String, Pair<Int, Double>>()
 
