@@ -1,7 +1,7 @@
 package dev.uem.em.ui
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
@@ -71,7 +71,8 @@ class NationalPagesTest {
         assertTrue("call-ups counted", rule.onAllNodes(hasText("named", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
 
         // The Roster tab: the Year list has every year; 2027's squad (packed) opens with its reasons.
-        rule.onAllNodes(hasText("Roster") and hasClickAction(), useUnmergedTree = true)[0].performClick()
+        // Both editions tag their tabs "tab:<name>" (in Arena the tab's box takes the click, not its text).
+        rule.onAllNodes(hasTestTag("tab:Roster"), useUnmergedTree = true)[0].performClick()
         rule.waitForIdle()
         assertTrue("the latest year is shown", shown("2032"))
         rule.onAllNodes(hasText("2032"), useUnmergedTree = true)[0].performClick()
