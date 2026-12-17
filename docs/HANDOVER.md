@@ -62,7 +62,8 @@ describes the look they want in their own message; ask them for references or sc
 ### CX4 (P2, after UI4 unless the owner reorders): the open problems in `docs/KNOWN_ISSUES.md`
 
 1. Academy players who outgrow their seniors between windows (the owner's own complaint; keep the frozen first
-   season, an owner preference).
+   season, an owner preference). New on 17 Dec: academy teams short at a position use the same unsigned stand-in for
+   most of a season instead of signing someone (the first row of `docs/KNOWN_ISSUES.md`).
 2. Medium rows: the MLBB mage APC meta; memory growth in long careers (the owner's rule: no deleting history, no larger
    heap, no hiding errors); league dynasties in fictional leagues; phone profiling (needs a performance log from the
    owner: ask them).
