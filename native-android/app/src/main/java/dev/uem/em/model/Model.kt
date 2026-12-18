@@ -689,6 +689,8 @@ class Competition(
      * deflated (empty: they are in those fields). About a tenth of their memory; read through [CompPacking].
      */
     var packed: ByteArray = ByteArray(0),
+    /** Append-only migration. Older events have no launch and receive no retroactive payment. */
+    var skinLine: ChampionshipLine? = null,
 ) {
     init { if (packed.isNotEmpty()) CompPacking.attach(this) }
 

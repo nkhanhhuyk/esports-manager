@@ -110,7 +110,7 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 | NF6 | Patch impact report | Codex | implemented, checks pending |
 | NF7 | Fearless pool planner | Codex | implemented, checks pending |
 | NF8 | Lane and shooter partnerships | Codex | implemented, checks pending |
-| NF9 | Championship skins | Codex | todo |
+| NF9 | Championship skins | Codex | implemented, checks pending |
 
 ## Backlog (asked for earlier, still open)
 

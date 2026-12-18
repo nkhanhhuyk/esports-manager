@@ -17,7 +17,8 @@ internal fun PatchImpactCard(vm: GameVm, w: World, teams: List<Team>) {
     val team = teams.getOrElse(index) { teams.first() }
     var back by rememberSaveable(team.id, w.patches.size) { mutableIntStateOf(0) }
     var expanded by rememberSaveable(team.id, back) { mutableStateOf(false) }
-    val data = report(vm, w, team.id to back) { PatchImpact.read(w, team, back) }
+    val reports = report(vm, w, team.id to back) { listOfNotNull(PatchImpact.read(w, team, back)) }
+    val data = reports?.firstOrNull()
     Card("Patch impact", right = { CardLink("Notes") { vm.go(Screen.Patches) } }) {
         if (teams.size > 1) Row(Modifier.horizontalScroll(rememberScrollState())) {
             teams.forEachIndexed { i, tm ->
@@ -26,7 +27,7 @@ internal fun PatchImpactCard(vm: GameVm, w: World, teams: List<Team>) {
             }
         }
         TeamLink(w, team.id, color = Ui.accent)
-        if (data == null) { Instructions("No patch report available yet."); return@Card }
+        if (data == null) { Instructions(if (reports == null) "Loading patch report…" else "No patch recorded for this game."); return@Card }
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             if (data.older) Pill("‹ Older") { back++ }
             if (back > 0) Pill("Newer ›") { back-- }

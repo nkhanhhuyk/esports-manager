@@ -250,6 +250,7 @@ private fun TeamStaff(vm: GameVm, w: World, team: Team) {
 
 @Composable
 private fun TeamHistory(vm: GameVm, w: World, team: Team) {
+    ChampionshipCard(vm, w, team = team.id)
     val rivals = dev.uem.em.mgmt.Deals.rivalsOf(w, team.id)
     if (rivals.isNotEmpty()) Card("Rivalries") {
         for ((rid, v) in rivals) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {

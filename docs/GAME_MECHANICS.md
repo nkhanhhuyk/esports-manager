@@ -102,3 +102,7 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 | Data sources | `DATA_SOURCES.md`, `native-android/docs/DATA_PROVENANCE.md` |
 | Phone performance | `native-android/docs/DEVICE_PROFILING.md` |
 | Database editor and spreadsheets | `native-android/docs/DATABASE_EDITOR.md` |
+
+## Championship merchandise
+
+Each official world championship releases one collection of skins for players with appearances for the champion, including substitutes. Select the strongest known hero or agent at release, or a weapon from the strongest proficiency class in CS2. A missing hero uses a crest design. All clubs follow the same rules. The simulated launch sells a single bundle per buyer, without extra revenue for more substitutions. Modelled uptake is 8% of core, 1% of casual, 2.5% of local and 4% of international fans, multiplied by the existing merchandise factor and capped at 250,000 bundles. The club receives three currency units per bundle and gains international fans equal to 4% of sales scaled by remaining market room. These are initial game balance assumptions. Historical winners receive no retroactive payments.

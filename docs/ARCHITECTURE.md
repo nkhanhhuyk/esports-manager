@@ -107,3 +107,7 @@ See [Build and test](BUILD_AND_TEST.md#ui3--compare-two-installs) for the APK ta
 
 Keep content, permissions and game actions shared across editions. Extend both slots in a page when needed.
 Use ID-based links for known entities. Check both editions with `UEM_LINKS=1` and the screen tests.
+
+## 18 Dec · Championship collections
+
+Competition.skinLine is an appended nullable protobuf field. Older saves migrate to null on decode. The launch runs only at the end of the official world championship. It never runs at load time or from a screen. A non-null line prevents repeat payment. Store only player IDs, release handles, targets and the sales outcome. No match history or pages are duplicated.
