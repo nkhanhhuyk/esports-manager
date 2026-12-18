@@ -2293,6 +2293,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 stat(h, CS, (if (t.id == "lol" || t.id == "dota2") 4.0 else 1.0) * csShow)
                 addXp(h, if (c.kind == "buff") 0.75 else 0.55)
                 if (c.kind == "buff") { h.asUntil = nowF + 90f; h.asPct = 0.1f }
+                if (rec != null && t.id == "mlbb") ev(Ev(now,"camp",side,h.pc.p.id,x=if(c.team==1-side) 1 else 0))
                 campNext[h.camp] = now + R.campRespawn
                 h.camp = -1
             }

@@ -124,6 +124,8 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 
 - Memory · Replace per-player hash maps with immutable links between cached rating rows. Historical data and the heap limit stay unchanged. Index comparison and invalidation checks pending.
 
+- Game analysis · Career centre now breaks down retained box scores and replay events by title. New MLBB replays append camp clears. Dota recovery uses recorded earned gold and CS2 uses the game rating. Older replays have no camp data. At f8af272 Original passed 4/4 in BidRaceTest, CareerBookTest, TransferTermsTest and SaveFormatTest. Title checks pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

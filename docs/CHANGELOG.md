@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- Game analysis · Career centre now breaks down retained box scores and replay events by title. New MLBB replays append camp clears. Dota recovery uses recorded earned gold and CS2 uses the game rating. Older replays have no camp data. At f8af272 Original passed 4/4 in BidRaceTest, CareerBookTest, TransferTermsTest and SaveFormatTest. Title checks pending.
+
 - Memory · Replace per-player hash maps with immutable links between cached rating rows. Historical data and the heap limit stay unchanged. Index comparison and invalidation checks pending.
 
 - NF28–31 · Ownership groups preserve team identities. Competing sponsor proposals, coach strengths, two weeks of international practice and amateur host grants. Owner roles gate decisions. Checks pending. Earlier NF10 BidRaceTest, DealsTest and ContractClausesTest passed 7/7 Original at 46357c9.

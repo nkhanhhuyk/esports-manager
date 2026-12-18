@@ -17,6 +17,7 @@ internal val topics = linkedMapOf(
     "Transfer grades" to "Arrival season and the next. Prior season versus destination, current primary role. Grades combine rating above role average, appearances, titles and value versus fee. Five games minimum.",
     "Roster eras" to "Retained games through the selected year. First and last appearances can include gaps. Three closing lineups earn dynasty status.",
     "Coefficients" to "Annual international placement scores through this year. Main events weighted 0.7, 1 and 1.4 like format reviews. The league link opens its latest completed event.",
+    "Game analysis" to "Retained games in the selected season. Round events, position samples and objective timings need replays. Missing metrics mean no usable samples.",
     "Big games" to "Average rating and sample sizes from retained games this year. Categories overlap. Facing exit means a loss would eliminate the team.",
     "Finals" to "Team conversion in completed bracket finals through this year.",
     "Upsets" to "Lowest pre-match Elo expectations first. Top 200 under 40% through this year. Only newly simulated matches store these odds.",
@@ -60,6 +61,14 @@ internal fun CareerCentre(vm: GameVm,w: World) {
             }
             if(topic=="Qualification") Tabs(listOf("Baseline","Win","Lose"),scenario) { scenario=it }
             Instructions(topics.getValue(topic))
+            if(topic=="Game analysis") Instructions(when(title) {
+                "lol" -> "Side choice and champion wins. Swaps require reversed top and carry lanes in most paired samples from 1–4 minutes."
+                "mlbb" -> "Lord conversion measures game wins after taking Lord. Enemy camp clear tracking starts with new replays."
+                "hok" -> "Rotations count lane changes from minutes 1–8. Presence measures time near lane paths while alive."
+                "wildrift" -> "Lead at five and objective replies within 45 seconds."
+                "dota2" -> "Versatility, Roshan and buyback survival. Recovery uses earned gold as a proxy for net worth."
+                else -> "Clutches ranked by count. Map and composition figures show game wins. Five-second trades need timed replays. Uses the game's own rating."
+            })
         } }
     }) {
         if(topic=="Club projects") item { Projects(vm,w,title) }
