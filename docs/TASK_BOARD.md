@@ -144,6 +144,8 @@ Codex on `codex/next-features`. Shared by Original and Arena. See [mechanics](GA
 
 Code b1e2ce5 pushed. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and the failed NationalPagesTest passed unchanged in isolation. Both link audits were clean. Engine checks in progress. HeapSoakTest passed 720 days at 448 MB, ending at 208 MB live. NF26 and NF27 excluded.
 
+- Original ContractClausesTest.releaseClausesAreHonoured failed at b1e2ce5. Publish vacancy news before the completed transfer so the release clause stays the headline. Checks pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

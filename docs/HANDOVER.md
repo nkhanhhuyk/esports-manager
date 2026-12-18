@@ -7,6 +7,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code b1e2ce5 pu
 
 ## 1. Changes in both editions
 
+- Original ContractClausesTest.releaseClausesAreHonoured failed at b1e2ce5. Publish vacancy news before the completed transfer so the release clause stays the headline. Checks pending.
+
 - **Transfer windows**. Competing bids, deadlines, improved offers and potential replacements in Market. Sellers can trade part of a fee for resale rights, a buyback or a title bonus. Loan hosts can exercise a purchase option.
 - **More → World → Career centre**. Track academy classes, qualification scenarios, transfer grades, roster eras and career turns. Plan successors. Check international coefficients, rivalries, championship collections, finals, Golden Roads, big games, upsets, predictions and Elo histories.
 - **Club projects**. Choose investment, shared ownership, takeover and international practice. Amateur hosts receive a grant and extra practice. AI clubs also fund camps. Sponsors can select a rival and head coaches have specialities.

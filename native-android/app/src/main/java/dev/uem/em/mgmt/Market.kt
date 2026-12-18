@@ -276,14 +276,15 @@ object Market {
         if (agreed.signing > 0) Economy.ledger(w, w.orgs[buyer.orgId], "signing", -agreed.signing, "Signing bonus: ${p.handle}")
         p.career.add(CareerEntry(w.season, w.day, buyer.id, "transferred"))
         w.transfers.add(Transfer(w.day, w.season, p.id, seller?.id ?: -1, buyer.id, fee, "transfer"))
-        if (viaClause) w.news.add(News(w.day, "${buyer.name} trigger ${p.handle}'s release clause", "${buyer.name} pay ${p.handle}'s ${formatMoney(fee)} release clause${seller?.let { ": ${it.name} could not refuse" } ?: ""}.", listOfNotNull(buyer.id, seller?.id)))
-        else w.news.add(News(w.day, "${p.handle} moves to ${buyer.name}", "${buyer.name} sign ${p.handle}${seller?.let { " from ${it.name}" } ?: ""} for ${formatMoney(fee)}.", listOfNotNull(buyer.id, seller?.id)))
         if (seller != null && w.isUserTeam(seller.id)) seller.manualLineup = false
         if(seller!=null && !w.isUserTeam(seller.id) && seller.parentId<0 && seller.kind.isEmpty() &&
             seller.roster.none { w.players[it].mainRole==p.mainRole }) {
             val reserve=Academies.of(w,seller)?.roster?.any { w.players[it].mainRole==p.mainRole }==true
-            w.news.add(News(w.day,"Opening after a sale",if(reserve) "An academy promotion could fill the vacancy." else "Recruitment is looking for cover.",listOf(seller.id)))
+            w.news.add(News(w.day,"Opening at ${seller.name}",if(reserve) "An academy promotion could fill the vacancy." else "Recruitment is looking for cover.",listOf(seller.id)))
         }
+        // Keep the completed transfer as the headline, including release clauses.
+        if (viaClause) w.news.add(News(w.day, "${buyer.name} trigger ${p.handle}'s release clause", "${buyer.name} pay ${p.handle}'s ${formatMoney(fee)} release clause${seller?.let { ": ${it.name} could not refuse" } ?: ""}.", listOfNotNull(buyer.id, seller?.id)))
+        else w.news.add(News(w.day, "${p.handle} moves to ${buyer.name}", "${buyer.name} sign ${p.handle}${seller?.let { " from ${it.name}" } ?: ""} for ${formatMoney(fee)}.", listOfNotNull(buyer.id, seller?.id)))
     }
 
     /**
