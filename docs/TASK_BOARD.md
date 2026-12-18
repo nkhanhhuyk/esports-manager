@@ -103,6 +103,15 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 | NF4 | Form chart: this season's rating game by game on the player page | P2 | — | OpenAI Codex | done (both editions verified, awaiting merge) | this season's box scores (`GameRecord.lines[].rating`, weekly pages, `BoxRetention`), read off the main thread |
 | NF5 | Transfer-window planner: keep, promote or sign side by side by position | P2 | — | OpenAI Codex | done (both editions verified, awaiting merge) | `docs/ROADMAP.md`; chemistry, import limits, salary cap, contract ends, release clauses (`mgmt/Clauses.kt`), cash forecast; a preview never bids or changes anything |
 
+## 18 Dec · Owner approved all four follow-ups
+
+| ID | Task | Agent | Status |
+| --- | --- | --- | --- |
+| NF6 | Patch impact report | Codex | implemented, checks pending |
+| NF7 | Fearless pool planner | Codex | todo |
+| NF8 | Lane and shooter partnerships | Codex | todo |
+| NF9 | Championship skins | Codex | todo |
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

@@ -5,6 +5,8 @@ ideas nobody has approved. Task IDs match `docs/TASK_BOARD.md`.
 
 ## Approved (asked for by the owner), in order
 
+18 Dec priority before further CX4 work — patch impact, Fearless planning, partnership statistics and championship skins (NF6–NF9).
+
 Everything asked for up to 17 Dec 2026 is done: the 16 Dec handover (UI3, CX1, CX2, faces), the 17 Dec batch (CF1–CF5,
 NM1, CX5, WS1, CT1, LK1) and the evening batch (UI4 by Codex, merged and built; SR1, NS1, NP1, SI1, RD1). See
 `docs/TASK_BOARD.md` and `docs/CHANGELOG.md`. NF1–NF5 below are implemented on codex/next-features and await integration. CX4 remains open.

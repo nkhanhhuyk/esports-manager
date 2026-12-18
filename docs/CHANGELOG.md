@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- **NF6 Patch impact report**. Home and Club desk compare current squads against their next opponents across patches. Top five picks, two shooter weapon classes and role shifts use stored patch changes.
+
 - **Region standings** under More → World. Compare the last two seasons of international results, strength, prestige, event places and earned Worlds bonuses. The review shows possible moves, without guaranteeing a change.
 - **Prepare for Match** compares MOBA firsts and lane gold, CS and leads at both marks. Running team totals survive box-score retention. Lane observations require retained games.
 - **Milestones** on player pages, news and Chirp. Count games, wins, kills, titles and seasons including five at one club. Only appearances recorded in the save count. Earlier biographical honours stay separate.

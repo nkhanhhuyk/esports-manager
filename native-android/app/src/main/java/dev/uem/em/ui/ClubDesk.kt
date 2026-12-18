@@ -76,6 +76,7 @@ internal fun ClubDesk(vm: GameVm, w: World, teams: List<Team>,
         item("resume") { ResumeLiveCard(vm,w) }
         item("fixture") { MatchTicket(vm,w) }
         item("shortcuts") { QuickActions(vm,w) }
+        item("impact") { PatchImpactCard(vm, w, teams) }
     }
     val matches:LazyListScope.()->Unit={
         item("upcoming") { calendar() }

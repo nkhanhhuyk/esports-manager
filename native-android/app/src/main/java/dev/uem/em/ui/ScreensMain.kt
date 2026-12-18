@@ -697,6 +697,7 @@ fun HomeScreen(vm: GameVm, w: World) {
         item(key = "next", span = panel) { NextMatchHero(vm, w) }
         item(key = "actions", span = panel) { QuickActions(vm, w) }
         item(key = "tiles", span = panel) { tilesBlock() }
+        item(key = "impact") { PatchImpactCard(vm, w, teams) }
         if (arena) item(key = "tips") { TipCard(vm, w) }
         item(key = "road") { roadBlock() }
         item(key = "upcoming") { upcomingBlock() }

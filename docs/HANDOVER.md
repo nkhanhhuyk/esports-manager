@@ -7,6 +7,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code 57115f2 pu
 
 ## 1. Changes in both editions
 
+- **NF6 Patch impact report**. Home and Club desk compare current squads against their next opponents across patches. Top five picks, two shooter weapon classes and role shifts use stored patch changes.
+
 - **Region standings** under More → World. Compare the last two seasons of international results, strength, prestige, event places and earned Worlds bonuses. The review shows possible moves, without guaranteeing a change.
 - **Prepare for Match** compares MOBA firsts and lane gold, CS and leads at both marks. Running team totals survive box-score retention. Lane observations require retained games.
 - **Milestones** on player pages, news and Chirp. Count games, wins, kills, titles and seasons including five at one club. Only appearances recorded in the save count. Earlier biographical honours stay separate.
@@ -44,19 +46,6 @@ See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSU
 
 Fetch origin, inspect working status, open PRs and both tips, then read AGENTS.md, TASK_BOARD, KNOWN_ISSUES, BUILD_AND_TEST and the session report. From native-android use JDK 21 and ANDROID_HOME, one Gradle task at a time. Run both unit-test variants with UEM_LINKS=1 and filters for dev.uem.em.ui.* and dev.uem.em.FaceLooksTest. Complete the full Original suite. Check integration conflicts and merge normally into Claude's branch. Claude Code builds and signs both editions per AGENTS.md §8.
 
-## Suggested next features
+## 5. New batch
 
-The owner's standing request (16 Dec 2026, `CLAUDE.md`): Claude Code ends every reply and every push with a short
-list of features to build next, and keeps this list current. They are suggestions, not approved work: build them
-only when the owner asks. On 17 Dec the owner gave the five suggestions of that day to Codex (NF1–NF5, above).
-These come after them, most useful first:
-
-1. **Patch impact report**: after each patch, a card on the home screen (the club desk in Arena) showing which of
-   your players' best heroes or agents were buffed or nerfed and how the role metas moved, with the same for your
-   next opponent.
-2. **Fearless pool planner** in Prepare for Match: each player's hero pool depth for a Fearless series, the heroes
-   already used, and a warning before the late games of a Bo5.
-3. **Lane-partner statistics**: duos (bot lane, jungle and mid, and shooter pairs) with games together, win rate and
-   KDA together, on the team page's Statistics tab.
-4. **Championship skins**: world champions get a skin line named after their players. Fans buy it, which brings the
-   club income and fans, and it shows on the player and team pages.
+The owner approved NF6–NF9 on 18 Dec. These take priority over the remaining CX4 work. See the task board for progress.
