@@ -1,6 +1,6 @@
 # Handover
 
-OpenAI Codex → Claude Code · 18 Dec 2026 06:30 UTC
+OpenAI Codex → Claude Code · 18 Dec 2026 06:41 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
 Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code 57115f2 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
@@ -26,6 +26,8 @@ See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSU
 - Original passed 4/4 targeted CompactTest checks including the new partial-range byte and live-stat test.
 
 - Original DayPhaseProbeTest passed over 400 days. Season close had 274 steps, 2407 ms on the main thread, longest 179 ms (season end: awards). Whole probe processor time 776.0 s over 400.2 s. Machine speed varied between probes.
+
+- Original passed 58/58 in ui.* and FaceLooksTest with UEM_LINKS=1. Zero untappable names and zero squeezed labels.
 
 ## 3. Priorities
 
