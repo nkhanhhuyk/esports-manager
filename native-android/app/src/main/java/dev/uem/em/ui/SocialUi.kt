@@ -141,7 +141,7 @@ private fun Comments(w: World, list: List<Social.Comment>, unit: String, depth: 
 private fun commentCount(list: List<Social.Comment>): Int = list.sumOf { 1 + commentCount(it.replies) }
 
 @Composable
-private fun TransferRumour(w: World, p: Social.Post) {
+internal fun TransferRumour(w: World, p: Social.Post) {
     Text("Transfer rumour", color = Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     PlayerLink(w, p.players.first(), color = Ui.accent)
     TeamLink(w, p.teams.first(), label = "From · " + w.teams[p.teams.first()].name, color = Ui.accent)

@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- Squad → Lineup shows the captain and shotcaller. Auto handles absences. Captains help morale in losing weeks and shotcallers influence coordinated play. Saved choices default to Auto. Regression checks in progress.
+
 - Position changes take four available training weeks, preserve the old role as secondary and appear on Career. AI teams can retrain spare players after season close. Unsigned veterans can retire, take a season off, stream or join existing staff pathways. Some veterans accept rotation roles. Checks pending.
 
 - Chirp and Agora show transfer rumours from real openings and live bids. The Ambitions panel shows a preferred region, career priority, favourite club and familiar teammate. These modestly affect existing fit factors. No new save fields. Verification pending.

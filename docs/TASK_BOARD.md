@@ -150,6 +150,8 @@ Code b1e2ce5 pushed. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and th
 
 - Position changes take four available training weeks, preserve the old role as secondary and appear on Career. AI teams can retrain spare players after season close. Unsigned veterans can retire, take a season off, stream or join existing staff pathways. Some veterans accept rotation roles. Checks pending.
 
+- Squad → Lineup shows the captain and shotcaller. Auto handles absences. Captains help morale in losing weeks and shotcallers influence coordinated play. Saved choices default to Auto. Regression checks in progress.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

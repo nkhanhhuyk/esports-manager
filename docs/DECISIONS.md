@@ -91,3 +91,7 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
 The owner wants two apps installed together. Use Android build types for Arena and Arena Debug with an ID
 suffix and a compile-time interface switch. This keeps the original Gradle tasks stable and avoids duplicating
 the simulation or migrating saves. Claude Code signs and delivers the two playable editions.
+
+## 18 Dec · Ease of play
+
+Owner wants quick decisions with automatic defaults. Keep rumours in social media. No player agents, relationship system or language mechanic. NF34 was not requested. Personal preferences should be useful at a glance. The coach picks leaders unless the user chooses to intervene. Training and veteran decisions require no blocking pages.

@@ -127,3 +127,5 @@ CareerEntry.intakePotential decodes to zero for past admissions. New academy ent
 ## Position changes and veteran decisions
 
 Player.path is appended and nullable. An absent value on older saves decodes to null. Allocate only for training or a career decision. Preserve prior retirements, history and contract records. The new path stores role changes separately to keep the employment timeline intact. Only explicit one-season breaks recorded by this version can return automatically.
+
+Team.captain and Team.caller append two optional IDs. Old saves default to −1 (automatic). The saved preference never edits a lineup. Match contexts resolve the caller from the actual lineup, including substitutions. Pick calculations are read-only and draw no random numbers.

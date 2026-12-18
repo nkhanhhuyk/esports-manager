@@ -10,6 +10,7 @@ import dev.uem.em.titles.Catalogue
 
 @Composable
 internal fun RoleTraining(vm: GameVm, w: World, p: Player) {
+    @Suppress("UNUSED_EXPRESSION") vm.version
     if (!w.isUserTeam(p.teamId) || p.retired || p.loanFrom >= 0 || p.callUpFrom >= 0 || !Roles.can(w,"tactics")) return
     val t = Catalogue.get(p.titleId)
     val plan = p.path
@@ -30,7 +31,7 @@ internal fun RoleTraining(vm: GameVm, w: World, p: Player) {
         Pill("Start training") {
             if (CareerChoices.train(w,p,target)) { choosing=false; vm.edit() }
         }
-        Ghost("Cancel") { choosing=false }
+        Pill("Cancel") { choosing=false }
     }
 }
 

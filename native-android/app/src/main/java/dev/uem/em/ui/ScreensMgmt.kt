@@ -85,6 +85,7 @@ fun SquadScreen(vm: GameVm, w: World) {
         item { AcademyCard(vm, w, team) }
     }) {
         item { Tabs(SQUAD_TABS, tab) { tab = it } }
+        if (tab == 0) item { Leaders(vm,w,team) }
         item {
             val coach = Roles.can(w, "tactics")
             if (!coach && (tab == 1 || tab == 2)) Card { Muted(Roles.denyReason(w, "tactics") + " You can see the plan but not change it.", 12) }

@@ -446,6 +446,8 @@ class Team(
     var country: String = "",
     var campHost: Int = -1,
     var campUntil: Int = -1,
+    var captain: Int = -1,
+    var caller: Int = -1,
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */

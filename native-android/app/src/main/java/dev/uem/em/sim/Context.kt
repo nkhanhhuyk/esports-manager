@@ -131,7 +131,7 @@ object TeamContexts {
         val whole = staff * mood * day
         for (pc in players) for (i in pc.phase.indices) pc.phase[i] *= whole
         val coach = 1 + (team.scrims.coerceIn(0, 6) - 2) * 0.002
-        val chem = dev.uem.em.mgmt.Morale.chemFactor(chemistry)
+        val chem = dev.uem.em.mgmt.Morale.chemFactor(chemistry) * dev.uem.em.mgmt.Leadership.coordination(w,team,lineup)
         val meta = 0.97 + 0.04 * (team.metaAdapt / 100)
         val form = if (rng != null) 1 + rng.normal(0.0, TEAM_FORM_SD) else 1.0
         val n = Phase.entries.size
