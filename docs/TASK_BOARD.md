@@ -1,6 +1,6 @@
 # Task board
 
-CX4 · Measured the first balance pass. Testing quick creep score by gold gap, late LoL pushes and a smaller Wild Rift tower weight. See the 18 Dec session report.
+CX4 · Quick farm in close games now −2 to +5%. Corrected the speed test to include simulation. Testing LoL team form. See the 18 Dec session report.
 
 Status values: `todo`, `in progress`, `done`, `blocked`, `parked`. Priority: P1 (do next) … P3. "Agent" is who
 holds the task now; free tasks say `—`. Update this file when a task changes state (AGENTS.md §4).

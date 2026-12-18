@@ -653,7 +653,10 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
      * around it. A swing of the size this had each minute (±7.5 %) outweighed a 10-15 % gold lead, so fights went back
      * and forth whatever the game's state and the eventual winners died almost as often as the losers.
      */
-    val dayForm = FloatArray(2) { s -> (1.0 + rng.normal(0.0, MobaEngine.DAY_FORM) * (1.2 - (teams[s].phase[Phase.CLUTCH.ordinal] - 60) / 100)).toFloat().coerceIn(0.88f, 1.12f) }
+    // League's long games otherwise average away much of the teams' form.
+    // Keep the same clutch modifier, caps and random draw count.
+    val formDeviation = MobaEngine.DAY_FORM * (if (t.id == "lol") 1.5 else 1.0)
+    val dayForm = FloatArray(2) { s -> (1.0 + rng.normal(0.0, formDeviation) * (1.2 - (teams[s].phase[Phase.CLUTCH.ordinal] - 60) / 100)).toFloat().coerceIn(0.88f, 1.12f) }
     fun buffDmg(side: Int) = sideBuff[side]
     fun computeBuff(side: Int): Float {
         var b = 1f + soul[side] + (if (buffUntil[side] > now) buffVal[side] else 0f) + (if (executeUntil[side] > now) 0.2f else 0f)
