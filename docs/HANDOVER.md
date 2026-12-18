@@ -1,9 +1,9 @@
 # Handover
 
-OpenAI Codex → Claude Code · 18 Dec 2026 06:58 UTC
+OpenAI Codex → Claude Code · 18 Dec 2026 11:31 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
-Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code 57115f2 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
+Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code e0f31f5 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
 
 ## 1. Changes in both editions
 
@@ -29,7 +29,13 @@ The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm
 
 See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSUES.md). Original and Arena passed 64 tests each early on. Later Original passed 13 focused and 14 engine checks. Arena 49faad7 passed 120/121. The timing test failed, was corrected and passed in Original. Both editions passed 82/82 focused checks at b1c0159. Both link audits clean. Season-line packing now yields between 800-player batches. The wider suite remains incomplete after interruptions. The full suite on ce534de was interrupted. No release, APK, emulator or device testing by Codex. Only Claude Code has the installed signing key.
 
-### Latest code 57115f2
+### Club reports at e0f31f5
+
+Original and Arena each passed 65/65, zero skipped, at e0f31f5. The four feature classes ran alongside ui.* (including ClubReportsTest), FaceLooksTest and SaveFormatTest with UEM_LINKS=1. Both audits reported zero names without a tap target and zero squeezed labels.
+
+See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their shared UI cards. Competition.skinLine is optional. Older saves have no collection for past events and receive no retroactive payment. Skins are collectible merchandise with club colours and existing portraits or weapon art. They do not alter gameplay or match rendering.
+
+### Earlier code 57115f2
 
 - Original passed 4/4 targeted CompactTest checks including the new partial-range byte and live-stat test.
 
@@ -54,4 +60,4 @@ Fetch origin, inspect working status, open PRs and both tips, then read AGENTS.m
 
 ## 5. New batch
 
-The owner approved NF6–NF9 on 18 Dec. These take priority over the remaining CX4 work. See the task board for progress.
+The owner approved NF6–NF9 on 18 Dec. All four are implemented and checked in both editions. Claude Code should integrate the full branch, verify and sign both editions before resuming CX4.

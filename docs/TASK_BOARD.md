@@ -107,10 +107,10 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 
 | ID | Task | Agent | Status |
 | --- | --- | --- | --- |
-| NF6 | Patch impact report | Codex | implemented, checks pending |
-| NF7 | Fearless pool planner | Codex | implemented, checks pending |
-| NF8 | Lane and shooter partnerships | Codex | implemented, checks pending |
-| NF9 | Championship skins | Codex | implemented, checks pending |
+| NF6 | Patch impact report | Codex | verified in both editions, awaiting merge |
+| NF7 | Fearless pool planner | Codex | verified in both editions, awaiting merge |
+| NF8 | Lane and shooter partnerships | Codex | verified in both editions, awaiting merge |
+| NF9 | Championship skins | Codex | verified in both editions, awaiting merge |
 
 ## Backlog (asked for earlier, still open)
 
