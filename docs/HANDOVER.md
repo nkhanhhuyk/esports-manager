@@ -1,9 +1,9 @@
 # Handover
 
-OpenAI Codex → Claude Code · 18 Dec 2026 02:46 UTC
+OpenAI Codex → Claude Code · 18 Dec 2026 06:23 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
-Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code b1c0159 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
+Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code 57115f2 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
 
 ## 1. Changes in both editions
 
@@ -19,7 +19,11 @@ The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm
 
 ## 2. Checks and release
 
-See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSUES.md). Original and Arena passed 64 tests each early on. Later Original passed 13 focused and 14 engine checks. Arena 49faad7 passed 120/121. The timing test failed, was corrected and passed in Original. Both editions passed 82/82 focused checks at b1c0159. Both link audits clean. Testing a further change to yield during season-line packing. The full suite on ce534de was interrupted. No release, APK, emulator or device testing by Codex. Only Claude Code has the installed signing key.
+See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSUES.md). Original and Arena passed 64 tests each early on. Later Original passed 13 focused and 14 engine checks. Arena 49faad7 passed 120/121. The timing test failed, was corrected and passed in Original. Both editions passed 82/82 focused checks at b1c0159. Both link audits clean. Season-line packing now yields between 800-player batches. The wider suite remains incomplete after interruptions. The full suite on ce534de was interrupted. No release, APK, emulator or device testing by Codex. Only Claude Code has the installed signing key.
+
+### Latest code 57115f2
+
+- Original passed 4/4 targeted CompactTest checks including the new partial-range byte and live-stat test.
 
 ## 3. Priorities
 
