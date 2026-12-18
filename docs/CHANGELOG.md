@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+CX4 · Measured the first balance pass. Testing quick creep score by gold gap, late LoL pushes and a smaller Wild Rift tower weight. See the 18 Dec session report.
+
 - CX4 · Use focusable scrolling menus for searchable selectors and the schedule picker. Removed the test-only dropdown fallback and added a real search and select test.
 
 - CX4 · FeaturesTest now compares match-phase nanoseconds for identical 60-day schedules with the same strict 75% limit.

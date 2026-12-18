@@ -46,7 +46,7 @@ object QuickSim {
     /**
      * Creep score and gold per minute for one side, by how one-sided the game was (December 2026): the full engines'
      * winners out-farm the losers little in close games and by far in stomps, since the team behind gives up last hits to
-     * the side that controls the map (MobaEngine.MAP_PRESSURE). [lead]: the winners' kill share against the usual one
+     * the side that controls the map (MobaEngine.MAP_PRESSURE). [lead]: relative lead in kills for gold, or in gold for creep score
      * (0: even kills, 1: as one-sided as most games, 2: twice as much). The two sides' total stays the tables'.
      */
     fun farmRate(r: QuickTables.Rate, winner: Boolean, lead: Double): Double {
@@ -161,7 +161,7 @@ object QuickSim {
                 // Small leads leave both teams free to farm. Once one side controls
                 // the map, its opponents lose access to waves much more quickly.
                 val rate = when (key) {
-                    "cs" -> farmRate(r, side == winner, clamp((lead - 0.55) / 0.45, 0.0, 2.5))
+                    "cs" -> farmRate(r, side == winner, 0.0)
                     "gold" -> farmRate(r, side == winner, lead)
                     else -> if (side == winner) r.win else r.lose
                 }
@@ -169,6 +169,22 @@ object QuickSim {
                 val v = if (mean < 4) poisson(mean, rng).toDouble() else mean * lognormal(minOf(r.cv, 1.5), rng)
                 book.add(pc.p.id, i, v)
                 if (i == OBJ) objCount[side] += v.roundToInt()
+            }
+        }
+        // Split access to waves by simulated economy. The closest third of quick
+        // games have about a 20% gold gap, the middle third about 46%. Keep each
+        // player's individual roll above, without another draw or a forced lane win.
+        if (tabled && CS >= 0 && GOLD >= 0) {
+            fun economy(side: Int) = teams[side].players.sumOf { book.value(it.p.id, GOLD) }
+            val gap = economy(winner) / maxOf(1.0, economy(1 - winner)) - 1.0
+            val pressure = clamp((gap - 0.24) / 0.22, 0.0, 2.5)
+            for (side in 0..1) for (pc in teams[side].players) {
+                val rate = tab!!.roles.getValue(pc.roleId).stats["cs"] ?: continue
+                val base = farmRate(rate, side == winner, 0.0)
+                if (base > 0) {
+                    val factor = farmRate(rate, side == winner, pressure) / base
+                    book.add(pc.p.id, CS, book.value(pc.p.id, CS) * (factor - 1.0))
+                }
             }
         }
         if (!tabled) for (side in 0..1) for (pc in teams[side].players) {

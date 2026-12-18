@@ -107,7 +107,7 @@ object MobaEngine {
      * and most one-sided thirds stayed about +10% and +30%. Wild Rift's last few percent are the waves the losers clear
      * in their own half while the winners take objectives, as in real close games.
      */
-    val TOWER_BY_TITLE = mapOf("hok" to 0.16f, "wildrift" to 0.26f)
+    val TOWER_BY_TITLE = mapOf("hok" to 0.16f, "wildrift" to 0.16f)
     fun towerWeight(titleId: String) = if (MAP_TOWER >= 0f) MAP_TOWER else TOWER_BY_TITLE[titleId] ?: 0f
     /** Wave catching (the team ahead): also while the team takes an objective, not only while it sieges. */
     @JvmField var CATCH_OBJ = System.getenv("UEM_CATCH_OBJ") != "0"
@@ -1808,9 +1808,13 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             if (old == 1) siegeSecs[side] += 4
             if (MobaEngine.PUSH_REST > 0 && siegeSecs[side] >= 60 && !forced) { restUntil[side] = now + MobaEngine.PUSH_REST; siegeSecs[side] = 0 }
             val resting = now < restUntil[side] && !forced && ratio < 1.3f
+            // In League, use a late two-player advantage to end instead of
+            // detouring to a neutral objective. Still defend and check respawns.
+            val closeOut = t.id == "lol" && m >= 25 && alive >= 3 && ratio > 1.1 &&
+                alive >= soonAlive(1 - side, RESPAWN_WATCH) + 2
             if (threatened >= 0 && m > 2.5 && ratio > 0.45) { plan[side] = 3; planLane[side] = threatened }
-            else if (enemyThere && alive >= 3 && ratio > 0.8 - macro * 0.03 && (m >= cfg.laneEnd * 0.4) && contestRather(side, enemyObj!!, bestObj)) { plan[side] = 2; planObj[side] = enemyObj.k }
-            else if (bestObj >= 0 && bestVal > 0.85 - macro * 0.06 && alive >= 3 && (m >= cfg.laneEnd * 0.4)) { plan[side] = 2; planObj[side] = bestObj }
+            else if (!closeOut && enemyThere && alive >= 3 && ratio > 0.8 - macro * 0.03 && (m >= cfg.laneEnd * 0.4) && contestRather(side, enemyObj!!, bestObj)) { plan[side] = 2; planObj[side] = enemyObj.k }
+            else if (!closeOut && bestObj >= 0 && bestVal > 0.85 - macro * 0.06 && alive >= 3 && (m >= cfg.laneEnd * 0.4)) { plan[side] = 2; planObj[side] = bestObj }
             else if (m >= cfg.laneEnd && alive >= 3 && !resting && (ratio > 1.0 + MobaEngine.GROUP_EDGE - macro * 0.03 || forced)) {
                 // Group and push: keep the lane until its front structure falls (or a minute passes).
                 val cur = planLane[side]
