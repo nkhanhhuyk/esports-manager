@@ -112,6 +112,8 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 | NF8 | Lane and shooter partnerships | Codex | verified in both editions, awaiting merge |
 | NF9 | Championship skins | Codex | verified in both editions, awaiting merge |
 
+- NF10 · Market has a bid feed, deadlines, raise controls, projected replacements and delayed AI sales. Rebuilding clubs give younger targets extra weight. Old offers keep their kinds. Checks pending. Owner also requested NF11–25, NF28–31 including amateurs, title-specific stats, long-career features and memory work. NF26 and NF27 excluded.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

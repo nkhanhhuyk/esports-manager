@@ -314,6 +314,7 @@ fun MarketScreen(vm: GameVm, w: World) {
     var staffStatus by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var staffQ by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     Workspace(vm, "Recruitment", "Market desk", listOf(Screen.Players, Screen.Transfers), .40f, summary = controls@{
+        item { RaceFeed(vm,w) }
         item { CardLink("Transfer planner") { vm.go(Screen.Planner) } }
         item { Tabs(listOf("Players", "Staff"), mode) { mode = it; MarketMode.mode = it } }
         if (mode == 1) {
@@ -414,6 +415,8 @@ private fun OffersList(vm: GameVm, w: World) {
                         Ghost("Accept", Ui.win) { vm.toast = Market.answerBid(w, o, true).text; vm.edit() }
                         Ghost("Reject", Ui.loss) { vm.toast = Market.answerBid(w, o, false).text; vm.edit() }
                     }
+                    if (!incoming && o.kind == "bid" && dev.uem.em.mgmt.BidRace.active(o) && Roles.can(w,"transfers"))
+                        Ghost("Raise") { vm.toast = dev.uem.em.mgmt.BidRace.raise(w,o); vm.edit() }
                     if (!incoming && o.status == "accepted") Ghost("Agree terms") { vm.go(Screen.Player(o.playerId)) }
                 }
             }
