@@ -1,6 +1,6 @@
 # Handover
 
-OpenAI Codex → Claude Code · 18 Dec 2026 11:31 UTC
+OpenAI Codex → Claude Code · 18 Dec 2026 11:51 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
 Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code e0f31f5 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
@@ -32,6 +32,8 @@ See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSU
 ### Club reports at e0f31f5
 
 Original and Arena each passed 65/65, zero skipped, at e0f31f5. The four feature classes ran alongside ui.* (including ClubReportsTest), FaceLooksTest and SaveFormatTest with UEM_LINKS=1. Both audits reported zero names without a tap target and zero squeezed labels.
+
+Engine regression checks at e0f31f5 passed in Original (12/12) and Arena (12/12). Ran RoleDeathsTest, KdaTest, BoxScoreTest, FightOutcomeTest, FarmDiagTest (80 per title), KillSpreadTest, MobaBalanceTest, ItemsTest and EarlyStatsTest. No skips.
 
 See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their shared UI cards. Competition.skinLine is optional. Older saves have no collection for past events and receive no retroactive payment. Skins are collectible merchandise with club colours and existing portraits or weapon art. They do not alter gameplay or match rendering.
 
