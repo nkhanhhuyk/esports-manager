@@ -166,6 +166,7 @@ object Ambitions {
             p.nats().drop(1).any { n -> team.region == GameData.regionOf(n) || n in GameData.expand(team.region) } -> 75.0
             else -> 20.0
         }
+        Preferences.adjust(w, p, team, a, parts)
         var total = 0.0
         for (i in parts.indices) total += a[i] * parts[i] / 100
         return Fit(total, parts)

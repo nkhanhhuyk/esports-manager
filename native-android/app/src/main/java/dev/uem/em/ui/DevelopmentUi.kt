@@ -114,7 +114,18 @@ fun AmbitionsCard(w: World, p: Player, knowledge: Int) {
     val mine = p.teamId >= 0 && w.isUserTeam(p.teamId)
     Card("Ambitions") {
         if (!mine && knowledge < 40) { Muted("Unknown: scout this player to learn what they want from a team.", 11); return@Card }
-        for ((key, pct) in dev.uem.em.mgmt.Ambitions.ranked(w, p)) {
+        val priorities = dev.uem.em.mgmt.Ambitions.ranked(w, p)
+        val favourite = dev.uem.em.mgmt.Preferences.favourite(w, p)
+        val region = dev.uem.em.mgmt.Preferences.region(p, favourite, dev.uem.em.mgmt.Ambitions.of(w, p))
+        KV("Career priority", dev.uem.em.mgmt.Ambitions.LABEL.getValue(priorities.first().first))
+        KV("Preferred region", region)
+        if (favourite != null) {
+            TeamLink(w, favourite.id, label = "Favourite club · " + favourite.name, color = Ui.accent)
+            dev.uem.em.mgmt.Preferences.familiar(w,p,favourite)?.let {
+                PlayerLink(w, it.id, label = "Would play with · " + it.handle, color = Ui.accent)
+            }
+        }
+        for ((key, pct) in priorities) {
             if (pct < 3) continue
             Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(dev.uem.em.mgmt.Ambitions.LABEL[key] ?: key, color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(110.dp))

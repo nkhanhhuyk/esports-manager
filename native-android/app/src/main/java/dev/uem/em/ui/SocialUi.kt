@@ -52,9 +52,11 @@ fun SocialScreen(vm: GameVm, w: World) {
     var game by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var mine by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var tone by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
-    val feed = remember(w.day, vm.version, game, mine) { Social.feed(w, games[game], if (mine) mineTeams else emptySet()) }
+    val filter = if (mine) mineTeams else emptySet()
+    val selected = games[game]
+    val feed = report(vm, w, Triple(w.day, selected, filter)) { Social.feed(w, selected, filter) }
     val pf = Social.PLATFORMS[platform]
-    val shown = feed.filter { it.platform == pf && (tone == 0 || Social.toneLabel(it.tone) == Social.TONES[tone]) }
+    val shown = feed.orEmpty().filter { it.platform == pf && (tone == 0 || Social.toneLabel(it.tone) == Social.TONES[tone]) }
     Workspace(vm, "Channels", "Posts", listOf(Screen.World, Screen.Comps), .4f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -72,7 +74,8 @@ fun SocialScreen(vm: GameVm, w: World) {
         item { Tabs(Social.TONES, tone) { tone = it } }
         if (mineTeams.isNotEmpty() && (pf == Social.FANBASE)) item { FanMood(w, mineTeams) }
     }) {
-        if (shown.isEmpty()) item { Card { Muted("Quiet here. Play some matches (or pick another network or filter) and the fans will have plenty to say.") } }
+        if (feed == null) item { EmptyNote("Reading posts when simulation is idle…") }
+        else if (shown.isEmpty()) item { Card { Muted("Quiet here. Play some matches (or pick another network or filter) and the fans will have plenty to say.") } }
         items(shown, key = { it.key + it.platform }) { p ->
             when (p.platform) {
                 Social.AGORA -> AgoraPost(w, p)
@@ -138,6 +141,15 @@ private fun Comments(w: World, list: List<Social.Comment>, unit: String, depth: 
 private fun commentCount(list: List<Social.Comment>): Int = list.sumOf { 1 + commentCount(it.replies) }
 
 @Composable
+private fun TransferRumour(w: World, p: Social.Post) {
+    Text("Transfer rumour", color = Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    PlayerLink(w, p.players.first(), color = Ui.accent)
+    TeamLink(w, p.teams.first(), label = "From · " + w.teams[p.teams.first()].name, color = Ui.accent)
+    TeamLink(w, p.teams.last(), label = "Linked with · " + w.teams[p.teams.last()].name, color = Ui.accent)
+    Instructions(p.text)
+}
+
+@Composable
 private fun AgoraPost(w: World, p: Social.Post) {
     var open by androidx.compose.runtime.saveable.rememberSaveable(p.key) { androidx.compose.runtime.mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).background(Ui.card, RoundedCornerShape(10.dp)).clickable { open = !open }.padding(10.dp)) {
@@ -150,7 +162,7 @@ private fun AgoraPost(w: World, p: Social.Post) {
             Muted("${p.place} · ${p.author.handle}${badge(p.author)} · ${Social.ago(w, p.day)}", 10)
             p.title?.let { LinkedText(it, Ui.text, 14.sp, FontWeight.Bold) }
             Gap(2)
-            LinkedText(p.text, Ui.text, 12.sp)
+            if (p.tone == "rumour") TransferRumour(w,p) else LinkedText(p.text, Ui.text, 12.sp)
             if (p.ratings.isNotEmpty()) RatingsTable(w, p)
             if (p.poll.isNotEmpty()) Poll(p.poll)
             Gap(4)
@@ -211,7 +223,7 @@ private fun ChirpPost(w: World, p: Social.Post) {
                 PlayerLink(w, p.players.first(), color = Ui.accent, weight = FontWeight.Bold)
                 TeamLink(w, p.teams.first(), color = Ui.accent)
             }
-            LinkedText(p.text, Ui.text, 13.sp)
+            if (p.tone == "rumour") TransferRumour(w,p) else LinkedText(p.text, Ui.text, 13.sp)
             Gap(4)
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 Muted("💬 ${commentCount(p.comments)}", 11); Muted("🔁 ${Social.count(p.reposts)}", 11); Muted("♥ ${Social.count(p.score)}", 11)
