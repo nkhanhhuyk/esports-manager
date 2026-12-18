@@ -226,6 +226,7 @@ private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
             initialSort = 3, onRow = { vm.go(Screen.Player(it.first.id)) })
     }
     TeamEarlyCard(vm, w, team, t, season)
+    PartnershipCard(vm, w, team, season)
     val comps = w.comps.filter { it.season == season && team.id in it.teamIds }.sortedBy { it.startDay }
     if (comps.isNotEmpty()) Card("By competition") {
         for (c in comps) {
