@@ -47,6 +47,13 @@ object Scrims {
             val t = Catalogue.get(id)
             val patch = Patch.of(w, t)
             val teams = w.teams.filter { it.active && it.titleId == id && it.nationalOf.isEmpty() && it.scrims > 0 && it.lineup.count { p -> p >= 0 } >= t.teamSize }
+            for (visitor in w.teams) {
+                if(visitor.titleId!=id || visitor.campHost<0 || visitor.campUntil<w.day) continue
+                val host=w.teams.getOrNull(visitor.campHost) ?: continue
+                if(host.titleId!=id || !ClubProjects.ready(w,visitor) || !ClubProjects.ready(w,host)) continue
+                rollPatch(visitor,patch.n);rollPatch(host,patch.n)
+                plans.add(Plan(t,patch,visitor,host,7))
+            }
             if (teams.size < 2) continue
             val rng = Rng.derive(w.seed, "scrims", id, w.day)
             for (tm in teams) rollPatch(tm, patch.n)

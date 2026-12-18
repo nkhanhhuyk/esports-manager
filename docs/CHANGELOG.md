@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- NF28–31 · Ownership groups preserve team identities. Competing sponsor proposals, coach strengths, two weeks of international practice and amateur host grants. Owner roles gate decisions. Checks pending. Earlier NF10 BidRaceTest, DealsTest and ContractClausesTest passed 7/7 Original at 46357c9.
+
 - NF24–25 · Choose a sell-on, buyback or first-title bonus in a player bid. Loan hosts may buy a starter at the option price on return. Succession shows expiry, age projections, internal cover and shortlist options. Checks pending.
 
 - NF16–23 · Added annual weighted international results, big-game ratings, finals records, upsets, relative Elo title projections, championship collections, season Elo ranks and rivalry history. Comeback Player of the Year requires a dip and recovery. New pre-series odds default to unknown. Checks pending.

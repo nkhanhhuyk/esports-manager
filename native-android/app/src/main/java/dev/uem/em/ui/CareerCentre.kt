@@ -25,6 +25,7 @@ internal val topics = linkedMapOf(
     "Rank history" to "Season-end league club Elo ranks. Current year uses live Elo. Higher on the chart is better.",
     "Rivalries" to "International series through this year. Regions use current team affiliations.",
     "Succession" to "Current starters, expiry risk and three-year age projection. Choose a club or leave All to view your teams.",
+    "Club projects" to "Ownership and training are live decisions. Coach philosophies follow their strongest coaching attribute.",
     "Career turns" to "Year-on-year rating changes of at least 0.03. At least ten games in each season. Charts show qualifying seasons.",
 )
 
@@ -52,7 +53,7 @@ internal fun CareerCentre(vm: GameVm,w: World) {
                 if(year<w.season) Pill("${year+1} ›") { year++ }
             }
             if (!teams.isNullOrEmpty()) {
-                Select("Club",listOf("All") + teams.map { w.teams[it].short + " · " + w.teams[it].region },teams.indexOf(club)+1) {
+                SearchSelect("Club",listOf("All") + teams.map { w.teams[it].short + " · " + w.teams[it].region },teams.indexOf(club)+1) {
                     club=teams.getOrNull(it-1) ?: -1
                 }
                 if (club>=0) TeamLink(w,club,color=Ui.accent)
@@ -61,6 +62,7 @@ internal fun CareerCentre(vm: GameVm,w: World) {
             Instructions(topics.getValue(topic))
         } }
     }) {
+        if(topic=="Club projects") item { Projects(vm,w,title) }
         when {
             report==null -> item { EmptyNote("Reading records when simulation is idle…") }
             report.isEmpty() -> item { EmptyNote("No qualifying records. Try a different year or club.") }
@@ -76,6 +78,7 @@ internal fun CareerCentre(vm: GameVm,w: World) {
                         if(entry.event>=0) CompLink(w,entry.event,color=Ui.gold,maxLines=3)
                         for (id in entry.teams) if(id>=0) TeamLink(w,id,color=Ui.accent,maxLines=2)
                         if(entry.players.isNotEmpty()) PlayerNames(w,entry.players,color=Ui.text)
+                        if(entry.staff>=0) CardLink(w.staff[entry.staff].name()) { vm.go(Screen.Staff(entry.staff)) }
                         Instructions(entry.text)
                         if(entry.trend.size>1) SparkTrend(entry.trend)
                         if(entry.fixture>=0) CardLink("Match details") { vm.go(Screen.Match(entry.fixture)) }

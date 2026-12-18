@@ -1034,6 +1034,10 @@ fun CommercialCard(vm: GameVm, w: World, org: dev.uem.em.model.Org) {
         if (offers.isEmpty()) Muted(if (Roles.delegated(w, "sponsors")) "Your commercial director signs sponsorship offers as they come." else "No sponsorship offers right now. New offers arrive at the start of a month when a slot is free.", 11)
         for (o in offers) {
             Gap(4)
+            dev.uem.em.mgmt.ClubProjects.sponsorRival(w,o)?.let { rival ->
+                OrgLink(w,rival.id,color=Ui.accent)
+                Instructions("Competing sponsor pitch · ${formatMoney(o.rivalPrice)} per month. Above ${formatMoney(o.rivalPrice*1.18)} the rival wins.")
+            }
             Text("${o.name} · ${o.industry}", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Muted("${formatMoney(o.perMonth)} per month · ${o.seasons} season(s) · ${formatMoney(o.bonus)} per trophy · answer by ${dev.uem.em.core.Dates.short(o.expires)}${if (o.note.isNotEmpty()) " · " + o.note else ""}", 11)
             androidx.compose.foundation.layout.FlowRow {

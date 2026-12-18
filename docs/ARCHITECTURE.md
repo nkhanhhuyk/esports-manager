@@ -115,3 +115,5 @@ Competition.skinLine is an appended nullable protobuf field. Older saves migrate
 Career Centre queries run under GameVm.readReport. Fixture.winnerOdds is the winner's pre-series Elo probability in thousandths, captured before applying the rating delta. Absent fields decode to zero (unknown). Historical records without a probability stay unchanged.
 
 Player.saleRights, Player.loanPrice and Offer.packageId decode to null, 0 and 0 for older agreements. No rights are generated on migration. Rights belong to the selling team and apply on a subsequent paid transfer through Market, or on the first trophy for a conditional fee.
+
+On older saves Team.campHost and campUntil default to -1. Org.ownerOrg defaults to -1 with sharedOwnership and backed false. SponsorOffer.rivalOrg and rivalPrice default to -1 and 0. No old account is charged at migration. Group deals retain the individual clubs and team identities.

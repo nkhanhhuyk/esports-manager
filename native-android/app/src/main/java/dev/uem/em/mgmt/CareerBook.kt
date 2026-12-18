@@ -24,6 +24,13 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
         "Transfer grades" -> grades()
         "Roster eras" -> rosters()
         "Career turns" -> turns()
+        "Club projects" -> clubs.filter { it.active && include(it.id) }.mapNotNull { team ->
+            ClubProjects.head(w,team)?.let { s ->
+                val k=ClubProjects.school(s)
+                Entry(ClubProjects.schools[k],listOf("Reads draft tactics","Improves draft preparation","Develops players","Improves morale care")[k],
+                    listOfNotNull(s.playerId.takeIf { it>=0 }), listOf(team.id),staff=s.id)
+            }
+        }
         "Succession" -> succession()
         else -> international(topic)
     }

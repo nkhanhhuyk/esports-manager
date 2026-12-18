@@ -442,6 +442,8 @@ class Team(
      * [dev.uem.em.mgmt.Naturalise.clubCountry]). Blank until first worked out, and for national teams.
      */
     var country: String = "",
+    var campHost: Int = -1,
+    var campUntil: Int = -1,
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */
@@ -505,6 +507,9 @@ class Org(
     var fanEvents: MutableList<FanEvent> = ArrayList(),
     /** Money the owners took out of the organisation (AI organisations above their reserve; see Economy.OWNER_SHARE). */
     var withdrawn: Double = 0.0,
+    var ownerOrg: Int = -1,
+    var sharedOwnership: Boolean = false,
+    var backed: Boolean = false,
 )
 
 /** A content creator signed to an organisation: audience, monthly fee, until the end of a season. */
@@ -955,7 +960,8 @@ class Sponsor(val name: String, val perMonth: Double, val untilSeason: Int, val 
 
 /** A sponsorship offer to your organisation: accept, reject or negotiate (ask for more). */
 @Serializable
-class SponsorOffer(val id: Int, val orgId: Int, val name: String, var perMonth: Double, var seasons: Int, var bonus: Double, val expires: Int, var round: Int = 0, val industry: String = "", var note: String = "")
+class SponsorOffer(val id: Int, val orgId: Int, val name: String, var perMonth: Double, var seasons: Int, var bonus: Double, val expires: Int, var round: Int = 0, val industry: String = "", var note: String = "",
+    var rivalOrg: Int = -1, var rivalPrice: Double = 0.0)
 
 @Serializable
 class LedgerLine(val day: Int, val kind: String, val amount: Double, val note: String = "")

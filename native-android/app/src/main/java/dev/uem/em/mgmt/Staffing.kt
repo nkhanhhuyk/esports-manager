@@ -223,7 +223,7 @@ object Staffing {
         val st = best(w, team, "strategic-coach", DRAFTING) ?: 0.0
         val an = best(w, team, "analyst", ANALYSIS) ?: 30.0
         val tac = best(w, team, "head-coach", TACTICS) ?: 30.0
-        return 0.6 * max(hc, st) + 0.25 * an + 0.15 * tac
+        return (0.6 * max(hc, st) + 0.25 * an + 0.15 * tac + (if(ClubProjects.focus(w,team,TACTICS)) 1.5 else 0.0) + if(ClubProjects.focus(w,team,DRAFTING)) 3.0 else 0.0).coerceAtMost(100.0)
     }
 
     /** How fast the team adapts after a patch (0-100): analysts, the draft coach, the head coach. */
@@ -232,14 +232,14 @@ object Staffing {
 
     /** Training for a player of [roleId]: head coach, assistant and that position's coach (teaching). */
     fun teaching(w: World, team: Team, roleId: String): Triple<Double, Double, Double> = Triple(
-        best(w, team, "head-coach", TEACHING) ?: coachLevel(w, team),
+        ((best(w, team, "head-coach", TEACHING) ?: coachLevel(w, team)) + if(ClubProjects.focus(w,team,TEACHING)) 3.0 else 0.0).coerceAtMost(100.0),
         best(w, team, "assistant-coach", TEACHING) ?: 30.0,
         best(w, team, "position-coach", TEACHING, roleId) ?: 0.0,
     )
 
     /** Morale care: the psychologist, the head coach's man management, the team manager. */
     fun moraleCare(w: World, team: Team): Double =
-        0.5 * (best(w, team, "psychologist", PSYCHOLOGY) ?: 30.0) + 0.3 * (best(w, team, "head-coach", MOTIVATION) ?: 30.0) + 0.2 * (best(w, team, "team-manager", MOTIVATION) ?: 30.0)
+        0.5 * (best(w, team, "psychologist", PSYCHOLOGY) ?: 30.0) + 0.3 * (best(w, team, "head-coach", MOTIVATION) ?: 30.0) + (if(ClubProjects.focus(w,team,MOTIVATION)) 2.0 else 0.0) + 0.2 * (best(w, team, "team-manager", MOTIVATION) ?: 30.0)
 
     fun psychology(w: World, team: Team): Double = best(w, team, "psychologist", PSYCHOLOGY) ?: 30.0
     fun discipline(w: World, team: Team): Double = best(w, team, "team-manager", DISCIPLINE) ?: 30.0

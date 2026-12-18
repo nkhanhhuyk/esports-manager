@@ -146,6 +146,7 @@ object Economy {
         if (w.lastMonth == mk) return
         w.lastMonth = mk
         val rng = Rng.derive(w.seed, "finance", mk)
+        Commerce.expire(w)
         Business.monthTick(w, Rng.derive(w.seed, "business", mk))
         for (org in w.orgs) {
             if (org.teams.none { w.teams[it].active && w.teams[it].nationalOf.isEmpty() }) continue
@@ -159,6 +160,7 @@ object Economy {
                 org.months.add(MonthFin(mk, b.income, b.costs, org.balance, b.revenue + b.expenses.mapValues { -it.value }))
                 if (org.months.size > 36) org.months.removeAt(0)
             } else org.balance += b.income - b.costs
+            ClubProjects.distribute(w,org,b.income-b.costs)
             // AI owners keep clubs afloat (stage 2: no AI bankruptcy).
             if (!user && org.balance < 0) org.balance += -org.balance + 200_000 * GameData.economy(org.region)
             // AI owners take money out of a club sitting on far more than it needs (two years of costs and a margin):
