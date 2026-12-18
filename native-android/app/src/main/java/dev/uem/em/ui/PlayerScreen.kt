@@ -327,6 +327,22 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
 @Composable
 private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
     MilestoneCard(vm, w, p)
+    var reviews by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(false) }
+    Card("Transfer reviews") {
+        Pill(if(reviews) "Close reviews" else "Review deals") { reviews=!reviews }
+        if(reviews) {
+            val deals=report(vm,w,p.id) { dev.uem.em.mgmt.dealReview(w,p) }
+            Instructions("Retained appearances, average rating and estimated wages plus signing fees, through departure or 24 months. Missing wages show —.")
+            if(deals==null) Instructions("Reading contracts…")
+            else if(deals.isEmpty()) Instructions("No recorded permanent moves.")
+            else for(deal in deals) {
+                Gap(8)
+                Instructions(deal.label)
+                for(id in deal.teams) if(id>=0) TeamLink(w,id,color=Ui.accent)
+                Instructions(deal.text)
+            }
+        }
+    }
     var chapters by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(false) }
     Card("Career documentary") {
         Pill(if(chapters) "Close story" else "Read the story") { chapters=!chapters }

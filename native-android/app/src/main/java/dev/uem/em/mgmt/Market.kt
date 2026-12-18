@@ -133,6 +133,7 @@ object Market {
         val team = w.teams[o.fromTeam]
         // The player moved elsewhere (or left) since the deal was agreed: the fee would go to the wrong club.
         if (p.teamId != o.toTeam) { o.status = "withdrawn"; return Reply(false, "${p.handle} is no longer at ${w.teams.getOrNull(o.toTeam)?.name ?: "that club"}: the deal is off.") }
+        if (p.loanFrom>=0 || p.retired || team.roster.size>=Deals.maxRoster(team.titleId)) return Reply(false,"Player unavailable or roster full.")
         if (o.kind != "clause" && !(p.buyout > 0 && o.fee >= p.buyout) &&
             w.offers.any { it.playerId == p.id && it.kind == "race" && BidRace.active(it) })
             return Reply(false, "They are comparing bids. Check Market for the decision date.")
@@ -194,7 +195,7 @@ object Market {
         }
         // The buyer's import limit may have changed since the offer (or its roster filled up).
         Imports.blocks(w, buyer, p)?.let { o.status = "withdrawn"; return Reply(false, "${buyer.name} can no longer complete the deal: $it") }
-        transfer(w, p, buyer, o.fee, Economy.expectedSalary(p, buyer.titleId, buyer.region), 2)
+        transfer(w, p, buyer, o.fee, Economy.expectedSalary(p, buyer.titleId, buyer.region), 2, packageId=o.packageId)
         o.status = "done"
         return Reply(true, "${p.handle} sold to ${buyer.name} for ${formatMoney(o.fee)}.")
     }
@@ -220,6 +221,7 @@ object Market {
         val salary = Economy.expectedSalary(p, region = academy.region) * 0.6
         sign(w, p, academy, salary, years, 0.0, "signed", Clauses.Terms.usual(salary))
         p.joinedDay = w.day
+        p.career.lastOrNull { it.teamId==academy.id && it.day==w.day }?.intakePotential=p.pa.roundToInt()
         if (academy.roster.size > Deals.maxRoster(academy.titleId)) releaseWorst(w, academy)
     }
 
@@ -277,6 +279,11 @@ object Market {
         if (viaClause) w.news.add(News(w.day, "${buyer.name} trigger ${p.handle}'s release clause", "${buyer.name} pay ${p.handle}'s ${formatMoney(fee)} release clause${seller?.let { ": ${it.name} could not refuse" } ?: ""}.", listOfNotNull(buyer.id, seller?.id)))
         else w.news.add(News(w.day, "${p.handle} moves to ${buyer.name}", "${buyer.name} sign ${p.handle}${seller?.let { " from ${it.name}" } ?: ""} for ${formatMoney(fee)}.", listOfNotNull(buyer.id, seller?.id)))
         if (seller != null && w.isUserTeam(seller.id)) seller.manualLineup = false
+        if(seller!=null && !w.isUserTeam(seller.id) && seller.parentId<0 && seller.kind.isEmpty() &&
+            seller.roster.none { w.players[it].mainRole==p.mainRole }) {
+            val reserve=Academies.of(w,seller)?.roster?.any { w.players[it].mainRole==p.mainRole }==true
+            w.news.add(News(w.day,"Opening after a sale",if(reserve) "An academy promotion could fill the vacancy." else "Recruitment is looking for cover.",listOf(seller.id)))
+        }
     }
 
     /**
@@ -333,6 +340,7 @@ object Market {
     fun daily(w: World) {
         val rng = Rng.derive(w.seed, "market", w.day)
         for (o in w.offers) {
+            if(o.kind=="bid" && o.status=="accepted" && w.day>o.expiresDay+5) o.status="withdrawn"
             if (o.status != "pending" || o.kind == "race") continue
             if (o.kind == "bid" && w.isUserTeam(o.fromTeam) && (w.day >= o.expiresDay || w.offers.any { it.kind == "race" && it.playerId == o.playerId && BidRace.active(it) && it.expiresDay <= w.day })) {
                 // AI club answers the user's bid.
@@ -387,6 +395,7 @@ object Market {
             if (missing && Academies.aiPromote(w, team)) continue
             aiTeamMarket(w, team, rng, short || missing)
         }
+        if(window) BidRace.challenge(w)
         BidRace.resolve(w) { bid ->
             val buyer = w.teams[bid.fromTeam]
             transfer(w, w.players[bid.playerId], buyer, bid.fee, bid.salary, bid.years, packageId=bid.packageId)

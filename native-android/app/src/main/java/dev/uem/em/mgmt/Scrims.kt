@@ -46,6 +46,7 @@ object Scrims {
         for (id in w.titles) {
             val t = Catalogue.get(id)
             val patch = Patch.of(w, t)
+            ClubProjects.invite(w,id)
             val teams = w.teams.filter { it.active && it.titleId == id && it.nationalOf.isEmpty() && it.scrims > 0 && it.lineup.count { p -> p >= 0 } >= t.teamSize }
             for (visitor in w.teams) {
                 if(visitor.titleId!=id || visitor.campHost<0 || visitor.campUntil<w.day) continue

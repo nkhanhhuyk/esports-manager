@@ -372,7 +372,7 @@ class SeasonLine(val season: Int, val titleId: String, val teamId: Int, var gp: 
 const val MAX_NATS = 5
 
 @Serializable
-class CareerEntry(val season: Int, val day: Int, val teamId: Int, val type: String)
+class CareerEntry(val season: Int, val day: Int, val teamId: Int, val type: String, var intakePotential:Int=0)
 
 @Serializable
 class Team(

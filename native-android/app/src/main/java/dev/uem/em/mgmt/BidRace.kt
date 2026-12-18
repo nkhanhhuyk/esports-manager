@@ -43,6 +43,29 @@ object BidRace {
         return "Improved bid sent."
     }
 
+    /** A listed or in-demand starter can attract a second club when a buyer goes public. */
+    fun challenge(w:World) {
+        if(w.day>=closes(w.day)) return
+        val newBids=w.offers.filter { it.day==w.day-1 && it.kind=="bid" && it.status=="accepted" && w.isUserTeam(it.fromTeam) }
+        for(o in newBids) {
+            val p=w.players[o.playerId]
+            if(p.teamId!=o.toTeam || !Market.settled(w,p) || p.buyout>0 && o.fee>=p.buyout ||
+                (!p.listed && p.rep<65) || w.offers.any { it.kind=="race" && it.playerId==p.id && active(it) }) continue
+            val fee=o.fee*1.05
+            if(fee>Economy.marketValue(w,p)*1.35) continue
+            val contenders=w.teams.filter { t -> t.active && t.titleId==p.titleId && t.kind.isEmpty() &&
+                t.nationalOf.isEmpty() && t.parentId<0 && !w.isUserTeam(t.id) && t.orgId!=w.teams[p.teamId].orgId &&
+                t.roster.size<Deals.maxRoster(t.titleId) && Market.wouldStart(w,t,p) &&
+                w.orgs[t.orgId].balance*Ambitions.budgetShare(w,t)>=fee && Imports.room(w,t,p) }
+            for(t in contenders.sortedByDescending { it.elo }.take(4)) {
+                val salary=Market.asking(w,t,p)
+                if(SalaryCap.blocks(w,t,salary)!=null || Ambitions.refusal(w,p,t,salary,false)!=null) continue
+                submit(w,p,t,fee,salary,2)
+                break
+            }
+        }
+    }
+
     fun resolve(w: World, settle: (Offer) -> Unit) {
         for ((pid, offers) in w.offers.filter { active(it) }.groupBy { it.playerId }) {
             val races = offers.filter { it.kind == "race" }

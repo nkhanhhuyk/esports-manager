@@ -73,8 +73,27 @@ object ClubProjects {
         t.lineup.count { it>=0 }==Catalogue.get(t.titleId).teamSize && t.lineup.all { it in w.players.indices }
     fun cost(t:Team)=if(amateur(t)) 6000.0 else 18000.0
     fun camp(w:World,team:Team,host:Team):String {
-        if(!w.isUserTeam(team.id) || !Roles.can(w,"finance") || !Roles.can(w,"tactics") ||
-            !ready(w,team) || !ready(w,host) || team.region==host.region || team.titleId!=host.titleId ||
+        if(!w.isUserTeam(team.id) || !Roles.can(w,"finance") || !Roles.can(w,"tactics")) return "Camp unavailable."
+        return book(w,team,host)
+    }
+
+    /** On the first scrim week of each month, a visiting club funds practice for a development side.
+     * Use a separate random stream and never commit the manager's teams or funds. */
+    internal fun invite(w:World,title:String) {
+        if(Dates.dom(w.day)>7) return
+        val pool=w.teams.filter { it.titleId==title && !w.isUserTeam(it.id) && it.orgId in w.orgs.indices &&
+            it.campUntil<w.day && ready(w,it) }
+        val hosts=pool.filter { amateur(it) }
+        if(hosts.isEmpty()) return
+        val rng=dev.uem.em.core.Rng.derive(w.seed,"camp",title,w.day)
+        val host=rng.pick(hosts)
+        val guests=pool.filter { it.parentId<0 && it.kind.isEmpty() && it.region!=host.region &&
+            it.orgId!=host.orgId && w.orgs[it.orgId].balance>=cost(host)*50 }
+        if(guests.isNotEmpty()) book(w,rng.pick(guests),host)
+    }
+
+    private fun book(w:World,team:Team,host:Team):String {
+        if(!ready(w,team) || !ready(w,host) || team.region==host.region || team.titleId!=host.titleId ||
             team.orgId==host.orgId || team.campUntil>=w.day || host.campUntil>=w.day) return "Camp unavailable."
         val org=w.orgs[team.orgId]
         if(org.balance<cost(host)) return "Insufficient funds."

@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- NF10–14, 24 and 31 · Rival responses, sale packages, academy intake potential, qualification paths, 6/12/24-month player reviews, lineup streaks, Golden Road and monthly AI invitations for amateur hosts. Original at 4faa53e passed 9/9 including CareerCentreTest. At cf03b5c Original passed 6/6. The 50k single-role index measured 13,613,552 bytes before and 2,410,832 after. Whole-career and expanded checks pending.
+
 - Long careers · Yearbooks, historical database, former teammates, dream teams, second careers, manager spells, season-close games record alerts and player documentaries. Retired players use the existing conversion to staff. Pre-update managerial posts are unknown. Checks pending.
 
 - Game analysis · Career centre now breaks down retained box scores and replay events by title. New MLBB replays append camp clears. Dota recovery uses recorded earned gold and CS2 uses the game rating. Older replays have no camp data. At f8af272 Original passed 4/4 in BidRaceTest, CareerBookTest, TransferTermsTest and SaveFormatTest. Title checks pending.

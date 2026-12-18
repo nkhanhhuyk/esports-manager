@@ -128,6 +128,8 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 
 - Long careers · Yearbooks, historical database, former teammates, dream teams, second careers, manager spells, season-close games record alerts and player documentaries. Retired players use the existing conversion to staff. Pre-update managerial posts are unknown. Checks pending.
 
+- NF10–14, 24 and 31 · Rival responses, sale packages, academy intake potential, qualification paths, 6/12/24-month player reviews, lineup streaks, Golden Road and monthly AI invitations for amateur hosts. Original at 4faa53e passed 9/9 including CareerCentreTest. At cf03b5c Original passed 6/6. The 50k single-role index measured 13,613,552 bytes before and 2,410,832 after. Whole-career and expanded checks pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

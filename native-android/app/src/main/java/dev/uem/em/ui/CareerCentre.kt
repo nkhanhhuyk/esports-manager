@@ -12,7 +12,7 @@ import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 
 internal val topics = linkedMapOf(
-    "Academy classes" to "First recorded intake per academy. Senior appearances and sales measured since intake. Potential is the class year-end snapshot.",
+    "Academy classes" to "First recorded intake per academy. Senior appearances and sales measured since intake. Intake potential is available for new youth signings. Older records show the year-end snapshot.",
     "Qualification" to "Current round robins with an advancement cut. 240 Elo trials per event. Try a sweep by your selected club or by the first team shown. Clinches use strict win bounds before your scenario.",
     "Transfer grades" to "Arrival season and the next. Prior season versus destination, current primary role. Grades combine rating above role average, appearances, titles and value versus fee. Five games minimum.",
     "Roster eras" to "Retained games through the selected year. First and last appearances can include gaps. Three closing lineups earn dynasty status.",
@@ -22,6 +22,7 @@ internal val topics = linkedMapOf(
     "Finals" to "Team conversion in completed bracket finals through this year.",
     "Upsets" to "Lowest pre-match Elo expectations first. Top 200 under 40% through this year. Only newly simulated matches store these odds.",
     "Predictions" to "Illustrative title shares based on relative Elo among the entered teams. Not a bracket simulation.",
+    "Golden Road" to "World champions who won every completed domestic top league event they entered and every international major that season.",
     "Championship sets" to "International majors won with a recorded appearance through this year. Play-ins do not count.",
     "Rank history" to "Season-end league club Elo ranks. Current year uses live Elo. Higher on the chart is better.",
     "Rivalries" to "International series through this year. Regions use current team affiliations.",
@@ -94,7 +95,7 @@ internal fun CareerCentre(vm: GameVm,w: World) {
                         for (id in entry.teams) if(id>=0) TeamLink(w,id,color=Ui.accent,maxLines=2)
                         if(entry.players.isNotEmpty()) PlayerNames(w,entry.players,color=Ui.text)
                         if(entry.staff>=0) CardLink(w.staff[entry.staff].name()) { vm.go(Screen.Staff(entry.staff)) }
-                        Instructions(entry.text)
+                        if(topic=="Qualification" || topic=="Yearbook") LinkedText(entry.text) else Instructions(entry.text)
                         if(entry.trend.size>1) SparkTrend(entry.trend)
                         if(entry.fixture>=0) CardLink("Match details") { vm.go(Screen.Match(entry.fixture)) }
                     }

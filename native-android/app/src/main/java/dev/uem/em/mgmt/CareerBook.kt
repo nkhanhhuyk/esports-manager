@@ -59,18 +59,19 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
             val ps = groups.getValue(item.key)
             result.add(Entry("#${i+1} · Intake $year","${item.value} of ${ps.size} played senior games · fees received ${formatMoney(ps.sumOf { sales(a,it) })}",teams=listOf(a.id)))
             for (p in ps.sortedByDescending { it.ca }) {
+                val initial = p.career.firstOrNull { it.teamId==a.id && it.season==year }?.intakePotential ?: 0
                 val pa = Yearly.rows(p).firstOrNull { it.season == year }?.pa
                 val national = p.stats.filter { it.season >= year && w.teams.getOrNull(it.teamId)?.nationalOf?.isNotEmpty() == true }.sumOf { it.gp }
                 val status = when { p.retired -> "Retired"; p.loanFrom >= 0 -> "On loan"; p.teamId < 0 -> "Free agent"; senior(p) -> "Senior games"; else -> "Developing" }
                 val moves = p.career.filter { it.season >= year && it.type in listOf("promoted","loan","transferred","released","called up") }
-                result.add(Entry(status,"Class year-end potential ${pa ?: "—"} · ability ${p.ca.roundToInt()} · $national national games · ${Milestones.titles(w,p)} career titles · fees ${formatMoney(sales(a,p))}\n"+moves.joinToString(" · ") { "${it.season} ${it.type}" },listOf(p.id),listOf(p.teamId)))
+                result.add(Entry(status,"Intake potential ${initial.takeIf { it>0 } ?: "—"} · year-end ${pa ?: "—"} · ability ${p.ca.roundToInt()} · $national national games · ${Milestones.titles(w,p)} career titles · fees ${formatMoney(sales(a,p))}\n"+moves.joinToString(" · ") { "${it.season} ${it.type}" },listOf(p.id),listOf(p.teamId)))
             }
         }
         return result
     }
 
     fun grades(): List<Entry> {
-        val deals = w.transfers.filter { it.season == year && it.kind in listOf("transfer","signed","trade") &&
+        val deals = w.transfers.filter { it.season == year && it.kind in listOf("transfer","signed","trade","pre-contract") &&
             it.toTeam >= 0 && w.teams[it.toTeam].titleId == title && (club < 0 || club == it.toTeam || club == it.fromTeam) }
         val byRole = mutableMapOf<String,DoubleArray>()
         for (p in w.players) if (p.titleId == title) for (s in p.stats) if (s.season in year..year+1 && s.titleId == title) {
@@ -78,7 +79,7 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
             a[0]+=s.ratingSum
             a[1]+=s.gp.toDouble()
         }
-        val incoming = deals.groupBy { it.toTeam }
+        val incoming = w.transfers.filter { it.season in year..year+1 && it.toTeam>=0 && it.kind in listOf("transfer","signed","pre-contract","trade") }.groupBy { it.toTeam }
         return deals.map { d ->
             val p = w.players[d.playerId]
             val after = p.stats.filter { it.teamId == d.toTeam && it.season in year..year+1 && it.titleId == title }
@@ -94,7 +95,8 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
             val grade = when { gp<5 -> "Pending"; score>=26 -> "S+"; score>=20 -> "S"; score>=14 -> "A"; score>=8 -> "B"; score>=0 -> "C"; score>=-8 -> "D"; else -> "F" }
             val replace = incoming[d.fromTeam]?.firstOrNull { it.day>=d.day && it.playerId != p.id && w.players[it.playerId].mainRole == p.mainRole }
             val previous = if (before.sumOf { it.gp }>0) "%.2f".format(before.sumOf { it.ratingSum }/before.sumOf { it.gp }) else "—"
-            val detail = "Fee ${formatMoney(d.fee)} · annual wage ${cost?.let { formatMoney(it.salary) } ?: "—"} · value now ${formatMoney(value)}\n$gp games · rating $previous → ${if(gp>0) "%.2f".format(avg) else "—"} · role %.2f · $trophies titles".format(base)
+            val tag = when { gp<5 -> "Provisional"; d.fee==0.0 && score>=14 -> "Free signing"; value>1.5*d.fee && score>=14 -> "Bargain"; d.fee>value && score<0 -> "Underperforming"; else -> "Review" }
+            val detail = "$tag · Fee ${formatMoney(d.fee)} · annual wage ${cost?.let { formatMoney(it.salary) } ?: "—"} · value now ${formatMoney(value)}\n$gp games · rating $previous → ${if(gp>0) "%.2f".format(avg) else "—"} · role %.2f · $trophies titles".format(base)
             val replacement = replace?.let { r ->
                 val stats = w.players[r.playerId].stats.filter { it.teamId==r.toTeam && it.season in year..year+1 }
                 val games = stats.sumOf { it.gp }
@@ -130,17 +132,24 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
             val worlds=mutableSetOf<Int>()
         }
         val records=mutableMapOf<Pair<Int,List<Int>>,Record>()
-        for (f in w.fixtures) {
-            if (!f.done || f.titleId!=title || !(include(f.a)||include(f.b)) || w.comps[f.compId].season>year) continue
+        val prior=mutableMapOf<Int,Record>()
+        val lengths=mutableMapOf<Record,Int>()
+        val current=mutableMapOf<Int,Int>()
+        val schedule=w.fixtures.filter { it.done && it.titleId==title && (include(it.a)||include(it.b)) && w.comps[it.compId].season<=year }
+            .sortedBy { it.day }
+        for (f in schedule) {
             val c=w.comps[f.compId]
-            val games=BoxStore.get(w,f.id)?.games ?: continue
+            val games=BoxStore.get(w,f.id)?.games
+            if(games.isNullOrEmpty()){ prior.remove(f.a);prior.remove(f.b);continue }
             for (side in 0..1) {
                 val team=if(side==0) f.a else f.b
                 if (!include(team)) continue
                 for (g in games) {
                     val ids=g.lines.filter { it.team==side && it.playerId>=0 }.map { it.playerId }.distinct().sorted()
-                    if (ids.size!=t.teamSize) continue
+                    if (ids.size!=t.teamSize) { prior.remove(team); continue }
                     val r=records.getOrPut(team to ids) { Record(team,ids) }
+                    current[team]=if(prior.put(team,r)===r) (current[team] ?: 0)+1 else 1
+                    lengths[r]=maxOf(lengths[r] ?: 0,current.getValue(team))
                     r.games++
                     if (g.winner==side) r.wins++
                     r.first=min(r.first,f.day);r.last=max(r.last,f.day)
@@ -155,11 +164,18 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
         return records.values.sortedWith(compareByDescending<Record>{it.worlds.size}.thenByDescending { it.cups.size }.thenByDescending { it.wins }).map {
             val name = when { it.worlds.size>=2 -> "World dynasty"; it.cups.size>=3 -> "Title dynasty"; else -> "Lineup" }
             Entry("$name · ${Dates.format(it.first)} – ${Dates.format(it.last)}",
-                "${it.games} games · %.1f%% won · ${it.cups.size} closing lineups · ${it.worlds.size} Worlds".format(100.0*it.wins/it.games), it.ids,listOf(it.team))
+                "${it.games} games · longest unchanged run ${lengths[it]} · %.1f%% won · ${it.cups.size} closing lineups · ${it.worlds.size} Worlds".format(100.0*it.wins/it.games), it.ids,listOf(it.team))
         }
     }
     /** Conditional estimates, using the exact RR comparator. Only strict win bounds certify a place. */
     fun qualification(scenario: Int): List<Entry> = buildList {
+        if (club>=0 && year==w.season) {
+            for(path in dev.uem.em.comp.Ecosystem.road(w,w.teams[club])) {
+                val c=path.comp
+                if(c.tier==CompTier.INTERNATIONAL || c.tier==CompTier.WORLDS || c.promoLeague>=0)
+                    add(Entry(path.status,path.detail,teams=listOf(club),event=c.id))
+            }
+        }
         for (c in competitions.filter { it.status==1 }) {
             val st = c.stages.getOrNull(c.current) ?: continue
             if (st.type!=StageType.RR && st.type!=StageType.DRR) continue

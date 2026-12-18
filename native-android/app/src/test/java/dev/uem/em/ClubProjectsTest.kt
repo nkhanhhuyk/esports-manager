@@ -33,5 +33,10 @@ class ClubProjectsTest {
         w.day+=14
         assertTrue(Scrims.plan(w).plans.isEmpty())
         assertFalse(ClubProjects.canJoin(w,w.orgs[0],w.orgs[1]))
+        w.userOrg=-1
+        w.day=dev.uem.em.core.Dates.day(2027,6,1)
+        assertEquals(1,Scrims.plan(w).plans.size)
+        assertEquals(1006000.0,w.orgs[1].balance,0.0)
+        assertEquals(988000.0,w.orgs[0].balance,0.0)
     }
 }

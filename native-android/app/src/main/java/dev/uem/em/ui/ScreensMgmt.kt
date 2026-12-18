@@ -405,10 +405,25 @@ private fun OffersList(vm: GameVm, w: World) {
             for (o in group) {
                 val p = w.players[o.playerId]
                 val incoming = w.isUserTeam(o.toTeam) && !w.isUserTeam(o.fromTeam)
+                if(incoming && o.status=="pending" && Roles.can(w,"transfers")) {
+                    val rights=dev.uem.em.mgmt.TransferTerms.labels
+                    Select("Sale terms",rights,o.packageId) { choice ->
+                        if(o.status=="pending") {
+                            // An AI bidder offers a non-cash package for a reduced fee.
+                            val cash=if(o.packageId==0) o.fee else o.fee/.9
+                            o.fee=if(choice==0) cash else cash*.9
+                            o.packageId=choice
+                            vm.edit()
+                        }
+                    }
+                    if(o.packageId!=0) Instructions("You receive 90% now plus the selected right.")
+                }
+                if(!incoming && o.status=="accepted" && o.kind=="bid") Instructions("Agree by ${Dates.short(o.expiresDay+5)}")
                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlayerPic(p, 30.dp, round = true); HGap(8)
                     Column(Modifier.weight(1f).clickable { vm.go(Screen.Player(p.id)) }) {
-                        Text("${if (incoming) "${w.teams[o.fromTeam].name} want " else "You → "}${p.handle}", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        if(incoming) TeamLink(w,o.fromTeam,color=Ui.accent)
+                        PlayerLink(w,p.id,color=Ui.text,weight=FontWeight.SemiBold)
                         Muted("${Dates.short(o.day)} · fee ${formatMoney(o.fee)} · value ${formatMoney(Economy.marketValue(w, p))} · ${o.status}", 11)
                     }
                     if (incoming && o.status == "pending" && Roles.can(w, "transfers")) {

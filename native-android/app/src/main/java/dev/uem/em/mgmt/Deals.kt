@@ -27,6 +27,7 @@ object Deals {
     fun loanOut(w: World, playerId: Int, withOption: Boolean = false): Market.Reply {
         val p = w.players[playerId]
         val from = w.teams.getOrNull(p.teamId) ?: return Market.Reply(false, "Not on a team.")
+        if (p.loanFrom>=0 || p.retired) return Market.Reply(false,"Not available for loan.")
         if (dev.uem.em.core.Dates.ageAt(p.birth, w.day) > 22) return Market.Reply(false, "Only players aged 22 or younger can be loaned out.")
         if (p.id in from.lineup && !from.manualLineup && from.lineup.count { it >= 0 } <= Catalogue.get(from.titleId).teamSize) return Market.Reply(false, "${p.handle} is a starter.")
         val league = w.leagues.getOrNull(from.leagueId)
@@ -90,7 +91,8 @@ object Deals {
         // Import limits (whole rosters): counted after the swap on both sides.
         Imports.blocks(w, myTeam, theirs, leaving = listOf(mine.id))?.let { return Market.Reply(false, it) }
         Imports.blocks(w, other, mine, leaving = listOf(theirs.id))?.let { return Market.Reply(false, "${other.name} decline: $it") }
-        // Swap.
+        // Swap. No resale fee applies to a player swap.
+        mine.saleRights=null; theirs.saleRights=null
         myTeam.roster.remove(mine.id); other.roster.remove(theirs.id)
         myTeam.lineup.replaceAll { if (it == mine.id) -1 else it }; other.lineup.replaceAll { if (it == theirs.id) -1 else it }
         mine.teamId = other.id; theirs.teamId = myTeam.id

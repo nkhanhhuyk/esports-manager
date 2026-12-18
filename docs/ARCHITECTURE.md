@@ -119,3 +119,5 @@ Player.saleRights, Player.loanPrice and Offer.packageId decode to null, 0 and 0 
 On older saves Team.campHost and campUntil default to -1. Org.ownerOrg defaults to -1 with sharedOwnership and backed false. SponsorOffer.rivalOrg and rivalPrice default to -1 and 0. No old account is charged at migration. Group deals retain the individual clubs and team identities.
 
 World.tenures defaults to an empty list for older saves. Track a manager from appointment or the next simulated day on an older career. A change of club or dismissal closes the preceding spell. Older tenures are not inferred. Game analysis reads retained pages off-thread. An appended MLBB camp event preserves previous replay codes.
+
+CareerEntry.intakePotential decodes to zero for past admissions. New academy entries capture potential on signing. The separate year-end snapshot remains available.

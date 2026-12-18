@@ -58,6 +58,20 @@ internal fun CareerBook.international(topic:String):List<Entry> {
                 wins to Entry("$wins wins · ${played.size} finals","%.1f%% won · best run $streak finals in the same event".format(100.0*wins/played.size),teams=listOf(team.id))
             }.sortedByDescending { it.first }.map { it.second }
         }
+        "Golden Road" -> {
+            val worlds=major.filter { it.tier==CompTier.WORLDS }
+            worlds.mapNotNull { c ->
+                val team=c.placements.firstOrNull() ?: return@mapNotNull null
+                if(!include(team)) return@mapNotNull null
+                val majors=major.filter { it.season==c.season }
+                val domestic=history.filter { it.season==c.season && it.tier==CompTier.LEAGUE && team in it.teamIds }
+                val path=domestic+majors
+                val wins=path.count { it.placements.firstOrNull()==team }
+                val full=domestic.isNotEmpty() && majors.size>=2 && wins==path.size
+                Entry("${c.season} · ${if(full) "Golden Road" else "World champions"}","$wins of ${path.size} events won · ${domestic.size} domestic · ${majors.size} international",
+                    teams=listOf(team),event=c.id)
+            }.reversed()
+        }
         "Championship sets" -> {
             val sets=mutableMapOf<Int,MutableList<Competition>>()
             for (c in major) c.pstats.forEachHead { id,team,gp ->
