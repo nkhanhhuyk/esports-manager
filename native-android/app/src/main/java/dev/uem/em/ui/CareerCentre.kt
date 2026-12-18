@@ -16,6 +16,14 @@ internal val topics = linkedMapOf(
     "Qualification" to "Current round robins with an advancement cut. 240 Elo trials per event. Try a sweep by your selected club or by the first team shown. Clinches use strict win bounds before your scenario.",
     "Transfer grades" to "Arrival season and the next. Prior season versus destination, current primary role. Grades combine rating above role average, appearances, titles and value versus fee. Five games minimum.",
     "Roster eras" to "Retained games through the selected year. First and last appearances can include gaps. Three closing lineups earn dynasty status.",
+    "Coefficients" to "Annual international placement scores through this year. Main events weighted 0.7, 1 and 1.4 like format reviews. The league link opens its latest completed event.",
+    "Big games" to "Average rating and sample sizes from retained games this year. Categories overlap. Facing exit means a loss would eliminate the team.",
+    "Finals" to "Team conversion in completed bracket finals through this year.",
+    "Upsets" to "Lowest pre-match Elo expectations first. Top 200 under 40% through this year. Only newly simulated matches store these odds.",
+    "Predictions" to "Illustrative title shares based on relative Elo among the entered teams. Not a bracket simulation.",
+    "Championship sets" to "International majors won with a recorded appearance through this year. Play-ins do not count.",
+    "Rank history" to "Season-end league club Elo ranks. Current year uses live Elo. Higher on the chart is better.",
+    "Rivalries" to "International series through this year. Regions use current team affiliations.",
     "Career turns" to "Year-on-year rating changes of at least 0.03. At least ten games in each season. Charts show qualifying seasons.",
 )
 

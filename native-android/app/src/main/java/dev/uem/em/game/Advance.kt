@@ -442,6 +442,7 @@ object Advance {
         val ta = w.teams[f.a]
         val tb = w.teams[f.b]
         val ea = 1 / (1 + 10.0.pow((tb.elo - ta.elo) / 400))
+        f.winnerOdds = (1000 * (if (o.winner == 0) ea else 1-ea)).roundToInt().coerceIn(1,999)
         val margin = kotlin.math.abs(o.wins[0] - o.wins[1]).toDouble() / maxOf(1, o.wins[0] + o.wins[1])
         val dlt = 24 * (1 + margin * 0.3) * ((if (o.winner == 0) 1.0 else 0.0) - ea)
         ta.elo = (ta.elo + dlt).roundToInt().toDouble()

@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- NF16–23 · Added annual weighted international results, big-game ratings, finals records, upsets, relative Elo title projections, championship collections, season Elo ranks and rivalry history. Comeback Player of the Year requires a dip and recovery. New pre-series odds default to unknown. Checks pending.
+
 - NF11–15 · More → World → Career centre. Intake classes, round-robin sweep scenarios, two-season transfer grades, retained lineup history and rating swings. Earlier saves use year-end ability snapshots and available contract records. No invented historical values. Further depth and checks pending.
 
 - NF10 · Market has a bid feed, deadlines, raise controls, projected replacements and delayed AI sales. Rebuilding clubs give younger targets extra weight. Old offers keep their kinds. Checks pending. Owner also requested NF11–25, NF28–31 including amateurs, title-specific stats, long-career features and memory work. NF26 and NF27 excluded.

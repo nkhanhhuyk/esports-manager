@@ -799,6 +799,8 @@ class Fixture(
     var mvp: Int = -1,
     /** Box-score page this fixture's record lives in (-1 = in memory / none). */
     var page: Int = -1,
+    /** Pre-series Elo expectation of eventual winner per thousand. Zero for older results. */
+    var winnerOdds: Int = 0,
 ) {
     val teams get() = intArrayOf(a, b)
 }

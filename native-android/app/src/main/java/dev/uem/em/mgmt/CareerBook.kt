@@ -24,7 +24,7 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
         "Transfer grades" -> grades()
         "Roster eras" -> rosters()
         "Career turns" -> turns()
-        else -> emptyList()
+        else -> international(topic)
     }
 
     fun classes(): List<Entry> {

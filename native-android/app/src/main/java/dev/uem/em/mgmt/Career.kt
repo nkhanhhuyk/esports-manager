@@ -134,6 +134,18 @@ object Career {
             dev.uem.em.comp.FairAward.pick(cands.filter { it.id in young }, cands).takeIf { it >= 0 }?.let { give(w, id, "${t.short} Rookie of the Year", it) }
             for (role in t.lineup) eligible.filter { it.first.mainRole == role }.maxByOrNull { avg(it) }?.let { (p, _, _) -> give(w, id, "${t.short} All-Pro ${t.role(role).short}", p.id) }
             w.comps.firstOrNull { it.season == w.season && it.titleId == id && it.tier == CompTier.WORLDS && it.mvp >= 0 }?.let { give(w, id, "${it.short} MVP", it.mvp, it.id) }
+            val comeback = eligible.mapNotNull { (p,games,sum) ->
+                fun prior(year: Int): Double? {
+                    val rows = p.stats.ofSeason(year).filter { it.titleId == id && senior(it.teamId) }
+                    val gp = rows.sumOf { it.gp }
+                    return if (gp>=10) rows.sumOf { it.ratingSum } / gp else null
+                }
+                val last = prior(w.season-1) ?: return@mapNotNull null
+                val peak = prior(w.season-2) ?: return@mapNotNull null
+                val gain = sum / games - last
+                if (peak-last >= .04 && gain >= .04) p.id to gain else null
+            }.maxByOrNull { it.second }
+            if (comeback!=null) give(w,id,"${t.short} Comeback Player of the Year",comeback.first)
             leagueAwards(w, id)
             academyAwards(w, id)
         }
