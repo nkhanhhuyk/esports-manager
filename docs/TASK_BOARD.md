@@ -114,6 +114,8 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 
 - NF10 · Market has a bid feed, deadlines, raise controls, projected replacements and delayed AI sales. Rebuilding clubs give younger targets extra weight. Old offers keep their kinds. Checks pending. Owner also requested NF11–25, NF28–31 including amateurs, title-specific stats, long-career features and memory work. NF26 and NF27 excluded.
 
+- NF11–15 · More → World → Career centre. Intake classes, round-robin sweep scenarios, two-season transfer grades, retained lineup history and rating swings. Earlier saves use year-end ability snapshots and available contract records. No invented historical values. Further depth and checks pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

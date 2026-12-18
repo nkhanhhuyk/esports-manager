@@ -65,6 +65,7 @@ sealed class Screen {
     data class Match(val id: Int) : Screen()
     data class Compare(val a: Int, val b: Int) : Screen()
     data object World : Screen()
+    data object Centre : Screen()
     data object Regions : Screen()
     data object Watch : Screen()
     data object Tiers : Screen()

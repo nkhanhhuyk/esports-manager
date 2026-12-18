@@ -7,6 +7,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code e0f31f5 pu
 
 ## 1. Changes in both editions
 
+- NF11–15 · More → World → Career centre. Intake classes, round-robin sweep scenarios, two-season transfer grades, retained lineup history and rating swings. Earlier saves use year-end ability snapshots and available contract records. No invented historical values. Further depth and checks pending.
+
 - NF10 · Market has a bid feed, deadlines, raise controls, projected replacements and delayed AI sales. Rebuilding clubs give younger targets extra weight. Old offers keep their kinds. Checks pending. Owner also requested NF11–25, NF28–31 including amateurs, title-specific stats, long-career features and memory work. NF26 and NF27 excluded.
 
 - **NF9 Championship skins**. Official world champions launch one named bundle at event finish. Only players with appearances for the winner qualify. Sales and supporter gains appear under Team → History and Player → Awards. Older saves default to no launch.

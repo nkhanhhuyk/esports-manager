@@ -1,0 +1,91 @@
+package dev.uem.em.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
+import dev.uem.em.mgmt.CareerBook
+import dev.uem.em.model.World
+import dev.uem.em.titles.Catalogue
+
+internal val topics = linkedMapOf(
+    "Academy classes" to "First recorded intake per academy. Senior appearances and sales measured since intake. Potential is the class year-end snapshot.",
+    "Qualification" to "Current round robins with an advancement cut. 240 Elo trials per event. Try a sweep by your selected club or by the first team shown. Clinches use strict win bounds before your scenario.",
+    "Transfer grades" to "Arrival season and the next. Prior season versus destination, current primary role. Grades combine rating above role average, appearances, titles and value versus fee. Five games minimum.",
+    "Roster eras" to "Retained games through the selected year. First and last appearances can include gaps. Three closing lineups earn dynasty status.",
+    "Career turns" to "Year-on-year rating changes of at least 0.03. At least ten games in each season. Charts show qualifying seasons.",
+)
+
+@Composable
+internal fun CareerCentre(vm: GameVm,w: World) {
+    var title by rememberSaveable { mutableStateOf(w.titles.first()) }
+    var topic by rememberSaveable { mutableStateOf(topics.keys.first()) }
+    var year by rememberSaveable { mutableIntStateOf(w.season) }
+    var club by rememberSaveable(title) { mutableIntStateOf(-1) }
+    var scenario by rememberSaveable(year,club) { mutableIntStateOf(0) }
+    var page by rememberSaveable(topic,year,title,club) { mutableIntStateOf(0) }
+    val names=topics.keys.toList()
+    val report=report(vm,w,listOf(title,year,club,topic,scenario)) {
+        CareerBook(w,title,year,club).entries(topic,scenario)
+    }
+    val teams=report(vm,w,title) { w.teams.filter { it.titleId==title && it.nationalOf.isEmpty() && it.kind.isEmpty() }
+        .sortedWith(compareByDescending<dev.uem.em.model.Team> { w.isUserTeam(it.id) }.thenBy { it.name }).map { it.id } }
+    Workspace(vm,"Career centre","Reports",listOf(Screen.World,Screen.Regions),summary={
+        item { Tabs(w.titles.map { Catalogue.get(it).short },w.titles.indexOf(title)) { title=w.titles[it] } }
+        item { Card("Explore") {
+            Select("Report",names,names.indexOf(topic)) { topic=names[it] }
+            Row {
+                if(year>maxOf(1,w.firstSeason.takeIf { it>0 } ?: w.season-100)) Pill("‹ ${year-1}") { year-- }
+                Pill("$year") { year=w.season }
+                if(year<w.season) Pill("${year+1} ›") { year++ }
+            }
+            if (!teams.isNullOrEmpty()) {
+                Select("Club",listOf("All") + teams.map { w.teams[it].short + " · " + w.teams[it].region },teams.indexOf(club)+1) {
+                    club=teams.getOrNull(it-1) ?: -1
+                }
+                if (club>=0) TeamLink(w,club,color=Ui.accent)
+            }
+            if(topic=="Qualification") Tabs(listOf("Baseline","Win","Lose"),scenario) { scenario=it }
+            Instructions(topics.getValue(topic))
+        } }
+    }) {
+        when {
+            report==null -> item { EmptyNote("Reading records when simulation is idle…") }
+            report.isEmpty() -> item { EmptyNote("No qualifying records. Try a different year or club.") }
+            else -> {
+                val start=minOf(page*25,(report.size-1)/25*25)
+                item { Row {
+                    if(start>0) Pill("Previous") { page=start/25-1 }
+                    Pill("${start+1}–${minOf(start+25,report.size)} of ${report.size}") { page=0 }
+                    if(start+25<report.size) Pill("Next") { page=start/25+1 }
+                } }
+                for (entry in report.drop(start).take(25)) item {
+                    Card(entry.label) {
+                        if(entry.event>=0) CompLink(w,entry.event,color=Ui.gold,maxLines=3)
+                        for (id in entry.teams) if(id>=0) TeamLink(w,id,color=Ui.accent,maxLines=2)
+                        if(entry.players.isNotEmpty()) PlayerNames(w,entry.players,color=Ui.text)
+                        Instructions(entry.text)
+                        if(entry.trend.size>1) SparkTrend(entry.trend)
+                        if(entry.fixture>=0) CardLink("Match details") { vm.go(Screen.Match(entry.fixture)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun SparkTrend(series: List<Double>) {
+    val color=Ui.accent
+    Canvas(Modifier.fillMaxWidth().height(58.dp).padding(5.dp)) {
+        val bottom=series.min()
+        val span=(series.max()-bottom).coerceAtLeast(.001)
+        fun point(i:Int)=Offset(size.width*i/series.lastIndex, size.height*(1-((series[i]-bottom)/span).toFloat()))
+        for(i in series.indices) {
+            drawCircle(color,3.dp.toPx(),point(i))
+            if(i>0) drawLine(color,point(i-1),point(i),2.dp.toPx())
+        }
+    }
+}
