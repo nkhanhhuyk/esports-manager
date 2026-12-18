@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- Position changes take four available training weeks, preserve the old role as secondary and appear on Career. AI teams can retrain spare players after season close. Unsigned veterans can retire, take a season off, stream or join existing staff pathways. Some veterans accept rotation roles. Checks pending.
+
 - Chirp and Agora show transfer rumours from real openings and live bids. The Ambitions panel shows a preferred region, career priority, favourite club and familiar teammate. These modestly affect existing fit factors. No new save fields. Verification pending.
 
 - Original ContractClausesTest.releaseClausesAreHonoured failed at b1e2ce5. Publish vacancy news before the completed transfer so the release clause stays the headline. Checks pending.

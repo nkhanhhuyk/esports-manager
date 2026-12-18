@@ -78,7 +78,7 @@ object ManagerHistory {
             add(Entry("$y · $chapter",narrative,teams=(lines.map { it.teamId } + moves[y].orEmpty().map { it.teamId }).distinct()))
             for(c in cups[y].orEmpty()) add(Entry("Trophy","",event=c.compId))
         }
-        if(p.retired) add(Entry("Retirement · ${p.retiredSeason}","They finished with ${p.stats.totalGames()} recorded appearances."))
+        if(p.retired) add(Entry("${p.path?.chapter?.takeIf { it.isNotEmpty() } ?: "Retirement"} · ${p.retiredSeason}","${p.stats.totalGames()} recorded appearances."))
         w.staff.firstOrNull { it.playerId==p.id }?.let {
             add(Entry("After playing",Staffing.label(it),teams=listOf(it.teamId),staff=it.id))
         }
@@ -108,7 +108,7 @@ internal fun CareerBook.archive(topic:String):List<Entry> = when(topic) {
         past.mapNotNull { id ->
             val p=w.players.getOrNull(id) ?: return@mapNotNull null
             val s=staff[id]
-            Entry(if(s!=null) Staffing.label(s) else if(p.retired) "Retired" else if(p.teamId<0) "Free agent" else "Playing",
+            Entry(if(s!=null) Staffing.label(s) else if(p.retired) p.path?.chapter?.takeIf { it.isNotEmpty() } ?: "Retired" else if(p.teamId<0) "Free agent" else "Playing",
                 "${p.stats.totalGames()} games · ${Milestones.titles(w,p)} titles",listOf(id),listOf(s?.teamId ?: p.teamId),staff=s?.id ?: -1)
         }
     }

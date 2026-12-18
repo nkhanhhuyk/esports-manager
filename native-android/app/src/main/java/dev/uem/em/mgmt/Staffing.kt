@@ -784,8 +784,15 @@ object Staffing {
         }
         // Players who retired this season may join the staff pool.
         val represented = w.staff.mapTo(HashSet()) { it.playerId }
-        for (p in w.players) if (p.retired && p.retiredSeason == w.season && p.id !in represented)
-            fromPlayer(w, p, Rng.derive(w.seed, "player-to-staff", p.id))
+        for (p in w.players) if (p.retired && p.retiredSeason == w.season && p.id !in represented) {
+            val path = p.path
+            if (path != null && (path.returnSeason > 0 || path.chapter == "Streaming")) continue
+            val staff = fromPlayer(w, p, Rng.derive(w.seed, "player-to-staff", p.id))
+            if (path != null && path.chapter == "Retired") {
+                if (staff != null) path.chapter = "Staff"
+                CareerChoices.announce(w,p,path.chapter)
+            }
+        }
     }
 
     internal fun fillClubs(w: World, rng: Rng, indices: IntRange) {

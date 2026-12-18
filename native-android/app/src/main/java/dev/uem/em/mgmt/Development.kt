@@ -127,6 +127,7 @@ object Development {
             val teamMood = Morale.team(w, team)
             for (pid in team.roster) {
                 val p = w.players[pid]
+                if (p.path != null) CareerChoices.practice(w,team,p)
                 val starter = pid in team.lineup
                 var d = (wn - ls) * 1.5 + (if (starter) 0.8 else -1.2 + (if (p.ca < 60) 0.8 else 0.0))
                 d += (65 - p.morale) * 0.05 * (0.5 + psych / 100)

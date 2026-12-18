@@ -106,7 +106,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                     Text("${t.role(p.roles[0]).name}${p.roles.getOrNull(1)?.let { " / " + t.role(it).name } ?: ""}", color = Ui.text, fontSize = 12.sp)
                 }
                 Gap(2)
-                if (p.teamId >= 0) TeamChip(w, p.teamId, vm, 18.dp) else Muted(if (p.retired) "Retired ${p.retiredSeason}" else "Free agent")
+                if (p.teamId >= 0) TeamChip(w, p.teamId, vm, 18.dp) else Muted(if (p.retired) p.path?.chapter?.takeIf { it.isNotEmpty() } ?: "Retired ${p.retiredSeason}" else "Free agent")
                 // A retired player who moved into staff work.
                 w.staff.firstOrNull { it.playerId == p.id }?.let { s -> Text("Now: ${dev.uem.em.mgmt.Staffing.label(s).lowercase()}${w.teams.getOrNull(s.teamId)?.let { " at ${it.name}" } ?: " (free agent)"} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Staff(s.id)) }) }
                 Muted("Age ${Dates.ageAt(p.birth, w.day)} (born ${Dates.format(p.birth)}) · ${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}", 12)
@@ -326,6 +326,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
 
 @Composable
 private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
+    PlayerChapters(w,p)
     MilestoneCard(vm, w, p)
     var reviews by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(false) }
     Card("Transfer reviews") {

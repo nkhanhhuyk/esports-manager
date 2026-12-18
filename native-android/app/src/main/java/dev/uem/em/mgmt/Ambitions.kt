@@ -224,6 +224,7 @@ object Ambitions {
     fun benchRefusal(w: World, p: Player, team: Team): String? {
         if (p.teamId == team.id || Market.wouldStart(w, team, p)) return null
         val age = Dates.ageAt(p.birth, w.day)
+        if (CareerChoices.openToRotation(w,p)) return null
         val wantsToPlay = weight(w, p, "playtime") + weight(w, p, "ownrole") * 0.5
         if (age <= 20 && (team.parentId >= 0 || tierOf(w, team) >= 2 || weight(w, p, "growth") >= 20)) return null
         if (p.ca < 56 && wantsToPlay < 25) return null

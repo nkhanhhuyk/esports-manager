@@ -1,0 +1,53 @@
+package dev.uem.em.ui
+
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import dev.uem.em.core.Dates
+import dev.uem.em.mgmt.CareerChoices
+import dev.uem.em.mgmt.Roles
+import dev.uem.em.model.*
+import dev.uem.em.titles.Catalogue
+
+@Composable
+internal fun RoleTraining(vm: GameVm, w: World, p: Player) {
+    if (!w.isUserTeam(p.teamId) || p.retired || p.loanFrom >= 0 || p.callUpFrom >= 0 || !Roles.can(w,"tactics")) return
+    val t = Catalogue.get(p.titleId)
+    val plan = p.path
+    var choosing by rememberSaveable(p.id,p.teamId,p.mainRole) { mutableStateOf(false) }
+    if (plan != null && plan.trainingTeam == p.teamId && plan.target.isNotEmpty()) {
+        KV("Learning " + t.role(plan.target).name, "${plan.sessions}/${CareerChoices.WEEKS} weeks")
+        if (p.injuryUntil > w.day || p.visaUntil > w.day) Instructions("Training resumes when available.")
+        Pill("Cancel position change") { CareerChoices.stop(p); vm.edit() }
+    } else if (!choosing) {
+        Pill("Change position") { choosing = true }
+    } else {
+        val roles = t.lineup.filter { it != p.mainRole }
+        var target by rememberSaveable(p.id,p.mainRole) { mutableStateOf(roles.first()) }
+        Select("New position",roles.map { t.role(it).name },roles.indexOf(target)) { target=roles[it] }
+        Instructions("Four training weeks. ${t.role(p.mainRole).name} becomes secondary. Your manual lineup stays as set.")
+        if (w.teams[p.teamId].roster.none { it != p.id && p.mainRole in w.players[it].roles })
+            Instructions("Nobody else on the roster covers their current position.")
+        Pill("Start training") {
+            if (CareerChoices.train(w,p,target)) { choosing=false; vm.edit() }
+        }
+        Ghost("Cancel") { choosing=false }
+    }
+}
+
+@Composable
+internal fun PlayerChapters(w: World, p: Player) {
+    val path = p.path ?: return
+    val t = Catalogue.get(p.titleId)
+    if (path.moves.isNotEmpty()) Card("Position history") {
+        for (move in path.moves.asReversed()) {
+            KV(Dates.format(move.day), "${t.role(move.old).name} → ${t.role(move.new).name}")
+            TeamLink(w,move.team,color=Ui.accent)
+        }
+    }
+    if (path.chapter.isNotEmpty()) Card("Career decisions") {
+        if (path.breakSeason > 0) KV("Season away",path.breakSeason.toString())
+        if (path.breakSeason > 0 && path.returnSeason == 0) KV("Returned",(path.breakSeason+1).toString())
+        if (path.returnSeason > 0) KV("Planned return",path.returnSeason.toString())
+        Instructions(path.chapter)
+    }
+}

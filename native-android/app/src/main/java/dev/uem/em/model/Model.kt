@@ -335,6 +335,7 @@ class Player(
     var perfBonus: Double = 0.0,
     var saleRights: dev.uem.em.mgmt.SaleRights? = null,
     var loanPrice: Double = 0.0,
+    var path: dev.uem.em.mgmt.PlayerPath? = null,
 ) {
     // Rebuilt from the save's own season lines on first use. Never shared across careers.
     @kotlinx.serialization.Transient internal var milestoneTotals: IntArray? = null

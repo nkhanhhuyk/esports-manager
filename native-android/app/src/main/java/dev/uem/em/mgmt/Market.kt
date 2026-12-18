@@ -204,6 +204,7 @@ object Market {
 
     private fun leave(w: World, p: Player, type: String) {
         val team = w.teams.getOrNull(p.teamId) ?: return
+        CareerChoices.stop(p)
         team.roster.remove(p.id)
         team.lineup.replaceAll { if (it == p.id) -1 else it }
         p.career.add(CareerEntry(w.season, w.day, team.id, type))

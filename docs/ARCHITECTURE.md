@@ -123,3 +123,7 @@ On older saves Team.campHost and campUntil default to -1. Org.ownerOrg defaults 
 World.tenures defaults to an empty list for older saves. Track a manager from appointment or the next simulated day on an older career. A change of club or dismissal closes the preceding spell. Older tenures are not inferred. Game analysis reads retained pages off-thread. An appended MLBB camp event preserves previous replay codes.
 
 CareerEntry.intakePotential decodes to zero for past admissions. New academy entries capture potential on signing. The separate year-end snapshot remains available.
+
+## Position changes and veteran decisions
+
+Player.path is appended and nullable. An absent value on older saves decodes to null. Allocate only for training or a career decision. Preserve prior retirements, history and contract records. The new path stores role changes separately to keep the employment timeline intact. Only explicit one-season breaks recorded by this version can return automatically.

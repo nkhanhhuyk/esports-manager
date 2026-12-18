@@ -547,7 +547,7 @@ object Advance {
         step("contracts") { dev.uem.em.mgmt.Market.seasonEnd(w, rng) }
         // Clubs whose season of grace is over and still over their import limit lose the extra imports.
         step("import limits") { dev.uem.em.mgmt.Imports.enforce(w) }
-        step("retirements") { for (p in w.players) if (!p.retired && p.teamId < 0 && Dates.ageAt(p.birth, w.day) >= 33 && rng.chance(0.4)) p.retiredSeason = w.season }
+        step("retirements") { dev.uem.em.mgmt.CareerChoices.winter(w, rng) }
         // Staff: growth, reputation, contracts, the coaching carousel; retired players may join the staff.
         step("staff contracts") { dev.uem.em.mgmt.Staffing.staffContracts(w, rng) }
         step("coaching moves") { dev.uem.em.mgmt.Staffing.coachingMoves(w, rng) }
@@ -563,6 +563,9 @@ object Advance {
         step("your rosters") { dev.uem.em.mgmt.Market.coverUserRosters(w) }
         step("succession") { dev.uem.em.mgmt.Mentoring.aiSuccession(w) }
         // Second teams follow their clubs between leagues (academy leagues).
+        chunks("position training", { w.teams.size }, 100) { ids ->
+            for (i in ids) dev.uem.em.mgmt.CareerChoices.consider(w, w.teams[i])
+        }
         step("academy leagues") { dev.uem.em.mgmt.Academies.ensureLeagues(w) }
         // Lower leagues keep their number of clubs (promotion across several lower leagues, second teams moving).
         step("lower leagues") { dev.uem.em.mgmt.Circuits.rebalance(w, seats) }

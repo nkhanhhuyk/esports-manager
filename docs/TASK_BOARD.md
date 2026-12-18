@@ -148,6 +148,8 @@ Code b1e2ce5 pushed. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and th
 
 - Chirp and Agora show transfer rumours from real openings and live bids. The Ambitions panel shows a preferred region, career priority, favourite club and familiar teammate. These modestly affect existing fit factors. No new save fields. Verification pending.
 
+- Position changes take four available training weeks, preserve the old role as secondary and appear on Career. AI teams can retrain spare players after season close. Unsigned veterans can retire, take a season off, stream or join existing staff pathways. Some veterans accept rotation roles. Checks pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |
