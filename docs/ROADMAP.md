@@ -5,6 +5,8 @@ ideas nobody has approved. Task IDs match `docs/TASK_BOARD.md`.
 
 ## Approved (asked for by the owner), in order
 
+18 Dec — NF10–25 and NF28–31, game-specific analysis, career history and rating memory work are on codex/next-features. See [task board](TASK_BOARD.md) for coverage.
+
 18 Dec — patch impact, Fearless planning, partnership statistics and championship skins (NF6–NF9) are implemented on codex/next-features and await integration.
 
 Everything asked for up to 17 Dec 2026 is done: the 16 Dec handover (UI3, CX1, CX2, faces), the 17 Dec batch (CF1–CF5,
@@ -39,21 +41,6 @@ ordinary words. (Resolved on 17 Dec: academy stand-ins for most of a season, SI1
 
 * Press conferences and promises (the web version's plan; postponed by the owner).
 
-## Suggestions (not approved)
+## Prior suggestions
 
-Claude Code's current list of suggested next features is in `docs/HANDOVER.md` → Suggested next features (kept
-current with every push, the owner's request of 16 Dec 2026). Its earlier suggestions were approved and built (CF1–CF5
-on 17 Dec) or handed to Codex (NF1–NF5).
-
-Ideas requested by the owner on 16 Dec 2026 (recorded by Codex). Await approval before scheduling any of these.
-
-1. **Transfer-window planner** (approved on 17 Dec as NF5). Compare keeping a starter, promoting an academy player and signing a
-   shortlisted import side by side. Reuse the chemistry, import, salary cap and cash forecast rules. Show
-   which choices leave a role uncovered or run out of money before next season. Previewing a plan should
-   never submit a bid, advance time or change a lineup.
-2. **Academy class tracker.** Pick an intake year to follow the whole class through promotions, loans, sales,
-   national call-ups and trophies. Link each graduate to their current team. Show how many reached a first
-   team and how much the club earned in fees. Extend the existing former players view.
-3. **Transfer review.** Open a completed deal from Transfers one or two seasons later. Compare fee, games
-   started, performance relative to others in the same role and the selling club’s replacement. Use retained
-   career records and make missing historical data explicit.
+The transfer planner (NF5), academy classes (NF11) and transfer reviews (NF13) were approved and implemented on codex/next-features. No generic game or separate database was requested for this batch.

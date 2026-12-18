@@ -29,7 +29,7 @@ Older work (tasks 1–327, the "follow-ups" one to forty-five) is done and descr
 | BE2 | GOAT / Hall of Fame filter: League, Nation, Competition dropdowns (players and coaches) | P2 | BD2, BD4 | Claude Code | done (code + tests) | `mgmt/LegacyFilter.kt` (scope and scores), Filter button and three dropdowns (searchable lists) in `ui/Directory.kt`, coaches in `ui/StaffUi.kt`; `LegacyFilterTest`, `ui.LegacyFilterShotTest` (screenshots), `HistoryTest`, `StaffTest`, `ui.LinkAuditTest` pass; not seen on a phone |
 | BF1 | Add the owner's *awesome-gamedev-agent-skills* skills to the project for every agent | P2 | — | Claude Code | done | 82 skills + router in `.agents/skills/` (Claude Code: `.claude/skills` link), provenance and review in `third_party/awesome-gamedev-agent-skills/`, rules in `AGENTS.md` §9; `GEMINI.md` points Gemini's agents to `AGENTS.md`. Whether Claude Code lists them shows at the next session start |
 
-Three optional ideas for long careers are in [Roadmap](ROADMAP.md#suggestions-not-approved). They are outside the approved queue.
+The three earlier long-career suggestions are now covered by NF5, NF11 and NF13.
 
 ## Next batch (owner's requests of 16 Dec 2026)
 
@@ -112,23 +112,37 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 | NF8 | Lane and shooter partnerships | Codex | verified in both editions, awaiting merge |
 | NF9 | Championship skins | Codex | verified in both editions, awaiting merge |
 
-- NF10 · Market has a bid feed, deadlines, raise controls, projected replacements and delayed AI sales. Rebuilding clubs give younger targets extra weight. Old offers keep their kinds. Checks pending. Owner also requested NF11–25, NF28–31 including amateurs, title-specific stats, long-career features and memory work. NF26 and NF27 excluded.
+## 18 Dec · Career centre and club decisions
 
-- NF11–15 · More → World → Career centre. Intake classes, round-robin sweep scenarios, two-season transfer grades, retained lineup history and rating swings. Earlier saves use year-end ability snapshots and available contract records. No invented historical values. Further depth and checks pending.
+Codex on `codex/next-features`. Shared by Original and Arena. See [mechanics](GAME_MECHANICS.md) for calculations and [session checks](SESSIONS/2026-12-18-codex.md) for exact coverage.
 
-- NF16–23 · Added annual weighted international results, big-game ratings, finals records, upsets, relative Elo title projections, championship collections, season Elo ranks and rivalry history. Comeback Player of the Year requires a dip and recovery. New pre-series odds default to unknown. Checks pending.
+| ID | Change | Scope |
+| --- | --- | --- |
+| NF10 | Bidding wars | Delays, rivals, raise, deadline, projected replacements and vacancy news |
+| NF11 | Academy class tracking | First recorded intake and subsequent senior games, moves, national games, trophies and fees |
+| NF12 | Qualification | Active round robins, sweep scenarios, strict win bounds, actual qualification paths |
+| NF13 | Transfer review | Two-season grades and retained 6/12/24-month figures |
+| NF14 | Roster eras | Retained unchanged runs, title and Worlds dynasties, Golden Road |
+| NF15 | Career turns | Recoveries, declines, late peaks, transfer bounces and comeback award |
+| NF16 | Coefficients | Weighted international placements by season |
+| NF17 | Big games | Regular, knockout, elimination and finals ratings |
+| NF18 | Finals | Team conversion and streaks |
+| NF19 | Upsets | Pre-series expectation saved going forward |
+| NF20 | Predictions | Field Elo shares and recent form |
+| NF21 | Championship sets | Major wins, same-season sweep and Worlds |
+| NF22 | Ranking history | Season-end Elo ranks and peak |
+| NF23 | Rivalries | International meetings by club and region |
+| NF24 | Deal terms | Sale rights and AI loan purchase option |
+| NF25 | Succession | Coverage, age, expiry, shortlist |
+| NF28 | Ownership | Capital and cross-title ownership groups with separate accounts |
+| NF29 | Sponsor competition | Rival proposal and settlement |
+| NF30 | Coach philosophies | Strongest attribute affects staff contribution |
+| NF31 | Bootcamps | Foreign hosts, additional practice, grants and AI invitations for development teams |
+| All titles | Game analysis | Seven reports, subject to replay retention |
+| Long careers | Immersion | Archives, player stories, former teammates, dream teams, second careers, games alerts, manager tenures |
+| CX4 | Memory | Smaller transient rating cache. Long-term growth remains open |
 
-- NF24–25 · Choose a sell-on, buyback or first-title bonus in a player bid. Loan hosts may buy a starter at the option price on return. Succession shows expiry, age projections, internal cover and shortlist options. Checks pending.
-
-- NF28–31 · Ownership groups preserve team identities. Competing sponsor proposals, coach strengths, two weeks of international practice and amateur host grants. Owner roles gate decisions. Checks pending. Earlier NF10 BidRaceTest, DealsTest and ContractClausesTest passed 7/7 Original at 46357c9.
-
-- Memory · Replace per-player hash maps with immutable links between cached rating rows. Historical data and the heap limit stay unchanged. Index comparison and invalidation checks pending.
-
-- Game analysis · Career centre now breaks down retained box scores and replay events by title. New MLBB replays append camp clears. Dota recovery uses recorded earned gold and CS2 uses the game rating. Older replays have no camp data. At f8af272 Original passed 4/4 in BidRaceTest, CareerBookTest, TransferTermsTest and SaveFormatTest. Title checks pending.
-
-- Long careers · Yearbooks, historical database, former teammates, dream teams, second careers, manager spells, season-close games record alerts and player documentaries. Retired players use the existing conversion to staff. Pre-update managerial posts are unknown. Checks pending.
-
-- NF10–14, 24 and 31 · Rival responses, sale packages, academy intake potential, qualification paths, 6/12/24-month player reviews, lineup streaks, Golden Road and monthly AI invitations for amateur hosts. Original at 4faa53e passed 9/9 including CareerCentreTest. At cf03b5c Original passed 6/6. The 50k single-role index measured 13,613,552 bytes before and 2,410,832 after. Whole-career and expanded checks pending.
+Code b1e2ce5 pushed. Verification in progress. NF26 and NF27 excluded.
 
 ## Backlog (asked for earlier, still open)
 

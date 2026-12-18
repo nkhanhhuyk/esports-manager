@@ -12,24 +12,12 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-- NF10–14, 24 and 31 · Rival responses, sale packages, academy intake potential, qualification paths, 6/12/24-month player reviews, lineup streaks, Golden Road and monthly AI invitations for amateur hosts. Original at 4faa53e passed 9/9 including CareerCentreTest. At cf03b5c Original passed 6/6. The 50k single-role index measured 13,613,552 bytes before and 2,410,832 after. Whole-career and expanded checks pending.
-
-- Long careers · Yearbooks, historical database, former teammates, dream teams, second careers, manager spells, season-close games record alerts and player documentaries. Retired players use the existing conversion to staff. Pre-update managerial posts are unknown. Checks pending.
-
-- Game analysis · Career centre now breaks down retained box scores and replay events by title. New MLBB replays append camp clears. Dota recovery uses recorded earned gold and CS2 uses the game rating. Older replays have no camp data. At f8af272 Original passed 4/4 in BidRaceTest, CareerBookTest, TransferTermsTest and SaveFormatTest. Title checks pending.
-
-- Memory · Replace per-player hash maps with immutable links between cached rating rows. Historical data and the heap limit stay unchanged. Index comparison and invalidation checks pending.
-
-- NF28–31 · Ownership groups preserve team identities. Competing sponsor proposals, coach strengths, two weeks of international practice and amateur host grants. Owner roles gate decisions. Checks pending. Earlier NF10 BidRaceTest, DealsTest and ContractClausesTest passed 7/7 Original at 46357c9.
-
-- NF24–25 · Choose a sell-on, buyback or first-title bonus in a player bid. Loan hosts may buy a starter at the option price on return. Succession shows expiry, age projections, internal cover and shortlist options. Checks pending.
-
-- NF16–23 · Added annual weighted international results, big-game ratings, finals records, upsets, relative Elo title projections, championship collections, season Elo ranks and rivalry history. Comeback Player of the Year requires a dip and recovery. New pre-series odds default to unknown. Checks pending.
-
-- NF11–15 · More → World → Career centre. Intake classes, round-robin sweep scenarios, two-season transfer grades, retained lineup history and rating swings. Earlier saves use year-end ability snapshots and available contract records. No invented historical values. Further depth and checks pending.
-
-- NF10 · Market has a bid feed, deadlines, raise controls, projected replacements and delayed AI sales. Rebuilding clubs give younger targets extra weight. Old offers keep their kinds. Checks pending. Owner also requested NF11–25, NF28–31 including amateurs, title-specific stats, long-career features and memory work. NF26 and NF27 excluded.
-
+- **Transfer windows**. Competing bids, deadlines, improved offers and potential replacements in Market. Sellers can trade part of a fee for resale rights, a buyback or a title bonus. Loan hosts can exercise a purchase option.
+- **More → World → Career centre**. Track academy classes, qualification scenarios, transfer grades, roster eras and career turns. Plan successors. Check international coefficients, rivalries, championship collections, finals, Golden Roads, big games, upsets, predictions and Elo histories.
+- **Club projects**. Choose investment, shared ownership, takeover and international practice. Amateur hosts receive a grant and extra practice. AI clubs also fund camps. Sponsors can select a rival and head coaches have specialities.
+- **Game analysis**. Seven title-specific reports use retained games and replays. MLBB begins tracking camp clears with new replays.
+- **Long careers**. Browse yearbooks, former teammates, historical rosters, dream teams, second careers and manager history. Player → Career adds documentaries and deal reviews. Watch for games records and a Comeback Player award.
+- **Memory**. Smaller per-player rating indexes. No change to the heap limit or retained history.
 - **NF9 Championship skins**. Official world champions launch one named bundle at event finish. Only players with appearances for the winner qualify. Sales and supporter gains appear under Team → History and Player → Awards. Older saves default to no launch.
 
 - **NF8 Lane and shooter partnerships**. Team Statistics uses the selected season and retained box scores. Actual game lineups determine pairs, shared win rate and combined KDA. Chemistry is current.

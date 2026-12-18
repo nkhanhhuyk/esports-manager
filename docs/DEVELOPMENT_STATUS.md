@@ -8,6 +8,8 @@ that were actually run; nothing has been run on a phone by an agent.
 
 ## In development on codex/next-features
 
+NF10–25 and NF28–31, game reports, long-career features and rating indexes pushed through b1e2ce5. Verification in progress. The [task board](TASK_BOARD.md) tracks scope.
+
 NF6–NF9 await integration and signing by Claude Code. Original and Arena each passed 65/65, zero skipped, at e0f31f5. The four feature classes ran alongside ui.* (including ClubReportsTest), FaceLooksTest and SaveFormatTest with UEM_LINKS=1. Both audits reported zero names without a tap target and zero squeezed labels.
 
 NF1–NF5 are implemented in both editions. Both editions passed 82/82 focused checks at b1c0159. Both link audits were clean. Later history packing checks at 57115f2 are recorded in the session report. The expanded navigation test exposed a Prepare for Match failure and the audit found two unlinked event labels. Both were fixed. CX4 is partially complete. See the [18 Dec session record](SESSIONS/2026-12-18-codex.md) for exact runs, regressions, and the interrupted full suite. No APK from Codex.

@@ -106,3 +106,41 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 ## Championship merchandise
 
 Each official world championship releases one collection of skins for players with appearances for the champion, including substitutes. Select the strongest known hero or agent at release, or a weapon from the strongest proficiency class in CS2. A missing hero uses a crest design. All clubs follow the same rules. The simulated launch sells a single bundle per buyer, without extra revenue for more substitutions. Modelled uptake is 8% of core, 1% of casual, 2.5% of local and 4% of international fans, multiplied by the existing merchandise factor and capped at 250,000 bundles. The club receives three currency units per bundle and gains international fans equal to 4% of sales scaled by remaining market room. These are initial game balance assumptions. Historical winners receive no retroactive payments.
+
+## Career centre and club decisions (18 Dec, both editions)
+
+Open **More → World → Career centre**. Choose the game, report, year and club. A report reads career data in the background while simulation is idle. Older seasons reflect what the save kept. A blank rate or a missing appearance does not establish that nothing happened.
+
+### Transfers and development
+
+- Market → Bids and rumours shows confirmed live offers, possible internal cover and moves completed today. Racing bidders share a decision date within two or three days or at window close. Raise adds 10% or 1,000, whichever is higher. Among eligible bids within 7% of the best fee, player fit decides, then fee. Meeting a release clause takes precedence. An accepted user bid allows five more days for personal terms. Sales that leave an opening flag recruitment or academy cover. The existing recruitment logic chooses actual replacements.
+- On incoming offers a seller can exchange 10% of the fee for 15% of the next sale, a buyback at 150% through season +2 or 20% on the first title. The resulting cash fee is the base. An optional loan price lets an AI host buy a starter when the loan ends, subject to eligibility, interest and valuation. No retroactive rights.
+- Academy classes rank first recorded intakes at each academy by graduates with senior games. New signings carry their intake potential. The year-end snapshot is a separate measurement. National games count appearances. Transfer grades compare player ratings with the average for their current primary role, plus games, trophies and present value versus fee. Grades remain provisional below five games. Season totals span arrival and the next season. Player → Career → Transfer reviews uses exact 6/12/24-month windows through departure, retained games, signing fees and wages estimated from recorded contract dates. The wage estimate excludes performance payments.
+- Succession shows expiry, projected age, up to two internal options and a shortlist candidate with import room. Career turns require ten games per season and a rating change of 0.03. Comeback Player of the Year requires a dip and gain of at least 0.04 and the normal annual eligibility check.
+
+### Competitions and history
+
+- Qualification simulates 240 remaining round robins per active table with a cut using Elo and the game's standings comparator. Win and Lose force a sweep in the next series. Only strict win bounds certify clinches and eliminations. A selected club also gets existing international and promotion route details. Predictions give relative Elo shares of the field. These are estimates and do not play future brackets.
+- Coefficients show annual weighted placements at First Stand, MSI and Worlds. Historical prestige is unavailable. Rank history uses season-end Elo, plus current live Elo. Upsets require a newly recorded pre-series winner chance below 40%. Rivalries group international series by pair of teams and by current region.
+- Big games uses retained ratings for regular, knockout, elimination and final games. Finals measures club conversion and consecutive appearances. Roster eras groups exact starting sets across games. Missing records interrupt unchanged runs. Three title-closing lineups or two Worlds earn dynasty labels. Championship sets use recorded appearances for winners. Golden Road counts all completed domestic league events entered and all official majors in a Worlds-winning season.
+- Yearbooks, past rosters, former teammates and the player documentary use recorded career events. Dream teams select the highest career legacy in each primary role after 30 appearances, using current affiliations. Second careers links former players to staff. Manager legacy starts with appointments observed by this version. Season close can flag a player within ten games of the saved career record.
+
+### Club projects
+
+Choose Club projects for bootcamps, ownership and head coach strengths. Different job permissions apply. A foreign pro host costs 18,000. An amateur, country or collegiate host costs 6,000 and receives 3,000. Both teams get an extra practice block in each of two weekly scrim plans when ready. Travellers gain six fatigue. In the first scrim week of each month, each title can pair a development team with one foreign AI club holding at least 50 camp fees. This never books a user team.
+
+Outside capital brings 400,000 for 12% of future positive monthly operating profits. Cross-title ownership groups preserve both teams, accounts and histories. A takeover returns 20% of positive monthly profit. A merger invests half the takeover price in the partner and returns 10%. Sponsorship offers can go to a rival. A head coach's strongest attribute determines their specialty.
+
+### Game analysis
+
+| Game | Recorded observations |
+| --- | --- |
+| League | Side and pick-order outcomes, champion performance, early lane swaps from paired top and carry positions |
+| MLBB | Enemy camps among clears on new replays, wins after Lord takes, roaming and jungle pairs |
+| HoK | Lane changes and presence during minutes 1–8, structures within 60 seconds of objectives |
+| Wild Rift | Five-minute lead outcomes and comebacks, objective replies within 45 seconds |
+| Dota 2 | Hero pool, Roshan control, buyback survival and greatest winning deficit in earned gold as a proxy for net worth |
+| Valorant | Agent combinations, attack, defence, pistols, conversion, map and clutch records |
+| CS2 | In-game rating, ADR, KAST, openings, five-second trades in timed replays, clutch and map records |
+
+Replays are required for detailed timing and movement. Stats do not create additional stored copies of match histories.
