@@ -27,6 +27,12 @@ internal val topics = linkedMapOf(
     "Rivalries" to "International series through this year. Regions use current team affiliations.",
     "Succession" to "Current starters, expiry risk and three-year age projection. Choose a club or leave All to view your teams.",
     "Club projects" to "Ownership and training are live decisions. Coach philosophies follow their strongest coaching attribute.",
+    "Yearbook" to "Champions, MVPs and honours for the selected season and game.",
+    "Historical database" to "Archived rosters, league results and Elo at season close. Follow links for current profiles.",
+    "Where are they now?" to "Former teammates from the selected season. All uses the teams you manage.",
+    "Dream teams" to "Best career legacy in each primary role with 30 recorded appearances. League and organisation eligibility use the current affiliations of clubs played for.",
+    "Second careers" to "Retired players now on the staff database. Open the staff link for their career after playing.",
+    "Manager legacy" to "Appointments and promotions observed since tracking began. Records before this update are not inferred.",
     "Career turns" to "Year-on-year rating changes of at least 0.03. At least ten games in each season. Charts show qualifying seasons.",
 )
 
@@ -47,7 +53,7 @@ internal fun CareerCentre(vm: GameVm,w: World) {
     Workspace(vm,"Career centre","Reports",listOf(Screen.World,Screen.Regions),summary={
         item { Tabs(w.titles.map { Catalogue.get(it).short },w.titles.indexOf(title)) { title=w.titles[it] } }
         item { Card("Explore") {
-            Select("Report",names,names.indexOf(topic)) { topic=names[it] }
+            SearchSelect("Report",names,names.indexOf(topic)) { topic=names[it] }
             Row {
                 if(year>maxOf(1,w.firstSeason.takeIf { it>0 } ?: w.season-100)) Pill("‹ ${year-1}") { year-- }
                 Pill("$year") { year=w.season }

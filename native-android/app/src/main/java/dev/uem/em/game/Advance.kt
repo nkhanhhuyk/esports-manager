@@ -203,7 +203,7 @@ object Advance {
          * steps are made as the sequence is read, each after the one before has run.
          */
         fun startSteps(): Sequence<Step> = sequence {
-            yield(Step({ w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
+            yield(Step({ dev.uem.em.mgmt.ManagerHistory.note(w); w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
             yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w); dev.uem.em.mgmt.Circuits.daily(w) } } }, name = "circuits"))
             yield(Step({ timed(0) { startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) } } }, name = "ecosystem"))
             for (s in dev.uem.em.mgmt.Nations.dailySteps(w)) {

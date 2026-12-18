@@ -126,6 +126,8 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 
 - Game analysis · Career centre now breaks down retained box scores and replay events by title. New MLBB replays append camp clears. Dota recovery uses recorded earned gold and CS2 uses the game rating. Older replays have no camp data. At f8af272 Original passed 4/4 in BidRaceTest, CareerBookTest, TransferTermsTest and SaveFormatTest. Title checks pending.
 
+- Long careers · Yearbooks, historical database, former teammates, dream teams, second careers, manager spells, season-close games record alerts and player documentaries. Retired players use the existing conversion to staff. Pre-update managerial posts are unknown. Checks pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

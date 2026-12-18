@@ -117,3 +117,5 @@ Career Centre queries run under GameVm.readReport. Fixture.winnerOdds is the win
 Player.saleRights, Player.loanPrice and Offer.packageId decode to null, 0 and 0 for older agreements. No rights are generated on migration. Rights belong to the selling team and apply on a subsequent paid transfer through Market, or on the first trophy for a conditional fee.
 
 On older saves Team.campHost and campUntil default to -1. Org.ownerOrg defaults to -1 with sharedOwnership and backed false. SponsorOffer.rivalOrg and rivalPrice default to -1 and 0. No old account is charged at migration. Group deals retain the individual clubs and team identities.
+
+World.tenures defaults to an empty list for older saves. Track a manager from appointment or the next simulated day on an older career. A change of club or dismissal closes the preceding spell. Older tenures are not inferred. Game analysis reads retained pages off-thread. An appended MLBB camp event preserves previous replay codes.

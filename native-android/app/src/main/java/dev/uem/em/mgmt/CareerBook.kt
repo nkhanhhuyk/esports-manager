@@ -33,7 +33,7 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
         }
         "Succession" -> succession()
         "Game analysis" -> tactics()
-        else -> international(topic)
+        else -> archive(topic)
     }
 
     fun classes(): List<Entry> {

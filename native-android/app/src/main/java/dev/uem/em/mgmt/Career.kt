@@ -23,6 +23,7 @@ import dev.uem.em.model.ofSeason
 /** The user's career (board, sacking, job offers), season awards and the youth intake. */
 object Career {
     fun setupBoard(w: World) {
+        ManagerHistory.note(w)
         if (w.userOrg < 0) return
         // Owners and commissioners answer to nobody.
         if (!Roles.hasBoard(w)) { w.board = null; return }
@@ -94,6 +95,7 @@ object Career {
         }
         if (b.confidence < 20) {
             w.sacked = true
+            ManagerHistory.note(w)
             w.inbox.add(Message(w.day, "Board", "You have been dismissed", "The board has lost confidence (${b.confidence.roundToInt()}/100). Other organisations have approached you: see the job offers."))
         } else if (b.contractEnd <= w.season) {
             b.contractEnd = w.season + 2
@@ -123,6 +125,7 @@ object Career {
             fun senior(teamId: Int) = w.teams.getOrNull(teamId)?.let { it.parentId < 0 && !it.nationalOf.startsWith("*") } != false
             val lines = w.players.mapNotNull { p -> p.stats.ofSeason(w.season).filter { it.titleId == id && senior(it.teamId) }.takeIf { it.isNotEmpty() }?.let { s -> Triple(p, s.sumOf { it.gp }, s.sumOf { it.ratingSum }) } }
             if (lines.isEmpty()) continue
+            ManagerHistory.watch(w,id,w.players)
             val maxGp = lines.maxOf { it.second }
             val eligible = lines.filter { it.second >= maxGp * 0.6 }
             fun avg(x: Triple<dev.uem.em.model.Player, Int, Double>) = x.third / x.second

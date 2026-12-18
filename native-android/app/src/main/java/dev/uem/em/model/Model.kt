@@ -182,6 +182,7 @@ class World(
     var bonusAwards: Int = -1,
     /** National squads named two or more years ago, packed per game and year (see SquadArchive; [squads] keeps the last two years). */
     var squadArchive: MutableList<SquadPack> = ArrayList(),
+    val tenures: MutableList<dev.uem.em.mgmt.Tenure> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

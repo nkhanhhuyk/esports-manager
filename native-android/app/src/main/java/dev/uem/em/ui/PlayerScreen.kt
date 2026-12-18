@@ -327,6 +327,23 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
 @Composable
 private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
     MilestoneCard(vm, w, p)
+    var chapters by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(false) }
+    Card("Career documentary") {
+        Pill(if(chapters) "Close story" else "Read the story") { chapters=!chapters }
+        if(chapters) {
+            val story=report(vm,w,p.id) { dev.uem.em.mgmt.ManagerHistory.story(w,p) }
+            if(story==null) Instructions("Reading the career…")
+            else if(story.isEmpty()) Instructions("Waiting for their first recorded season.")
+            else for(row in story) {
+                Gap(8)
+                Instructions(row.label)
+                for(id in row.teams) if(id>=0) TeamLink(w,id,color=Ui.accent)
+                if(row.event>=0) CompLink(w,row.event,color=Ui.gold)
+                if(row.staff>=0) CardLink(w.staff[row.staff].name()) { vm.go(Screen.Staff(row.staff)) }
+                if(row.text.isNotEmpty()) Instructions(row.text)
+            }
+        }
+    }
     // Their face season by season (a drawn face only: a photo stays a photo).
     PlayerYearsCard(vm, w, p)
     // Before the save: the real career (team spells with months and positions where the wikis record them).
