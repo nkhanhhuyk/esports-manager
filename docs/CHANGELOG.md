@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- Memory · Replace per-player hash maps with immutable links between cached rating rows. Historical data and the heap limit stay unchanged. Index comparison and invalidation checks pending.
+
 - NF28–31 · Ownership groups preserve team identities. Competing sponsor proposals, coach strengths, two weeks of international practice and amateur host grants. Owner roles gate decisions. Checks pending. Earlier NF10 BidRaceTest, DealsTest and ContractClausesTest passed 7/7 Original at 46357c9.
 
 - NF24–25 · Choose a sell-on, buyback or first-title bonus in a player bid. Loan hosts may buy a starter at the option price on return. Succession shows expiry, age projections, internal cover and shortlist options. Checks pending.

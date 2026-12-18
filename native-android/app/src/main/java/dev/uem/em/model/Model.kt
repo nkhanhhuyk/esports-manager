@@ -348,7 +348,7 @@ class Player(
     }
     val mainRole get() = roles[0]
     /** Rating cache of this player object (not saved). Kept per object so two worlds in one process never share entries. */
-    @kotlinx.serialization.Transient @JvmField var ratingCache: java.util.concurrent.ConcurrentHashMap<Long, Any>? = null
+    @kotlinx.serialization.Transient @Volatile @JvmField var ratingCache: dev.uem.em.sim.Ratings.Base? = null
     /** Draft preference lists of this player object (not saved; see Draft.preferred). */
     @kotlinx.serialization.Transient @JvmField var prefCache: Any? = null
     fun name() = if (first.isBlank() && last.isBlank()) handle else "$first \"$handle\" $last".trim()
