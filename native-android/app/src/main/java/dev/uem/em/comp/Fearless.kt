@@ -69,6 +69,14 @@ object Fearless {
     fun played(t: TitleDef, c: Competition?): String = if (c == null || !applies(t)) "none" else effective(t, modeOf(c))
 
     /** The rule a competition plays with (old saves: the boolean flag means hard Fearless). */
+    /** Shared by live play and preparation. */
+    fun locks(mode: String, a: Set<String>, b: Set<String>, bans: Set<String>): Array<Set<String>> = when (mode) {
+        "soft" -> arrayOf(HashSet(a), HashSet(b))
+        "hard" -> (a + b).let { arrayOf(it, it) }
+        "insane" -> (a + b + bans).let { arrayOf(it, it) }
+        else -> arrayOf(emptySet(), emptySet())
+    }
+
     fun modeOf(c: Competition): String = c.fearlessMode.ifBlank { if (c.fearless) "hard" else "none" }
 
     /** Set a new competition's rule from the game's current rules. */

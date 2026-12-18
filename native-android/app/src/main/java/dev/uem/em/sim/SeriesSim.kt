@@ -134,12 +134,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     }
 
     /** Champions each team may not pick in the next game under the series' Fearless rule. */
-    fun locked(): Array<Set<String>> = when (fearlessMode) {
-        "soft" -> arrayOf(HashSet(playedBy[0]), HashSet(playedBy[1]))
-        "hard" -> (playedBy[0] + playedBy[1]).let { arrayOf(it, it) }
-        "insane" -> (playedBy[0] + playedBy[1] + bannedBefore).let { arrayOf(it, it) }
-        else -> arrayOf(emptySet(), emptySet())
-    }
+    fun locked(): Array<Set<String>> = dev.uem.em.comp.Fearless.locks(fearlessMode, playedBy[0], playedBy[1], bannedBefore)
 
     private fun remember(g: GameRecord) {
         for (l in g.lines) if (l.charId.isNotEmpty()) { playedBy[l.team].add(l.charId); fearless.add(l.charId) }

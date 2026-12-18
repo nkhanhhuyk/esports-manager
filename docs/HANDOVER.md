@@ -7,6 +7,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code 57115f2 pu
 
 ## 1. Changes in both editions
 
+- **NF7 Fearless pool planner**. Prepare for Match, live draft and between-game controls show role-fit comfort depth, previous picks, locks and full-distance risks. Uses the same soft, hard and insane restrictions as the engine.
+
 - **NF6 Patch impact report**. Home and Club desk compare current squads against their next opponents across patches. Top five picks, two shooter weapon classes and role shifts use stored patch changes.
 
 - **Region standings** under More → World. Compare the last two seasons of international results, strength, prestige, event places and earned Worlds bonuses. The review shows possible moves, without guaranteeing a change.
