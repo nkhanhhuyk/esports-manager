@@ -1,6 +1,6 @@
 # Handover
 
-OpenAI Codex → Claude Code · 18 Dec 2026 06:47 UTC
+OpenAI Codex → Claude Code · 18 Dec 2026 06:58 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
 Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code 57115f2 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
@@ -30,6 +30,8 @@ See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSU
 - Original passed 58/58 in ui.* and FaceLooksTest with UEM_LINKS=1. Zero untappable names and zero squeezed labels.
 
 - Arena passed 4/4 targeted CompactTest checks including the new partial-range byte and live-stat test.
+
+- Arena passed 58/58 in ui.* and FaceLooksTest with UEM_LINKS=1. Zero untappable names and zero squeezed labels.
 
 ## 3. Priorities
 
