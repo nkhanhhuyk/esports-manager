@@ -13,13 +13,13 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code b1c0159 pu
 - **Form** on player pages. Tap a retained result to inspect the game. The season average covers all appearances even when some box scores have expired.
 - **Transfer planner** in Market. Compare keeping, promoting and signing by position with contract, chemistry, import, cap, coverage and cash warnings. Each column models one change. The displaced starter stays on payroll. No bids or roster writes.
 - **Management and balance**. Weekly academy reviews after the frozen first season, regional scouting in fictional leagues, MLBB mage drafts, more support income, quick farm based on gold, Wild Rift tower pressure and League siege and form tuning. League game length remains above target. Excluded play-ins from GOAT trophies.
-- **Performance and usability**. Reused empty storage and trimmed unused capacity, split season close into ordered batches and indexed prestige history. Added the slowest timed main-thread phase to performance logs. Static Settings help avoids player links. Searchable selectors work in screen tests without the old bypass.
+- **Performance and usability**. Reused empty storage and trimmed unused capacity, split season close including player history packing into ordered batches and indexed prestige history. Added the slowest timed main-thread phase to performance logs. Static Settings help avoids player links. Searchable selectors work in screen tests without the old bypass.
 
 The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm and WindowPlan with shared UI in ui/RegionUi, EarlyUi, MilestoneUi, SeasonFormUi and PlannerUi. GameVm.readReport coordinates background reads with simulation. News.milestonePlayer is appended with a default of −1 for old live and archived news. The transient counters rebuild from season lines. No history was deleted. No heap increase.
 
 ## 2. Checks and release
 
-See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSUES.md). Original and Arena passed 64 tests each early on. Later Original passed 13 focused and 14 engine checks. Arena 49faad7 passed 120/121. The timing test failed, was corrected and passed in Original. On b1c0159 Original passed 82/82, including both link counters at zero. Arena and the remaining tests are pending. The full suite on ce534de was interrupted. No release, APK, emulator or device testing by Codex. Only Claude Code has the installed signing key.
+See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSUES.md). Original and Arena passed 64 tests each early on. Later Original passed 13 focused and 14 engine checks. Arena 49faad7 passed 120/121. The timing test failed, was corrected and passed in Original. Both editions passed 82/82 focused checks at b1c0159. Both link audits clean. Testing a further change to yield during season-line packing. The full suite on ce534de was interrupted. No release, APK, emulator or device testing by Codex. Only Claude Code has the installed signing key.
 
 ## 3. Priorities
 

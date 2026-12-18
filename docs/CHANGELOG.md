@@ -18,7 +18,7 @@ tested on a phone by an agent.
 - **Form** on player pages. Tap a retained result to inspect the game. The season average covers all appearances even when some box scores have expired.
 - **Transfer planner** in Market. Compare keeping, promoting and signing by position with contract, chemistry, import, cap, coverage and cash warnings. Each column models one change. The displaced starter stays on payroll. No bids or roster writes.
 - **Management and balance**. Weekly academy reviews after the frozen first season, regional scouting in fictional leagues, MLBB mage drafts, more support income, quick farm based on gold, Wild Rift tower pressure and League siege and form tuning. League game length remains above target. Excluded play-ins from GOAT trophies.
-- **Performance and usability**. Reused empty storage and trimmed unused capacity, split season close into ordered batches and indexed prestige history. Added the slowest timed main-thread phase to performance logs. Static Settings help avoids player links. Searchable selectors work in screen tests without the old bypass.
+- **Performance and usability**. Reused empty storage and trimmed unused capacity, split season close including player history packing into ordered batches and indexed prestige history. Added the slowest timed main-thread phase to performance logs. Static Settings help avoids player links. Searchable selectors work in screen tests without the old bypass.
 
 ## Build: 17 Dec 2026, evening (commit `5354b7c`): UI4 and the evening fixes, two editions
 

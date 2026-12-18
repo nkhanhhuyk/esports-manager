@@ -486,8 +486,9 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
         fun of(c: Collection<SeasonLine>): SeasonLines = SeasonLines().also { l -> if (c.isNotEmpty()) l.live = ArrayList(c) }
 
         /** Every player's lines of finished seasons packed (a new season, a save read). */
-        fun packAll(w: World) {
-            for (p in w.players) {
+        fun packAll(w: World, indices: IntRange = w.players.indices) {
+            for (i in indices) {
+                val p = w.players[i]
                 // New intakes and role changes leave spare map capacity. Keep every entry.
                 (p.profChar as? StrDoubleMap)?.trim()
                 (p.profRole as? StrDoubleMap)?.trim()

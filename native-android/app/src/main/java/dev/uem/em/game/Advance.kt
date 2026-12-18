@@ -577,7 +577,7 @@ object Advance {
         step("schedule") { w.rebuildSchedule() }
         // Events, news, solo queue weeks and national squads from two seasons ago are packed from now on; players' lines of the season
         // just finished at once (only this season's lines change).
-        step("season lines") { dev.uem.em.model.SeasonLines.packAll(w) }
+        chunks("season lines", { w.players.size }, 800) { dev.uem.em.model.SeasonLines.packAll(w, it) }
         step("packing") { dev.uem.em.model.CompPacking.packOld(w); dev.uem.em.model.NewsArchive.packOld(w); dev.uem.em.model.SoloArchive.packOld(w); dev.uem.em.model.SquadArchive.packOld(w) }
         return out
     }

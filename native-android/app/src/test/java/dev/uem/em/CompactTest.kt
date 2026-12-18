@@ -1,6 +1,10 @@
 package dev.uem.em
 
 import dev.uem.em.model.CompPacking
+import dev.uem.em.model.Player
+import dev.uem.em.model.SeasonLine
+import dev.uem.em.model.SeasonLines
+import dev.uem.em.model.World
 import dev.uem.em.model.CompStats
 import dev.uem.em.model.IntList
 import dev.uem.em.model.PackedView
@@ -36,6 +40,29 @@ import org.junit.Test
  */
 @OptIn(ExperimentalSerializationApi::class)
 class CompactTest {
+    @Test
+    fun packingInBatchesPreservesHistoryAndLeavesCurrentSeasonWritable() {
+        val w = World("pack", "pack", 1, 2028, listOf("lol"))
+        repeat(5) { id ->
+            val p = Player(id, "A", "B", "p$id", 0, "KR", "lol", listOf("mid"), DoubleArray(86), DoubleArray(3))
+            p.stats.add(SeasonLine(2027, "lol", id, gp = 10 + id, ratingSum = 63.125))
+            p.stats.add(SeasonLine(2028, "lol", id, gp = 3))
+            w.players.add(p)
+        }
+        fun bytes() = ProtoBuf.encodeToByteArray(ListSerializer(SeasonLine.serializer()), w.players.flatMap { it.stats })
+        val original = bytes()
+        SeasonLines.packAll(w, 0..1)
+        fun packed() = w.players.map { (it.stats as? SeasonLines)?.packedCount ?: 0 }
+        assertEquals(listOf(1, 1, 0, 0, 0), packed())
+        SeasonLines.packAll(w, 2..4)
+        assertEquals(List(5) { 1 }, packed())
+        assertArrayEquals(original, bytes())
+        SeasonLines.packAll(w)
+        assertArrayEquals(original, bytes())
+        w.players.last().stats.last().gp++
+        assertEquals(4, w.players.last().stats.last().gp)
+    }
+
     @Test
     fun emptyMapsGrowIndependentlyAfterCompaction() {
         val a = StrDoubleMap()
