@@ -68,6 +68,6 @@ Fetch origin, inspect working status, open PRs and both tips, then read AGENTS.m
 
 ## 5. Career centre batch
 
-Owner approved NF10–25, NF28–31 including amateur teams, all seven game reports, long-career features and continued memory work. NF26–27 excluded. Code pushed through b1e2ce5. Verification in progress. Merge the entire branch including NF1–9 after testing.
+Owner approved NF10–25, NF28–31 including amateur teams, all seven game reports, long-career features and continued memory work. NF26–27 excluded. Code pushed through b1e2ce5. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and the failed NationalPagesTest passed unchanged in isolation. Both link audits were clean. Engine and memory checks in progress. Merge the entire branch including NF1–9 after testing.
 
 See mgmt/CareerBook, InternationalBook, TitleReview, Succession, ManagerHistory and DealReview for reports. UI routes are in ui/CareerCentre, Projects, RaceFeed, PlayerScreen and ScreensMgmt. Market, BidRace, TransferTerms, Commerce, ClubProjects, Scrims, Staffing and Career handle decisions. See GAME_MECHANICS for assumptions, ARCHITECTURE for migration defaults and sim/Ratings for cache changes.

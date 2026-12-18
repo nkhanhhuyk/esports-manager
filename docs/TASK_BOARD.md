@@ -142,7 +142,7 @@ Codex on `codex/next-features`. Shared by Original and Arena. See [mechanics](GA
 | Long careers | Immersion | Archives, player stories, former teammates, dream teams, second careers, games alerts, manager tenures |
 | CX4 | Memory | Smaller transient rating cache. Long-term growth remains open |
 
-Code b1e2ce5 pushed. Verification in progress. NF26 and NF27 excluded.
+Code b1e2ce5 pushed. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and the failed NationalPagesTest passed unchanged in isolation. Both link audits were clean. Engine and memory checks in progress. NF26 and NF27 excluded.
 
 ## Backlog (asked for earlier, still open)
 

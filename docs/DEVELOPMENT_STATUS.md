@@ -8,7 +8,7 @@ that were actually run; nothing has been run on a phone by an agent.
 
 ## In development on codex/next-features
 
-NF10–25 and NF28–31, game reports, long-career features and rating indexes pushed through b1e2ce5. Verification in progress. The [task board](TASK_BOARD.md) tracks scope.
+NF10–25 and NF28–31, game reports, long-career features and rating indexes pushed through b1e2ce5. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and the failed NationalPagesTest passed unchanged in isolation. Both link audits were clean. Engine and memory checks in progress. The [task board](TASK_BOARD.md) tracks scope.
 
 NF6–NF9 await integration and signing by Claude Code. Original and Arena each passed 65/65, zero skipped, at e0f31f5. The four feature classes ran alongside ui.* (including ClubReportsTest), FaceLooksTest and SaveFormatTest with UEM_LINKS=1. Both audits reported zero names without a tap target and zero squeezed labels.
 
