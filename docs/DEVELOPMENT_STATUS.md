@@ -8,7 +8,7 @@ that were actually run; nothing has been run on a phone by an agent.
 
 ## In development on codex/next-features
 
-NF1–NF5 are implemented for both editions. Original passed 64 focused tests with the link audit enabled on `2ec1b9a`. Arena also passed 64/64, both link audits clean. A new navigation check subsequently exposed a Compose failure in Prepare for Match. The new live report checks extend this coverage. See [the session record](SESSIONS/2026-12-17-codex.md). No APK produced here.
+NF1–NF5 are implemented in both editions. The expanded navigation test exposed a Prepare for Match failure and the audit found two unlinked event labels. Both were fixed. CX4 is partially complete. See the [18 Dec session record](SESSIONS/2026-12-18-codex.md) for exact runs, regressions, and the interrupted full suite. No APK from Codex.
 
 ## Arena edition · UI4 merged and built
 

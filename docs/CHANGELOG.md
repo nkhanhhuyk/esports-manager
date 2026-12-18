@@ -12,44 +12,13 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-CX4 · Quick farm in close games now −2 to +5%. Corrected the speed test to include simulation. Indexing competition history for the season-end prestige calculation. See the 18 Dec session report.
-
-- CX4 · Use focusable scrolling menus for searchable selectors and the schedule picker. Removed the test-only dropdown fallback and added a real search and select test.
-
-- CX4 · FeaturesTest now compares match-phase nanoseconds for identical 60-day schedules with the same strict 75% limit.
-
-- CX4 · Static Settings and performance help use plain text in both editions. Keep name matching in news, history, inbox and social posts.
-
-- CX4 · Split rating snapshots, swing calculations, staff work and academy scouting across main-thread yields in season close. Preserve player order, keep one shared scouting pool and reuse the random stream.
-
-- CX4 · Exclude international play-in wins from player honours and the unfiltered player and coach GOAT trophy counts. Actual results and match histories remain available.
-
-- CX4 · Trial earlier late-game wave scaling in LoL, Wild Rift tower pressure, sharper quick-model creep score differences and early support income in WR, HoK and LoL. Verify balance before merging.
-
-- CX4 · Added the slowest timed main-thread simulation step and date to the shared performance summary. Existing log files remain readable. The Find N5 still needs a repeat run.
-
-- CX4 · In fictional top leagues after the freeze, academy discovery level now draws on regional and senior-team strength. No forced results or changes to established real leagues.
-
-- NF1–NF5 · Expanded checks at d22b157 passed 23/25, including academy, meta and compact storage tests. Linked region place counts to events after two untappable labels (MSI and Worlds). Removed early exits in composable loops and use the actual app navigation host in NextFeaturesTest after a repeated Compose failure. Pending retest.
-
-- CX4 · Empty proficiency maps share zero-length storage and allocate on first write. Trim spare capacity at season close and release retired players’ rebuildable speed caches. History stays intact.
-
-- CX4 · MLBB mage patches now use the full mage preference in the gold lane. Other patches and games keep their draft preferences. Raised the MLBB regression floor to 60%.
-
-- CX4 · Review AI academy promotions weekly after the first season at +3 ability. Recheck imports after each move. No changes to the freeze, temporary call-ups or user lineups.
-
-- NF2 follow-up · NextFeaturesTest on 6606c63 failed when opening Prepare for Match (Compose start/end imbalance). Moved both loading states outside the lazy item bodies in PrepareUi. Retest pending. FightOutcomeTest, QuickBoxScoreTest and BotMetaScanProbeTest passed.
-
-- NF5 · Market → Transfer planner compares independent keep, promote and shortlist options for each position. WindowPlan applies chemistry, imports, salary cap, clause and sponsor-aware cash projections without committing a deal. Other starters stay on payroll. Baseline probes completed successfully on 6316f76.
-
-- NF4 · Player → Form loads weekly box scores off-thread, marks wins and losses, links to the chosen match and compares retained games with the full season average. No retained games produces an explicit message.
-
-- NF3 · Career milestones from in-save games only. Every 1,000 kills, 100 games or wins, five seasons overall or at one organisation, first and every fifth title trigger news and a Chirp post. News.milestonePlayer defaults to −1 for old live and packed stories. Transient counters rebuild from season lines.
-
-- NF2 · Prepare for Match shows both MOBA teams’ season firsts and gold, CS and win counts by actual position at both marks. LaneScout reads retained games and season totals off-thread. Missing observations are shown as unavailable.
-
-- NF1 · More → Region standings or World → Region standings. RegionReport reads Formats review inputs, fixed calendar rules, earned Worlds bonuses and the closest legal seed exchange. RegionUi uses the shared off-thread report reader.
-
+- **Region standings** under More → World. Compare the last two seasons of international results, strength, prestige, event places and earned Worlds bonuses. The review shows possible moves, without guaranteeing a change.
+- **Prepare for Match** compares MOBA firsts and lane gold, CS and leads at both marks. Running team totals survive box-score retention. Lane observations require retained games.
+- **Milestones** on player pages, news and Chirp. Count games, wins, kills, titles and seasons including five at one club. Only appearances recorded in the save count. Earlier biographical honours stay separate.
+- **Form** on player pages. Tap a retained result to inspect the game. The season average covers all appearances even when some box scores have expired.
+- **Transfer planner** in Market. Compare keeping, promoting and signing by position with contract, chemistry, import, cap, coverage and cash warnings. Each column models one change. The displaced starter stays on payroll. No bids or roster writes.
+- **Management and balance**. Weekly academy reviews after the frozen first season, regional scouting in fictional leagues, MLBB mage drafts, more support income, quick farm based on gold, Wild Rift tower pressure and League siege and form tuning. Excluded play-ins from GOAT trophies.
+- **Performance and usability**. Reused empty storage and trimmed unused capacity, split season close into ordered batches and indexed prestige history. Added the slowest timed main-thread phase to performance logs. Static Settings help avoids player links. Searchable selectors work in screen tests without the old bypass.
 
 ## Build: 17 Dec 2026, evening (commit `5354b7c`): UI4 and the evening fixes, two editions
 

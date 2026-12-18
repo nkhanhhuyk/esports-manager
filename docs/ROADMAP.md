@@ -7,8 +7,7 @@ ideas nobody has approved. Task IDs match `docs/TASK_BOARD.md`.
 
 Everything asked for up to 17 Dec 2026 is done: the 16 Dec handover (UI3, CX1, CX2, faces), the 17 Dec batch (CF1–CF5,
 NM1, CX5, WS1, CT1, LK1) and the evening batch (UI4 by Codex, merged and built; SR1, NS1, NP1, SI1, RD1). See
-`docs/TASK_BOARD.md` and `docs/CHANGELOG.md`. Asked on 17 Dec 2026 for Codex, after UI4 (the prompt is
-`docs/HANDOVER.md` §5):
+`docs/TASK_BOARD.md` and `docs/CHANGELOG.md`. NF1–NF5 below are implemented on codex/next-features and await integration. CX4 remains open.
 
 0. **UI4 feedback**: the owner compares the original and Arena installs; fix what they report first.
 1. **NF1 Region standings page**: each region's international results, strength, prestige and the standing the format
@@ -19,7 +18,7 @@ NM1, CX5, WS1, CT1, LK1) and the evening batch (UI4 by Codex, merged and built; 
 4. **NF4 Form chart**: a player's rating game by game this season, on the player page.
 5. **NF5 Transfer-window planner** (Codex's idea 1 below): keep, promote or sign side by side by position.
 6. **CX4** "Fix whatever issues as well": the open problems in `docs/KNOWN_ISSUES.md`, in the order of
-   `docs/HANDOVER.md` §5.
+   the current handover.
 
 Standing:
 
