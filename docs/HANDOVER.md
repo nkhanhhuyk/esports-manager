@@ -1,6 +1,6 @@
 # Handover
 
-CX4 · Quick farm in close games now −2 to +5%. Corrected the speed test to include simulation. Testing LoL team form. See the 18 Dec session report.
+CX4 · Quick farm in close games now −2 to +5%. Corrected the speed test to include simulation. Indexing competition history for the season-end prestige calculation. See the 18 Dec session report.
 
 CX4 · Use focusable scrolling menus for searchable selectors and the schedule picker. Removed the test-only dropdown fallback and added a real search and select test.
 

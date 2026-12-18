@@ -83,15 +83,29 @@ object Hosts {
 object Prestige {
     fun update(w: World, season: Int) {
         val byKey = w.comps.filter { it.season == season && it.done && it.defKey.isNotEmpty() && it.customId < 0 && it.teamIds.size >= 2 }.groupBy { it.defKey }
+        // Take one snapshot for this review. Count every completed edition,
+        // but use the first edition's design even when it did not finish.
+        val baseByKey = HashMap<String, Double>()
+        val completed = HashMap<String, Int>()
+        for (event in w.comps) {
+            val key = event.defKey
+            if (key !in byKey) continue
+            baseByKey.putIfAbsent(key, event.prestige.toDouble())
+            if (event.done) completed[key] = 1 + (completed[key] ?: 0)
+        }
+        val topByTitle = HashMap<String, Double>()
         for ((key, list) in byKey) {
             val c = list.first()
             if (c.tier == CompTier.WORLDS) { w.prestige[key] = 100.0; continue }
-            val top = w.teams.filter { it.titleId == c.titleId && it.active && it.parentId < 0 }.maxOfOrNull { it.elo } ?: 1600.0
+            val top = topByTitle.getOrPut(c.titleId) {
+                w.teams.asSequence().filter { it.titleId == c.titleId && it.active && it.parentId < 0 }
+                    .maxOfOrNull { it.elo } ?: 1600.0
+            }
             val field = c.teamIds.map { w.teams[it].elo }.sortedDescending().take(8).average()
             val quality = ((field - (top - 600)) / 600).coerceIn(0.0, 1.0)            // 0 weak field … 1 the best teams
-            val editions = w.comps.count { it.defKey == key && it.done }
+            val editions = completed.getValue(key)
             // The family's designed prestige (its first edition's), not the last edition's: no drift season after season.
-            val base = w.comps.first { it.defKey == key }.prestige.toDouble()
+            val base = baseByKey.getValue(key)
             val target = (base * (0.85 + 0.3 * quality) + minOf(8, editions) * 0.5).coerceAtMost(if (c.tier == CompTier.INTERNATIONAL) 90.0 else 80.0)
             val old = w.prestige[key] ?: base
             val next = old + (target - old).coerceIn(-3.0, 3.0) * 0.5
