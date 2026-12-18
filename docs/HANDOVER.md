@@ -58,7 +58,7 @@ See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their
 ## 3. Priorities
 
 1. Verify the remote branch tip and run the outstanding checks before merging. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
-2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The 720-day repeat still grew to 213 MB. Preserve history.
+2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The 720-day repeat still grew to 208 MB. Preserve history.
 3. Ask for an updated Arena performance log after the next signed build. Compare against the Find N5 baseline in KNOWN_ISSUES. Four frozen frames and the 464/512 MB heap peak warrant investigation. The first log does not establish their cause.
 4. Compare both League duration samples and winner deaths. Check full-engine WR farm, support inventories, remaining static help and other editable dialogs. No changes to by-design rows, press conferences or promises.
 
@@ -68,6 +68,6 @@ Fetch origin, inspect working status, open PRs and both tips, then read AGENTS.m
 
 ## 5. Career centre batch
 
-Owner approved NF10–25, NF28–31 including amateur teams, all seven game reports, long-career features and continued memory work. NF26–27 excluded. Code pushed through b1e2ce5. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and the failed NationalPagesTest passed unchanged in isolation. Both link audits were clean. Engine and memory checks in progress. Merge the entire branch including NF1–9 after testing.
+Owner approved NF10–25, NF28–31 including amateur teams, all seven game reports, long-career features and continued memory work. NF26–27 excluded. Code pushed through b1e2ce5. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and the failed NationalPagesTest passed unchanged in isolation. Both link audits were clean. Engine checks in progress. HeapSoakTest passed 720 days at 448 MB, ending at 208 MB live. Merge the entire branch including NF1–9 after testing.
 
 See mgmt/CareerBook, InternationalBook, TitleReview, Succession, ManagerHistory and DealReview for reports. UI routes are in ui/CareerCentre, Projects, RaceFeed, PlayerScreen and ScreensMgmt. Market, BidRace, TransferTerms, Commerce, ClubProjects, Scrims, Staffing and Career handle decisions. See GAME_MECHANICS for assumptions, ARCHITECTURE for migration defaults and sim/Ratings for cache changes.
