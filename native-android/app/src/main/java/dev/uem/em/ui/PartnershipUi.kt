@@ -11,7 +11,7 @@ internal fun PartnershipCard(vm: GameVm, w: World, team: Team, season: Int) {
     val data = report(vm,w,team.id to season) { Partnerships.read(w,team,season) }
     Card("Partnerships · $season") {
         if (data == null) { Instructions("Loading retained games…"); return@Card }
-        Instructions("${data.retained} games retained · ${data.missingSeries} series without box scores")
+        Instructions("Retained games · ${data.retained}   Series without box scores · ${data.missingSeries}")
         if (data.rows.isEmpty()) { Instructions("No paired appearances in the retained games."); return@Card }
         Instructions("Shared games and combined KDA by position. Chemistry is current. Scroll across for totals.",11)
         for ((group, entries) in data.rows.entries.groupBy { it.key.group }) {

@@ -8,7 +8,9 @@ import kotlin.math.roundToInt
 object ChampionshipSkins {
     private fun design(p: Player, title: String): SignatureSkin {
         if (title == "cs2") {
-            val gun = Weapons.byId(title, when (p.profWeapon.maxByOrNull { it.value }?.key) {
+            val category = p.profWeapon.keys.minWithOrNull(
+                compareByDescending<String> { p.profWeapon[it] }.thenBy { it })
+            val gun = Weapons.byId(title, when (category) {
                 "Sniper" -> "awp"
                 "Pistol" -> "deagle"
                 "SMG" -> "mp9"
