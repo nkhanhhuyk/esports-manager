@@ -332,6 +332,8 @@ class Player(
     var buyout: Double = 0.0,
     /** Performance bonus of the contract: paid for every trophy the club wins with the player and every individual award (0: none). */
     var perfBonus: Double = 0.0,
+    var saleRights: dev.uem.em.mgmt.SaleRights? = null,
+    var loanPrice: Double = 0.0,
 ) {
     // Rebuilt from the save's own season lines on first use. Never shared across careers.
     @kotlinx.serialization.Transient internal var milestoneTotals: IntArray? = null
@@ -978,6 +980,7 @@ class Offer(
     var years: Int,
     var status: String = "pending", // pending, accepted, rejected, withdrawn, done
     val expiresDay: Int = 0,
+    var packageId: Int = 0,
 )
 
 @Serializable

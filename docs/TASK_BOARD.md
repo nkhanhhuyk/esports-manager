@@ -118,6 +118,8 @@ The owner, 17 Dec 2026: "write a handover prompt for codex to continue after its
 
 - NF16–23 · Added annual weighted international results, big-game ratings, finals records, upsets, relative Elo title projections, championship collections, season Elo ranks and rivalry history. Comeback Player of the Year requires a dip and recovery. New pre-series odds default to unknown. Checks pending.
 
+- NF24–25 · Choose a sell-on, buyback or first-title bonus in a player bid. Loan hosts may buy a starter at the option price on return. Succession shows expiry, age projections, internal cover and shortlist options. Checks pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

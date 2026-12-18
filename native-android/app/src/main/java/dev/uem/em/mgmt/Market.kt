@@ -91,7 +91,7 @@ object Market {
     }
 
     /** Bid for a player under contract; the club answers the next day (inbox). */
-    fun bid(w: World, playerId: Int, teamId: Int, fee: Double): Reply {
+    fun bid(w: World, playerId: Int, teamId: Int, fee: Double, packageId: Int = 0): Reply {
         val p = w.players[playerId]
         if (p.teamId < 0) return Reply(false, "${p.handle} is a free agent: offer a contract instead.")
         if (frozen(w)) return Reply(false, FROZEN_TEXT)
@@ -102,7 +102,7 @@ object Market {
         if (!fee.isFinite() || fee < 0 || p.loanFrom >= 0 || w.teams[p.teamId].orgId == w.teams[teamId].orgId) return Reply(false,"Invalid bid.")
         if (w.offers.any { it.playerId == playerId && it.fromTeam == teamId && BidRace.active(it) })
             return Reply(false, "Improve the existing bid in Market.")
-        w.offers.add(Offer(newOfferId(w), w.day, playerId, teamId, p.teamId, "bid", fee, 0.0, 0, expiresDay = w.day + 1))
+        w.offers.add(Offer(newOfferId(w), w.day, playerId, teamId, p.teamId, "bid", fee, 0.0, 0, expiresDay = w.day + 1, packageId=packageId.coerceIn(0,3)))
         return Reply(true, "Bid of ${formatMoney(fee)} sent to ${w.teams[p.teamId].name}. They will answer tomorrow.")
     }
 
@@ -142,7 +142,7 @@ object Market {
         if (w.orgs[team.orgId].balance < o.fee + terms.signing) return Reply(false, "Not enough money for the fee${if (terms.signing > 0) " and the signing bonus" else ""}.")
         SalaryCap.blocks(w, team, salary)?.let { return Reply(false, it) }
         Imports.blocks(w, team, p)?.let { return Reply(false, it) }
-        transfer(w, p, team, o.fee, salary, years, terms, viaClause = o.kind == "clause")
+        transfer(w, p, team, o.fee, salary, years, terms, viaClause = o.kind == "clause", packageId = o.packageId)
         o.status = "done"
         return Reply(true, "${p.handle} signs for ${team.name} (${formatMoney(o.fee)}${if (o.kind == "clause") ", the release clause" else ""}).")
     }
@@ -207,6 +207,7 @@ object Market {
         team.lineup.replaceAll { if (it == p.id) -1 else it }
         p.career.add(CareerEntry(w.season, w.day, team.id, type))
         Clauses.clear(p)
+        p.saleRights=null
         // Departures to free agency are part of the transfer history (moves to clubs are recorded by the signing).
         if (type != "transferred") { w.transfers.add(Transfer(w.day, w.season, p.id, team.id, -1, 0.0, type)); Contracts.ended(w, p, team.id, type) }
         p.teamId = -1
@@ -249,12 +250,14 @@ object Market {
      * A move between clubs for [fee], with the buyer's contract and its clauses ([terms]; an AI buyer's own when null,
      * without a signing bonus). [viaClause]: the fee is the player's release clause (the seller had no say).
      */
-    private fun transfer(w: World, p: Player, buyer: Team, fee: Double, salary: Double, years: Int, terms: Clauses.Terms? = null, viaClause: Boolean = false) {
+    internal fun transfer(w: World, p: Player, buyer: Team, fee: Double, salary: Double, years: Int, terms: Clauses.Terms? = null, viaClause: Boolean = false, packageId: Int = 0) {
         val seller = w.teams.getOrNull(p.teamId)
         for (offer in w.offers) if (offer.playerId == p.id && BidRace.active(offer)) offer.status = "withdrawn"
         if (seller != null) {
             Economy.ledger(w, w.orgs[seller.orgId], "transfer-in", fee, "Sold ${p.handle} to ${buyer.name}")
+            p.saleRights?.let { if (it.buyer==seller.id && it.kind==1) TransferTerms.pay(w,it,fee*.15) }
             leave(w, p, "transferred")
+            if(packageId in 1..3 && fee>0) p.saleRights=SaleRights(seller.id,buyer.id,fee,w.season,packageId)
         }
         Economy.ledger(w, w.orgs[buyer.orgId], "transfer-out", -fee, "Bought ${p.handle}${seller?.let { " from ${it.name}" } ?: ""}")
         p.teamId = buyer.id
@@ -349,7 +352,7 @@ object Market {
                     continue
                 }
                 val key = p.id in seller.lineup && Lineups.strength(w, seller) > 0
-                val need = value * (if (key) 1.25 else 0.95) * (if (p.listed) 0.8 else 1.0) * Staffing.feeFactor(w, seller, w.teams.getOrNull(o.fromTeam))
+                val need = value * (if(o.packageId!=0) .95 else 1.0) * (if (key) 1.25 else 0.95) * (if (p.listed) 0.8 else 1.0) * Staffing.feeFactor(w, seller, w.teams.getOrNull(o.fromTeam))
                 if (o.fee >= need || (o.fee >= need * 0.9 && rng.chance(0.4))) {
                     o.status = "accepted"
                     w.inbox.add(Message(w.day, seller.name, "Bid accepted: ${p.handle}", "${seller.name} accept ${formatMoney(o.fee)} for ${p.handle}. Agree personal terms from the player's page.", offerId = o.id))
@@ -386,7 +389,7 @@ object Market {
         }
         BidRace.resolve(w) { bid ->
             val buyer = w.teams[bid.fromTeam]
-            transfer(w, w.players[bid.playerId], buyer, bid.fee, bid.salary, bid.years)
+            transfer(w, w.players[bid.playerId], buyer, bid.fee, bid.salary, bid.years, packageId=bid.packageId)
             if (buyer.roster.size > Catalogue.get(buyer.titleId).teamSize + 3) releaseWorst(w, buyer)
         }
         Academies.scoutDaily(w, rng)

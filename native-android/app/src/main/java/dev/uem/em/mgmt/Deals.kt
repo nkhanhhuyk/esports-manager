@@ -24,7 +24,7 @@ object Deals {
     // ------------------------------------------------------------------ loans
 
     /** Loan a young bench player to a club in a lower league (or without a league place) until season end. */
-    fun loanOut(w: World, playerId: Int): Market.Reply {
+    fun loanOut(w: World, playerId: Int, withOption: Boolean = false): Market.Reply {
         val p = w.players[playerId]
         val from = w.teams.getOrNull(p.teamId) ?: return Market.Reply(false, "Not on a team.")
         if (dev.uem.em.core.Dates.ageAt(p.birth, w.day) > 22) return Market.Reply(false, "Only players aged 22 or younger can be loaned out.")
@@ -34,6 +34,7 @@ object Deals {
             .minByOrNull { abs(it.elo - from.elo + 150) } ?: return Market.Reply(false, "No club can take the player on loan.")
         from.roster.remove(p.id)
         from.lineup.replaceAll { if (it == p.id) -1 else it }
+        p.loanPrice = if (withOption) Economy.marketValue(w,p)*1.1 else 0.0
         p.loanFrom = from.id
         p.loanUntil = w.season
         w.loansOut = null
@@ -59,6 +60,9 @@ object Deals {
             if (w.isUserTeam(home.id)) w.inbox.add(Message(w.day, "Loans", "${p.handle} returns from loan", "${p.handle} is back (CA %.0f, potential %.0f).".format(p.ca, p.pa)))
             p.loanFrom = -1
             w.loansOut = null
+            val price=p.loanPrice
+            p.loanPrice=0.0
+            if(price>0) TransferTerms.exercise(w,p,loanTeam,price)
         }
     }
 

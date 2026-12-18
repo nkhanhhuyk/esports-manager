@@ -87,6 +87,7 @@ object Clauses {
 
     /** Performance bonuses for a club trophy (call when [champ] wins a competition): every player on its roster with one is paid. */
     fun onTrophy(w: World, champ: Team, compName: String) {
+        TransferTerms.trophy(w,champ)
         if (champ.nationalOf.isNotEmpty() || champ.kind.isNotEmpty()) return
         val org = w.orgs.getOrNull(champ.orgId) ?: return
         for (pid in champ.roster) {

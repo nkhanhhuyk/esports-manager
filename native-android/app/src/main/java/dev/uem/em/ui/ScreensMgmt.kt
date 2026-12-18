@@ -435,7 +435,15 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
     val canT = Roles.can(w, "transfers")
     val canC = Roles.can(w, "contracts")
     val accepted = w.offers.lastOrNull { it.playerId == p.id && w.isUserTeam(it.fromTeam) && it.status == "accepted" }
+    var packageId by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     Card("Actions") {
+        p.saleRights?.let { right ->
+            Muted(dev.uem.em.mgmt.TransferTerms.describe(right))
+            TeamLink(w,right.seller,color=Ui.accent)
+            if(canT && w.isUserTeam(right.seller) && right.kind==2)
+                Ghost("Exercise buyback") { vm.toast=dev.uem.em.mgmt.TransferTerms.repurchase(w,p); vm.edit() }
+        }
+        if(p.loanPrice>0) Muted("Loan option · ${formatMoney(p.loanPrice)}")
         if (own) {
             Muted("Contract: ${formatMoney(p.salary)} per season until ${p.contractEnd} · value ${formatMoney(Economy.marketValue(w, p))}${if (p.listed) " · transfer listed" else ""}")
             Clauses.describe(p) { formatMoney(it) }.takeIf { it.isNotEmpty() }?.let { Muted(it.replaceFirstChar { c -> c.uppercase() }, 11) }
@@ -444,6 +452,10 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
                 if (canT) Ghost(if (p.listed) "Unlist" else "Transfer list") { p.listed = !p.listed; vm.edit() }
                 if (canC) Ghost("Release", Ui.loss) { dialog = "release" }
             }
+            if (canT && p.loanFrom<0 && Dates.ageAt(p.birth,w.day)<=22)
+                Ghost("Loan with option · ${formatMoney(Economy.marketValue(w,p)*1.1)}") {
+                    vm.toast=dev.uem.em.mgmt.Deals.loanOut(w,p.id,true).text; vm.edit()
+                }
             if (canT && Dates.ageAt(p.birth, w.day) <= 22) Ghost("Loan out until season end") { vm.toast = dev.uem.em.mgmt.Deals.loanOut(w, p.id).text; vm.edit() }
             val other = if (Academies.isAcademy(myTeam)) Academies.parent(w, myTeam) else Academies.of(w, myTeam)
             val squad = canT || Roles.can(w, "tactics")
@@ -479,10 +491,12 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             }
         } else if (accepted != null) {
             Muted("${w.teams[p.teamId].name} accepted ${formatMoney(accepted.fee)}${if (accepted.kind == "clause") " (the release clause)" else ""}. Agree personal terms (asks about ${formatMoney(Market.asking(w, myTeam, p))}).")
+            Muted(dev.uem.em.mgmt.TransferTerms.labels[accepted.packageId])
             Btn("Agree terms") { dialog = "terms" }
         } else {
             Muted("${w.teams[p.teamId].name} · value ${formatMoney(Economy.marketValue(w, p))} · ${Market.windowLabel(w)}${if (p.loanFrom >= 0) " · on loan from ${w.teams[p.loanFrom].short}" else ""}")
             Clauses.describe(p) { formatMoney(it) }.takeIf { it.isNotEmpty() }?.let { Muted(it.replaceFirstChar { c -> c.uppercase() }, 11) }
+            Select("Seller rights",dev.uem.em.mgmt.TransferTerms.labels,packageId) { packageId=it }
             Row {
                 Btn("Make a bid") { dialog = "bid" }
                 Ghost("Propose trade") { dialog = "trade" }
@@ -506,7 +520,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             vm.edit()
         }
         "bid" -> MoneyDialog("Bid for ${p.handle}", "Transfer fee", Economy.marketValue(w, p), false, { dialog = null }) { money, _ ->
-            vm.toast = Market.bid(w, p.id, myTeam.id, money).text
+            vm.toast = Market.bid(w, p.id, myTeam.id, money, packageId).text
             dialog = null
             vm.edit()
         }

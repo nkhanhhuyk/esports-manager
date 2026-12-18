@@ -24,6 +24,7 @@ internal val topics = linkedMapOf(
     "Championship sets" to "International majors won with a recorded appearance through this year. Play-ins do not count.",
     "Rank history" to "Season-end league club Elo ranks. Current year uses live Elo. Higher on the chart is better.",
     "Rivalries" to "International series through this year. Regions use current team affiliations.",
+    "Succession" to "Current starters, expiry risk and three-year age projection. Choose a club or leave All to view your teams.",
     "Career turns" to "Year-on-year rating changes of at least 0.03. At least ten games in each season. Charts show qualifying seasons.",
 )
 
