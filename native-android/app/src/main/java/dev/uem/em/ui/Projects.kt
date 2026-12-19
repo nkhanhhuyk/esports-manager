@@ -18,6 +18,7 @@ import dev.uem.em.model.World
         val targets=w.orgs.filter { b -> b.teams.any { w.teams[it].titleId==title } && ClubProjects.canJoin(w,org,b) }
         hosts to targets
     } ?: return
+    TrialReports(vm,w,title)
     if (Roles.can(w,"expansion")) DivisionBids(vm,w,org,title)
     if(team!=null && Roles.can(w,"expansion")) AcademyNetwork(vm,w,team)
     if(team!=null) Card("International bootcamp") {

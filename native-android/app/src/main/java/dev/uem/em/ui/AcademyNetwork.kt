@@ -7,6 +7,33 @@ import dev.uem.em.mgmt.*
 import dev.uem.em.model.*
 
 @Composable
+internal fun TrialReports(vm: GameVm,w: World,title: String) {
+    val t = dev.uem.em.titles.Catalogue.get(title)
+    var opened by rememberSaveable(title) { mutableStateOf(false) }
+    Card("Youth scouting tournaments") {
+        Muted("Unsigned players aged 15–20 compete in three position tests in April. Regional winners and uncontested entries advance to the international final.")
+        Pill(if (opened) "Close results" else "Tournament results") { opened = !opened }
+        if (!opened) return@Card
+        val history = report(vm,w,"trials-$title") { w.trials.filter { it.title==title } } ?: return@Card
+        val years = history.asSequence().filter { it.title==title }.map { it.season }.distinct().sortedDescending().toList()
+        if (years.isEmpty()) { Muted("No completed trials yet."); return@Card }
+        var year by remember(title,years) { mutableIntStateOf(0) }
+        Select("Season",years.map { it.toString() },year) { year=it }
+        val rows=history.filter { it.title==title && it.season==years[year] }
+        val regions=rows.map { it.region }.distinct().sorted()
+        var stage by remember(title,regions) { mutableIntStateOf(0) }
+        SearchSelect("Field",regions.map { it.ifEmpty { "International" } },stage) { stage=it }
+        for (row in rows.filter { it.region==regions[stage] }) {
+            Muted(t.role(row.role).name + " · out of 300")
+            for ((i,id) in row.podium.withIndex()) {
+                PlayerLink(w,id)
+                KV("Place ${i+1}",row.scores[i].toString())
+            }
+        }
+    }
+}
+
+@Composable
 internal fun AcademyNetwork(vm: GameVm, w: World, team: Team) {
     if (team.parentId >= 0 || team.kind.isNotEmpty()) return
     var open by rememberSaveable(team.id) { mutableStateOf(false) }

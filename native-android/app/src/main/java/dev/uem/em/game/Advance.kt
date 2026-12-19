@@ -293,6 +293,11 @@ object Advance {
             val out = ArrayList<Step>()
             fun step(name: String, f: () -> Unit) = out.add(Step(f, name = name))
             step("daily") { timed(2) { daily(w) } }
+            if (Dates.month(d)==4 && Dates.dom(d)==1) {
+                var rows = emptyList<dev.uem.em.mgmt.TrialResult>()
+                out.add(Step(work={ dev.uem.em.mgmt.YouthTrials.publish(w,rows) },
+                    compute={ rows=dev.uem.em.mgmt.YouthTrials.evaluate(w) },name="youth trials"))
+            }
             if (Dates.dom(d) == 1) {
                 for (part in dev.uem.em.mgmt.Development.monthlySteps(w)) step("development") { timed(3) { sub(0) { part() } } }
                 step("economy") { timed(3) { sub(1) { dev.uem.em.mgmt.Economy.monthTick(w) } } }

@@ -157,3 +157,5 @@ Team.surprisePick and surpriseStyle default to empty. Team.matchups defaults to 
 Team.rotation defaults to empty and PrepPlan.change defaults to null on earlier saves. The existing substitution record tracks which rule ran. No history conversion required.
 
 Team.affiliate and partnerUntil default to -1 and 0 on earlier saves. An expired agreement has no effects.
+
+World.trials defaults to an empty list. Each trial saves podium IDs and scores as packed integers. The trial field and scores are computed on the simulation worker.
