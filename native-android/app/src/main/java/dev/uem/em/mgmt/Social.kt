@@ -346,8 +346,10 @@ object Social {
                     IntArray(6), emptyList(), place = "Transfers"))
             }
         }
-        for (o in w.offers.asReversed().sortedByDescending { it.status == "accepted" }) {
-            if (!BidRace.active(o) || o.kind !in listOf("race", "bid") || o.day !in w.day-10..w.day) continue
+        val recent = w.offers.asReversed().filter { it.day in w.day-10..w.day }
+        val linked = recent.mapTo(HashSet()) { it.playerId }
+        for (o in recent.sortedByDescending { it.status == "accepted" }) {
+            if (!BidRace.active(o) || o.kind !in listOf("race", "bid")) continue
             val p = w.players.getOrNull(o.playerId) ?: continue
             if (p.retired || p.teamId != o.toTeam || (titleId != null && titleId != p.titleId)) continue
             val seller = w.teams.getOrNull(o.toTeam) ?: continue
@@ -357,7 +359,7 @@ object Social {
         }
         // Match a real vacancy with an available listed player. This is a fan's idea only.
         val listed = w.players.asSequence().filter {
-            it.listed && !it.retired && it.teamId >= 0 && it.loanFrom < 0 && it.id !in reported &&
+            it.listed && !it.retired && it.teamId >= 0 && it.loanFrom < 0 && it.id !in linked &&
                 (titleId == null || titleId == it.titleId) && Market.settled(w, it)
         }.groupBy { it.titleId to it.mainRole }
         if (listed.isEmpty()) return posts
@@ -369,8 +371,7 @@ object Social {
                 if (buyer.roster.any { w.players[it].mainRole == role && !w.players[it].retired }) continue
                 val p = pool.firstOrNull {
                     it.id !in reported && w.teams[it.teamId].orgId != buyer.orgId &&
-                        (teams.isEmpty() || buyer.id in teams || it.teamId in teams) &&
-                        w.offers.none { o -> o.playerId == it.id && o.day >= w.day-10 }
+                        (teams.isEmpty() || buyer.id in teams || it.teamId in teams)
                 } ?: continue
                 publish(p.id, buyer, w.teams[p.teamId], 0, w.day)
                 if (reported.size == 8) return posts

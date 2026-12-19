@@ -5,6 +5,8 @@ ideas nobody has approved. Task IDs match `docs/TASK_BOARD.md`.
 
 ## Approved (asked for by the owner), in order
 
+19 Dec — Approved NF33, NF35, NF38, NF39 and NF40. Keep choices optional and the game easy to play. See GAME_MECHANICS for player and squad decisions.
+
 18 Dec — NF10–25 and NF28–31, game-specific analysis, career history and rating memory work are on codex/next-features. See [task board](TASK_BOARD.md) for coverage.
 
 18 Dec — patch impact, Fearless planning, partnership statistics and championship skins (NF6–NF9) are implemented on codex/next-features and await integration.

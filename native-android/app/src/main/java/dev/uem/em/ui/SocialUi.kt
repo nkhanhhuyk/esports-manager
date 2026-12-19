@@ -56,7 +56,9 @@ fun SocialScreen(vm: GameVm, w: World) {
     val selected = games[game]
     val feed = report(vm, w, Triple(w.day, selected, filter)) { Social.feed(w, selected, filter) }
     val pf = Social.PLATFORMS[platform]
-    val shown = feed.orEmpty().filter { it.platform == pf && (tone == 0 || Social.toneLabel(it.tone) == Social.TONES[tone]) }
+    val tones = if (pf == Social.CHIRP || pf == Social.AGORA) Social.TONES else Social.TONES.filterNot { it == "Rumours" }
+    val selectedTone = tone.takeIf { it in tones.indices } ?: 0
+    val shown = feed.orEmpty().filter { it.platform == pf && (selectedTone == 0 || Social.toneLabel(it.tone) == tones[selectedTone]) }
     Workspace(vm, "Channels", "Posts", listOf(Screen.World, Screen.Comps), .4f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -71,10 +73,13 @@ fun SocialScreen(vm: GameVm, w: World) {
                 if (mineTeams.isNotEmpty()) Toggle("my & followed teams only", mine) { mine = it }
             }
         }
-        item { Tabs(Social.TONES, tone) { tone = it } }
+        item { Tabs(tones, selectedTone) { tone = it } }
         if (mineTeams.isNotEmpty() && (pf == Social.FANBASE)) item { FanMood(w, mineTeams) }
     }) {
         if (feed == null) item { EmptyNote("Reading posts when simulation is idle…") }
+        else if (shown.isEmpty() && tones[selectedTone] == "Rumours") item {
+            EmptyNote(if (dev.uem.em.mgmt.Market.inWindow(w)) "No current rumours for these teams." else "Transfer talk returns when the market opens.")
+        }
         else if (shown.isEmpty()) item { Card { Muted("Quiet here. Play some matches (or pick another network or filter) and the fans will have plenty to say.") } }
         items(shown, key = { it.key + it.platform }) { p ->
             when (p.platform) {

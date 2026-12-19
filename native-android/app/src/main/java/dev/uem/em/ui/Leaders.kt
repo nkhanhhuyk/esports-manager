@@ -26,7 +26,7 @@ internal fun Leaders(vm: GameVm, w: World, team: Team) {
                 else -> "Chosen"
             }
             if (p != null) PlayerLink(w,p.id,label="$title · ${p.handle} · $status",color=Ui.accent,maxLines=2)
-            else KV(title,"Awaiting lineup")
+            else Instructions("$title will be picked when the lineup is ready.")
             if (manual && preferred != p?.id)
                 PlayerLink(w,preferred,label="When starting · ${w.players[preferred].handle}",color=Ui.text)
             if (edit && canChoose) {

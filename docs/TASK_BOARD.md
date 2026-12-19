@@ -152,6 +152,8 @@ Code b1e2ce5 pushed. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and th
 
 - Squad → Lineup shows the captain and shotcaller. Auto handles absences. Captains help morale in losing weeks and shotcallers influence coordinated play. Saved choices default to Auto. Regression checks in progress.
 
+- Market shows live bids. The Rumours filter is specific to Agora and Chirp. Empty squads explain automatic leadership selection.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

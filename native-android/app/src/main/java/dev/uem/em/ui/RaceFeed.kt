@@ -13,7 +13,7 @@ internal fun RaceFeed(vm: GameVm,w: World) {
     var show by rememberSaveable { mutableStateOf(false) }
     val close = BidRace.closes(w.day)
     Card(if (close == w.day) "Deadline day" else "Window closes ${Dates.short(close)}") {
-        Pill(if (show) "Hide live feed" else "Bids and rumours") { show = !show }
+        Pill(if (show) "Hide live feed" else "Live bids") { show = !show }
         if (!show) return@Card
         val races = report(vm,w,"races") {
             w.offers.filter { BidRace.active(it) && it.kind != "clause" && w.players[it.playerId].teamId == it.toTeam }
