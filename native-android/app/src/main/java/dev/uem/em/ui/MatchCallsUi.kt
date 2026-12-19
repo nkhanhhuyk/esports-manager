@@ -1,0 +1,30 @@
+package dev.uem.em.ui
+
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import dev.uem.em.model.*
+import dev.uem.em.mgmt.Prep
+import dev.uem.em.sim.MatchCalls
+import dev.uem.em.titles.Catalogue
+
+@Composable
+internal fun MatchCallsCard(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?,locked:Boolean) {
+    val options=MatchCalls.options(team.titleId)
+    if (options.isEmpty()) return
+    var open by rememberSaveable(f.id,team.id) { mutableStateOf(false) }
+    val calls=plan?.calls.orEmpty()
+    Card(Catalogue.get(team.titleId).short+" · match calls") {
+        Pill(if (open) "Close" else if (calls.isEmpty()) "Coach decides" else "Review calls") { open=!open }
+        if (!open) return@Card
+        Muted("Optional for this series. Save a playbook to reuse your choices.")
+        for (option in options) {
+            val key=option.key
+            if (locked) KV(option.label,calls[key] ?: "Coach")
+            else Select(option.label,option.choices,option.choices.indexOf(calls[key]).coerceAtLeast(0)) { i ->
+                val edit=Prep.edit(w,f.id,team.id) ?: return@Select
+                edit.calls=if (i==0) edit.calls-key else edit.calls+(key to option.choices[i])
+                vm.edit()
+            }
+        }
+    }
+}

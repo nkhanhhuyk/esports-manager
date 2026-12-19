@@ -49,6 +49,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     val need = f.bestOf / 2 + 1
     val wins = IntArray(2)
     val games = ArrayList<GameRecord>()
+    val calls = Array(2) { prep[it]?.calls.orEmpty() }
     val fearless = HashSet<String>()
     /** Fearless rule of this series and what each team played / what was banned in earlier games. */
     val fearlessMode = if (dev.uem.em.comp.Fearless.applies(t)) dev.uem.em.comp.Fearless.effective(t, dev.uem.em.comp.Fearless.modeOf(comp)) else "none"
@@ -156,7 +157,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     fun draftSession(s: Setup) = DraftSession(t, patch, players, arrayOf(styleOf(0), styleOf(1)), s.firstPick, locked(), s.rng,
         DoubleArray(2) { i -> (Draft.knowledge(w, teams[i]) + dev.uem.em.mgmt.Prep.knowledgeBonus(prep[i])).coerceAtMost(1.0) }, IntArray(2) { i -> Draft.banTendency(w, teams[i]) },
         Array(2) { i -> dev.uem.em.mgmt.Prep.comfort(prep[i], players[i], dev.uem.em.mgmt.Scrims.bonus(w, teams[i])) }, dev.uem.em.titles.RoleMeta.bot(w, t.id), intel(), dev.uem.em.titles.RoleMeta.drafting(w, t.id), s.mapId,
-        if (prep[0]?.board == null && prep[1]?.board == null) null else Array(2) { prep[it]?.board })
+        if (prep[0]?.board == null && prep[1]?.board == null) null else Array(2) { prep[it]?.board }, calls)
 
     /** What the earlier games of this series, and each team's recent matches, showed (the draft adapts to it). */
     fun intel() = SeriesIntel.of(games, arrayOf(teams[0].shown, teams[1].shown))
@@ -208,7 +209,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         if (t.isMoba) {
             // Map-side order: the blue team is simulated as side 0.
             val order = if (s.blue == 0) intArrayOf(0, 1) else intArrayOf(1, 0)
-            val sideCtx = order.mapIndexed { si, sx -> TeamCtx(ctx[sx].team, si, ctx[sx].players, ctx[sx].phase, ctx[sx].overall, ctx[sx].aggression) }
+            val sideCtx = order.mapIndexed { si, sx -> TeamCtx(ctx[sx].team, si, ctx[sx].players, ctx[sx].phase, ctx[sx].overall, ctx[sx].aggression, calls[sx]) }
             val out = if (quick && rec == null) QuickSim.moba(t, sideCtx, arrayOf(evals[order[0]], evals[order[1]]), grng, w)
                 else MobaEngine.simulate(t, sideCtx, arrayOf(evals[order[0]], evals[order[1]]), grng, patch, rec,
                 MobaEngine.Opts(coachComms, doubleArrayOf(coachQ(order[0]), coachQ(order[1])), w, mobaCalls.map { (sec, team, call) -> Triple(sec, order.indexOf(team), call) }))

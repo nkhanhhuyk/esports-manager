@@ -41,7 +41,7 @@ class PlayerCtx(val p: Player, val role: RoleDef, val charId: String?, val char:
     fun ph(p: Phase) = phase[p.ordinal]
 }
 
-class TeamCtx(val team: Team, val idx: Int, val players: List<PlayerCtx>, val phase: DoubleArray, val overall: Double, val aggression: Double) {
+class TeamCtx(val team: Team, val idx: Int, val players: List<PlayerCtx>, val phase: DoubleArray, val overall: Double, val aggression: Double, val calls:Map<String,String> = emptyMap()) {
     fun ph(p: Phase) = phase[p.ordinal]
 }
 

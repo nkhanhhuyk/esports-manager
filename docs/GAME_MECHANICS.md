@@ -308,3 +308,7 @@ Career Centre reads existing stats, transfer records, league archives and streak
 ### NF89–90 Recognise manager specialties and rank recorded tenures
 
 Career Centre compares managers by dated spells. Club wins and academy promotions build reputation for job and wage negotiations. Checks pending.
+
+### NF91–93 Set League signature picks, first clears and side lanes
+
+Prepare for Match → Match calls. Highest mastery from 85 is a signature. Auto drafts can prioritise it within legal candidates. First clear, gank priority, side assignments and objective appetite affect full simulations. Quick matches have no pathing. Checks pending.

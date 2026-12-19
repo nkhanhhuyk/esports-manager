@@ -56,9 +56,9 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF88 | Career challenges | Optional achievements such as winning Worlds with five graduates or reviving a struggling club. | Implemented · checks pending |
 | NF89 | Manager reputation | By region, game and specialty with effects on offers and negotiations. | Implemented · checks pending |
 | NF90 | Manager Hall of Fame | Compare player-controlled and AI managerial achievements. | Implemented · checks pending |
-| NF91 | LoL champion mastery | Champion-specific mastery and signature picks. | Queued |
-| NF92 | LoL jungle preparation | Jungle paths, invades and lane priority. | Queued |
-| NF93 | LoL map play | Side lanes, split pushing and objective setups. | Queued |
+| NF91 | LoL champion mastery | Champion-specific mastery and signature picks. | Implemented · checks pending |
+| NF92 | LoL jungle preparation | Jungle paths, invades and lane priority. | Implemented · checks pending |
+| NF93 | LoL map play | Side lanes, split pushing and objective setups. | Implemented · checks pending |
 | NF94 | MLBB compositions | Funnel, double support and unusual compositions. | Queued |
 | NF95 | MLBB specialists | Retribution contests and Turtle and Lord specialist stats. | Queued |
 | NF96 | MLBB regional tactics | Evolving regional tactical identities. | Queued |

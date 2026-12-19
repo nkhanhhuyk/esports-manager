@@ -183,3 +183,5 @@ Org.identitySeason and reactionDay default to zero, reaction to empty text and r
 Org.honours defaults to empty. Each honour stores the player ID, original handle and year. Other reports read existing history, using participants if the championship lineup is unavailable.
 
 NF89 appends World.managerStanding with an empty default. Old careers start building reputation prospectively. NF90 derives the hall from recorded tenure dates and current division ownership.
+
+NF91 appends calls to PrepPlan and Playbook. Empty maps on load restore the default coach decisions.

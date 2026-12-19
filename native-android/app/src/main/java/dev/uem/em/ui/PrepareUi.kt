@@ -140,6 +140,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                 } else if (plan != null) Muted("Locked ${Dates.short(plan.lockedDay)} · counted at %.0f%% · by ${plan.by}".format(plan.effect * 100), 10)
             }
         }
+        item { MatchCallsCard(vm,w,f,team,plan,locked) }
         item { PlaybookCard(vm,w,f,team,plan,locked) }
         if (!locked) item { RotationCard(vm,w,f,team,plan) }
         item {

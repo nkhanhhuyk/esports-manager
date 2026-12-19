@@ -20,7 +20,7 @@ data class DraftBoard(
 
 @Serializable
 class Playbook(val slot: Int, val starters: List<Int>, val emphasis: String, val style: String,
-    val map: String, val board: DraftBoard?)
+    val map: String, val board: DraftBoard?, val calls: Map<String,String> = emptyMap())
 
 object Playbooks {
     fun valid(w: World, team: Team, c: Competition?, ids: List<Int>): Boolean {
@@ -41,7 +41,7 @@ object Playbooks {
         val ids = plan?.starters?.ifEmpty { team.lineup } ?: team.lineup
         if (ids.size != Catalogue.get(team.titleId).teamSize || ids.any { it !in team.roster }) return false
         val book = Playbook(slot, ids.toList(), plan?.emphasis ?: "balanced", plan?.style.orEmpty(),
-            plan?.map.orEmpty(),plan?.board)
+            plan?.map.orEmpty(),plan?.board,plan?.calls.orEmpty())
         team.playbooks = team.playbooks.filterNot { it.slot == slot } + book
         return true
     }
@@ -55,6 +55,7 @@ object Playbooks {
         plan.map = book.map.takeIf { id -> Catalogue.get(team.titleId).maps.any { it.id == id } }.orEmpty()
         if (plan.emphasis == "map" && plan.map.isEmpty()) plan.emphasis = "balanced"
         plan.board = book.board
+        plan.calls = book.calls
         plan.by = "playbook ${book.slot}"
         return true
     }

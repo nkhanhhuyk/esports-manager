@@ -1677,7 +1677,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     val pow = FloatArray(2)
     /** Ganks per lane so far (junglers spread their pressure) and each jungler's favoured side this game. */
     val laneGanks = Array(2) { IntArray(3) }
-    val gankSide = IntArray(2) { s -> if ((teams[s].team.id * 31 + teams[1 - s].team.id + s) % 2 == 0) 0 else 2 }
+    val gankSide = IntArray(2) { s -> MatchCalls.lane(teams[s].calls, if ((teams[s].team.id * 31 + teams[1 - s].team.id + s) % 2 == 0) 0 else 2) }
 
     /**
      * After the laning phase: an enemy farming a side lane alone, deep toward our half, gets
@@ -1797,7 +1797,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 val adv = (alive - enemyAlive) * 0.8 + (ratio - 1) * 2.2 + macro * 0.2 + (tc.aggression - 50) / 150.0
                 // Nearer objectives first (each side's own Wisdom shrine and Tormentor).
                 val near = hypot(o.x - fountain(side)[0], o.y - fountain(side)[1]) / 1000f
-                val score = value * (0.55 + adv) - (if (objs.count { it.idx == o.idx } > 1) near * 0.6 else 0.0)
+                val setup=when(tc.calls["setup"]) { "Set up early" -> .2; "Trade for towers" -> -.25; else -> 0.0 }
+                val score = value * (0.55 + adv + setup) - (if (objs.count { it.idx == o.idx } > 1) near * 0.6 else 0.0)
                 if (score > bestVal) { bestVal = score; bestObj = o.k }
             }
             val old = plan[side]
@@ -2151,7 +2152,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 val o = objs[planObj[side]]
                 h.task = 3; h.targetX = o.x + (fountain(side)[0] - o.x) * 0.03f; h.targetY = o.y + (fountain(side)[1] - o.y) * 0.03f
             }
-            p == 1 && !(h.lane == 0 && h.idx == 0 && comp[side].prof("split") > 6 && bySide[side].count { it.alive(now) } >= 4) -> {
+            p == 1 && !(MatchCalls.split(teams[side].calls,h.lane,h.idx,comp[side].prof("split")) && bySide[side].count { it.alive(now) } >= 4) -> {
                 val li = planLane[side]
                 val lane = map.laneIds[li]
                 val target = frontStruct(1 - side, li) ?: baseStructs[1 - side].firstOrNull { !it.dead } ?: cores[1 - side]
@@ -2201,7 +2202,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             if (dr >= 0 && h.task == 2 && p == 1 && active.any { it.s.team != side && !it.dead && it.shoots && abs(it.s.x - h.x) < 60f && abs(it.s.y - h.y) < 60f }) { siegeUntil[side] = max(siegeUntil[side], now + 5); useSpell(h, dr) }
         }
         // Ganks in the laning phase.
-        if (h.jungler && laning && now % gankEvery == 0) gankCheck(h)
+        if (h.jungler && laning && now % (if (now<240) MatchCalls.interval(teams[side].calls,gankEvery) else gankEvery) == 0) gankCheck(h)
         // Roaming mids and supports (the meta): leave lane for a low enemy in another lane now and then.
         if (laning && now >= 180 && now % 10 == 0 && h.lane >= 0 && h.hpPct() > 0.6f && h.huntUntil <= now &&
             ((roamMid && h.pos == dev.uem.em.titles.RoleMeta.MID) || (roamSup && h.pos == dev.uem.em.titles.RoleMeta.SUPPORT)) && rng.chance(0.18)) {
@@ -2261,7 +2262,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             val lead = teamGold[side] / max(1f, teamGold[1 - side])
             // Ahead, an enemy camp that is up and unwatched is worth the walk (it is gold the enemy jungler loses);
             // negative: a pull toward it rather than a detour.
-            val invade = if (lead > 1.08f) MobaEngine.INVADE else if (lead > 1.03f) 0.25f else if (lead < 0.92f) 1.6f else 1f
+            val invade = if (now<200 && teams[side].calls["path"]=="Invade" && lead>=.92f) -.45f else if (lead > 1.08f) MobaEngine.INVADE else if (lead > 1.03f) 0.25f else if (lead < 0.92f) 1.6f else 1f
             // Counter-jungling: a team well ahead sends its jungler into the enemy jungle while the enemy jungler is
             // dead or shows himself elsewhere (the camps it takes are gold the enemy jungler never gets).
             val ejg = if (lead > 1.08f && MobaEngine.INVADE_PULL > 0f) bySide[1 - side].firstOrNull { it.jungler } else null

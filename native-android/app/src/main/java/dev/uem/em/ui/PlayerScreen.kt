@@ -279,6 +279,11 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
         val patch = Patch.of(w, t)
         val chars = p.profChar.entries.sortedByDescending { it.value }.take(20)
         Card("${t.charLabel} proficiency") {
+            if (t.id=="lol") {
+                val signature=dev.uem.em.sim.MatchCalls.signature(p.profChar)
+                KV("Signature pick",signature?.let { t.charIndex[it]?.name } ?: "Highest mastery needs 85")
+                Muted("Match experience, practice and solo queue build mastery. Prioritise signatures in match calls.")
+            }
             if (chars.isEmpty()) Muted("No comfort picks yet.")
             for ((cid, v) in chars) {
                 val c = t.charIndex[cid]

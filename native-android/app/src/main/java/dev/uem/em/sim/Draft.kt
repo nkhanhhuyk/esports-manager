@@ -170,6 +170,7 @@ class DraftSession(
     /** The map of this game (VALORANT: agents are chosen for it). */
     val mapId: String = "",
     val boards: Array<dev.uem.em.mgmt.DraftBoard?>? = null,
+    val calls: Array<Map<String,String>>? = null,
 ) {
     val picks = arrayOf(ArrayList<String>(), ArrayList<String>())
     // Each lineup slot's position and what the role metas in force ask of it (see Draft.ROLE_META).
@@ -570,11 +571,14 @@ class DraftSession(
         val deny = denyTargets(team)
         for (i in open[team]) {
             val list = prefs[team][i]
+            val signature=if (calls?.get(team)?.get("draft")=="Signature picks")
+                MatchCalls.signature(lineups[team][i].profChar) else null
             var legalSeen = 0
             for ((idx, c) in list.withIndex()) {
                 if (!legal(team, false, c.id)) continue
                 if (++legalSeen > 6) break
                 var v = (14 - idx) / 14.0 * 3.0
+                if (signature==c.id) v+=1.6
                 // The patch: what is strong is picked first, what is weak only by a player who is clearly best on it.
                 val z = (metaZ[c.id] ?: 0.0).coerceIn(-2.5, 2.5)
                 v += k * Draft.META_PICK * z * (1.0 - 0.4 * phase)
