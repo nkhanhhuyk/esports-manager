@@ -78,7 +78,7 @@ See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their
 
 ## 3. Priorities
 
-Pending the feature name list from the owner. Requested order is NF61–70, NF51–56, NF58–60, NF41–50, NF72–78, NF79–90, NF91–112, NF113–120. Skip NF57 and NF71. The checked repository and GitHub issues have no mapping for those IDs. Match the eight named items to the list before starting NF61 to avoid repeating them.
+Owner supplied the [shared feature list](FEATURE_IDEAS.md). Start with NF61–70, then proceed in the recorded order. NF57 and NF71 are excluded. Keep future suggestions in that file.
 
 1. Verify both remote tips and run the full unfiltered Original suite before merging. Check an existing career and leadership Auto on the signed builds. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
 2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The 720-day repeat still grew to 208 MB. Preserve history.

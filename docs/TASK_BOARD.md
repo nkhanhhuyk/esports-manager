@@ -170,7 +170,7 @@ Done in both editions. Both Original and Arena passed 94/94 selected tests each 
 
 - **Compare league expectations with actual results in news and social feeds**. League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions.
 
-**Blocked · numbered features**. Pending the feature name list from the owner. Requested order is NF61–70, NF51–56, NF58–60, NF41–50, NF72–78, NF79–90, NF91–112, NF113–120. Skip NF57 and NF71. The checked repository and GitHub issues have no mapping for those IDs. Match the eight named items to the list before starting NF61 to avoid repeating them.
+Owner supplied the [shared feature list](FEATURE_IDEAS.md). Start with NF61–70, then proceed in the recorded order. NF57 and NF71 are excluded. Keep future suggestions in that file.
 
 ## Backlog (asked for earlier, still open)
 

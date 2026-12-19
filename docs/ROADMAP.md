@@ -5,7 +5,7 @@ ideas nobody has approved. Task IDs match `docs/TASK_BOARD.md`.
 
 ## Approved (asked for by the owner), in order
 
-19 Dec — The eight named simulation, news, social, trophy and reputation features are on codex/next-features. Pending the feature name list from the owner. Requested order is NF61–70, NF51–56, NF58–60, NF41–50, NF72–78, NF79–90, NF91–112, NF113–120. Skip NF57 and NF71. The checked repository and GitHub issues have no mapping for those IDs. Match the eight named items to the list before starting NF61 to avoid repeating them.
+19 Dec — The eight named simulation, news, social, trophy and reputation features are on codex/next-features. Owner supplied the [shared feature list](FEATURE_IDEAS.md). Start with NF61–70, then proceed in the recorded order. NF57 and NF71 are excluded. Keep future suggestions in that file.
 
 19 Dec — Approved NF33, NF35, NF38, NF39 and NF40. Keep choices optional and the game easy to play. See GAME_MECHANICS for player and squad decisions.
 
