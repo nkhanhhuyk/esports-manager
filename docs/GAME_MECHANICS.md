@@ -224,3 +224,7 @@ Training and team scrims let managers book an extra practice block on the next f
 ### NF54–55 Rehearse private tactics and adapt to past opponents
 
 Private pick and style sessions can add 0.3% and 0.2% to game-one form. Public use or the next practice patch ends the advantage. Coaches study the highest-rated pick or last lost map from a recent loss before rematches. StudyTest pending.
+
+### NF56 Explain losses using retained match evidence
+
+Both Analysis tabs now include a loss review with player links, unusual draft assignments, economy and objective gaps. MOBA positioning uses the last replay sample before each death. Missing evidence is skipped. These are prompts to investigate, not claims of causation. LossReviewTest pending.

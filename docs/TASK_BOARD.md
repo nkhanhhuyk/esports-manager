@@ -170,7 +170,7 @@ Done in both editions. Both Original and Arena passed 94/94 selected tests each 
 
 - **Compare league expectations with actual results in news and social feeds**. League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions.
 
-Owner supplied the [shared feature list](FEATURE_IDEAS.md). Start with NF61–70, then proceed in the recorded order. NF57 and NF71 are excluded. Keep future suggestions in that file.
+Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the focused Original run at db20bab (29 tests, zero skipped). Continue in the recorded order. NF57 and NF71 are excluded. Keep future suggestions in that file.
 
 - **NF61 Track national audiences alongside global popularity**. Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment. AudienceTest added, verification pending.
 
@@ -193,6 +193,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). Start with NF61–70
 - **NF53 Schedule experimental blocks on the weekly practice calendar**. Training and team scrims let managers book an extra practice block on the next four practice days. Choose a partner, regular lineup or saved system, and a chemistry, draft, style or map focus. A booked reserve trains in place of the starter. If a lineup or map becomes unavailable, the game cancels with news. PracticeTest pending.
 
 - **NF54–55 Rehearse private tactics and adapt to past opponents**. Private pick and style sessions can add 0.3% and 0.2% to game-one form. Public use or the next practice patch ends the advantage. Coaches study the highest-rated pick or last lost map from a recent loss before rematches. StudyTest pending.
+
+- **NF56 Explain losses using retained match evidence**. Both Analysis tabs now include a loss review with player links, unusual draft assignments, economy and objective gaps. MOBA positioning uses the last replay sample before each death. Missing evidence is skipped. These are prompts to investigate, not claims of causation. LossReviewTest pending.
 
 ## Backlog (asked for earlier, still open)
 

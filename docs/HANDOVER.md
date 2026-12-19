@@ -3,9 +3,11 @@
 OpenAI Codex → Claude Code · 19 Dec 2026 05:24 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
-Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code 49c8ff6 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
+Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. World features pushed through db20bab. Check the branch tip for work after that checkpoint. Unmerged. Use the remote branch tip for the latest documentation.
 
 ## 1. Changes in both editions
+
+- **NF56 Explain losses using retained match evidence**. Both Analysis tabs now include a loss review with player links, unusual draft assignments, economy and objective gaps. MOBA positioning uses the last replay sample before each death. Missing evidence is skipped. These are prompts to investigate, not claims of causation. LossReviewTest pending.
 
 - **NF54–55 Rehearse private tactics and adapt to past opponents**. Private pick and style sessions can add 0.3% and 0.2% to game-one form. Public use or the next practice patch ends the advantage. Coaches study the highest-rated pick or last lost map from a recent loss before rematches. StudyTest pending.
 
@@ -100,7 +102,7 @@ See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their
 
 ## 3. Priorities
 
-Owner supplied the [shared feature list](FEATURE_IDEAS.md). Start with NF61–70, then proceed in the recorded order. NF57 and NF71 are excluded. Keep future suggestions in that file.
+Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the focused Original run at db20bab (29 tests, zero skipped). Continue in the recorded order. NF57 and NF71 are excluded. Keep future suggestions in that file.
 
 1. Verify both remote tips and run the full unfiltered Original suite before merging. Check an existing career and leadership Auto on the signed builds. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
 2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The 720-day repeat still grew to 208 MB. Preserve history.
