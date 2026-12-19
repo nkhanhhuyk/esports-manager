@@ -179,3 +179,5 @@ Sponsor.exclusive defaults to false. Existing contracts retain their original ri
 Player.followers defaults to zero. CreatorDeal.playerId defaults to -1, preserving unrelated creator names. A retiree planning a competitive return cannot sign.
 
 Org.identitySeason and reactionDay default to zero, reaction to empty text and reactionPlayer to -1. Existing strategies continue until changed.
+
+Org.honours defaults to empty. Each honour stores the player ID, original handle and year. Other reports read existing history, using participants if the championship lineup is unavailable.

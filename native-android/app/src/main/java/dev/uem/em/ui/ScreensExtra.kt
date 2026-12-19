@@ -280,6 +280,10 @@ fun EditPlayerDialog(vm: GameVm, w: World, p: Player, onClose: () -> Unit) {
         }
     }, confirmButton = {
         TextButton(onClick = {
+            if (handle != p.handle && dev.uem.em.mgmt.ClubHonours.reserved(w,p,handle)) {
+                vm.toast="This organisation has retired that handle."
+                return@TextButton
+            }
             p.handle = handle.ifBlank { p.handle }
             if (dev.uem.em.data.GameData.countries.containsKey(nat)) p.nat = nat
             val newRole = t.lineup[role]

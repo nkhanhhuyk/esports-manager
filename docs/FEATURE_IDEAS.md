@@ -44,10 +44,10 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF76 | Streaming personalities | Individual audiences and creator careers after retirement. | Implemented · checks pending |
 | NF77 | Fan expectations | Distinct reactions to promotions, expensive signings, selling legends and poor results. | Implemented · checks pending |
 | NF78 | Organisation identity | Youth, domestic talent, global stars or financial sustainability as long-term philosophies. | Implemented · checks pending |
-| NF79 | Club legends | Icons, legends and favoured personnel based on loyalty, appearances, trophies and fan sentiment. | Partial · reputation label |
-| NF80 | Retired handles | Honour legends by retiring their handles within the organisation. | Queued |
-| NF81 | Trophy cabinet | Visual collection with championship lineups, MVPs, finals results and commemorative items. | Partial · championship memories |
-| NF82 | Greatest matches | Rank matches by stakes, closeness, comebacks, upsets and historical significance. | Queued |
+| NF79 | Club legends | Icons, legends and favoured personnel based on loyalty, appearances, trophies and fan sentiment. | Implemented · checks pending |
+| NF80 | Retired handles | Honour legends by retiring their handles within the organisation. | Implemented · checks pending |
+| NF81 | Trophy cabinet | Visual collection with championship lineups, MVPs, finals results and commemorative items. | Implemented · checks pending |
+| NF82 | Greatest matches | Rank matches by stakes, closeness, comebacks, upsets and historical significance. | Implemented · checks pending |
 | NF83 | Historical comparison | Compare players, teams and lineups from different generations at their peaks. | Queued |
 | NF84 | Alternate-history simulator | Hypothetical matches between historical lineups without changing the save. | Queued |
 | NF85 | Record-breaking tracker | Approaching records in kills, assists, titles, appearances, fees and win streaks. | Queued |

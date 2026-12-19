@@ -532,6 +532,7 @@ class Org(
     var closedSeason: Int = 0,
     var slotTarget: Int = -1,
     var slotBid: Double = 0.0,
+    val honours: MutableList<dev.uem.em.mgmt.RetiredHandle> = ArrayList(),
     var identitySeason: Int = 0,
     var reaction: String = "",
     var reactionPlayer: Int = -1,

@@ -19,6 +19,9 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
     val events by lazy { competitions.filter { Milestones.counts(it) } }
     fun include(team: Int) = club < 0 || team == club
     fun entries(topic: String, scenario: Int = 0): List<Entry> = when(topic) {
+        "Club legends" -> legends()
+        "Trophy cabinet" -> cabinet()
+        "Greatest matches" -> greatest()
         "Academy classes" -> classes()
         "Qualification" -> qualification(scenario)
         "Transfer grades" -> grades()

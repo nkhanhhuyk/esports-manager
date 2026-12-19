@@ -28,6 +28,9 @@ internal val topics = linkedMapOf(
     "Rivalries" to "Club rivalries weigh four seasons of finals, upsets, paid moves and local competition. Older seasons fade. International series below cover all years through the selected year.",
     "Succession" to "Current starters, expiry risk and three-year age projection. Choose a club or leave All to view your teams.",
     "Club projects" to "Ownership and training are live decisions. Coach philosophies follow their strongest coaching attribute.",
+    "Club legends" to "30 games minimum. Each appearance adds one, each season 22 and each title 35. Current following adds up to 20. Icons need 175, legends 300.",
+    "Trophy cabinet" to "Champions and runners-up, winning lineups and awards for this season. Open the event for its complete record.",
+    "Greatest matches" to "Top 100 through this year for stakes, a deciding game and upset odds. Retained scores add 25 per opening game lost by the eventual winner.",
     "Yearbook" to "Champions, MVPs and honours for the selected season and game.",
     "Historical database" to "Archived rosters, league results and Elo at season close. Follow links for current profiles.",
     "Where are they now?" to "Former teammates from the selected season. All uses the teams you manage.",
@@ -94,6 +97,28 @@ internal fun CareerCentre(vm: GameVm,w: World) {
                         if(entry.event>=0) CompLink(w,entry.event,color=Ui.gold,maxLines=3)
                         for (id in entry.teams) if(id>=0) TeamLink(w,id,color=Ui.accent,maxLines=2)
                         if(entry.players.isNotEmpty()) PlayerNames(w,entry.players,color=Ui.text)
+                        if (topic=="Club legends" && entry.teams.isNotEmpty() && entry.players.isNotEmpty()) {
+                            val team=w.teams[entry.teams.first()]
+                            val person=w.players[entry.players.first()]
+                            val honour=w.orgs.getOrNull(team.orgId)?.honours?.firstOrNull { it.player==person.id }
+                            if (honour!=null) {
+                                Muted("Handle retired · ${honour.year}")
+                                PlayerLink(w,person.id,label=honour.handle)
+                            } else if (entry.label=="Club legend" && year==w.season && person.retired &&
+                                (person.path?.returnSeason ?: 0)==0 && w.isUserTeam(team.id)) {
+                                Pill("Retire handle") {
+                                    dev.uem.em.mgmt.ClubHonours.honour(w,team,person)
+                                    vm.edit()
+                                }
+                            }
+                        }
+                        if (topic=="Trophy cabinet" && entry.event>=0) {
+                            val cup=w.comps[entry.event]
+                            if (cup.mvp>=0) PlayerLink(w,cup.mvp,label="Event MVP · "+w.players[cup.mvp].handle)
+                            cup.skinLine?.let { line ->
+                                for (design in line.designs) PlayerLink(w,design.player,label="★ "+design.name)
+                            }
+                        }
                         if(entry.staff>=0) CardLink(w.staff[entry.staff].name()) { vm.go(Screen.Staff(entry.staff)) }
                         if(topic=="Qualification" || topic=="Yearbook") LinkedText(entry.text) else Instructions(entry.text)
                         if(entry.trend.size>1) SparkTrend(entry.trend)
