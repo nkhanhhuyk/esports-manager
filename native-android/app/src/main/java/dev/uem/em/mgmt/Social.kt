@@ -46,8 +46,8 @@ object Social {
     )
 
     /** Tones (for the filter): what the post is. */
-    val TONES = listOf("All", "Reactions", "Ratings", "Debates", "Appreciation", "Criticism", "Overreactions", "Predictions", "Memes", "News", "Rumours")
-    private val TONE_OF = mapOf("rumour" to "Rumours", "reaction" to "Reactions", "rating" to "Ratings", "debate" to "Debates", "appreciation" to "Appreciation", "criticism" to "Criticism",
+    val TONES = listOf("All", "Reactions", "Ratings", "Debates", "Appreciation", "Criticism", "Overreactions", "Predictions", "Memes", "News", "Rumours", "Deadline day")
+    private val TONE_OF = mapOf("deadline" to "Deadline day", "rumour" to "Rumours", "reaction" to "Reactions", "rating" to "Ratings", "debate" to "Debates", "appreciation" to "Appreciation", "criticism" to "Criticism",
         "overreaction" to "Overreactions", "prediction" to "Predictions", "meme" to "Memes", "news" to "News", "hype" to "Predictions")
     fun toneLabel(tone: String) = TONE_OF[tone] ?: "Reactions"
 
@@ -143,6 +143,7 @@ object Social {
         }
         for ((f, imp) in recent.sortedByDescending { it.second }.take(if (teams.isEmpty()) 28 else 40)) series(w, f, imp, out)
         for ((f, imp) in coming.sortedByDescending { it.second }.take(if (teams.isEmpty()) 10 else 14)) upcoming(w, f, imp, out)
+        out.addAll(Headlines.posts(w, titleId, teams))
         out.addAll(rumours(w, titleId, teams))
         transfers(w, titleId, teams, out)
         selections(w, titleId, teams, out)

@@ -56,7 +56,7 @@ fun SocialScreen(vm: GameVm, w: World) {
     val selected = games[game]
     val feed = report(vm, w, Triple(w.day, selected, filter)) { Social.feed(w, selected, filter) }
     val pf = Social.PLATFORMS[platform]
-    val tones = if (pf == Social.CHIRP || pf == Social.AGORA) Social.TONES else Social.TONES.filterNot { it == "Rumours" }
+    val tones = if (pf == Social.CHIRP || pf == Social.AGORA) Social.TONES else Social.TONES.filterNot { it == "Rumours" || it == "Deadline day" }
     val selectedTone = tone.takeIf { it in tones.indices } ?: 0
     val shown = feed.orEmpty().filter { it.platform == pf && (selectedTone == 0 || Social.toneLabel(it.tone) == tones[selectedTone]) }
     Workspace(vm, "Channels", "Posts", listOf(Screen.World, Screen.Comps), .4f, summary = {
@@ -77,6 +77,9 @@ fun SocialScreen(vm: GameVm, w: World) {
         if (mineTeams.isNotEmpty() && (pf == Social.FANBASE)) item { FanMood(w, mineTeams) }
     }) {
         if (feed == null) item { EmptyNote("Reading posts when simulation is idle…") }
+        else if (shown.isEmpty() && tones[selectedTone] == "Deadline day") item {
+            EmptyNote("Follow live bids on the last two days of a window and completed moves on 12 January and 20 June.")
+        }
         else if (shown.isEmpty() && tones[selectedTone] == "Rumours") item {
             EmptyNote(if (dev.uem.em.mgmt.Market.inWindow(w)) "No current rumours for these teams." else "Transfer talk returns when the market opens.")
         }
@@ -155,6 +158,22 @@ internal fun TransferRumour(w: World, p: Social.Post) {
 }
 
 @Composable
+private fun StoryLinks(w: World, p: Social.Post) {
+    if (!p.key.startsWith("story-")) return
+    if (p.platform == Social.CHIRP) p.title?.let { Text(it,color=Ui.gold,fontSize=13.sp,fontWeight=FontWeight.Bold) }
+    for (id in p.players) PlayerLink(w,id,color=Ui.accent)
+    for ((i,id) in p.teams.withIndex()) {
+        val name = w.teams[id].name
+        val label = when {
+            p.key.startsWith("story-bid-") -> if (i == 0) "Seller · $name" else "Bidder · $name"
+            p.key.startsWith("story-deal-") -> if (i == 0) "Joined · $name" else "From · $name"
+            else -> name
+        }
+        TeamLink(w,id,label=label,color=Ui.accent)
+    }
+}
+
+@Composable
 private fun AgoraPost(w: World, p: Social.Post) {
     var open by androidx.compose.runtime.saveable.rememberSaveable(p.key) { androidx.compose.runtime.mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).background(Ui.card, RoundedCornerShape(10.dp)).clickable { open = !open }.padding(10.dp)) {
@@ -167,6 +186,7 @@ private fun AgoraPost(w: World, p: Social.Post) {
             Muted("${p.place} · ${p.author.handle}${badge(p.author)} · ${Social.ago(w, p.day)}", 10)
             p.title?.let { LinkedText(it, Ui.text, 14.sp, FontWeight.Bold) }
             Gap(2)
+            StoryLinks(w,p)
             if (p.tone == "rumour") TransferRumour(w,p) else LinkedText(p.text, Ui.text, 12.sp)
             if (p.ratings.isNotEmpty()) RatingsTable(w, p)
             if (p.poll.isNotEmpty()) Poll(p.poll)
@@ -228,6 +248,7 @@ private fun ChirpPost(w: World, p: Social.Post) {
                 PlayerLink(w, p.players.first(), color = Ui.accent, weight = FontWeight.Bold)
                 TeamLink(w, p.teams.first(), color = Ui.accent)
             }
+            StoryLinks(w,p)
             if (p.tone == "rumour") TransferRumour(w,p) else LinkedText(p.text, Ui.text, 13.sp)
             Gap(4)
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
