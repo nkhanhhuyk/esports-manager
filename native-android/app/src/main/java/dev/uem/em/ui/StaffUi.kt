@@ -65,6 +65,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
     val own = team != null && w.isUserTeam(team.id)
     val hs = remember(id, vm.version) { Staffing.honours(w, s) }
     val lg = Staffing.legacy(w, s, hs)
+    val pupils = report(vm,w,"pupils-$id") { w.staff.filter { it.mentorId == id } }.orEmpty()
     var offer by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
     var renew by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
     var roleDlg by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
@@ -96,6 +97,16 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                     } else if (!s.retired) Pill(if (s.teamId >= 0) "Approach (compensation)" else "Offer a job", Ui.accent, androidx.compose.ui.graphics.Color.White) { offer = true }
                 }
                 if (FaceArt.editable(w, s)) Pill("Face") { vm.go(Screen.Face(FaceArt.staffKey(s))) }
+            }
+        }
+        if (s.mentorId >= 0 || pupils.isNotEmpty()) item {
+            Card("Coaching tree") {
+                w.staff.getOrNull(s.mentorId)?.let { mentor ->
+                    Muted("Learned from · " + dev.uem.em.mgmt.ClubProjects.schools[dev.uem.em.mgmt.ClubProjects.school(s)])
+                    StaffChip(mentor,vm)
+                }
+                if (pupils.isNotEmpty()) Muted("Coaches mentored")
+                for (pupil in pupils) StaffChip(pupil,vm)
             }
         }
         item {

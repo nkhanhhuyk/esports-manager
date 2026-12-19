@@ -485,6 +485,7 @@ object Advance {
         fun step(name: String, f: () -> Unit) = out.add(DayRun.Step(f, name = name))
         lateinit var rng: dev.uem.em.core.Rng
         lateinit var seats: Map<Int, Int>
+        step("coaching trees") { dev.uem.em.mgmt.CoachingTree.teach(w) }
         step("team histories") {
             // This season's competitions of each league, in their order (one pass, not one per team).
             val byLeague = HashMap<Int, ArrayList<dev.uem.em.model.Competition>>()

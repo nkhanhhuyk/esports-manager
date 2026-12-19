@@ -182,6 +182,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). Start with NF61–70
 
 - **NF67 Track evolving club rivalries in match preparation and history**. Finals, upsets, local series and moves between rivals add tension. The career report weighs the selected year and three previous seasons. No new saved fields. Verification pending.
 
+- **NF68 Pass coaching philosophies down championship benches**. At season close, younger assistants and analysts present for a title inherit the head coach’s school and two skill points once. Staff pages link mentors and their students. Original NF61–67 regression run passed 11/11. NF68 checks pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

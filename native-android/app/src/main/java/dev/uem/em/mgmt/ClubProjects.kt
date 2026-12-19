@@ -65,7 +65,7 @@ object ClubProjects {
     fun head(w:World,t:Team) = t.staffIds.asSequence().mapNotNull { w.staff.getOrNull(it) }
         .firstOrNull { it.teamId==t.id && it.role=="head-coach" && !it.retired }
     val schools=listOf("Tactician","Draft specialist","Developer","Motivator")
-    fun school(s:Staff) = (0..3).maxBy { s.attrs.getOrElse(it){0} }
+    fun school(s:Staff) = s.coachingSchool.takeIf { it in schools.indices } ?: (0..3).maxBy { s.attrs.getOrElse(it){0} }
     fun focus(w:World,t:Team,k:Int)=head(w,t)?.let { school(it)==k }==true
 
     fun amateur(t:Team)=t.kind in listOf(Circuits.AMATEUR,Circuits.COUNTRY,Circuits.COLLEGIATE)

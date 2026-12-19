@@ -954,6 +954,8 @@ class Staff(
     @ProtoPacked var ambitions: IntArray = IntArray(0),
     /** The real name is not in the data: made by the game (see mgmt.RealNames). */
     var nameGen: Boolean = false,
+    var mentorId: Int = -1,
+    var coachingSchool: Int = -1,
 ) {
     fun name() = handle.ifEmpty { "$first $last".trim() }
     fun fullName() = "$first $last".trim()
