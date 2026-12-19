@@ -8,7 +8,9 @@ that were actually run; nothing has been run on a phone by an agent.
 
 ## In development on codex/next-features
 
-NF10–25 and NF28–31, game reports, long-career features and rating indexes pushed through b1e2ce5. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and the failed NationalPagesTest passed unchanged in isolation. Both link audits were clean. Engine checks in progress. HeapSoakTest passed 720 days at 448 MB, ending at 208 MB live. The [task board](TASK_BOARD.md) tracks scope.
+NF33, NF35 and NF38–40 are on the branch for both editions. At a5d3968, Original passed 74/74 UI, save and management checks with no skips and a clean link audit. Arena and engine checks pending. See the [19 Dec report](SESSIONS/2026-12-19-codex.md).
+
+NF10–25 and NF28–31, game reports, long-career features and rating indexes are implemented. At 402e5d9, Original passed 92/92 and Arena passed 92/92 (70 + 22 in separate runs), zero skipped. Both link audits were clean. The release clause headline regression was fixed and the national roster test passed on rerun. HeapSoakTest passed 720 days at 448 MB, ending at 208 MB live. The [task board](TASK_BOARD.md) tracks scope.
 
 NF6–NF9 await integration and signing by Claude Code. Original and Arena each passed 65/65, zero skipped, at e0f31f5. The four feature classes ran alongside ui.* (including ClubReportsTest), FaceLooksTest and SaveFormatTest with UEM_LINKS=1. Both audits reported zero names without a tap target and zero squeezed labels.
 

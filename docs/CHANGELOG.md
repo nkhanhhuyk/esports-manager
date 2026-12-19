@@ -12,16 +12,11 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-- Market shows live bids. The Rumours filter is specific to Agora and Chirp. Empty squads explain automatic leadership selection.
-
-- Squad → Lineup shows the captain and shotcaller. Auto handles absences. Captains help morale in losing weeks and shotcallers influence coordinated play. Saved choices default to Auto. Regression checks in progress.
-
-- Position changes take four available training weeks, preserve the old role as secondary and appear on Career. AI teams can retrain spare players after season close. Unsigned veterans can retire, take a season off, stream or join existing staff pathways. Some veterans accept rotation roles. Checks pending.
-
-- Chirp and Agora show transfer rumours from real openings and live bids. The Ambitions panel shows a preferred region, career priority, favourite club and familiar teammate. These modestly affect existing fit factors. No new save fields. Verification pending.
-
-- Original ContractClausesTest.releaseClausesAreHonoured failed at b1e2ce5. Publish vacancy news before the completed transfer so the release clause stays the headline. Checks pending.
-
+- **Transfer rumours**. In Social media → Agora or Chirp, filter by Rumours. Fan speculation pairs a listed player with an opening. Reported bids and strong leads use actual offers. Market → Live bids shows the offers.
+- **Player preferences**. Ambitions shows a career priority and preferred region. Past appearances and rosters can also reveal a favourite club and a familiar teammate. These give small bonuses to club fit.
+- **Position changes**. Start or cancel training in Player → Overview → Development & mentoring. Four available weeks make the old position secondary and record the move in Career. Manual lineups stay as set.
+- **Career decisions**. Some veterans accept rotation. Unsigned veterans may retire, join staff, stream or take a season off and return as free agents.
+- **Captains and shotcallers**. Squad → Lineup → Team leaders picks both automatically and covers absences. Override either choice if desired. Captains cushion morale loss and shotcallers influence coordination.
 - **Transfer windows**. Competing bids, deadlines, improved offers and potential replacements in Market. Sellers can trade part of a fee for resale rights, a buyback or a title bonus. Loan hosts can exercise a purchase option.
 - **More → World → Career centre**. Track academy classes, qualification scenarios, transfer grades, roster eras and career turns. Plan successors. Check international coefficients, rivalries, championship collections, finals, Golden Roads, big games, upsets, predictions and Elo histories.
 - **Club projects**. Choose investment, shared ownership, takeover and international practice. Amateur hosts receive a grant and extra practice. AI clubs also fund camps. Sponsors can select a rival and head coaches have specialities.

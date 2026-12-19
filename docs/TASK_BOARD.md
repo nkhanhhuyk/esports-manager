@@ -142,17 +142,19 @@ Codex on `codex/next-features`. Shared by Original and Arena. See [mechanics](GA
 | Long careers | Immersion | Archives, player stories, former teammates, dream teams, second careers, games alerts, manager tenures |
 | CX4 | Memory | Smaller transient rating cache. Long-term growth remains open |
 
-Code b1e2ce5 pushed. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and the failed NationalPagesTest passed unchanged in isolation. Both link audits were clean. Engine checks in progress. HeapSoakTest passed 720 days at 448 MB, ending at 208 MB live. NF26 and NF27 excluded.
+At 402e5d9, Original passed 92/92 and Arena passed 92/92 (70 + 22 in separate runs), zero skipped. Both link audits were clean. The release clause headline regression was fixed and the national roster test passed on rerun. HeapSoakTest at b1e2ce5 passed 720 days at 448 MB, ending at 208 MB live. NF26 and NF27 excluded.
 
-- Original ContractClausesTest.releaseClausesAreHonoured failed at b1e2ce5. Publish vacancy news before the completed transfer so the release clause stays the headline. Checks pending.
+## Optional squad decisions · 19 Dec
 
-- Chirp and Agora show transfer rumours from real openings and live bids. The Ambitions panel shows a preferred region, career priority, favourite club and familiar teammate. These modestly affect existing fit factors. No new save fields. Verification pending.
+| ID | Feature | Status | Where to check |
+| --- | --- | --- | --- |
+| NF33 | Transfer rumours | done (code) | Agora and Chirp → Rumours during a transfer window |
+| NF35 | Player preferences | done (code) | Player → Ambitions, club fit |
+| NF38 | Position training | done (code) | Development & mentoring and Career |
+| NF39 | Veteran decisions | done (code) | Career, news and season rollover |
+| NF40 | Captain and shotcaller | done (code) | Squad → Lineup → Team leaders |
 
-- Position changes take four available training weeks, preserve the old role as secondary and appear on Career. AI teams can retrain spare players after season close. Unsigned veterans can retire, take a season off, stream or join existing staff pathways. Some veterans accept rotation roles. Checks pending.
-
-- Squad → Lineup shows the captain and shotcaller. Auto handles absences. Captains help morale in losing weeks and shotcallers influence coordinated play. Saved choices default to Auto. Regression checks in progress.
-
-- Market shows live bids. The Rumours filter is specific to Agora and Chirp. Empty squads explain automatic leadership selection.
+At a5d3968, Original passed 74/74 UI, save and management checks with no skips and a clean link audit. Arena and engine checks pending. Awaiting integration and signing by Claude Code.
 
 ## Backlog (asked for earlier, still open)
 

@@ -1,22 +1,17 @@
 # Handover
 
-OpenAI Codex → Claude Code · 18 Dec 2026 13:38 UTC
+OpenAI Codex → Claude Code · 19 Dec 2026 02:46 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
-Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code b1e2ce5 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
+Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code a5d3968 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
 
 ## 1. Changes in both editions
 
-- Market shows live bids. The Rumours filter is specific to Agora and Chirp. Empty squads explain automatic leadership selection.
-
-- Squad → Lineup shows the captain and shotcaller. Auto handles absences. Captains help morale in losing weeks and shotcallers influence coordinated play. Saved choices default to Auto. Regression checks in progress.
-
-- Position changes take four available training weeks, preserve the old role as secondary and appear on Career. AI teams can retrain spare players after season close. Unsigned veterans can retire, take a season off, stream or join existing staff pathways. Some veterans accept rotation roles. Checks pending.
-
-- Chirp and Agora show transfer rumours from real openings and live bids. The Ambitions panel shows a preferred region, career priority, favourite club and familiar teammate. These modestly affect existing fit factors. No new save fields. Verification pending.
-
-- Original ContractClausesTest.releaseClausesAreHonoured failed at b1e2ce5. Publish vacancy news before the completed transfer so the release clause stays the headline. Checks pending.
-
+- **Transfer rumours**. In Social media → Agora or Chirp, filter by Rumours. Fan speculation pairs a listed player with an opening. Reported bids and strong leads use actual offers. Market → Live bids shows the offers.
+- **Player preferences**. Ambitions shows a career priority and preferred region. Past appearances and rosters can also reveal a favourite club and a familiar teammate. These give small bonuses to club fit.
+- **Position changes**. Start or cancel training in Player → Overview → Development & mentoring. Four available weeks make the old position secondary and record the move in Career. Manual lineups stay as set.
+- **Career decisions**. Some veterans accept rotation. Unsigned veterans may retire, join staff, stream or take a season off and return as free agents.
+- **Captains and shotcallers**. Squad → Lineup → Team leaders picks both automatically and covers absences. Override either choice if desired. Captains cushion morale loss and shotcallers influence coordination.
 - **Transfer windows**. Competing bids, deadlines, improved offers and potential replacements in Market. Sellers can trade part of a fee for resale rights, a buyback or a title bonus. Loan hosts can exercise a purchase option.
 - **More → World → Career centre**. Track academy classes, qualification scenarios, transfer grades, roster eras and career turns. Plan successors. Check international coefficients, rivalries, championship collections, finals, Golden Roads, big games, upsets, predictions and Elo histories.
 - **Club projects**. Choose investment, shared ownership, takeover and international practice. Amateur hosts receive a grant and extra practice. AI clubs also fund camps. Sponsors can select a rival and head coaches have specialities.
@@ -42,6 +37,10 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code b1e2ce5 pu
 The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm and WindowPlan with shared UI in ui/RegionUi, EarlyUi, MilestoneUi, SeasonFormUi and PlannerUi. GameVm.readReport coordinates background reads with simulation. News.milestonePlayer is appended with a default of −1 for old live and archived news. The transient counters rebuild from season lines. No history was deleted. No heap increase.
 
 ## 2. Checks and release
+
+At a5d3968, Original passed 74/74 UI, save and management checks with no skips and a clean link audit. Arena and engine checks pending. See the [19 Dec session](SESSIONS/2026-12-19-codex.md) for results, retries and test filters. No APK or device checks by Codex.
+
+The latest batch starts at 402e5d9. See mgmt/Social, Preferences, CareerChoices and Leadership, sim/Context and ui/SocialUi, CareerChoicesUi and Leaders. Old saves default to no training and automatic leaders. Existing retirements stay intact. The first transfer season stays frozen. Streaming is a career outcome with no extra controls. Keep all decisions optional.
 
 See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSUES.md). Original and Arena passed 64 tests each early on. Later Original passed 13 focused and 14 engine checks. Arena 49faad7 passed 120/121. The timing test failed, was corrected and passed in Original. Both editions passed 82/82 focused checks at b1c0159. Both link audits clean. Season-line packing now yields between 800-player batches. The wider suite remains incomplete after interruptions. The full suite on ce534de was interrupted. No release, APK, emulator or device testing by Codex. Only Claude Code has the installed signing key.
 
@@ -78,6 +77,6 @@ Fetch origin, inspect working status, open PRs and both tips, then read AGENTS.m
 
 ## 5. Career centre batch
 
-Owner approved NF10–25, NF28–31 including amateur teams, all seven game reports, long-career features and continued memory work. NF26–27 excluded. Code pushed through b1e2ce5. Arena passed 70/70 at b1e2ce5. Original passed 69/70 and the failed NationalPagesTest passed unchanged in isolation. Both link audits were clean. Engine checks in progress. HeapSoakTest passed 720 days at 448 MB, ending at 208 MB live. Merge the entire branch including NF1–9 after testing.
+Owner approved NF10–25, NF28–31 including amateur teams, all seven game reports, long-career features and continued memory work. NF26–27 excluded. At 402e5d9, Original passed 92/92 and Arena passed 92/92 (70 + 22 in separate runs), zero skipped. Both link audits were clean. The release clause headline regression was fixed and the national roster test passed on rerun. HeapSoakTest passed 720 days at 448 MB, ending at 208 MB live. Merge the entire branch including NF1–9 after testing.
 
 See mgmt/CareerBook, InternationalBook, TitleReview, Succession, ManagerHistory and DealReview for reports. UI routes are in ui/CareerCentre, Projects, RaceFeed, PlayerScreen and ScreensMgmt. Market, BidRace, TransferTerms, Commerce, ClubProjects, Scrims, Staffing and Career handle decisions. See GAME_MECHANICS for assumptions, ARCHITECTURE for migration defaults and sim/Ratings for cache changes.
