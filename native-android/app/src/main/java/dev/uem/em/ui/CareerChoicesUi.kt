@@ -39,9 +39,18 @@ internal fun RoleTraining(vm: GameVm, w: World, p: Player) {
 internal fun PlayerChapters(w: World, p: Player) {
     val path = p.path ?: return
     val t = Catalogue.get(p.titleId)
+    path.gameChange?.let { move ->
+        val old = Catalogue.get(move.from)
+        Card("Changed games") {
+            KV(Dates.format(move.day), "${old.short} → ${t.short}")
+            KV("Positions", "${old.role(move.roles.first()).name} → ${t.role(move.role).name}")
+            Muted("They kept their individual skills and started a new competitive pool.")
+        }
+    }
     if (path.moves.isNotEmpty()) Card("Position history") {
         for (move in path.moves.asReversed()) {
-            KV(Dates.format(move.day), "${t.role(move.old).name} → ${t.role(move.new).name}")
+            val game = Catalogue.get(w.teams.getOrNull(move.team)?.titleId ?: p.titleId)
+            KV(Dates.format(move.day), "${game.role(move.old).name} → ${game.role(move.new).name}")
             TeamLink(w,move.team,color=Ui.accent)
         }
     }

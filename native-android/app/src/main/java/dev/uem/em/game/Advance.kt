@@ -555,6 +555,7 @@ object Advance {
         step("import limits") { dev.uem.em.mgmt.Imports.enforce(w) }
         step("retirements") { dev.uem.em.mgmt.CareerChoices.winter(w, rng) }
         // Staff: growth, reputation, contracts, the coaching carousel; retired players may join the staff.
+        step("cross-game moves") { dev.uem.em.mgmt.GameChanges.winter(w) }
         step("staff contracts") { dev.uem.em.mgmt.Staffing.staffContracts(w, rng) }
         step("coaching moves") { dev.uem.em.mgmt.Staffing.coachingMoves(w, rng) }
         chunks("staff hiring", { w.teams.size }, 80) { dev.uem.em.mgmt.Staffing.fillClubs(w, rng, it) }

@@ -145,3 +145,5 @@ Org appends distress, closedSeason, slotTarget and slotBid, defaulting to 0, 0, 
 NF65 appends Competition.attendance with a zero default for older records. The arrival effect only occurs for newly opened events. Historical attendance is left unknown.
 
 NF68 appends Staff.mentorId and Staff.coachingSchool. Older saves default to -1 for each. Teaching starts at the next season review.
+
+NF69 appends nullable PlayerPath.gameChange, absent on earlier saves. The one move retains prior roles, character, map and weapon proficiency and post-season ladder rating. Season lines retain title IDs.

@@ -20,6 +20,7 @@ class PlayerPath(
     var chapter: String = "",
     var returnSeason: Int = 0,
     var breakSeason: Int = 0,
+    var gameChange: GameChange? = null,
 )
 
 object CareerChoices {
