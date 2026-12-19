@@ -119,7 +119,7 @@ object Economy {
             val team = w.teams[tid]
             if (!team.active) continue
             val v = divisionValue(w, team)
-            media += v * 0.75 * (0.5 + org.rep / 100) / 12
+            media += v * 0.75 * (0.5 + org.rep / 100) / 12 * Audience.team(w,team)
             for (pid in team.roster) salaries += w.players[pid].salary / 12 * (if (w.players[pid].loanFrom >= 0) 0.5 else 1.0)
             salaries += loanWages(w)[tid]?.let { it / 12 * 0.5 } ?: 0.0
             for (sid in team.staffIds) staff += w.staff[sid].salary / 12

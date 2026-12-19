@@ -226,7 +226,12 @@ object Career {
             val target = w.poolTarget.getOrPut(id) { active }
             val base = w.leagues.count { it.titleId == id } * 4
             val n = maxOf(base, ((target - active) * 0.6).roundToInt()).coerceAtMost(base * 6)
-            val made = (0 until n).map { PlayerGen.generate(ctx, id, null, GameData.pickNationality(rng, regs, t.isMoba, pop), rng.int(15, 17), clamp(rng.normal(47.0, 6.0), 30.0, 66.0), rng.normal(4.0 + academy * 0.5, 3.0)) }
+            val made = (0 until n).map {
+                val country = GameData.pickNationality(rng, regs, t.isMoba, pop)
+                val interest = Audience.index(w,id,country)
+                PlayerGen.generate(ctx, id, null, country, rng.int(15, 17),
+                    clamp(rng.normal(47.0 + (interest - 1) * 6, 6.0), 30.0, 66.0), rng.normal(4.0 + academy * 0.5, 3.0))
+            }
             all.addAll(made)
         }
         Academies.intake(w, all)

@@ -534,7 +534,7 @@ object Advance {
         chunks("rating swings", { w.players.size }, 800) { swing.applyChanges(it) }
         step("rating news") { swing.publish() }
         step("prestige") { dev.uem.em.comp.Prestige.update(w, w.season) }
-        step("prize money") { dev.uem.em.comp.Prizes.rollover(w) }
+        step("prize money") { dev.uem.em.comp.Prizes.rollover(w); dev.uem.em.mgmt.Audience.rollover(w) }
         step("new season") {
             w.season++
             // The new season's ratings after the swing: its first peak.

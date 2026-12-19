@@ -172,6 +172,8 @@ Done in both editions. Both Original and Arena passed 94/94 selected tests each 
 
 Owner supplied the [shared feature list](FEATURE_IDEAS.md). Start with NF61–70, then proceed in the recorded order. NF57 and NF71 are excluded. Keep future suggestions in that file.
 
+- **NF61 Track national audiences alongside global popularity**. Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment. AudienceTest added, verification pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

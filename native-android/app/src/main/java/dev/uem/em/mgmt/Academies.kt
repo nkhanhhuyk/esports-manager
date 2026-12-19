@@ -548,7 +548,7 @@ object Academies {
             val league = w.leagues.getOrNull(team.leagueId) ?: continue
             if (league.tier != 1 || leagueFor(w, team) == null) continue
             val org = w.orgs[team.orgId]
-            if (org.balance < cost(w, team) * 8 || !rng.chance(0.12)) continue
+            if (org.balance < cost(w, team) * 8 || !rng.chance(0.12 * Audience.team(w,team))) continue
             val r = found(w, team, true, rng)
             if (r.ok) w.news.add(dev.uem.em.model.News(w.day, "${org.name} found an academy", r.text, listOf(team.id)))
         }

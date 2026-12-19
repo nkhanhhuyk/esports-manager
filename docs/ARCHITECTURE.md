@@ -133,3 +133,7 @@ Team.captain and Team.caller append two optional IDs. Old saves default to −1 
 ### League forecasts
 
 News.forecastComp is appended to the serialized News record. The default -1 migrates both older live articles and packed NewsArchive articles without a forecast. Prediction and review articles record opening Elo order in the existing teamIds list. A league edition already underway in an older save has no preview, so its result never generates a retrospective prediction. No new pages or cached copies are needed.
+
+### NF61 national audiences
+
+World.gamePop retains the existing global keys. Optional title:country entries are relative local multipliers. Absent entries migrate to 1.0 on read and the next rollover populates them. No changes to player history or protobuf field order.

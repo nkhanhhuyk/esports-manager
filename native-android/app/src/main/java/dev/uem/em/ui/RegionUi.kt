@@ -32,6 +32,18 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
     }
     Workspace(vm, "Region standings", "Top leagues", listOf(Screen.World, Screen.Comps), summary = {
         item { Tabs(w.titles.map { Catalogue.get(it).short }, w.titles.indexOf(title)) { title = w.titles[it] } }
+        item { Card("Game popularity") {
+            val countries=remember { GameData.countries.values.sortedBy { it.name } }
+            var selected by rememberSaveable { mutableIntStateOf(countries.indexOfFirst {
+                it.code == w.orgs.getOrNull(w.userOrg)?.country
+            }.coerceAtLeast(0)) }
+            KV("Worldwide","%.0f%%".format(dev.uem.em.comp.Prizes.pop(w,title)*100))
+            if (countries.isNotEmpty()) {
+                Select("Country",countries.map { it.name },selected) { selected=it }
+                KV("National audience","%.0f%%".format(dev.uem.em.mgmt.Audience.index(w,title,countries[selected].code)*100))
+            }
+            Muted("100% is the starting audience. Results and hosting affect local interest, media rights, youth intake and academy investment.")
+        } }
         item { Card("How to read the table") {
             Muted("Results cover ${w.season - 1} and ${w.season}. Below two entries the review uses 35 points. Top-four Elo adds up to 20 and international titles and finals add up to 15.")
             Muted("Places include regional play-in entries and earned bonuses. Global invitations and shared qualifier slots are unallocated.")

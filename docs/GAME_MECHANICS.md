@@ -180,3 +180,7 @@ Use the three dots beside Continue → Sim until… and tick at least one stop. 
 Social media → Agora or Chirp → News includes weekly results, reunions, career tributes and league forecasts. Deadline day has its own filter. Confirmed deadline moves stay in the ten-day feed. Recaps count the last seven days including Monday. The first confirmed field of each league edition sets the predicted order. Opening Elo ties keep entry order. No later ratings are used to reconstruct missing forecasts.
 
 Player Overview uses save-local achievements. Rising Star requires an active player aged 21 or below, ten games and two series MVPs. Veteran requires 300 games or six seasons played. Club Legend requires appearances in five seasons at one organisation. Big Game Player requires two finals MVPs outside play-ins. These labels have no rating or salary effects.
+
+### NF61 Track national audiences alongside global popularity
+
+Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment. AudienceTest added, verification pending.
