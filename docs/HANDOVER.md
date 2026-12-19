@@ -7,6 +7,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. World features pushed 
 
 ## 1. Changes in both editions
 
+- **NF83–84 Compare historical rosters in a sandbox exhibition**. Compare eras in Career centre uses archived team Elo and the most-used rated players on each closing roster. An independent best of five runs a rating-based simulation with a local seed and no world mutations. No reconstructed tactical replays. GenerationsTest pending.
+
 - **NF79–82 Honour club legends and archive standout matches**. Career centre adds status by club, seasonal trophy cabinets with finals, MVPs and commemorative designs, plus a stakes and comeback ranking. Retiring an eligible handle reserves it in the organisation editor. Existing people and other organisations keep their names. Current followers proxy supporter sentiment. ClubHonoursTest pending.
 
 - **NF77–78 Give supporters expectations and let managers choose an identity**. Business lets managers commit to an existing organisational strategy or domestic talent once a season. Fan response depends on recent results, academy promotions, signing costs and sales of long-serving players. Latest feedback links to the player. IdentityTest pending.

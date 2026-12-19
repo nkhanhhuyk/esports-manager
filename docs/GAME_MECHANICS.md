@@ -296,3 +296,7 @@ Business lets managers commit to an existing organisational strategy or domestic
 ### NF79–82 Honour club legends and archive standout matches
 
 Career centre adds status by club, seasonal trophy cabinets with finals, MVPs and commemorative designs, plus a stakes and comeback ranking. Retiring an eligible handle reserves it in the organisation editor. Existing people and other organisations keep their names. Current followers proxy supporter sentiment. ClubHonoursTest pending.
+
+### NF83–84 Compare historical rosters in a sandbox exhibition
+
+Compare eras in Career centre uses archived team Elo and the most-used rated players on each closing roster. An independent best of five runs a rating-based simulation with a local seed and no world mutations. No reconstructed tactical replays. GenerationsTest pending.

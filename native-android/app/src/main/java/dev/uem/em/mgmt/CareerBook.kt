@@ -22,6 +22,7 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
         "Club legends" -> legends()
         "Trophy cabinet" -> cabinet()
         "Greatest matches" -> greatest()
+        "Compare eras" -> emptyList()
         "Academy classes" -> classes()
         "Qualification" -> qualification(scenario)
         "Transfer grades" -> grades()

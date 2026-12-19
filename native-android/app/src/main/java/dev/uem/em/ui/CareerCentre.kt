@@ -31,6 +31,7 @@ internal val topics = linkedMapOf(
     "Club legends" to "30 games minimum. Each appearance adds one, each season 22 and each title 35. Current following adds up to 20. Icons need 175, legends 300.",
     "Trophy cabinet" to "Champions and runners-up, winning lineups and awards for this season. Open the event for its complete record.",
     "Greatest matches" to "Top 100 through this year for stakes, a deciding game and upset odds. Retained scores add 25 per opening game lost by the eventual winner.",
+    "Compare eras" to "Compare archived teams, lineups and player ratings across seasons. Strongest seasons come first. A club filter applies to the first side.",
     "Yearbook" to "Champions, MVPs and honours for the selected season and game.",
     "Historical database" to "Archived rosters, league results and Elo at season close. Follow links for current profiles.",
     "Where are they now?" to "Former teammates from the selected season. All uses the teams you manage.",
@@ -81,8 +82,10 @@ internal fun CareerCentre(vm: GameVm,w: World) {
             })
         } }
     }) {
+        if (topic=="Compare eras") item { Exhibition(vm,w,title,year,club) }
         if(topic=="Club projects") item { Projects(vm,w,title) }
         when {
+            topic=="Compare eras" -> Unit
             report==null -> item { EmptyNote("Reading records when simulation is idle…") }
             report.isEmpty() -> item { EmptyNote("No qualifying records. Try a different year or club.") }
             else -> {

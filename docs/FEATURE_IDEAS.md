@@ -48,8 +48,8 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF80 | Retired handles | Honour legends by retiring their handles within the organisation. | Implemented · checks pending |
 | NF81 | Trophy cabinet | Visual collection with championship lineups, MVPs, finals results and commemorative items. | Implemented · checks pending |
 | NF82 | Greatest matches | Rank matches by stakes, closeness, comebacks, upsets and historical significance. | Implemented · checks pending |
-| NF83 | Historical comparison | Compare players, teams and lineups from different generations at their peaks. | Queued |
-| NF84 | Alternate-history simulator | Hypothetical matches between historical lineups without changing the save. | Queued |
+| NF83 | Historical comparison | Compare players, teams and lineups from different generations at their peaks. | Implemented · checks pending |
+| NF84 | Alternate-history simulator | Hypothetical matches between historical lineups without changing the save. | Implemented · checks pending |
 | NF85 | Record-breaking tracker | Approaching records in kills, assists, titles, appearances, fees and win streaks. | Queued |
 | NF86 | Generational rankings | Leading players and teams by decade, era, generation and competitive peak. | Queued |
 | NF87 | Esports museum | Unified archive of legendary rosters, major transfers, iconic patches and competitions. | Queued |
