@@ -37,9 +37,9 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF48 | International youth championships | U18 and U21 national competitions, youth rankings and national development programmes. | Implemented · checks pending |
 | NF49 | Regional development | International success, investment and competition affect national talent pipelines. | Implemented · checks pending |
 | NF50 | Academy facilities | Separate budgets, coaching quality, accommodation, training facilities and recruitment networks. | Implemented · checks pending |
-| NF72 | Division budgets | Allocate funds by game, academy, scouting department and staff team. | Queued |
-| NF73 | Financial projections | Interactive three-to-five-year projections for salaries, contracts, sponsorships and competition income. | Queued |
-| NF74 | Organisation valuation history | Season-by-season organisation and division values. | Queued |
+| NF72 | Division budgets | Allocate funds by game, academy, scouting department and staff team. | Implemented · checks pending |
+| NF73 | Financial projections | Interactive three-to-five-year projections for salaries, contracts, sponsorships and competition income. | Implemented · checks pending |
+| NF74 | Organisation valuation history | Season-by-season organisation and division values. | Implemented · checks pending |
 | NF75 | Brand partnerships | Equipment, apparel, naming rights and exclusive commercial agreements. | Queued |
 | NF76 | Streaming personalities | Individual audiences and creator careers after retirement. | Queued |
 | NF77 | Fan expectations | Distinct reactions to promotions, expensive signings, selling legends and poor results. | Queued |

@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- **NF72–74 Plan division spending and track annual values**. Finances offers annual targets for each active division and academy, including staff and per-game scouting. These are warnings, not hard spending limits. Project three to five full seasons with wage, sponsor renewal and prize assumptions. Season-close valuations use Elo, reputation, interest, player values and cash. PlanningTest pending.
+
 - **NF66 Use the catalogue identifier for Wild Rift calendar offsets**. The calendar used an unrecognised abbreviation. Use wildrift to put it in the intended group with Dota and CS2. Added an explicit Korean Wild Rift date assertion. Earlier Original runs passed 13/13 through NF55 and 21/21 through NF44 including CircuitTest.
 
 - **NF50 Fund dedicated academy facilities**. In Club projects, Youth development shows regional pipelines and individual academy budgets. Each 15,000 allocation buys a level of coaching, training, accommodation or recruitment. Effects cover development, daily recovery, youth intake and regional investment. AcademyPlanTest pending.

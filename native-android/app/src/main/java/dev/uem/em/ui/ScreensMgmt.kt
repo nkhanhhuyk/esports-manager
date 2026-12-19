@@ -710,6 +710,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
             ))
         }
     }) {
+        item { FinancialPlanning(vm,w,org) }
         item { CommercialCard(vm, w, org) }
         item {
             for ((label, map, col) in listOf(Triple("Revenue breakdown (projected month)", b.revenue, Ui.win), Triple("Expenditure breakdown (projected month)", b.expenses, Ui.loss))) {

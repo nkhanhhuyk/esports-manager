@@ -554,6 +554,7 @@ object Advance {
         chunks("swing outlook", { w.players.size }, 800) { swing.measure(it) }
         chunks("rating swings", { w.players.size }, 800) { swing.applyChanges(it) }
         step("rating news") { swing.publish() }
+        step("annual valuation") { dev.uem.em.mgmt.Planning.capture(w) }
         step("regional youth development") { dev.uem.em.mgmt.Pipeline.review(w) }
         step("prestige") { dev.uem.em.comp.Prestige.update(w, w.season) }
         step("prize money") { dev.uem.em.comp.Prizes.rollover(w); dev.uem.em.mgmt.Audience.rollover(w) }
