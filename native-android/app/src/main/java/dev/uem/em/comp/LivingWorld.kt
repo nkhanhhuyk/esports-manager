@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 /**
  * Host cities for international events: candidate cities in the game's regions bid; the organiser scores
  * venue capacity, infrastructure, audience for the game, cost and continental rotation (published policy),
- * and no city hosts two events at once. Hosting affects nothing in the matches.
+ * and no city hosts two events at once. Travel and crowd effects apply once when entrants arrive.
  */
 object Hosts {
     class City(val name: String, val country: String, val capacity: Int, val infra: Double, val cost: Double, val appeal: Double)
@@ -29,6 +29,29 @@ object Hosts {
     )
 
     private fun continent(cc: String) = GameData.continentOf(cc).ifEmpty { "Asia" }
+
+    /** Apply the journey once at opening. Keep the crowd size with the historical event. */
+    fun arrive(w:World,c:Competition) {
+        if (c.attendance>0 || c.teamIds.isEmpty()) return
+        val city=CITIES.firstOrNull { "${it.name}, ${it.country}"==c.host } ?: return
+        val interest=dev.uem.em.mgmt.Audience.index(w,c.titleId,city.country)
+        val capacity=city.capacity*1000
+        c.attendance=(capacity*(.35+.005*c.prestige+.2*(interest-1)+.15*city.appeal)).roundToInt().coerceIn(1,capacity)
+        val crowd=c.attendance.toDouble()/capacity
+        for(tid in c.teamIds) {
+            val t=w.teams[tid]
+            val cc=t.nationalOf.ifEmpty { t.country.ifEmpty { w.orgs.getOrNull(t.orgId)?.country.orEmpty() } }
+            if (cc !in GameData.countries) continue
+            val home=cc==city.country
+            val travel=if(home) 0.0 else if(continent(cc)==continent(city.country)) 1.0 else 3.0
+            for(id in t.roster.distinct()) {
+                val p=w.players.getOrNull(id) ?: continue
+                if (p.retired) continue
+                p.fatigue=(p.fatigue+travel).coerceAtMost(100.0)
+                if(home) p.morale=(p.morale+3*crowd).coerceAtMost(100.0)
+            }
+        }
+    }
 
     /** Cities the game has an audience in (its leagues' regions). */
     fun candidates(w: World, titleId: String): List<City> {
@@ -61,7 +84,7 @@ object Hosts {
         val start = c.startDay; val end = c.startDay + 21
         val busy = w.comps.filter { o -> o.id != c.id && o.host.isNotEmpty() && o.startDay < end && o.startDay + 21 > start }.map { it.host.substringBefore(',') }.toSet()
         val bids = candidates(w, c.titleId).filter { it.name !in busy }.map { city ->
-            val audience = ((pop[GameData.countries[city.country]?.region ?: ""] ?: 30) / 100.0).coerceIn(0.0, 1.0)
+            val audience = ((pop[GameData.countries[city.country]?.region ?: ""] ?: 30) / 100.0 * dev.uem.em.mgmt.Audience.index(w,c.titleId,city.country)).coerceIn(0.0, 1.0)
             val rotation = if (policy == "champion") (if (city.country == champCountry) 1.5 else if (champRegion != null && GameData.countries[city.country]?.region == champRegion) 1.0 else 0.0)
                 else if (continent(city.country) in pastContinents) 0.0 else 1.0
             val size = (city.capacity / 18.0).coerceAtMost(1.0) * (c.prestige / 100.0) + (1 - c.prestige / 100.0) * 0.6

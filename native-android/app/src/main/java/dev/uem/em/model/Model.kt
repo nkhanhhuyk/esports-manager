@@ -706,6 +706,8 @@ class Competition(
     var packed: ByteArray = ByteArray(0),
     /** Append-only migration. Older events have no launch and receive no retroactive payment. */
     var skinLine: ChampionshipLine? = null,
+    /** Opening attendance, zero for older editions or events without an arena. */
+    var attendance: Int = 0,
 ) {
     init { if (packed.isNotEmpty()) CompPacking.attach(this) }
 

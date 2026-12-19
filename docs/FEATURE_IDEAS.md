@@ -12,7 +12,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF62 | Organisation expansion AI | Successful organisations enter esports and establish academies. Withdraw from struggling divisions. | Implemented · checks pending |
 | NF63 | Financial crises | Overspending, sponsor loss, emergency investment, forced sales and possible collapse. | Implemented · checks pending |
 | NF64 | Competitive bidding for league slots | Organisations compete for available franchise places or acquire struggling divisions. | Implemented · checks pending |
-| NF65 | International tournament hosting | Host country bidding, attendance, travel, local interest and home support. | Queued |
+| NF65 | International tournament hosting | Host country bidding, attendance, travel, local interest and home support. | Implemented · checks pending |
 | NF66 | Regional calendars | Transfer windows, qualifiers, schedules and competition structures vary by title and region. | Queued |
 | NF67 | Dynamic rivalries | Repeated finals, controversial transfers, regional competition and dramatic upsets build rivalries. | Queued |
 | NF68 | Coaching trees | Successful coaches produce future coaches who inherit their philosophy. | Queued |

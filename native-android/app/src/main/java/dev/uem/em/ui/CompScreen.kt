@@ -217,6 +217,10 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                 // Host city and prestige (each edition keeps the prestige it started with; the family's evolves).
                 val prev = w.comps.filter { it.defKey == c.defKey && c.defKey.isNotEmpty() && it.season < c.season }.maxByOrNull { it.season }
                 Muted(listOfNotNull(c.host.takeIf { it.isNotEmpty() }?.let { "Host: $it" }, "Prestige ${c.prestige}" + (prev?.let { p0 -> if (p0.prestige != c.prestige) " (${if (c.prestige > p0.prestige) "▲" else "▼"} from ${p0.prestige} in ${p0.season})" else "" } ?: "")).joinToString(" · "), 11)
+                if (c.attendance>0) {
+                    KV("Opening attendance","%,d".format(c.attendance))
+                    Muted("Home support lifts morale. Visiting squads gain one fatigue point within their continent, three from abroad.")
+                }
                 if (w.role == "commissioner" && !c.done) Row {
                     if (t.isMoba) { Pill("Comms: rule") { c.coachComms = -1; vm.edit() }; Pill("allow") { c.coachComms = 1; vm.edit() }; Pill("ban") { c.coachComms = 0; vm.edit() } }
                     else for (k in listOf(1, 2, 3, 4)) Pill("$k timeouts") { c.timeouts = k; vm.edit() }

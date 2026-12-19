@@ -141,3 +141,5 @@ World.gamePop retains the existing global keys. Optional title:country entries a
 ### NF62–64 owners and divisions
 
 Org appends distress, closedSeason, slotTarget and slotBid, defaulting to 0, 0, -1 and 0.0 when reading older organisations. A division transfer keeps team IDs, national eligibility country, academy relationships, staff, playing contracts and competition places. Existing records still point to the original team ID. Organisation views based on current divisions reflect the new parent. The former organisation stays in the save and transaction news records the change.
+
+NF65 appends Competition.attendance with a zero default for older records. The arrival effect only occurs for newly opened events. Historical attendance is left unknown.

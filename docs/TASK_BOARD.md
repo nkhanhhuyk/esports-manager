@@ -176,6 +176,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). Start with NF61–70
 
 - **NF62–64 Add competing bids, cash crises and division sales**. Club projects offers one optional bid at season close. Successful AI owners price new franchise places and distressed divisions using results, cash and national demand. Two losing seasons below 1380 Elo can prompt a multi-game exit. Repeated deficits can cost a sponsor, list a reserve and force an AI sale. A failed standalone AI operator can close after eight shortfalls. Its division continues under an independent operator. User ownership stays voluntary. DivisionsTest added, verification pending.
 
+- **NF65 Link international hosting to crowds and travel**. The existing city bid system uses national audience trends. Attendance is fixed at opening from venue size, prestige, local interest and appeal. Home support adds up to three morale points. Travelling adds one or three fatigue once per event. HostArrivalTest added, verification pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

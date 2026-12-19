@@ -1503,6 +1503,7 @@ object Progress {
             c.status = 1
             dev.uem.em.mgmt.Supporters.register(w, c)
             c.current = 0
+            Hosts.arrive(w,c)
             dev.uem.em.mgmt.Expectations.preview(w,c)
             Stages.start(w, c, 0, teams)
             settle(w, c, 0)
