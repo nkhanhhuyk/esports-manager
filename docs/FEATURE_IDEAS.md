@@ -40,7 +40,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF72 | Division budgets | Allocate funds by game, academy, scouting department and staff team. | Implemented · checks pending |
 | NF73 | Financial projections | Interactive three-to-five-year projections for salaries, contracts, sponsorships and competition income. | Implemented · checks pending |
 | NF74 | Organisation valuation history | Season-by-season organisation and division values. | Implemented · checks pending |
-| NF75 | Brand partnerships | Equipment, apparel, naming rights and exclusive commercial agreements. | Queued |
+| NF75 | Brand partnerships | Equipment, apparel, naming rights and exclusive commercial agreements. | Implemented · checks pending |
 | NF76 | Streaming personalities | Individual audiences and creator careers after retirement. | Queued |
 | NF77 | Fan expectations | Distinct reactions to promotions, expensive signings, selling legends and poor results. | Queued |
 | NF78 | Organisation identity | Youth, domestic talent, global stars or financial sustainability as long-term philosophies. | Queued |

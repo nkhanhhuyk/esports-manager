@@ -985,7 +985,7 @@ class StaffSpell(val teamId: Int, var role: String, val from: Int, var to: Int =
 class StaffBid(val id: Int, val staffId: Int, val fromTeam: Int, val toTeam: Int, val fee: Double, val role: String, val day: Int, var status: String = "pending", val salary: Double = 0.0, val years: Int = 2)
 
 @Serializable
-class Sponsor(val name: String, val perMonth: Double, val untilSeason: Int, val bonus: Double = 0.0, val industry: String = "")
+class Sponsor(val name: String, val perMonth: Double, val untilSeason: Int, val bonus: Double = 0.0, val industry: String = "", val exclusive: Boolean = false)
 
 /** A sponsorship offer to your organisation: accept, reject or negotiate (ask for more). */
 @Serializable

@@ -7,6 +7,23 @@ import dev.uem.em.mgmt.*
 import dev.uem.em.model.*
 
 @Composable
+internal fun BrandOffers(vm: GameVm,w: World,org: Org) {
+    var show by rememberSaveable(org.id) { mutableStateOf(false) }
+    Pill(if (show) "Close partnerships" else "Exclusive brand partnerships") { show=!show }
+    if (!show) return
+    Muted("Two seasons including this one. Exclusive categories block competing sponsors. Apparel adds 8% to merchandise sales. Naming rights require a venue.")
+    for ((i,name) in Brands.categories.withIndex()) {
+        val existing=org.sponsors.firstOrNull { it.untilSeason>=w.season && Brands.group(it.industry)==name }
+        if (existing!=null) KV(name,"${existing.name} · through ${existing.untilSeason}")
+        else if (Brands.available(w,org,i)) {
+            val deal=Brands.offer(w,org,i)
+            KV(name,"${deal.name} · ${formatMoney(deal.perMonth)}/month")
+            if (Roles.can(w,"finance")) Pill("Sign ${deal.name}") { Brands.sign(w,org,i);vm.edit() }
+        }
+    }
+}
+
+@Composable
 internal fun FinancialPlanning(vm: GameVm,w: World,org: Org) {
     var open by rememberSaveable(org.id) { mutableStateOf(false) }
     var tab by rememberSaveable(org.id) { mutableIntStateOf(0) }

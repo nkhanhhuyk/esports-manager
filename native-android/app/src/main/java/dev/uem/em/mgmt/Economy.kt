@@ -126,7 +126,8 @@ object Economy {
             ops += v * 0.06 / 12 + 1500 * (0.4 + GameData.economy(team.region))
         }
         val sponsor = org.sponsors.filter { it.untilSeason >= w.season }.sumOf { it.perMonth }
-        val merch = Supporters.merchandise(org, econ) * Commerce.merchFactor(org)
+        val merch = Supporters.merchandise(org, econ) * Commerce.merchFactor(org) *
+            (if (Brands.blocked(w,org,"Apparel")) 1.08 else 1.0)
         val streaming = Commerce.streaming(w, org)
         val facilities = org.facilities.sumOf { Math.pow(it.toDouble(), 1.5) * 350 } * (0.4 + econ)
         val rev = linkedMapOf("Sponsorship" to sponsor, "Media" to media, "Merchandise" to merch, "Streaming" to streaming)

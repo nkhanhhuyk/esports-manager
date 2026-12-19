@@ -173,3 +173,5 @@ World.pipelines defaults to an empty map. Each country and title starts at zero.
 Team.academyPlan defaults to null. No earlier budgets are charged. A division keeps its academy funds after ownership changes.
 
 Org.budgets and valuations default to empty. Valuations store division IDs and amounts in packed arrays at season close. Earlier years have no invented estimates.
+
+Sponsor.exclusive defaults to false. Existing contracts retain their original rights.

@@ -59,6 +59,7 @@ object Commerce {
     fun accept(w: World, id: Int): String {
         val o = w.sponsorOffers.firstOrNull { it.id == id } ?: return "That offer is gone"
         val org = w.orgs[o.orgId]
+        if (Brands.blocked(w,org,o.industry)) return "An exclusive agreement covers this category."
         if(o.rivalOrg>=0 && (w.day>o.expires || o.perMonth>o.rivalPrice*1.18)) {
             decline(w,id); return "The sponsor took the competing proposal."
         }

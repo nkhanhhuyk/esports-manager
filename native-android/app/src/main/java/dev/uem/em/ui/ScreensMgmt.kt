@@ -1048,6 +1048,7 @@ private fun AcademyCard(vm: GameVm, w: World, team: Team) {
 fun CommercialCard(vm: GameVm, w: World, org: dev.uem.em.model.Org) {
     var note by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     Card("Commercial") {
+        BrandOffers(vm,w,org)
         val offers = w.sponsorOffers.filter { it.orgId == org.id }
         if (offers.isEmpty()) Muted(if (Roles.delegated(w, "sponsors")) "Your commercial director signs sponsorship offers as they come." else "No sponsorship offers right now. New offers arrive at the start of a month when a slot is free.", 11)
         for (o in offers) {
