@@ -264,6 +264,7 @@ object Market {
         val seller = w.teams.getOrNull(p.teamId)
         for (offer in w.offers) if (offer.playerId == p.id && BidRace.active(offer)) offer.status = "withdrawn"
         if (seller != null) {
+            Deals.playerMove(w,seller,buyer,viaClause,p.id in seller.lineup)
             Economy.ledger(w, w.orgs[seller.orgId], "transfer-in", fee, "Sold ${p.handle} to ${buyer.name}")
             p.saleRights?.let { if (it.buyer==seller.id && it.kind==1) TransferTerms.pay(w,it,fee*.15) }
             leave(w, p, "transferred")

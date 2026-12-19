@@ -25,7 +25,7 @@ internal val topics = linkedMapOf(
     "Golden Road" to "World champions who won every completed domestic top league event they entered and every international major that season.",
     "Championship sets" to "International majors won with a recorded appearance through this year. Play-ins do not count.",
     "Rank history" to "Season-end league club Elo ranks. Current year uses live Elo. Higher on the chart is better.",
-    "Rivalries" to "International series through this year. Regions use current team affiliations.",
+    "Rivalries" to "Club rivalries weigh four seasons of finals, upsets, paid moves and local competition. Older seasons fade. International series below cover all years through the selected year.",
     "Succession" to "Current starters, expiry risk and three-year age projection. Choose a club or leave All to view your teams.",
     "Club projects" to "Ownership and training are live decisions. Coach philosophies follow their strongest coaching attribute.",
     "Yearbook" to "Champions, MVPs and honours for the selected season and game.",

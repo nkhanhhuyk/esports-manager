@@ -196,3 +196,7 @@ The existing city bid system uses national audience trends. Attendance is fixed 
 ### NF66 Stagger transfer openings and regional competition starts
 
 Three groups open on 23–25 November and 25–27 May, by game and region. Shared deadlines apply to cross-border bids. Regional standings list dates. Domestic starts and qualifiers vary within existing formats. Original passed all seven NF61–65 and save regression tests. Calendar checks pending.
+
+### NF67 Track evolving club rivalries in match preparation and history
+
+Finals, upsets, local series and moves between rivals add tension. The career report weighs the selected year and three previous seasons. No new saved fields. Verification pending.

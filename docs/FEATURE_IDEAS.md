@@ -14,7 +14,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF64 | Competitive bidding for league slots | Organisations compete for available franchise places or acquire struggling divisions. | Implemented · checks pending |
 | NF65 | International tournament hosting | Host country bidding, attendance, travel, local interest and home support. | Implemented · checks pending |
 | NF66 | Regional calendars | Transfer windows, qualifiers, schedules and competition structures vary by title and region. | Implemented · checks pending |
-| NF67 | Dynamic rivalries | Repeated finals, controversial transfers, regional competition and dramatic upsets build rivalries. | Queued |
+| NF67 | Dynamic rivalries | Repeated finals, controversial transfers, regional competition and dramatic upsets build rivalries. | Implemented · checks pending |
 | NF68 | Coaching trees | Successful coaches produce future coaches who inherit their philosophy. | Queued |
 | NF69 | Cross-game player transitions | Suitable players switch esports, retaining transferable skills while learning the new game. | Queued |
 | NF70 | International reputation | Separate domestic dominance and international achievement for clubs, players and coaches. | Queued |

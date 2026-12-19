@@ -159,12 +159,24 @@ object Deals {
     private fun key(a: Int, b: Int) = if (a < b) "$a|$b" else "$b|$a"
     fun rivalry(w: World, a: Int, b: Int) = w.rivalries[key(a, b)] ?: 0.0
 
+    fun playerMove(w:World,seller:dev.uem.em.model.Team,buyer:dev.uem.em.model.Team,clause:Boolean,starter:Boolean) {
+        if (seller.orgId==buyer.orgId || !starter && !clause) return
+        val k=key(seller.id,buyer.id)
+        val heat=w.rivalries[k] ?: 0.0
+        if (clause || heat>0 || seller.region==buyer.region)
+            w.rivalries[k]=(heat + if (clause) 14 else 6).coerceAtMost(100.0)
+    }
+
     /** After a series: rivalries grow with close and important meetings; fans follow results. */
     fun afterSeries(w: World, f: Fixture) {
         val close = abs(f.scoreA - f.scoreB) <= 1 && f.bestOf > 1
         val playoff = f.nodeId.isNotEmpty()
         val k = key(f.a, f.b)
-        w.rivalries[k] = clamp((w.rivalries[k] ?: 0.0) + 2 + (if (close) 3 else 0) + (if (playoff) 5 else 0), 0.0, 100.0)
+        val final = playoff && w.comps.getOrNull(f.compId)?.stages?.getOrNull(f.stageIdx)?.bracket?.any { it.fixtureId==f.id && it.isFinal }==true
+        val added = 2 + (if (close) 3 else 0) + (if (playoff) 5 else 0) +
+            (if (final) 8 else 0) + (if (f.winnerOdds in 1..300) 6 else 0) +
+            (if (w.teams[f.a].region==w.teams[f.b].region) 1 else 0)
+        w.rivalries[k] = clamp((w.rivalries[k] ?: 0.0) + added,0.0,100.0)
         val winOrg = w.orgs[w.teams[f.winner].orgId]
         val loseOrg = w.orgs[w.teams[if (f.winner == f.a) f.b else f.a].orgId]
         val heat = 1 + (w.rivalries[k] ?: 0.0) / 50

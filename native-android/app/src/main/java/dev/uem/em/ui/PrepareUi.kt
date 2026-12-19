@@ -50,6 +50,9 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
     val v = vm.version
     val plan = Prep.planFor(w, f.id, teamId)
     val locked = plan?.locked == true || f.done
+    val rivalry = report(vm,w,"rivals-${f.id}") {
+        dev.uem.em.mgmt.ClubRivals.table(w,t.id,w.season,teamId,oppId)
+    }?.firstOrNull()
     val scouting = report(vm, w, f.id) {
         Triple(Prep.opponentReport(w, f, teamId), Prep.recommend(w, f, team),
             if (t.isMoba) dev.uem.em.mgmt.LaneScout.read(w, t, teamId, oppId) else emptyList())
@@ -66,6 +69,12 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
             }
         }
         if (t.isMoba && !f.done) item(key = "fearless-plan") { PrepDepth(w, f, if (teamId == f.a) 0 else 1, v) }
+        if (rivalry!=null) item {
+            Card(rivalry.label) {
+                for(id in rivalry.teams) TeamLink(w,id,color=Ui.accent)
+                Muted(rivalry.text)
+            }
+        }
         if (t.isMoba && scouting != null) item(key = "early-comparison") { EarlyComparison(w, t, scouting.third) }
         if (scouting == null) item { EmptyNote("Loading scouting report…") }
         else item {

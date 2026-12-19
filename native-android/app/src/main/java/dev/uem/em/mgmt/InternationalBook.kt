@@ -108,7 +108,7 @@ internal fun CareerBook.international(topic:String):List<Entry> {
                 w.comps[f.compId].let { c -> c.season<=year && c.tier in listOf(CompTier.INTERNATIONAL,CompTier.WORLDS) } }
             val teams=games.groupBy { min(it.a,it.b) to max(it.a,it.b) }
             val regions=games.groupBy { listOf(w.teams[it.a].region,w.teams[it.b].region).sorted() }
-            regions.filter { it.key.first()!=it.key.last() }.entries.sortedByDescending { it.value.size }.map { (pair,fs) ->
+            ClubRivals.table(w,title,year,club) + regions.filter { it.key.first()!=it.key.last() }.entries.sortedByDescending { it.value.size }.map { (pair,fs) ->
                 val wins=fs.count { w.teams[it.winner].region==pair.first() }
                 Entry("Regional series","${pair.first()} $wins–${fs.size-wins} ${pair.last()}",fixture=fs.last().id)
             } + teams.filter { it.value.size>=2 }.entries.sortedByDescending { it.value.size }.map { (pair,fs) ->
