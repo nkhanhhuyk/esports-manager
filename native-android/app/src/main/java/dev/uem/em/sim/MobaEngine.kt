@@ -2212,10 +2212,13 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         // Ganks in the laning phase.
         if (h.jungler && laning && now % (if (now<240) MatchCalls.interval(teams[side].calls,gankEvery) else gankEvery) == 0) gankCheck(h)
         // Roaming mids and supports (the meta): leave lane for a low enemy in another lane now and then.
-        if (laning && now >= 180 && now % 10 == 0 && h.lane >= 0 && h.hpPct() > 0.6f && h.huntUntil <= now &&
-            ((roamMid && h.pos == dev.uem.em.titles.RoleMeta.MID) || (roamSup && h.pos == dev.uem.em.titles.RoleMeta.SUPPORT)) && rng.chance(0.18)) {
+        val calls=teams[side].calls
+        val mid=h.pos==dev.uem.em.titles.RoleMeta.MID
+        val support=h.pos==dev.uem.em.titles.RoleMeta.SUPPORT
+        if (laning && now >= (if ("route" in calls) 90 else 180) && now % 10 == 0 && h.lane >= 0 && h.hpPct() > 0.6f && h.huntUntil <= now &&
+            MatchCalls.roam(calls,mid,support,(roamMid && mid) || (roamSup && support)) && rng.chance(if ("route" in calls) .36 else .18)) {
             var tg: Hero? = null; var tv = Float.MAX_VALUE
-            for (e in bySide[1 - side]) if (e.alive(now) && e.lane >= 0 && e.laneMap != h.laneMap) { val v = e.hpPct() + dist(h, e) / 1500f; if (v < tv) { tv = v; tg = e } }
+            for (e in bySide[1 - side]) if (e.alive(now) && e.lane >= 0 && e.laneMap != h.laneMap) { val v = e.hpPct() + dist(h, e) / 1500f - (if (e.lane==MatchCalls.lane(calls,-1)) .6f else 0f); if (v < tv) { tv = v; tg = e } }
             if (tg != null && dist(h, tg) < 650f) { h.huntTarget = tg.gi; h.huntUntil = now + 14 }
         }
         if (h.task == 5 && h.focus < 0) { val tg = heroes.getOrNull(h.camp); if (tg != null && tg.alive(now)) { h.targetX = tg.x; h.targetY = tg.y } }

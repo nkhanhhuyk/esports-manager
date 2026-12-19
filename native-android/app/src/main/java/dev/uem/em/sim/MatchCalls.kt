@@ -14,6 +14,11 @@ object MatchCalls {
     )
     fun options(title:String):List<Option> = when(title) {
         "lol" -> league
+        "wildrift","hok" -> listOf(
+            Option("route","Early rotation","Mid roams","Support roams","Mid and support","Hold lanes"),
+            Option("lane","Pressure route","Top","Mid","Bot"),
+            Option("setup","Objective setup","Set up early","Trade for towers")
+        ) + if (title=="wildrift") listOf(Option("curve","Composition","Short game","Late game")) else emptyList()
         "mlbb" -> listOf(
             Option("shape","Composition","Funnel jungle","Double support","Mage gold lane"),
             Option("path","Opening","Fast gank","Full clear","Invade")
@@ -21,6 +26,18 @@ object MatchCalls {
         else -> emptyList()
     }
 
+    fun roam(calls:Map<String,String>,mid:Boolean,support:Boolean,auto:Boolean) = when(calls["route"]) {
+        "Mid roams" -> mid
+        "Support roams" -> support
+        "Mid and support" -> mid || support
+        "Hold lanes" -> false
+        else -> auto
+    }
+    fun style(calls:Map<String,String>,default:String) = when(calls["curve"]) {
+        "Short game" -> "early"
+        "Late game" -> "scaling"
+        else -> default
+    }
     fun lane(calls:Map<String,String>,auto:Int) = when(calls["lane"]) {
         "Top" -> 0
         "Mid" -> 1

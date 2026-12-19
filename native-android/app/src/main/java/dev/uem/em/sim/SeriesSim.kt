@@ -152,7 +152,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     }
 
     /** The composition identity each side drafts toward: the prepared style, else the team's own. */
-    fun styleOf(i: Int) = prep[i]?.style?.takeIf { it.isNotBlank() } ?: teams[i].style
+    fun styleOf(i: Int) = MatchCalls.style(calls[i],prep[i]?.style?.takeIf { it.isNotBlank() } ?: teams[i].style)
 
     fun draftSession(s: Setup) = DraftSession(t, patch, players, arrayOf(styleOf(0), styleOf(1)), s.firstPick, locked(), s.rng,
         DoubleArray(2) { i -> (Draft.knowledge(w, teams[i]) + dev.uem.em.mgmt.Prep.knowledgeBonus(prep[i])).coerceAtMost(1.0) }, IntArray(2) { i -> Draft.banTendency(w, teams[i]) },

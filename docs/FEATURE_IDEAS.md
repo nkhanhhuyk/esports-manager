@@ -62,10 +62,10 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF94 | MLBB compositions | Funnel, double support and unusual compositions. | Implemented · checks pending |
 | NF95 | MLBB specialists | Retribution contests and Turtle and Lord specialist stats. | Implemented · checks pending |
 | NF96 | MLBB regional tactics | Evolving regional tactical identities. | Implemented · checks pending |
-| NF97 | HoK hero proficiency | Development under tournament pick restrictions. | Queued |
-| NF98 | HoK pressure | Rotation routes and coordinated lane pressure. | Queued |
-| NF99 | Wild Rift rotations | Early rotations and coordinated objective preparation. | Queued |
-| NF100 | Wild Rift compositions | Short-game and late-game specialists. | Queued |
+| NF97 | HoK hero proficiency | Development under tournament pick restrictions. | Implemented · checks pending |
+| NF98 | HoK pressure | Rotation routes and coordinated lane pressure. | Implemented · checks pending |
+| NF99 | Wild Rift rotations | Early rotations and coordinated objective preparation. | Implemented · checks pending |
+| NF100 | Wild Rift compositions | Short-game and late-game specialists. | Implemented · checks pending |
 | NF101 | Dota 2 drafting | Captain-led draft and hero flexibility. | Queued |
 | NF102 | Dota 2 farm priority | Manage farm across positions one to five. | Queued |
 | NF103 | Dota 2 items | Build preferences, counter-itemisation and buyback discipline. | Queued |
