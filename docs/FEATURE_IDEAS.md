@@ -27,7 +27,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF58 | Match momentum | Between-game confidence responds to mistakes and wins, with faster recovery for experienced players. | Implemented · checks pending |
 | NF59 | Starting lineup rotation | Different lineups for weaker opponents, domestic matches, international events and decisive series. | Implemented · checks pending |
 | NF60 | Tactical substitutions | Plan substitutions by score, opponent composition, map or player performance. | Implemented · checks pending |
-| NF41 | Affiliated clubs | Professional organisations partner with independent amateur and lower-tier teams. | Queued |
+| NF41 | Affiliated clubs | Professional organisations partner with independent amateur and lower-tier teams. | Implemented · checks pending |
 | NF42 | Youth scouting tournaments | Regional and international events where scouts identify unsigned prospects. | Queued |
 | NF43 | Development compensation | Payments to amateur clubs when former players turn professional or complete major transfers. | Queued |
 | NF44 | Academy graduation rankings | Annual rankings of organisations producing successful professionals. | Queued |

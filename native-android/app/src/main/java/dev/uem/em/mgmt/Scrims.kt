@@ -43,6 +43,7 @@ object Scrims {
     /** The week's pairings (and each team's patch record rolled over). */
     fun plan(w: World): Week {
         val plans = ArrayList<Plan>()
+        Affiliates.weekly(w)
         for (id in w.titles) {
             val t = Catalogue.get(id)
             val patch = Patch.of(w, t)

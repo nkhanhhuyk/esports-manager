@@ -19,6 +19,7 @@ import dev.uem.em.model.World
         hosts to targets
     } ?: return
     if (Roles.can(w,"expansion")) DivisionBids(vm,w,org,title)
+    if(team!=null && Roles.can(w,"expansion")) AcademyNetwork(vm,w,team)
     if(team!=null) Card("International bootcamp") {
         if(teams.size>1) Select("Division",teams.map { it.short },index){ index=it }
         TeamLink(w,team.id)

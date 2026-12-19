@@ -454,6 +454,8 @@ class Team(
     var surpriseStyle: String = "",
     var matchups: List<dev.uem.em.mgmt.MatchupRead> = emptyList(),
     var rotation: List<Int> = emptyList(),
+    var affiliate: Int = -1,
+    var partnerUntil: Int = 0,
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */
