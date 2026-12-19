@@ -184,3 +184,7 @@ Player Overview uses save-local achievements. Rising Star requires an active pla
 ### NF61 Track national audiences alongside global popularity
 
 Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment. AudienceTest added, verification pending.
+
+### NF62–64 Add competing bids, cash crises and division sales
+
+Club projects offers one optional bid at season close. Successful AI owners price new franchise places and distressed divisions using results, cash and national demand. Two losing seasons below 1380 Elo can prompt a multi-game exit. Repeated deficits can cost a sponsor, list a reserve and force an AI sale. A failed standalone AI operator can close after eight shortfalls. Its division continues under an independent operator. User ownership stays voluntary. DivisionsTest added, verification pending.

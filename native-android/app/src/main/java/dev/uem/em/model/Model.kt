@@ -514,6 +514,10 @@ class Org(
     var ownerOrg: Int = -1,
     var sharedOwnership: Boolean = false,
     var backed: Boolean = false,
+    var distress: Int = 0,
+    var closedSeason: Int = 0,
+    var slotTarget: Int = -1,
+    var slotBid: Double = 0.0,
 )
 
 /** A content creator signed to an organisation: audience, monthly fee, until the end of a season. */

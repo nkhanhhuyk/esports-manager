@@ -548,6 +548,7 @@ object Advance {
         step("map pools") { dev.uem.em.mgmt.MapPools.rollover(w); dev.uem.em.mgmt.MapPools.prune(w) }
         step("solo queue") { dev.uem.em.mgmt.SoloQueue.rollover(w) }
         step("loans and pre-contracts") { dev.uem.em.mgmt.Deals.returnLoans(w); dev.uem.em.mgmt.Deals.executePreContracts(w) }
+        step("division sales") { dev.uem.em.mgmt.Divisions.settle(w) }
         step("contracts") { dev.uem.em.mgmt.Market.seasonEnd(w, rng) }
         // Clubs whose season of grace is over and still over their import limit lose the extra imports.
         step("import limits") { dev.uem.em.mgmt.Imports.enforce(w) }

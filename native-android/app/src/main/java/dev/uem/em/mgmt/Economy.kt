@@ -161,8 +161,7 @@ object Economy {
                 if (org.months.size > 36) org.months.removeAt(0)
             } else org.balance += b.income - b.costs
             ClubProjects.distribute(w,org,b.income-b.costs)
-            // AI owners keep clubs afloat (stage 2: no AI bankruptcy).
-            if (!user && org.balance < 0) org.balance += -org.balance + 200_000 * GameData.economy(org.region)
+            Divisions.month(w,org,b.costs)
             // AI owners take money out of a club sitting on far more than it needs (two years of costs and a margin):
             // a small share of the surplus each month, so a successful organisation no longer piles up cash forever.
             if (!user) {
@@ -176,7 +175,7 @@ object Economy {
         org.sponsors.removeAll { it.untilSeason < w.season }
         // Your organisation negotiates its own deals (unless commercial work is delegated).
         if (org.id == w.userOrg && !Roles.delegated(w, "sponsors")) { Commerce.offers(w, org, rng); return }
-        val target = if (org.rep >= 70) 4 else if (org.rep >= 45) 3 else 2
+        val target = (if (org.rep >= 70) 4 else if (org.rep >= 45) 3 else 2) - (if (org.distress>=2) 1 else 0)
         val value = org.teams.sumOf { divisionValue(w, w.teams[it]) } * 0.065 * (0.5 + org.rep / 100)
         while (org.sponsors.size < target) {
             val per = (value / target * rng.float(0.8, 1.2) / 100).roundToInt() * 100.0

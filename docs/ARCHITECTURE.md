@@ -137,3 +137,7 @@ News.forecastComp is appended to the serialized News record. The default -1 migr
 ### NF61 national audiences
 
 World.gamePop retains the existing global keys. Optional title:country entries are relative local multipliers. Absent entries migrate to 1.0 on read and the next rollover populates them. No changes to player history or protobuf field order.
+
+### NF62–64 owners and divisions
+
+Org appends distress, closedSeason, slotTarget and slotBid, defaulting to 0, 0, -1 and 0.0 when reading older organisations. A division transfer keeps team IDs, national eligibility country, academy relationships, staff, playing contracts and competition places. Existing records still point to the original team ID. Organisation views based on current divisions reflect the new parent. The former organisation stays in the save and transaction news records the change.

@@ -9,9 +9,9 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | ID | Feature | Approved scope | Status |
 | --- | --- | --- | --- |
 | NF61 | Dynamic game popularity | Global and national growth or decline affects revenue, talent and investment. | Implemented · checks pending |
-| NF62 | Organisation expansion AI | Successful organisations enter esports and establish academies. Withdraw from struggling divisions. | Queued |
-| NF63 | Financial crises | Overspending, sponsor loss, emergency investment, forced sales and possible collapse. | Queued |
-| NF64 | Competitive bidding for league slots | Organisations compete for available franchise places or acquire struggling divisions. | Queued |
+| NF62 | Organisation expansion AI | Successful organisations enter esports and establish academies. Withdraw from struggling divisions. | Implemented · checks pending |
+| NF63 | Financial crises | Overspending, sponsor loss, emergency investment, forced sales and possible collapse. | Implemented · checks pending |
+| NF64 | Competitive bidding for league slots | Organisations compete for available franchise places or acquire struggling divisions. | Implemented · checks pending |
 | NF65 | International tournament hosting | Host country bidding, attendance, travel, local interest and home support. | Queued |
 | NF66 | Regional calendars | Transfer windows, qualifiers, schedules and competition structures vary by title and region. | Queued |
 | NF67 | Dynamic rivalries | Repeated finals, controversial transfers, regional competition and dramatic upsets build rivalries. | Queued |
