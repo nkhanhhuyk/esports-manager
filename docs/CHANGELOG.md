@@ -12,15 +12,15 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-- **Compare league expectations with actual results in news and social feeds**. League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions. Added ExpectationsTest and SimMenuTest. Wider checks pending.
+- **Compare league expectations with actual results in news and social feeds**. League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions.
 
-- **Show earned reputation and tell player stories on social media**. Player Overview explains Rising Star, Veteran, Club Legend and Big Game Player from recorded achievements. Agora and Chirp report reunions and actual returns using club records. End-of-career tributes count simulated games, wins, titles and MVPs and exclude season breaks. SimStopsTest passed 1/1 on Original at e29f8cd. PlayerStoriesTest added, verification pending.
+- **Show earned reputation and tell player stories on social media**. Player Overview explains Rising Star, Veteran, Club Legend and Big Game Player from recorded achievements. Agora and Chirp report reunions and actual returns using club records. End-of-career tributes count simulated games, wins, titles and MVPs and exclude season breaks.
 
-- **Open championship memories from trophy cabinets**. Completed competitions show the champion, final score, deciding lineup, participants and MVPs. Read retained box scores off the main thread. When missing, identify tournament participants separately and keep the result. Old saves and standings-only events work without an inferred lineup. ChampionshipMemoryTest added, verification pending.
+- **Open championship memories from trophy cabinets**. Completed competitions show the champion, final score, deciding lineup, participants and MVPs. Read retained box scores off the main thread. When missing, identify tournament participants separately and keep the result. Old saves and standings-only events work without an inferred lineup.
 
-- **Publish weekly recaps and transfer deadline coverage**. News and social media share Monday recaps of managed and followed clubs. Spectators without favourites see a weekly leader per game with results. Agora and Chirp include a Deadline day filter for live bids in the last two days and completed deadline moves. Reads use the weekly worker and the background feed. HeadlinesTest added, verification pending.
+- **Publish weekly recaps and transfer deadline coverage**. News and social media share Monday recaps of managed and followed clubs. Spectators without favourites see a weekly leader per game with results. Agora and Chirp include a Deadline day filter for live bids in the last two days and completed deadline moves. Reads use the weekly worker and the background feed.
 
-- **Choose simulation stops beside Continue**. Sim until… lets a manager select bids, contract warnings, starter injuries, matches and window dates. Spectators can choose window dates and followed matches when enabled. The first selected event pauses a normal run with a reason. Limit 366 days. Existing dates and long runs remain available. SimStopsTest added, verification pending.
+- **Choose simulation stops beside Continue**. Sim until… lets a manager select bids, contract warnings, starter injuries, matches and window dates. Spectators can choose window dates and followed matches when enabled. The first selected event pauses a normal run with a reason. Limit 366 days. Existing dates and long runs remain available.
 
 - **Transfer rumours**. In Social media → Agora or Chirp, filter by Rumours. Fan speculation pairs a listed player with an opening. Reported bids and strong leads use actual offers. Market → Live bids shows the offers.
 - **Player preferences**. Ambitions shows a career priority and preferred region. Past appearances and rosters can also reveal a favourite club and a familiar teammate. These give small bonuses to club fit.

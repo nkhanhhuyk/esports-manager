@@ -155,20 +155,28 @@ Replays are required for detailed timing and movement. Stats do not create addit
 
 ### Choose simulation stops beside Continue
 
-Sim until… lets a manager select bids, contract warnings, starter injuries, matches and window dates. Spectators can choose window dates and followed matches when enabled. The first selected event pauses a normal run with a reason. Limit 366 days. Existing dates and long runs remain available. SimStopsTest added, verification pending.
+Sim until… lets a manager select bids, contract warnings, starter injuries, matches and window dates. Spectators can choose window dates and followed matches when enabled. The first selected event pauses a normal run with a reason. Limit 366 days. Existing dates and long runs remain available.
 
 ### Publish weekly recaps and transfer deadline coverage
 
-News and social media share Monday recaps of managed and followed clubs. Spectators without favourites see a weekly leader per game with results. Agora and Chirp include a Deadline day filter for live bids in the last two days and completed deadline moves. Reads use the weekly worker and the background feed. HeadlinesTest added, verification pending.
+News and social media share Monday recaps of managed and followed clubs. Spectators without favourites see a weekly leader per game with results. Agora and Chirp include a Deadline day filter for live bids in the last two days and completed deadline moves. Reads use the weekly worker and the background feed.
 
 ### Open championship memories from trophy cabinets
 
-Completed competitions show the champion, final score, deciding lineup, participants and MVPs. Read retained box scores off the main thread. When missing, identify tournament participants separately and keep the result. Old saves and standings-only events work without an inferred lineup. ChampionshipMemoryTest added, verification pending.
+Completed competitions show the champion, final score, deciding lineup, participants and MVPs. Read retained box scores off the main thread. When missing, identify tournament participants separately and keep the result. Old saves and standings-only events work without an inferred lineup.
 
 ### Show earned reputation and tell player stories on social media
 
-Player Overview explains Rising Star, Veteran, Club Legend and Big Game Player from recorded achievements. Agora and Chirp report reunions and actual returns using club records. End-of-career tributes count simulated games, wins, titles and MVPs and exclude season breaks. SimStopsTest passed 1/1 on Original at e29f8cd. PlayerStoriesTest added, verification pending.
+Player Overview explains Rising Star, Veteran, Club Legend and Big Game Player from recorded achievements. Agora and Chirp report reunions and actual returns using club records. End-of-career tributes count simulated games, wins, titles and MVPs and exclude season breaks.
 
 ### Compare league expectations with actual results in news and social feeds
 
-League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions. Added ExpectationsTest and SimMenuTest. Wider checks pending.
+League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions.
+
+### Reading the new stories
+
+Use the three dots beside Continue → Sim until… and tick at least one stop. Bids and injuries watch for changes during that run. A starter with a contract expiring in 30 days or less, a match tomorrow or a deadline today can stop the run immediately. Deselect an event to continue past it. Window stops respect the first-season freeze. The other date, duration and manual stop controls are unchanged.
+
+Social media → Agora or Chirp → News includes weekly results, reunions, career tributes and league forecasts. Deadline day has its own filter. Confirmed deadline moves stay in the ten-day feed. Recaps count the last seven days including Monday. The first confirmed field of each league edition sets the predicted order. Opening Elo ties keep entry order. No later ratings are used to reconstruct missing forecasts.
+
+Player Overview uses save-local achievements. Rising Star requires an active player aged 21 or below, ten games and two series MVPs. Veteran requires 300 games or six seasons played. Club Legend requires appearances in five seasons at one organisation. Big Game Player requires two finals MVPs outside play-ins. These labels have no rating or salary effects.

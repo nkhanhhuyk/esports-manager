@@ -1,21 +1,21 @@
 # Handover
 
-OpenAI Codex → Claude Code · 19 Dec 2026 03:22 UTC
+OpenAI Codex → Claude Code · 19 Dec 2026 05:24 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
-Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code a5d3968 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
+Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code 49c8ff6 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
 
 ## 1. Changes in both editions
 
-- **Compare league expectations with actual results in news and social feeds**. League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions. Added ExpectationsTest and SimMenuTest. Wider checks pending.
+- **Compare league expectations with actual results in news and social feeds**. League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions.
 
-- **Show earned reputation and tell player stories on social media**. Player Overview explains Rising Star, Veteran, Club Legend and Big Game Player from recorded achievements. Agora and Chirp report reunions and actual returns using club records. End-of-career tributes count simulated games, wins, titles and MVPs and exclude season breaks. SimStopsTest passed 1/1 on Original at e29f8cd. PlayerStoriesTest added, verification pending.
+- **Show earned reputation and tell player stories on social media**. Player Overview explains Rising Star, Veteran, Club Legend and Big Game Player from recorded achievements. Agora and Chirp report reunions and actual returns using club records. End-of-career tributes count simulated games, wins, titles and MVPs and exclude season breaks.
 
-- **Open championship memories from trophy cabinets**. Completed competitions show the champion, final score, deciding lineup, participants and MVPs. Read retained box scores off the main thread. When missing, identify tournament participants separately and keep the result. Old saves and standings-only events work without an inferred lineup. ChampionshipMemoryTest added, verification pending.
+- **Open championship memories from trophy cabinets**. Completed competitions show the champion, final score, deciding lineup, participants and MVPs. Read retained box scores off the main thread. When missing, identify tournament participants separately and keep the result. Old saves and standings-only events work without an inferred lineup.
 
-- **Publish weekly recaps and transfer deadline coverage**. News and social media share Monday recaps of managed and followed clubs. Spectators without favourites see a weekly leader per game with results. Agora and Chirp include a Deadline day filter for live bids in the last two days and completed deadline moves. Reads use the weekly worker and the background feed. HeadlinesTest added, verification pending.
+- **Publish weekly recaps and transfer deadline coverage**. News and social media share Monday recaps of managed and followed clubs. Spectators without favourites see a weekly leader per game with results. Agora and Chirp include a Deadline day filter for live bids in the last two days and completed deadline moves. Reads use the weekly worker and the background feed.
 
-- **Choose simulation stops beside Continue**. Sim until… lets a manager select bids, contract warnings, starter injuries, matches and window dates. Spectators can choose window dates and followed matches when enabled. The first selected event pauses a normal run with a reason. Limit 366 days. Existing dates and long runs remain available. SimStopsTest added, verification pending.
+- **Choose simulation stops beside Continue**. Sim until… lets a manager select bids, contract warnings, starter injuries, matches and window dates. Spectators can choose window dates and followed matches when enabled. The first selected event pauses a normal run with a reason. Limit 366 days. Existing dates and long runs remain available.
 
 - **Transfer rumours**. In Social media → Agora or Chirp, filter by Rumours. Fan speculation pairs a listed player with an opening. Reported bids and strong leads use actual offers. Market → Live bids shows the offers.
 - **Player preferences**. Ambitions shows a career priority and preferred region. Past appearances and rosters can also reveal a favourite club and a familiar teammate. These give small bonuses to club fit.
@@ -48,6 +48,8 @@ The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm
 
 ## 2. Checks and release
 
+Both Original and Arena passed 94/94 selected tests each at 49c8ff6 (82 UI, management and save checks plus 12 engine checks). No skips. Both link audits found zero untappable names and zero squeezed labels. Full unfiltered suite, device, emulator and APK builds not run for this batch. See the [session report](SESSIONS/2026-12-19-codex.md#simulation-stops-and-stories).
+
 At a5d3968 both editions passed 86/86 each (74 UI, save and management checks plus 12 engine checks), zero skipped. Both link audits reported zero untappable names and zero squeezed labels. See the [19 Dec session](SESSIONS/2026-12-19-codex.md) for results, retries and test filters. No APK or device checks by Codex.
 
 The latest batch starts at 402e5d9. See mgmt/Social, Preferences, CareerChoices and Leadership, sim/Context and ui/SocialUi, CareerChoicesUi and Leaders. Old saves default to no training and automatic leaders. Existing retirements stay intact. The first transfer season stays frozen. Streaming is a career outcome with no extra controls. Keep all decisions optional.
@@ -75,6 +77,8 @@ See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their
 - Arena passed 58/58 in ui.* and FaceLooksTest with UEM_LINKS=1. Zero untappable names and zero squeezed labels.
 
 ## 3. Priorities
+
+Pending the feature name list from the owner. Requested order is NF61–70, NF51–56, NF58–60, NF41–50, NF72–78, NF79–90, NF91–112, NF113–120. Skip NF57 and NF71. The checked repository and GitHub issues have no mapping for those IDs. Match the eight named items to the list before starting NF61 to avoid repeating them.
 
 1. Verify both remote tips and run the full unfiltered Original suite before merging. Check an existing career and leadership Auto on the signed builds. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
 2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The 720-day repeat still grew to 208 MB. Preserve history.
