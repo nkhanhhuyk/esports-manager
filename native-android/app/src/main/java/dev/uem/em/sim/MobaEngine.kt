@@ -14,7 +14,7 @@ import kotlin.math.sqrt
 /** One simulated game's outcome. Team index 0/1 is the series' team order. */
 class GameOutcome(val winner: Int, val duration: Int, val score: IntArray, val book: StatBook, val econ: IntArray = IntArray(0), val objs: IntArray = IntArray(0),
     /** MOBAs: the early-game numbers, map sides (see [Early]). */
-    val early: IntArray = IntArray(0))
+    val early: IntArray = IntArray(0),val duels:IntArray=IntArray(0))
 
 /**
  * Positional, ability-aware MOBA simulation on the title's real map (1-second ticks).
@@ -628,6 +628,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     val spawnCount = HashMap<String, Int>()
     /** Objectives taken in order: code * 2 + side (kind code, 500 + objective index without a kind, 1000 + kind for a soul). */
     val objTakes = ArrayList<Int>()
+    private val riverDuels = ArrayList<Int>()
     val stacks = Array(2) { HashMap<String, Int>() }
     val soul = FloatArray(2)
     val buffUntil = IntArray(2); val buffVal = FloatArray(2)
@@ -1286,7 +1287,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         }
         ev(Ev(now, "end", winner))
         ev?.sortBy { it.t }
-        return GameOutcome(winner, now, intArrayOf(kills[0], kills[1]), book, objs = objTakes.toIntArray(), early = earlyRecord())
+        return GameOutcome(winner, now, intArrayOf(kills[0], kills[1]), book, objs = objTakes.toIntArray(), early = earlyRecord(),duels=riverDuels.toIntArray())
     }
 
     /** Every hero's gold, creep score and exact level at early mark [m] (0 or 1). */
@@ -1492,7 +1493,13 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             if (other != null) {
                 val steal = 0.18f + 0.06f * other.clutch - 0.05f * (mine?.clutch ?: -1f) - (if (mine != null && mine.spellOf("smite") >= 0) 0.1f else 0f)
                 useSpell(other, other.spellOf("smite"))
+                val attackedSide = side
                 if (rng.chance(steal.coerceIn(0.03f, 0.6f).toDouble())) { side = 1 - side; ev(Ev(now, "steal", side, other.pc.p.id, x = o.idx)) }
+                if (t.id=="mlbb" && (o.o.id=="turtle" || o.o.id=="lord")) {
+                    riverDuels.add(other.pc.p.id)
+                    riverDuels.add(mine?.pc?.p?.id ?: -1)
+                    riverDuels.add((if (o.o.id=="lord") 2 else 0) + (if (side!=attackedSide) 1 else 0))
+                }
             }
         }
         o.alive = false
@@ -2007,6 +2014,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             val kitMul = (1f + 0.06f * burst - 0.05f * protect).coerceIn(0.8f, 1.2f)
             h.killPrio = (prio[h.pos] ?: 0.5).toFloat() * cls * kitMul
             h.econ *= farm[h.pos] ?: 1f
+            if (teams[h.side].calls["shape"]=="Funnel jungle") h.econ *= if (h.jungler) 1.12f else .97f
             h.takenMul = cal?.getOrNull(h.idx) ?: 1f
             // A top laner on a carry plays behind the front line rather than in it (the calibration is for the usual tank or bruiser);
             // so does a fighter when the meta makes the top lane the team's carry (the team plays for it and protects it).

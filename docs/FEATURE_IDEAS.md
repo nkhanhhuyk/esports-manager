@@ -59,9 +59,9 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF91 | LoL champion mastery | Champion-specific mastery and signature picks. | Implemented · checks pending |
 | NF92 | LoL jungle preparation | Jungle paths, invades and lane priority. | Implemented · checks pending |
 | NF93 | LoL map play | Side lanes, split pushing and objective setups. | Implemented · checks pending |
-| NF94 | MLBB compositions | Funnel, double support and unusual compositions. | Queued |
-| NF95 | MLBB specialists | Retribution contests and Turtle and Lord specialist stats. | Queued |
-| NF96 | MLBB regional tactics | Evolving regional tactical identities. | Queued |
+| NF94 | MLBB compositions | Funnel, double support and unusual compositions. | Implemented · checks pending |
+| NF95 | MLBB specialists | Retribution contests and Turtle and Lord specialist stats. | Implemented · checks pending |
+| NF96 | MLBB regional tactics | Evolving regional tactical identities. | Implemented · checks pending |
 | NF97 | HoK hero proficiency | Development under tournament pick restrictions. | Queued |
 | NF98 | HoK pressure | Rotation routes and coordinated lane pressure. | Queued |
 | NF99 | Wild Rift rotations | Early rotations and coordinated objective preparation. | Queued |

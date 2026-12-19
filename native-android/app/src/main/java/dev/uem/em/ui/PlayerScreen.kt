@@ -301,6 +301,13 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
             }
         }
     }
+    if (t.id=="mlbb") Card("Retribution contests") {
+        val stats=p.riverDuels
+        if (stats.isEmpty()) Muted("No contested Retribution attempts recorded yet.")
+        else for (i in listOf(0,3)) KV(if (i==0) "Turtle" else "Lord",
+            "${stats[i+1]}/${stats[i]} won · ${stats[i+2]} steals")
+        Muted("Full simulations since tracking began. Counts challengers and defenders in range.")
+    }
     if (p.profWeapon.isNotEmpty()) Card("Weapons & equipment") {
         for ((k, v) in p.profWeapon.entries.sortedByDescending { it.value }) KV(k) { Rating(v) }
     }

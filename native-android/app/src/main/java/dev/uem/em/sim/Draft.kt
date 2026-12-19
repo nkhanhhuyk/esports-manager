@@ -546,6 +546,20 @@ class DraftSession(
                 if (pick(id,slot)) return
             }
         }
+        if (!cur.second && t.id=="mlbb") {
+            val shape=calls?.get(team)?.get("shape")
+            val role=when(shape) { "Double support" -> "mid"; "Mage gold lane" -> "gold"; else -> "" }
+            if (role.isNotEmpty()) {
+                val slot=open[team].firstOrNull { t.lineup[it]==role }
+                if (slot!=null) {
+                    val player=lineups[team][slot]
+                    val choice=t.characters.asSequence().filter {
+                        legal(team,false,it.id) && if (role=="mid") it.healClass else "Mage" in it.classes || it.cls=="Mage"
+                    }.maxByOrNull { (player.profChar[it.id] ?: 0.0) + (patch.charMeta[it.id] ?: 0.0) }
+                    if (choice!=null && pick(choice.id,slot)) return
+                }
+            }
+        }
         if (cur.second) {
             val c = chooseBan(team)
             if (c != null) {

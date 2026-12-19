@@ -17,6 +17,10 @@ internal fun MatchCallsCard(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?
         Pill(if (open) "Close" else if (calls.isEmpty()) "Coach decides" else "Review calls") { open=!open }
         if (!open) return@Card
         Muted("Optional for this series. Save a playbook to reuse your choices.")
+        if (team.titleId=="mlbb") {
+            Muted("Regional opening · "+dev.uem.em.sim.River.identity(team.region,w.season)+" · changes every two seasons")
+            Muted("Funnelling shifts income toward jungle. Double support drafts a support mid alongside roam. The draft board comes first.")
+        }
         for (option in options) {
             val key=option.key
             if (locked) KV(option.label,calls[key] ?: "Coach")

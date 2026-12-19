@@ -14,6 +14,10 @@ object MatchCalls {
     )
     fun options(title:String):List<Option> = when(title) {
         "lol" -> league
+        "mlbb" -> listOf(
+            Option("shape","Composition","Funnel jungle","Double support","Mage gold lane"),
+            Option("path","Opening","Fast gank","Full clear","Invade")
+        )
         else -> emptyList()
     }
 

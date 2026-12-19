@@ -90,6 +90,7 @@ object Prep {
             !t.isMoba -> { plan.emphasis = "map"; plan.map = bestMap(w, team) ?: ""; plan.note = "best map" }
             else -> { plan.emphasis = "comfort"; plan.note = "deepen comfort picks" }
         }
+        if (team.titleId=="mlbb") plan.calls=mapOf("path" to dev.uem.em.sim.River.identity(team.region,w.season))
         return plan
     }
 
