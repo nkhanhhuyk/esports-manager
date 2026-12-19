@@ -1,6 +1,6 @@
 # Handover
 
-OpenAI Codex → Claude Code · 19 Dec 2026 02:46 UTC
+OpenAI Codex → Claude Code · 19 Dec 2026 03:22 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
 Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code a5d3968 pushed, tree clean before this documentation update. Unmerged. Use the remote branch tip for the latest documentation.
@@ -38,7 +38,7 @@ The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm
 
 ## 2. Checks and release
 
-At a5d3968, Original passed 74/74 UI, save and management checks with no skips and a clean link audit. Arena and engine checks pending. See the [19 Dec session](SESSIONS/2026-12-19-codex.md) for results, retries and test filters. No APK or device checks by Codex.
+At a5d3968 both editions passed 86/86 each (74 UI, save and management checks plus 12 engine checks), zero skipped. Both link audits reported zero untappable names and zero squeezed labels. See the [19 Dec session](SESSIONS/2026-12-19-codex.md) for results, retries and test filters. No APK or device checks by Codex.
 
 The latest batch starts at 402e5d9. See mgmt/Social, Preferences, CareerChoices and Leadership, sim/Context and ui/SocialUi, CareerChoicesUi and Leaders. Old saves default to no training and automatic leaders. Existing retirements stay intact. The first transfer season stays frozen. Streaming is a career outcome with no extra controls. Keep all decisions optional.
 
@@ -66,7 +66,7 @@ See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their
 
 ## 3. Priorities
 
-1. Verify the remote branch tip and run the outstanding checks before merging. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
+1. Verify both remote tips and run the full unfiltered Original suite before merging. Check an existing career and leadership Auto on the signed builds. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
 2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The 720-day repeat still grew to 208 MB. Preserve history.
 3. Ask for an updated Arena performance log after the next signed build. Compare against the Find N5 baseline in KNOWN_ISSUES. Four frozen frames and the 464/512 MB heap peak warrant investigation. The first log does not establish their cause.
 4. Compare both League duration samples and winner deaths. Check full-engine WR farm, support inventories, remaining static help and other editable dialogs. No changes to by-design rows, press conferences or promises.

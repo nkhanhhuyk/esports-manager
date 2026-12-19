@@ -148,13 +148,13 @@ At 402e5d9, Original passed 92/92 and Arena passed 92/92 (70 + 22 in separate ru
 
 | ID | Feature | Status | Where to check |
 | --- | --- | --- | --- |
-| NF33 | Transfer rumours | done (code) | Agora and Chirp → Rumours during a transfer window |
-| NF35 | Player preferences | done (code) | Player → Ambitions, club fit |
-| NF38 | Position training | done (code) | Development & mentoring and Career |
-| NF39 | Veteran decisions | done (code) | Career, news and season rollover |
-| NF40 | Captain and shotcaller | done (code) | Squad → Lineup → Team leaders |
+| NF33 | Transfer rumours | done (code + tests) | Agora and Chirp → Rumours during a transfer window |
+| NF35 | Player preferences | done (code + tests) | Player → Ambitions, club fit |
+| NF38 | Position training | done (code + tests) | Development & mentoring and Career |
+| NF39 | Veteran decisions | done (code + tests) | Career, news and season rollover |
+| NF40 | Captain and shotcaller | done (code + tests) | Squad → Lineup → Team leaders |
 
-At a5d3968, Original passed 74/74 UI, save and management checks with no skips and a clean link audit. Arena and engine checks pending. Awaiting integration and signing by Claude Code.
+At a5d3968 both editions passed 86/86 each (74 UI, save and management checks plus 12 engine checks), zero skipped. Both link audits reported zero untappable names and zero squeezed labels. Awaiting integration and signing by Claude Code.
 
 ## Backlog (asked for earlier, still open)
 

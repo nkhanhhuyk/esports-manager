@@ -8,7 +8,7 @@ that were actually run; nothing has been run on a phone by an agent.
 
 ## In development on codex/next-features
 
-NF33, NF35 and NF38–40 are on the branch for both editions. At a5d3968, Original passed 74/74 UI, save and management checks with no skips and a clean link audit. Arena and engine checks pending. See the [19 Dec report](SESSIONS/2026-12-19-codex.md).
+NF33, NF35 and NF38–40 are on the branch for both editions. At a5d3968 both editions passed 86/86 each (74 UI, save and management checks plus 12 engine checks), zero skipped. Both link audits reported zero untappable names and zero squeezed labels. See the [19 Dec report](SESSIONS/2026-12-19-codex.md).
 
 NF10–25 and NF28–31, game reports, long-career features and rating indexes are implemented. At 402e5d9, Original passed 92/92 and Arena passed 92/92 (70 + 22 in separate runs), zero skipped. Both link audits were clean. The release clause headline regression was fixed and the national roster test passed on rerun. HeapSoakTest passed 720 days at 448 MB, ending at 208 MB live. The [task board](TASK_BOARD.md) tracks scope.
 
