@@ -7,6 +7,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code a5d3968 pu
 
 ## 1. Changes in both editions
 
+- **Show earned reputation and tell player stories on social media**. Player Overview explains Rising Star, Veteran, Club Legend and Big Game Player from recorded achievements. Agora and Chirp report reunions and actual returns using club records. End-of-career tributes count simulated games, wins, titles and MVPs and exclude season breaks. SimStopsTest passed 1/1 on Original at e29f8cd. PlayerStoriesTest added, verification pending.
+
 - **Open championship memories from trophy cabinets**. Completed competitions show the champion, final score, deciding lineup, participants and MVPs. Read retained box scores off the main thread. When missing, identify tournament participants separately and keep the result. Old saves and standings-only events work without an inferred lineup. ChampionshipMemoryTest added, verification pending.
 
 - **Publish weekly recaps and transfer deadline coverage**. News and social media share Monday recaps of managed and followed clubs. Spectators without favourites see a weekly leader per game with results. Agora and Chirp include a Deadline day filter for live bids in the last two days and completed deadline moves. Reads use the weekly worker and the background feed. HeadlinesTest added, verification pending.

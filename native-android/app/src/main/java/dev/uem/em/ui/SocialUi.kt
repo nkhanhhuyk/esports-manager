@@ -165,6 +165,7 @@ private fun StoryLinks(w: World, p: Social.Post) {
     for ((i,id) in p.teams.withIndex()) {
         val name = w.teams[id].name
         val label = when {
+            p.key.startsWith("story-reunion-") -> if (i == 0) "Current club · $name" else "Former club · $name"
             p.key.startsWith("story-bid-") -> if (i == 0) "Seller · $name" else "Bidder · $name"
             p.key.startsWith("story-deal-") -> if (i == 0) "Joined · $name" else "From · $name"
             else -> name

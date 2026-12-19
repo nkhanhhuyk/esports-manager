@@ -92,6 +92,53 @@ internal object Headlines {
                     clubs,listOf(tr.playerId),"deadline")
             }
         }
+        fun former(p:Player, id:Int, before:Int) = p.career.any { it.teamId==id && it.day < before } &&
+            w.teams.getOrNull(id)?.let { it.nationalOf.isEmpty() && it.kind.isEmpty() } == true
+        for ((i,tr) in w.transfers.asReversed().withIndex()) {
+            if (tr.day < since) break
+            if (tr.toTeam < 0 || tr.fromTeam==tr.toTeam || tr.kind in listOf("release","retire","renewed")) continue
+            val p=w.players.getOrNull(tr.playerId) ?: continue
+            if (!former(p,tr.toTeam,tr.day)) continue
+            val appearances = p.stats.filter { it.teamId==tr.toTeam && it.season < tr.season }.sumOf { it.gp }
+            publish("return-${w.transfers.lastIndex-i}",tr.day,"Back at the club",
+                if (appearances>0) "A familiar shirt. They played $appearances games here in earlier seasons." else "They have rejoined a former club.",
+                listOf(tr.toTeam),listOf(p.id))
+        }
+        // Use scheduled fixtures and a current player from each side. Never infer a reunion from a stand-in game.
+        val flagged=HashSet<Pair<Int,Int>>()
+        for (day in w.day+1..w.day+5) for (fid in w.schedule[day].orEmpty()) {
+            val f=w.fixtures[fid]
+            if (f.done || title!=null && title!=f.titleId || teams.isNotEmpty() && f.a !in teams && f.b !in teams) continue
+            for ((club,rival) in listOf(f.a to f.b,f.b to f.a)) {
+                val squad=w.teams.getOrNull(club) ?: continue
+                if (squad.kind.isNotEmpty() || squad.nationalOf.isNotEmpty()) continue
+                for (pid in squad.lineup) {
+                    val p=w.players.getOrNull(pid) ?: continue
+                    if (p.teamId != club || p.retired || !former(p,rival,w.day+1) || !flagged.add(pid to rival)) continue
+                    publish("reunion-$fid-$pid",w.day,"Facing a former club",
+                        "A reunion on ${Dates.short(day)}. Will they get the better of their old team?",
+                        listOf(club,rival),listOf(pid))
+                }
+            }
+        }
+        val winter=dev.uem.em.comp.Season.endDay(w.season-1)
+        if (winter in since..w.day) for (p in w.players) {
+            if (p.retiredSeason != w.season || title != null && title != p.titleId ||
+                p.path?.chapter !in listOf("Staff","Retired","Streaming")) continue
+            val club = p.career.lastOrNull { it.teamId in w.teams.indices }?.teamId
+                ?: p.stats.lastOrNull { it.teamId in w.teams.indices }?.teamId ?: continue
+            if (teams.isNotEmpty() && club !in teams) continue
+            val stats=Milestones.totals(p)
+            if (stats[Milestones.GAMES]==0) continue
+            val chapter = when(p.path?.chapter) {
+                "Staff" -> "Their next chapter is on staff."
+                "Streaming" -> "Their next chapter is streaming."
+                else -> "Thank you for the memories."
+            }
+            publish("tribute-$winter-${p.id}",winter,"Retirement tribute",
+                "In this career · ${stats[Milestones.GAMES]} games, ${stats[Milestones.WINS]} wins, ${Milestones.titles(w,p)} titles and ${p.stats.sumOf { it.mvps }} series MVPs. $chapter",
+                listOf(club),listOf(p.id))
+        }
         return out
     }
 }

@@ -176,7 +176,9 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
 
 @Composable
 private fun PlayerOverview(vm: GameVm, w: World, p: Player, t: TitleDef, know: Int) {
+    val labels=report(vm,w,"reputation-${p.id}") { dev.uem.em.mgmt.Reputation.labels(w,p) }
     Card("Profile") {
+        if (!labels.isNullOrEmpty()) KV("Reputation",labels.joinToString("\n"))
         KV("Position", t.role(p.roles[0]).name + (p.roles.getOrNull(1)?.let { " (also ${t.role(it).name})" } ?: ""))
         KV("Preferred input", INPUT_LABEL[p.input.indices.maxByOrNull { p.input[it] } ?: 0])
         KV("Fame") { Rating(p.rep) }

@@ -164,3 +164,7 @@ News and social media share Monday recaps of managed and followed clubs. Spectat
 ### Open championship memories from trophy cabinets
 
 Completed competitions show the champion, final score, deciding lineup, participants and MVPs. Read retained box scores off the main thread. When missing, identify tournament participants separately and keep the result. Old saves and standings-only events work without an inferred lineup. ChampionshipMemoryTest added, verification pending.
+
+### Show earned reputation and tell player stories on social media
+
+Player Overview explains Rising Star, Veteran, Club Legend and Big Game Player from recorded achievements. Agora and Chirp report reunions and actual returns using club records. End-of-career tributes count simulated games, wins, titles and MVPs and exclude season breaks. SimStopsTest passed 1/1 on Original at e29f8cd. PlayerStoriesTest added, verification pending.
