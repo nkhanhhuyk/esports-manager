@@ -36,6 +36,8 @@ internal val topics = linkedMapOf(
     "Generations" to "Decade through this year. Best player seasons with 20 games, five-year birth groups and team peaks.",
     "Esports museum" to "Champions, transfers and patches from the year, plus legends and rosters through that season.",
     "Career challenges" to "Optional club achievements. Select a club or use All for the clubs you currently manage.",
+    "Manager reputation" to "Live across all games. Regional, title and specialty fit can extend the job offer ceiling by up to ten and reduce wage requests by up to 2%. Starts tracking with this update.",
+    "Manager hall" to "Dated tenures through this year. A series win earns one point and each title 25. Uses current division ownership. Your tenures take priority over employed general managers.",
     "Yearbook" to "Champions, MVPs and honours for the selected season and game.",
     "Historical database" to "Archived rosters, league results and Elo at season close. Follow links for current profiles.",
     "Where are they now?" to "Former teammates from the selected season. All uses the teams you manage.",

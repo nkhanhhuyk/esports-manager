@@ -105,7 +105,7 @@ object Career {
 
     fun jobOffers(w: World): List<Int> {
         val rep = w.orgs.getOrNull(w.userOrg)?.rep ?: 50.0
-        return w.orgs.filter { o -> o.id != w.userOrg && o.teams.any { w.teams[it].active && w.teams[it].leagueId >= 0 } && o.rep <= rep + 8 }
+        return w.orgs.filter { o -> o.id != w.userOrg && o.teams.any { w.teams[it].active && w.teams[it].leagueId >= 0 } && o.rep <= rep + 8 + (o.teams.maxOfOrNull { ManagerRecord.fit(w,w.teams[it]) } ?: 0) }
             .sortedByDescending { it.rep }.take(6).map { it.id }
     }
 

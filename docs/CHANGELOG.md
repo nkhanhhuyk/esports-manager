@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- **NF89–90 Recognise manager specialties and rank recorded tenures**. Career Centre compares managers by dated spells. Club wins and academy promotions build reputation for job and wage negotiations. Checks pending.
+
 - **NF85–88 Track records, generational peaks, museum entries and career challenges**. Career Centre reads existing stats, transfer records, league archives and streaks on demand. Optional challenges use recorded evidence. Checks pending.
 
 - **NF83–84 Compare historical rosters in a sandbox exhibition**. Compare eras in Career centre uses archived team Elo and the most-used rated players on each closing roster. An independent best of five runs a rating-based simulation with a local seed and no world mutations. No reconstructed tactical replays. GenerationsTest pending.

@@ -27,6 +27,8 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
         "Generations" -> eras()
         "Esports museum" -> museum()
         "Career challenges" -> challenges()
+        "Manager hall" -> ManagerRecord.hall(w,title,year,club)
+        "Manager reputation" -> w.managerStanding.toSortedMap().map { (key,value) -> Entry(key,"$value / 100") }
         "Academy classes" -> classes()
         "Qualification" -> qualification(scenario)
         "Transfer grades" -> grades()

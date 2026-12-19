@@ -54,8 +54,8 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF86 | Generational rankings | Leading players and teams by decade, era, generation and competitive peak. | Implemented · checks pending |
 | NF87 | Esports museum | Unified archive of legendary rosters, major transfers, iconic patches and competitions. | Implemented · checks pending |
 | NF88 | Career challenges | Optional achievements such as winning Worlds with five graduates or reviving a struggling club. | Implemented · checks pending |
-| NF89 | Manager reputation | By region, game and specialty with effects on offers and negotiations. | Queued |
-| NF90 | Manager Hall of Fame | Compare player-controlled and AI managerial achievements. | Queued |
+| NF89 | Manager reputation | By region, game and specialty with effects on offers and negotiations. | Implemented · checks pending |
+| NF90 | Manager Hall of Fame | Compare player-controlled and AI managerial achievements. | Implemented · checks pending |
 | NF91 | LoL champion mastery | Champion-specific mastery and signature picks. | Queued |
 | NF92 | LoL jungle preparation | Jungle paths, invades and lane priority. | Queued |
 | NF93 | LoL map play | Side lanes, split pushing and objective setups. | Queued |

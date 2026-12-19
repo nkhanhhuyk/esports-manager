@@ -25,6 +25,7 @@ object Identity {
 
     fun promote(w: World,t: Team,p: Player) {
         val o=w.orgs.getOrNull(t.orgId) ?: return
+        ManagerRecord.promote(w,t,p)
         val youth=o.strategy=="development"
         react(w,o,if (youth) "Supporters welcome a homegrown promotion." else "Fans applaud an academy graduate.",
             if (youth) .004 else .001,p.id)

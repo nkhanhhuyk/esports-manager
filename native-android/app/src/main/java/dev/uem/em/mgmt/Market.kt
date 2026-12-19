@@ -59,7 +59,8 @@ object Market {
     fun asking(w: World, team: Team, p: Player): Double {
         val base = Economy.expectedSalary(p, team.titleId, team.region)
         // The club's general manager talks wages down (Staffing.wageFactor).
-        return (base * Ambitions.askFactor(w, p, team) * Staffing.wageFactor(w, team) / 500).roundToInt() * 500.0
+        val manager = if (w.isUserTeam(team.id)) 1.0-.002*ManagerRecord.fit(w,team) else 1.0
+        return (base * Ambitions.askFactor(w, p, team) * Staffing.wageFactor(w, team) * manager / 500).roundToInt() * 500.0
     }
 
     /** A player who joined a club recently is not sold on again (no flipping within the same months). */
