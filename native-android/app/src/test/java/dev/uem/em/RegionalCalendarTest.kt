@@ -11,6 +11,7 @@ class RegionalCalendarTest {
     @Test fun staggeredOpenCommonCloseAndFreeze() {
         TestData.init()
         val w=World("a","test",Dates.day(2028,5,25),2028,listOf("lol","mlbb"))
+        assertEquals(2,RegionalCalendar.offset("wildrift","KR"))
         val teams=listOf("lol","mlbb","cs2").mapIndexed { i,id -> Team(i,0,id,"A","A","KR") }
         assertEquals(1,teams.count { Market.inWindow(w,it) })
         w.day+=2

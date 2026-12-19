@@ -14,7 +14,7 @@ object RegionalCalendar {
         }
         val game=when(title) {
             "mlbb","hok","valorant" -> 1
-            "cs2","dota2","wr" -> 2
+            "cs2","dota2","wildrift" -> 2
             else -> 0
         }
         return (area+game)%3
