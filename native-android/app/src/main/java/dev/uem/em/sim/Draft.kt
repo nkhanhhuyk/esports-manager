@@ -169,6 +169,7 @@ class DraftSession(
     val topLane: String = "",
     /** The map of this game (VALORANT: agents are chosen for it). */
     val mapId: String = "",
+    val boards: Array<dev.uem.em.mgmt.DraftBoard?>? = null,
 ) {
     val picks = arrayOf(ArrayList<String>(), ArrayList<String>())
     // Each lineup slot's position and what the role metas in force ask of it (see Draft.ROLE_META).
@@ -532,6 +533,18 @@ class DraftSession(
     fun aiStep() {
         val cur = current() ?: return
         val team = cur.first
+        val board = boards?.get(team)
+        if (board != null && t.isMoba) {
+            if (cur.second) {
+                if (board.ban in t.charIndex && ban(board.ban)) return
+            } else for (id in board.choices(picks[1-team])) {
+                val ch = t.charIndex[id] ?: continue
+                val slot = open[team].filter { ch.fits(t.lineupRoles[it]) || id == board.flex }
+                    .maxByOrNull { (if (ch.fits(t.lineupRoles[it])) 100.0 else 0.0) +
+                        (lineups[team][it].profChar[id] ?: 0.0) } ?: continue
+                if (pick(id,slot)) return
+            }
+        }
         if (cur.second) {
             val c = chooseBan(team)
             if (c != null) {
@@ -602,6 +615,15 @@ class DraftSession(
     fun autoTeam(s: Int) {
         if (t.id == "valorant" && mapId.isNotEmpty()) { mapTeam(s); return }
         val taken = HashSet(picks[s])
+        val board = boards?.get(s)
+        if (board != null && t.isMoba) for (id in board.choices(emptyList())) {
+            val ch = t.charIndex[id] ?: continue
+            if (id in locked[s] || id in taken) continue
+            val slot = open[s].firstOrNull { ch.fits(t.lineupRoles[it]) }
+                ?: open[s].firstOrNull()?.takeIf { id == board.flex } ?: continue
+            taken.add(id)
+            place(s,slot,id)
+        }
         lineups[s].indices.filter { it in open[s] }.sortedBy { (it * 7919 + s * 31 + step) % 11 }.forEach { i ->
             val c = prefs[s][i].firstOrNull { it.id !in taken && it.id !in locked[s] } ?: t.characters.firstOrNull { it.id !in taken && it.id !in locked[s] } ?: t.characters.first { it.id !in taken }
             taken.add(c.id)

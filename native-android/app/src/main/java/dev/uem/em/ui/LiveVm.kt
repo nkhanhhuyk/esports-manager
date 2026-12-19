@@ -27,7 +27,7 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
     val series = LiveSeries(w, f, Array(2) { si ->
         val team = w.teams[if (si == 0) f.a else f.b]
         val c = w.comps[f.compId]
-        dev.uem.em.sim.Subs.standIns(w, c, team, dev.uem.em.mgmt.Supporters.lineupFor(w, c, team, Lineups.ensure(w, team).toList()), emptySet(), si).let { standIns.addAll(it.second); it.first }
+        dev.uem.em.sim.Subs.standIns(w, c, team, dev.uem.em.mgmt.Supporters.lineupFor(w, c, team, dev.uem.em.mgmt.Playbooks.lineup(w,f,team,Lineups.ensure(w, team).toList())), emptySet(), si).let { standIns.addAll(it.second); it.first }
     }, notes0 = standIns)
     /** Watching only: neither team is yours (or you chose to watch). */
     val spectator = spectatorWanted || (!w.isUserTeam(f.a) && !w.isUserTeam(f.b))

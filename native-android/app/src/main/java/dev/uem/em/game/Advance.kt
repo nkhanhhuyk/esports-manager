@@ -231,9 +231,9 @@ object Advance {
                     val c = w.comps[f.compId]
                     val n = ArrayList<String>()
                     // Nobody out of position while someone who plays it is free: a roster player, else a stand-in for the day.
-                    val la = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.a], withoutBusy(w, w.teams[f.a], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.a], Lineups.ensure(w, w.teams[f.a]).toList()), busy), busy, 0).let { n.addAll(it.second); it.first }
+                    val la = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.a], withoutBusy(w, w.teams[f.a], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.a], dev.uem.em.mgmt.Playbooks.lineup(w,f,w.teams[f.a],Lineups.ensure(w, w.teams[f.a]).toList())), busy), busy, 0).let { n.addAll(it.second); it.first }
                     busy.addAll(la.filter { it >= 0 })
-                    val lb = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.b], withoutBusy(w, w.teams[f.b], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.b], Lineups.ensure(w, w.teams[f.b]).toList()), busy), busy, 1).let { n.addAll(it.second); it.first }
+                    val lb = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.b], withoutBusy(w, w.teams[f.b], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.b], dev.uem.em.mgmt.Playbooks.lineup(w,f,w.teams[f.b],Lineups.ensure(w, w.teams[f.b]).toList())), busy), busy, 1).let { n.addAll(it.second); it.first }
                     busy.addAll(lb.filter { it >= 0 })
                     lineups[f.id] = arrayOf(la, lb)
                     notes[f.id] = n

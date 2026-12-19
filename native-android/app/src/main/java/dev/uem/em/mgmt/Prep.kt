@@ -125,7 +125,7 @@ object Prep {
                 w.preps.add(plan)
             }
             plan.effect = expectedEffect(w, team, plan.emphasis)
-            val lineup = team.lineup.filter { it >= 0 }.map { w.players[it] }
+            val lineup = Playbooks.lineup(w,f,team,team.lineup).filter { it >= 0 }.map { w.players[it] }
             when (plan.emphasis) {
                 "rest" -> for (p in lineup) p.fatigue = clamp(p.fatigue - 12, 0.0, 100.0)
                 "counter", "comfort", "map" -> for (p in lineup) p.fatigue = clamp(p.fatigue + 3, 0.0, 100.0)

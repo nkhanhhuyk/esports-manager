@@ -147,3 +147,5 @@ NF65 appends Competition.attendance with a zero default for older records. The a
 NF68 appends Staff.mentorId and Staff.coachingSchool. Older saves default to -1 for each. Teaching starts at the next season review.
 
 NF69 appends nullable PlayerPath.gameChange, absent on earlier saves. The one move retains prior roles, character, map and weapon proficiency and post-season ladder rating. Season lines retain title IDs.
+
+Team.playbooks and PrepPlan.starters default to empty lists. PrepPlan.board defaults to null. Pre-existing saves use the regular lineup and unmodified automatic draft.
