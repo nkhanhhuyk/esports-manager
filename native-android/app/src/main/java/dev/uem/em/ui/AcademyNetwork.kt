@@ -30,6 +30,32 @@ internal fun GraduateStandings(vm: GameVm,w: World,title: String) {
 }
 
 @Composable
+internal fun YouthHonours(w: World,title: String) {
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    Card("Youth championships") {
+        Pill(if (open) "Close results" else "National squads and results") { open=!open }
+        if (!open) return@Card
+        Muted("In July up to eight complete national squads per age group play best-of-three series. A rating model uses the selected players’ role strengths. Ties go to the higher seed. Junior camps improve game familiarity.")
+        val events=w.youthCups.filter { it.title==title }.asReversed()
+        if (events.isEmpty()) { Muted("No completed events. Each age group needs at least two complete squads."); return@Card }
+        var selected by remember(title,events.size) { mutableIntStateOf(0) }
+        SearchSelect("Championship",events.map { "${it.season} · U${it.age}" },selected) { selected=it }
+        val cup=events[selected]
+        val n=cup.countries.size
+        for ((rank,i) in cup.order().withIndex()) {
+            var detail by remember(cup,i) { mutableStateOf(false) }
+            KV("#${rank+1} · ${cup.countries[i]}","${cup.wins[i]}–${n-1-cup.wins[i]}")
+            Pill(if (detail) "Hide squad" else "Squad and scores") { detail=!detail }
+            if (detail) {
+                PlayerNames(w,cup.players(i))
+                for (j in cup.countries.indices) if (j!=i)
+                    KV("vs ${cup.countries[j]}","${cup.results[i*n+j]}–${cup.results[j*n+i]}")
+            }
+        }
+    }
+}
+
+@Composable
 internal fun TrialReports(vm: GameVm,w: World,title: String) {
     val t = dev.uem.em.titles.Catalogue.get(title)
     var opened by rememberSaveable(title) { mutableStateOf(false) }

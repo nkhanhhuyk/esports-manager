@@ -299,6 +299,11 @@ object Advance {
                 out.add(Step(work={ dev.uem.em.mgmt.Missions.deliver(w,job,ids) },
                     compute={ ids=dev.uem.em.mgmt.Missions.search(w,job) },name="scouting assignment"))
             }
+            if (Dates.month(d)==7 && Dates.dom(d)==1) {
+                var cups = emptyList<dev.uem.em.mgmt.YouthCup>()
+                out.add(Step(work={ dev.uem.em.mgmt.YouthNations.publish(w,cups) },
+                    compute={ cups=dev.uem.em.mgmt.YouthNations.play(w) },name="youth championships"))
+            }
             if (Dates.month(d)==4 && Dates.dom(d)==1) {
                 var rows = emptyList<dev.uem.em.mgmt.TrialResult>()
                 out.add(Step(work={ dev.uem.em.mgmt.YouthTrials.publish(w,rows) },

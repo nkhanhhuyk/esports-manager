@@ -165,3 +165,5 @@ PlayerPath.breakout defaults to null. Only rising unsigned players allocate a fo
 World.missions defaults to empty. Completed findings remain accessible with the original scope, cost and deadline.
 
 PlayerPath.duels defaults to empty. Individual challenges are stored independently of weekly ladder aggregates. No head-to-head claims are derived from rank.
+
+World.youthCups defaults to empty. Packed squad IDs, series wins and game score matrices do not create senior fixtures, caps or trophies.

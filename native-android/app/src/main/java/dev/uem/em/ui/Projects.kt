@@ -20,6 +20,7 @@ import dev.uem.em.model.World
     } ?: return
     if (Roles.can(w,"transfers")) ScoutDesk(vm,w,title)
     TrialReports(vm,w,title)
+    YouthHonours(w,title)
     GraduateStandings(vm,w,title)
     if (Roles.can(w,"expansion")) DivisionBids(vm,w,org,title)
     if(team!=null && Roles.can(w,"expansion")) AcademyNetwork(vm,w,team)

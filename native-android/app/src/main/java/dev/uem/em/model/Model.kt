@@ -185,6 +185,7 @@ class World(
     val tenures: MutableList<dev.uem.em.mgmt.Tenure> = ArrayList(),
     val trials: MutableList<dev.uem.em.mgmt.TrialResult> = ArrayList(),
     val missions: MutableList<dev.uem.em.mgmt.ScoutMission> = ArrayList(),
+    val youthCups: MutableList<dev.uem.em.mgmt.YouthCup> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
