@@ -366,7 +366,7 @@ object Social {
         }.groupBy { it.titleId to it.mainRole }
         if (listed.isEmpty()) return posts
         for (buyer in w.teams) {
-            if (!buyer.active || buyer.parentId >= 0 || buyer.kind.isNotEmpty() || buyer.nationalOf.isNotEmpty() ||
+            if (!buyer.active || !Market.inWindow(w,buyer) || buyer.parentId >= 0 || buyer.kind.isNotEmpty() || buyer.nationalOf.isNotEmpty() ||
                 (titleId != null && titleId != buyer.titleId)) continue
             for (role in Catalogue.get(buyer.titleId).lineup) {
                 val pool = listed[buyer.titleId to role] ?: continue

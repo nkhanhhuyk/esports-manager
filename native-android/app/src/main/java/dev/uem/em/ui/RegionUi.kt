@@ -70,6 +70,7 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
         else for ((rank, row) in data.rows.withIndex()) item {
             Card("Rank ${rank + 1} · %.2f points".format(100 * row.score)) {
                 league(row)
+                KV("Transfers",dev.uem.em.comp.RegionalCalendar.dates(title,w.leagues[row.league].region))
                 KV("International results", row.results?.let { "%.1f%% · %d entries".format(it.first * 100, it.second) } ?: "No entries")
                 KV("Strength", "%.1f / 100".format(row.strength * 100))
                 KV("Prestige", "%.1f / 100".format(row.prestige * 100))

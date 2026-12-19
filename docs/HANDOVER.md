@@ -7,6 +7,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest code 49c8ff6 pu
 
 ## 1. Changes in both editions
 
+- **NF66 Stagger transfer openings and regional competition starts**. Three groups open on 23–25 November and 25–27 May, by game and region. Shared deadlines apply to cross-border bids. Regional standings list dates. Domestic starts and qualifiers vary within existing formats. Original passed all seven NF61–65 and save regression tests. Calendar checks pending.
+
 - **NF65 Link international hosting to crowds and travel**. The existing city bid system uses national audience trends. Attendance is fixed at opening from venue size, prestige, local interest and appeal. Home support adds up to three morale points. Travelling adds one or three fatigue once per event. HostArrivalTest added, verification pending.
 
 - **NF62–64 Add competing bids, cash crises and division sales**. Club projects offers one optional bid at season close. Successful AI owners price new franchise places and distressed divisions using results, cash and national demand. Two losing seasons below 1380 Elo can prompt a multi-game exit. Repeated deficits can cost a sponsor, list a reserve and force an AI sale. A failed standalone AI operator can close after eight shortfalls. Its division continues under an independent operator. User ownership stays voluntary. DivisionsTest added, verification pending.

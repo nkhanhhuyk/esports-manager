@@ -76,7 +76,7 @@ object Deals {
         val myTeam = w.teams.getOrNull(mine.teamId) ?: return Market.Reply(false, "Not on your team.")
         val other = w.teams.getOrNull(theirs.teamId) ?: return Market.Reply(false, "${theirs.handle} is a free agent.")
         if (Market.frozen(w)) return Market.Reply(false, Market.FROZEN_TEXT)
-        if (!Market.inWindow(w)) return Market.Reply(false, "Trades are only possible while a transfer window is open.")
+        if (!Market.inWindow(w,myTeam) || !Market.inWindow(w,other)) return Market.Reply(false, "Trades are only possible while a transfer window is open.")
         if (mine.titleId != theirs.titleId) return Market.Reply(false, "Both players must play the same game.")
         if (cash > 0 && w.orgs[myTeam.orgId].balance < cash) return Market.Reply(false, "Not enough money.")
         val give = Economy.marketValue(w, mine) + cash

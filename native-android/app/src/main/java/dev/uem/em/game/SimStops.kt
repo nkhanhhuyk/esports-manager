@@ -21,7 +21,11 @@ internal class SimStops(private val w: World, private val selected: Set<StopEven
     private fun bids() = w.offers.asSequence().filter { it.kind in listOf("bid","race","clause") &&
         (w.isUserTeam(it.fromTeam) || w.isUserTeam(it.toTeam)) }.associate { it.id to it.status }
     private val initial = if (StopEvent.BID in selected) bids() else emptyMap()
-    private var open = Market.inWindow(w)
+    private fun managedOpen():Boolean {
+        val ids=w.orgs.getOrNull(w.userOrg)?.teams.orEmpty()
+        return if(ids.isEmpty()) Market.inWindow(w) else ids.any { w.teams[it].active && Market.inWindow(w,w.teams[it]) }
+    }
+    private var open = managedOpen()
     private var healthy = emptyList<dev.uem.em.model.Player>()
 
     fun beforeDay() {
@@ -29,7 +33,7 @@ internal class SimStops(private val w: World, private val selected: Set<StopEven
     }
 
     fun reason(): String? {
-        val now = Market.inWindow(w)
+        val now = managedOpen()
         val opening = now && !open
         open = now
         return when {

@@ -325,14 +325,15 @@ fun MarketScreen(vm: GameVm, w: World) {
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted(Market.windowLabel(w) + " (23 Nov – 12 Jan and 25 May – 20 Jun) · free agents can be signed any time", 12)
+                Muted(Market.windowLabel(w,teams.firstOrNull { it.titleId==title }) + " · buyer’s window applies. Outside it, only short rosters may sign free agents.", 12)
                 Pill("Scout the solo queue ladders (unsigned talent)") { vm.go(Screen.SoloQ) }
             }
         }
         item {
             val myTeam = teams.firstOrNull { it.titleId == title }
+            val open=myTeam?.let { Market.inWindow(w,it) } ?: Market.inWindow(w)
             Tiles(listOfNotNull(
-                Tile("Window", if (Market.inWindow(w)) "Open" else "Closed", Market.windowLabel(w), if (Market.inWindow(w)) Ui.win else Ui.muted),
+                Tile("Window", if (open) "Open" else "Closed", Market.windowLabel(w,myTeam), if (open) Ui.win else Ui.muted),
                 Tile("Balance", formatMoney(w.orgs.getOrNull(w.userOrg)?.balance ?: 0.0)),
                 myTeam?.let { Tile("Squad", "${it.roster.size}", "payroll ${formatMoney(it.roster.sumOf { id -> w.players[id].salary })}") },
                 Tile("Offers", "$pendingIn", "for your players"),

@@ -35,7 +35,7 @@ object BidRace {
     }
 
     fun raise(w: World, o: Offer): String {
-        if (!Market.inWindow(w) || !w.isUserTeam(o.fromTeam) || o !in w.offers || !active(o) || o.kind != "bid")
+        if (!Market.inWindow(w,w.teams[o.fromTeam]) || !w.isUserTeam(o.fromTeam) || o !in w.offers || !active(o) || o.kind != "bid")
             return "Bid unavailable."
         val amount = o.fee + maxOf(1000.0, o.fee * .1)
         if (amount > w.orgs[w.teams[o.fromTeam].orgId].balance) return "Insufficient funds."
@@ -53,7 +53,7 @@ object BidRace {
                 (!p.listed && p.rep<65) || w.offers.any { it.kind=="race" && it.playerId==p.id && active(it) }) continue
             val fee=o.fee*1.05
             if(fee>Economy.marketValue(w,p)*1.35) continue
-            val contenders=w.teams.filter { t -> t.active && t.titleId==p.titleId && t.kind.isEmpty() &&
+            val contenders=w.teams.filter { t -> t.active && Market.inWindow(w,t) && t.titleId==p.titleId && t.kind.isEmpty() &&
                 t.nationalOf.isEmpty() && t.parentId<0 && !w.isUserTeam(t.id) && t.orgId!=w.teams[p.teamId].orgId &&
                 t.roster.size<Deals.maxRoster(t.titleId) && Market.wouldStart(w,t,p) &&
                 w.orgs[t.orgId].balance*Ambitions.budgetShare(w,t)>=fee && Imports.room(w,t,p) }

@@ -30,7 +30,7 @@ object TransferTerms {
     }
     fun repurchase(w:World,p:Player):String {
         val r=p.saleRights ?: return "No repurchase right."
-        if(!w.isUserTeam(r.seller) || !Roles.can(w,"transfers") || r.kind!=2 || r.buyer!=p.teamId || !Market.inWindow(w) || w.season>r.season+2 ||
+        if(!w.isUserTeam(r.seller) || !Roles.can(w,"transfers") || r.kind!=2 || r.buyer!=p.teamId || !Market.inWindow(w,w.teams[r.seller]) || w.season>r.season+2 ||
             p.loanFrom>=0 || !Market.settled(w,p) || p.retired) return "Outside the option window."
         val team=w.teams[r.seller]
         val salary=Market.asking(w,team,p)

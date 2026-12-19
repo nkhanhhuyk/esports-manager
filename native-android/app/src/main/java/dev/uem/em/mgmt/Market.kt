@@ -35,7 +35,14 @@ object Market {
         return (m == 11 && d >= 23) || m == 12 || (m == 1 && d <= 12) || (m == 5 && d >= 25) || (m == 6 && d <= 20)
     }
 
-    fun windowLabel(w: World): String = if (frozen(w)) "No transfers in the first season" else if (inWindow(w)) "Transfer window open" else if (Dates.month(w.day) in 1..5) "Window opens 25 May" else "Window opens 23 Nov"
+    fun inWindow(w:World,t:Team) = inWindow(w) && dev.uem.em.comp.RegionalCalendar.starts(t,w.day)
+
+    fun windowLabel(w:World,t:Team?=null):String = when {
+        frozen(w) -> "No transfers in the first season"
+        t!=null -> dev.uem.em.comp.RegionalCalendar.dates(t.titleId,t.region)
+        inWindow(w) -> "Window dates vary by league"
+        else -> "Opens 25–27 May and 23–25 Nov"
+    }
 
     /** Would this player start for the team (at his main position)? */
     fun wouldStart(w: World, team: Team, p: Player): Boolean {
@@ -74,7 +81,7 @@ object Market {
         val renewal = p.teamId == teamId
         if (!renewal && team.roster.size >= Deals.maxRoster(team.titleId)) return Reply(false, "${team.name} already have ${team.roster.size} players (maximum ${Deals.maxRoster(team.titleId)}).")
         if (!renewal && frozen(w) && team.roster.count { !w.players[it].retired } >= Catalogue.get(team.titleId).teamSize) return Reply(false, FROZEN_TEXT)
-        if (!renewal && !inWindow(w) && team.roster.size >= Catalogue.get(team.titleId).teamSize + 2) return Reply(false, "Outside a transfer window you can only sign free agents when your roster is short.")
+        if (!renewal && !inWindow(w,team) && team.roster.size >= Catalogue.get(team.titleId).teamSize + 2) return Reply(false, "Outside a transfer window you can only sign free agents when your roster is short.")
         if (!renewal && org.balance < salary * 0.25) return Reply(false, "Not enough money for the signing.")
         if (terms.signing > org.balance) return Reply(false, "Not enough money for a ${formatMoney(terms.signing)} signing bonus.")
         SalaryCap.blocks(w, team, salary, if (renewal) p.salary else 0.0)?.let { return Reply(false, it) }
@@ -95,7 +102,7 @@ object Market {
         val p = w.players[playerId]
         if (p.teamId < 0) return Reply(false, "${p.handle} is a free agent: offer a contract instead.")
         if (frozen(w)) return Reply(false, FROZEN_TEXT)
-        if (!inWindow(w)) return Reply(false, "Bids are only possible while a transfer window is open.")
+        if (!inWindow(w,w.teams[teamId])) return Reply(false, "Bids are only possible while a transfer window is open.")
         if (w.orgs[w.teams[teamId].orgId].balance < fee) return Reply(false, "Not enough money for that fee.")
         SalaryCap.blocks(w, w.teams[teamId], asking(w, w.teams[teamId], p))?.let { return Reply(false, it) }
         Imports.blocks(w, w.teams[teamId], p)?.let { return Reply(false, it) }
@@ -162,7 +169,7 @@ object Market {
         if (p.titleId != team.titleId) return Reply(false, "${p.handle} plays ${Catalogue.get(p.titleId).short}.")
         if (p.loanFrom >= 0) return Reply(false, "${p.handle} is on loan at ${seller.name}.")
         if (frozen(w)) return Reply(false, FROZEN_TEXT)
-        if (!inWindow(w)) return Reply(false, "A release clause can only be paid while a transfer window is open.")
+        if (!inWindow(w,team)) return Reply(false, "A release clause can only be paid while a transfer window is open.")
         if (Holds.held(w, p)) return Reply(false, "${p.handle}'s release clause is not active yet: it applies after a season at ${seller.name}.")
         if (w.offers.any { it.playerId == p.id && it.fromTeam == teamId && it.status == "accepted" }) return Reply(false, "A deal for ${p.handle} is already agreed: agree personal terms.")
         if (w.orgs[team.orgId].balance < p.buyout) return Reply(false, "Not enough money for the ${formatMoney(p.buyout)} release clause.")
@@ -373,7 +380,7 @@ object Market {
             } else if (o.expiresDay < w.day && o.status == "pending") o.status = "withdrawn"
         }
         if (w.offers.size > 3000) w.offers.removeAll { it.status != "pending" && it.status != "accepted" && it.day < w.day - 120 }
-        val window = inWindow(w)
+        val globalWindow = inWindow(w)
         for (team in w.teams) {
             // Development clubs (amateur, university, Game Changers) do not sign contracts: their rosters refill from unsigned players.
             if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty()) continue
@@ -385,6 +392,7 @@ object Market {
             // First season: only a team that cannot field a lineup signs (an emergency).
             if (frozen(w) && team.roster.count { !w.players[it].retired && w.players[it].injuryUntil <= w.day } >= t.teamSize) continue
             val short = team.roster.count { !w.players[it].retired } < t.teamSize + 1
+            val window = globalWindow && dev.uem.em.comp.RegionalCalendar.starts(team,w.day)
             // In a window, once a week: an academy player better than the starter moves up (one of tier-1 level who is
             // not is listed for the clubs where he would start).
             if (window && (w.day + team.id) % 7 == 0) Academies.aiMoveUp(w, team)
@@ -397,7 +405,7 @@ object Market {
             if (missing && Academies.aiPromote(w, team)) continue
             aiTeamMarket(w, team, rng, short || missing)
         }
-        if(window) BidRace.challenge(w)
+        if(globalWindow) BidRace.challenge(w)
         BidRace.resolve(w) { bid ->
             val buyer = w.teams[bid.fromTeam]
             transfer(w, w.players[bid.playerId], buyer, bid.fee, bid.salary, bid.years, packageId=bid.packageId)
@@ -406,7 +414,7 @@ object Market {
         Academies.scoutDaily(w, rng)
         coverUserRosters(w)
         Clauses.daily(w)
-        if (window && w.userOrg >= 0 && rng.chance(0.06)) aiBidForUserPlayer(w, rng)
+        if (globalWindow && w.userOrg >= 0 && rng.chance(0.06)) aiBidForUserPlayer(w, rng)
     }
 
     /** The user's coach covers an unplayable roster with emergency signings (daily, and when contracts end at the season's end). */
@@ -476,7 +484,7 @@ object Market {
             if (team.roster.size > t.teamSize + 3) releaseWorst(w, team)
             return
         }
-        if (!inWindow(w) || academy) return
+        if (!inWindow(w,team) || academy) return
         if (team.roster.size >= t.teamSize + 3 && releasable(w, team) == null) return
         // Bid for a better player at a weaker club (never a club of the same organisation).
         val myElo = team.elo
@@ -573,7 +581,7 @@ object Market {
         val mine = userTeams.flatMap { t -> t.roster.map { w.players[it] } }.filter { it.ca >= 60 && it.loanFrom < 0 && !Holds.held(w, it) }
         if (mine.isEmpty()) return
         val p = rng.weighted(mine) { it.ca - 50 + (if (it.listed) 30.0 else 0.0) + (if (it.wantsOutDay > 0) 25.0 else 0.0) }
-        val buyers = w.teams.filter { it.active && !w.isUserTeam(it.id) && it.titleId == p.titleId && it.kind.isEmpty() && it.nationalOf.isEmpty() && w.orgs[it.orgId].balance > Economy.marketValue(w, p) && Imports.room(w, it, p) }
+        val buyers = w.teams.filter { it.active && inWindow(w,it) && !w.isUserTeam(it.id) && it.titleId == p.titleId && it.kind.isEmpty() && it.nationalOf.isEmpty() && w.orgs[it.orgId].balance > Economy.marketValue(w, p) && Imports.room(w, it, p) }
         if (buyers.isEmpty()) return
         val buyer = rng.pick(buyers)
         val value = Economy.marketValue(w, p)
