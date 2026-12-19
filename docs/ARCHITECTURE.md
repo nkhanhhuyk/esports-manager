@@ -163,3 +163,5 @@ World.trials defaults to an empty list. Each trial saves podium IDs and scores a
 PlayerPath.breakout defaults to null. Only rising unsigned players allocate a following, sponsorship record and latest list of competing clubs.
 
 World.missions defaults to empty. Completed findings remain accessible with the original scope, cost and deadline.
+
+PlayerPath.duels defaults to empty. Individual challenges are stored independently of weekly ladder aggregates. No head-to-head claims are derived from rank.

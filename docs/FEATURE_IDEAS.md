@@ -33,7 +33,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF44 | Academy graduation rankings | Annual rankings of organisations producing successful professionals. | Implemented · checks pending |
 | NF45 | Amateur superstars | Unsigned stars attract followers, sponsorships and competing professional offers. | Implemented · checks pending |
 | NF46 | Scouting assignments | Send scouts to countries, leagues, tournaments or positions with budgets and deadlines. | Implemented · checks pending |
-| NF47 | Ranked ladder scouting | Season peaks, leaderboard history, character pools and standout games against professionals. | Queued |
+| NF47 | Ranked ladder scouting | Season peaks, leaderboard history, character pools and standout games against professionals. | Implemented · checks pending |
 | NF48 | International youth championships | U18 and U21 national competitions, youth rankings and national development programmes. | Queued |
 | NF49 | Regional development | International success, investment and competition affect national talent pipelines. | Queued |
 | NF50 | Academy facilities | Separate budgets, coaching quality, accommodation, training facilities and recruitment networks. | Queued |

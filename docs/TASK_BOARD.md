@@ -210,6 +210,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the
 
 - **NF46 Send scouts on paid assignments**. In Club projects choose a game, location, league or event and position. Pay 1,500, 4,500 or 9,000 for seven, fourteen or twenty-eight days. A background search returns up to three, six or nine names and a completion message. MissionsTest pending.
 
+- **NF47 Show ranked peaks and professional challenges**. The player ladder card reads retained historical server ranks in the background and shows the current character pool. Top unsigned players play separate weekly individual challenges against professionals on the same server and role. Wins over opponents 100 points higher draw scouting attention. LadderScoutTest pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

@@ -22,6 +22,7 @@ class PlayerPath(
     var breakSeason: Int = 0,
     var gameChange: GameChange? = null,
     var breakout: Breakout? = null,
+    val duels: MutableList<LadderDuel> = ArrayList(),
 )
 
 object CareerChoices {
