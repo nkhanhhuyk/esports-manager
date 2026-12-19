@@ -21,6 +21,7 @@ class PlayerPath(
     var returnSeason: Int = 0,
     var breakSeason: Int = 0,
     var gameChange: GameChange? = null,
+    var breakout: Breakout? = null,
 )
 
 object CareerChoices {

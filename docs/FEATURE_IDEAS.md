@@ -31,7 +31,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF42 | Youth scouting tournaments | Regional and international events where scouts identify unsigned prospects. | Implemented · checks pending |
 | NF43 | Development compensation | Payments to amateur clubs when former players turn professional or complete major transfers. | Implemented · checks pending |
 | NF44 | Academy graduation rankings | Annual rankings of organisations producing successful professionals. | Implemented · checks pending |
-| NF45 | Amateur superstars | Unsigned stars attract followers, sponsorships and competing professional offers. | Queued |
+| NF45 | Amateur superstars | Unsigned stars attract followers, sponsorships and competing professional offers. | Implemented · checks pending |
 | NF46 | Scouting assignments | Send scouts to countries, leagues, tournaments or positions with budgets and deadlines. | Queued |
 | NF47 | Ranked ladder scouting | Season peaks, leaderboard history, character pools and standout games against professionals. | Queued |
 | NF48 | International youth championships | U18 and U21 national competitions, youth rankings and national development programmes. | Queued |

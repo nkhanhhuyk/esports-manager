@@ -476,7 +476,9 @@ object Market {
             if ((sal * 1.2 + SalaryCap.taxCost(w, team, sal)) > budget && !short) continue
             // A free agent waits for a team that suits him (less and less choosy the longer he is unsigned).
             if (!short && !Ambitions.acceptsOffer(w, p, team, sal)) continue
-            sign(w, p, team, sal, rng.int(1, 3), 0.0, "signed")
+            val winner = if (!short && p.path?.breakout != null) Unsigned.contest(w,p,team,sal) else team to sal
+            sign(w, p, winner.first, winner.second, rng.int(1, 3), 0.0, "signed")
+            if (winner.first.id != team.id) continue
             if (team.roster.size > t.teamSize + 3) releaseWorst(w, team)
             return
         }

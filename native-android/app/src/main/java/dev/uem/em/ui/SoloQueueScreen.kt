@@ -114,6 +114,14 @@ fun SoloQueueCard(vm: GameVm, w: World, p: Player) {
     val server = SoloQueue.server(w, p)
     val place = remember(p.id, vm.version) { SoloQueue.ladder(w, p.titleId, server).indexOf(p) + 1 }
     Card("Solo queue", right = { Pill("Ladder") { vm.go(Screen.SoloQ) } }) {
+        p.path?.breakout?.let { star ->
+            KV("Ladder following",star.audience.toString())
+            if (star.sponsorship>0) KV("Personal equipment deal · ${star.lastSeason}",dev.uem.em.core.formatMoney(star.sponsorship.toDouble()))
+            if (star.offers.isNotEmpty()) {
+                Muted("Competing professional offers")
+                for (club in star.offers) TeamLink(w,club)
+            }
+        }
         KV("Rank", SoloQueue.rank(p.titleId, p.soloMmr, place))
         KV("Server", "${GameData.regionName(server)} · #$place")
         KV("This season", "${p.soloGames} games · ${if (p.soloGames > 0) "${100 * p.soloWins / p.soloGames}% wins" else "—"} · peak ${SoloQueue.rank(p.titleId, p.soloPeak)}")
