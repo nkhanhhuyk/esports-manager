@@ -208,6 +208,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the
 
 - **NF45 Turn top unsigned ladder runs into competing offers**. Up to three standout unsigned players per game earn followers each week. A personal equipment deal starts at 1,000. When a routine AI bid arrives, eligible clubs with a vacancy may compete on salary and reputation. Emergency cover keeps its existing rules. See the player solo queue card. UnsignedTest pending.
 
+- **NF46 Send scouts on paid assignments**. In Club projects choose a game, location, league or event and position. Pay 1,500, 4,500 or 9,000 for seven, fourteen or twenty-eight days. A background search returns up to three, six or nine names and a completion message. MissionsTest pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

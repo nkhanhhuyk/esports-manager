@@ -184,6 +184,7 @@ class World(
     var squadArchive: MutableList<SquadPack> = ArrayList(),
     val tenures: MutableList<dev.uem.em.mgmt.Tenure> = ArrayList(),
     val trials: MutableList<dev.uem.em.mgmt.TrialResult> = ArrayList(),
+    val missions: MutableList<dev.uem.em.mgmt.ScoutMission> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

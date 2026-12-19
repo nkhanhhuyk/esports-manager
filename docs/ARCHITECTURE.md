@@ -161,3 +161,5 @@ Team.affiliate and partnerUntil default to -1 and 0 on earlier saves. An expired
 World.trials defaults to an empty list. Each trial saves podium IDs and scores as packed integers. The trial field and scores are computed on the simulation worker.
 
 PlayerPath.breakout defaults to null. Only rising unsigned players allocate a following, sponsorship record and latest list of competing clubs.
+
+World.missions defaults to empty. Completed findings remain accessible with the original scope, cost and deadline.

@@ -293,6 +293,12 @@ object Advance {
             val out = ArrayList<Step>()
             fun step(name: String, f: () -> Unit) = out.add(Step(f, name = name))
             step("daily") { timed(2) { daily(w) } }
+            for (job in w.missions.asReversed()) {
+                if (job.complete || job.due>d) continue
+                var ids = emptyList<Int>()
+                out.add(Step(work={ dev.uem.em.mgmt.Missions.deliver(w,job,ids) },
+                    compute={ ids=dev.uem.em.mgmt.Missions.search(w,job) },name="scouting assignment"))
+            }
             if (Dates.month(d)==4 && Dates.dom(d)==1) {
                 var rows = emptyList<dev.uem.em.mgmt.TrialResult>()
                 out.add(Step(work={ dev.uem.em.mgmt.YouthTrials.publish(w,rows) },
