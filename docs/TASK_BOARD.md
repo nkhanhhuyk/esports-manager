@@ -224,6 +224,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the
 
 - **NF75 Offer exclusive equipment, apparel and venue deals**. Two-season partnerships use the existing sponsorship ledger. Industry exclusivity prevents conflicting offers. Apparel raises merchandise income by 8% and venue naming requires an existing venue. BrandsTest pending.
 
+- **NF76 Grow personal streaming audiences and hire retired creators**. Streaming policy and player appeal grow a following during active careers. Hire retired players with 1,000 followers through the Career tab. The existing creator system pays fees, earns ad revenue, updates audiences and links back to the person. StreamersTest pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

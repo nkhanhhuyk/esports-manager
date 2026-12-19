@@ -340,6 +340,7 @@ class Player(
     var saleRights: dev.uem.em.mgmt.SaleRights? = null,
     var loanPrice: Double = 0.0,
     var path: dev.uem.em.mgmt.PlayerPath? = null,
+    var followers: Int = 0,
 ) {
     // Rebuilt from the save's own season lines on first use. Never shared across careers.
     @kotlinx.serialization.Transient internal var milestoneTotals: IntArray? = null
@@ -537,7 +538,7 @@ class Org(
 
 /** A content creator signed to an organisation: audience, monthly fee, until the end of a season. */
 @Serializable
-class CreatorDeal(val name: String, val platform: String, var followers: Double, val fee: Double, val untilSeason: Int, val titleId: String, val style: String, val signedDay: Int = 0)
+class CreatorDeal(val name: String, val platform: String, var followers: Double, val fee: Double, val untilSeason: Int, val titleId: String, val style: String, val signedDay: Int = 0, val playerId: Int = -1)
 
 /** A fan event an organisation held: what it cost and brought in. */
 @Serializable

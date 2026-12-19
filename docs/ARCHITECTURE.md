@@ -175,3 +175,5 @@ Team.academyPlan defaults to null. No earlier budgets are charged. A division ke
 Org.budgets and valuations default to empty. Valuations store division IDs and amounts in packed arrays at season close. Earlier years have no invented estimates.
 
 Sponsor.exclusive defaults to false. Existing contracts retain their original rights.
+
+Player.followers defaults to zero. CreatorDeal.playerId defaults to -1, preserving unrelated creator names. A retiree planning a competitive return cannot sign.

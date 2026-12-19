@@ -329,6 +329,17 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
 @Composable
 private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
     PlayerChapters(w,p)
+    if (p.followers>0) Card("Streaming") {
+        KV("Followers",p.followers.toString())
+        val org=w.orgs.getOrNull(w.userOrg)
+        if (p.retired && p.followers>=1000 && org!=null && dev.uem.em.mgmt.Roles.can(w,"finance")) {
+            if (org.creators.any { it.playerId==p.id }) Muted("Creating content for your organisation.")
+            else Pill("Hire for content · ${dev.uem.em.core.formatMoney(dev.uem.em.mgmt.Streamers.fee(p))}/month") {
+                if (!dev.uem.em.mgmt.Streamers.sign(w,org,p)) vm.toast="Check the creator limit, existing deals and retirement plans."
+                vm.edit()
+            }
+        }
+    }
     MilestoneCard(vm, w, p)
     var reviews by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(false) }
     Card("Transfer reviews") {
