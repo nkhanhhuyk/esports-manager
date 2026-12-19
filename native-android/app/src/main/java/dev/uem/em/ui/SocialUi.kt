@@ -161,6 +161,10 @@ internal fun TransferRumour(w: World, p: Social.Post) {
 private fun StoryLinks(w: World, p: Social.Post) {
     if (!p.key.startsWith("story-")) return
     if (p.platform == Social.CHIRP) p.title?.let { Text(it,color=Ui.gold,fontSize=13.sp,fontWeight=FontWeight.Bold) }
+    if (p.forecastComp in w.comps.indices) {
+        ForecastTable(w,p.forecastComp,p.teams,p.title == dev.uem.em.mgmt.Expectations.REVIEW)
+        return
+    }
     for (id in p.players) PlayerLink(w,id,color=Ui.accent)
     for ((i,id) in p.teams.withIndex()) {
         val name = w.teams[id].name

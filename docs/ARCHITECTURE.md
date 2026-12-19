@@ -129,3 +129,7 @@ CareerEntry.intakePotential decodes to zero for past admissions. New academy ent
 Player.path is appended and nullable. An absent value on older saves decodes to null. Allocate only for training or a career decision. Preserve prior retirements, history and contract records. The new path stores role changes separately to keep the employment timeline intact. Only explicit one-season breaks recorded by this version can return automatically.
 
 Team.captain and Team.caller append two optional IDs. Old saves default to −1 (automatic). The saved preference never edits a lineup. Match contexts resolve the caller from the actual lineup, including substitutions. Pick calculations are read-only and draw no random numbers.
+
+### League forecasts
+
+News.forecastComp is appended to the serialized News record. The default -1 migrates both older live articles and packed NewsArchive articles without a forecast. Prediction and review articles record opening Elo order in the existing teamIds list. A league edition already underway in an older save has no preview, so its result never generates a retrospective prediction. No new pages or cached copies are needed.

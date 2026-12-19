@@ -43,6 +43,7 @@ object Social {
         val image: Image? = null, val ratings: List<Pair<Int, Double>> = emptyList(), val poll: List<Pair<String, Int>> = emptyList(),
         /** Where it was posted: a forum board, a fan group. */
         val place: String = "",
+        val forecastComp: Int = -1,
     )
 
     /** Tones (for the filter): what the post is. */

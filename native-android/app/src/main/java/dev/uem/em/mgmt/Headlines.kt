@@ -47,16 +47,19 @@ internal object Headlines {
     fun posts(w: World, title: String?, teams: Set<Int>): List<Social.Post> {
         val out = ArrayList<Social.Post>()
         val since = w.day - 10
-        fun publish(id:String, day:Int, heading:String, copy:String, clubs:List<Int>, players:List<Int> = emptyList(), tone:String="news") {
+        fun publish(id:String, day:Int, heading:String, copy:String, clubs:List<Int>, players:List<Int> = emptyList(), tone:String="news", forecastComp:Int=-1) {
             val club = w.teams.getOrNull(clubs.firstOrNull() ?: -1) ?: return
             if (title != null && club.titleId != title || teams.isNotEmpty() && clubs.none { it in teams }) return
             for (network in listOf(Social.AGORA,Social.CHIRP)) {
                 out.add(Social.Post("story-$id",network,day,day*10.0+8,Social.Author("Esports Wire","esportswire","press"),
-                    heading,copy,tone,club.titleId,clubs,players,20,4,IntArray(6),emptyList(),place="Around the league"))
+                    heading,copy,tone,club.titleId,clubs,players,20,4,IntArray(6),emptyList(),place="Around the league",forecastComp=forecastComp))
             }
         }
         for (n in w.news.asReversed()) {
             if (n.day < since) break
+            if (n.forecastComp in w.comps.indices) {
+                publish("forecast-${n.forecastComp}-${n.title}",n.day,n.title,n.body,n.teamIds,forecastComp=n.forecastComp)
+            }
             if (n.title == WEEK) publish("week-${n.day}-${n.teamIds.firstOrNull()}",n.day,n.title,n.body,n.teamIds)
         }
 

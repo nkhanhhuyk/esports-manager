@@ -1503,6 +1503,7 @@ object Progress {
             c.status = 1
             dev.uem.em.mgmt.Supporters.register(w, c)
             c.current = 0
+            dev.uem.em.mgmt.Expectations.preview(w,c)
             Stages.start(w, c, 0, teams)
             settle(w, c, 0)
         }
@@ -1603,6 +1604,7 @@ object Progress {
         for (t in c.teamIds) if (t !in order) order.add(t)
         c.placements = order
         c.status = 2
+        dev.uem.em.mgmt.Expectations.review(w,c)
         order.firstOrNull()?.let { champ ->
             w.teams[champ].trophies.add(Trophy(c.season, c.id, c.name))
             dev.uem.em.mgmt.Milestones.crowned(w, c, champ)

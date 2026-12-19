@@ -819,7 +819,9 @@ class Fixture(
 @Serializable
 class News(val day: Int, val title: String, val body: String, val teamIds: List<Int> = emptyList(),
     // Append-only protobuf field. Decoding old live or archived stories migrates them to ordinary news.
-    val milestonePlayer: Int = -1)
+    val milestonePlayer: Int = -1,
+    // Older live and archived articles have no opening forecast.
+    val forecastComp: Int = -1)
 
 /** Box scores of one series. Not part of the world save: kept in weekly box-score pages. */
 @Serializable
