@@ -177,3 +177,5 @@ Org.budgets and valuations default to empty. Valuations store division IDs and a
 Sponsor.exclusive defaults to false. Existing contracts retain their original rights.
 
 Player.followers defaults to zero. CreatorDeal.playerId defaults to -1, preserving unrelated creator names. A retiree planning a competitive return cannot sign.
+
+Org.identitySeason and reactionDay default to zero, reaction to empty text and reactionPlayer to -1. Existing strategies continue until changed.

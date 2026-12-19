@@ -42,8 +42,8 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF74 | Organisation valuation history | Season-by-season organisation and division values. | Implemented · checks pending |
 | NF75 | Brand partnerships | Equipment, apparel, naming rights and exclusive commercial agreements. | Implemented · checks pending |
 | NF76 | Streaming personalities | Individual audiences and creator careers after retirement. | Implemented · checks pending |
-| NF77 | Fan expectations | Distinct reactions to promotions, expensive signings, selling legends and poor results. | Queued |
-| NF78 | Organisation identity | Youth, domestic talent, global stars or financial sustainability as long-term philosophies. | Queued |
+| NF77 | Fan expectations | Distinct reactions to promotions, expensive signings, selling legends and poor results. | Implemented · checks pending |
+| NF78 | Organisation identity | Youth, domestic talent, global stars or financial sustainability as long-term philosophies. | Implemented · checks pending |
 | NF79 | Club legends | Icons, legends and favoured personnel based on loyalty, appearances, trophies and fan sentiment. | Partial · reputation label |
 | NF80 | Retired handles | Honour legends by retiring their handles within the organisation. | Queued |
 | NF81 | Trophy cabinet | Visual collection with championship lineups, MVPs, finals results and commemorative items. | Partial · championship memories |

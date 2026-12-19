@@ -7,6 +7,28 @@ import dev.uem.em.mgmt.*
 import dev.uem.em.model.*
 
 @Composable
+internal fun IdentityCard(vm: GameVm,w: World,org: Org) {
+    val labels=Identity.choices
+    Card("Organisation identity") {
+        KV("Approach",labels[org.strategy] ?: "Undecided")
+        if (org.reaction.isNotEmpty()) {
+            Muted(dev.uem.em.core.Dates.format(org.reactionDay))
+            Muted(org.reaction)
+            if (org.reactionPlayer>=0) PlayerLink(w,org.reactionPlayer)
+        }
+        if (Roles.can(w,"finance") && org.identitySeason!=w.season) {
+            var choice by rememberSaveable(org.id) { mutableIntStateOf(0) }
+            Select("Philosophy",labels.values.toList(),choice) { choice=it }
+            Muted("Choose once per season. Your direction shapes supporter reactions to results and roster moves, and how delegated staff approach transfers.")
+            Pill("Commit for the season") {
+                Identity.choose(w,org,labels.keys.elementAt(choice))
+                vm.edit()
+            }
+        }
+    }
+}
+
+@Composable
 internal fun BrandOffers(vm: GameVm,w: World,org: Org) {
     var show by rememberSaveable(org.id) { mutableStateOf(false) }
     Pill(if (show) "Close partnerships" else "Exclusive brand partnerships") { show=!show }

@@ -49,6 +49,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
         item { CommercialCard(vm, w, org) }
         // Content creators.
     }) {
+        item { IdentityCard(vm,w,org) }
         item {
             Card("Content creators", right = { Muted("${org.creators.size} of ${Business.maxCreators(org)}", 11) }) {
                 Muted("Creators bring fans, reputation and revenue (ad share, sponsored segments, merchandise) for a monthly fee. Their audiences grow with your results. A bigger venue makes room for more.", 11)

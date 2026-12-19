@@ -532,6 +532,10 @@ class Org(
     var closedSeason: Int = 0,
     var slotTarget: Int = -1,
     var slotBid: Double = 0.0,
+    var identitySeason: Int = 0,
+    var reaction: String = "",
+    var reactionPlayer: Int = -1,
+    var reactionDay: Int = 0,
     val budgets: MutableList<dev.uem.em.mgmt.Budget> = ArrayList(),
     val valuations: MutableList<dev.uem.em.mgmt.Valuation> = ArrayList(),
 )

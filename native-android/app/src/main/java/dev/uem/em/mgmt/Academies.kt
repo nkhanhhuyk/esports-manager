@@ -446,6 +446,7 @@ object Academies {
         Imports.blocks(w, team, p)?.let { return Result(false, it) }
         w.transfers.add(dev.uem.em.model.Transfer(w.day, w.season, p.id, academy.id, team.id, 0.0, "promoted"))
         p.career.add(CareerEntry(w.season, w.day, team.id, "promoted"))
+        Identity.promote(w,team,p)
         p.callUpFrom = -1; p.callUpFor = -1
         return Result(true, "${p.handle} stays with ${team.name} full-time.")
     }
@@ -517,6 +518,7 @@ object Academies {
         p.teamId = team.id
         team.roster.add(p.id)
         p.career.add(CareerEntry(w.season, w.day, team.id, kind))
+        if (kind=="promoted") Identity.promote(w,team,p)
     }
 
     /** Players of an academy ready for the main team in a role (best first). */

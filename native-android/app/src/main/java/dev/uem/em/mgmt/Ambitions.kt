@@ -41,6 +41,7 @@ object Ambitions {
     )
     val STRATEGIES = listOf("win-now", "contender", "development", "moneyball", "brand", "patient")
     val STRATEGY_LABEL = mapOf(
+        "domestic" to "Domestic talent",
         "win-now" to "Win now (spends big on proven players, quick to rebuild)", "contender" to "Contender (steady upgrades)",
         "development" to "Development (young players and the academy)", "moneyball" to "Moneyball (undervalued players, sells high)",
         "brand" to "Brand (star names and reputation)", "patient" to "Patient (keeps a core together)",
