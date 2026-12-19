@@ -20,7 +20,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF70 | International reputation | Separate domestic dominance and international achievement for clubs, players and coaches. | Implemented · checks pending |
 | NF51 | Tactical playbooks | Multiple saved systems with lineups, priorities and compositions. | Implemented · checks pending |
 | NF52 | Draft preparation board | Preferred picks, bans, counters, flex picks and contingencies before a series. | Implemented · checks pending |
-| NF53 | Advanced scrim scheduling | Arrange opponents, dates, practice objectives and experimental lineups. | Queued |
+| NF53 | Advanced scrim scheduling | Arrange opponents, dates, practice objectives and experimental lineups. | Implemented · checks pending |
 | NF54 | Hidden strategies | Develop surprise picks and tactics privately. Public appearances teach opponents to counter them. | Queued |
 | NF55 | Opponent adaptation | AI coaches remember successful opposing strategies and adjust preparation. | Queued |
 | NF56 | Post-match analysis | Explain draft weaknesses, positioning, economy, objectives and individual mistakes. | Queued |

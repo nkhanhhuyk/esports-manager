@@ -190,6 +190,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). Start with NF61–70
 
 - **NF51–52 Save tactical playbooks and prepare draft priorities**. Prepare for Match offers three optional systems per division. Save the regular or experimental starters, plan emphasis, style, veto map and MOBA priorities. Auto-drafting checks counters, first choice, flex and fallback, respecting bans and locks. Live manual drafting remains available. Match-day eligibility takes precedence. PlaybooksTest and both-edition checks pending.
 
+- **NF53 Schedule experimental blocks on the weekly practice calendar**. Training and team scrims let managers book an extra practice block on the next four practice days. Choose a partner, regular lineup or saved system, and a chemistry, draft, style or map focus. A booked reserve trains in place of the starter. If a lineup or map becomes unavailable, the game cancels with news. PracticeTest pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

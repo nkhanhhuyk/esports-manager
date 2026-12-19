@@ -449,6 +449,7 @@ class Team(
     var captain: Int = -1,
     var caller: Int = -1,
     var playbooks: List<dev.uem.em.mgmt.Playbook> = emptyList(),
+    var practice: List<dev.uem.em.mgmt.SessionBooking> = emptyList(),
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */

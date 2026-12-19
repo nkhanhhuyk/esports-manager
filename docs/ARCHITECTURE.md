@@ -149,3 +149,5 @@ NF68 appends Staff.mentorId and Staff.coachingSchool. Older saves default to -1 
 NF69 appends nullable PlayerPath.gameChange, absent on earlier saves. The one move retains prior roles, character, map and weapon proficiency and post-season ladder rating. Season lines retain title IDs.
 
 Team.playbooks and PrepPlan.starters default to empty lists. PrepPlan.board defaults to null. Pre-existing saves use the regular lineup and unmodified automatic draft.
+
+NF53 appends Team.practice with an empty default. Bookings hold immutable lineup and strategy snapshots so updating a saved slot cannot change the booked session.

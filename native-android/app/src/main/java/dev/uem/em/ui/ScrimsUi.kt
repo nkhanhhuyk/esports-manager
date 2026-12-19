@@ -33,6 +33,7 @@ import dev.uem.em.titles.Catalogue
 fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
     val t = Catalogue.get(team.titleId)
     val roster = team.roster.map { w.players[it] }
+    PracticePlanner(vm,w,team)
     if (showTraining) Card("Training") {
         KV("Focus", Development.FOCUS_LABEL[team.focus] ?: team.focus)
         KV("Intensity", "${team.intensity}")
