@@ -216,6 +216,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the
 
 - **NF49 Grow national talent pipelines**. Domestic leagues, international finishes, junior standings and academy investment influence initial youth ability, capped at +2.5 with 20% yearly decay. Nationality selection is unchanged. PipelineTest pending.
 
+- **NF50 Fund dedicated academy facilities**. In Club projects, Youth development shows regional pipelines and individual academy budgets. Each 15,000 allocation buys a level of coaching, training, accommodation or recruitment. Effects cover development, daily recovery, youth intake and regional investment. AcademyPlanTest pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

@@ -21,6 +21,7 @@ import dev.uem.em.model.World
     if (Roles.can(w,"transfers")) ScoutDesk(vm,w,title)
     TrialReports(vm,w,title)
     YouthHonours(w,title)
+    YouthInvestment(vm,w,title,teams)
     GraduateStandings(vm,w,title)
     if (Roles.can(w,"expansion")) DivisionBids(vm,w,org,title)
     if(team!=null && Roles.can(w,"expansion")) AcademyNetwork(vm,w,team)

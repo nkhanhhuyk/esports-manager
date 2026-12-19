@@ -65,7 +65,8 @@ object Development {
         val academy = team != null && team.parentId >= 0
         val facility = team?.let { w.orgs[it.orgId].facilities[if (academy) 2 else 0] } ?: 2
         val director = if (academy) (Staffing.academy(w, team!!.orgId) - 25).coerceAtLeast(0.0) / 400 else 0.0
-        val trainMult = (0.75 + intensity / 200.0) * (0.85 + coachQ / 300 + assist / 600 + posCoach / 500 + facility / 50.0 + director) * (if (team != null) 1.0 else 0.6) * (if (academy) 1.1 else 1.0)
+        val academyBoost = if (academy) team?.academyPlan?.let { .015*it.coaching + .02*it.training } ?: 0.0 else 0.0
+        val trainMult = (0.75 + intensity / 200.0) * (0.85 + coachQ / 300 + assist / 600 + posCoach / 500 + facility / 50.0 + director + academyBoost) * (if (team != null) 1.0 else 0.6) * (if (academy) 1.1 else 1.0)
         // The month's outlook (fourteen factors, see Growth) speeds or slows growth and decline and moves the potential.
         val g = Growth.outlook(w, p, ctx, trainMult).score
         var delta = 0.0

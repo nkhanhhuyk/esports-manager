@@ -169,3 +169,5 @@ PlayerPath.duels defaults to empty. Individual challenges are stored independent
 World.youthCups defaults to empty. Packed squad IDs, series wins and game score matrices do not create senior fixtures, caps or trophies.
 
 World.pipelines defaults to an empty map. Each country and title starts at zero.
+
+Team.academyPlan defaults to null. No earlier budgets are charged. A division keeps its academy funds after ownership changes.

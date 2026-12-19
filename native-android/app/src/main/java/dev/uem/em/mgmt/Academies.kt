@@ -563,7 +563,9 @@ object Academies {
             if (academy.roster.size >= t.teamSize + 4) continue
             val regs = GameData.expand(academy.region).toSet()
             val org = w.orgs[academy.orgId]
-            val n = if (org.facilities.getOrElse(2) { 3 } >= 6) 2 else 1
+            val base = if (org.facilities.getOrElse(2) { 3 } >= 6) 2 else 1
+            val network = academy.academyPlan?.recruitment ?: 0
+            val n = if (network==0) base else minOf(t.teamSize+4-academy.roster.size,base+network)
             val bar = seniorBar(w, academy)
             val pick = byTitle[academy.titleId].orEmpty().filter { it.teamId < 0 && it.ca < bar && GameData.regionOf(it.nat) in regs }.sortedByDescending { it.pa }.take(n)
             for (p in pick) {

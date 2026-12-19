@@ -30,6 +30,41 @@ internal fun GraduateStandings(vm: GameVm,w: World,title: String) {
 }
 
 @Composable
+internal fun YouthInvestment(vm: GameVm,w: World,title: String,teams: List<Team>) {
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    Card("Youth development") {
+        Pill(if (open) "Close" else "Regional pipelines and academy budgets") { open=!open }
+        if (!open) return@Card
+        Muted("Domestic competition, international results and academy investment raise the starting level of local prospects. The effect fades over time.")
+        val rows = w.pipelines.filterKeys { it.startsWith("$title:") }.entries.sortedByDescending { it.value }
+        if (rows.isEmpty()) Muted("First review at season close.")
+        var page by remember(title,rows.size) { mutableIntStateOf(0) }
+        if (page>0) Pill("Previous") { page-- }
+        for ((key,value) in rows.drop(page*6).take(6)) KV(key.substringAfter(":"),"+%.2f ability".format(value))
+        if ((page+1)*6<rows.size) Pill("Next") { page++ }
+        for (academy in teams.filter { it.parentId>=0 }) {
+            TeamLink(w,academy.id)
+            val plan=academy.academyPlan ?: AcademyPlan()
+            KV("Academy budget",formatMoney(plan.funds.toDouble()))
+            Muted("Each upgrade costs 15,000. Coaching and training improve development, accommodation speeds recovery and recruitment expands youth intake. Funding stays with this academy.")
+            if (Roles.can(w,"facilities")) {
+                if (plan.funds < (12-plan.levels().sum())*15000) Pill("Allocate 15,000") {
+                    if (!AcademyPlan.fund(w,academy)) vm.toast="Insufficient funds."
+                    vm.edit()
+                }
+                for ((i,level) in plan.levels().withIndex()) {
+                    KV(AcademyPlan.names[i],"$level / 3")
+                    if (level<3 && plan.funds>=15000) Pill("Upgrade " + AcademyPlan.names[i]) {
+                        AcademyPlan.improve(w,academy,i)
+                        vm.edit()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun YouthHonours(w: World,title: String) {
     var open by rememberSaveable(title) { mutableStateOf(false) }
     Card("Youth championships") {

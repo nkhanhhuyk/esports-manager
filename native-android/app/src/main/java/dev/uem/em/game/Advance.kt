@@ -483,7 +483,10 @@ object Advance {
     private fun daily(w: World) {
         // Performance coaches: faster recovery (up to about +0.8 a day).
         val extra = DoubleArray(w.teams.size)
-        for (team in w.teams) if (team.active && team.staffIds.isNotEmpty()) extra[team.id] = 0.012 * (dev.uem.em.mgmt.Staffing.fitness(w, team) - 30).coerceAtLeast(0.0)
+        for (team in w.teams) if (team.active) {
+            if (team.staffIds.isNotEmpty()) extra[team.id] = 0.012 * (dev.uem.em.mgmt.Staffing.fitness(w, team) - 30).coerceAtLeast(0.0)
+            if (team.parentId>=0) extra[team.id] += (team.academyPlan?.housing ?: 0)*.12
+        }
         for (p in w.players) {
             if (p.retired) continue
             if (p.fatigue > 0) p.fatigue = maxOf(0.0, p.fatigue - (2.5 + p.attrs[Attrs.idxRecovery] / 40 + (if (p.teamId >= 0) extra[p.teamId] else 0.0)))

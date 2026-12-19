@@ -460,6 +460,7 @@ class Team(
     var rotation: List<Int> = emptyList(),
     var affiliate: Int = -1,
     var partnerUntil: Int = 0,
+    var academyPlan: dev.uem.em.mgmt.AcademyPlan? = null,
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */

@@ -36,7 +36,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF47 | Ranked ladder scouting | Season peaks, leaderboard history, character pools and standout games against professionals. | Implemented · checks pending |
 | NF48 | International youth championships | U18 and U21 national competitions, youth rankings and national development programmes. | Implemented · checks pending |
 | NF49 | Regional development | International success, investment and competition affect national talent pipelines. | Implemented · checks pending |
-| NF50 | Academy facilities | Separate budgets, coaching quality, accommodation, training facilities and recruitment networks. | Queued |
+| NF50 | Academy facilities | Separate budgets, coaching quality, accommodation, training facilities and recruitment networks. | Implemented · checks pending |
 | NF72 | Division budgets | Allocate funds by game, academy, scouting department and staff team. | Queued |
 | NF73 | Financial projections | Interactive three-to-five-year projections for salaries, contracts, sponsorships and competition income. | Queued |
 | NF74 | Organisation valuation history | Season-by-season organisation and division values. | Queued |

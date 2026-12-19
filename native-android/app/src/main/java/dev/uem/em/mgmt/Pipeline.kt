@@ -30,7 +30,7 @@ object Pipeline {
             for ((i,id) in cup.order().withIndex()) credit(cup.title,cup.countries[id],.15/(i+1))
         for (team in w.teams) if (team.active && team.parentId>=0) {
             val org=w.orgs.getOrNull(team.orgId) ?: continue
-            credit(team.titleId,country(team),.008*org.facilities.getOrElse(2){0})
+            credit(team.titleId,country(team),.008*org.facilities.getOrElse(2){0} + .005*(team.academyPlan?.levels()?.sum() ?: 0))
         }
         for (key in w.pipelines.keys+merit.keys)
             w.pipelines[key]=((w.pipelines[key] ?: 0.0)*.8+(merit[key] ?: 0.0).coerceAtMost(.65)).coerceAtMost(2.5)
