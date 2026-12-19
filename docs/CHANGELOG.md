@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- **NF59–60 Automate starting rotations and conditional substitutions**. Opt in under Prepare for Match. Bracket games, a 150 Elo advantage and event type can select starters from a saved system. A series-specific lineup overrides rotation. Set one substitution rule per series based on score, rating, prior enemy pick or upcoming map. Existing bench and import checks still apply. RotationTest pending.
+
 - **NF58 Adjust between-game confidence by performance and experience**. On top of existing score momentum, previous-game ratings below 0.70 can depress confidence. Experienced players recover up to 60% of the penalty. Strong winning performances can add a small boost. Deriving this from the previous game keeps undo and resume consistent. ConfidenceTest and comeback checks pending.
 
 - **NF56 Explain losses using retained match evidence**. Both Analysis tabs now include a loss review with player links, unusual draft assignments, economy and objective gaps. MOBA positioning uses the last replay sample before each death. Missing evidence is skipped. These are prompts to investigate, not claims of causation. LossReviewTest pending.

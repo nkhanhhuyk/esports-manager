@@ -453,6 +453,7 @@ class Team(
     var surprisePick: String = "",
     var surpriseStyle: String = "",
     var matchups: List<dev.uem.em.mgmt.MatchupRead> = emptyList(),
+    var rotation: List<Int> = emptyList(),
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */
@@ -1151,7 +1152,8 @@ class DevPlan(val playerId: Int, var stage: String = "", var focus: String = "",
 @Serializable
 class PrepPlan(val fixtureId: Int, val teamId: Int, var emphasis: String = "balanced", var style: String = "", var map: String = "", var by: String = "user",
                var locked: Boolean = false, var lockedDay: Int = 0, var effect: Double = 1.0, var note: String = "",
-               var starters: List<Int> = emptyList(), var board: dev.uem.em.mgmt.DraftBoard? = null)
+               var starters: List<Int> = emptyList(), var board: dev.uem.em.mgmt.DraftBoard? = null,
+               var change: dev.uem.em.mgmt.ChangeRule? = null)
 
 /** A callout of a fictional shooter map: region (A..D, Mid, Attacker Side...), position 0..1000, kind (atk-spawn, def-spawn, site, area). */
 @Serializable

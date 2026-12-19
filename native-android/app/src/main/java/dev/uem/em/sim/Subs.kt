@@ -314,6 +314,7 @@ object Subs {
         "pool" -> "for the champion pool left"
         "back" -> "the starter returns"
         "coach" -> "your call"
+        "planned" -> "planned substitution"
         "stand-in" -> "stand-in"
         "call-up" -> "called up from the academy"
         "promoted" -> "promoted from the academy"

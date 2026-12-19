@@ -61,7 +61,11 @@ object Playbooks {
 
     fun lineup(w: World, f: Fixture, team: Team, regular: List<Int>): List<Int> {
         if (!w.isUserTeam(team.id)) return regular
-        val ids = Prep.planFor(w,f.id,team.id)?.starters.orEmpty()
+        val ids = Prep.planFor(w,f.id,team.id)?.starters.orEmpty().ifEmpty {
+            if (team.rotation.isEmpty()) return regular
+            val slot = Rotation.matching(w,f,team)
+            team.playbooks.firstOrNull { it.slot == slot }?.starters.orEmpty()
+        }
         return if (ids.isNotEmpty() && valid(w,team,w.comps[f.compId],ids)) ids else regular
     }
 }

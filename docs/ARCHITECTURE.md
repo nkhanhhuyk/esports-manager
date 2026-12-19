@@ -153,3 +153,5 @@ Team.playbooks and PrepPlan.starters default to empty lists. PrepPlan.board defa
 NF53 appends Team.practice with an empty default. Bookings hold immutable lineup and strategy snapshots so updating a saved slot cannot change the booked session.
 
 Team.surprisePick and surpriseStyle default to empty. Team.matchups defaults to an empty list. This coaching memory tracks eight recent opponents for 180 days independently of match history.
+
+Team.rotation defaults to empty and PrepPlan.change defaults to null on earlier saves. The existing substitution record tracks which rule ran. No history conversion required.

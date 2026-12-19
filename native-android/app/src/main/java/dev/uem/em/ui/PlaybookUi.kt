@@ -9,6 +9,65 @@ import dev.uem.em.model.*
 import dev.uem.em.sim.Subs
 import dev.uem.em.titles.Catalogue
 
+@Composable
+internal fun RotationCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: PrepPlan?) {
+    val t = Catalogue.get(team.titleId)
+    var open by rememberSaveable(f.id) { mutableStateOf(false) }
+    Card("Rotation and substitutions") {
+        Pill(if (open) "Close" else "Plan changes") { open = !open }
+        if (!open) return@Card
+        if (team.playbooks.isNotEmpty()) {
+            Muted("Starting lineup only · first matching rule wins. Bracket series count as deciders. Weaker means 150 Elo below. A series lineup always takes priority.")
+            val slots = listOf(0) + team.playbooks.map { it.slot }.sorted()
+            val options = slots.map { if (it == 0) "Off" else "Plan $it" }
+            for ((i,label) in Rotation.groups.withIndex()) {
+                Select(label,options,slots.indexOf(team.rotation.getOrNull(i) ?: 0).coerceAtLeast(0)) { index ->
+                    team.rotation = List(4) { if (it == i) slots[index] else team.rotation.getOrNull(it) ?: 0 }
+                    vm.edit()
+                }
+            }
+            val slot = Rotation.matching(w,f,team)
+            if (slot != 0 && plan?.starters.isNullOrEmpty()) team.playbooks.find { it.slot == slot }?.let {
+                Muted("Automatic lineup · plan $slot")
+                PlayerNames(w,it.starters)
+            }
+        } else Muted("Save a playbook to rotate starters by opponent and competition.")
+        if (f.bestOf <= 1) return@Card
+        Muted("One substitution rule for this series. The substitute must be on the match bench. A poor game means a rating below 0.80.")
+        plan?.change?.let { rule ->
+            val target = t.charIndex[rule.target]?.name ?: if (rule.target.isBlank()) "" else t.mapName(rule.target)
+            KV(t.lineupRoles[rule.slot].name,rule.trigger + " " + target)
+            PlayerLink(w,rule.player)
+            Pill("Clear rule") { plan.change=null; vm.edit() }
+        }
+        val triggers = listOf("Behind","Ahead","Poor game") +
+            (if (t.characters.isNotEmpty()) listOf("Enemy pick") else emptyList()) +
+            (if (!t.isMoba && t.maps.isNotEmpty()) listOf("Next map") else emptyList())
+        var trigger by rememberSaveable(f.id) { mutableIntStateOf(0) }
+        var pos by rememberSaveable(f.id) { mutableIntStateOf(0) }
+        Select("Condition",triggers,trigger) { trigger=it }
+        val options = when(triggers[trigger]) {
+            "Enemy pick" -> t.characters.sortedBy { it.name }.map { it.id to it.name }
+            "Next map" -> t.maps.map { it.id to it.name }
+            else -> emptyList()
+        }
+        var target by remember(trigger) { mutableIntStateOf(0) }
+        if (options.isNotEmpty()) SearchSelect("Target",options.map { it.second },target) { target=it }
+        Select("Position",t.lineupRoles.map { it.name },pos) { pos=it }
+        val starters = Playbooks.lineup(w,f,team,team.lineup)
+        val subs = team.roster.filter { it !in starters && Subs.plays(w.players[it],t.lineup[pos]) &&
+            Subs.canPlay(w,w.comps[f.compId],team,w.players[it]) && Subs.importsAllow(w,team,starters,pos,w.players[it]) }
+        if (subs.isEmpty()) Muted("No eligible reserve at this position.")
+        for (id in subs) {
+            PlayerLink(w,id)
+            Pill("Use as substitute") {
+                Prep.edit(w,f.id,team.id)?.change = ChangeRule(triggers[trigger],pos,id,options.getOrNull(target)?.first.orEmpty())
+                vm.edit()
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlaybookCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: PrepPlan?, locked: Boolean) {
@@ -49,6 +108,7 @@ internal fun PlaybookCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: Pr
                 }
                 if (book != null) Pill("Clear slot") {
                     team.playbooks = team.playbooks.filterNot { it.slot == slot+1 }
+                    team.rotation = team.rotation.map { if (it==slot+1) 0 else it }
                     status = ""
                     vm.edit()
                 }

@@ -125,7 +125,16 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     }
 
     private fun aiSub(side: Int, mapId: String) {
-        if (!aiSides[side] || bench[side].isEmpty() || subsMade[side] >= 2) return
+        if (bench[side].isEmpty() || subsMade[side] >= 2) return
+        val rule = prep[side]?.change
+        if (rule != null && w.isUserTeam(teams[side].id)) {
+            if (rule.slot !in lineups[side].indices || pending().any { it.side==side } ||
+                games.any { g -> g.subs.any { it.startsWith("$side|") && it.endsWith("|planned") } }) return
+            if (rule.matches(games.last(),side,wins,lineups[side][rule.slot],mapId))
+                substitute(side,rule.slot,rule.player,"planned")
+            return
+        }
+        if (!aiSides[side]) return
         val team = teams[side]
         // Your own lineup, when you pick it yourself, only changes when you change it.
         if (w.isUserTeam(team.id) && team.manualLineup) return

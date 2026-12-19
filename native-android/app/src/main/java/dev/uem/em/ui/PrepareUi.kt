@@ -141,6 +141,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
             }
         }
         item { PlaybookCard(vm,w,f,team,plan,locked) }
+        if (!locked) item { RotationCard(vm,w,f,team,plan) }
         item {
             Card("Strategy laboratory · sandbox") {
                 Muted("Replays this series many times on the real match engines with each plan (the opponent as your analysts expect it). Nothing here is recorded, paid or applied; results are estimates with an 80% range, not a forecast of the real match.", 10)
