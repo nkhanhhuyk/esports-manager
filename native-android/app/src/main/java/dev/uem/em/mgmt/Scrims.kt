@@ -142,6 +142,7 @@ object Scrims {
                 cs.getOrNull(i)?.let { c -> p.profChar[c] = clamp((p.profChar[c] ?: 30.0) + 0.12, 0.0, 95.0) }
                 if (g.map.isNotEmpty()) p.profMap[g.map] = clamp((p.profMap[g.map] ?: 40.0) + 0.1, 0.0, 95.0)
             }
+            r.plan.booking?.let { Study.rehearse(a,it,g.ca,g.styleA) }
             if (keep) { pa.add(g.ca.joinToString(",")); pb.add(g.cb.joinToString(",")); if (g.map.isNotEmpty()) maps.add(g.map) }
         }
         r.plan.booking?.let { session ->
@@ -195,6 +196,8 @@ object Scrims {
         // A new patch: what worked before is only half known now.
         val it = team.scrimStats.entries.iterator()
         while (it.hasNext()) { val e = it.next(); e.value.g /= 2; e.value.w /= 2; if (e.value.g == 0) it.remove() }
+        team.surprisePick = ""
+        team.surpriseStyle = ""
         team.scrimPatch = n
     }
 

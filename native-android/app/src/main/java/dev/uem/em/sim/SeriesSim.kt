@@ -192,7 +192,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
             Draft.evaluate(t, patch, mine, draft.picks[1 - si].mapNotNull { t.charIndex[it] }, players[si], styleOf(si))
         }
         val ctx = Array(2) { si -> TeamContexts.build(w, teams[si], lineups[si], si, chars[si], s.mapId, pressure, grng,
-            dayForm[si] * (1 + TeamContexts.MOMENTUM * (wins[si] - wins[1 - si]).coerceIn(-2, 2))) }
+            dayForm[si] * (1 + dev.uem.em.mgmt.Study.bonus(teams[si],draft.picks[si],styleOf(si),gi==0) + TeamContexts.MOMENTUM * (wins[si] - wins[1 - si]).coerceIn(-2, 2))) }
         val g: GameRecord
         val winnerSeries: Int
         if (t.isMoba) {
@@ -342,7 +342,7 @@ class VetoSession(val s: LiveSeries) {
         val cur = current() ?: return
         val me = cur.first
         val plan = s.prep[me]
-        val oppBest = if (plan?.emphasis == "counter") s.lineups[1 - me].filter { it >= 0 }.let { opp -> pool.maxByOrNull { m -> opp.sumOf { s.w.players[it].profMap[m] ?: 40.0 } } } else null
+        val oppBest = if (plan?.emphasis == "counter" && plan.map in pool) plan.map else if (plan?.emphasis == "counter") s.lineups[1 - me].filter { it >= 0 }.let { opp -> pool.maxByOrNull { m -> opp.sumOf { s.w.players[it].profMap[m] ?: 40.0 } } } else null
         val pref = pool.associateWith { m ->
             var v = s.lineups[me].filter { it >= 0 }.sumOf { s.w.players[it].profMap[m] ?: 40.0 } + ((m.hashCode() xor s.f.id) % 17)
             // Prepared map: kept (picked early, never banned); counter study: the opponent's best map goes.

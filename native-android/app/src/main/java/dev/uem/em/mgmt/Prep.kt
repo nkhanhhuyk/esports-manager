@@ -73,8 +73,19 @@ object Prep {
         val seen = recentSeries(w)[opp.id]
         val analyst = Economy.staffOf(w, team, "analyst").maxOfOrNull { it.quality } ?: 25.0
         val plan = PrepPlan(f.id, team.id, by = "coach")
+        val previous = Study.previous(w,team,opp.id)
         when {
             fatigue > 45 -> { plan.emphasis = "rest"; plan.note = "lineup tired (fatigue %.0f)".format(fatigue) }
+            previous != null -> {
+                plan.emphasis = "counter"
+                if (t.isMoba && previous.pick in t.charIndex) {
+                    plan.board = DraftBoard(ban=previous.pick)
+                    plan.note = "Previous loss · study " + t.charIndex.getValue(previous.pick).name
+                } else if (!t.isMoba) {
+                    plan.map = previous.map
+                    plan.note = "Previous loss · contest " + t.mapName(previous.map)
+                } else plan.note = "Study the previous loss"
+            }
             seen >= 4 && analyst >= 45 -> { plan.emphasis = "counter"; plan.note = "$seen recent series of ${opp.short} to study" }
             !t.isMoba -> { plan.emphasis = "map"; plan.map = bestMap(w, team) ?: ""; plan.note = "best map" }
             else -> { plan.emphasis = "comfort"; plan.note = "deepen comfort picks" }

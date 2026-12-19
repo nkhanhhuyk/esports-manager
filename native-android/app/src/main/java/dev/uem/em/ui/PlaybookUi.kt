@@ -21,6 +21,15 @@ internal fun PlaybookCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: Pr
     val current = plan?.starters?.ifEmpty { team.lineup } ?: team.lineup
     Card("Tactical playbooks") {
         Muted("Save starters, emphasis, style and draft priorities together. Loading applies to this series only.")
+        if (team.surprisePick.isNotEmpty()) t.charIndex[team.surprisePick]?.let {
+            KV("Private pick",it.name)
+        }
+        if (team.surpriseStyle.isNotEmpty()) KV("Private style",team.surpriseStyle)
+        if (team.surprisePick.isNotEmpty() || team.surpriseStyle.isNotEmpty())
+            Muted("A rehearsed surprise helps in game one. Showing it in competition ends the advantage.")
+        Study.previous(w,team,if (team.id==f.a) f.b else f.a)?.let { read ->
+            KV("Last loss to this opponent",t.charIndex[read.pick]?.name ?: t.mapName(read.map))
+        }
         Pill(if (open) "Close playbooks" else "Show playbooks") { open = !open }
         if (!open) return@Card
         Tabs((1..3).map { "Plan $it" },slot) { slot=it; status="" }

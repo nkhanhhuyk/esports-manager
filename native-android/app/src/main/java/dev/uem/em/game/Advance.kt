@@ -412,6 +412,7 @@ object Advance {
             p.fatigue = clamp(p.fatigue + (4 - p.attrs[Attrs.STAMINA] / 50) * (if (g.duration > 2400) 1.4 else 1.0), 0.0, 100.0)
         }
         // Rounds by map (map library) and team records by map.
+        dev.uem.em.mgmt.Study.remember(w,f,o.record.games)
         dev.uem.em.mgmt.MapPools.record(w, t, o.record.games, teamIds)
         // Character usage this season (tier lists): games, wins, bans; per map for shooters.
         for (g in o.record.games) {

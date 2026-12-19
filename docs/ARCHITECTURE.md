@@ -151,3 +151,5 @@ NF69 appends nullable PlayerPath.gameChange, absent on earlier saves. The one mo
 Team.playbooks and PrepPlan.starters default to empty lists. PrepPlan.board defaults to null. Pre-existing saves use the regular lineup and unmodified automatic draft.
 
 NF53 appends Team.practice with an empty default. Bookings hold immutable lineup and strategy snapshots so updating a saved slot cannot change the booked session.
+
+Team.surprisePick and surpriseStyle default to empty. Team.matchups defaults to an empty list. This coaching memory tracks eight recent opponents for 180 days independently of match history.
