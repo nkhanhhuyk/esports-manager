@@ -109,6 +109,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                 for (pupil in pupils) StaffChip(pupil,vm)
             }
         }
+        if (s.spells.any { it.role in Staffing.COACHING }) item { ReputationCard(vm, w, coach = s.id) }
         item {
             Tiles(listOf(
                 Tile("Ability as ${Staffing.label(s).lowercase()}", "%.0f".format(s.quality), Rate.band(s.quality), Rate.color(s.quality)),

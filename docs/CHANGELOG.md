@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- **NF70 Separate top-league and international reputation**. Club history, player awards and coach profiles show two placement scores, titles and top-two finishes from this career. A player must play and a coach must hold the job at the finish. Reports run off the main thread. No new saved records. Verification pending.
+
 - **NF69 Let eligible free agents move between related esports**. Each winter up to one unsigned 18–26 year old per destination can change games within the same genre. Input skills, ability, commitments and availability gate moves. Old skills and match history are kept. New game proficiency grows through the regular match system. Player career pages and news show moves. Verification pending.
 
 - **NF68 Pass coaching philosophies down championship benches**. At season close, younger assistants and analysts present for a title inherit the head coach’s school and two skill points once. Staff pages link mentors and their students. Original NF61–67 regression run passed 11/11. NF68 checks pending.

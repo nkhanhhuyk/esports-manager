@@ -17,7 +17,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF67 | Dynamic rivalries | Repeated finals, controversial transfers, regional competition and dramatic upsets build rivalries. | Implemented · checks pending |
 | NF68 | Coaching trees | Successful coaches produce future coaches who inherit their philosophy. | Implemented · checks pending |
 | NF69 | Cross-game player transitions | Suitable players switch esports, retaining transferable skills while learning the new game. | Implemented · checks pending |
-| NF70 | International reputation | Separate domestic dominance and international achievement for clubs, players and coaches. | Queued |
+| NF70 | International reputation | Separate domestic dominance and international achievement for clubs, players and coaches. | Implemented · checks pending |
 | NF51 | Tactical playbooks | Multiple saved systems with lineups, priorities and compositions. | Queued |
 | NF52 | Draft preparation board | Preferred picks, bans, counters, flex picks and contingencies before a series. | Queued |
 | NF53 | Advanced scrim scheduling | Arrange opponents, dates, practice objectives and experimental lineups. | Queued |

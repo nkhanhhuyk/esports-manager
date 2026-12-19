@@ -682,6 +682,7 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
     // Every MVP the player won in the save: competition, each stage (Regular Season, Playoffs, Swiss Stage…), finals, play-ins.
     val mvps = remember(p.id, vm.version) { mvpAwards(w, p.id) }
     ChampionshipCard(vm, w, player = p.id)
+    ReputationCard(vm, w, player = p.id)
     Card("MVP awards") {
         if (mvps.isEmpty()) Muted("No MVP awards yet.")
         else Muted(mvps.groupingBy { it.second }.eachCount().entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.key} ×${it.value}" }, 11)
