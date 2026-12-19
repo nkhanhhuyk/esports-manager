@@ -50,10 +50,10 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF82 | Greatest matches | Rank matches by stakes, closeness, comebacks, upsets and historical significance. | Implemented · checks pending |
 | NF83 | Historical comparison | Compare players, teams and lineups from different generations at their peaks. | Implemented · checks pending |
 | NF84 | Alternate-history simulator | Hypothetical matches between historical lineups without changing the save. | Implemented · checks pending |
-| NF85 | Record-breaking tracker | Approaching records in kills, assists, titles, appearances, fees and win streaks. | Queued |
-| NF86 | Generational rankings | Leading players and teams by decade, era, generation and competitive peak. | Queued |
-| NF87 | Esports museum | Unified archive of legendary rosters, major transfers, iconic patches and competitions. | Queued |
-| NF88 | Career challenges | Optional achievements such as winning Worlds with five graduates or reviving a struggling club. | Queued |
+| NF85 | Record-breaking tracker | Approaching records in kills, assists, titles, appearances, fees and win streaks. | Implemented · checks pending |
+| NF86 | Generational rankings | Leading players and teams by decade, era, generation and competitive peak. | Implemented · checks pending |
+| NF87 | Esports museum | Unified archive of legendary rosters, major transfers, iconic patches and competitions. | Implemented · checks pending |
+| NF88 | Career challenges | Optional achievements such as winning Worlds with five graduates or reviving a struggling club. | Implemented · checks pending |
 | NF89 | Manager reputation | By region, game and specialty with effects on offers and negotiations. | Queued |
 | NF90 | Manager Hall of Fame | Compare player-controlled and AI managerial achievements. | Queued |
 | NF91 | LoL champion mastery | Champion-specific mastery and signature picks. | Queued |
