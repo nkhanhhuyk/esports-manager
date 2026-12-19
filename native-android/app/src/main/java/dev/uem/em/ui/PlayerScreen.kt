@@ -724,7 +724,10 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
         for ((tid, v) in lg.byTitle) KV(Catalogue.get(tid).name, "%.1f achievement pts".format(v))
     }
     if (p.teamId >= 0 && w.teams[p.teamId].trophies.isNotEmpty()) Card("${w.teams[p.teamId].name} trophy cabinet") {
-        for (tr in w.teams[p.teamId].trophies.reversed().take(12)) Text("🏆 ${tr.name}", color = Ui.gold, fontSize = 12.sp)
+        for (tr in w.teams[p.teamId].trophies.reversed().take(12)) {
+            if (tr.compId in w.comps.indices) CompLink(w,tr.compId,label="🏆 ${tr.name}",color=Ui.gold,size=12.sp)
+            else Text("🏆 ${tr.name}", color = Ui.gold, fontSize = 12.sp)
+        }
     }
 }
 

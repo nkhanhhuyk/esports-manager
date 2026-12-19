@@ -251,6 +251,8 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                 KV("Titles", "${leagues[0].short} ${champs[leagues[0].id] ?: 0} – ${champs[leagues[1].id] ?: 0} ${leagues[1].short}")
             }
         }
+        if (c.done && !c.defKey.endsWith(":playin") && !c.name.endsWith("(cancelled)") && (c.placements.firstOrNull() ?: -1) in w.teams.indices)
+            item { ChampionshipMemoryCard(vm,w,c) }
         if (c.name.startsWith(dev.uem.em.comp.Season.EWC)) item {
             // Club Championship: every game's Esports World Cup counts for the organisation.
             val table = remember(c.season, vm.version) { dev.uem.em.comp.Season.ewcClubStandings(w, c.season) }
