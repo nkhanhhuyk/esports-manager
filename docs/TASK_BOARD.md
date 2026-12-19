@@ -156,6 +156,8 @@ At 402e5d9, Original passed 92/92 and Arena passed 92/92 (70 + 22 in separate ru
 
 At a5d3968 both editions passed 86/86 each (74 UI, save and management checks plus 12 engine checks), zero skipped. Both link audits reported zero untappable names and zero squeezed labels. Awaiting integration and signing by Claude Code.
 
+- **Choose simulation stops beside Continue**. Sim until… lets a manager select bids, contract warnings, starter injuries, matches and window dates. Spectators can choose window dates and followed matches when enabled. The first selected event pauses a normal run with a reason. Limit 366 days. Existing dates and long runs remain available. SimStopsTest added, verification pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

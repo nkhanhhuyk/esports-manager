@@ -13,6 +13,8 @@ import dev.uem.em.core.Dates
 import dev.uem.em.data.DataSource
 import dev.uem.em.data.GameData
 import dev.uem.em.game.Advance
+import dev.uem.em.game.SimStops
+import dev.uem.em.game.StopEvent
 import dev.uem.em.SimService
 import kotlinx.coroutines.yield
 import kotlinx.coroutines.delay
@@ -699,7 +701,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** Set by the activity: asks once for the notification permission (the run's progress with the screen off). */
     var beforeSim: (() -> Unit)? = null
 
-    private fun runSim(label: String, days: Int?, stopForUser: Boolean = false, autopilot: Boolean = false, endDay: Int? = null, after: (Int, Boolean) -> Unit = { _, _ -> }) {
+    private fun runSim(label: String, days: Int?, stopForUser: Boolean = false, autopilot: Boolean = false, endDay: Int? = null, stops: SimStops? = null, after: (Int, Boolean) -> Unit = { _, _ -> }) {
         val w = world ?: return
         if (sim != null || busy != null || live != null) return
         runCatching { beforeSim?.invoke() }
@@ -714,6 +716,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             saveLock.withLock { }
             if (autopilot) w.autopilot = true
             dev.uem.em.PerfLog.simulating = true; dev.uem.em.PerfLog.detail = w.simDetail
+            var reason: String? = null
             var done = 0; var forUser = false
             val startSeason = w.season
             // Screens redraw about once a second while it runs (not after every day): drawing a full screen of
@@ -722,6 +725,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             try {
                 SimService.update(app, label, 0, days ?: 0)
                 while ((days == null || done < days) && (endDay == null || w.day < endDay) && !cancel.get()) {
+                    stops?.beforeDay()
                     if (stopForUser && done > 0 && Advance.userPlaysOn(w, w.day + 1)) { forUser = true; break }
                     // The phone's temperature sets the pace (threads, rests between days); never the results.
                     Advance.heat = dev.uem.em.Thermal.level(app)
@@ -783,6 +787,10 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                         saveNow(w, silent = !asked, into = runSlot)
                         sim = SimState(label, done, days ?: 0, endDay ?: 0)
                     }
+                    if (stops != null) {
+                        reason = stops.reason()
+                        if (reason != null) break
+                    }
                     yield()
                 }
             } catch (e: Exception) {
@@ -803,8 +811,19 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             sim = null
             touch()
             if (autopilot && w.season != startSeason) toast = if (cancel.get()) "Stopped in season ${w.season}" else "Simulated to ${Dates.format(w.day)}"
+            if (reason != null) toast = reason
+            else if (stops != null && done == days) toast = "One year passed without a selected event"
             after(done, forUser)
         }
+    }
+
+    internal fun simUntil(events: Set<StopEvent>) {
+        val w = world ?: return
+        if (events.isEmpty() || sim != null || busy != null || live != null) return
+        val stops = SimStops(w,events)
+        val due = stops.reason()
+        if (due != null) { toast = due; return }
+        runSim("Waiting for selected events", 366, stops = stops)
     }
 
     fun advance(span: Span) {

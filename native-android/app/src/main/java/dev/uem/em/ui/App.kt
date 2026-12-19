@@ -397,11 +397,13 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
 internal fun SimMenu(vm: GameVm, w: World) {
     var menu by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var years by remember { mutableStateOf<GameVm.Span?>(null) }
+    var pickingStops by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var pickDate by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Simulate further and save", tint = Ui.text) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Ui.card2) {
                     Text("SIMULATE", color = Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                    DropdownMenuItem(text = { Text("Sim until…") }, enabled = vm.sim == null, onClick = { menu = false; pickingStops = true })
                     for ((label, span) in listOf("1 day" to GameVm.Span.DAY, "1 week" to GameVm.Span.WEEK, "1 month" to GameVm.Span.MONTH, "To World Championships" to GameVm.Span.WORLDS, "To end of season" to GameVm.Span.SEASON_END)) {
                         DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; vm.advance(span) })
                     }
@@ -416,6 +418,10 @@ internal fun SimMenu(vm: GameVm, w: World) {
                 }
             }
     years?.let { span -> YearsDialog(vm, w, span) { years = null } }
+    if (pickingStops) StopPicker(w.userOrg >= 0, w.userOrg >= 0 || (w.stopForFollowed && w.followed.isNotEmpty()), { pickingStops = false }) {
+        pickingStops = false
+        vm.simUntil(it)
+    }
     if (pickDate) SimDateDialog(vm, w) { pickDate = false }
 }
 

@@ -1,0 +1,41 @@
+package dev.uem.em
+
+import dev.uem.em.core.Dates
+import dev.uem.em.game.*
+import dev.uem.em.model.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class SimStopsTest {
+    @Test fun watchUserEventsAndRealWindows() {
+        val w=World("test","Test",Dates.day(2028,5,24),2028,listOf("lol"))
+        w.userOrg=0
+        w.orgs.add(Org(0,"A","A","KR","KR",teams=mutableListOf(0)))
+        w.teams.add(Team(0,0,"lol","A","A","KR"))
+        w.teams.add(Team(1,1,"lol","B","B","KR"))
+        val p=Player(0,"A","B","13",0,"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3))
+        w.players.add(p)
+        w.teams[0].lineup.add(0)
+        val watch=SimStops(w,StopEvent.entries.toSet())
+        watch.beforeDay()
+        w.day++
+        assertEquals("Transfer window open",watch.reason())
+        assertNull(watch.reason())
+        p.injuryUntil=w.day+5
+        w.teams[0].lineup.clear()
+        assertTrue(watch.reason()!!.contains("injured"))
+        watch.beforeDay()
+        w.offers.add(Offer(1,w.day,0,1,0,"bid",50.0,0.0,1))
+        assertTrue(watch.reason()!!.contains("Transfer update"))
+        val next=SimStops(w,setOf(StopEvent.BID,StopEvent.CLOSE))
+        assertNull(next.reason())
+        w.day=Dates.day(2028,6,20)
+        assertEquals("Transfer deadline today",next.reason())
+        w.firstSeason=w.season
+        assertNull(next.reason())
+        w.teams[0].lineup.add(0)
+        p.contractEnd=2028
+        w.day=Dates.day(2028,11,1)
+        assertTrue(SimStops(w,setOf(StopEvent.CONTRACT)).reason()!!.contains("contract"))
+    }
+}
