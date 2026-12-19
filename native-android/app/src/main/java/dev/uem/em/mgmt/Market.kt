@@ -238,6 +238,7 @@ object Market {
                      terms: Clauses.Terms = if (w.isUserTeam(team.id)) Clauses.Terms.usual(salary) else Clauses.ai(w, p, team, salary, years)) {
         if (p.teamId != team.id) {
             val fromTeam = p.teamId
+            Graduates.pay(w,p,team,w.teams.getOrNull(fromTeam),fee)
             if (p.teamId >= 0) leave(w, p, "transferred")
             p.teamId = team.id
             dev.uem.em.mgmt.Imports.onJoin(w, p, team)
@@ -263,6 +264,7 @@ object Market {
     internal fun transfer(w: World, p: Player, buyer: Team, fee: Double, salary: Double, years: Int, terms: Clauses.Terms? = null, viaClause: Boolean = false, packageId: Int = 0) {
         val seller = w.teams.getOrNull(p.teamId)
         for (offer in w.offers) if (offer.playerId == p.id && BidRace.active(offer)) offer.status = "withdrawn"
+        Graduates.pay(w,p,buyer,seller,fee)
         if (seller != null) {
             Deals.playerMove(w,seller,buyer,viaClause,p.id in seller.lineup)
             Economy.ledger(w, w.orgs[seller.orgId], "transfer-in", fee, "Sold ${p.handle} to ${buyer.name}")

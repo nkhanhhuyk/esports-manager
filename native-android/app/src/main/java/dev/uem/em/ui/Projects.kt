@@ -19,6 +19,7 @@ import dev.uem.em.model.World
         hosts to targets
     } ?: return
     TrialReports(vm,w,title)
+    GraduateStandings(vm,w,title)
     if (Roles.can(w,"expansion")) DivisionBids(vm,w,org,title)
     if(team!=null && Roles.can(w,"expansion")) AcademyNetwork(vm,w,team)
     if(team!=null) Card("International bootcamp") {

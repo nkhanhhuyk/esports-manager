@@ -7,6 +7,29 @@ import dev.uem.em.mgmt.*
 import dev.uem.em.model.*
 
 @Composable
+internal fun GraduateStandings(vm: GameVm,w: World,title: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Card("Academy graduation rankings") {
+        Pill(if (open) "Close rankings" else "Show rankings") { open=!open }
+        if (!open) return@Card
+        val years = (w.season downTo (if (w.firstSeason>0) w.firstSeason else w.season)).toList()
+        var index by remember(title,w.season) { mutableIntStateOf(0) }
+        SearchSelect("Year",years.map { it.toString() },index) { index=it }
+        Muted("Last academy before a senior debut in this career. Earn 10 per active graduate, one per game, one per win and three per MVP. Current club ownership applies.")
+        val rows=report(vm,w,"graduate-$title-$index") { Graduates.ranking(w,title,years[index]) } ?: return@Card
+        if (rows.isEmpty()) Muted("No recorded graduates with senior appearances.")
+        var page by remember(rows) { mutableIntStateOf(0) }
+        if (page>0) Pill("Previous") { page-- }
+        for ((i,row) in rows.withIndex().drop(page*6).take(6)) {
+            OrgLink(w,row.org)
+            Muted("#${i+1} · ${row.points} points · ${row.games} games · ${row.wins} wins · ${row.mvps} MVPs")
+            PlayerNames(w,row.players)
+        }
+        if ((page+1)*6<rows.size) Pill("Next") { page++ }
+    }
+}
+
+@Composable
 internal fun TrialReports(vm: GameVm,w: World,title: String) {
     val t = dev.uem.em.titles.Catalogue.get(title)
     var opened by rememberSaveable(title) { mutableStateOf(false) }

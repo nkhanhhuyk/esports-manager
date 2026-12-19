@@ -29,8 +29,8 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF60 | Tactical substitutions | Plan substitutions by score, opponent composition, map or player performance. | Implemented · checks pending |
 | NF41 | Affiliated clubs | Professional organisations partner with independent amateur and lower-tier teams. | Implemented · checks pending |
 | NF42 | Youth scouting tournaments | Regional and international events where scouts identify unsigned prospects. | Implemented · checks pending |
-| NF43 | Development compensation | Payments to amateur clubs when former players turn professional or complete major transfers. | Queued |
-| NF44 | Academy graduation rankings | Annual rankings of organisations producing successful professionals. | Queued |
+| NF43 | Development compensation | Payments to amateur clubs when former players turn professional or complete major transfers. | Implemented · checks pending |
+| NF44 | Academy graduation rankings | Annual rankings of organisations producing successful professionals. | Implemented · checks pending |
 | NF45 | Amateur superstars | Unsigned stars attract followers, sponsorships and competing professional offers. | Queued |
 | NF46 | Scouting assignments | Send scouts to countries, leagues, tournaments or positions with budgets and deadlines. | Queued |
 | NF47 | Ranked ladder scouting | Season peaks, leaderboard history, character pools and standout games against professionals. | Queued |
