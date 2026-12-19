@@ -192,7 +192,8 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
             Draft.evaluate(t, patch, mine, draft.picks[1 - si].mapNotNull { t.charIndex[it] }, players[si], styleOf(si))
         }
         val ctx = Array(2) { si -> TeamContexts.build(w, teams[si], lineups[si], si, chars[si], s.mapId, pressure, grng,
-            dayForm[si] * (1 + dev.uem.em.mgmt.Study.bonus(teams[si],draft.picks[si],styleOf(si),gi==0) + TeamContexts.MOMENTUM * (wins[si] - wins[1 - si]).coerceIn(-2, 2))) }
+            dayForm[si] * (1 + dev.uem.em.mgmt.Study.bonus(teams[si],draft.picks[si],styleOf(si),gi==0) +
+                Confidence.adjustment(si,players[si],games.lastOrNull(),w.season) + TeamContexts.MOMENTUM * (wins[si] - wins[1 - si]).coerceIn(-2, 2))) }
         val g: GameRecord
         val winnerSeries: Int
         if (t.isMoba) {

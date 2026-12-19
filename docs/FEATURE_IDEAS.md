@@ -24,7 +24,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF54 | Hidden strategies | Develop surprise picks and tactics privately. Public appearances teach opponents to counter them. | Implemented · checks pending |
 | NF55 | Opponent adaptation | AI coaches remember successful opposing strategies and adjust preparation. | Implemented · checks pending |
 | NF56 | Post-match analysis | Explain draft weaknesses, positioning, economy, objectives and individual mistakes. | Implemented · checks pending |
-| NF58 | Match momentum | Between-game confidence responds to mistakes and wins, with faster recovery for experienced players. | Queued |
+| NF58 | Match momentum | Between-game confidence responds to mistakes and wins, with faster recovery for experienced players. | Implemented · checks pending |
 | NF59 | Starting lineup rotation | Different lineups for weaker opponents, domestic matches, international events and decisive series. | Queued |
 | NF60 | Tactical substitutions | Plan substitutions by score, opponent composition, map or player performance. | Queued |
 | NF41 | Affiliated clubs | Professional organisations partner with independent amateur and lower-tier teams. | Queued |
