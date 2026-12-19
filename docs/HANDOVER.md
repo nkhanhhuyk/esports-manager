@@ -7,6 +7,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. World features pushed 
 
 ## 1. Changes in both editions
 
+- **NF49 Grow national talent pipelines**. Domestic leagues, international finishes, junior standings and academy investment influence initial youth ability, capped at +2.5 with 20% yearly decay. Nationality selection is unchanged. PipelineTest pending.
+
 - **NF48 Run junior national championships**. In July up to eight complete national squads per age group play a best-of-three round robin. Selection uses primary nationality and role strength. U18 and U21 events use a separate ratings model. Camps raise game familiarity. Club projects shows standings, results and squads. YouthNationsTest pending.
 
 - **NF47 Show ranked peaks and professional challenges**. The player ladder card reads retained historical server ranks in the background and shows the current character pool. Top unsigned players play separate weekly individual challenges against professionals on the same server and role. Wins over opponents 100 points higher draw scouting attention. LadderScoutTest pending.

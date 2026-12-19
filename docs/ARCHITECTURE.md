@@ -167,3 +167,5 @@ World.missions defaults to empty. Completed findings remain accessible with the 
 PlayerPath.duels defaults to empty. Individual challenges are stored independently of weekly ladder aggregates. No head-to-head claims are derived from rank.
 
 World.youthCups defaults to empty. Packed squad IDs, series wins and game score matrices do not create senior fixtures, caps or trophies.
+
+World.pipelines defaults to an empty map. Each country and title starts at zero.

@@ -230,7 +230,7 @@ object Career {
                 val country = GameData.pickNationality(rng, regs, t.isMoba, pop)
                 val interest = Audience.index(w,id,country)
                 PlayerGen.generate(ctx, id, null, country, rng.int(15, 17),
-                    clamp(rng.normal(47.0 + (interest - 1) * 6, 6.0), 30.0, 66.0), rng.normal(4.0 + academy * 0.5, 3.0))
+                    clamp(rng.normal(47.0 + (interest - 1) * 6 + Pipeline.boost(w,id,country), 6.0), 30.0, 66.0), rng.normal(4.0 + academy * 0.5, 3.0))
             }
             all.addAll(made)
         }
