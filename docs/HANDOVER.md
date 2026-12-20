@@ -138,7 +138,7 @@ The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm
 
 ## 2. Checks and release
 
-At cc6c6b4 Original passed 8/8 focused checks and Arena passed 158/158 with zero skips and a clean link audit. Expanded checks for loaded search and transfer results are in progress.
+Through 55407a2 (app cc6c6b4), both editions passed 20/20 engine checks and 4/4 integration checks. Arena passed 158/158 selected checks and both expanded UI tests. Original passed 157/158 and the expanded screenshot test. Its link audit stopped twice with Compose layout errors. Verify the queued test dispatcher, then run the full Original suite. No APK or device test. See the [session report](SESSIONS/2026-12-20-codex.md).
 
 Both Original and Arena passed 94/94 selected tests each at 49c8ff6 (82 UI, management and save checks plus 12 engine checks). No skips. Both link audits found zero untappable names and zero squeezed labels. Full unfiltered suite, device, emulator and APK builds not run for this batch. See the [session report](SESSIONS/2026-12-19-codex.md#simulation-stops-and-stories).
 

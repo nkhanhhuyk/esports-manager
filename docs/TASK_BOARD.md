@@ -174,7 +174,7 @@ Done in both editions. Both Original and Arena passed 94/94 selected tests each 
 
 Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 and NF71 remain excluded. See the [feature list](FEATURE_IDEAS.md) and [20 Dec checks](SESSIONS/2026-12-20-codex.md) for scope and limitations.
 
-At cc6c6b4 Original passed 8/8 focused checks and Arena passed 158/158 with zero skips and a clean link audit. Expanded checks for loaded search and transfer results are in progress.
+Through 55407a2 (app cc6c6b4), both editions passed 20/20 engine checks and 4/4 integration checks. Arena passed 158/158 selected checks and both expanded UI tests. Original passed 157/158 and the expanded screenshot test. Its link audit stopped twice with Compose layout errors. Verify the queued test dispatcher, then run the full Original suite. No APK or device test. See the [session report](SESSIONS/2026-12-20-codex.md).
 
 - **NF61 Track national audiences alongside global popularity**. Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment. AudienceTest added, verification pending.
 

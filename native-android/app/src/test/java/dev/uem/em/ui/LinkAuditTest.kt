@@ -36,7 +36,11 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h1400dp-port-xxhdpi")
 class LinkAuditTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // Queue report continuations on the test clock so they cannot interrupt row layout.
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(
+        effectContext = kotlinx.coroutines.test.StandardTestDispatcher()
+    )
 
     private fun names(w: World): Map<String, String> {
         val m = HashMap<String, String>()
