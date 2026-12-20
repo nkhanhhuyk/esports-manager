@@ -431,7 +431,7 @@ internal fun SimBanner(vm: GameVm, w: World, s: SimState) {
     Column(Modifier.fillMaxWidth().background(Ui.card2).padding(horizontal = 12.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(s.label, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(Dates.format(w.day) + if (s.total > 0) " · ${s.done}/${s.total} days" else " · ${s.done} days", color = Ui.muted, fontSize = 11.sp, maxLines = 1)
+            Text((if (s.eta.isEmpty()) "" else "${s.eta} left · ")+Dates.format(w.day) + if (s.total > 0) " · ${s.done}/${s.total} days" else " · ${s.done} days", color = Ui.muted, fontSize = 11.sp, maxLines = 1)
         }
         Spacer(Modifier.height(4.dp))
         // A still bar (an endless animated one redraws the screen every frame): the run's progress, or the season's

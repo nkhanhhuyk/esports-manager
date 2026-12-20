@@ -17,7 +17,7 @@ import dev.uem.em.game.StopEvent
 internal fun StopPicker(manager: Boolean, matches: Boolean, close: () -> Unit, start: (Set<StopEvent>) -> Unit) {
     val options = StopEvent.entries.filter { when (it) {
         StopEvent.OPEN, StopEvent.CLOSE -> true
-        StopEvent.MATCH -> matches
+        StopEvent.MATCH, StopEvent.MAJOR -> matches
         else -> manager
     } }
     var chosen by rememberSaveable(manager,matches) { mutableStateOf(options.filter {

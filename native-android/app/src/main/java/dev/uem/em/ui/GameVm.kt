@@ -98,7 +98,7 @@ sealed class Screen {
 class Busy(val label: String, val done: Int, val total: Int)
 
 /** A simulation running while the screens stay usable: what it is doing, days done and planned (0: until stopped). */
-class SimState(val label: String, val done: Int, val total: Int, val until: Int = 0, val heat: Int = 0)
+class SimState(val label: String, val done: Int, val total: Int, val until: Int = 0, val heat: Int = 0, val eta:String = "")
 
 /**
  * App state: the world (mutated only by the simulation thread while busy), a version counter the
@@ -724,6 +724,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             var refreshed = System.nanoTime()
             try {
                 SimService.update(app, label, 0, days ?: 0)
+                if (stops!=null) withContext(Dispatchers.Default) { stops.prepare() }
+                val startedAt=System.nanoTime()
                 while ((days == null || done < days) && (endDay == null || w.day < endDay) && !cancel.get()) {
                     stops?.beforeDay()
                     if (stopForUser && done > 0 && Advance.userPlaysOn(w, w.day + 1)) { forUser = true; break }
@@ -766,10 +768,11 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     withContext(Dispatchers.Default) { dev.uem.em.game.Caches.relieve(w) }
                     done++
                     unsaved = true
-                    sim = SimState(label, done, days ?: 0, endDay ?: 0, Advance.heat)
                     val now = System.nanoTime()
+                    val eta=if (stops==null && !stopForUser) dev.uem.em.game.remainingTime(now-startedAt,done,days ?: 0) else ""
+                    sim = SimState(label, done, days ?: 0, endDay ?: 0, Advance.heat,eta)
                     if (now - refreshed >= REFRESH_NS || w.season != season || heavy != null) { refreshed = now; touch() }
-                    SimService.update(app, "$label · ${Dates.format(w.day)}", done, days ?: 0)
+                    SimService.update(app, "$label · ${Dates.format(w.day)}"+(if (eta.isEmpty()) "" else " · $eta left"), done, days ?: 0)
                     // A rest after the day (Auto once the phone warms up, Cool always): the processor idles and the
                     // screens stay responsive.
                     val workMs = (System.nanoTime() - dayStart) / 1_000_000
