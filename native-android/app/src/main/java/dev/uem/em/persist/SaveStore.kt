@@ -204,7 +204,14 @@ class SaveStore(private val root: File) {
             throw java.io.IOException("Not enough memory to save right now; your previous save is unchanged. Close other apps and save again.")
         }
         val target = file(slot)
-        if (target.exists()) move(target, File(root, "$slot.bak"))
+        if (target.exists()) {
+            // The new save is closed and durable before rotating the three previous generations.
+            for (i in 2 downTo 1) {
+                val old=backup(slot,i)
+                if (old.exists()) move(old,backup(slot,i+1))
+            }
+            move(target,backup(slot,1))
+        }
         move(tmp, target)
         writeMeta(slot, w, label ?: readMeta(slot)?.get("label") ?: slot)
     }
@@ -249,7 +256,7 @@ class SaveStore(private val root: File) {
     fun freeSlot(label: String): String {
         val base = label.replace(Regex("[^A-Za-z0-9_-]"), "_").take(40).ifBlank { "save" }
         var slot = base; var k = 2
-        while (file(slot).exists() || metaFile(slot).exists()) slot = "${base}_${k++}"
+        while (file(slot).exists() || metaFile(slot).exists() || history(slot).isNotEmpty() || File(root,"$slot.tmp").exists()) slot = "${base}_${k++}"
         return slot
     }
 
@@ -276,7 +283,24 @@ class SaveStore(private val root: File) {
         metaFile(slot).writeText(kotlinx.serialization.json.JsonObject(m.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) }).toString())
     }
 
-    fun load(slot: String): World {
+    private fun backup(slot:String,generation:Int):File {
+        require(generation in 1..3)
+        return File(root,if (generation==1) "$slot.bak" else "$slot.bak$generation")
+    }
+    fun history(slot:String):List<Pair<Int,Long>> = (1..3).mapNotNull { i ->
+        backup(slot,i).takeIf { it.isFile }?.let { i to it.lastModified() }
+    }
+
+    /** Called instead of loading a slot. The source stays intact and does not become the autosave target. */
+    fun recoverCopy(slot:String,generation:Int):Pair<String,World> {
+        val w=open(slot,generation)
+        val label=(readMeta(slot)?.get("label") ?: slot)+" recovered "+w.day
+        return saveAs(label,w) to w
+    }
+
+    fun load(slot: String): World = open(slot,0)
+
+    private fun open(slot:String,generation:Int):World {
         // The save; else a save that was completely written but not yet moved into place (a crash between the two
         // renames); else the backup (the save before). Each is checked whole (gzip CRC, decoding) before use.
         val failed = ArrayList<String>()
@@ -285,7 +309,10 @@ class SaveStore(private val root: File) {
         // The previous world's unpacked event details are dropped before the next world is read.
         dev.uem.em.model.CompPacking.clear()
         dev.uem.em.model.NewsArchive.clear(); dev.uem.em.model.SoloArchive.clear(); dev.uem.em.model.SquadArchive.clear()
-        for ((name, f) in listOf("save" to file(slot), "unfinished save" to File(root, "$slot.tmp"), "backup" to File(root, "$slot.bak"))) {
+        val candidates=if (generation!=0) listOf("backup $generation" to backup(slot,generation))
+            else listOf("save" to file(slot), "unfinished save" to File(root, "$slot.tmp"),
+                "backup" to backup(slot,1),"backup 2" to backup(slot,2),"backup 3" to backup(slot,3))
+        for ((name, f) in candidates) {
             if (!f.exists()) continue
             try { sf = read(f); source = name; break } catch (e: Throwable) { failed.add("$name (${f.name}): ${e.message ?: e.javaClass.simpleName}") }
         }
@@ -298,7 +325,7 @@ class SaveStore(private val root: File) {
         BoxStore.restore(sf.records)
         val problems = runCatching { dev.uem.em.comp.Invariants.world(w).violations.toList() }.getOrElse { listOf("integrity check failed: ${it.message}") }
         lastLoad = LoadReport(slot, source, failed, problems)
-        if (source != "save") w.inbox.add(dev.uem.em.model.Message(w.day, "Save files", "Save recovered",
+        if (generation==0 && source != "save") w.inbox.add(dev.uem.em.model.Message(w.day, "Save files", "Save recovered",
             "The latest save of this career could not be read (${failed.joinToString("; ").ifEmpty { "missing" }}). The game opened the $source instead (${dev.uem.em.core.Dates.format(w.day)}). Nothing was reset; save again to replace the damaged file."))
         return w
     }
@@ -342,8 +369,9 @@ class SaveStore(private val root: File) {
     }
 
     /** Every save, including one whose latest file is missing but whose backup survives (it opens from the backup). */
-    fun list(): List<Meta> = root.listFiles { f -> f.name.endsWith(".uem") || (f.name.endsWith(".bak") && !File(root, f.name.removeSuffix(".bak") + ".uem").exists()) }.orEmpty().mapNotNull { f ->
-        val slot = f.name.removeSuffix(".uem").removeSuffix(".bak")
+    fun list(): List<Meta> = root.listFiles { f -> f.extension in setOf("uem","bak","bak2","bak3") }
+        .orEmpty().map { it.nameWithoutExtension }.distinct().mapNotNull { slot ->
+        val f=file(slot).takeIf { it.exists() } ?: (1..3).map { backup(slot,it) }.firstOrNull { it.exists() } ?: return@mapNotNull null
         val m = readMeta(slot)
         Meta(slot, m?.get("label") ?: slot, m?.get("day")?.toIntOrNull() ?: 0, m?.get("season")?.toIntOrNull() ?: 0, f.lastModified(), f.length(), m?.get("career") ?: "", m?.get("club") ?: "", m?.get("pages") ?: "")
     }.sortedByDescending { it.modified }
@@ -476,7 +504,7 @@ class SaveStore(private val root: File) {
             val base = name.replace(Regex("[^A-Za-z0-9_-]"), "_")
             var slot = base
             var k = 2
-            while (file(slot).exists() || metaFile(slot).exists()) slot = "${base}_${k++}"
+            while (file(slot).exists() || metaFile(slot).exists() || history(slot).isNotEmpty() || File(root,"$slot.tmp").exists()) slot = "${base}_${k++}"
             h.name = name
             val key = newPagesKey(slot, h)
             val dir = pagesDir(key).also { pagesMade = it }
@@ -513,7 +541,7 @@ class SaveStore(private val root: File) {
     fun delete(slot: String) {
         val key = readMeta(slot)?.get("pages")
         file(slot).delete()
-        File(root, "$slot.bak").delete()
+        for (i in 1..3) backup(slot,i).delete()
         File(root, "$slot.tmp").delete()
         metaFile(slot).delete()
         val inUse = list().map { it.pagesKey.ifBlank { it.slot } }.toSet()

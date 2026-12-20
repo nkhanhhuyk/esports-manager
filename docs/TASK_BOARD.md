@@ -254,6 +254,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the
 
 - **NF115–116 Watch record streaks and important fixtures and estimate run times**. Sim until can stop on a new club series win record from three wins, or before a bracket or international match. Fixed-duration runs estimate time remaining after three days in the app and notification. Event and endless runs have no predictable finish.
 
+- **NF117 Keep three previous saves and recover a separate copy**. Title screen → Backups lists earlier save times and the last integrity report. Existing CRC and world checks still apply. Automatic recovery tries older copies if needed. Manual recovery uses a fresh slot and the available weekly box-score pages, which still follow the career retention policy. Allow disk space for two more saves.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

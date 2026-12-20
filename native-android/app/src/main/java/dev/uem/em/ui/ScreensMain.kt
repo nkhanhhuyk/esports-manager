@@ -201,6 +201,7 @@ fun StartScreen(vm: GameVm) {
             var renaming by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             var deleting by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             val open = s.slot == vm.slot && vm.world != null
+            var recovery by remember(s.slot) { mutableStateOf(false) }
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp).background(if (open) Ui.accentSoft else Ui.card2, CircleShape), contentAlignment = Alignment.Center) {
@@ -220,7 +221,22 @@ fun StartScreen(vm: GameVm) {
                 }
                 Row {
                     TextButton(onClick = { renaming = true }) { Text("Rename", color = Ui.muted) }
+                    TextButton(onClick = { recovery=!recovery }) { Text("Backups",color=Ui.accent) }
                     TextButton(onClick = { deleting = true }) { Text("Delete", color = Ui.loss) }
+                }
+                if (recovery) {
+                    val backups=remember(s.slot,s.modified) { vm.store.history(s.slot) }
+                    Muted("Up to three previous saves. Recovery creates a separate career using available box scores. Save current changes first.")
+                    if (backups.isEmpty()) Muted("No previous saves yet.")
+                    for ((generation,modified) in backups) {
+                        val stamp=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(Date(modified))
+                        TextButton(enabled=vm.busy==null && vm.sim==null && !vm.unsaved,
+                            onClick={ vm.load(s.slot,generation) }) { Text("Recover copy · $stamp", color=Ui.accent) }
+                    }
+                    vm.store.lastLoad?.takeIf { it.slot==s.slot }?.let { last ->
+                        Muted("Last load · "+last.source+" · "+last.problems.size+" integrity warnings")
+                        for (problem in last.problems) LinkedText(problem)
+                    }
                 }
             }
             if (renaming) {

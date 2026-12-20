@@ -563,9 +563,9 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         save(silent = true)
     }
 
-    fun load(slotName: String) {
+    fun load(slotName: String, generation:Int=0) {
         if (busy != null) return
-        if (afterSimStops { load(slotName) }) return
+        if (afterSimStops { load(slotName,generation) }) return
         live = null
         busy = Busy("Loading…", 0, 0)
         // The career open now is let go first: a long career is hundreds of megabytes, and holding it while the other
@@ -577,15 +577,18 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             try {
+                var destination=slotName
                 val w = withContext(Dispatchers.IO) {
-                    store.load(slotName).also { lw ->
+                    val loaded=if (generation==0) store.load(slotName) else
+                        store.recoverCopy(slotName,generation).also { destination=it.first }.second
+                    loaded.also { lw ->
                         // Saves from the first native version: add staff, sponsors, salaries and a board.
                         Catalogue.applyCustom(lw)
                         dev.uem.em.mgmt.Economy.ensureSetup(lw, src)
                         if (lw.userOrg >= 0 && lw.board == null) dev.uem.em.mgmt.Career.setupBoard(lw)
                     }
                 }
-                slot = slotName
+                slot = destination
                 world = w
                 dev.uem.em.game.Caches.open = java.lang.ref.WeakReference(w)
                 lastAutosaveDay = w.day
@@ -594,7 +597,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 tab(if (w.userOrg >= 0 || w.spectator) Screen.Home else Screen.PickOrg)
                 rememberSession()
                 // The latest file was damaged or missing: say which copy opened (the inbox has the details).
-                store.lastLoad?.takeIf { it.slot == slotName && it.recovered }?.let { r -> unsaved = true; toast = "The latest save could not be read: opened the ${r.source}. Save to replace the damaged file." }
+                if (generation>0) toast="Opened backup $generation in a separate career. The original is unchanged."
+                else store.lastLoad?.takeIf { it.slot == slotName && it.recovered }?.let { r -> unsaved = true; toast = "The latest save could not be read: opened the ${r.source}. Save to replace the damaged file." }
             } catch (e: Exception) {
                 toast = "Could not load: ${e.message}"
             } finally {
