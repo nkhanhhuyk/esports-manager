@@ -21,6 +21,10 @@ internal fun MatchCallsCard(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?
             Muted("Regional opening · "+dev.uem.em.sim.River.identity(team.region,w.season)+" · changes every two seasons")
             Muted("Funnelling shifts income toward jungle. Double support drafts a support mid alongside roam. The draft board comes first.")
         }
+        if (team.titleId=="dota2") {
+            Muted("Captain leadership affects draft reads. Flex favours heroes with several role fits. Farm calls divide shared waves. Keep gold reserves buyback after minute 25 when available.")
+            Muted("Smoke hides a Roshan approach from distant vision until contact. Waiting for Aegis still allows a push with a two-player advantage.")
+        }
         if (team.titleId=="hok") {
             val mode=dev.uem.em.comp.Fearless.played(Catalogue.get(team.titleId),w.comps[f.compId])
             Muted("Pick restrictions · $mode. Under restrictions, games after the opener give 50% more hero mastery growth.")

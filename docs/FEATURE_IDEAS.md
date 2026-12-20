@@ -66,10 +66,10 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF98 | HoK pressure | Rotation routes and coordinated lane pressure. | Implemented · checks pending |
 | NF99 | Wild Rift rotations | Early rotations and coordinated objective preparation. | Implemented · checks pending |
 | NF100 | Wild Rift compositions | Short-game and late-game specialists. | Implemented · checks pending |
-| NF101 | Dota 2 drafting | Captain-led draft and hero flexibility. | Queued |
-| NF102 | Dota 2 farm priority | Manage farm across positions one to five. | Queued |
-| NF103 | Dota 2 items | Build preferences, counter-itemisation and buyback discipline. | Queued |
-| NF104 | Dota 2 map play | Roshan, smoke rotations and high-ground strategies. | Queued |
+| NF101 | Dota 2 drafting | Captain-led draft and hero flexibility. | Implemented · checks pending |
+| NF102 | Dota 2 farm priority | Manage farm across positions one to five. | Implemented · checks pending |
+| NF103 | Dota 2 items | Build preferences, counter-itemisation and buyback discipline. | Implemented · checks pending |
+| NF104 | Dota 2 map play | Roshan, smoke rotations and high-ground strategies. | Implemented · checks pending |
 | NF105 | Valorant lineups | Map-specific starters and agent assignments. | Queued |
 | NF106 | Valorant site plans | Site executes, retakes and defensive setups. | Queued |
 | NF107 | Valorant economy | Team economy policies and ultimate coordination. | Queued |

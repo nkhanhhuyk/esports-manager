@@ -155,7 +155,8 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     fun styleOf(i: Int) = MatchCalls.style(calls[i],prep[i]?.style?.takeIf { it.isNotBlank() } ?: teams[i].style)
 
     fun draftSession(s: Setup) = DraftSession(t, patch, players, arrayOf(styleOf(0), styleOf(1)), s.firstPick, locked(), s.rng,
-        DoubleArray(2) { i -> (Draft.knowledge(w, teams[i]) + dev.uem.em.mgmt.Prep.knowledgeBonus(prep[i])).coerceAtMost(1.0) }, IntArray(2) { i -> Draft.banTendency(w, teams[i]) },
+        DoubleArray(2) { i -> (Draft.knowledge(w, teams[i]) + dev.uem.em.mgmt.Prep.knowledgeBonus(prep[i]) +
+            (if (t.id=="dota2") DotaCalls.draft(w,teams[i],lineups[i],calls[i]["draft"]) else 0.0)).coerceIn(0.0,1.0) }, IntArray(2) { i -> Draft.banTendency(w, teams[i]) },
         Array(2) { i -> dev.uem.em.mgmt.Prep.comfort(prep[i], players[i], dev.uem.em.mgmt.Scrims.bonus(w, teams[i])) }, dev.uem.em.titles.RoleMeta.bot(w, t.id), intel(), dev.uem.em.titles.RoleMeta.drafting(w, t.id), s.mapId,
         if (prep[0]?.board == null && prep[1]?.board == null) null else Array(2) { prep[it]?.board }, calls)
 

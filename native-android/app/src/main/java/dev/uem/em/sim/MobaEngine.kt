@@ -432,6 +432,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val clutch = z(Phase.CLUTCH)
         val jungleSkill = 1f + 0.08f * z(Phase.JUNGLE)
         val visionSkill = 1f + 0.12f * z(Phase.VISION)
+        val farmWeight = if (t.id=="dota2") DotaCalls.weight(teams[side].calls["farm${idx+1}"]) else 1f
         var econ = 1f + 0.04f * z(Phase.ECONOMY)
         /** Position (top / jungle / mid / bot / support) for the role metas. */
         val pos = dev.uem.em.titles.RoleMeta.pos(pc.roleId)
@@ -1187,6 +1188,11 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     fun updateVision() {
         for (side in 0..1) for (e in bySide[1 - side]) {
             var vis = e.revealUntil > nowF
+            if (smokeUntil[e.side]>now && e.alive(now)) {
+                if (vis || e.lastCombat>=now-1 || bySide[side].any { it.alive(now) && hypot(it.x-e.x,it.y-e.y)<80f })
+                    smokeUntil[e.side]=now
+                else { e.visible=false; continue }
+            }
             if (!vis && e.alive(now) && e.stealthUntil <= nowF) {
                 for (h in bySide[side]) if (h.alive(now) && abs(h.x - e.x) < R.vision && abs(h.y - e.y) < R.vision && hypot(h.x - e.x, h.y - e.y) < R.vision && map.los(h.x, h.y, e.x, e.y)) { vis = true; break }
                 if (!vis) for (w in wards) if (w[2].toInt() == side && w[3] > nowF && hypot(w[0] - e.x, w[1] - e.y) < 75f) { vis = true; break }
@@ -1410,6 +1416,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val farmer = 1 - side
         val csGold = gpmPerSec() * 60f * 0.55f / (R.waveSize * 2f * 0.9f) * (if (p.sup) 1.2f else 1f)
         var share = 0; var cores = 0
+        var weights = 0f
+        if (plannedFarm[farmer]) for (h in bySide[farmer])
+            if (h.alive(now) && abs(h.x-fx)<60f && abs(h.y-fy)<60f) weights+=h.farmWeight
         for (h in bySide[farmer]) if (h.alive(now) && abs(h.x - fx) < 60f && abs(h.y - fy) < 60f) { share++; if (!h.supportCls) cores++ }
         // Under the farmer's own tower the tower's shots take part of the last hits (a wave crashing into a tower is
         // farmed worse than one met in the lane).
@@ -1432,7 +1441,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             // wave share it, the team's carry first (pro teams feed the carry the waves when they group); a carry with its
             // support beside it keeps the wave (the support leaves it to the carry).
             val shared = if (cores > 1 && !h.supportCls) (if (h.pc.role.isCarry) 1f else 1.3f) else 1f
-            val lastHit = (if (h.supportCls && share > 1) 0.12f else h.laning) * (if (h === killer) 1.1f else 0.92f) / shared
+            val lastHit = if (weights>0 && share>1) h.laning*h.farmWeight/weights else (if (h.supportCls && share > 1) 0.12f else h.laning) * (if (h === killer) 1.1f else 0.92f) / shared
             val cs = n * lastHit.coerceIn(0.05f, 1f) * towerShare * held
             MobaEngine.farmAcc?.let { a -> a[farmer * 16 + (if (killer == null) 0 else if ((p.f < 0.5f) == (farmer == 0)) 1 else 2)] += cs.toDouble(); if (held < 1f) a[farmer * 16 + 14] += (cs / held * (1f - held)).toDouble(); if (underTower) a[farmer * 16 + 15] += cs.toDouble() }
             stat(h, CS, cs.toDouble() * csShow)
@@ -1684,6 +1693,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     val pow = FloatArray(2)
     /** Ganks per lane so far (junglers spread their pressure) and each jungler's favoured side this game. */
     val laneGanks = Array(2) { IntArray(3) }
+    val plannedFarm = BooleanArray(2) { s -> t.id=="dota2" && teams[s].calls.keys.any { it.startsWith("farm") } }
+    val smokeReady = IntArray(2)
+    val smokeUntil = IntArray(2)
     val gankSide = IntArray(2) { s -> MatchCalls.lane(teams[s].calls, if ((teams[s].team.id * 31 + teams[1 - s].team.id + s) % 2 == 0) 0 else 2) }
 
     /**
@@ -1800,7 +1812,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             var bestVal = 0.0
             for (o in objs) {
                 if (!o.alive && !(o.next - now in 0..20)) continue
-                val value = objValue(o) * (if (m < cfg.laneEnd) 0.75 else 1.0)
+                val pit = o.o.id=="roshan" && "pit" in tc.calls
+                val value = objValue(o) * (if (m < cfg.laneEnd) 0.75 else 1.0) * (if (pit) 1.45 else 1.0)
                 val adv = (alive - enemyAlive) * 0.8 + (ratio - 1) * 2.2 + macro * 0.2 + (tc.aggression - 50) / 150.0
                 // Nearer objectives first (each side's own Wisdom shrine and Tormentor).
                 val near = hypot(o.x - fountain(side)[0], o.y - fountain(side)[1]) / 1000f
@@ -1849,8 +1862,19 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 val enemySoon = soonAlive(1 - side, RESPAWN_WATCH)
                 val ratioSoon = pow[side] / max(1f, pow[1 - side] + soonPower(1 - side, RESPAWN_WATCH))
                 val canDive = alive > enemySoon || (pushUntil[side] > now && alive >= enemySoon) || ratioSoon > 1.25 || m > cfg.avgLength * 1.6
-                plan[side] = if (highGround && !canDive) 0 else 1
+                val dive=when(tc.calls["siege"]) {
+                    "Wait for Aegis" -> canDive && (bySide[side].any { it.aegis && it.alive(now) } ||
+                        alive>=enemySoon+2 || m>cfg.avgLength*1.35)
+                    "Push the lead" -> canDive || (alive>=enemySoon && ratioSoon>1.12)
+                    else -> canDive
+                }
+                plan[side] = if (highGround && !dive) 0 else 1
             } else plan[side] = 0
+            if (tc.calls["pit"]=="Smoke approach" && plan[side]==2 && old!=2 &&
+                objs[planObj[side]].o.id=="roshan" && now>=smokeReady[side]) {
+                smokeUntil[side]=now+16
+                smokeReady[side]=now+180
+            }
             // The coach's call (live games) overrides the team's own plan while it holds.
             when (callOf(side)) {
                 "safe" -> if ((plan[side] == 1 || plan[side] == 2) && ratio < 1.15) plan[side] = 0
@@ -1878,7 +1902,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             if (cfg.buyback && BB >= 0 && h.bbReady <= nowF && h.deadUntil - now > 20) {
                 val cost = 200f + 60f * now / 60f
                 val siege = bySide[1 - h.side].count { it.alive(now) && hypot(it.x - fountain(h.side)[0], it.y - fountain(h.side)[1]) < 380f } >= 3
-                if (siege && h.gold > cost + 400f && rng.chance((0.35 + h.clutch * 0.08).coerceIn(0.1, 0.8))) {
+                if (siege && teams[h.side].calls["buyback"]!="Spend on items" && h.gold > cost + 400f && rng.chance((0.35 + h.clutch * 0.08).coerceIn(0.1, 0.8))) {
                     h.gold -= cost; h.bbReady = nowF + 480f; stat(h, BB, 1.0)
                     h.deadUntil = now; ev(Ev(now, "buyback", h.side, h.pc.p.id))
                 }
@@ -2093,11 +2117,13 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             val next = h.nextItem?.takeIf { now - h.nextAt < 30 } ?: run {
                 val myGold = bySide[h.side].sumOf { it.earned.toDouble() }; val theirGold = bySide[1 - h.side].sumOf { it.earned.toDouble() }
                 val behind = ((h.deaths - h.kills) / 4.0 + (theirGold - myGold) / maxOf(1.0, theirGold + myGold) * 4).coerceIn(-0.5, 1.5)
-                dev.uem.em.titles.Items.next(world, t.id, h.inv, p, magicSide[1 - h.side], behind, Rng.derive(rngKey, "item", h.gi, h.inv.size), h.jungler, tab = itemTable)
+                dev.uem.em.titles.Items.next(world, t.id, h.inv, p, magicSide[1 - h.side],
+                    DotaCalls.response(teams[h.side].calls["build"],magicSide[1-h.side],behind), Rng.derive(rngKey, "item", h.gi, h.inv.size), h.jungler, tab = itemTable)
                     ?.also { h.nextItem = it; h.nextAt = now }
             } ?: return
             var buy = next
-            if (h.gold < next.cost * itemScale) {
+            val reserve=DotaCalls.reserve(teams[h.side].calls["buyback"],now,h.bbReady<=nowF)
+            if (h.gold-reserve < next.cost * itemScale) {
                 // Still without a finished item well into the game (a poor start, a long save for an expensive first
                 // item): something it can buy now, as players do, instead of walking around with an empty inventory.
                 if (h.inv.isNotEmpty() || now < 420) return

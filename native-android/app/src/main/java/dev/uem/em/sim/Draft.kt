@@ -593,6 +593,10 @@ class DraftSession(
                 if (++legalSeen > 6) break
                 var v = (14 - idx) / 14.0 * 3.0
                 if (signature==c.id) v+=1.6
+                if (calls?.get(team)?.get("draft")=="Flex heroes") {
+                    val fits=open[team].count { c.fits(t.lineupRoles[it]) }
+                    if (fits>1) v+=.4*minOf(3,fits-1)
+                }
                 // The patch: what is strong is picked first, what is weak only by a player who is clearly best on it.
                 val z = (metaZ[c.id] ?: 0.0).coerceIn(-2.5, 2.5)
                 v += k * Draft.META_PICK * z * (1.0 - 0.4 * phase)
