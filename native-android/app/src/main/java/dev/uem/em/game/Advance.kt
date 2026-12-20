@@ -338,6 +338,10 @@ object Advance {
             }
             step("market") { timed(4) { dev.uem.em.mgmt.Market.daily(w); dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) } }
             if (Dates.dow(d) == 1) {
+                var alerts=emptyList<dev.uem.em.mgmt.DirectoryWatch.Update>()
+                if (w.directoryWatches.any { it.alerts }) out.add(Step(
+                    work={ dev.uem.em.mgmt.DirectoryWatch.apply(w,alerts) },
+                    compute={ alerts=dev.uem.em.mgmt.DirectoryWatch.changes(w) },name="search alerts"))
                 var stories = emptyList<News>()
                 out.add(Step({ w.news.addAll(stories) }, compute = { stories = dev.uem.em.mgmt.Headlines.weekly(w) }, name = "weekly recap"))
             }

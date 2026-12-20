@@ -260,6 +260,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the
 
 - **NF119 Universal comparison**. More → Compare shows two selections from the same category and links to the detailed player comparison. Runs off the UI thread. Checks pending.
 
+- **NF120 Player filters and alerts**. Save searches by name, game, position, contract status, age, nationality, ability and salary. Optional weekly inbox alerts show entrants. World.directoryWatches defaults empty. Directory shows up to 400 players and recent alerts link the first 20. Checks pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

@@ -190,6 +190,7 @@ class World(
     val managerStanding: MutableMap<String,Int> = HashMap(),
     /** Optional per-career home shortcuts and hidden widget keys. */
     var dashboard: List<String> = emptyList(),
+    val directoryWatches: MutableList<dev.uem.em.mgmt.DirectoryWatch> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
