@@ -28,7 +28,7 @@ class World(
     val staff: MutableList<Staff> = ArrayList(),
     val inbox: MutableList<Message> = ArrayList(),
     val offers: MutableList<Offer> = ArrayList(),
-    val transfers: MutableList<Transfer> = ArrayList(),
+    @Serializable(with = TransferLogSerializer::class) val transfers: MutableList<Transfer> = TransferLog(),
     var board: Board? = null,
     val awards: MutableList<Award> = ArrayList(),
     val patches: MutableList<PatchRec> = ArrayList(),

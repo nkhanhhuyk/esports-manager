@@ -1,0 +1,105 @@
+package dev.uem.em.model
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import java.util.RandomAccess
+
+/**
+ * Transfers are immutable. Keep their stable indices, with one offset per row, one pooled
+ * string per kind and one season number per run. Non-chronological imports keep file order.
+ * No disk handles or cache shared across careers. Only requested rows become objects.
+ */
+class TransferLog : AbstractMutableList<Transfer>(), RandomAccess {
+    private class Run(val year:Int,val start:Int) {
+        val data=VarOut(256)
+        var offsets=IntArray(16)
+        var n=0
+        fun add(x:Transfer,kind:Int) {
+            if (n==offsets.size) offsets=offsets.copyOf(n*2)
+            offsets[n++]=data.n
+            data.int(x.day)
+            data.int(x.playerId)
+            data.int(x.fromTeam)
+            data.int(x.toTeam)
+            data.int(kind)
+            if (VarOut.wholeNumber(x.fee)) {
+                data.int(0)
+                data.long(x.fee.toLong())
+            } else {
+                data.int(1)
+                data.double(x.fee)
+            }
+        }
+        fun read(index:Int,kinds:List<String>):Transfer {
+            val input=VarIn(data.a,offsets[index])
+            val day=input.int()
+            val player=input.int()
+            val from=input.int()
+            val to=input.int()
+            val kind=kinds[input.int()]
+            val fee=if (input.int()==0) input.long().toDouble() else input.double()
+            return Transfer(day,year,player,from,to,fee,kind)
+        }
+    }
+    private val runs=ArrayList<Run>()
+    private val kinds=ArrayList<String>()
+    override var size=0
+        private set
+    internal val payloadBytes get()=runs.sumOf { it.data.n+it.n*4 }
+    val firstSeason get()=runs.minOfOrNull { it.year }
+    fun season(year:Int):Sequence<Transfer> = sequence {
+        for (run in runs) if (run.year==year) for (i in 0 until run.n) yield(run.read(i,kinds))
+    }
+    override fun get(index:Int):Transfer {
+        if (index !in 0 until size) throw IndexOutOfBoundsException(index.toString())
+        val tail=runs.last()
+        val run=if (index>=tail.start) tail else {
+            val found=runs.binarySearchBy(index) { it.start }
+            runs[if (found<0) -found-2 else found]
+        }
+        return run.read(index-run.start,kinds)
+    }
+    private fun append(x:Transfer) {
+        val run=runs.lastOrNull()?.takeIf { it.year==x.season } ?: Run(x.season,size).also { runs.add(it) }
+        val k=kinds.indexOf(x.kind)
+        run.add(x,if (k<0) { kinds.add(x.kind); kinds.lastIndex } else k)
+        size++
+    }
+    override fun clear() { runs.clear(); kinds.clear(); size=0; modCount++ }
+    // Gameplay appends. Preserve the full mutable-list API for editors and import tools.
+    private fun replace(rows:List<Transfer>) {
+        clear()
+        for (x in rows) append(x)
+    }
+    override fun add(index:Int,element:Transfer) {
+        if (index==size) { append(element); modCount++ }
+        else replace(toMutableList().apply { add(index,element) })
+    }
+    override fun set(index:Int,element:Transfer):Transfer {
+        val before=modCount
+        val rows=toMutableList()
+        val old=rows.set(index,element)
+        replace(rows)
+        modCount=before
+        return old
+    }
+    override fun removeAt(index:Int):Transfer {
+        val rows=toMutableList()
+        val old=rows.removeAt(index)
+        replace(rows)
+        return old
+    }
+}
+
+fun List<Transfer>.inSeason(year:Int):Sequence<Transfer> =
+    if (this is TransferLog) season(year) else asSequence().filter { it.season==year }
+
+object TransferLogSerializer : KSerializer<MutableList<Transfer>> {
+    private val plain=ListSerializer(Transfer.serializer())
+    override val descriptor get()=plain.descriptor
+    override fun serialize(encoder:Encoder,value:MutableList<Transfer>)=encoder.encodeSerializableValue(plain,value)
+    override fun deserialize(decoder:Decoder):MutableList<Transfer> =
+        TransferLog().apply { addAll(decoder.decodeSerializableValue(plain)) }
+}

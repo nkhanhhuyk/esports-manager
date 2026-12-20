@@ -78,8 +78,8 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF110 | CS2 IGL playbooks | Site executes, defaults and mid-round calls. | Implemented · checks pending |
 | NF111 | CS2 utility | Utility efficiency, flash assists and grenade impact. | Implemented · checks pending |
 | NF112 | CS2 purchases | AWP allocation, weapon preferences and economy. | Implemented · checks pending |
-| NF113 | Memory optimisation | Compact historical storage and shared data structures. Preserve every record and heap limits. | Queued |
-| NF114 | On-demand history | Load historical seasons on demand while preserving every record. | Queued |
+| NF113 | Memory optimisation | Compact historical storage and shared data structures. Preserve every record and heap limits. | Implemented · checks pending |
+| NF114 | On-demand history | Load historical seasons on demand while preserving every record. | Implemented · checks pending |
 | NF115 | Custom simulation stops | Offers, injuries, records and important matches. | Partial · Sim until menu |
 | NF116 | Background simulation | Progress with estimated time remaining. | Partial · background progress |
 | NF117 | Save integrity | Integrity checks and recoverable automatic backup history. | Queued |

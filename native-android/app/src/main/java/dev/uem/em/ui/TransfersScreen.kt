@@ -27,6 +27,8 @@ import dev.uem.em.core.Dates
 import dev.uem.em.core.formatMoney
 import dev.uem.em.model.CompTier
 import dev.uem.em.model.Transfer
+import dev.uem.em.model.inSeason
+import dev.uem.em.model.TransferLog
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 
@@ -89,7 +91,7 @@ fun TransfersScreen(vm: GameVm, w: World) {
     var split by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var leagueId by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
     val seasons = remember(vm.version) {
-        val first = (w.transfers.minOfOrNull { it.season } ?: w.season).coerceAtMost(w.season)
+        val first = ((w.transfers as? TransferLog)?.firstSeason ?: w.transfers.minOfOrNull { it.season } ?: w.season).coerceAtMost(w.season)
         (w.season downTo first).toList()
     }
     // Leagues of the chosen game(s) that played in the chosen year (their name then), the top divisions first.
@@ -99,7 +101,7 @@ fun TransfersScreen(vm: GameVm, w: World) {
             .sortedWith(compareBy({ Catalogue.IDS.indexOf(it.titleId) }, { it.academy }, { it.tier }, { it.name }))
     }
     if (leagueId >= 0 && leagues.none { it.id == leagueId }) leagueId = -1
-    val rows = remember(title, season, split, leagueId, vm.version) {
+    val rows = report(vm,w,"transfers-$title-$season-$split-$leagueId") {
         // The clubs of the chosen league that season (its events' entrants and the clubs' own records).
         val members: Set<Int>? = if (leagueId < 0) null else HashSet<Int>().also { s ->
             for (c in w.comps) if (c.leagueId == leagueId && c.season == season) s.addAll(c.teamIds)
@@ -108,8 +110,7 @@ fun TransfersScreen(vm: GameVm, w: World) {
         }
         val ends = HashMap<String, IntArray>()
         val lgTitle = w.leagues.getOrNull(leagueId)?.titleId
-        w.transfers.asSequence().filter { x ->
-            if (x.season != season) return@filter false
+        w.transfers.inSeason(season).filter { x ->
             val p = w.players.getOrNull(x.playerId) ?: return@filter false
             if (title != null && p.titleId != title) return@filter false
             if (members != null && x.fromTeam !in members && x.toTeam !in members) return@filter false
@@ -119,6 +120,9 @@ fun TransfersScreen(vm: GameVm, w: World) {
             }
             true
         }.sortedWith(compareByDescending<Transfer> { it.day }.thenByDescending { it.fee }).toList()
+    } ?: run {
+        Muted(if (vm.sim!=null) "Transfer history updates after simulation." else "Reading transfers…")
+        return
     }
     Workspace(vm, "Transfer filters", "Transfer log", listOf(Screen.Players, Screen.Teams), .36f, summary = {
         item { Tabs(titles.map { it?.let { id -> Catalogue.get(id).short } ?: "All" }, titles.indexOf(title).coerceAtLeast(0)) { title = titles[it] } }

@@ -88,7 +88,7 @@ object ChunkedSave {
         }
     }
 
-    private fun splittable(v: Any?) = (v is java.util.ArrayList<*> && v.size >= MIN_SPLIT) || ((v is java.util.HashMap<*, *>) && v.size >= MIN_SPLIT)
+    private fun splittable(v: Any?) = (v is dev.uem.em.model.TransferLog && v.size >= MIN_SPLIT) || (v is java.util.ArrayList<*> && v.size >= MIN_SPLIT) || ((v is java.util.HashMap<*, *>) && v.size >= MIN_SPLIT)
 
     /** The world's large collections (live objects), for writing and for the size report. */
     fun parts(w: World): Pair<ByteArray, List<Part>> {
@@ -99,7 +99,7 @@ object ChunkedSave {
 
     /** Every top-level collection of a (decoded) world, empty or not, by element index (the live objects to fill). */
     private fun allCollections(w: World): Map<Int, Part> {
-        val s = Splitter(skipNulls = true) { _, v -> v is java.util.ArrayList<*> || v is java.util.HashMap<*, *> }
+        val s = Splitter(skipNulls = true) { _, v -> v is dev.uem.em.model.TransferLog || v is java.util.ArrayList<*> || v is java.util.HashMap<*, *> }
         protoAll.encodeToByteArray(s.strategy(), w)
         return s.parts.associateBy { it.index }
     }
@@ -119,6 +119,8 @@ object ChunkedSave {
         }
         val per = (CHUNK_BYTES.toLong() * sample / maxOf(1, sampleBytes)).toInt().coerceIn(16, 50_000)
         return when (v) {
+            // Immutable transfer rows are read by the encoder on demand, like other list slices.
+            is dev.uem.em.model.TransferLog -> (0 until n step per).map { v.subList(it,minOf(n,it+per)) }
             is List<*> -> (0 until n step per).map { ArrayList(v.subList(it, minOf(n, it + per))) }
             is Map<*, *> -> v.entries.chunked(per).map { ch -> LinkedHashMap<Any?, Any?>().also { m -> for (e in ch) m[e.key] = e.value } }
             else -> emptyList()
