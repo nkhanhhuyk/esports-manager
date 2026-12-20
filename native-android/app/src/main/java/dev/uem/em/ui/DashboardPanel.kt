@@ -17,7 +17,7 @@ internal val favouritePages = linkedMapOf(
     "Global search" to Screen.Search, "Social media" to Screen.Social,
     "History" to Screen.History, "Region standings" to Screen.Regions,
     "Solo queue" to Screen.SoloQ, "Rankings" to Screen.Rankings, "Tier lists" to Screen.Tiers,
-    "Settings" to Screen.Settings
+    "Compare" to Screen.CompareHub, "Settings" to Screen.Settings
 )
 
 @Composable

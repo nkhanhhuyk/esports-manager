@@ -7,6 +7,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. World features pushed 
 
 ## 1. Changes in both editions
 
+- **NF119 Universal comparison**. More → Compare shows two selections from the same category and links to the detailed player comparison. Runs off the UI thread. Checks pending.
+
 - **NF118 My dashboard**. Manager and spectator home pages support widgets and favourite shortcuts. World.dashboard defaults to an empty list for old careers. Original passed 129/129 at 6b1f899 with a clean link audit and 25/25 focused checks at ce65c2a. New checks pending.
 
 - **NF117 Keep three previous saves and recover a separate copy**. Title screen → Backups lists earlier save times and the last integrity report. Existing CRC and world checks still apply. Automatic recovery tries older copies if needed. Manual recovery uses a fresh slot and the available weekly box-score pages, which still follow the career retention policy. Allow disk space for two more saves.

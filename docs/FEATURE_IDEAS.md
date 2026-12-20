@@ -84,7 +84,7 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF116 | Background simulation | Progress with estimated time remaining. | Partial · background progress |
 | NF117 | Save integrity | Integrity checks and recoverable automatic backup history. | Implemented · checks pending |
 | NF118 | Dashboard | Custom widgets and favourite pages. | Implemented · checks pending |
-| NF119 | Universal comparison | Compare players, staff, teams, leagues and organisations. | Queued |
+| NF119 | Universal comparison | Compare players, staff, teams, leagues and organisations. | Implemented · checks pending |
 | NF120 | Database | Advanced filters, saved searches and notification alerts. | Queued |
 
 ## Outside the requested ranges

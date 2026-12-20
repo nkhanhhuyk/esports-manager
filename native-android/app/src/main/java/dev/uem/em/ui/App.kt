@@ -159,6 +159,7 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         Screen.World -> WorldScreen(vm, w)
                         Screen.Centre -> CareerCentre(vm,w)
                         Screen.Regions -> RegionsScreen(vm, w)
+                        Screen.CompareHub -> CompareHub(vm,w)
                         Screen.Watch -> WatchScreen(vm, w)
                         Screen.Tiers -> TierScreen(vm, w)
                         Screen.CompEditor -> CompEditorScreen(vm, w)
@@ -320,6 +321,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     Screen.World -> "World & nations"
     Screen.Centre -> "Career centre"
     Screen.Regions -> "Region standings"
+    Screen.CompareHub -> "Compare"
     Screen.Watch -> "Match centre"
     Screen.Tiers -> "Tier lists"
     Screen.CompEditor -> "Create a competition"

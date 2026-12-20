@@ -757,6 +757,7 @@ fun MoreScreen(vm: GameVm, w: World) {
             MoreEntry("Stats hub", "Leaderboards, records, head-to-head, season preview & review", Icons.AutoMirrored.Rounded.List, Screen.Stats, Ui.gold),
             MoreEntry("World rankings", "Club and organisation rankings, countries and territories, from results", Icons.Rounded.Star, Screen.Rankings, Ui.gold),
             MoreEntry("Career centre", "Academies, qualification, transfers and history", Icons.Rounded.Place, Screen.Centre, Ui.accent),
+            MoreEntry("Compare", "Compare two players, staff members, teams, leagues or organisations", Icons.Rounded.Search, Screen.CompareHub),
             MoreEntry("Region standings", "International results, strength and places", Icons.Rounded.Place, Screen.Regions, Ui.win),
             MoreEntry("World", "Games, national scenes, global rankings, organisations", Icons.Rounded.Place, Screen.World, Ui.win),
             MoreEntry("Solo queue ladders", "Every server's ranked ladder: pros, streamers and unsigned talent", Icons.Rounded.Search, Screen.SoloQ),

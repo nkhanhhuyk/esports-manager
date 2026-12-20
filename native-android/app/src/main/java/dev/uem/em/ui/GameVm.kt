@@ -69,6 +69,7 @@ sealed class Screen {
     data object World : Screen()
     data object Centre : Screen()
     data object Regions : Screen()
+    data object CompareHub : Screen()
     data object Watch : Screen()
     data object Tiers : Screen()
     data object CompEditor : Screen()
