@@ -183,95 +183,95 @@ Player Overview uses save-local achievements. Rising Star requires an active pla
 
 ### NF61 Track national audiences alongside global popularity
 
-Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment. AudienceTest added, verification pending.
+Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment.
 
 ### NF62–64 Add competing bids, cash crises and division sales
 
-Club projects offers one optional bid at season close. Successful AI owners price new franchise places and distressed divisions using results, cash and national demand. Two losing seasons below 1380 Elo can prompt a multi-game exit. Repeated deficits can cost a sponsor, list a reserve and force an AI sale. A failed standalone AI operator can close after eight shortfalls. Its division continues under an independent operator. User ownership stays voluntary. DivisionsTest added, verification pending.
+Club projects offers one optional bid at season close. Successful AI owners price new franchise places and distressed divisions using results, cash and national demand. Two losing seasons below 1380 Elo can prompt a multi-game exit. Repeated deficits can cost a sponsor, list a reserve and force an AI sale. A failed standalone AI operator can close after eight shortfalls. Its division continues under an independent operator. User ownership stays voluntary.
 
 ### NF65 Link international hosting to crowds and travel
 
-The existing city bid system uses national audience trends. Attendance is fixed at opening from venue size, prestige, local interest and appeal. Home support adds up to three morale points. Travelling adds one or three fatigue once per event. HostArrivalTest added, verification pending.
+The existing city bid system uses national audience trends. Attendance is fixed at opening from venue size, prestige, local interest and appeal. Home support adds up to three morale points. Travelling adds one or three fatigue once per event.
 
 ### NF66 Stagger transfer openings and regional competition starts
 
-Three groups open on 23–25 November and 25–27 May, by game and region. Shared deadlines apply to cross-border bids. Regional standings list dates. Domestic starts and qualifiers vary within existing formats. Original passed all seven NF61–65 and save regression tests. Calendar checks pending.
+Three groups open on 23–25 November and 25–27 May, by game and region. Shared deadlines apply to cross-border bids. Regional standings list dates. Domestic starts and qualifiers vary within existing formats. Original passed all seven NF61–65 and save regression tests.
 
 ### NF67 Track evolving club rivalries in match preparation and history
 
-Finals, upsets, local series and moves between rivals add tension. The career report weighs the selected year and three previous seasons. No new saved fields. Verification pending.
+Finals, upsets, local series and moves between rivals add tension. The career report weighs the selected year and three previous seasons. No new saved fields.
 
 ### NF68 Pass coaching philosophies down championship benches
 
-At season close, younger assistants and analysts present for a title inherit the head coach’s school and two skill points once. Staff pages link mentors and their students. Original NF61–67 regression run passed 11/11. NF68 checks pending.
+At season close, younger assistants and analysts present for a title inherit the head coach’s school and two skill points once. Staff pages link mentors and their students. Original NF61–67 regression run passed 11/11.
 
 ### NF69 Let eligible free agents move between related esports
 
-Each winter up to one unsigned 18–26 year old per destination can change games within the same genre. Input skills, ability, commitments and availability gate moves. Old skills and match history are kept. New game proficiency grows through the regular match system. Player career pages and news show moves. Verification pending.
+Each winter up to one unsigned 18–26 year old per destination can change games within the same genre. Input skills, ability, commitments and availability gate moves. Old skills and match history are kept. New game proficiency grows through the regular match system. Player career pages and news show moves.
 
 ### NF70 Separate top-league and international reputation
 
-Club history, player awards and coach profiles show two placement scores, titles and top-two finishes from this career. A player must play and a coach must hold the job at the finish. Reports run off the main thread. No new saved records. Verification pending.
+Club history, player awards and coach profiles show two placement scores, titles and top-two finishes from this career. A player must play and a coach must hold the job at the finish. Reports run off the main thread. No new saved records.
 
 ### NF51–52 Save tactical playbooks and prepare draft priorities
 
-Prepare for Match offers three optional systems per division. Save the regular or experimental starters, plan emphasis, style, veto map and MOBA priorities. Auto-drafting checks counters, first choice, flex and fallback, respecting bans and locks. Live manual drafting remains available. Match-day eligibility takes precedence. PlaybooksTest and both-edition checks pending.
+Prepare for Match offers three optional systems per division. Save the regular or experimental starters, plan emphasis, style, veto map and MOBA priorities. Auto-drafting checks counters, first choice, flex and fallback, respecting bans and locks. Live manual drafting remains available. Match-day eligibility takes precedence.
 
 ### NF53 Schedule experimental blocks on the weekly practice calendar
 
-Training and team scrims let managers book an extra practice block on the next four practice days. Choose a partner, regular lineup or saved system, and a chemistry, draft, style or map focus. A booked reserve trains in place of the starter. If a lineup or map becomes unavailable, the game cancels with news. PracticeTest pending.
+Training and team scrims let managers book an extra practice block on the next four practice days. Choose a partner, regular lineup or saved system, and a chemistry, draft, style or map focus. A booked reserve trains in place of the starter. If a lineup or map becomes unavailable, the game cancels with news.
 
 ### NF54–55 Rehearse private tactics and adapt to past opponents
 
-Private pick and style sessions can add 0.3% and 0.2% to game-one form. Public use or the next practice patch ends the advantage. Coaches study the highest-rated pick or last lost map from a recent loss before rematches. StudyTest pending.
+Private pick and style sessions can add 0.3% and 0.2% to game-one form. Public use or the next practice patch ends the advantage. Coaches study the highest-rated pick or last lost map from a recent loss before rematches.
 
 ### NF56 Explain losses using retained match evidence
 
-Both Analysis tabs now include a loss review with player links, unusual draft assignments, economy and objective gaps. MOBA positioning uses the last replay sample before each death. Missing evidence is skipped. These are prompts to investigate, not claims of causation. LossReviewTest pending.
+Both Analysis tabs now include a loss review with player links, unusual draft assignments, economy and objective gaps. MOBA positioning uses the last replay sample before each death. Missing evidence is skipped. These are prompts to investigate, not claims of causation.
 
 ### NF58 Adjust between-game confidence by performance and experience
 
-On top of existing score momentum, previous-game ratings below 0.70 can depress confidence. Experienced players recover up to 60% of the penalty. Strong winning performances can add a small boost. Deriving this from the previous game keeps undo and resume consistent. ConfidenceTest and comeback checks pending.
+On top of existing score momentum, previous-game ratings below 0.70 can depress confidence. Experienced players recover up to 60% of the penalty. Strong winning performances can add a small boost. Deriving this from the previous game keeps undo and resume consistent.
 
 ### NF59–60 Automate starting rotations and conditional substitutions
 
-Opt in under Prepare for Match. Bracket games, a 150 Elo advantage and event type can select starters from a saved system. A series-specific lineup overrides rotation. Set one substitution rule per series based on score, rating, prior enemy pick or upcoming map. Existing bench and import checks still apply. RotationTest pending.
+Opt in under Prepare for Match. Bracket games, a 150 Elo advantage and event type can select starters from a saved system. A series-specific lineup overrides rotation. Set one substitution rule per series based on score, rating, prior enemy pick or upcoming map. Existing bench and import checks still apply.
 
 ### NF41 Fund independent partner clubs for a season
 
-Club projects offers optional one-season partnerships with independent lower-tier and amateur clubs. A 12,000 grant goes into the partner ledger. Both clubs build chemistry and the professional side gets recurring scouting reports. AffiliatesTest pending.
+Club projects offers optional one-season partnerships with independent lower-tier and amateur clubs. A 12,000 grant goes into the partner ledger. Both clubs build chemistry and the professional side gets recurring scouting reports.
 
 ### NF42 Hold regional and international youth scouting trials
 
-Every April, unsigned players aged 15–20 contest individual position tournaments. Three skill tests decide the podium. Regional winners advance to an international final. Results appear in Club projects, raise scouting knowledge and generate news. These are individual skills events, separate from official fixtures. YouthTrialsTest pending.
+Every April, unsigned players aged 15–20 contest individual position tournaments. Three skill tests decide the podium. Regional winners advance to an international final. Results appear in Club projects, raise scouting knowledge and generate news. These are individual skills events, separate from official fixtures.
 
 ### NF43–44 Pay training clubs and rank academy graduates
 
-The last recorded amateur trainer receives a 1,500 development grant on the first market signing and 2% from a seller on fees of at least 100,000. The annual Club projects rankings credit the last academy before the first recorded senior season using current ownership, with linked players and clubs. GraduatesTest pending.
+The last recorded amateur trainer receives a 1,500 development grant on the first market signing and 2% from a seller on fees of at least 100,000. The annual Club projects rankings credit the last academy before the first recorded senior season using current ownership, with linked players and clubs.
 
 ### NF45 Turn top unsigned ladder runs into competing offers
 
-Up to three standout unsigned players per game earn followers each week. A personal equipment deal starts at 1,000. When a routine AI bid arrives, eligible clubs with a vacancy may compete on salary and reputation. Emergency cover keeps its existing rules. See the player solo queue card. UnsignedTest pending.
+Up to three standout unsigned players per game earn followers each week. A personal equipment deal starts at 1,000. When a routine AI bid arrives, eligible clubs with a vacancy may compete on salary and reputation. Emergency cover keeps its existing rules. See the player solo queue card.
 
 ### NF46 Send scouts on paid assignments
 
-In Club projects choose a game, location, league or event and position. Pay 1,500, 4,500 or 9,000 for seven, fourteen or twenty-eight days. A background search returns up to three, six or nine names and a completion message. MissionsTest pending.
+In Club projects choose a game, location, league or event and position. Pay 1,500, 4,500 or 9,000 for seven, fourteen or twenty-eight days. A background search returns up to three, six or nine names and a completion message.
 
 ### NF47 Show ranked peaks and professional challenges
 
-The player ladder card reads retained historical server ranks in the background and shows the current character pool. Top unsigned players play separate weekly individual challenges against professionals on the same server and role. Wins over opponents 100 points higher draw scouting attention. LadderScoutTest pending.
+The player ladder card reads retained historical server ranks in the background and shows the current character pool. Top unsigned players play separate weekly individual challenges against professionals on the same server and role. Wins over opponents 100 points higher draw scouting attention.
 
 ### NF48 Run junior national championships
 
-In July up to eight complete national squads per age group play a best-of-three round robin. Selection uses primary nationality and role strength. U18 and U21 events use a separate ratings model. Camps raise game familiarity. Club projects shows standings, results and squads. YouthNationsTest pending.
+In July up to eight complete national squads per age group play a best-of-three round robin. Selection uses primary nationality and role strength. U18 and U21 events use a separate ratings model. Camps raise game familiarity. Club projects shows standings, results and squads.
 
 ### NF49 Grow national talent pipelines
 
-Domestic leagues, international finishes, junior standings and academy investment influence initial youth ability, capped at +2.5 with 20% yearly decay. Nationality selection is unchanged. PipelineTest pending.
+Domestic leagues, international finishes, junior standings and academy investment influence initial youth ability, capped at +2.5 with 20% yearly decay. Nationality selection is unchanged.
 
 ### NF50 Fund dedicated academy facilities
 
-In Club projects, Youth development shows regional pipelines and individual academy budgets. Each 15,000 allocation buys a level of coaching, training, accommodation or recruitment. Effects cover development, daily recovery, youth intake and regional investment. AcademyPlanTest pending.
+In Club projects, Youth development shows regional pipelines and individual academy budgets. Each 15,000 allocation buys a level of coaching, training, accommodation or recruitment. Effects cover development, daily recovery, youth intake and regional investment.
 
 ### NF66 Use the catalogue identifier for Wild Rift calendar offsets
 
@@ -279,63 +279,63 @@ The calendar used an unrecognised abbreviation. Use wildrift to put it in the in
 
 ### NF72–74 Plan division spending and track annual values
 
-Finances offers annual targets for each active division and academy, including staff and per-game scouting. These are warnings, not hard spending limits. Project three to five full seasons with wage, sponsor renewal and prize assumptions. Season-close valuations use Elo, reputation, interest, player values and cash. PlanningTest pending.
+Finances offers annual targets for each active division and academy, including staff and per-game scouting. These are warnings, not hard spending limits. Project three to five full seasons with wage, sponsor renewal and prize assumptions. Season-close valuations use Elo, reputation, interest, player values and cash.
 
 ### NF75 Offer exclusive equipment, apparel and venue deals
 
-Two-season partnerships use the existing sponsorship ledger. Industry exclusivity prevents conflicting offers. Apparel raises merchandise income by 8% and venue naming requires an existing venue. BrandsTest pending.
+Two-season partnerships use the existing sponsorship ledger. Industry exclusivity prevents conflicting offers. Apparel raises merchandise income by 8% and venue naming requires an existing venue.
 
 ### NF76 Grow personal streaming audiences and hire retired creators
 
-Streaming policy and player appeal grow a following during active careers. Hire retired players with 1,000 followers through the Career tab. The existing creator system pays fees, earns ad revenue, updates audiences and links back to the person. StreamersTest pending.
+Streaming policy and player appeal grow a following during active careers. Hire retired players with 1,000 followers through the Career tab. The existing creator system pays fees, earns ad revenue, updates audiences and links back to the person.
 
 ### NF77–78 Give supporters expectations and let managers choose an identity
 
-Business lets managers commit to an existing organisational strategy or domestic talent once a season. Fan response depends on recent results, academy promotions, signing costs and sales of long-serving players. Latest feedback links to the player. IdentityTest pending.
+Business lets managers commit to an existing organisational strategy or domestic talent once a season. Fan response depends on recent results, academy promotions, signing costs and sales of long-serving players. Latest feedback links to the player.
 
 ### NF79–82 Honour club legends and archive standout matches
 
-Career centre adds status by club, seasonal trophy cabinets with finals, MVPs and commemorative designs, plus a stakes and comeback ranking. Retiring an eligible handle reserves it in the organisation editor. Existing people and other organisations keep their names. Current followers proxy supporter sentiment. ClubHonoursTest pending.
+Career centre adds status by club, seasonal trophy cabinets with finals, MVPs and commemorative designs, plus a stakes and comeback ranking. Retiring an eligible handle reserves it in the organisation editor. Existing people and other organisations keep their names. Current followers proxy supporter sentiment.
 
 ### NF83–84 Compare historical rosters in a sandbox exhibition
 
-Compare eras in Career centre uses archived team Elo and the most-used rated players on each closing roster. An independent best of five runs a rating-based simulation with a local seed and no world mutations. No reconstructed tactical replays. GenerationsTest pending.
+Compare eras in Career centre uses archived team Elo and the most-used rated players on each closing roster. An independent best of five runs a rating-based simulation with a local seed and no world mutations. No reconstructed tactical replays.
 
 ### NF85–88 Track records, generational peaks, museum entries and career challenges
 
-Career Centre reads existing stats, transfer records, league archives and streaks on demand. Optional challenges use recorded evidence. Checks pending.
+Career Centre reads existing stats, transfer records, league archives and streaks on demand. Optional challenges use recorded evidence.
 
 ### NF89–90 Recognise manager specialties and rank recorded tenures
 
-Career Centre compares managers by dated spells. Club wins and academy promotions build reputation for job and wage negotiations. Checks pending.
+Career Centre compares managers by dated spells. Club wins and academy promotions build reputation for job and wage negotiations.
 
 ### NF91–93 Set League signature picks, first clears and side lanes
 
-Prepare for Match → Match calls. Highest mastery from 85 is a signature. Auto drafts can prioritise it within legal candidates. First clear, gank priority, side assignments and objective appetite affect full simulations. Quick matches have no pathing. Checks pending.
+Prepare for Match → Match calls. Highest mastery from 85 is a signature. Auto drafts can prioritise it within legal candidates. First clear, gank priority, side assignments and objective appetite affect full simulations. Quick matches have no pathing.
 
 ### NF94–96 Prepare MLBB compositions and track contested Retributions
 
-AI coaches share two-season regional first clears. Match calls can favour jungle income, a support mid or a mage gold laner. Full games record actual Turtle and Lord challengers, defenders in range, wins and steals. Checks pending.
+AI coaches share two-season regional first clears. Match calls can favour jungle income, a support mid or a mage gold laner. Full games record actual Turtle and Lord challengers, defenders in range, wins and steals.
 
 ### NF97–100 Plan mobile rotations and reward restricted hero picks
 
-HoK learns heroes 50% faster after the opener in restricted series. HoK and Wild Rift can coordinate mid and support roams with lane and objective pressure. Wild Rift early or scaling focus guides the draft. Checks pending.
+HoK learns heroes 50% faster after the opener in restricted series. HoK and Wild Rift can coordinate mid and support roams with lane and objective pressure. Wild Rift early or scaling focus guides the draft.
 
 ### Link match sides, gold comparisons and neutral objectives
 
-Team names on match cards now lead to the actual team. An objective opens the library for the correct game, including spawn timing for objectives without variants. The previous Arena run passed 117 of 118 checks, with eight findings in LinkAuditTest. The earlier Original compile overlapped edits and failed. Reruns pending.
+Team names on match cards now lead to the actual team. An objective opens the library for the correct game, including spawn timing for objectives without variants. The previous Arena run passed 117 of 118 checks, with eight findings in LinkAuditTest. The earlier Original compile overlapped edits and failed.
 
 ### NF101–104 Add Dota captain drafts and economy calls
 
-Match calls can use captain leadership or prefer flex heroes. In full games choose shared wave priority by position, damage or counter builds, buyback reserves, Roshan emphasis, smoke approach and high ground risk. Smoke is a timed approach that breaks on contact. Checks pending.
+Match calls can use captain leadership or prefer flex heroes. In full games choose shared wave priority by position, damage or counter builds, buyback reserves, Roshan emphasis, smoke approach and high ground risk. Smoke is a timed approach that breaks on contact.
 
 ### NF105–108 Set Valorant map starters and coordinate rounds
 
-Set map-specific roles and agents, execute or split, stack a site or play for the retake, choose spending and ultimate use. Available substitutes must meet the existing bench and import rules. Assigned agent experience grows 50% faster. Checks pending.
+Set map-specific roles and agents, execute or split, stack a site or play for the retake, choose spending and ultimate use. Available substitutes must meet the existing bench and import rules. Assigned agent experience grows 50% faster.
 
 ### NF109–112 Add CS2 veto, round calls and utility records
 
-Review starters’ map pools and set veto strategy, site plan, mid-round timing, AWP role and force-buy preference. Full CS2 games track blinds, flash assists and utility damage for the actual thrower. Checks pending.
+Review starters’ map pools and set veto strategy, site plan, mid-round timing, AWP role and force-buy preference. Full CS2 games track blinds, flash assists and utility damage for the actual thrower.
 
 ### NF113–114 Pack transfer history and read selected seasons on demand
 
