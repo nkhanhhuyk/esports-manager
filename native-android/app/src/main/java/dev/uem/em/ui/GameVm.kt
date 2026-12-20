@@ -76,7 +76,7 @@ sealed class Screen {
     data object Rankings : Screen()
     data class Replay(val fixtureId: Int, val game: Int) : Screen()
     /** Game reference: "items", "runes", "spells" or "objectives". */
-    data class Library(val kind: String) : Screen()
+    data class Library(val kind: String, val initialTitle: String? = null) : Screen()
     /** Shooter map library: blank = the list, else a map id ("valorant:bind"). */
     data class MapBook(val mapId: String = "") : Screen()
     data object Social : Screen()

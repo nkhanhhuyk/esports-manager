@@ -301,7 +301,7 @@ internal fun BoxScoreCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Game
         for (side in order) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                 Box(Modifier.size(10.dp).background(if (order[0] == side) Ui.blue else Ui.red, RoundedCornerShape(5.dp))); HGap(6)
-                if (t.isMoba) Text(if (side == g.blue) sideNames.first else sideNames.second, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.padding(end = 6.dp))
+                if (t.isMoba) TeamLink(w, teams[side], label = if (side == g.blue) sideNames.first else sideNames.second, color = Ui.muted, size = 11.sp, modifier = Modifier.padding(end = 6.dp))
                 TeamChip(w, teams[side], vm, 16.dp, bold = side == g.winner)
                 if (side == g.winner) Text(" 🏆", fontSize = 12.sp)
             }
@@ -319,7 +319,7 @@ internal fun ObjectivesCard(w: World, f: Fixture, t: TitleDef, g: GameRecord) {
     if (t.isMoba) {
         val raw = if (g.objs.isNotEmpty()) ObjTally.fromRecord(w, t, g.objs) else g.replay?.let { ObjTally.fromEvents(w, t, dev.uem.em.sim.ReplayCodec.events(it, t, w), Int.MAX_VALUE) } ?: emptyList()
         val ids = intArrayOf(f.a, f.b)
-        ObjTallyCard(w, t, listOf(w.teams[ids[order[0]]].short, w.teams[ids[order[1]]].short), raw.map { ObjTally.Row(it.name, intArrayOf(it.counts[order[0]], it.counts[order[1]]), it.order, it.img, it.variant) })
+        ObjTallyCard(w, t, listOf(ids[order[0]], ids[order[1]]), raw.map { ObjTally.Row(it.name, intArrayOf(it.counts[order[0]], it.counts[order[1]]), it.order, it.img, it.variant) })
     }
 }
 

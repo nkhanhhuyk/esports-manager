@@ -7,6 +7,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. World features pushed 
 
 ## 1. Changes in both editions
 
+- **Link match sides, gold comparisons and neutral objectives**. Team names on match cards now lead to the actual team. An objective opens the library for the correct game, including spawn timing for objectives without variants. The previous Arena run passed 117 of 118 checks, with eight findings in LinkAuditTest. The earlier Original compile overlapped edits and failed. Reruns pending.
+
 - **NF97–100 Plan mobile rotations and reward restricted hero picks**. HoK learns heroes 50% faster after the opener in restricted series. HoK and Wild Rift can coordinate mid and support roams with lane and objective pressure. Wild Rift early or scaling focus guides the draft. Checks pending.
 
 - **NF94–96 Prepare MLBB compositions and track contested Retributions**. AI coaches share two-season regional first clears. Match calls can favour jungle income, a support mid or a mage gold laner. Full games record actual Turtle and Lord challengers, defenders in range, wins and steals. Checks pending.

@@ -320,3 +320,7 @@ AI coaches share two-season regional first clears. Match calls can favour jungle
 ### NF97–100 Plan mobile rotations and reward restricted hero picks
 
 HoK learns heroes 50% faster after the opener in restricted series. HoK and Wild Rift can coordinate mid and support roams with lane and objective pressure. Wild Rift early or scaling focus guides the draft. Checks pending.
+
+### Link match sides, gold comparisons and neutral objectives
+
+Team names on match cards now lead to the actual team. An objective opens the library for the correct game, including spawn timing for objectives without variants. The previous Arena run passed 117 of 118 checks, with eight findings in LinkAuditTest. The earlier Original compile overlapped edits and failed. Reruns pending.

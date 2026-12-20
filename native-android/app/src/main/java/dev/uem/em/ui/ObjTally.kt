@@ -69,17 +69,21 @@ object ObjTally {
 
 /** After a game: the full table, team A against team B. */
 @Composable
-fun ObjTallyCard(w: World, t: TitleDef, names: List<String>, rows: List<ObjTally.Row>) {
+fun ObjTallyCard(w: World, t: TitleDef, teams: List<Int>, rows: List<ObjTally.Row>) {
     if (rows.isEmpty()) return
     Card("Neutral objectives") {
         Row(Modifier.fillMaxWidth()) {
             Text("", modifier = Modifier.weight(1f))
-            Text(names.getOrElse(0) { "" }, color = Ui.blue, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
-            Text(names.getOrElse(1) { "" }, color = Ui.red, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
+            Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) {
+                TeamLink(w, teams[0], short = true, color = Ui.blue, size = 12.sp, weight = FontWeight.Bold)
+            }
+            Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) {
+                TeamLink(w, teams[1], short = true, color = Ui.red, size = 12.sp, weight = FontWeight.Bold)
+            }
         }
         for (r in rows) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             ObjPic(r.img, r.name, 22.dp, r.variant); HGap(6)
-            Text(r.name, color = Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            LinkName(r.name, Screen.Library("objectives", t.id), Ui.accent, 12.sp, null, 3, Modifier.weight(1f))
             for (s in 0..1) Text(r.counts[s].toString(), color = if (r.counts[s] > r.counts[1 - s]) Ui.text else Ui.muted, fontSize = 12.sp,
                 fontWeight = if (r.counts[s] > r.counts[1 - s]) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
         }

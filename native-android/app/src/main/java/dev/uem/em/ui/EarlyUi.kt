@@ -55,7 +55,7 @@ internal fun EarlyGameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Gam
         KV("First objective") {
             if (fo !in 0..1) Muted("none") else Row(verticalAlignment = Alignment.CenterVertically) {
                 TeamLink(w, teams[fo], short = true, color = if (fo == order[0]) Ui.blue else Ui.red, weight = FontWeight.Bold, size = 12.sp)
-                ObjTally.name(w, t, e[Early.H_FOC])?.let { Text(" · $it", color = Ui.text, fontSize = 12.sp) }
+                ObjTally.name(w, t, e[Early.H_FOC])?.let { LinkName(" · $it", Screen.Library("objectives", t.id), Ui.accent, 12.sp, null, 3, Modifier) }
                 if (e[Early.H_FOT] >= 0) Text(" · ${clock(e[Early.H_FOT])}", color = Ui.muted, fontSize = 12.sp)
             }
         }
@@ -67,9 +67,11 @@ internal fun EarlyGameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Gam
             if (!reached) { KV("Gold at $min min", "the game was over", Ui.muted); continue }
             KV("Gold at $min min") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${w.teams[teams[order[0]]].short} ${big(gold[order[0]])}", color = Ui.blue, fontSize = 12.sp)
+                    TeamLink(w, teams[order[0]], short = true, color = Ui.blue, size = 12.sp)
+                    Text(" ${big(gold[order[0]])}", color = Ui.blue, fontSize = 12.sp)
                     Text(" – ", color = Ui.muted, fontSize = 12.sp)
-                    Text("${big(gold[order[1]])} ${w.teams[teams[order[1]]].short}", color = Ui.red, fontSize = 12.sp)
+                    Text("${big(gold[order[1]])} ", color = Ui.red, fontSize = 12.sp)
+                    TeamLink(w, teams[order[1]], short = true, color = Ui.red, size = 12.sp)
                     val d = gold[order[0]] - gold[order[1]]
                     Text("  (${signed(d, true)})", color = if (d > 0) Ui.blue else if (d < 0) Ui.red else Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }

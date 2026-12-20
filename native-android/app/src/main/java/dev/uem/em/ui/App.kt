@@ -164,7 +164,7 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         Screen.CompEditor -> CompEditorScreen(vm, w)
                         Screen.SoloQ -> SoloQueueScreen(vm, w)
                         Screen.Rankings -> RankingsScreen(vm, w)
-                        is Screen.Library -> LibraryScreen(vm, w, s.kind)
+                        is Screen.Library -> LibraryScreen(vm, w, s.kind, s.initialTitle)
                         is Screen.MapBook -> MapBookScreen(vm, w, s.mapId)
                         Screen.Social -> SocialScreen(vm, w)
                         is Screen.Road -> RoadScreen(vm, w, s.teamId)
