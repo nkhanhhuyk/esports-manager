@@ -188,6 +188,8 @@ class World(
     val youthCups: MutableList<dev.uem.em.mgmt.YouthCup> = ArrayList(),
     val pipelines: MutableMap<String,Double> = HashMap(),
     val managerStanding: MutableMap<String,Int> = HashMap(),
+    /** Optional per-career home shortcuts and hidden widget keys. */
+    var dashboard: List<String> = emptyList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

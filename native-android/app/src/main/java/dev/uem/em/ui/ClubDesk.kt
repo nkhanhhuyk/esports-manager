@@ -76,20 +76,21 @@ internal fun ClubDesk(vm: GameVm, w: World, teams: List<Team>,
         item("resume") { ResumeLiveCard(vm,w) }
         item("fixture") { MatchTicket(vm,w) }
         item("shortcuts") { QuickActions(vm,w) }
-        item("impact") { PatchImpactCard(vm, w, teams) }
+        item("custom") { DashboardPanel(vm,w) }
+        if (widget(w,"impact")) item("impact") { PatchImpactCard(vm, w, teams) }
     }
     val matches:LazyListScope.()->Unit={
-        item("upcoming") { calendar() }
-        item("road") { road() }
+        if (widget(w,"upcoming")) item("upcoming") { calendar() }
+        if (widget(w,"road")) item("road") { road() }
         for(t in teams) item("club-${t.id}") { division(t) }
-        item("followed") {FollowedCard(vm,w)}
+        if (widget(w,"followed")) item("followed") {FollowedCard(vm,w)}
     }
     val office:LazyListScope.()->Unit={
-        item("figures") {figures()}
-        item("messages") {inbox()}
-        item("board") {board()}
-        item("headlines") {news()}
-        item("guide") { TipCard(vm,w) }
+        if (widget(w,"figures")) item("figures") {figures()}
+        if (widget(w,"messages")) item("messages") {inbox()}
+        if (widget(w,"board")) item("board") {board()}
+        if (widget(w,"headlines")) item("headlines") {news()}
+        if (widget(w,"guide")) item("guide") { TipCard(vm,w) }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if(maxWidth>=680.dp) StudioSpread(.52f,left={brief(); if(lead!=null) item { StartingFive(w,lead) }; matches()},right=office)

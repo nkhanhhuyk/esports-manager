@@ -157,8 +157,9 @@ fun SpectatorHome(vm: GameVm, w: World) {
             }
         }
         item { QuickActions(vm, w, spectator = true) }
-        item { TipCard(vm, w) }
-        item {
+        item { DashboardPanel(vm,w) }
+        if (widget(w,"guide")) item { TipCard(vm, w) }
+        if (widget(w,"figures")) item {
             Tiles(listOf(
                 Tile("Matches today & tomorrow", "${today.size}", "watch any of them live"),
                 Tile("Followed teams", "${followed.size}", if (w.stopForFollowed) "the calendar stops before they play" else "calendar does not stop"),

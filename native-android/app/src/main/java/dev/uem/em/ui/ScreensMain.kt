@@ -709,23 +709,24 @@ fun HomeScreen(vm: GameVm, w: World) {
         item(key = "header", span = StaggeredGridItemSpan.FullLine) { ClubHeader(vm, w, org, teams) }
         item(key = "resume", span = StaggeredGridItemSpan.FullLine) { ResumeLiveCard(vm, w) }
         val panel = if (arena) StaggeredGridItemSpan.SingleLane else StaggeredGridItemSpan.FullLine
-        if (!arena) item(key = "tips", span = panel) { TipCard(vm, w) }
+        if (!arena) if (widget(w,"guide")) item(key = "tips", span = panel) { TipCard(vm, w) }
         item(key = "next", span = panel) { NextMatchHero(vm, w) }
         item(key = "actions", span = panel) { QuickActions(vm, w) }
-        item(key = "tiles", span = panel) { tilesBlock() }
-        item(key = "impact") { PatchImpactCard(vm, w, teams) }
+        item(key = "custom", span = panel) { DashboardPanel(vm,w) }
+        if (widget(w,"figures")) item(key = "tiles", span = panel) { tilesBlock() }
+        if (widget(w,"impact")) item(key = "impact") { PatchImpactCard(vm, w, teams) }
         if (arena) item(key = "tips") { TipCard(vm, w) }
-        item(key = "road") { roadBlock() }
-        item(key = "upcoming") { upcomingBlock() }
+        if (widget(w,"road")) item(key = "road") { roadBlock() }
+        if (widget(w,"upcoming")) item(key = "upcoming") { upcomingBlock() }
         for (team in teams) {
             item(key = "t${team.id}") { divisionBlock(team) }
         }
         w.board?.let { b ->
-            item(key = "board") { boardBlock() }
+            if (widget(w,"board")) item(key = "board") { boardBlock() }
         }
-        item(key = "inbox") { inboxBlock() }
-        item(key = "followed") { FollowedCard(vm, w) }
-        item(key = "news") { newsBlock() }
+        if (widget(w,"messages")) item(key = "inbox") { inboxBlock() }
+        if (widget(w,"followed")) item(key = "followed") { FollowedCard(vm, w) }
+        if (widget(w,"headlines")) item(key = "news") { newsBlock() }
     }
 }
 
