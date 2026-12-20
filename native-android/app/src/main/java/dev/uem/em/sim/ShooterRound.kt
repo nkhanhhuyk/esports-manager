@@ -201,8 +201,14 @@ class ShooterRound(
     fun setup() {
         val igl = teams[attack].phase[Phase.IGL.ordinal]
         // Site choice: weaker defended sites slightly favoured; better IGLs vary more.
-        site = rng.int(0, map.sites.size - 1)
-        val plan = rng.weighted(listOf(0, 1, 2)) { when (it) { 0 -> 0.45; 1 -> 0.3 + (igl - 60) / 200; else -> 0.25 } } // execute, split, default
+        val calls=teams[attack].calls
+        site = SiteCalls.site(calls["site"],map.sites.size,rng.int(0, map.sites.size - 1))
+        val plan = when(calls["attack"]) {
+            "Execute" -> 0
+            "Split" -> 1
+            "Default" -> 2
+            else -> rng.weighted(listOf(0, 1, 2)) { when (it) { 0 -> 0.45; 1 -> 0.3 + (igl - 60) / 200; else -> 0.25 } } // execute, split, default
+        }
         val atkSpawn = map.atk; val defSpawn = map.def
         // Spread around the spawn point, never inside a wall (then on the spawn point itself).
         fun place(u: U, n: Int) {
@@ -218,7 +224,17 @@ class ShooterRound(
         val mid = map.nodes.indices.filter { map.nodes[it].sup.equals("Mid", true) }.minByOrNull { pathLen(it, atkSpawn) + pathLen(it, defSpawn) }
         if (mid != null) holds.add(mid)
         // Sentinels anchor the sites first, controllers next; duelists take the contested spots (mid, rotations).
-        bySide[def].sortedBy { DEF_ORDER[it.family] ?: 2 }.forEachIndexed { k, u -> go(u, holds[(k * 2 + (if (k >= 3) 1 else 0)) % holds.size]) }
+        val defence=teams[def].calls["defence"]
+        bySide[def].sortedBy { DEF_ORDER[it.family] ?: 2 }.forEachIndexed { k, u ->
+            val regular=holds[(k*2+(if (k>=3) 1 else 0))%holds.size]
+            val goal=when {
+                k>=2 && defence=="Stack A" -> map.sites.first().node
+                k>=2 && defence=="Stack B" -> map.sites.getOrNull(1)?.node ?: regular
+                k>=2 && defence=="Play retake" -> mid ?: defSpawn
+                else -> regular
+            }
+            go(u,goal)
+        }
         // Attackers: by plan.
         val siteN = siteNode
         val staging = staging(siteN)
@@ -354,8 +370,9 @@ class ShooterRound(
             for (s in map.sites.indices) {
                 val sp = pos(map.sites[s].node)
                 val seen = bySide[attack].count { it.alive && dist(it.x, it.y, sp.x, sp.y) < 0.14f && (it.revealedUntil > now || bySide[def].any { d -> d.alive && dist(d.x, d.y, it.x, it.y) < 0.3f && los(d, it) }) }
-                if (seen >= 2 || planted) {
-                    val delay = 2f - teams[def].phase[Phase.IGL.ordinal].toFloat() / 60f
+                val retake=teams[def].calls["defence"]=="Play retake"
+                if (if (retake) planted && s==site else seen >= 2 || planted) {
+                    val delay = if (retake) .5f else 2f - teams[def].phase[Phase.IGL.ordinal].toFloat() / 60f
                     for (d in bySide[def]) if (d.alive && d.path.lastOrNull() != map.sites[s].node && d.wait <= 0f && rng.chance((0.35 / max(0.5f, delay)).toDouble().coerceIn(0.05, 0.9))) {
                         if (planted) { if ("smoke" in d.util && rng.chance(0.5)) useUtil(d, "smoke", sp.x, sp.y); if ("flash" in d.util) useUtil(d, "flash", sp.x, sp.y) }
                         else if (dist(d.x, d.y, sp.x, sp.y) > 0.1f) { for (k in listOf("slow", "molly", "wall", "trap")) if (k in d.util && rng.chance(0.5)) { useUtil(d, k, sp.x, sp.y); break } }

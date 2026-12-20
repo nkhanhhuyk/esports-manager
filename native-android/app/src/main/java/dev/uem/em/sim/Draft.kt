@@ -662,6 +662,14 @@ class DraftSession(
     private fun mapTeam(s: Int) {
         val taken = HashSet(picks[s])
         val bonus = scrimBonus?.getOrNull(s)
+        // Reserve the named agents before the remaining slots choose.
+        for (i in open[s].toList()) {
+            val id=calls?.get(s)?.get("agent/$mapId/$i") ?: continue
+            val c=t.charIndex[id] ?: continue
+            if (id in taken || id in locked[s] || !(t.lineupRoles[i].id=="flex" || c.fits(t.lineupRoles[i]))) continue
+            taken.add(id)
+            place(s,i,id)
+        }
         val flexCls = dev.uem.em.titles.MapMeta.flexClass(mapId)
         val order = lineups[s].indices.filter { it in open[s] }.sortedBy { if (t.lineupRoles.getOrNull(it)?.id == "flex") 1 else 0 }
         for (i in order) {

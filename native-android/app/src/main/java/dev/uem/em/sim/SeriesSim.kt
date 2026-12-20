@@ -74,7 +74,29 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         val rng = rngFor(gi)
         val mapId = if (maps.isNotEmpty()) maps[minOf(gi, maps.size - 1)] else t.maps[0].id
         // Between games, each coach may bring in a substitute (a bad game, the next map, the Fearless pool left).
-        if (gi > 0 && !done) for (side in 0..1) if (allStar[side]) rotate(side) else aiSub(side, mapId)
+        if (!done) for (side in 0..1) {
+            if (allStar[side]) {
+                if (gi>0) rotate(side)
+                continue
+            }
+            var planned=false
+            if (t.id=="valorant" && calls[side].isNotEmpty() && w.isUserTeam(teams[side].id)) {
+                for (slot in lineups[side].indices) {
+                    val request=calls[side]["starter/$mapId/$slot"]?.toIntOrNull()
+                    val prior=games.lastOrNull()?.mapId
+                    val id=request ?: if (prior!=null && calls[side]["starter/$prior/$slot"]?.toIntOrNull()==lineups[side][slot])
+                        starting[side].getOrNull(slot) ?: continue else continue
+                    if (id==lineups[side][slot]) { planned=true; continue }
+                    if (gi>0 && subsMade[side]>=2) break
+                    if (pending().any { it.side==side && it.slot==slot }) continue
+                    if (substitute(side,slot,id,if (gi==0) "map-start" else "map")) {
+                        if (gi==0) subsMade[side]--
+                        planned=true
+                    }
+                }
+            }
+            if (gi>0 && !planned) aiSub(side,mapId)
+        }
         val byLoser = lastLoser >= 0
         val chooser = if (byLoser) lastLoser else if (rng.chance(0.5)) 0 else 1
         var blue = chooser
@@ -204,7 +226,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         }
         val ctx = Array(2) { si -> TeamContexts.build(w, teams[si], lineups[si], si, chars[si], s.mapId, pressure, grng,
             dayForm[si] * (1 + dev.uem.em.mgmt.Study.bonus(teams[si],draft.picks[si],styleOf(si),gi==0) +
-                Confidence.adjustment(si,players[si],games.lastOrNull(),w.season) + TeamContexts.MOMENTUM * (wins[si] - wins[1 - si]).coerceIn(-2, 2))) }
+                Confidence.adjustment(si,players[si],games.lastOrNull(),w.season) + TeamContexts.MOMENTUM * (wins[si] - wins[1 - si]).coerceIn(-2, 2)),calls[si]) }
         val g: GameRecord
         val winnerSeries: Int
         if (t.isMoba) {

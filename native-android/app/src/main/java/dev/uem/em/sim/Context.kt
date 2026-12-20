@@ -116,7 +116,7 @@ object TeamContexts {
         return PlayerCtx(p, role, charId, charId?.let { t.charIndex[it] }, base, mult, phase)
     }
 
-    fun build(w: World, team: Team, lineup: List<Int>, idx: Int, chars: Map<Int, String>?, mapId: String?, pressure: Double, rng: Rng?, day: Double = 1.0): TeamCtx {
+    fun build(w: World, team: Team, lineup: List<Int>, idx: Int, chars: Map<Int, String>?, mapId: String?, pressure: Double, rng: Rng?, day: Double = 1.0, calls: Map<String,String> = emptyMap()): TeamCtx {
         val t = dev.uem.em.titles.Catalogue.get(team.titleId)
         val players = lineup.mapIndexedNotNull { i, pid -> if (pid >= 0) player(w, t, pid, t.lineupRoles[i], chars?.get(pid), mapId, pressure, rng) else null }
         // The staff: head coach, preparation (analysts, assistant, draft coach), positional coaches (see Staffing).
@@ -155,7 +155,7 @@ object TeamContexts {
         for ((ph, wt) in t.phaseWeights) { overall += phase[ph.ordinal] * wt; ws += wt }
         overall = if (ws > 0) overall / ws else 0.0
         if (players.size < t.teamSize) overall *= players.size.toDouble() / t.teamSize
-        return TeamCtx(team, idx, players, phase, overall, team.aggression)
+        return TeamCtx(team, idx, players, phase, overall, team.aggression,calls)
     }
 }
 

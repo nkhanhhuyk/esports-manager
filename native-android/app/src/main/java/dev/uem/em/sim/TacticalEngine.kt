@@ -112,7 +112,11 @@ object TacticalEngine {
         val igl = DoubleArray(2) { teams[it].phase[Phase.IGL.ordinal] }
         val econ = DoubleArray(2) { teams[it].phase[Phase.ECONOMY.ordinal] }
 
-        fun buyFor(ti: Int, pistol: Boolean): Pair<Double, String> = bank.teamBuy(ti, pistol, econ[ti] / 100, teams[ti].aggression / 100, fullBuy, rng, ti == attack)
+        fun buyFor(ti: Int, pistol: Boolean): Pair<Double, String> {
+            val normal=bank.teamBuy(ti,pistol,econ[ti]/100,teams[ti].aggression/100,fullBuy,rng,ti==attack)
+            val policy=teams[ti].calls["eco"] ?: return normal
+            return SiteCalls.buy(policy,normal,bank.money[ti].average(),fullBuy)
+        }
         rec?.pids = (teams[0].players + teams[1].players).map { it.p.id }.toIntArray()
         fun duel(pc: PlayerCtx, initiating: Boolean) = pc.phase[AIM] * 0.68 + (if (initiating) pc.phase[ENTRY] else pc.phase[CL]) * 0.2 + pc.phase[MOV] * 0.12
 

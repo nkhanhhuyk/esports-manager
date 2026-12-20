@@ -279,6 +279,11 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
         val patch = Patch.of(w, t)
         val chars = p.profChar.entries.sortedByDescending { it.value }.take(20)
         Card("${t.charLabel} proficiency") {
+            if (t.id=="valorant") {
+                val id=dev.uem.em.sim.MatchCalls.signature(p.profChar)
+                KV("Agent specialist",id?.let { t.charIndex[it]?.name } ?: "Highest mastery needs 85")
+                Muted("Playing the agent assigned for the map gives 50% extra mastery growth.")
+            }
             if (t.id=="lol") {
                 val signature=dev.uem.em.sim.MatchCalls.signature(p.profChar)
                 KV("Signature pick",signature?.let { t.charIndex[it]?.name } ?: "Highest mastery needs 85")

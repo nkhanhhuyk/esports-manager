@@ -14,6 +14,7 @@ object MatchCalls {
     )
     fun options(title:String):List<Option> = when(title) {
         "lol" -> league
+        "valorant" -> SiteCalls.valorant
         "dota2" -> DotaCalls.options
         "wildrift","hok" -> listOf(
             Option("route","Early rotation","Mid roams","Support roams","Mid and support","Hold lanes"),

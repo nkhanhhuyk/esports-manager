@@ -70,10 +70,10 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF102 | Dota 2 farm priority | Manage farm across positions one to five. | Implemented · checks pending |
 | NF103 | Dota 2 items | Build preferences, counter-itemisation and buyback discipline. | Implemented · checks pending |
 | NF104 | Dota 2 map play | Roshan, smoke rotations and high-ground strategies. | Implemented · checks pending |
-| NF105 | Valorant lineups | Map-specific starters and agent assignments. | Queued |
-| NF106 | Valorant site plans | Site executes, retakes and defensive setups. | Queued |
-| NF107 | Valorant economy | Team economy policies and ultimate coordination. | Queued |
-| NF108 | Valorant mastery | Agent mastery and specialist development. | Queued |
+| NF105 | Valorant lineups | Map-specific starters and agent assignments. | Implemented · checks pending |
+| NF106 | Valorant site plans | Site executes, retakes and defensive setups. | Implemented · checks pending |
+| NF107 | Valorant economy | Team economy policies and ultimate coordination. | Implemented · checks pending |
+| NF108 | Valorant mastery | Agent mastery and specialist development. | Implemented · checks pending |
 | NF109 | CS2 map pools | Individual map pools and team veto strategies. | Queued |
 | NF110 | CS2 IGL playbooks | Site executes, defaults and mid-round calls. | Queued |
 | NF111 | CS2 utility | Utility efficiency, flash assists and grenade impact. | Queued |

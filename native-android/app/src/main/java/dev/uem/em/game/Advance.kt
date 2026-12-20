@@ -424,7 +424,9 @@ object Advance {
             p.profTitle[t.id] = clamp((p.profTitle[t.id] ?: 0.0) + 0.12 * learn * (1 - (p.profTitle[t.id] ?: 0.0) / 105), 0.0, 100.0)
             val rk = "${t.id}:${l.roleId}"
             p.profRole[rk] = clamp((p.profRole[rk] ?: 0.0) + 0.15 * learn * (1 - (p.profRole[rk] ?: 0.0) / 105), 0.0, 100.0)
-            if (l.charId.isNotEmpty()) p.profChar[l.charId] = clamp((p.profChar[l.charId] ?: 10.0) + (if (restricted && g !== o.record.games.first()) .9 else .6) * learn * (1 - (p.profChar[l.charId] ?: 10.0) / 105), 0.0, 100.0)
+            val specialist=t.id=="valorant" && l.charId.isNotEmpty() &&
+                dev.uem.em.mgmt.Prep.effective(w,f,l.team)?.calls?.get("agent/${g.mapId}/${t.lineup.indexOf(l.roleId)}")==l.charId
+            if (l.charId.isNotEmpty()) p.profChar[l.charId] = clamp((p.profChar[l.charId] ?: 10.0) + (if (specialist || (restricted && g !== o.record.games.first())) .9 else .6) * learn * (1 - (p.profChar[l.charId] ?: 10.0) / 105), 0.0, 100.0)
             if (t.maps.size > 1) p.profMap[g.mapId] = clamp((p.profMap[g.mapId] ?: 20.0) + 0.4 * learn * (1 - (p.profMap[g.mapId] ?: 20.0) / 105), 0.0, 100.0)
             p.form = clamp(p.form * 0.85 + (l.rating - 1) * 6, -10.0, 10.0)
             p.fatigue = clamp(p.fatigue + (4 - p.attrs[Attrs.STAMINA] / 50) * (if (g.duration > 2400) 1.4 else 1.0), 0.0, 100.0)

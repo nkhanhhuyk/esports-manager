@@ -30,6 +30,7 @@ internal fun MatchCallsCard(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?
             Muted("Pick restrictions · $mode. Under restrictions, games after the opener give 50% more hero mastery growth.")
         }
         if (team.titleId=="wildrift") Muted("Short game favours early pressure. Late game favours scaling. This overrides the draft style for this series.")
+        if (team.titleId=="valorant") MapCalls(vm,w,f,team,plan,locked)
         for (option in options) {
             val key=option.key
             if (locked) KV(option.label,calls[key] ?: "Coach")
