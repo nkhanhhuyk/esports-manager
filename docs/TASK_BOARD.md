@@ -248,6 +248,8 @@ Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the
 
 - **NF105–108 Set Valorant map starters and coordinate rounds**. Set map-specific roles and agents, execute or split, stack a site or play for the retake, choose spending and ultimate use. Available substitutes must meet the existing bench and import rules. Assigned agent experience grows 50% faster. Checks pending.
 
+- **NF109–112 Add CS2 veto, round calls and utility records**. Review starters’ map pools and set veto strategy, site plan, mid-round timing, AWP role and force-buy preference. Full CS2 games track blinds, flash assists and utility damage for the actual thrower. Checks pending.
+
 ## Backlog (asked for earlier, still open)
 
 | ID | Task | Priority | Notes |

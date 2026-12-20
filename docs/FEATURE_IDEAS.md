@@ -74,10 +74,10 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | NF106 | Valorant site plans | Site executes, retakes and defensive setups. | Implemented · checks pending |
 | NF107 | Valorant economy | Team economy policies and ultimate coordination. | Implemented · checks pending |
 | NF108 | Valorant mastery | Agent mastery and specialist development. | Implemented · checks pending |
-| NF109 | CS2 map pools | Individual map pools and team veto strategies. | Queued |
-| NF110 | CS2 IGL playbooks | Site executes, defaults and mid-round calls. | Queued |
-| NF111 | CS2 utility | Utility efficiency, flash assists and grenade impact. | Queued |
-| NF112 | CS2 purchases | AWP allocation, weapon preferences and economy. | Queued |
+| NF109 | CS2 map pools | Individual map pools and team veto strategies. | Implemented · checks pending |
+| NF110 | CS2 IGL playbooks | Site executes, defaults and mid-round calls. | Implemented · checks pending |
+| NF111 | CS2 utility | Utility efficiency, flash assists and grenade impact. | Implemented · checks pending |
+| NF112 | CS2 purchases | AWP allocation, weapon preferences and economy. | Implemented · checks pending |
 | NF113 | Memory optimisation | Compact historical storage and shared data structures. Preserve every record and heap limits. | Queued |
 | NF114 | On-demand history | Load historical seasons on demand while preserving every record. | Queued |
 | NF115 | Custom simulation stops | Offers, injuries, records and important matches. | Partial · Sim until menu |

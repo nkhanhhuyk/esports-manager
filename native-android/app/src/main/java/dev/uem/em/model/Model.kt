@@ -343,6 +343,7 @@ class Player(
     var path: dev.uem.em.mgmt.PlayerPath? = null,
     var followers: Int = 0,
     @ProtoPacked var riverDuels:IntArray=IntArray(0),
+    @ProtoPacked var utilityTotals:IntArray=IntArray(0),
 ) {
     // Rebuilt from the save's own season lines on first use. Never shared across careers.
     @kotlinx.serialization.Transient internal var milestoneTotals: IntArray? = null
@@ -884,6 +885,7 @@ class GameRecord(
     /** MOBAs: the early-game numbers (see sim.Early): the firsts, and each line's gold, creep score and level at two marks. */
     @ProtoPacked val early: IntArray = IntArray(0),
     @ProtoPacked val duels:IntArray=IntArray(0),
+    @ProtoPacked val grenade:IntArray=IntArray(0),
 )
 
 /**

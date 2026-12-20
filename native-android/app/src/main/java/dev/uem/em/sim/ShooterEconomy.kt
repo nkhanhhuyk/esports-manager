@@ -136,7 +136,7 @@ object ShooterEconomy {
             if (i >= n) return Buy(weapons[0], 0, ArrayList(), false, 0, 0)
             val before = money[s][i]
             val role = pc.roleId
-            val sniper = role == "awper" || (!cs && (role == "sentinel" || role == "duelist") && i % 5 == 1)
+            val sniper = if (cs && "awp" in calls) calls["awp"]?.lowercase()==role else role == "awper" || (!cs && (role == "sentinel" || role == "duelist") && i % 5 == 1)
             val support = pc.role.isSupport || role in setOf("support", "controller", "initiator", "igl")
             val kept = gun[s][i]?.let { id -> weapons.firstOrNull { it.id == id } }
             var weapon: Weapon = kept ?: w(if (cs) (if (attacking) "glock" else "usp") else "classic")
@@ -166,7 +166,8 @@ object ShooterEconomy {
                 }
                 "force" -> {
                     if (cs) {
-                        if (!(want(if (rng.chance(0.45)) (if (attacking) "galil" else "famas") else (if (attacking) "mac10" else "mp9")))) want("p250")
+                        val rifles=when(calls["weapon"]) { "Rifles" -> true; "SMGs" -> false; else -> rng.chance(.45) }
+                        if (!want(if (rifles) (if (attacking) "galil" else "famas") else (if (attacking) "mac10" else "mp9"))) want("p250")
                         armour(if (money[s][i] >= 1300) 2 else 1)
                         if (spend(s, i, 200)) { util.add("flash"); bits = bits or 2 }
                     } else {

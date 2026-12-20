@@ -187,3 +187,5 @@ NF89 appends World.managerStanding with an empty default. Old careers start buil
 NF91 appends calls to PrepPlan and Playbook. Empty maps on load restore the default coach decisions.
 
 NF95 appends packed GameRecord.duels and Player.riverDuels. Both default empty for old saves. Quick matches do not generate Retribution contests.
+
+NF111 adds packed GameRecord.grenade and Player.utilityTotals defaulting empty. Tracking starts with new full-engine CS2 games.

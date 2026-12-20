@@ -30,6 +30,17 @@ internal fun MatchCallsCard(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?
             Muted("Pick restrictions · $mode. Under restrictions, games after the opener give 50% more hero mastery growth.")
         }
         if (team.titleId=="wildrift") Muted("Short game favours early pressure. Late game favours scaling. This overrides the draft style for this series.")
+        if (team.titleId=="cs2") {
+            val t=Catalogue.get(team.titleId)
+            val ids=dev.uem.em.mgmt.MapPools.poolIds(w,t.id)
+            Muted("The veto weighs opponent strength, the weakest starter or your strongest specialist. Tap a player for their complete map pool.")
+            for (pid in plan?.starters.orEmpty().ifEmpty { team.lineup }) {
+                val p=w.players.getOrNull(pid) ?: continue
+                val top=ids.sortedByDescending { p.profMap[it] ?: 40.0 }.take(3)
+                PlayerLink(w,pid)
+                Muted(top.joinToString(" · ") { t.mapName(it)+" "+(p.profMap[it]?.toInt() ?: 40) })
+            }
+        }
         if (team.titleId=="valorant") MapCalls(vm,w,f,team,plan,locked)
         for (option in options) {
             val key=option.key

@@ -306,6 +306,17 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
             }
         }
     }
+    if (t.id=="cs2") Card("Utility impact") {
+        val totals=p.utilityTotals
+        if (totals.isEmpty()) Muted("No tracked full games yet.")
+        else {
+            KV("Opponents flashed",totals[0].toString())
+            KV("Flash assists",totals[1].toString())
+            KV("HE and fire damage","%.1f".format(totals[2]/10.0))
+            KV("Damage per utility use",if (totals[3]>0) "%.2f".format(totals[2]/10.0/totals[3]) else "—")
+            Muted("Full games since tracking began. Flash assists count teammate kills during the blind.")
+        }
+    }
     if (t.id=="mlbb") Card("Retribution contests") {
         val stats=p.riverDuels
         if (stats.isEmpty()) Muted("No contested Retribution attempts recorded yet.")

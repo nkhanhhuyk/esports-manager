@@ -253,7 +253,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
             val out = if (quick && rec == null) QuickSim.shooter(t, ctx.toList(), evals, firstAttack, grng, w)
                 else TacticalEngine.simulate(t, ctx.toList(), evals, firstAttack, grng, patch, rec, s.mapId, timeouts ?: TimeoutPlan(timeoutsAllowed, booleanArrayOf(true, true), emptyList(), doubleArrayOf(coachQ(0), coachQ(1))), world = w)
             winnerSeries = out.winner
-            g = GameRecord(winnerSeries, out.duration, s.mapId, firstAttack, IntArray(0), emptyList(), draft.picks[0] + draft.picks[1], out.score, out.book.lines, econ = out.econ)
+            g = GameRecord(winnerSeries, out.duration, s.mapId, firstAttack, IntArray(0), emptyList(), draft.picks[0] + draft.picks[1], out.score, out.book.lines, econ = out.econ, grenade=out.grenade)
         }
         if (rec != null) g.replay = ReplayCodec.encode(rec)
         if (quick && rec == null) quickGames.add(g)
@@ -382,6 +382,10 @@ class VetoSession(val s: LiveSeries) {
             // Prepared map: kept (picked early, never banned); counter study: the opponent's best map goes.
             if (plan?.emphasis == "map" && plan.map == m) v += 120 * plan.effect
             if (oppBest == m) v -= 90 * plan!!.effect
+            if (s.t.id=="cs2" && plan?.calls?.containsKey("veto")==true) {
+                fun poolOf(side:Int)=s.lineups[side].filter { it>=0 }.map { s.w.players[it].profMap[m] ?: 40.0 }
+                v+=UtilityLedger.veto(plan.calls["veto"],poolOf(me),poolOf(1-me))
+            }
             v
         }
         act(if (cur.second) pool.minBy { pref[it]!! } else pool.maxBy { pref[it]!! })

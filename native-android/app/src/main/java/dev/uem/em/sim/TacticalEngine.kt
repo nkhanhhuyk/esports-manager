@@ -91,6 +91,7 @@ object TacticalEngine {
         val defEdge = cfg.defenderEdge + (patch?.obj?.get("defender") ?: 0.0)
         val fullBuy = cfg.fullBuy * (patch?.obj?.get("fullbuy") ?: 1.0)
         val book = StatBook(teams, t)
+        val grenade=if (t.id=="cs2" && smap!=null) IntArray(UtilityLedger.SIZE*book.lines.size) else IntArray(0)
         val K = book.idx("k"); val D = book.idx("d"); val A = book.idx("a"); val DMG = book.idx("dmg"); val FK = book.idx("fk"); val FD = book.idx("fd")
         val CLUTCH = book.idx("clutch"); val PLANT = book.idx("plant"); val DEFUSE = book.idx("defuse"); val KAST = book.idx("kast"); val HS = book.idx("hs"); val MK = book.idx("mk"); val UTIL = book.idx("util")
         val AIM = Phase.AIM.ordinal; val ENTRY = Phase.ENTRY.ordinal; val CL = Phase.CLUTCH.ordinal; val MOV = Phase.MOVEMENT.ordinal; val UT = Phase.UTILITY.ordinal; val VI = Phase.VISION.ordinal
@@ -190,6 +191,9 @@ object TacticalEngine {
                     }
                     override fun plant(p: PlayerCtx) { book.add(p.p.id, PLANT, 1.0); val pi = teams[attack].players.indexOf(p); bank.onPlant(attack, pi); if (pi >= 0) ultPts[attack][pi]++ }
                     override fun defuse(p: PlayerCtx) { book.add(p.p.id, DEFUSE, 1.0); teams[def].players.indexOf(p).let { if (it >= 0) ultPts[def][it]++ } }
+                    override fun utilityResult(slot:Int,metric:Int,value:Int) {
+                        grenade[slot*UtilityLedger.SIZE+metric]+=value
+                    }
                     override fun utility(p: PlayerCtx) { book.add(p.p.id, UTIL, 1.0) }
                     override fun damage(p: PlayerCtx, d: Double) { if (d > 0) book.add(p.p.id, DMG, d) }
                 }
@@ -330,6 +334,6 @@ object TacticalEngine {
         book.rate(winner) { l ->
             0.4 + book.get(l, K) - book.get(l, D) * 0.55 + book.get(l, A) * 0.3 + book.get(l, KAST) / maxOf(1, rounds) * 2.2 + book.get(l, FK) * 0.4 - book.get(l, FD) * 0.2 + book.get(l, CLUTCH) * 0.9 + book.get(l, MK) * 0.5 + book.get(l, DMG) / 1200
         }
-        return GameOutcome(winner, if (smap != null) clock else rounds * 105, score, book, bank.econ())
+        return GameOutcome(winner, if (smap != null) clock else rounds * 105, score, book, bank.econ(),grenade=grenade)
     }
 }

@@ -7,6 +7,12 @@ object SiteCalls {
         MatchCalls.Option("defence","Defence","Stack A","Stack B","Play retake"),
         MatchCalls.Option("eco","Purchases","Save together","Force together")
     )
+    val counterStrike=shared+listOf(
+        MatchCalls.Option("veto","Map veto","Target opponents","Protect weak links","Back specialists"),
+        MatchCalls.Option("midround","Mid-round","Early hit","Late hit","Rotate on losses"),
+        MatchCalls.Option("awp","AWP allocation","Entry","AWPer","Rifler","Support","Lurker","No AWP"),
+        MatchCalls.Option("weapon","Force buys","Rifles","SMGs")
+    )
     val valorant=shared+MatchCalls.Option("ult","Ultimates","One per round","Full buys only")
     fun site(choice:String?,size:Int,auto:Int):Int =
         listOf("A","B","C").indexOf(choice).takeIf { it in 0 until size } ?: auto

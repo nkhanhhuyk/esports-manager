@@ -14,7 +14,7 @@ import kotlin.math.sqrt
 /** One simulated game's outcome. Team index 0/1 is the series' team order. */
 class GameOutcome(val winner: Int, val duration: Int, val score: IntArray, val book: StatBook, val econ: IntArray = IntArray(0), val objs: IntArray = IntArray(0),
     /** MOBAs: the early-game numbers, map sides (see [Early]). */
-    val early: IntArray = IntArray(0),val duels:IntArray=IntArray(0))
+    val early: IntArray = IntArray(0),val duels:IntArray=IntArray(0),val grenade:IntArray=IntArray(0))
 
 /**
  * Positional, ability-aware MOBA simulation on the title's real map (1-second ticks).

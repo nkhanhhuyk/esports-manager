@@ -418,6 +418,8 @@ object Advance {
                 for (i in 0 until nStats) cs.v[i] += l.s[i]
                 if (t.isMoba) cs.v = dev.uem.em.sim.Early.add(t, g, li, cs.v)
             }
+            if (g.grenade.isNotEmpty()) p.utilityTotals=dev.uem.em.sim.UtilityLedger.add(p.utilityTotals,g.grenade,li,
+                l.s.getOrNull(t.statIndex["util"] ?: -1)?.toInt() ?: 0)
             if (g.duels.isNotEmpty()) p.riverDuels=dev.uem.em.sim.River.read(p.riverDuels,g.duels,p.id)
             // Learning by playing.
             val learn = 0.5 + p.attrs[Attrs.LEARNING] / 100
