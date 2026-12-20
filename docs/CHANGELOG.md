@@ -12,6 +12,10 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 and NF71 remain excluded. See the [feature list](FEATURE_IDEAS.md) and [20 Dec checks](SESSIONS/2026-12-20-codex.md) for scope and limitations.
+
+Original passed 8/8 focused checks at cc6c6b4. Both editions still need the wider results, including FeatureIntegrationTest for all seven titles and saved alerts.
+
 - **NF120 Player filters and alerts**. Save searches by name, game, position, contract status, age, nationality, ability and salary. Optional weekly inbox alerts show entrants. World.directoryWatches defaults empty. Directory shows up to 400 players and recent alerts link the first 20. Checks pending.
 
 - **NF119 Universal comparison**. More → Compare shows two selections from the same category and links to the detailed player comparison. Runs off the UI thread. Checks pending.

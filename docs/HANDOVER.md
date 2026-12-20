@@ -1,9 +1,9 @@
 # Handover
 
-OpenAI Codex → Claude Code · 19 Dec 2026 05:24 UTC
+OpenAI Codex → Claude Code · 20 Dec 2026 09:09 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
-Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. World features pushed through db20bab. Check the branch tip for work after that checkpoint. Unmerged. Use the remote branch tip for the latest documentation.
+Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest app code cc6c6b4. Local and remote matched at the start of verification. No open pull requests. Unmerged, no APKs from Codex.
 
 ## 1. Changes in both editions
 
@@ -138,6 +138,8 @@ The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm
 
 ## 2. Checks and release
 
+Original passed 8/8 focused checks at cc6c6b4. Both editions still need the wider results, including FeatureIntegrationTest for all seven titles and saved alerts.
+
 Both Original and Arena passed 94/94 selected tests each at 49c8ff6 (82 UI, management and save checks plus 12 engine checks). No skips. Both link audits found zero untappable names and zero squeezed labels. Full unfiltered suite, device, emulator and APK builds not run for this batch. See the [session report](SESSIONS/2026-12-19-codex.md#simulation-stops-and-stories).
 
 At a5d3968 both editions passed 86/86 each (74 UI, save and management checks plus 12 engine checks), zero skipped. Both link audits reported zero untappable names and zero squeezed labels. See the [19 Dec session](SESSIONS/2026-12-19-codex.md) for results, retries and test filters. No APK or device checks by Codex.
@@ -168,7 +170,7 @@ See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their
 
 ## 3. Priorities
 
-Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the focused Original run at db20bab (29 tests, zero skipped). Continue in the recorded order. NF57 and NF71 are excluded. Keep future suggestions in that file.
+Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 and NF71 remain excluded. See the [feature list](FEATURE_IDEAS.md) and [20 Dec checks](SESSIONS/2026-12-20-codex.md) for scope and limitations.
 
 1. Verify both remote tips and run the full unfiltered Original suite before merging. Check an existing career and leadership Auto on the signed builds. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
 2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The 720-day repeat still grew to 208 MB. Preserve history.

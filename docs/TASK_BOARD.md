@@ -170,7 +170,11 @@ Done in both editions. Both Original and Arena passed 94/94 selected tests each 
 
 - **Compare league expectations with actual results in news and social feeds**. League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions.
 
-Owner supplied the [shared feature list](FEATURE_IDEAS.md). NF61–70 passed the focused Original run at db20bab (29 tests, zero skipped). Continue in the recorded order. NF57 and NF71 are excluded. Keep future suggestions in that file.
+## Selected features · 19–20 Dec
+
+Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 and NF71 remain excluded. See the [feature list](FEATURE_IDEAS.md) and [20 Dec checks](SESSIONS/2026-12-20-codex.md) for scope and limitations.
+
+Original passed 8/8 focused checks at cc6c6b4. Both editions still need the wider results, including FeatureIntegrationTest for all seven titles and saved alerts.
 
 - **NF61 Track national audiences alongside global popularity**. Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment. AudienceTest added, verification pending.
 

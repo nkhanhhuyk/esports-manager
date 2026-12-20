@@ -348,3 +348,11 @@ Sim until can stop on a new club series win record from three wins, or before a 
 ### NF117 Keep three previous saves and recover a separate copy
 
 Title screen → Backups lists earlier save times and the last integrity report. Existing CRC and world checks still apply. Automatic recovery tries older copies if needed. Manual recovery uses a fresh slot and the available weekly box-score pages, which still follow the career retention policy. Allow disk space for two more saves.
+
+### NF118–120 Dashboard, comparisons and searches
+
+Choose My dashboard → Customise on Home. Pins appear in selection order. Restore defaults clears pins and shows all widgets in this career. Hidden sections still have their usual pages.
+
+More → Compare accepts two players, staff members, teams, leagues or organisations of the same type. Type a name to narrow the first 40 matches. Players can also open the detailed head-to-head page.
+
+Players → Saved searches → Advanced filters combines text, title, role, contract or real-player status, age, nationality, minimum ability and maximum current salary. Salary limits include free agents. Save a filter and opt into weekly inbox alerts. Enabling starts from today's matches. A player who leaves the results and later qualifies again can trigger a new alert. The card links up to 20 names from the latest alert. The table shows the top 400 current results by ability.

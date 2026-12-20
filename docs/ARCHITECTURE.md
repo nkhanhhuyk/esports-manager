@@ -191,3 +191,7 @@ NF95 appends packed GameRecord.duels and Player.riverDuels. Both default empty f
 NF111 adds packed GameRecord.grenade and Player.utilityTotals defaulting empty. Tracking starts with new full-engine CS2 games.
 
 NF113 preserves the ordinary transfer list on the wire. TransferLogSerializer migrates decoded rows into in-memory runs. ChunkedSave reads previous ArrayList chunks and slices the new collection without retaining all decoded transfers at once.
+
+NF115–116 keep stop conditions and elapsed time local to the run. NF117 rotates three previous save files after the replacement is durable. SaveStore.recoverCopy reads a chosen generation, then uses saveAs to give it a separate slot and page folder. Pages still follow retention. The backup set does not contain three independent archives of weekly pages.
+
+NF118 appends World.dashboard. An empty list restores default widgets and no pins. NF119 comparison selections are transient. NF120 appends World.directoryWatches with an empty default. Each active search saves a compact membership bitmap and the latest group of new player IDs. DirectoryWatch.changes reads the world off the UI thread weekly and apply records inbox updates. Existing saves acquire the new defaults on decode.
