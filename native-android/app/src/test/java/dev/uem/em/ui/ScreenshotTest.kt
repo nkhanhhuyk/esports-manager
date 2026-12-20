@@ -56,6 +56,7 @@ class ScreenshotTest {
         val faker = w.players.first { it.handle == "Faker" }
         val shots = listOf("home" to Screen.Home, "comp" to Screen.Comp(comp.id), "team" to Screen.Team(t1.id), "player" to Screen.Player(faker.id), "match" to Screen.Match(match.id), "comps" to Screen.Comps, "squad" to Screen.Squad, "market" to Screen.Market, "finances" to Screen.Finances, "inbox" to Screen.Inbox, "board" to Screen.Board, "patches" to Screen.Patches, "more" to Screen.More, "stats" to Screen.Stats, "schedule" to Screen.Schedule, "settings" to Screen.Settings,
             "history" to Screen.History, "world" to Screen.World, "teams" to Screen.Teams, "players" to Screen.Players,
+            "compare-hub" to Screen.CompareHub, "transfers" to Screen.Transfers,
             "compare" to Screen.Compare(faker.id, w.players.first { it.handle == "Chovy" }.id),
             "academy" to Screen.Team(dev.uem.em.mgmt.Academies.of(w, t1)!!.id), "social" to Screen.Social, "library-runes" to Screen.Library("runes"))
         vm.tab(Screen.Home)
@@ -134,6 +135,7 @@ class ScreenshotTest {
         rule.runOnIdle { w.role = "coach-gm" }
         for ((name, s) in shots) {
             rule.runOnIdle { vm.tab(s) }
+            rule.awaitDirectoryData(s)
             rule.waitForIdle()
             val v = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)

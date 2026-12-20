@@ -132,6 +132,7 @@ class LinkAuditTest {
             "soloq" to Screen.SoloQ, "tiers" to Screen.Tiers, "schedule" to Screen.Schedule, "board" to Screen.Board, "finances" to Screen.Finances,
             "circuits" to Screen.Circuits, "national" to Screen.Team(nat.id), "academy" to Screen.Team(dev.uem.em.mgmt.Academies.of(w, t1)!!.id),
             "road" to Screen.Road(t1.id), "business" to Screen.Business, "transfers" to Screen.Transfers,
+            "compare-hub" to Screen.CompareHub,
         )
         val self = mapOf(
             "comp" to setOf(comp.name, comp.short, w.leagues.getOrNull(comp.leagueId)?.name.orEmpty(), w.leagues.getOrNull(comp.leagueId)?.short.orEmpty()),
@@ -185,6 +186,7 @@ class LinkAuditTest {
         }
         for ((name, screen) in screens) {
             rule.runOnIdle { vm.go(screen) }
+            rule.awaitDirectoryData(screen)
             val own = self[name].orEmpty()
             val seen = HashSet<String>(); val queue = ArrayDeque<String>()
             fun tabs() = rule.onAllNodes(tabM, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }

@@ -138,7 +138,7 @@ The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm
 
 ## 2. Checks and release
 
-Original passed 8/8 focused checks at cc6c6b4. Both editions still need the wider results, including FeatureIntegrationTest for all seven titles and saved alerts.
+At cc6c6b4 Original passed 8/8 focused checks and Arena passed 158/158 with zero skips and a clean link audit. Expanded checks for loaded search and transfer results are in progress.
 
 Both Original and Arena passed 94/94 selected tests each at 49c8ff6 (82 UI, management and save checks plus 12 engine checks). No skips. Both link audits found zero untappable names and zero squeezed labels. Full unfiltered suite, device, emulator and APK builds not run for this batch. See the [session report](SESSIONS/2026-12-19-codex.md#simulation-stops-and-stories).
 
