@@ -42,12 +42,16 @@ on the phone.
 
 `ui/RegionUi.report` invalidates results when the world, version, key or simulation state changes. `GameVm.readReport` reads under the simulation's save mutex on a worker. Region standings, early scouting, milestones, form and transfer forecasts use this path. Form and lane samples are derived from retained weekly pages. Neither writes additional game records.
 
+Player and team transfers use the report worker. Packed TransferLog scans inspect IDs before decoding full rows. Title filters use the division at the time of the move. Archived match and replay pages read on Dispatchers.IO in ui/MatchPage. The four-entry page cache checks the folder and rejects delayed insertions after invalidation. The open series supplies earlier games to the draft and broadcast.
+
+A failed simulation day sets a transient reload guard in GameVm. Save, Save As, export and continued simulation stay blocked until a clean career opens. A write failure after a complete day instead leaves the world available to retry the save. Loading waits for the save mutex before clearing cached records.
+
 ## Saves (`persist/`)
 
 NF3 appends `News.milestonePlayer` to the protobuf message. Missing values decode as −1 in ordinary saves and compressed archives, so older stories remain ordinary news. The player cache `milestoneTotals` is transient. The first recorded game after a load rebuilds it from season lines including that game. Prior achievements count toward totals without replaying old announcements.
 
 * Binary (protobuf-style) + gzip, written in chunks by a streaming writer to a temporary file and renamed into
-  place; the previous save is kept as a backup; checksums; recovery from the backup.
+  place. The last three generations are retained. Loading tries the primary, a temporary file and the backups. If .tmp already exists, a retry writes to .writing first. Save As and import prepare metadata and pages before publishing the world.
 * Box scores live in page files next to the save (`BoxStore`), loaded when a match report opens; retention
   settings decide how long they are kept.
 * Saved once per season while simulating several seasons, at the end of each run, on request, and when the app

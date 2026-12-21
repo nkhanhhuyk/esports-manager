@@ -1,29 +1,17 @@
 # Task board
+
 ## Whole-game review · 21 Dec 2026
 
-- Original AllStarTest passed both cases on 0dc9cf8. All four CS2 team appearances fielded every fit selection, up from two of four.
+| Task | Priority | Agent | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| Career storage and recovery | P1 | OpenAI Codex | done | d86d400, SaveReviewTest and recovery tests |
+| Simulation failure paths, calendar and windows | P1 | OpenAI Codex | done | cbbccbc, SaveBindingTest and SimStopsTest |
+| Contracts and transfer history | P1 | OpenAI Codex | done | 45d0c33 and aeb6478, DealsTest, TransferLogTest and GameChangesTest |
+| Archived reports and replays | P1 | OpenAI Codex | done | a551775, MatchPageTest, ReplayTest and BoxRetentionTest |
+| All-Star and Rivalry Cup selection | P1 | OpenAI Codex | done | 0dc9cf8, AllStarTest |
+| Integration, signed builds and device checks | P1 | Claude Code | todo | See HANDOVER.md |
 
-- All-Star and Rivalry Cup selection checks the same age and availability rules as the match bench.
-
-- Original full suite on aeb6478 had 368 passes, 28 skips and one AllStarTest failure.
-
-- Original passed 16 focused checks and Arena passed 105 checks on aeb6478. Both link audits found zero untappable names and zero squeezed labels.
-
-- Archived match and replay pages load off the UI thread and report read failures. The page cache checks the career folder and invalidates delayed reads.
-
-- Review checkpoint at aeb6478. All 48 declared screens have router references. Archived match reads need a background loader.
-
-- Historical moves stay with their original game after a switch. Player and team reports scan packed transfer IDs in the background.
-
-- Loans respect the first-season freeze. Trades reject loaned players. Recheck pre-contracts at rollover and reject bids for the wrong game.
-
-- Simulation now protects the previous save after an interrupted day, preserves save error messages and catches staggered window openings. Completed matches no longer trigger a stop.
-
-Storage fixes implemented, new failure tests pending execution.
-
-OpenAI Codex, in progress on `codex/next-features`. Review storage and recovery, simulation and management, then both interfaces. Record test evidence in the session report.
-
-
+Original full suite at 0dc9cf8 passed 371, skipped 28 and failed 0. Arena at 708357b (same game code) passed 112 targeted checks plus 2 AllStarTest cases with no skips or failures. Both link audits found zero untappable names and zero squeezed labels. [Report](SESSIONS/2026-12-21-codex.md).
 
 Status values: `todo`, `in progress`, `done`, `blocked`, `parked`. Priority: P1 (do next) … P3. "Agent" is who
 holds the task now; free tasks say `—`. Update this file when a task changes state (AGENTS.md §4).
@@ -200,7 +188,7 @@ Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 a
 
 21 Dec · NF61 ProgressionTest and AudienceTest passed on both editions. AiArtTest also passed with the required Java module access. Reduced the HoK quick simulation strength factor from 1.15 to 0.90 after measuring four worlds. The worst gap fell from 6.18 to 3.86 percentage points in the probe. Default HoK results rounded to 59% full vs 62% quick after the change.
 
-21 Dec · At 83482db both editions passed 80/80 targeted JUnit checks, including all three previously failing cases. Both link audits found zero untappable names and zero squeezed labels. The full suite has not been repeated since the corrections. [Tests and build handoff](SESSIONS/2026-12-21-codex.md).
+21 Dec · At 83482db both editions passed 80/80 targeted JUnit checks, including all three previously failing cases. Both link audits found zero untappable names and zero squeezed labels. The later full Original run passed at 0dc9cf8. [Tests and build handoff](SESSIONS/2026-12-21-codex.md).
 
 Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zero untappable names and zero squeezed labels. Both passed 20/20 engine and 4/4 integration checks. Arena passed 158/158 selected checks. Original passed 157/158 before the audit fix. Both expanded screenshot runs passed. The unfiltered Original Gradle run was interrupted during MentorTest. An independent JUnit run of all 241 compiled Original test classes recorded 359 passes, 28 assumption skips and three failures. See the [21 Dec session](SESSIONS/2026-12-21-codex.md) for diagnosis and retests. No device or APK checks by Codex. See the [session report](SESSIONS/2026-12-20-codex.md).
 

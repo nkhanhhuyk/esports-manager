@@ -12,31 +12,21 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
-- Original AllStarTest passed both cases on 0dc9cf8. All four CS2 team appearances fielded every fit selection, up from two of four.
+### 21 Dec · Career reliability and competition eligibility
 
-- All-Star and Rivalry Cup selection checks the same age and availability rules as the match bench.
+- Storage. Career creation reports storage errors. Save As and import prepare metadata before publishing a new world. Imports validate the full archive inventory, sizes when present and checksums. An interrupted first save appears on the load screen and survives a failed retry.
+- Simulation. A partial day cannot overwrite the previous save, including on backgrounding. Reload after a failed day. Failed writes leave an error visible and allow a save retry. Loading waits for writes. Save As remembers the new slot.
+- Calendar and contracts. Ignore completed matches and watch each managed division's window. Loans respect the first-season freeze. Trades exclude loaned players. Bids respect the game and pre-contracts recheck availability, existing contracts and hard caps at rollover.
+- History. Moves stay with the original esport after a player changes games. Transfer reports scan packed IDs on a worker. Archived scores and replays load off the main thread, check the career folder and display a notice for an unreadable page.
+- Competitions. All-Star and Rivalry Cup selectors apply match eligibility before registration. The same CS2 season went from 2/4 to 4/4 sides fielding every fit selection.
 
-- Original full suite on aeb6478 had 368 passes, 28 skips and one AllStarTest failure.
-
-- Original passed 16 focused checks and Arena passed 105 checks on aeb6478. Both link audits found zero untappable names and zero squeezed labels.
-
-- Archived match and replay pages load off the UI thread and report read failures. The page cache checks the career folder and invalidates delayed reads.
-
-- Review checkpoint at aeb6478. All 48 declared screens have router references. Archived match reads need a background loader.
-
-- Historical moves stay with their original game after a switch. Player and team reports scan packed transfer IDs in the background.
-
-- Loans respect the first-season freeze. Trades reject loaned players. Recheck pre-contracts at rollover and reject bids for the wrong game.
-
-- Simulation now protects the previous save after an interrupted day, preserves save error messages and catches staggered window openings. Completed matches no longer trigger a stop.
-
-- Storage review. Failed career creation reports a storage error. Save As and import prepare metadata before publishing a career. Interrupted first saves appear on the load screen. Imports check the complete manifest.
+Original full suite at 0dc9cf8 passed 371, skipped 28 and failed 0. Arena at 708357b (same game code) passed 112 targeted checks plus 2 AllStarTest cases with no skips or failures. Both link audits found zero untappable names and zero squeezed labels.
 
 Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 and NF71 remain excluded. See the [feature list](FEATURE_IDEAS.md) and [20 Dec checks](SESSIONS/2026-12-20-codex.md) for scope and limitations.
 
 21 Dec · NF61 ProgressionTest and AudienceTest passed on both editions. AiArtTest also passed with the required Java module access. Reduced the HoK quick simulation strength factor from 1.15 to 0.90 after measuring four worlds. The worst gap fell from 6.18 to 3.86 percentage points in the probe. Default HoK results rounded to 59% full vs 62% quick after the change.
 
-21 Dec · At 83482db both editions passed 80/80 targeted JUnit checks, including all three previously failing cases. Both link audits found zero untappable names and zero squeezed labels. The full suite has not been repeated since the corrections. [Tests and build handoff](SESSIONS/2026-12-21-codex.md).
+21 Dec · At 83482db both editions passed 80/80 targeted JUnit checks, including all three previously failing cases. Both link audits found zero untappable names and zero squeezed labels. The later full Original run passed at 0dc9cf8. [Tests and build handoff](SESSIONS/2026-12-21-codex.md).
 
 Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zero untappable names and zero squeezed labels. Both passed 20/20 engine and 4/4 integration checks. Arena passed 158/158 selected checks. Original passed 157/158 before the audit fix. Both expanded screenshot runs passed. The unfiltered Original Gradle run was interrupted during MentorTest. An independent JUnit run of all 241 compiled Original test classes recorded 359 passes, 28 assumption skips and three failures. See the [21 Dec session](SESSIONS/2026-12-21-codex.md) for diagnosis and retests. No device or APK checks by Codex. See the [session report](SESSIONS/2026-12-20-codex.md).
 

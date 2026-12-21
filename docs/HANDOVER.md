@@ -1,32 +1,20 @@
 # Handover
 
-- Original AllStarTest passed both cases on 0dc9cf8. All four CS2 team appearances fielded every fit selection, up from two of four.
+OpenAI Codex → Claude Code · 21 Dec 2026 14:08 UTC
 
-- All-Star and Rivalry Cup selection checks the same age and availability rules as the match bench.
+https://github.com/nkhanhhuyk/esports-manager · `codex/next-features` from `claude/ultimate-esports-manager-et6ogw` at 6316f76. Review started at 5eea7f9. Last code and tests 0dc9cf8. Previous pushed docs 708357b. Use the branch tip for the final notes. Clean before this documentation update. No open PR found. Unmerged, no APKs from Codex.
 
-- Original full suite on aeb6478 had 368 passes, 28 skips and one AllStarTest failure.
+## Review and fixes in both editions
 
-- Original passed 16 focused checks and Arena passed 105 checks on aeb6478. Both link audits found zero untappable names and zero squeezed labels.
+- Storage. Career creation reports storage errors. Save As and import prepare metadata before publishing a new world. Imports validate the full archive inventory, sizes when present and checksums. An interrupted first save appears on the load screen and survives a failed retry.
+- Simulation. A partial day cannot overwrite the previous save, including on backgrounding. Reload after a failed day. Failed writes leave an error visible and allow a save retry. Loading waits for writes. Save As remembers the new slot.
+- Calendar and contracts. Ignore completed matches and watch each managed division's window. Loans respect the first-season freeze. Trades exclude loaned players. Bids respect the game and pre-contracts recheck availability, existing contracts and hard caps at rollover.
+- History. Moves stay with the original esport after a player changes games. Transfer reports scan packed IDs on a worker. Archived scores and replays load off the main thread, check the career folder and display a notice for an unreadable page.
+- Competitions. All-Star and Rivalry Cup selectors apply match eligibility before registration. The same CS2 season went from 2/4 to 4/4 sides fielding every fit selection.
 
-- Archived match and replay pages load off the UI thread and report read failures. The page cache checks the career folder and invalidates delayed reads.
+Original full suite at 0dc9cf8 passed 371, skipped 28 and failed 0. Arena at 708357b (same game code) passed 112 targeted checks plus 2 AllStarTest cases with no skips or failures. Both link audits found zero untappable names and zero squeezed labels. See the [21 Dec session](SESSIONS/2026-12-21-codex.md) for intermediate failures and coverage. No schema changes in this review. The full Arena suite, phone, emulator, owner saves and long soaks remain unverified.
 
-- Review checkpoint at aeb6478. All 48 declared screens have router references. Archived match reads need a background loader.
-
-- Historical moves stay with their original game after a switch. Player and team reports scan packed transfer IDs in the background.
-
-- Loans respect the first-season freeze. Trades reject loaned players. Recheck pre-contracts at rollover and reject bids for the wrong game.
-
-- Simulation now protects the previous save after an interrupted day, preserves save error messages and catches staggered window openings. Completed matches no longer trigger a stop.
-
-Storage changes in SaveStore and GameVm, with SaveReviewTest. No save schema change. Original pre-change checks passed 10, skipped 1. Post-change tests pending.
-
-**Review in progress** from 5eea7f9. See the top of KNOWN_ISSUES and the 21 Dec Codex report for the latest work. The previous handoff follows.
-
-
-OpenAI Codex → Claude Code · 21 Dec 2026 02:34 UTC
-
-Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
-Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest game code 83482db, pushed to codex/next-features. Clean tree before this documentation update. See the branch tip for the final notes. No open pull requests. Unmerged, no APKs from Codex.
+**Next for Claude Code**. Fetch and check both tips. Merge the whole branch normally, rerun affected tests and use the existing signing environment for both editions per BUILD_AND_TEST.md and AGENTS.md §8. When possible, test a copy of a long career, Save As, background recovery, archived reports and 2D playback. Preserve all saves. Remaining issues are in §3 below.
 
 ## 1. Changes in both editions
 
@@ -163,7 +151,7 @@ The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm
 
 21 Dec · NF61 ProgressionTest and AudienceTest passed on both editions. AiArtTest also passed with the required Java module access. Reduced the HoK quick simulation strength factor from 1.15 to 0.90 after measuring four worlds. The worst gap fell from 6.18 to 3.86 percentage points in the probe. Default HoK results rounded to 59% full vs 62% quick after the change.
 
-21 Dec · At 83482db both editions passed 80/80 targeted JUnit checks, including all three previously failing cases. Both link audits found zero untappable names and zero squeezed labels. The full suite has not been repeated since the corrections. [Tests and build handoff](SESSIONS/2026-12-21-codex.md).
+21 Dec · At 83482db both editions passed 80/80 targeted JUnit checks, including all three previously failing cases. Both link audits found zero untappable names and zero squeezed labels. The later full Original run passed at 0dc9cf8. [Tests and build handoff](SESSIONS/2026-12-21-codex.md).
 
 Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zero untappable names and zero squeezed labels. Both passed 20/20 engine and 4/4 integration checks. Arena passed 158/158 selected checks. Original passed 157/158 before the audit fix. Both expanded screenshot runs passed. The unfiltered Original Gradle run was interrupted during MentorTest. An independent JUnit run of all 241 compiled Original test classes recorded 359 passes, 28 assumption skips and three failures. See the [21 Dec session](SESSIONS/2026-12-21-codex.md) for diagnosis and retests. No device or APK checks by Codex. See the [session report](SESSIONS/2026-12-20-codex.md).
 
@@ -199,14 +187,14 @@ See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their
 
 Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 and NF71 remain excluded. See the [feature list](FEATURE_IDEAS.md) and [20 Dec checks](SESSIONS/2026-12-20-codex.md) for scope and limitations.
 
-1. Verify both remote tips and run the full unfiltered Original suite before merging. Check an existing career and leadership Auto on the signed builds. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
+1. Verify both remote tips and check for conflicts before merging. Check an existing career and leadership Auto on the signed builds. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
 2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The 720-day repeat still grew to 208 MB. Preserve history.
 3. Ask for an updated Arena performance log after the next signed build. Compare against the Find N5 baseline in KNOWN_ISSUES. Four frozen frames and the 464/512 MB heap peak warrant investigation. The first log does not establish their cause.
 4. Compare both League duration samples and winner deaths. Check full-engine WR farm, support inventories, remaining static help and other editable dialogs. No changes to by-design rows, press conferences or promises.
 
 ## 4. Resume
 
-Fetch origin, inspect working status, open PRs and both tips, then read AGENTS.md, TASK_BOARD, KNOWN_ISSUES, BUILD_AND_TEST and the session report. From native-android use JDK 21 and ANDROID_HOME, one Gradle task at a time. Run both unit-test variants with UEM_LINKS=1 and filters for dev.uem.em.ui.* and dev.uem.em.FaceLooksTest. Complete the full Original suite. Check integration conflicts and merge normally into Claude's branch. Claude Code builds and signs both editions per AGENTS.md §8.
+Fetch origin, inspect working status, open PRs and both tips, then read AGENTS.md, TASK_BOARD, KNOWN_ISSUES, BUILD_AND_TEST and the session report. From native-android use JDK 21 and ANDROID_HOME, one Gradle task at a time. Run both unit-test variants with UEM_LINKS=1 and filters for dev.uem.em.ui.* and dev.uem.em.FaceLooksTest. Repeat the full suite if integration changes the code. Check integration conflicts and merge normally into Claude's branch. Claude Code builds and signs both editions per AGENTS.md §8.
 
 ## 5. Career centre batch
 
