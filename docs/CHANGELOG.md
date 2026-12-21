@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- Review checkpoint at aeb6478. All 48 declared screens have router references. Archived match reads need a background loader.
+
 - Historical moves stay with their original game after a switch. Player and team reports scan packed transfer IDs in the background.
 
 - Loans respect the first-season freeze. Trades reject loaned players. Recheck pre-contracts at rollover and reject bids for the wrong game.
