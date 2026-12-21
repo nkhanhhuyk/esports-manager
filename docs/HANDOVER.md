@@ -1,5 +1,7 @@
 # Handover
 
+- Original passed 16 focused checks and Arena passed 105 checks on aeb6478. Both link audits found zero untappable names and zero squeezed labels.
+
 - Archived match and replay pages load off the UI thread and report read failures. The page cache checks the career folder and invalidates delayed reads.
 
 - Review checkpoint at aeb6478. All 48 declared screens have router references. Archived match reads need a background loader.
