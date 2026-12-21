@@ -23,9 +23,12 @@ internal class SimStops(private val w: World, private val selected: Set<StopEven
     private fun bids() = w.offers.asSequence().filter { it.kind in listOf("bid","race","clause") &&
         (w.isUserTeam(it.fromTeam) || w.isUserTeam(it.toTeam)) }.associate { it.id to it.status }
     private val initial = if (StopEvent.BID in selected) bids() else emptyMap()
-    private fun managedOpen():Boolean {
-        val ids=w.orgs.getOrNull(w.userOrg)?.teams.orEmpty()
-        return if(ids.isEmpty()) Market.inWindow(w) else ids.any { w.teams[it].active && Market.inWindow(w,w.teams[it]) }
+    private fun managedOpen(): Set<Int> {
+        if (!Market.inWindow(w) || (StopEvent.OPEN !in selected && StopEvent.CLOSE !in selected)) return emptySet()
+        val ids = w.orgs.getOrNull(w.userOrg)?.teams.orEmpty()
+        // Spectators follow the global calendar. Managers can have several different opening days.
+        if (ids.isEmpty()) return setOf(-1)
+        return ids.filterTo(mutableSetOf()) { w.teams[it].active && Market.inWindow(w, w.teams[it]) }
     }
     private var open = managedOpen()
     private var healthy = emptyList<dev.uem.em.model.Player>()
@@ -48,7 +51,7 @@ internal class SimStops(private val w: World, private val selected: Set<StopEven
 
     fun reason(): String? {
         val now = managedOpen()
-        val opening = now && !open
+        val opening = now.any { it !in open }
         open = now
         return when {
             StopEvent.INJURY in selected && healthy.any { it.injuryUntil > w.day } -> "Starter injured · Check Squad"
@@ -61,7 +64,7 @@ internal class SimStops(private val w: World, private val selected: Set<StopEven
             StopEvent.MAJOR in selected && importantTomorrow() -> "Important match tomorrow"
             StopEvent.MATCH in selected && Advance.userPlaysOn(w,w.day+1) -> "Match tomorrow"
             StopEvent.OPEN in selected && opening -> "Transfer window open"
-            StopEvent.CLOSE in selected && now && BidRace.closes(w.day) == w.day -> "Transfer deadline today"
+            StopEvent.CLOSE in selected && now.isNotEmpty() && BidRace.closes(w.day) == w.day -> "Transfer deadline today"
             else -> null
         }
     }

@@ -99,7 +99,7 @@ object Advance {
 
     fun userPlaysOn(w: World, day: Int): Boolean {
         val ids = w.schedule[day] ?: return false
-        if (w.userOrg >= 0) return ids.any { fid -> w.fixtures[fid].let { w.isUserTeam(it.a) || w.isUserTeam(it.b) } }
+        if (w.userOrg >= 0) return ids.any { fid -> w.fixtures[fid].let { !it.done && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) } }
         // Spectator career: stop before a followed team plays.
         return w.stopForFollowed && w.followed.isNotEmpty() && ids.any { fid -> w.fixtures[fid].let { !it.done && (it.a in w.followed || it.b in w.followed) } }
     }

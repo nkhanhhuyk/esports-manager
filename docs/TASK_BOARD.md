@@ -1,6 +1,8 @@
 # Task board
 ## Whole-game review · 21 Dec 2026
 
+- Simulation now protects the previous save after an interrupted day, preserves save error messages and catches staggered window openings. Completed matches no longer trigger a stop.
+
 Storage fixes implemented, new failure tests pending execution.
 
 OpenAI Codex, in progress on `codex/next-features`. Review storage and recovery, simulation and management, then both interfaces. Record test evidence in the session report.

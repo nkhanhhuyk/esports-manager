@@ -7,6 +7,28 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SimStopsTest {
+    @Test fun laterDivisionOpeningAndFinishedFixture() {
+        val w = World("seed", "Club", Dates.day(2028, 5, 24), 2028, listOf("lol", "mlbb"))
+        w.userOrg = 0
+        w.orgs.add(Org(0, "Club", "C", "KR", "KR", teams = mutableListOf(0, 1)))
+        w.teams.add(Team(0, 0, "lol", "A", "A", "KR"))
+        w.teams.add(Team(1, 0, "mlbb", "B", "B", "KR"))
+        w.teams.add(Team(2, 1, "lol", "Other", "O", "KR"))
+        val watch = SimStops(w, setOf(StopEvent.OPEN))
+        repeat(2) {
+            w.day++
+            assertEquals("Transfer window open", watch.reason())
+            assertNull(watch.reason())
+        }
+        val f = Fixture(0, 0, 0, "lol", w.day + 1, 0, 2, 3)
+        w.fixtures.add(f)
+        w.rebuildSchedule()
+        val next = SimStops(w, setOf(StopEvent.MATCH))
+        assertEquals("Match tomorrow", next.reason())
+        f.done = true
+        assertNull(next.reason())
+    }
+
     @Test fun watchUserEventsAndRealWindows() {
         val w=World("test","Test",Dates.day(2028,5,24),2028,listOf("lol"))
         w.userOrg=0
