@@ -1,5 +1,22 @@
 # Shared feature list
 
+## Development references from the owner · 21 Dec 2026
+
+Use these links when reviewing existing features. They do not add feature IDs or change the approved scope. No new dependencies, credentials, installations or third-party code in this update.
+
+| Repository | Useful application to this game |
+| --- | --- |
+| [Oil UI](https://github.com/oil-oil/oil-ui/blob/main/references/layout-and-viewport.md) | Check the four Find N5 sizes in both themes. Open the keyboard in an editable dialog, reach the primary action, rotate, return and check selection and scroll state. Verify 2D pan and tap coordinates on a phone. |
+| [Codex Game Studio](https://github.com/merlinhu1/codex-game-studio/tree/main/.agents/skills/cgs-soak-test) | For the open long-career issue, compare the same seed, retention settings and season boundaries before and after a save and reload. Record memory, save size, simulation rate and slow days. Keep the existing project instructions. |
+| [Ares Tileforge](https://github.com/dirty1234dirty-dev/ares-tileforge/blob/main/references/quality-gates.md) | Use a short acceptance walkthrough on a copy of a career. Record expected and observed outcomes for loading, continuing to a fixture, opening an old report, watching a replay, backgrounding and resuming. |
+| [Game development agent skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Already available locally as 82 skills plus the router. See [source and version](../third_party/awesome-gamedev-agent-skills/README.md). Preserve the shared copy. |
+| [Teamfight Simulator](https://github.com/tacticians-academy/teamfight-simulator/blob/main/test/utils.ts) | Its small combat fixtures suggest isolating one mechanic with deterministic teammates and opponents before a full-season test. No TFT content or code imported. |
+| [GridAutoBattler](https://github.com/Talha-Dogan/GridAutoBattler) | Unity 2D combat presentation reference. Keep the existing native replay system and Kotlin simulation. |
+| [eSports Manager](https://github.com/esports-manager/esports-manager) | Separate Python game, GPL-3.0-or-later. Its feature list includes planned ideas. Generic esports remain outside this project's current scope. |
+| [AI Game Developer plugin](https://github.com/IvanMurzak/ai-game-dev-plugin) | Its editor integrations target Unity, Unreal and Godot. This app uses Kotlin, Compose and Android Gradle. |
+
+Only documentation and repository metadata were reviewed. No external setup or scripts were run. GitHub did not show a repository licence for GridAutoBattler or Teamfight Simulator at review time. Do not assume permission to copy code or assets.
+
 This is the shared list for Codex and Claude Code. Add future suggestions here with a stable ID, scope and status. A suggestion needs owner approval before implementation. Check the code and [task board](TASK_BOARD.md) for overlap. Mark partial work explicitly. Record tests and commits in the session report. Keep daily play simple with automatic defaults.
 
 ## Owner selection · 19 Dec 2026

@@ -6,6 +6,8 @@ https://github.com/nkhanhhuyk/esports-manager · `codex/next-features` from `cla
 
 ## Review and fixes in both editions
 
+The [development reference list](FEATURE_IDEAS.md#development-references-from-the-owner--21-dec-2026) records the eight repositories the owner shared after the review. The follow-up is documentation only. See 4b5c91a for the review handoff and the branch tip for these references.
+
 - Storage. Career creation reports storage errors. Save As and import prepare metadata before publishing a new world. Imports validate the full archive inventory, sizes when present and checksums. An interrupted first save appears on the load screen and survives a failed retry.
 - Simulation. A partial day cannot overwrite the previous save, including on backgrounding. Reload after a failed day. Failed writes leave an error visible and allow a save retry. Loading waits for writes. Save As remembers the new slot.
 - Calendar and contracts. Ignore completed matches and watch each managed division's window. Loans respect the first-season freeze. Trades exclude loaned players. Bids respect the game and pre-contracts recheck availability, existing contracts and hard caps at rollover.

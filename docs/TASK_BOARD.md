@@ -2,6 +2,8 @@
 
 ## Whole-game review · 21 Dec 2026
 
+**Development references · done**. Reviewed eight links and recorded their uses in [FEATURE_IDEAS.md](FEATURE_IDEAS.md). No gameplay or dependency changes.
+
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
 | Career storage and recovery | P1 | OpenAI Codex | done | d86d400, SaveReviewTest and recovery tests |
