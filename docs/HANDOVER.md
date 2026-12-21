@@ -1,4 +1,7 @@
 # Handover
+
+Storage changes in SaveStore and GameVm, with SaveReviewTest. No save schema change. Original pre-change checks passed 10, skipped 1. Post-change tests pending.
+
 **Review in progress** from 5eea7f9. See the top of KNOWN_ISSUES and the 21 Dec Codex report for the latest work. The previous handoff follows.
 
 

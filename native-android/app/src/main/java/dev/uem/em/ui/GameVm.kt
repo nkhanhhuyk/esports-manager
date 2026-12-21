@@ -309,7 +309,6 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         busy = Busy("Building the world…", 0, 0)
         viewModelScope.launch {
             val w = withContext(Dispatchers.Default) {
-                BoxStore.clear()
                 WorldGen.create(src, "${System.currentTimeMillis()}", name.ifBlank { "Career" }, Dates.today(), fictional = fictional).also { nw ->
                     // Your database edits apply to every new real-world game (matched by name).
                     if (!fictional && dbFile.exists()) runCatching { dev.uem.em.mgmt.Database.import(nw, dev.uem.em.data.Xlsx.read(dbFile.inputStream()), byKey = true) }.onSuccess { dbReport = it }
@@ -317,8 +316,17 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             }
             // A new file: never overwrite an existing save with the same name. Its box scores (and archived seasons)
             // get a folder of their own, whatever the career is called.
-            slot = store.freeSlot(name.ifBlank { "Career" })
-            w.pagesKey = withContext(Dispatchers.IO) { store.newPagesKey(slot, w) }
+            val newSlot = try {
+                withContext(Dispatchers.IO) {
+                    store.freeSlot(name.ifBlank { "Career" }).also { w.pagesKey = store.newPagesKey(it, w) }
+                }
+            } catch (e: java.io.IOException) {
+                busy = null
+                toast = "Could not start career: ${e.message}"
+                return@launch
+            }
+            BoxStore.clear()
+            slot = newSlot
             world = w
             dev.uem.em.game.Caches.open = java.lang.ref.WeakReference(w)
             lastAutosaveDay = w.day

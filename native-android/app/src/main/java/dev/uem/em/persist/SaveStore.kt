@@ -63,7 +63,7 @@ class SaveStore(private val root: File) {
             val buf = java.io.BufferedOutputStream(fos, 1 shl 16)
             write(buf)
             buf.flush()
-            runCatching { fos.fd.sync() }
+            fos.fd.sync()
         }
     }
 
@@ -71,7 +71,8 @@ class SaveStore(private val root: File) {
         try {
             java.nio.file.Files.move(from.toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
         } catch (e: Exception) {
-            if (!from.renameTo(to)) { from.copyTo(to, overwrite = true); from.delete() }
+            // All moves are on the same volume. A copy with overwrite could destroy a good destination.
+            if (!from.renameTo(to)) throw java.io.IOException("Could not rename ${from.name} to ${to.name}", e)
         }
     }
 
@@ -140,14 +141,22 @@ class SaveStore(private val root: File) {
     fun newPagesKey(slot: String, w: World): String {
         val base = slot.replace(Regex("[^A-Za-z0-9_-]"), "_").take(40).ifBlank { "save" }
         val rnd = java.security.SecureRandom()
-        while (true) {
+        repeat(32) {
             val key = "$base-" + Integer.toHexString(0x100000 + rnd.nextInt(0xF00000))
             val dir = File(root, "$key.pages")
-            if (!dir.exists() && dir.mkdirs()) {
-                ownerFile(dir).writeText(w.seed)
-                return key
+            if (dir.mkdir()) {
+                try {
+                    ownerFile(dir).writeText(w.seed)
+                    return key
+                } catch (e: java.io.IOException) {
+                    ownerFile(dir).delete()
+                    dir.delete()
+                    throw e
+                }
             }
+            if (!dir.exists()) throw java.io.IOException("Could not create a career folder. Check free storage.")
         }
+        throw java.io.IOException("Could not reserve a unique career folder")
     }
 
     /**
@@ -181,7 +190,14 @@ class SaveStore(private val root: File) {
     private fun metaFile(slot: String) = File(root, "$slot.meta.json")
 
     fun save(slot: String, w: World, label: String? = null) {
-        val tmp = File(root, "$slot.tmp")
+        saveWorld(slot, w)
+        writeMeta(slot, w, label ?: readMeta(slot)?.get("label") ?: slot)
+    }
+
+    private fun saveWorld(slot: String, w: World) {
+        // An interrupted first save can be the only valid copy. Keep it until its replacement is durable.
+        val pending = File(root, "$slot.tmp")
+        val tmp = if (pending.isFile) File(root, "$slot.writing") else pending
         // Format 2: the world in independently compressed chunks, streamed to the file (see ChunkedSave); no byte array
         // of the whole world is ever built (the old format's OutOfMemoryError in long careers).
         fun write(threads: Int) = writeDurably(tmp) { out -> ChunkedSave.write(w, BoxStore.unpaged(), out, threads) }
@@ -203,6 +219,7 @@ class SaveStore(private val root: File) {
             runCatching { tmp.delete() }
             throw java.io.IOException("Not enough memory to save right now; your previous save is unchanged. Close other apps and save again.")
         }
+        if (tmp != pending) move(tmp, pending)
         val target = file(slot)
         if (target.exists()) {
             // The new save is closed and durable before rotating the three previous generations.
@@ -212,8 +229,7 @@ class SaveStore(private val root: File) {
             }
             move(target,backup(slot,1))
         }
-        move(tmp, target)
-        writeMeta(slot, w, label ?: readMeta(slot)?.get("label") ?: slot)
+        move(pending, target)
     }
 
     /**
@@ -270,11 +286,21 @@ class SaveStore(private val root: File) {
         val oldDir = pagesDir(w.pagesName())
         val key = newPagesKey(slot, w)
         val newDir = pagesDir(key)
-        linkTree(oldDir, newDir)
         val old = w.pagesKey
-        w.pagesKey = key
-        try { save(slot, w, label) } catch (e: Exception) { w.pagesKey = old; newDir.deleteRecursively(); throw e }
-        return slot
+        try {
+            linkTree(oldDir, newDir)
+            w.pagesKey = key
+            writeMeta(slot, w, label)
+            saveWorld(slot, w)
+            return slot
+        } catch (e: Exception) {
+            w.pagesKey = old
+            if (!file(slot).exists() && !File(root, "$slot.tmp").isFile) {
+                metaFile(slot).delete()
+                newDir.deleteRecursively()
+            }
+            throw e
+        }
     }
 
     fun rename(slot: String, label: String) {
@@ -369,9 +395,13 @@ class SaveStore(private val root: File) {
     }
 
     /** Every save, including one whose latest file is missing but whose backup survives (it opens from the backup). */
-    fun list(): List<Meta> = root.listFiles { f -> f.extension in setOf("uem","bak","bak2","bak3") }
+    fun list(): List<Meta> = root.listFiles { f ->
+        f.isFile && (f.extension in setOf("uem","bak","bak2","bak3") ||
+            (f.extension == "tmp" && !f.name.endsWith(".meta.tmp")))
+    }
         .orEmpty().map { it.nameWithoutExtension }.distinct().mapNotNull { slot ->
-        val f=file(slot).takeIf { it.exists() } ?: (1..3).map { backup(slot,it) }.firstOrNull { it.exists() } ?: return@mapNotNull null
+        val f = file(slot).takeIf { it.isFile } ?: File(root, "$slot.tmp").takeIf { it.isFile }
+            ?: (1..3).map { backup(slot,it) }.firstOrNull { it.isFile } ?: return@mapNotNull null
         val m = readMeta(slot)
         Meta(slot, m?.get("label") ?: slot, m?.get("day")?.toIntOrNull() ?: 0, m?.get("season")?.toIntOrNull() ?: 0, f.lastModified(), f.length(), m?.get("career") ?: "", m?.get("club") ?: "", m?.get("pages") ?: "")
     }.sortedByDescending { it.modified }
@@ -460,6 +490,7 @@ class SaveStore(private val root: File) {
                     val name = e.name
                     if (name.contains("..") || name.startsWith("/") || name.contains('\\') || name.contains(':')) throw IllegalArgumentException("Bad file name in the archive: $name")
                     if (!e.isDirectory) {
+                        require(name !in sums && name.split('/').none { it.isEmpty() || it == "." }) { "Duplicate or invalid file $name" }
                         val dst = File(stage, name).also { it.parentFile?.mkdirs() }
                         val md = java.security.MessageDigest.getInstance("SHA-256")
                         var size = 0L
@@ -484,11 +515,17 @@ class SaveStore(private val root: File) {
             if (str("format") != FORMAT) throw IllegalArgumentException("Not an Esports Manager save")
             if ((str("formatVersion")?.toIntOrNull() ?: 0) > FORMAT_VERSION) throw IllegalArgumentException("This save comes from a newer version of the game")
             val listed = (manifest["files"] as kotlinx.serialization.json.JsonArray).map { it as kotlinx.serialization.json.JsonObject }
+            val remaining = sums.keys.toMutableSet().apply { remove("manifest.json") }
             for (fe in listed) {
                 val n = (fe["name"] as kotlinx.serialization.json.JsonPrimitive).content
                 val got = sums[n] ?: throw IllegalArgumentException("Missing file $n")
+                require(remaining.remove(n)) { "Duplicate or invalid listing for $n" }
+                fe["size"]?.let {
+                    require((it as kotlinx.serialization.json.JsonPrimitive).content.toLongOrNull() == got.first) { "Wrong size for $n" }
+                }
                 if (got.second != (fe["sha256"] as kotlinx.serialization.json.JsonPrimitive).content) throw IllegalArgumentException("Checksum mismatch in $n: the file is damaged")
             }
+            require(remaining.isEmpty()) { "Unverified file ${remaining.first()}" }
             val worldFile = File(stage, "world.uem").takeIf { it.isFile && "world.uem" in sums } ?: throw IllegalArgumentException("Missing world")
             val h = head(worldFile)
             // A career name and a file name nobody else uses (the save list's names: no save is read).
@@ -501,10 +538,7 @@ class SaveStore(private val root: File) {
                 name = "$name (imported $k)"
                 renamed = true
             }
-            val base = name.replace(Regex("[^A-Za-z0-9_-]"), "_")
-            var slot = base
-            var k = 2
-            while (file(slot).exists() || metaFile(slot).exists() || history(slot).isNotEmpty() || File(root,"$slot.tmp").exists()) slot = "${base}_${k++}"
+            val slot = freeSlot(name)
             h.name = name
             val key = newPagesKey(slot, h)
             val dir = pagesDir(key).also { pagesMade = it }
@@ -524,9 +558,14 @@ class SaveStore(private val root: File) {
                 sf.world.name = name; sf.world.pagesKey = key
                 writeDurably(tmp) { out -> ChunkedSave.write(sf.world, sf.records, out) }
             }
-            move(tmp, file(slot))
-            tmpMade = null
             writeMeta(slot, name, name, str("club") ?: "", h.season, h.day, key)
+            try {
+                move(tmp, file(slot))
+            } catch (e: java.io.IOException) {
+                metaFile(slot).delete()
+                throw e
+            }
+            tmpMade = null
             pagesMade = null
             return ImportResult(slot, name, renamed)
         } finally {
@@ -543,6 +582,7 @@ class SaveStore(private val root: File) {
         file(slot).delete()
         for (i in 1..3) backup(slot,i).delete()
         File(root, "$slot.tmp").delete()
+        File(root, "$slot.writing").delete()
         metaFile(slot).delete()
         val inUse = list().map { it.pagesKey.ifBlank { it.slot } }.toSet()
         if (key != null && key !in inUse) pagesDir(key).deleteRecursively()
