@@ -95,3 +95,13 @@ This is the shared list for Codex and Claude Code. Add future suggestions here w
 | --- | --- | --- | --- |
 | NF57 | Replay highlights | Decisive fights, steals, clutches, comebacks and turning points in retained replays. | Excluded |
 | NF71 | Organisation headquarters | Permanent headquarters and training centres in other countries. | Excluded |
+
+## Optional suggestions · 21 Dec 2026
+
+Ideas only. Await owner selection before implementing any of them.
+
+| ID | Feature | Use |
+| --- | --- | --- |
+| NF121 | Resume card | When reopening a career, see the next match, deadlines and last three decisions together. |
+| NF122 | Undo lineup edit | Restore the previous starting five with one tap before kickoff if the players are still eligible. |
+| NF123 | Accessible match colours | Choose high-contrast team colours and distinguish sides by shape on the live map. |
