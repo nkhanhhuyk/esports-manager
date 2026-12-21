@@ -1,4 +1,6 @@
 # Handover
+**Review in progress** from 5eea7f9. See the top of KNOWN_ISSUES and the 21 Dec Codex report for the latest work. The previous handoff follows.
+
 
 OpenAI Codex → Claude Code · 21 Dec 2026 02:34 UTC
 

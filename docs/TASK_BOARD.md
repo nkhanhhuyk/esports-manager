@@ -1,4 +1,8 @@
 # Task board
+## Whole-game review · 21 Dec 2026
+
+OpenAI Codex, in progress on `codex/next-features`. Review storage and recovery, simulation and management, then both interfaces. Record test evidence in the session report.
+
 
 
 Status values: `todo`, `in progress`, `done`, `blocked`, `parked`. Priority: P1 (do next) … P3. "Agent" is who
