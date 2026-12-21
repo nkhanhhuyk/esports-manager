@@ -1,5 +1,7 @@
 # Handover
 
+- Loans respect the first-season freeze. Trades reject loaned players. Recheck pre-contracts at rollover and reject bids for the wrong game.
+
 - Simulation now protects the previous save after an interrupted day, preserves save error messages and catches staggered window openings. Completed matches no longer trigger a stop.
 
 Storage changes in SaveStore and GameVm, with SaveReviewTest. No save schema change. Original pre-change checks passed 10, skipped 1. Post-change tests pending.

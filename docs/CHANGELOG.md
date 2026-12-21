@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- Loans respect the first-season freeze. Trades reject loaned players. Recheck pre-contracts at rollover and reject bids for the wrong game.
+
 - Simulation now protects the previous save after an interrupted day, preserves save error messages and catches staggered window openings. Completed matches no longer trigger a stop.
 
 - Storage review. Failed career creation reports a storage error. Save As and import prepare metadata before publishing a career. Interrupted first saves appear on the load screen. Imports check the complete manifest.

@@ -102,6 +102,7 @@ object Market {
     fun bid(w: World, playerId: Int, teamId: Int, fee: Double, packageId: Int = 0): Reply {
         val p = w.players[playerId]
         if (p.teamId < 0) return Reply(false, "${p.handle} is a free agent: offer a contract instead.")
+        if (p.retired || p.titleId != w.teams[teamId].titleId) return Reply(false, "Player unavailable for this division.")
         if (frozen(w)) return Reply(false, FROZEN_TEXT)
         if (!inWindow(w,w.teams[teamId])) return Reply(false, "Bids are only possible while a transfer window is open.")
         if (w.orgs[w.teams[teamId].orgId].balance < fee) return Reply(false, "Not enough money for that fee.")
@@ -141,7 +142,7 @@ object Market {
         val team = w.teams[o.fromTeam]
         // The player moved elsewhere (or left) since the deal was agreed: the fee would go to the wrong club.
         if (p.teamId != o.toTeam) { o.status = "withdrawn"; return Reply(false, "${p.handle} is no longer at ${w.teams.getOrNull(o.toTeam)?.name ?: "that club"}: the deal is off.") }
-        if (p.loanFrom>=0 || p.retired || team.roster.size>=Deals.maxRoster(team.titleId)) return Reply(false,"Player unavailable or roster full.")
+        if (p.loanFrom>=0 || p.retired || p.titleId != team.titleId || team.roster.size>=Deals.maxRoster(team.titleId)) return Reply(false,"Player unavailable or roster full.")
         if (o.kind != "clause" && !(p.buyout > 0 && o.fee >= p.buyout) &&
             w.offers.any { it.playerId == p.id && it.kind == "race" && BidRace.active(it) })
             return Reply(false, "They are comparing bids. Check Market for the decision date.")

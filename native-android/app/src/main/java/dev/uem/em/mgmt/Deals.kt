@@ -25,6 +25,7 @@ object Deals {
 
     /** Loan a young bench player to a club in a lower league (or without a league place) until season end. */
     fun loanOut(w: World, playerId: Int, withOption: Boolean = false): Market.Reply {
+        if (Market.frozen(w)) return Market.Reply(false, Market.FROZEN_TEXT)
         val p = w.players[playerId]
         val from = w.teams.getOrNull(p.teamId) ?: return Market.Reply(false, "Not on a team.")
         if (p.loanFrom>=0 || p.retired) return Market.Reply(false,"Not available for loan.")
@@ -73,6 +74,8 @@ object Deals {
     fun trade(w: World, myPlayer: Int, theirPlayer: Int, cash: Double): Market.Reply {
         val mine = w.players[myPlayer]
         val theirs = w.players[theirPlayer]
+        if (mine.loanFrom >= 0 || theirs.loanFrom >= 0 || mine.retired || theirs.retired ||
+            mine.teamId == theirs.teamId || !cash.isFinite()) return Market.Reply(false, "Players unavailable for trade.")
         val myTeam = w.teams.getOrNull(mine.teamId) ?: return Market.Reply(false, "Not on your team.")
         val other = w.teams.getOrNull(theirs.teamId) ?: return Market.Reply(false, "${theirs.handle} is a free agent.")
         if (Market.frozen(w)) return Market.Reply(false, Market.FROZEN_TEXT)
@@ -115,6 +118,9 @@ object Deals {
     fun preContract(w: World, playerId: Int, teamId: Int, salary: Double): Market.Reply {
         val p = w.players[playerId]
         val team = w.teams[teamId]
+        if (p.titleId != team.titleId || !team.active || p.retired || p.loanFrom >= 0 || p.teamId == team.id ||
+            p.preContractTeam >= 0 || !salary.isFinite() || salary <= 0)
+            return Market.Reply(false, "This pre-contract is unavailable.")
         if (p.teamId < 0) return Market.Reply(false, "${p.handle} is a free agent: offer a contract instead.")
         if (p.contractEnd != w.season || Dates.month(w.day) < 9) return Market.Reply(false, "Pre-contracts are possible from September with players whose contract ends this season.")
         val ask = Market.asking(w, team, p) * 1.05
@@ -130,10 +136,17 @@ object Deals {
         for (p in w.players) {
             if (p.preContractTeam < 0) continue
             val team = w.teams[p.preContractTeam]
-            val why = Imports.blocks(w, team, p)
+            // Rollover has advanced the season and returned loans. Respect contracts signed since September.
+            val why = when {
+                p.retired || p.loanFrom >= 0 || !team.active || p.titleId != team.titleId -> "Player or team unavailable."
+                p.teamId >= 0 && p.contractEnd >= w.season -> "They are still under contract."
+                p.teamId == team.id || p.id in team.roster -> "They have already joined."
+                else -> SalaryCap.blocks(w, team, p.preContractSalary) ?: Imports.blocks(w, team, p)
+            }
             if (why != null) {
                 if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, "Player affairs", "Pre-contract void: ${p.handle}", "${p.handle} cannot join: $why"))
                 p.preContractTeam = -1
+                p.preContractSalary = 0.0
                 continue
             }
             w.teams.getOrNull(p.teamId)?.let { it.roster.remove(p.id); it.lineup.replaceAll { x -> if (x == p.id) -1 else x } }
@@ -141,6 +154,7 @@ object Deals {
             dev.uem.em.mgmt.Imports.onJoin(w, p, team)
             team.roster.add(p.id)
             p.salary = p.preContractSalary
+            p.preContractSalary = 0.0
             p.contractEnd = w.season + 1
             Holds.onJoin(w, p, team)
             Contracts.record(w, p, "pre-contract")

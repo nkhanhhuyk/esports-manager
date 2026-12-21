@@ -1,6 +1,8 @@
 # Task board
 ## Whole-game review · 21 Dec 2026
 
+- Loans respect the first-season freeze. Trades reject loaned players. Recheck pre-contracts at rollover and reject bids for the wrong game.
+
 - Simulation now protects the previous save after an interrupted day, preserves save error messages and catches staggered window openings. Completed matches no longer trigger a stop.
 
 Storage fixes implemented, new failure tests pending execution.
