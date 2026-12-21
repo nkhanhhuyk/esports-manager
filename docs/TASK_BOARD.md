@@ -1,6 +1,8 @@
 # Task board
 ## Whole-game review · 21 Dec 2026
 
+- Archived match and replay pages load off the UI thread and report read failures. The page cache checks the career folder and invalidates delayed reads.
+
 - Review checkpoint at aeb6478. All 48 declared screens have router references. Archived match reads need a background loader.
 
 - Historical moves stay with their original game after a switch. Player and team reports scan packed transfer IDs in the background.

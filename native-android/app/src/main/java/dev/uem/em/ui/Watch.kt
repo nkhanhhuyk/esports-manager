@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.core.Dates
-import dev.uem.em.game.BoxStore
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.uem.em.model.CompTier
 import dev.uem.em.model.Fixture
 import dev.uem.em.model.World
@@ -124,7 +124,8 @@ fun ResumeLiveCard(vm: GameVm, w: World) {
 @Composable
 fun ReplayScreen(vm: GameVm, w: World, fixtureId: Int, game: Int) {
     val f = w.fixtures[fixtureId]
-    val rec = remember(fixtureId) { BoxStore.get(w, fixtureId) }
+    val page = matchPage(w, f)
+    val rec = page.record
     val g = rec?.games?.getOrNull(game)
     val t = Catalogue.get(f.titleId)
     Column(Modifier.fillMaxSize()) {
@@ -135,8 +136,11 @@ fun ReplayScreen(vm: GameVm, w: World, fixtureId: Int, game: Int) {
             }
             if (rec != null && game + 1 < rec.games.size && rec.games[game + 1].replay != null) TextButton(onClick = { vm.back(); vm.go(Screen.Replay(fixtureId, game + 1)) }) { Text("Next game ›", color = Ui.accent) }
         }
-        if (g == null) Card { Muted("This game is not available.") }
-        else if (t.isMoba) MobaViewer(w, f, g) else TacticalViewer(w, f, g)
+        if (page.notice != null) Card { Instructions(page.notice) }
+        else if (g == null) Card { Muted("This game is not available.") }
+        else CompositionLocalProvider(LocalMatchRecord provides rec) {
+            if (t.isMoba) MobaViewer(w, f, g) else TacticalViewer(w, f, g)
+        }
     }
 }
 
