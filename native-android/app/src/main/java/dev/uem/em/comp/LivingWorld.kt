@@ -215,6 +215,8 @@ object AllStars {
     /** All-stars per position. */
     const val PER_ROLE = 2
 
+    // Use the match-day availability and minimum age checks before registering a squad.
+    // Registration itself is created after selection, so it cannot be a prerequisite here.
     /** Whether a competition is an all-star event. */
     fun isEvent(c: dev.uem.em.model.Competition) = c.defKey.endsWith(":allstar")
 
@@ -233,7 +235,8 @@ object AllStars {
         val team = team(w, league)
         team.dataNote = "All-star squad of ${league.name}: its two best players at each position (this season's form), named before each all-star event; not a club."
         val t = Catalogue.get(league.titleId)
-        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }.filter { !it.retired && it.injuryUntil <= w.day }
+        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }
+            .filter { it.titleId == team.titleId && dev.uem.em.sim.Subs.canPlay(w, null, team, it) }
         val score = pool.associateWith { dev.uem.em.mgmt.Extras.selectionScore(w, it) }
         val picked = ArrayList<dev.uem.em.model.Player>()
         // Two per position: players whose main position it is first, then those who play it as their second.
@@ -298,7 +301,8 @@ object AllStars {
         val t = Catalogue.get(league.titleId)
         val team = rivalTeam(w, league.titleId, "*R${league.id}", "${league.short} Select", "${league.short}◆", league.region,
             "${league.name}'s Rivalry Cup squad: its best player at each position and a substitute (this season's form); not a club.")
-        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }.filter { !it.retired && it.injuryUntil <= w.day }
+        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }
+            .filter { it.titleId == team.titleId && dev.uem.em.sim.Subs.canPlay(w, null, team, it) }
         val clubs = league.teamIds.map { w.teams[it] }.sortedByDescending { it.elo }.take(4)
         fill(w, team, pickStartersAndSub(w, t, pool), compId, if (clubs.isEmpty()) 1500.0 else clubs.map { it.elo }.average() + 50)
         return team
@@ -323,7 +327,8 @@ object AllStars {
         val team = rivalTeam(w, titleId, "*C$macro", "$name Select", "${macro.take(4).uppercase()}◆", macro,
             "$name's Rivalry Cup squad: the continent's best player at each position and a substitute (this season's form); not a club.")
         val clubs = continentPool(w, titleId, macro)
-        val pool = clubs.flatMap { it.roster }.distinct().map { w.players[it] }.filter { !it.retired && it.injuryUntil <= w.day }
+        val pool = clubs.flatMap { it.roster }.distinct().map { w.players[it] }
+            .filter { it.titleId == team.titleId && dev.uem.em.sim.Subs.canPlay(w, null, team, it) }
         fill(w, team, pickStartersAndSub(w, t, pool), compId, clubs.sortedByDescending { it.elo }.take(4).map { it.elo }.average().takeIf { !it.isNaN() }?.plus(50) ?: 1500.0)
         return team
     }

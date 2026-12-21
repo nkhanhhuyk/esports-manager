@@ -1,5 +1,7 @@
 # Handover
 
+- All-Star and Rivalry Cup selection checks the same age and availability rules as the match bench.
+
 - Original full suite on aeb6478 had 368 passes, 28 skips and one AllStarTest failure.
 
 - Original passed 16 focused checks and Arena passed 105 checks on aeb6478. Both link audits found zero untappable names and zero squeezed labels.
