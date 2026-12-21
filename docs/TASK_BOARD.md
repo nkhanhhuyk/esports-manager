@@ -1,6 +1,8 @@
 # Task board
 ## Whole-game review · 21 Dec 2026
 
+- Original full suite on aeb6478 had 368 passes, 28 skips and one AllStarTest failure.
+
 - Original passed 16 focused checks and Arena passed 105 checks on aeb6478. Both link audits found zero untappable names and zero squeezed labels.
 
 - Archived match and replay pages load off the UI thread and report read failures. The page cache checks the career folder and invalidates delayed reads.

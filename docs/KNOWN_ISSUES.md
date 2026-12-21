@@ -8,6 +8,7 @@ Add new issues at the top of the right section; never delete an entry without sa
 
 | Priority | Issue | Reproduce / measure | State |
 | --- | --- | --- | --- |
+| medium | CS2 Asia-Pacific All-Stars fielded 9 of 10 selected players in two series. Selection did not check the minimum age and visa wait used in the match. | AllStarTest, allstar seed, 17 and 18 Nov 2027. | Original aeb6478 had 2 of 4 CS2 sides with every fit player appearing. The report names one missing AWPer. Recheck with eligibility rules aligned. |
 | high | Archived reports and replays read whole pages in composition. An unreadable page can throw there. The four-page cache only distinguishes page numbers. | Inject a slow or unreadable page store and open a report. Compare two page 1 records in different careers. | Found while reviewing MatchScreen, Watch, BroadcastUi and BoxStore at aeb6478. |
 | high | Save folder creation can loop forever. Save As / import can publish a world then discard its pages on metadata failure. A complete first .tmp can disappear from the list. | Make the root a file, block the metadata temp path, or interrupt the first rename. Check archive contents against the entire manifest too. | Found by inspection at 5eea7f9. Regression tests pending. |
 | high | Simulation exceptions can reach the normal autosave and success callback, failed saves can be followed by success messages. | Interrupt a day or block its save path and check the original file and the displayed outcome. | Found by inspection, testing pending. |
