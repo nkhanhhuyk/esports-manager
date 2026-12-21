@@ -3,7 +3,7 @@
 OpenAI Codex → Claude Code · 21 Dec 2026 01:00 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
-Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest app code cc6c6b4, audit fix 84cec17. Both pushed. Working tree clean at the start of the full suite. No open pull requests. Unmerged, no APKs from Codex.
+Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Feature batch cc6c6b4, audit fix 84cec17, popularity test 60aaf7a. See the 21 Dec update for the latest HoK change. Both pushed. Working tree clean at the start of the full suite. No open pull requests. Unmerged, no APKs from Codex.
 
 ## 1. Changes in both editions
 
@@ -137,6 +137,8 @@ Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest app code cc6c6b
 The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm and WindowPlan with shared UI in ui/RegionUi, EarlyUi, MilestoneUi, SeasonFormUi and PlannerUi. GameVm.readReport coordinates background reads with simulation. News.milestonePlayer is appended with a default of −1 for old live and archived news. The transient counters rebuild from season lines. No history was deleted. No heap increase.
 
 ## 2. Checks and release
+
+21 Dec · NF61 ProgressionTest and AudienceTest passed on both editions. AiArtTest also passed with the required Java module access. Reduced the HoK quick simulation strength factor from 1.15 to 0.90 after measuring four worlds. The worst gap fell from 6.18 to 3.86 percentage points in the probe. Regression checks in progress.
 
 Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zero untappable names and zero squeezed labels. Both passed 20/20 engine and 4/4 integration checks. Arena passed 158/158 selected checks. Original passed 157/158 before the audit fix. Both expanded screenshot runs passed. The unfiltered Original Gradle run was interrupted during MentorTest. An independent JUnit run of all 241 compiled Original test classes recorded 359 passes, 28 assumption skips and three failures. See the [21 Dec session](SESSIONS/2026-12-21-codex.md) for diagnosis and retests. No device or APK checks by Codex. See the [session report](SESSIONS/2026-12-20-codex.md).
 
