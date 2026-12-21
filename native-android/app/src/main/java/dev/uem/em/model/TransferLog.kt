@@ -52,6 +52,16 @@ class TransferLog : AbstractMutableList<Transfer>(), RandomAccess {
     fun season(year:Int):Sequence<Transfer> = sequence {
         for (run in runs) if (run.year==year) for (i in 0 until run.n) yield(run.read(i,kinds))
     }
+    /** Check packed IDs first. Only materialise moves needed by the open player or club page. */
+    internal fun matching(id: Int, byPlayer: Boolean): List<Transfer> = buildList {
+        for (run in runs) for (i in 0 until run.n) {
+            val row = VarIn(run.data.a, run.offsets[i])
+            row.int() // day
+            val player = row.int()
+            val match = if (byPlayer) player == id else row.int() == id || row.int() == id
+            if (match) add(run.read(i, kinds))
+        }
+    }
     override fun get(index:Int):Transfer {
         if (index !in 0 until size) throw IndexOutOfBoundsException(index.toString())
         val tail=runs.last()
@@ -95,6 +105,20 @@ class TransferLog : AbstractMutableList<Transfer>(), RandomAccess {
 
 fun List<Transfer>.inSeason(year:Int):Sequence<Transfer> =
     if (this is TransferLog) season(year) else asSequence().filter { it.season==year }
+
+internal fun List<Transfer>.forPlayer(id: Int) =
+    if (this is TransferLog) matching(id, true) else filter { it.playerId == id }
+
+internal fun List<Transfer>.forTeam(id: Int) =
+    if (this is TransferLog) matching(id, false) else filter { it.fromTeam == id || it.toTeam == id }
+
+/** Switching esports does not move an earlier deal to the player's new game. */
+internal fun Transfer.gameAtMove(w: World): String {
+    val club = w.teams.getOrNull(toTeam) ?: w.teams.getOrNull(fromTeam)
+    if (club != null) return club.titleId
+    val p = w.players[playerId]
+    return p.path?.gameChange?.takeIf { day < it.day }?.from ?: p.titleId
+}
 
 object TransferLogSerializer : KSerializer<MutableList<Transfer>> {
     private val plain=ListSerializer(Transfer.serializer())

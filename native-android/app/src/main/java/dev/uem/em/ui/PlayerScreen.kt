@@ -1,5 +1,7 @@
 package dev.uem.em.ui
 
+import dev.uem.em.model.forPlayer
+
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -412,12 +414,16 @@ private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
     // A long career: one season at a time (or all of it). The moves, and every team played for without a move (a day's
     // stand-in for a club, an academy or an amateur side), so each team of the Clubs table is on the timeline.
     val rows = remember(p.id, w.day, p.career.size, p.stats.size) { dev.uem.em.mgmt.CareerRows.of(w, p) }
+    val fees = report(vm, w, p.id) {
+        // Reverse first so the earliest matching row wins, as it did in the timeline.
+        w.transfers.forPlayer(p.id).asReversed().associate { (it.day to it.toTeam) to it.fee }
+    }
     val seasons = listOf(0) + rows.map { it.season }.distinct().sortedDescending()
     var si by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(0) }
     Card(if (before.isNotEmpty()) "Moves in the save" else "Career timeline", right = { if (seasons.size > 2) Select("", seasons.map { if (it == 0) "All seasons" else "$it" }, si) { si = it } }) {
         if (rows.isEmpty()) Muted("No moves recorded.")
         for (e in rows.reversed().filter { si == 0 || it.season == seasons[si.coerceIn(0, seasons.size - 1)] }) {
-            val fee = if (e.games > 0) 0.0 else w.transfers.firstOrNull { it.playerId == p.id && it.day == e.day && it.toTeam == e.teamId }?.fee ?: 0.0
+            val fee = if (e.games > 0) 0.0 else fees?.get(e.day to e.teamId) ?: 0.0
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(Dates.format(e.day), color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(88.dp))
                 e.teamId.takeIf { it >= 0 }?.let { TitleTag(w.teams[it].titleId) }
@@ -702,7 +708,11 @@ private fun PlayerDevelopment(w: World, p: Player, know: Int) {
 @Composable
 private fun PlayerHistory(vm: GameVm, w: World, p: Player) {
     Card("Transfer history") {
-        val list = w.transfers.filter { it.playerId == p.id }.reversed()
+        val list = report(vm, w, p.id) { w.transfers.forPlayer(p.id).asReversed() }
+        if (list == null) {
+            Instructions(if (vm.sim != null) "History updates after simulation." else "Reading transfers…")
+            return@Card
+        }
         if (list.isEmpty()) Muted("No transfers since the save began.")
         for (x in list) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Dates.format(x.day), color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(88.dp))

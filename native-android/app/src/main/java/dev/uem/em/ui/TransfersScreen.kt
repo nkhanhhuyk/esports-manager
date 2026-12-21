@@ -1,5 +1,7 @@
 package dev.uem.em.ui
 
+import dev.uem.em.model.gameAtMove
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,11 +113,12 @@ fun TransfersScreen(vm: GameVm, w: World) {
         val ends = HashMap<String, IntArray>()
         val lgTitle = w.leagues.getOrNull(leagueId)?.titleId
         w.transfers.inSeason(season).filter { x ->
-            val p = w.players.getOrNull(x.playerId) ?: return@filter false
-            if (title != null && p.titleId != title) return@filter false
+            if (x.playerId !in w.players.indices) return@filter false
+            val game = x.gameAtMove(w)
+            if (title != null && game != title) return@filter false
             if (members != null && x.fromTeam !in members && x.toTeam !in members) return@filter false
             if (split > 0) {
-                val e = ends.getOrPut(p.titleId) { TransferSplits.ends(w, p.titleId, season, if (lgTitle == p.titleId) leagueId else -1) }
+                val e = ends.getOrPut(game) { TransferSplits.ends(w, game, season, if (lgTitle == game) leagueId else -1) }
                 if (TransferSplits.of(x.day, e) != split) return@filter false
             }
             true
@@ -151,14 +154,16 @@ fun TransfersScreen(vm: GameVm, w: World) {
 @Composable
 private fun TransferRow(vm: GameVm, w: World, x: Transfer, showTitle: Boolean) {
     val p = w.players[x.playerId]
-    val t = Catalogue.get(p.titleId)
+    val game = x.gameAtMove(w)
+    val t = Catalogue.get(game)
+    val roles = p.path?.gameChange?.takeIf { game == it.from }?.roles ?: p.roles
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(Dates.short(x.day), color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(48.dp))
             flag(p.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); Spacer(Modifier.width(3.dp)) }
             Column(Modifier.weight(1f)) { PlayerChip(p, vm, 20.dp) }
-            if (showTitle) { TitleTag(p.titleId); Spacer(Modifier.width(6.dp)) }
-            Muted(p.roles.firstOrNull()?.let { t.role(it).short } ?: "", 11)
+            if (showTitle) { TitleTag(game); Spacer(Modifier.width(6.dp)) }
+            Muted(roles.firstOrNull()?.let { t.role(it).short } ?: "", 11)
         }
         Row(Modifier.padding(start = 48.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.weight(1f)) {

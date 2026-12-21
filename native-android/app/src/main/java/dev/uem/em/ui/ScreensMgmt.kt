@@ -1,5 +1,7 @@
 package dev.uem.em.ui
 
+import dev.uem.em.model.gameAtMove
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -383,9 +385,12 @@ fun MarketScreen(vm: GameVm, w: World) {
 
 @Composable
 private fun TransferHistory(vm: GameVm, w: World, title: String) {
-    val list = w.transfers.filter { w.players[it.playerId].titleId == title }.reversed().take(300)
+    val list = report(vm, w, title) {
+        w.transfers.asReversed().asSequence().filter { it.gameAtMove(w) == title }.take(300).toList()
+    }
     Card("Recent transfers · ${Catalogue.get(title).short}") {
-        if (list.isEmpty()) Muted("No transfers yet.")
+        if (list == null) Instructions(if (vm.sim != null) "History updates after simulation." else "Reading transfers…")
+        else if (list.isEmpty()) Muted("No transfers yet.")
         else SortTable(list, listOf(
             SCol<dev.uem.em.model.Transfer>("Date", 84.dp, false, key = { it.day.toDouble() }) { x -> Muted(Dates.format(x.day), 11) },
             SCol("Player", 120.dp, false) { x -> PlayerChip(w.players[x.playerId], vm, 18.dp) },

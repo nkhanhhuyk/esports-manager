@@ -12,6 +12,8 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+- Historical moves stay with their original game after a switch. Player and team reports scan packed transfer IDs in the background.
+
 - Loans respect the first-season freeze. Trades reject loaned players. Recheck pre-contracts at rollover and reject bids for the wrong game.
 
 - Simulation now protects the previous save after an interrupted day, preserves save error messages and catches staggered window openings. Completed matches no longer trigger a stop.

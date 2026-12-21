@@ -20,6 +20,12 @@ class TransferLogTest {
         val log=ProtoBuf.decodeFromByteArray(TransferLogSerializer,data) as TransferLog
         assertArrayEquals(data,bytes(log))
         assertEquals(501,log.season(2027).count())
+        assertArrayEquals(bytes(source.forPlayer(300)), bytes(log.forPlayer(300)))
+        assertArrayEquals(bytes(source.forTeam(2)), bytes(log.forTeam(2)))
+        val outgoing = Transfer(100, 2028, 0, 2, -1, 99.0, "release")
+        log.add(outgoing)
+        assertEquals("release", log.forTeam(2).last().kind)
+        log.removeAt(log.lastIndex)
         assertEquals(0,log.season(2033).count())
         assertEquals((-0.0).toRawBits(),log[1].fee.toRawBits())
         assertTrue(log.payloadBytes<source.size*24)
