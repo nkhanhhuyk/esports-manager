@@ -1,6 +1,6 @@
 # Handover
 
-OpenAI Codex → Claude Code · 20 Dec 2026 15:45 UTC
+OpenAI Codex → Claude Code · 21 Dec 2026 01:00 UTC
 
 Repository https://github.com/nkhanhhuyk/esports-manager · branch `codex/next-features`.
 Base `claude/ultimate-esports-manager-et6ogw` at 6316f76. Latest app code cc6c6b4, audit fix 84cec17. Both pushed. Working tree clean at the start of the full suite. No open pull requests. Unmerged, no APKs from Codex.
@@ -138,7 +138,7 @@ The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm
 
 ## 2. Checks and release
 
-Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zero untappable names and zero squeezed labels. Both passed 20/20 engine and 4/4 integration checks. Arena passed 158/158 selected checks. Original passed 157/158 before the audit fix. Both expanded screenshot runs passed. The unfiltered Original suite started at 15:44 UTC. No device or APK checks by Codex. See the [session report](SESSIONS/2026-12-20-codex.md).
+Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zero untappable names and zero squeezed labels. Both passed 20/20 engine and 4/4 integration checks. Arena passed 158/158 selected checks. Original passed 157/158 before the audit fix. Both expanded screenshot runs passed. The unfiltered Original Gradle run was interrupted during MentorTest. An independent JUnit run of all 241 compiled Original test classes recorded 359 passes, 28 assumption skips and three failures. See the [21 Dec session](SESSIONS/2026-12-21-codex.md) for diagnosis and retests. No device or APK checks by Codex. See the [session report](SESSIONS/2026-12-20-codex.md).
 
 Both Original and Arena passed 94/94 selected tests each at 49c8ff6 (82 UI, management and save checks plus 12 engine checks). No skips. Both link audits found zero untappable names and zero squeezed labels. Full unfiltered suite, device, emulator and APK builds not run for this batch. See the [session report](SESSIONS/2026-12-19-codex.md#simulation-stops-and-stories).
 

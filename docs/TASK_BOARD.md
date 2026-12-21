@@ -174,7 +174,7 @@ Done in both editions. Both Original and Arena passed 94/94 selected tests each 
 
 Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 and NF71 remain excluded. See the [feature list](FEATURE_IDEAS.md) and [20 Dec checks](SESSIONS/2026-12-20-codex.md) for scope and limitations.
 
-Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zero untappable names and zero squeezed labels. Both passed 20/20 engine and 4/4 integration checks. Arena passed 158/158 selected checks. Original passed 157/158 before the audit fix. Both expanded screenshot runs passed. The unfiltered Original suite started at 15:44 UTC. No device or APK checks by Codex. See the [session report](SESSIONS/2026-12-20-codex.md).
+Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zero untappable names and zero squeezed labels. Both passed 20/20 engine and 4/4 integration checks. Arena passed 158/158 selected checks. Original passed 157/158 before the audit fix. Both expanded screenshot runs passed. The unfiltered Original Gradle run was interrupted during MentorTest. An independent JUnit run of all 241 compiled Original test classes recorded 359 passes, 28 assumption skips and three failures. See the [21 Dec session](SESSIONS/2026-12-21-codex.md) for diagnosis and retests. No device or APK checks by Codex. See the [session report](SESSIONS/2026-12-20-codex.md).
 
 - **NF61 Track national audiences alongside global popularity**. Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment.
 
