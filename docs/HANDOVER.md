@@ -1,5 +1,7 @@
 # Handover
 
+- Original AllStarTest passed both cases on 0dc9cf8. All four CS2 team appearances fielded every fit selection, up from two of four.
+
 - All-Star and Rivalry Cup selection checks the same age and availability rules as the match bench.
 
 - Original full suite on aeb6478 had 368 passes, 28 skips and one AllStarTest failure.
