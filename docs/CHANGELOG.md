@@ -15,6 +15,7 @@ tested on a phone by an agent.
 ### 22 Dec · Memory and career performance
 
 - Finished matches older than a week and individual solo-queue history can also move to temporary storage. The calendar, report links and edits still use the same fixtures.
+- The generated 2030 career retained about 30 MiB less JVM heap after reopening. Long simulations still reached similar memory peaks. Saving and reading a full career took longer in the desktop comparison.
 
 - Finished competition stats, past player seasons and older transfer runs can now use temporary storage. Saves and exports still contain the records. Low storage keeps them in memory.
 - Memory warnings release decoded match pages, archived news, ladders and national squads. Unsaved matches stay in memory.

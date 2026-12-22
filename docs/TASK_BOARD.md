@@ -2,7 +2,7 @@
 
 ## Follow-up · 22 Dec 2026
 
-- **Paging, 842ebb2**. The 2028 and 2030 career snapshots retained 102 and 118 MiB, down from 116 and 148 MiB. Original and Arena each passed 102 targeted tests. Both audits were clean. Continued simulation is in progress. See [test protocol](BUILD_AND_TEST.md#measuring-career-memory).
+- **Paging, 842ebb2**. The 2028 and 2030 career snapshots retained 102 and 118 MiB, down from 116 and 148 MiB. Original and Arena each passed 102 targeted tests. Both audits were clean. The 740-day Original simulation and reload passed. The full 2030 comparison matched byte for byte. Next check bulk scan and save speed, transient peaks and temporary storage on the phone. See [test protocol](BUILD_AND_TEST.md#measuring-career-memory).
 
 - **Verified at f26644e**. Each edition passed 105/105 targeted tests with UEM_LINKS=1. No untappable names or squeezed labels. Original passed a 740-day extension of the generated 2028 career and reloaded the 2030 save. Awaiting integration and signed builds by Claude Code.
 
