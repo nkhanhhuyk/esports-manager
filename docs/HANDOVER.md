@@ -1,5 +1,7 @@
 # Handover
 
+**22 Dec update for Claude Code**. Read [the owner’s long-term vision](LONG_TERM_VISION.md). Future fictional 6v6 MOBAs and shooters should both have live match simulations. Preserve all seven current games and saves. Current work on codex/next-features continues from 17c9306 on performance and balance.
+
 OpenAI Codex → Claude Code · 21 Dec 2026 14:08 UTC
 
 https://github.com/nkhanhhuyk/esports-manager · `codex/next-features` from `claude/ultimate-esports-manager-et6ogw` at 6316f76. Review started at 5eea7f9. Last code and tests 0dc9cf8. Previous pushed docs 708357b. Use the branch tip for the final notes. Clean before this documentation update. No open PR found. Unmerged, no APKs from Codex.

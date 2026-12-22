@@ -23,7 +23,8 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
 * **Long days run in the background**: national squad selection and the season's close must not show a page that
   stops the owner from browsing the game (15 Dec 2026; task BD2).
 * **MVP awards spread evenly by position**: each of the five positions wins about 20 % of MVP awards.
-* **Realism first**: real leagues, teams, players, coaches, histories and formats where data exists; fictional
+* **Future games** (22 Dec 2026). The [owner’s vision](LONG_TERM_VISION.md) is a fully fictional 6v6 MOBA and shooter world with live matches. Preserve the current games and saves.
+* **Realism first for the current seven titles**: real leagues, teams, players, coaches, histories and formats where data exists; fictional
   content only where none does, and marked as such. Drafts should follow the patch (power picks, the role metas
   the patch notes announce, counters and denial), not only comfort.
 * **National teams** pick by recent form and level (tier-1 players first; academy players only when clearly

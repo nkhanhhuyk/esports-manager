@@ -1,5 +1,10 @@
 # Task board
 
+## Follow-up · 22 Dec 2026
+
+- **Recorded**. [Fictional 6v6 world and live matches](LONG_TERM_VISION.md). Implementation parked until requested.
+- **In progress, OpenAI Codex**. Profile retained memory and check Wild Rift farming, academy promotions and league concentration. A second Arena phone log needs the next signed build.
+
 ## Whole-game review · 21 Dec 2026
 
 **Development references · done**. Reviewed eight links and recorded their uses in [FEATURE_IDEAS.md](FEATURE_IDEAS.md). No gameplay or dependency changes.

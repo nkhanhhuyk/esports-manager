@@ -1,5 +1,9 @@
 # Roadmap
 
+## Long-term direction
+
+Read the [owner’s vision](LONG_TERM_VISION.md) before proposing new games. The destination is fully fictional 6v6 MOBAs and shooters with live matches in both genres. Implementation awaits a separate brief.
+
 What comes next, in the owner's order. Only the **approved** section is work the owner asked for; suggestions are
 ideas nobody has approved. Task IDs match `docs/TASK_BOARD.md`.
 

@@ -1,5 +1,7 @@
 # Shared feature list
 
+See [the owner’s long-term vision](LONG_TERM_VISION.md) for fictional 6v6 games and live matches beyond the numbered batch.
+
 ## Development references from the owner · 21 Dec 2026
 
 Use these links when reviewing existing features. They do not add feature IDs or change the approved scope. No new dependencies, credentials, installations or third-party code in this update.
