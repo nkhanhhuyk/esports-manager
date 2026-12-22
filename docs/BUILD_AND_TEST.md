@@ -27,6 +27,12 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon assembleRelease assembleDebu
 `native-android/release/` is git-ignored. Both builds have application id `dev.uem.em` and the same version, so
 either installs over the other and keeps the saves (when signed with the same key).
 
+Memory (22 Dec 2026): with the code as large as it is now, compiling two variants in one invocation (for example
+`assembleArena assembleArenaDebug`) can fill the Kotlin compile daemon's heap, which then spends its time in garbage
+collection and never finishes (`jstat -gcutil <pid>` shows the old generation at 100 %). Build one variant per
+invocation and give the daemon more room: `./gradlew -Pkotlin.daemon.jvmargs=-Xmx5g assembleRelease`, then
+`assembleDebug`, `assembleArena`, `assembleArenaDebug`.
+
 ### Signing
 
 Owner update, 16 Dec 2026. For the Codex batch, Claude Code builds and delivers both APKs from the pushed

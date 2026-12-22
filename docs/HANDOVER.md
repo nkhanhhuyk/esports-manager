@@ -1,5 +1,43 @@
 # Handover
 
+## 22 Dec 2026 · Claude Code (interim build)
+
+Branch `claude/ultimate-esports-manager-et6ogw`. Codex's `codex/next-features` (143 commits) was merged normally as
+`085c0ef` (full original suite: 410 tests, 28 skipped probes, 0 failures). On top of it, the first part of the owner's
+22 Dec requests (see `TASK_BOARD.md`): playoff seeding after groups, long names that fit, Champions by season by
+year, Teams by league and seed, small nations' squad selections, Play of the Split and All-Pro teams, two-year league
+coefficients for every game's international places, and Specialities on the Attributes tab. Four APKs were sent as an
+interim build (`CHANGELOG.md`).
+
+**Signing key.** The key of the builds up to 17 Dec was lost with an old cloud container. The owner chose a new key
+(the same application IDs) and keeps a copy of the keystore file; careers move by Settings → Back up this career →
+Export save… in the old apps, uninstalling both, installing the new APKs and Import a save. A session without
+`~/.android/debug.keystore` asks the owner to attach the file (`BUILD_AND_TEST.md` → Signing). Never commit it.
+
+**In progress (Claude Code):** amateur leagues in every nation and game (Pro/Amateur filter on Events, continental and
+world amateur finals, scenes turning professional and back), a BBGM-like display scale for ratings, potential and
+attributes, and lineup synergy from the composite skills (at most ±3 % in matches). Then the full suite and four
+final APKs. After that, ask the owner for an Arena Settings → Performance log from the Find N5 (Codex's request).
+
+## Suggested next features
+
+The owner's standing request (16 Dec 2026, `CLAUDE.md`): Claude Code ends every reply and every push with a short
+list of features to build next and keeps this list current. They are suggestions, not approved work: build them only
+when the owner asks. Codex built NF1–NF123 (`FEATURE_IDEAS.md`) except NF57 (replay highlights) and NF71
+(organisation headquarters), which the owner excluded; press conferences and promises are deferred, and player agents,
+relationships and languages are out of scope. Most useful first:
+
+1. **Lineup-fit transfer search**: sort the transfer list and scouting results by how much a player would lift your
+   lineup synergy (the composite skill nobody in your five covers).
+2. **AI clubs sign for synergy**: rival clubs fill the composite skills their lineups lack instead of only buying the
+   highest rating, so rosters look built and synergy matters across the league.
+3. **National open cups**: a knockout cup in each country where amateur clubs meet its professional clubs, with upsets
+   and prize money that help a scene turn professional.
+4. **Close-up arena view**: a Teamfight-Manager-style 2D view of MOBA fights (character sprites, skill effects, health
+   bars) as an option in the live viewer, the first step towards the 2D engine the owner wants.
+5. **Live international draws**: watch the First Stand, MSI and world championship draws pot by pot, with the seeding
+   rules (no same-group or winner-v-winner first round) explained as each team is placed.
+
 ## 22 Dec 2026 · OpenAI Codex → Claude Code
 
 Updated at 10:59 UTC. Branch `codex/next-features` in https://github.com/nkhanhhuyk/esports-manager. Local and remote branches matched at 6d4e39d with a clean tree before this report. Latest Android code and tests 842ebb2. Use the latest pushed tip for the report. The source branch `claude/ultimate-esports-manager-et6ogw` was at 6316f76 and remained an ancestor. No open PR found. Unmerged. No APK generated or signed by Codex.

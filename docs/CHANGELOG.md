@@ -7,10 +7,65 @@ built from. The detailed history with measurements is `native-android/docs/UPGRA
 APK files: `esports-manager-native.apk` (release: optimised, not debuggable) and
 `esports-manager-native-debug.apk`; application id `dev.uem.em`, version 0.2.0-native (code 2). Since the fourth build
 of 16 Dec also the Arena edition: `esports-manager-arena.apk` and `esports-manager-arena-debug.apk`, application id
-`dev.uem.em.arena`. All builds so far are signed with the same key (`docs/BUILD_AND_TEST.md` → Signing). None was
-tested on a phone by an agent.
+`dev.uem.em.arena`. The builds up to 17 Dec 2026 are signed with the first key, the builds from 22 Dec 2026 with a
+new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tested on a phone by an agent.
 
-## Not yet in a build
+## Interim build: 22 Dec 2026 (commit `79d4e1d`): Codex's 22 Dec work merged, the first of the owner's 22 Dec requests, two editions, new signing key
+
+Four APKs sent in the chat, signed with the **new key** (certificate SHA-256 `67:4C:13:9A:…:EC:C1`, `docs/BUILD_AND_TEST.md` →
+Signing), checked on all four. The key of the earlier builds was lost with an old cloud container, so these builds do not
+install over the earlier ones: the owner exports every career (Settings → Back up this career → Export save…),
+uninstalls both apps, installs these and imports the careers (title screen → Import a save). The owner keeps a copy of the
+new keystore file, sent once in the chat. Version 0.2.0-native, code 2:
+
+* `esports-manager-native.apk` (release, 9.7 MB) and `esports-manager-native-debug.apk` (23.0 MB): `dev.uem.em`.
+* `esports-manager-arena.apk` (release, 9.6 MB) and `esports-manager-arena-debug.apk` (22.2 MB): `dev.uem.em.arena`.
+
+Tests: the full unit suite on the merge of `codex/next-features` (`085c0ef`, original edition, `UEM_LINKS=1`): 245
+classes, 410 tests, 28 skipped (opt-in probes), **no failures** (86 min). The batch below on top of it: 16 targeted test
+classes on the same app code (25 tests, `UEM_LINKS=1`) all passed: SeasonTest, FormatsTest, SplitAwardsTest,
+WorldPlayInTest, NationsTest, FormatTimingTest, CoefficientsTest, SeatsTest, PlayoffSeedingTest, PlaysTest,
+NationalHistoryTest, SmallNationSquadTest, RegionReportTest and the screen tests LinkAuditTest (0 names that cannot be
+tapped, 0 squeezed labels), ScreenshotTest and NationalPagesTest. PlaysTest needed a fix to the test itself and was
+re-run with PlayoffSeedingTest on `79d4e1d`. The Arena edition was built but not tested on its own for this interim
+build (it has the same game code). No GitHub release (this session type may not create one; `docs/BUILD_AND_TEST.md` →
+Releases).
+
+22 Dec 2026 · the owner's requests, first part:
+
+- **Playoff seeding after groups.** Knockouts drawn from groups pair each group winner with a runner-up of another group:
+  no first-round match between teams of the same group, and no two group winners in the first round (First Stand's
+  semi-finals were KC v FURIA and T1 v BLG from the same groups). Every game and format with groups.
+- **Two-year league coefficients** (UEFA style) share out every international event's places before each season —
+  First Stand, MSI, the world championship and the other games' equivalents. Points per team sent: series and games
+  won, play-ins survived, stages reached and final placings, weighted by the event; the coefficient is the last two
+  seasons'. Places go by D'Hondt within the event's size and caps, every league at least one where there are enough,
+  the most and the fewest at most three apart, so similar leagues get the same number (for example the top three on
+  three each, or four, four, two, two, two, one). News, social media and the Rule changes tab announce changes. Region
+  standings show each league's coefficient and its places at every event (this season and as next season stands);
+  Events shows the places for the chosen game and season.
+- **Play of the Split** with the other individual split awards, and an **All-Pro team** for every competition.
+- **Long names fit their tiles** (the text shrinks instead of being cut, e.g. "ShowMaker" in the Play-In MVP tile).
+- **Champions by season** has a Year dropdown instead of one long list.
+- A competition's **Teams** page lists teams by league or region and by their qualifying place or final position.
+- **Small nations' past squad selections** are kept (Singapore's League of Legends team showed only one 2027 entry and
+  no Year dropdown; the past rosters were right).
+- **Specialities** on the player page's Attributes tab: composite skills built from the attributes (MOBAs: laning
+  phase, teamfighting, objective control, late-game macro, skirmishing, enabling; shooters: firepower, entry, utility,
+  clutch, shot-calling, discipline) against what players of the same position usually have.
+- Generated fill-in players now differ from career to career (they used the team's name as their only seed).
+- Dota 2: wild cards come after each region's direct places.
+- Leftover temporary history files from a crash are removed when a career loads.
+- Reference notes for a Teamfight-Manager-style 2D engine from GridAutoBattler and the uploaded repositories
+  (`docs/LONG_TERM_VISION.md`); no engine change yet.
+- Fixed in testing: the new playoff seeding searched every arrangement of a big knockout drawn from many groups (a
+  format review that made one froze the season, found by `FormatTimingTest`); it now improves the draw by swaps and
+  takes milliseconds (`PlayoffSeedingTest.bigKnockoutsAreDrawnQuickly`). A recorded season's coefficient points are used
+  even while that season is the current one.
+
+The 22 Dec requests not in this build yet (amateur leagues, the rating spread, lineup synergy) follow in the next one.
+
+Also in this build, Codex's work from 20 to 22 Dec (`codex/next-features`, 143 commits, merged by Claude Code as `085c0ef`; Codex's notes as they were written):
 
 ### 22 Dec · Memory and career performance
 

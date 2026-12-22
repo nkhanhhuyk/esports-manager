@@ -1,5 +1,24 @@
 # Task board
 
+## Owner's requests · 22 Dec 2026 (Claude Code)
+
+The owner's message of 22 Dec (screenshots of First Stand 2028, Worlds 2028, the Worlds 2030 ledger, Champions by
+season and Singapore's squad selections). Codex's `codex/next-features` merged first (`085c0ef`; full suite 410 tests,
+0 failures).
+
+| Task | Priority | Agent | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| OB1 Playoff seeding after groups: no same-group or winner-v-winner first round | P1 | Claude Code | done (interim build) | 263b87f, 79d4e1d; PlayoffSeedingTest (incl. big knockouts), FormatTimingTest |
+| OB2 Long names shrink to fit; Champions by season Year dropdown; Teams by league and seed | P1 | Claude Code | done (interim build) | 263b87f; LinkAuditTest, ScreenshotTest |
+| OB3 Small nations' past squad selections (Singapore LoL) | P1 | Claude Code | done (interim build) | 263b87f; SmallNationSquadTest, NationalHistoryTest |
+| OB5 Play of the Split; All-Pro team for every competition | P1 | Claude Code | done (interim build) | 263b87f, 35f8a95; PlaysTest, SplitAwardsTest |
+| OB6 Two-year league coefficients share out international places (all games) | P1 | Claude Code | done (interim build) | 35f8a95, 79d4e1d; CoefficientsTest, FormatsTest, WorldPlayInTest |
+| Specialities (composite skills) on the Attributes tab | P1 | Claude Code | done (interim build) | 507e7d3 |
+| Signing key replaced (the first was lost); careers move by export and import | P1 | Claude Code | done | 8a97a02; BUILD_AND_TEST.md → Signing |
+| OB4 Every new career generates a different world | P1 | Claude Code | in progress | per-save fill-ins in 507e7d3; SaveVarietyProbe to run |
+| OB7 BBGM-like rating spread (display scale); lineup synergy from composite skills | P1 | Claude Code | in progress | not yet merged |
+| OB8 Amateur leagues in every nation and game, Pro/Amateur filter, turning pro and back | P1 | Claude Code | in progress | not yet merged |
+
 ## Follow-up · 22 Dec 2026
 
 - **Paging, 842ebb2**. The 2028 and 2030 career snapshots retained 102 and 118 MiB, down from 116 and 148 MiB. Original and Arena each passed 102 targeted tests. Both audits were clean. The 740-day Original simulation and reload passed. SaveTest also passed separately, including archive retrieval and 30 more days after reopening. The full 2030 comparison matched byte for byte. Next check bulk scan and save speed, transient peaks and temporary storage on the phone. See [test protocol](BUILD_AND_TEST.md#measuring-career-memory).
