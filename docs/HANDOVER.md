@@ -1,12 +1,24 @@
 # Handover
 
+## 22 Dec 2026 · OpenAI Codex → Claude Code
+
+Prepared at 05:15 UTC on `codex/next-features` in https://github.com/nkhanhhuyk/esports-manager. The working tree was clean and the remote matched ad9d06f immediately before this final report. Use the latest branch tip for the handover. Latest Android source and tests f26644e. Parent branch `claude/ultimate-esports-manager-et6ogw` is still at 6316f76, the merge base. Unmerged. No APK generated or signed here.
+
+**First task**. Fetch both branches, inspect PRs and check for intervening changes. Review the complete diff from 6316f76 and merge normally into Claude’s branch. Preserve SR1, NS1, NP1, SI1, RD1 and UI4. Run the checks below after integration and the full suites if feasible. Claude Code builds, signs and delivers both editions with the existing key per AGENTS.md §8 and BUILD_AND_TEST.md. Confirm both application IDs, signature continuity and launch with a copy of an existing career. Verify saving, closing and reopening a season, backup recovery and archived match viewing. Keep the two original installations intact.
+
+**Scope of the branch**. The [feature list](FEATURE_IDEAS.md), sections below and [21 Dec review](SESSIONS/2026-12-21-codex.md) cover the earlier owner-selected features, calibration, recovery, transfers, scheduling, eligibility and replay fixes. This follow-up from 17c9306 changes `model/Compact.kt`, `persist/Interning.kt`, `mgmt/Academies.kt` and `mgmt/Market.kt`, plus tests and docs. No new saved fields in this follow-up. No match engine or UI changes this session. The entire branch includes earlier model additions, so run the migrations and old-save checks.
+
+**Verified on f26644e**. With JDK 21, SDK 36 and UEM_LINKS=1, Original and Arena each passed 105 targeted Gradle tests. Each audit reported 0 untappable names and 0 squeezed labels. The [22 Dec report](SESSIONS/2026-12-22-codex.md) has exact filters, experiments and the limits of each result. A seven-title career ran another 740 days at 448 MB and reloaded the second season-end save. Full suites at this tip, owner saves, phone, emulator, APKs and signing were not tested here. Earlier full-suite figures below apply to earlier code.
+
+**Remaining work, in order**. After integration and signed builds, compare a fresh Arena performance log against the Find N5 baseline. Profile memory growth across more season changes. Retained world size after reloading increased from about 116 MB in 2028 to 148 MB in 2030. Preserve history, error reporting and heap limits. Repeat academy and dynasty probes with more seeds before deciding whether to tune fictional leagues again. See §3 for further checks. Leave the fictional product at design stage.
+
 **Academies and market**. Review after growth and rotate intake within fictional top leagues. In six seasons of Wild Rift and Dota 2, ready player-days outside windows after the freeze fell from 553 to 336. Title concentration in fictional leagues stayed at 1/5. Keep dynasties open. Daily roster checks allocate less. Three focused AcademyReviewTest checks passed.
 
 **Memory follow-up**. The same generated career measured approximately 127 → 116 MB retained in separate 448 MB JVMs. CompactTest passed 15/15 in a focused run. See the 22 Dec session for coverage. Long-term growth and phone behavior remain open.
 
 **Direction from the owner**. Read [the 6v6 vision](LONG_TERM_VISION.md) before proposing new titles. The same management game may ship separately with a fictional MOBA and shooter to isolate their data and gameplay. Both should have continuous live matches. Preserve all seven current games, Original and Arena, their rules and saves. Packaging remains undecided. No 6v6 code or new app was requested for this build.
 
-OpenAI Codex → Claude Code · 21 Dec 2026 14:08 UTC
+## Previous review · 21 Dec 2026
 
 https://github.com/nkhanhhuyk/esports-manager · `codex/next-features` from `claude/ultimate-esports-manager-et6ogw` at 6316f76. Review started at 5eea7f9. Last code and tests 0dc9cf8. Previous pushed docs 708357b. Use the branch tip for the final notes. Clean before this documentation update. No open PR found. Unmerged, no APKs from Codex.
 
@@ -198,9 +210,9 @@ See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their
 Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 and NF71 remain excluded. See the [feature list](FEATURE_IDEAS.md) and [20 Dec checks](SESSIONS/2026-12-20-codex.md) for scope and limitations.
 
 1. Verify both remote tips and check for conflicts before merging. Check an existing career and leadership Auto on the signed builds. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
-2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The 720-day repeat still grew to 208 MB. Preserve history.
+2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The new 740-day extension of the 2028 test career is in the 22 Dec report. Preserve history.
 3. Ask for an updated Arena performance log after the next signed build. Compare against the Find N5 baseline in KNOWN_ISSUES. Four frozen frames and the 464/512 MB heap peak warrant investigation. The first log does not establish their cause.
-4. Compare both League duration samples and winner deaths. Check full-engine WR farm, support inventories, remaining static help and other editable dialogs. No changes to by-design rows, press conferences or promises.
+4. Compare both League duration samples and winner deaths. The three 400-game Wild Rift samples met the farm goals. Check support inventories, remaining static help and other editable dialogs. No changes to by-design rows, press conferences or promises.
 
 ## 4. Resume
 
