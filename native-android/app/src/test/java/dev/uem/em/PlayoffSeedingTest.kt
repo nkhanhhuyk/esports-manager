@@ -80,4 +80,26 @@ class PlayoffSeedingTest {
             assertEquals("groups=$groups advance=$advance order=$order out=$out", best, clashes(out))
         }
     }
+
+    @Test fun bigKnockoutsAreDrawnQuickly() {
+        // Found by FormatTimingTest: a format review that drew a big knockout from many groups sent the exhaustive
+        // search into billions of arrangements (the game would freeze). Sixteen groups' top two and eight groups' top
+        // four now take milliseconds, still with no first-round match inside a group and no two winners in one.
+        for ((groups, advance) in listOf(16 to 2, 8 to 4, 12 to 2, 6 to 5, 32 to 2)) {
+            val order = ArrayList<Int>()
+            for (tier in 0 until advance) order.addAll((0 until groups).map { g -> g * 10 + tier })
+            val size = Integer.highestOneBit(order.size - 1) shl 1
+            val seeds = seeding(size)
+            val group = order.associateWith { it / 10 }
+            val t0 = System.nanoTime()
+            val out = Stages.crossGroups(order, group, seeds)
+            val ms = (System.nanoTime() - t0) / 1e6
+            assertTrue("$groups groups × $advance took $ms ms", ms < 3_000)
+            assertEquals(order.sorted(), out.sorted())
+            assertEquals(order.take(groups), out.take(groups))
+            val first = firstRound(seeds, out)
+            assertTrue("$groups × $advance: same group in round one: ${first.filter { (a, b) -> group[a] == group[b] }}", first.none { (a, b) -> group[a] == group[b] })
+            if (advance >= 2 && order.size * 2 > size) assertTrue("$groups × $advance: winners meet in round one", first.none { (a, b) -> a % 10 == 0 && b % 10 == 0 })
+        }
+    }
 }

@@ -102,10 +102,10 @@ object Coefficients {
         for ((l, p) in pts) tf.coef["$season:$l"] = p
     }
 
-    /** A league's points in a season (recorded, or counted now for the season being played). */
+    /** A league's points in a season (as recorded, else counted now for the season being played). */
     fun points(w: World, titleId: String, leagueId: Int, season: Int): Double? {
-        if (season >= w.season) return season(w, titleId, season)[leagueId]
-        return w.formats[titleId]?.coef?.get("$season:$leagueId")
+        w.formats[titleId]?.coef?.get("$season:$leagueId")?.let { return it }
+        return if (season >= w.season) season(w, titleId, season)[leagueId] else null
     }
 
     /** The two-year coefficient a league takes into [season]: the two seasons before it. */

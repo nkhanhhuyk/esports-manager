@@ -26,8 +26,10 @@ class PlaysTest {
         TestData.init()
         val w = WorldGen.create(TestData.source, TestData.seed("plays"), "A", Dates.day(2026, 11, 21), titles = listOf("lol"))
         val t = Catalogue.get("lol")
-        val c = w.comps.first { it.titleId == "lol" && it.leagueId >= 0 && it.split == 1 && !w.leagues[it.leagueId].academy && it.teamIds.size >= 2 }
-        val (a, b) = c.teamIds[0] to c.teamIds[1]
+        // A league split (its teams are drawn when it starts, so they come from the league).
+        val c = w.comps.filter { it.titleId == "lol" && it.leagueId >= 0 && it.split > 0 && !w.leagues[it.leagueId].academy && w.leagues[it.leagueId].teamIds.size >= 2 }.minBy { it.startDay }
+        assertTrue(Plays.tracked(w, c))
+        val (a, b) = w.leagues[c.leagueId].teamIds.let { it[0] to it[1] }
         fun line(pid: Int, side: Int, k: Int, d: Int, as_: Int, rating: Double): Line {
             val s = DoubleArray(t.stats.size)
             s[t.statIndex["k"]!!] = k.toDouble(); s[t.statIndex["d"]!!] = d.toDouble(); s[t.statIndex["a"]!!] = as_.toDouble()

@@ -909,10 +909,24 @@ object Stages {
             }
         }
         fun all(ti: Int) { if (ti == free.size) visit() else permute(free[ti], 0) { all(ti + 1) } }
-        val combos = free.fold(1L) { acc, t -> (acc * (1..t.size).fold(1L) { f, k -> f * k }).coerceAtMost(1_000_000L) }
-        if (combos <= 100_000L) all(0)
-        else repeat(2) { for (t in free) { permute(t, 0) { visit() }; bestSlot.copyInto(slot) } }
-        return bestSlot.toList()
+        // Every arrangement when there are few (up to 8 teams in a tier, 100,000 arrangements in all; counted without
+        // overflowing), else swaps within a tier while they lower the cost: a big knockout drawn from many groups takes
+        // milliseconds instead of an exhaustive search that never ends.
+        var combos = 1L
+        for (t in free) { if (t.size > 8) { combos = Long.MAX_VALUE; break }; for (k in 2..t.size) combos *= k; if (combos > 100_000L) break }
+        if (combos <= 100_000L) { all(0); return bestSlot.toList() }
+        var pass = 0
+        var improved = true
+        while (improved && pass++ < 60) {
+            improved = false
+            for (t in free) for (i in t.indices) for (j in i + 1 until t.size) {
+                val a = t[i]; val b = t[j]
+                var x = slot[a]; slot[a] = slot[b]; slot[b] = x
+                val c = cost()
+                if (c < best) { best = c; improved = true } else { x = slot[a]; slot[a] = slot[b]; slot[b] = x }
+            }
+        }
+        return slot.toList()
     }
 
     private fun seeding(size: Int): List<Int> {
