@@ -60,8 +60,15 @@ class ProgressionTest {
         assertTrue("every active player of the season has a row for it", rows.all { r -> r.any { it.season == startSeason } })
 
         // Popularity moved and the new season's pools follow it.
-        out.appendLine("popularity: " + w.gamePop.entries.joinToString { "${it.key} %.3f".format(it.value) })
-        assertEquals(w.titles.size, w.gamePop.size)
+        // NF61 adds one national multiplier per title and country to the global factors.
+        val expected = w.titles.toMutableSet()
+        for (title in w.titles) for (country in dev.uem.em.data.GameData.countries.keys) {
+            val key = "$title:$country"
+            expected.add(key)
+            assertTrue("national popularity for $key", w.gamePop.getValue(key) in 0.70..1.40)
+        }
+        assertEquals(expected, w.gamePop.keys)
+        out.appendLine("popularity: " + w.titles.joinToString { "$it %.3f".format(w.gamePop.getValue(it)) })
         for (c in w.comps.filter { it.season == w.season && it.tier == CompTier.WORLDS }) {
             val before = prizes0[c.titleId] ?: continue
             out.appendLine("${c.titleId} worlds pool ${before.toLong()} -> ${c.prizePool.toLong()} (${Prizes.explain(w, c)})")

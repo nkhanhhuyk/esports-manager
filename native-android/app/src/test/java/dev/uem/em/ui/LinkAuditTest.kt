@@ -36,7 +36,11 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h1400dp-port-xxhdpi")
 class LinkAuditTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // Queue report continuations on the test clock so they cannot interrupt row layout.
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(
+        effectContext = kotlinx.coroutines.test.StandardTestDispatcher()
+    )
 
     private fun names(w: World): Map<String, String> {
         val m = HashMap<String, String>()
@@ -123,13 +127,16 @@ class LinkAuditTest {
         }
         val stageLengths = comp.stages.joinToString(" / ") { "Bo${it.bestOf}" }
         val screens = listOf(
-            "home" to Screen.Home, "comps" to Screen.Comps, "comp" to Screen.Comp(comp.id), "team" to Screen.Team(t1.id), "org" to Screen.Org(t1.orgId),
+            "home" to Screen.Home, "regions" to Screen.Regions, "planner" to Screen.Planner,
+            "prepare" to Screen.Prepare(w.fixtures.first { it.done && (it.a == t1.id || it.b == t1.id) }.id),
+            "comps" to Screen.Comps, "comp" to Screen.Comp(comp.id), "team" to Screen.Team(t1.id), "org" to Screen.Org(t1.orgId),
             "player" to Screen.Player(faker.id), "staff" to Screen.Staff(coach.id), "match" to Screen.Match(match.id), "stats" to Screen.Stats,
             "rankings" to Screen.Rankings, "players" to Screen.Players, "teams" to Screen.Teams, "history" to Screen.History, "world" to Screen.World,
             "staffdir" to Screen.StaffDir, "market" to Screen.Market, "squad" to Screen.Squad, "inbox" to Screen.Inbox, "social" to Screen.Social,
             "soloq" to Screen.SoloQ, "tiers" to Screen.Tiers, "schedule" to Screen.Schedule, "board" to Screen.Board, "finances" to Screen.Finances,
             "circuits" to Screen.Circuits, "national" to Screen.Team(nat.id), "academy" to Screen.Team(dev.uem.em.mgmt.Academies.of(w, t1)!!.id),
             "road" to Screen.Road(t1.id), "business" to Screen.Business, "transfers" to Screen.Transfers,
+            "compare-hub" to Screen.CompareHub,
         )
         val self = mapOf(
             "comp" to setOf(comp.name, comp.short, w.leagues.getOrNull(comp.leagueId)?.name.orEmpty(), w.leagues.getOrNull(comp.leagueId)?.short.orEmpty()),
@@ -183,6 +190,7 @@ class LinkAuditTest {
         }
         for ((name, screen) in screens) {
             rule.runOnIdle { vm.go(screen) }
+            rule.awaitDirectoryData(screen)
             val own = self[name].orEmpty()
             val seen = HashSet<String>(); val queue = ArrayDeque<String>()
             fun tabs() = rule.onAllNodes(tabM, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }

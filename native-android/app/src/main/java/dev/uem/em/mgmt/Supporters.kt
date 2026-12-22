@@ -87,7 +87,9 @@ object Supporters {
         for (org in w.orgs) {
             if (org.teams.none { w.teams[it].active && w.teams[it].nationalOf.isEmpty() }) continue
             val g = games[org.id] ?: 0
-            monthlyFor(w, org, if (g == 0) 0.0 else (wins[org.id] ?: 0).toDouble() / g - 0.5)
+            val form=if (g==0) 0.0 else (wins[org.id] ?: 0).toDouble()/g-.5
+            monthlyFor(w,org,form)
+            if (g>=3) Identity.results(w,org,form)
         }
     }
 

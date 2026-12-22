@@ -23,6 +23,7 @@ import dev.uem.em.model.ofSeason
 /** The user's career (board, sacking, job offers), season awards and the youth intake. */
 object Career {
     fun setupBoard(w: World) {
+        ManagerHistory.note(w)
         if (w.userOrg < 0) return
         // Owners and commissioners answer to nobody.
         if (!Roles.hasBoard(w)) { w.board = null; return }
@@ -94,6 +95,7 @@ object Career {
         }
         if (b.confidence < 20) {
             w.sacked = true
+            ManagerHistory.note(w)
             w.inbox.add(Message(w.day, "Board", "You have been dismissed", "The board has lost confidence (${b.confidence.roundToInt()}/100). Other organisations have approached you: see the job offers."))
         } else if (b.contractEnd <= w.season) {
             b.contractEnd = w.season + 2
@@ -103,7 +105,7 @@ object Career {
 
     fun jobOffers(w: World): List<Int> {
         val rep = w.orgs.getOrNull(w.userOrg)?.rep ?: 50.0
-        return w.orgs.filter { o -> o.id != w.userOrg && o.teams.any { w.teams[it].active && w.teams[it].leagueId >= 0 } && o.rep <= rep + 8 }
+        return w.orgs.filter { o -> o.id != w.userOrg && o.teams.any { w.teams[it].active && w.teams[it].leagueId >= 0 } && o.rep <= rep + 8 + (o.teams.maxOfOrNull { ManagerRecord.fit(w,w.teams[it]) } ?: 0) }
             .sortedByDescending { it.rep }.take(6).map { it.id }
     }
 
@@ -123,6 +125,7 @@ object Career {
             fun senior(teamId: Int) = w.teams.getOrNull(teamId)?.let { it.parentId < 0 && !it.nationalOf.startsWith("*") } != false
             val lines = w.players.mapNotNull { p -> p.stats.ofSeason(w.season).filter { it.titleId == id && senior(it.teamId) }.takeIf { it.isNotEmpty() }?.let { s -> Triple(p, s.sumOf { it.gp }, s.sumOf { it.ratingSum }) } }
             if (lines.isEmpty()) continue
+            ManagerHistory.watch(w,id,w.players)
             val maxGp = lines.maxOf { it.second }
             val eligible = lines.filter { it.second >= maxGp * 0.6 }
             fun avg(x: Triple<dev.uem.em.model.Player, Int, Double>) = x.third / x.second
@@ -134,6 +137,18 @@ object Career {
             dev.uem.em.comp.FairAward.pick(cands.filter { it.id in young }, cands).takeIf { it >= 0 }?.let { give(w, id, "${t.short} Rookie of the Year", it) }
             for (role in t.lineup) eligible.filter { it.first.mainRole == role }.maxByOrNull { avg(it) }?.let { (p, _, _) -> give(w, id, "${t.short} All-Pro ${t.role(role).short}", p.id) }
             w.comps.firstOrNull { it.season == w.season && it.titleId == id && it.tier == CompTier.WORLDS && it.mvp >= 0 }?.let { give(w, id, "${it.short} MVP", it.mvp, it.id) }
+            val comeback = eligible.mapNotNull { (p,games,sum) ->
+                fun prior(year: Int): Double? {
+                    val rows = p.stats.ofSeason(year).filter { it.titleId == id && senior(it.teamId) }
+                    val gp = rows.sumOf { it.gp }
+                    return if (gp>=10) rows.sumOf { it.ratingSum } / gp else null
+                }
+                val last = prior(w.season-1) ?: return@mapNotNull null
+                val peak = prior(w.season-2) ?: return@mapNotNull null
+                val gain = sum / games - last
+                if (peak-last >= .04 && gain >= .04) p.id to gain else null
+            }.maxByOrNull { it.second }
+            if (comeback!=null) give(w,id,"${t.short} Comeback Player of the Year",comeback.first)
             leagueAwards(w, id)
             academyAwards(w, id)
         }
@@ -211,7 +226,12 @@ object Career {
             val target = w.poolTarget.getOrPut(id) { active }
             val base = w.leagues.count { it.titleId == id } * 4
             val n = maxOf(base, ((target - active) * 0.6).roundToInt()).coerceAtMost(base * 6)
-            val made = (0 until n).map { PlayerGen.generate(ctx, id, null, GameData.pickNationality(rng, regs, t.isMoba, pop), rng.int(15, 17), clamp(rng.normal(47.0, 6.0), 30.0, 66.0), rng.normal(4.0 + academy * 0.5, 3.0)) }
+            val made = (0 until n).map {
+                val country = GameData.pickNationality(rng, regs, t.isMoba, pop)
+                val interest = Audience.index(w,id,country)
+                PlayerGen.generate(ctx, id, null, country, rng.int(15, 17),
+                    clamp(rng.normal(47.0 + (interest - 1) * 6 + Pipeline.boost(w,id,country), 6.0), 30.0, 66.0), rng.normal(4.0 + academy * 0.5, 3.0))
+            }
             all.addAll(made)
         }
         Academies.intake(w, all)

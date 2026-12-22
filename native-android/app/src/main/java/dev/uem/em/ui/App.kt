@@ -138,6 +138,7 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         Screen.More -> MoreScreen(vm, w)
                         Screen.Squad -> SquadScreen(vm, w)
                         Screen.Market -> MarketScreen(vm, w)
+                        Screen.Planner -> PlannerScreen(vm, w)
                         Screen.Inbox -> InboxScreen(vm, w)
                         Screen.Finances -> FinancesScreen(vm, w)
                         Screen.Board -> BoardScreen(vm, w)
@@ -156,12 +157,15 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         is Screen.Match -> MatchScreen(vm, w, s.id)
                         is Screen.Compare -> CompareScreen(vm, w, s.a, s.b)
                         Screen.World -> WorldScreen(vm, w)
+                        Screen.Centre -> CareerCentre(vm,w)
+                        Screen.Regions -> RegionsScreen(vm, w)
+                        Screen.CompareHub -> CompareHub(vm,w)
                         Screen.Watch -> WatchScreen(vm, w)
                         Screen.Tiers -> TierScreen(vm, w)
                         Screen.CompEditor -> CompEditorScreen(vm, w)
                         Screen.SoloQ -> SoloQueueScreen(vm, w)
                         Screen.Rankings -> RankingsScreen(vm, w)
-                        is Screen.Library -> LibraryScreen(vm, w, s.kind)
+                        is Screen.Library -> LibraryScreen(vm, w, s.kind, s.initialTitle)
                         is Screen.MapBook -> MapBookScreen(vm, w, s.mapId)
                         Screen.Social -> SocialScreen(vm, w)
                         is Screen.Road -> RoadScreen(vm, w, s.teamId)
@@ -296,6 +300,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     Screen.More -> "More"
     Screen.Squad -> "Squad"
     Screen.Market -> "Market"
+    Screen.Planner -> "Transfer planner"
     Screen.Inbox -> "Inbox"
     Screen.Finances -> "Finances"
     Screen.Board -> "Board"
@@ -314,6 +319,9 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     is Screen.Match -> w.fixtures.getOrNull(s.id)?.let { f -> "${w.teams.getOrNull(f.a)?.short ?: "TBD"} vs ${w.teams.getOrNull(f.b)?.short ?: "TBD"}" } ?: "Match"
     is Screen.Compare -> "Compare players"
     Screen.World -> "World & nations"
+    Screen.Centre -> "Career centre"
+    Screen.Regions -> "Region standings"
+    Screen.CompareHub -> "Compare"
     Screen.Watch -> "Match centre"
     Screen.Tiers -> "Tier lists"
     Screen.CompEditor -> "Create a competition"
@@ -391,11 +399,13 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
 internal fun SimMenu(vm: GameVm, w: World) {
     var menu by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var years by remember { mutableStateOf<GameVm.Span?>(null) }
+    var pickingStops by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var pickDate by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Simulate further and save", tint = Ui.text) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Ui.card2) {
                     Text("SIMULATE", color = Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                    DropdownMenuItem(text = { Text("Sim until…") }, enabled = vm.sim == null, onClick = { menu = false; pickingStops = true })
                     for ((label, span) in listOf("1 day" to GameVm.Span.DAY, "1 week" to GameVm.Span.WEEK, "1 month" to GameVm.Span.MONTH, "To World Championships" to GameVm.Span.WORLDS, "To end of season" to GameVm.Span.SEASON_END)) {
                         DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; vm.advance(span) })
                     }
@@ -410,6 +420,10 @@ internal fun SimMenu(vm: GameVm, w: World) {
                 }
             }
     years?.let { span -> YearsDialog(vm, w, span) { years = null } }
+    if (pickingStops) StopPicker(w.userOrg >= 0, w.userOrg >= 0 || (w.stopForFollowed && w.followed.isNotEmpty()), { pickingStops = false }) {
+        pickingStops = false
+        vm.simUntil(it)
+    }
     if (pickDate) SimDateDialog(vm, w) { pickDate = false }
 }
 
@@ -419,7 +433,7 @@ internal fun SimBanner(vm: GameVm, w: World, s: SimState) {
     Column(Modifier.fillMaxWidth().background(Ui.card2).padding(horizontal = 12.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(s.label, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(Dates.format(w.day) + if (s.total > 0) " · ${s.done}/${s.total} days" else " · ${s.done} days", color = Ui.muted, fontSize = 11.sp, maxLines = 1)
+            Text((if (s.eta.isEmpty()) "" else "${s.eta} left · ")+Dates.format(w.day) + if (s.total > 0) " · ${s.done}/${s.total} days" else " · ${s.done} days", color = Ui.muted, fontSize = 11.sp, maxLines = 1)
         }
         Spacer(Modifier.height(4.dp))
         // A still bar (an endless animated one redraws the screen every frame): the run's progress, or the season's

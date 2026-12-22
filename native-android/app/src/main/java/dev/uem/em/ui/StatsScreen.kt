@@ -1,5 +1,8 @@
 package dev.uem.em.ui
 
+import dev.uem.em.model.gameAtMove
+import dev.uem.em.model.inSeason
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -138,7 +141,7 @@ private fun Records(vm: GameVm, w: World, title: String) {
         val players = w.players.filter { p -> p.stats.anyLine { _, ti, _ -> ti == title } }
         val best = players.flatMap { p -> p.stats.linesWhereGp { _, ti, _, gp -> ti == title && gp >= 20 }.map { p to it } }.sortedByDescending { it.second.ratingSum / it.second.gp }.take(10)
         val games = players.map { p -> p to p.stats.gamesWhere { _, ti, _ -> ti == title } }.sortedByDescending { it.second }.take(10).map { (p, g) -> Triple(p, g, p.stats.linesWhere { _, ti, _ -> ti == title }.sumOf { it.w }) }
-        val fees = w.transfers.filter { it.fee > 0 && w.players[it.playerId].titleId == title }.sortedByDescending { it.fee }.take(10)
+        val fees = w.transfers.filter { it.fee > 0 && it.gameAtMove(w) == title }.sortedByDescending { it.fee }.take(10)
         val legacy = players.map { it to Legacy.of(w, it).total }.sortedByDescending { it.second }.take(10)
         val orgs = comps.filter { it.tier == CompTier.WORLDS }.groupingBy { w.teams[it.placements[0]].orgId }.eachCount().entries.sortedByDescending { it.value }.take(10)
         listOf(worlds, trophies, mvps, best, games, fees, legacy, orgs)
@@ -218,7 +221,14 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
             }
         }
         Card("Biggest moves") {
-            val moves = w.transfers.filter { it.season == season && w.players[it.playerId].titleId == title }.sortedByDescending { it.fee + w.players[it.playerId].ca * 1000 }.take(10)
+            val moves = report(vm, w, title to season) {
+                w.transfers.inSeason(season).filter { it.gameAtMove(w) == title }
+                    .sortedByDescending { it.fee + w.players[it.playerId].ca * 1000 }.take(10).toList()
+            }
+            if (moves == null) {
+                Instructions(if (vm.sim != null) "History updates after simulation." else "Reading transfers…")
+                return@Card
+            }
             if (moves.isEmpty()) Muted("No moves yet this season.")
             for (x in moves) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { PlayerChip(w.players[x.playerId], vm, 18.dp); Muted("${w.teams.getOrNull(x.fromTeam)?.short ?: "free"} → ${w.teams.getOrNull(x.toTeam)?.short ?: "released"} · ${x.kind}", 10) }

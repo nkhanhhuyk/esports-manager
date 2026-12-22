@@ -36,6 +36,7 @@ fun PlayerDevelopmentCard(vm: GameVm, w: World, p: Player) {
     var picking by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf<String?>(null) }
     Card("Development & mentoring") {
         KV("Pathway", Mentoring.stage(w, p))
+        RoleTraining(vm,w,p)
         if (m != null) {
             val g = Mentoring.goal(m.goal)
             KV("Mentor", "${Mentoring.mentorName(w, m)}${if (m.staffMentor) " (staff)" else ""}")
@@ -114,7 +115,19 @@ fun AmbitionsCard(w: World, p: Player, knowledge: Int) {
     val mine = p.teamId >= 0 && w.isUserTeam(p.teamId)
     Card("Ambitions") {
         if (!mine && knowledge < 40) { Muted("Unknown: scout this player to learn what they want from a team.", 11); return@Card }
-        for ((key, pct) in dev.uem.em.mgmt.Ambitions.ranked(w, p)) {
+        val priorities = dev.uem.em.mgmt.Ambitions.ranked(w, p)
+        val favourite = dev.uem.em.mgmt.Preferences.favourite(w, p)
+        val region = dev.uem.em.mgmt.Preferences.region(p, favourite, dev.uem.em.mgmt.Ambitions.of(w, p))
+        if (!p.retired && dev.uem.em.mgmt.CareerChoices.openToRotation(w,p)) Instructions("Open to a rotation role.")
+        KV("Career priority", dev.uem.em.mgmt.Ambitions.LABEL.getValue(priorities.first().first))
+        KV("Preferred region", region)
+        if (favourite != null) {
+            TeamLink(w, favourite.id, label = "Favourite club · " + favourite.name, color = Ui.accent)
+            dev.uem.em.mgmt.Preferences.familiar(w,p,favourite)?.let {
+                PlayerLink(w, it.id, label = "Would play with · " + it.handle, color = Ui.accent)
+            }
+        }
+        for ((key, pct) in priorities) {
             if (pct < 3) continue
             Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(dev.uem.em.mgmt.Ambitions.LABEL[key] ?: key, color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(110.dp))

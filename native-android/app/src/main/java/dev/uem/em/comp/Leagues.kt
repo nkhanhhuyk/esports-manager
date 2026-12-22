@@ -160,14 +160,18 @@ object Leagues {
                 val rng = dev.uem.em.core.Rng.derive(w.seed, "expansion", season, l.id)
                 val below = candidates(w, l, 4).toMutableList()
                 val dorm = dormant(w, l).take(6).toMutableList()
-                val orgs = newDivisionOrgs(w, l).take(6).toMutableList()
+                val minimum = t.baseSalary * t.teamSize * .35
+                val bids = newDivisionOrgs(w,l).filter { it.ownerOrg < 0 && it.closedSeason == 0 }
+                    .associateWith { dev.uem.em.mgmt.Divisions.price(w,it,l.titleId,minimum) }
+                    .filterValues { it >= minimum }
+                val orgs = bids.keys.sortedByDescending { bids.getValue(it) }.toMutableList()
                 val picks = ArrayList<Pair<String, Any>>()
                 repeat(2) {
                     // A brand-new club now and then, and whenever nothing else is left (it starts without players too).
                     val opts = buildList { if (dorm.isNotEmpty()) add("revive" to 0.32); if (orgs.isNotEmpty()) add("division" to 0.3); if (below.isNotEmpty()) add("below" to 0.28); add("founded" to if (isEmpty()) 1.0 else 0.1) }
                     when (rng.weighted(opts) { it.second }.first) {
                         "revive" -> rng.pick(dorm).let { dorm.remove(it); picks.add("revive" to it) }
-                        "division" -> rng.pick(orgs).let { orgs.remove(it); picks.add("division" to it) }
+                        "division" -> picks.add("division" to orgs.removeAt(0))
                         "founded" -> picks.add("founded" to Unit)
                         else -> below.removeAt(0).let { picks.add("below" to it) }
                     }
@@ -213,6 +217,8 @@ object Leagues {
                         }
                         else -> {
                             val org = v as dev.uem.em.model.Org
+                            val fee = bids.getValue(org)
+                            dev.uem.em.mgmt.Economy.ledger(w,org,"expansion",-fee,"Winning league entry bid")
                             val name = if (w.teams.any { it.titleId == l.titleId && it.name.equals(org.name, true) }) "${org.name} ${t.short}" else org.name
                             val team = Team(w.teams.size, org.id, l.titleId, name, org.short, l.region, style = rng.pick(t.styles), elo = bottom - 40,
                                 dataNote = "New ${t.short} division of ${org.name}, founded for ${l.short}'s $season expansion; started without players", foundedDay = w.day)
@@ -220,7 +226,7 @@ object Leagues {
                             Season.moveTeam(w, team, l)
                             expansionBacking(w, team, t)
                             dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
-                            w.news.add(News(w.day, "${org.name} enter ${t.short}", "${org.name} start a ${t.name} team and take one of the new places in ${l.short} for $season. The team starts from nothing: free agents and transfers only.", listOf(team.id)))
+                            w.news.add(News(w.day, "${org.name} enter ${t.short}", "${org.name} win a new place in ${l.short} for $season with a bid of ${dev.uem.em.core.formatMoney(fee)}. The team starts from nothing: free agents and transfers only.", listOf(team.id)))
                         }
                     }
                 }

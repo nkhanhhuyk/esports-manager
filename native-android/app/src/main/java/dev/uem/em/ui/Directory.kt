@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.sp
 import dev.uem.em.core.Dates
 import dev.uem.em.core.formatMoney
 import dev.uem.em.data.GameData
+import dev.uem.em.mgmt.PlayerFilter
+import dev.uem.em.mgmt.DirectoryWatch
 import dev.uem.em.mgmt.Economy
 import dev.uem.em.mgmt.Extras
 import dev.uem.em.mgmt.Legacy
@@ -129,19 +131,29 @@ fun PlayersScreen(vm: GameVm, w: World) {
     val table = rememberTableState(6)
     val ages = listOf(99, 19, 21, 23, 26, 30)
     val t = title?.let { Catalogue.get(it) }
-    val list = remember(q, title, status, role, maxAge, vm.version) {
-        w.players.asSequence().filter {
-            !it.retired && (title == null || it.titleId == title) && (role < 0 || t == null || it.mainRole == t.lineup[role]) &&
-                Dates.ageAt(it.birth, w.day) <= ages[maxAge] &&
-                when (status) { 1 -> it.teamId < 0; 2 -> it.teamId >= 0 && it.contractEnd <= w.season; 3 -> it.real; else -> true } &&
-                (q.isBlank() || it.handle.contains(q, true) || "${it.first} ${it.last}".contains(q, true))
-        }.sortedByDescending { it.ca }.take(400).toList()
+    var country by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var ability by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var salary by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    var advanced by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val filter=PlayerFilter(q,title.orEmpty(),t?.lineup?.getOrNull(role).orEmpty(),status,ages[maxAge],country,ability,salary)
+    val result=report(vm,w,filter) { DirectoryWatch.scan(w,filter) }
+    val list=result?.top.orEmpty()
+    fun applyFilter(f:PlayerFilter) {
+        q=f.text
+        title=f.title.takeIf { it.isNotEmpty() }
+        role=title?.let { Catalogue.get(it).lineup.indexOf(f.role) } ?: -1
+        maxAge=ages.indexOf(f.maxAge).coerceAtLeast(0)
+        status=f.status
+        country=f.country
+        ability=f.ability
+        salary=f.salary
     }
     Workspace(vm, "Player search", "Player directory", listOf(Screen.Teams, Screen.SoloQ), .36f, summary = {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Muted("${list.size}${if (list.size == 400) "+" else ""} players match · tick two to compare", 12)
+                    Muted(if (result==null) (if (vm.sim!=null) "Results update after simulation." else "Searching…")
+                        else "${result.count} players match"+(if (result.count>400) " · top 400" else "")+" · tick two to compare",12)
                 }
                 if (sel.size >= 2) Pill("Compare ${sel.size}", Ui.accent, Color.White) { vm.go(Screen.Compare(sel[0], sel[1])) }
             }
@@ -155,6 +167,47 @@ fun PlayersScreen(vm: GameVm, w: World) {
                 Select("Age", listOf("any", "≤19", "≤21", "≤23", "≤26", "≤30"), maxAge) { maxAge = it }
             }
         }
+        item {
+            Card("Saved searches") {
+                Pill(if (advanced) "Close filters" else "Advanced filters · ${w.directoryWatches.size} saved") { advanced=!advanced }
+                if (advanced) {
+                    val countries=remember { GameData.countries.values.sortedBy { it.name } }
+                    val levels=listOf(0,40,50,60,70,80,90)
+                    val wages=listOf(0,25000,50000,100000,250000,500000,1000000)
+                    Select("Nationality",listOf("Any")+countries.map { it.name },1+countries.indexOfFirst { it.code==country }) {
+                        country=countries.getOrNull(it-1)?.code.orEmpty()
+                    }
+                    Select("Minimum ability",levels.map { if (it==0) "Any" else it.toString() },levels.indexOf(ability).coerceAtLeast(0)) { ability=levels[it] }
+                    Select("Maximum current salary",wages.map { if (it==0) "Any" else formatMoney(it.toDouble()) },wages.indexOf(salary).coerceAtLeast(0)) { salary=wages[it] }
+                    Muted("Includes all nationalities. Free agents have no current salary. Weekly alerts go to the inbox.")
+                    Pill("Clear filters") { applyFilter(PlayerFilter()) }
+                    if (result!=null && w.directoryWatches.none { it.filter==filter }) Pill("Save search") {
+                        w.directoryWatches.add(DirectoryWatch(filter,seen=result.ids))
+                        vm.edit()
+                    }
+                    for ((i,watch) in w.directoryWatches.withIndex()) {
+                        val f=watch.filter
+                        Muted("Search ${i+1} · "+listOf(f.title,f.role,f.country,f.text,
+                            listOf("Everyone","Free","Expiring","Real")[f.status],"Age ≤${f.maxAge}","Ability ≥${f.ability}",
+                            if (f.salary>0) formatMoney(f.salary.toDouble()) else "").filter { it.isNotBlank() }.joinToString(" · "))
+                        if (f!=filter) Pill("Load search") { applyFilter(f) }
+                        else if (result!=null) {
+                            Pill(if (watch.alerts) "Turn alerts off" else "Enable alerts") {
+                                watch.seen=result.ids
+                                watch.alerts=!watch.alerts
+                                vm.edit()
+                            }
+                            if (watch.recent.isNotEmpty()) {
+                                Muted("Last alert · ${watch.recent.size} new matches")
+                                PlayerNames(w,watch.recent.take(20))
+                                if (watch.recent.size>20) Muted("First 20 shown. The table shows current matches.")
+                            }
+                        }
+                        if (vm.sim==null && vm.busy==null) Pill("Remove search") { w.directoryWatches.remove(watch); vm.edit() }
+                    }
+                }
+            }
+        }
     }) {
         lazySortTable(table, list, listOf(
                     SCol<Player>("✓", 30.dp, false) { p -> Text(if (p.id in sel) "☑" else "☐", color = if (p.id in sel) Ui.accent else Ui.muted, fontSize = 15.sp, modifier = Modifier.clickable { if (p.id in sel) sel.remove(p.id) else { sel.add(p.id); if (sel.size > 2) sel.removeAt(0) } }) },
@@ -162,7 +215,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
                     SCol("Age", 34.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
                     SCol("Title", 52.dp, false) { p -> TitleTag(p.titleId) },
                     SCol("Role", 40.dp, false) { p -> Muted(Catalogue.get(p.titleId).role(p.mainRole).short, 11) },
-                    SCol("Team", 56.dp, false) { p -> Muted(p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "FA", 11) },
+                    SCol("Team", 56.dp, false) { p -> if (p.teamId>=0) TeamLink(w,p.teamId,short=true,size=11.sp) else Muted("FA",11) },
                     SCol("CA", 38.dp, key = { it.ca }) { p -> Rating(p.ca) },
                     SCol("PA", 54.dp, key = { it.pa }) { p -> Num(if (w.userOrg >= 0) Extras.potentialText(w, p) else "%.0f".format(p.pa), Ui.muted) },
                     SCol("Value", 64.dp, key = { Economy.marketValue(w, it) }) { p -> Num(formatMoney(Economy.marketValue(w, p))) },
@@ -460,6 +513,8 @@ fun WorldScreen(vm: GameVm, w: World) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Muted("Games, national scenes, rankings and organisations", 12)
+                CardLink("Career centre") { vm.go(Screen.Centre) }
+                CardLink("Region standings") { vm.go(Screen.Regions) }
             }
         }
         item { Tabs(WORLD_TABS, tab) { tab = it } }

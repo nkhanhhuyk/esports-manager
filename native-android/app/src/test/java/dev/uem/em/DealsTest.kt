@@ -11,6 +11,32 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DealsTest {
+    @Test fun frozenLoansAndStalePreContracts() {
+        val w = dev.uem.em.model.World("seed", "Club", Dates.day(2028, 9, 10), 2028, listOf("lol", "cs2"))
+        val a = dev.uem.em.model.Team(0, 0, "lol", "A", "A", "KR")
+        val b = dev.uem.em.model.Team(1, 1, "lol", "B", "B", "KR")
+        val c = dev.uem.em.model.Team(2, 2, "cs2", "C", "C", "KR")
+        w.teams.addAll(listOf(a, b, c))
+        val p = dev.uem.em.model.Player(0, "A", "B", "13", Dates.day(2008, 1, 1), "KR", "lol",
+            listOf("mid"), DoubleArray(86), DoubleArray(3))
+        w.players.add(p)
+        p.teamId = a.id
+        p.contractEnd = w.season
+        a.roster.add(p.id)
+        w.firstSeason = w.season
+        assertTrue(Deals.loanOut(w, p.id).text == dev.uem.em.mgmt.Market.FROZEN_TEXT)
+        assertTrue(!Deals.preContract(w, p.id, c.id, 100000.0).ok)
+        assertTrue(!dev.uem.em.mgmt.Market.bid(w, p.id, c.id, 100000.0).ok)
+        p.preContractTeam = b.id
+        p.preContractSalary = 150000.0
+        p.contractEnd = w.season + 2
+        w.season++
+        Deals.executePreContracts(w)
+        assertTrue(p.teamId == a.id && p.id in a.roster && b.roster.isEmpty())
+        assertTrue(p.preContractTeam == -1 && p.preContractSalary == 0.0)
+        assertTrue(w.transfers.isEmpty())
+    }
+
     @Test
     fun loansTradesPreContractsRivalries() {
         TestData.init()

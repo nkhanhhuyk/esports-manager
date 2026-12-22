@@ -5,6 +5,10 @@ import dev.uem.em.game.Advance
 import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Growth
+import dev.uem.em.mgmt.Imports
+import dev.uem.em.mgmt.Market
+import dev.uem.em.sim.Lineups
+import dev.uem.em.titles.Catalogue
 import dev.uem.em.model.CompTier
 import dev.uem.em.model.World
 import dev.uem.em.persist.SaveStore
@@ -20,6 +24,40 @@ import java.io.File
  * Writes build/dynasty.txt.
  */
 class DynastyProbeTest {
+    // Count waiting player-days, so moving a review to the first of the month
+    // cannot by itself make the problem disappear from our measurements.
+    private class Waiting {
+        var days = 0
+        var ready = 0
+        var first = 0
+        var outside = 0
+        fun sample(w: World) {
+            days++
+            val onFirst = Dates.dom(w.day) == 1
+            for (a in w.teams) {
+                if (!a.active || a.parentId < 0) continue
+                val club = w.teams[a.parentId]
+                if (!club.active || club.kind.isNotEmpty() || w.isUserTeam(club.id)) continue
+                val age = Catalogue.get(a.titleId).minAge
+                for (pid in a.roster) {
+                    val p = w.players[pid]
+                    if (p.retired || Dates.ageAt(p.birth, w.day) < age) continue
+                    var best = Double.NEGATIVE_INFINITY
+                    for (id in club.roster) {
+                        val other = w.players[id]
+                        if (!other.retired && other.mainRole == p.mainRole) best = maxOf(best, other.ca)
+                    }
+                    if (!best.isFinite() || p.ca <= best + 3 || !Imports.fitter(w, club)(p)) continue
+                    if (onFirst) first++
+                    if (p.loanFrom >= 0 || p.callUpFrom >= 0 || !Lineups.available(w, p)) continue
+                    ready++
+                    if (!Market.inWindow(w, club)) outside++
+                }
+            }
+        }
+        override fun toString() = "$days days, $first on monthly checks, $ready ready player-days ($outside outside windows)"
+    }
+
     @Test
     fun whyDynasties() {
         Assume.assumeTrue(System.getenv("UEM_DYN") != null)
@@ -37,6 +75,7 @@ class DynastyProbeTest {
             val champs = HashMap<Int, MutableList<Int>>()
             val start = w.season
             val t0 = System.currentTimeMillis()
+            val waiting = linkedMapOf<Int, Waiting>()
             // Per factor name: sums for the leading clubs' starters and the other top-league starters.
             while (w.season < start + seasons) {
                 val s = w.season
@@ -45,7 +84,7 @@ class DynastyProbeTest {
                 var sampled = false
                 val fLead = HashMap<String, DoubleArray>(); val fOther = HashMap<String, DoubleArray>()
                 while (w.season == s) {
-                    Advance.run(w, 15)
+                    Advance.run(w, 15, onDay = { waiting.getOrPut(w.season) { Waiting() }.sample(w) })
                     // Late in the season (before the off-season changes): the growth factors of every top-league starter.
                     if (!sampled && w.season == s && w.day - Dates.day(s, 1, 1) > 250) {
                         sampled = true
@@ -65,6 +104,7 @@ class DynastyProbeTest {
                 }
                 for (c in w.comps) if (c.season == s && c.done && c.leagueId >= 0 && c.tier == CompTier.LEAGUE && c.placements.isNotEmpty() && w.leagues[c.leagueId].tier == 1) champs.getOrPut(c.leagueId) { ArrayList() }.add(c.placements[0])
                 say("== season $s (${(System.currentTimeMillis() - t0) / 1000}s)")
+                say("  academy season $s: ${waiting[s]}")
                 // Money and fans (the richest organisation, the median; the biggest fan bases against their market).
                 val orgs = w.orgs.filter { o -> w.teams.any { it.orgId == o.id && it.active } }
                 if (orgs.isNotEmpty()) {
@@ -104,6 +144,11 @@ class DynastyProbeTest {
                         leadCa, otherCa.firstOrNull() ?: 0.0, otherCa.average(), dl.average(), dl.size, dOther.average(), dOther.size, pay / 1000, payO / 1000, w.orgs[org].balance / 1e6, src.joinToString(" ")))
                 }
             }
+            val fictional = champs.filterKeys { !w.leagues[it].real }
+            val concentrated = fictional.values.count { results ->
+                results.groupingBy { it }.eachCount().values.max() * 2 >= results.size
+            }
+            say("fictional leagues with at least half the titles at one club: $concentrated/${fictional.size}")
             say("most titles by one club: " + champs.entries.map { (lid, v) -> Triple(w.leagues[lid].short, v.groupingBy { it }.eachCount().maxOf { it.value }, v.size) }.sortedByDescending { it.second }.joinToString { "${it.first} ${it.second}/${it.third}" })
         } finally { BoxStore.store = null; BoxStore.clear() }
     }

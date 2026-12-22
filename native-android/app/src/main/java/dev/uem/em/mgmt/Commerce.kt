@@ -30,8 +30,13 @@ object Commerce {
     fun value(w: World, org: Org): Double = org.teams.sumOf { Economy.divisionValue(w, w.teams[it]) } * 0.065 * (0.5 + org.rep / 100) / 3 * Staffing.sponsorFactor(w, org.id)
 
     /** Monthly: the user's organisation receives offers instead of automatic deals (unless delegated). */
+    fun expire(w:World) {
+        w.sponsorOffers.removeAll { offer ->
+            if(offer.expires>=w.day) false else { ClubProjects.awardRival(w,offer); true }
+        }
+    }
     fun offers(w: World, org: Org, rng: Rng) {
-        w.sponsorOffers.removeAll { it.expires < w.day }
+        expire(w)
         val target = if (org.rep >= 70) 4 else if (org.rep >= 45) 3 else 2
         val pending = w.sponsorOffers.count { it.orgId == org.id }
         var need = target - org.sponsors.count { it.untilSeason >= w.season } - pending
@@ -40,6 +45,12 @@ object Commerce {
             val ind = rng.pick(INDUSTRIES)
             val per = (value(w, org) * rng.float(0.75, 1.15) / 100).roundToInt() * 100.0
             val o = SponsorOffer(w.nextOfferId++, org.id, "${rng.pick(A)} ${ind.substringBefore(' ')}", per, rng.int(1, 3), (per * rng.float(0.5, 1.5) / 100).roundToInt() * 100.0, w.day + 21, industry = ind)
+            if(o.id%2==0 && per>0) {
+                val rival=w.orgs.asSequence().filter { it.id!=org.id && it.teams.any { id ->
+                    w.teams[id].active && w.teams[id].kind.isEmpty() && w.teams[id].nationalOf.isEmpty() } }
+                    .minByOrNull { kotlin.math.abs(it.rep-org.rep) }
+                if(rival!=null) { o.rivalOrg=rival.id; o.rivalPrice=per*.94 }
+            }
             w.sponsorOffers.add(o)
             w.inbox.add(Message(w.day, "Commercial", "Sponsorship offer: ${o.name}", "${o.name} (${o.industry}) offers ${formatMoney(o.perMonth)} per month for ${o.seasons} season(s), plus ${formatMoney(o.bonus)} for every trophy. Answer in Finances → Commercial within three weeks."))
         }
@@ -48,12 +59,16 @@ object Commerce {
     fun accept(w: World, id: Int): String {
         val o = w.sponsorOffers.firstOrNull { it.id == id } ?: return "That offer is gone"
         val org = w.orgs[o.orgId]
+        if (Brands.blocked(w,org,o.industry)) return "An exclusive agreement covers this category."
+        if(o.rivalOrg>=0 && (w.day>o.expires || o.perMonth>o.rivalPrice*1.18)) {
+            decline(w,id); return "The sponsor took the competing proposal."
+        }
         org.sponsors.add(Sponsor(o.name, o.perMonth, w.season + o.seasons - 1, o.bonus, o.industry))
         w.sponsorOffers.remove(o)
         return "${o.name} signed: ${formatMoney(o.perMonth)} per month until the end of ${w.season + o.seasons - 1}"
     }
 
-    fun decline(w: World, id: Int) { w.sponsorOffers.removeAll { it.id == id } }
+    fun decline(w: World, id: Int) { w.sponsorOffers.firstOrNull { it.id==id }?.let { ClubProjects.awardRival(w,it); w.sponsorOffers.remove(it) } }
 
     /**
      * Ask for more (askPct of the monthly fee) or a longer deal. A well-known organisation can push
@@ -75,7 +90,7 @@ object Commerce {
         return when {
             r < pAccept -> { o.perMonth = (o.perMonth * (1 + askPct) / 100).roundToInt() * 100.0; o.bonus = (o.bonus * (1 + askPct / 2) / 100).roundToInt() * 100.0; o.note = "Accepted your terms"; "${o.name} accept: ${formatMoney(o.perMonth)} per month" }
             r < pAccept + (1 - pAccept - pWalk).coerceAtLeast(0.0) -> { o.perMonth = (o.perMonth * (1 + askPct / 2) / 100).roundToInt() * 100.0; o.note = "Met you halfway"; "${o.name} meet you halfway: ${formatMoney(o.perMonth)} per month" }
-            else -> { w.sponsorOffers.remove(o); "${o.name} walked away from the talks" }
+            else -> { decline(w,id); "${o.name} walked away from the talks" }
         }
     }
 

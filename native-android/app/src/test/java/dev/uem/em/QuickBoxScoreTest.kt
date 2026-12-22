@@ -92,6 +92,7 @@ class QuickBoxScoreTest {
                 val th = FarmDiagTest.thirds(farm[1])
                 if (th[2] < 0.10) bad.add("$id quick: winners of the most one-sided games barely out-farm the losers (%+.0f%%)".format(100 * th[2]))
                 if (th[1] < 0.0) bad.add("$id quick: losers out-farm the winners in the middle third (%+.0f%%)".format(100 * th[1]))
+                if (th[0] > 0.08) bad.add("$id quick: too much farm separation in close games (%+.0f%%)".format(100 * th[0]))
                 if (th[0] < -0.15) bad.add("$id quick: losers of close games out-farm the winners by far (%+.0f%%)".format(100 * th[0]))
             }
         }

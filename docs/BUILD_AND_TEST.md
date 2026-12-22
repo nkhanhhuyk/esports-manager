@@ -89,11 +89,9 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 * The tests are JVM tests (JUnit 4); the screen tests use Robolectric with native graphics
   (`app/src/test/java/dev/uem/em/ui/`, e.g. `ScreenshotTest` renders real screens to `app/build/screens/*.png`).
   There is no instrumented (device) test.
-* Screen tests and dialogs: under Robolectric a **text field inside a dialog** never lets Compose go idle (a plain
-  dialog, the same list without the field, and the field outside a dialog all do; checked 15 Dec 2026), so any
-  `waitForIdle` or node lookup hangs for 60 s and fails. The app's searchable lists (`SearchSelect` in
-  `ui/Detail.kt`) have a test switch, `searchListsInDialogs = false`, that makes them plain dropdowns (see
-  `ui/LegacyFilterShotTest`); reset it in an `@After`.
+* Robolectric failed to settle when a dialog contained a search text field. SearchSelect and the
+  schedule picker now use a focusable menu. Run ui.LegacyFilterShotTest for real text entry and filter
+  navigation in both editions. Keep the production path enabled in tests.
 * **Probes** are tests that measure something and are skipped unless an environment variable is set
   (`Assume.assumeTrue(System.getenv("UEM_…") != null)`); examples: `UEM_FARM=1 … FarmDiagTest`,
   `UEM_DAYPROBE=150 … DayPhaseProbeTest`, `UEM_BOTSCAN=1 … BotMetaScanProbeTest`, `UEM_DYN=1 … DynastyProbeTest`,
@@ -117,7 +115,22 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 | Saves, model fields | `SaveTest`, `SaveFormatTest`, `MigrationTest`, `OldSaveFixtureTest`, `SaveRecoveryTest`, `CompactTest` |
 | Season loop, competitions | `SeasonTest`, `FormatsTest`, `QualificationTest`, `IntegrityTest`, `SimLoopTest` (ui) |
 | Screens | `ui/ScreenshotTest`, `ui/LinkAuditTest` (`UEM_LINKS=1`), `ui/LaunchTest` |
-| Memory | `HeapSoakTest`, `CompactTest` |
+| Memory | `HistoryPagingTest`, `HeapProbeTest`, `HeapSoakTest`, `CompactTest` |
+
+### Measuring career memory
+
+For each revision, start with identical **copies** of a generated career. Use a dedicated test checkout and a private folder outside `app/build`. The soak test recreates its own `app/build/heap-soak` working folder. Keep the input, previous results and all owner data elsewhere. Set `UEM_SAMPLE_DIR` to the separate input directory and `UEM_SAMPLE_SLOT` to its slot name without the .uem suffix.
+
+```sh
+UEM_TEST_HEAP=448m UEM_HEAP="$UEM_SAMPLE_DIR" UEM_HEAP_SLOT="$UEM_SAMPLE_SLOT" UEM_HEAP_FIELDS=0 \
+  ./gradlew testDebugUnitTest --rerun --tests dev.uem.em.HeapProbeTest
+UEM_TEST_HEAP=448m UEM_SOAK_SAVE="$UEM_SAMPLE_DIR" UEM_SOAK_SLOT="$UEM_SAMPLE_SLOT" UEM_SOAK_FAST=1 UEM_SOAK_DAYS=740 \
+  ./gradlew testDebugUnitTest --rerun --tests dev.uem.em.HeapSoakTest
+```
+
+Run separately with JDK 21 and ANDROID_HOME. Preserve `app/build/heap-probe.txt` before repeating. Compare heap after GC on reload, in-use heap after each day and storage separately. The day samples miss peaks within a day. The JVM heap omits file-backed pages and native graphics. Switching from a desktop test to the phone also changes the filesystem and memory pressure. Collect a second Arena Settings → Performance log after a signed build.
+
+HistoryPagingTest checks fallback when storage is low, exact save bytes and edits using synthetic 10, 25, 50 and 100 season histories. It does not measure the cost of simulating those careers.
 
 ## The web version (not developed any more)
 

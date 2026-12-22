@@ -107,6 +107,34 @@ private fun LadderRow(vm: GameVm, w: World, r: Ladder, place: Int) {
     }
 }
 
+@Composable
+private fun LadderHistory(vm: GameVm,w: World,p: Player) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(false) }
+    Pill(if (open) "Close scouting record" else "Ladder scouting record") { open=!open }
+    if (!open) return
+    val seasons=(dev.uem.em.model.SoloArchive.seasons(w,p.titleId)+w.season).distinct().sortedDescending()
+    var index by androidx.compose.runtime.remember(p.id,seasons) { androidx.compose.runtime.mutableIntStateOf(0) }
+    SearchSelect("Peak season",seasons.map { it.toString() },index) { index=it }
+    val season=seasons[index]
+    val best=report(vm,w,"peak-${p.id}-$season") {
+        dev.uem.em.mgmt.LadderScout.peak(w,p,season) ?: (0 to 0)
+    }
+    if (best!=null) Muted(if (best.first==0) "Outside the retained weekly lists." else "Best retained server rank #${best.first} · week ${best.second}")
+    val t=dev.uem.em.titles.Catalogue.get(p.titleId)
+    val pool=p.profChar.entries.sortedByDescending { it.value }.mapNotNull { t.charIndex[it.key]?.name }.take(5)
+    if (pool.isNotEmpty()) KV("Current comfort pool",pool.joinToString(" · "))
+    val duels=p.path?.duels.orEmpty().filter { it.day>dev.uem.em.comp.Season.endDay(season-1) && it.day<=dev.uem.em.comp.Season.endDay(season) }
+    if (duels.isEmpty()) return
+    Muted("Individual challenges against professionals · separate from ranked totals")
+    KV("Results","${duels.count { it.win }} wins from ${duels.size}")
+    for (duel in duels.sortedByDescending { if(it.win) it.gap else Int.MIN_VALUE }.take(5)) {
+        PlayerLink(w,duel.pro)
+        val pick=t.charIndex[duel.pick]?.name.orEmpty()
+        Muted(listOf(dev.uem.em.core.Dates.format(duel.day),pick,if (duel.win) "Won" else "Lost",
+            "Opponent rating %+.0f".format(duel.gap.toDouble())).filter { it.isNotBlank() }.joinToString(" · "))
+    }
+}
+
 /** A player's solo queue: rank, this season, history and how it compares with his professional level. */
 @Composable
 fun SoloQueueCard(vm: GameVm, w: World, p: Player) {
@@ -114,6 +142,14 @@ fun SoloQueueCard(vm: GameVm, w: World, p: Player) {
     val server = SoloQueue.server(w, p)
     val place = remember(p.id, vm.version) { SoloQueue.ladder(w, p.titleId, server).indexOf(p) + 1 }
     Card("Solo queue", right = { Pill("Ladder") { vm.go(Screen.SoloQ) } }) {
+        p.path?.breakout?.let { star ->
+            KV("Ladder following",star.audience.toString())
+            if (star.sponsorship>0) KV("Personal equipment deal · ${star.lastSeason}",dev.uem.em.core.formatMoney(star.sponsorship.toDouble()))
+            if (star.offers.isNotEmpty()) {
+                Muted("Competing professional offers")
+                for (club in star.offers) TeamLink(w,club)
+            }
+        }
         KV("Rank", SoloQueue.rank(p.titleId, p.soloMmr, place))
         KV("Server", "${GameData.regionName(server)} · #$place")
         KV("This season", "${p.soloGames} games · ${if (p.soloGames > 0) "${100 * p.soloWins / p.soloGames}% wins" else "—"} · peak ${SoloQueue.rank(p.titleId, p.soloPeak)}")
@@ -121,6 +157,7 @@ fun SoloQueueCard(vm: GameVm, w: World, p: Player) {
         KV("Last week", "%+.0f".format(p.soloDelta), if (p.soloDelta >= 0) Ui.win else Ui.loss)
         KV("Queue habits", when { p.soloGrind > 0.4 -> "grinds a lot"; p.soloGrind < -0.4 -> "rarely queues"; else -> "regular" })
         Muted(SoloQueue.comparison(w, p), 11)
+        LadderHistory(vm,w,p)
         if (p.amateur) Text("Amateur: has never played professionally.", color = Ui.gold, fontSize = 11.sp)
         if (p.soloHistory.isNotEmpty()) {
             Gap(4)

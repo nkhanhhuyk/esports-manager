@@ -1,5 +1,7 @@
 package dev.uem.em.ui
 
+import dev.uem.em.model.forTeam
+
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -226,6 +228,7 @@ private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
             initialSort = 3, onRow = { vm.go(Screen.Player(it.first.id)) })
     }
     TeamEarlyCard(vm, w, team, t, season)
+    PartnershipCard(vm, w, team, season)
     val comps = w.comps.filter { it.season == season && team.id in it.teamIds }.sortedBy { it.startDay }
     if (comps.isNotEmpty()) Card("By competition") {
         for (c in comps) {
@@ -249,6 +252,8 @@ private fun TeamStaff(vm: GameVm, w: World, team: Team) {
 
 @Composable
 private fun TeamHistory(vm: GameVm, w: World, team: Team) {
+    ChampionshipCard(vm, w, team = team.id)
+    ReputationCard(vm, w, team = team.id)
     val rivals = dev.uem.em.mgmt.Deals.rivalsOf(w, team.id)
     if (rivals.isNotEmpty()) Card("Rivalries") {
         for ((rid, v) in rivals) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
@@ -536,7 +541,9 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
         if (leftDuring.isNotEmpty()) { Gap(4); PlayerNames(w, leftDuring, "Left during the season: ") }
         if (old.isNotEmpty()) { Gap(4); PlayerNames(w, old, "Day stand-ins from an older version (not of this nationality; no longer possible): ") { " ${flag(w.players[it].nat)}" } }
     }
-    val seasonsOut = w.transfers.filter { it.fromTeam == team.id }.groupBy { it.season }
+    val seasonsOut = if (nat.isNotEmpty()) emptyMap() else report(vm, w, team.id) {
+        w.transfers.forTeam(team.id).filter { it.fromTeam == team.id }.groupBy { it.season }
+    }.orEmpty()
     // A national (all-star, select) team's season: its events and placings ("ENC #2 · NC #5").
     fun eventsLine(s: Int) = dev.uem.em.mgmt.NationalRosters.events(team, s).joinToString(" · ") { h -> (w.comps.getOrNull(h.compId)?.short ?: "event") + if (h.position > 0) " #${h.position}" else "" }.ifBlank { null }
     if (nat.isEmpty()) roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, seasonsOut[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster }, w.season)
@@ -612,7 +619,11 @@ private fun RealPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
 /** Transfers in and out of the team, by season. */
 @Composable
 private fun TeamTransfers(vm: GameVm, w: World, team: Team) {
-    val all = w.transfers.filter { it.toTeam == team.id || it.fromTeam == team.id }
+    val all = report(vm, w, team.id) { w.transfers.forTeam(team.id) }
+    if (all == null) {
+        Card("Transfer history") { Instructions(if (vm.sim != null) "History updates after simulation." else "Reading transfers…") }
+        return
+    }
     val seasons = (all.map { it.season } + w.season).distinct().sortedDescending()
     var season by androidx.compose.runtime.saveable.rememberSaveable(team.id) { androidx.compose.runtime.mutableStateOf(w.season) }
     Card("Transfer history") {

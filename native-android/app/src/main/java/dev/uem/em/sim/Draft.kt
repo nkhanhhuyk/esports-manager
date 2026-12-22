@@ -131,7 +131,7 @@ object Draft {
         // beats the meta pick when the player is clearly better on it.
         return t.characters.asSequence().filter { !fitAny || it.fits(role) || (isBot && dev.uem.em.titles.RoleMeta.botExtra(t, bot, it)) }
             .map { it to ((patch.charMeta[it.id] ?: 0.0) / 10 * META_PREF + comfortIn(it) / 100 * 1.1 + ((it.styles[style] ?: 5.0) - 5) / 10 + styleMeta(it) * 0.8 +
-                ROLE_PREF * ((if (isBot) dev.uem.em.titles.RoleMeta.botBias(bot, it) else 0.0) + (if (t.isMoba) dev.uem.em.titles.RoleMeta.posBias(top, pos, it) else 0.0))) }
+                ROLE_PREF * ((if (isBot) dev.uem.em.titles.RoleMeta.botBias(bot, it, t.id) else 0.0) + (if (t.isMoba) dev.uem.em.titles.RoleMeta.posBias(top, pos, it) else 0.0))) }
             .sortedByDescending { it.second }.take(14).map { it.first }.toList()
     }
 
@@ -169,6 +169,8 @@ class DraftSession(
     val topLane: String = "",
     /** The map of this game (VALORANT: agents are chosen for it). */
     val mapId: String = "",
+    val boards: Array<dev.uem.em.mgmt.DraftBoard?>? = null,
+    val calls: Array<Map<String,String>>? = null,
 ) {
     val picks = arrayOf(ArrayList<String>(), ArrayList<String>())
     // Each lineup slot's position and what the role metas in force ask of it (see Draft.ROLE_META).
@@ -176,7 +178,7 @@ class DraftSession(
     private fun roleMeta(i: Int, c: CharDef): Double {
         if (!t.isMoba) return 0.0
         val pos = slotPos.getOrNull(i) ?: return 0.0
-        return if (pos == dev.uem.em.titles.RoleMeta.BOT) dev.uem.em.titles.RoleMeta.botBias(botMeta, c) else dev.uem.em.titles.RoleMeta.posBias(topLane, pos, c)
+        return if (pos == dev.uem.em.titles.RoleMeta.BOT) dev.uem.em.titles.RoleMeta.botBias(botMeta, c, t.id) else dev.uem.em.titles.RoleMeta.posBias(topLane, pos, c)
     }
     val assign = arrayOf(HashMap<Int, String>(), HashMap<Int, String>())
     val bans = ArrayList<String>()
@@ -438,7 +440,7 @@ class DraftSession(
                 v += Draft.ROLE_META * roleMeta(i, c)
                 if (t.isMoba) {
                     val pos = dev.uem.em.titles.RoleMeta.pos(t.lineupRoles[i].id)
-                    if (pos == dev.uem.em.titles.RoleMeta.BOT) { if (botMeta != "bot-marksman" && dev.uem.em.titles.RoleMeta.botBias(botMeta, c) > 0.1) why.add("fits the bot-lane meta") }
+                    if (pos == dev.uem.em.titles.RoleMeta.BOT) { if (botMeta != "bot-marksman" && dev.uem.em.titles.RoleMeta.botBias(botMeta, c, t.id) > 0.1) why.add("fits the bot-lane meta") }
                     else if (dev.uem.em.titles.RoleMeta.fitsMeta(topLane, botMeta, pos, c)) why.add("fits the ${dev.uem.em.titles.RoleMeta.posName(t.id, pos)} meta")
                 }
                 // Earlier games of the series.
@@ -532,6 +534,32 @@ class DraftSession(
     fun aiStep() {
         val cur = current() ?: return
         val team = cur.first
+        val board = boards?.get(team)
+        if (board != null && t.isMoba) {
+            if (cur.second) {
+                if (board.ban in t.charIndex && ban(board.ban)) return
+            } else for (id in board.choices(picks[1-team])) {
+                val ch = t.charIndex[id] ?: continue
+                val slot = open[team].filter { ch.fits(t.lineupRoles[it]) || id == board.flex }
+                    .maxByOrNull { (if (ch.fits(t.lineupRoles[it])) 100.0 else 0.0) +
+                        (lineups[team][it].profChar[id] ?: 0.0) } ?: continue
+                if (pick(id,slot)) return
+            }
+        }
+        if (!cur.second && t.id=="mlbb") {
+            val shape=calls?.get(team)?.get("shape")
+            val role=when(shape) { "Double support" -> "mid"; "Mage gold lane" -> "gold"; else -> "" }
+            if (role.isNotEmpty()) {
+                val slot=open[team].firstOrNull { t.lineup[it]==role }
+                if (slot!=null) {
+                    val player=lineups[team][slot]
+                    val choice=t.characters.asSequence().filter {
+                        legal(team,false,it.id) && if (role=="mid") it.healClass else "Mage" in it.classes || it.cls=="Mage"
+                    }.maxByOrNull { (player.profChar[it.id] ?: 0.0) + (patch.charMeta[it.id] ?: 0.0) }
+                    if (choice!=null && pick(choice.id,slot)) return
+                }
+            }
+        }
         if (cur.second) {
             val c = chooseBan(team)
             if (c != null) {
@@ -557,11 +585,18 @@ class DraftSession(
         val deny = denyTargets(team)
         for (i in open[team]) {
             val list = prefs[team][i]
+            val signature=if (calls?.get(team)?.get("draft")=="Signature picks")
+                MatchCalls.signature(lineups[team][i].profChar) else null
             var legalSeen = 0
             for ((idx, c) in list.withIndex()) {
                 if (!legal(team, false, c.id)) continue
                 if (++legalSeen > 6) break
                 var v = (14 - idx) / 14.0 * 3.0
+                if (signature==c.id) v+=1.6
+                if (calls?.get(team)?.get("draft")=="Flex heroes") {
+                    val fits=open[team].count { c.fits(t.lineupRoles[it]) }
+                    if (fits>1) v+=.4*minOf(3,fits-1)
+                }
                 // The patch: what is strong is picked first, what is weak only by a player who is clearly best on it.
                 val z = (metaZ[c.id] ?: 0.0).coerceIn(-2.5, 2.5)
                 v += k * Draft.META_PICK * z * (1.0 - 0.4 * phase)
@@ -602,6 +637,15 @@ class DraftSession(
     fun autoTeam(s: Int) {
         if (t.id == "valorant" && mapId.isNotEmpty()) { mapTeam(s); return }
         val taken = HashSet(picks[s])
+        val board = boards?.get(s)
+        if (board != null && t.isMoba) for (id in board.choices(emptyList())) {
+            val ch = t.charIndex[id] ?: continue
+            if (id in locked[s] || id in taken) continue
+            val slot = open[s].firstOrNull { ch.fits(t.lineupRoles[it]) }
+                ?: open[s].firstOrNull()?.takeIf { id == board.flex } ?: continue
+            taken.add(id)
+            place(s,slot,id)
+        }
         lineups[s].indices.filter { it in open[s] }.sortedBy { (it * 7919 + s * 31 + step) % 11 }.forEach { i ->
             val c = prefs[s][i].firstOrNull { it.id !in taken && it.id !in locked[s] } ?: t.characters.firstOrNull { it.id !in taken && it.id !in locked[s] } ?: t.characters.first { it.id !in taken }
             taken.add(c.id)
@@ -618,6 +662,14 @@ class DraftSession(
     private fun mapTeam(s: Int) {
         val taken = HashSet(picks[s])
         val bonus = scrimBonus?.getOrNull(s)
+        // Reserve the named agents before the remaining slots choose.
+        for (i in open[s].toList()) {
+            val id=calls?.get(s)?.get("agent/$mapId/$i") ?: continue
+            val c=t.charIndex[id] ?: continue
+            if (id in taken || id in locked[s] || !(t.lineupRoles[i].id=="flex" || c.fits(t.lineupRoles[i]))) continue
+            taken.add(id)
+            place(s,i,id)
+        }
         val flexCls = dev.uem.em.titles.MapMeta.flexClass(mapId)
         val order = lineups[s].indices.filter { it in open[s] }.sortedBy { if (t.lineupRoles.getOrNull(it)?.id == "flex") 1 else 0 }
         for (i in order) {

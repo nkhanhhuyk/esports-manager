@@ -49,6 +49,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     val need = f.bestOf / 2 + 1
     val wins = IntArray(2)
     val games = ArrayList<GameRecord>()
+    val calls = Array(2) { prep[it]?.calls.orEmpty() }
     val fearless = HashSet<String>()
     /** Fearless rule of this series and what each team played / what was banned in earlier games. */
     val fearlessMode = if (dev.uem.em.comp.Fearless.applies(t)) dev.uem.em.comp.Fearless.effective(t, dev.uem.em.comp.Fearless.modeOf(comp)) else "none"
@@ -73,7 +74,29 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         val rng = rngFor(gi)
         val mapId = if (maps.isNotEmpty()) maps[minOf(gi, maps.size - 1)] else t.maps[0].id
         // Between games, each coach may bring in a substitute (a bad game, the next map, the Fearless pool left).
-        if (gi > 0 && !done) for (side in 0..1) if (allStar[side]) rotate(side) else aiSub(side, mapId)
+        if (!done) for (side in 0..1) {
+            if (allStar[side]) {
+                if (gi>0) rotate(side)
+                continue
+            }
+            var planned=false
+            if (t.id=="valorant" && calls[side].isNotEmpty() && w.isUserTeam(teams[side].id)) {
+                for (slot in lineups[side].indices) {
+                    val request=calls[side]["starter/$mapId/$slot"]?.toIntOrNull()
+                    val prior=games.lastOrNull()?.mapId
+                    val id=request ?: if (prior!=null && calls[side]["starter/$prior/$slot"]?.toIntOrNull()==lineups[side][slot])
+                        starting[side].getOrNull(slot) ?: continue else continue
+                    if (id==lineups[side][slot]) { planned=true; continue }
+                    if (gi>0 && subsMade[side]>=2) break
+                    if (pending().any { it.side==side && it.slot==slot }) continue
+                    if (substitute(side,slot,id,if (gi==0) "map-start" else "map")) {
+                        if (gi==0) subsMade[side]--
+                        planned=true
+                    }
+                }
+            }
+            if (gi>0 && !planned) aiSub(side,mapId)
+        }
         val byLoser = lastLoser >= 0
         val chooser = if (byLoser) lastLoser else if (rng.chance(0.5)) 0 else 1
         var blue = chooser
@@ -125,7 +148,16 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     }
 
     private fun aiSub(side: Int, mapId: String) {
-        if (!aiSides[side] || bench[side].isEmpty() || subsMade[side] >= 2) return
+        if (bench[side].isEmpty() || subsMade[side] >= 2) return
+        val rule = prep[side]?.change
+        if (rule != null && w.isUserTeam(teams[side].id)) {
+            if (rule.slot !in lineups[side].indices || pending().any { it.side==side } ||
+                games.any { g -> g.subs.any { it.startsWith("$side|") && it.endsWith("|planned") } }) return
+            if (rule.matches(games.last(),side,wins,lineups[side][rule.slot],mapId))
+                substitute(side,rule.slot,rule.player,"planned")
+            return
+        }
+        if (!aiSides[side]) return
         val team = teams[side]
         // Your own lineup, when you pick it yourself, only changes when you change it.
         if (w.isUserTeam(team.id) && team.manualLineup) return
@@ -134,12 +166,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     }
 
     /** Champions each team may not pick in the next game under the series' Fearless rule. */
-    fun locked(): Array<Set<String>> = when (fearlessMode) {
-        "soft" -> arrayOf(HashSet(playedBy[0]), HashSet(playedBy[1]))
-        "hard" -> (playedBy[0] + playedBy[1]).let { arrayOf(it, it) }
-        "insane" -> (playedBy[0] + playedBy[1] + bannedBefore).let { arrayOf(it, it) }
-        else -> arrayOf(emptySet(), emptySet())
-    }
+    fun locked(): Array<Set<String>> = dev.uem.em.comp.Fearless.locks(fearlessMode, playedBy[0], playedBy[1], bannedBefore)
 
     private fun remember(g: GameRecord) {
         for (l in g.lines) if (l.charId.isNotEmpty()) { playedBy[l.team].add(l.charId); fearless.add(l.charId) }
@@ -147,11 +174,13 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     }
 
     /** The composition identity each side drafts toward: the prepared style, else the team's own. */
-    fun styleOf(i: Int) = prep[i]?.style?.takeIf { it.isNotBlank() } ?: teams[i].style
+    fun styleOf(i: Int) = MatchCalls.style(calls[i],prep[i]?.style?.takeIf { it.isNotBlank() } ?: teams[i].style)
 
     fun draftSession(s: Setup) = DraftSession(t, patch, players, arrayOf(styleOf(0), styleOf(1)), s.firstPick, locked(), s.rng,
-        DoubleArray(2) { i -> (Draft.knowledge(w, teams[i]) + dev.uem.em.mgmt.Prep.knowledgeBonus(prep[i])).coerceAtMost(1.0) }, IntArray(2) { i -> Draft.banTendency(w, teams[i]) },
-        Array(2) { i -> dev.uem.em.mgmt.Prep.comfort(prep[i], players[i], dev.uem.em.mgmt.Scrims.bonus(w, teams[i])) }, dev.uem.em.titles.RoleMeta.bot(w, t.id), intel(), dev.uem.em.titles.RoleMeta.drafting(w, t.id), s.mapId)
+        DoubleArray(2) { i -> (Draft.knowledge(w, teams[i]) + dev.uem.em.mgmt.Prep.knowledgeBonus(prep[i]) +
+            (if (t.id=="dota2") DotaCalls.draft(w,teams[i],lineups[i],calls[i]["draft"]) else 0.0)).coerceIn(0.0,1.0) }, IntArray(2) { i -> Draft.banTendency(w, teams[i]) },
+        Array(2) { i -> dev.uem.em.mgmt.Prep.comfort(prep[i], players[i], dev.uem.em.mgmt.Scrims.bonus(w, teams[i])) }, dev.uem.em.titles.RoleMeta.bot(w, t.id), intel(), dev.uem.em.titles.RoleMeta.drafting(w, t.id), s.mapId,
+        if (prep[0]?.board == null && prep[1]?.board == null) null else Array(2) { prep[it]?.board }, calls)
 
     /** What the earlier games of this series, and each team's recent matches, showed (the draft adapts to it). */
     fun intel() = SeriesIntel.of(games, arrayOf(teams[0].shown, teams[1].shown))
@@ -196,13 +225,14 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
             Draft.evaluate(t, patch, mine, draft.picks[1 - si].mapNotNull { t.charIndex[it] }, players[si], styleOf(si))
         }
         val ctx = Array(2) { si -> TeamContexts.build(w, teams[si], lineups[si], si, chars[si], s.mapId, pressure, grng,
-            dayForm[si] * (1 + TeamContexts.MOMENTUM * (wins[si] - wins[1 - si]).coerceIn(-2, 2))) }
+            dayForm[si] * (1 + dev.uem.em.mgmt.Study.bonus(teams[si],draft.picks[si],styleOf(si),gi==0) +
+                Confidence.adjustment(si,players[si],games.lastOrNull(),w.season) + TeamContexts.MOMENTUM * (wins[si] - wins[1 - si]).coerceIn(-2, 2)),calls[si]) }
         val g: GameRecord
         val winnerSeries: Int
         if (t.isMoba) {
             // Map-side order: the blue team is simulated as side 0.
             val order = if (s.blue == 0) intArrayOf(0, 1) else intArrayOf(1, 0)
-            val sideCtx = order.mapIndexed { si, sx -> TeamCtx(ctx[sx].team, si, ctx[sx].players, ctx[sx].phase, ctx[sx].overall, ctx[sx].aggression) }
+            val sideCtx = order.mapIndexed { si, sx -> TeamCtx(ctx[sx].team, si, ctx[sx].players, ctx[sx].phase, ctx[sx].overall, ctx[sx].aggression, calls[sx]) }
             val out = if (quick && rec == null) QuickSim.moba(t, sideCtx, arrayOf(evals[order[0]], evals[order[1]]), grng, w)
                 else MobaEngine.simulate(t, sideCtx, arrayOf(evals[order[0]], evals[order[1]]), grng, patch, rec,
                 MobaEngine.Opts(coachComms, doubleArrayOf(coachQ(order[0]), coachQ(order[1])), w, mobaCalls.map { (sec, team, call) -> Triple(sec, order.indexOf(team), call) }))
@@ -217,13 +247,13 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
             val objs = IntArray(out.objs.size) { i -> (out.objs[i] shr 1) * 2 + order[out.objs[i] and 1] }
             val score = if (s.blue == 0) out.score else intArrayOf(out.score[1], out.score[0])
             g = GameRecord(winnerSeries, out.duration, s.mapId, s.blue, intArrayOf(s.chooser, s.choice, if (s.byLoser) 1 else 0, s.firstPick), draft.bans, draft.picks[0] + draft.picks[1], score, lines, draftOrder = draft.order, objs = objs, draftNotes = draft.notes,
-                early = Early.mapSides(out.early, order))
+                early = Early.mapSides(out.early, order),duels=out.duels)
         } else {
             val firstAttack = if (grng.chance(0.5)) 0 else 1
             val out = if (quick && rec == null) QuickSim.shooter(t, ctx.toList(), evals, firstAttack, grng, w)
                 else TacticalEngine.simulate(t, ctx.toList(), evals, firstAttack, grng, patch, rec, s.mapId, timeouts ?: TimeoutPlan(timeoutsAllowed, booleanArrayOf(true, true), emptyList(), doubleArrayOf(coachQ(0), coachQ(1))), world = w)
             winnerSeries = out.winner
-            g = GameRecord(winnerSeries, out.duration, s.mapId, firstAttack, IntArray(0), emptyList(), draft.picks[0] + draft.picks[1], out.score, out.book.lines, econ = out.econ)
+            g = GameRecord(winnerSeries, out.duration, s.mapId, firstAttack, IntArray(0), emptyList(), draft.picks[0] + draft.picks[1], out.score, out.book.lines, econ = out.econ, grenade=out.grenade)
         }
         if (rec != null) g.replay = ReplayCodec.encode(rec)
         if (quick && rec == null) quickGames.add(g)
@@ -346,12 +376,16 @@ class VetoSession(val s: LiveSeries) {
         val cur = current() ?: return
         val me = cur.first
         val plan = s.prep[me]
-        val oppBest = if (plan?.emphasis == "counter") s.lineups[1 - me].filter { it >= 0 }.let { opp -> pool.maxByOrNull { m -> opp.sumOf { s.w.players[it].profMap[m] ?: 40.0 } } } else null
+        val oppBest = if (plan?.emphasis == "counter" && plan.map in pool) plan.map else if (plan?.emphasis == "counter") s.lineups[1 - me].filter { it >= 0 }.let { opp -> pool.maxByOrNull { m -> opp.sumOf { s.w.players[it].profMap[m] ?: 40.0 } } } else null
         val pref = pool.associateWith { m ->
             var v = s.lineups[me].filter { it >= 0 }.sumOf { s.w.players[it].profMap[m] ?: 40.0 } + ((m.hashCode() xor s.f.id) % 17)
             // Prepared map: kept (picked early, never banned); counter study: the opponent's best map goes.
             if (plan?.emphasis == "map" && plan.map == m) v += 120 * plan.effect
             if (oppBest == m) v -= 90 * plan!!.effect
+            if (s.t.id=="cs2" && plan?.calls?.containsKey("veto")==true) {
+                fun poolOf(side:Int)=s.lineups[side].filter { it>=0 }.map { s.w.players[it].profMap[m] ?: 40.0 }
+                v+=UtilityLedger.veto(plan.calls["veto"],poolOf(me),poolOf(1-me))
+            }
             v
         }
         act(if (cur.second) pool.minBy { pref[it]!! } else pool.maxBy { pref[it]!! })

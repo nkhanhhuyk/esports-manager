@@ -6,6 +6,32 @@ cover signings and no under-age starters, the pooled kill-order test; full suite
 built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
 that were actually run; nothing has been run on a phone by an agent.
 
+## In development on codex/next-features
+
+22 Dec · On-demand history reduced retained JVM heap on two generated seven-title snapshots from 116 and 148 MiB to 102 and 118 MiB. Original and Arena each passed 102 targeted tests including all six paging cases. Both link audits were clean. Mapped pages use temporary storage. See [measurements and remaining checks](SESSIONS/2026-12-22-codex.md).
+
+22 Dec · At f26644e, Original and Arena each passed 105 targeted tests with both link audits clean. Shared keys reduced estimated retained memory on a fixed test career by 11 MB. Another 740 days and a reload succeeded. Longer-term growth and league dynasties remain open. [Session and measurements](SESSIONS/2026-12-22-codex.md). The [6v6 discussion](LONG_TERM_VISION.md) is documentation only.
+
+21 Dec · Original full suite at 0dc9cf8 passed 371, skipped 28 and failed 0. Arena at 708357b (same game code) passed 112 targeted checks plus 2 AllStarTest cases with no skips or failures. Both link audits found zero untappable names and zero squeezed labels. Awaiting integration and signed builds by Claude Code. See HANDOVER.md.
+
+Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 and NF71 remain excluded. See the [feature list](FEATURE_IDEAS.md) and [20 Dec checks](SESSIONS/2026-12-20-codex.md) for scope and limitations.
+
+21 Dec · NF61 ProgressionTest and AudienceTest passed on both editions. AiArtTest also passed with the required Java module access. Reduced the HoK quick simulation strength factor from 1.15 to 0.90 after measuring four worlds. The worst gap fell from 6.18 to 3.86 percentage points in the probe. Default HoK results rounded to 59% full vs 62% quick after the change.
+
+21 Dec · At 83482db both editions passed 80/80 targeted JUnit checks, including all three previously failing cases. Both link audits found zero untappable names and zero squeezed labels. The later full Original run passed at 0dc9cf8. [Tests and build handoff](SESSIONS/2026-12-21-codex.md).
+
+Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zero untappable names and zero squeezed labels. Both passed 20/20 engine and 4/4 integration checks. Arena passed 158/158 selected checks. Original passed 157/158 before the audit fix. Both expanded screenshot runs passed. The unfiltered Original Gradle run was interrupted during MentorTest. An independent JUnit run of all 241 compiled Original test classes recorded 359 passes, 28 assumption skips and three failures. See the [21 Dec session](SESSIONS/2026-12-21-codex.md) for diagnosis and retests. No device or APK checks by Codex. See the [session report](SESSIONS/2026-12-20-codex.md).
+
+Both Original and Arena passed 94/94 selected tests each at 49c8ff6 (82 UI, management and save checks plus 12 engine checks). No skips. Both link audits found zero untappable names and zero squeezed labels. Full unfiltered suite, device, emulator and APK builds not run for this batch. All eight named features are pushed and await Claude Code integration.
+
+NF33, NF35 and NF38–40 are on the branch for both editions. At a5d3968 both editions passed 86/86 each (74 UI, save and management checks plus 12 engine checks), zero skipped. Both link audits reported zero untappable names and zero squeezed labels. See the [19 Dec report](SESSIONS/2026-12-19-codex.md).
+
+NF10–25 and NF28–31, game reports, long-career features and rating indexes are implemented. At 402e5d9, Original passed 92/92 and Arena passed 92/92 (70 + 22 in separate runs), zero skipped. Both link audits were clean. The release clause headline regression was fixed and the national roster test passed on rerun. HeapSoakTest passed 720 days at 448 MB, ending at 208 MB live. The [task board](TASK_BOARD.md) tracks scope.
+
+NF6–NF9 await integration and signing by Claude Code. Original and Arena each passed 65/65, zero skipped, at e0f31f5. The four feature classes ran alongside ui.* (including ClubReportsTest), FaceLooksTest and SaveFormatTest with UEM_LINKS=1. Both audits reported zero names without a tap target and zero squeezed labels.
+
+NF1–NF5 are implemented in both editions. Both editions passed 82/82 focused checks at b1c0159. Both link audits were clean. Later history packing checks at 57115f2 are recorded in the session report. The expanded navigation test exposed a Prepare for Match failure and the audit found two unlinked event labels. Both were fixed. CX4 is partially complete. See the [18 Dec session record](SESSIONS/2026-12-18-codex.md) for exact runs, regressions, and the interrupted full suite. No APK from Codex.
+
 ## Arena edition · UI4 merged and built
 
 UI3 merged on 16 Dec (`35efa83`). Codex's UI4 rebuild (`codex/ui4-studio`, code `129fac7`, tip `255a0c7`) was merged on

@@ -49,13 +49,14 @@ fun BusinessScreen(vm: GameVm, w: World) {
         item { CommercialCard(vm, w, org) }
         // Content creators.
     }) {
+        item { IdentityCard(vm,w,org) }
         item {
             Card("Content creators", right = { Muted("${org.creators.size} of ${Business.maxCreators(org)}", 11) }) {
                 Muted("Creators bring fans, reputation and revenue (ad share, sponsored segments, merchandise) for a monthly fee. Their audiences grow with your results. A bigger venue makes room for more.", 11)
                 if (org.creators.isEmpty()) EmptyNote("No creators signed yet.")
                 for (c in org.creators) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(c.titleId); Text(c.name, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(c.titleId); if (c.playerId>=0) PlayerLink(w,c.playerId) else Text(c.name, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
                         Muted("${c.platform} · ${(c.followers / 1000).roundToInt()}K followers · ${Business.STYLES[c.style]?.substringBefore(':') ?: c.style} · ${formatMoney(c.fee)}/month until ${c.untilSeason}", 11)
                     }
                     Pill("Release", Ui.loss.copy(alpha = 0.25f)) { note = Business.release(w, org, c.name); vm.edit() }
@@ -75,6 +76,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
         // Venue.
         item {
             Card("Venue") {
+                org.sponsors.firstOrNull { it.industry=="Naming rights" && it.untilSeason>=w.season }?.let { KV("Venue name",it.name) }
                 val v = Business.VENUES[org.venue]
                 Text(v.name, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Muted(v.desc + if (org.venue > 0) " Capacity ${v.capacity}." else "", 11)

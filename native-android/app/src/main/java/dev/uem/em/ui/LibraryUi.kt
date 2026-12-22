@@ -226,7 +226,7 @@ private fun hasData(w: World, kind: String, titleId: String) = when (kind) {
     "items" -> Items.of(w, titleId).isNotEmpty()
     "runes" -> Runes.of(w, titleId).isNotEmpty()
     "spells" -> Spells.all(w, titleId).isNotEmpty()
-    else -> Neutrals.of(w, titleId).isNotEmpty()
+    else -> Catalogue.get(titleId).moba?.objectives?.isNotEmpty() == true
 }
 
 /**
@@ -234,11 +234,11 @@ private fun hasData(w: World, kind: String, titleId: String) = when (kind) {
  * tree or slot, every spell, every neutral objective — each with its picture and name, per game.
  */
 @Composable
-fun LibraryScreen(vm: GameVm, w: World, kind: String) {
+fun LibraryScreen(vm: GameVm, w: World, kind: String, initialTitle: String? = null) {
     val games = Catalogue.IDS.filter { Catalogue.get(it).isMoba && hasData(w, kind, it) }
     if (games.isEmpty()) { Muted("No data."); return }
     val mine = w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId }
-    var title by androidx.compose.runtime.saveable.rememberSaveable(kind) { androidx.compose.runtime.mutableStateOf(if (mine in games) mine!! else games.first()) }
+    var title by androidx.compose.runtime.saveable.rememberSaveable(kind, initialTitle) { androidx.compose.runtime.mutableStateOf(initialTitle?.takeIf { it in games } ?: mine?.takeIf { it in games } ?: games.first()) }
     val t = Catalogue.get(title)
     var open by remember(kind, title) { mutableStateOf<(@Composable () -> Unit)?>(null) }
     val heading = when (kind) { "items" -> "Items"; "runes" -> "Runes, emblems, arcana & talents"; "spells" -> "Spells"; else -> "Neutral objectives" }
@@ -409,7 +409,6 @@ private fun NeutralsLibrary(w: World, t: TitleDef, open: ((@Composable () -> Uni
     val kinds = Neutrals.of(w, t.id)
     for (o in cfg.objectives) {
         val mine = kinds.filter { it.objId == o.id }
-        if (mine.isEmpty()) continue
         Card(o.name.removeSuffix(" (Aegis)")) {
             Muted("Spawns at ${mmss(o.spawn)}, respawns every ${mmss(o.respawn)}${o.until?.let { " until ${mmss(it)}" } ?: ""}", 10)
             FlowRow {

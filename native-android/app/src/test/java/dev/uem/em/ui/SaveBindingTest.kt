@@ -113,5 +113,33 @@ class SaveBindingTest {
         val metaA = vm.store.list().first { it.slot == "career" }
         assertEquals("A's file holds the day A stopped on", stoppedAt, metaA.day)
         vm.savedForTest = null
+
+        // A failed final write must not be replaced by the success message from advanceTo.
+        val blocked = java.io.File(savesDir, "careerB.tmp")
+        assertTrue(blocked.mkdir())
+        sc.onActivity { vm.advanceTo(bDay + 1) }
+        runUntil(120_000) { vm.sim == null }
+        sc.onActivity {
+            assertTrue("Save failure visible: ${vm.toast}", vm.toast?.startsWith("Save failed") == true)
+            assertTrue(vm.unsaved)
+        }
+        assertEquals(bBefore, digest(fileB))
+        if (blocked.exists()) assertTrue(blocked.delete())
+
+        // Fail inside nextBatch after the date advances. Neither the run nor background save may write.
+        sc.onActivity {
+            vm.tab(Screen.Start)
+            opened!!.schedule[opened!!.day + 1] = mutableListOf(Int.MAX_VALUE)
+            vm.advanceTo(opened!!.day + 1)
+        }
+        runUntil(120_000) { vm.sim == null }
+        sc.onActivity {
+            assertTrue("Simulation failure visible: ${vm.toast}", vm.toast?.contains("Reload the last save") == true)
+            vm.save(silent = true)
+        }
+        assertEquals(bBefore, digest(fileB))
+        sc.onActivity { vm.load("careerB") }
+        runUntil(120_000) { vm.busy == null }
+        sc.onActivity { assertEquals(bDay, vm.world?.day) }
     }
 }

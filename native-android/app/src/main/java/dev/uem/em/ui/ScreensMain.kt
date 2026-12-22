@@ -201,6 +201,7 @@ fun StartScreen(vm: GameVm) {
             var renaming by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             var deleting by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             val open = s.slot == vm.slot && vm.world != null
+            var recovery by remember(s.slot) { mutableStateOf(false) }
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp).background(if (open) Ui.accentSoft else Ui.card2, CircleShape), contentAlignment = Alignment.Center) {
@@ -220,7 +221,22 @@ fun StartScreen(vm: GameVm) {
                 }
                 Row {
                     TextButton(onClick = { renaming = true }) { Text("Rename", color = Ui.muted) }
+                    TextButton(onClick = { recovery=!recovery }) { Text("Backups",color=Ui.accent) }
                     TextButton(onClick = { deleting = true }) { Text("Delete", color = Ui.loss) }
+                }
+                if (recovery) {
+                    val backups=remember(s.slot,s.modified) { vm.store.history(s.slot) }
+                    Muted("Up to three previous saves. Recovery creates a separate career using available box scores. Save current changes first.")
+                    if (backups.isEmpty()) Muted("No previous saves yet.")
+                    for ((generation,modified) in backups) {
+                        val stamp=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(Date(modified))
+                        TextButton(enabled=vm.busy==null && vm.sim==null && !vm.unsaved,
+                            onClick={ vm.load(s.slot,generation) }) { Text("Recover copy · $stamp", color=Ui.accent) }
+                    }
+                    vm.store.lastLoad?.takeIf { it.slot==s.slot }?.let { last ->
+                        Muted("Last load · "+last.source+" · "+last.problems.size+" integrity warnings")
+                        for (problem in last.problems) LinkedText(problem)
+                    }
                 }
             }
             if (renaming) {
@@ -693,22 +709,24 @@ fun HomeScreen(vm: GameVm, w: World) {
         item(key = "header", span = StaggeredGridItemSpan.FullLine) { ClubHeader(vm, w, org, teams) }
         item(key = "resume", span = StaggeredGridItemSpan.FullLine) { ResumeLiveCard(vm, w) }
         val panel = if (arena) StaggeredGridItemSpan.SingleLane else StaggeredGridItemSpan.FullLine
-        if (!arena) item(key = "tips", span = panel) { TipCard(vm, w) }
+        if (!arena) if (widget(w,"guide")) item(key = "tips", span = panel) { TipCard(vm, w) }
         item(key = "next", span = panel) { NextMatchHero(vm, w) }
         item(key = "actions", span = panel) { QuickActions(vm, w) }
-        item(key = "tiles", span = panel) { tilesBlock() }
+        item(key = "custom", span = panel) { DashboardPanel(vm,w) }
+        if (widget(w,"figures")) item(key = "tiles", span = panel) { tilesBlock() }
+        if (widget(w,"impact")) item(key = "impact") { PatchImpactCard(vm, w, teams) }
         if (arena) item(key = "tips") { TipCard(vm, w) }
-        item(key = "road") { roadBlock() }
-        item(key = "upcoming") { upcomingBlock() }
+        if (widget(w,"road")) item(key = "road") { roadBlock() }
+        if (widget(w,"upcoming")) item(key = "upcoming") { upcomingBlock() }
         for (team in teams) {
             item(key = "t${team.id}") { divisionBlock(team) }
         }
         w.board?.let { b ->
-            item(key = "board") { boardBlock() }
+            if (widget(w,"board")) item(key = "board") { boardBlock() }
         }
-        item(key = "inbox") { inboxBlock() }
-        item(key = "followed") { FollowedCard(vm, w) }
-        item(key = "news") { newsBlock() }
+        if (widget(w,"messages")) item(key = "inbox") { inboxBlock() }
+        if (widget(w,"followed")) item(key = "followed") { FollowedCard(vm, w) }
+        if (widget(w,"headlines")) item(key = "news") { newsBlock() }
     }
 }
 
@@ -738,6 +756,9 @@ fun MoreScreen(vm: GameVm, w: World) {
             MoreEntry("Transfers", "Transfer history by game, year, split and league: moves, free agents signed, contracts ended", Icons.AutoMirrored.Rounded.ArrowForward, Screen.Transfers, Ui.accent2),
             MoreEntry("Stats hub", "Leaderboards, records, head-to-head, season preview & review", Icons.AutoMirrored.Rounded.List, Screen.Stats, Ui.gold),
             MoreEntry("World rankings", "Club and organisation rankings, countries and territories, from results", Icons.Rounded.Star, Screen.Rankings, Ui.gold),
+            MoreEntry("Career centre", "Academies, qualification, transfers and history", Icons.Rounded.Place, Screen.Centre, Ui.accent),
+            MoreEntry("Compare", "Compare two players, staff members, teams, leagues or organisations", Icons.Rounded.Search, Screen.CompareHub),
+            MoreEntry("Region standings", "International results, strength and places", Icons.Rounded.Place, Screen.Regions, Ui.win),
             MoreEntry("World", "Games, national scenes, global rankings, organisations", Icons.Rounded.Place, Screen.World, Ui.win),
             MoreEntry("Solo queue ladders", "Every server's ranked ladder: pros, streamers and unsigned talent", Icons.Rounded.Search, Screen.SoloQ),
             MoreEntry("Social media", "Fans, analysts and teams on Agora, Chirp, Lens and Fanbase: reactions, ratings, debates, hot takes", Icons.Rounded.ThumbUp, Screen.Social, Ui.accent2),

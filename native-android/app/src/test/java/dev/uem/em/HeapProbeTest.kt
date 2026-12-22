@@ -24,7 +24,7 @@ class HeapProbeTest {
         val mf = Class.forName("java.lang.management.ManagementFactory")
         val server = mf.getMethod("getPlatformMBeanServer").invoke(null)
         val on = Class.forName("javax.management.ObjectName").getConstructor(String::class.java).newInstance("com.sun.management:type=DiagnosticCommand")
-        val invoke = server.javaClass.getMethod("invoke", Class.forName("javax.management.ObjectName"), String::class.java, Array<Any>::class.java, Array<String>::class.java)
+        val invoke = Class.forName("javax.management.MBeanServer").getMethod("invoke", Class.forName("javax.management.ObjectName"), String::class.java, Array<Any>::class.java, Array<String>::class.java)
         val text = invoke.invoke(server, on, "gcClassHistogram", arrayOf<Any?>(null), arrayOf(Array<String>::class.java.name)) as String
         text.lines().take(top + 3).joinToString("\n")
     }.getOrElse { "histogram unavailable: $it" }

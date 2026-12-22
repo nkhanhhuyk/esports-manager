@@ -30,7 +30,7 @@ object QuickSim {
      * How strongly the quick model follows the strength gap, per game, so that a favourite wins about as often as on the
      * full engines (measured by QuickCalibrationTest: the same series on both). 1 = the model's base curve.
      */
-    val SLOPE = HashMap(mapOf("mlbb" to 0.85, "hok" to 1.15, "dota2" to 0.6, "lol" to 0.75, "wildrift" to 0.5, "valorant" to 0.3, "cs2" to 0.12))
+    val SLOPE = HashMap(mapOf("mlbb" to 0.85, "hok" to 0.90, "dota2" to 0.6, "lol" to 0.75, "wildrift" to 0.5, "valorant" to 0.3, "cs2" to 0.12))
     fun slope(titleId: String) = SLOPE[titleId] ?: 1.0
 
     /** Typical kills per game in the full engines (both teams). */
@@ -46,7 +46,7 @@ object QuickSim {
     /**
      * Creep score and gold per minute for one side, by how one-sided the game was (December 2026): the full engines'
      * winners out-farm the losers little in close games and by far in stomps, since the team behind gives up last hits to
-     * the side that controls the map (MobaEngine.MAP_PRESSURE). [lead]: the winners' kill share against the usual one
+     * the side that controls the map (MobaEngine.MAP_PRESSURE). [lead]: relative lead in kills for gold, or in gold for creep score
      * (0: even kills, 1: as one-sided as most games, 2: twice as much). The two sides' total stays the tables'.
      */
     fun farmRate(r: QuickTables.Rate, winner: Boolean, lead: Double): Double {
@@ -158,11 +158,33 @@ object QuickSim {
             val ca = cls(pc)
             for ((key, r) in role.stats) {
                 val i = idx(key); if (i < 0) continue
-                val rate = if (key == "cs" || key == "gold") farmRate(r, side == winner, lead) else if (side == winner) r.win else r.lose
+                // Small leads leave both teams free to farm. Once one side controls
+                // the map, its opponents lose access to waves much more quickly.
+                val rate = when (key) {
+                    "cs" -> farmRate(r, side == winner, 0.0)
+                    "gold" -> farmRate(r, side == winner, lead)
+                    else -> if (side == winner) r.win else r.lose
+                }
                 val mean = rate * minutes * skill * (ca?.stats?.get(key) ?: 1.0)
                 val v = if (mean < 4) poisson(mean, rng).toDouble() else mean * lognormal(minOf(r.cv, 1.5), rng)
                 book.add(pc.p.id, i, v)
                 if (i == OBJ) objCount[side] += v.roundToInt()
+            }
+        }
+        // Split access to waves by simulated economy. The closest third of quick
+        // games have about a 20% gold gap, the middle third about 46%. Keep each
+        // player's individual roll above, without another draw or a forced lane win.
+        if (tabled && CS >= 0 && GOLD >= 0) {
+            fun economy(side: Int) = teams[side].players.sumOf { book.value(it.p.id, GOLD) }
+            val gap = economy(winner) / maxOf(1.0, economy(1 - winner)) - 1.0
+            val pressure = clamp((gap - 0.24) / 0.22, 0.0, 2.5)
+            for (side in 0..1) for (pc in teams[side].players) {
+                val rate = tab!!.roles.getValue(pc.roleId).stats["cs"] ?: continue
+                val base = farmRate(rate, side == winner, 0.0)
+                if (base > 0) {
+                    val factor = farmRate(rate, side == winner, pressure) / base
+                    book.add(pc.p.id, CS, book.value(pc.p.id, CS) * (factor - 1.0))
+                }
             }
         }
         if (!tabled) for (side in 0..1) for (pc in teams[side].players) {

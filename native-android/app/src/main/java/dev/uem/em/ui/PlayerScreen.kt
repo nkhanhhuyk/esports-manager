@@ -1,5 +1,7 @@
 package dev.uem.em.ui
 
+import dev.uem.em.model.forPlayer
+
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,7 +52,7 @@ import kotlin.math.roundToInt
 import dev.uem.em.titles.TitleDef
 import dev.uem.em.model.ofSeason
 
-private val PLAYER_TABS = listOf("Overview", "Attributes", "Proficiencies", "Career", "Statistics", "Contract", "Development", "History", "Awards", "Ratings by year", "Eligibility")
+private val PLAYER_TABS = listOf("Overview", "Attributes", "Proficiencies", "Career", "Statistics", "Contract", "Development", "History", "Awards", "Ratings by year", "Eligibility", "Form")
 private val INPUT_LABEL = listOf("Touch", "Mouse & keyboard", "Controller")
 
 internal fun inputOf(t: TitleDef) = if (t.inputMkb) 1 else 0
@@ -106,7 +108,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                     Text("${t.role(p.roles[0]).name}${p.roles.getOrNull(1)?.let { " / " + t.role(it).name } ?: ""}", color = Ui.text, fontSize = 12.sp)
                 }
                 Gap(2)
-                if (p.teamId >= 0) TeamChip(w, p.teamId, vm, 18.dp) else Muted(if (p.retired) "Retired ${p.retiredSeason}" else "Free agent")
+                if (p.teamId >= 0) TeamChip(w, p.teamId, vm, 18.dp) else Muted(if (p.retired) p.path?.chapter?.takeIf { it.isNotEmpty() } ?: "Retired ${p.retiredSeason}" else "Free agent")
                 // A retired player who moved into staff work.
                 w.staff.firstOrNull { it.playerId == p.id }?.let { s -> Text("Now: ${dev.uem.em.mgmt.Staffing.label(s).lowercase()}${w.teams.getOrNull(s.teamId)?.let { " at ${it.name}" } ?: " (free agent)"} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Staff(s.id)) }) }
                 Muted("Age ${Dates.ageAt(p.birth, w.day)} (born ${Dates.format(p.birth)}) · ${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}", 12)
@@ -166,6 +168,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 7 -> PlayerHistory(vm, w, p)
                 8 -> PlayerAwards(vm, w, p, honours, lg)
                 9 -> PlayerYearly(vm, w, p, know)
+                11 -> SeasonFormCard(vm, w, p)
                 else -> PlayerEligibility(w, p)
             }
             Gap(16)
@@ -175,7 +178,9 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
 
 @Composable
 private fun PlayerOverview(vm: GameVm, w: World, p: Player, t: TitleDef, know: Int) {
+    val labels=report(vm,w,"reputation-${p.id}") { dev.uem.em.mgmt.Reputation.labels(w,p) }
     Card("Profile") {
+        if (!labels.isNullOrEmpty()) KV("Reputation",labels.joinToString("\n"))
         KV("Position", t.role(p.roles[0]).name + (p.roles.getOrNull(1)?.let { " (also ${t.role(it).name})" } ?: ""))
         KV("Preferred input", INPUT_LABEL[p.input.indices.maxByOrNull { p.input[it] } ?: 0])
         KV("Fame") { Rating(p.rep) }
@@ -276,6 +281,16 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
         val patch = Patch.of(w, t)
         val chars = p.profChar.entries.sortedByDescending { it.value }.take(20)
         Card("${t.charLabel} proficiency") {
+            if (t.id=="valorant") {
+                val id=dev.uem.em.sim.MatchCalls.signature(p.profChar)
+                KV("Agent specialist",id?.let { t.charIndex[it]?.name } ?: "Highest mastery needs 85")
+                Muted("Playing the agent assigned for the map gives 50% extra mastery growth.")
+            }
+            if (t.id=="lol") {
+                val signature=dev.uem.em.sim.MatchCalls.signature(p.profChar)
+                KV("Signature pick",signature?.let { t.charIndex[it]?.name } ?: "Highest mastery needs 85")
+                Muted("Match experience, practice and solo queue build mastery. Prioritise signatures in match calls.")
+            }
             if (chars.isEmpty()) Muted("No comfort picks yet.")
             for ((cid, v) in chars) {
                 val c = t.charIndex[cid]
@@ -292,6 +307,24 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
                 }
             }
         }
+    }
+    if (t.id=="cs2") Card("Utility impact") {
+        val totals=p.utilityTotals
+        if (totals.isEmpty()) Muted("No tracked full games yet.")
+        else {
+            KV("Opponents flashed",totals[0].toString())
+            KV("Flash assists",totals[1].toString())
+            KV("HE and fire damage","%.1f".format(totals[2]/10.0))
+            KV("Damage per utility use",if (totals[3]>0) "%.2f".format(totals[2]/10.0/totals[3]) else "—")
+            Muted("Full games since tracking began. Flash assists count teammate kills during the blind.")
+        }
+    }
+    if (t.id=="mlbb") Card("Retribution contests") {
+        val stats=p.riverDuels
+        if (stats.isEmpty()) Muted("No contested Retribution attempts recorded yet.")
+        else for (i in listOf(0,3)) KV(if (i==0) "Turtle" else "Lord",
+            "${stats[i+1]}/${stats[i]} won · ${stats[i+2]} steals")
+        Muted("Full simulations since tracking began. Counts challengers and defenders in range.")
     }
     if (p.profWeapon.isNotEmpty()) Card("Weapons & equipment") {
         for ((k, v) in p.profWeapon.entries.sortedByDescending { it.value }) KV(k) { Rating(v) }
@@ -325,6 +358,52 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
 
 @Composable
 private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
+    PlayerChapters(w,p)
+    if (p.followers>0) Card("Streaming") {
+        KV("Followers",p.followers.toString())
+        val org=w.orgs.getOrNull(w.userOrg)
+        if (p.retired && p.followers>=1000 && org!=null && dev.uem.em.mgmt.Roles.can(w,"finance")) {
+            if (org.creators.any { it.playerId==p.id }) Muted("Creating content for your organisation.")
+            else Pill("Hire for content · ${dev.uem.em.core.formatMoney(dev.uem.em.mgmt.Streamers.fee(p))}/month") {
+                if (!dev.uem.em.mgmt.Streamers.sign(w,org,p)) vm.toast="Check the creator limit, existing deals and retirement plans."
+                vm.edit()
+            }
+        }
+    }
+    MilestoneCard(vm, w, p)
+    var reviews by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(false) }
+    Card("Transfer reviews") {
+        Pill(if(reviews) "Close reviews" else "Review deals") { reviews=!reviews }
+        if(reviews) {
+            val deals=report(vm,w,p.id) { dev.uem.em.mgmt.dealReview(w,p) }
+            Instructions("Retained appearances, average rating and estimated wages plus signing fees, through departure or 24 months. Missing wages show —.")
+            if(deals==null) Instructions("Reading contracts…")
+            else if(deals.isEmpty()) Instructions("No recorded permanent moves.")
+            else for(deal in deals) {
+                Gap(8)
+                Instructions(deal.label)
+                for(id in deal.teams) if(id>=0) TeamLink(w,id,color=Ui.accent)
+                Instructions(deal.text)
+            }
+        }
+    }
+    var chapters by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(false) }
+    Card("Career documentary") {
+        Pill(if(chapters) "Close story" else "Read the story") { chapters=!chapters }
+        if(chapters) {
+            val story=report(vm,w,p.id) { dev.uem.em.mgmt.ManagerHistory.story(w,p) }
+            if(story==null) Instructions("Reading the career…")
+            else if(story.isEmpty()) Instructions("Waiting for their first recorded season.")
+            else for(row in story) {
+                Gap(8)
+                Instructions(row.label)
+                for(id in row.teams) if(id>=0) TeamLink(w,id,color=Ui.accent)
+                if(row.event>=0) CompLink(w,row.event,color=Ui.gold)
+                if(row.staff>=0) CardLink(w.staff[row.staff].name()) { vm.go(Screen.Staff(row.staff)) }
+                if(row.text.isNotEmpty()) Instructions(row.text)
+            }
+        }
+    }
     // Their face season by season (a drawn face only: a photo stays a photo).
     PlayerYearsCard(vm, w, p)
     // Before the save: the real career (team spells with months and positions where the wikis record them).
@@ -335,12 +414,16 @@ private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
     // A long career: one season at a time (or all of it). The moves, and every team played for without a move (a day's
     // stand-in for a club, an academy or an amateur side), so each team of the Clubs table is on the timeline.
     val rows = remember(p.id, w.day, p.career.size, p.stats.size) { dev.uem.em.mgmt.CareerRows.of(w, p) }
+    val fees = report(vm, w, p.id) {
+        // Reverse first so the earliest matching row wins, as it did in the timeline.
+        w.transfers.forPlayer(p.id).asReversed().associate { (it.day to it.toTeam) to it.fee }
+    }
     val seasons = listOf(0) + rows.map { it.season }.distinct().sortedDescending()
     var si by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(0) }
     Card(if (before.isNotEmpty()) "Moves in the save" else "Career timeline", right = { if (seasons.size > 2) Select("", seasons.map { if (it == 0) "All seasons" else "$it" }, si) { si = it } }) {
         if (rows.isEmpty()) Muted("No moves recorded.")
         for (e in rows.reversed().filter { si == 0 || it.season == seasons[si.coerceIn(0, seasons.size - 1)] }) {
-            val fee = if (e.games > 0) 0.0 else w.transfers.firstOrNull { it.playerId == p.id && it.day == e.day && it.toTeam == e.teamId }?.fee ?: 0.0
+            val fee = if (e.games > 0) 0.0 else fees?.get(e.day to e.teamId) ?: 0.0
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(Dates.format(e.day), color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(88.dp))
                 e.teamId.takeIf { it >= 0 }?.let { TitleTag(w.teams[it].titleId) }
@@ -625,7 +708,11 @@ private fun PlayerDevelopment(w: World, p: Player, know: Int) {
 @Composable
 private fun PlayerHistory(vm: GameVm, w: World, p: Player) {
     Card("Transfer history") {
-        val list = w.transfers.filter { it.playerId == p.id }.reversed()
+        val list = report(vm, w, p.id) { w.transfers.forPlayer(p.id).asReversed() }
+        if (list == null) {
+            Instructions(if (vm.sim != null) "History updates after simulation." else "Reading transfers…")
+            return@Card
+        }
         if (list.isEmpty()) Muted("No transfers since the save began.")
         for (x in list) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Dates.format(x.day), color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(88.dp))
@@ -643,6 +730,8 @@ private fun PlayerHistory(vm: GameVm, w: World, p: Player) {
 private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.Honour>, lg: Legacy.Score) {
     // Every MVP the player won in the save: competition, each stage (Regular Season, Playoffs, Swiss Stage…), finals, play-ins.
     val mvps = remember(p.id, vm.version) { mvpAwards(w, p.id) }
+    ChampionshipCard(vm, w, player = p.id)
+    ReputationCard(vm, w, player = p.id)
     Card("MVP awards") {
         if (mvps.isEmpty()) Muted("No MVP awards yet.")
         else Muted(mvps.groupingBy { it.second }.eachCount().entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.key} ×${it.value}" }, 11)
@@ -687,7 +776,10 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
         for ((tid, v) in lg.byTitle) KV(Catalogue.get(tid).name, "%.1f achievement pts".format(v))
     }
     if (p.teamId >= 0 && w.teams[p.teamId].trophies.isNotEmpty()) Card("${w.teams[p.teamId].name} trophy cabinet") {
-        for (tr in w.teams[p.teamId].trophies.reversed().take(12)) Text("🏆 ${tr.name}", color = Ui.gold, fontSize = 12.sp)
+        for (tr in w.teams[p.teamId].trophies.reversed().take(12)) {
+            if (tr.compId in w.comps.indices) CompLink(w,tr.compId,label="🏆 ${tr.name}",color=Ui.gold,size=12.sp)
+            else Text("🏆 ${tr.name}", color = Ui.gold, fontSize = 12.sp)
+        }
     }
 }
 

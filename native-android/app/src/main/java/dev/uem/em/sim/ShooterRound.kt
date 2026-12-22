@@ -69,6 +69,7 @@ class ShooterRound(
         fun plant(p: PlayerCtx)
         fun defuse(p: PlayerCtx)
         fun utility(p: PlayerCtx)
+        fun utilityResult(slot:Int,metric:Int,value:Int) {}
         fun damage(p: PlayerCtx, d: Double)
     }
 
@@ -105,6 +106,7 @@ class ShooterRound(
         var hp = 100f; var arm = armor[side].getOrElse(i) { 0 }.toFloat()
         var alive = true
         var wait = 0f
+        var flashedBy = -1
         var blindUntil = -1f; var slowUntil = -1f; var revealedUntil = -1f
         var holding = side != attack
         var seenEnemyAt = -9f
@@ -201,8 +203,14 @@ class ShooterRound(
     fun setup() {
         val igl = teams[attack].phase[Phase.IGL.ordinal]
         // Site choice: weaker defended sites slightly favoured; better IGLs vary more.
-        site = rng.int(0, map.sites.size - 1)
-        val plan = rng.weighted(listOf(0, 1, 2)) { when (it) { 0 -> 0.45; 1 -> 0.3 + (igl - 60) / 200; else -> 0.25 } } // execute, split, default
+        val calls=teams[attack].calls
+        site = SiteCalls.site(calls["site"],map.sites.size,rng.int(0, map.sites.size - 1))
+        val plan = when(calls["attack"]) {
+            "Execute" -> 0
+            "Split" -> 1
+            "Default" -> 2
+            else -> rng.weighted(listOf(0, 1, 2)) { when (it) { 0 -> 0.45; 1 -> 0.3 + (igl - 60) / 200; else -> 0.25 } } // execute, split, default
+        }
         val atkSpawn = map.atk; val defSpawn = map.def
         // Spread around the spawn point, never inside a wall (then on the spawn point itself).
         fun place(u: U, n: Int) {
@@ -218,7 +226,17 @@ class ShooterRound(
         val mid = map.nodes.indices.filter { map.nodes[it].sup.equals("Mid", true) }.minByOrNull { pathLen(it, atkSpawn) + pathLen(it, defSpawn) }
         if (mid != null) holds.add(mid)
         // Sentinels anchor the sites first, controllers next; duelists take the contested spots (mid, rotations).
-        bySide[def].sortedBy { DEF_ORDER[it.family] ?: 2 }.forEachIndexed { k, u -> go(u, holds[(k * 2 + (if (k >= 3) 1 else 0)) % holds.size]) }
+        val defence=teams[def].calls["defence"]
+        bySide[def].sortedBy { DEF_ORDER[it.family] ?: 2 }.forEachIndexed { k, u ->
+            val regular=holds[(k*2+(if (k>=3) 1 else 0))%holds.size]
+            val goal=when {
+                k>=2 && defence=="Stack A" -> map.sites.first().node
+                k>=2 && defence=="Stack B" -> map.sites.getOrNull(1)?.node ?: regular
+                k>=2 && defence=="Play retake" -> mid ?: defSpawn
+                else -> regular
+            }
+            go(u,goal)
+        }
         // Attackers: by plan.
         val siteN = siteNode
         val staging = staging(siteN)
@@ -301,8 +319,12 @@ class ShooterRound(
         when (kind) {
             "smoke" -> areas.add(floatArrayOf(x, y, 0.035f, now + (if (cs) 18f else 15f), 0f, u.side.toFloat()))
             "wall" -> areas.add(floatArrayOf(x, y, 0.03f, now + 10f, 2f, u.side.toFloat()))
-            "molly", "he" -> areas.add(floatArrayOf(x, y, 0.03f, now + (if (kind == "he") 0.6f else 6f), 1f, u.side.toFloat()))
+            "molly", "he" -> areas.add(floatArrayOf(x, y, 0.03f, now + (if (kind == "he") 0.6f else 6f), 1f, u.side.toFloat(),u.gi.toFloat()))
             "flash", "concuss", "nearsight", "suppress" -> for (e in bySide[1 - u.side]) if (e.alive && dist(e.x, e.y, x, y) < 0.06f && rng.chance((0.55 * q).toDouble().coerceIn(0.2, 0.9))) {
+                if (cs && kind=="flash") {
+                    e.flashedBy=u.gi
+                    host.utilityResult(u.gi,0,1)
+                }
                 e.blindUntil = max(e.blindUntil, now + (if (kind == "flash") 1.8f else 1.4f)); e.revealedUntil = now + 2f; credit(u, e, 0f)
             }
             "recon", "trap" -> for (e in bySide[1 - u.side]) if (e.alive && dist(e.x, e.y, x, y) < (if (kind == "recon") 0.12f else 0.05f)) { e.revealedUntil = now + 3.5f; if (kind == "trap") e.slowUntil = now + 2f; credit(u, e, 0f) }
@@ -318,7 +340,13 @@ class ShooterRound(
     // ------------------------------------------------------------------------------- the round
     fun play(): Result {
         setup()
-        var executeAt = if (rng.chance(0.4)) 20f else 32f + rng.int(0, 18)
+        val instruction=teams[attack].calls["midround"]
+        var rotated=false
+        var executeAt = when(instruction) {
+            "Early hit" -> 14f
+            "Late hit" -> 49f
+            else -> if (rng.chance(0.4)) 20f else 32f + rng.int(0, 18)
+        }
         var sampleAt = 0f
         sample()
         while (true) {
@@ -334,6 +362,12 @@ class ShooterRound(
             }
             if (!planted && now >= ROUND) return end(def, time = true)
             if (planted && now - plantAt >= BOMB) return end(attack, explode = true)
+            if (!rotated && instruction=="Rotate on losses" && !planted && now<executeAt && aAlive<dAlive && map.sites.size>1) {
+                site=(site+1)%map.sites.size
+                rotated=true
+                for (u in bySide[attack]) if (u.alive) go(u,staging(siteNode))
+                executeAt=min(55f,executeAt+6f)
+            }
             // Attackers: gather at the staging node, use utility, then go onto the site.
             val staged = bySide[attack].filter { it.alive && atEnd(it) }
             if (!planted && now >= executeAt && staged.isNotEmpty()) {
@@ -354,8 +388,9 @@ class ShooterRound(
             for (s in map.sites.indices) {
                 val sp = pos(map.sites[s].node)
                 val seen = bySide[attack].count { it.alive && dist(it.x, it.y, sp.x, sp.y) < 0.14f && (it.revealedUntil > now || bySide[def].any { d -> d.alive && dist(d.x, d.y, it.x, it.y) < 0.3f && los(d, it) }) }
-                if (seen >= 2 || planted) {
-                    val delay = 2f - teams[def].phase[Phase.IGL.ordinal].toFloat() / 60f
+                val retake=teams[def].calls["defence"]=="Play retake"
+                if (if (retake) planted && s==site else seen >= 2 || planted) {
+                    val delay = if (retake) .5f else 2f - teams[def].phase[Phase.IGL.ordinal].toFloat() / 60f
                     for (d in bySide[def]) if (d.alive && d.path.lastOrNull() != map.sites[s].node && d.wait <= 0f && rng.chance((0.35 / max(0.5f, delay)).toDouble().coerceIn(0.05, 0.9))) {
                         if (planted) { if ("smoke" in d.util && rng.chance(0.5)) useUtil(d, "smoke", sp.x, sp.y); if ("flash" in d.util) useUtil(d, "flash", sp.x, sp.y) }
                         else if (dist(d.x, d.y, sp.x, sp.y) > 0.1f) { for (k in listOf("slow", "molly", "wall", "trap")) if (k in d.util && rng.chance(0.5)) { useUtil(d, k, sp.x, sp.y); break } }
@@ -367,8 +402,11 @@ class ShooterRound(
             combat()
             // Molly / HE damage.
             for (ar in areas) if (ar[4] == 1f && ar[3] > now) for (u in bySide[1 - ar[5].toInt()]) if (u.alive && dist(u.x, u.y, ar[0], ar[1]) < ar[2]) {
-                u.hp -= 12f * DT; host.damage(u.pc, 0.0)
-                if (u.hp <= 0f) { val by = bySide[ar[5].toInt()].firstOrNull { it.alive } ?: bySide[ar[5].toInt()].first(); die(u, by, false) }
+                val source=units[ar[6].toInt()]
+                val dealt=min(u.hp,12f*DT)
+                if (cs) host.utilityResult(source.gi,2,(dealt*10+.5f).toInt())
+                u.hp-=dealt
+                if (u.hp<=0f) die(u,source,false)
             }
             // Plant.
             if (!planted) for (u in bySide[attack]) if (u.alive && u.node == siteNode && atEnd(u)) {
@@ -469,6 +507,8 @@ class ShooterRound(
         if (!v.alive) return
         v.alive = false; v.hp = 0f
         val ks = killer.side
+        if (cs && v.flashedBy>=0 && v.blindUntil>now && v.flashedBy!=killer.gi && units[v.flashedBy].side==ks)
+            host.utilityResult(v.flashedBy,1,1)
         val assist = dmgBy[v.gi]?.entries?.filter { it.key != killer.gi && units[it.key].side == ks }?.maxByOrNull { it.value }?.key?.let { units[it] }
         val where = if (planted) ReplayCodec.LOC_POSTPLANT else if (dist(v.x, v.y, pos(siteNode).x, pos(siteNode).y) < 0.12f) ReplayCodec.LOC_SITE else ReplayCodec.LOC_APPROACH
         host.kill(ks, killer.pc, v.pc, assist?.pc, hs, where, (dmgBy[v.gi]?.get(killer.gi) ?: 0f).toDouble())

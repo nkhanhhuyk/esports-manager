@@ -35,7 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.core.Dates
-import dev.uem.em.game.BoxStore
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.uem.em.model.Fixture
 import dev.uem.em.model.GameRecord
 import dev.uem.em.model.Line
@@ -62,7 +62,8 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
     val f = w.fixtures[id]
     val t = Catalogue.get(f.titleId)
     val c = w.comps[f.compId]
-    val rec = remember(id, vm.version) { BoxStore.get(w, id) }
+    val page = matchPage(w, f)
+    val rec = page.record
     var gi by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(0) }
     // The section stays when another game is picked (the same tab of game 2), and when coming back (Back).
     var sec by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf("Overview") }
@@ -120,6 +121,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
         }
     }) {
         if (!f.done) item { MatchPreview(vm, w, f, t) }
+        else if (page.notice != null) item { Card { Instructions(page.notice) } }
         else if (rec == null) item { Card { Muted(if (f.page == dev.uem.em.game.BoxRetention.DELETED) "This match's box score was removed by your settings (Settings → Save old box scores). The result and the statistics stay."
             else "Box scores are not available for this match (they are kept for every match from now on; very old weekly pages may have been trimmed).") } }
         else {
@@ -130,7 +132,12 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
             val secs = if (gi < rec.games.size) gameSections(t, rec.games[gi]) else seriesSections(t)
             val shown = secs.indexOf(sec).coerceAtLeast(0)
             item { Tabs(secs, shown) { sec = secs[it] } }
-            if (gi < rec.games.size) item { if (shown == 0) GameCard(vm, w, f, t, rec.games[gi], gi) else GameSection(vm, w, f, t, rec.games[gi], gi, secs[shown]) }
+            if (gi < rec.games.size) item {
+                CompositionLocalProvider(LocalMatchRecord provides rec) {
+                    if (shown == 0) GameCard(vm, w, f, t, rec.games[gi], gi)
+                    else GameSection(vm, w, f, t, rec.games[gi], gi, secs[shown])
+                }
+            }
             else item { SeriesSection(vm, w, f, t, rec.games, secs[shown]) }
         }
         item { Gap(16) }
@@ -245,7 +252,7 @@ internal fun DraftCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
     val order = if (t.isMoba && g.blue == 1) intArrayOf(1, 0) else intArrayOf(0, 1)
     if (t.characters.isNotEmpty() && (g.bans.isNotEmpty() || g.lines.any { it.charId.isNotEmpty() })) Card("Draft") {
         val fm = dev.uem.em.comp.Fearless.played(t, w.comps[f.compId])
-        val earlier = BoxStore.get(w, f.id)?.games?.take(gi) ?: emptyList()
+        val earlier = LocalMatchRecord.current?.games?.take(gi) ?: emptyList()
         if (fm != "none" && earlier.isNotEmpty()) {
             val played = Array(2) { side -> earlier.flatMap { e -> e.lines.filter { it.team == side }.map { it.charId } }.filter { it.isNotEmpty() }.toSet() }
             val banned = earlier.flatMap { it.bans }.toSet()
@@ -301,7 +308,7 @@ internal fun BoxScoreCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Game
         for (side in order) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                 Box(Modifier.size(10.dp).background(if (order[0] == side) Ui.blue else Ui.red, RoundedCornerShape(5.dp))); HGap(6)
-                if (t.isMoba) Text(if (side == g.blue) sideNames.first else sideNames.second, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.padding(end = 6.dp))
+                if (t.isMoba) TeamLink(w, teams[side], label = if (side == g.blue) sideNames.first else sideNames.second, color = Ui.muted, size = 11.sp, modifier = Modifier.padding(end = 6.dp))
                 TeamChip(w, teams[side], vm, 16.dp, bold = side == g.winner)
                 if (side == g.winner) Text(" 🏆", fontSize = 12.sp)
             }
@@ -319,7 +326,7 @@ internal fun ObjectivesCard(w: World, f: Fixture, t: TitleDef, g: GameRecord) {
     if (t.isMoba) {
         val raw = if (g.objs.isNotEmpty()) ObjTally.fromRecord(w, t, g.objs) else g.replay?.let { ObjTally.fromEvents(w, t, dev.uem.em.sim.ReplayCodec.events(it, t, w), Int.MAX_VALUE) } ?: emptyList()
         val ids = intArrayOf(f.a, f.b)
-        ObjTallyCard(w, t, listOf(w.teams[ids[order[0]]].short, w.teams[ids[order[1]]].short), raw.map { ObjTally.Row(it.name, intArrayOf(it.counts[order[0]], it.counts[order[1]]), it.order, it.img, it.variant) })
+        ObjTallyCard(w, t, listOf(ids[order[0]], ids[order[1]]), raw.map { ObjTally.Row(it.name, intArrayOf(it.counts[order[0]], it.counts[order[1]]), it.order, it.img, it.variant) })
     }
 }
 

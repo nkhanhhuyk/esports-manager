@@ -23,7 +23,8 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
 * **Long days run in the background**: national squad selection and the season's close must not show a page that
   stops the owner from browsing the game (15 Dec 2026; task BD2).
 * **MVP awards spread evenly by position**: each of the five positions wins about 20 % of MVP awards.
-* **Realism first**: real leagues, teams, players, coaches, histories and formats where data exists; fictional
+* **Future games** (22 Dec 2026). The [owner’s vision](LONG_TERM_VISION.md) covers two fictional 6v6 esports with continuous live matches and cross-game careers. The owner is considering a separately installed app using the same management game to isolate data and rules. Keep Original and Arena and all existing careers intact. Await an explicit development brief.
+* **Realism first for the current seven titles**: real leagues, teams, players, coaches, histories and formats where data exists; fictional
   content only where none does, and marked as such. Drafts should follow the patch (power picks, the role metas
   the patch notes announce, counters and denial), not only comfort.
 * **National teams** pick by recent form and level (tier-1 players first; academy players only when clearly
@@ -91,3 +92,7 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
 The owner wants two apps installed together. Use Android build types for Arena and Arena Debug with an ID
 suffix and a compile-time interface switch. This keeps the original Gradle tasks stable and avoids duplicating
 the simulation or migrating saves. Claude Code signs and delivers the two playable editions.
+
+## 18 Dec · Ease of play
+
+Owner wants quick decisions with automatic defaults. Keep rumours in social media. No player agents, relationship system or language mechanic. NF34 was not requested. Personal preferences should be useful at a glance. The coach picks leaders unless the user chooses to intervene. Training and veteran decisions require no blocking pages.

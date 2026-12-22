@@ -55,7 +55,7 @@ internal fun EarlyGameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Gam
         KV("First objective") {
             if (fo !in 0..1) Muted("none") else Row(verticalAlignment = Alignment.CenterVertically) {
                 TeamLink(w, teams[fo], short = true, color = if (fo == order[0]) Ui.blue else Ui.red, weight = FontWeight.Bold, size = 12.sp)
-                ObjTally.name(w, t, e[Early.H_FOC])?.let { Text(" · $it", color = Ui.text, fontSize = 12.sp) }
+                ObjTally.name(w, t, e[Early.H_FOC])?.let { LinkName(" · $it", Screen.Library("objectives", t.id), Ui.accent, 12.sp, null, 3, Modifier) }
                 if (e[Early.H_FOT] >= 0) Text(" · ${clock(e[Early.H_FOT])}", color = Ui.muted, fontSize = 12.sp)
             }
         }
@@ -67,9 +67,11 @@ internal fun EarlyGameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Gam
             if (!reached) { KV("Gold at $min min", "the game was over", Ui.muted); continue }
             KV("Gold at $min min") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${w.teams[teams[order[0]]].short} ${big(gold[order[0]])}", color = Ui.blue, fontSize = 12.sp)
+                    TeamLink(w, teams[order[0]], short = true, color = Ui.blue, size = 12.sp)
+                    Text(" ${big(gold[order[0]])}", color = Ui.blue, fontSize = 12.sp)
                     Text(" – ", color = Ui.muted, fontSize = 12.sp)
-                    Text("${big(gold[order[1]])} ${w.teams[teams[order[1]]].short}", color = Ui.red, fontSize = 12.sp)
+                    Text("${big(gold[order[1]])} ", color = Ui.red, fontSize = 12.sp)
+                    TeamLink(w, teams[order[1]], short = true, color = Ui.red, size = 12.sp)
                     val d = gold[order[0]] - gold[order[1]]
                     Text("  (${signed(d, true)})", color = if (d > 0) Ui.blue else if (d < 0) Ui.red else Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
@@ -178,6 +180,42 @@ internal fun TeamEarlyCard(vm: GameVm, w: World, team: dev.uem.em.model.Team, t:
                     4 -> cell(per(a, Early.LVD_A, Early.G_A, 10.0), "%+.2f")
                     5 -> cell(per(a, Early.GD_B, Early.G_B), "%+.0f")
                     else -> Num(Early.at(a, t, Early.G_E).takeIf { it > 0 }?.let { "%.0f".format(100 * Early.at(a, t, Early.FB_KILL) / it) } ?: "—")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EarlyComparison(w: World, t: TitleDef, teams: List<dev.uem.em.mgmt.LaneScout>) {
+    Card("Early-game scouting") {
+        Muted("This season · firsts from running totals. Lanes use retained games at each mark. A win means more gold than the same position across the lane.", 11)
+        for ((i, team) in teams.withIndex()) {
+            TeamLink(w, team.team, label = (if (i == 0) "Us · " else "Opponent · ") +
+                w.teams[team.team].name + " · ${team.games} games", color = Ui.accent, maxLines = 2)
+        }
+        fun rate(i: Int, slot: Int) = teams[i].rate(slot)?.let { "%.1f%%".format(it) } ?: "—"
+        for ((label, slot) in listOf("First blood" to Early.T_FB, "First tower" to Early.T_FT, "First objective" to Early.T_FO))
+            KV(label, rate(0, slot) + "  /  " + rate(1, slot))
+        for ((m, minute) in teams.first().marks.withIndex()) {
+            Muted("$minute min · average differences and lane wins", 12)
+            if (teams.all { it.lanes[m].all { lane -> lane.n == 0 } }) {
+                Muted("No retained games with this mark.", 11)
+            } else {
+                Table(listOf(Col("Position", 86.dp, false), Col("Side", 54.dp, false),
+                    Col("Gold", 58.dp), Col("CS", 48.dp), Col("Wins", 55.dp)), t.lineup.size * 2) { r, c ->
+                    val lane = teams[r % 2].lanes[m][r / 2]
+                    when {
+                        c == 0 -> Num(t.lineupRoles[r / 2].short)
+                        c == 1 -> Num(if (r % 2 == 0) "Us" else "Them")
+                        lane.n == 0 -> Num("—", Ui.muted)
+                        c == 4 -> Num("${lane.ahead}/${lane.n}", if (lane.ahead * 2 > lane.n) Ui.win else Ui.text)
+                        else -> {
+                            val value = (if (c == 2) lane.gold else lane.cs) / lane.n
+                            Num((if (c == 2) "%+.0f" else "%+.1f").format(value),
+                                if (value > 0) Ui.win else if (value < 0) Ui.loss else Ui.muted)
+                        }
+                    }
                 }
             }
         }

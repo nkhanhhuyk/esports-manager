@@ -222,7 +222,7 @@ object RoleMeta {
      */
     @JvmField var BOT_SWITCH = System.getenv("UEM_BOT_SWITCH")?.toDoubleOrNull() ?: 0.5
 
-    fun botBias(botMeta: String, c: CharDef): Double {
+    fun botBias(botMeta: String, c: CharDef, titleId: String = ""): Double {
         val mm = isA(c, MARKSMAN); val mage = isA(c, MAGE); val fighter = isA(c, FIGHTER)
         fun st(k: String) = ((c.styles[k] ?: 5.0) - 5.0) / 10.0
         return when (botMeta) {
@@ -231,7 +231,13 @@ object RoleMeta {
             "bot-marksman" -> if (mm) 0.12 else 0.0
             // Mages first by their main class: hybrids with a mage side (a support or tank that is also a mage) counted
             // in full put Faramis, Nunu or Galio in the bot lane of a mage APC meta whenever the patch made them strong.
-            "bot-mage" -> if (mage && !mm) (if (MAGE.containsMatchIn(c.cls)) 0.32 else 0.12) * BOT_SWITCH else if (mm) -0.05 else 0.0
+            // MLBB gold laners compete with mid for a smaller pool of mages.
+            "bot-mage" -> when {
+                mm -> -0.05
+                !mage -> 0.0
+                else -> (if (MAGE.containsMatchIn(c.cls)) 0.32 else 0.12) * BOT_SWITCH *
+                    (if (titleId == "mlbb") 2.0 else 1.0)
+            }
             "bot-hypercarry" -> (if (mm) 0.1 else 0.0) + st("scaling") * 0.8
             "bot-lethality" -> (if (mm) 0.1 else 0.0) + (st("early") + st("poke")) * 0.5
             "bot-bruiser" -> if (fighter && !mm) (if (FIGHTER.containsMatchIn(c.cls)) 0.3 else 0.12) * BOT_SWITCH else if (mm) -0.05 else 0.0

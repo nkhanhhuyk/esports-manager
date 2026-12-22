@@ -142,6 +142,7 @@ object MobaAnalysis {
 /** Analysis section of a game in the match report. */
 @Composable
 fun MobaAnalysisCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecord, gi: Int) {
+    ReviewCard(vm,w,f,t,g,gi)
     val r = remember(g) { MobaAnalysis.report(w, f, t, g) }
     if (r == null) {
         Card("Analysis") { Muted(if (g.replay == null) "No replay was kept for this game, so there is no positional analysis." else "This game was recorded before positions were stored: timelines and heatmaps are unavailable.", 11) }
@@ -248,9 +249,24 @@ private fun HeatmapCard(w: World, t: TitleDef, g: GameRecord, f: Fixture) {
     }
 }
 
+@Composable
+private fun ReviewCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecord, gi: Int) {
+    val notes = report(vm,w,"loss-${f.id}-$gi") { dev.uem.em.mgmt.LossReview.read(t,g) } ?: return
+    if (notes.isEmpty()) return
+    Card("Loss review") {
+        TeamLink(w,if (g.winner == 0) f.b else f.a)
+        Muted("Questions to check against the match. A single statistic cannot establish the cause.")
+        for (n in notes) {
+            if (n.player >= 0) PlayerLink(w,n.player)
+            KV(n.label,n.detail)
+        }
+    }
+}
+
 /** Shooter analysis from the recorded rounds (positional replays). */
 @Composable
 fun ShooterAnalysisCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecord, gi: Int) {
+    ReviewCard(vm,w,f,t,g,gi)
     val rp = g.replay
     if (rp == null || rp.step <= 0) { Card("Analysis") { Muted(if (rp == null) "No replay was kept for this map, so there is no round analysis." else "This map was recorded before positions were stored: round analysis is unavailable.", 11) }; return }
     val ev = remember(g) { ReplayCodec.events(rp, t) }

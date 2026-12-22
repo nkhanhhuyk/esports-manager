@@ -41,7 +41,7 @@ object Legacy {
         val out = ArrayList<Honour>()
         for (i in 0 until w.comps.size) {
             val c = w.comps[i]
-            if (!c.done || c.placements.isEmpty()) continue
+            if (!c.done || c.placements.isEmpty() || c.defKey.endsWith(":playin")) continue
             val s = c.pstats[p.id] ?: continue
             if (s.gp > 0 && s.teamId == c.placements[0]) out.add(Honour(c.season, c.titleId, c.name, c.id, s.teamId, trophyPts(c.tier, c.prestige), true))
         }
@@ -112,7 +112,7 @@ object Legacy {
         val out = HashMap<Int, Tally>()
         for (i in 0 until w.comps.size) {
             val c = w.comps[i]
-            if (!c.done || c.placements.isEmpty()) continue
+            if (!c.done || c.placements.isEmpty() || c.defKey.endsWith(":playin")) continue
             val win = c.placements[0]
             val pts = trophyPts(c.tier, c.prestige)
             c.pstats.forEachHead { pid, team, gp ->

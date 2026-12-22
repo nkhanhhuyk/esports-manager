@@ -13,6 +13,8 @@ import dev.uem.em.core.Dates
 import dev.uem.em.data.DataSource
 import dev.uem.em.data.GameData
 import dev.uem.em.game.Advance
+import dev.uem.em.game.SimStops
+import dev.uem.em.game.StopEvent
 import dev.uem.em.SimService
 import kotlinx.coroutines.yield
 import kotlinx.coroutines.delay
@@ -42,6 +44,7 @@ sealed class Screen {
     data object More : Screen()
     data object Squad : Screen()
     data object Market : Screen()
+    data object Planner : Screen()
     data object Inbox : Screen()
     data object Finances : Screen()
     data object Board : Screen()
@@ -64,6 +67,9 @@ sealed class Screen {
     data class Match(val id: Int) : Screen()
     data class Compare(val a: Int, val b: Int) : Screen()
     data object World : Screen()
+    data object Centre : Screen()
+    data object Regions : Screen()
+    data object CompareHub : Screen()
     data object Watch : Screen()
     data object Tiers : Screen()
     data object CompEditor : Screen()
@@ -71,7 +77,7 @@ sealed class Screen {
     data object Rankings : Screen()
     data class Replay(val fixtureId: Int, val game: Int) : Screen()
     /** Game reference: "items", "runes", "spells" or "objectives". */
-    data class Library(val kind: String) : Screen()
+    data class Library(val kind: String, val initialTitle: String? = null) : Screen()
     /** Shooter map library: blank = the list, else a map id ("valorant:bind"). */
     data class MapBook(val mapId: String = "") : Screen()
     data object Social : Screen()
@@ -93,7 +99,7 @@ sealed class Screen {
 class Busy(val label: String, val done: Int, val total: Int)
 
 /** A simulation running while the screens stay usable: what it is doing, days done and planned (0: until stopped). */
-class SimState(val label: String, val done: Int, val total: Int, val until: Int = 0, val heat: Int = 0)
+class SimState(val label: String, val done: Int, val total: Int, val until: Int = 0, val heat: Int = 0, val eta:String = "")
 
 /**
  * App state: the world (mutated only by the simulation thread while busy), a version counter the
@@ -167,6 +173,18 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     val stack = mutableStateListOf<Screen>(Screen.Start)
     private val cancel = AtomicBoolean(false)
     private val saveLock = Mutex()
+    // A day changes the world in stages. If it throws, a later onStop must not save a partial day.
+    private var interruptedDay = false
+    private var runFailed = false
+    private fun needsReload(): Boolean {
+        if (interruptedDay) toast = "Simulation interrupted. Reload the last save before continuing."
+        return interruptedDay
+    }
+
+    // runSim waits on this same lock before changing the world. Do not start a scan in a running sim.
+    internal suspend fun <T : Any> readReport(w: World, read: () -> T): T? = saveLock.withLock {
+        if (world !== w || sim != null || busy != null) null else withContext(Dispatchers.Default) { read() }
+    }
     private var simJob: Job? = null
     private var lastAutosaveDay = 0
 
@@ -287,7 +305,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         if (sim == null || job == null) return false
         cancel.set(true)
         toast = "Stopping the simulation and saving first…"
-        viewModelScope.launch { job.join(); then() }
+        viewModelScope.launch { job.join(); if (!runFailed) then() }
         return true
     }
 
@@ -298,7 +316,6 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         busy = Busy("Building the world…", 0, 0)
         viewModelScope.launch {
             val w = withContext(Dispatchers.Default) {
-                BoxStore.clear()
                 WorldGen.create(src, "${System.currentTimeMillis()}", name.ifBlank { "Career" }, Dates.today(), fictional = fictional).also { nw ->
                     // Your database edits apply to every new real-world game (matched by name).
                     if (!fictional && dbFile.exists()) runCatching { dev.uem.em.mgmt.Database.import(nw, dev.uem.em.data.Xlsx.read(dbFile.inputStream()), byKey = true) }.onSuccess { dbReport = it }
@@ -306,9 +323,22 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             }
             // A new file: never overwrite an existing save with the same name. Its box scores (and archived seasons)
             // get a folder of their own, whatever the career is called.
-            slot = store.freeSlot(name.ifBlank { "Career" })
-            w.pagesKey = withContext(Dispatchers.IO) { store.newPagesKey(slot, w) }
-            world = w
+            val newSlot = try {
+                withContext(Dispatchers.IO) {
+                    store.freeSlot(name.ifBlank { "Career" }).also { w.pagesKey = store.newPagesKey(it, w) }
+                }
+            } catch (e: java.io.IOException) {
+                busy = null
+                toast = "Could not start career: ${e.message}"
+                return@launch
+            }
+            saveLock.withLock {
+                BoxStore.clear()
+                slot = newSlot
+                world = w
+                interruptedDay = false
+                unsavedState = false
+            }
             dev.uem.em.game.Caches.open = java.lang.ref.WeakReference(w)
             lastAutosaveDay = w.day
             busy = null
@@ -339,15 +369,18 @@ class GameVm(app: Application) : AndroidViewModel(app) {
 
     fun exportSave(uri: android.net.Uri) {
         val w = world ?: return
+        if (needsReload() || busy != null) return
         if (sim != null) { toast = "Stop the simulation first, then export"; return }
         viewModelScope.launch {
             saveLock.withLock {
+                if (world !== w) return@withLock
+                val seq = changes
                 try {
                     withContext(Dispatchers.IO) {
                         store.save(slot, w)
                         getApplication<Application>().contentResolver.openOutputStream(uri)?.use { store.export(slot, it) } ?: error("Cannot write the file")
                     }
-                    unsaved = false
+                    saved(seq)
                     toast = "Exported ${w.name}"
                 } catch (e: Exception) {
                     toast = "Export failed: ${e.message}"
@@ -360,7 +393,9 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     fun importSave(uri: android.net.Uri, done: () -> Unit = {}) {
         viewModelScope.launch {
             try {
-                val r = withContext(Dispatchers.IO) { getApplication<Application>().contentResolver.openInputStream(uri)?.use { store.import(it) } ?: error("Cannot read the file") }
+                val r = saveLock.withLock {
+                    withContext(Dispatchers.IO) { getApplication<Application>().contentResolver.openInputStream(uri)?.use { store.import(it) } ?: error("Cannot read the file") }
+                }
                 toast = "Imported as \"${r.name}\"" + if (r.renamed) " (renamed: a save with that name exists)" else ""
             } catch (e: Exception) {
                 toast = "Import failed: ${e.message}"
@@ -553,42 +588,50 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         save(silent = true)
     }
 
-    fun load(slotName: String) {
+    fun load(slotName: String, generation:Int=0) {
         if (busy != null) return
-        if (afterSimStops { load(slotName) }) return
+        if (afterSimStops { load(slotName,generation) }) return
         live = null
         busy = Busy("Loading…", 0, 0)
-        // The career open now is let go first: a long career is hundreds of megabytes, and holding it while the other
-        // file is read needed twice that.
-        if (world != null) {
-            tab(Screen.Start); forgetSession()
-            world = null
-            releaseWorld()
-        }
         viewModelScope.launch {
-            try {
-                val w = withContext(Dispatchers.IO) {
-                    store.load(slotName).also { lw ->
-                        // Saves from the first native version: add staff, sponsors, salaries and a board.
-                        Catalogue.applyCustom(lw)
-                        dev.uem.em.mgmt.Economy.ensureSetup(lw, src)
-                        if (lw.userOrg >= 0 && lw.board == null) dev.uem.em.mgmt.Career.setupBoard(lw)
-                    }
+            // Finish queued writes before clearing the shared pages or changing the active slot.
+            saveLock.withLock {
+                // The career open now is let go first: a long career is hundreds of megabytes, and holding it while the other
+                // file is read needed twice that.
+                if (world != null) {
+                    tab(Screen.Start); forgetSession()
+                    world = null
+                    releaseWorld()
                 }
-                slot = slotName
-                world = w
-                dev.uem.em.game.Caches.open = java.lang.ref.WeakReference(w)
-                lastAutosaveDay = w.day
-                unsaved = false
-                touch()
-                tab(if (w.userOrg >= 0 || w.spectator) Screen.Home else Screen.PickOrg)
-                rememberSession()
-                // The latest file was damaged or missing: say which copy opened (the inbox has the details).
-                store.lastLoad?.takeIf { it.slot == slotName && it.recovered }?.let { r -> unsaved = true; toast = "The latest save could not be read: opened the ${r.source}. Save to replace the damaged file." }
-            } catch (e: Exception) {
-                toast = "Could not load: ${e.message}"
-            } finally {
-                busy = null
+                try {
+                    var destination=slotName
+                    val w = withContext(Dispatchers.IO) {
+                        val loaded=if (generation==0) store.load(slotName) else
+                            store.recoverCopy(slotName,generation).also { destination=it.first }.second
+                        loaded.also { lw ->
+                            // Saves from the first native version: add staff, sponsors, salaries and a board.
+                            Catalogue.applyCustom(lw)
+                            dev.uem.em.mgmt.Economy.ensureSetup(lw, src)
+                            if (lw.userOrg >= 0 && lw.board == null) dev.uem.em.mgmt.Career.setupBoard(lw)
+                        }
+                    }
+                    slot = destination
+                    world = w
+                    interruptedDay = false
+                    dev.uem.em.game.Caches.open = java.lang.ref.WeakReference(w)
+                    lastAutosaveDay = w.day
+                    unsaved = false
+                    touch()
+                    tab(if (w.userOrg >= 0 || w.spectator) Screen.Home else Screen.PickOrg)
+                    rememberSession()
+                    // The latest file was damaged or missing: say which copy opened (the inbox has the details).
+                    if (generation>0) toast="Opened backup $generation in a separate career. The original is unchanged."
+                    else store.lastLoad?.takeIf { it.slot == slotName && it.recovered }?.let { r -> unsaved = true; toast = "The latest save could not be read: opened the ${r.source}. Save to replace the damaged file." }
+                } catch (e: Exception) {
+                    toast = "Could not load: ${e.message}"
+                } finally {
+                    busy = null
+                }
             }
         }
     }
@@ -602,15 +645,18 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** Save to a new file (the current file is kept as it is); later saves go to the new file. */
     fun saveAs(label: String) {
         val w = world ?: return
-        if (busy != null) return
+        if (busy != null || needsReload()) return
         // The simulation changes the world while it runs; a copy is made between runs.
         if (sim != null) { toast = "Stop the simulation first, then save as a new file"; return }
         viewModelScope.launch {
             saveLock.withLock {
                 try {
+                    if (world !== w) return@withLock
+                    val seq = changes
                     val s = withContext(Dispatchers.IO) { store.saveAs(label.ifBlank { defaultSaveLabel(w) }, w) }
                     slot = s
-                    unsaved = false
+                    saved(seq)
+                    rememberSession()
                     lastAutosaveDay = w.day
                     toast = "Saved as a new file: ${label.ifBlank { defaultSaveLabel(w) }}"
                 } catch (e: Exception) {
@@ -625,9 +671,11 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** Save on a background thread; never two at once. During a simulation it is made at the end of the current day. */
     fun save(silent: Boolean = false, auto: Boolean = false) {
         val w = world ?: return
+        if (needsReload()) return
         if (sim != null) { saveRequested = true; if (!silent) toast = "Saving at the end of this day…"; return }
         viewModelScope.launch {
             saveLock.withLock {
+                if (world !== w || interruptedDay) return@withLock
                 val seq = changes
                 try {
                     val t0 = System.currentTimeMillis()
@@ -691,10 +739,11 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** Set by the activity: asks once for the notification permission (the run's progress with the screen off). */
     var beforeSim: (() -> Unit)? = null
 
-    private fun runSim(label: String, days: Int?, stopForUser: Boolean = false, autopilot: Boolean = false, endDay: Int? = null, after: (Int, Boolean) -> Unit = { _, _ -> }) {
+    private fun runSim(label: String, days: Int?, stopForUser: Boolean = false, autopilot: Boolean = false, endDay: Int? = null, stops: SimStops? = null, after: (Int, Boolean) -> Unit = { _, _ -> }) {
         val w = world ?: return
-        if (sim != null || busy != null || live != null) return
+        if (sim != null || busy != null || live != null || needsReload()) return
         runCatching { beforeSim?.invoke() }
+        runFailed = false
         cancel.set(false)
         saveRequested = false
         // The file this run saves into, whatever is opened later.
@@ -706,6 +755,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             saveLock.withLock { }
             if (autopilot) w.autopilot = true
             dev.uem.em.PerfLog.simulating = true; dev.uem.em.PerfLog.detail = w.simDetail
+            var reason: String? = null
             var done = 0; var forUser = false
             val startSeason = w.season
             // Screens redraw about once a second while it runs (not after every day): drawing a full screen of
@@ -713,7 +763,10 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             var refreshed = System.nanoTime()
             try {
                 SimService.update(app, label, 0, days ?: 0)
+                if (stops!=null) withContext(Dispatchers.Default) { stops.prepare() }
+                val startedAt=System.nanoTime()
                 while ((days == null || done < days) && (endDay == null || w.day < endDay) && !cancel.get()) {
+                    stops?.beforeDay()
                     if (stopForUser && done > 0 && Advance.userPlaysOn(w, w.day + 1)) { forUser = true; break }
                     // The phone's temperature sets the pace (threads, rests between days); never the results.
                     Advance.heat = dev.uem.em.Thermal.level(app)
@@ -727,27 +780,38 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     // what only reads the world (the series, the scrims' games, the national pools) runs on the
                     // simulation threads.
                     val r = Advance.DayRun(w)
+                    val steps = if (dev.uem.em.PerfLog.on) dev.uem.em.PerfLog.MainSteps() else null
                     for (st in r.startSteps()) {
                         st.compute?.let { c -> withContext(Dispatchers.Default) { c() } }
-                        st.work(); yield()
+                        val start = if (steps != null) System.nanoTime() else 0L
+                        st.work()
+                        steps?.record(st.name, System.nanoTime() - start)
+                        yield()
                     }
                     while (true) {
                         val b = r.nextBatch() ?: break
                         val out = withContext(Dispatchers.Default) { Advance.sims(b) }
-                        r.applyBatch(b, out); yield()
+                        val start = if (steps != null) System.nanoTime() else 0L
+                        r.applyBatch(b, out)
+                        steps?.record("match results", System.nanoTime() - start)
+                        yield()
                     }
                     for (st in r.finishSteps()) {
                         st.compute?.let { c -> withContext(Dispatchers.Default) { c() } }
-                        st.work(); yield()
+                        val start = if (steps != null) System.nanoTime() else 0L
+                        st.work()
+                        steps?.record(st.name, System.nanoTime() - start)
+                        yield()
                     }
                     // Close to the memory limit (late in a long career's season), the speed caches make room first.
                     withContext(Dispatchers.Default) { dev.uem.em.game.Caches.relieve(w) }
                     done++
                     unsaved = true
-                    sim = SimState(label, done, days ?: 0, endDay ?: 0, Advance.heat)
                     val now = System.nanoTime()
+                    val eta=if (stops==null && !stopForUser) dev.uem.em.game.remainingTime(now-startedAt,done,days ?: 0) else ""
+                    sim = SimState(label, done, days ?: 0, endDay ?: 0, Advance.heat,eta)
                     if (now - refreshed >= REFRESH_NS || w.season != season || heavy != null) { refreshed = now; touch() }
-                    SimService.update(app, "$label · ${Dates.format(w.day)}", done, days ?: 0)
+                    SimService.update(app, "$label · ${Dates.format(w.day)}"+(if (eta.isEmpty()) "" else " · $eta left"), done, days ?: 0)
                     // A rest after the day (Auto once the phone warms up, Cool always): the processor idles and the
                     // screens stay responsive.
                     val workMs = (System.nanoTime() - dayStart) / 1_000_000
@@ -755,20 +819,29 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     var left = rest
                     while (left > 0 && !cancel.get() && !saveRequested) { val d = minOf(left, 100L); delay(d); left -= d }
                     // Settings → Performance log (when recording): the day's time, the rest and the phone's state.
-                    if (dev.uem.em.PerfLog.on) dev.uem.em.PerfLog.day(app, w.day, workMs, rest)
+                    if (dev.uem.em.PerfLog.on) dev.uem.em.PerfLog.day(app, w.day, workMs, rest, steps)
                     // Saved at the end of each season it runs through (and when it ends, below), not every few weeks:
                     // a save writes the whole career. Also when asked ("Save now", or the app going to the background).
                     if (saveRequested || w.season != season) {
                         val asked = saveRequested
                         saveRequested = false
                         sim = SimState("Saving…", done, days ?: 0, endDay ?: 0)
-                        saveNow(w, silent = !asked, into = runSlot)
+                        if (!saveNow(w, silent = !asked, into = runSlot)) {
+                            runFailed = true
+                            break
+                        }
                         sim = SimState(label, done, days ?: 0, endDay ?: 0)
+                    }
+                    if (stops != null) {
+                        reason = stops.reason()
+                        if (reason != null) break
                     }
                     yield()
                 }
             } catch (e: Exception) {
-                toast = "Simulation stopped: ${e.message}"
+                interruptedDay = true
+                runFailed = true
+                toast = "Simulation stopped: ${e.message}. Reload the last save."
                 CrashLog.write(e, "simulation")
             } finally {
                 if (autopilot) w.autopilot = false
@@ -777,16 +850,30 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             }
             // Autosave after every Continue, whatever its length (unless switched off in Settings); nothing else
             // starts until it is written.
-            if (w.autosave != "off" || saveWhenIdle || saveRequested) {
-                saveWhenIdle = false; saveRequested = false
+            val shouldSave = w.autosave != "off" || saveWhenIdle || saveRequested
+            saveWhenIdle = false
+            saveRequested = false
+            if (!runFailed && shouldSave) {
                 sim = SimState("Saving…", done, days ?: 0, endDay ?: 0)
-                saveNow(w, into = runSlot)
+                if (!saveNow(w, into = runSlot)) runFailed = true
             }
             sim = null
             touch()
+            if (runFailed) return@launch
             if (autopilot && w.season != startSeason) toast = if (cancel.get()) "Stopped in season ${w.season}" else "Simulated to ${Dates.format(w.day)}"
+            if (reason != null) toast = reason
+            else if (stops != null && done == days) toast = "One year passed without a selected event"
             after(done, forUser)
         }
+    }
+
+    internal fun simUntil(events: Set<StopEvent>) {
+        val w = world ?: return
+        if (events.isEmpty() || sim != null || busy != null || live != null) return
+        val stops = SimStops(w,events)
+        val due = stops.reason()
+        if (due != null) { toast = due; return }
+        runSim("Waiting for selected events", 366, stops = stops)
     }
 
     fun advance(span: Span) {
@@ -871,7 +958,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
      */
     fun startLive(fixtureId: Int, spectate: Boolean = false) {
         val w = world ?: return
-        if (busy != null) return
+        if (busy != null || needsReload()) return
         if (sim != null) { toast = "Stop the simulation first"; return }
         val pending = w.live
         if (pending != null && pending.fixtureId != fixtureId && !w.fixtures[pending.fixtureId].done) {

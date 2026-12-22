@@ -41,6 +41,7 @@ object Ambitions {
     )
     val STRATEGIES = listOf("win-now", "contender", "development", "moneyball", "brand", "patient")
     val STRATEGY_LABEL = mapOf(
+        "domestic" to "Domestic talent",
         "win-now" to "Win now (spends big on proven players, quick to rebuild)", "contender" to "Contender (steady upgrades)",
         "development" to "Development (young players and the academy)", "moneyball" to "Moneyball (undervalued players, sells high)",
         "brand" to "Brand (star names and reputation)", "patient" to "Patient (keeps a core together)",
@@ -166,6 +167,7 @@ object Ambitions {
             p.nats().drop(1).any { n -> team.region == GameData.regionOf(n) || n in GameData.expand(team.region) } -> 75.0
             else -> 20.0
         }
+        Preferences.adjust(w, p, team, a, parts)
         var total = 0.0
         for (i in parts.indices) total += a[i] * parts[i] / 100
         return Fit(total, parts)
@@ -223,6 +225,7 @@ object Ambitions {
     fun benchRefusal(w: World, p: Player, team: Team): String? {
         if (p.teamId == team.id || Market.wouldStart(w, team, p)) return null
         val age = Dates.ageAt(p.birth, w.day)
+        if (CareerChoices.openToRotation(w,p)) return null
         val wantsToPlay = weight(w, p, "playtime") + weight(w, p, "ownrole") * 0.5
         if (age <= 20 && (team.parentId >= 0 || tierOf(w, team) >= 2 || weight(w, p, "growth") >= 20)) return null
         if (p.ca < 56 && wantsToPlay < 25) return null

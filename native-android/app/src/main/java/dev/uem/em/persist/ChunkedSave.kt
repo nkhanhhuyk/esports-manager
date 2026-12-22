@@ -88,7 +88,7 @@ object ChunkedSave {
         }
     }
 
-    private fun splittable(v: Any?) = (v is java.util.ArrayList<*> && v.size >= MIN_SPLIT) || ((v is java.util.HashMap<*, *>) && v.size >= MIN_SPLIT)
+    private fun splittable(v: Any?) = (v is dev.uem.em.model.TransferLog && v.size >= MIN_SPLIT) || (v is java.util.ArrayList<*> && v.size >= MIN_SPLIT) || ((v is java.util.HashMap<*, *>) && v.size >= MIN_SPLIT)
 
     /** The world's large collections (live objects), for writing and for the size report. */
     fun parts(w: World): Pair<ByteArray, List<Part>> {
@@ -99,7 +99,7 @@ object ChunkedSave {
 
     /** Every top-level collection of a (decoded) world, empty or not, by element index (the live objects to fill). */
     private fun allCollections(w: World): Map<Int, Part> {
-        val s = Splitter(skipNulls = true) { _, v -> v is java.util.ArrayList<*> || v is java.util.HashMap<*, *> }
+        val s = Splitter(skipNulls = true) { _, v -> v is dev.uem.em.model.TransferLog || v is java.util.ArrayList<*> || v is java.util.HashMap<*, *> }
         protoAll.encodeToByteArray(s.strategy(), w)
         return s.parts.associateBy { it.index }
     }
@@ -119,6 +119,8 @@ object ChunkedSave {
         }
         val per = (CHUNK_BYTES.toLong() * sample / maxOf(1, sampleBytes)).toInt().coerceIn(16, 50_000)
         return when (v) {
+            // Immutable transfer rows are read by the encoder on demand, like other list slices.
+            is dev.uem.em.model.TransferLog -> (0 until n step per).map { v.subList(it,minOf(n,it+per)) }
             is List<*> -> (0 until n step per).map { ArrayList(v.subList(it, minOf(n, it + per))) }
             is Map<*, *> -> v.entries.chunked(per).map { ch -> LinkedHashMap<Any?, Any?>().also { m -> for (e in ch) m[e.key] = e.value } }
             else -> emptyList()
@@ -194,7 +196,8 @@ object ChunkedSave {
     /** Whether a stream starts with the format-2 header (it is left positioned after the header if so). */
     fun isFormat2(head: ByteArray) = head.size >= MAGIC.size && MAGIC.indices.all { head[it] == MAGIC[it] }
 
-    fun read(input: InputStream): Pair<World, List<MatchRecord>> {
+    fun read(input: InputStream, scratch: java.io.File? = null): Pair<World, List<MatchRecord>> {
+        val history = scratch?.let { dev.uem.em.model.HistoryBatch(it) }
         val t0 = System.nanoTime()
         val dis = DataInputStream(input)
         val head = ByteArray(MAGIC.size); dis.readFully(head)
@@ -216,6 +219,10 @@ object ChunkedSave {
                     RECORDS -> @Suppress("UNCHECKED_CAST") records.addAll(v as List<MatchRecord>)
                     else -> {
                         val t = targets[b.section] ?: throw java.io.IOException("save block for an unknown collection ${b.section}")
+                        // Release frozen tables as chunks arrive, before the entire save is resident.
+                        if (history != null && t.name == "comps" && v is List<*>) {
+                            for (c in v) history.competition(c as dev.uem.em.model.Competition)
+                        }
                         @Suppress("UNCHECKED_CAST")
                         when (val live = t.value) {
                             is MutableList<*> -> (live as MutableList<Any?>).addAll(v as List<Any?>)
@@ -244,6 +251,7 @@ object ChunkedSave {
                 while (pending.size >= window) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
             }
             while (pending.isNotEmpty()) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
+            history?.flush()
             world?.let { interner.players(it) }
             lastTimings = "read + decode ${(System.nanoTime() - t0) / 1_000_000} ms"
             return (world ?: throw java.io.IOException("save without a world")) to records

@@ -103,6 +103,12 @@ object Economy {
         return loanSums
     }
 
+    /** Sponsor expiry used by both Finances and the read-only transfer scenarios. */
+    fun forecastNet(w: World, org: Org, net: Double, months: Int): Double {
+        val season = w.season + (Dates.month(w.day) - 1 + months) / 12
+        return net - org.sponsors.filter { it.untilSeason < season }.sumOf { it.perMonth }
+    }
+
     fun monthly(w: World, org: Org): Breakdown {
         val econ = GameData.economy(org.region)
         var media = 0.0
@@ -113,14 +119,15 @@ object Economy {
             val team = w.teams[tid]
             if (!team.active) continue
             val v = divisionValue(w, team)
-            media += v * 0.75 * (0.5 + org.rep / 100) / 12
+            media += v * 0.75 * (0.5 + org.rep / 100) / 12 * Audience.team(w,team)
             for (pid in team.roster) salaries += w.players[pid].salary / 12 * (if (w.players[pid].loanFrom >= 0) 0.5 else 1.0)
             salaries += loanWages(w)[tid]?.let { it / 12 * 0.5 } ?: 0.0
             for (sid in team.staffIds) staff += w.staff[sid].salary / 12
             ops += v * 0.06 / 12 + 1500 * (0.4 + GameData.economy(team.region))
         }
         val sponsor = org.sponsors.filter { it.untilSeason >= w.season }.sumOf { it.perMonth }
-        val merch = Supporters.merchandise(org, econ) * Commerce.merchFactor(org)
+        val merch = Supporters.merchandise(org, econ) * Commerce.merchFactor(org) *
+            (if (Brands.blocked(w,org,"Apparel")) 1.08 else 1.0)
         val streaming = Commerce.streaming(w, org)
         val facilities = org.facilities.sumOf { Math.pow(it.toDouble(), 1.5) * 350 } * (0.4 + econ)
         val rev = linkedMapOf("Sponsorship" to sponsor, "Media" to media, "Merchandise" to merch, "Streaming" to streaming)
@@ -140,6 +147,7 @@ object Economy {
         if (w.lastMonth == mk) return
         w.lastMonth = mk
         val rng = Rng.derive(w.seed, "finance", mk)
+        Commerce.expire(w)
         Business.monthTick(w, Rng.derive(w.seed, "business", mk))
         for (org in w.orgs) {
             if (org.teams.none { w.teams[it].active && w.teams[it].nationalOf.isEmpty() }) continue
@@ -153,8 +161,8 @@ object Economy {
                 org.months.add(MonthFin(mk, b.income, b.costs, org.balance, b.revenue + b.expenses.mapValues { -it.value }))
                 if (org.months.size > 36) org.months.removeAt(0)
             } else org.balance += b.income - b.costs
-            // AI owners keep clubs afloat (stage 2: no AI bankruptcy).
-            if (!user && org.balance < 0) org.balance += -org.balance + 200_000 * GameData.economy(org.region)
+            ClubProjects.distribute(w,org,b.income-b.costs)
+            Divisions.month(w,org,b.costs)
             // AI owners take money out of a club sitting on far more than it needs (two years of costs and a margin):
             // a small share of the surplus each month, so a successful organisation no longer piles up cash forever.
             if (!user) {
@@ -168,7 +176,7 @@ object Economy {
         org.sponsors.removeAll { it.untilSeason < w.season }
         // Your organisation negotiates its own deals (unless commercial work is delegated).
         if (org.id == w.userOrg && !Roles.delegated(w, "sponsors")) { Commerce.offers(w, org, rng); return }
-        val target = if (org.rep >= 70) 4 else if (org.rep >= 45) 3 else 2
+        val target = (if (org.rep >= 70) 4 else if (org.rep >= 45) 3 else 2) - (if (org.distress>=2) 1 else 0)
         val value = org.teams.sumOf { divisionValue(w, w.teams[it]) } * 0.065 * (0.5 + org.rep / 100)
         while (org.sponsors.size < target) {
             val per = (value / target * rng.float(0.8, 1.2) / 100).roundToInt() * 100.0

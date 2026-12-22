@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import dev.uem.em.TestData
@@ -32,7 +33,7 @@ import java.io.File
 
 /**
  * The GOAT rankings' Filter on a phone-width screen: open it, pick a league and a competition from the dropdowns
- * (the long lists as plain dropdowns here), and the table becomes "Best LCK players at Worlds"; the coaches' tab keeps the filter.
+ *, and the table becomes "Best LCK players at Worlds"; the coaches' tab keeps the filter.
  * Screenshots: build/screens/goat-filter.png, build/screens/goat-filter-coaches.png.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -57,13 +58,21 @@ class LegacyFilterShotTest {
         rule.waitForIdle()
     }
 
-    @org.junit.After fun restore() { searchListsInDialogs = true }
+
+    @Test fun searchableListSettlesAndAcceptsInput() {
+        var picked = -1
+        rule.setContent { SearchSelect("Choice", List(100) { "Entry $it" }, 0) { picked = it } }
+        rule.onNodeWithText("Choice  ").performClick()
+        rule.waitForIdle()
+        rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("87")
+        rule.waitForIdle()
+        rule.onNodeWithText("Entry 87").performClick()
+        rule.runOnIdle { org.junit.Assert.assertEquals(87, picked) }
+    }
 
     @OptIn(ExperimentalTestApi::class)
     @Test fun goatFilter() {
         TestData.init(); Pics.init(TestData.source); Pics.online = false
-        // The long lists open as dropdowns here (a text field in a dialog never lets Robolectric's Compose go idle).
-        searchListsInDialogs = false
         val w = WorldGen.create(TestData.source, "goatfilter", "G", Dates.day(2026, 11, 21), titles = listOf("lol"))
         // The choices as the screen lists them (for the game tab it opens on: the user's club's game, or all games).
         val tab = w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId

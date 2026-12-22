@@ -269,10 +269,11 @@ object Season {
                     val rounds = (if (size % 2 == 0) size - 1 else size) * (if (dbl) 2 else 1)
                     val perWeek = maxOf(sp.dows.size, kotlin.math.ceil(rounds / sp.weeks.toDouble()).toInt()).coerceAtMost(7)
                     val dows = if (perWeek <= sp.dows.size) sp.dows else (sp.dows + EXTRA_DAYS.filter { it !in sp.dows }).take(perWeek)
-                    val days = matchDays(D(sp.m, sp.d), rounds, dows)
+                    val opening = D(sp.m,sp.d) - RegionalCalendar.offset(titleId,l.region)
+                    val days = matchDays(opening, rounds, dows)
                     val poType = if (lf.po == "double") StageType.DOUBLE_ELIM else StageType.SINGLE_ELIM
                     val take = minOf(lf.teams, size)
-                    val regAdv = Stage("Regular Season", if (dbl) StageType.DRR else StageType.RR, D(sp.m, sp.d), t.formats.first.n, dows, advance = take)
+                    val regAdv = Stage("Regular Season", if (dbl) StageType.DRR else StageType.RR, opening, t.formats.first.n, dows, advance = take)
                     val po = stage("Playoffs", poType, days.last() + 4, lf.bo, daysBetween = if (poType == StageType.DOUBLE_ELIM || lf.po == "gauntlet") 2 else 3)
                     if (lf.po == "gauntlet") po.variant = "gauntlet"
                     list.add(mk(w, t, season, "${l.name} $season Split ${sp.n}", "${l.short} S${sp.n}", if (l.tier == 1) CompTier.LEAGUE else CompTier.CHALLENGER, l,
@@ -553,7 +554,7 @@ object Season {
         val n = if (tf?.rfPick == "all") minOf(10, left) else minOf(tf?.rfTeams?.takeIf { it > 0 } ?: 6, left)
         if (n < 3) return null
         val first = w.comps.filter { it.season == season && (it.id == worlds.id || it.defKey == worlds.defKey + ":playin") }.minOf { it.startDay }
-        val start = first - 12
+        val start = first - 12 - RegionalCalendar.offset(t.id,l.region)
         val all = listOf(0, 1, 2, 3, 4, 5, 6)
         val fmt = tf?.rfFormat.orEmpty()
         val stages = if (fmt == "single" || fmt == "gauntlet") listOf(stage(if (fmt == "gauntlet") "Gauntlet" else "Knockout Stage", StageType.SINGLE_ELIM, start, t.formats.second.n, all, daysBetween = 1).also { it.variant = if (fmt == "gauntlet") "gauntlet" else "" })
@@ -696,7 +697,7 @@ object Season {
         val add = ArrayList<String>()
         tier1.forEachIndexed { i, l ->
             val q = mk(w, t, season, "${main.name} — ${l.short} Open Qualifier", "${main.short} ${l.short} OQ", CompTier.CHALLENGER, null,
-                listOf("open:${t.id}:L${l.id}:16:${main.id}:all"), listOf(stage("Open Qualifier", StageType.SINGLE_ELIM, main.startDay - 16, t.formats.second.n, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)),
+                listOf("open:${t.id}:L${l.id}:16:${main.id}:all"), listOf(stage("Open Qualifier", StageType.SINGLE_ELIM, main.startDay - 16 - RegionalCalendar.offset(t.id,l.region), t.formats.second.n, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)),
                 t.prizeScale * 30_000, 18, emptyList(), key = "${t.id}:${main.defKey.substringAfter(':')}:oq:L${l.id}")
             q.realName = true
             add.add("qual:${q.id}:${if (i == 0) 2 else 1}")
@@ -727,7 +728,7 @@ object Season {
     /** A region's closed qualifier for The International: the region's teams that were not invited. */
     private fun regionalQualifier(w: World, t: TitleDef, season: Int, main: Competition, l: League): Competition {
         val q = mk(w, t, season, "${main.name} — ${l.short} Regional Qualifier", "${main.short} ${l.short} RQ", CompTier.CHALLENGER, null,
-            listOf("open:${t.id}:L${l.id}:12:${main.id}:all"), listOf(stage("Regional Qualifier", StageType.SINGLE_ELIM, main.startDay - 16, t.formats.second.n, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)),
+            listOf("open:${t.id}:L${l.id}:12:${main.id}:all"), listOf(stage("Regional Qualifier", StageType.SINGLE_ELIM, main.startDay - 16 - RegionalCalendar.offset(t.id,l.region), t.formats.second.n, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)),
             t.prizeScale * 40_000, 25, emptyList(), key = "${t.id}:worlds:rq:L${l.id}")
         q.realName = true
         return q
@@ -1503,6 +1504,8 @@ object Progress {
             c.status = 1
             dev.uem.em.mgmt.Supporters.register(w, c)
             c.current = 0
+            Hosts.arrive(w,c)
+            dev.uem.em.mgmt.Expectations.preview(w,c)
             Stages.start(w, c, 0, teams)
             settle(w, c, 0)
         }
@@ -1603,8 +1606,10 @@ object Progress {
         for (t in c.teamIds) if (t !in order) order.add(t)
         c.placements = order
         c.status = 2
+        dev.uem.em.mgmt.Expectations.review(w,c)
         order.firstOrNull()?.let { champ ->
             w.teams[champ].trophies.add(Trophy(c.season, c.id, c.name))
+            dev.uem.em.mgmt.Milestones.crowned(w, c, champ)
             // Performance bonuses in the champions' contracts (qualifiers and other challenger events do not count).
             if (c.tier != CompTier.CHALLENGER) dev.uem.em.mgmt.Clauses.onTrophy(w, w.teams[champ], c.name)
             if (c.tier != CompTier.CHALLENGER) w.news.add(dev.uem.em.model.News(w.day, "${w.teams[champ].name} win ${c.name}", "${w.teams[champ].name} are champions of ${c.name}.", listOf(champ)))
@@ -1616,6 +1621,7 @@ object Progress {
         dev.uem.em.mgmt.Career.onCompetitionFinished(w, c)
         dev.uem.em.mgmt.Extras.onCompetitionFinished(w, c)
         dev.uem.em.mgmt.Supporters.onCompetitionFinished(w, c)
+        dev.uem.em.mgmt.ChampionshipSkins.launch(w, c)
         Season.afterFinish(w, c)
         // The event's player stats are final: packed into arrays (a long career keeps thousands of them in memory).
         c.packStats()

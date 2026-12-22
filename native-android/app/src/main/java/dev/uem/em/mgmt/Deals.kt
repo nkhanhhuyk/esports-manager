@@ -24,9 +24,11 @@ object Deals {
     // ------------------------------------------------------------------ loans
 
     /** Loan a young bench player to a club in a lower league (or without a league place) until season end. */
-    fun loanOut(w: World, playerId: Int): Market.Reply {
+    fun loanOut(w: World, playerId: Int, withOption: Boolean = false): Market.Reply {
+        if (Market.frozen(w)) return Market.Reply(false, Market.FROZEN_TEXT)
         val p = w.players[playerId]
         val from = w.teams.getOrNull(p.teamId) ?: return Market.Reply(false, "Not on a team.")
+        if (p.loanFrom>=0 || p.retired) return Market.Reply(false,"Not available for loan.")
         if (dev.uem.em.core.Dates.ageAt(p.birth, w.day) > 22) return Market.Reply(false, "Only players aged 22 or younger can be loaned out.")
         if (p.id in from.lineup && !from.manualLineup && from.lineup.count { it >= 0 } <= Catalogue.get(from.titleId).teamSize) return Market.Reply(false, "${p.handle} is a starter.")
         val league = w.leagues.getOrNull(from.leagueId)
@@ -34,6 +36,7 @@ object Deals {
             .minByOrNull { abs(it.elo - from.elo + 150) } ?: return Market.Reply(false, "No club can take the player on loan.")
         from.roster.remove(p.id)
         from.lineup.replaceAll { if (it == p.id) -1 else it }
+        p.loanPrice = if (withOption) Economy.marketValue(w,p)*1.1 else 0.0
         p.loanFrom = from.id
         p.loanUntil = w.season
         w.loansOut = null
@@ -59,6 +62,9 @@ object Deals {
             if (w.isUserTeam(home.id)) w.inbox.add(Message(w.day, "Loans", "${p.handle} returns from loan", "${p.handle} is back (CA %.0f, potential %.0f).".format(p.ca, p.pa)))
             p.loanFrom = -1
             w.loansOut = null
+            val price=p.loanPrice
+            p.loanPrice=0.0
+            if(price>0) TransferTerms.exercise(w,p,loanTeam,price)
         }
     }
 
@@ -68,10 +74,12 @@ object Deals {
     fun trade(w: World, myPlayer: Int, theirPlayer: Int, cash: Double): Market.Reply {
         val mine = w.players[myPlayer]
         val theirs = w.players[theirPlayer]
+        if (mine.loanFrom >= 0 || theirs.loanFrom >= 0 || mine.retired || theirs.retired ||
+            mine.teamId == theirs.teamId || !cash.isFinite()) return Market.Reply(false, "Players unavailable for trade.")
         val myTeam = w.teams.getOrNull(mine.teamId) ?: return Market.Reply(false, "Not on your team.")
         val other = w.teams.getOrNull(theirs.teamId) ?: return Market.Reply(false, "${theirs.handle} is a free agent.")
         if (Market.frozen(w)) return Market.Reply(false, Market.FROZEN_TEXT)
-        if (!Market.inWindow(w)) return Market.Reply(false, "Trades are only possible while a transfer window is open.")
+        if (!Market.inWindow(w,myTeam) || !Market.inWindow(w,other)) return Market.Reply(false, "Trades are only possible while a transfer window is open.")
         if (mine.titleId != theirs.titleId) return Market.Reply(false, "Both players must play the same game.")
         if (cash > 0 && w.orgs[myTeam.orgId].balance < cash) return Market.Reply(false, "Not enough money.")
         val give = Economy.marketValue(w, mine) + cash
@@ -86,7 +94,8 @@ object Deals {
         // Import limits (whole rosters): counted after the swap on both sides.
         Imports.blocks(w, myTeam, theirs, leaving = listOf(mine.id))?.let { return Market.Reply(false, it) }
         Imports.blocks(w, other, mine, leaving = listOf(theirs.id))?.let { return Market.Reply(false, "${other.name} decline: $it") }
-        // Swap.
+        // Swap. No resale fee applies to a player swap.
+        mine.saleRights=null; theirs.saleRights=null
         myTeam.roster.remove(mine.id); other.roster.remove(theirs.id)
         myTeam.lineup.replaceAll { if (it == mine.id) -1 else it }; other.lineup.replaceAll { if (it == theirs.id) -1 else it }
         mine.teamId = other.id; theirs.teamId = myTeam.id
@@ -109,6 +118,9 @@ object Deals {
     fun preContract(w: World, playerId: Int, teamId: Int, salary: Double): Market.Reply {
         val p = w.players[playerId]
         val team = w.teams[teamId]
+        if (p.titleId != team.titleId || !team.active || p.retired || p.loanFrom >= 0 || p.teamId == team.id ||
+            p.preContractTeam >= 0 || !salary.isFinite() || salary <= 0)
+            return Market.Reply(false, "This pre-contract is unavailable.")
         if (p.teamId < 0) return Market.Reply(false, "${p.handle} is a free agent: offer a contract instead.")
         if (p.contractEnd != w.season || Dates.month(w.day) < 9) return Market.Reply(false, "Pre-contracts are possible from September with players whose contract ends this season.")
         val ask = Market.asking(w, team, p) * 1.05
@@ -124,10 +136,17 @@ object Deals {
         for (p in w.players) {
             if (p.preContractTeam < 0) continue
             val team = w.teams[p.preContractTeam]
-            val why = Imports.blocks(w, team, p)
+            // Rollover has advanced the season and returned loans. Respect contracts signed since September.
+            val why = when {
+                p.retired || p.loanFrom >= 0 || !team.active || p.titleId != team.titleId -> "Player or team unavailable."
+                p.teamId >= 0 && p.contractEnd >= w.season -> "They are still under contract."
+                p.teamId == team.id || p.id in team.roster -> "They have already joined."
+                else -> SalaryCap.blocks(w, team, p.preContractSalary) ?: Imports.blocks(w, team, p)
+            }
             if (why != null) {
                 if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, "Player affairs", "Pre-contract void: ${p.handle}", "${p.handle} cannot join: $why"))
                 p.preContractTeam = -1
+                p.preContractSalary = 0.0
                 continue
             }
             w.teams.getOrNull(p.teamId)?.let { it.roster.remove(p.id); it.lineup.replaceAll { x -> if (x == p.id) -1 else x } }
@@ -135,6 +154,7 @@ object Deals {
             dev.uem.em.mgmt.Imports.onJoin(w, p, team)
             team.roster.add(p.id)
             p.salary = p.preContractSalary
+            p.preContractSalary = 0.0
             p.contractEnd = w.season + 1
             Holds.onJoin(w, p, team)
             Contracts.record(w, p, "pre-contract")
@@ -153,12 +173,24 @@ object Deals {
     private fun key(a: Int, b: Int) = if (a < b) "$a|$b" else "$b|$a"
     fun rivalry(w: World, a: Int, b: Int) = w.rivalries[key(a, b)] ?: 0.0
 
+    fun playerMove(w:World,seller:dev.uem.em.model.Team,buyer:dev.uem.em.model.Team,clause:Boolean,starter:Boolean) {
+        if (seller.orgId==buyer.orgId || !starter && !clause) return
+        val k=key(seller.id,buyer.id)
+        val heat=w.rivalries[k] ?: 0.0
+        if (clause || heat>0 || seller.region==buyer.region)
+            w.rivalries[k]=(heat + if (clause) 14 else 6).coerceAtMost(100.0)
+    }
+
     /** After a series: rivalries grow with close and important meetings; fans follow results. */
     fun afterSeries(w: World, f: Fixture) {
         val close = abs(f.scoreA - f.scoreB) <= 1 && f.bestOf > 1
         val playoff = f.nodeId.isNotEmpty()
         val k = key(f.a, f.b)
-        w.rivalries[k] = clamp((w.rivalries[k] ?: 0.0) + 2 + (if (close) 3 else 0) + (if (playoff) 5 else 0), 0.0, 100.0)
+        val final = playoff && w.comps.getOrNull(f.compId)?.stages?.getOrNull(f.stageIdx)?.bracket?.any { it.fixtureId==f.id && it.isFinal }==true
+        val added = 2 + (if (close) 3 else 0) + (if (playoff) 5 else 0) +
+            (if (final) 8 else 0) + (if (f.winnerOdds in 1..300) 6 else 0) +
+            (if (w.teams[f.a].region==w.teams[f.b].region) 1 else 0)
+        w.rivalries[k] = clamp((w.rivalries[k] ?: 0.0) + added,0.0,100.0)
         val winOrg = w.orgs[w.teams[f.winner].orgId]
         val loseOrg = w.orgs[w.teams[if (f.winner == f.a) f.b else f.a].orgId]
         val heat = 1 + (w.rivalries[k] ?: 0.0) / 50

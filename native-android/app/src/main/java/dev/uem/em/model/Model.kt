@@ -28,7 +28,7 @@ class World(
     val staff: MutableList<Staff> = ArrayList(),
     val inbox: MutableList<Message> = ArrayList(),
     val offers: MutableList<Offer> = ArrayList(),
-    val transfers: MutableList<Transfer> = ArrayList(),
+    @Serializable(with = TransferLogSerializer::class) val transfers: MutableList<Transfer> = TransferLog(),
     var board: Board? = null,
     val awards: MutableList<Award> = ArrayList(),
     val patches: MutableList<PatchRec> = ArrayList(),
@@ -182,6 +182,15 @@ class World(
     var bonusAwards: Int = -1,
     /** National squads named two or more years ago, packed per game and year (see SquadArchive; [squads] keeps the last two years). */
     var squadArchive: MutableList<SquadPack> = ArrayList(),
+    val tenures: MutableList<dev.uem.em.mgmt.Tenure> = ArrayList(),
+    val trials: MutableList<dev.uem.em.mgmt.TrialResult> = ArrayList(),
+    val missions: MutableList<dev.uem.em.mgmt.ScoutMission> = ArrayList(),
+    val youthCups: MutableList<dev.uem.em.mgmt.YouthCup> = ArrayList(),
+    val pipelines: MutableMap<String,Double> = HashMap(),
+    val managerStanding: MutableMap<String,Int> = HashMap(),
+    /** Optional per-career home shortcuts and hidden widget keys. */
+    var dashboard: List<String> = emptyList(),
+    val directoryWatches: MutableList<dev.uem.em.mgmt.DirectoryWatch> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -305,7 +314,7 @@ class Player(
      * and the nine attribute summaries (mechanics, combat, macro, game sense, mentality, teamplay, strategy, MOBA,
      * shooter), each rounded to a whole number.
      */
-    var yearly: ByteArray = ByteArray(0),
+    var yearly: ByteArray = EMPTY_BYTES,
     /** Third to fifth nationalities, comma-separated (gained by naturalisation or heritage; empty for most players). */
     var natMore: String = "",
     /** The last off-season swing to current ability (see [dev.uem.em.mgmt.Swings]) and the season it ended. */
@@ -314,7 +323,7 @@ class Player(
     /** "breakout", "slump", "surge" (a dramatic rise), "collapse" (a dramatic fall) or "" (an ordinary swing). */
     var swingKind: String = "",
     /** Each season's highest current ability on a club roster (see [dev.uem.em.mgmt.Peaks]): two bytes a season, season - 2000 and CA. */
-    var peaks: ByteArray = ByteArray(0),
+    var peaks: ByteArray = EMPTY_BYTES,
     /**
      * Seasons at clubs in each country, counted at the end of every season and never reset: leaving a country pauses its
      * count, which goes on when the player comes back ("KR:3,CN:2"; see [dev.uem.em.mgmt.Naturalise]). Five seasons in a
@@ -332,7 +341,15 @@ class Player(
     var buyout: Double = 0.0,
     /** Performance bonus of the contract: paid for every trophy the club wins with the player and every individual award (0: none). */
     var perfBonus: Double = 0.0,
+    var saleRights: dev.uem.em.mgmt.SaleRights? = null,
+    var loanPrice: Double = 0.0,
+    var path: dev.uem.em.mgmt.PlayerPath? = null,
+    var followers: Int = 0,
+    @ProtoPacked var riverDuels:IntArray=IntArray(0),
+    @ProtoPacked var utilityTotals:IntArray=IntArray(0),
 ) {
+    // Rebuilt from the save's own season lines on first use. Never shared across careers.
+    @kotlinx.serialization.Transient internal var milestoneTotals: IntArray? = null
     val retired get() = retiredSeason != 0
     /** Every nationality, up to five (the first is the main one). A player may play for any of these nations (no cap-tying). */
     fun nats(): List<String> = buildList { add(nat); if (nat2.isNotEmpty()) add(nat2); if (natMore.isNotEmpty()) natMore.split(',').forEach { if (it.isNotBlank()) add(it.trim()) } }.distinct().take(MAX_NATS)
@@ -344,7 +361,7 @@ class Player(
     }
     val mainRole get() = roles[0]
     /** Rating cache of this player object (not saved). Kept per object so two worlds in one process never share entries. */
-    @kotlinx.serialization.Transient @JvmField var ratingCache: java.util.concurrent.ConcurrentHashMap<Long, Any>? = null
+    @kotlinx.serialization.Transient @Volatile @JvmField var ratingCache: dev.uem.em.sim.Ratings.Base? = null
     /** Draft preference lists of this player object (not saved; see Draft.preferred). */
     @kotlinx.serialization.Transient @JvmField var prefCache: Any? = null
     fun name() = if (first.isBlank() && last.isBlank()) handle else "$first \"$handle\" $last".trim()
@@ -367,7 +384,7 @@ class SeasonLine(val season: Int, val titleId: String, val teamId: Int, var gp: 
 const val MAX_NATS = 5
 
 @Serializable
-class CareerEntry(val season: Int, val day: Int, val teamId: Int, val type: String)
+class CareerEntry(val season: Int, val day: Int, val teamId: Int, val type: String, var intakePotential:Int=0)
 
 @Serializable
 class Team(
@@ -438,6 +455,19 @@ class Team(
      * [dev.uem.em.mgmt.Naturalise.clubCountry]). Blank until first worked out, and for national teams.
      */
     var country: String = "",
+    var campHost: Int = -1,
+    var campUntil: Int = -1,
+    var captain: Int = -1,
+    var caller: Int = -1,
+    var playbooks: List<dev.uem.em.mgmt.Playbook> = emptyList(),
+    var practice: List<dev.uem.em.mgmt.SessionBooking> = emptyList(),
+    var surprisePick: String = "",
+    var surpriseStyle: String = "",
+    var matchups: List<dev.uem.em.mgmt.MatchupRead> = emptyList(),
+    var rotation: List<Int> = emptyList(),
+    var affiliate: Int = -1,
+    var partnerUntil: Int = 0,
+    var academyPlan: dev.uem.em.mgmt.AcademyPlan? = null,
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */
@@ -501,11 +531,25 @@ class Org(
     var fanEvents: MutableList<FanEvent> = ArrayList(),
     /** Money the owners took out of the organisation (AI organisations above their reserve; see Economy.OWNER_SHARE). */
     var withdrawn: Double = 0.0,
+    var ownerOrg: Int = -1,
+    var sharedOwnership: Boolean = false,
+    var backed: Boolean = false,
+    var distress: Int = 0,
+    var closedSeason: Int = 0,
+    var slotTarget: Int = -1,
+    var slotBid: Double = 0.0,
+    val honours: MutableList<dev.uem.em.mgmt.RetiredHandle> = ArrayList(),
+    var identitySeason: Int = 0,
+    var reaction: String = "",
+    var reactionPlayer: Int = -1,
+    var reactionDay: Int = 0,
+    val budgets: MutableList<dev.uem.em.mgmt.Budget> = ArrayList(),
+    val valuations: MutableList<dev.uem.em.mgmt.Valuation> = ArrayList(),
 )
 
 /** A content creator signed to an organisation: audience, monthly fee, until the end of a season. */
 @Serializable
-class CreatorDeal(val name: String, val platform: String, var followers: Double, val fee: Double, val untilSeason: Int, val titleId: String, val style: String, val signedDay: Int = 0)
+class CreatorDeal(val name: String, val platform: String, var followers: Double, val fee: Double, val untilSeason: Int, val titleId: String, val style: String, val signedDay: Int = 0, val playerId: Int = -1)
 
 /** A fan event an organisation held: what it cost and brought in. */
 @Serializable
@@ -687,6 +731,10 @@ class Competition(
      * deflated (empty: they are in those fields). About a tenth of their memory; read through [CompPacking].
      */
     var packed: ByteArray = ByteArray(0),
+    /** Append-only migration. Older events have no launch and receive no retroactive payment. */
+    var skinLine: ChampionshipLine? = null,
+    /** Opening attendance, zero for older editions or events without an arena. */
+    var attendance: Int = 0,
 ) {
     init { if (packed.isNotEmpty()) CompPacking.attach(this) }
 
@@ -776,31 +824,11 @@ class BracketNode(
 )
 
 @Serializable
-class Fixture(
-    val id: Int,
-    val compId: Int,
-    val stageIdx: Int,
-    val titleId: String,
-    var day: Int,
-    val a: Int,
-    val b: Int,
-    val bestOf: Int,
-    val round: Int = 0,
-    val group: Int = 0,
-    val nodeId: String = "",
-    var done: Boolean = false,
-    var winner: Int = -1,
-    var scoreA: Int = 0,
-    var scoreB: Int = 0,
-    var mvp: Int = -1,
-    /** Box-score page this fixture's record lives in (-1 = in memory / none). */
-    var page: Int = -1,
-) {
-    val teams get() = intArrayOf(a, b)
-}
-
-@Serializable
-class News(val day: Int, val title: String, val body: String, val teamIds: List<Int> = emptyList())
+class News(val day: Int, val title: String, val body: String, val teamIds: List<Int> = emptyList(),
+    // Append-only protobuf field. Decoding old live or archived stories migrates them to ordinary news.
+    val milestonePlayer: Int = -1,
+    // Older live and archived articles have no opening forecast.
+    val forecastComp: Int = -1)
 
 /** Box scores of one series. Not part of the world save: kept in weekly box-score pages. */
 @Serializable
@@ -833,6 +861,8 @@ class GameRecord(
     var subs: List<String> = emptyList(),
     /** MOBAs: the early-game numbers (see sim.Early): the firsts, and each line's gold, creep score and level at two marks. */
     @ProtoPacked val early: IntArray = IntArray(0),
+    @ProtoPacked val duels:IntArray=IntArray(0),
+    @ProtoPacked val grenade:IntArray=IntArray(0),
 )
 
 /**
@@ -927,6 +957,8 @@ class Staff(
     @ProtoPacked var ambitions: IntArray = IntArray(0),
     /** The real name is not in the data: made by the game (see mgmt.RealNames). */
     var nameGen: Boolean = false,
+    var mentorId: Int = -1,
+    var coachingSchool: Int = -1,
 ) {
     fun name() = handle.ifEmpty { "$first $last".trim() }
     fun fullName() = "$first $last".trim()
@@ -941,11 +973,12 @@ class StaffSpell(val teamId: Int, var role: String, val from: Int, var to: Int =
 class StaffBid(val id: Int, val staffId: Int, val fromTeam: Int, val toTeam: Int, val fee: Double, val role: String, val day: Int, var status: String = "pending", val salary: Double = 0.0, val years: Int = 2)
 
 @Serializable
-class Sponsor(val name: String, val perMonth: Double, val untilSeason: Int, val bonus: Double = 0.0, val industry: String = "")
+class Sponsor(val name: String, val perMonth: Double, val untilSeason: Int, val bonus: Double = 0.0, val industry: String = "", val exclusive: Boolean = false)
 
 /** A sponsorship offer to your organisation: accept, reject or negotiate (ask for more). */
 @Serializable
-class SponsorOffer(val id: Int, val orgId: Int, val name: String, var perMonth: Double, var seasons: Int, var bonus: Double, val expires: Int, var round: Int = 0, val industry: String = "", var note: String = "")
+class SponsorOffer(val id: Int, val orgId: Int, val name: String, var perMonth: Double, var seasons: Int, var bonus: Double, val expires: Int, var round: Int = 0, val industry: String = "", var note: String = "",
+    var rivalOrg: Int = -1, var rivalPrice: Double = 0.0)
 
 @Serializable
 class LedgerLine(val day: Int, val kind: String, val amount: Double, val note: String = "")
@@ -970,6 +1003,7 @@ class Offer(
     var years: Int,
     var status: String = "pending", // pending, accepted, rejected, withdrawn, done
     val expiresDay: Int = 0,
+    var packageId: Int = 0,
 )
 
 @Serializable
@@ -1114,7 +1148,10 @@ class DevPlan(val playerId: Int, var stage: String = "", var focus: String = "",
  */
 @Serializable
 class PrepPlan(val fixtureId: Int, val teamId: Int, var emphasis: String = "balanced", var style: String = "", var map: String = "", var by: String = "user",
-               var locked: Boolean = false, var lockedDay: Int = 0, var effect: Double = 1.0, var note: String = "")
+               var locked: Boolean = false, var lockedDay: Int = 0, var effect: Double = 1.0, var note: String = "",
+               var starters: List<Int> = emptyList(), var board: dev.uem.em.mgmt.DraftBoard? = null,
+               var change: dev.uem.em.mgmt.ChangeRule? = null,
+               var calls: Map<String,String> = emptyMap())
 
 /** A callout of a fictional shooter map: region (A..D, Mid, Attacker Side...), position 0..1000, kind (atk-spawn, def-spawn, site, area). */
 @Serializable

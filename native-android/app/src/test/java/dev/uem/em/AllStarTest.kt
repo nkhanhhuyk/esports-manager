@@ -17,6 +17,33 @@ import org.junit.Test
  * all-star plays.
  */
 class AllStarTest {
+    @Test fun selectOnlyEligiblePlayersForShowmatches() {
+        TestData.init()
+        val day = Dates.day(2027, 11, 17)
+        val w = dev.uem.em.model.World("eligibility", "Cup", day, 2027, listOf("cs2"))
+        val league = dev.uem.em.model.League(0, "cs2", "KR", 1, "League", "L", mutableListOf(0))
+        w.leagues.add(league)
+        w.orgs.add(dev.uem.em.model.Org(0, "Team", "T", "KR", "KR"))
+        val team = dev.uem.em.model.Team(0, 0, "cs2", "Team", "T", "KR", leagueId = 0)
+        w.teams.add(team)
+        val title = Catalogue.get("cs2")
+        fun candidate(role: String, age: Int, wait: Int, ability: Double) {
+            val id = w.players.size
+            w.players.add(dev.uem.em.model.Player(id, "A", "B", "P$id", Dates.day(2027 - age, 11, 17),
+                "KR", "cs2", listOf(role), DoubleArray(86) { ability }, DoubleArray(3) { ability },
+                teamId = 0, ca = ability, visaUntil = day + wait))
+            team.roster.add(id)
+        }
+        candidate("awper", title.minAge - 1, 0, 99.0)
+        candidate("awper", 22, 1, 98.0)
+        for (role in title.lineup) repeat(2) { candidate(role, title.minAge, 0, 65.0) }
+        val stars = AllStars.select(w, league, -1)
+        assertEquals((2..11).toSet(), stars.roster.toSet())
+        val rivalry = AllStars.rivalLeague(w, league, -1)
+        assertEquals(6, rivalry.roster.size)
+        assertTrue(rivalry.roster.none { it < 2 })
+    }
+
     @Test
     fun everyLeagueEveryAllStarPlays() {
         TestData.init(); BoxStore.clear()

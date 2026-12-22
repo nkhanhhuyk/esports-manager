@@ -133,9 +133,14 @@ object SoloQueue {
      */
     fun snapshot(w: World) {
         val week = weekOf(w, w.day)
+        val newWeek = w.soloWeeks.none { it.season == w.season && it.week == week }
         w.soloWeeks.removeAll { it.season == w.season && it.week == week }
         for (id in w.titles) {
             val all = ladder(w, id, null)
+            if (newWeek) {
+                Unsigned.weekly(w,all)
+                LadderScout.challenges(w,all)
+            }
             if (all.isEmpty()) continue
             val servers = all.associateWith { server(w, it) }
             val pick = LinkedHashSet(all.take(60))

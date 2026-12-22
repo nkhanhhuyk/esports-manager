@@ -52,9 +52,13 @@ fun SocialScreen(vm: GameVm, w: World) {
     var game by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var mine by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var tone by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
-    val feed = remember(w.day, vm.version, game, mine) { Social.feed(w, games[game], if (mine) mineTeams else emptySet()) }
+    val filter = if (mine) mineTeams else emptySet()
+    val selected = games[game]
+    val feed = report(vm, w, Triple(w.day, selected, filter)) { Social.feed(w, selected, filter) }
     val pf = Social.PLATFORMS[platform]
-    val shown = feed.filter { it.platform == pf && (tone == 0 || Social.toneLabel(it.tone) == Social.TONES[tone]) }
+    val tones = if (pf == Social.CHIRP || pf == Social.AGORA) Social.TONES else Social.TONES.filterNot { it == "Rumours" || it == "Deadline day" }
+    val selectedTone = tone.takeIf { it in tones.indices } ?: 0
+    val shown = feed.orEmpty().filter { it.platform == pf && (selectedTone == 0 || Social.toneLabel(it.tone) == tones[selectedTone]) }
     Workspace(vm, "Channels", "Posts", listOf(Screen.World, Screen.Comps), .4f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -69,10 +73,17 @@ fun SocialScreen(vm: GameVm, w: World) {
                 if (mineTeams.isNotEmpty()) Toggle("my & followed teams only", mine) { mine = it }
             }
         }
-        item { Tabs(Social.TONES, tone) { tone = it } }
+        item { Tabs(tones, selectedTone) { tone = it } }
         if (mineTeams.isNotEmpty() && (pf == Social.FANBASE)) item { FanMood(w, mineTeams) }
     }) {
-        if (shown.isEmpty()) item { Card { Muted("Quiet here. Play some matches (or pick another network or filter) and the fans will have plenty to say.") } }
+        if (feed == null) item { EmptyNote("Reading posts when simulation is idle…") }
+        else if (shown.isEmpty() && tones[selectedTone] == "Deadline day") item {
+            EmptyNote("Follow live bids on the last two days of a window and completed moves on 12 January and 20 June.")
+        }
+        else if (shown.isEmpty() && tones[selectedTone] == "Rumours") item {
+            EmptyNote(if (dev.uem.em.mgmt.Market.inWindow(w)) "No current rumours for these teams." else "Transfer talk returns when the market opens.")
+        }
+        else if (shown.isEmpty()) item { Card { Muted("Quiet here. Play some matches (or pick another network or filter) and the fans will have plenty to say.") } }
         items(shown, key = { it.key + it.platform }) { p ->
             when (p.platform) {
                 Social.AGORA -> AgoraPost(w, p)
@@ -138,6 +149,36 @@ private fun Comments(w: World, list: List<Social.Comment>, unit: String, depth: 
 private fun commentCount(list: List<Social.Comment>): Int = list.sumOf { 1 + commentCount(it.replies) }
 
 @Composable
+internal fun TransferRumour(w: World, p: Social.Post) {
+    Text("Transfer rumour", color = Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    PlayerLink(w, p.players.first(), color = Ui.accent)
+    TeamLink(w, p.teams.first(), label = "From · " + w.teams[p.teams.first()].name, color = Ui.accent)
+    TeamLink(w, p.teams.last(), label = "Linked with · " + w.teams[p.teams.last()].name, color = Ui.accent)
+    Instructions(p.text)
+}
+
+@Composable
+private fun StoryLinks(w: World, p: Social.Post) {
+    if (!p.key.startsWith("story-")) return
+    if (p.platform == Social.CHIRP) p.title?.let { Text(it,color=Ui.gold,fontSize=13.sp,fontWeight=FontWeight.Bold) }
+    if (p.forecastComp in w.comps.indices) {
+        ForecastTable(w,p.forecastComp,p.teams,p.title == dev.uem.em.mgmt.Expectations.REVIEW)
+        return
+    }
+    for (id in p.players) PlayerLink(w,id,color=Ui.accent)
+    for ((i,id) in p.teams.withIndex()) {
+        val name = w.teams[id].name
+        val label = when {
+            p.key.startsWith("story-reunion-") -> if (i == 0) "Current club · $name" else "Former club · $name"
+            p.key.startsWith("story-bid-") -> if (i == 0) "Seller · $name" else "Bidder · $name"
+            p.key.startsWith("story-deal-") -> if (i == 0) "Joined · $name" else "From · $name"
+            else -> name
+        }
+        TeamLink(w,id,label=label,color=Ui.accent)
+    }
+}
+
+@Composable
 private fun AgoraPost(w: World, p: Social.Post) {
     var open by androidx.compose.runtime.saveable.rememberSaveable(p.key) { androidx.compose.runtime.mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).background(Ui.card, RoundedCornerShape(10.dp)).clickable { open = !open }.padding(10.dp)) {
@@ -150,7 +191,8 @@ private fun AgoraPost(w: World, p: Social.Post) {
             Muted("${p.place} · ${p.author.handle}${badge(p.author)} · ${Social.ago(w, p.day)}", 10)
             p.title?.let { LinkedText(it, Ui.text, 14.sp, FontWeight.Bold) }
             Gap(2)
-            LinkedText(p.text, Ui.text, 12.sp)
+            StoryLinks(w,p)
+            if (p.tone == "rumour") TransferRumour(w,p) else LinkedText(p.text, Ui.text, 12.sp)
             if (p.ratings.isNotEmpty()) RatingsTable(w, p)
             if (p.poll.isNotEmpty()) Poll(p.poll)
             Gap(4)
@@ -207,7 +249,12 @@ private fun ChirpPost(w: World, p: Social.Post) {
                 Text(p.author.name + badge(p.author), color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 HGap(4); Muted("@${p.author.handle} · ${Social.ago(w, p.day)}", 10)
             }
-            LinkedText(p.text, Ui.text, 13.sp)
+            if (p.key.startsWith("milestone-")) {
+                PlayerLink(w, p.players.first(), color = Ui.accent, weight = FontWeight.Bold)
+                TeamLink(w, p.teams.first(), color = Ui.accent)
+            }
+            StoryLinks(w,p)
+            if (p.tone == "rumour") TransferRumour(w,p) else LinkedText(p.text, Ui.text, 13.sp)
             Gap(4)
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 Muted("💬 ${commentCount(p.comments)}", 11); Muted("🔁 ${Social.count(p.reposts)}", 11); Muted("♥ ${Social.count(p.score)}", 11)

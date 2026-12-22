@@ -1,172 +1,229 @@
 # Handover
 
-17 Dec 2026, evening · Claude Code → OpenAI Codex (the next agent the owner picks) · after UI4
+## 22 Dec 2026 · OpenAI Codex → Claude Code
 
-- **Repository** https://github.com/nkhanhhuyk/esports-manager · branch `claude/ultimate-esports-manager-et6ogw`.
-  App code at `5354b7c`. Codex's UI4 branch (`codex/ui4-studio` at `255a0c7`) was merged as `8475be3`. The docs
-  commit that adds this file is the branch tip. Clean tree, pushed.
-- **Builds**: four APKs from `5354b7c` (both editions, release and debug) were sent in the chat. See `docs/CHANGELOG.md`.
-  No GitHub release: this session type may not create one (`docs/BUILD_AND_TEST.md` → Releases has the manual steps).
-- **Tests**: full unit suite on `5354b7c` (original edition, link audit on): 168 classes, 295 tests, 28 skipped (opt-in probes), no failures (79 min). Arena's screen tests passed after a test fix (§2).
-- **Next task**: section 5 has the prompt for Codex: the five features the owner asked for, then the open issues.
+Updated at 10:59 UTC. Branch `codex/next-features` in https://github.com/nkhanhhuyk/esports-manager. Local and remote branches matched at 6d4e39d with a clean tree before this report. Latest Android code and tests 842ebb2. Use the latest pushed tip for the report. The source branch `claude/ultimate-esports-manager-et6ogw` was at 6316f76 and remained an ancestor. No open PR found. Unmerged. No APK generated or signed by Codex.
 
-## 1. Completed (17 Dec 2026, evening, Claude Code)
+**First task**. Fetch both branches, check new commits and PRs and review the entire difference from 6316f76. Merge the latest Codex branch into Claude’s branch normally. Preserve UI4, SR1, NS1, NP1, SI1 and RD1. Recheck both editions with JDK 21, SDK 36 and UEM_LINKS=1, one Gradle task at a time. Use the filters in the [session report](SESSIONS/2026-12-22-codex.md#verification-at-842ebb2) and full suites if feasible. Build and deliver Original and Arena using Claude’s existing signing key per AGENTS.md §8 and BUILD_AND_TEST.md. Check both application IDs and signing certificates. Keep both installations and the owner’s careers intact.
 
-* **FIN2: UI4 merged and built.** Codex's Arena rebuild was merged with a plain merge; its history was not rewritten.
-  There was one conflict, `ui/SearchUi.kt`. It was resolved by keeping Codex's layout with SR1's off-thread search
-  inside it. `ui/TeamScreen.kt` merged by itself: Codex's passport header and starting five, plus NS1's squads and
-  NP1's past rosters. The original edition is still built and kept.
-* **SR1**: the search no longer freezes or crashes.
-* **NS1**: national squad selections are kept for every season.
-* **NP1**: past rosters list everyone called up each year.
-* **SI1**: AI academies sign cover for long gaps, and no under-age player starts.
-* **RD1**: `RoleDeathsTest` pools three worlds.
+**Scope**. The [feature list](FEATURE_IDEAS.md), [21 Dec review](SESSIONS/2026-12-21-codex.md) and [22 Dec results](SESSIONS/2026-12-22-codex.md) cover the feature batch, career and replay fixes, market and academy changes and earlier memory work. The final two code commits are b94724d and 842ebb2. Earlier features on this branch add saved fields, so retain migration checks.
 
-Details, files and measurements are in `docs/TASK_BOARD.md` (the evening batch) and `docs/KNOWN_ISSUES.md` → Resolved.
+- `model/History.kt`, `Compact.kt`, `TransferLog.kt`, `Model.kt` and `Fixture.kt` move frozen statistics, prior transfer runs, old match details and solo history to read-only mappings. Current matches remain mutable. FixtureRow keeps the previous protobuf fields and defaults.
+- `persist/SaveStore.kt` and `ChunkedSave.kt` do the work on load and save. Temporary storage is private and unlinked on opening. Low storage leaves the arrays in memory. The existing save and weekly match pages remain portable. See ARCHITECTURE.md → Memory.
+- `game/Caches.kt` and `BoxStore.kt` can release decoded copies on pressure. Recent reports that have no disk copy are retained. No change to match logic, retention settings or the app heap limit.
 
-## 2. Verification and risks
+**Verification at 842ebb2**. Original and Arena each passed 102 targeted tests with no skips or failures, including 59 UI checks and all six HistoryPagingTest cases. Both audits found zero untappable names and zero squeezed labels. Original also passed SaveTest separately, including opening an archived match and continuing after reload. The 740-day simulation and reload passed on a 448 MiB heap. With and without paging the same 2030 test world wrote identical 66,662,060-byte files. No full suite at this tip, owner save, phone, emulator or signing checks.
 
-All on the build machine (JDK 21; screen tests with Robolectric); nothing ran on a phone.
+**Measurements**. Reloaded world heap on the same generated seven-title saves fell from 116 to 102 MiB in 2028 and 148 to 118 MiB in 2030. The two-year increase halved to 16 MiB. Mapped files used about 15 and 30 MiB. Live heap after the second season save fell from 232 to 202 MiB. The highest observed end-of-day samples were 422 and 424 MiB. The 740-day test took 698 s versus 594 s previously. The mapped full scan and save also took longer. See the session log for timings. Memory still grows. The project has no verified 1 MiB per season limit.
 
-| Round | Result |
-| --- | --- |
-| SR1, NS1, NP1: `ui.SearchTest`, `NationalHistoryTest`, `NationsTest`, `SaveFormatTest`, `ui.NationalPagesTest` | 9 of 9 passed (before the merge) |
-| SI1: `SubsTest`, `AcademyCoverTest` | `SubsTest` passed. `AcademyCoverTest` failed on its first run: it injured every player who plays bot, which also emptied jungle and support. Fixed in the test; it then passed |
-| Arena edition after the merge: `ui.*` and `FaceLooksTest`, `UEM_LINKS=1` | 55 tests, 54 passed. The failure was `ui.NationalPagesTest`: it clicked the Roster tab by its text, and in Arena the tab itself takes the click. It now clicks the tab's tag (`5354b7c`). It and `ui.SearchTest` then passed (3 of 3). Link audit: 0 names that cannot be tapped, 0 squeezed labels |
-| Full unit suite, original edition, after the merge (`5354b7c`, `UEM_LINKS=1`) | 168 classes, 295 tests, 28 skipped (opt-in probes), **0 failures** (79 min 34 s). Includes the screen tests (23 classes, 51 tests) with the link audit (0 names that cannot be tapped, 0 squeezed labels) and the pooled `RoleDeathsTest` (58 s; bot carry against mid: Dota 2 9.36 against 9.28 kills a game (1.01), Honor of Kings 3.30 against 3.01 (1.10), MLBB 4.00 against 3.67 (1.09), LoL 3.65 against 3.29 (1.11), Wild Rift 4.02 against 3.24 (1.24)). `FeaturesTest`'s timing check passed this time |
-| Four APKs from `5354b7c` | built in 8 min 35 s; all four signed with the usual key (certificate SHA-256 `8b4d41b1…abfb`, v2 signature verified); `dev.uem.em` and `dev.uem.em.arena`; releases not debuggable, debug builds debuggable; sent in the chat |
+**Remaining work in order**. After signing, use a copy of an existing career to test season close, save, reload, backup recovery, historical standings and an archived match. Compare an Arena Settings → Performance log with the owner’s 17 Dec Find N5 baseline. Profile bulk reads and writes, peak heap, temporary file space and old page lifetimes across more seasons. Keep every record and report errors. Avoid a larger heap. Recheck academy results and dynasties across more seeds. Leave the fictional game at design stage.
 
-Risks:
+**Academies and market**. The earlier work reviews prospects after growth and rotates intake within fictional top leagues. In six seasons of Wild Rift and Dota 2, ready player-days outside windows after the freeze fell from 553 to 336. Title concentration in fictional leagues stayed at 1/5. Keep dynasties open. Daily roster checks allocate less. Three focused AcademyReviewTest checks passed on that earlier revision.
 
-* UI4 was checked only by screen tests and screenshots. Folding, rotation, touch latency and photo loading have not been
-  tried on the Find N5. The owner will compare the two installs (Arena is `dev.uem.em.arena`, beside the original).
-* NS1 adds `World.squadArchive` to the save. Old saves load, but squads deleted before this change cannot come back.
-* SI1 changes what AI academies do: an academy short at a position for four weeks or more signs a young player. Over
-  a season they sign a few more prospects than before.
+**Direction from the owner**. Keep the [6v6 vision](LONG_TERM_VISION.md) strictly about esports. The owner is considering a separate install of the same management game for the fictional MOBA and shooter so their data and gameplay stay isolated. Both should support continuous live matches and shared player careers across those two esports. Keep all seven current games, Original and Arena, their rules and saves intact. Packaging remains undecided. No 6v6 code or new app was requested for this build.
 
-## 3. Pending tasks, in priority order
+## Previous review · 21 Dec 2026
 
-1. **The owner's verdict on UI4.** If the owner reports problems with either edition, fix them first. Keep both
-   editions, and keep every feature reachable in both.
-2. **The five features** (asked for by the owner on 17 Dec, in the prompt below): NF1 region standings page, NF2
-   opponent early-game scouting, NF3 player milestones, NF4 form chart, NF5 transfer-window planner.
-   `docs/TASK_BOARD.md` → "Next batch" has the details.
-3. **CX4: the open rows of `docs/KNOWN_ISSUES.md`**, in the order of section 5. Rows marked "by design" stay as they are.
+https://github.com/nkhanhhuyk/esports-manager · `codex/next-features` from `claude/ultimate-esports-manager-et6ogw` at 6316f76. Review started at 5eea7f9. Last code and tests 0dc9cf8. Previous pushed docs 708357b. Use the branch tip for the final notes. Clean before this documentation update. No open PR found. Unmerged, no APKs from Codex.
 
-The owner deferred press conferences and promises (`docs/ROADMAP.md` → Deferred). Do not build them.
+The [22 Dec follow-up](SESSIONS/2026-12-22-codex.md) includes 1,200 full Wild Rift games. All three samples met the farm goals. Keep the current tuning.
 
-## 4. Resume instructions
+## Review and fixes in both editions
 
-Read `AGENTS.md`, this file, `docs/TASK_BOARD.md`, `docs/KNOWN_ISSUES.md`, the two 17 Dec reports
-(`docs/SESSIONS/2026-12-17-claude-code.md`, `docs/SESSIONS/2026-12-17-codex.md`) and `docs/ARCHITECTURE.md` →
-"Original and Arena". Gradle needs `ANDROID_HOME=/opt/android-sdk` and JDK 21. Run one Gradle build at a time.
-`docs/BUILD_AND_TEST.md` covers the test tasks (`testDebugUnitTest` for the original edition,
-`testArenaDebugUnitTest` for Arena), the opt-in probes (`UEM_…` variables) and the link audit (`UEM_LINKS=1`).
+The [development reference list](FEATURE_IDEAS.md#development-references-from-the-owner--21-dec-2026) records the eight repositories the owner shared after the review. The follow-up is documentation only. See 4b5c91a for the review handoff and the branch tip for these references.
 
-## 5. Prompt for Codex (after UI4)
+- Storage. Career creation reports storage errors. Save As and import prepare metadata before publishing a new world. Imports validate the full archive inventory, sizes when present and checksums. An interrupted first save appears on the load screen and survives a failed retry.
+- Simulation. A partial day cannot overwrite the previous save, including on backgrounding. Reload after a failed day. Failed writes leave an error visible and allow a save retry. Loading waits for writes. Save As remembers the new slot.
+- Calendar and contracts. Ignore completed matches and watch each managed division's window. Loans respect the first-season freeze. Trades exclude loaned players. Bids respect the game and pre-contracts recheck availability, existing contracts and hard caps at rollover.
+- History. Moves stay with the original esport after a player changes games. Transfer reports scan packed IDs on a worker. Archived scores and replays load off the main thread, check the career folder and display a notice for an unreadable page.
+- Competitions. All-Star and Rivalry Cup selectors apply match eligibility before registration. The same CS2 season went from 2/4 to 4/4 sides fielding every fit selection.
 
-The owner gives this to Codex as it stands:
+Original full suite at 0dc9cf8 passed 371, skipped 28 and failed 0. Arena at 708357b (same game code) passed 112 targeted checks plus 2 AllStarTest cases with no skips or failures. Both link audits found zero untappable names and zero squeezed labels. See the [21 Dec session](SESSIONS/2026-12-21-codex.md) for intermediate failures and coverage. No schema changes in this review. The full Arena suite, phone, emulator, owner saves and long soaks remain unverified.
 
-```text
-Repository: https://github.com/nkhanhhuyk/esports-manager
-Start from the tip of claude/ultimate-esports-manager-et6ogw (code 5354b7c, with your UI4 merged as 8475be3) and work
-on a new branch, codex/next-features. Push early and often.
+**Next for Claude Code**. Fetch and check both tips. Merge the whole branch normally, rerun affected tests and use the existing signing environment for both editions per BUILD_AND_TEST.md and AGENTS.md §8. When possible, test a copy of a long career, Save As, background recovery, archived reports and 2D playback. Preserve all saves. Remaining issues are in §3 below.
 
-Read first: AGENTS.md (all of it), docs/HANDOVER.md, docs/TASK_BOARD.md, docs/KNOWN_ISSUES.md,
-docs/SESSIONS/2026-12-17-claude-code.md, docs/ARCHITECTURE.md ("Original and Arena") and docs/BUILD_AND_TEST.md.
+## 1. Changes in both editions
 
-Your UI4 rebuild is merged and both editions were built and sent to the owner. Claude Code's fixes since then:
-SR1 search freeze and crash; NS1 national squads kept for every season; NP1 past rosters list everyone called up;
-SI1 AI academies sign cover for long gaps, and no under-age starters; RD1 RoleDeathsTest pools three worlds.
-Keep them. If the owner reports problems with UI4 in either edition, fix those first.
+- **NF120 Player filters and alerts**. Save searches by name, game, position, contract status, age, nationality, ability and salary. Optional weekly inbox alerts show entrants. World.directoryWatches defaults empty. Directory shows up to 400 players and recent alerts link the first 20.
 
-Rules (from AGENTS.md and the owner):
-- Keep everything in the code and the gameplay; hide nothing. Every feature stays reachable in both editions
-  (original dev.uem.em and Arena dev.uem.em.arena). New screens work in both and use the shared screens with the
-  Arena layout rules.
-- Every player, team, organisation, competition and staff name is a link. Real players and coaches keep their real
-  photos; drawn faces (facesjs) only for generated people and people without a photo. Male-only players and staff.
-- Never delete or reset save data. Any change to the saved model needs a default value and a migration so old
-  saves load (docs/ARCHITECTURE.md → Saves). For memory or speed problems: "Do not simply delete historical data,
-  increase the heap limit, or suppress the error as a workaround."
-- Heavy work stays off the main thread: reading box-score pages, scanning the world.
-- No secrets in the repository. Do not build APKs for the owner: Claude Code builds and signs them.
-- Never claim a test passed unless you ran it; say "not run" otherwise. Nothing can be tested on a phone here.
-- Do not build press conferences or promises (deferred by the owner).
-- Use they/them for players and staff in texts.
+- **NF119 Universal comparison**. More → Compare shows two selections from the same category and links to the detailed player comparison. Runs off the UI thread.
 
-Task A: build these five features, in this order:
-1. NF1 Region standings page (More → World). For each region (top league) of each game, show its international
-   results, strength, prestige and the combined standing the format reviews use (comp/Formats.kt standing). Show its
-   current places at First Stand, MSI and Worlds, including the extra places for the First Stand and MSI winners'
-   regions. Show which regions are close to gaining or losing a place at the next format review. Region and league
-   names are links.
-2. NF2 Opponent early-game scouting in Prepare for Match (ui/PrepareUi.kt), for MOBAs. Show the opponent's first blood,
-   first tower and first objective rates, and their gold and creep-score difference at the two marks lane by lane.
-   Show which lanes they win, beside your own team's numbers. Use the early-game statistics already recorded
-   (sim/Early.kt, GameRecord.early, the running totals).
-3. NF3 Player milestones. Track career kills, games, wins, titles and seasons (a 1,000th kill, a 100th game, a first
-   title, five seasons at one club). Each milestone gets a news item and a social post, and the player page gets a
-   Milestones section. State how history from before the save is counted. Any new saved field needs a migration.
-4. NF4 Form chart on the player page: this season's rating game by game, with wins and losses marked and the season
-   average. Use this season's box scores (MatchRecord / GameRecord.lines[].rating, in the weekly box-score pages,
-   which the BoxRetention settings decide). Load them off the main thread. When no box scores are kept, say so.
-5. NF5 Transfer-window planner (docs/ROADMAP.md, your own idea). Compare keeping a starter, promoting an academy
-   player and signing a shortlisted player, side by side by position. Reuse the chemistry, import limit, salary cap,
-   contract end, release clause (mgmt/Clauses.kt) and cash forecast rules. Show which choices leave a position
-   uncovered or run out of money before next season. Previewing a plan never bids, advances time or changes a lineup.
+- **NF118 My dashboard**. Manager and spectator home pages support widgets and favourite shortcuts. World.dashboard defaults to an empty list for old careers. Original passed 129/129 at 6b1f899 with a clean link audit and 25/25 focused checks at ce65c2a.
 
-Task B: fix the open problems in docs/KNOWN_ISSUES.md, most important first. Measure each one before and after, and
-write the numbers in the row.
-1. Academy players better than every senior of their position build up between windows (low row; the owner's own
-   complaint). Keep the frozen first season (the owner's preference).
-2. Medium rows:
-   - MLBB's mage APC meta: only about a third of gold laners switch to a mage.
-   - A long career's memory grows every season (the owner's memory rule above).
-   - League dynasties in fictional leagues.
-   - Phone heat, lag and memory: ask the owner for a Settings → Performance log recording; do not guess.
-3. Low rows:
-   - LoL league games average 39 minutes on the full engine (pro about 32).
-   - What is left of the farm gap (Wild Rift's losers clear waves in their half; the quick model's farm is less
-     sharp).
-   - Winners still die a little more often than in pro games.
-   - Supports end mid-length games with few items.
-   - The unfiltered GOAT rankings count an international play-in win as a trophy.
-   - Season-close steps of up to 0.27 s on the main thread (keep the season's results identical).
-   - Help and settings texts that link ordinary words (original edition).
-   - FeaturesTest's wall-clock comparison (time only the matches phase, or CPU time; do not loosen the limit).
-   - Robolectric dialogs with a text field that never go idle.
-4. Leave the rows marked "by design": kit colours, GOAT filter limits, male-only news, quick vs full engine, signing key.
+- **NF117 Keep three previous saves and recover a separate copy**. Title screen → Backups lists earlier save times and the last integrity report. Existing CRC and world checks still apply. Automatic recovery tries older copies if needed. Manual recovery uses a fresh slot and the available weekly box-score pages, which still follow the career retention policy. Allow disk space for two more saves.
 
-For every change, run the tests that cover it on both editions:
-  testDebugUnitTest and testArenaDebugUnitTest with --tests 'dev.uem.em.ui.*' --tests dev.uem.em.FaceLooksTest
-  and UEM_LINKS=1 (0 names that cannot be tapped).
-For engine changes, also run the engine classes (RoleDeathsTest, KdaTest, BoxScoreTest, FightOutcomeTest,
-FarmDiagTest, KillSpreadTest, MobaBalanceTest, ItemsTest, EarlyStatsTest).
-Run the full suite before you hand back, if you can (about 80 minutes).
-Keep docs/TASK_BOARD.md, docs/KNOWN_ISSUES.md, docs/CHANGELOG.md ("Not yet in a build"), docs/HANDOVER.md and a
-session report (docs/SESSIONS/YYYY-MM-DD-codex.md) current.
+- **NF115–116 Watch record streaks and important fixtures and estimate run times**. Sim until can stop on a new club series win record from three wins, or before a bracket or international match. Fixed-duration runs estimate time remaining after three days in the app and notification. Event and endless runs have no predictable finish.
 
-When you finish or stop, push, then end with the build request of AGENTS.md §8:
-FOR CLAUDE CODE: build request
-Branch: codex/next-features   Commit: <hash>   Started from: <the claude/… commit>
-Changed: <one line per change>
-Tests run: <names and results; "not run" where not>
-```
+- **NF113–114 Pack transfer history and read selected seasons on demand**. The transfer log pools repeated move types and packs IDs, dates and fees into season runs. The Transfers page reads the chosen season off the UI thread. Existing news, squads, leagues, stats and box scores keep their own archives. Whole-career heap savings remain unmeasured.
 
-## Suggested next features
+- **NF109–112 Add CS2 veto, round calls and utility records**. Review starters’ map pools and set veto strategy, site plan, mid-round timing, AWP role and force-buy preference. Full CS2 games track blinds, flash assists and utility damage for the actual thrower.
 
-The owner's standing request (16 Dec 2026, `CLAUDE.md`): Claude Code ends every reply and every push with a short
-list of features to build next, and keeps this list current. They are suggestions, not approved work: build them
-only when the owner asks. On 17 Dec the owner gave the five suggestions of that day to Codex (NF1–NF5, above).
-These come after them, most useful first:
+- **NF105–108 Set Valorant map starters and coordinate rounds**. Set map-specific roles and agents, execute or split, stack a site or play for the retake, choose spending and ultimate use. Available substitutes must meet the existing bench and import rules. Assigned agent experience grows 50% faster.
 
-1. **Patch impact report**: after each patch, a card on the home screen (the club desk in Arena) showing which of
-   your players' best heroes or agents were buffed or nerfed and how the role metas moved, with the same for your
-   next opponent.
-2. **Fearless pool planner** in Prepare for Match: each player's hero pool depth for a Fearless series, the heroes
-   already used, and a warning before the late games of a Bo5.
-3. **Lane-partner statistics**: duos (bot lane, jungle and mid, and shooter pairs) with games together, win rate and
-   KDA together, on the team page's Statistics tab.
-4. **Championship skins**: world champions get a skin line named after their players. Fans buy it, which brings the
-   club income and fans, and it shows on the player and team pages.
+- **NF101–104 Add Dota captain drafts and economy calls**. Match calls can use captain leadership or prefer flex heroes. In full games choose shared wave priority by position, damage or counter builds, buyback reserves, Roshan emphasis, smoke approach and high ground risk. Smoke is a timed approach that breaks on contact.
+
+- **Link match sides, gold comparisons and neutral objectives**. Team names on match cards now lead to the actual team. An objective opens the library for the correct game, including spawn timing for objectives without variants. The previous Arena run passed 117 of 118 checks, with eight findings in LinkAuditTest. The earlier Original compile overlapped edits and failed.
+
+- **NF97–100 Plan mobile rotations and reward restricted hero picks**. HoK learns heroes 50% faster after the opener in restricted series. HoK and Wild Rift can coordinate mid and support roams with lane and objective pressure. Wild Rift early or scaling focus guides the draft.
+
+- **NF94–96 Prepare MLBB compositions and track contested Retributions**. AI coaches share two-season regional first clears. Match calls can favour jungle income, a support mid or a mage gold laner. Full games record actual Turtle and Lord challengers, defenders in range, wins and steals.
+
+- **NF91–93 Set League signature picks, first clears and side lanes**. Prepare for Match → Match calls. Highest mastery from 85 is a signature. Auto drafts can prioritise it within legal candidates. First clear, gank priority, side assignments and objective appetite affect full simulations. Quick matches have no pathing.
+
+- **NF89–90 Recognise manager specialties and rank recorded tenures**. Career Centre compares managers by dated spells. Club wins and academy promotions build reputation for job and wage negotiations.
+
+- **NF85–88 Track records, generational peaks, museum entries and career challenges**. Career Centre reads existing stats, transfer records, league archives and streaks on demand. Optional challenges use recorded evidence.
+
+- **NF83–84 Compare historical rosters in a sandbox exhibition**. Compare eras in Career centre uses archived team Elo and the most-used rated players on each closing roster. An independent best of five runs a rating-based simulation with a local seed and no world mutations. No reconstructed tactical replays.
+
+- **NF79–82 Honour club legends and archive standout matches**. Career centre adds status by club, seasonal trophy cabinets with finals, MVPs and commemorative designs, plus a stakes and comeback ranking. Retiring an eligible handle reserves it in the organisation editor. Existing people and other organisations keep their names. Current followers proxy supporter sentiment.
+
+- **NF77–78 Give supporters expectations and let managers choose an identity**. Business lets managers commit to an existing organisational strategy or domestic talent once a season. Fan response depends on recent results, academy promotions, signing costs and sales of long-serving players. Latest feedback links to the player.
+
+- **NF76 Grow personal streaming audiences and hire retired creators**. Streaming policy and player appeal grow a following during active careers. Hire retired players with 1,000 followers through the Career tab. The existing creator system pays fees, earns ad revenue, updates audiences and links back to the person.
+
+- **NF75 Offer exclusive equipment, apparel and venue deals**. Two-season partnerships use the existing sponsorship ledger. Industry exclusivity prevents conflicting offers. Apparel raises merchandise income by 8% and venue naming requires an existing venue.
+
+- **NF72–74 Plan division spending and track annual values**. Finances offers annual targets for each active division and academy, including staff and per-game scouting. These are warnings, not hard spending limits. Project three to five full seasons with wage, sponsor renewal and prize assumptions. Season-close valuations use Elo, reputation, interest, player values and cash.
+
+- **NF66 Use the catalogue identifier for Wild Rift calendar offsets**. The calendar used an unrecognised abbreviation. Use wildrift to put it in the intended group with Dota and CS2. Added an explicit Korean Wild Rift date assertion. Earlier Original runs passed 13/13 through NF55 and 21/21 through NF44 including CircuitTest.
+
+- **NF50 Fund dedicated academy facilities**. In Club projects, Youth development shows regional pipelines and individual academy budgets. Each 15,000 allocation buys a level of coaching, training, accommodation or recruitment. Effects cover development, daily recovery, youth intake and regional investment.
+
+- **NF49 Grow national talent pipelines**. Domestic leagues, international finishes, junior standings and academy investment influence initial youth ability, capped at +2.5 with 20% yearly decay. Nationality selection is unchanged.
+
+- **NF48 Run junior national championships**. In July up to eight complete national squads per age group play a best-of-three round robin. Selection uses primary nationality and role strength. U18 and U21 events use a separate ratings model. Camps raise game familiarity. Club projects shows standings, results and squads.
+
+- **NF47 Show ranked peaks and professional challenges**. The player ladder card reads retained historical server ranks in the background and shows the current character pool. Top unsigned players play separate weekly individual challenges against professionals on the same server and role. Wins over opponents 100 points higher draw scouting attention.
+
+- **NF46 Send scouts on paid assignments**. In Club projects choose a game, location, league or event and position. Pay 1,500, 4,500 or 9,000 for seven, fourteen or twenty-eight days. A background search returns up to three, six or nine names and a completion message.
+
+- **NF45 Turn top unsigned ladder runs into competing offers**. Up to three standout unsigned players per game earn followers each week. A personal equipment deal starts at 1,000. When a routine AI bid arrives, eligible clubs with a vacancy may compete on salary and reputation. Emergency cover keeps its existing rules. See the player solo queue card.
+
+- **NF43–44 Pay training clubs and rank academy graduates**. The last recorded amateur trainer receives a 1,500 development grant on the first market signing and 2% from a seller on fees of at least 100,000. The annual Club projects rankings credit the last academy before the first recorded senior season using current ownership, with linked players and clubs.
+
+- **NF42 Hold regional and international youth scouting trials**. Every April, unsigned players aged 15–20 contest individual position tournaments. Three skill tests decide the podium. Regional winners advance to an international final. Results appear in Club projects, raise scouting knowledge and generate news. These are individual skills events, separate from official fixtures.
+
+- **NF41 Fund independent partner clubs for a season**. Club projects offers optional one-season partnerships with independent lower-tier and amateur clubs. A 12,000 grant goes into the partner ledger. Both clubs build chemistry and the professional side gets recurring scouting reports.
+
+- **NF59–60 Automate starting rotations and conditional substitutions**. Opt in under Prepare for Match. Bracket games, a 150 Elo advantage and event type can select starters from a saved system. A series-specific lineup overrides rotation. Set one substitution rule per series based on score, rating, prior enemy pick or upcoming map. Existing bench and import checks still apply.
+
+- **NF58 Adjust between-game confidence by performance and experience**. On top of existing score momentum, previous-game ratings below 0.70 can depress confidence. Experienced players recover up to 60% of the penalty. Strong winning performances can add a small boost. Deriving this from the previous game keeps undo and resume consistent.
+
+- **NF56 Explain losses using retained match evidence**. Both Analysis tabs now include a loss review with player links, unusual draft assignments, economy and objective gaps. MOBA positioning uses the last replay sample before each death. Missing evidence is skipped. These are prompts to investigate, not claims of causation.
+
+- **NF54–55 Rehearse private tactics and adapt to past opponents**. Private pick and style sessions can add 0.3% and 0.2% to game-one form. Public use or the next practice patch ends the advantage. Coaches study the highest-rated pick or last lost map from a recent loss before rematches.
+
+- **NF53 Schedule experimental blocks on the weekly practice calendar**. Training and team scrims let managers book an extra practice block on the next four practice days. Choose a partner, regular lineup or saved system, and a chemistry, draft, style or map focus. A booked reserve trains in place of the starter. If a lineup or map becomes unavailable, the game cancels with news.
+
+- **NF51–52 Save tactical playbooks and prepare draft priorities**. Prepare for Match offers three optional systems per division. Save the regular or experimental starters, plan emphasis, style, veto map and MOBA priorities. Auto-drafting checks counters, first choice, flex and fallback, respecting bans and locks. Live manual drafting remains available. Match-day eligibility takes precedence.
+
+- **NF70 Separate top-league and international reputation**. Club history, player awards and coach profiles show two placement scores, titles and top-two finishes from this career. A player must play and a coach must hold the job at the finish. Reports run off the main thread. No new saved records.
+
+- **NF69 Let eligible free agents move between related esports**. Each winter up to one unsigned 18–26 year old per destination can change games within the same genre. Input skills, ability, commitments and availability gate moves. Old skills and match history are kept. New game proficiency grows through the regular match system. Player career pages and news show moves.
+
+- **NF68 Pass coaching philosophies down championship benches**. At season close, younger assistants and analysts present for a title inherit the head coach’s school and two skill points once. Staff pages link mentors and their students. Original NF61–67 regression run passed 11/11.
+
+- **NF67 Track evolving club rivalries in match preparation and history**. Finals, upsets, local series and moves between rivals add tension. The career report weighs the selected year and three previous seasons. No new saved fields.
+
+- **NF66 Stagger transfer openings and regional competition starts**. Three groups open on 23–25 November and 25–27 May, by game and region. Shared deadlines apply to cross-border bids. Regional standings list dates. Domestic starts and qualifiers vary within existing formats. Original passed all seven NF61–65 and save regression tests.
+
+- **NF65 Link international hosting to crowds and travel**. The existing city bid system uses national audience trends. Attendance is fixed at opening from venue size, prestige, local interest and appeal. Home support adds up to three morale points. Travelling adds one or three fatigue once per event.
+
+- **NF62–64 Add competing bids, cash crises and division sales**. Club projects offers one optional bid at season close. Successful AI owners price new franchise places and distressed divisions using results, cash and national demand. Two losing seasons below 1380 Elo can prompt a multi-game exit. Repeated deficits can cost a sponsor, list a reserve and force an AI sale. A failed standalone AI operator can close after eight shortfalls. Its division continues under an independent operator. User ownership stays voluntary.
+
+- **NF61 Track national audiences alongside global popularity**. Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment.
+
+- **Compare league expectations with actual results in news and social feeds**. League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions.
+
+- **Show earned reputation and tell player stories on social media**. Player Overview explains Rising Star, Veteran, Club Legend and Big Game Player from recorded achievements. Agora and Chirp report reunions and actual returns using club records. End-of-career tributes count simulated games, wins, titles and MVPs and exclude season breaks.
+
+- **Open championship memories from trophy cabinets**. Completed competitions show the champion, final score, deciding lineup, participants and MVPs. Read retained box scores off the main thread. When missing, identify tournament participants separately and keep the result. Old saves and standings-only events work without an inferred lineup.
+
+- **Publish weekly recaps and transfer deadline coverage**. News and social media share Monday recaps of managed and followed clubs. Spectators without favourites see a weekly leader per game with results. Agora and Chirp include a Deadline day filter for live bids in the last two days and completed deadline moves. Reads use the weekly worker and the background feed.
+
+- **Choose simulation stops beside Continue**. Sim until… lets a manager select bids, contract warnings, starter injuries, matches and window dates. Spectators can choose window dates and followed matches when enabled. The first selected event pauses a normal run with a reason. Limit 366 days. Existing dates and long runs remain available.
+
+- **Transfer rumours**. In Social media → Agora or Chirp, filter by Rumours. Fan speculation pairs a listed player with an opening. Reported bids and strong leads use actual offers. Market → Live bids shows the offers.
+- **Player preferences**. Ambitions shows a career priority and preferred region. Past appearances and rosters can also reveal a favourite club and a familiar teammate. These give small bonuses to club fit.
+- **Position changes**. Start or cancel training in Player → Overview → Development & mentoring. Four available weeks make the old position secondary and record the move in Career. Manual lineups stay as set.
+- **Career decisions**. Some veterans accept rotation. Unsigned veterans may retire, join staff, stream or take a season off and return as free agents.
+- **Captains and shotcallers**. Squad → Lineup → Team leaders picks both automatically and covers absences. Override either choice if desired. Captains cushion morale loss and shotcallers influence coordination.
+- **Transfer windows**. Competing bids, deadlines, improved offers and potential replacements in Market. Sellers can trade part of a fee for resale rights, a buyback or a title bonus. Loan hosts can exercise a purchase option.
+- **More → World → Career centre**. Track academy classes, qualification scenarios, transfer grades, roster eras and career turns. Plan successors. Check international coefficients, rivalries, championship collections, finals, Golden Roads, big games, upsets, predictions and Elo histories.
+- **Club projects**. Choose investment, shared ownership, takeover and international practice. Amateur hosts receive a grant and extra practice. AI clubs also fund camps. Sponsors can select a rival and head coaches have specialities.
+- **Game analysis**. Seven title-specific reports use retained games and replays. MLBB begins tracking camp clears with new replays.
+- **Long careers**. Browse yearbooks, former teammates, historical rosters, dream teams, second careers and manager history. Player → Career adds documentaries and deal reviews. Watch for games records and a Comeback Player award.
+- **Memory**. Smaller per-player rating indexes. No change to the heap limit or retained history.
+- **NF9 Championship skins**. Official world champions launch one named bundle at event finish. Only players with appearances for the winner qualify. Sales and supporter gains appear under Team → History and Player → Awards. Older saves default to no launch.
+
+- **NF8 Lane and shooter partnerships**. Team Statistics uses the selected season and retained box scores. Actual game lineups determine pairs, shared win rate and combined KDA. Chemistry is current.
+
+- **NF7 Fearless pool planner**. Prepare for Match, live draft and between-game controls show role-fit comfort depth, previous picks, locks and full-distance risks. Uses the same soft, hard and insane restrictions as the engine.
+
+- **NF6 Patch impact report**. Home and Club desk compare current squads against their next opponents across patches. Top five picks, two shooter weapon classes and role shifts use stored patch changes.
+
+- **Region standings** under More → World. Compare the last two seasons of international results, strength, prestige, event places and earned Worlds bonuses. The review shows possible moves, without guaranteeing a change.
+- **Prepare for Match** compares MOBA firsts and lane gold, CS and leads at both marks. Running team totals survive box-score retention. Lane observations require retained games.
+- **Milestones** on player pages, news and Chirp. Count games, wins, kills, titles and seasons including five at one club. Only appearances recorded in the save count. Earlier biographical honours stay separate.
+- **Form** on player pages. Tap a retained result to inspect the game. The season average covers all appearances even when some box scores have expired.
+- **Transfer planner** in Market. Compare keeping, promoting and signing by position with contract, chemistry, import, cap, coverage and cash warnings. Each column models one change. The displaced starter stays on payroll. No bids or roster writes.
+- **Management and balance**. Weekly academy reviews after the frozen first season, regional scouting in fictional leagues, MLBB mage drafts, more support income, quick farm based on gold, Wild Rift tower pressure and League siege and form tuning. League game length remains above target. Excluded play-ins from GOAT trophies.
+- **Performance and usability**. Reused empty storage and trimmed unused capacity, split season close including player history packing into ordered batches and indexed prestige history. Added the slowest timed main-thread phase to performance logs. Static Settings help avoids player links. Searchable selectors work in screen tests without the old bypass.
+
+The new reports are in comp/RegionReport, mgmt/LaneScout, Milestones, SeasonForm and WindowPlan with shared UI in ui/RegionUi, EarlyUi, MilestoneUi, SeasonFormUi and PlannerUi. GameVm.readReport coordinates background reads with simulation. News.milestonePlayer is appended with a default of −1 for old live and archived news. The transient counters rebuild from season lines. No history was deleted. No heap increase.
+
+## 2. Checks and release
+
+21 Dec · NF61 ProgressionTest and AudienceTest passed on both editions. AiArtTest also passed with the required Java module access. Reduced the HoK quick simulation strength factor from 1.15 to 0.90 after measuring four worlds. The worst gap fell from 6.18 to 3.86 percentage points in the probe. Default HoK results rounded to 59% full vs 62% quick after the change.
+
+21 Dec · At 83482db both editions passed 80/80 targeted JUnit checks, including all three previously failing cases. Both link audits found zero untappable names and zero squeezed labels. The later full Original run passed at 0dc9cf8. [Tests and build handoff](SESSIONS/2026-12-21-codex.md).
+
+Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zero untappable names and zero squeezed labels. Both passed 20/20 engine and 4/4 integration checks. Arena passed 158/158 selected checks. Original passed 157/158 before the audit fix. Both expanded screenshot runs passed. The unfiltered Original Gradle run was interrupted during MentorTest. An independent JUnit run of all 241 compiled Original test classes recorded 359 passes, 28 assumption skips and three failures. See the [21 Dec session](SESSIONS/2026-12-21-codex.md) for diagnosis and retests. No device or APK checks by Codex. See the [session report](SESSIONS/2026-12-20-codex.md).
+
+Both Original and Arena passed 94/94 selected tests each at 49c8ff6 (82 UI, management and save checks plus 12 engine checks). No skips. Both link audits found zero untappable names and zero squeezed labels. Full unfiltered suite, device, emulator and APK builds not run for this batch. See the [session report](SESSIONS/2026-12-19-codex.md#simulation-stops-and-stories).
+
+At a5d3968 both editions passed 86/86 each (74 UI, save and management checks plus 12 engine checks), zero skipped. Both link audits reported zero untappable names and zero squeezed labels. See the [19 Dec session](SESSIONS/2026-12-19-codex.md) for results, retries and test filters. No APK or device checks by Codex.
+
+The latest batch starts at 402e5d9. See mgmt/Social, Preferences, CareerChoices and Leadership, sim/Context and ui/SocialUi, CareerChoicesUi and Leaders. Old saves default to no training and automatic leaders. Existing retirements stay intact. The first transfer season stays frozen. Streaming is a career outcome with no extra controls. Keep all decisions optional.
+
+See [18 Dec session](SESSIONS/2026-12-18-codex.md) and [known issues](KNOWN_ISSUES.md). Original and Arena passed 64 tests each early on. Later Original passed 13 focused and 14 engine checks. Arena 49faad7 passed 120/121. The timing test failed, was corrected and passed in Original. Both editions passed 82/82 focused checks at b1c0159. Both link audits clean. Season-line packing now yields between 800-player batches. The wider suite remains incomplete after interruptions. The full suite on ce534de was interrupted. No release, APK, emulator or device testing by Codex. Only Claude Code has the installed signing key.
+
+### Club reports at e0f31f5
+
+Original and Arena each passed 65/65, zero skipped, at e0f31f5. The four feature classes ran alongside ui.* (including ClubReportsTest), FaceLooksTest and SaveFormatTest with UEM_LINKS=1. Both audits reported zero names without a tap target and zero squeezed labels.
+
+Engine regression checks at e0f31f5 passed in Original (12/12) and Arena (12/12). Ran RoleDeathsTest, KdaTest, BoxScoreTest, FightOutcomeTest, FarmDiagTest (80 per title), KillSpreadTest, MobaBalanceTest, ItemsTest and EarlyStatsTest. No skips.
+
+See mgmt/PatchImpact, FearlessPlan, Partnerships and ChampionshipSkins and their shared UI cards. Competition.skinLine is optional. Older saves have no collection for past events and receive no retroactive payment. Skins are collectible merchandise with club colours and existing portraits or weapon art. They do not alter gameplay or match rendering.
+
+### Earlier code 57115f2
+
+- Original passed 4/4 targeted CompactTest checks including the new partial-range byte and live-stat test.
+
+- Original DayPhaseProbeTest passed over 400 days. Season close had 274 steps, 2407 ms on the main thread, longest 179 ms (season end: awards). Whole probe processor time 776.0 s over 400.2 s. Machine speed varied between probes.
+
+- Original passed 58/58 in ui.* and FaceLooksTest with UEM_LINKS=1. Zero untappable names and zero squeezed labels.
+
+- Arena passed 4/4 targeted CompactTest checks including the new partial-range byte and live-stat test.
+
+- Arena passed 58/58 in ui.* and FaceLooksTest with UEM_LINKS=1. Zero untappable names and zero squeezed labels.
+
+## 3. Priorities
+
+Code for the 78 selected IDs is on `codex/next-features` through cc6c6b4. NF57 and NF71 remain excluded. See the [feature list](FEATURE_IDEAS.md) and [20 Dec checks](SESSIONS/2026-12-20-codex.md) for scope and limitations.
+
+1. Verify both remote tips and check for conflicts before merging. Check an existing career and leadership Auto on the signed builds. Prioritise any owner feedback about UI4. Preserve SR1, NS1, NP1, SI1 and RD1.
+2. CX4 remains open. Repeat the 800-day academy and six-season dynasty probes across more seeds. Keep the first season frozen. Profile retained memory across several season boundaries. The new 740-day extension of the 2028 test career is in the 22 Dec report. Preserve history.
+3. Ask for an updated Arena performance log after the next signed build. Compare against the Find N5 baseline in KNOWN_ISSUES. Four frozen frames and the 464/512 MB heap peak warrant investigation. The first log does not establish their cause.
+4. Compare both League duration samples and winner deaths. The three 400-game Wild Rift samples met the farm goals. Check support inventories, remaining static help and other editable dialogs. No changes to by-design rows, press conferences or promises.
+
+## 4. Resume
+
+Fetch origin, inspect working status, open PRs and both tips, then read AGENTS.md, TASK_BOARD, KNOWN_ISSUES, BUILD_AND_TEST and the session report. From native-android use JDK 21 and ANDROID_HOME, one Gradle task at a time. Run both unit-test variants with UEM_LINKS=1 and filters for dev.uem.em.ui.* and dev.uem.em.FaceLooksTest. Repeat the full suite if integration changes the code. Check integration conflicts and merge normally into Claude's branch. Claude Code builds and signs both editions per AGENTS.md §8.
+
+## 5. Career centre batch
+
+Owner approved NF10–25, NF28–31 including amateur teams, all seven game reports, long-career features and continued memory work. NF26–27 excluded. At 402e5d9, Original passed 92/92 and Arena passed 92/92 (70 + 22 in separate runs), zero skipped. Both link audits were clean. The release clause headline regression was fixed and the national roster test passed on rerun. HeapSoakTest passed 720 days at 448 MB, ending at 208 MB live. Merge the entire branch including NF1–9 after testing.
+
+See mgmt/CareerBook, InternationalBook, TitleReview, Succession, ManagerHistory and DealReview for reports. UI routes are in ui/CareerCentre, Projects, RaceFeed, PlayerScreen and ScreensMgmt. Market, BidRace, TransferTerms, Commerce, ClubProjects, Scrims, Staffing and Career handle decisions. See GAME_MECHANICS for assumptions, ARCHITECTURE for migration defaults and sim/Ratings for cache changes.

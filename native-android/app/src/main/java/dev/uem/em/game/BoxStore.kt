@@ -20,13 +20,21 @@ object BoxStore {
 
     @Volatile var store: PageStore? = null
     private val recent = ConcurrentHashMap<Int, MatchRecord>()
-    private val pageCache = object : LinkedHashMap<Int, List<MatchRecord>>(8, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, List<MatchRecord>>?) = size > 4
+    private class Page(val folder: String, val records: List<MatchRecord>)
+    private val pageCache = object : LinkedHashMap<Int, Page>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Page>?) = size > 4
     }
+    // A delayed read must not put an old page back after a career switch or a retention change.
+    private var revision = 0L
 
     fun clear() {
         recent.clear()
-        synchronized(pageCache) { pageCache.clear() }
+        trimPages()
+    }
+
+    /** Reclaim decoded disk pages only. Recent records may have no other copy. */
+    internal fun trimPages() {
+        synchronized(pageCache) { revision++; pageCache.clear() }
     }
 
     fun put(w: World, r: MatchRecord) {
@@ -61,7 +69,7 @@ object BoxStore {
                 if (list.any { r -> r.games.any { it.replay != null } }) {
                     for (r in list) for (g in r.games) g.replay = null
                     s.write(w.pagesName(), page, list)
-                    synchronized(pageCache) { pageCache.remove(page) }
+                    forget(page)
                 }
             }
             w.replayPrunedPage = page
@@ -106,14 +114,31 @@ object BoxStore {
     }
 
     /** Drop cached copies of a page (after it was rewritten). */
-    fun forget(page: Int) { synchronized(pageCache) { pageCache.remove(page) } }
+    fun forget(page: Int) { synchronized(pageCache) { revision++; pageCache.remove(page) } }
 
-    fun get(w: World, fixtureId: Int): MatchRecord? {
-        recent[fixtureId]?.let { return it }
-        val f = w.fixtures.getOrNull(fixtureId) ?: return null
+    /** Composition may read memory. A cache miss must be resolved on a worker. */
+    fun cached(w: World, fixtureId: Int): MatchRecord? = lookup(w, fixtureId, false)
+
+    fun get(w: World, fixtureId: Int): MatchRecord? = lookup(w, fixtureId, true)
+
+    private fun lookup(w: World, fixtureId: Int, allowRead: Boolean): MatchRecord? {
+        val f = w.fixtures.getOrNull(fixtureId)
+        if (f == null || f.page < 0) return recent[fixtureId]
         val page = f.page
-        if (page < 0) return null
-        val list = synchronized(pageCache) { pageCache[page] } ?: store?.read(w.pagesName(), page)?.also { synchronized(pageCache) { pageCache[page] = it } } ?: return null
+        val folder = w.pagesName()
+        val stamp: Long
+        val cached = synchronized(pageCache) {
+            stamp = revision
+            pageCache[page]?.takeIf { it.folder == folder }?.records
+        }
+        val list = cached ?: run {
+            if (!allowRead) return null
+            val rows = store?.read(folder, page) ?: return null
+            synchronized(pageCache) {
+                if (stamp == revision) pageCache[page] = Page(folder, rows)
+            }
+            rows
+        }
         return list.firstOrNull { it.fixtureId == fixtureId }?.takeIf { belongs(f, it) }
     }
 

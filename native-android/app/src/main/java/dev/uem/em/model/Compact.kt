@@ -19,10 +19,14 @@ import kotlinx.serialization.encoding.Encoder
  * A small string → number map in two parallel arrays (keys with their hashes, values), in insertion order. Proficiency
  * maps hold a few dozen entries each; a lookup compares hashes first. About a quarter of a HashMap's memory.
  */
-class StrDoubleMap(capacity: Int = 4) : AbstractMutableMap<String, Double>() {
-    private var ks = arrayOfNulls<String>(capacity)
-    private var hs = IntArray(capacity)
-    private var vs = DoubleArray(capacity)
+class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
+    // Every player has all five maps, including weapons in MOBAs. The first insertion
+    // always allocates private storage before it writes to an empty map.
+    private var ks = if (capacity == 0) NO_KEYS else arrayOfNulls<String>(capacity)
+    private var hs = if (capacity == 0) EMPTY_INTS else IntArray(capacity)
+    private var vs = if (capacity == 0) NO_VALUES else DoubleArray(capacity)
+    // Only full key arrays can be shared. An insertion always grows them before writing.
+    private var sharedKeys = false
     private var n = 0
 
     override val size: Int get() = n
@@ -41,6 +45,7 @@ class StrDoubleMap(capacity: Int = 4) : AbstractMutableMap<String, Double>() {
         if (n == ks.size) {
             val cap = maxOf(4, n + (n shr 1) + 1)
             ks = ks.copyOf(cap); hs = hs.copyOf(cap); vs = vs.copyOf(cap)
+            sharedKeys = false
         }
         ks[n] = key; hs[n] = key.hashCode(); vs[n] = value; n++
         return null
@@ -52,16 +57,57 @@ class StrDoubleMap(capacity: Int = 4) : AbstractMutableMap<String, Double>() {
         removeAt(i)
         return old
     }
+    private fun ownKeys() {
+        if (!sharedKeys) return
+        ks = ks.copyOf()
+        hs = hs.copyOf()
+        sharedKeys = false
+    }
+
     private fun removeAt(i: Int) {
+        ownKeys()
         System.arraycopy(ks, i + 1, ks, i, n - i - 1); System.arraycopy(hs, i + 1, hs, i, n - i - 1); System.arraycopy(vs, i + 1, vs, i, n - i - 1)
         n--; ks[n] = null
     }
-    override fun clear() { for (i in 0 until n) ks[i] = null; n = 0 }
+    override fun clear() {
+        if (sharedKeys) {
+            ks = NO_KEYS
+            hs = EMPTY_INTS
+            vs = NO_VALUES
+            sharedKeys = false
+        } else {
+            for (i in 0 until n) ks[i] = null
+        }
+        n = 0
+    }
+
+    /** Share only identical key sequences within one packing pass. Scores stay private.
+     * Bound the temporary index for modded databases with many distinct sequences. */
+    internal fun shareKeys(pool: MutableMap<Int, StrDoubleMap>) {
+        if (n == 0 || n != ks.size) return
+        val hash = hs.contentHashCode()
+        val first = pool[hash]
+        if (first == null) {
+            if (pool.size < 256) pool[hash] = this
+        } else if (first !== this && ks.contentEquals(first.ks)) {
+            ks = first.ks
+            hs = first.hs
+            sharedKeys = true
+            first.sharedKeys = true
+        }
+    }
 
     /** The keys replaced by shared instances (after loading a save). */
-    fun internKeys(intern: (String) -> String) { for (i in 0 until n) ks[i] = intern(ks[i]!!) }
+    fun internKeys(intern: (String) -> String) {
+        ownKeys()
+        for (i in 0 until n) ks[i] = intern(ks[i]!!)
+    }
     /** Drop spare capacity. */
-    fun trim() { if (ks.size > n) { ks = ks.copyOf(n); hs = hs.copyOf(n); vs = vs.copyOf(n) } }
+    fun trim() {
+        if (ks.size <= n) return
+        if (n == 0) { ks = NO_KEYS; hs = EMPTY_INTS; vs = NO_VALUES }
+        else { ks = ks.copyOf(n); hs = hs.copyOf(n); vs = vs.copyOf(n) }
+    }
 
     override val entries: MutableSet<MutableMap.MutableEntry<String, Double>>
         get() = object : AbstractMutableSet<MutableMap.MutableEntry<String, Double>>() {
@@ -88,7 +134,9 @@ class StrDoubleMap(capacity: Int = 4) : AbstractMutableMap<String, Double>() {
         }
 
     companion object {
-        fun of(m: Map<String, Double>): StrDoubleMap = if (m is StrDoubleMap) m else StrDoubleMap(maxOf(1, m.size)).also { c -> for ((k, v) in m) c.put(k, v) }
+        private val NO_KEYS = arrayOfNulls<String>(0)
+        private val NO_VALUES = DoubleArray(0)
+        fun of(m: Map<String, Double>): StrDoubleMap = if (m is StrDoubleMap) m else StrDoubleMap(m.size).also { c -> for ((k, v) in m) c.put(k, v) }
     }
 }
 
@@ -156,9 +204,26 @@ class FloatList(capacity: Int = 4) : AbstractMutableList<Float>(), RandomAccess 
  * turns the list into an ordinary list of strings, so nothing is ever changed.
  */
 class SoloHistory : AbstractMutableList<String>(), RandomAccess {
-    private var a = IntArray(0)
+    private var a = EMPTY_INTS
     private var n = 0
     private var other: ArrayList<String>? = null
+    @Volatile private var page: HistorySlice? = null
+
+    internal fun archive(batch: HistoryBatch) {
+        if (n < 2 || other != null || page != null || batch.unavailable != null) return
+        val data = java.nio.ByteBuffer.allocate(n * W * 4)
+        data.asIntBuffer().put(a, 0, n * W)
+        batch.offer(data.array()) {
+            page = it
+            a = EMPTY_INTS
+        }
+    }
+
+    private fun editable() {
+        val old = page ?: return
+        a = IntArray(n * W) { old.int(4 * it) }
+        page = null
+    }
 
     override val size: Int get() = other?.size ?: n
 
@@ -166,7 +231,13 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
         other?.let { return it[index] }
         if (index !in 0 until n) throw IndexOutOfBoundsException("$index of $n")
         val sb = StringBuilder(40)
-        for (j in 0 until W) { if (j > 0) sb.append('|'); sb.append(a[index * W + j]) }
+        val values = a
+        val cold = page
+        for (j in 0 until W) {
+            if (j > 0) sb.append('|')
+            val pos = index * W + j
+            sb.append(cold?.int(4 * pos) ?: values[pos])
+        }
         return sb.toString()
     }
 
@@ -179,12 +250,13 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
         return r
     }
 
-    private fun strings(): ArrayList<String> = other ?: ArrayList<String>(n + 4).also { l -> for (i in 0 until n) l.add(get(i)); other = l; a = IntArray(0); n = 0 }
+    private fun strings(): ArrayList<String> = other ?: ArrayList<String>(n + 4).also { l -> for (i in 0 until n) l.add(get(i)); other = l; a = EMPTY_INTS; page = null; n = 0 }
 
     override fun set(index: Int, element: String): String {
         val o = get(index)
         val r = if (other == null) parse(element) else null
         if (r == null) { strings()[index] = element; return o }
+        editable()
         System.arraycopy(r, 0, a, index * W, W)
         return o
     }
@@ -193,6 +265,7 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
         val r = if (other == null) parse(element) else null
         if (r == null) { strings().add(index, element); modCount++; return }
         if (index !in 0..n) throw IndexOutOfBoundsException("$index of $n")
+        editable()
         if ((n + 1) * W > a.size) a = a.copyOf(maxOf(W * 4, (n + (n shr 1) + 1) * W))
         System.arraycopy(a, index * W, a, (index + 1) * W, (n - index) * W)
         System.arraycopy(r, 0, a, index * W, W)
@@ -202,12 +275,13 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
     override fun removeAt(index: Int): String {
         other?.let { modCount++; return it.removeAt(index) }
         val o = get(index)
+        editable()
         System.arraycopy(a, (index + 1) * W, a, index * W, (n - index - 1) * W)
         n--; modCount++
         return o
     }
 
-    override fun clear() { other = null; a = IntArray(0); n = 0; modCount++ }
+    override fun clear() { other = null; a = EMPTY_INTS; page = null; n = 0; modCount++ }
     fun trim() { if (other == null && a.size > n * W) a = a.copyOf(n * W) }
 
     companion object {
@@ -253,14 +327,17 @@ class VarOut(capacity: Int = 64) {
 
 /** Reads what [VarOut] wrote, from [p] on. */
 class VarIn(@JvmField val a: ByteArray, @JvmField var p: Int) {
+    private var page: HistorySlice? = null
+    internal constructor(page: HistorySlice, pos: Int) : this(EMPTY_BYTES, pos) { this.page = page }
+    private fun nextByte(): Byte = page?.byte(p++) ?: a[p++]
     fun long(): Long {
         var x = 0L; var s = 0
-        while (true) { val b = a[p++].toInt(); x = x or ((b and 0x7F).toLong() shl s); if (b and 0x80 == 0) break; s += 7 }
+        while (true) { val b = nextByte().toInt(); x = x or ((b and 0x7F).toLong() shl s); if (b and 0x80 == 0) break; s += 7 }
         return (x ushr 1) xor -(x and 1)
     }
     fun int(): Int = long().toInt()
-    fun double(): Double { var b = 0L; for (i in 0 until 8) b = b or ((a[p++].toLong() and 0xFF) shl (8 * i)); return java.lang.Double.longBitsToDouble(b) }
-    fun skip() { while (a[p++].toInt() and 0x80 != 0) { } }
+    fun double(): Double { var b = 0L; for (i in 0 until 8) b = b or ((nextByte().toLong() and 0xFF) shl (8 * i)); return java.lang.Double.longBitsToDouble(b) }
+    fun skip() { while (nextByte().toInt() and 0x80 != 0) { } }
     fun stats(): DoubleArray {
         val h = int(); val n = h shr 1
         return if (h and 1 == 0) DoubleArray(n) { long().toDouble() } else DoubleArray(n) { double() }
@@ -275,9 +352,13 @@ class VarIn(@JvmField val a: ByteArray, @JvmField var p: Int) {
  */
 class StatMap : AbstractMutableMap<Int, CompStats>() {
     private var live: HashMap<Int, CompStats>? = HashMap()
-    private var ks = EMPTY_INTS
-    private var offs = EMPTY_INTS
-    private var data = EMPTY_BYTES
+    @Volatile private var rows = FrozenRows.EMPTY
+    @PublishedApi internal fun snapshot() = rows
+    internal fun archive(batch: HistoryBatch) {
+        val old = rows
+        old.archive(batch) { if (rows === old) rows = it }
+    }
+    internal val mapped get() = rows.mapped
 
     val packed: Boolean get() = live == null
 
@@ -292,12 +373,13 @@ class StatMap : AbstractMutableMap<Int, CompStats>() {
             o[i] = out.n
             out.int(s.teamId); out.int(s.gp); out.int(s.w); out.int(s.m); out.double(s.r); out.stats(s.v)
         }
-        ks = keys; offs = o; data = out.bytes()
+        rows = FrozenRows(o, out.bytes(), keys)
         live = null
     }
 
     private fun row(i: Int): CompStats {
-        val r = VarIn(data, offs[i])
+        val table = rows
+        val r = table.reader(table.offset(i))
         val team = r.int(); val gp = r.int(); val wins = r.int(); val m = r.int(); val rs = r.double()
         return CompStats(team, gp, wins, rs, m, r.stats())
     }
@@ -305,46 +387,44 @@ class StatMap : AbstractMutableMap<Int, CompStats>() {
     /** Back to a hash map (a change to a finished event). */
     fun thaw(): HashMap<Int, CompStats> {
         live?.let { return it }
-        val m = HashMap<Int, CompStats>(ks.size * 4 / 3 + 1)
-        for (i in ks.indices) m[ks[i]] = row(i)
+        val m = HashMap<Int, CompStats>(rows.size * 4 / 3 + 1)
+        for (i in 0 until rows.size) m[rows.key(i)] = row(i)
         drop()
         live = m
         return m
     }
 
-    private fun drop() { ks = EMPTY_INTS; offs = EMPTY_INTS; data = EMPTY_BYTES }
+    private fun drop() { rows = FrozenRows.EMPTY }
 
     /** Each row's key, team and games, without building the rows (a scan over a finished event's stats). */
     inline fun forEachHead(f: (key: Int, teamId: Int, gp: Int) -> Unit) {
         val m = liveRows()
         if (m != null) { for ((k, s) in m) f(k, s.teamId, s.gp); return }
-        val k = keyArray(); val r = VarIn(dataArray(), 0); val o = offArray()
-        for (i in k.indices) { r.p = o[i]; val team = r.int(); f(k[i], team, r.int()) }
+        val table = snapshot()
+        val r = table.reader()
+        for (i in 0 until table.size) { r.p = table.offset(i); val team = r.int(); f(table.key(i), team, r.int()) }
     }
-    @PublishedApi internal fun liveRows(): HashMap<Int, CompStats>? = live
-    @PublishedApi internal fun keyArray(): IntArray = ks
-    @PublishedApi internal fun offArray(): IntArray = offs
-    @PublishedApi internal fun dataArray(): ByteArray = data
 
-    override val size: Int get() = live?.size ?: ks.size
+    @PublishedApi internal fun liveRows(): HashMap<Int, CompStats>? = live
+    override val size: Int get() = live?.size ?: rows.size
     override fun isEmpty(): Boolean = size == 0
-    override fun get(key: Int): CompStats? { live?.let { return it[key] }; val i = ks.binarySearch(key); return if (i >= 0) row(i) else null }
-    override fun containsKey(key: Int): Boolean = live?.containsKey(key) ?: (ks.binarySearch(key) >= 0)
+    override fun get(key: Int): CompStats? { live?.let { return it[key] }; val i = rows.find(key); return if (i >= 0) row(i) else null }
+    override fun containsKey(key: Int): Boolean = live?.containsKey(key) ?: (rows.find(key) >= 0)
     override fun put(key: Int, value: CompStats): CompStats? = thaw().put(key, value)
     override fun remove(key: Int): CompStats? = thaw().remove(key)
     override fun clear() { live = HashMap(); drop() }
 
     override val entries: MutableSet<MutableMap.MutableEntry<Int, CompStats>>
         get() = live?.entries ?: object : AbstractMutableSet<MutableMap.MutableEntry<Int, CompStats>>() {
-            override val size: Int get() = ks.size
+            override val size: Int get() = rows.size
             override fun add(element: MutableMap.MutableEntry<Int, CompStats>): Boolean = thaw().put(element.key, element.value) == null
             override fun iterator(): MutableIterator<MutableMap.MutableEntry<Int, CompStats>> = object : MutableIterator<MutableMap.MutableEntry<Int, CompStats>> {
                 var i = 0
-                override fun hasNext() = i < ks.size
+                override fun hasNext() = i < rows.size
                 override fun next(): MutableMap.MutableEntry<Int, CompStats> {
-                    if (i >= ks.size) throw NoSuchElementException()
+                    if (i >= rows.size) throw NoSuchElementException()
                     val at = i++
-                    return java.util.AbstractMap.SimpleEntry(ks[at], row(at))
+                    return java.util.AbstractMap.SimpleEntry(rows.key(at), row(at))
                 }
                 override fun remove() = throw UnsupportedOperationException("a finished competition's stats are read-only")
             }
@@ -363,8 +443,13 @@ class StatMap : AbstractMutableMap<Int, CompStats>() {
  * unpacks the list first, so nothing is lost. Saved as an ordinary list (see [SeasonLinesSerializer]).
  */
 class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
-    private var data = EMPTY_BYTES
-    private var offs = EMPTY_INTS
+    @Volatile private var rows = FrozenRows.EMPTY
+    @PublishedApi internal fun snapshot() = rows
+    internal fun archive(batch: HistoryBatch) {
+        val old = rows
+        old.archive(batch) { if (rows === old) rows = it }
+    }
+    internal val mapped get() = rows.mapped
     private var n = 0
     private var live: ArrayList<SeasonLine>? = null
     // Every packed line is of a season before this one.
@@ -404,7 +489,7 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
         return o
     }
 
-    override fun clear() { data = EMPTY_BYTES; offs = EMPTY_INTS; n = 0; live = null; below = Int.MIN_VALUE; modCount++ }
+    override fun clear() { rows = FrozenRows.EMPTY; n = 0; live = null; below = Int.MIN_VALUE; modCount++ }
 
     /**
      * Pack the lines of seasons before [season] (finished seasons): the leading ones, so the order never changes.
@@ -415,16 +500,17 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
         var k = 0
         while (k < l.size && l[k].season < season) k++
         if (k == 0) return
+        val data = rows.payload()
         val out = VarOut(data.size + k * 40)
         out.append(data)
-        val o = offs.copyOf(n + k)
+        val o = rows.extend(n + k)
         for (i in 0 until k) {
             val s = l[i]
             o[n + i] = out.n
             out.int(s.season - 2000); out.int(titleIndex(s.titleId)); out.int(s.teamId)
             out.int(s.gp); out.int(s.w); out.int(s.l); out.int(s.mvps); out.double(s.ratingSum); out.stats(s.s)
         }
-        data = out.bytes(); offs = o; n += k; below = maxOf(below, season)
+        rows = FrozenRows(o, out.bytes()); n += k; below = maxOf(below, season)
         if (k == l.size) live = null else { l.subList(0, k).clear(); l.trimToSize() }
         modCount++
     }
@@ -435,11 +521,12 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
         val l = ArrayList<SeasonLine>(size + 2)
         for (i in 0 until n) l.add(decode(i))
         live?.let { l.addAll(it) }
-        live = l; data = EMPTY_BYTES; offs = EMPTY_INTS; n = 0; below = Int.MIN_VALUE
+        live = l; rows = FrozenRows.EMPTY; n = 0; below = Int.MIN_VALUE
     }
 
     private fun decode(i: Int): SeasonLine {
-        val r = VarIn(data, offs[i])
+        val table = rows
+        val r = table.reader(table.offset(i))
         val season = r.int() + 2000; val title = titleAt(r.int()); val team = r.int()
         val gp = r.int(); val wins = r.int(); val losses = r.int(); val mvps = r.int(); val rs = r.double()
         return SeasonLine(season, title, team, gp, wins, losses, rs, mvps, r.stats())
@@ -450,10 +537,10 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
      * nothing built). [f] returns false to stop.
      */
     inline fun scanHeads(f: (i: Int, season: Int, titleId: String, teamId: Int, gp: Int) -> Boolean) {
-        val r = reader(); val k = packedCount
+        val table = snapshot(); val r = table.reader(); val k = packedCount
         for (i in 0 until size) {
             if (i < k) {
-                r.p = offsetOf(i)
+                r.p = table.offset(i)
                 val season = r.int() + 2000; val title = titleAt(r.int()); val team = r.int()
                 if (!f(i, season, title, team, r.int())) return
             } else {
@@ -462,8 +549,6 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
             }
         }
     }
-    @PublishedApi internal fun reader(): VarIn = VarIn(data, 0)
-    @PublishedApi internal fun offsetOf(i: Int): Int = offs[i]
     @PublishedApi internal fun liveAt(i: Int): SeasonLine = live!![i - n]
     /** The lines not packed (this season's), oldest first. */
     fun openLines(): List<SeasonLine> = live ?: emptyList()
@@ -478,8 +563,25 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
         fun of(c: Collection<SeasonLine>): SeasonLines = SeasonLines().also { l -> if (c.isNotEmpty()) l.live = ArrayList(c) }
 
         /** Every player's lines of finished seasons packed (a new season, a save read). */
-        fun packAll(w: World) {
-            for (p in w.players) {
+        fun packAll(w: World, indices: IntRange = w.players.indices) {
+            // Roles, titles, maps and weapon classes usually have one order per game.
+            // Character pools differ per player. Never retain an index across careers.
+            val keys = HashMap<Int, StrDoubleMap>()
+            for (i in indices) {
+                val p = w.players[i]
+                // New intakes and role changes leave spare map capacity. Keep every entry.
+                (p.profChar as? StrDoubleMap)?.trim()
+                (p.profRole as? StrDoubleMap)?.apply { trim(); shareKeys(keys) }
+                (p.profTitle as? StrDoubleMap)?.apply { trim(); shareKeys(keys) }
+                (p.profMap as? StrDoubleMap)?.apply { trim(); shareKeys(keys) }
+                (p.profWeapon as? StrDoubleMap)?.apply { trim(); shareKeys(keys) }
+                if (p.retired) {
+                    p.ratingCache = null
+                    p.prefCache = null
+                    p.milestoneTotals = null
+                    (p.caHistory as? FloatList)?.trim()
+                    (p.soloHistory as? SoloHistory)?.trim()
+                }
                 val s = p.stats
                 if (s is SeasonLines) s.pack(w.season) else if (s.isNotEmpty()) p.stats = of(s).also { it.pack(w.season) }
             }

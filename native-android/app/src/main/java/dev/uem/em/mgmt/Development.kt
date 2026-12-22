@@ -65,7 +65,8 @@ object Development {
         val academy = team != null && team.parentId >= 0
         val facility = team?.let { w.orgs[it.orgId].facilities[if (academy) 2 else 0] } ?: 2
         val director = if (academy) (Staffing.academy(w, team!!.orgId) - 25).coerceAtLeast(0.0) / 400 else 0.0
-        val trainMult = (0.75 + intensity / 200.0) * (0.85 + coachQ / 300 + assist / 600 + posCoach / 500 + facility / 50.0 + director) * (if (team != null) 1.0 else 0.6) * (if (academy) 1.1 else 1.0)
+        val academyBoost = if (academy) team?.academyPlan?.let { .015*it.coaching + .02*it.training } ?: 0.0 else 0.0
+        val trainMult = (0.75 + intensity / 200.0) * (0.85 + coachQ / 300 + assist / 600 + posCoach / 500 + facility / 50.0 + director + academyBoost) * (if (team != null) 1.0 else 0.6) * (if (academy) 1.1 else 1.0)
         // The month's outlook (fourteen factors, see Growth) speeds or slows growth and decline and moves the potential.
         val g = Growth.outlook(w, p, ctx, trainMult).score
         var delta = 0.0
@@ -125,13 +126,15 @@ object Development {
             val psych = Staffing.moraleCare(w, team)
             val calm = 1.15 - 0.5 * Staffing.discipline(w, team) / 100
             val teamMood = Morale.team(w, team)
+            val support = Leadership.support(w,team,ls - wn)
             for (pid in team.roster) {
                 val p = w.players[pid]
+                if (p.path != null) CareerChoices.practice(w,team,p)
                 val starter = pid in team.lineup
                 var d = (wn - ls) * 1.5 + (if (starter) 0.8 else -1.2 + (if (p.ca < 60) 0.8 else 0.0))
                 d += (65 - p.morale) * 0.05 * (0.5 + psych / 100)
                 // The dressing room: moods spread, chemistry lifts, an unsettled or underpaid player sulks.
-                d += (teamMood - p.morale) * 0.04
+                d += (teamMood - p.morale) * 0.04 + support
                 d += (team.chemistry - 60) * 0.01
                 d -= p.unhappy * 0.015 + (if (p.wantsOutDay > 0) 0.8 else 0.0)
                 if (p.pers.getOrElse(4) { 50 } > 65 && p.salary > 0 && p.salary < Economy.expectedSalary(p, p.titleId, team.region) * 0.75) d -= 0.5

@@ -8,6 +8,7 @@ import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Database
 import dev.uem.em.mgmt.SoloQueue
 import dev.uem.em.persist.SaveStore
+import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -85,14 +86,29 @@ class FeaturesTest {
         val full = WorldGen.create(TestData.source, "fast", "F1", Dates.day(2026, 11, 21))
         val fast = WorldGen.create(TestData.source, "fast", "F2", Dates.day(2026, 11, 21))
         fast.simDetail = "fast"; fast.replays = "off"
-        full.replays = "off"
-        var t0 = System.currentTimeMillis(); Advance.run(full, 60); val msFull = System.currentTimeMillis() - t0
-        Advance.timing.fill(0)
-        t0 = System.currentTimeMillis(); Advance.run(fast, 60); val msFast = System.currentTimeMillis() - t0
-        println("fast split (ms): " + listOf("start/patches", "matches", "daily", "monthly/weekly", "market/roles", "rollover").mapIndexed { i, n -> "$n ${Advance.timing[i] / 1_000_000}" }.joinToString(", "))
-        println("60 days: full $msFull ms, fast $msFast ms (${full.fixtures.count { it.done }} / ${fast.fixtures.count { it.done }} series)")
+        full.simDetail = "full"; full.replays = "off"
+        // Advance.timing[1] only covers preparing and applying batches. Include
+        // the simulator itself, excluding the management steps in start/finish.
+        fun matches(w: World): Long {
+            var elapsed = 0L
+            repeat(60) {
+                val day = Advance.DayRun(w)
+                day.start()
+                val start = System.nanoTime()
+                while (true) {
+                    val batch = day.nextBatch() ?: break
+                    day.applyBatch(batch, Advance.sims(batch))
+                }
+                elapsed += System.nanoTime() - start
+                day.finish()
+            }
+            return elapsed
+        }
+        val fullNs = matches(full)
+        val fastNs = matches(fast)
+        println("60 days, matches only: full $fullNs ns, fast $fastNs ns (${full.fixtures.count { it.done }} / ${fast.fixtures.count { it.done }} series)")
         assertEquals(full.fixtures.count { it.done }, fast.fixtures.count { it.done })
-        assertTrue("fast simulation should be faster ($msFast vs $msFull ms)", msFast * 4 < msFull * 3)
+        assertTrue("fast simulation should be faster ($fastNs vs $fullNs ns)", fastNs > 0 && fastNs * 4 < fullNs * 3)
         // Box scores exist for fast games with sensible numbers.
         val f = fast.fixtures.first { it.done && fast.teams[it.a].titleId == "lol" }
         val rec = BoxStore.get(fast, f.id)!!

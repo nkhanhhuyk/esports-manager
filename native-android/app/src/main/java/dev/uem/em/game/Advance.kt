@@ -99,7 +99,7 @@ object Advance {
 
     fun userPlaysOn(w: World, day: Int): Boolean {
         val ids = w.schedule[day] ?: return false
-        if (w.userOrg >= 0) return ids.any { fid -> w.fixtures[fid].let { w.isUserTeam(it.a) || w.isUserTeam(it.b) } }
+        if (w.userOrg >= 0) return ids.any { fid -> w.fixtures[fid].let { !it.done && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) } }
         // Spectator career: stop before a followed team plays.
         return w.stopForFollowed && w.followed.isNotEmpty() && ids.any { fid -> w.fixtures[fid].let { !it.done && (it.a in w.followed || it.b in w.followed) } }
     }
@@ -203,7 +203,7 @@ object Advance {
          * steps are made as the sequence is read, each after the one before has run.
          */
         fun startSteps(): Sequence<Step> = sequence {
-            yield(Step({ w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
+            yield(Step({ dev.uem.em.mgmt.ManagerHistory.note(w); w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
             yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w); dev.uem.em.mgmt.Circuits.daily(w) } } }, name = "circuits"))
             yield(Step({ timed(0) { startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) } } }, name = "ecosystem"))
             for (s in dev.uem.em.mgmt.Nations.dailySteps(w)) {
@@ -231,9 +231,9 @@ object Advance {
                     val c = w.comps[f.compId]
                     val n = ArrayList<String>()
                     // Nobody out of position while someone who plays it is free: a roster player, else a stand-in for the day.
-                    val la = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.a], withoutBusy(w, w.teams[f.a], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.a], Lineups.ensure(w, w.teams[f.a]).toList()), busy), busy, 0).let { n.addAll(it.second); it.first }
+                    val la = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.a], withoutBusy(w, w.teams[f.a], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.a], dev.uem.em.mgmt.Playbooks.lineup(w,f,w.teams[f.a],Lineups.ensure(w, w.teams[f.a]).toList())), busy), busy, 0).let { n.addAll(it.second); it.first }
                     busy.addAll(la.filter { it >= 0 })
-                    val lb = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.b], withoutBusy(w, w.teams[f.b], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.b], Lineups.ensure(w, w.teams[f.b]).toList()), busy), busy, 1).let { n.addAll(it.second); it.first }
+                    val lb = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.b], withoutBusy(w, w.teams[f.b], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.b], dev.uem.em.mgmt.Playbooks.lineup(w,f,w.teams[f.b],Lineups.ensure(w, w.teams[f.b]).toList())), busy), busy, 1).let { n.addAll(it.second); it.first }
                     busy.addAll(lb.filter { it >= 0 })
                     lineups[f.id] = arrayOf(la, lb)
                     notes[f.id] = n
@@ -293,6 +293,22 @@ object Advance {
             val out = ArrayList<Step>()
             fun step(name: String, f: () -> Unit) = out.add(Step(f, name = name))
             step("daily") { timed(2) { daily(w) } }
+            for (job in w.missions.asReversed()) {
+                if (job.complete || job.due>d) continue
+                var ids = emptyList<Int>()
+                out.add(Step(work={ dev.uem.em.mgmt.Missions.deliver(w,job,ids) },
+                    compute={ ids=dev.uem.em.mgmt.Missions.search(w,job) },name="scouting assignment"))
+            }
+            if (Dates.month(d)==7 && Dates.dom(d)==1) {
+                var cups = emptyList<dev.uem.em.mgmt.YouthCup>()
+                out.add(Step(work={ dev.uem.em.mgmt.YouthNations.publish(w,cups) },
+                    compute={ cups=dev.uem.em.mgmt.YouthNations.play(w) },name="youth championships"))
+            }
+            if (Dates.month(d)==4 && Dates.dom(d)==1) {
+                var rows = emptyList<dev.uem.em.mgmt.TrialResult>()
+                out.add(Step(work={ dev.uem.em.mgmt.YouthTrials.publish(w,rows) },
+                    compute={ rows=dev.uem.em.mgmt.YouthTrials.evaluate(w) },name="youth trials"))
+            }
             if (Dates.dom(d) == 1) {
                 for (part in dev.uem.em.mgmt.Development.monthlySteps(w)) step("development") { timed(3) { sub(0) { part() } } }
                 step("economy") { timed(3) { sub(1) { dev.uem.em.mgmt.Economy.monthTick(w) } } }
@@ -321,6 +337,14 @@ object Advance {
                 step("commerce") { timed(3) { sub(14) { dev.uem.em.mgmt.Commerce.weekly(w) } } }
             }
             step("market") { timed(4) { dev.uem.em.mgmt.Market.daily(w); dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) } }
+            if (Dates.dow(d) == 1) {
+                var alerts=emptyList<dev.uem.em.mgmt.DirectoryWatch.Update>()
+                if (w.directoryWatches.any { it.alerts }) out.add(Step(
+                    work={ dev.uem.em.mgmt.DirectoryWatch.apply(w,alerts) },
+                    compute={ alerts=dev.uem.em.mgmt.DirectoryWatch.changes(w) },name="search alerts"))
+                var stories = emptyList<News>()
+                out.add(Step({ w.news.addAll(stories) }, compute = { stories = dev.uem.em.mgmt.Headlines.weekly(w) }, name = "weekly recap"))
+            }
             // The season's end, in its own steps (the steps above never change the season).
             if (d == Season.endDay(w.season)) for (s in rolloverSteps(w)) step("season end: ${s.name}") { timed(5) { s.work() } }
             return out
@@ -375,6 +399,7 @@ object Advance {
         f.mvp = o.mvp
         val nStats = t.stats.size
         c.unpackStats()
+        val restricted=t.id=="hok" && dev.uem.em.comp.Fearless.played(t,c)!="none"
         for (g in o.record.games) for ((li, l) in g.lines.withIndex()) {
             val p = w.players[l.playerId]
             val tid = teamIds[l.team]
@@ -384,6 +409,8 @@ object Advance {
             if (won) sl.w++ else sl.l++
             sl.ratingSum += l.rating
             for (i in 0 until nStats) sl.s[i] += l.s[i]
+            dev.uem.em.mgmt.Milestones.played(w, p, tid, won,
+                l.s.getOrNull(t.statIndex["k"] ?: -1)?.toInt() ?: 0, sl.gp == 1)
             // Early-game and objective totals after the game's statistics (MOBAs, see sim.Early).
             if (t.isMoba) sl.s = dev.uem.em.sim.Early.add(t, g, li, sl.s)
             // The competition's totals and the stage's own (stage MVPs, the stats range).
@@ -395,17 +422,23 @@ object Advance {
                 for (i in 0 until nStats) cs.v[i] += l.s[i]
                 if (t.isMoba) cs.v = dev.uem.em.sim.Early.add(t, g, li, cs.v)
             }
+            if (g.grenade.isNotEmpty()) p.utilityTotals=dev.uem.em.sim.UtilityLedger.add(p.utilityTotals,g.grenade,li,
+                l.s.getOrNull(t.statIndex["util"] ?: -1)?.toInt() ?: 0)
+            if (g.duels.isNotEmpty()) p.riverDuels=dev.uem.em.sim.River.read(p.riverDuels,g.duels,p.id)
             // Learning by playing.
             val learn = 0.5 + p.attrs[Attrs.LEARNING] / 100
             p.profTitle[t.id] = clamp((p.profTitle[t.id] ?: 0.0) + 0.12 * learn * (1 - (p.profTitle[t.id] ?: 0.0) / 105), 0.0, 100.0)
             val rk = "${t.id}:${l.roleId}"
             p.profRole[rk] = clamp((p.profRole[rk] ?: 0.0) + 0.15 * learn * (1 - (p.profRole[rk] ?: 0.0) / 105), 0.0, 100.0)
-            if (l.charId.isNotEmpty()) p.profChar[l.charId] = clamp((p.profChar[l.charId] ?: 10.0) + 0.6 * learn * (1 - (p.profChar[l.charId] ?: 10.0) / 105), 0.0, 100.0)
+            val specialist=t.id=="valorant" && l.charId.isNotEmpty() &&
+                dev.uem.em.mgmt.Prep.effective(w,f,l.team)?.calls?.get("agent/${g.mapId}/${t.lineup.indexOf(l.roleId)}")==l.charId
+            if (l.charId.isNotEmpty()) p.profChar[l.charId] = clamp((p.profChar[l.charId] ?: 10.0) + (if (specialist || (restricted && g !== o.record.games.first())) .9 else .6) * learn * (1 - (p.profChar[l.charId] ?: 10.0) / 105), 0.0, 100.0)
             if (t.maps.size > 1) p.profMap[g.mapId] = clamp((p.profMap[g.mapId] ?: 20.0) + 0.4 * learn * (1 - (p.profMap[g.mapId] ?: 20.0) / 105), 0.0, 100.0)
             p.form = clamp(p.form * 0.85 + (l.rating - 1) * 6, -10.0, 10.0)
             p.fatigue = clamp(p.fatigue + (4 - p.attrs[Attrs.STAMINA] / 50) * (if (g.duration > 2400) 1.4 else 1.0), 0.0, 100.0)
         }
         // Rounds by map (map library) and team records by map.
+        dev.uem.em.mgmt.Study.remember(w,f,o.record.games)
         dev.uem.em.mgmt.MapPools.record(w, t, o.record.games, teamIds)
         // Character usage this season (tier lists): games, wins, bans; per map for shooters.
         for (g in o.record.games) {
@@ -440,6 +473,8 @@ object Advance {
         val ta = w.teams[f.a]
         val tb = w.teams[f.b]
         val ea = 1 / (1 + 10.0.pow((tb.elo - ta.elo) / 400))
+        f.winnerOdds = (1000 * (if (o.winner == 0) ea else 1-ea)).roundToInt().coerceIn(1,999)
+        dev.uem.em.mgmt.ManagerRecord.win(w,f)
         val margin = kotlin.math.abs(o.wins[0] - o.wins[1]).toDouble() / maxOf(1, o.wins[0] + o.wins[1])
         val dlt = 24 * (1 + margin * 0.3) * ((if (o.winner == 0) 1.0 else 0.0) - ea)
         ta.elo = (ta.elo + dlt).roundToInt().toDouble()
@@ -459,7 +494,10 @@ object Advance {
     private fun daily(w: World) {
         // Performance coaches: faster recovery (up to about +0.8 a day).
         val extra = DoubleArray(w.teams.size)
-        for (team in w.teams) if (team.active && team.staffIds.isNotEmpty()) extra[team.id] = 0.012 * (dev.uem.em.mgmt.Staffing.fitness(w, team) - 30).coerceAtLeast(0.0)
+        for (team in w.teams) if (team.active) {
+            if (team.staffIds.isNotEmpty()) extra[team.id] = 0.012 * (dev.uem.em.mgmt.Staffing.fitness(w, team) - 30).coerceAtLeast(0.0)
+            if (team.parentId>=0) extra[team.id] += (team.academyPlan?.housing ?: 0)*.12
+        }
         for (p in w.players) {
             if (p.retired) continue
             if (p.fatigue > 0) p.fatigue = maxOf(0.0, p.fatigue - (2.5 + p.attrs[Attrs.idxRecovery] / 40 + (if (p.teamId >= 0) extra[p.teamId] else 0.0)))
@@ -478,6 +516,7 @@ object Advance {
         fun step(name: String, f: () -> Unit) = out.add(DayRun.Step(f, name = name))
         lateinit var rng: dev.uem.em.core.Rng
         lateinit var seats: Map<Int, Int>
+        step("coaching trees") { dev.uem.em.mgmt.CoachingTree.teach(w) }
         step("team histories") {
             // This season's competitions of each league, in their order (one pass, not one per team).
             val byLeague = HashMap<Int, ArrayList<dev.uem.em.model.Competition>>()
@@ -507,11 +546,29 @@ object Advance {
         step("ambitions") { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.seasonReview(w, rng) }
         // The season's last peak (club rosters), before the off-season swing.
         step("peaks") { dev.uem.em.mgmt.Peaks.weekly(w) }
-        step("yearly ratings") { for (p in w.players) if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) } }
-        // The off-season swing (BBGM style): ratings move once between seasons, by age, the season played and chance.
-        step("rating swings") { dev.uem.em.mgmt.Swings.offSeason(w) }
+        // The schedule is built before market and youth moves run. The last chunk
+        // therefore includes any entries added since we built it.
+        fun chunks(label: String, size: () -> Int, block: Int, work: (IntRange) -> Unit) {
+            val planned = maxOf(1, size())
+            for (first in 0 until planned step block) step(label) {
+                val end = if (first + block >= planned) size() else minOf(first + block, size())
+                work(first until end)
+            }
+        }
+        chunks("yearly ratings", { w.players.size }, 800) { ids ->
+            for (i in ids) {
+                val p = w.players[i]
+                if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) }
+            }
+        }
+        val swing by lazy { dev.uem.em.mgmt.Swings.SeasonPass(w) }
+        chunks("swing outlook", { w.players.size }, 800) { swing.measure(it) }
+        chunks("rating swings", { w.players.size }, 800) { swing.applyChanges(it) }
+        step("rating news") { swing.publish() }
+        step("annual valuation") { dev.uem.em.mgmt.Planning.capture(w) }
+        step("regional youth development") { dev.uem.em.mgmt.Pipeline.review(w) }
         step("prestige") { dev.uem.em.comp.Prestige.update(w, w.season) }
-        step("prize money") { dev.uem.em.comp.Prizes.rollover(w) }
+        step("prize money") { dev.uem.em.comp.Prizes.rollover(w); dev.uem.em.mgmt.Audience.rollover(w) }
         step("new season") {
             w.season++
             // The new season's ratings after the swing: its first peak.
@@ -525,21 +582,30 @@ object Advance {
         step("map pools") { dev.uem.em.mgmt.MapPools.rollover(w); dev.uem.em.mgmt.MapPools.prune(w) }
         step("solo queue") { dev.uem.em.mgmt.SoloQueue.rollover(w) }
         step("loans and pre-contracts") { dev.uem.em.mgmt.Deals.returnLoans(w); dev.uem.em.mgmt.Deals.executePreContracts(w) }
+        step("division sales") { dev.uem.em.mgmt.Divisions.settle(w) }
         step("contracts") { dev.uem.em.mgmt.Market.seasonEnd(w, rng) }
         // Clubs whose season of grace is over and still over their import limit lose the extra imports.
         step("import limits") { dev.uem.em.mgmt.Imports.enforce(w) }
-        step("retirements") { for (p in w.players) if (!p.retired && p.teamId < 0 && Dates.ageAt(p.birth, w.day) >= 33 && rng.chance(0.4)) p.retiredSeason = w.season }
+        step("retirements") { dev.uem.em.mgmt.CareerChoices.winter(w, rng) }
         // Staff: growth, reputation, contracts, the coaching carousel; retired players may join the staff.
-        step("staff") { dev.uem.em.mgmt.Staffing.seasonEnd(w, rng) }
+        step("cross-game moves") { dev.uem.em.mgmt.GameChanges.winter(w) }
+        step("staff contracts") { dev.uem.em.mgmt.Staffing.staffContracts(w, rng) }
+        step("coaching moves") { dev.uem.em.mgmt.Staffing.coachingMoves(w, rng) }
+        chunks("staff hiring", { w.teams.size }, 80) { dev.uem.em.mgmt.Staffing.fillClubs(w, rng, it) }
+        step("staff pool") { dev.uem.em.mgmt.Staffing.pool(w, rng) }
         step("youth intake") { dev.uem.em.mgmt.Career.youthIntake(w) }
         step("academies founded") { dev.uem.em.mgmt.Academies.aiFound(w) }
         step("rosters") { fillRosters(w) }
         // Academies left short by contracts ending refill from the solo queue ladders (young players only).
-        step("academy scouting") { dev.uem.em.mgmt.Academies.scoutDaily(w, rng, perDay = 8) }
+        val scouting by lazy { dev.uem.em.mgmt.Academies.scoutPass(w, rng, perDay = 8) }
+        chunks("academy scouting", { w.teams.size }, 80) { scouting(it) }
         // Your teams too: a lineup left short by contracts ending (or a hard salary cap) is covered at once.
         step("your rosters") { dev.uem.em.mgmt.Market.coverUserRosters(w) }
         step("succession") { dev.uem.em.mgmt.Mentoring.aiSuccession(w) }
         // Second teams follow their clubs between leagues (academy leagues).
+        chunks("position training", { w.teams.size }, 100) { ids ->
+            for (i in ids) dev.uem.em.mgmt.CareerChoices.consider(w, w.teams[i])
+        }
         step("academy leagues") { dev.uem.em.mgmt.Academies.ensureLeagues(w) }
         // Lower leagues keep their number of clubs (promotion across several lower leagues, second teams moving).
         step("lower leagues") { dev.uem.em.mgmt.Circuits.rebalance(w, seats) }
@@ -555,7 +621,7 @@ object Advance {
         step("schedule") { w.rebuildSchedule() }
         // Events, news, solo queue weeks and national squads from two seasons ago are packed from now on; players' lines of the season
         // just finished at once (only this season's lines change).
-        step("season lines") { dev.uem.em.model.SeasonLines.packAll(w) }
+        chunks("season lines", { w.players.size }, 800) { dev.uem.em.model.SeasonLines.packAll(w, it) }
         step("packing") { dev.uem.em.model.CompPacking.packOld(w); dev.uem.em.model.NewsArchive.packOld(w); dev.uem.em.model.SoloArchive.packOld(w); dev.uem.em.model.SquadArchive.packOld(w) }
         return out
     }

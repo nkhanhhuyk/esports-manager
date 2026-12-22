@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -108,27 +107,20 @@ internal fun FollowSwitch(vm: GameVm, w: World, choices: List<Int>, cur: Int) {
     }
     if (open) {
         var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
-        AlertDialog(onDismissRequest = { open = false }, containerColor = Ui.card2,
-            title = { Text("Schedule of…", fontSize = 16.sp) },
-            text = {
-                Column {
-                    OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text("Search your teams and followed teams") }, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.padding(4.dp))
-                    val list = choices.map { w.teams[it] }.filter { q.isBlank() || it.name.contains(q, true) || it.short.contains(q, true) || dev.uem.em.titles.Catalogue.get(it.titleId).short.contains(q, true) }
-                    // A plain scrolling column (a lazy list inside a dialog's text never settled its layout).
-                    Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                        for (t in list.take(150)) {
-                            Row(Modifier.fillMaxWidth().clickable { vm.tickerTeam = t.id; open = false }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                TeamPic(t, 24.dp)
-                                Spacer(Modifier.width(8.dp))
-                                Text(t.name, color = if (t.id == cur) Ui.accent else Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                Text(dev.uem.em.titles.Catalogue.get(t.titleId).short, color = Ui.muted, fontSize = 11.sp)
-                            }
-                        }
-                    }
+        SearchMenu("Schedule of…", { open = false }, extra = {
+            TextButton(onClick = { open = false; vm.go(Screen.Team(cur)) }) { Text("Open ${w.teams[cur].short}", color = Ui.accent) }
+        }) {
+            OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text("Search your teams and followed teams") }, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.padding(4.dp))
+            val list = choices.map { w.teams[it] }.filter { q.isBlank() || it.name.contains(q, true) || it.short.contains(q, true) || dev.uem.em.titles.Catalogue.get(it.titleId).short.contains(q, true) }
+            for (t in list.take(150)) {
+                Row(Modifier.fillMaxWidth().clickable { vm.tickerTeam = t.id; open = false }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TeamPic(t, 24.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(t.name, color = if (t.id == cur) Ui.accent else Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(dev.uem.em.titles.Catalogue.get(t.titleId).short, color = Ui.muted, fontSize = 11.sp)
                 }
-            },
-            dismissButton = { TextButton(onClick = { open = false; vm.go(Screen.Team(cur)) }) { Text("Open ${w.teams[cur].short}", color = Ui.accent) } },
-            confirmButton = { TextButton(onClick = { open = false }) { Text("Close", color = Ui.accent) } })
+            }
+        }
     }
 }

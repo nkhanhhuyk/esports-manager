@@ -1,5 +1,7 @@
 package dev.uem.em.ui
 
+import dev.uem.em.model.gameAtMove
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -85,6 +87,7 @@ fun SquadScreen(vm: GameVm, w: World) {
         item { AcademyCard(vm, w, team) }
     }) {
         item { Tabs(SQUAD_TABS, tab) { tab = it } }
+        if (tab == 0) item { Leaders(vm,w,team) }
         item {
             val coach = Roles.can(w, "tactics")
             if (!coach && (tab == 1 || tab == 2)) Card { Muted(Roles.denyReason(w, "tactics") + " You can see the plan but not change it.", 12) }
@@ -314,6 +317,8 @@ fun MarketScreen(vm: GameVm, w: World) {
     var staffStatus by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var staffQ by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     Workspace(vm, "Recruitment", "Market desk", listOf(Screen.Players, Screen.Transfers), .40f, summary = controls@{
+        item { RaceFeed(vm,w) }
+        item { CardLink("Transfer planner") { vm.go(Screen.Planner) } }
         item { Tabs(listOf("Players", "Staff"), mode) { mode = it; MarketMode.mode = it } }
         if (mode == 1) {
             item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
@@ -322,14 +327,15 @@ fun MarketScreen(vm: GameVm, w: World) {
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted(Market.windowLabel(w) + " (23 Nov – 12 Jan and 25 May – 20 Jun) · free agents can be signed any time", 12)
+                Muted(Market.windowLabel(w,teams.firstOrNull { it.titleId==title }) + " · buyer’s window applies. Outside it, only short rosters may sign free agents.", 12)
                 Pill("Scout the solo queue ladders (unsigned talent)") { vm.go(Screen.SoloQ) }
             }
         }
         item {
             val myTeam = teams.firstOrNull { it.titleId == title }
+            val open=myTeam?.let { Market.inWindow(w,it) } ?: Market.inWindow(w)
             Tiles(listOfNotNull(
-                Tile("Window", if (Market.inWindow(w)) "Open" else "Closed", Market.windowLabel(w), if (Market.inWindow(w)) Ui.win else Ui.muted),
+                Tile("Window", if (open) "Open" else "Closed", Market.windowLabel(w,myTeam), if (open) Ui.win else Ui.muted),
                 Tile("Balance", formatMoney(w.orgs.getOrNull(w.userOrg)?.balance ?: 0.0)),
                 myTeam?.let { Tile("Squad", "${it.roster.size}", "payroll ${formatMoney(it.roster.sumOf { id -> w.players[id].salary })}") },
                 Tile("Offers", "$pendingIn", "for your players"),
@@ -379,9 +385,12 @@ fun MarketScreen(vm: GameVm, w: World) {
 
 @Composable
 private fun TransferHistory(vm: GameVm, w: World, title: String) {
-    val list = w.transfers.filter { w.players[it.playerId].titleId == title }.reversed().take(300)
+    val list = report(vm, w, title) {
+        w.transfers.asReversed().asSequence().filter { it.gameAtMove(w) == title }.take(300).toList()
+    }
     Card("Recent transfers · ${Catalogue.get(title).short}") {
-        if (list.isEmpty()) Muted("No transfers yet.")
+        if (list == null) Instructions(if (vm.sim != null) "History updates after simulation." else "Reading transfers…")
+        else if (list.isEmpty()) Muted("No transfers yet.")
         else SortTable(list, listOf(
             SCol<dev.uem.em.model.Transfer>("Date", 84.dp, false, key = { it.day.toDouble() }) { x -> Muted(Dates.format(x.day), 11) },
             SCol("Player", 120.dp, false) { x -> PlayerChip(w.players[x.playerId], vm, 18.dp) },
@@ -403,16 +412,33 @@ private fun OffersList(vm: GameVm, w: World) {
             for (o in group) {
                 val p = w.players[o.playerId]
                 val incoming = w.isUserTeam(o.toTeam) && !w.isUserTeam(o.fromTeam)
+                if(incoming && o.status=="pending" && Roles.can(w,"transfers")) {
+                    val rights=dev.uem.em.mgmt.TransferTerms.labels
+                    Select("Sale terms",rights,o.packageId) { choice ->
+                        if(o.status=="pending") {
+                            // An AI bidder offers a non-cash package for a reduced fee.
+                            val cash=if(o.packageId==0) o.fee else o.fee/.9
+                            o.fee=if(choice==0) cash else cash*.9
+                            o.packageId=choice
+                            vm.edit()
+                        }
+                    }
+                    if(o.packageId!=0) Instructions("You receive 90% now plus the selected right.")
+                }
+                if(!incoming && o.status=="accepted" && o.kind=="bid") Instructions("Agree by ${Dates.short(o.expiresDay+5)}")
                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlayerPic(p, 30.dp, round = true); HGap(8)
                     Column(Modifier.weight(1f).clickable { vm.go(Screen.Player(p.id)) }) {
-                        Text("${if (incoming) "${w.teams[o.fromTeam].name} want " else "You → "}${p.handle}", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        if(incoming) TeamLink(w,o.fromTeam,color=Ui.accent)
+                        PlayerLink(w,p.id,color=Ui.text,weight=FontWeight.SemiBold)
                         Muted("${Dates.short(o.day)} · fee ${formatMoney(o.fee)} · value ${formatMoney(Economy.marketValue(w, p))} · ${o.status}", 11)
                     }
                     if (incoming && o.status == "pending" && Roles.can(w, "transfers")) {
                         Ghost("Accept", Ui.win) { vm.toast = Market.answerBid(w, o, true).text; vm.edit() }
                         Ghost("Reject", Ui.loss) { vm.toast = Market.answerBid(w, o, false).text; vm.edit() }
                     }
+                    if (!incoming && o.kind == "bid" && dev.uem.em.mgmt.BidRace.active(o) && Roles.can(w,"transfers"))
+                        Ghost("Raise") { vm.toast = dev.uem.em.mgmt.BidRace.raise(w,o); vm.edit() }
                     if (!incoming && o.status == "accepted") Ghost("Agree terms") { vm.go(Screen.Player(o.playerId)) }
                 }
             }
@@ -431,7 +457,15 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
     val canT = Roles.can(w, "transfers")
     val canC = Roles.can(w, "contracts")
     val accepted = w.offers.lastOrNull { it.playerId == p.id && w.isUserTeam(it.fromTeam) && it.status == "accepted" }
+    var packageId by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     Card("Actions") {
+        p.saleRights?.let { right ->
+            Muted(dev.uem.em.mgmt.TransferTerms.describe(right))
+            TeamLink(w,right.seller,color=Ui.accent)
+            if(canT && w.isUserTeam(right.seller) && right.kind==2)
+                Ghost("Exercise buyback") { vm.toast=dev.uem.em.mgmt.TransferTerms.repurchase(w,p); vm.edit() }
+        }
+        if(p.loanPrice>0) Muted("Loan option · ${formatMoney(p.loanPrice)}")
         if (own) {
             Muted("Contract: ${formatMoney(p.salary)} per season until ${p.contractEnd} · value ${formatMoney(Economy.marketValue(w, p))}${if (p.listed) " · transfer listed" else ""}")
             Clauses.describe(p) { formatMoney(it) }.takeIf { it.isNotEmpty() }?.let { Muted(it.replaceFirstChar { c -> c.uppercase() }, 11) }
@@ -440,6 +474,10 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
                 if (canT) Ghost(if (p.listed) "Unlist" else "Transfer list") { p.listed = !p.listed; vm.edit() }
                 if (canC) Ghost("Release", Ui.loss) { dialog = "release" }
             }
+            if (canT && p.loanFrom<0 && Dates.ageAt(p.birth,w.day)<=22)
+                Ghost("Loan with option · ${formatMoney(Economy.marketValue(w,p)*1.1)}") {
+                    vm.toast=dev.uem.em.mgmt.Deals.loanOut(w,p.id,true).text; vm.edit()
+                }
             if (canT && Dates.ageAt(p.birth, w.day) <= 22) Ghost("Loan out until season end") { vm.toast = dev.uem.em.mgmt.Deals.loanOut(w, p.id).text; vm.edit() }
             val other = if (Academies.isAcademy(myTeam)) Academies.parent(w, myTeam) else Academies.of(w, myTeam)
             val squad = canT || Roles.can(w, "tactics")
@@ -475,10 +513,12 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             }
         } else if (accepted != null) {
             Muted("${w.teams[p.teamId].name} accepted ${formatMoney(accepted.fee)}${if (accepted.kind == "clause") " (the release clause)" else ""}. Agree personal terms (asks about ${formatMoney(Market.asking(w, myTeam, p))}).")
+            Muted(dev.uem.em.mgmt.TransferTerms.labels[accepted.packageId])
             Btn("Agree terms") { dialog = "terms" }
         } else {
             Muted("${w.teams[p.teamId].name} · value ${formatMoney(Economy.marketValue(w, p))} · ${Market.windowLabel(w)}${if (p.loanFrom >= 0) " · on loan from ${w.teams[p.loanFrom].short}" else ""}")
             Clauses.describe(p) { formatMoney(it) }.takeIf { it.isNotEmpty() }?.let { Muted(it.replaceFirstChar { c -> c.uppercase() }, 11) }
+            Select("Seller rights",dev.uem.em.mgmt.TransferTerms.labels,packageId) { packageId=it }
             Row {
                 Btn("Make a bid") { dialog = "bid" }
                 Ghost("Propose trade") { dialog = "trade" }
@@ -502,7 +542,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             vm.edit()
         }
         "bid" -> MoneyDialog("Bid for ${p.handle}", "Transfer fee", Economy.marketValue(w, p), false, { dialog = null }) { money, _ ->
-            vm.toast = Market.bid(w, p.id, myTeam.id, money).text
+            vm.toast = Market.bid(w, p.id, myTeam.id, money, packageId).text
             dialog = null
             vm.edit()
         }
@@ -675,6 +715,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
             ))
         }
     }) {
+        item { FinancialPlanning(vm,w,org) }
         item { CommercialCard(vm, w, org) }
         item {
             for ((label, map, col) in listOf(Triple("Revenue breakdown (projected month)", b.revenue, Ui.win), Triple("Expenditure breakdown (projected month)", b.expenses, Ui.loss))) {
@@ -708,8 +749,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
                 for (i in 1..12) {
                     val m = (startMonth - 1 + i) % 12 + 1
                     val seasonOf = w.season + (startMonth - 1 + i) / 12
-                    val lost = org.sponsors.filter { it.untilSeason < seasonOf }.sumOf { it.perMonth }
-                    bal += net - lost
+                    bal += Economy.forecastNet(w, org, net, i)
                     if (bal < 0 && shortfall == null) shortfall = i
                     if (i % 3 == 0 || (shortfall == i)) KV("Month $m/${seasonOf}", formatMoney(bal), if (bal >= 0) Ui.text else Ui.loss)
                 }
@@ -1013,10 +1053,15 @@ private fun AcademyCard(vm: GameVm, w: World, team: Team) {
 fun CommercialCard(vm: GameVm, w: World, org: dev.uem.em.model.Org) {
     var note by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     Card("Commercial") {
+        BrandOffers(vm,w,org)
         val offers = w.sponsorOffers.filter { it.orgId == org.id }
         if (offers.isEmpty()) Muted(if (Roles.delegated(w, "sponsors")) "Your commercial director signs sponsorship offers as they come." else "No sponsorship offers right now. New offers arrive at the start of a month when a slot is free.", 11)
         for (o in offers) {
             Gap(4)
+            dev.uem.em.mgmt.ClubProjects.sponsorRival(w,o)?.let { rival ->
+                OrgLink(w,rival.id,color=Ui.accent)
+                Instructions("Competing sponsor pitch · ${formatMoney(o.rivalPrice)} per month. Above ${formatMoney(o.rivalPrice*1.18)} the rival wins.")
+            }
             Text("${o.name} · ${o.industry}", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Muted("${formatMoney(o.perMonth)} per month · ${o.seasons} season(s) · ${formatMoney(o.bonus)} per trophy · answer by ${dev.uem.em.core.Dates.short(o.expires)}${if (o.note.isNotEmpty()) " · " + o.note else ""}", 11)
             androidx.compose.foundation.layout.FlowRow {

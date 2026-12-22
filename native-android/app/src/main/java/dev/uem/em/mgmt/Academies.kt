@@ -147,8 +147,21 @@ object Academies {
     /** [prospectValue] as a club's scouts see it ([seenPa]). */
     fun seenValue(w: World, orgId: Int, p: Player, sd: Double = misread(w, orgId)) = 0.55 * seenPa(w, orgId, p, sd) + 0.45 * p.ca + ((p.soloMmr - 2300) / 60).coerceIn(-4.0, 8.0)
 
-    /** The level an academy of this club scouts for (its main team's strength, less a development gap). */
-    private fun level(w: World, academy: Team) = clamp((parent(w, academy)?.let { Lineups.strength(w, it) } ?: 60.0) - 13, 38.0, 68.0)
+    /** Fictional leagues draw new prospects from a regional pool. Winning a split does
+     * not give a club exclusive access to the most talented local rookies. Scouting
+     * quality, selection, development and the existing youth ceiling still matter. */
+    private fun level(w: World, academy: Team): Double {
+        val senior = parent(w, academy) ?: return 47.0
+        val club = Lineups.strength(w, senior)
+        val league = w.leagues.getOrNull(senior.leagueId)
+        if (league == null || league.real || league.tier != 1 || Market.frozen(w))
+            return clamp(club - 13, 38.0, 68.0)
+        val bar = seniorBar(w, senior)
+        // The regional bar measures weakest starters. Keep part of the club pull
+        // and narrow the gap between clubs without guaranteeing the weaker one a star.
+        val reference = if (bar < 99.0) 0.25 * club + 0.75 * (bar + 4) else club
+        return clamp(reference - 13, 38.0, 68.0)
+    }
 
     private val barCache = HashMap<String, Pair<Int, Double>>()
 
@@ -184,18 +197,23 @@ object Academies {
      * players who stay are not listed. Players who grew during a season used to wait up to five months for the next
      * window.
      */
-    fun aiMoveUp(w: World, team: Team, margin: Double = 2.5, midSeason: Boolean = false): Boolean {
+    fun aiMoveUp(w: World, team: Team, margin: Double = 2.5, midSeason: Boolean = false): Boolean =
+        of(w, team)?.let { review(w, team, it, margin, midSeason) } ?: false
+
+    internal fun review(w: World, team: Team, academy: Team, margin: Double, midSeason: Boolean): Boolean {
+        if (!team.active || !academy.active || academy.parentId != team.id || Market.frozen(w)) return false
         if (w.isUserTeam(team.id) || isAcademy(team) || team.kind.isNotEmpty() || team.nationalOf.isNotEmpty()) return false
-        val academy = of(w, team) ?: return false
         val t = Catalogue.get(team.titleId)
-        val fits = Imports.fitter(w, team)
+        var fits = Imports.fitter(w, team)
         val lineup = team.lineup.ifEmpty { Lineups.auto(w, team) }
-        val bar = seniorBar(w, team)
+        val bar = if (midSeason) 0.0 else seniorBar(w, team)
         var moved = false
         for ((slot, role) in t.lineup.withIndex()) {
             val starter = w.players.getOrNull(lineup.getOrElse(slot) { -1 })?.takeIf { it.teamId == team.id && (it.mainRole == role || it.roles.getOrNull(1) == role) }
             val best = academy.roster.mapNotNull { w.players.getOrNull(it) }
                 .filter { it.mainRole == role && it.loanFrom < 0 && it.callUpFrom < 0 && !it.retired && Lineups.available(w, it) && PlayerGen.age(it, w.day) >= t.minAge }
+                // A blocked import must not keep a local prospect from moving up.
+                .filter { !midSeason || fits(it) }
                 .maxByOrNull { it.ca } ?: continue
             // Mid-season, a missing starter (injured, on a break) is covered by a call-up, not a promotion.
             if (midSeason && starter == null) continue
@@ -215,6 +233,7 @@ object Academies {
                         join(w, starter, academy, "demoted")
                     } else starter.listed = true
                 }
+                fits = Imports.fitter(w, team)
                 moved = true
             } else if (!midSeason && best.ca >= bar && !best.listed) best.listed = true
         }
@@ -308,13 +327,19 @@ object Academies {
      * weeks away), so you can pick from the ladder yourself first.
      */
     fun scoutDaily(w: World, rng: Rng, perDay: Int = 2, wait: Boolean = true) {
+        scoutPass(w, rng, perDay, wait)(w.teams.indices)
+    }
+
+    /** One ladder snapshot and set of generated handles shared across all chunks. */
+    internal fun scoutPass(w: World, rng: Rng, perDay: Int, wait: Boolean = true): (IntRange) -> Unit {
         var ctx: GenCtx? = null
         val pool: Map<String, List<Player>> by lazy { w.players.filter { it.teamId < 0 && !it.retired && canSign(w, it) }.groupBy { it.titleId } }
-        for (academy in w.teams) {
+        return { indices -> for (i in indices) {
+            val academy = w.teams[i]
             if (!academy.active || !isAcademy(academy) || academy.kind.isNotEmpty()) continue
             // Up to `perDay` signings a day (a new academy fills in a few days): positions first, then a substitute.
             for (k in 0 until perDay) if (!scoutOne(w, academy, rng, pool, wait) { ctx ?: GenCtx(w, rng).also { g -> for (x in w.players) g.handles.add(x.handle.lowercase()); ctx = g } }) break
-        }
+        } }
     }
 
     /** One scouting step for an academy; false when it needs nobody (or waits). */
@@ -423,6 +448,7 @@ object Academies {
         Imports.blocks(w, team, p)?.let { return Result(false, it) }
         w.transfers.add(dev.uem.em.model.Transfer(w.day, w.season, p.id, academy.id, team.id, 0.0, "promoted"))
         p.career.add(CareerEntry(w.season, w.day, team.id, "promoted"))
+        Identity.promote(w,team,p)
         p.callUpFrom = -1; p.callUpFor = -1
         return Result(true, "${p.handle} stays with ${team.name} full-time.")
     }
@@ -494,6 +520,7 @@ object Academies {
         p.teamId = team.id
         team.roster.add(p.id)
         p.career.add(CareerEntry(w.season, w.day, team.id, kind))
+        if (kind=="promoted") Identity.promote(w,team,p)
     }
 
     /** Players of an academy ready for the main team in a role (best first). */
@@ -525,22 +552,48 @@ object Academies {
             val league = w.leagues.getOrNull(team.leagueId) ?: continue
             if (league.tier != 1 || leagueFor(w, team) == null) continue
             val org = w.orgs[team.orgId]
-            if (org.balance < cost(w, team) * 8 || !rng.chance(0.12)) continue
+            if (org.balance < cost(w, team) * 8 || !rng.chance(0.12 * Audience.team(w,team))) continue
             val r = found(w, team, true, rng)
             if (r.ok) w.news.add(dev.uem.em.model.News(w.day, "${org.name} found an academy", r.text, listOf(team.id)))
         }
     }
 
+    /**
+     * Academies claim from the same prospect pool. Rotate first choice within each
+     * fictional top league so permanent team IDs do not decide access to talent.
+     * A stable seeded order gives each club a turn if membership stays the same.
+     * Preserve the slots of real leagues and keep the simulation RNG untouched.
+     */
+    private fun intakeOrder(w: World): List<Team> {
+        val order = w.teams.filterTo(ArrayList()) { it.active && isAcademy(it) }
+        if (Market.frozen(w)) return order
+        val slots = HashMap<Int, MutableList<Int>>()
+        for ((i, academy) in order.withIndex()) {
+            val club = parent(w, academy) ?: continue
+            val league = w.leagues.getOrNull(club.leagueId) ?: continue
+            if (club.active && !league.real && league.tier == 1 && !league.academy && league.until == 0)
+                slots.getOrPut(league.id) { ArrayList() }.add(i)
+        }
+        for ((leagueId, indices) in slots) {
+            if (indices.size < 2) continue
+            val draw = indices.mapTo(ArrayList()) { order[it] }
+            Rng.derive(w.seed, "academy-intake", leagueId).shuffle(draw)
+            for ((i, slot) in indices.withIndex()) order[slot] = draw[(w.season + i) % draw.size]
+        }
+        return order
+    }
+
     /** Youth intake: academies sign their region's best prospects (the user's academy keeps two). */
     fun intake(w: World, made: List<Player>) {
         val byTitle = made.filter { it.teamId < 0 }.groupBy { it.titleId }
-        for (academy in w.teams) {
-            if (!academy.active || !isAcademy(academy)) continue
+        for (academy in intakeOrder(w)) {
             val t = Catalogue.get(academy.titleId)
             if (academy.roster.size >= t.teamSize + 4) continue
             val regs = GameData.expand(academy.region).toSet()
             val org = w.orgs[academy.orgId]
-            val n = if (org.facilities.getOrElse(2) { 3 } >= 6) 2 else 1
+            val base = if (org.facilities.getOrElse(2) { 3 } >= 6) 2 else 1
+            val network = academy.academyPlan?.recruitment ?: 0
+            val n = if (network==0) base else minOf(t.teamSize+4-academy.roster.size,base+network)
             val bar = seniorBar(w, academy)
             val pick = byTitle[academy.titleId].orEmpty().filter { it.teamId < 0 && it.ca < bar && GameData.regionOf(it.nat) in regs }.sortedByDescending { it.pa }.take(n)
             for (p in pick) {

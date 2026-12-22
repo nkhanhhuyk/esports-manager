@@ -21,7 +21,7 @@ import kotlin.math.roundToInt
  */
 object Subs {
     /** Reasons of changes made before a series starts (not a coach's substitution between games). */
-    val BEFORE = setOf("stand-in", "call-up", "promoted", "signed")
+    val BEFORE = setOf("map-start", "stand-in", "call-up", "promoted", "signed")
 
     /** 0: main position, 1: second position, 2: out of position. */
     fun tier(p: Player, roleId: String) = if (p.roles.firstOrNull() == roleId) 0 else if (p.roles.getOrNull(1) == roleId) 1 else 2
@@ -310,10 +310,12 @@ object Subs {
 
     fun reasonText(r: String) = when (r) {
         "form" -> "after a difficult game"
+        "map-start" -> "planned map starter"
         "map" -> "for the map"
         "pool" -> "for the champion pool left"
         "back" -> "the starter returns"
         "coach" -> "your call"
+        "planned" -> "planned substitution"
         "stand-in" -> "stand-in"
         "call-up" -> "called up from the academy"
         "promoted" -> "promoted from the academy"

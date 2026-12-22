@@ -1,6 +1,14 @@
 package dev.uem.em
 
 import dev.uem.em.model.CompPacking
+import dev.uem.em.model.Player
+import dev.uem.em.model.ScrimStat
+import dev.uem.em.model.ShownStat
+import dev.uem.em.model.Team
+import dev.uem.em.persist.Interner
+import dev.uem.em.model.SeasonLine
+import dev.uem.em.model.SeasonLines
+import dev.uem.em.model.World
 import dev.uem.em.model.CompStats
 import dev.uem.em.model.IntList
 import dev.uem.em.model.PackedView
@@ -36,6 +44,99 @@ import org.junit.Test
  */
 @OptIn(ExperimentalSerializationApi::class)
 class CompactTest {
+    @Test
+    fun packingInBatchesPreservesHistoryAndLeavesCurrentSeasonWritable() {
+        val w = World("pack", "pack", 1, 2028, listOf("lol"))
+        repeat(5) { id ->
+            val p = Player(id, "A", "B", "p$id", 0, "KR", "lol", listOf("mid"), DoubleArray(86), DoubleArray(3))
+            p.stats.add(SeasonLine(2027, "lol", id, gp = 10 + id, ratingSum = 63.125))
+            p.stats.add(SeasonLine(2028, "lol", id, gp = 3))
+            w.players.add(p)
+        }
+        fun bytes() = ProtoBuf.encodeToByteArray(ListSerializer(SeasonLine.serializer()), w.players.flatMap { it.stats })
+        val original = bytes()
+        SeasonLines.packAll(w, 0..1)
+        fun packed() = w.players.map { (it.stats as? SeasonLines)?.packedCount ?: 0 }
+        assertEquals(listOf(1, 1, 0, 0, 0), packed())
+        SeasonLines.packAll(w, 2..4)
+        assertEquals(List(5) { 1 }, packed())
+        assertArrayEquals(original, bytes())
+        SeasonLines.packAll(w)
+        assertArrayEquals(original, bytes())
+        w.players.last().stats.last().gp++
+        assertEquals(4, w.players.last().stats.last().gp)
+    }
+
+    @Test
+    fun teamIntelSharesNamesButKeepsResultsAndSaveBytes() {
+        val w = World("keys", "keys", 1, 2028, listOf("lol"))
+        repeat(2) { i ->
+            val t = Team(i, i, "lol", "Club $i", "C$i", "KR")
+            t.scrimStats[String("mid".toCharArray())] = ScrimStat(i + 1, i)
+            t.scrimStats["style:balanced"] = ScrimStat()
+            t.shown[String("mid".toCharArray())] = ShownStat(1.25f, 0.5f)
+            w.teams.add(t)
+        }
+        fun bytes() = ProtoBuf.encodeToByteArray(ListSerializer(Team.serializer()), w.teams)
+        val before = bytes()
+        val (a, b) = w.teams
+        Interner().players(w)
+        assertArrayEquals(before, bytes())
+        assertTrue(a.scrimStats.keys.single { it == "mid" } === b.shown.keys.single())
+        a.scrimStats.getValue("mid").g = 99
+        a.shown.clear()
+        assertEquals(2, b.scrimStats.getValue("mid").g)
+        assertEquals(1, b.shown.size)
+    }
+
+    @Test
+    fun matchedKeyArraysShareStorageButNeverMutations() {
+        val pool = HashMap<Int, StrDoubleMap>()
+        fun profile(first: String = "Aa", score: Double = 60.0) = StrDoubleMap(2).apply {
+            this[first] = score
+            this["jungle"] = 80.0
+            shareKeys(pool)
+        }
+        val a = profile()
+        val b = profile(score = 55.0)
+        val c = profile()
+        val names = StrDoubleMap::class.java.getDeclaredField("ks").apply { isAccessible = true }
+        assertTrue(names.get(a) === names.get(b))
+        // Two equal hash codes must never merge different role names.
+        val collision = profile("BB")
+        assertEquals(listOf("BB", "jungle"), collision.keys.toList())
+        assertNull(collision["Aa"])
+        a["Aa"] = 42.0
+        assertEquals(55.0, b["Aa"])
+        a.entries.iterator().run { next(); remove() }
+        a["mid"] = 21.0
+        b["support"] = 99.0
+        pool.clear()
+        val d = profile()
+        val e = profile()
+        d.clear()
+        d["new"] = 5.0
+        assertEquals(listOf("jungle", "mid"), a.keys.toList())
+        assertEquals(listOf("Aa", "jungle", "support"), b.keys.toList())
+        assertEquals(mapOf("Aa" to 60.0, "jungle" to 80.0), c)
+        assertEquals(c, e)
+        assertEquals(mapOf("new" to 5.0), d)
+    }
+
+    @Test
+    fun emptyMapsGrowIndependentlyAfterCompaction() {
+        val a = StrDoubleMap()
+        val b = StrDoubleMap(12)
+        b.trim()
+        a["one"] = 1.5
+        b["one"] = 3.0
+        a.clear()
+        a.trim()
+        a["two"] = 2.0
+        assertEquals(mapOf("two" to 2.0), a)
+        assertEquals(mapOf("one" to 3.0), b)
+    }
+
     @Test
     fun strDoubleMapActsLikeAMap() {
         val m = StrDoubleMap()

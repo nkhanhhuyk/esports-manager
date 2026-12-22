@@ -50,9 +50,14 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
     val v = vm.version
     val plan = Prep.planFor(w, f.id, teamId)
     val locked = plan?.locked == true || f.done
-    val report = remember(f.id, v) { Prep.opponentReport(w, f, teamId) }
+    val rivalry = report(vm,w,"rivals-${f.id}") {
+        dev.uem.em.mgmt.ClubRivals.table(w,t.id,w.season,teamId,oppId)
+    }?.firstOrNull()
+    val scouting = report(vm, w, f.id) {
+        Triple(Prep.opponentReport(w, f, teamId), Prep.recommend(w, f, team),
+            if (t.isMoba) dev.uem.em.mgmt.LaneScout.read(w, t, teamId, oppId) else emptyList())
+    }
     val ready = remember(f.id, v) { Prep.readiness(w, team) }
-    val rec = remember(f.id, v) { Prep.recommend(w, f, team) }
     var labN by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }
     Workspace(vm, "Scouting report", "Game plan", listOf(Screen.Schedule, Screen.Stats), .44f, summary = {
         item {
@@ -63,7 +68,17 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                 Muted(if (locked) "The plan is locked: it was fixed when the match started." else "The plan locks when the match starts (playing it live or simulating the day). Changes after that do not count.", 10)
             }
         }
-        item {
+        if (t.isMoba && !f.done) item(key = "fearless-plan") { PrepDepth(w, f, if (teamId == f.a) 0 else 1, v) }
+        if (rivalry!=null) item {
+            Card(rivalry.label) {
+                for(id in rivalry.teams) TeamLink(w,id,color=Ui.accent)
+                Muted(rivalry.text)
+            }
+        }
+        if (t.isMoba && scouting != null) item(key = "early-comparison") { EarlyComparison(w, t, scouting.third) }
+        if (scouting == null) item { EmptyNote("Loading scouting report…") }
+        else item {
+            val report = scouting.first
             Card("Opponent report · confidence ${report.confidence}") {
                 Muted("${report.games} recorded ${if (t.isMoba) "games" else "maps"}${if (report.newest < 999) ", newest ${report.newest} days ago" else ""} · lead analyst %.0f. Labels: observed = from recorded matches; assumed = from the team's profile; estimated = the analysts' reading.".format(report.analyst), 10)
                 for ((k, value) in report.lines) KV(k, value)
@@ -85,7 +100,9 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
             }
         }
     }) {
-        item {
+        if (scouting == null) item { EmptyNote("Waiting for staff…") }
+        else item {
+            val rec = scouting.second
             Card("Staff recommendation") {
                 KV("Plan", Prep.LABEL[rec.first.emphasis] ?: rec.first.emphasis)
                 if (rec.first.map.isNotBlank()) KV("Map", t.mapName(rec.first.map))
@@ -123,6 +140,9 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                 } else if (plan != null) Muted("Locked ${Dates.short(plan.lockedDay)} · counted at %.0f%% · by ${plan.by}".format(plan.effect * 100), 10)
             }
         }
+        item { MatchCallsCard(vm,w,f,team,plan,locked) }
+        item { PlaybookCard(vm,w,f,team,plan,locked) }
+        if (!locked) item { RotationCard(vm,w,f,team,plan) }
         item {
             Card("Strategy laboratory · sandbox") {
                 Muted("Replays this series many times on the real match engines with each plan (the opponent as your analysts expect it). Nothing here is recorded, paid or applied; results are estimates with an 80% range, not a forecast of the real match.", 10)
@@ -138,7 +158,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                     plan?.let { options.add("Your plan (${Prep.LABEL[it.emphasis]})" to it) }
                     for (e in Prep.EMPHASES) {
                         val p = PrepPlan(f.id, teamId, e)
-                        if (e == "map") { if (t.isMoba) continue; p.map = rec.first.map.ifBlank { Prep.bestMap(w, team) ?: "" } }
+                        if (e == "map") { if (t.isMoba) continue; p.map = scouting?.second?.first?.map.orEmpty().ifBlank { Prep.bestMap(w, team) ?: "" } }
                         options.add((Prep.LABEL[e] ?: e) + (if (e == "map" && p.map.isNotBlank()) " (${t.mapName(p.map)})" else "") to p)
                     }
                     vm.runLab(f.id, teamId, options, sizes[labN])

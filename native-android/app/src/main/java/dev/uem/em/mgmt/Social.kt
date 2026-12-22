@@ -43,11 +43,12 @@ object Social {
         val image: Image? = null, val ratings: List<Pair<Int, Double>> = emptyList(), val poll: List<Pair<String, Int>> = emptyList(),
         /** Where it was posted: a forum board, a fan group. */
         val place: String = "",
+        val forecastComp: Int = -1,
     )
 
     /** Tones (for the filter): what the post is. */
-    val TONES = listOf("All", "Reactions", "Ratings", "Debates", "Appreciation", "Criticism", "Overreactions", "Predictions", "Memes", "News")
-    private val TONE_OF = mapOf("reaction" to "Reactions", "rating" to "Ratings", "debate" to "Debates", "appreciation" to "Appreciation", "criticism" to "Criticism",
+    val TONES = listOf("All", "Reactions", "Ratings", "Debates", "Appreciation", "Criticism", "Overreactions", "Predictions", "Memes", "News", "Rumours", "Deadline day")
+    private val TONE_OF = mapOf("deadline" to "Deadline day", "rumour" to "Rumours", "reaction" to "Reactions", "rating" to "Ratings", "debate" to "Debates", "appreciation" to "Appreciation", "criticism" to "Criticism",
         "overreaction" to "Overreactions", "prediction" to "Predictions", "meme" to "Memes", "news" to "News", "hype" to "Predictions")
     fun toneLabel(tone: String) = TONE_OF[tone] ?: "Reactions"
 
@@ -143,10 +144,23 @@ object Social {
         }
         for ((f, imp) in recent.sortedByDescending { it.second }.take(if (teams.isEmpty()) 28 else 40)) series(w, f, imp, out)
         for ((f, imp) in coming.sortedByDescending { it.second }.take(if (teams.isEmpty()) 10 else 14)) upcoming(w, f, imp, out)
+        out.addAll(Headlines.posts(w, titleId, teams))
+        out.addAll(rumours(w, titleId, teams))
         transfers(w, titleId, teams, out)
         selections(w, titleId, teams, out)
         patches(w, titleId, teams, out)
         formatChanges(w, titleId, teams, out)
+        // One stable post per stored milestone in the same recent window as the match feed.
+        for (i in w.news.indices.reversed()) {
+            val story = w.news[i]
+            if (story.day < from) break
+            val player = w.players.getOrNull(story.milestonePlayer) ?: continue
+            val club = w.teams.getOrNull(story.teamIds.firstOrNull() ?: -1) ?: continue
+            if (titleId != null && club.titleId != titleId) continue
+            out.add(Post("milestone-${story.day}-${player.id}-${story.title}", CHIRP, story.day, story.day * 10.0 + 3,
+                PRESS.first(), null, story.body, "news", club.titleId, story.teamIds, listOf(player.id),
+                0, 0, IntArray(6), emptyList()))
+        }
         streaks(w, titleId, teams, out)
         titlesWon(w, titleId, teams, out)
         form(w, titleId, teams, out)
@@ -313,6 +327,62 @@ object Social {
     }
 
     // ------------------------------------------------------------------ transfers
+    /** No saved gossip or random draws from the simulation. Show at most one story per player. */
+    internal fun rumours(w: World, titleId: String?, teams: Set<Int>): List<Post> {
+        if (!Market.inWindow(w)) return emptyList()
+        val posts = ArrayList<Post>()
+        val reported = HashSet<Int>()
+        fun publish(pid: Int, buyer: Team, seller: Team, level: Int, day: Int) {
+            if (teams.isNotEmpty() && buyer.id !in teams && seller.id !in teams) return
+            if (!reported.add(pid)) return
+            val copy = when (level) {
+                2 -> "Strong lead · A fee has reportedly been agreed. Personal terms are still open."
+                1 -> "Reported bid · An offer is on the table. The move is still uncertain."
+                else -> "Fan speculation · A listed player could fill the gap in this lineup. No bid reported."
+            }
+            val author = if (level == 0) fan(Rng.derive(w.seed, "rumour", pid, day), Catalogue.get(buyer.titleId), buyer) else PRESS.last()
+            for (channel in listOf(CHIRP, AGORA)) {
+                posts.add(Post("rumour-$pid", channel, day, day * 10.0 + 2 + level,
+                    author, if (channel == AGORA) "Transfer watch" else null, copy, "rumour", buyer.titleId,
+                    listOf(seller.id, buyer.id), listOf(pid), 10 + level * 26, 3 + level * 8,
+                    IntArray(6), emptyList(), place = "Transfers"))
+            }
+        }
+        val recent = w.offers.asReversed().filter { it.day in w.day-10..w.day }
+        val linked = recent.mapTo(HashSet()) { it.playerId }
+        for (o in recent.sortedByDescending { it.status == "accepted" }) {
+            if (!BidRace.active(o) || o.kind !in listOf("race", "bid")) continue
+            val p = w.players.getOrNull(o.playerId) ?: continue
+            if (p.retired || p.teamId != o.toTeam || (titleId != null && titleId != p.titleId)) continue
+            val seller = w.teams.getOrNull(o.toTeam) ?: continue
+            val buyer = w.teams.getOrNull(o.fromTeam) ?: continue
+            publish(p.id, buyer, seller, if (o.status == "accepted") 2 else 1, o.day)
+            if (reported.size == 8) return posts
+        }
+        // Match a real vacancy with an available listed player. This is a fan's idea only.
+        val listed = w.players.asSequence().filter {
+            it.listed && !it.retired && it.teamId >= 0 && it.loanFrom < 0 && it.id !in linked &&
+                (titleId == null || titleId == it.titleId) && Market.settled(w, it)
+        }.groupBy { it.titleId to it.mainRole }
+        if (listed.isEmpty()) return posts
+        for (buyer in w.teams) {
+            if (!buyer.active || !Market.inWindow(w,buyer) || buyer.parentId >= 0 || buyer.kind.isNotEmpty() || buyer.nationalOf.isNotEmpty() ||
+                (titleId != null && titleId != buyer.titleId)) continue
+            for (role in Catalogue.get(buyer.titleId).lineup) {
+                val pool = listed[buyer.titleId to role] ?: continue
+                if (buyer.roster.any { w.players[it].mainRole == role && !w.players[it].retired }) continue
+                val p = pool.firstOrNull {
+                    it.id !in reported && w.teams[it.teamId].orgId != buyer.orgId &&
+                        (teams.isEmpty() || buyer.id in teams || it.teamId in teams)
+                } ?: continue
+                publish(p.id, buyer, w.teams[p.teamId], 0, w.day)
+                if (reported.size == 8) return posts
+                break
+            }
+        }
+        return posts
+    }
+
     private fun transfers(w: World, titleId: String?, teams: Set<Int>, out: MutableList<Post>) {
         var n = 0
         for (tr in w.transfers.asReversed()) {

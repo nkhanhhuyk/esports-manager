@@ -154,6 +154,7 @@ object Business {
     fun monthTick(w: World, rng: Rng) {
         for (org in w.orgs) {
             if (org.teams.none { w.teams[it].active && w.teams[it].nationalOf.isEmpty() }) continue
+            Streamers.grow(w,org)
             val ended = org.creators.filter { it.untilSeason < w.season }
             org.creators.removeAll(ended)
             if (org.id == w.userOrg) for (c in ended) w.inbox.add(Message(w.day, "Commercial", "Creator deal ended: ${c.name}", "${c.name}'s deal ran out. Sign new creators from Business."))
@@ -162,6 +163,7 @@ object Business {
             for (c in org.creators) {
                 val growth = 1.0 + rng.float(-0.03, 0.06) + org.rep / 4000 + (if (c.style == "comedy") 0.01 else 0.0)
                 c.followers = (c.followers * growth).coerceAtLeast(1000.0)
+                if (c.playerId>=0) w.players.getOrNull(c.playerId)?.followers=c.followers.toInt()
                 val gain = c.followers * (if (c.style == "former-pro" || c.style == "analyst") 0.0012 else 0.0018)
                 Supporters.add(w, org, 1, gain * 0.6); Supporters.add(w, org, 3, gain * 0.4)
                 if (c.style == "analyst" || c.style == "former-pro") org.rep = clamp(org.rep + 0.05, 1.0, 99.0)

@@ -4,6 +4,14 @@ A map of the game's systems: what each does, where it lives, and where its detai
 under `native-android/app/src/main/java/dev/uem/em/`. Formulas and constants: `DESIGN_DECISIONS.md` (shared
 rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its changes with measurements).
 
+## Career reports and planning (NF1–NF5, both editions)
+
+* More → Region standings uses the same two-season international performance, current strength and prestige as format reviews. Regional entries include known Worlds bonuses. Global invitations and shared qualifiers remain unallocated. A potential exchange is conditional on a review.
+* Prepare for Match compares MOBA firsts over the season. Lane figures use retained games at each title's two checkpoints. Winning a lane here means having more gold than the opposing player at that position. Equal gold is a tie.
+* Player → Career counts appearances in this save across teams. News and Chirp announce each 100 games or wins, 1,000 kills, five seasons overall or at one organisation, first title and every fifth title. A season needs an appearance. Club seasons need not be consecutive. An eligible title needs a game on the winning team. Pre-save biographical honours stay separate.
+* Player → Form plots retained games from weekly pages with the full season average. Select a result to open the match. The season average includes games whose boxes were discarded under the owner's retention setting.
+* Market → Transfer planner compares one position at a time. The outgoing starter stays on payroll. Renewal and signing costs are estimates. Cash forecasts include expiring sponsorships and exclude speculative prize money. No offer, selection or transfer is committed.
+
 ## The world
 
 * **Titles** (`titles/`): seven games with their positions (MOBAs: top, jungle, mid, bot carry, support under each
@@ -70,6 +78,11 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
   per event; coaches named with each squad.
 * **Academies** (`mgmt/Academies.kt`): sign young players from the solo queue ladders, develop them faster,
   promote the ones better than the senior starters, list the ones good enough elsewhere.
+  After the frozen first season, AI clubs check again on the first of the month following development.
+  Extra internal reviews require an eligible prospect at least 3 ability points ahead of the starter.
+  A club's normal weekly review in its window still uses 2.5. Fictional top leagues rotate their
+  academies' intake order each season from a seeded draw. With unchanged membership each gets a turn
+  at the first slot in its league. They still compete for the same pool and must meet eligibility rules.
 * **Development** (`mgmt/Development.kt`, `Growth.kt`, `Mentoring.kt`): training, mentoring, development plans,
   monthly and weekly growth, peaks, yearly swings.
 * **Economy** (`mgmt/Economy.kt`, `Business.kt`, `Commerce.kt`, `Supporters.kt`, `SalaryCap.kt`): sponsors,
@@ -94,3 +107,257 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 | Data sources | `DATA_SOURCES.md`, `native-android/docs/DATA_PROVENANCE.md` |
 | Phone performance | `native-android/docs/DEVICE_PROFILING.md` |
 | Database editor and spreadsheets | `native-android/docs/DATABASE_EDITOR.md` |
+
+## Championship merchandise
+
+Each official world championship releases one collection of skins for players with appearances for the champion, including substitutes. Select the strongest known hero or agent at release, or a weapon from the strongest proficiency class in CS2. A missing hero uses a crest design. All clubs follow the same rules. The simulated launch sells a single bundle per buyer, without extra revenue for more substitutions. Modelled uptake is 8% of core, 1% of casual, 2.5% of local and 4% of international fans, multiplied by the existing merchandise factor and capped at 250,000 bundles. The club receives three currency units per bundle and gains international fans equal to 4% of sales scaled by remaining market room. These are initial game balance assumptions. Historical winners receive no retroactive payments.
+
+## Career centre and club decisions (18 Dec, both editions)
+
+Open **More → World → Career centre**. Choose the game, report, year and club. A report reads career data in the background while simulation is idle. Older seasons reflect what the save kept. A blank rate or a missing appearance does not establish that nothing happened.
+
+### Transfers and development
+
+- Market → Live bids shows confirmed live offers, possible internal cover and moves completed today. Racing bidders share a decision date within two or three days or at window close. Raise adds 10% or 1,000, whichever is higher. Among eligible bids within 7% of the best fee, player fit decides, then fee. Meeting a release clause takes precedence. An accepted user bid allows five more days for personal terms. Sales that leave an opening flag recruitment or academy cover. The existing recruitment logic chooses actual replacements.
+- On incoming offers a seller can exchange 10% of the fee for 15% of the next sale, a buyback at 150% through season +2 or 20% on the first title. The resulting cash fee is the base. An optional loan price lets an AI host buy a starter when the loan ends, subject to eligibility, interest and valuation. No retroactive rights.
+- Academy classes rank first recorded intakes at each academy by graduates with senior games. New signings carry their intake potential. The year-end snapshot is a separate measurement. National games count appearances. Transfer grades compare player ratings with the average for their current primary role, plus games, trophies and present value versus fee. Grades remain provisional below five games. Season totals span arrival and the next season. Player → Career → Transfer reviews uses exact 6/12/24-month windows through departure, retained games, signing fees and wages estimated from recorded contract dates. The wage estimate excludes performance payments.
+- Succession shows expiry, projected age, up to two internal options and a shortlist candidate with import room. Career turns require ten games per season and a rating change of 0.03. Comeback Player of the Year requires a dip and gain of at least 0.04 and the normal annual eligibility check.
+
+### Competitions and history
+
+- Qualification simulates 240 remaining round robins per active table with a cut using Elo and the game's standings comparator. Win and Lose force a sweep in the next series. Only strict win bounds certify clinches and eliminations. A selected club also gets existing international and promotion route details. Predictions give relative Elo shares of the field. These are estimates and do not play future brackets.
+- Coefficients show annual weighted placements at First Stand, MSI and Worlds. Historical prestige is unavailable. Rank history uses season-end Elo, plus current live Elo. Upsets require a newly recorded pre-series winner chance below 40%. Rivalries group international series by pair of teams and by current region.
+- Big games uses retained ratings for regular, knockout, elimination and final games. Finals measures club conversion and consecutive appearances. Roster eras groups exact starting sets across games. Missing records interrupt unchanged runs. Three title-closing lineups or two Worlds earn dynasty labels. Championship sets use recorded appearances for winners. Golden Road counts all completed domestic league events entered and all official majors in a Worlds-winning season.
+- Yearbooks, past rosters, former teammates and the player documentary use recorded career events. Dream teams select the highest career legacy in each primary role after 30 appearances, using current affiliations. Second careers links former players to staff. Manager legacy starts with appointments observed by this version. Season close can flag a player within ten games of the saved career record.
+
+### Club projects
+
+Choose Club projects for bootcamps, ownership and head coach strengths. Different job permissions apply. A foreign pro host costs 18,000. An amateur, country or collegiate host costs 6,000 and receives 3,000. Both teams get an extra practice block in each of two weekly scrim plans when ready. Travellers gain six fatigue. In the first scrim week of each month, each title can pair a development team with one foreign AI club holding at least 50 camp fees. This never books a user team.
+
+Outside capital brings 400,000 for 12% of future positive monthly operating profits. Cross-title ownership groups preserve both teams, accounts and histories. A takeover returns 20% of positive monthly profit. A merger invests half the takeover price in the partner and returns 10%. Sponsorship offers can go to a rival. A head coach's strongest attribute determines their specialty.
+
+### Game analysis
+
+| Game | Recorded observations |
+| --- | --- |
+| League | Side and pick-order outcomes, champion performance, early lane swaps from paired top and carry positions |
+| MLBB | Enemy camps among clears on new replays, wins after Lord takes, roaming and jungle pairs |
+| HoK | Lane changes and presence during minutes 1–8, structures within 60 seconds of objectives |
+| Wild Rift | Five-minute lead outcomes and comebacks, objective replies within 45 seconds |
+| Dota 2 | Hero pool, Roshan control, buyback survival and greatest winning deficit in earned gold as a proxy for net worth |
+| Valorant | Agent combinations, attack, defence, pistols, conversion, map and clutch records |
+| CS2 | In-game rating, ADR, KAST, openings, five-second trades in timed replays, clutch and map records |
+
+Replays are required for detailed timing and movement. Stats do not create additional stored copies of match histories.
+
+## Player and squad decisions
+
+- **Transfer talk (NF33)**. In More → Social media, open Agora or Chirp and choose Rumours. Fan speculation pairs available listed players with an open position. Press reports use actual live offers, with agreed fees marked as stronger leads. The feed is limited to eight players, follows game and club filters and reads in the background. Reports disappear when resolved. The first season stays frozen. Market → Live bids shows actual bids.
+- **Preferences (NF35)**. A scouted player's Ambitions shows their top career priority. Their favourite club comes from the club season with the most appearances. Preferred region follows that club when loyalty outweighs staying home. A familiar teammate comes from their last shared roster there. These nudge the loyalty, home and development components of fit. There is nothing new to manage.
+- **Change position (NF38)**. In the player's Overview under Development & mentoring, choose a role and start training. Four weekly sessions raise role familiarity by up to six points each, with a training cap of 75. Unavailability pauses training. Cancel to keep the current position. Completed moves are dated under Career. The previous primary role becomes secondary. Manual lineups stay as chosen. AI senior clubs can train a spare in an established second position to cover a gap after season close.
+- **Veterans (NF39)**. Some players aged 30+ accept a rotation role. At rollover, unsigned players aged 33+ consider leaving based on age, fatigue and appearances. They may retire, join staff, switch to independent streaming or take one season off and return as free agents. Streaming is a career outcome shown in profiles and news, with no new management screen or creator contract. Existing retired players do not return on load.
+- **Leaders (NF40)**. Squad → Lineup defaults both jobs to Auto. The captain uses leadership and composure to reduce morale loss after losing weeks. Shotcalling and communication affect team phases by at most 0.5%. A player can do both jobs. Change a choice or restore Auto at any time when managing lineups. A substitute covers an absent leader automatically.
+
+### Choose simulation stops beside Continue
+
+Sim until… lets a manager select bids, contract warnings, starter injuries, matches and window dates. Spectators can choose window dates and followed matches when enabled. The first selected event pauses a normal run with a reason. Limit 366 days. Existing dates and long runs remain available.
+
+### Publish weekly recaps and transfer deadline coverage
+
+News and social media share Monday recaps of managed and followed clubs. Spectators without favourites see a weekly leader per game with results. Agora and Chirp include a Deadline day filter for live bids in the last two days and completed deadline moves. Reads use the weekly worker and the background feed.
+
+### Open championship memories from trophy cabinets
+
+Completed competitions show the champion, final score, deciding lineup, participants and MVPs. Read retained box scores off the main thread. When missing, identify tournament participants separately and keep the result. Old saves and standings-only events work without an inferred lineup.
+
+### Show earned reputation and tell player stories on social media
+
+Player Overview explains Rising Star, Veteran, Club Legend and Big Game Player from recorded achievements. Agora and Chirp report reunions and actual returns using club records. End-of-career tributes count simulated games, wins, titles and MVPs and exclude season breaks.
+
+### Compare league expectations with actual results in news and social feeds
+
+League and challenger fields are ranked by Elo before their opening matches. The original articles keep that order. Reviews compare final places, highlighting surprise climbs. No retrospective predictions.
+
+### Reading the new stories
+
+Use the three dots beside Continue → Sim until… and tick at least one stop. Bids and injuries watch for changes during that run. A starter with a contract expiring in 30 days or less, a match tomorrow or a deadline today can stop the run immediately. Deselect an event to continue past it. Window stops respect the first-season freeze. The other date, duration and manual stop controls are unchanged.
+
+Social media → Agora or Chirp → News includes weekly results, reunions, career tributes and league forecasts. Deadline day has its own filter. Confirmed deadline moves stay in the ten-day feed. Recaps count the last seven days including Monday. The first confirmed field of each league edition sets the predicted order. Opening Elo ties keep entry order. No later ratings are used to reconstruct missing forecasts.
+
+Player Overview uses save-local achievements. Rising Star requires an active player aged 21 or below, ten games and two series MVPs. Veteran requires 300 games or six seasons played. Club Legend requires appearances in five seasons at one organisation. Big Game Player requires two finals MVPs outside play-ins. These labels have no rating or salary effects.
+
+### NF61 Track national audiences alongside global popularity
+
+Region standings shows the worldwide and national audience against the starting level. Hosted events and finishes affect the annual local change. Combined interest (65–155%) scales media income, youth intake quality and the likelihood of AI academy investment.
+
+### NF62–64 Add competing bids, cash crises and division sales
+
+Club projects offers one optional bid at season close. Successful AI owners price new franchise places and distressed divisions using results, cash and national demand. Two losing seasons below 1380 Elo can prompt a multi-game exit. Repeated deficits can cost a sponsor, list a reserve and force an AI sale. A failed standalone AI operator can close after eight shortfalls. Its division continues under an independent operator. User ownership stays voluntary.
+
+### NF65 Link international hosting to crowds and travel
+
+The existing city bid system uses national audience trends. Attendance is fixed at opening from venue size, prestige, local interest and appeal. Home support adds up to three morale points. Travelling adds one or three fatigue once per event.
+
+### NF66 Stagger transfer openings and regional competition starts
+
+Three groups open on 23–25 November and 25–27 May, by game and region. Shared deadlines apply to cross-border bids. Regional standings list dates. Domestic starts and qualifiers vary within existing formats. Original passed all seven NF61–65 and save regression tests.
+
+### NF67 Track evolving club rivalries in match preparation and history
+
+Finals, upsets, local series and moves between rivals add tension. The career report weighs the selected year and three previous seasons. No new saved fields.
+
+### NF68 Pass coaching philosophies down championship benches
+
+At season close, younger assistants and analysts present for a title inherit the head coach’s school and two skill points once. Staff pages link mentors and their students. Original NF61–67 regression run passed 11/11.
+
+### NF69 Let eligible free agents move between related esports
+
+Each winter up to one unsigned 18–26 year old per destination can change games within the same genre. Input skills, ability, commitments and availability gate moves. Old skills and match history are kept. New game proficiency grows through the regular match system. Player career pages and news show moves.
+
+### NF70 Separate top-league and international reputation
+
+Club history, player awards and coach profiles show two placement scores, titles and top-two finishes from this career. A player must play and a coach must hold the job at the finish. Reports run off the main thread. No new saved records.
+
+### NF51–52 Save tactical playbooks and prepare draft priorities
+
+Prepare for Match offers three optional systems per division. Save the regular or experimental starters, plan emphasis, style, veto map and MOBA priorities. Auto-drafting checks counters, first choice, flex and fallback, respecting bans and locks. Live manual drafting remains available. Match-day eligibility takes precedence.
+
+### NF53 Schedule experimental blocks on the weekly practice calendar
+
+Training and team scrims let managers book an extra practice block on the next four practice days. Choose a partner, regular lineup or saved system, and a chemistry, draft, style or map focus. A booked reserve trains in place of the starter. If a lineup or map becomes unavailable, the game cancels with news.
+
+### NF54–55 Rehearse private tactics and adapt to past opponents
+
+Private pick and style sessions can add 0.3% and 0.2% to game-one form. Public use or the next practice patch ends the advantage. Coaches study the highest-rated pick or last lost map from a recent loss before rematches.
+
+### NF56 Explain losses using retained match evidence
+
+Both Analysis tabs now include a loss review with player links, unusual draft assignments, economy and objective gaps. MOBA positioning uses the last replay sample before each death. Missing evidence is skipped. These are prompts to investigate, not claims of causation.
+
+### NF58 Adjust between-game confidence by performance and experience
+
+On top of existing score momentum, previous-game ratings below 0.70 can depress confidence. Experienced players recover up to 60% of the penalty. Strong winning performances can add a small boost. Deriving this from the previous game keeps undo and resume consistent.
+
+### NF59–60 Automate starting rotations and conditional substitutions
+
+Opt in under Prepare for Match. Bracket games, a 150 Elo advantage and event type can select starters from a saved system. A series-specific lineup overrides rotation. Set one substitution rule per series based on score, rating, prior enemy pick or upcoming map. Existing bench and import checks still apply.
+
+### NF41 Fund independent partner clubs for a season
+
+Club projects offers optional one-season partnerships with independent lower-tier and amateur clubs. A 12,000 grant goes into the partner ledger. Both clubs build chemistry and the professional side gets recurring scouting reports.
+
+### NF42 Hold regional and international youth scouting trials
+
+Every April, unsigned players aged 15–20 contest individual position tournaments. Three skill tests decide the podium. Regional winners advance to an international final. Results appear in Club projects, raise scouting knowledge and generate news. These are individual skills events, separate from official fixtures.
+
+### NF43–44 Pay training clubs and rank academy graduates
+
+The last recorded amateur trainer receives a 1,500 development grant on the first market signing and 2% from a seller on fees of at least 100,000. The annual Club projects rankings credit the last academy before the first recorded senior season using current ownership, with linked players and clubs.
+
+### NF45 Turn top unsigned ladder runs into competing offers
+
+Up to three standout unsigned players per game earn followers each week. A personal equipment deal starts at 1,000. When a routine AI bid arrives, eligible clubs with a vacancy may compete on salary and reputation. Emergency cover keeps its existing rules. See the player solo queue card.
+
+### NF46 Send scouts on paid assignments
+
+In Club projects choose a game, location, league or event and position. Pay 1,500, 4,500 or 9,000 for seven, fourteen or twenty-eight days. A background search returns up to three, six or nine names and a completion message.
+
+### NF47 Show ranked peaks and professional challenges
+
+The player ladder card reads retained historical server ranks in the background and shows the current character pool. Top unsigned players play separate weekly individual challenges against professionals on the same server and role. Wins over opponents 100 points higher draw scouting attention.
+
+### NF48 Run junior national championships
+
+In July up to eight complete national squads per age group play a best-of-three round robin. Selection uses primary nationality and role strength. U18 and U21 events use a separate ratings model. Camps raise game familiarity. Club projects shows standings, results and squads.
+
+### NF49 Grow national talent pipelines
+
+Domestic leagues, international finishes, junior standings and academy investment influence initial youth ability, capped at +2.5 with 20% yearly decay. Nationality selection is unchanged.
+
+### NF50 Fund dedicated academy facilities
+
+In Club projects, Youth development shows regional pipelines and individual academy budgets. Each 15,000 allocation buys a level of coaching, training, accommodation or recruitment. Effects cover development, daily recovery, youth intake and regional investment.
+
+### NF66 Use the catalogue identifier for Wild Rift calendar offsets
+
+The calendar used an unrecognised abbreviation. Use wildrift to put it in the intended group with Dota and CS2. Added an explicit Korean Wild Rift date assertion. Earlier Original runs passed 13/13 through NF55 and 21/21 through NF44 including CircuitTest.
+
+### NF72–74 Plan division spending and track annual values
+
+Finances offers annual targets for each active division and academy, including staff and per-game scouting. These are warnings, not hard spending limits. Project three to five full seasons with wage, sponsor renewal and prize assumptions. Season-close valuations use Elo, reputation, interest, player values and cash.
+
+### NF75 Offer exclusive equipment, apparel and venue deals
+
+Two-season partnerships use the existing sponsorship ledger. Industry exclusivity prevents conflicting offers. Apparel raises merchandise income by 8% and venue naming requires an existing venue.
+
+### NF76 Grow personal streaming audiences and hire retired creators
+
+Streaming policy and player appeal grow a following during active careers. Hire retired players with 1,000 followers through the Career tab. The existing creator system pays fees, earns ad revenue, updates audiences and links back to the person.
+
+### NF77–78 Give supporters expectations and let managers choose an identity
+
+Business lets managers commit to an existing organisational strategy or domestic talent once a season. Fan response depends on recent results, academy promotions, signing costs and sales of long-serving players. Latest feedback links to the player.
+
+### NF79–82 Honour club legends and archive standout matches
+
+Career centre adds status by club, seasonal trophy cabinets with finals, MVPs and commemorative designs, plus a stakes and comeback ranking. Retiring an eligible handle reserves it in the organisation editor. Existing people and other organisations keep their names. Current followers proxy supporter sentiment.
+
+### NF83–84 Compare historical rosters in a sandbox exhibition
+
+Compare eras in Career centre uses archived team Elo and the most-used rated players on each closing roster. An independent best of five runs a rating-based simulation with a local seed and no world mutations. No reconstructed tactical replays.
+
+### NF85–88 Track records, generational peaks, museum entries and career challenges
+
+Career Centre reads existing stats, transfer records, league archives and streaks on demand. Optional challenges use recorded evidence.
+
+### NF89–90 Recognise manager specialties and rank recorded tenures
+
+Career Centre compares managers by dated spells. Club wins and academy promotions build reputation for job and wage negotiations.
+
+### NF91–93 Set League signature picks, first clears and side lanes
+
+Prepare for Match → Match calls. Highest mastery from 85 is a signature. Auto drafts can prioritise it within legal candidates. First clear, gank priority, side assignments and objective appetite affect full simulations. Quick matches have no pathing.
+
+### NF94–96 Prepare MLBB compositions and track contested Retributions
+
+AI coaches share two-season regional first clears. Match calls can favour jungle income, a support mid or a mage gold laner. Full games record actual Turtle and Lord challengers, defenders in range, wins and steals.
+
+### NF97–100 Plan mobile rotations and reward restricted hero picks
+
+HoK learns heroes 50% faster after the opener in restricted series. HoK and Wild Rift can coordinate mid and support roams with lane and objective pressure. Wild Rift early or scaling focus guides the draft.
+
+### Link match sides, gold comparisons and neutral objectives
+
+Team names on match cards now lead to the actual team. An objective opens the library for the correct game, including spawn timing for objectives without variants. The previous Arena run passed 117 of 118 checks, with eight findings in LinkAuditTest. The earlier Original compile overlapped edits and failed.
+
+### NF101–104 Add Dota captain drafts and economy calls
+
+Match calls can use captain leadership or prefer flex heroes. In full games choose shared wave priority by position, damage or counter builds, buyback reserves, Roshan emphasis, smoke approach and high ground risk. Smoke is a timed approach that breaks on contact.
+
+### NF105–108 Set Valorant map starters and coordinate rounds
+
+Set map-specific roles and agents, execute or split, stack a site or play for the retake, choose spending and ultimate use. Available substitutes must meet the existing bench and import rules. Assigned agent experience grows 50% faster.
+
+### NF109–112 Add CS2 veto, round calls and utility records
+
+Review starters’ map pools and set veto strategy, site plan, mid-round timing, AWP role and force-buy preference. Full CS2 games track blinds, flash assists and utility damage for the actual thrower.
+
+### NF113–114 Pack transfer history and read selected seasons on demand
+
+The transfer log pools repeated move types and packs IDs, dates and fees into season runs. The Transfers page reads the chosen season off the UI thread. Existing news, squads, leagues, stats and box scores keep their own archives. Whole-career heap savings remain unmeasured.
+
+### NF115–116 Watch record streaks and important fixtures and estimate run times
+
+Sim until can stop on a new club series win record from three wins, or before a bracket or international match. Fixed-duration runs estimate time remaining after three days in the app and notification. Event and endless runs have no predictable finish.
+
+### NF117 Keep three previous saves and recover a separate copy
+
+Title screen → Backups lists earlier save times and the last integrity report. Existing CRC and world checks still apply. Automatic recovery tries older copies if needed. Manual recovery uses a fresh slot and the available weekly box-score pages, which still follow the career retention policy. Allow disk space for two more saves.
+
+### NF118–120 Dashboard, comparisons and searches
+
+Choose My dashboard → Customise on Home. Pins appear in selection order. Restore defaults clears pins and shows all widgets in this career. Hidden sections still have their usual pages.
+
+More → Compare accepts two players, staff members, teams, leagues or organisations of the same type. Type a name to narrow the first 40 matches. Players can also open the detailed head-to-head page.
+
+Players → Saved searches → Advanced filters combines text, title, role, contract or real-player status, age, nationality, minimum ability and maximum current salary. Salary limits include free agents. Save a filter and opt into weekly inbox alerts. Enabling starts from today's matches. A player who leaves the results and later qualifies again can trigger a new alert. The card links up to 20 names from the latest alert. The table shows the top 400 current results by ability.

@@ -100,7 +100,16 @@ object ShooterEconomy {
 
         /** Every player's purchases for this round (and the round's log entry). */
         fun buyRound(round: Int, attack: Int, buys: Array<String>, teams: List<TeamCtx>, ult: Array<IntArray>, rng0: Rng, winnerLater: Int = -1): Array<Array<Buy>> {
-            val out = Array(2) { s -> Array(teams[s].players.size) { i -> buyOne(s, i, teams[s].players[i], buys[s], s == attack, ult[s], Rng.derive(key, "buy", round, s, i)) } }
+            val out = Array(2) { s ->
+                var used=false
+                Array(teams[s].players.size) { i ->
+                    val calls=teams[s].calls
+                    val allow=SiteCalls.ultimate(calls["ult"],buys[s],used)
+                    val result=buyOne(s,i,teams[s].players[i],buys[s],s==attack,ult[s],Rng.derive(key,"buy",round,s,i),allow,calls)
+                    if (result.bits and 64 != 0) used=true
+                    result
+                }
+            }
             // Drops on full buys: a player who could not afford a rifle gets one from the richest teammate.
             for (s in 0..1) if (buys[s] == "full") for (i in out[s].indices) {
                 val b = out[s][i]
@@ -123,11 +132,11 @@ object ShooterEconomy {
 
         private fun spend(s: Int, i: Int, c: Int): Boolean { if (money[s][i] < c) return false; money[s][i] -= c; return true }
 
-        private fun buyOne(s: Int, i: Int, pc: PlayerCtx, buy: String, attacking: Boolean, ult: IntArray, rng: Rng): Buy {
+        private fun buyOne(s: Int, i: Int, pc: PlayerCtx, buy: String, attacking: Boolean, ult: IntArray, rng: Rng, allowUlt:Boolean, calls:Map<String,String>): Buy {
             if (i >= n) return Buy(weapons[0], 0, ArrayList(), false, 0, 0)
             val before = money[s][i]
             val role = pc.roleId
-            val sniper = role == "awper" || (!cs && (role == "sentinel" || role == "duelist") && i % 5 == 1)
+            val sniper = if (cs && "awp" in calls) calls["awp"]?.lowercase()==role else role == "awper" || (!cs && (role == "sentinel" || role == "duelist") && i % 5 == 1)
             val support = pc.role.isSupport || role in setOf("support", "controller", "initiator", "igl")
             val kept = gun[s][i]?.let { id -> weapons.firstOrNull { it.id == id } }
             var weapon: Weapon = kept ?: w(if (cs) (if (attacking) "glock" else "usp") else "classic")
@@ -157,7 +166,8 @@ object ShooterEconomy {
                 }
                 "force" -> {
                     if (cs) {
-                        if (!(want(if (rng.chance(0.45)) (if (attacking) "galil" else "famas") else (if (attacking) "mac10" else "mp9")))) want("p250")
+                        val rifles=when(calls["weapon"]) { "Rifles" -> true; "SMGs" -> false; else -> rng.chance(.45) }
+                        if (!want(if (rifles) (if (attacking) "galil" else "famas") else (if (attacking) "mac10" else "mp9"))) want("p250")
                         armour(if (money[s][i] >= 1300) 2 else 1)
                         if (spend(s, i, 200)) { util.add("flash"); bits = bits or 2 }
                     } else {
@@ -202,7 +212,7 @@ object ShooterEconomy {
                             repeat(wantN) { if (spend(s, i, a.cost)) { got++; util.add(kind) } }
                             if (a.slot == "C") c = got else q = got
                         }
-                        "X" -> if (i in ult.indices && ult[i] >= maxOf(6, a.ultPoints)) { util.add(kind); ult[i] = 0; bits = bits or 64 }
+                        "X" -> if (allowUlt && i in ult.indices && ult[i] >= maxOf(6, a.ultPoints)) { util.add(kind); ult[i] = 0; bits = bits or 64 }
                     }
                 }
                 bits = bits or c or (q shl 2) or (e shl 4)

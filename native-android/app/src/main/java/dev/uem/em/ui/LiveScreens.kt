@@ -153,6 +153,7 @@ private fun DraftView(live: LiveMatch) {
                 Muted("Game ${s.gi + 1}: " + selectionText(t, s.teams.map { it.short }, st.chooser, st.choice, st.byLoser, st.blue, st.firstPick), 12)
             }
             // Fearless: champions that cannot be played this game (from the earlier games of the series).
+            LiveDepthButton(s, live.me)
             val locked = s.locked()
             if (s.fearlessMode != "none" && (locked[0].isNotEmpty() || locked[1].isNotEmpty())) {
                 Text("${dev.uem.em.comp.Fearless.LABEL[s.fearlessMode]} — unavailable this game", color = Ui.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -252,6 +253,7 @@ internal fun WatchDone(live: LiveMatch) {
             if (canSub) TextButton(onClick = { subs = true }) { Text("Substitutions", color = Ui.accent) }
             Button(onClick = { live.afterGame() }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text(if (s.done) "Result" else "Next game") }
         }
+        LiveDepthButton(s, live.me)
         // Changes made for the next game (yours), shown until it starts.
         for (n in s.pending().filter { it.side == live.me }) Muted("Next game: " + dev.uem.em.sim.Subs.describe(s.w, s.t, n), 11)
     }

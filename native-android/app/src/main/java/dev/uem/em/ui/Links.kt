@@ -176,7 +176,7 @@ fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, wei
 }
 
 @Composable
-private fun LinkName(label: String, screen: Screen?, color: Color, size: TextUnit, weight: FontWeight?, maxLines: Int, modifier: Modifier) {
+internal fun LinkName(label: String, screen: Screen?, color: Color, size: TextUnit, weight: FontWeight?, maxLines: Int, modifier: Modifier) {
     Text(label, color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
         modifier = if (screen != null) modifier.clickable { Links.go?.invoke(screen) } else modifier)
 }

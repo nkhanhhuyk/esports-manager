@@ -223,7 +223,7 @@ object Staffing {
         val st = best(w, team, "strategic-coach", DRAFTING) ?: 0.0
         val an = best(w, team, "analyst", ANALYSIS) ?: 30.0
         val tac = best(w, team, "head-coach", TACTICS) ?: 30.0
-        return 0.6 * max(hc, st) + 0.25 * an + 0.15 * tac
+        return (0.6 * max(hc, st) + 0.25 * an + 0.15 * tac + (if(ClubProjects.focus(w,team,TACTICS)) 1.5 else 0.0) + if(ClubProjects.focus(w,team,DRAFTING)) 3.0 else 0.0).coerceAtMost(100.0)
     }
 
     /** How fast the team adapts after a patch (0-100): analysts, the draft coach, the head coach. */
@@ -232,14 +232,14 @@ object Staffing {
 
     /** Training for a player of [roleId]: head coach, assistant and that position's coach (teaching). */
     fun teaching(w: World, team: Team, roleId: String): Triple<Double, Double, Double> = Triple(
-        best(w, team, "head-coach", TEACHING) ?: coachLevel(w, team),
+        ((best(w, team, "head-coach", TEACHING) ?: coachLevel(w, team)) + if(ClubProjects.focus(w,team,TEACHING)) 3.0 else 0.0).coerceAtMost(100.0),
         best(w, team, "assistant-coach", TEACHING) ?: 30.0,
         best(w, team, "position-coach", TEACHING, roleId) ?: 0.0,
     )
 
     /** Morale care: the psychologist, the head coach's man management, the team manager. */
     fun moraleCare(w: World, team: Team): Double =
-        0.5 * (best(w, team, "psychologist", PSYCHOLOGY) ?: 30.0) + 0.3 * (best(w, team, "head-coach", MOTIVATION) ?: 30.0) + 0.2 * (best(w, team, "team-manager", MOTIVATION) ?: 30.0)
+        0.5 * (best(w, team, "psychologist", PSYCHOLOGY) ?: 30.0) + 0.3 * (best(w, team, "head-coach", MOTIVATION) ?: 30.0) + (if(ClubProjects.focus(w,team,MOTIVATION)) 2.0 else 0.0) + 0.2 * (best(w, team, "team-manager", MOTIVATION) ?: 30.0)
 
     fun psychology(w: World, team: Team): Double = best(w, team, "psychologist", PSYCHOLOGY) ?: 30.0
     fun discipline(w: World, team: Team): Double = best(w, team, "team-manager", DISCIPLINE) ?: 30.0
@@ -729,6 +729,13 @@ object Staffing {
 
     /** Season end: growth and decline, reputation from titles, contracts, the coaching carousel, retirements. */
     fun seasonEnd(w: World, rng: Rng) {
+        staffContracts(w, rng)
+        coachingMoves(w, rng)
+        fillClubs(w, rng, w.teams.indices)
+        pool(w, rng)
+    }
+
+    internal fun staffContracts(w: World, rng: Rng) {
         val champions = HashMap<Int, Double>()
         for (c in w.comps) if (c.done && c.season == w.season - 1 && c.placements.isNotEmpty()) {
             val pts = when (c.tier) { CompTier.WORLDS -> 12.0; CompTier.INTERNATIONAL -> 6.0; CompTier.LEAGUE -> 3.0; else -> 0.5 }
@@ -760,6 +767,9 @@ object Staffing {
             if (w.isUserTeam(team.id) || wantsOut || s.quality < 35 || (!loyal && rng.chance(0.2))) release(w, s, if (stepUp) "left to look for a bigger role" else if (wantsOut) "left for a bigger challenge" else "contract ended", severance = false)
             else s.contractEnd = w.season + rng.int(0, 2)
         }
+    }
+
+    internal fun coachingMoves(w: World, rng: Rng) {
         // The coaching carousel: big clubs replace a weaker head coach with a clearly better one.
         val clubs = w.teams.filter { it.active && !w.isUserTeam(it.id) && it.parentId < 0 && it.kind.isEmpty() && it.nationalOf.isEmpty() && w.orgs[it.orgId].rep >= 55 }.sortedByDescending { w.orgs[it.orgId].rep }
         for (team in clubs.take(60)) {
@@ -773,9 +783,23 @@ object Staffing {
             hire(w, target, team, "head-coach", rng.int(2, 3), demand(w, target, team.region, "head-coach") * rng.float(1.0, 1.15), compensation(w, target))
         }
         // Players who retired this season may join the staff pool.
-        for (p in w.players) if (p.retired && p.retiredSeason == w.season && w.staff.none { it.playerId == p.id }) fromPlayer(w, p, Rng.derive(w.seed, "player-to-staff", p.id))
-        for (team in w.teams) if (team.active && !w.isUserTeam(team.id)) fill(w, team, rng)
-        pool(w, rng)
+        val represented = w.staff.mapTo(HashSet()) { it.playerId }
+        for (p in w.players) if (p.retired && p.retiredSeason == w.season && p.id !in represented) {
+            val path = p.path
+            if (path != null && (path.returnSeason > 0 || path.chapter == "Streaming")) continue
+            val staff = fromPlayer(w, p, Rng.derive(w.seed, "player-to-staff", p.id))
+            if (path != null && path.chapter == "Retired") {
+                if (staff != null) path.chapter = "Staff"
+                CareerChoices.announce(w,p,path.chapter)
+            }
+        }
+    }
+
+    internal fun fillClubs(w: World, rng: Rng, indices: IntRange) {
+        for (i in indices) {
+            val team = w.teams[i]
+            if (team.active && !w.isUserTeam(team.id)) fill(w, team, rng)
+        }
     }
 
     /** September: the user's staff whose contracts end this season. */
@@ -794,7 +818,7 @@ object Staffing {
         val end = IntArray(w.comps.size)
         for (f in w.fixtures) if (f.compId in end.indices && f.day > end[f.compId]) end[f.compId] = f.day
         val by = HashMap<Int, ArrayList<Pair<dev.uem.em.model.Competition, Int>>>()
-        for (c in w.comps) if (c.done && c.placements.isNotEmpty() && c.tier != CompTier.CHALLENGER) by.getOrPut(c.placements[0]) { ArrayList() }.add(c to maxOf(end[c.id], c.startDay))
+        for (c in w.comps) if (c.done && c.placements.isNotEmpty() && c.tier != CompTier.CHALLENGER && !c.defKey.endsWith(":playin")) by.getOrPut(c.placements[0]) { ArrayList() }.add(c to maxOf(end[c.id], c.startDay))
         return Titles(by)
     }
 

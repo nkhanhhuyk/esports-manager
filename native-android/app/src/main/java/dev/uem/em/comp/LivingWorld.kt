@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 /**
  * Host cities for international events: candidate cities in the game's regions bid; the organiser scores
  * venue capacity, infrastructure, audience for the game, cost and continental rotation (published policy),
- * and no city hosts two events at once. Hosting affects nothing in the matches.
+ * and no city hosts two events at once. Travel and crowd effects apply once when entrants arrive.
  */
 object Hosts {
     class City(val name: String, val country: String, val capacity: Int, val infra: Double, val cost: Double, val appeal: Double)
@@ -29,6 +29,29 @@ object Hosts {
     )
 
     private fun continent(cc: String) = GameData.continentOf(cc).ifEmpty { "Asia" }
+
+    /** Apply the journey once at opening. Keep the crowd size with the historical event. */
+    fun arrive(w:World,c:Competition) {
+        if (c.attendance>0 || c.teamIds.isEmpty()) return
+        val city=CITIES.firstOrNull { "${it.name}, ${it.country}"==c.host } ?: return
+        val interest=dev.uem.em.mgmt.Audience.index(w,c.titleId,city.country)
+        val capacity=city.capacity*1000
+        c.attendance=(capacity*(.35+.005*c.prestige+.2*(interest-1)+.15*city.appeal)).roundToInt().coerceIn(1,capacity)
+        val crowd=c.attendance.toDouble()/capacity
+        for(tid in c.teamIds) {
+            val t=w.teams[tid]
+            val cc=t.nationalOf.ifEmpty { t.country.ifEmpty { w.orgs.getOrNull(t.orgId)?.country.orEmpty() } }
+            if (cc !in GameData.countries) continue
+            val home=cc==city.country
+            val travel=if(home) 0.0 else if(continent(cc)==continent(city.country)) 1.0 else 3.0
+            for(id in t.roster.distinct()) {
+                val p=w.players.getOrNull(id) ?: continue
+                if (p.retired) continue
+                p.fatigue=(p.fatigue+travel).coerceAtMost(100.0)
+                if(home) p.morale=(p.morale+3*crowd).coerceAtMost(100.0)
+            }
+        }
+    }
 
     /** Cities the game has an audience in (its leagues' regions). */
     fun candidates(w: World, titleId: String): List<City> {
@@ -61,7 +84,7 @@ object Hosts {
         val start = c.startDay; val end = c.startDay + 21
         val busy = w.comps.filter { o -> o.id != c.id && o.host.isNotEmpty() && o.startDay < end && o.startDay + 21 > start }.map { it.host.substringBefore(',') }.toSet()
         val bids = candidates(w, c.titleId).filter { it.name !in busy }.map { city ->
-            val audience = ((pop[GameData.countries[city.country]?.region ?: ""] ?: 30) / 100.0).coerceIn(0.0, 1.0)
+            val audience = ((pop[GameData.countries[city.country]?.region ?: ""] ?: 30) / 100.0 * dev.uem.em.mgmt.Audience.index(w,c.titleId,city.country)).coerceIn(0.0, 1.0)
             val rotation = if (policy == "champion") (if (city.country == champCountry) 1.5 else if (champRegion != null && GameData.countries[city.country]?.region == champRegion) 1.0 else 0.0)
                 else if (continent(city.country) in pastContinents) 0.0 else 1.0
             val size = (city.capacity / 18.0).coerceAtMost(1.0) * (c.prestige / 100.0) + (1 - c.prestige / 100.0) * 0.6
@@ -83,15 +106,29 @@ object Hosts {
 object Prestige {
     fun update(w: World, season: Int) {
         val byKey = w.comps.filter { it.season == season && it.done && it.defKey.isNotEmpty() && it.customId < 0 && it.teamIds.size >= 2 }.groupBy { it.defKey }
+        // Take one snapshot for this review. Count every completed edition,
+        // but use the first edition's design even when it did not finish.
+        val baseByKey = HashMap<String, Double>()
+        val completed = HashMap<String, Int>()
+        for (event in w.comps) {
+            val key = event.defKey
+            if (key !in byKey) continue
+            baseByKey.putIfAbsent(key, event.prestige.toDouble())
+            if (event.done) completed[key] = 1 + (completed[key] ?: 0)
+        }
+        val topByTitle = HashMap<String, Double>()
         for ((key, list) in byKey) {
             val c = list.first()
             if (c.tier == CompTier.WORLDS) { w.prestige[key] = 100.0; continue }
-            val top = w.teams.filter { it.titleId == c.titleId && it.active && it.parentId < 0 }.maxOfOrNull { it.elo } ?: 1600.0
+            val top = topByTitle.getOrPut(c.titleId) {
+                w.teams.asSequence().filter { it.titleId == c.titleId && it.active && it.parentId < 0 }
+                    .maxOfOrNull { it.elo } ?: 1600.0
+            }
             val field = c.teamIds.map { w.teams[it].elo }.sortedDescending().take(8).average()
             val quality = ((field - (top - 600)) / 600).coerceIn(0.0, 1.0)            // 0 weak field … 1 the best teams
-            val editions = w.comps.count { it.defKey == key && it.done }
+            val editions = completed.getValue(key)
             // The family's designed prestige (its first edition's), not the last edition's: no drift season after season.
-            val base = w.comps.first { it.defKey == key }.prestige.toDouble()
+            val base = baseByKey.getValue(key)
             val target = (base * (0.85 + 0.3 * quality) + minOf(8, editions) * 0.5).coerceAtMost(if (c.tier == CompTier.INTERNATIONAL) 90.0 else 80.0)
             val old = w.prestige[key] ?: base
             val next = old + (target - old).coerceIn(-3.0, 3.0) * 0.5
@@ -178,6 +215,8 @@ object AllStars {
     /** All-stars per position. */
     const val PER_ROLE = 2
 
+    // Use the match-day availability and minimum age checks before registering a squad.
+    // Registration itself is created after selection, so it cannot be a prerequisite here.
     /** Whether a competition is an all-star event. */
     fun isEvent(c: dev.uem.em.model.Competition) = c.defKey.endsWith(":allstar")
 
@@ -196,7 +235,8 @@ object AllStars {
         val team = team(w, league)
         team.dataNote = "All-star squad of ${league.name}: its two best players at each position (this season's form), named before each all-star event; not a club."
         val t = Catalogue.get(league.titleId)
-        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }.filter { !it.retired && it.injuryUntil <= w.day }
+        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }
+            .filter { it.titleId == team.titleId && dev.uem.em.sim.Subs.canPlay(w, null, team, it) }
         val score = pool.associateWith { dev.uem.em.mgmt.Extras.selectionScore(w, it) }
         val picked = ArrayList<dev.uem.em.model.Player>()
         // Two per position: players whose main position it is first, then those who play it as their second.
@@ -261,7 +301,8 @@ object AllStars {
         val t = Catalogue.get(league.titleId)
         val team = rivalTeam(w, league.titleId, "*R${league.id}", "${league.short} Select", "${league.short}◆", league.region,
             "${league.name}'s Rivalry Cup squad: its best player at each position and a substitute (this season's form); not a club.")
-        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }.filter { !it.retired && it.injuryUntil <= w.day }
+        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }
+            .filter { it.titleId == team.titleId && dev.uem.em.sim.Subs.canPlay(w, null, team, it) }
         val clubs = league.teamIds.map { w.teams[it] }.sortedByDescending { it.elo }.take(4)
         fill(w, team, pickStartersAndSub(w, t, pool), compId, if (clubs.isEmpty()) 1500.0 else clubs.map { it.elo }.average() + 50)
         return team
@@ -286,7 +327,8 @@ object AllStars {
         val team = rivalTeam(w, titleId, "*C$macro", "$name Select", "${macro.take(4).uppercase()}◆", macro,
             "$name's Rivalry Cup squad: the continent's best player at each position and a substitute (this season's form); not a club.")
         val clubs = continentPool(w, titleId, macro)
-        val pool = clubs.flatMap { it.roster }.distinct().map { w.players[it] }.filter { !it.retired && it.injuryUntil <= w.day }
+        val pool = clubs.flatMap { it.roster }.distinct().map { w.players[it] }
+            .filter { it.titleId == team.titleId && dev.uem.em.sim.Subs.canPlay(w, null, team, it) }
         fill(w, team, pickStartersAndSub(w, t, pool), compId, clubs.sortedByDescending { it.elo }.take(4).map { it.elo }.average().takeIf { !it.isNaN() }?.plus(50) ?: 1500.0)
         return team
     }

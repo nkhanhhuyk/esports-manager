@@ -21,6 +21,10 @@ object Caches {
     fun trim(w: World? = open?.get()) {
         dev.uem.em.sim.MobaMap.trimAll()
         dev.uem.em.sim.Counters.trim()
+        BoxStore.trimPages()
+        dev.uem.em.model.NewsArchive.clear()
+        dev.uem.em.model.SoloArchive.clear()
+        dev.uem.em.model.SquadArchive.clear()
         if (w == null) return
         // By index, not with an iterator: the simulation may be adding players meanwhile.
         val ps = w.players

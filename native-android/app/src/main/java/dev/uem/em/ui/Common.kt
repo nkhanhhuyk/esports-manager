@@ -336,6 +336,5 @@ fun <T : Any> rememberOffMain(vararg keys: Any?, compute: () -> T): T? {
 /** Settings instructions are ordinary text. An unrelated player may have a handle like “Save”. */
 @Composable
 internal fun Instructions(text: String, size: Int = 12) {
-    if (arena) Text(text, color = Ui.muted, fontSize = size.sp, lineHeight = (size + 5).sp)
-    else Muted(text, size)
+    Text(text, color = Ui.muted, fontSize = size.sp, lineHeight = (size + 5).sp)
 }

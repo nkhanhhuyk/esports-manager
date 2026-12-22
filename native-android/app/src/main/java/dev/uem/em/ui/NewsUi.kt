@@ -20,10 +20,31 @@ import dev.uem.em.core.Dates
 import dev.uem.em.model.News
 import dev.uem.em.model.World
 
+@Composable
+internal fun ForecastTable(w: World, comp:Int, order:List<Int>, review:Boolean) {
+    val c=w.comps.getOrNull(comp) ?: return
+    CompLink(w,c.id,color=Ui.accent,maxLines=2)
+    Muted(if (review) "Predicted → Final" else "Predicted finish")
+    for ((i,id) in order.withIndex()) {
+        val team=w.teams.getOrNull(id) ?: continue
+        val pos=if (review) c.placements.indexOf(id) else -1
+        val change=when {
+            pos<0 -> ""
+            pos==i -> " → ${pos+1}"
+            pos<i -> " → ${pos+1}  (+${i-pos})"
+            else -> " → ${pos+1}  (${i-pos})"
+        }
+        TeamLink(w,id,label="${i+1}$change · ${team.name}",color=if (pos in 0 until i) Ui.win else Ui.accent,maxLines=2)
+    }
+}
+
 /** One news story in a list: its headline, a line of it and the date; tapping it opens the article. */
 @Composable
 fun NewsItem(vm: GameVm, w: World, index: Int, n: News, preview: Boolean = true) {
     Column(Modifier.fillMaxWidth().clickable { vm.go(Screen.NewsArticle(index)) }.padding(vertical = 2.dp)) {
+        if (n.milestonePlayer >= 0) PlayerLink(w, n.milestonePlayer, color = Ui.accent, weight = FontWeight.Bold)
+        if (n.forecastComp in w.comps.indices) CompLink(w,n.forecastComp,color=Ui.accent)
+        if (n.title == dev.uem.em.mgmt.Headlines.WEEK) n.teamIds.firstOrNull()?.let { TeamLink(w,it,color=Ui.accent) }
         Text(n.title, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         if (preview && n.body.isNotBlank() && n.body != n.title) Text(n.body, color = Ui.muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Muted(Dates.format(n.day), 10)
@@ -40,11 +61,14 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
         if (n == null) { item { Card { Muted("This story is no longer available.") } }; return@summary }
         item {
             Card {
+                if (n.milestonePlayer >= 0) PlayerLink(w, n.milestonePlayer, color = Ui.accent, weight = FontWeight.Bold)
                 Text(n.title, color = Ui.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Muted(Dates.format(n.day), 11)
                 Gap(8)
                 LinkedText(n.body.ifBlank { n.title }, Ui.text, 14.sp)
-                if (n.teamIds.isNotEmpty()) {
+                if (n.forecastComp in w.comps.indices) {
+                    ForecastTable(w,n.forecastComp,n.teamIds,n.title == dev.uem.em.mgmt.Expectations.REVIEW)
+                } else if (n.teamIds.isNotEmpty()) {
                     Gap(10)
                     Muted("Teams in this story", 11)
                     androidx.compose.foundation.layout.FlowRow { for (tid in n.teamIds.distinct()) if (tid in w.teams.indices) TeamChip(w, tid, vm, 18.dp) }
