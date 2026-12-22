@@ -588,9 +588,12 @@ class League(
     val successors: MutableList<Int> = ArrayList(),
     var since: Int = 0,
     var until: Int = 0,
-    /** A national league's country (the French LFL: FR); blank for a league of a whole region. */
+    /** A national league's country (the French LFL: FR), several for a league of a few countries ("DK SE NO FI IS"); blank for a league of a whole region. */
     val country: String = "",
-)
+) {
+    /** Whether this is the league of [cc] itself (its national league, or the one it shares with a few neighbours). */
+    fun isHome(cc: String): Boolean = cc.isNotEmpty() && (country == cc || (country.length > 2 && cc in country.split(' ')))
+}
 
 /**
  * One international event's format in a game (First Stand, MSI, Worlds): blank / 0 values keep the

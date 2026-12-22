@@ -50,6 +50,8 @@ class RatingScaleProbe {
         out.appendLine(line("attr all active", active.flatMap { it.attrs.toList() }))
         out.appendLine("90+ CA: ${active.count { it.ca >= 90 }} of ${active.size}; 90+ PA: ${active.count { it.pa >= 90 }}; players with 5+ attributes at 90+: ${active.count { p -> p.attrs.count { it >= 90 } >= 5 }}")
         for ((id, ps) in t1.groupBy { it.titleId }) out.appendLine(line("  $id tier-1 starter CA", ps.map { it.ca }))
+        // The standard of play (mgmt.Standard: the mean of a game's 100 best signed players).
+        out.appendLine("standard now: " + w.titles.joinToString(", ") { "$it %.1f".format(dev.uem.em.mgmt.Standard.level(w, it)) })
         // As shown (sim.Scale): how many players fall in each band.
         fun bands(name: String, v: List<Double>) {
             val shown = v.map { dev.uem.em.sim.Scale.show(it) }

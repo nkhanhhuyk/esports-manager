@@ -60,6 +60,14 @@ object MobaEngine {
      */
     val SHOW_CS = mapOf("lol" to 2.28f, "dota2" to 2.39f)
     val SHOW_GOLD = mapOf("lol" to 1.61f, "dota2" to 1.63f)
+    /**
+     * Creeps a minute (as shown) that hardly any player keeps up over a game: from here on more and more last hits are
+     * missed, since the waves are on three lanes and nobody is at all of them ([farmReach]). In 190 games of each game
+     * one core in a hundred was above it, and the best LoL farmer had 14.8 a minute over 36 minutes (22 Dec 2026).
+     */
+    val CS_PACE = mapOf("lol" to 11.0f, "dota2" to 11.0f, "mlbb" to 4.2f, "hok" to 3.8f, "wildrift" to 4.4f)
+    /** The share of last hits kept by a hero farming at [pace] creeps a minute (1 up to the game's [CS_PACE], half at 1.35 times it). */
+    fun farmReach(pace: Double, limit: Float): Float = if (pace <= limit) 1f else (1.0 / (1.0 + ((pace / limit - 1.0) / 0.35))).toFloat()
     /** Spread of a team's form on the day and of its minute-to-minute sharpness around it (see MobaSim.dayForm). */
     @JvmField var DAY_FORM = System.getenv("UEM_DAY_FORM")?.toDoubleOrNull() ?: 0.035
     @JvmField var MINUTE_FORM = System.getenv("UEM_MINUTE_FORM")?.toDoubleOrNull() ?: 0.02
@@ -288,17 +296,25 @@ object MobaEngine {
         val pos4Xp: Double = 1.0,
         /** MLBB and Honor of Kings allow purchases in lane without waiting for a courier. */
         val shopAnywhere: Boolean = false,
+        /**
+         * Share of non-assassin damage that reaches a support after laning, where supports stand in front of their carries
+         * (LoL, Wild Rift): engage supports open the fight like any tank, enchanters step in to save the carry. With the
+         * back line's cover they died least of all (1.8 a game against the bot carry's 2.4, in pro play about 2.8 against 2)
+         * and took 18 of the first 20 places by KDA. 0: like the rest of the back line.
+         */
+        val supportGuard: Float = 0f,
     )
+    @JvmField var SUP_GUARD = System.getenv("UEM_SUP_GUARD")?.toFloatOrNull() ?: -1f
 
     val RULES = mapOf(
         // MLBB front lines can finish defensive items without leaving lane. Let them screen the
         // back line a little better after laning, while assassins still bypass that protection.
         "mlbb" to Rules(27f, 25, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 70, intArrayOf(4, 8, 12), true, false, 1f, 1.0, 1.8, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.80f, soloStance = -0.06f, topGroup = 2, showMin = 10.0, supportXp = 0.8, shopAnywhere = true),
-        "wildrift" to Rules(26f, 30, 5, 5, 15, 17.0, 80f, 2900f, 4400f, 270f, 90, intArrayOf(5, 9, 13), true, false, 1f, 1.0, 2.0, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2, showMin = 11.5, supportXp = 0.85),
+        "wildrift" to Rules(26f, 30, 5, 5, 15, 17.0, 80f, 2900f, 4400f, 270f, 90, intArrayOf(5, 9, 13), true, false, 1f, 1.0, 2.0, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2, showMin = 11.5, supportXp = 0.85, supportGuard = 1f),
         // HoK's structures: a quarter more health since 22 Dec 2026 (teams now finish a base they have opened, and mismatches
         // ended after 12.5 minutes on average; pro games take 15-17).
         "hok" to Rules(27f, 30, 4, 6, 15, 16.0, 85f, 3250f, 5250f, 260f, 75, intArrayOf(4, 8, 12), true, false, 1f, 1.1, 2.6, 1f, 0.12f, lateCaution = 0.12f, backGuard = 0.9f, peel = 0.3f, soloStance = -0.06f, topGroup = 2, showMin = 9.5, supportXp = 0.8, shopAnywhere = true),
-        "lol" to Rules(22f, 65, 6, 8, 18, 34.0, 80f, 4200f, 5400f, 300f, 120, intArrayOf(6, 11, 16), true, false, 1f, 0.7, 2.0, 1f, 0.55f, showMin = 18.5, supportXp = 0.8),
+        "lol" to Rules(22f, 65, 6, 8, 18, 34.0, 80f, 4200f, 5400f, 300f, 120, intArrayOf(6, 11, 16), true, false, 1f, 0.7, 2.0, 1f, 0.55f, showMin = 18.5, supportXp = 0.8, supportGuard = 1f),
         "dota2" to Rules(20f, 0, 4, 0, 30, 50.0, 100f, 4400f, 6000f, 290f, 60, intArrayOf(6, 12, 18), false, true, 1f, 1.4, 1.3, 2.3f, lateCaution = 0.15f, backGuard = 0.9f, showMin = 37.0, supportXp = 0.6, pos4Xp = 0.75),
     )
 
@@ -621,6 +637,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     val lineOf = arrayOfNulls<DoubleArray>(10).also { a -> for (h in heroes) a[h.gi] = book.lines.first { it.playerId == h.pc.p.id }.s }
     fun stat(h: Hero, k: Int, v: Double) { if (k >= 0) lineOf[h.gi]!![k] += v }
     val csShow = (MobaEngine.SHOW_CS[t.id] ?: 1f).toDouble()
+    private val csPace = MobaEngine.CS_PACE[t.id] ?: 1000f
+    /** Supports fight in front of their carries (Rules.supportGuard). */
+    private val supFront = if (MobaEngine.SUP_GUARD >= 0f) MobaEngine.SUP_GUARD else R.supportGuard
     val goldShow = MobaEngine.showGold(t.id)
     val laneArr = Array(3) { map.lanes[map.laneIds[it]]!! }
     val bySide = arrayOf(heroes.filter { it.side == 0 }, heroes.filter { it.side == 1 })
@@ -874,7 +893,10 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         if (src != null && now < laneEndS) amount *= 1f + (R.earlyDmg - 1f) * (1f - now.toFloat() / laneEndS)
         // After laning, carries, mages and supports fight from behind their front line at max range:
         // part of the damage aimed at them never lands (divers and assassins still reach them).
-        if (src != null && !src.assassin && (target.marksman || target.mage || target.supportCls) && !target.tank && now >= laneEndS) amount *= R.backGuard
+        if (src != null && now >= laneEndS) {
+            if (supFront > 0f && target.pos == dev.uem.em.titles.RoleMeta.SUPPORT) amount *= supFront
+            else if (!src.assassin && (target.marksman || target.mage || target.supportCls) && !target.tank) amount *= R.backGuard
+        }
         if (target.reduceUntil > nowF) amount *= 1f - target.reducePct
         if (src != null) {
             var up = src.st(DMGP); if (src.st(LOWHP) > 0f && src.hpPct() < 0.5f) up += src.st(LOWHP)
@@ -1467,7 +1489,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             // support beside it keeps the wave (the support leaves it to the carry).
             val shared = if (cores > 1 && !h.supportCls) (if (h.pc.role.isCarry) 1f else 1.3f) else 1f
             val lastHit = if (weights>0 && share>1) h.laning*h.farmWeight/weights else (if (h.supportCls && share > 1) 0.12f else h.laning) * (if (h === killer) 1.1f else 0.92f) / shared
-            val cs = n * lastHit.coerceIn(0.05f, 1f) * towerShare * held
+            val reach = if (now < 300) 1f else MobaEngine.farmReach(lineOf[h.gi]!![CS] * 60.0 / now, csPace)
+            val cs = n * lastHit.coerceIn(0.05f, 1f) * towerShare * held * reach
             MobaEngine.farmAcc?.let { a -> a[farmer * 16 + (if (killer == null) 0 else if ((p.f < 0.5f) == (farmer == 0)) 1 else 2)] += cs.toDouble(); if (held < 1f) a[farmer * 16 + 14] += (cs / held * (1f - held)).toDouble(); if (underTower) a[farmer * 16 + 15] += cs.toDouble() }
             stat(h, CS, cs.toDouble() * csShow)
             addGold(h, cs * csGold)
@@ -2536,7 +2559,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         if (laningNow && h.jungler && h.task == 5 && h.camp == best.gi && !committed) MobaEngine.dbg?.let { d -> map.laneIds.indexOf(best.laneMap).takeIf { it in 0..2 }?.let { d.incrementAndGet(6 + it) } }
         // After the laning phase teams pick their fights: a skirmish away from an objective or a push
         // needs a clearer edge, and the back line (carries, mages, supports) does not start it.
-        val back = h.marksman || h.mage || h.supportCls
+        val back = if (supFront > 0f && h.pos == dev.uem.em.titles.RoleMeta.SUPPORT) !h.tank && (h.marksman || h.mage) else h.marksman || h.mage || h.supportCls
         val callBias = when (callOf(side)) { "safe" -> 0.22f; "fight" -> -0.22f; "end" -> -0.1f; else -> 0f }
         val lateC = (if (laningNow || h.task == 5) paceCaution else (if (back) R.lateCaution * 2f else R.lateCaution)) + callBias
         // The stand-off is over (see standOff): both teams go in, whoever is at the objective.

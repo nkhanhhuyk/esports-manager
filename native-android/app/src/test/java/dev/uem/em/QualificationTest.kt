@@ -49,7 +49,9 @@ class QualificationTest {
         val vct = w.comps.filter { it.titleId == "valorant" && it.season == 2027 }
         assertTrue(vct.any { it.name.contains("Masters Seoul") } && vct.any { it.name.contains("Champions Austin") } && vct.any { it.name.contains("Open Qualifier") })
         assertTrue("partners are not entered in internationals directly", vct.filter { it.tier != CompTier.LEAGUE && it.tier != CompTier.CHALLENGER }.none { c -> c.entrants.any { it.startsWith("league:") } })
-        assertTrue("no league splits for VALORANT 2027", vct.none { it.name.contains("Split") })
+        // (The VCT leagues play no splits; the national Challengers leagues below them do.)
+        assertTrue("no league splits for VALORANT 2027", vct.none { it.name.contains("Split") && w.leagues.getOrNull(it.leagueId)?.tier == 1 })
+        assertTrue("the national leagues below the VCT play splits", vct.any { it.name.contains("Split") && w.leagues.getOrNull(it.leagueId)?.tier == 2 })
         // A 2026-rules VALORANT season in the same world (as a 2026 save would have) keeps league splits; 2027 editions are untouched.
         val before = vct.map { it.id to it.entrants.toList() }
         val w26 = world("qual26")

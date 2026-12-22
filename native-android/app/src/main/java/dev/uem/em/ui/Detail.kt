@@ -113,10 +113,10 @@ fun Bar(v: Double, max: Double = 100.0, color: Color = Ui.accent, modifier: Modi
  */
 @Composable
 fun FitText(text: String, color: Color, max: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier, min: androidx.compose.ui.unit.TextUnit = 10.sp,
-            weight: FontWeight? = null, decoration: androidx.compose.ui.text.style.TextDecoration? = null, lines: Int = 1) =
+            weight: FontWeight? = null, decoration: androidx.compose.ui.text.style.TextDecoration? = null, lines: Int = 1, spacing: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified) =
     androidx.compose.foundation.text.BasicText(
         text, modifier,
-        style = androidx.compose.ui.text.TextStyle(color = color, fontSize = max, fontWeight = weight, textDecoration = decoration, lineHeight = androidx.compose.ui.unit.TextUnit(1.15f, androidx.compose.ui.unit.TextUnitType.Em)),
+        style = androidx.compose.ui.text.TextStyle(color = color, fontSize = max, fontWeight = weight, textDecoration = decoration, letterSpacing = spacing, lineHeight = androidx.compose.ui.unit.TextUnit(1.15f, androidx.compose.ui.unit.TextUnitType.Em)),
         overflow = TextOverflow.Ellipsis, maxLines = lines,
         autoSize = remember(min, max) { WholeWords(min, max) },
     )
@@ -167,7 +167,7 @@ fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layo
                 .padding(horizontal = 10.dp, vertical = 10.dp)
             else Modifier.weight(1f).padding(4.dp).background(Ui.card, RoundedCornerShape(14.dp)).border(1.dp, Ui.line.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
-            Text(t.label.uppercase(), color = Ui.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = if (arena) 2 else 1, overflow = TextOverflow.Ellipsis, letterSpacing = 0.6.sp)
+            FitText(t.label.uppercase(), Ui.muted, 9.sp, min = 6.5.sp, weight = FontWeight.Bold, lines = if (arena) 2 else 1, spacing = 0.4.sp)
             FitText(t.value, t.color, 18.sp, weight = if (arena) FontWeight.Black else FontWeight.Bold, lines = if (arena) 2 else 1,
                 decoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,
                 modifier = Modifier.padding(top = 2.dp).then(if (t.go != null) Modifier.clickable { Links.go?.invoke(t.go) } else Modifier))

@@ -96,12 +96,13 @@ object SplitAwards {
         val label = "${lg.short} S${c.split}"
         val lines = ArrayList<String>()
         val mine = ArrayList<String>()
+        val weight = Levels.weight(Levels.of(w, c)) // a second division's award makes less of a name than a top league's
         fun award(name: String, pid: Int, rep: Double) {
             val p = w.players.getOrNull(pid) ?: return
             val tid = regs[pid]?.teamId ?: p.teamId
             w.awards.add(Award(c.season, c.titleId, name, pid, tid, c.id))
             p.awards.add("${c.season} $name")
-            p.rep = clamp(p.rep + rep, 1.0, 99.0)
+            p.rep = clamp(p.rep + rep * weight, 1.0, 99.0)
             if (w.isUserTeam(tid)) mine.add("${p.handle}: $name")
         }
         // All-Pro teams: by position, the best three regulars (each player in one team only).
@@ -124,7 +125,7 @@ object SplitAwards {
             if (w.players.getOrNull(play.playerId) != null) {
                 w.awards.add(Award(c.season, c.titleId, "$label $PLAY", play.playerId, play.teamId, c.id))
                 w.players[play.playerId].awards.add("${c.season} $label $PLAY")
-                w.players[play.playerId].rep = clamp(w.players[play.playerId].rep + 0.5, 1.0, 99.0)
+                w.players[play.playerId].rep = clamp(w.players[play.playerId].rep + 0.5 * weight, 1.0, 99.0)
                 lines.add("$PLAY: ${Plays.text(w, c, play)}")
                 if (w.isUserTeam(play.teamId)) mine.add("${w.players[play.playerId].handle}: $PLAY")
             }
@@ -133,7 +134,7 @@ object SplitAwards {
         coach(w, c, order)?.let { (sid, tid) ->
             val s = w.staff[sid]
             w.awards.add(Award(c.season, c.titleId, "$label $COACH", -1, tid, c.id, staffId = sid))
-            s.rep = clamp(s.rep + 2.0, 1.0, 99.0)
+            s.rep = clamp(s.rep + 2.0 * weight, 1.0, 99.0)
             lines.add("$COACH: ${s.name()} (${w.teams[tid].name})")
             if (w.isUserTeam(tid)) mine.add("${s.name()}: $COACH")
         }

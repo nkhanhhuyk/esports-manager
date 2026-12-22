@@ -25,15 +25,18 @@ internal fun AwardWinner(w: World, playerId: Int, teamId: Int, color: Color = Ui
         if (teamId in w.teams.indices) { Text(" · ", color = Ui.muted, fontSize = 11.sp); TeamLink(w, teamId, short = true, size = 11.sp, color = Ui.muted) }
     }
 
-/** One cell of an All-Pro table: the player (the first team in gold) and their team at the time. */
+/** One cell of an All-Pro table: the player (the first team in gold) with their team at the time under the name. */
 @Composable
 private fun AllProCell(w: World, a: dev.uem.em.model.Award?, first: Boolean) {
     if (a == null) Muted("—", 12)
-    else AwardWinner(w, a.playerId, a.teamId, if (first) Ui.gold else Ui.text, weight = if (first) FontWeight.SemiBold else null)
+    else androidx.compose.foundation.layout.Column {
+        PlayerLink(w, a.playerId, size = 12.sp, color = if (first) Ui.gold else Ui.text, weight = if (first) FontWeight.SemiBold else null)
+        if (a.teamId in w.teams.indices) TeamLink(w, a.teamId, short = true, size = 10.sp, color = Ui.muted)
+    }
 }
 
-/** The All-Pro tables' columns: a position, then each team. */
-private fun allProCols(teams: Int) = listOf(Col("Position", 64.dp, false)) + listOf("1st Team", "2nd Team", "3rd Team").take(teams).map { Col(it, 128.dp, false) }
+/** The All-Pro tables' columns: a position, then each team (all three fit a phone's width). */
+private fun allProCols(teams: Int) = listOf(Col("Position", 62.dp, false)) + listOf("1st Team", "2nd Team", "3rd Team").take(teams).map { Col(it, 94.dp, false) }
 
 /** A league split's awards (mgmt.SplitAwards): the All-Pro teams by position, then the rookie, most improved and coach. */
 @Composable

@@ -364,6 +364,14 @@ object WorldGen {
         p.career.add(CareerEntry(b.world.season, b.world.day, team.id, "start"))
     }
 
+    /**
+     * A made-up world has its stars too. Clubs drawn around their league's mean leave nobody far above it (the best of a
+     * game at 81-84, where the real scenes have a handful at 88 and more), so what stands above a good starter is
+     * stretched to the real scenes' spread.
+     */
+    private fun starred(w: World, ca: Double): Double = if (!w.fictional || ca <= STAR_FROM) ca else clamp(STAR_FROM + (ca - STAR_FROM) * 1.5, STAR_FROM, 96.0)
+    private const val STAR_FROM = 66.0
+
     private fun populate(b: Build, team: Team, mean: Double, leagueRegion: String, importRate: Double) {
         val t = Catalogue.get(team.titleId)
         val pop = Catalogue.POPULARITY[t.id]!!
@@ -376,8 +384,8 @@ object WorldGen {
             }
             return GameData.pickNationality(b.rng, regs, t.isMoba, pop)
         }
-        for (roleId in t.lineup) sign(b, PlayerGen.generate(b.ctx, t.id, roleId, nat(), clamp(b.rng.normal(22.0, 2.6), 16.0, 31.0).roundToInt(), clamp(b.rng.normal(mean, 2.8), 30.0, 95.0)), team)
-        repeat(2) { sign(b, PlayerGen.generate(b.ctx, t.id, b.rng.pick(t.lineup), nat(), clamp(b.rng.normal(19.5, 2.4), 15.0, 30.0).roundToInt(), clamp(b.rng.normal(mean - 6, 3.5), 30.0, 90.0)), team) }
+        for (roleId in t.lineup) sign(b, PlayerGen.generate(b.ctx, t.id, roleId, nat(), clamp(b.rng.normal(22.0, 2.6), 16.0, 31.0).roundToInt(), starred(b.world, clamp(b.rng.normal(mean, 2.8), 30.0, 95.0))), team)
+        repeat(2) { sign(b, PlayerGen.generate(b.ctx, t.id, b.rng.pick(t.lineup), nat(), clamp(b.rng.normal(19.5, 2.4), 15.0, 30.0).roundToInt(), starred(b.world, clamp(b.rng.normal(mean - 6, 3.5), 30.0, 90.0))), team) }
         team.coach = clamp(b.rng.normal(45 + (mean - 57) * 1.2, 7.0), 25.0, 92.0)
     }
 
@@ -434,6 +442,8 @@ object WorldGen {
      * Where the game has a multi-region top league in that part of the world (LoL's LCP and LEC, Dota 2's Europe), they
      * are second-tier leagues under it, one a continent; otherwise the part of the world gets a top league of its own
      * with international places (or, where the game is small, a second-tier league under the neighbours' top league).
+     * The biggest scenes that only share a top league with several other regions get a second-tier league of their own
+     * below it ([BIG_SCENE]): Dota 2's Eastern Europe, Wild Rift's Japan, Mobile Legends' Middle East.
      */
     private fun regionalLeagues(b: Build, titleId: String) {
         val w = b.world
@@ -444,7 +454,6 @@ object WorldGen {
         fun multi(l: League) = parts(l).size > 1
         val covered = HashSet<String>()
         for (l in w.leagues) if (l.titleId == titleId) covered.addAll(parts(l))
-        fun strengthOf(region: String) = popStrength(pop, region)
         for (macro in listOf("EMEA", "AMER", "APS", "APN")) {
             val open = GameData.regions.values.filter { it.macro == macro && it.id !in covered }.map { it.id }
             if (open.isEmpty()) continue
@@ -454,30 +463,58 @@ object WorldGen {
             val host = hostIn(macro) ?: if (best >= 25) null else (hostIn(sister) ?: tops().filter { l -> parts(l).any { GameData.regions[it]?.macro == macro } }.maxByOrNull { Season.leagueStrength(it) })
             // Under a host: a league for each continent it leaves out (Southeast Asia, South Asia, Oceania, Africa ...).
             val groups = if (host == null) listOf(open) else open.groupBy { when (it) { "SA", "OCE", "AFR" -> it; else -> macro } }.values.toList()
-            for (g in groups) {
-                val region = if (g.size == 1) g[0] else "$macro-${g.joinToString(".")}"
-                val area = areaName(g)
-                val strength = sceneStrength(t, region, strengthOf(region))
-                val league = League(w.leagues.size, titleId, region, if (host == null) 1 else 2, "${t.short} ${area.first} ${b.rng.pick(LEAGUE_WORDS)}", "${t.short} ${area.second}", upperId = host?.id ?: -1)
-                w.leagues.add(league)
-                covered.addAll(g)
-                val mean = 57 + 19 * (strength / 100) - (if (host == null) 0.0 else 6.0)
-                repeat(if (host == null || g.size > 2) 8 else 6) {
-                    val org = createOrg(b, b.rng.weighted(g) { (pop[it] ?: 10) + 5.0 })
-                    val team = createTeam(b, org, titleId, region, league)
-                    populate(b, team, mean + b.rng.normal(0.0, 2.6), region, if (g.size > 1) 0.12 else 0.06)
-                    team.dataNote = fictionalNote(titleId)
-                }
-            }
+            for (g in groups) { regionalLeague(b, t, g, host); covered.addAll(g) }
+        }
+        // Regions without a league to themselves: no second-tier league, and a top league shared by three regions or more.
+        fun alone(): List<String> {
+            val served = w.leagues.filter { it.titleId == titleId && (it.tier == 2 || parts(it).size < 3) }.flatMap { parts(it) }.toSet()
+            return GameData.regions.keys.filter { it !in served }
+        }
+        fun above(g: List<String>) = tops().filter { l -> parts(l).size >= 3 && parts(l).any { it in g } }.maxByOrNull { Season.leagueStrength(it) }
+        for (g in alone().groupBy { if (it in LATAM) "LATAM" else if (it in SEA) "SEA" else it }.values) {
+            if (g.maxOf { pop[it] ?: 0 } < BIG_SCENE) continue
+            regionalLeague(b, t, g, above(g) ?: continue)
+        }
+        // Where two parts of a top league have leagues below it, the ones left out share one (Counter-Strike's South and Southeast Asia).
+        for (top in tops()) {
+            val rest = parts(top).filter { it in alone() }
+            if (rest.size >= 3 && w.leagues.count { it.titleId == titleId && it.tier == 2 && it.upperId == top.id && it.id != top.lowerId } >= 2) regionalLeague(b, t, rest, top)
+        }
+    }
+
+    /** From this popularity on (0-100, Catalogue.POPULARITY) a region's scene carries a second-tier league of its own. */
+    private const val BIG_SCENE = 45
+    private val LATAM = setOf("LATN", "LATS")
+    private val SEA = setOf("VN", "TH", "ID", "PH", "MYSG")
+
+    /** A league of generated clubs for the regions [g]: a second-tier league under [host], or a top league without one. */
+    private fun regionalLeague(b: Build, t: dev.uem.em.titles.TitleDef, g: List<String>, host: League?) {
+        val w = b.world
+        val pop = Catalogue.POPULARITY[t.id]!!
+        val region = if (g.size == 1) g[0] else "${GameData.regions[g[0]]!!.macro}-${g.joinToString(".")}"
+        val area = areaName(g)
+        val strength = sceneStrength(t, region, popStrength(pop, region))
+        val league = League(w.leagues.size, t.id, region, if (host == null) 1 else 2, "${t.short} ${area.first} ${b.rng.pick(LEAGUE_WORDS)}", "${t.short} ${area.second}", upperId = host?.id ?: -1)
+        w.leagues.add(league)
+        val mean = 57 + 19 * (strength / 100) - (if (host == null) 0.0 else 6.0)
+        repeat(if (host == null || g.size > 2 || g.maxOf { pop[it] ?: 0 } >= 80) 8 else 6) {
+            val org = createOrg(b, b.rng.weighted(g) { (pop[it] ?: 10) + 5.0 })
+            val team = createTeam(b, org, t.id, region, league)
+            populate(b, team, mean + b.rng.normal(0.0, 2.6), region, if (g.size > 1) 0.12 else 0.06)
+            team.dataNote = fictionalNote(t.id)
         }
     }
 
     /** What a group of regions is called: name and short name. */
     private fun areaName(g: List<String>): Pair<String, String> {
-        if (g.size == 1) return when (g[0]) { "AFR" -> "Africa" to "AFR"; "SA" -> "South Asia" to "S.Asia"; else -> GameData.regionName(g[0]) to GameData.regionShort(g[0]) }
-        val sea = setOf("VN", "TH", "ID", "PH", "MYSG")
+        if (g.size == 1) return when (g[0]) {
+            "AFR" -> "Africa" to "AFR"; "SA" -> "South Asia" to "S.Asia"; "EUE" -> "Central Europe" to "CEU"; "CIS" -> "Eastern Europe" to "EEU"
+            "MENA" -> "Middle East" to "MENA"; "PCS" -> "Taiwan & Hong Kong" to "TWHK"; "MYSG" -> "Malaysia & Singapore" to "MYSG"
+            else -> GameData.regionName(g[0]) to GameData.regionShort(g[0])
+        }
         return when {
-            g.all { it in sea } -> "Southeast Asia" to "SEA"
+            g.all { it in SEA } -> "Southeast Asia" to "SEA"
+            g.all { it in SEA || it == "SA" } -> "South & Southeast Asia" to "S.SEA"
             g.all { it in setOf("KR", "CN", "PCS", "JP") } -> "East Asia" to "E.Asia"
             g.all { GameData.regions[it]?.macro == "AMER" } -> if ("NA" in g) "Americas" to "AMER" else "Latin America" to "LATAM"
             g.all { GameData.regions[it]?.macro == "EMEA" } -> "EMEA" to "EMEA"
@@ -632,11 +669,12 @@ object WorldGen {
             for (l in snapLeagues.filter { it.str("title_id") == titleId }) {
                 val lid = l.str("league_id")!!
                 val list = mine.filter { it.str("league_id") == lid }
-                val region = LEAGUE_REGION[lid] ?: continue
+                // Counter-Strike's regional leagues name their region themselves (rosters_cs2_regional.py).
+                val region = LEAGUE_REGION[lid] ?: l.str("region")?.takeIf { lid.startsWith("cs2-") } ?: continue
                 if (list.isEmpty()) continue
                 val cs = CS2_NAME[lid]
-                groups.add(Group(region, cs?.first ?: l.str("name")!!, cs?.second ?: l.str("short")!!, l.str("source_url") ?: "", list, cs == null, lid,
-                    l["tier"]?.jsonPrimitive?.intOrNull ?: 1, l.str("upper"), valid(l.str("country")) ?: ""))
+                groups.add(Group(region, cs?.first ?: l.str("name")!!, cs?.second ?: l.str("short")!!, l.str("source_url") ?: "", list, cs == null && l.str("real_league") != "false", lid,
+                    l["tier"]?.jsonPrimitive?.intOrNull ?: 1, l.str("upper"), (l.str("country") ?: "").split(' ').mapNotNull { valid(it) }.joinToString(" ")))
             }
         }
         // Leagues of the snapshot by id (a second-tier league names its upper league: LJL, PCS, VCS under the LCP).
@@ -693,9 +731,12 @@ object WorldGen {
         val roster = st["roster"]!!.jsonArray.map { it.jsonObject }
         val players = roster.filter { it.str("status") == "player" }
         fun natOf(o: JsonObject) = valid(o.str("nationality")) ?: countryCode(o.str("nationality_name"))
-        val nats = players.mapNotNull { natOf(it) }
+        // (The facts snapshot's nationality where the roster lists handles only: Valve's standings, Dota 2, Wild Rift.)
+        val nats = players.mapNotNull { natOf(it) ?: valid(facts["$titleId|${norm(it.str("handle") ?: "")}"]?.cc) }
         val top = nats.groupingBy { it }.eachCount().maxByOrNull { it.value }
-        val orgCountry = valid(st.str("country")) ?: countryCode(st.str("country_name")) ?: (if (top != null && top.value >= 3) top.key else null)
+        // The club's home, set by hand in the snapshot (Counter-Strike), counts wherever its league is: Mongolia's clubs play in Asia's.
+        val home = valid(st.str("home_country"))
+        val orgCountry = valid(st.str("country")) ?: home ?: countryCode(st.str("country_name")) ?: (if (top != null && top.value >= 3) top.key else null)
         val orgName = st.str("org")?.ifBlank { null } ?: st.str("name")!!
         val key = orgKey(orgName)
         // The academy of a real team (a second team of the same organisation in a lower league).
@@ -723,7 +764,7 @@ object WorldGen {
         // The club's own country (an organisation can field teams in several regions): the data's or its players', when
         // in the league's region; otherwise worked out from the organisation and the region (Naturalise.clubCountry).
         val leagueRegions = GameData.expand(league.region)
-        team.country = listOfNotNull(orgCountry, top?.takeIf { it.value >= 3 }?.key).firstOrNull { it in GameData.countries && (leagueRegions.isEmpty() || GameData.regionOf(it) in leagueRegions) } ?: ""
+        team.country = home ?: listOfNotNull(orgCountry, top?.takeIf { it.value >= 3 }?.key).firstOrNull { it in GameData.countries && (leagueRegions.isEmpty() || GameData.regionOf(it) in leagueRegions) } ?: ""
         team.real = true
         team.realSrc = st.str("source_url") ?: ""
         if (parent != null) team.parentId = parent.id

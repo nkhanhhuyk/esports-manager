@@ -310,7 +310,11 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     Screen.Schedule -> "Schedule"
     Screen.Stats -> "Stats hub"
     Screen.Settings -> "Settings"
-    is Screen.Comp -> w.comps.getOrNull(s.id)?.name ?: "Event"
+    // Short enough for the top bar: the game's short name, and a league's split as "S2".
+    is Screen.Comp -> w.comps.getOrNull(s.id)?.let { c ->
+        val t = dev.uem.em.titles.Catalogue.get(c.titleId)
+        if (c.leagueId >= 0 && c.split > 0) leagueYearName(c) + " S${c.split}" else c.name.replace(" — ${t.name}", " · ${t.short}")
+    } ?: "Event"
     is Screen.Team -> w.teams.getOrNull(s.id)?.name ?: "Team"
     is Screen.Org -> w.orgs.getOrNull(s.id)?.name ?: "Organisation"
     is Screen.Player -> w.players.getOrNull(s.id)?.handle ?: "Player"
@@ -356,8 +360,9 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                 // A long name (an event, a full club name) takes a second line or a smaller size, never "…".
                 when (val s = vm.screen) {
                     is Screen.Player, is Screen.Team, is Screen.Comp, is Screen.Org, is Screen.Staff ->
-                        FitText(screenTitle(w, s), Ui.text, 16.sp, Modifier.clickable { vm.go(s) }, min = 11.sp, weight = FontWeight.Bold, lines = 2)
-                    else -> LinkedText(screenTitle(w, s), weight = FontWeight.Bold, size = 16.sp, maxLines = 1)
+                        FitText(screenTitle(w, s), Ui.text, 16.sp, Modifier.clickable { vm.go(s) }, min = 10.sp, weight = FontWeight.Bold, lines = 2)
+                    is Screen.Match, is Screen.Road -> LinkedText(screenTitle(w, s), weight = FontWeight.Bold, size = 16.sp, maxLines = 1)
+                    else -> FitText(screenTitle(w, s), Ui.text, 16.sp, min = 10.sp, weight = FontWeight.Bold, lines = 2)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(Dates.format(w.day, !compact), color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

@@ -210,7 +210,8 @@ object Advance {
                 val c = s.compute
                 yield(Step({ timed(0) { startSub(3) { s.work() } } }, if (c == null) null else ({ timed(0) { startSub(3) { c() } } }), s.name))
             }
-            yield(Step({ timed(0) { startSub(4) { Progress.startDue(w, d) } } }, name = "events starting"))
+            // Nobody is due twice today (settled the evening before; again here for a save made by an older version).
+            yield(Step({ timed(0) { startSub(4) { Progress.startDue(w, d); dev.uem.em.comp.Clashes.settle(w, d) } } }, name = "events starting"))
             yield(Step({ timed(0) { startSub(5) { dev.uem.em.mgmt.Patches.daily(w) } } }, name = "patches"))
             yield(Step({ timed(0) { startSub(5) { dev.uem.em.sim.Composites.refresh(w) } } }, name = "lineup synergy"))
         }
@@ -350,6 +351,8 @@ object Advance {
                 var stories = emptyList<News>()
                 out.add(Step({ w.news.addAll(stories) }, compute = { stories = dev.uem.em.mgmt.Headlines.weekly(w) }, name = "weekly recap"))
             }
+            // Tomorrow's series are all drawn now: no team plays two of them.
+            step("fixture clashes") { timed(5) { dev.uem.em.comp.Clashes.settle(w, d + 1) } }
             // The season's end, in its own steps (the steps above never change the season).
             if (d == Season.endDay(w.season)) for (s in rolloverSteps(w)) step("season end: ${s.name}") { timed(5) { s.work() } }
             return out

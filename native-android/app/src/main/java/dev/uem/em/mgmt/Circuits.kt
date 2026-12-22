@@ -429,8 +429,8 @@ object Circuits {
             val upper = w.leagues.firstOrNull { it.id.toString() == c.defKey.split(':').getOrNull(1)?.removePrefix("L") } ?: continue
             // Several lower leagues under one top league (LCP: LJL, PCS, VCS): the champion goes up into its own region's.
             val lowers = w.leagues.filter { it.upperId == upper.id && it.tier == 2 && upper.lowerId != it.id && !it.academy && it.until == 0 }
-            val home = w.orgs[champ.orgId]
-            val lower = lowers.firstOrNull { it.country.isNotEmpty() && it.country == home.country } ?: dev.uem.em.comp.Season.lowerFor(lowers.filter { home.region in GameData.expand(it.region) }, home.country, home.region)
+            val cc = Naturalise.clubCountry(w, champ) ?: w.orgs[champ.orgId].country
+            val lower = lowers.firstOrNull { it.isHome(cc) } ?: dev.uem.em.comp.Season.lowerFor(lowers.filter { GameData.regionOf(cc) in GameData.expand(it.region) }, cc, GameData.regionOf(cc))
                 ?: lowers.firstOrNull { inRegion(champ, it) } ?: lowers.firstOrNull() ?: continue
             val last = w.comps.lastOrNull { it.season == w.season && it.leagueId == lower.id && it.done }?.placements?.lastOrNull { w.teams[it].parentId < 0 && w.teams[it].kind.isEmpty() && !w.isUserTeam(it) && w.teams[it].leagueId == lower.id } ?: continue
             val down = w.teams[last]

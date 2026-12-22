@@ -76,8 +76,11 @@ object Academies {
     /** The Challengers league an academy of this team would play in, if the region has one. */
     fun leagueFor(w: World, parent: Team) = w.leagues.getOrNull(parent.leagueId)?.let { academyLeague(w, it) }
         ?: w.leagues.getOrNull(parent.leagueId)?.let { l -> w.leagues.getOrNull(l.lowerId) }
-        // A league with several lower leagues (LCP: LJL, PCS, VCS): the one of the organisation's country.
-        ?: w.leagues.getOrNull(parent.leagueId)?.let { l -> w.orgs[parent.orgId].let { o -> dev.uem.em.comp.Season.lowerFor(w.leagues.filter { it.upperId == l.id && it.tier == 2 && !it.academy && it.until == 0 && o.region in GameData.expand(it.region) }, o.country, o.region) } }
+        // A league with several lower leagues (LCP: LJL, PCS, VCS): the one of the club's country.
+        ?: w.leagues.getOrNull(parent.leagueId)?.let { l ->
+            val cc = Naturalise.clubCountry(w, parent) ?: w.orgs[parent.orgId].country
+            dev.uem.em.comp.Season.lowerFor(w.leagues.filter { it.upperId == l.id && it.tier == 2 && !it.academy && it.until == 0 && (it.isHome(cc) || GameData.regionOf(cc) in GameData.expand(it.region)) }, cc, GameData.regionOf(cc))
+        }
         ?: w.leagues.firstOrNull { it.titleId == parent.titleId && it.tier == 2 && !it.academy && it.until == 0 && it.region == parent.region }
 
     class Result(val ok: Boolean, val text: String, val team: Team? = null)

@@ -161,9 +161,9 @@ object Standard {
         return clamp(s[1] * 0.4, -0.5, 1.8) * clamp((p.ca - (s[0] - 30)) / 30, 0.0, 1.2)
     }
 
-    /** The standards of new worlds (measured 22 Dec 2026). */
-    private val START = mapOf("lol" to 82.2, "mlbb" to 78.1, "hok" to 73.4, "wildrift" to 70.7, "dota2" to 76.1, "valorant" to 80.3, "cs2" to 82.1)
-    private val START_FICTIONAL = START
+    /** The standards of new worlds, with real players and made up (measured 22 Dec 2026, RatingScaleProbe). */
+    private val START = mapOf("lol" to 82.2, "mlbb" to 78.1, "hok" to 73.3, "wildrift" to 71.5, "dota2" to 76.9, "valorant" to 80.2, "cs2" to 82.1)
+    private val START_FICTIONAL = mapOf("lol" to 79.3, "mlbb" to 78.6, "hok" to 76.5, "wildrift" to 76.8, "dota2" to 79.1, "valorant" to 76.3, "cs2" to 79.6)
 }
 
 /**

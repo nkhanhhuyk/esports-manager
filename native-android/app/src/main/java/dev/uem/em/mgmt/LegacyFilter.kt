@@ -218,7 +218,7 @@ object LegacyFilter {
             val a = w.awards[i]
             if (a.playerId < 0 || !sc.award(a)) continue
             val t = out.getOrPut(a.playerId) { Tally() }
-            val pts = Legacy.awardPts(a.name)
+            val pts = Legacy.awardPts(w, a)
             t.ach += pts; if (!a.name.contains("runner-up")) t.awards++
             t.byTitle.merge(a.titleId, pts, Double::plus)
         }

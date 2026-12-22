@@ -173,13 +173,14 @@ object Season {
 
     /** The lower league a team plays in when it leaves [upper]: its country's own league, one of its region, else the strongest. */
     fun homeLower(w: World, upper: League, team: dev.uem.em.model.Team): League? {
-        val org = w.orgs[team.orgId]
-        return lowerFor(w.leagues.filter { it.upperId == upper.id && it.tier == 2 && !it.academy && it.until == 0 }, org.country, org.region)
+        // The club's own country: an organisation with teams on several continents has one country on its record.
+        val cc = dev.uem.em.mgmt.Naturalise.clubCountry(w, team) ?: w.orgs[team.orgId].country
+        return lowerFor(w.leagues.filter { it.upperId == upper.id && it.tier == 2 && !it.academy && it.until == 0 }, cc, GameData.regionOf(cc))
     }
 
     /** Of [lowers], the league of [country]; else one of [region] (a league of the whole region before another country's own); else the strongest. */
     fun lowerFor(lowers: List<League>, country: String, region: String): League? =
-        lowers.firstOrNull { it.country.isNotEmpty() && it.country == country }
+        lowers.firstOrNull { it.isHome(country) }
             ?: lowers.filter { region in GameData.expand(it.region) || country in GameData.expand(it.region) }.minByOrNull { if (it.country.isEmpty()) 0 else 1 }
             ?: lowers.maxByOrNull { leagueStrength(it) }
 

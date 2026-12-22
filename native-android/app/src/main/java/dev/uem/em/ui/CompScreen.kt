@@ -64,6 +64,10 @@ private fun stageType(t: StageType) = when (t) { StageType.RR -> "round robin"; 
 private fun stageType(s: Stage) = if (s.variant == "gauntlet") "gauntlet" else stageType(s.type)
 private fun statusLabel(s: Int) = when (s) { 0 -> "upcoming"; 1 -> "in progress"; else -> "finished" }
 
+/** The heading of a part of the season list, in line with the cards under it. */
+@Composable
+private fun SectionLabel(text: String) = Text(text, color = Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 2.dp))
+
 @Composable
 fun CompsScreen(vm: GameVm, w: World) {
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
@@ -74,7 +78,7 @@ fun CompsScreen(vm: GameVm, w: World) {
     val seasons = w.comps.map { it.season }.distinct().sortedDescending()
     Workbench("Competition calendar", preview = {
         Tabs(TITLE_TABS, titleIdx(title)) { title = if (it == 0) null else Catalogue.IDS[it - 1] }
-        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Tabs(listOf("Season", "All competitions"), mode, Modifier.weight(1f)) { mode = it }
             Text("+ Create", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable { vm.go(Screen.CompEditor) }.padding(horizontal = 10.dp, vertical = 7.dp))
@@ -96,9 +100,9 @@ fun CompsScreen(vm: GameVm, w: World) {
                 if (title != null && level == 0) item(key = "places") { PlacesCard(vm, w, title!!, season) }
                 // Amateur: every nation's amateur league in the game, the continental finals and the world final.
                 if (level == 1) item(key = "amateur") { if (title != null) AmateurBoard(vm, w, title!!, season) else Card { Muted("Pick a game above for its national amateur leagues; the development circuits of every game are listed below.") } }
-                if (leagues.isNotEmpty()) item(key = "lh") { Muted("  Leagues", 12) }
+                if (leagues.isNotEmpty()) item(key = "lh") { SectionLabel("Leagues") }
                 items(leagues, key = { "L" + it.first().id }) { g -> LeagueRow(vm, w, g) }
-                if (others.isNotEmpty()) item(key = "oh") { Muted("  Events", 12) }
+                if (others.isNotEmpty()) item(key = "oh") { SectionLabel("Events") }
                 items(others, key = { it.id }) { c -> CompRow(vm, w, c) }
             }
         } else {
@@ -115,7 +119,7 @@ fun CompsScreen(vm: GameVm, w: World) {
                         HGap(10)
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(latest.titleId); Text(seriesName(latest), color = if (latest.tier == CompTier.WORLDS) Ui.gold else Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                            Muted("${tierLabel(latest.tier)} · ${if (latest.region.isNotEmpty()) GameData.regionName(latest.region) else "international"} · ${eds.size} edition${if (eds.size > 1) "s" else ""} · now ${latest.season}: ${statusLabel(latest.status)}", 11)
+                            Muted("${listOf(tierLabel(latest.tier), if (latest.region.isNotEmpty()) GameData.regionName(latest.region) else "international").distinctBy { it.lowercase() }.joinToString(" · ")} · ${eds.size} edition${if (eds.size > 1) "s" else ""} · now ${latest.season}: ${statusLabel(latest.status)}", 11)
                             if (most != null) Muted("Most titles: ${w.teams[most.key].short} (${most.value})", 11)
                         }
                         if (holder != null) Column(horizontalAlignment = Alignment.End) { Muted("Holder", 10); TeamLink(w, holder, short = true, color = Ui.gold, weight = FontWeight.Bold, size = 13.sp) }
@@ -244,7 +248,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             }) {
                 // A league: its name and year (the split is chosen below).
                 if(arena) CompLink(w,c.id,label=if(c.leagueId>=0 && c.split>0) leagueYearName(c) else c.name,size=22.sp,weight=FontWeight.Black,maxLines=4) else Text(if (c.leagueId >= 0 && c.split > 0) leagueYearName(c) else c.name, color = if (c.tier == CompTier.WORLDS) Ui.gold else Ui.text, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                FlowRow { TitleTag(t.id); Text("${tierLabel(c.tier)} · ${if (c.region.isNotEmpty()) GameData.regionName(c.region) else "international"} · ${statusLabel(c.status)}", color = Ui.muted, fontSize = 12.sp) }
+                FlowRow { TitleTag(t.id); Text(listOf(tierLabel(c.tier), if (c.region.isNotEmpty()) GameData.regionName(c.region) else "international", statusLabel(c.status)).distinctBy { it.lowercase() }.joinToString(" · "), color = Ui.muted, fontSize = 12.sp) }
                 Muted("${Dates.format(c.startDay)} – ${c.stages.lastOrNull()?.let { st -> w.fixtures.getOrNull(st.fixtureIds.lastOrNull() ?: -1)?.day?.let { Dates.format(it) } ?: "TBD" } ?: ""}", 11)
                 // Match rules of this competition (coach comms, timeouts, import limit).
                 val rules = buildList {
@@ -703,7 +707,8 @@ internal fun entrantSummary(c: dev.uem.em.model.Competition): String = c.entrant
         "league" -> "league teams"; "top", "pseed" -> "qualified from leagues"; "circuit" -> "circuit points"; "invite" -> "invited"
         "rest" -> "best of the rest"; "allstar" -> "all-star squads"; "rivalstar" -> "leagues' select squads"; "rivalcont" -> "continents' select squads"; "qual", "lcq" -> "qualifiers"; "msiwin" -> "mid-season champion"
         "msiseed", "msiregion" -> "best regions' extra seeds"; "winregion" -> "winners' regions' extra seeds"; "rival" -> "rival leagues' best"; "bottom", "bottomnth" -> "league's last places"; "promo", "promonth" -> "lower leagues' best"
-        "nation", "nations" -> "national teams"; else -> it
+        "nation", "nations", "continent", "fill" -> "national teams"; "elo" -> "invited on strength"; "open" -> "open qualifiers"; "points" -> "championship points"
+        "amateur", "amateurpts" -> "amateur clubs"; "kind" -> "circuit clubs"; "country" -> "national circuits"; "amworld" -> "continental amateur finals"; "ids" -> "invited"; else -> it
     }
 }
 

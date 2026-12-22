@@ -121,8 +121,13 @@ object Career {
     fun awards(w: World) {
         for (id in w.titles) {
             val t = Catalogue.get(id)
-            // Senior awards count first-team games only (second teams have their own awards below).
-            fun senior(teamId: Int) = w.teams.getOrNull(teamId)?.let { it.parentId < 0 && !it.nationalOf.startsWith("*") } != false
+            // Senior awards count the games of top leagues' clubs and of national teams: second divisions, whose best
+            // clubs win most of their games, have their own awards (each league's splits and Player of the Year), and so
+            // have the second teams (below).
+            val levels = HashMap<Int, IntArray>()
+            fun senior(teamId: Int, season: Int = w.season) = w.teams.getOrNull(teamId)?.let { tm ->
+                tm.parentId < 0 && (if (tm.nationalOf.isNotEmpty()) !tm.nationalOf.startsWith("*") else levels.getOrPut(season) { Levels.clubs(w, id, season) }[teamId] == Levels.TOP)
+            } != false
             val lines = w.players.mapNotNull { p -> p.stats.ofSeason(w.season).filter { it.titleId == id && senior(it.teamId) }.takeIf { it.isNotEmpty() }?.let { s -> Triple(p, s.sumOf { it.gp }, s.sumOf { it.ratingSum }) } }
             if (lines.isEmpty()) continue
             ManagerHistory.watch(w,id,w.players)
@@ -139,7 +144,7 @@ object Career {
             w.comps.firstOrNull { it.season == w.season && it.titleId == id && it.tier == CompTier.WORLDS && it.mvp >= 0 }?.let { give(w, id, "${it.short} MVP", it.mvp, it.id) }
             val comeback = eligible.mapNotNull { (p,games,sum) ->
                 fun prior(year: Int): Double? {
-                    val rows = p.stats.ofSeason(year).filter { it.titleId == id && senior(it.teamId) }
+                    val rows = p.stats.ofSeason(year).filter { it.titleId == id && senior(it.teamId, year) }
                     val gp = rows.sumOf { it.gp }
                     return if (gp>=10) rows.sumOf { it.ratingSum } / gp else null
                 }
@@ -185,15 +190,16 @@ object Career {
             val elig = gp.keys.filter { gp[it]!! >= maxGp * 0.6 }
             fun avg(pid: Int) = r[pid]!! / gp[pid]!!
             val label = if (al.short.contains("Academy")) al.short else "${al.short} Academy"
+            val last = comps.maxBy { it.split }.id
             val cands = elig.map { dev.uem.em.comp.FairAward.Cand(it, w.players.getOrNull(it)?.mainRole, avg(it)) }
-            dev.uem.em.comp.FairAward.pick(cands, cands, w, titleId).takeIf { it >= 0 }?.let { give(w, titleId, "$label MVP", it) }
+            dev.uem.em.comp.FairAward.pick(cands, cands, w, titleId).takeIf { it >= 0 }?.let { give(w, titleId, "$label MVP", it, last) }
             val young = elig.filter { Dates.ageAt(w.players[it].birth, w.day) <= 19 }.toHashSet()
-            dev.uem.em.comp.FairAward.pick(cands.filter { it.id in young }, cands).takeIf { it >= 0 }?.let { give(w, titleId, "${al.short} Rookie of the Season", it) }
+            dev.uem.em.comp.FairAward.pick(cands.filter { it.id in young }, cands).takeIf { it >= 0 }?.let { give(w, titleId, "${al.short} Rookie of the Season", it, last) }
             val wins = HashMap<Int, Int>()
             for (c in comps) for (st in c.stages) for (row in st.standings) wins.merge(row.teamId, row.w, Int::plus)
             for (c in comps) c.placements.firstOrNull()?.let { wins.merge(it, 3, Int::plus) }
             wins.maxByOrNull { it.value }?.key?.let { tid ->
-                w.awards.add(Award(w.season, titleId, "$label Team of the Season", -1, tid))
+                w.awards.add(Award(w.season, titleId, "$label Team of the Season", -1, tid, last))
                 val coach = w.staff.firstOrNull { it.teamId == tid && it.role == "head-coach" }
                 w.news.add(News(w.day, "$label Team of the Season: ${w.teams[tid].name}", "${w.teams[tid].name}${coach?.let { " (head coach ${it.name()})" } ?: ""} had the best season of ${al.name}."))
             }
@@ -202,9 +208,10 @@ object Career {
 
     private fun give(w: World, titleId: String, name: String, playerId: Int, compId: Int = -1) {
         val p = w.players[playerId]
-        w.awards.add(Award(w.season, titleId, name, playerId, p.teamId, compId))
+        val a = Award(w.season, titleId, name, playerId, p.teamId, compId)
+        w.awards.add(a)
         p.awards.add("${w.season} $name")
-        p.rep = clamp(p.rep + 3, 1.0, 99.0)
+        p.rep = clamp(p.rep + 3 * Levels.weight(Levels.of(w, a)), 1.0, 99.0)
         if (name.contains("MVP") || w.isUserTeam(p.teamId)) w.news.add(News(w.day, "$name: ${p.handle}", "${p.handle} (${w.teams.getOrNull(p.teamId)?.name ?: "free agent"}) wins $name ${w.season}."))
     }
 

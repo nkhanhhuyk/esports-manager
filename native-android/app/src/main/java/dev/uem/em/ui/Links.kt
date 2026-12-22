@@ -48,6 +48,20 @@ object Links {
             "fast slow quick hot cold lucky smile joy hope dream dreams silent quiet loud brave bold"
         ).split(' ').filter { it.isNotBlank() }.toHashSet()
 
+    /** Month names in dates ("3 Mar 2001", "25 May – 20 Jun"): never a player called Mar, May or Jun. */
+    private val MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec January February March April June July August September October November December".split(' ').toHashSet()
+
+    /** The word at [i]..[j] is the month of a date: a day before it, or a year or a day after it. */
+    private fun inDate(text: String, i: Int, j: Int): Boolean {
+        if (text.substring(i, j).trimEnd(',', '.', ')', ':', ';') !in MONTHS) return false
+        var a = i - 1
+        while (a >= 0 && text[a] == ' ') a--
+        if (a >= 0 && a < i - 1 && text[a].isDigit()) return true
+        var b = j
+        while (b < text.length && text[b] == ' ') b++
+        return b > j && b < text.length && text[b].isDigit()
+    }
+
     private class Index(val key: Long, val byFirst: HashMap<String, MutableList<Pair<String, Target>>>)
     @Volatile private var index: Index? = null
 
@@ -84,7 +98,8 @@ object Links {
             val c = w.comps.filter { it.leagueId == l.id }.maxWithOrNull(compareBy({ it.season }, { if (it.status > 0) 1 else 0 }, { it.startDay })) ?: continue
             put(l.name, C(c.id), 900.0); if (l.short.length >= 3) put(l.short, C(c.id), 800.0)
         }
-        for (o in w.orgs) if (o.name.isNotBlank()) {
+        // An organisation whose name is an ordinary word ("TOP") reads as the word ("BLG · TOP" is a position).
+        for (o in w.orgs) if (o.name.isNotBlank() && o.name.lowercase() !in STOP) {
             val active = o.teams.filter { w.teams[it].active }
             put(o.name, if (active.size == 1 && w.teams[active[0]].name == o.name) T(active[0]) else O(o.id), 2500.0)
         }
@@ -111,6 +126,7 @@ object Links {
             if (!text[i].isLetterOrDigit() || (i > 0 && text[i - 1].isLetterOrDigit())) { i++; continue }
             var j = i
             while (j < n && !text[j].isWhitespace()) j++
+            if (inDate(text, i, j)) { i = j; continue }
             var word = text.substring(i, j)
             var cands = idx.byFirst[word]
             if (cands == null) {

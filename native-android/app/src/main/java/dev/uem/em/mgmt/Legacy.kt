@@ -27,7 +27,10 @@ object Legacy {
         CompTier.CUSTOM -> 0.5 + prestige / 80.0 // user-created events count little toward legacy
     }
 
-    internal fun awardPts(name: String) = SplitAwards.pts(name) ?: when {
+    /** An award's legacy points: a second division's or an academy league's award is worth a part of a top league's. */
+    internal fun awardPts(w: World, a: dev.uem.em.model.Award): Double = awardPts(a.name) * Levels.weight(Levels.of(w, a))
+
+    private fun awardPts(name: String) = SplitAwards.pts(name) ?: when {
         name.contains("Season MVP") -> 6.0
         name.contains("MVP") -> 5.0
         name.contains("Player of the Year") -> 3.0
@@ -45,7 +48,7 @@ object Legacy {
             val s = c.pstats[p.id] ?: continue
             if (s.gp > 0 && s.teamId == c.placements[0]) out.add(Honour(c.season, c.titleId, c.name, c.id, s.teamId, trophyPts(c.tier, c.prestige), true))
         }
-        for (i in 0 until w.awards.size) { val a = w.awards[i]; if (a.playerId == p.id) out.add(Honour(a.season, a.titleId, a.name, a.compId, a.teamId, awardPts(a.name), false)) }
+        for (i in 0 until w.awards.size) { val a = w.awards[i]; if (a.playerId == p.id) out.add(Honour(a.season, a.titleId, a.name, a.compId, a.teamId, awardPts(w, a), false)) }
         // Real titles, finals and awards from before the save (HistoryBook): a legend's career counts from day one.
         val start = firstSeason(w)
         for (h in HistoryBook.of(w, p)) if (h.year < start)
@@ -123,7 +126,7 @@ object Legacy {
             val a = w.awards[i]
             if (a.playerId < 0) continue
             val t = out.getOrPut(a.playerId) { Tally() }
-            val pts = awardPts(a.name)
+            val pts = awardPts(w, a)
             t.ach += pts; if (!a.name.contains("runner-up")) t.awards++
             t.byTitle.merge(a.titleId, pts, Double::plus)
         }

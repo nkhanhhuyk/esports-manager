@@ -126,10 +126,11 @@ private val toolsPane = staticCompositionLocalOf { false }
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ArenaTabs(items: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
+    val tabs = rememberTabStrip(items.size, selected)
     @Composable fun options() {
         items.forEachIndexed { i, title ->
             val on = i == selected
-            Box(Modifier.testTag("tab:$title").clip(RoundedCornerShape(22.dp)).background(if (on) Ui.accent else Ui.card2)
+            Box(Modifier.testTag("tab:$title").then(tabs.place(i)).clip(RoundedCornerShape(22.dp)).background(if (on) Ui.accent else Ui.card2)
                 .selectable(on,role=Role.Tab,onClick={ onSelect(i) }).heightIn(min=40.dp).padding(horizontal=16.dp),
                 contentAlignment=Alignment.Center) {
                 Text(title,color=if (on) Ui.onAccent else Ui.text,fontWeight=if (on) FontWeight.Black else FontWeight.Medium,
@@ -140,7 +141,7 @@ internal fun ArenaTabs(items: List<String>, selected: Int, modifier: Modifier, o
     val strip = modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)
     if (toolsPane.current) FlowRow(strip, horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) { options() }
-    else Row(strip.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) { options() }
+    else Row(strip.horizontalScroll(tabs.scroll), horizontalArrangement = Arrangement.spacedBy(4.dp)) { options() }
 }
 
 @Composable

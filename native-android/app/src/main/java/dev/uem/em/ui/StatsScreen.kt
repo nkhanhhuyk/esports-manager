@@ -1,5 +1,6 @@
 package dev.uem.em.ui
 
+import dev.uem.em.mgmt.Levels
 import dev.uem.em.model.gameAtMove
 import dev.uem.em.model.inSeason
 
@@ -61,6 +62,12 @@ fun StatsScreen(vm: GameVm, w: World) {
     }
 }
 
+/**
+ * Whose numbers a leaderboard shows (22 Dec 2026: second divisions in every region, whose best clubs win most of their
+ * games, would otherwise fill the tables): the level of the club a player played for.
+ */
+private val LEVELS = listOf("Top leagues", "Second tier", "Academies", "All levels")
+
 private class Agg(val p: Player, val gp: Int, val wins: Int, val rating: Double, val mvps: Int, val s: DoubleArray, val teamId: Int)
 
 @Composable
@@ -70,10 +77,12 @@ private fun Leaderboards(vm: GameVm, w: World, title: String) {
     var si by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
     var role by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(-1) }
     var minGp by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }
+    var level by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val season = seasons.getOrElse(si) { w.season }
-    val rows = remember(title, season, vm.version) {
+    val rows = remember(title, season, level, vm.version) {
+        val at = Levels.clubs(w, title, season)
         w.players.mapNotNull { p ->
-            val lines = p.stats.linesWhere { s, ti, _ -> s == season && ti == title }
+            val lines = p.stats.linesWhere { s, ti, te -> s == season && ti == title && (level == 3 || at.getOrElse(te) { 3 } == level) }
             val gp = lines.sumOf { it.gp }
             if (gp == 0) return@mapNotNull null
             val s = DoubleArray(t.stats.size)
@@ -90,11 +99,12 @@ private fun Leaderboards(vm: GameVm, w: World, title: String) {
     Card("Leaderboards · ${t.short} $season", right = { Muted("${shown.size} players", 11) }) {
         Row {
             Select("Season", seasons.map { "$it" }, si) { si = it }
-            Select("Min. games", listOf("any", "$minNeeded+ (25%)", "50%"), minGp) { minGp = it }
+            Select("Level", LEVELS, level) { level = it }
         }
+        Select("Min. games", listOf("any", "${(maxGp * 0.25).toInt().coerceAtLeast(1)}+ (25%)", "${(maxGp * 0.5).toInt().coerceAtLeast(1)}+ (50%)"), minGp) { minGp = it }
         Tabs(listOf("All") + t.lineup.map { t.role(it).short }, role + 1) { role = it - 1 }
         SortTable(shown, listOf<SCol<Agg>>(
-            SCol("Player", 130.dp, false) { r -> Column { PlayerChip(r.p, vm, 18.dp); Muted("${w.teams.getOrNull(r.teamId)?.short ?: "—"} · ${t.role(r.p.roles[0]).short}", 10) } },
+            SCol("Player", 130.dp, false) { r -> Column { PlayerChip(r.p, vm, 18.dp); Row { TeamLink(w, r.teamId, short = true, size = 10.sp, color = Ui.muted); Text(" · ${t.role(r.p.roles[0]).short}", color = Ui.muted, fontSize = 10.sp) } } },
             SCol("GP", 34.dp, key = { it.gp.toDouble() }) { Num("${it.gp}") },
             SCol("Win%", 44.dp, key = { it.wins.toDouble() / it.gp }) { Num("${100 * it.wins / it.gp}") },
             SCol("Rating", 50.dp, key = { it.rating }) { Num("%.2f".format(it.rating), bold = true) },
@@ -103,8 +113,8 @@ private fun Leaderboards(vm: GameVm, w: World, title: String) {
             SCol("MVP", 38.dp, key = { it.mvps.toDouble() }) { Num("${it.mvps}") },
             initialSort = 3, limit = 150, onRow = { vm.go(Screen.Player(it.p.id)) }, highlight = { w.isUserTeam(it.p.teamId) })
     }
-    val teams = w.teams.filter { it.active && it.titleId == title && it.leagueId >= 0 }.sortedByDescending { it.elo }
-    Card("Power ranking (Elo)") {
+    val teams = w.teams.filter { it.active && it.titleId == title && it.leagueId >= 0 && (level == 3 || Levels.now(w, it.id) == level) }.sortedByDescending { it.elo }
+    Card("Power ranking (Elo)", right = { Muted(LEVELS[level].lowercase(), 11) }) {
         teams.take(25).forEachIndexed { i, team ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
@@ -137,10 +147,13 @@ private fun Records(vm: GameVm, w: World, title: String) {
         val comps = w.comps.filter { it.titleId == title && it.done && it.placements.isNotEmpty() }
         val worlds = comps.filter { it.tier == CompTier.WORLDS }.groupingBy { it.placements[0] }.eachCount().entries.sortedByDescending { it.value }.take(10)
         val trophies = w.teams.filter { it.titleId == title && it.trophies.isNotEmpty() }.sortedByDescending { it.trophies.size }.take(10)
-        val mvps = w.awards.filter { it.titleId == title && it.name.contains("MVP") && it.playerId >= 0 }.groupBy { it.playerId }.entries.sortedByDescending { it.value.size }.take(10)
+        // MVPs of top leagues and of the events above them (lower divisions give the same awards).
+        val levels = HashMap<Int, IntArray>()
+        fun top(teamId: Int, season: Int) = levels.getOrPut(season) { Levels.clubs(w, title, season) }.getOrElse(teamId) { Levels.NONE } == Levels.TOP
+        val mvps = w.awards.filter { it.titleId == title && it.name.contains("MVP") && it.playerId >= 0 && Levels.of(w, it) == Levels.TOP }.groupBy { it.playerId }.entries.sortedByDescending { it.value.size }.take(10)
             .map { (pid, aw) -> Triple(pid, aw.size, aw.asReversed().map { it.teamId }.filter { it in w.teams.indices }.distinct()) }
         val players = w.players.filter { p -> p.stats.anyLine { _, ti, _ -> ti == title } }
-        val best = players.flatMap { p -> p.stats.linesWhereGp { _, ti, _, gp -> ti == title && gp >= 20 }.map { p to it } }.sortedByDescending { it.second.ratingSum / it.second.gp }.take(10)
+        val best = players.flatMap { p -> p.stats.linesWhereGp { s, ti, te, gp -> ti == title && gp >= 20 && top(te, s) }.map { p to it } }.sortedByDescending { it.second.ratingSum / it.second.gp }.take(10)
         val games = players.map { p -> p to p.stats.gamesWhere { _, ti, _ -> ti == title } }.sortedByDescending { it.second }.take(10).map { (p, g) -> Triple(p, g, p.stats.linesWhere { _, ti, _ -> ti == title }.sumOf { it.w }) }
         val fees = w.transfers.filter { it.fee > 0 && it.gameAtMove(w) == title }.sortedByDescending { it.fee }.take(10)
         val legacy = players.map { it to Legacy.of(w, it).total }.sortedByDescending { it.second }.take(10)
@@ -157,7 +170,7 @@ private fun Records(vm: GameVm, w: World, title: String) {
         RecordList("Most MVP awards", data[2] as List<Triple<Int, Int, List<Int>>>, { (pid, _, tids) ->
             Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(w.players[pid], vm, 18.dp); if (tids.isNotEmpty()) Muted("  " + tids.take(3).joinToString(", ") { w.teams[it].short }, 10) }
         }) { "${it.second}" }
-        RecordList("Best season rating (min. 20 games)", data[3] as List<Pair<Player, dev.uem.em.model.SeasonLine>>, { (p, l) -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(p, vm, 18.dp); Muted("  ${l.season} · ${w.teams.getOrNull(l.teamId)?.short ?: ""}", 10) } }) { "%.2f".format(it.second.ratingSum / it.second.gp) }
+        RecordList("Best season rating (top leagues, min. 20 games)", data[3] as List<Pair<Player, dev.uem.em.model.SeasonLine>>, { (p, l) -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(p, vm, 18.dp); Muted("  ${l.season} · ${w.teams.getOrNull(l.teamId)?.short ?: ""}", 10) } }) { "%.2f".format(it.second.ratingSum / it.second.gp) }
         RecordList("Most games (since the save began)", data[4] as List<Triple<Player, Int, Int>>, { PlayerChip(it.first, vm, 18.dp) }) { "${it.second} (${100 * it.third / maxOf(1, it.second)}% won)" }
         RecordList("Biggest transfer fees", data[5] as List<dev.uem.em.model.Transfer>, { x -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(w.players[x.playerId], vm, 18.dp); Muted("  ${x.season} · ${w.teams.getOrNull(x.fromTeam)?.short ?: "—"} → ${w.teams.getOrNull(x.toTeam)?.short ?: "—"}", 10) } }) { formatMoney(it.fee) }
         RecordList("Greatest legacies", data[6] as List<Pair<Player, Double>>, { PlayerChip(it.first, vm, 18.dp) }) { "%.0f".format(it.second) }
@@ -204,7 +217,8 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
     val season = seasons.getOrElse(si) { w.season }
     Row(Modifier.padding(horizontal = 12.dp)) { Select("Season", seasons.map { "$it" }, si) { si = it }; Tabs(listOf("Preview", "Review"), review) { review = it } }
     if (review == 0) {
-        val teams = w.teams.filter { it.active && it.titleId == title && it.leagueId >= 0 }
+        // Only a top league leads to the world championship.
+        val teams = w.teams.filter { it.active && it.titleId == title && Levels.now(w, it.id) == Levels.TOP }
         Card("World championship favourites") {
             val top = teams.sortedByDescending { it.elo }.take(8)
             val sum = top.sumOf { 10.0.pow(it.elo / 400) }

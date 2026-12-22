@@ -40,17 +40,24 @@ class RatingCalibrationTest {
             book.rate(winner) { raw[it]!! }
             return GameRecord(winner, 1800, "", lines = book.lines)
         }
-        for ((perDay, slack) in listOf(20 to 0.09, 150 to 0.05, 400 to 0.05)) for (quick in listOf(false, true)) {
+        // UEM_CAL_OLD=1: every game against the calibration the day's earlier games already moved, as before (it swings).
+        val old = System.getenv("UEM_CAL_OLD") == "1"
+        for (perDay in listOf(20, 150, 400)) for (quick in listOf(false, true)) {
             w.ratingCal.clear()
+            val late = Array(5) { ArrayList<Double>() }
             for (day in 1..14) {
-                val used = StatBook.Used(w)
+                val used = if (old) null else StatBook.Used(w)
                 val played = List(perDay) { game(quick) }
                 for (g in played) StatBook.calibrate(w, t, listOf(g), booleanArrayOf(quick), used)
                 if (day < 9) continue
                 val avg = t.lineup.map { r -> played.flatMap { it.lines }.filter { it.roleId == r }.map { it.rating }.average() }
-                if (day == 14) out.appendLine("$perDay games a day, ${if (quick) "quick model" else "full engines"}: " + avg.joinToString(" ") { "%.2f".format(it) })
-                if (avg.any { abs(it - 1.0) > slack }) bad.add("$perDay games a day, day $day: " + avg.joinToString(" ") { "%.2f".format(it) })
+                avg.forEachIndexed { i, x -> late[i].add(x) }
+                // One day's average still moves by a few hundredths (a few hundred ratings, each about ±0.3).
+                if (perDay > 20 && avg.any { abs(it - 1.0) > 0.12 }) bad.add("$perDay games a day, day $day: " + avg.joinToString(" ") { "%.2f".format(it) })
             }
+            val means = late.map { it.average() }
+            out.appendLine("$perDay games a day, ${if (quick) "quick model" else "full engines"}, days 9-14: " + means.joinToString(" ") { "%.2f".format(it) })
+            if (means.any { abs(it - 1.0) > (if (perDay > 20) 0.04 else 0.07) }) bad.add("$perDay games a day: " + means.joinToString(" ") { "%.2f".format(it) })
         }
 
         // Series MVPs: a position whose series ratings run a little higher still ends near a fifth of them.

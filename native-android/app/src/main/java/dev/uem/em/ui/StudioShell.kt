@@ -78,7 +78,7 @@ private fun DeskHeader(vm: GameVm,w: World,openMenu: () -> Unit,wide: Boolean,sh
                     Screen.Home -> Text(if (w.userOrg>=0) "Club desk" else "Spectator",fontWeight=FontWeight.Black,fontSize=19.sp,color=Ui.text)
                     // A long name (an event, a full club name) takes a second line or a smaller size, never "…".
                     is Screen.Player, is Screen.Team, is Screen.Comp, is Screen.Org, is Screen.Staff ->
-                        FitText(screenTitle(w,s),Ui.text,18.sp,Modifier.clickable { vm.go(s) },min=11.sp,weight=FontWeight.Black,lines=2)
+                        FitText(screenTitle(w,s),Ui.text,18.sp,Modifier.clickable { vm.go(s) },min=10.sp,weight=FontWeight.Black,lines=2)
                     is Screen.Match -> {
                         val f=w.fixtures[s.id]
                         Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -87,7 +87,8 @@ private fun DeskHeader(vm: GameVm,w: World,openMenu: () -> Unit,wide: Boolean,sh
                             TeamLink(w,f.b,short=true,size=17.sp,weight=FontWeight.Black)
                         }
                     }
-                    else -> LinkedText(screenTitle(w,s),Ui.text,18.sp,FontWeight.Black,maxLines=1)
+                    is Screen.Road -> LinkedText(screenTitle(w,s),Ui.text,18.sp,FontWeight.Black,maxLines=1)
+                    else -> FitText(screenTitle(w,s),Ui.text,18.sp,min=10.sp,weight=FontWeight.Black,lines=2)
                 }
                 if (!wide) Text(Dates.format(w.day) + if (vm.unsaved) " •" else "",color=if(vm.unsaved) Ui.gold else Ui.muted,fontSize=11.sp,maxLines=1)
             }

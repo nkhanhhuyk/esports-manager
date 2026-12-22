@@ -87,6 +87,8 @@ class KdaTest {
             val tjMax = if (id == "mlbb") 13 else 11
             if (tj > tjMax) problems.add("${t.short}: top+jungle take $tj of the first teams' top 20")
             if ((firstRoles["top"] ?: 0) > 7) problems.add("${t.short}: the top lane takes ${firstRoles["top"]} of the first teams' top 20")
+            // Supports die the most in pro games: a few reach the top, they do not fill it (LoL: 18 of 20 before 22 Dec 2026).
+            if ((firstRoles["support"] ?: 0) > 9) problems.add("${t.short}: supports take ${firstRoles["support"]} of the first teams' top 20")
             val kd = t.lineup.associate { pos[it] to (byRole[it]?.let(::kda) ?: 0.0) }
             if ((kd["top"] ?: 0.0) > maxOf(kd["bot"] ?: 0.0, kd["mid"] ?: 0.0)) problems.add("${t.short}: top KDA above both carries")
             // Reported, not asserted, for Honor of Kings: objectives still decide its games more than fights do, so

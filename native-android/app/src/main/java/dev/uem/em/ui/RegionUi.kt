@@ -66,7 +66,7 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
             val rows = data?.rows.orEmpty()
             if (rows.isNotEmpty()) {
                 val next = rows.first().next.isNotEmpty()
-                Table(listOf(Col("League", 92.dp, false)) + labels.map { Col(it, 62.dp) } + (if (next) listOf(Col("Next season", 96.dp, false)) else emptyList()), rows.size) { r, col ->
+                Table(listOf(Col("League", 72.dp, false)) + labels.map { Col(it, 52.dp) } + (if (next) listOf(Col("Next season", 86.dp)) else emptyList()), rows.size) { r, col ->
                     val row = rows[r]
                     when {
                         col == 0 -> CompLink(w, row.link, label = w.leagues[row.league].short, color = Ui.accent, weight = FontWeight.SemiBold)

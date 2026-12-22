@@ -146,7 +146,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Form / Morale", "%+.1f / %.0f".format(p.form, p.morale), "fatigue %.0f".format(p.fatigue)),
                 Tile("${w.season} season", if (sgp > 0) "%.2f".format(seasonLines.sumOf { it.ratingSum } / sgp) else "—", "$sgp games, ${seasonLines.sumOf { it.mvps }} MVPs"),
                 Tile("Legacy", "%.0f".format(lg.total), "${honours.size} honours"),
-                Tile("Career", "${p.stats.sumOf { it.gp }} games", "${p.stats.map { it.season }.distinct().size} seasons · ${p.stats.sumOf { it.mvps }} MVPs"),
+                Tile("Career", "${p.stats.sumOf { it.gp }} games", "${count(p.stats.map { it.season }.distinct().size, "season")} · ${count(p.stats.sumOf { it.mvps }, "MVP")}"),
                 Tile("Trophies", "${honours.count { it.trophy }}", honours.firstOrNull { it.trophy }?.let { "last: ${it.season}" } ?: "none yet"),
             ))
         }
@@ -238,13 +238,14 @@ private fun SpecialitiesCard(w: World, p: Player, t: TitleDef) {
         Text(if (strong.isEmpty()) "No clear speciality: an all-rounder for the position" else strong.joinToString(" · "), color = if (strong.isEmpty()) Ui.muted else Ui.gold, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         if (weak.isNotEmpty()) Muted("Weaker at: " + weak.joinToString(" · "), 11)
         Gap(4)
-        Table(listOf(Col("Composite skill", 130.dp, false), Col("Rating", 54.dp), Col("Position avg.", 84.dp), Col("", 150.dp, false)), skills.size) { r, c ->
-            when (c) {
-                0 -> Text(skills[r].name, color = if (skills[r].name in strong) Ui.gold else Ui.text, fontSize = 12.sp, maxLines = 1)
-                1 -> Ovr(mine[r], size = 12)
-                2 -> Num(if (peers[r] > 0) dev.uem.em.sim.Scale.text(peers[r]) else "–", color = Ui.muted)
-                else -> Muted(skills[r].what, 10)
+        for (r in skills.indices) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(skills[r].name, color = if (skills[r].name in strong) Ui.gold else Ui.text, fontSize = 12.sp, fontWeight = if (skills[r].name in strong) FontWeight.SemiBold else null)
+                Instructions(skills[r].what, 10)
             }
+            HGap(8)
+            Muted("position avg. " + if (peers[r] > 0) dev.uem.em.sim.Scale.text(peers[r]) else "–", 10)
+            Box(Modifier.width(38.dp), contentAlignment = Alignment.CenterEnd) { Ovr(mine[r], size = 14) }
         }
         Muted("Composite skills mix the attributes into what the matches are played with (the engines read these phases, not the overall rating), so a lineup whose skills complement each other can beat one of higher overall ratings.", 10)
     }

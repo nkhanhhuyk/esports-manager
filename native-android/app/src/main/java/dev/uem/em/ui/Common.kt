@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -293,18 +295,42 @@ fun Pill(text: String, color: Color = Ui.card2, fg: Color = Ui.text, onClick: ((
     )
 }
 
+/** Where each tab of a sideways row lies, so that the row can show the chosen one. */
+class TabStrip(val scroll: androidx.compose.foundation.ScrollState, n: Int) {
+    private val from = IntArray(n); private val to = IntArray(n)
+    fun place(i: Int) = Modifier.onPlaced { c -> if (i < from.size) { from[i] = c.positionInParent().x.toInt(); to[i] = from[i] + c.size.width } }
+    /** Scrolls sideways only as far as it takes to show tab [i] whole. */
+    suspend fun show(i: Int, margin: Int) {
+        if (i !in from.indices || to[i] <= 0 || scroll.viewportSize <= 0) return
+        if (from[i] - margin < scroll.value) scroll.scrollTo((from[i] - margin).coerceAtLeast(0))
+        else if (to[i] + margin > scroll.value + scroll.viewportSize) scroll.scrollTo(to[i] + margin - scroll.viewportSize)
+    }
+}
+
+/** A row of [n] tabs that shows its [selected] one when it appears and when the choice changes. */
+@Composable
+fun rememberTabStrip(n: Int, selected: Int): TabStrip {
+    val scroll = rememberScrollState()
+    val strip = remember(n) { TabStrip(scroll, n) }
+    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.roundToPx() }
+    // After the first layout (the row knows its width then).
+    androidx.compose.runtime.LaunchedEffect(selected, n, scroll.maxValue) { strip.show(selected, margin) }
+    return strip
+}
+
 /** Segmented choice (screen tabs, filters): one row of chips that scrolls sideways when long. */
 @Composable
 fun Tabs(items: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     if (arena) { ArenaTabs(items, selected, modifier, onSelect); return }
     // In a Row next to other things, pass Modifier.weight(1f): a full-width row of tabs leaves its neighbours no width
     // (a squeezed button then wraps letter by letter and opens a tall empty gap).
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    val strip = rememberTabStrip(items.size, selected)
+    Row(modifier.fillMaxWidth().horizontalScroll(strip.scroll).padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { i, s ->
             val on = i == selected
             Text(
                 s, color = if (on) Color.White else Ui.muted, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
-                modifier = Modifier.testTag("tab:$s").clip(RoundedCornerShape(50)).background(if (on) Ui.accent else Ui.card).border(1.dp, if (on) Ui.accent else Ui.line, RoundedCornerShape(50))
+                modifier = Modifier.testTag("tab:$s").then(strip.place(i)).clip(RoundedCornerShape(50)).background(if (on) Ui.accent else Ui.card).border(1.dp, if (on) Ui.accent else Ui.line, RoundedCornerShape(50))
                     .clickable { onSelect(i) }.padding(horizontal = 14.dp, vertical = 7.dp),
             )
         }
@@ -332,6 +358,9 @@ fun <T : Any> rememberOffMain(vararg keys: Any?, compute: () -> T): T? {
     }
     return state.value
 }
+
+/** "1 season", "2 seasons". */
+fun count(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
 
 /** Settings instructions are ordinary text. An unrelated player may have a handle like “Save”. */
 @Composable

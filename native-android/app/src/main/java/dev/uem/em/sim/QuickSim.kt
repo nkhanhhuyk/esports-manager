@@ -42,6 +42,8 @@ object QuickSim {
      * the tables' winner and loser rates.
      */
     const val FARM_SHARE = 0.656
+    /** Gold a minute (as shown) that few players of the full engines' games pass; a quarter more is the most they reach, there and here. */
+    private val GOLD_PACE = mapOf("lol" to 520.0, "dota2" to 850.0, "mlbb" to 740.0, "hok" to 840.0, "wildrift" to 540.0)
 
     /**
      * Creep score and gold per minute for one side, by how one-sided the game was (December 2026): the full engines'
@@ -200,6 +202,17 @@ object QuickSim {
                     book.add(pc.p.id, CS, book.value(pc.p.id, CS) * (factor - 1.0))
                 }
             }
+        }
+        // Within what a player can do: the rolls above have long tails (856 creeps in 39 minutes, 22 a minute), the full
+        // engines' games do not. Up to the usual best nothing changes, beyond it the rest is squeezed in below the limit.
+        if (tabled) for (side in 0..1) for (pc in teams[side].players) {
+            fun within(i: Int, usual: Double, more: Double) {
+                if (i < 0) return
+                val v = book.value(pc.p.id, i); val knee = usual * minutes
+                if (v > knee) { val room = knee * more; book.add(pc.p.id, i, knee + room * (1 - kotlin.math.exp(-(v - knee) / room)) - v) }
+            }
+            within(CS, (MobaEngine.CS_PACE[t.id] ?: 1000f).toDouble(), 0.2)
+            within(GOLD, GOLD_PACE[t.id] ?: 1e9, 0.25)
         }
         if (!tabled) for (side in 0..1) for (pc in teams[side].players) {
             val win = side == winner

@@ -5,6 +5,7 @@ import dev.uem.em.core.Dates
 import dev.uem.em.game.Advance
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Legacy
+import dev.uem.em.mgmt.Levels
 import dev.uem.em.mgmt.SplitAwards
 import dev.uem.em.mgmt.Staffing
 import dev.uem.em.model.Award
@@ -110,10 +111,13 @@ class SplitAwardsTest {
         for (c in splits) SplitAwards.give(w, c)
         assertEquals(n, w.awards.size)
         // Legacy points: small, from SplitAwards.pts, in a player's honours.
-        val any = w.awards.first { it.playerId >= 0 && it.name.contains(SplitAwards.TEAMS[0]) }
-        assertEquals(1.0, Legacy.awardPts(any.name), 1e-9)
+        val any = w.awards.first { it.playerId >= 0 && it.name.contains(SplitAwards.TEAMS[0]) && Levels.of(w, it) == Levels.TOP }
+        assertEquals(1.0, Legacy.awardPts(w, any), 1e-9)
         assertTrue(Legacy.honours(w, w.players[any.playerId]).any { it.label == any.name && it.pts == 1.0 })
-        assertEquals(2.5, Legacy.awardPts("LoL All-Pro Mid"), 1e-9) // the season All-Pro team keeps its points
+        assertEquals(2.5, Legacy.awardPts(w, Award(season, "lol", "LoL All-Pro Mid", any.playerId)), 1e-9) // the season All-Pro team keeps its points
+        // A second division's award is worth a part of a top league's.
+        val low = w.awards.first { it.playerId >= 0 && it.name.contains(SplitAwards.TEAMS[0]) && Levels.of(w, it) == Levels.LOWER }
+        assertEquals(Levels.weight(Levels.LOWER), Legacy.awardPts(w, low), 1e-9)
         // The world stays consistent (no award twice, and the rest of the checks).
         val r = Invariants.world(w)
         assertTrue(r.violations.take(5).toString(), r.violations.isEmpty())
