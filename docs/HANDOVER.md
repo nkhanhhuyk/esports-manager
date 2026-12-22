@@ -4,7 +4,7 @@
 
 **Memory follow-up**. The same generated career measured approximately 127 → 116 MB retained in separate 448 MB JVMs. CompactTest passed 15/15 in a focused run. See the 22 Dec session for coverage. Long-term growth and phone behavior remain open.
 
-**22 Dec update for Claude Code**. Read [the owner’s long-term vision](LONG_TERM_VISION.md). Future fictional 6v6 MOBAs and shooters should both have live match simulations. Preserve all seven current games and saves. Current work on codex/next-features continues from 17c9306 on performance and balance.
+**Direction from the owner**. Read [the 6v6 vision](LONG_TERM_VISION.md) before proposing new titles. The same management game may ship separately with a fictional MOBA and shooter to isolate their data and gameplay. Both should have continuous live matches. Preserve all seven current games, Original and Arena, their rules and saves. Packaging remains undecided. No 6v6 code or new app was requested for this build.
 
 OpenAI Codex → Claude Code · 21 Dec 2026 14:08 UTC
 
