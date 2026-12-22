@@ -62,6 +62,19 @@ class SaveVarietyProbe {
             if (starters.isNotEmpty()) out.appendLine("$label tier-1 starters CA: 85+ %.1f%%, 75-84 %.1f%%, 65-74 %.1f%%, <65 %.1f%% (n=${starters.size})".format(
                 starters.count { it.ca >= 85 } * 100.0 / starters.size, starters.count { it.ca in 75.0..84.999 } * 100.0 / starters.size,
                 starters.count { it.ca in 65.0..74.999 } * 100.0 / starters.size, starters.count { it.ca < 65 } * 100.0 / starters.size))
+            // Quantiles, to calibrate the shown scale (BBGM-like bands).
+            fun q(v: List<Double>) = if (v.isEmpty()) "-" else v.sorted().let { s -> listOf(0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 0.999).joinToString(" ") { f -> "p${(f * 1000).toInt()}=%.1f".format(s[((s.size - 1) * f).toInt()]) } }
+            val pros = w.teams.filter { it.nationalOf.isEmpty() && it.leagueId >= 0 }.flatMap { it.roster }.mapNotNull { w.players.getOrNull(it) }.filter { !it.retired }
+            out.appendLine("$label CA all active: ${q(act.map { it.ca })}")
+            out.appendLine("$label CA on league rosters (n=${pros.size}): ${q(pros.map { it.ca })}")
+            out.appendLine("$label CA tier-1 starters: ${q(starters.map { it.ca })}")
+            out.appendLine("$label PA all active: ${q(act.map { it.pa })}")
+            out.appendLine("$label PA under 21: ${q(act.filter { w.season - dev.uem.em.core.Dates.year(it.birth) < 21 }.map { it.pa })}")
+            val attrs = starters.flatMap { p -> p.attrs.toList() }
+            out.appendLine("$label attributes of tier-1 starters: ${q(attrs)}; 90+ %.1f%%, 80+ %.1f%%".format(attrs.count { it >= 90 } * 100.0 / maxOf(1, attrs.size), attrs.count { it >= 80 } * 100.0 / maxOf(1, attrs.size)))
+            val all = act.flatMap { p -> p.attrs.toList() }
+            out.appendLine("$label attributes of everyone active: ${q(all)}")
+            out.appendLine("$label starters with 10+ attributes at 90+: ${starters.count { p -> p.attrs.count { it >= 90 } >= 10 }} of ${starters.size}")
         }
         File("build").mkdirs()
         File("build/save-variety.txt").writeText(out.toString())

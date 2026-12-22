@@ -960,7 +960,7 @@ object WorldGen {
                     team.dataNote += "; ${pick.handle} (real free agent) completes the lineup"
                 } else {
                     val roleId = need ?: t.lineup[0]
-                    val gp = PlayerGen.generate(GenCtx(w, Rng.of("fill|${team.titleId}|${norm(team.name)}|${team.roster.size}")), team.titleId, roleId, w.orgs[team.orgId].country, 20, 60.0)
+                    val gp = PlayerGen.generate(GenCtx(w, Rng.of("fill|${w.seed}|${team.titleId}|${norm(team.name)}|${team.roster.size}")), team.titleId, roleId, w.orgs[team.orgId].country, 20, 60.0)
                     gp.realEst = listOf("generated: no real free agent left to complete ${team.name}")
                     sign(b, gp, team)
                     team.dataNote += "; 1 generated player (no real free agent left)"

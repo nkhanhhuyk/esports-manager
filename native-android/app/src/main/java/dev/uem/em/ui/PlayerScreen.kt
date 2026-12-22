@@ -159,7 +159,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                     if (arena) ScoutingChart(p, t.isMoba) { tab = PLAYER_TABS.indexOf("Attributes") }
                     PlayerOverview(vm, w, p, t, know); AmbitionsCard(w, p, know); PlayerDevelopmentCard(vm, w, p); SoloQueueCard(vm, w, p); CircuitEvidenceCard(w, p)
                 }
-                1 -> PlayerAttributes(p, t)
+                1 -> { SpecialitiesCard(w, p, t); PlayerAttributes(p, t) }
                 2 -> PlayerProficiency(w, p, t)
                 3 -> PlayerCareer(vm, w, p)
                 4 -> PlayerStatistics(vm, w, p)
@@ -220,6 +220,33 @@ private fun PlayerOverview(vm: GameVm, w: World, p: Player, t: TitleDef, know: I
                 else -> Num("${s.m}")
             }
         }
+    }
+}
+
+/**
+ * The player's composite skills in their main position and their specialities against players of the same position
+ * (the owner, 22 Dec 2026: "add their specialities under the attributes tab of the player page").
+ */
+@Composable
+private fun SpecialitiesCard(w: World, p: Player, t: TitleDef) {
+    val roleId = p.roles.firstOrNull() ?: return
+    val skills = dev.uem.em.sim.Composites.skills(t)
+    val mine = androidx.compose.runtime.remember(p.id, p.attrVersion, roleId) { dev.uem.em.sim.Composites.of(p, t, roleId) }
+    val peers = androidx.compose.runtime.remember(t.id, roleId, w.day / 7) { dev.uem.em.sim.Composites.peers(w, t, roleId) }
+    val (strong, weak) = dev.uem.em.sim.Composites.specialities(mine, peers, t)
+    Card("Specialities", right = { Muted("as ${t.role(roleId).name}", 11) }) {
+        Text(if (strong.isEmpty()) "No clear speciality: an all-rounder for the position" else strong.joinToString(" · "), color = if (strong.isEmpty()) Ui.muted else Ui.gold, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        if (weak.isNotEmpty()) Muted("Weaker at: " + weak.joinToString(" · "), 11)
+        Gap(4)
+        Table(listOf(Col("Composite skill", 130.dp, false), Col("Rating", 54.dp), Col("Position avg.", 84.dp), Col("", 150.dp, false)), skills.size) { r, c ->
+            when (c) {
+                0 -> Text(skills[r].name, color = if (skills[r].name in strong) Ui.gold else Ui.text, fontSize = 12.sp, maxLines = 1)
+                1 -> Rating(mine[r], size = 12)
+                2 -> Num(if (peers[r] > 0) "%.0f".format(peers[r]) else "–", color = Ui.muted)
+                else -> Muted(skills[r].what, 10)
+            }
+        }
+        Muted("Composite skills mix the attributes into what the matches are played with (the engines read these phases, not the overall rating), so a lineup whose skills complement each other can beat one of higher overall ratings.", 10)
     }
 }
 

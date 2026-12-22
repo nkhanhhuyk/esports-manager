@@ -23,6 +23,17 @@ import java.util.zip.GZIPOutputStream
  */
 @OptIn(ExperimentalSerializationApi::class)
 class SaveStore(private val root: File) {
+    /**
+     * History pages (model.HistoryBatch) are unlinked as soon as they are created, so their space goes with the last
+     * mapping; only a crash in the moment between creating and unlinking one can leave a file behind. Such leftovers
+     * hold nothing a save needs: remove those older than ten minutes when a career loads.
+     */
+    private fun cleanStaleHistory() {
+        val before = System.currentTimeMillis() - 10 * 60_000L
+        root.listFiles { f -> f.isFile && f.name.startsWith("uem-history-") && f.name.endsWith(".cache") && f.lastModified() < before }
+            ?.forEach { runCatching { it.delete() } }
+    }
+
     companion object {
         const val FORMAT = "esports-manager-native-save"
         /**
@@ -347,6 +358,7 @@ class SaveStore(private val root: File) {
         val w = sf.world
         claimPages(slot, w)
         fixUp(w)
+        cleanStaleHistory()
         dev.uem.em.model.HistoryBatch(root).world(w)
         w.rebuildSchedule()
         BoxStore.clear()

@@ -277,6 +277,28 @@ The following are code observations at f26644e and proposed checks for design re
 | Watching | `sim/Replay.kt` records events. `sim/Broadcast.kt` derives moments and camera cuts. `ui/Watch.kt` and `ui/LiveScreens.kt` are existing entry points. | Compare the live result against playback from a saved record. Watching or skipping the same already simulated game should keep its result. |
 | Careers | `sim/Early.kt` stores data per score line. Quick simulation, player ratings, season totals, call-ups and awards also use title-specific assumptions. | Round-trip a twelve-player fixture and a legacy ten-player fixture independently. Reopen old weekly pages after a save, load and season change. |
 
+## Reference repositories for a Teamfight Manager 2-style 2D engine
+
+On 22 Dec 2026 the owner shared repositories "because iw the 2d engine to eventually be like teamfight manager 2". They are references for design only. Read them for ideas and do not copy code: a licence decides what may be reused, and two of them have none.
+
+| Repository | Licence | What to learn from it |
+| --- | --- | --- |
+| Talha-Dogan/GridAutoBattler (Unity 6, C#) | No licence file: all rights reserved | A preparation → combat → resolution loop per level. Formations are data assets placed on grid columns, and units run a small finite-state machine (idle, move, attack, dead). An event bus keeps game logic apart from the interface, and object pools avoid allocation spikes in long fights. |
+| tacticians-academy/teamfight-simulator (TypeScript) | `package.json` says ISC; the repository has no licence file | A fixed 30 Hz tick runs either animated or headless (`fastForwardUntil`), so watching and simulating play out the same fight. A delayed-callback queue handles timed effects. Projectile, shape, hex and target effects are objects advanced every tick. Units choose a target, path into attack range on a hex board, auto-attack, build mana and cast. |
+| esports-manager (Python, uploaded zip) | GPL-3.0 | Another esports manager's feature list (`FEATURES.md`). Compare its features only. Its code cannot enter this app unless the app takes the same licence. |
+| Claude-Code-Game-Studios, oil-ui, ai-game-dev-plugin, awesome-gamedev-agent-skills | MIT / MIT / Apache-2.0 / Apache-2.0 | Agent workflows and interface guidance. The last one is already in `.agents/skills`. |
+| ares-tileforge | AGPL-3.0 | Tile-map generation. Ideas only: AGPL code cannot enter the app. |
+
+**What a TFM2-style engine needs here.** The existing MOBA engine (`sim/MobaEngine.kt`) already runs on a fixed tick with a recorded event stream (`sim/Replay.kt`), and the viewer plays the record back. A Teamfight Manager-style arena would add:
+
+- a small square or hex arena rather than three lanes;
+- short rounds that end on kills or a timer, best of several rounds;
+- per-character auto-attack, mana and skill timers;
+- target priorities set by the coach (focus the carry, peel, dive);
+- the draft and bans the engine already has.
+
+Keep the rule that a watched game and a skipped game have the same result: one tick loop, rendered or not. Any such engine is for the fictional 6v6 app discussed above, not for the seven real games, until the owner decides.
+
 ## Before implementation
 
 **Proposed isolation if the owner chooses another app.** Reuse management systems where practical. Give the fictional app a distinct Android application ID, catalogues, rules, assets, save and backup directories and import validation. Verify side-by-side installation, upgrades and rejection of incompatible imports without modifying either career. Do not assign an existing package to the new rules or convert a career automatically.

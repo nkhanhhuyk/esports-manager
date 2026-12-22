@@ -406,12 +406,13 @@ object Season {
             if (dota) {
                 val rqs = tier1.map { regionalQualifier(w, t, season, worlds, it) }
                 // Two places a region, shared out again on the coefficient (one to three each).
-                val per = Coefficients.seats(w, titleId, "worlds", tier1, season, 2 * tier1.size, 1) { 3 } ?: IntArray(tier1.size) { 2 }
-                worlds.entrants = worlds.entrants + rqs.mapIndexedNotNull { i, q -> if (per[i] > 0) "qual:${q.id}:${per[i]}" else null }
-                // Wild card: every regional qualifier's third (and the strongest region's fourth until there are four teams); the top two go to TI.
+                val direct = Coefficients.seats(w, titleId, "worlds", tier1, season, 2 * tier1.size, 1) { 3 } ?: IntArray(tier1.size) { 2 }
+                worlds.entrants = worlds.entrants + rqs.mapIndexedNotNull { i, q -> if (direct[i] > 0) "qual:${q.id}:${direct[i]}" else null }
+                // Wild card: every regional qualifier's next team after its direct places (and the strongest region's
+                // next one too until there are enough teams); the direct places go straight to TI.
                 if (worldPi) {
                     val per = spreadOver(ws!!.teams, rqs.size)
-                    worldPlayIn(w, t, season, worlds, rqs.mapIndexedNotNull { i, q -> if (per[i] <= 0) null else "top:${q.id}:${per[i]}:2" }, per.sum(), ws.adv)
+                    worldPlayIn(w, t, season, worlds, rqs.mapIndexedNotNull { i, q -> if (per[i] <= 0) null else "top:${q.id}:${per[i]}:${direct[i]}" }, per.sum(), ws.adv)
                 }
             }
             rivalryCup(w, t, season, tier1, ::D)

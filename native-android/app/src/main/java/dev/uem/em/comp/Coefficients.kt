@@ -221,7 +221,7 @@ object Coefficients {
         }
         val text = "International places for $season from the two-year league coefficient: " + lines.joinToString("; ")
         val id = "${titleId}-${w.season}-coef"
-        if (tf.log.none { it.id == id }) tf.log.add(FormatChange(w.season, w.day, "coef", "", text, "Coefficient (the last two seasons' international results per team sent): $table", gain.distinct(), gain.distinct(), id, season, "effective"))
+        if (tf.log.none { it.id == id }) tf.log.add(FormatChange(w.season, w.day, "coef", "", text, "Coefficient (the last two seasons' international results per team sent): $table", (gain + lose).distinct(), gain.distinct(), id, season, "effective"))
         w.news.add(News(w.day, "${t.short}: international places for $season", "$text.\nCoefficient: $table.", tier1.flatMap { l -> l.teamIds.take(1) }))
     }
 }
