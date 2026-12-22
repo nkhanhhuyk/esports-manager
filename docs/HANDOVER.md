@@ -6,6 +6,8 @@ OpenAI Codex → Claude Code · 21 Dec 2026 14:08 UTC
 
 https://github.com/nkhanhhuyk/esports-manager · `codex/next-features` from `claude/ultimate-esports-manager-et6ogw` at 6316f76. Review started at 5eea7f9. Last code and tests 0dc9cf8. Previous pushed docs 708357b. Use the branch tip for the final notes. Clean before this documentation update. No open PR found. Unmerged, no APKs from Codex.
 
+The [22 Dec follow-up](SESSIONS/2026-12-22-codex.md) includes 1,200 full Wild Rift games. All three samples met the farm goals. Keep the current tuning.
+
 ## Review and fixes in both editions
 
 The [development reference list](FEATURE_IDEAS.md#development-references-from-the-owner--21-dec-2026) records the eight repositories the owner shared after the review. The follow-up is documentation only. See 4b5c91a for the review handoff and the branch tip for these references.
