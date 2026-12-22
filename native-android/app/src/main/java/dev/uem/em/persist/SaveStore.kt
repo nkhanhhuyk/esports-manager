@@ -203,6 +203,7 @@ class SaveStore(private val root: File) {
         fun write(threads: Int) = writeDurably(tmp) { out -> ChunkedSave.write(w, BoxStore.unpaged(), out, threads) }
         try {
             try {
+                dev.uem.em.model.HistoryBatch(root).world(w)
                 write(saveThreads(w))
             } catch (e: OutOfMemoryError) {
                 // Once more with the speed caches dropped and one thread: the least memory a save can do with.
@@ -346,6 +347,7 @@ class SaveStore(private val root: File) {
         val w = sf.world
         claimPages(slot, w)
         fixUp(w)
+        dev.uem.em.model.HistoryBatch(root).world(w)
         w.rebuildSchedule()
         BoxStore.clear()
         BoxStore.restore(sf.records)
@@ -389,7 +391,7 @@ class SaveStore(private val root: File) {
         var n = 0
         while (n < head.size) { val k = inp.read(head, n, head.size - n); if (k <= 0) break; n += k }
         inp.reset()
-        if (n == head.size && ChunkedSave.isFormat2(head)) { val (w, recs) = ChunkedSave.read(inp); return SaveFile(w, recs) }
+        if (n == head.size && ChunkedSave.isFormat2(head)) { val (w, recs) = ChunkedSave.read(inp, root); return SaveFile(w, recs) }
         val interner = Interner()
         return GZIPInputStream(inp, 1 shl 16).use { ProtoBuf.decodeFromByteArray(interner.wrap(SaveFile.serializer()), it.readBytes()) }.also { interner.players(it.world) }
     }

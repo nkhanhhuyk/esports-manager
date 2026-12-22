@@ -13,7 +13,27 @@ import java.util.RandomAccess
  */
 class TransferLog : AbstractMutableList<Transfer>(), RandomAccess {
     private class Run(val year:Int,val start:Int) {
-        val data=VarOut(256)
+        private var data=VarOut(256)
+        @Volatile private var frozen: FrozenRows? = null
+        val bytes get() = frozenBytes + data.n
+        private var frozenBytes = 0
+
+        fun archive(batch: HistoryBatch) {
+            if (frozen != null || batch.unavailable != null) return
+            val packed = FrozenRows(offsets.copyOf(n), data.bytes())
+            packed.archive(batch) {
+                frozenBytes = data.n
+                frozen = it
+                data = VarOut(0)
+                offsets = EMPTY_INTS
+            }
+        }
+        fun reader(index: Int): VarIn {
+            val a = data.a
+            val o = offsets
+            val table = frozen
+            return if (table == null) VarIn(a, o[index]) else table.reader(table.offset(index))
+        }
         var offsets=IntArray(16)
         var n=0
         fun add(x:Transfer,kind:Int) {
@@ -33,7 +53,7 @@ class TransferLog : AbstractMutableList<Transfer>(), RandomAccess {
             }
         }
         fun read(index:Int,kinds:List<String>):Transfer {
-            val input=VarIn(data.a,offsets[index])
+            val input=reader(index)
             val day=input.int()
             val player=input.int()
             val from=input.int()
@@ -47,7 +67,11 @@ class TransferLog : AbstractMutableList<Transfer>(), RandomAccess {
     private val kinds=ArrayList<String>()
     override var size=0
         private set
-    internal val payloadBytes get()=runs.sumOf { it.data.n+it.n*4 }
+    internal val payloadBytes get()=runs.sumOf { it.bytes+it.n*4 }
+    internal fun archive(batch: HistoryBatch) {
+        // Only the tail run can still receive new deals.
+        for (i in 0 until runs.lastIndex) runs[i].archive(batch)
+    }
     val firstSeason get()=runs.minOfOrNull { it.year }
     fun season(year:Int):Sequence<Transfer> = sequence {
         for (run in runs) if (run.year==year) for (i in 0 until run.n) yield(run.read(i,kinds))
@@ -55,7 +79,7 @@ class TransferLog : AbstractMutableList<Transfer>(), RandomAccess {
     /** Check packed IDs first. Only materialise moves needed by the open player or club page. */
     internal fun matching(id: Int, byPlayer: Boolean): List<Transfer> = buildList {
         for (run in runs) for (i in 0 until run.n) {
-            val row = VarIn(run.data.a, run.offsets[i])
+            val row = run.reader(i)
             row.int() // day
             val player = row.int()
             val match = if (byPlayer) player == id else row.int() == id || row.int() == id

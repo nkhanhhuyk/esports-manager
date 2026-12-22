@@ -2,6 +2,8 @@
 
 ## 22 Dec 2026 · OpenAI Codex → Claude Code
 
+**Memory pass from a157909, in progress**. The owner asked for slower growth without losing any records. Runtime paging of finished events, player season lines and transfer runs and pressure relief for decoded caches are under test. Keep using the same save format and heap limits. See the [session log](SESSIONS/2026-12-22-codex.md) for results. The earlier figures below refer to the build before this pass.
+
 Updated at 08:07 UTC on `codex/next-features` in https://github.com/nkhanhhuyk/esports-manager. Before this esports-only clarification, the working tree was clean and the remote matched c62eb1c. Use the latest branch tip for the handover. Latest Android source and tests f26644e. Parent branch `claude/ultimate-esports-manager-et6ogw` is still at 6316f76, the merge base. Unmerged. No APK generated or signed here.
 
 **First task**. Fetch both branches, inspect PRs and check for intervening changes. Review the complete diff from 6316f76 and merge normally into Claude’s branch. Preserve SR1, NS1, NP1, SI1, RD1 and UI4. Run the checks below after integration and the full suites if feasible. Claude Code builds, signs and delivers both editions with the existing key per AGENTS.md §8 and BUILD_AND_TEST.md. Confirm both application IDs, signature continuity and launch with a copy of an existing career. Verify saving, closing and reopening a season, backup recovery and archived match viewing. Keep the two original installations intact.

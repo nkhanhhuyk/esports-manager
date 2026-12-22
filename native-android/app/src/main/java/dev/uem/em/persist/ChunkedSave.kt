@@ -196,7 +196,8 @@ object ChunkedSave {
     /** Whether a stream starts with the format-2 header (it is left positioned after the header if so). */
     fun isFormat2(head: ByteArray) = head.size >= MAGIC.size && MAGIC.indices.all { head[it] == MAGIC[it] }
 
-    fun read(input: InputStream): Pair<World, List<MatchRecord>> {
+    fun read(input: InputStream, scratch: java.io.File? = null): Pair<World, List<MatchRecord>> {
+        val history = scratch?.let { dev.uem.em.model.HistoryBatch(it) }
         val t0 = System.nanoTime()
         val dis = DataInputStream(input)
         val head = ByteArray(MAGIC.size); dis.readFully(head)
@@ -218,6 +219,10 @@ object ChunkedSave {
                     RECORDS -> @Suppress("UNCHECKED_CAST") records.addAll(v as List<MatchRecord>)
                     else -> {
                         val t = targets[b.section] ?: throw java.io.IOException("save block for an unknown collection ${b.section}")
+                        // Release frozen tables as chunks arrive, before the entire save is resident.
+                        if (history != null && t.name == "comps" && v is List<*>) {
+                            for (c in v) history.competition(c as dev.uem.em.model.Competition)
+                        }
                         @Suppress("UNCHECKED_CAST")
                         when (val live = t.value) {
                             is MutableList<*> -> (live as MutableList<Any?>).addAll(v as List<Any?>)
@@ -246,6 +251,7 @@ object ChunkedSave {
                 while (pending.size >= window) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
             }
             while (pending.isNotEmpty()) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
+            history?.flush()
             world?.let { interner.players(it) }
             lastTimings = "read + decode ${(System.nanoTime() - t0) / 1_000_000} ms"
             return (world ?: throw java.io.IOException("save without a world")) to records

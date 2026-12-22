@@ -29,6 +29,11 @@ object BoxStore {
 
     fun clear() {
         recent.clear()
+        trimPages()
+    }
+
+    /** Reclaim decoded disk pages only. Recent records may have no other copy. */
+    internal fun trimPages() {
         synchronized(pageCache) { revision++; pageCache.clear() }
     }
 

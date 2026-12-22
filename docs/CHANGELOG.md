@@ -14,6 +14,9 @@ tested on a phone by an agent.
 
 ### 22 Dec · Memory and career performance
 
+- Finished competition stats, past player seasons and older transfer runs can now use temporary storage. Saves and exports still contain the records. Low storage keeps them in memory.
+- Memory warnings release decoded match pages, archived news, ladders and national squads. Unsaved matches stay in memory.
+
 - AI clubs review newly ready prospects after monthly development. The first season stays frozen. Fictional top leagues take turns choosing prospects first.
 - Daily market checks now stop looking for gaps as soon as they find one and look up academies once per day.
 - The game shares repeated player proficiency keys and team practice and draft IDs. Ratings, results and history stay separate.

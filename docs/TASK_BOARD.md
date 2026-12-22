@@ -2,6 +2,8 @@
 
 ## Follow-up · 22 Dec 2026
 
+- **In verification**. On-demand stats for completed competitions, player seasons and earlier transfer runs. Preserve unpaged reports on Android memory warnings. Repeat the 2028 and 2030 measurements and check both editions.
+
 - **Verified at f26644e**. Each edition passed 105/105 targeted tests with UEM_LINKS=1. No untappable names or squeezed labels. Original passed a 740-day extension of the generated 2028 career and reloaded the 2030 save. Awaiting integration and signed builds by Claude Code.
 
 - **Verified in both editions**. Shared proficiency keys and interned team statistics IDs, same save format. Original focused CompactTest passed 15 checks.
