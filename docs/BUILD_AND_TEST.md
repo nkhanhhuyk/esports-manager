@@ -38,8 +38,13 @@ the owner. Do not overwrite or regenerate the original keystore. Reusing a filen
 `UEM_KEY_ALIAS` and `UEM_KEY_PASSWORD` are set; otherwise with the machine's Android debug key
 (`~/.android/debug.keystore`), like the debug build.
 
-Every APK the owner has installed so far was signed with the debug key of Claude Code's cloud environment
-(certificate SHA-256 `8B:4D:41:B1:3E:F3:6A:6F:51:F0:DC:18:AD:36:2B:90:23:A1:4D:5E:93:41:B0:94:2F:46:52:D2:87:AB:AB:FB`).
+Since 22 Dec 2026 every APK is signed with the key the owner holds a copy of (PKCS12, alias `androiddebugkey`,
+certificate SHA-256 `67:4C:13:9A:D8:82:89:62:58:0F:41:2A:0E:31:D9:B0:26:F5:17:DE:69:69:60:ED:38:F7:1E:65:C3:5E:EC:C1`,
+valid until 2076). The key before it (`8B:4D:41:B1:3E:F3:6A:6F:51:F0:DC:18:AD:36:2B:90:23:A1:4D:5E:93:41:B0:94:2F:46:52:D2:87:AB:AB:FB`)
+was lost with an old cloud container; the owner exported their careers, reinstalled and imported them (the owner's
+choice, 22 Dec 2026). If a new session has no `~/.android/debug.keystore`, ask the owner to attach the keystore file
+in the chat, copy it to `~/.android/debug.keystore` (mode 600), check the fingerprint, and never commit it or print
+its contents. Do not create another key without the owner's decision.
 A build signed with any other key does not install over it: Android requires uninstalling first, which deletes
 the saves. Check a build's key with
 

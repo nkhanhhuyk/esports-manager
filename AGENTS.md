@@ -121,8 +121,12 @@ Every time an APK is finished:
   may not), say so and point the owner to the manual steps in `docs/BUILD_AND_TEST.md` → Releases;
 * note the build in `docs/CHANGELOG.md` and the release tag (if any) in `docs/HANDOVER.md`.
 
-**Signing:** the APKs so far are signed with one debug key that exists only in Claude Code's cloud environment
-(certificate SHA-256 `8B:4D:41:B1:3E:F3:6A:6F:51:F0:DC:18:AD:36:2B:90:23:A1:4D:5E:93:41:B0:94:2F:46:52:D2:87:AB:AB:FB`).
+**Signing:** since 22 Dec 2026 the APKs are signed with a new key (certificate SHA-256
+`67:4C:13:9A:D8:82:89:62:58:0F:41:2A:0E:31:D9:B0:26:F5:17:DE:69:69:60:ED:38:F7:1E:65:C3:5E:EC:C1`). The
+earlier key (`8B:4D:41:B1:…:87:AB:AB:FB`) was lost with the container that held it; the owner chose a new key, moved
+their careers over by export and import, and keeps the keystore file themselves. A session without the key at
+`~/.android/debug.keystore` asks the owner to attach that file (never to paste it) and checks the fingerprint above
+before building.
 An APK signed with another key does **not** install over the owner's app; Android makes them uninstall it first,
 which deletes the saves. If the owner asks another agent for an APK anyway, that agent must tell the owner, before
 they install, to export each career first (Settings → "Back up this career" → Export save…) and import it from the title screen after. The key is never committed (see

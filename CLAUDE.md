@@ -24,7 +24,9 @@ Claude Code's sessions. Then read `docs/HANDOVER.md` and `docs/TASK_BOARD.md`.
 * The Android SDK is at `/opt/android-sdk`: every Gradle command needs `ANDROID_HOME=/opt/android-sdk`.
 * There is no phone or emulator. Never claim a change was tested on a device; Robolectric screen tests and JVM
   tests are what can be run (`docs/BUILD_AND_TEST.md`).
-* The release and debug APKs are signed with `~/.android/debug.keystore` of this environment (see `AGENTS.md` §8).
+* The release and debug APKs are signed with `~/.android/debug.keystore` (certificate SHA-256 `67:4C:13:9A:…:5E:EC:C1`
+  since 22 Dec 2026, see `AGENTS.md` §8). If a session lacks that file, ask the owner to attach the keystore they keep
+  (never to paste it), install it with mode 600 and check the fingerprint before building.
   It must never be committed or pasted anywhere.
 * GitHub: `gh api` (REST) works; `gh` porcelain commands that use GraphQL do not. **Creating a release is refused
   in these sessions** (HTTP 403 "not permitted for this session type", 15 Dec 2026): send both APKs in the chat
