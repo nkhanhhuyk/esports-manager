@@ -829,6 +829,72 @@ object Stages {
         return rounds
     }
 
+    /**
+     * The teams a finished stage sends on, in the next stage's seed order. After a group stage into a bracket the group
+     * winners keep the top seeds and every tier keeps its order across the groups, but the lower tiers are arranged so
+     * that no first-round match pairs two teams of one group, and a group's teams sit in different halves of the bracket
+     * where the draw allows (the owner, 22 Dec 2026: "1st in the group should face 2nd in the other group ... they shldnt
+     * play a team in the same group at least in the 1st round of playoffs. and if they are 1st in their group they shldnt
+     * play with another groups first place"). Group winners only meet in the first round when there are more of them
+     * than first-round matches.
+     */
+    fun advancing(w: World, stage: Stage, next: Stage, n: Int): List<Int> {
+        val out = stage.placements.take(minOf(n, stage.placements.size))
+        if (stage.type != StageType.GROUPS || next.type !in elimTypes || next.variant == "gauntlet" || out.size < 3) return out
+        val group = HashMap<Int, Int>().also { m -> for (s in stage.standings) m[s.teamId] = s.group }
+        if (out.mapNotNull { group[it] }.distinct().size < 2) return out
+        val size = if (next.type == StageType.DOUBLE_ELIM) (if (out.size <= 4) 4 else 8) else maxOf(2, Integer.highestOneBit(maxOf(2, out.size) - 1) shl 1)
+        return crossGroups(out, group, seeding(size))
+    }
+
+    /**
+     * See [advancing]. [order]: the qualifiers tier by tier (each group's first, then each group's second, ...); [seeds]:
+     * the bracket's seed order (first-round pairs side by side, the top half first). Costs, lowest wins: two teams of one
+     * group in a first-round match, then in the same half (and quarter) of the bracket, then any move away from [order].
+     * The group winners' tier is never reordered.
+     */
+    internal fun crossGroups(order: List<Int>, group: Map<Int, Int>, seeds: List<Int>): List<Int> {
+        val n = order.size
+        val size = seeds.size
+        val at = IntArray(size + 1).also { a -> seeds.forEachIndexed { i, s -> if (s <= size) a[s] = i } }
+        val pairs = (0 until size / 2).mapNotNull { i -> val a = seeds[2 * i]; val b = seeds[2 * i + 1]; if (a <= n && b <= n) (a - 1) to (b - 1) else null }
+        val half = IntArray(n) { if (at[it + 1] < size / 2) 0 else 1 }
+        val quarter = IntArray(n) { if (size >= 8) at[it + 1] / (size / 4) else 0 }
+        val orig = HashMap<Int, Int>().also { m -> order.forEachIndexed { p, t -> m[t] = p } }
+        fun groupOf(t: Int) = group[t] ?: (-1 - orig.getValue(t))
+        val seen = HashMap<Int, Int>()
+        val tier = IntArray(n) { p -> seen.merge(groupOf(order[p]), 1, Int::plus)!! - 1 }
+        val free = (0 until n).groupBy { tier[it] }.toSortedMap().values.drop(1).map { it.toIntArray() }.filter { it.size > 1 }
+        if (free.isEmpty()) return order
+        val slot = order.toIntArray()
+        fun cost(): Long {
+            var c = 0L
+            for ((x, y) in pairs) if (groupOf(slot[x]) == groupOf(slot[y])) c += 1_000_000
+            for (p in 0 until n) for (q in p + 1 until n) if (groupOf(slot[p]) == groupOf(slot[q])) {
+                if (half[p] == half[q]) c += 1_000
+                if (size >= 8 && quarter[p] == quarter[q]) c += 100
+            }
+            for (p in 0 until n) c += kotlin.math.abs(p - orig.getValue(slot[p]))
+            return c
+        }
+        var best = cost()
+        var bestSlot = slot.copyOf()
+        fun visit() { val c = cost(); if (c < best) { best = c; bestSlot = slot.copyOf() } }
+        fun permute(pos: IntArray, k: Int, done: () -> Unit) {
+            if (k == pos.size) { done(); return }
+            for (i in k until pos.size) {
+                var t = slot[pos[k]]; slot[pos[k]] = slot[pos[i]]; slot[pos[i]] = t
+                permute(pos, k + 1, done)
+                t = slot[pos[k]]; slot[pos[k]] = slot[pos[i]]; slot[pos[i]] = t
+            }
+        }
+        fun all(ti: Int) { if (ti == free.size) visit() else permute(free[ti], 0) { all(ti + 1) } }
+        val combos = free.fold(1L) { acc, t -> (acc * (1..t.size).fold(1L) { f, k -> f * k }).coerceAtMost(1_000_000L) }
+        if (combos <= 100_000L) all(0)
+        else repeat(2) { for (t in free) { permute(t, 0) { visit() }; bestSlot.copyInto(slot) } }
+        return bestSlot.toList()
+    }
+
     private fun seeding(size: Int): List<Int> {
         var order = listOf(1, 2)
         while (order.size < size) {
@@ -1527,7 +1593,7 @@ object Progress {
             if (next == null) { finish(w, c); return }
             val n = if (stage.type == StageType.GROUPS) stage.advance * maxOf(1, stage.groups) else if (stage.advance > 0) stage.advance else stage.placements.size
             c.current = i + 1
-            Stages.start(w, c, i + 1, stage.placements.take(minOf(n, stage.placements.size)))
+            Stages.start(w, c, i + 1, Stages.advancing(w, stage, next, n))
             i++
         }
     }
@@ -1547,7 +1613,7 @@ object Progress {
         if (next != null) {
             val n = if (stage.type == StageType.GROUPS) stage.advance * maxOf(1, stage.groups) else if (stage.advance > 0) stage.advance else stage.placements.size
             c.current = f.stageIdx + 1
-            Stages.start(w, c, f.stageIdx + 1, stage.placements.take(minOf(n, stage.placements.size)))
+            Stages.start(w, c, f.stageIdx + 1, Stages.advancing(w, stage, next, n))
             settle(w, c, f.stageIdx + 1)
             return
         }
@@ -1616,6 +1682,7 @@ object Progress {
         }
         c.mvp = mvpOf(w, c)
         dev.uem.em.mgmt.SplitAwards.give(w, c)
+        dev.uem.em.mgmt.SplitAwards.giveEvent(w, c)
         dev.uem.em.mgmt.Economy.onCompetitionFinished(w, c)
         if (c.name.startsWith(Season.EWC)) Season.ewcClubPayout(w, c.season)
         dev.uem.em.mgmt.Career.onCompetitionFinished(w, c)

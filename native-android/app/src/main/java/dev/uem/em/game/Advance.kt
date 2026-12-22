@@ -437,6 +437,8 @@ object Advance {
             p.form = clamp(p.form * 0.85 + (l.rating - 1) * 6, -10.0, 10.0)
             p.fatigue = clamp(p.fatigue + (4 - p.attrs[Attrs.STAMINA] / 50) * (if (g.duration > 2400) 1.4 else 1.0), 0.0, 100.0)
         }
+        // The edition's play of the split / event: its standout single-game performance so far.
+        dev.uem.em.mgmt.Plays.consider(w, c, f, o.record.games, teamIds)
         // Rounds by map (map library) and team records by map.
         dev.uem.em.mgmt.Study.remember(w,f,o.record.games)
         dev.uem.em.mgmt.MapPools.record(w, t, o.record.games, teamIds)

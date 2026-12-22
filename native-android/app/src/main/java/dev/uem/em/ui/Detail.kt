@@ -92,6 +92,49 @@ fun Bar(v: Double, max: Double = 100.0, color: Color = Ui.accent, modifier: Modi
     }
 }
 
+/**
+ * A text that keeps every word whole in its box: the font shrinks (down to [min]) when the text does not fit [lines]
+ * lines at [max] without breaking a word, instead of cutting a name off or breaking it over two lines (the owner,
+ * 22 Dec 2026: "ShowMaker" read "ShowMake r" in a Worlds MVP tile). Only a text that does not fit even at [min] ends
+ * with an ellipsis.
+ */
+@Composable
+fun FitText(text: String, color: Color, max: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier, min: androidx.compose.ui.unit.TextUnit = 10.sp,
+            weight: FontWeight? = null, decoration: androidx.compose.ui.text.style.TextDecoration? = null, lines: Int = 1) =
+    androidx.compose.foundation.text.BasicText(
+        text, modifier,
+        style = androidx.compose.ui.text.TextStyle(color = color, fontSize = max, fontWeight = weight, textDecoration = decoration, lineHeight = androidx.compose.ui.unit.TextUnit(1.15f, androidx.compose.ui.unit.TextUnitType.Em)),
+        overflow = TextOverflow.Ellipsis, maxLines = lines,
+        autoSize = remember(min, max) { WholeWords(min, max) },
+    )
+
+/** [FitText]'s size: the largest step from [max] down to [min] at which the text fits its lines with no word broken. */
+internal class WholeWords(val min: androidx.compose.ui.unit.TextUnit, val max: androidx.compose.ui.unit.TextUnit) : androidx.compose.foundation.text.TextAutoSize {
+    override fun androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope.getFontSize(
+        constraints: androidx.compose.ui.unit.Constraints, text: androidx.compose.ui.text.AnnotatedString,
+    ): androidx.compose.ui.unit.TextUnit {
+        val s = text.text
+        val steps = ((max.value - min.value) / 0.5f).toInt().coerceAtLeast(0)
+        fun size(k: Int) = (max.value - k * 0.5f).sp
+        fun fits(k: Int): Boolean {
+            val r = performLayout(constraints, text, size(k))
+            if (r.hasVisualOverflow) return false
+            // A line may only end between words (a space) or after a hyphen or slash, never inside a word.
+            for (i in 0 until r.lineCount - 1) {
+                val e = r.getLineEnd(i)
+                if (e in 1 until s.length && !s[e - 1].isWhitespace() && !s[e].isWhitespace() && s[e - 1] != '-' && s[e - 1] != '/') return false
+            }
+            return true
+        }
+        if (fits(0)) return max
+        var lo = 1; var hi = steps
+        while (lo < hi) { val mid = (lo + hi) / 2; if (fits(mid)) hi = mid else lo = mid + 1 }
+        return size(lo)
+    }
+    override fun equals(other: Any?) = other is WholeWords && other.min == min && other.max == max
+    override fun hashCode() = min.hashCode() * 31 + max.hashCode()
+}
+
 /** A headline tile; [go] opens the page of the team or player named in the value, [subGo] the one named under it. */
 class Tile(val label: String, val value: String, val sub: String? = null, val color: Color = Ui.text, val go: Screen? = null, val subGo: Screen? = null)
 
@@ -112,9 +155,8 @@ fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layo
             else Modifier.weight(1f).padding(4.dp).background(Ui.card, RoundedCornerShape(14.dp)).border(1.dp, Ui.line.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
             Text(t.label.uppercase(), color = Ui.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = if (arena) 2 else 1, overflow = TextOverflow.Ellipsis, letterSpacing = 0.6.sp)
-            Text(t.value, color = t.color, fontSize = 18.sp, fontWeight = if (arena) FontWeight.Black else FontWeight.Bold,
-                maxLines = if (arena) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
-                textDecoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,
+            FitText(t.value, t.color, 18.sp, weight = if (arena) FontWeight.Black else FontWeight.Bold, lines = if (arena) 2 else 1,
+                decoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,
                 modifier = Modifier.padding(top = 2.dp).then(if (t.go != null) Modifier.clickable { Links.go?.invoke(t.go) } else Modifier))
             if (t.sub != null) {
                 if (t.subGo != null) Text(t.sub, color = Ui.text, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { Links.go?.invoke(t.subGo) })

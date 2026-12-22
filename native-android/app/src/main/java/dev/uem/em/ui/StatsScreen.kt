@@ -255,7 +255,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
         }
         Card("Season awards") {
             // League split awards (mgmt.SplitAwards) are many: they are on each league's Awards tab and the players' pages.
-            val aw = w.awards.filter { it.season == season && it.titleId == title && !dev.uem.em.mgmt.SplitAwards.isSplitAward(it.name) }
+            val aw = w.awards.filter { it.season == season && it.titleId == title && !dev.uem.em.mgmt.SplitAwards.isListedWithComp(it.name) }
             if (aw.isEmpty()) Muted("Awards are given at the end of the season.")
             for (a in aw) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(a.name, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f))

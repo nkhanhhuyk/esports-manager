@@ -660,7 +660,11 @@ private fun TeamTransfers(vm: GameVm, w: World, team: Team) {
 @Composable
 private fun NationalSquads(vm: GameVm, w: World, team: Team) {
     // The squads of one year at a time, the latest first: every year is kept (older years packed, model.SquadArchive).
-    val years = remember(team.id, w.squads.size, w.squadArchive.size) { dev.uem.em.model.SquadArchive.years(w, team.id) }
+    // Years in which the nation played an event count too: before 22 Dec 2026 a smaller nation's squad for a continental
+    // qualifier was not recorded, so those years show the squads that played.
+    val years = remember(team.id, w.squads.size, w.squadArchive.size, team.history.size) {
+        (dev.uem.em.model.SquadArchive.years(w, team.id) + team.history.filter { it.compId >= 0 }.map { w.comps.getOrNull(it.compId)?.season ?: it.season }).distinct().sortedDescending()
+    }
     var yi by androidx.compose.runtime.saveable.rememberSaveable(team.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     val year = years.getOrNull(yi) ?: years.firstOrNull()
     val picks = remember(team.id, year, w.squads.size, w.squadArchive.size) { year?.let { dev.uem.em.model.SquadArchive.of(w, team.id, it).reversed() }.orEmpty() }
@@ -668,6 +672,7 @@ private fun NationalSquads(vm: GameVm, w: World, team: Team) {
         if (team.roster.isEmpty()) Muted("No squad between events: the selectors name one ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before each event this nation plays, and it steps down when the event ends.", 12)
         if (years.isEmpty()) Muted("No squad named yet.", 12)
         if (years.size > 1) Select("Year", years.map { "$it" }, years.indexOf(year)) { yi = it }
+        if (year != null && picks.isEmpty()) Muted("The selections of $year were not recorded (until 22 Dec 2026 only the stronger nations' squads for continental qualifiers were kept). The squads that played that year are below.", 11)
         for ((i, sp) in picks.withIndex()) {
             val t = Catalogue.get(sp.titleId)
             Text("${Dates.format(sp.day)} · ${w.comps.getOrNull(sp.compId)?.name ?: "an event"}", color = if (i == 0) Ui.text else Ui.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))

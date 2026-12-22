@@ -473,14 +473,16 @@ object Nations {
             why(w, p, t.role(role).name, p.id in second, i >= starters, isBest) +
                 (r.chose[p.id]?.let { ch -> " · chose ${Naturalise.countryName(ch.nat)} over ${ch.over.joinToString(" and ") { Naturalise.countryName(it) }} (${ch.reasons.joinToString(", ")})" } ?: "")
         }
-        // Squads worth keeping (and announcing): the stronger nations of each event, yours and followed ones.
+        // Squads worth announcing: the stronger nations of each event, yours and followed ones. Every squad is kept for
+        // the national team's page (until 22 Dec 2026 the others were not recorded at all: the owner found Singapore's
+        // League of Legends page showing one squad in nine years); years two or more back are packed at the season's
+        // end (model.SquadArchive), about 100 bytes a squad.
         val rank = c?.let { cc -> w.teams.filter { it.titleId == team.titleId && it.nationalOf.isNotEmpty() && it.squadFor == cc.id }.sortedByDescending { it.elo }.indexOf(team) } ?: 0
         val mine = picked.any { w.isUserTeam(it.teamId) } || coaches.any { w.isUserTeam(it.first.teamId) } || team.id in w.followed
         val notable = rank in 0 until 12 || mine || (c != null && c.entrants.none { it.startsWith("continent:") })
-        if (!notable) return
         w.squads.add(SquadPick(w.day, team.id, compId, team.titleId, picked.map { it.id }, picked.map { roleOf[it.id] ?: it.mainRole }, notes,
-            coaches.map { it.first.id }, coaches.map { it.second }, newIn, dropped, snubs))
-        // Every squad is kept: years two or more back are packed at the season's end (model.SquadArchive).
+            coaches.map { it.first.id }, coaches.map { it.second }, newIn, dropped, snubs, minor = !notable))
+        if (!notable) return
         val event = c?.short ?: "the next event"
         val lines = picked.mapIndexed { i, p -> "${p.handle}: ${notes[i]}" } + coaches.map { (s, n) -> "${Staffing.label(s)} ${s.name()}: $n" }
         val changes = if (newIn.isEmpty() && dropped.isEmpty()) "Unchanged from the last squad." else

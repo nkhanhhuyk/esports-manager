@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import dev.uem.em.comp.Ecosystem
 import dev.uem.em.comp.Rulesets
 import dev.uem.em.core.Dates
+import dev.uem.em.data.GameData
 import dev.uem.em.model.Competition
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
@@ -119,11 +121,24 @@ private fun tierName(c: Competition) = when (c.tier) {
 
 @Composable
 private fun Ledger(vm: GameVm, w: World, entries: List<dev.uem.em.model.QualEntry>) {
-    for (e in entries) Row(Modifier.padding(vertical = 2.dp).clickable { vm.go(Screen.Team(e.teamId)) }, verticalAlignment = Alignment.CenterVertically) {
-        TeamPic(w.teams[e.teamId], 18.dp); HGap(6)
-        Column(Modifier.weight(1f)) {
-            Text(w.teams[e.teamId].name + (if (e.status != "in") "  (${e.status})" else ""), color = if (e.status == "in") Ui.text else Ui.muted, fontSize = 12.sp)
-            LinkedText(Ecosystem.whyText(w, e), size = 10.sp, color = Ui.muted)
+    // By league (the leagues with more places first, then the stronger), each league's entries in the order they were
+    // recorded: the 1st seed first (the owner, 22 Dec 2026, found the ledger in no visible order).
+    val groups = entries.withIndex().groupBy { (_, e) -> Ecosystem.entryLeague(w, e) }.entries
+        .sortedWith(compareByDescending<Map.Entry<Int, List<IndexedValue<dev.uem.em.model.QualEntry>>>> { g -> g.value.count { it.value.status == "in" } }
+            .thenByDescending { g -> (w.leagues.getOrNull(g.key)?.teamIds?.takeIf { it.isNotEmpty() } ?: g.value.map { it.value.teamId }).map { w.teams[it].elo }.average() })
+    for ((lid, list) in groups) {
+        val ins = list.count { it.value.status == "in" }
+        val label = w.leagues.getOrNull(lid)?.short ?: GameData.regionName(w.teams[list.first().value.teamId].region)
+        Text("$label · $ins place${if (ins == 1) "" else "s"}", color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+        var seed = 0
+        for ((_, e) in list.sortedBy { it.index }) Row(Modifier.padding(vertical = 2.dp).clickable { vm.go(Screen.Team(e.teamId)) }, verticalAlignment = Alignment.CenterVertically) {
+            if (e.status == "in") seed++
+            Text(if (e.status == "in") "#$seed" else "–", color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(26.dp))
+            TeamPic(w.teams[e.teamId], 18.dp); HGap(6)
+            Column(Modifier.weight(1f)) {
+                Text(w.teams[e.teamId].name + (if (e.status != "in") "  (${e.status})" else ""), color = if (e.status == "in") Ui.text else Ui.muted, fontSize = 12.sp)
+                LinkedText(Ecosystem.whyText(w, e), size = 10.sp, color = Ui.muted)
+            }
         }
     }
 }

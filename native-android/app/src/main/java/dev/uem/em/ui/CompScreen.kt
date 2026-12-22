@@ -186,7 +186,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
     val c = w.comps[id]
     val t = Catalogue.get(c.titleId)
     // A league page has a Circuit points tab; switching the year or split keeps the tab open.
-    val tabs = if (c.leagueId >= 0 && c.split > 0) COMP_TABS + "Circuit points" + "Awards" else COMP_TABS
+    val tabs = if (c.leagueId >= 0 && c.split > 0) COMP_TABS + "Circuit points" + "Awards" else COMP_TABS + "Awards"
     var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf((UiDefaults.keepTab.takeIf { it >= 0 }?.also { UiDefaults.keepTab = -1 } ?: UiDefaults.tab).coerceAtMost(tabs.size - 1)) }
     // Stages shown: an event's play-in (its own competition) first, as a separate Play-Ins stage, then the event's stages.
     val playIn = w.comps.firstOrNull { it.season == c.season && c.defKey.isNotEmpty() && it.defKey == c.defKey + ":playin" }
@@ -350,8 +350,11 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             3 -> item { Placements(vm, w, c) }
             5 -> item { CompHistory(vm, w, c) }
             6 -> item { RuleChanges(vm, w, c) }
-            7 -> item { CircuitPointsTab(vm, w, c) }
-            8 -> item { SplitAwardsTab(vm, w, c) }
+            // A league split's Circuit points and Awards; every other competition's Awards (its All-Pro team).
+            7, 8 -> when (tabs.getOrNull(tab)) {
+                "Circuit points" -> item { CircuitPointsTab(vm, w, c) }
+                else -> item { if (c.leagueId >= 0 && c.split > 0) SplitAwardsTab(vm, w, c) else EventAwardsTab(vm, w, c) }
+            }
             else -> { item { Entrants(vm, w, c) }; item { RaceCard(vm, w, c) }; if (c.tier == CompTier.WORLDS && dev.uem.em.comp.Formats.applies(c.titleId)) item { FormatCard(w, c.titleId) } }
         }
         item { Gap(16) }
@@ -630,14 +633,20 @@ private fun Entrants(vm: GameVm, w: World, c: Competition) {
     QualificationCard(vm, w, c)
     Card("Teams (${c.teamIds.size})") {
         if (c.teamIds.isEmpty()) Muted("Entrants are decided when the competition starts.")
+        // First by league or region, each in the order it qualified (or finished, in a league's own edition): the
+        // "Seed" column; tap another column to sort by it.
+        val groups = remember(c.id, c.teamIds.size, c.entries.size, c.placements.size) { dev.uem.em.comp.Ecosystem.byLeague(w, c) }
+        val seedOf = HashMap<Int, Pair<Int, String>>().also { m -> var k = 0; for ((label, _, ids) in groups) ids.forEachIndexed { i, t -> m[t] = k++ to "$label #${i + 1}" } }
+        if (groups.size > 1) Muted(groups.joinToString(" · ") { (label, _, ids) -> "$label ${ids.size}" }, 11)
         val rows = c.teamIds.map { w.teams[it] }
         SortTable(rows, listOf(
+            SCol("Seed", 76.dp, false, key = { (seedOf[it.id]?.first ?: Int.MAX_VALUE).toDouble() }) { tm -> Muted(seedOf[tm.id]?.second ?: "—", 11) },
             SCol("Team", 150.dp, false) { tm -> TeamChip(w, tm.id, vm, 18.dp) },
             SCol("Region", 70.dp, false) { tm -> Muted(GameData.regionName(tm.region), 11) },
             SCol("Elo", 46.dp, key = { it.elo }) { tm -> Num("${tm.elo.toInt()}") },
             SCol("Str", 44.dp, key = { Lineups.strength(w, it) }) { tm -> Rating(Lineups.strength(w, tm), 1) },
             SCol("Reg.", 40.dp, key = { (c.registrations[it.id]?.players?.size ?: 0).toDouble() }) { tm -> Num("${c.registrations[tm.id]?.players?.size ?: "—"}", Ui.muted) },
-        ), initialSort = 2, onRow = { vm.go(Screen.Team(it.id)) }, highlight = { w.isUserTeam(it.id) })
+        ), initialSort = 0, initialDesc = false, onRow = { vm.go(Screen.Team(it.id)) }, highlight = { w.isUserTeam(it.id) })
     }
 }
 

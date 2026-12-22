@@ -334,6 +334,8 @@ private fun LegacyFilterBar(w: World, title: String?, open: Boolean, onOpen: (Bo
 fun HistoryScreen(vm: GameVm, w: World) {
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    // Champions by season: the season shown (-1 the latest, 0 every season).
+    var champYear by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
     // The GOAT / Hall of Fame filter (players and coaches): League, Nation, Competition; -1 / "" = None.
     var fOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var fLeague by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
@@ -366,7 +368,17 @@ fun HistoryScreen(vm: GameVm, w: World) {
             0 -> {
                 val seasons = w.comps.filter { (title == null || it.titleId == title) && it.done }.map { it.season }.distinct().sortedDescending()
                 if (seasons.isEmpty()) item { Card { Muted("No finished competitions yet.") } }
-                for (s in seasons) item(key = "s$s") {
+                // One season at a time, chosen in a Year dropdown (the owner, 22 Dec 2026: no scrolling to find a year);
+                // "All seasons" lists them all, the latest first. -1 = the latest season.
+                if (seasons.isNotEmpty()) item {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
+                        SearchSelect("Year", listOf("All seasons") + seasons.map { "$it" }, if (champYear == 0) 0 else (seasons.indexOf(champYear.takeIf { it > 0 } ?: seasons.first()) + 1).coerceAtLeast(1)) { i ->
+                            champYear = if (i == 0) 0 else seasons[i - 1]
+                        }
+                    }
+                }
+                val shown = when { champYear == 0 -> seasons; champYear > 0 && champYear in seasons -> listOf(champYear); else -> seasons.take(1) }
+                for (s in shown) item(key = "s$s") {
                     Card("Season $s") {
                         val comps = w.comps.filter { it.season == s && (title == null || it.titleId == title) && it.done && it.placements.isNotEmpty() && it.tier != CompTier.CHALLENGER }
                             .sortedWith(compareByDescending<dev.uem.em.model.Competition> { it.tier.ordinal }.thenBy { it.titleId }.thenBy { it.startDay })
@@ -376,7 +388,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                             Column(Modifier.weight(1f)) { TeamChip(w, c.placements[0], vm, 18.dp) }
                             if (c.placements.size > 1) Muted("def. ${w.teams[c.placements[1]].short}", 10)
                         }
-                        val aw = w.awards.filter { it.season == s && (title == null || it.titleId == title) && !dev.uem.em.mgmt.SplitAwards.isSplitAward(it.name) }
+                        val aw = w.awards.filter { it.season == s && (title == null || it.titleId == title) && !dev.uem.em.mgmt.SplitAwards.isListedWithComp(it.name) }
                         if (aw.isNotEmpty()) {
                             Gap(6)
                             Text("Awards", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)

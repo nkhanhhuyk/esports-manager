@@ -424,7 +424,7 @@ object Social {
     private fun selections(w: World, titleId: String?, teams: Set<Int>, out: MutableList<Post>) {
         for (sp in w.squads.asReversed()) {
             if (sp.day < w.day - 10) break
-            if (titleId != null && sp.titleId != titleId) continue
+            if (sp.minor || (titleId != null && sp.titleId != titleId)) continue
             val team = w.teams.getOrNull(sp.teamId) ?: continue
             if (teams.isNotEmpty() && team.id !in teams && sp.players.none { w.players[it].teamId in teams }) continue
             val t = Catalogue.get(sp.titleId)

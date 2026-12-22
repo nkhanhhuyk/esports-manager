@@ -492,7 +492,9 @@ class TeamSeason(val season: Int, val leagueId: Int, var position: Int, var w: I
  */
 @Serializable
 class SquadPick(val day: Int, val teamId: Int, val compId: Int, val titleId: String, val players: List<Int>, val roles: List<String>, val notes: List<String>,
-    val coaches: List<Int>, val coachNotes: List<String>, val newIn: List<Int>, val dropped: List<Int>, val snubs: List<Int> = emptyList())
+    val coaches: List<Int>, val coachNotes: List<String>, val newIn: List<Int>, val dropped: List<Int>, val snubs: List<Int> = emptyList(),
+    /** A smaller nation's squad for a continental qualifier: kept for the team page, not announced (22 Dec 2026). */
+    val minor: Boolean = false)
 
 @Serializable
 class Trophy(val season: Int, val compId: Int, val name: String)
@@ -735,6 +737,12 @@ class Competition(
     var skinLine: ChampionshipLine? = null,
     /** Opening attendance, zero for older editions or events without an arena. */
     var attendance: Int = 0,
+    /**
+     * The edition's standout single-game performance so far (the Play of the Split and of each event, mgmt.Plays):
+     * "score|player|team|fixture|game|k|d|a|clutch|multikills|character|map|opponent|flags" (blank: none yet; editions
+     * before 22 Dec 2026, qualifiers and exhibitions have none).
+     */
+    var bestPlay: String = "",
 ) {
     init { if (packed.isNotEmpty()) CompPacking.attach(this) }
 

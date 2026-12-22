@@ -293,6 +293,45 @@ object Ecosystem {
         return base(x)
     }
 
+    /** The league (or, for teams of no league, the region) a ledger entry's place belongs to: the route's league first. */
+    fun entryLeague(w: World, e: QualEntry): Int {
+        val p = e.route.split(':')
+        val fromRoute = when (p[0]) {
+            "pseed", "lcq", "rest" -> p.getOrNull(2)?.removePrefix("L")?.toIntOrNull()
+            "league", "circuit", "points" -> p.getOrNull(1)?.removePrefix("L")?.toIntOrNull()
+            else -> null
+        }
+        return fromRoute?.takeIf { it in w.leagues.indices }
+            ?: w.comps.getOrNull(e.src)?.leagueId?.takeIf { it >= 0 && !w.leagues[it].academy }
+            ?: w.teams[e.teamId].leagueId
+    }
+
+    /**
+     * A competition's teams by league or region (the owner, 22 Dec 2026: ordered "by their leagues/regions and by their
+     * position of qualifying ... /final position in their leagues"): each group in the order its teams qualified (the
+     * 1st seed first, as the ledger recorded them) — or, for a league's own edition, by final position — and the groups
+     * with more places first, then the stronger leagues. Each group: its label, its league id (-1 none) and its teams.
+     */
+    fun byLeague(w: World, c: Competition): List<Triple<String, Int, List<Int>>> {
+        val entries = c.entries.filter { it.status == "in" }
+        val qualOrder = HashMap<Int, Int>()
+        val leagueOf = HashMap<Int, Int>()
+        for ((i, e) in entries.withIndex()) if (qualOrder.putIfAbsent(e.teamId, i) == null) leagueOf[e.teamId] = entryLeague(w, e)
+        val teams = (c.teamIds.ifEmpty { entries.map { it.teamId } }).distinct()
+        val placed = c.placements.withIndex().associate { (i, t) -> t to i }
+        fun key(t: Int): Pair<Int, String> {
+            val lid = leagueOf[t] ?: w.teams[t].leagueId
+            val lg = w.leagues.getOrNull(lid)
+            return if (lg != null) lid to lg.short else -1 to GameData.regionName(w.teams[t].region)
+        }
+        val groups = teams.groupBy { key(it) }
+        fun strength(lid: Int, ids: List<Int>) = (w.leagues.getOrNull(lid)?.teamIds?.takeIf { it.isNotEmpty() } ?: ids).map { w.teams[it].elo }.average()
+        return groups.entries.sortedWith(compareByDescending<Map.Entry<Pair<Int, String>, List<Int>>> { it.value.size }.thenByDescending { strength(it.key.first, it.value) })
+            .map { (k, ids) ->
+                Triple(k.second, k.first, ids.sortedWith(compareBy<Int> { qualOrder[it] ?: Int.MAX_VALUE }.thenBy { placed[it] ?: Int.MAX_VALUE }.thenByDescending { w.teams[it].elo }))
+            }
+    }
+
     fun whyText(w: World, e: QualEntry): String {
         val src = w.comps.getOrNull(e.src)
         val place = if (e.place >= 0) " (${dev.uem.em.core.ordinal(e.place + 1)}${src?.let { " in ${it.short}" } ?: ""})" else src?.let { " (${it.short})" } ?: ""

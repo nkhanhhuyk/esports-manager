@@ -30,8 +30,19 @@ object SplitAwards {
     const val ROOKIE = "Rookie of the Split"
     const val IMPROVED = "Most Improved Player"
     const val COACH = "Coach of the Split"
+    /** The split's standout single-game performance (mgmt.Plays; from 22 Dec 2026). */
+    const val PLAY = "Play of the Split"
+    /** Every other competition's All-Pro team(s) by position (from 22 Dec 2026): "<event> All-Pro Team · Mid". */
+    const val EVENT_TEAM = "All-Pro Team ·"
+    const val EVENT_TEAM2 = "All-Pro Second Team ·"
 
-    fun isSplitAward(name: String) = TEAMS.any { name.contains(it) } || name.endsWith(ROOKIE) || name.endsWith(IMPROVED) || name.endsWith(COACH)
+    fun isSplitAward(name: String) = TEAMS.any { name.contains(it) } || name.endsWith(ROOKIE) || name.endsWith(IMPROVED) || name.endsWith(COACH) || name.endsWith(PLAY)
+
+    /** A competition's All-Pro team award (not a league split's). */
+    fun isEventTeam(name: String) = name.contains(EVENT_TEAM) || name.contains(EVENT_TEAM2)
+
+    /** Awards listed with their competition rather than in season lists: the split awards and the events' All-Pro teams. */
+    fun isListedWithComp(name: String) = isSplitAward(name) || isEventTeam(name)
 
     /** Legacy points (GOAT / Hall of Fame): small, as a league gives three splits a year. Null: not a split award. */
     fun pts(name: String): Double? = when {
@@ -41,6 +52,9 @@ object SplitAwards {
         name.endsWith(ROOKIE) -> 0.6
         name.endsWith(IMPROVED) -> 0.4
         name.endsWith(COACH) -> 1.0
+        name.endsWith(PLAY) -> 0.3
+        name.contains(EVENT_TEAM) -> 0.8
+        name.contains(EVENT_TEAM2) -> 0.4
         else -> null
     }
 
@@ -96,6 +110,16 @@ object SplitAwards {
         rookie?.let { award("$label $ROOKIE", it, 1.0); lines.add("$ROOKIE: ${w.players[it].handle}") }
         // Most Improved Player: against the previous split of the league.
         improved(w, c, regs)?.let { (pid, gain) -> award("$label $IMPROVED", pid, 0.8); lines.add("$IMPROVED: ${w.players[pid].handle} (+%.2f rating)".format(gain)) }
+        // Play of the Split: the split's standout single-game performance (kept as the games were played).
+        Plays.of(c)?.let { play ->
+            if (w.players.getOrNull(play.playerId) != null) {
+                w.awards.add(Award(c.season, c.titleId, "$label $PLAY", play.playerId, play.teamId, c.id))
+                w.players[play.playerId].awards.add("${c.season} $label $PLAY")
+                w.players[play.playerId].rep = clamp(w.players[play.playerId].rep + 0.5, 1.0, 99.0)
+                lines.add("$PLAY: ${Plays.text(w, c, play)}")
+                if (w.isUserTeam(play.teamId)) mine.add("${w.players[play.playerId].handle}: $PLAY")
+            }
+        }
         // Coach of the Split.
         coach(w, c, order)?.let { (sid, tid) ->
             val s = w.staff[sid]
@@ -107,6 +131,46 @@ object SplitAwards {
         if (lines.isEmpty()) return
         w.news.add(News(w.day, "${lg.short} ${c.season} Split ${c.split} awards", lines.joinToString("\n"), order.take(4)))
         if (mine.isNotEmpty()) w.inbox.add(Message(w.day, "League", "${lg.short} Split ${c.split} awards", mine.joinToString("\n") { "• $it" }))
+    }
+
+    /**
+     * Every other competition's All-Pro team (the owner, 22 Dec 2026: "each competition should have competition all pro
+     * teams"): when it ends, the best regular in each position over the whole event (average rating, a little for how
+     * far the team went), and a second team at events of twelve teams or more. Not for league splits (their own
+     * three teams above), qualifiers (stages toward the main events), all-star and select-squad events, or editions
+     * with too few games.
+     */
+    fun giveEvent(w: World, c: Competition) {
+        // League splits have their own three teams; qualifiers, play-ins (a stage of their main event), all-star and
+        // select-squad exhibitions have none (Plays.tracked: the same editions as the play of the event).
+        if ((c.leagueId >= 0 && c.split > 0) || !Plays.tracked(w, c) || c.teamIds.size < 4) return
+        if (w.awards.any { it.compId == c.id && isEventTeam(it.name) }) return
+        val t = Catalogue.get(c.titleId)
+        val regs = regulars(HashMap(c.pstats)).filter { it.value.gp >= 2 }
+        if (regs.size < t.lineup.size) return
+        val place = HashMap<Int, Int>().also { m -> c.placements.forEachIndexed { i, tid -> m.putIfAbsent(tid, i) } }
+        fun bonus(tid: Int) = when (place[tid] ?: 99) { 0 -> 0.08; 1 -> 0.05; 2, 3 -> 0.03; else -> 0.0 }
+        fun score(pid: Int) = regs[pid]!!.let { it.r / it.gp + bonus(it.teamId) }
+        val teams = if (c.teamIds.size >= 12) 2 else 1
+        val first = ArrayList<String>()
+        val mine = ArrayList<String>()
+        for (role in t.lineup) {
+            val best = regs.keys.filter { w.players.getOrNull(it)?.mainRole == role }.sortedByDescending { score(it) }.take(teams)
+            best.forEachIndexed { i, pid ->
+                val p = w.players[pid]
+                val tid = regs[pid]?.teamId ?: p.teamId
+                val name = "${c.short} ${if (i == 0) EVENT_TEAM else EVENT_TEAM2} ${t.role(role).short}"
+                w.awards.add(Award(c.season, c.titleId, name, pid, tid, c.id))
+                p.awards.add("${c.season} $name")
+                p.rep = clamp(p.rep + (if (i == 0) 0.8 else 0.4) * (0.5 + c.prestige / 100.0), 1.0, 99.0)
+                if (i == 0) first.add("${t.role(role).short} ${p.handle}")
+                if (w.isUserTeam(tid)) mine.add("${p.handle}: ${if (i == 0) "All-Pro Team" else "All-Pro Second Team"}")
+            }
+        }
+        if (first.isEmpty()) return
+        val play = Plays.of(c)?.let { Plays.text(w, c, it) }
+        w.news.add(News(w.day, "${c.name}: the All-Pro Team", "All-Pro Team: ${first.joinToString(", ")}" + (play?.let { "\nPlay of the event: $it" } ?: ""), c.placements.take(4)))
+        if (mine.isNotEmpty()) w.inbox.add(Message(w.day, c.short, "${c.name} All-Pro honours", mine.joinToString("\n") { "• $it" }))
     }
 
     /** First split in a league of this level or higher, 22 or younger, no career before the save. */

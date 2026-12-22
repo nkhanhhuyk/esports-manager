@@ -170,8 +170,9 @@ internal fun StudioMetrics(tiles: List<Tile>, perRow: Int) {
                         if (i>0) Box(Modifier.width(1.dp).fillMaxHeight().background(Ui.line))
                         Column(Modifier.weight(1f).then(t.go?.let { Modifier.clickable { Links.go?.invoke(it) } } ?: Modifier).padding(12.dp)) {
                             Kicker(t.label)
-                            Text(t.value,color=t.color,fontSize=21.sp,lineHeight=24.sp,fontWeight=FontWeight.Black,
-                                textDecoration=if(t.go!=null) TextDecoration.Underline else null)
+                            // The whole value on one line: a long name gets a smaller font (FitText), not a broken word.
+                            FitText(t.value,t.color,21.sp,weight=FontWeight.Black,lines=2,
+                                decoration=if(t.go!=null) TextDecoration.Underline else null)
                             if(t.sub!=null) {
                                 if(t.subGo!=null) Text(t.sub,color=Ui.accent,fontSize=11.sp,modifier=Modifier.clickable { Links.go?.invoke(t.subGo) })
                                 else LinkedText(t.sub,Ui.muted,11.sp)
