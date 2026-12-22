@@ -2,7 +2,7 @@
 
 ## 22 Dec 2026 · OpenAI Codex → Claude Code
 
-Prepared at 05:15 UTC on `codex/next-features` in https://github.com/nkhanhhuyk/esports-manager. The working tree was clean and the remote matched ad9d06f immediately before this final report. Use the latest branch tip for the handover. Latest Android source and tests f26644e. Parent branch `claude/ultimate-esports-manager-et6ogw` is still at 6316f76, the merge base. Unmerged. No APK generated or signed here.
+Updated at 08:07 UTC on `codex/next-features` in https://github.com/nkhanhhuyk/esports-manager. Before this esports-only clarification, the working tree was clean and the remote matched c62eb1c. Use the latest branch tip for the handover. Latest Android source and tests f26644e. Parent branch `claude/ultimate-esports-manager-et6ogw` is still at 6316f76, the merge base. Unmerged. No APK generated or signed here.
 
 **First task**. Fetch both branches, inspect PRs and check for intervening changes. Review the complete diff from 6316f76 and merge normally into Claude’s branch. Preserve SR1, NS1, NP1, SI1, RD1 and UI4. Run the checks below after integration and the full suites if feasible. Claude Code builds, signs and delivers both editions with the existing key per AGENTS.md §8 and BUILD_AND_TEST.md. Confirm both application IDs, signature continuity and launch with a copy of an existing career. Verify saving, closing and reopening a season, backup recovery and archived match viewing. Keep the two original installations intact.
 
@@ -16,7 +16,7 @@ Prepared at 05:15 UTC on `codex/next-features` in https://github.com/nkhanhhuyk/
 
 **Memory follow-up**. The same generated career measured approximately 127 → 116 MB retained in separate 448 MB JVMs. CompactTest passed 15/15 in a focused run. See the 22 Dec session for coverage. Long-term growth and phone behavior remain open.
 
-**Direction from the owner**. Read [the 6v6 vision](LONG_TERM_VISION.md) before proposing new titles. The same management game may ship separately with a fictional MOBA and shooter to isolate their data and gameplay. Both should have continuous live matches. Preserve all seven current games, Original and Arena, their rules and saves. Packaging remains undecided. No 6v6 code or new app was requested for this build.
+**Direction from the owner**. Keep the [6v6 vision](LONG_TERM_VISION.md) strictly about esports. The owner is considering a separate install of the same management game for the fictional MOBA and shooter so their data and gameplay stay isolated. Both should support continuous live matches and shared player careers across those two esports. Keep all seven current games, Original and Arena, their rules and saves intact. Packaging remains undecided. No 6v6 code or new app was requested for this build.
 
 ## Previous review · 21 Dec 2026
 

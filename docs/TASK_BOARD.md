@@ -6,7 +6,7 @@
 
 - **Verified in both editions**. Shared proficiency keys and interned team statistics IDs, same save format. Original focused CompactTest passed 15 checks.
 
-- **Documented**. [Fictional 6v6 world and live matches](LONG_TERM_VISION.md) now covers all 177 screenshots, the later Bot, Roamer and Support names and the possible separate app. Keep both current editions intact. Implementation awaits a separate brief.
+- **Documented**. [Fictional 6v6 world and live matches](LONG_TERM_VISION.md) covers the esports discussion from all 177 screenshots, the final Bot, Roamer and Support names and the possible separate app. Keep both current editions intact. Implementation awaits a separate brief.
 - **Checked**. Wild Rift full simulation met the farm targets across 1,200 games. See KNOWN_ISSUES for each sample.
 - **Verified in both editions**. Faster roster checks and reviews after monthly growth. AcademyReviewTest passed 3/3. Six-season comparison in the [session report](SESSIONS/2026-12-22-codex.md).
 - **Open**. Repeat the dynasty comparison with more seeds and measure longer careers. A second Arena phone log needs the next signed build.

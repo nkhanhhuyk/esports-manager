@@ -185,7 +185,7 @@ The owner wants a ZenGM-style approach. Derive a small set of composites from th
 | Objective control | Objective control 25, decisions 20, awareness 15, vision 15, coordination 10, ability use 10, reaction 5 |
 | Late-game macro | Decisions 25, awareness 20, rotations 15, wave management 10, communication 10, adaptability 10, composure 10 |
 
-The example calculator illustrated sensitivity to inputs. The game would derive these automatically. The discussion also suggested applying this principle to physical sports in another project. That and a separate tabletop card game are outside this two-title brief.
+The example calculator illustrated how changing a skill affects a composite rating. The game would calculate these ratings automatically.
 
 ### Catalogue sizes and possible combinations
 
@@ -263,7 +263,7 @@ The owner wants transfers between these titles and the possibility of being grea
 - Separate CA/PA per game is a proposal. The examples include a MOBA specialist (78/82 versus 32/48), dual talent (74/83 versus 72/81), someone in the wrong game (43/54 versus 58/84), ordinary in both (38/49 versus 36/47) and an exceptional specialist (92/95 versus 42/59). Generational potential in both would be extraordinarily rare.
 - Consider interest and ambition, cross-game scouting, secondary training, shared learning advantages, per-game reputation, decline through inactivity, returns and coaching. Dual contracts at one organisation would compete for practice time and calendar space. A strong MOBA caller might become an effective IGL while still learning to aim.
 - An example career runs from academy Mid at 15 to pro debut at 18, switching games at 21, winning internationally as a secondary fragger and caller at 24, returning to MOBA Support at 30 and coaching at 34. Allow failed prodigies, late bloomers and unexpected role changes over 100 seasons. These ages are storytelling examples.
-- Generate a second profile deterministically on scouting, interest or training if needed. The wider conversation extended this idea to other sports, including turn-based games with action-by-action viewing. Only the fictional MOBA and shooter are in scope here.
+- Generate the second esport’s profile deterministically when a scout, training session or player interest first calls for it. This keeps undiscovered talent stable across reloads without storing unused profiles for the whole population.
 
 ## What Claude can reuse and what needs checking
 
