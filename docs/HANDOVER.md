@@ -2,6 +2,8 @@
 
 ## 22 Dec 2026 · OpenAI Codex → Claude Code
 
+**Second memory pass, in verification**. First checkpoint b94724d reduced the two snapshots to 104 and 123 MB. Fixture and solo-history changes extend this to more of the career. See ARCHITECTURE.md → Memory for the lifetime of the temporary files and the unchanged save layout.
+
 **Memory pass from a157909, in progress**. The owner asked for slower growth without losing any records. Runtime paging of finished events, player season lines and transfer runs and pressure relief for decoded caches are under test. Keep using the same save format and heap limits. See the [session log](SESSIONS/2026-12-22-codex.md) for results. The earlier figures below refer to the build before this pass.
 
 Updated at 08:07 UTC on `codex/next-features` in https://github.com/nkhanhhuyk/esports-manager. Before this esports-only clarification, the working tree was clean and the remote matched c62eb1c. Use the latest branch tip for the handover. Latest Android source and tests f26644e. Parent branch `claude/ultimate-esports-manager-et6ogw` is still at 6316f76, the merge base. Unmerged. No APK generated or signed here.

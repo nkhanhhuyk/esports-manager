@@ -8,6 +8,8 @@ that were actually run; nothing has been run on a phone by an agent.
 
 ## In development on codex/next-features
 
+22 Dec · On-demand history reduced retained JVM heap on two generated seven-title snapshots from 116 and 148 MiB to 102 and 118 MiB. Six paging tests passed in Original via JUnitCore. Mapped pages use temporary storage. See [measurements and remaining checks](SESSIONS/2026-12-22-codex.md).
+
 22 Dec · At f26644e, Original and Arena each passed 105 targeted tests with both link audits clean. Shared keys reduced estimated retained memory on a fixed test career by 11 MB. Another 740 days and a reload succeeded. Longer-term growth and league dynasties remain open. [Session and measurements](SESSIONS/2026-12-22-codex.md). The [6v6 discussion](LONG_TERM_VISION.md) is documentation only.
 
 21 Dec · Original full suite at 0dc9cf8 passed 371, skipped 28 and failed 0. Arena at 708357b (same game code) passed 112 targeted checks plus 2 AllStarTest cases with no skips or failures. Both link audits found zero untappable names and zero squeezed labels. Awaiting integration and signed builds by Claude Code. See HANDOVER.md.

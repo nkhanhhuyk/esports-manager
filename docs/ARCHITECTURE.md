@@ -63,6 +63,17 @@ NF3 appends `News.milestonePlayer` to the protobuf message. Missing values decod
 
 ## Memory
 
+### File-backed history while a career is open
+
+`model/History.kt` works below the serializers. On the load/save worker, HistoryBatch groups immutable rows in batches of about 1 MiB, writes a private scratch file and maps it read-only. It unlinks the newly opened file before writing. Each slice keeps its own mapping alive, independent of the slot name, until the last reference disappears. The OS can reclaim clean pages. This trades heap space for file-backed memory, temporary storage and possible page faults. A batch requires at least 128 MiB free after writing. When the storage check, file creation or mapping fails, the batch keeps the original arrays. Real save failures still reach the existing recovery path.
+
+- ChunkedSave archives completed competition and stage tables while loading chunks. SaveStore handles smaller collections and the old gzip format after normal migration. New data moves on subsequent saves. The key and offset tables and original packed row bytes travel together. Scans use absolute reads.
+- SeasonLines extends packed data when the season changes. SoloHistory restores a private array on edit. TransferLog keeps its appendable last run in memory. Live competition maps stay mutable.
+- Fixture keeps its identity, game, competition, calendar day and report page. Completed fixtures older than a week share pages of numbers. Change a result to restore just its row. FixtureRow preserves the original protobuf names, order and defaults. No new persisted fields.
+- The ordinary world save contains every row. Weekly box scores stay under the existing retention rules. Caches.trim can now evict decoded copies of match pages, archive news, ladders and national squads without touching unsaved records.
+
+The heap probe measures managed heap after collection. Check mapped bytes and file space separately. Never treat a reduced heap as a measurement of phone RAM or assume a fixed cost per season.
+
 At save load and season close, StrDoubleMap shares identical, full, ordered key and hash arrays for role, title, map and weapon proficiency. A packing batch has a temporary index of up to 256 sequences. Values are always private. Structural edits copy the keys first or grow new arrays. A hash collision still requires equal keys in order. The save loader also interns team scrim and draft keys. Neither optimisation changes the encoded model.
 
 Old statistics are packed (`model/Packed.kt`, `Compact.kt`), finished events' player stats compressed, caches

@@ -75,7 +75,7 @@ internal class HistoryBatch(private val directory: File, private val reserve: Lo
     }
 
     private fun mapPage(): ByteBuffer {
-        if (directory.usableSpace < reserve + size) throw IOException("Low storage for optional history cache")
+        if (directory.usableSpace - size < reserve) throw IOException("Low storage for optional history cache")
         val tmp = File.createTempFile("uem-history-", ".cache", directory)
         val file = try { RandomAccessFile(tmp, "rw") } catch (e: IOException) { tmp.delete(); throw e }
         return file.use {
@@ -108,9 +108,17 @@ internal class HistoryBatch(private val directory: File, private val reserve: Lo
     fun world(w: World) {
         for (c in w.comps) competition(c)
         flush()
-        // Keep annually replaced arrays separate from immutable tournament data.
-        for (p in w.players) (p.stats as? SeasonLines)?.archive(this)
+        Fixture.archive(w, this)
         flush()
+        // Keep retired players apart so yearly updates can release pages of active players.
+        for (retired in listOf(false, true)) {
+            if (unavailable != null) return
+            for (p in w.players) if (p.retired == retired) {
+                (p.stats as? SeasonLines)?.archive(this)
+                (p.soloHistory as? SoloHistory)?.archive(this)
+            }
+            flush()
+        }
         (w.transfers as? TransferLog)?.archive(this)
         flush()
     }

@@ -824,32 +824,6 @@ class BracketNode(
 )
 
 @Serializable
-class Fixture(
-    val id: Int,
-    val compId: Int,
-    val stageIdx: Int,
-    val titleId: String,
-    var day: Int,
-    val a: Int,
-    val b: Int,
-    val bestOf: Int,
-    val round: Int = 0,
-    val group: Int = 0,
-    val nodeId: String = "",
-    var done: Boolean = false,
-    var winner: Int = -1,
-    var scoreA: Int = 0,
-    var scoreB: Int = 0,
-    var mvp: Int = -1,
-    /** Box-score page this fixture's record lives in (-1 = in memory / none). */
-    var page: Int = -1,
-    /** Pre-series Elo expectation of eventual winner per thousand. Zero for older results. */
-    var winnerOdds: Int = 0,
-) {
-    val teams get() = intArrayOf(a, b)
-}
-
-@Serializable
 class News(val day: Int, val title: String, val body: String, val teamIds: List<Int> = emptyList(),
     // Append-only protobuf field. Decoding old live or archived stories migrates them to ordinary news.
     val milestonePlayer: Int = -1,

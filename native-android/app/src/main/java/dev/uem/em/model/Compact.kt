@@ -207,6 +207,23 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
     private var a = EMPTY_INTS
     private var n = 0
     private var other: ArrayList<String>? = null
+    @Volatile private var page: HistorySlice? = null
+
+    internal fun archive(batch: HistoryBatch) {
+        if (n < 2 || other != null || page != null || batch.unavailable != null) return
+        val data = java.nio.ByteBuffer.allocate(n * W * 4)
+        data.asIntBuffer().put(a, 0, n * W)
+        batch.offer(data.array()) {
+            page = it
+            a = EMPTY_INTS
+        }
+    }
+
+    private fun editable() {
+        val old = page ?: return
+        a = IntArray(n * W) { old.int(4 * it) }
+        page = null
+    }
 
     override val size: Int get() = other?.size ?: n
 
@@ -214,7 +231,13 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
         other?.let { return it[index] }
         if (index !in 0 until n) throw IndexOutOfBoundsException("$index of $n")
         val sb = StringBuilder(40)
-        for (j in 0 until W) { if (j > 0) sb.append('|'); sb.append(a[index * W + j]) }
+        val values = a
+        val cold = page
+        for (j in 0 until W) {
+            if (j > 0) sb.append('|')
+            val pos = index * W + j
+            sb.append(cold?.int(4 * pos) ?: values[pos])
+        }
         return sb.toString()
     }
 
@@ -227,12 +250,13 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
         return r
     }
 
-    private fun strings(): ArrayList<String> = other ?: ArrayList<String>(n + 4).also { l -> for (i in 0 until n) l.add(get(i)); other = l; a = IntArray(0); n = 0 }
+    private fun strings(): ArrayList<String> = other ?: ArrayList<String>(n + 4).also { l -> for (i in 0 until n) l.add(get(i)); other = l; a = EMPTY_INTS; page = null; n = 0 }
 
     override fun set(index: Int, element: String): String {
         val o = get(index)
         val r = if (other == null) parse(element) else null
         if (r == null) { strings()[index] = element; return o }
+        editable()
         System.arraycopy(r, 0, a, index * W, W)
         return o
     }
@@ -241,6 +265,7 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
         val r = if (other == null) parse(element) else null
         if (r == null) { strings().add(index, element); modCount++; return }
         if (index !in 0..n) throw IndexOutOfBoundsException("$index of $n")
+        editable()
         if ((n + 1) * W > a.size) a = a.copyOf(maxOf(W * 4, (n + (n shr 1) + 1) * W))
         System.arraycopy(a, index * W, a, (index + 1) * W, (n - index) * W)
         System.arraycopy(r, 0, a, index * W, W)
@@ -250,12 +275,13 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
     override fun removeAt(index: Int): String {
         other?.let { modCount++; return it.removeAt(index) }
         val o = get(index)
+        editable()
         System.arraycopy(a, (index + 1) * W, a, index * W, (n - index - 1) * W)
         n--; modCount++
         return o
     }
 
-    override fun clear() { other = null; a = IntArray(0); n = 0; modCount++ }
+    override fun clear() { other = null; a = EMPTY_INTS; page = null; n = 0; modCount++ }
     fun trim() { if (other == null && a.size > n * W) a = a.copyOf(n * W) }
 
     companion object {

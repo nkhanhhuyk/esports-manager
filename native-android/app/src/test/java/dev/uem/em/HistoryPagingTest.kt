@@ -96,6 +96,62 @@ class HistoryPagingTest {
         assertEquals(8, a.comps[1].pstats.size)
     }
 
+    @Test fun fixtureEditsAndRetentionRoundTripAcrossBlocks() {
+        val w = World("test", "test", 500, 2028, listOf("lol"))
+        repeat(8200) { i ->
+            w.fixtures.add(Fixture(i, 8, 3, "lol", 9, i, i + 1, 5, 4, 12, "final",
+                true, i, 3, 2, i + 5, 40, 777))
+        }
+        val pending = Fixture(8200, 7, 0, "lol", 1, 4, 5, 3)
+        val recent = Fixture(8201, 7, 0, "lol", 499, 4, 5, 3, done = true)
+        w.fixtures.add(pending)
+        w.fixtures.add(recent)
+        val before = bytes(w)
+        val f = w.fixtures[4096]
+        HistoryBatch(tmp.root, 0).world(w)
+        assertSame(f, w.fixtures[4096])
+        assertTrue(f.mapped)
+        assertFalse(pending.mapped)
+        assertFalse(recent.mapped)
+        assertArrayEquals(before, bytes(w))
+        f.page = -1
+        assertTrue(f.mapped)
+        f.day++
+        f.winner = 4097
+        f.scoreB = 3
+        f.scoreA = 2
+        f.mvp = 110
+        f.winnerOdds = 223
+        assertFalse(f.mapped)
+        HistoryBatch(tmp.root, 0).world(w)
+        val expected = FixtureRow(4096, 8, 3, "lol", 10, 4096, 4097, 5, 4, 12, "final",
+            true, 4097, 2, 3, 110, -1, 223)
+        assertArrayEquals(ProtoBuf.encodeToByteArray(FixtureRow.serializer(), expected),
+            ProtoBuf.encodeToByteArray(Fixture.serializer(), f))
+        val copy = ProtoBuf.decodeFromByteArray(World.serializer(), bytes(w))
+        assertEquals(4097, copy.fixtures[f.id].winner)
+        assertEquals(40, copy.fixtures[f.id - 1].page)
+        f.done = false
+        assertFalse(f.done)
+        assertFalse(f.mapped)
+    }
+
+    @Test fun soloHistoryThawsForEditsAndUnusualFormats() {
+        val items = List(20) { "${2026 + it}|300|11|9|400|23|6|10" }
+        val rows = SoloHistory.of(items)
+        fun archive() = HistoryBatch(tmp.root, 0).also { rows.archive(it); it.flush() }
+        assertTrue(archive().mappedBytes > 0)
+        assertEquals(items, rows)
+        rows.add(items.first())
+        archive()
+        assertEquals(items[3], rows.set(3, items.last()))
+        archive()
+        assertEquals(items.last(), rows.removeAt(3))
+        archive()
+        rows.add("legacy")
+        assertEquals(items.filterIndexed { i, _ -> i != 3 } + items.first() + "legacy", rows)
+    }
+
     @Test fun trimKeepsUnsavedMatchReports() {
         val w = World("test", "test", 1, 2026, listOf("lol"))
         val r = MatchRecord(0, 1, emptyList())
