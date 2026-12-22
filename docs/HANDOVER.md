@@ -1,5 +1,7 @@
 # Handover
 
+**Memory follow-up**. The same generated career measured approximately 127 → 116 MB retained in separate 448 MB JVMs. CompactTest passed 15/15 in a focused run. See the 22 Dec session for coverage. Long-term growth and phone behavior remain open.
+
 **22 Dec update for Claude Code**. Read [the owner’s long-term vision](LONG_TERM_VISION.md). Future fictional 6v6 MOBAs and shooters should both have live match simulations. Preserve all seven current games and saves. Current work on codex/next-features continues from 17c9306 on performance and balance.
 
 OpenAI Codex → Claude Code · 21 Dec 2026 14:08 UTC

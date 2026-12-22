@@ -25,6 +25,8 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
     private var ks = if (capacity == 0) NO_KEYS else arrayOfNulls<String>(capacity)
     private var hs = if (capacity == 0) EMPTY_INTS else IntArray(capacity)
     private var vs = if (capacity == 0) NO_VALUES else DoubleArray(capacity)
+    // Only full key arrays can be shared. An insertion always grows them before writing.
+    private var sharedKeys = false
     private var n = 0
 
     override val size: Int get() = n
@@ -43,6 +45,7 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
         if (n == ks.size) {
             val cap = maxOf(4, n + (n shr 1) + 1)
             ks = ks.copyOf(cap); hs = hs.copyOf(cap); vs = vs.copyOf(cap)
+            sharedKeys = false
         }
         ks[n] = key; hs[n] = key.hashCode(); vs[n] = value; n++
         return null
@@ -54,14 +57,51 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
         removeAt(i)
         return old
     }
+    private fun ownKeys() {
+        if (!sharedKeys) return
+        ks = ks.copyOf()
+        hs = hs.copyOf()
+        sharedKeys = false
+    }
+
     private fun removeAt(i: Int) {
+        ownKeys()
         System.arraycopy(ks, i + 1, ks, i, n - i - 1); System.arraycopy(hs, i + 1, hs, i, n - i - 1); System.arraycopy(vs, i + 1, vs, i, n - i - 1)
         n--; ks[n] = null
     }
-    override fun clear() { for (i in 0 until n) ks[i] = null; n = 0 }
+    override fun clear() {
+        if (sharedKeys) {
+            ks = NO_KEYS
+            hs = EMPTY_INTS
+            vs = NO_VALUES
+            sharedKeys = false
+        } else {
+            for (i in 0 until n) ks[i] = null
+        }
+        n = 0
+    }
+
+    /** Share only identical key sequences within one packing pass. Scores stay private.
+     * Bound the temporary index for modded databases with many distinct sequences. */
+    internal fun shareKeys(pool: MutableMap<Int, StrDoubleMap>) {
+        if (n == 0 || n != ks.size) return
+        val hash = hs.contentHashCode()
+        val first = pool[hash]
+        if (first == null) {
+            if (pool.size < 256) pool[hash] = this
+        } else if (first !== this && ks.contentEquals(first.ks)) {
+            ks = first.ks
+            hs = first.hs
+            sharedKeys = true
+            first.sharedKeys = true
+        }
+    }
 
     /** The keys replaced by shared instances (after loading a save). */
-    fun internKeys(intern: (String) -> String) { for (i in 0 until n) ks[i] = intern(ks[i]!!) }
+    fun internKeys(intern: (String) -> String) {
+        ownKeys()
+        for (i in 0 until n) ks[i] = intern(ks[i]!!)
+    }
     /** Drop spare capacity. */
     fun trim() {
         if (ks.size <= n) return
@@ -487,14 +527,17 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
 
         /** Every player's lines of finished seasons packed (a new season, a save read). */
         fun packAll(w: World, indices: IntRange = w.players.indices) {
+            // Roles, titles, maps and weapon classes usually have one order per game.
+            // Character pools differ per player. Never retain an index across careers.
+            val keys = HashMap<Int, StrDoubleMap>()
             for (i in indices) {
                 val p = w.players[i]
                 // New intakes and role changes leave spare map capacity. Keep every entry.
                 (p.profChar as? StrDoubleMap)?.trim()
-                (p.profRole as? StrDoubleMap)?.trim()
-                (p.profTitle as? StrDoubleMap)?.trim()
-                (p.profMap as? StrDoubleMap)?.trim()
-                (p.profWeapon as? StrDoubleMap)?.trim()
+                (p.profRole as? StrDoubleMap)?.apply { trim(); shareKeys(keys) }
+                (p.profTitle as? StrDoubleMap)?.apply { trim(); shareKeys(keys) }
+                (p.profMap as? StrDoubleMap)?.apply { trim(); shareKeys(keys) }
+                (p.profWeapon as? StrDoubleMap)?.apply { trim(); shareKeys(keys) }
                 if (p.retired) {
                     p.ratingCache = null
                     p.prefCache = null

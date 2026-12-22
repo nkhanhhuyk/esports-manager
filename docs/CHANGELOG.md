@@ -12,6 +12,10 @@ tested on a phone by an agent.
 
 ## Not yet in a build
 
+### 22 Dec · Memory and career performance
+
+- The game shares repeated player proficiency keys and team practice and draft IDs. Ratings, results and history stay separate.
+
 ### 21 Dec · Career reliability and competition eligibility
 
 - Storage. Career creation reports storage errors. Save As and import prepare metadata before publishing a new world. Imports validate the full archive inventory, sizes when present and checksums. An interrupted first save appears on the load screen and survives a failed retry.

@@ -2,6 +2,8 @@
 
 ## Follow-up · 22 Dec 2026
 
+- **Implemented, checking both variants**. Shared proficiency keys and interned team statistics IDs, same save format. Original focused CompactTest passed 15 checks.
+
 - **Recorded**. [Fictional 6v6 world and live matches](LONG_TERM_VISION.md). Implementation parked until requested.
 - **Checked**. Wild Rift full simulation met the farm targets across 1,200 games. See KNOWN_ISSUES for each sample.
 - **In progress, OpenAI Codex**. Profile retained memory and check academy promotions and league concentration. A second Arena phone log needs the next signed build.

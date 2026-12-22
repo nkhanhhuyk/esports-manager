@@ -51,8 +51,14 @@ class Interner {
             c.decodeNullableSerializableElement(descriptor, index, wrap(deserializer), previousValue)
     }
 
-    /** After loading: the players' proficiency maps (the bulk of a save's map keys) share their keys. */
+    /** Share repeated player and team keys after decoding either save format. */
     fun players(w: dev.uem.em.model.World) {
+        // Protobuf decodes maps itself, so it bypasses Dec.decodeString. Share the
+        // repeated character, map and style IDs but keep order and each team's own stats.
+        for (team in w.teams) {
+            team.scrimStats = internKeys(team.scrimStats)
+            team.shown = internKeys(team.shown)
+        }
         for (p in w.players) {
             p.profTitle = compact(p.profTitle); p.profRole = compact(p.profRole); p.profChar = compact(p.profChar)
             p.profMap = compact(p.profMap); p.profWeapon = compact(p.profWeapon)
