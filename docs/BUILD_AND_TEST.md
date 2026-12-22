@@ -115,7 +115,22 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 | Saves, model fields | `SaveTest`, `SaveFormatTest`, `MigrationTest`, `OldSaveFixtureTest`, `SaveRecoveryTest`, `CompactTest` |
 | Season loop, competitions | `SeasonTest`, `FormatsTest`, `QualificationTest`, `IntegrityTest`, `SimLoopTest` (ui) |
 | Screens | `ui/ScreenshotTest`, `ui/LinkAuditTest` (`UEM_LINKS=1`), `ui/LaunchTest` |
-| Memory | `HeapSoakTest`, `CompactTest` |
+| Memory | `HistoryPagingTest`, `HeapProbeTest`, `HeapSoakTest`, `CompactTest` |
+
+### Measuring career memory
+
+For each revision, start with identical **copies** of a generated career. Use a dedicated test checkout and a private folder outside `app/build`. The soak test recreates its own `app/build/heap-soak` working folder. Keep the input, previous results and all owner data elsewhere. Set `UEM_SAMPLE_DIR` to the separate input directory and `UEM_SAMPLE_SLOT` to its slot name without the .uem suffix.
+
+```sh
+UEM_TEST_HEAP=448m UEM_HEAP="$UEM_SAMPLE_DIR" UEM_HEAP_SLOT="$UEM_SAMPLE_SLOT" UEM_HEAP_FIELDS=0 \
+  ./gradlew testDebugUnitTest --rerun --tests dev.uem.em.HeapProbeTest
+UEM_TEST_HEAP=448m UEM_SOAK_SAVE="$UEM_SAMPLE_DIR" UEM_SOAK_SLOT="$UEM_SAMPLE_SLOT" UEM_SOAK_FAST=1 UEM_SOAK_DAYS=740 \
+  ./gradlew testDebugUnitTest --rerun --tests dev.uem.em.HeapSoakTest
+```
+
+Run separately with JDK 21 and ANDROID_HOME. Preserve `app/build/heap-probe.txt` before repeating. Compare heap after GC on reload, in-use heap after each day and storage separately. The day samples miss peaks within a day. The JVM heap omits file-backed pages and native graphics. Switching from a desktop test to the phone also changes the filesystem and memory pressure. Collect a second Arena Settings → Performance log after a signed build.
+
+HistoryPagingTest checks fallback when storage is low, exact save bytes and edits using synthetic 10, 25, 50 and 100 season histories. It does not measure the cost of simulating those careers.
 
 ## The web version (not developed any more)
 
