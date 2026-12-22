@@ -44,32 +44,49 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
             }
             Muted("100% is the starting audience. Results and hosting affect local interest, media rights, youth intake and academy investment.")
         } }
-        item { Card("How to read the table") {
-            Muted("Results cover ${w.season - 1} and ${w.season}. Below two entries the review uses 35 points. Top-four Elo adds up to 20 and international titles and finals add up to 15.")
-            Muted("Places include regional play-in entries and earned bonuses. Global invitations and shared qualifier slots are unallocated.")
+        item { Card("League coefficient", right = { Muted("two seasons", 11) }) {
+            Muted("International places are shared out again before every season on each league's two-year coefficient (UEFA style): its teams' points at First Stand, MSI and the world championship (play-ins included) per team sent — 2 a series won, half a point a game won in a loss, 1 for getting through a play-in, 1 for each later stage, and 3 / 2 / 1 more for the champion, the runner-up and the other semi-finalists; the world championship counts 1.5 times, MSI 1.25 times.", 10)
+            val rows = data?.rows.orEmpty()
+            if (rows.isEmpty()) Muted(if (data == null) "Waiting for results…" else "No top leagues.")
+            else Table(listOf(Col("League", 92.dp, false), Col("${w.season - 2}", 46.dp), Col("${w.season - 1}", 46.dp), Col("Coef.", 50.dp), Col("${w.season} so far", 62.dp), Col("Next", 46.dp)), rows.size) { r, col ->
+                val row = rows[r]
+                fun n(v: Double?) = v?.let { "%.1f".format(it) } ?: "–"
+                when (col) {
+                    0 -> CompLink(w, row.link, label = w.leagues[row.league].short, color = Ui.accent, weight = FontWeight.SemiBold)
+                    1 -> Num(n(row.prev))
+                    2 -> Num(n(row.last))
+                    3 -> Num(n(row.coef), color = Ui.gold)
+                    4 -> Num(n(row.live))
+                    else -> Num(n(row.nextCoef))
+                }
+            }
+            Muted("Coef.: the two seasons this season's places came from. Next: last season and this one so far, which decide next season's places.", 10)
+        } }
+        item { Card("Places by event") {
+            val rows = data?.rows.orEmpty()
+            if (rows.isNotEmpty()) {
+                val next = rows.first().next.isNotEmpty()
+                Table(listOf(Col("League", 92.dp, false)) + labels.map { Col(it, 62.dp) } + (if (next) listOf(Col("Next season", 96.dp, false)) else emptyList()), rows.size) { r, col ->
+                    val row = rows[r]
+                    when {
+                        col == 0 -> CompLink(w, row.link, label = w.leagues[row.league].short, color = Ui.accent, weight = FontWeight.SemiBold)
+                        col <= labels.size -> Num(row.places.getOrElse(col - 1) { 0 }.toString())
+                        else -> Muted(row.next.joinToString(" · ").ifEmpty { "–" }, 11)
+                    }
+                }
+                if (next) Muted("Next season: First Stand · MSI · Worlds places if the coefficient stood as it does now (each event keeps its size; the regions of the year's international winners also earn an extra world championship place).", 10)
+            }
             data?.events?.forEachIndexed { i, id -> if (id >= 0) CompLink(w, id, label = labels[i] + " · " + w.comps[id].name, color = Ui.accent, maxLines = 3) }
         } }
-        item { Card("Next review") {
-            if (!Formats.applies(title)) Muted("This game does not redistribute regional seeds by standing.")
-            else if (data == null) Muted("Waiting for results…")
-            else if (data.moves.isEmpty()) Muted("No eligible exchange yet. Both leagues need two entries and the event must stay within its seed limits.")
-            else for (m in data.moves) {
-                val diff = m.gap * 100
-                CompLink(w, data.events[m.event], label = labels[m.event], color = Ui.accent)
-                Muted(if (diff > 15) "Eligible now, no guarantee" else "Needs over %.2f more points".format(15 - diff))
-                KV("Gap", "%.2f / 15".format(diff))
-                Muted("Could gain one")
-                league(data.rows.first { it.league == m.to })
-                Muted("Could lose one")
-                league(data.rows.first { it.league == m.from })
-                Gap(8)
-            }
+        item { Card("How to read the cards") {
+            Muted("Results cover ${w.season - 1} and ${w.season}. Top-four Elo adds up to 20 and international titles and finals add up to 15 (the format review's standing). Places include regional play-in entries and earned bonuses; global invitations and shared qualifier slots are unallocated.")
         } }
     }) {
         if (data == null) item { EmptyNote("Loading standings when simulation is idle…") }
         else for ((rank, row) in data.rows.withIndex()) item {
-            Card("Rank ${rank + 1} · %.2f points".format(100 * row.score)) {
+            Card("Rank ${rank + 1} · coefficient %.1f".format(row.coef)) {
                 league(row)
+                KV("Coefficient", "%.1f (${w.season - 2}: %s, ${w.season - 1}: %s) · ${w.season} so far %.1f".format(row.coef, row.prev?.let { "%.1f".format(it) } ?: "–", row.last?.let { "%.1f".format(it) } ?: "–", row.live))
                 KV("Transfers",dev.uem.em.comp.RegionalCalendar.dates(title,w.leagues[row.league].region))
                 KV("International results", row.results?.let { "%.1f%% · %d entries".format(it.first * 100, it.second) } ?: "No entries")
                 KV("Strength", "%.1f / 100".format(row.strength * 100))

@@ -7,7 +7,12 @@ import dev.uem.em.model.World
 object RegionReport {
     data class Row(val league: Int, val link: Int, val results: Pair<Double,Int>?, val strength: Double,
         val prestige: Double, val score: Double, val places: List<Int>, val bonuses: List<Int>,
-        val finishes: List<Pair<Int, Int>>)
+        val finishes: List<Pair<Int, Int>>,
+        /** League coefficient (Coefficients): points two seasons ago, last season, this season so far; the two-year
+         *  coefficient this season's places came from, and next season's as it stands. */
+        val prev: Double? = null, val last: Double? = null, val live: Double = 0.0, val coef: Double = 0.0, val nextCoef: Double = 0.0,
+        /** Places next season if the coefficient stood as it does now (evolving games). */
+        val next: List<Int> = emptyList())
     data class Move(val event: Int, val from: Int, val to: Int, val gap: Double)
     data class Report(val rows: List<Row>, val events: List<Int>, val moves: List<Move>)
 
@@ -20,9 +25,26 @@ object RegionReport {
             "top", "qual" -> source?.defKey?.substringAfterLast(":L", "")?.toIntOrNull() ?: source?.leagueId
             "invite" -> p.getOrNull(2)?.removePrefix("L")?.toIntOrNull()
             "circuit" -> p[1].toIntOrNull()
+            "points" -> p[1].removePrefix("L").toIntOrNull()
             else -> null
         }
         if (league == id) p[if (p[0] == "invite") 3 else 2].toIntOrNull() ?: 0 else 0
+    }
+
+    /** Each top league's places at the season's internationals (First Stand, MSI, world championship) and its coefficient then. */
+    data class Places(val league: Int, val coef: Double, val places: List<Int>)
+
+    fun places(w: World, title: String, season: Int): List<Places> {
+        val leagues = Formats.tier1(w, title)
+        if (leagues.isEmpty()) return emptyList()
+        val evolving = Formats.applies(title) && leagues.size >= 2
+        val events = Formats.KEYS.map { key -> w.comps.firstOrNull { it.season == season && it.defKey == "$title:$key" } }
+        val current = if (evolving && season == w.season) Formats.KEYS.map { Formats.seeds(w, title, it, leagues) } else null
+        return leagues.mapIndexed { i, l ->
+            Places(l.id, Coefficients.coefficient(w, title, l.id, season), Formats.KEYS.mapIndexed { k, key ->
+                w.formats[title]?.seats?.get("$season:$key:${l.id}") ?: current?.get(k)?.get(i) ?: fixed(w, events[k], l.id)
+            })
+        }.sortedWith(compareByDescending<Places> { it.coef }.thenByDescending { it.places.sum() })
     }
 
     fun read(w: World, title: String): Report {
@@ -53,6 +75,13 @@ object RegionReport {
             }
             s
         }
+        // Next season's places on the coefficient as it stands now (this season so far and last season).
+        val nextScores = if (evolving) Coefficients.nextScores(w, title, leagues) else null
+        val next = Formats.KEYS.mapIndexed { k, key ->
+            if (nextScores == null) return@mapIndexed IntArray(0)
+            val total = seeds[k].sum()
+            Coefficients.allocate(nextScores, total, if (key == "fs" && total < leagues.size) 0 else 1, IntArray(leagues.size) { minOf(Formats.cap(key, leagues[it]), leagues[it].teamIds.size) })
+        }
         val rows = leagues.mapIndexed { i, l ->
             val link = comps.filter { it.leagueId == l.id && it.split > 0 }.maxWithOrNull(
                 compareBy({ it.season }, { it.status > 0 }, { it.startDay }))?.id ?: -1
@@ -61,10 +90,15 @@ object RegionReport {
                     .takeIf { it >= 0 }?.let { c.id to it + 1 } }
             val (strength, prestige) = parts.getValue(l.id)
             val extras = events.take(2).filterNotNull().filter { worlds != null && l.id in Season.bonusLeagues(w, worlds, it.id) }
+            val live = Coefficients.points(w, title, l.id, w.season) ?: 0.0
+            val last = Coefficients.points(w, title, l.id, w.season - 1)
             Row(l.id, link, perf[l.id], strength, prestige, scores.getValue(l.id),
                 seeds.mapIndexed { k, s -> s[i] + if (k == 2) bonus.count { it == l.id } else 0 },
-                extras.map { it.id }, finishes)
-        }.sortedByDescending { it.score }
+                extras.map { it.id }, finishes,
+                Coefficients.points(w, title, l.id, w.season - 2), last, live,
+                Coefficients.coefficient(w, title, l.id, w.season), (last ?: 0.0) + live,
+                next.map { it.getOrElse(i) { 0 } }.takeIf { nextScores != null } ?: emptyList())
+        }.sortedWith(compareByDescending<Row> { it.coef }.thenByDescending { it.score })
         return Report(rows, events.map { it?.id ?: -1 }, moves)
     }
 }

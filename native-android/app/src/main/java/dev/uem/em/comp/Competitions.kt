@@ -248,6 +248,9 @@ object Season {
             // Every world championship opens with a play-in / wildcard by default (once per save; then only reviews change it).
             Formats.defaultWorldPlayIn(w, titleId, season)
             val tier1 = w.leagues.filter { it.titleId == titleId && it.tier == 1 && it.until == 0 }.sortedByDescending { leagueStrength(it) }
+            // International places follow the leagues' two-year coefficient (every game; see Coefficients).
+            if (Formats.applies(titleId)) Coefficients.reseat(w, titleId, season, tier1)
+            else { Coefficients.record(w, titleId, season - 2); Coefficients.record(w, titleId, season - 1) }
             val tier2 = w.leagues.filter { it.titleId == titleId && it.tier == 2 && it.until == 0 }
             if (titleId == "valorant" && Rulesets.vctOpen(season) && tier1.isNotEmpty()) {
                 planVctOpen(w, t, season, tier1, ::D)
@@ -323,7 +326,13 @@ object Season {
                 nationsCup(w, t, season, ti)
                 return@forEachIndexed
             }
-            fun topOf(split: Int, two: (Int) -> Boolean) = tier1.mapIndexed { i, l -> "top:${splitComps[l.id]!![split - 1].id}:${if (two(i)) 2 else 1}" }
+            // The calendar's places, then shared out again on the coefficient (same total; a league may have none at First Stand).
+            fun topOf(split: Int, two: (Int) -> Boolean): List<String> {
+                val def = IntArray(tier1.size) { if (two(it)) 2 else 1 }
+                val key = if (split == 1) "fs" else "msi"
+                val s = Coefficients.seats(w, titleId, key, tier1, season, def.sum(), 1) { if (key == "fs") 2 else 3 } ?: def
+                return tier1.mapIndexedNotNull { i, l -> if (s[i] > 0) "top:${splitComps[l.id]!![split - 1].id}:${s[i]}" else null }
+            }
             fun count(rules: List<String>) = rules.sumOf { it.split(':')[2].toInt() }
             val lol = titleId == "lol"
             val fsE = (if (lol) topOf(1) { i -> tier1[i].short in setOf("LCK", "LPL") } else topOf(1) { i -> tier1.size <= 3 || i < 2 }).take(8)
@@ -336,7 +345,9 @@ object Season {
             val cs = titleId == "cs2"
             val csInvites = mapOf(0 to 6, 1 to 3, 2 to 3)
             // Invitations per region, at most two apart (the strongest regions a little more).
-            fun csEntrants(): List<String> { val inv = Formats.fairSplit(tier1.indices.sumOf { csInvites[it] ?: 2 }, tier1.size); return tier1.mapIndexed { i, l -> "invite:cs2:L${l.id}:${inv[i]}" } }
+            fun csEntrants(): List<String> { val total = tier1.indices.sumOf { csInvites[it] ?: 2 }
+                val inv = Coefficients.seats(w, titleId, "msi", tier1, season, total, 1) { total } ?: Formats.fairSplit(total, tier1.size)
+                return tier1.mapIndexed { i, l -> "invite:cs2:L${l.id}:${inv[i]}" } }
             val msiE = when {
                 cs -> csEntrants()
                 lol -> topOf(2) { i -> tier1[i].short != "CBLOL" }
@@ -352,7 +363,8 @@ object Season {
             ewcFor(w, t, season, msi, D(7, 14))
             val target = maxOf(4, minOf(16, tier1.size * 4 / 4 * 4))
             // LoL: two of the 16 places are extra seeds for the regions of the First Stand winner and of the MSI winner.
-            val slots = allocate(tier1.map { leagueStrength(it) }, if (lol && target >= 8) target - 2 else target, 4)
+            val wTotal = if (lol && target >= 8) target - 2 else target
+            val slots = Coefficients.seats(w, titleId, "worlds", tier1, season, wTotal, 1) { 4 } ?: allocate(tier1.map { leagueStrength(it) }, wTotal, 4)
             val dota = titleId == "dota2"
             // The world championship's shape (main-event size, play-in / wild card on by default) — reviewed by the organiser, see Formats.simpleWorld.
             val ws = if ((cs || dota) && tier1.isNotEmpty()) Formats.simpleWorld(w, titleId, season, 4, if (cs) 1 else 2) else null
@@ -361,7 +373,8 @@ object Season {
             // CS2: invitations per region for the main event's size, at most two apart; each open qualifier sends one team
             // (the first one two when there is no play-in).
             val csOqMain = if (worldPi) tier1.size else tier1.size + 1
-            val csInv = if (cs) Formats.fairSplit(maxOf(tier1.size, ws!!.main - csOqMain - piAdv), tier1.size) else IntArray(0)
+            val csTotal = if (cs) maxOf(tier1.size, ws!!.main - csOqMain - piAdv) else 0
+            val csInv = if (cs) Coefficients.seats(w, titleId, "worlds", tier1, season, csTotal, 1) { csTotal } ?: Formats.fairSplit(csTotal, tier1.size) else IntArray(0)
             val dotaInv = if (dota) maxOf(2, ws!!.main - 2 * tier1.size - piAdv) else 0
             val wE = when {
                 cs -> tier1.mapIndexed { i, l -> "invite:cs2:L${l.id}:${csInv[i]}" }
@@ -392,7 +405,9 @@ object Season {
             }
             if (dota) {
                 val rqs = tier1.map { regionalQualifier(w, t, season, worlds, it) }
-                worlds.entrants = worlds.entrants + rqs.map { "qual:${it.id}:2" }
+                // Two places a region, shared out again on the coefficient (one to three each).
+                val per = Coefficients.seats(w, titleId, "worlds", tier1, season, 2 * tier1.size, 1) { 3 } ?: IntArray(tier1.size) { 2 }
+                worlds.entrants = worlds.entrants + rqs.mapIndexedNotNull { i, q -> if (per[i] > 0) "qual:${q.id}:${per[i]}" else null }
                 // Wild card: every regional qualifier's third (and the strongest region's fourth until there are four teams); the top two go to TI.
                 if (worldPi) {
                     val per = spreadOver(ws!!.teams, rqs.size)
@@ -766,10 +781,12 @@ object Season {
             c.realName = true
             return c
         }
+        // Three places a territory at each Masters, shared out again on the league coefficient (two to four each).
+        val mSeats = listOf("fs", "msi").map { k -> Coefficients.seats(w, t.id, k, territories, season, territories.size * 3, 2) { 4 } ?: IntArray(territories.size) { 3 } }
         val m1 = global(0, if (named) "VALORANT Masters Seoul" else "VALORANT Masters (spring)", "Masters I", D(3, 1), 250_000.0, 60, FS_POINTS,
-            territories.map { "top:${events[it.id]!![0].id}:3" }, territories.size * 3, "${t.id}:fs")
+            territories.mapIndexed { i, l -> "top:${events[l.id]!![0].id}:${mSeats[0][i]}" }, mSeats[0].sum(), "${t.id}:fs")
         val m2 = global(1, if (named) "VALORANT Masters Valencia" else "VALORANT Masters (summer)", "Masters II", D(6, 7), 400_000.0, 70, MSI_POINTS,
-            territories.map { "top:${events[it.id]!![1].id}:3" }, territories.size * 3, "${t.id}:msi")
+            territories.mapIndexed { i, l -> "top:${events[l.id]!![1].id}:${mSeats[1][i]}" }, mSeats[1].sum(), "${t.id}:msi")
         ewcFor(w, t, season, m2, D(7, 14))
         // Champions' play-in (on by default): every territory's Cup 2 third (and the strongest's fourth and fifth until there are
         // four teams) for two places, taken from the two weakest territories' points places.
@@ -778,7 +795,9 @@ object Season {
         val ws = if (territories.size >= 2) Formats.simpleWorld(w, t.id, season, 4, 2) else null
         val pi = ws?.playIn == true
         val T = territories.size
-        val pts = if (ws != null) Formats.fairSplit(maxOf(0, ws.main - 2 * T - (if (pi) ws.adv else 0)), T) else IntArray(T) { 2 }
+        val ptsTotal = if (ws != null) maxOf(0, ws.main - 2 * T - (if (pi) ws.adv else 0)) else 2 * T
+        // Points places per territory from the league coefficient (none to three each; the calendar's even split before results).
+        val pts = Coefficients.seats(w, t.id, "worlds", territories, season, ptsTotal, 0) { 3 } ?: if (ws != null) Formats.fairSplit(ptsTotal, T) else IntArray(T) { 2 }
         val champ = global(2, if (named) "VALORANT Champions Austin" else "VALORANT Champions", "Champions", D(9, 24), 1_000_000.0, 100, emptyList(),
             territories.map { "top:${events[it.id]!![2].id}:2" } + territories.mapIndexedNotNull { i, l -> if (pts[i] > 0) "points:L${l.id}:${pts[i]}" else null },
             2 * T + pts.sum() + (if (pi) ws!!.adv else 0), "${t.id}:worlds", CompTier.WORLDS)

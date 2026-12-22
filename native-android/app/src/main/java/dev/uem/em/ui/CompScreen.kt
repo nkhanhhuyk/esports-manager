@@ -87,6 +87,8 @@ fun CompsScreen(vm: GameVm, w: World) {
                     .thenByDescending { g -> w.leagues.getOrNull(g.first().leagueId)?.let { dev.uem.em.comp.Season.leagueStrength(it) } ?: 0.0 })
             val others = all.filter { !(it.leagueId >= 0 && it.split > 0) }.sortedWith(compareBy<Competition> { it.startDay }.thenBy { it.tier.ordinal })
             LazyColumn(Modifier.fillMaxSize()) {
+                // Each top league's international places this season (from the two-year league coefficient).
+                if (title != null) item(key = "places") { PlacesCard(vm, w, title!!, season) }
                 if (leagues.isNotEmpty()) item(key = "lh") { Muted("  Leagues", 12) }
                 items(leagues, key = { "L" + it.first().id }) { g -> LeagueRow(vm, w, g) }
                 if (others.isNotEmpty()) item(key = "oh") { Muted("  Events", 12) }
@@ -113,6 +115,35 @@ fun CompsScreen(vm: GameVm, w: World) {
                 }
             }
         }
+    }
+}
+
+/**
+ * A game's top leagues with their places at the season's internationals and their coefficient (the owner, 22 Dec 2026:
+ * "show how many seeds each region/league/country get for each international competition"). Tap: Region standings.
+ */
+@Composable
+private fun PlacesCard(vm: GameVm, w: World, title: String, season: Int) {
+    val rows = remember(title, season, vm.version) { dev.uem.em.comp.RegionReport.places(w, title, season) }
+    if (rows.isEmpty()) return
+    // Each league's name opens its season page.
+    val links = remember(title, season, vm.version) { rows.associate { p -> p.league to (w.comps.firstOrNull { it.leagueId == p.league && it.season == season && it.split > 0 }?.id ?: -1) } }
+    val labels = dev.uem.em.comp.Formats.KEYS.map { dev.uem.em.comp.Formats.eventName(title, it) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card, RoundedCornerShape(10.dp)).padding(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("International places $season", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text("Coefficients ›", color = Ui.accent, fontSize = 11.sp, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Regions) }.padding(4.dp))
+        }
+        Table(listOf(Col("League", 84.dp, false), Col("Coef.", 48.dp)) + labels.map { Col(it, 66.dp) }, rows.size) { r, col ->
+            val p = rows[r]
+            when (col) {
+                0 -> links[p.league]?.takeIf { it >= 0 }?.let { CompLink(w, it, label = w.leagues[p.league].short, color = Ui.accent, weight = FontWeight.SemiBold) }
+                    ?: Text(w.leagues[p.league].short, color = Ui.text, fontSize = 13.sp)
+                1 -> Num("%.1f".format(p.coef), color = Ui.muted)
+                else -> Num(p.places.getOrElse(col - 2) { 0 }.let { if (it > 0) "$it" else "–" }, bold = true)
+            }
+        }
+        Muted("Shared out before each season on the leagues' two-year coefficient; winning an international also earns its region an extra world championship place.", 10)
     }
 }
 

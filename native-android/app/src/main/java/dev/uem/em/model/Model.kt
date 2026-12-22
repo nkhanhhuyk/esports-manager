@@ -654,6 +654,10 @@ class TitleFormat(
     var rfTeams: Int = 0,
     var rfPick: String = "",
     var rfFormat: String = "",
+    /** League coefficients (comp.Coefficients): a finished season's points per top league ("season:league" → points per team sent). */
+    val coef: MutableMap<String, Double> = HashMap(),
+    /** International places as the coefficient shared them out ("season:event:league" → places; from 22 Dec 2026). */
+    val seats: MutableMap<String, Int> = HashMap(),
 )
 
 /** A competition change announced in advance: applied when [effective]'s calendar is drawn up. */

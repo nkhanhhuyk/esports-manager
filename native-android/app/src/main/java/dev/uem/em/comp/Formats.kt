@@ -67,8 +67,11 @@ object Formats {
     /** Most seeds a league can hold at an event (world championship: half its clubs, one more for a play-in seed). */
     fun cap(key: String, l: League): Int = when (key) { "fs" -> 2; "msi" -> minOf(3, maxOf(1, l.teamIds.size / 3)); else -> minOf(6, maxOf(1, l.teamIds.size / 2 + 1)) }
 
-    /** Fair seeds: the leagues at an event are at most two seeds apart (stronger leagues may have more, never far more). */
-    fun isFair(s: IntArray): Boolean { val v = s.filter { it > 0 }; return v.isEmpty() || v.max() - v.min() <= 2 }
+    /**
+     * Fair seeds: the leagues at an event are at most three seeds apart (stronger leagues may have more, never far more;
+     * three since 22 Dec 2026, when the owner asked for allocations such as four, two and one from the coefficient).
+     */
+    fun isFair(s: IntArray): Boolean { val v = s.filter { it > 0 }; return v.isEmpty() || v.max() - v.min() <= 3 }
 
     /** Moves seeds from the league with the most (the weakest of them) to the one with the fewest (the strongest of them) until fair. */
     fun fair(s0: IntArray, tier1: List<League>, key: String): IntArray {
@@ -660,7 +663,7 @@ object Formats {
         tf.lastReview = w.season
         val x = review(w, t, tf, tier1, rng)
         val kinds = arrayListOf<Pair<String, Double>>(
-            "seeds:worlds" to 3.0, "seeds:msi" to 2.0, "size:worlds" to 1.1, "size:msi" to 0.9, "size:fs" to 0.5,
+"size:worlds" to 1.1, "size:msi" to 0.9, "size:fs" to 0.5,
             "playin:worlds" to 1.6, "playin:msi" to 1.0, "stage:worlds" to 1.2, "stage:msi" to 0.9, "stage:fs" to 0.6,
             "pisize:worlds" to 0.9, "pisize:msi" to 0.4, "pidirect:worlds" to 0.8, "pidirect:msi" to 0.4,
             "bo:worlds" to 0.8, "bo:msi" to 0.6, "qual" to 0.8, "winner" to 0.4, "runner" to 0.4, "lcq" to 0.5, "dcgi" to 0.35, "prorel" to 1.0,
