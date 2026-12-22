@@ -78,6 +78,11 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
   per event; coaches named with each squad.
 * **Academies** (`mgmt/Academies.kt`): sign young players from the solo queue ladders, develop them faster,
   promote the ones better than the senior starters, list the ones good enough elsewhere.
+  After the frozen first season, AI clubs check again on the first of the month following development.
+  Extra internal reviews require an eligible prospect at least 3 ability points ahead of the starter.
+  A club's normal weekly review in its window still uses 2.5. Fictional top leagues rotate their
+  academies' intake order each season from a seeded draw. With unchanged membership each gets a turn
+  at the first slot in its league. They still compete for the same pool and must meet eligibility rules.
 * **Development** (`mgmt/Development.kt`, `Growth.kt`, `Mentoring.kt`): training, mentoring, development plans,
   monthly and weekly growth, peaks, yearly swings.
 * **Economy** (`mgmt/Economy.kt`, `Business.kt`, `Commerce.kt`, `Supporters.kt`, `SalaryCap.kt`): sponsors,

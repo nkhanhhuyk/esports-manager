@@ -6,7 +6,8 @@
 
 - **Recorded**. [Fictional 6v6 world and live matches](LONG_TERM_VISION.md). Implementation parked until requested.
 - **Checked**. Wild Rift full simulation met the farm targets across 1,200 games. See KNOWN_ISSUES for each sample.
-- **In progress, OpenAI Codex**. Profile retained memory and check academy promotions and league concentration. A second Arena phone log needs the next signed build.
+- **Implemented, checking both variants**. Faster roster checks and reviews after monthly growth. AcademyReviewTest passed 3/3. Six-season comparison in the [session report](SESSIONS/2026-12-22-codex.md).
+- **Open**. Repeat the dynasty comparison with more seeds and measure longer careers. A second Arena phone log needs the next signed build.
 
 ## Whole-game review · 21 Dec 2026
 

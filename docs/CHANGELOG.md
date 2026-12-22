@@ -14,6 +14,8 @@ tested on a phone by an agent.
 
 ### 22 Dec · Memory and career performance
 
+- AI clubs review newly ready prospects after monthly development. The first season stays frozen. Fictional top leagues take turns choosing prospects first.
+- Daily market checks now stop looking for gaps as soon as they find one and look up academies once per day.
 - The game shares repeated player proficiency keys and team practice and draft IDs. Ratings, results and history stay separate.
 
 ### 21 Dec · Career reliability and competition eligibility

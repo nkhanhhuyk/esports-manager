@@ -1,5 +1,7 @@
 # Handover
 
+**Academies and market**. Review after growth and rotate intake within fictional top leagues. In six seasons of Wild Rift and Dota 2, ready player-days outside windows after the freeze fell from 553 to 336. Title concentration in fictional leagues stayed at 1/5. Keep dynasties open. Daily roster checks allocate less. Three focused AcademyReviewTest checks passed.
+
 **Memory follow-up**. The same generated career measured approximately 127 → 116 MB retained in separate 448 MB JVMs. CompactTest passed 15/15 in a focused run. See the 22 Dec session for coverage. Long-term growth and phone behavior remain open.
 
 **22 Dec update for Claude Code**. Read [the owner’s long-term vision](LONG_TERM_VISION.md). Future fictional 6v6 MOBAs and shooters should both have live match simulations. Preserve all seven current games and saves. Current work on codex/next-features continues from 17c9306 on performance and balance.

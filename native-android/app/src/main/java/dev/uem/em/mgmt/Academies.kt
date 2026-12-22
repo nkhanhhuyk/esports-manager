@@ -197,11 +197,13 @@ object Academies {
      * players who stay are not listed. Players who grew during a season used to wait up to five months for the next
      * window.
      */
-    fun aiMoveUp(w: World, team: Team, margin: Double = 2.5, midSeason: Boolean = false): Boolean {
+    fun aiMoveUp(w: World, team: Team, margin: Double = 2.5, midSeason: Boolean = false): Boolean =
+        of(w, team)?.let { review(w, team, it, margin, midSeason) } ?: false
+
+    internal fun review(w: World, team: Team, academy: Team, margin: Double, midSeason: Boolean): Boolean {
+        if (!team.active || !academy.active || academy.parentId != team.id || Market.frozen(w)) return false
         if (w.isUserTeam(team.id) || isAcademy(team) || team.kind.isNotEmpty() || team.nationalOf.isNotEmpty()) return false
-        val academy = of(w, team) ?: return false
         val t = Catalogue.get(team.titleId)
-        if (midSeason && Market.frozen(w)) return false
         var fits = Imports.fitter(w, team)
         val lineup = team.lineup.ifEmpty { Lineups.auto(w, team) }
         val bar = if (midSeason) 0.0 else seniorBar(w, team)
@@ -556,11 +558,35 @@ object Academies {
         }
     }
 
+    /**
+     * Academies claim from the same prospect pool. Rotate first choice within each
+     * fictional top league so permanent team IDs do not decide access to talent.
+     * A stable seeded order gives each club a turn if membership stays the same.
+     * Preserve the slots of real leagues and keep the simulation RNG untouched.
+     */
+    private fun intakeOrder(w: World): List<Team> {
+        val order = w.teams.filterTo(ArrayList()) { it.active && isAcademy(it) }
+        if (Market.frozen(w)) return order
+        val slots = HashMap<Int, MutableList<Int>>()
+        for ((i, academy) in order.withIndex()) {
+            val club = parent(w, academy) ?: continue
+            val league = w.leagues.getOrNull(club.leagueId) ?: continue
+            if (club.active && !league.real && league.tier == 1 && !league.academy && league.until == 0)
+                slots.getOrPut(league.id) { ArrayList() }.add(i)
+        }
+        for ((leagueId, indices) in slots) {
+            if (indices.size < 2) continue
+            val draw = indices.mapTo(ArrayList()) { order[it] }
+            Rng.derive(w.seed, "academy-intake", leagueId).shuffle(draw)
+            for ((i, slot) in indices.withIndex()) order[slot] = draw[(w.season + i) % draw.size]
+        }
+        return order
+    }
+
     /** Youth intake: academies sign their region's best prospects (the user's academy keeps two). */
     fun intake(w: World, made: List<Player>) {
         val byTitle = made.filter { it.teamId < 0 }.groupBy { it.titleId }
-        for (academy in w.teams) {
-            if (!academy.active || !isAcademy(academy)) continue
+        for (academy in intakeOrder(w)) {
             val t = Catalogue.get(academy.titleId)
             if (academy.roster.size >= t.teamSize + 4) continue
             val regs = GameData.expand(academy.region).toSet()

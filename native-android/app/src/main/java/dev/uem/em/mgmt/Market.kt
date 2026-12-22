@@ -333,13 +333,23 @@ object Market {
         team.lineupSig = 0
     }
 
-    /** Daily: answers to the user's bids, AI clubs' market activity, expiring offers. */
-    /** Positions nobody on the roster plays as his main role (filled before anything else). */
-    fun missingRoles(w: World, team: Team): List<String> {
-        val t = Catalogue.get(team.titleId)
-        val mains = team.roster.map { w.players[it] }.filter { !it.retired }.map { it.mainRole }
-        return t.lineup.filter { it !in mains }
+    // The daily market only needs to know if there is a gap. Avoid creating a
+    // roster and three filtered lists for every check. As before, injured players
+    // still cover a contracted position but retired players do not.
+    private fun covered(w: World, team: Team, role: String): Boolean {
+        for (i in team.roster.indices) {
+            val p = w.players[team.roster[i]]
+            if (!p.retired && p.mainRole == role) return true
+        }
+        return false
     }
+
+    internal fun hasMissingRole(w: World, team: Team): Boolean =
+        Catalogue.get(team.titleId).lineup.any { !covered(w, team, it) }
+
+    /** Positions nobody on the roster plays as their main role, in lineup order. */
+    fun missingRoles(w: World, team: Team): List<String> =
+        Catalogue.get(team.titleId).lineup.filterNot { covered(w, team, it) }
 
     /** Best available free agent for a position: main role first, then players who list it second ([fits]: the club's import limit, say). */
     fun bestForRole(w: World, titleId: String, role: String, exclude: Set<Int> = emptySet(), fits: (Player) -> Boolean = { true }): Player? {
@@ -388,6 +398,15 @@ object Market {
         }
         if (w.offers.size > 3000) w.offers.removeAll { it.status != "pending" && it.status != "accepted" && it.day < w.day - 120 }
         val globalWindow = inWindow(w)
+        // Ratings change together after monthly development. Check for ready
+        // internal promotions that day as well as on the club's weekly turn.
+        val growthDay = Dates.dom(w.day) == 1
+        // Build once per day in team order, matching Academies.of without a
+        // separate scan of the whole world for each reviewing club.
+        val academies = if (frozen(w)) null else arrayOfNulls<Team>(w.teams.size).also { index ->
+            for (a in w.teams) if (a.active && a.parentId in index.indices && index[a.parentId] == null)
+                index[a.parentId] = a
+        }
         for (team in w.teams) {
             // Development clubs (amateur, university, Game Changers) do not sign contracts: their rosters refill from unsigned players.
             if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty()) continue
@@ -395,18 +414,18 @@ object Market {
             // ladders (Academies.scoutDaily, below): never a senior free agent.
             if (Academies.isAcademy(team)) continue
             val t = Catalogue.get(team.titleId)
-            val missing = missingRoles(w, team).isNotEmpty()
             // First season: only a team that cannot field a lineup signs (an emergency).
             if (frozen(w) && team.roster.count { !w.players[it].retired && w.players[it].injuryUntil <= w.day } >= t.teamSize) continue
+            val missing = hasMissingRole(w, team)
             val short = team.roster.count { !w.players[it].retired } < t.teamSize + 1
             val window = globalWindow && dev.uem.em.comp.RegionalCalendar.starts(team,w.day)
-            // In a window, once a week: an academy player better than the starter moves up (one of tier-1 level who is
-            // not is listed for the clubs where he would start).
-            if (window && (w.day + team.id) % 7 == 0) Academies.aiMoveUp(w, team)
-            // Review weekly outside windows too. Only internal moves, still a higher
-            // threshold than in a window. Keep the first season frozen.
-            else if (!window && !frozen(w) && (w.day + team.id) % 7 == 0)
-                Academies.aiMoveUp(w, team, margin = 3.0, midSeason = true)
+            val academy = academies?.get(team.id)
+            val weekly = (w.day + team.id) % 7 == 0
+            if (academy != null && (weekly || growthDay)) {
+                // Only the regular window review lists players for other clubs.
+                val internalOnly = !window || !weekly
+                Academies.review(w, team, academy, if (internalOnly) 3.0 else 2.5, midSeason = internalOnly)
+            }
             val browse = if (window) Ambitions.marketChance(w, team) else 0.0
             if (!short && !missing && !rng.chance(browse)) continue
             if (missing && Academies.aiPromote(w, team)) continue
