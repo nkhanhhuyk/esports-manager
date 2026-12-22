@@ -205,6 +205,24 @@ object FormatTalk {
                 listOf("This showdown will settle the best-region debate forever.", "The all-star game will be the most watched series of the year."),
                 listOf("Rival players forced to share a team: 😬", "All-star comms: pure chaos"),
                 listOf("Squads are named on form; club contracts are untouched and the games are not club results.", "A showcase for the season's breakout players."))
+            "pro" -> Lines(
+                listOf("$gain going professional: years of amateur grinding finally paid off.", "Salaries for the $gain players at last. This scene deserved it.", "A pro league means the best $gain talent no longer has to leave the country."),
+                listOf("Is there really enough money behind $gain? Pro leagues have folded for less.", "Eight clubs with amateur rosters calling themselves pro. Give it two years.", "Another league splitting the talent pool. The region needed one strong league, not more."),
+                listOf("$gain will win an international within five years, book it.", "From amateur league to the world stage: the greatest underdog story in $game history starts now."),
+                listOf("$gain players signing their first contract: ✍️😭", "The $gain amateur league after one good season: 'we're pro now'"),
+                listOf("Contracts mean training full time: expect the $gain clubs to improve quickly, and the country's best amateurs to stay at home.", "A new league needs fans and money to last: watch its audience in the first two seasons."))
+            "amateur" -> Lines(
+                listOf("Back to amateur means lower costs: the clubs that survive can rebuild on solid ground.", "Better an honest amateur league than a pro league nobody pays for."),
+                listOf("$lose losing its pro status is a disaster for the players. Where do they go now?", "No money, no viewers, no league. The organisers failed $lose."),
+                listOf("$game is finished in that country. Calling it.", "Every player good enough will be gone abroad by next season."),
+                listOf("$lose players reading the announcement: 🫠", "The $lose pro era: short, but we'll always have the memories"),
+                listOf("Without contracts the best players will look for clubs in bigger leagues; the amateur league keeps the rest playing.", "Popularity and money decide it: a few strong seasons could bring the professional league back."))
+            "coef" -> Lines(
+                listOf("Places by results over two years: fair and simple, like football.", "$gain earned it at the internationals. The coefficient just says so."),
+                listOf("Two bad events and $lose loses a place. Too harsh.", "The coefficient punishes regions for one unlucky draw."),
+                listOf("$lose will never get that place back.", "$gain is the best region now, the numbers say so."),
+                listOf("$lose fans checking the coefficient table every day: 📉", "Coefficient enjoyers vs. vibes enjoyers"),
+                listOf("The coefficient counts the last two seasons' international results per team sent: one deep run moves a league up the table.", "Leagues close on the coefficient share places evenly; only a real gap gives a league more."))
             else -> Lines(listOf("Good change."), listOf("Bad change."), listOf("This changes everything."), listOf("Patch notes enjoyers 📜"), listOf("We'll see how it plays out."))
         }
     }

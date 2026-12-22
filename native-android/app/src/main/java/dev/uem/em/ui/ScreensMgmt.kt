@@ -78,7 +78,7 @@ fun SquadScreen(vm: GameVm, w: World) {
         if (teams.size > 1) item { Tabs(teams.map { Catalogue.get(it.titleId).short + " · " + it.short }, ti) { ti = it } }
         item {
             Tiles(listOf(
-                Tile("Strength", "%.1f".format(dev.uem.em.sim.Lineups.strength(w, team)), color = Rate.color(dev.uem.em.sim.Lineups.strength(w, team))),
+                Tile("Strength", dev.uem.em.sim.Scale.text(dev.uem.em.sim.Lineups.strength(w, team), 1), color = OvrStyle.color(dev.uem.em.sim.Lineups.strength(w, team))),
                 Tile("Chemistry", "%.0f".format(team.chemistry), color = Rate.color(team.chemistry)),
                 Tile("Meta adaptation", "%.0f".format(team.metaAdapt), color = Rate.color(team.metaAdapt)),
             ))
@@ -120,7 +120,7 @@ fun SquadScreen(vm: GameVm, w: World) {
                     vm.edit()
                 }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlayerPic(p, 28.dp, round = true); HGap(8)
-                    Column(Modifier.weight(1f)) { Text(p.handle, color = Ui.text); Muted("${t.role(p.mainRole).short}${when (dev.uem.em.sim.Subs.tier(p, role.id)) { 0 -> ""; 1 -> " · second position"; else -> " · out of position" }} · fit here %.1f · CA %.1f · fatigue %.0f${if (p.injuryUntil > w.day) " · injured" else ""}".format(dev.uem.em.sim.Ratings.effectiveness(p, t, role), p.ca, p.fatigue)) }
+                    Column(Modifier.weight(1f)) { Text(p.handle, color = Ui.text); Muted("${t.role(p.mainRole).short}${when (dev.uem.em.sim.Subs.tier(p, role.id)) { 0 -> ""; 1 -> " · second position"; else -> " · out of position" }} · fit here %.1f · CA %.1f · fatigue %.0f${if (p.injuryUntil > w.day) " · injured" else ""}".format(dev.uem.em.sim.Scale.show(dev.uem.em.sim.Ratings.effectiveness(p, t, role)), dev.uem.em.sim.Scale.show(p.ca), p.fatigue)) }
                     if (p.id == team.lineup.getOrNull(pickSlot)) Text("✓", color = Ui.win)
                 }
             }
@@ -145,8 +145,8 @@ private fun SquadLineup(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.T
                 if (pid >= 0) {
                     val p = w.players[pid]
                     Column(Modifier.weight(1f)) { PlayerChip(p, vm, 24.dp); if (p.mainRole != role.id) Muted("plays ${t.role(p.mainRole).short} usually", 9) }
-                    Column(Modifier.width(40.dp), horizontalAlignment = Alignment.End) { Rating(dev.uem.em.sim.Ratings.effectiveness(p, t, role), 1, 12) }
-                    Column(Modifier.width(40.dp), horizontalAlignment = Alignment.End) { Rating(p.ca, size = 12, bold = false) }
+                    Column(Modifier.width(40.dp), horizontalAlignment = Alignment.End) { Ovr(dev.uem.em.sim.Ratings.effectiveness(p, t, role), 1, 12) }
+                    Column(Modifier.width(40.dp), horizontalAlignment = Alignment.End) { Ovr(p.ca, size = 12, bold = false) }
                     Text("%+.1f".format(p.form), color = if (p.form >= 0) Ui.win else Ui.loss, fontSize = 12.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                     Text("%.0f".format(p.fatigue) + if (p.injuryUntil > w.day) "✚" else "", color = if (p.fatigue > 60 || p.injuryUntil > w.day) Ui.loss else Ui.text, fontSize = 12.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 } else Text("— empty —", color = Ui.loss, modifier = Modifier.weight(1f))
@@ -160,7 +160,7 @@ private fun SquadLineup(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.T
         for (p in bench) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(t.role(p.mainRole).short, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
             Column(Modifier.weight(1f)) { PlayerChip(p, vm, 22.dp); Muted("age ${Dates.ageAt(p.birth, w.day)} · potential ${dev.uem.em.mgmt.Extras.potentialText(w, p)}${if (p.injuryUntil > w.day) " · injured" else ""}", 10) }
-            Rating(p.ca)
+            Ovr(p.ca)
         }
     }
 }
@@ -248,13 +248,13 @@ private fun SquadTraining(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles
             SCol("Player", 120.dp, false) { p -> PlayerChip(p, vm, 18.dp) },
             SCol("Role", 40.dp, false) { p -> Muted(t.role(p.mainRole).short, 11) },
             SCol("Age", 36.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
-            SCol("CA", 40.dp, key = { it.ca }) { p -> Rating(p.ca) },
+            SCol("CA", 40.dp, key = { it.ca }) { p -> Ovr(p.ca) },
             SCol("PA", 54.dp, key = { it.pa }) { p -> Num(dev.uem.em.mgmt.Extras.potentialText(w, p), Ui.muted) },
-            SCol("Last season", 70.dp, key = { p -> p.caHistory.lastOrNull()?.let { p.ca - it } }) { p -> p.caHistory.lastOrNull()?.let { val d = p.ca - it; Num("%+.1f".format(d), if (d >= 0) Ui.win else Ui.loss) } ?: Muted("—") },
+            SCol("Last season", 70.dp, key = { p -> p.caHistory.lastOrNull()?.let { p.ca - it } }) { p -> p.caHistory.lastOrNull()?.let { val d = dev.uem.em.sim.Scale.delta(it.toDouble(), p.ca); Num("%+.1f".format(d), if (d >= 0) Ui.win else Ui.loss) } ?: Muted("—") },
             SCol("Fatigue", 52.dp, key = { it.fatigue }) { p -> Num("%.0f".format(p.fatigue), if (p.fatigue > 60) Ui.loss else Ui.text) },
             SCol("Morale", 50.dp, key = { it.morale }) { p -> Rating(p.morale, bold = false) },
-            SCol(listOf("Touch", "M&K", "Pad")[ip], 46.dp, key = { it.input[ip] }) { p -> Rating(p.input[ip], bold = false) },
-            SCol("Learning", 58.dp, key = { it.attrs[dev.uem.em.model.Attrs.LEARNING] }) { p -> Rating(p.attrs[dev.uem.em.model.Attrs.LEARNING], bold = false) },
+            SCol(listOf("Touch", "M&K", "Pad")[ip], 46.dp, key = { it.input[ip] }) { p -> Ovr(p.input[ip], bold = false) },
+            SCol("Learning", 58.dp, key = { it.attrs[dev.uem.em.model.Attrs.LEARNING] }) { p -> Ovr(p.attrs[dev.uem.em.model.Attrs.LEARNING], bold = false) },
         ), initialSort = 3, onRow = { vm.go(Screen.Player(it.id)) })
         Muted("Players develop monthly by the team focus, intensity, coaching, facilities, age, work ethic and learning speed.", 10)
     }
@@ -368,7 +368,7 @@ fun MarketScreen(vm: GameVm, w: World) {
                     SCol("Role", 40.dp, false) { p -> Muted(Catalogue.get(p.titleId).role(p.mainRole).short, 11) },
                     SCol("Age", 34.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
                     SCol("Club", 56.dp, false) { p -> Muted(p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "free", 11) },
-                    SCol("CA", 38.dp, key = { it.ca }) { p -> Rating(p.ca) },
+                    SCol("CA", 38.dp, key = { it.ca }) { p -> Ovr(p.ca) },
                     SCol("PA", 54.dp, key = { it.pa }) { p -> Num(dev.uem.em.mgmt.Extras.potentialText(w, p), Ui.muted) },
                     SCol("Value", 64.dp, key = { Economy.marketValue(w, it) }) { p -> Num(formatMoney(Economy.marketValue(w, p))) },
                     SCol("Salary", 64.dp, key = { it.salary }) { p -> Num(if (p.teamId >= 0) formatMoney(p.salary) else "—", Ui.muted) },
@@ -560,7 +560,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
                     Muted("Offer one of your players (value) plus cash:")
                     for (m in mine) Row(Modifier.fillMaxWidth().clickable { pick = m.id }.padding(vertical = 4.dp)) {
                         Text((if (pick == m.id) "● " else "○ ") + m.handle, color = Ui.text)
-                        Muted("  ${Catalogue.get(m.titleId).role(m.mainRole).short} · %.0f · ${formatMoney(Economy.marketValue(w, m))}".format(m.ca))
+                        Muted("  ${Catalogue.get(m.titleId).role(m.mainRole).short} · ${dev.uem.em.sim.Scale.text(m.ca)} · ${formatMoney(Economy.marketValue(w, m))}")
                     }
                     Text("Cash: ${formatMoney(cash)}", color = Ui.text)
                     Slider(value = cash.toFloat(), onValueChange = { cash = (it / 10000).roundToInt() * 10000.0 }, valueRange = 0f..(Economy.marketValue(w, p) * 1.5).toFloat().coerceAtLeast(10000f))
@@ -680,7 +680,7 @@ fun InboxScreen(vm: GameVm, w: World) {
                         Gap(6)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             PlayerChip(p, vm, 22.dp)
-                            Muted("  fee ${formatMoney(o.fee)} · value ${formatMoney(Economy.marketValue(w, p))} · CA %.0f · ${o.status}".format(p.ca), 11)
+                            Muted("  fee ${formatMoney(o.fee)} · value ${formatMoney(Economy.marketValue(w, p))} · CA ${dev.uem.em.sim.Scale.text(p.ca)} · ${o.status}", 11)
                         }
                         if (o.status == "pending" && w.isUserTeam(o.toTeam) && !w.isUserTeam(o.fromTeam) && Roles.handles(w, "sales")) Row {
                             Ghost("Accept", Ui.win) { vm.toast = Market.answerBid(w, o, true).text; vm.edit() }
@@ -1034,7 +1034,7 @@ private fun AcademyCard(vm: GameVm, w: World, team: Team) {
     } else if (academy != null) {
         Card("Academy · ${academy.name}") {
             val best = Academies.prospects(w, academy, null).take(3)
-            PlayerNames(w, best.map { it.id }, "${league(academy)} · ${academy.roster.size} players · best prospects: ", size = 12.sp) { pid -> w.players[pid].let { " (${Catalogue.get(it.titleId).role(it.mainRole).short}, %.0f, age ${Dates.ageAt(it.birth, w.day)})".format(it.ca) } }
+            PlayerNames(w, best.map { it.id }, "${league(academy)} · ${academy.roster.size} players · best prospects: ", size = 12.sp) { pid -> w.players[pid].let { " (${Catalogue.get(it.titleId).role(it.mainRole).short}, %.0f, age ${Dates.ageAt(it.birth, w.day)})".format(dev.uem.em.sim.Scale.show(it.ca)) } }
             Row { TextButton(onClick = { vm.go(Screen.Team(academy.id)) }) { Text("Open academy", color = Ui.accent, fontSize = 13.sp) } }
         }
     } else {

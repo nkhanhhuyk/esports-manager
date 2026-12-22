@@ -63,6 +63,19 @@ object Rate {
     fun band(v: Double) = listOf("Extremely poor", "Below average", "Average", "Good", "Excellent", "Elite", "World-class")[tier(v)]
 }
 
+/** Player ratings as shown (sim.Scale, a Basketball GM-like spread): colours and names of the bands. */
+object OvrStyle {
+    private val COLORS = listOf(Color(0xFFC77DFF), Color(0xFF3FA7FF), Color(0xFF2FC4A0), Color(0xFF7FC65A), Color(0xFFD4B13A), Color(0xFFE8743B), Color(0xFFBB3333))
+    /** Colour of an internal ability, potential or attribute value, by its shown band. */
+    fun color(raw: Double) = COLORS[dev.uem.em.sim.Scale.tier(dev.uem.em.sim.Scale.show(raw)).coerceIn(0, COLORS.size - 1)]
+    fun band(raw: Double) = dev.uem.em.sim.Scale.band(dev.uem.em.sim.Scale.show(raw))
+}
+
+/** A player's ability, potential or attribute (internal value), shown on the Basketball GM-like scale. */
+@Composable
+fun Ovr(raw: Double, digits: Int = 0, size: Int = 13, bold: Boolean = true) =
+    Text(dev.uem.em.sim.Scale.text(raw, digits), color = OvrStyle.color(raw), fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+
 @Composable
 fun Rating(v: Double, digits: Int = 0, size: Int = 13, bold: Boolean = true) =
     Text("%.${digits}f".format(v), color = Rate.color(v), fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, maxLines = 1)

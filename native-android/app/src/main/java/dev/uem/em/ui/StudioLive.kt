@@ -118,7 +118,7 @@ internal fun LiveProfile(w: World, live: LiveMatch, page: Screen, close: () -> U
                         if (p.teamId >= 0) TeamLink(w, p.teamId, color = Ui.accent, maxLines = 2)
                         Text(p.roles.joinToString(" / ") { title.role(it).name }, color = Ui.text)
                         KV("Age", Dates.ageAt(p.birth, w.day).toString())
-                        KV("Current ability", "%.1f".format(p.ca))
+                        KV("Current ability", dev.uem.em.sim.Scale.text(p.ca, 1))
                     }
                     is Screen.Team -> {
                         val team = w.teams[page.id]
@@ -161,7 +161,7 @@ internal fun StudioLineup(w: World, team: dev.uem.em.model.Team, lineup: List<In
             PlayerPic(player, 30.dp)
             HGap(8)
             PlayerLink(w, player.id, size = 14.sp, weight = FontWeight.Bold, maxLines = 2, modifier = Modifier.weight(1f))
-            Rating(player.ca, 1, 12)
+            Ovr(player.ca, 1, 12)
         }
     }
 }
@@ -181,8 +181,8 @@ internal fun FixtureScore(w: World, f: dev.uem.em.model.Fixture) {
                     HGap(10)
                     Column(Modifier.weight(1f)) {
                         TeamLink(w, id, color = tint, weight = FontWeight.Black, size = 16.sp, maxLines = 3)
-                        val strength = dev.uem.em.sim.Lineups.strength(w, team)
-                        TeamLink(w, id, label = "Strength %.1f · Elo ${team.elo.toInt()}".format(strength),
+                        val strength = dev.uem.em.sim.Scale.text(dev.uem.em.sim.Lineups.strength(w, team), 1)
+                        TeamLink(w, id, label = "Strength $strength · Elo ${team.elo.toInt()}",
                             color = Color.White, size = 11.sp, maxLines = 2)
                     }
                 }

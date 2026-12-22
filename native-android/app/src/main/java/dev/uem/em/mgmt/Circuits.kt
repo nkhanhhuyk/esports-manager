@@ -161,7 +161,7 @@ object Circuits {
         for (role in t.lineup) {
             val p = free["${t.id}|${c.code}|$role"]?.removeFirstOrNull() ?: run {
                 // A newcomer of the country: the bigger the game's scene there, the higher the level on average; some are real talents.
-                val q = PlayerGen.generate(ctx, t.id, role, c.code, rng.int(16, 22), clamp(rng.normal(37.0 + pop * 0.12, 5.0), 30.0, 58.0), rng.float(3.0, 14.0))
+                val q = PlayerGen.generate(ctx, t.id, role, c.code, rng.int(16, 22), clamp(rng.normal(37.0 + pop * 0.12, 5.0), 30.0, 58.0), talent(rng))
                 q.amateur = true; q.salary = 0.0; q.contractEnd = 0; q.realSrc = "generated $COUNTRY player"
                 q
             }
@@ -244,11 +244,14 @@ object Circuits {
         team.lineup = Lineups.auto(w, team)
     }
 
+    /** Extra potential of a newcomer to amateur play: most have little; one in 25 is a real talent. */
+    private fun talent(rng: Rng) = if (rng.chance(0.04)) rng.float(12.0, 24.0) else rng.float(0.0, 6.0)
+
     private fun newcomer(w: World, ctx: GenCtx, team: Team, role: String, rng: Rng): Player {
         val t = Catalogue.get(team.titleId)
         val nat = if (team.kind == COUNTRY) w.orgs[team.orgId].country else GameData.pickNationality(rng, GameData.expand(team.region), t.isMoba, Catalogue.POPULARITY[t.id]!!)
         val age = when (team.kind) { COLLEGIATE -> rng.int(18, 22); else -> rng.int(16, 23) }
-        val p = PlayerGen.generate(ctx, t.id, role, nat, age, clamp(rng.normal(if (team.kind == AMATEUR) 50.0 else 47.0, 5.0), 35.0, 62.0), rng.float(3.0, 10.0))
+        val p = PlayerGen.generate(ctx, t.id, role, nat, age, clamp(rng.normal(if (team.kind == AMATEUR) 50.0 else 47.0, 5.0), 35.0, 62.0), talent(rng))
         p.amateur = true
         p.salary = 0.0; p.contractEnd = 0
         when (team.kind) {
@@ -426,7 +429,9 @@ object Circuits {
             val upper = w.leagues.firstOrNull { it.id.toString() == c.defKey.split(':').getOrNull(1)?.removePrefix("L") } ?: continue
             // Several lower leagues under one top league (LCP: LJL, PCS, VCS): the champion goes up into its own region's.
             val lowers = w.leagues.filter { it.upperId == upper.id && it.tier == 2 && upper.lowerId != it.id && !it.academy && it.until == 0 }
-            val lower = lowers.firstOrNull { inRegion(champ, it) } ?: lowers.firstOrNull() ?: continue
+            val home = w.orgs[champ.orgId]
+            val lower = lowers.firstOrNull { it.country.isNotEmpty() && it.country == home.country } ?: dev.uem.em.comp.Season.lowerFor(lowers.filter { home.region in GameData.expand(it.region) }, home.country, home.region)
+                ?: lowers.firstOrNull { inRegion(champ, it) } ?: lowers.firstOrNull() ?: continue
             val last = w.comps.lastOrNull { it.season == w.season && it.leagueId == lower.id && it.done }?.placements?.lastOrNull { w.teams[it].parentId < 0 && w.teams[it].kind.isEmpty() && !w.isUserTeam(it) && w.teams[it].leagueId == lower.id } ?: continue
             val down = w.teams[last]
             promote(w, champ, lower, "Fictional club promoted from the amateur circuit (${c.name})")

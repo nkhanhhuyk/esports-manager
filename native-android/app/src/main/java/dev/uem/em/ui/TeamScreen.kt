@@ -94,7 +94,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
         if(arena) item { StartingFive(w,team) }
         item {
             Tiles(listOf(
-                Tile("Strength", "%.1f".format(Lineups.strength(w, team)), color = Rate.color(Lineups.strength(w, team))),
+                Tile("Strength", dev.uem.em.sim.Scale.text(Lineups.strength(w, team), 1), color = OvrStyle.color(Lineups.strength(w, team))),
                 Tile("Elo", "${team.elo.toInt()}", "rank ${w.teams.filter { it.titleId == team.titleId && it.active }.sortedByDescending { it.elo }.indexOf(team) + 1} in ${t.short}"),
                 Tile("Chemistry", "%.0f".format(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup)), "cohesion %.0f".format(team.chemistry), color = Rate.color(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup))),
                 dev.uem.em.mgmt.Morale.team(w, team).let { m -> Tile("Team morale", "%.0f".format(m), dev.uem.em.mgmt.Morale.label(m), color = Rate.color(m)) },
@@ -145,11 +145,11 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
             SCol("Role", 44.dp, false) { p -> Muted(t.role(p.roles[0]).short, 12) },
             SCol("Age", 36.dp, key = { p -> Dates.ageAt(p.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
             SCol("E (pos)", 52.dp, key = { p -> Ratings.effectiveness(p, t, if (slot(p) >= 0) t.lineupRoles[slot(p)] else t.role(p.roles[0])) }) { p ->
-                Rating(Ratings.effectiveness(p, t, if (slot(p) >= 0) t.lineupRoles[slot(p)] else t.role(p.roles[0])), 1)
+                Ovr(Ratings.effectiveness(p, t, if (slot(p) >= 0) t.lineupRoles[slot(p)] else t.role(p.roles[0])), 1)
             },
-            SCol("CA", 40.dp, key = { it.ca }) { p -> Rating(p.ca) },
-            SCol("PA", 56.dp, key = { it.pa }) { p -> Num(if (w.userOrg >= 0) Extras.potentialText(w, p) else "%.0f".format(p.pa), Ui.muted) },
-            SCol("Input", 42.dp, key = { it.input[ip] }) { p -> Rating(p.input[ip], bold = false) },
+            SCol("CA", 40.dp, key = { it.ca }) { p -> Ovr(p.ca) },
+            SCol("PA", 56.dp, key = { it.pa }) { p -> Num(if (w.userOrg >= 0) Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa), Ui.muted) },
+            SCol("Input", 42.dp, key = { it.input[ip] }) { p -> Ovr(p.input[ip], bold = false) },
             SCol("Form", 42.dp, key = { it.form }) { p -> Num("%+.1f".format(p.form), if (p.form >= 0) Ui.win else Ui.loss) },
             SCol("Morale", 50.dp, key = { it.morale }) { p -> Rating(p.morale, bold = false) },
             SCol("Fatigue", 54.dp, key = { it.fatigue }) { p -> Num("%.0f".format(p.fatigue) + if (p.injuryUntil > w.day) " ✚" else "", if (p.fatigue > 60 || p.injuryUntil > w.day) Ui.loss else Ui.text) },
@@ -164,13 +164,45 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
     Card("Squad profile") {
         KV("Average age", if (roster.isEmpty()) "—" else "%.1f".format(avgAge))
         KV("Nationalities", roster.map { it.nat }.distinct().joinToString(" ") { flag(it).ifEmpty { it } })
-        KV("Starting five average CA", team.lineup.filter { it >= 0 }.map { w.players[it].ca }.average().takeIf { !it.isNaN() }?.let { "%.1f".format(it) } ?: "—")
+        KV("Starting five average CA", team.lineup.filter { it >= 0 }.map { w.players[it].ca }.average().takeIf { !it.isNaN() }?.let { dev.uem.em.sim.Scale.text(it, 1) } ?: "—")
         KV("Bench", "${roster.count { it.id !in team.lineup }} players")
         roster.filter { it.callUpFrom >= 0 }.takeIf { it.isNotEmpty() }?.let { up -> KV("Called up from the academy") { PlayerNames(w, up.map { it.id }, color = Ui.text, size = 13.sp) { pid -> w.players.getOrNull(w.players[pid].callUpFor)?.let { " (for ${it.handle})" } ?: "" } } }
         KV("Injured", "${roster.count { it.injuryUntil > w.day }}")
         KV("Contracts ending this season", "${roster.count { it.contractEnd <= w.season }}")
         KV("Scrims per week", "${team.scrims}")
         KV("Training", "${team.focus} · intensity ${team.intensity}")
+    }
+    LineupSynergy(w, team)
+}
+
+/**
+ * Lineup synergy (see sim.Composites.score): who stands out at each of the game's composite skills, the holes, and what
+ * the cover is worth in matches.
+ */
+@Composable
+private fun LineupSynergy(w: World, team: Team) {
+    val t = Catalogue.get(team.titleId)
+    val lineup = team.lineup.takeIf { it.size == t.lineupRoles.size && it.all { id -> id >= 0 } } ?: return
+    val syn = remember(team.id, lineup.toList(), w.day) { dev.uem.em.sim.Composites.ofLineup(w, t, lineup) } ?: return
+    val (score, factor, cover) = syn
+    val pct = (factor - 1) * 100
+    Card("Lineup synergy") {
+        KV("In matches", (if (pct >= 0.05) "+" else "") + "%.1f%%".format(pct), color = if (pct >= 0.05) Ui.win else if (pct <= -0.05) Ui.loss else Ui.text)
+        KV("Cover score", "%.1f".format(score))
+        Gap(4)
+        for (c in cover) {
+            val pid = lineup.getOrNull(c.leader) ?: -1
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(c.skill, color = Ui.text, fontSize = 13.sp, modifier = Modifier.width(132.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Box(Modifier.weight(1f)) {
+                    if (c.stand < 0 || pid < 0) Text("Nobody stands out", color = Ui.loss, fontSize = 13.sp)
+                    else PlayerLink(w, pid, size = 13.sp)
+                }
+                Num((if (c.stand >= 0) "+" else "") + "%.1f".format(c.stand), if (c.stand >= 0) Ui.win else Ui.loss)
+            }
+        }
+        Gap(4)
+        Muted("Every skill wants someone in the lineup who stands out at it, measured against players of the same position and the lineup's own level: specialists who cover each other lift the whole team (up to +3%), a skill nobody covers holds it back (down to −3%). Five stars with the same strengths gain nothing extra for being stars.", 11)
     }
 }
 
@@ -384,7 +416,7 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
                     Text(x.name, color = if (tid == currentTeam) Ui.accent else Ui.text, fontSize = 13.sp)
                     Muted("${x.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short } ?: if (x.active) "no league" else "dormant"} · Elo ${x.elo.toInt()} · ${x.roster.size} players", 10)
                 }
-                Rating(Lineups.strength(w, x), 1)
+                Ovr(Lineups.strength(w, x), 1)
             }
         }
     }
@@ -530,8 +562,8 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
                 // Games for the team that season, and the player's peak current ability that season (recorded weekly;
                 // seasons before it was kept show the end-of-season rating, marked ≈).
                 val gp = played[season]?.get(pid) ?: 0
-                val peak = dev.uem.em.mgmt.Peaks.of(p, season)?.toString()
-                    ?: (if (season == w.season) "%.0f".format(p.ca) else dev.uem.em.mgmt.Yearly.rows(p).lastOrNull { it.season == season }?.ca?.let { "≈$it" })
+                val peak = dev.uem.em.mgmt.Peaks.of(p, season)?.let { dev.uem.em.sim.Scale.text(it.toDouble()) }
+                    ?: (if (season == w.season) dev.uem.em.sim.Scale.text(p.ca) else dev.uem.em.mgmt.Yearly.rows(p).lastOrNull { it.season == season }?.ca?.let { "≈" + dev.uem.em.sim.Scale.text(it.toDouble()) })
                 Column(horizontalAlignment = Alignment.End) {
                     Muted((callLine(season, pid)?.let { "$it · " } ?: "") + "$gp games", 10)
                     if (peak != null) Text("peak CA $peak", color = Ui.text, fontSize = 11.sp)

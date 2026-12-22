@@ -19,8 +19,12 @@ object Growth {
     class Factor(val name: String, val value: Double, val weight: Double, val note: String)
     class Outlook(val factors: List<Factor>, val score: Double)
 
-    /** Season facts computed once per monthly pass: games each team played, teams at international events, mentees. */
-    class Ctx(val teamGames: IntArray, val bigStage: BooleanArray, val mentored: Set<Int>)
+    /**
+     * Season facts computed once per monthly pass: games each team played, teams at international events, mentees, and
+     * the average outlook of players with a club ([mean]): potentials move with how much better or worse a player's
+     * circumstances are than everybody else's, so they do not all rise together.
+     */
+    class Ctx(val teamGames: IntArray, val bigStage: BooleanArray, val mentored: Set<Int>, var mean: Double = 0.0)
 
     fun ctx(w: World): Ctx {
         val games = IntArray(w.teams.size)
@@ -30,6 +34,15 @@ object Growth {
         for (c in w.comps) if (c.season == w.season && (c.tier == CompTier.WORLDS || c.tier == CompTier.INTERNATIONAL)) for (s in c.stages) for (r in s.standings) if (r.teamId in big.indices) big[r.teamId] = true
         val mentored = w.mentorships.filter { it.active }.map { it.menteeId }.toHashSet()
         return Ctx(games, big, mentored)
+    }
+
+    /** The month's context with the average outlook, from every eighth signed player (a few hundred). */
+    fun monthCtx(w: World): Ctx {
+        val c = ctx(w)
+        var sum = 0.0; var n = 0; var k = 0
+        for (p in w.players) if (p.teamId >= 0 && !p.retired && k++ % 8 == 0) { sum += outlook(w, p, c).score; n++ }
+        if (n > 0) c.mean = sum / n
+        return c
     }
 
     /** Training environment (as in [Development.monthly]): intensity, head and assistant coaches, positional coach, facility. */
@@ -82,12 +95,75 @@ object Growth {
     /** Decline speed multiplier (after the decline age): a good environment slows it, a poor one hastens it. */
     fun declineMult(g: Double) = (1 - 0.45 * g).coerceIn(0.4, 1.6)
 
-    /** The month's change to potential. */
-    fun paDrift(p: Player, age: Double, g: Double): Double = when {
-        age <= 22.5 -> g * 0.30 * clamp((24 - age) / 8, 0.2, 1.0)
-        age <= 26.5 -> if (g < 0) g * 0.12 else if (g > 0.45) 0.04 else 0.0
-        else -> -maxOf(0.0, p.pa - p.ca) * 0.04
+    /**
+     * The month's change to potential. A rise slows as the potential nears the top ([TOP_ROOM]): a good environment
+     * keeps lifting a prospect's ceiling, but the top of the scale stays for the few (22 Dec 2026: potentials of 90+
+     * multiplied season after season).
+     */
+    fun paDrift(p: Player, age: Double, g: Double): Double {
+        val d = when {
+            age <= 22.5 -> g * 0.30 * clamp((24 - age) / 8, 0.2, 1.0)
+            age <= 26.5 -> if (g < 0) g * 0.12 else if (g > 0.45) 0.04 else 0.0
+            else -> -maxOf(0.0, p.pa - p.ca) * 0.04
+        }
+        return if (d > 0) d * clamp((97 - p.pa) / TOP_ROOM, 0.1, 1.0) else d
     }
+
+    /** Points below 97 under which a rise in potential is not slowed. */
+    const val TOP_ROOM = 22.0
+
+    /**
+     * A rise of [step] to an attribute now at [cur]: smaller as the attribute nears the top of the scale, so attributes
+     * approach 99 instead of piling up there (BBGM-like spreads; the owner, 22 Dec 2026: "so many players have 90+
+     * attributes"). Falls are not damped. Full gains up to 75, 60 % at 85, 40 % at 90, never less than 15 %.
+     */
+    fun attrStep(cur: Double, step: Double): Double = if (step <= 0) step else step * clamp((100 - cur) / 25, 0.15, 1.0)
+}
+
+/**
+ * Each game's standard of play. Ratings only mean something against each other: when every generation comes out a little
+ * better than the last, everybody ends up at 90 (the owner, 22 Dec 2026: "there is so many 90+ rated and 90+
+ * potentials"). The standard is the mean ability of a game's [TOP] best signed players, and it is held near the level
+ * the world started at. How far it stands above that level ([gap], measured every month) lowers the level of the
+ * prospects academies find and takes a little off every season's swings and off the ceilings ([hold]): a new career
+ * stays where it began, and an inflated one comes back over some seasons instead of overnight.
+ */
+object Standard {
+    /** Players the standard is the mean of. */
+    const val TOP = 100
+
+    private fun levels(w: World): Map<String, Double> {
+        val by = HashMap<String, ArrayList<Double>>()
+        for (p in w.players) if (p.teamId >= 0 && !p.retired) by.getOrPut(p.titleId) { ArrayList() }.add(p.ca)
+        return by.filter { it.value.size >= TOP / 2 }.mapValues { (_, l) -> l.sortDescending(); l.take(TOP).average() }
+    }
+
+    /** A game's standard now (NaN with too few players). */
+    fun level(w: World, titleId: String): Double = levels(w)[titleId] ?: Double.NaN
+
+    /** A new world: its own level is the reference. */
+    fun start(w: World) { for ((id, v) in levels(w)) w.standards[id] = doubleArrayOf(v, 0.0) }
+
+    /** Every month, and before the season-end swings. Saves from before 22 Dec 2026 are held to a new world's level. */
+    fun measure(w: World) {
+        for ((id, v) in levels(w)) {
+            val ref = w.standards[id]?.getOrNull(0) ?: (if (w.fictional) START_FICTIONAL else START)[id] ?: v
+            w.standards[id] = doubleArrayOf(ref, v - ref)
+        }
+    }
+
+    /** How far a game's best players stand above the level it is held to (negative: below). */
+    fun gap(w: World, titleId: String): Double = w.standards[titleId]?.getOrNull(1) ?: 0.0
+
+    /** Points taken off a player's season-end swing and ceiling: all of it near the top, less further down, none for the fringe. */
+    fun hold(w: World, p: Player): Double {
+        val s = w.standards[p.titleId] ?: return 0.0
+        return clamp(s[1] * 0.4, -0.5, 1.8) * clamp((p.ca - (s[0] - 30)) / 30, 0.0, 1.2)
+    }
+
+    /** The standards of new worlds (measured 22 Dec 2026). */
+    private val START = mapOf("lol" to 82.2, "mlbb" to 78.1, "hok" to 73.4, "wildrift" to 70.7, "dota2" to 76.1, "valorant" to 80.3, "cs2" to 82.1)
+    private val START_FICTIONAL = START
 }
 
 /**
@@ -148,6 +224,9 @@ object Swings {
         else -> -1.4 - (age - 29.5) * 0.3
     }
 
+    /** What [draw] comes to on average at an age, breakouts and slumps included (the outlook averages out). */
+    fun expected(age: Double) = ageMean(age) + if (age < 24.5) 0.33 else -0.06
+
     /** The swing to current ability and its kind ("breakout", "slump" or ""). */
     fun draw(age: Double, outlook: Double, ca: Double, rng: dev.uem.em.core.Rng): Pair<Double, String> {
         var d = ageMean(age) + outlook * 1.4 + rng.normal(0.0, if (age < 23) 2.2 else 1.7)
@@ -159,8 +238,9 @@ object Swings {
         else if (rng.chance(if (age >= 26) 0.02 else 0.01)) { d = minOf(d, 0.0) - rng.float(6.0, 13.0); kind = "collapse" }
         else if (rng.chance(if (young) 0.06 else 0.025)) { d = maxOf(d, 0.0) + rng.float(if (young) 3.5 else 2.0, if (young) 8.0 else 5.0); kind = "breakout" }
         else if (rng.chance(if (age >= 27) 0.06 else 0.03)) { d = minOf(d, 0.0) - rng.float(2.5, 6.0); kind = "slump" }
-        // Gains get harder near the top of the scale (a surge less so: the best can still take a big step).
-        if (d > 0) d *= if (kind == "surge") clamp((99 - ca) / 8, 0.4, 1.0) else clamp((99 - ca) / 14, 0.15, 1.0)
+        // Gains get harder near the top of the scale (a surge less so: the best can still take a big step). Damped from
+        // 77 up (was 85: the top of every game grew season after season).
+        if (d > 0) d *= if (kind == "surge") clamp((99 - ca) / 12, 0.3, 1.0) else clamp((99 - ca) / 22, 0.12, 1.0)
         return d to kind
     }
 
@@ -172,14 +252,14 @@ object Swings {
         val share = DoubleArray(dev.uem.em.model.AttrGroup.entries.size) { 1 + rng.normal(0.0, 0.7) }
         val step = d / 0.66
         for (a in Attrs.ALL) if (a.group != dev.uem.em.model.AttrGroup.Development)
-            p.attrs[a.index] = clamp(p.attrs[a.index] + step * share[a.group.ordinal] * a.trainability.coerceAtLeast(0.3) + rng.normal(0.0, 0.5), 1.0, 99.0)
+            p.attrs[a.index] = clamp(p.attrs[a.index] + Growth.attrStep(p.attrs[a.index], step * share[a.group.ordinal] * a.trainability.coerceAtLeast(0.3)) + rng.normal(0.0, 0.5), 1.0, 99.0)
         p.attrVersion++
         p.ca = dev.uem.em.sim.Ratings.computeCA(p, t)
         // Land near the drawn swing: a uniform correction for what the uneven shares missed.
         repeat(2) {
             val miss = before + d - p.ca
             if (kotlin.math.abs(miss) < 0.3) return@repeat
-            for (a in Attrs.ALL) if (a.group != dev.uem.em.model.AttrGroup.Development) p.attrs[a.index] = clamp(p.attrs[a.index] + miss / 0.66, 1.0, 99.0)
+            for (a in Attrs.ALL) if (a.group != dev.uem.em.model.AttrGroup.Development) p.attrs[a.index] = clamp(p.attrs[a.index] + Growth.attrStep(p.attrs[a.index], miss / 0.66), 1.0, 99.0)
             p.attrVersion++
             p.ca = dev.uem.em.sim.Ratings.computeCA(p, t)
         }
@@ -202,6 +282,7 @@ object Swings {
         private var signed = 0
 
         fun measure(indices: IntRange) {
+            if (indices.first == 0) Standard.measure(w)
             for (i in indices) {
                 val p = w.players[i]
                 if (p.retired) continue
@@ -218,16 +299,21 @@ object Swings {
                 val rng = dev.uem.em.core.Rng.derive(w.seed, "swing", w.season, p.id)
                 val age = Dates.ageFloat(p.birth, w.day)
                 val g = outlook[p.id] - mean
-                val (d, kind) = draw(age, g, p.ca, rng)
+                val (drawn, kind) = draw(age, g, p.ca, rng)
+                val hold = Standard.hold(w, p)
                 val ca0 = p.ca
-                apply(p, d, rng)
+                apply(p, drawn - hold, rng)
                 val got = p.ca - ca0
+                // What the swing says about this player and not about their age: only that moves the ceiling, or every
+                // young player's potential would climb with the usual gains of their age.
+                val luck = got + hold - expected(age)
                 // The potential: a breakout lifts the ceiling, a young player's moves with the swing, an older one's
                 // never drops below the ability.
                 p.pa = when {
-                    age <= 23.5 -> clamp(p.pa + got * 0.5 + rng.normal(0.0, 1.0), p.ca, 99.0)
-                    kind == "breakout" || kind == "surge" -> maxOf(p.pa, p.ca + rng.float(0.0, 2.0)).coerceAtMost(99.0)
-                    else -> maxOf(p.pa + minOf(got, 0.0) * 0.3, p.ca)
+                    age <= 23.5 -> clamp(p.pa + luck * 0.5 - hold + rng.normal(0.0, 1.0), p.ca, 99.0)
+                    kind == "breakout" || kind == "surge" -> maxOf(p.pa - hold, p.ca + rng.float(0.0, 2.0)).coerceAtMost(99.0)
+                    // A step back is mostly for good (it used to be undone by the next season's growth, while a step forward stayed).
+                    else -> clamp(p.pa + minOf(got, 0.0) * 0.6 - maxOf(0.0, hold), p.ca, 99.0)
                 }
                 p.swing = got.toFloat(); p.swingSeason = w.season; p.swingKind = kind
                 if (kotlin.math.abs(got) >= 4 && p.teamId >= 0) big.add(p to got)
@@ -243,8 +329,8 @@ object Swings {
                 val up = got > 0
                 w.news.add(dev.uem.em.model.News(w.day,
                     if (up) "${p.handle} takes a big step forward in the off-season" else "${p.handle} drops off in the off-season",
-                    if (up) "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, up %.1f on last season%s.".format(p.ca, got, when (p.swingKind) { "breakout" -> " — a breakout"; "surge" -> " — a dramatic rise"; else -> "" })
-                    else "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, down %.1f on last season%s.".format(p.ca, -got, when (p.swingKind) { "slump" -> " — a real slump"; "collapse" -> " — a collapse in form"; else -> "" }),
+                    if (up) "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, up %.1f on last season%s.".format(dev.uem.em.sim.Scale.show(p.ca), dev.uem.em.sim.Scale.delta(p.ca - got, p.ca), when (p.swingKind) { "breakout" -> " — a breakout"; "surge" -> " — a dramatic rise"; else -> "" })
+                    else "${p.handle} (${team.name}) comes into ${w.season + 1} rated %.0f, down %.1f on last season%s.".format(dev.uem.em.sim.Scale.show(p.ca), -dev.uem.em.sim.Scale.delta(p.ca - got, p.ca), when (p.swingKind) { "slump" -> " — a real slump"; "collapse" -> " — a collapse in form"; else -> "" }),
                     listOf(team.id)))
             }
         }

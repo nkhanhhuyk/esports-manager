@@ -145,9 +145,11 @@ object MobaEngine {
      * How strongly teams hand kills to their carry, per title (tuning): between damage dealers (kills are shared). Dota 2
      * was 0.5: after the December 2026 positioning changes its mid laners drew level with the position 1 carry in kills.
      * Every title 0.75 since mid-December 2026 (was 0.6): drafts that follow the patch meta put more mages in mid, and
-     * mid laners out-killed the bot carries of LoL and Dota 2 (tuning probe UEM_CREDIT).
+     * mid laners out-killed the bot carries of LoL and Dota 2 (tuning probe UEM_CREDIT). LoL and HoK 0.55 since
+     * 22 Dec 2026: without the kills on heroes who had just respawned (see [Sim.run]) their carries took 38-39 % of the
+     * team's kills (60 series: 35-36 % now).
      */
-    val CREDIT = HashMap(mapOf("lol" to 0.75f, "wildrift" to 0.75f, "mlbb" to 0.75f, "hok" to 0.75f, "dota2" to 0.75f)).also { m ->
+    val CREDIT = HashMap(mapOf("lol" to 0.55f, "wildrift" to 0.75f, "mlbb" to 0.75f, "hok" to 0.55f, "dota2" to 0.75f)).also { m ->
         System.getenv("UEM_CREDIT")?.toFloatOrNull()?.let { v -> for (k in m.keys) m[k] = v } }
     /**
      * Share of the team's kills above which the meta's carry starts leaving last hits to teammates (others: 0.38). The
@@ -293,7 +295,9 @@ object MobaEngine {
         // back line a little better after laning, while assassins still bypass that protection.
         "mlbb" to Rules(27f, 25, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 70, intArrayOf(4, 8, 12), true, false, 1f, 1.0, 1.8, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.80f, soloStance = -0.06f, topGroup = 2, showMin = 10.0, supportXp = 0.8, shopAnywhere = true),
         "wildrift" to Rules(26f, 30, 5, 5, 15, 17.0, 80f, 2900f, 4400f, 270f, 90, intArrayOf(5, 9, 13), true, false, 1f, 1.0, 2.0, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2, showMin = 11.5, supportXp = 0.85),
-        "hok" to Rules(27f, 30, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 75, intArrayOf(4, 8, 12), true, false, 1f, 1.1, 2.6, 1f, 0.12f, lateCaution = 0.12f, backGuard = 0.9f, peel = 0.3f, soloStance = -0.06f, topGroup = 2, showMin = 9.5, supportXp = 0.8, shopAnywhere = true),
+        // HoK's structures: a quarter more health since 22 Dec 2026 (teams now finish a base they have opened, and mismatches
+        // ended after 12.5 minutes on average; pro games take 15-17).
+        "hok" to Rules(27f, 30, 4, 6, 15, 16.0, 85f, 3250f, 5250f, 260f, 75, intArrayOf(4, 8, 12), true, false, 1f, 1.1, 2.6, 1f, 0.12f, lateCaution = 0.12f, backGuard = 0.9f, peel = 0.3f, soloStance = -0.06f, topGroup = 2, showMin = 9.5, supportXp = 0.8, shopAnywhere = true),
         "lol" to Rules(22f, 65, 6, 8, 18, 34.0, 80f, 4200f, 5400f, 300f, 120, intArrayOf(6, 11, 16), true, false, 1f, 0.7, 2.0, 1f, 0.55f, showMin = 18.5, supportXp = 0.8),
         "dota2" to Rules(20f, 0, 4, 0, 30, 50.0, 100f, 4400f, 6000f, 290f, 60, intArrayOf(6, 12, 18), false, true, 1f, 1.4, 1.3, 2.3f, lateCaution = 0.15f, backGuard = 0.9f, showMin = 37.0, supportXp = 0.6, pos4Xp = 0.75),
     )
@@ -316,6 +320,19 @@ object MobaEngine {
 
     /** How long a coach call holds. */
     const val CALL_SECONDS = 150
+    /**
+     * How far a fountain reaches (map units of 1000; every core is 92-113 from its own). Its team heals there, nobody is
+     * followed into it and it shoots enemies who stray in. Until 22 Dec 2026 a team that won a fight in the enemy base
+     * chased into the fountain and stayed: the losers healed or died again on every respawn (3/46/2 and 42/2/13 in one
+     * game) and nobody touched the core until the time cap.
+     */
+    const val FOUNTAIN = 60f
+    /**
+     * Seconds two teams face each other over an objective before one of them has to act (see MobaSim.standOff): it goes in,
+     * or the weaker side gives the objective up. LoL teams want a clear edge before they fight at an objective, so two
+     * even teams waited at Baron from minute 20 to the 70-minute cap (9% of the full engine's LoL games).
+     */
+    const val STAND_OFF = 24
     /** The calls a coach can make during a live MOBA game, with what each changes. */
     val CALLS = listOf(
         "safe" to "Play safe: no fights without a clear edge, no dives, objectives only when ahead",
@@ -803,6 +820,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     val tmp = FloatArray(2)
     fun dist(a: Hero, b: Hero) = hypot(a.x - b.x, a.y - b.y)
     fun fountain(side: Int) = map.fountains[side]
+    /** Standing in [side]'s fountain. */
+    fun inFountain(x: Float, y: Float, side: Int): Boolean { val f = map.fountains[side]; return abs(x - f[0]) < MobaEngine.FOUNTAIN && abs(y - f[1]) < MobaEngine.FOUNTAIN && hypot(x - f[0], y - f[1]) < MobaEngine.FOUNTAIN }
     fun laneXY(lane: String, f: Float, out: FloatArray) { val l = laneArr[laneIndex(lane)]; out[0] = l.x(f); out[1] = l.y(f) }
     fun laneIndex(lane: String) = when (lane) { "top" -> 0; "mid" -> 1; else -> 2 }
     fun gpmPerSec() = (cfg.gpm / 60.0).toFloat()
@@ -908,6 +927,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         }
         v.hp = 0f
         v.deaths++
+        lastDeath = now
         // Pro players behind in a game play safer (they wait for the team, give up the side waves): from the
         // third death each one makes them a little harder to catch, so a lost game's deaths spread over the team.
         // The team's exposure stays the same (the others step up), so a losing team still dies as often — spread out.
@@ -1232,6 +1252,10 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             now += DT
             tick++
             nowF = now.toFloat()
+            // Death timers that ran out: back at the fountain before anybody acts. Until 22 Dec 2026 this waited for the
+            // hero's own turn, so an enemy still standing at the place of the death hit a hero with no health there and
+            // was credited with another kill, again after every timer (3/46/2 in the owner's game).
+            for (h in heroes) if (h.hp <= 0f && h.deaths > 0 && h.alive(now)) respawn(h)
             sideBuff[0] = computeBuff(0); sideBuff[1] = computeBuff(1)
             // Momentum: a team's sharpness carries over from minute to minute (a team in form wins its fights
             // and the game), instead of being drawn afresh every minute.
@@ -1271,13 +1295,14 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             trackFights(); lap(7)
             if (markIdx < 2 && now >= marks[markIdx] * 60) { markEarly(markIdx); markIdx++ }
             if (now % MobaEngine.SAMPLE_STEP == 0) sample()
-            MobaEngine.debug?.let { d -> if (now % 60 == 0) d("${now / 60}' plan ${plan.toList()} lane ${planLane.toList()} obj ${planObj.toList()} | " + heroes.joinToString(" ") { h ->
+            MobaEngine.debug?.let { d -> if (now % 60 == 0) d("${now / 60}' plan ${plan.toList()} lane ${planLane.toList()} obj ${planObj.toList()}${if (standSecs > 0) " stand-off ${standSecs}s" else ""} | " + heroes.joinToString(" ") { h ->
                 "${h.side}${h.pc.roleId.take(3)}@${h.x.toInt()},${h.y.toInt()} t${h.task} hp${(h.hpPct() * 100).toInt()} L${h.level} i${h.items} m${h.mana.toInt()}${if (!h.alive(now)) " DEAD" else ""}" }) }
             if (now % 10 == 0) snapshot()
             if (now >= hardCap && winner < 0) {
                 // Sudden death: the side with more structures standing wins (never reached in normal play).
                 val s0 = structs.count { it.s.team == 0 && !it.dead }; val s1 = structs.count { it.s.team == 1 && !it.dead }
-                destroy(cores[if (s0 >= s1) 1 else 0], if (s0 >= s1) 0 else 1, null)
+                val blue = if (s0 != s1) s0 > s1 else teamGold[0] >= teamGold[1]
+                destroy(cores[if (blue) 1 else 0], if (blue) 0 else 1, null)
             }
         }
         for (h in heroes) stat(h, GOLD, h.earned.toDouble() * goldShow)
@@ -1629,9 +1654,11 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             if (!h.alive(now) || h.task == 4) continue
             for (st in active) {
                 if (st.dead || st.s.team == h.side || abs(h.x - st.s.x) > 40f || abs(h.y - st.s.y) > 40f) continue
-                // Heroes only hit a structure when nobody is fighting them.
-                if (h.lastCombat >= now - DT && h.focus >= 0) continue
-                hitStruct(st, h.side, h.atk() * h.attackSpeed() * (if (siegeUntil[h.side] > now) 1.4f else 1f) * (1f + 0.03f * h.z(Phase.OBJECTIVE)) * 1.25f * R.paceMul.toFloat() * DTF, h)
+                // Heroes only hit a structure when nobody is fighting them. In an open base they also hit it between blows
+                // (a fifth of the pace): the game is there to be ended.
+                val fighting = h.lastCombat >= now - DT && h.focus >= 0
+                if (fighting && st.s.lane != null) continue
+                hitStruct(st, h.side, h.atk() * h.attackSpeed() * (if (fighting) 0.2f else 1f) * (if (siegeUntil[h.side] > now) 1.4f else 1f) * (1f + 0.03f * h.z(Phase.OBJECTIVE)) * 1.25f * R.paceMul.toFloat() * DTF, h)
                 break
             }
         }
@@ -1790,9 +1817,47 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         return !atMine
     }
 
+    /** The objective both teams stand at without fighting (-1: none) and for how many seconds. */
+    var standK = -1
+    var standSecs = 0
+    var lastDeath = -99
+    /** Until when a fight that ends a stand-off is on: both teams go in on an even footing. */
+    var clashUntil = 0
+    /** The objective each team gave up in a stand-off, and until when it leaves it alone. */
+    val yieldObj = IntArray(2) { -1 }
+    val yieldUntil = IntArray(2)
+
+    /**
+     * Both teams at the same objective, each waiting for an edge the other will not give it. Pro stand-offs last half a
+     * minute to a minute and a half; then somebody goes in, or the weaker side gives the objective up and plays elsewhere
+     * on the map. Runs with [planTeams], every 4 seconds.
+     */
+    fun standOff() {
+        val k = if (plan[0] == 2 && plan[1] == 2 && planObj[0] == planObj[1] && objs[planObj[0]].alive) planObj[0] else -1
+        // Poking, and a duel beside the pit, do not stop the clock: somebody dying does.
+        var facing = k >= 0 && now - lastDeath > 12
+        if (facing) for (side in 0..1) {
+            val o = objs[k]
+            var n = 0
+            for (h in bySide[side]) if (h.alive(now) && abs(h.x - o.x) < 90f && abs(h.y - o.y) < 90f) n++
+            if (n < 2) facing = false
+        }
+        if (k != standK) { standK = k; standSecs = 0 }
+        if (!facing) { standSecs = if (now - lastDeath <= 12) 0 else max(0, standSecs - 4); return }
+        standSecs += 4
+        if (standSecs < MobaEngine.STAND_OFF) return
+        val weak = if (pow[0] <= pow[1]) 0 else 1
+        val r = (pow[weak] / max(1f, pow[1 - weak])).toDouble()
+        // The further behind, the likelier it walks away; two even teams fight it out sooner or later.
+        if (rng.chance(((1.0 - r) * 0.8).coerceIn(0.02, 0.3))) { yieldObj[weak] = k; yieldUntil[weak] = now + 45; standSecs = 0; return }
+        val nerve = (teams[0].aggression + teams[1].aggression) / 200.0
+        if (rng.chance(0.1 + nerve * 0.15 + (standSecs - MobaEngine.STAND_OFF) * 0.006)) { clashUntil = now + 14; standSecs = 0 }
+    }
+
     fun planTeams() {
         val m = now / 60.0
         pow[0] = teamPower(0); pow[1] = teamPower(1)
+        standOff()
         for (side in 0..1) {
             val tc = teams[side]
             val macro = ((tc.phase[Phase.MACRO.ordinal] - 68) / 14).coerceIn(-2.5, 2.5)
@@ -1812,6 +1877,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             var bestVal = 0.0
             for (o in objs) {
                 if (!o.alive && !(o.next - now in 0..20)) continue
+                if (yieldUntil[side] > now && yieldObj[side] == o.k) continue
                 val pit = o.o.id=="roshan" && "pit" in tc.calls
                 val value = objValue(o) * (if (m < cfg.laneEnd) 0.75 else 1.0) * (if (pit) 1.45 else 1.0)
                 val adv = (alive - enemyAlive) * 0.8 + (ratio - 1) * 2.2 + macro * 0.2 + (tc.aggression - 50) / 150.0
@@ -1823,7 +1889,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             }
             val old = plan[side]
             // The enemy is taking an objective: a team that is not clearly weaker goes to contest it (the fight decides who gets it).
-            val enemyObj = if (plan[1 - side] == 2) objs.firstOrNull { it.k == planObj[1 - side] && it.alive } else null
+            val enemyObj = if (plan[1 - side] == 2) objs.firstOrNull { it.k == planObj[1 - side] && it.alive && !(yieldUntil[side] > now && yieldObj[side] == it.k) } else null
             val enemyThere = enemyObj != null && bySide[1 - side].count { it.alive(now) && hypot(it.x - enemyObj.x, it.y - enemyObj.y) < 90f } >= 2
             // A siege that ran its minute ends in a reset: the team farms its waves and camps before it groups again
             // (pro teams set up the next push with the side waves; a team grouped all game long left them to the enemy).
@@ -1834,8 +1900,11 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             val resting = now < restUntil[side] && !forced && ratio < 1.3f
             // In League, use a late two-player advantage to end instead of
             // detouring to a neutral objective. Still defend and check respawns.
-            val closeOut = t.id == "lol" && m >= 25 && alive >= 3 && ratio > 1.1 &&
-                alive >= soonAlive(1 - side, RESPAWN_WATCH) + 2
+            // In every game: with the enemy's base open and the numbers there, end it (a team that had won the fight in
+            // the enemy base used to plan the next objective instead).
+            val baseOpen = active.any { it.s.team != side && it.s.lane == null }
+            val closeOut = alive >= 3 && ratio > 1.1 && (t.id == "lol" && m >= 25 && alive >= soonAlive(1 - side, RESPAWN_WATCH) + 2 ||
+                baseOpen && alive > soonAlive(1 - side, RESPAWN_WATCH))
             if (threatened >= 0 && m > 2.5 && ratio > 0.45) { plan[side] = 3; planLane[side] = threatened }
             else if (!closeOut && enemyThere && alive >= 3 && ratio > 0.8 - macro * 0.03 && (m >= cfg.laneEnd * 0.4) && contestRather(side, enemyObj!!, bestObj)) { plan[side] = 2; planObj[side] = enemyObj.k }
             else if (!closeOut && bestObj >= 0 && bestVal > 0.85 - macro * 0.06 && alive >= 3 && (m >= cfg.laneEnd * 0.4)) { plan[side] = 2; planObj[side] = bestObj }
@@ -1915,7 +1984,10 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         if (h.dotUntil > nowF) damage(heroes.getOrNull(h.dotBy), 1 - h.side, h, h.dotDps * DTF, 1)
         if (!h.alive(now)) return
         h.mana = min(h.maxMana, h.mana + (2f + 0.4f * h.plevel) * DTF)
-        val inBase = hypot(h.x - fountain(h.side)[0], h.y - fountain(h.side)[1]) < 60f
+        val inBase = inFountain(h.x, h.y, h.side)
+        // The enemy's fountain shoots intruders, as in every one of these games: a hero who strayed in leaves at once.
+        val intruder = !inBase && inFountain(h.x, h.y, 1 - h.side)
+        if (intruder) { damage(null, 1 - h.side, h, h.maxHp * 0.18f * DTF, 2); if (!h.alive(now)) return }
         if (inBase) { h.baseAt = now; h.hp = min(h.maxHp, h.hp + h.maxHp * 0.12f * DTF); h.mana = h.maxMana; shop(h) }
         else if (h.lastCombat < now - 6) h.hp = min(h.maxHp, h.hp + h.maxHp * 0.004f * DTF)
         if (h.st(REGEN) > 0f) h.hp = min(h.maxHp, h.hp + (h.maxHp - h.hp) * h.st(REGEN) / 5f * DTF)
@@ -1941,6 +2013,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         // Cleanse / Purify out of crowd control when enemies are close.
         if (h.cc(nowF) && h.spells.isNotEmpty()) h.spellOf("cleanse").takeIf { it >= 0 && nearestEnemyDist(h) < 60f }?.let { h.stunUntil = 0f; h.rootUntil = 0f; h.slowUntil = 0f; useSpell(h, it) }
         if (h.cc(nowF)) return
+        if (intruder) { h.focus = -1; h.recallUntil = 0; val f = fountain(h.side); moveTo(h, f[0], f[1]); return }
         // Recalling.
         if (h.recallUntil > 0) {
             if (h.lastCombat >= now - DT) h.recallUntil = 0
@@ -2195,7 +2268,13 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 val own = frontPacket(li, side)
                 val minionsThere = own != null && target.f >= 0 && abs(own.f - target.f) < 0.06f
                 val lateSiege = target.s.lane == null || target.hp < target.maxHp * 0.35f || bySide[1 - side].count { it.alive(now) } <= 2
-                if (target.s.lane == null || ((minionsThere || lateSiege) && exposed(target))) { h.targetX = target.s.x + (fountain(side)[0] - target.s.x) * 0.04f + (h.idx - 2) * 3f; h.targetY = target.s.y + (fountain(side)[1] - target.s.y) * 0.04f }
+                if (target.s.lane == null || ((minionsThere || lateSiege) && exposed(target))) {
+                    // All five within reach of it (40 either way): 4% of the way home is up to 35 units, and the outermost
+                    // hero of the line, 6 further, could never hit LoL's Nexus or its towers.
+                    val hx = fountain(side)[0] - target.s.x; val hy = fountain(side)[1] - target.s.y
+                    val k = min(0.04f, 30f / max(1f, max(abs(hx), abs(hy))))
+                    h.targetX = target.s.x + hx * k + (h.idx - 2) * 3f; h.targetY = target.s.y + hy * k
+                }
                 else {
                     // Formation: the front line (tanks, the top / EXP laner) a step ahead, carries and mages behind.
                     val fo = (if (h.tank || h.lane == 0) 0.018f else if (h.marksman || h.mage) -0.018f else 0f) * (if (side == 0) 1f else -1f)
@@ -2400,6 +2479,8 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             if (abs(dx) > 95f || abs(dy) > 95f) continue
             val d = sqrt(dx * dx + dy * dy)
             if (d > 95f) continue
+            // An enemy in their own fountain is out of reach: they heal faster than they can be hurt, and it shoots back.
+            if (inFountain(e.x, e.y, e.side)) continue
             // A jungler coming out of the fog to gank is noticed a moment late (better laners react sooner).
             if (e.task == 5 && e.camp == h.gi && (now - e.visSince) < react && now / 60.0 < cfg.laneEnd) { if (score0(h, e, d) > bestScore) { bestScore = score0(h, e, d); best = e }; continue }
             near++; nearPow += e.power()
@@ -2458,7 +2539,9 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val back = h.marksman || h.mage || h.supportCls
         val callBias = when (callOf(side)) { "safe" -> 0.22f; "fight" -> -0.22f; "end" -> -0.1f; else -> 0f }
         val lateC = (if (laningNow || h.task == 5) paceCaution else (if (back) R.lateCaution * 2f else R.lateCaution)) + callBias
-        val engage = when {
+        // The stand-off is over (see standOff): both teams go in, whoever is at the objective.
+        val clash = clashUntil > now && h.task == 3 && ratio > 0.72f
+        val engage = clash || when {
             // A gank in the laning phase goes in with the numbers (the jungler waits for its laner); later collapses as before.
             h.task == 5 && (h.camp == best.gi || h.huntTarget == best.gi) -> ratio > (if (laningNow) 1.15f else 0.75f) || (killable && ratio > 0.8f)
             gankOn -> ratio > 0.85f

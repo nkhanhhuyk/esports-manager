@@ -47,7 +47,7 @@ class PlaysTest {
         assertEquals(b, best.teamId)
         assertEquals(1, best.game)
         val text = Plays.text(w, c, best)
-        assertTrue(text, text.startsWith(w.players[pb].handle + ": 12/0/7"))
+        assertTrue(text, text.startsWith("${w.players[pb].handle} (${w.teams[b].short}): 12/0/7"))
         assertTrue(text, text.contains("against ${w.teams[a].short}") && text.endsWith(", won"))
         // A weaker game later in the split does not replace it.
         val f2 = Fixture(900_001, c.id, 0, "lol", w.day + 1, a, b, 1)
@@ -70,9 +70,14 @@ class PlaysTest {
         c.placements = c.teamIds.toMutableList()
         SplitAwards.giveEvent(w, c)
         val aw = w.awards.filter { it.compId == c.id && SplitAwards.isEventTeam(it.name) }
-        val first = aw.filter { it.name.contains(SplitAwards.EVENT_TEAM) }
-        assertTrue("one All-Pro Team player per position: ${aw.map { it.name }}", first.size in (t.lineup.size - 1)..t.lineup.size)
-        assertTrue(first.all { a -> w.players[a.playerId].mainRole.let { r -> a.name.endsWith(" ${t.role(r).short}") } })
+        // Three All-Pro teams, like a league split's: a player per position in each, nobody in two of them.
+        for (k in SplitAwards.EVENT_TEAMS.indices) {
+            val team = aw.filter { SplitAwards.eventTeam(it.name) == k }
+            assertTrue("one player per position in All-Pro team ${k + 1}: ${aw.map { it.name }}", team.size in (t.lineup.size - 1)..t.lineup.size)
+            assertTrue(team.all { a -> w.players[a.playerId].mainRole.let { r -> a.name.endsWith(" ${t.role(r).short}") } })
+            assertTrue("each with the club they played for", team.all { it.teamId in c.teamIds })
+        }
+        assertEquals("nobody is named twice", aw.size, aw.map { it.playerId }.distinct().size)
         assertTrue(aw.none { SplitAwards.isSplitAward(it.name) })
         // Once per edition; qualifiers have none.
         w.comps.firstOrNull { it.titleId == "lol" && it.tier == dev.uem.em.model.CompTier.CHALLENGER && it.leagueId < 0 }?.let { q ->

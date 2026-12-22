@@ -13,6 +13,9 @@ import org.junit.Test
 /**
  * Countries no league of a game covers send two community clubs each to their continent's Amateur Circuit: clubs of
  * their own players, every season, played to the end. Prints the cost in players and memory.
+ *
+ * Since 22 Dec 2026 a new world has a professional league for every region in every game (RegionalLeaguesTest), so the
+ * test makes one without the generated regional leagues: what a save from before that day looks like.
  */
 class CountryCircuitTest {
     private fun live(): Long { repeat(3) { System.gc(); Thread.sleep(100) }; val rt = Runtime.getRuntime(); return rt.totalMemory() - rt.freeMemory() }
@@ -21,7 +24,7 @@ class CountryCircuitTest {
     fun everyUncoveredCountrySendsTwoClubs() {
         TestData.init(); BoxStore.clear()
         val titles = (System.getenv("UEM_COUNTRY_TITLES") ?: "lol,valorant,dota2").split(',')
-        val w = WorldGen.create(TestData.source, "country-clubs", "K", Dates.day(2026, 11, 21), titles = titles)
+        val w = WorldGen.create(TestData.source, "country-clubs", "K", Dates.day(2026, 11, 21), titles = titles, regional = false)
         w.simDetail = "fast"
         val p0 = w.players.size; val t0 = w.teams.size
         val h0 = live()

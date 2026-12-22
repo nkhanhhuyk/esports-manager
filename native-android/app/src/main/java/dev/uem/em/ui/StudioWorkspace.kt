@@ -139,7 +139,7 @@ internal fun ScoutBench(vm:GameVm,w:World,pool:List<Player>){
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 for(p in listOfNotNull(first,second)) Column(Modifier.weight(1f).background(Ui.card2,Ui.shape).padding(10.dp)){
                     PlayerLink(w,p.id,size=14.sp,weight=FontWeight.Black,maxLines=2)
-                    Text("CA %.1f".format(p.ca),color=Rate.color(p.ca),fontSize=14.sp)
+                    Text("CA ${dev.uem.em.sim.Scale.text(p.ca,1)}",color=OvrStyle.color(p.ca),fontSize=14.sp)
                     Text("Age ${Dates.ageAt(p.birth,w.day)}",fontSize=12.sp,color=Ui.text)
                     Text(formatMoney(dev.uem.em.mgmt.Economy.marketValue(w,p)),fontSize=12.sp,color=Ui.muted)
                     Text("Remove",color=Ui.accent,fontSize=12.sp,modifier=Modifier.clickable {
@@ -173,7 +173,7 @@ internal fun PositionBoard(w:World,team:Team,t:TitleDef,pick:(Int)->Unit) {
                         Column { Kicker(label); Text(value,color=color,fontSize=14.sp,fontWeight=FontWeight.Bold) }
                     }
                     measure("Fit","%.1f".format(fit),Rate.color(fit))
-                    measure("CA","%.0f".format(p.ca),Ui.text)
+                    measure("CA",dev.uem.em.sim.Scale.text(p.ca),Ui.text)
                     measure("Form","%+.1f".format(p.form),if(p.form>=0) Ui.win else Ui.loss)
                     measure("Fatigue","%.0f".format(p.fatigue),if(p.fatigue>60) Ui.loss else Ui.text)
                 }

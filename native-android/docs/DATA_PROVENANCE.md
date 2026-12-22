@@ -318,3 +318,20 @@ No other map geometry was changed. No site was scraped for this (no Liquipedia o
   Rift have no allowed source with newer rosters (wikis that refused automated requests are not used).
 * **Nationalities:** sources list at most two per player; the third to fifth come only from play (naturalisation or
   heritage, in the game).
+
+## National leagues below the top leagues (22 Dec 2026)
+
+The owner asked for more professional leagues, since some games had none in some regions. League of Legends and VALORANT
+have real national leagues below their top leagues, so those are in the snapshot; no usable source lists the others'
+(Honor of Kings, Wild Rift, Mobile Legends outside Indonesia and the Philippines, Dota 2), so the game generates leagues
+for the regions they do not cover and labels them fictional.
+
+* **League of Legends** (`scripts/data/rosters_lol_tier2.py`, lolesports.com league pages): La Ligue Française (LFL, 10 teams); Liga Española (LES, 8 teams); Prime League (PRM, 10 teams); Rift Legends (RL, 8 teams); Türkiye Championship League (TCL, 8 teams); Arabian League (AL, 8 teams); North American Challengers League (NACL, 10 teams); Liga Regional Norte (LRN, 7 teams); Circuito Desafiante (CD, 10 teams); Liga Regional Sur (LRS, 9 teams).
+* **VALORANT Challengers** (`scripts/data/rosters_val_challengers.py`, vlr.gg event, team and player pages; positions are
+  estimated from the agents a player has played, teams in the order of their last stage): North America (8); LATAM North (5); LATAM South (7); Brazil (7); France (5); Spain (8); DACH (4); NORTH//EAST (8); Türkiye (5); MENA (8); Korea (3); Japan (6); Southeast Asia (8); South Asia (4); China National League (7). Up to eight teams a
+  league. Off-season rosters are often incomplete: teams that list nobody are left out, short rosters are completed with
+  real free agents, and a league with fewer than six real teams gets generated clubs.
+* **Second teams**: a second team of a club in the top league (NRG Academy, KRÜ SPARK, Karmine Corp Blue) belongs to it; one
+  whose club has no team in that game's top league (FURIA Academy, MIBR Academy) stays with its organisation.
+* **Pictures** (`scripts/data/lower_league_pictures.py`): logos and photos from the same pages, as links like all others.
+* The pages were read once with at least a second between requests, and are not read by the game.

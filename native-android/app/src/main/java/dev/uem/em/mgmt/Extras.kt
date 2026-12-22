@@ -68,10 +68,11 @@ object Extras {
     /** Potential as the user sees it: exact when well known, else a range. */
     fun potentialText(w: World, p: Player): String {
         val k = knowledge(w, p)
-        if (k >= 80) return "%.0f".format(p.pa)
+        // Shown on the rating scale (sim.Scale); the range narrows as scouting knowledge grows.
+        if (k >= 80) return dev.uem.em.sim.Scale.text(p.pa)
         val spread = ((100 - k) / 8.0).roundToInt().coerceAtLeast(2)
-        val mid = p.pa + ((p.id * 37 % 7) - 3) * (100 - k) / 100.0
-        return "${(mid - spread).roundToInt()}–${(mid + spread).roundToInt().coerceAtMost(99)}"
+        val mid = dev.uem.em.sim.Scale.show(p.pa) + ((p.id * 37 % 7) - 3) * (100 - k) / 100.0
+        return "${(mid - spread).roundToInt().coerceAtLeast(1)}–${(mid + spread).roundToInt().coerceAtMost(99)}"
     }
 
     fun scout(w: World, playerId: Int) { if (playerId !in w.scoutQueue) w.scoutQueue.add(playerId) }
@@ -86,7 +87,7 @@ object Extras {
             if (k >= 90) {
                 w.scoutQueue.remove(pid)
                 val p = w.players[pid]
-                w.inbox.add(Message(w.day, "Scouting", "Report: ${p.handle}", "${p.handle} (${Catalogue.get(p.titleId).short} ${Catalogue.get(p.titleId).role(p.mainRole).short}, age ${Dates.ageAt(p.birth, w.day)}): current ability %.0f, potential %.0f, value ${dev.uem.em.core.formatMoney(Economy.marketValue(w, p))}.".format(p.ca, p.pa)))
+                w.inbox.add(Message(w.day, "Scouting", "Report: ${p.handle}", "${p.handle} (${Catalogue.get(p.titleId).short} ${Catalogue.get(p.titleId).role(p.mainRole).short}, age ${Dates.ageAt(p.birth, w.day)}): current ability ${dev.uem.em.sim.Scale.text(p.ca)}, potential ${dev.uem.em.sim.Scale.text(p.pa)}, value ${dev.uem.em.core.formatMoney(Economy.marketValue(w, p))}."))
             }
         }
     }

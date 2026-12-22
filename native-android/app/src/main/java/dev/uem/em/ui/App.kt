@@ -172,6 +172,7 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         is Screen.NewsArticle -> NewsScreen(vm, w, s.index)
                         is Screen.Prepare -> PrepareScreen(vm, w, s.fixtureId)
                         Screen.Circuits -> CircuitsScreen(vm, w)
+                        is Screen.Amateur -> AmateurScreen(vm, w, s.titleId, s.country)
                         is Screen.Replay -> ReplayScreen(vm, w, s.fixtureId, s.game)
                         Screen.Search -> SearchScreen(vm, w)
                         Screen.Business -> BusinessScreen(vm, w)
@@ -334,6 +335,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     is Screen.NewsArticle -> "News"
     is Screen.Prepare -> "Prepare for match"
     Screen.Circuits -> "Development circuits"
+    is Screen.Amateur -> (dev.uem.em.data.GameData.countries[s.country]?.name ?: s.country) + " · " + dev.uem.em.titles.Catalogue.get(s.titleId).short + " amateur league"
     is Screen.Replay -> "Replay"
     Screen.Search -> "Search"
     Screen.Business -> "Business"
@@ -351,7 +353,12 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
             if (deep) IconButton(onClick = { vm.back() }, modifier = Modifier.padding(start = 0.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Ui.text) }
             Column(Modifier.weight(1f).padding(start = 2.dp, end = 6.dp)) {
                 // Names in the title (a match's teams, a road's team…) open their pages.
-                LinkedText(screenTitle(w, vm.screen), weight = FontWeight.Bold, size = 16.sp, maxLines = 1)
+                // A long name (an event, a full club name) takes a second line or a smaller size, never "…".
+                when (val s = vm.screen) {
+                    is Screen.Player, is Screen.Team, is Screen.Comp, is Screen.Org, is Screen.Staff ->
+                        FitText(screenTitle(w, s), Ui.text, 16.sp, Modifier.clickable { vm.go(s) }, min = 11.sp, weight = FontWeight.Bold, lines = 2)
+                    else -> LinkedText(screenTitle(w, s), weight = FontWeight.Bold, size = 16.sp, maxLines = 1)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(Dates.format(w.day, !compact), color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     val due = dev.uem.em.game.Advance.userFixtureDue(w)

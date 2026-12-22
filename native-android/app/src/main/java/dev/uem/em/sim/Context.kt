@@ -101,6 +101,8 @@ object TeamContexts {
      * 5-7 %), 6.7 % with 0.02 and 4.6 % with 0.03 (`ComebackProbeTest`; tuning probe UEM_MOMENTUM).
      */
     @JvmField var MOMENTUM = System.getenv("UEM_MOMENTUM")?.toDoubleOrNull() ?: 0.02
+    /** Lineup synergy in matches (UEM_SYNERGY=0 turns it off, for measurements). */
+    @JvmField var SYNERGY = System.getenv("UEM_SYNERGY") != "0"
     private val TEAM_PHASES = setOf(Phase.TEAMFIGHT, Phase.UTILITY, Phase.SUPPORT, Phase.OBJECTIVE, Phase.IGL, Phase.MACRO)
 
     fun player(w: World, t: TitleDef, playerId: Int, role: RoleDef, charId: String?, mapId: String?, pressure: Double, rng: Rng?): PlayerCtx {
@@ -128,7 +130,11 @@ object TeamContexts {
         // through every player, like the staff's, so fights and results stay consistent.
         val chemistry = dev.uem.em.mgmt.Chemistry.lineup(w, team, lineup)
         val mood = dev.uem.em.mgmt.Morale.teamFactor(dev.uem.em.mgmt.Morale.lineup(w, lineup)) * dev.uem.em.mgmt.Morale.chemAll(chemistry)
-        val whole = staff * mood * day
+        // Lineup synergy (see Composites.score): specialists who cover every phase of the game lift the whole lineup,
+        // a phase nobody stands out at holds it back; centred on the game's league lineups, at most ±3 %.
+        val synergy = if (SYNERGY && players.size >= 2) Composites.factor(w, t, players.map { it.phase }, DoubleArray(players.size) { players[it].mult },
+            IntArray(players.size) { i -> t.lineupRoles.indexOf(players[i].role).coerceAtLeast(0) }) else 1.0
+        val whole = staff * mood * day * synergy
         for (pc in players) for (i in pc.phase.indices) pc.phase[i] *= whole
         val coach = 1 + (team.scrims.coerceIn(0, 6) - 2) * 0.002
         val chem = dev.uem.em.mgmt.Morale.chemFactor(chemistry) * dev.uem.em.mgmt.Leadership.coordination(w,team,lineup)
@@ -165,6 +171,13 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
     var metaWorld: dev.uem.em.model.World? = null
     /** The quick model made this box score: its ratings use the quick model's own calibration (see [calibrate]). */
     var quick = false
+
+    /** A copy of a world's rating calibration, taken before a batch of series is applied (see [calibrate]). */
+    class Used(w: dev.uem.em.model.World) {
+        private val all = w.ratingCal.mapValues { it.value.copyOf() }
+        fun get(key: String, size: Int): DoubleArray? = all[key]?.takeIf { it.size == size }
+    }
+
     companion object {
         /**
          * What each lineup slot's raw game impact averages relative to the team (from league games on
@@ -203,8 +216,14 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
          * 1.00 over all games but not within either: League of Legends supports averaged 1.06 and top laners 0.97 in
          * the full-engine games (the top leagues and every international event, where the season's regulars play), and
          * 0.99 and 1.01 in the quick model's, so supports led the season tables.
+         *
+         * [used]: the calibration these games were rated with (null: the world's present one). A day's series are all
+         * rated before any of them is applied, so each one has to be measured against that calibration and not against
+         * one the day's earlier series already moved. Until 22 Dec 2026 every game added its full step: a day of 200
+         * games corrected the same error four times over, the levels swung to their limits, and League of Legends
+         * supports averaged 1.13 and took 28 % of the series MVPs.
          */
-        fun calibrate(w: dev.uem.em.model.World, t: TitleDef, games: List<dev.uem.em.model.GameRecord>, quick: BooleanArray? = null) {
+        fun calibrate(w: dev.uem.em.model.World, t: TitleDef, games: List<dev.uem.em.model.GameRecord>, quick: BooleanArray? = null, used: Used? = null) {
             if (normFor(t) == null) return
             val n = t.lineup.size
             val calFull = w.ratingCal.getOrPut(t.id) { DoubleArray(n) }
@@ -212,24 +231,32 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
             w.ratingCal.remove("${t.id}|win") // older saves: the winners' rating spread, no longer used
             // Each position's spread of ratings before scaling (see [spreadScale]).
             val sd = w.ratingCal["${t.id}|sd"]?.takeIf { it.size == n } ?: DoubleArray(n) { SD0 }.also { w.ratingCal["${t.id}|sd"] = it }
-            val sc = spreadScale(sd) ?: return
+            // (A key the world did not have when the games were rated counted as nothing: see [rate].)
+            val sc = spreadScale(if (used == null) sd else used.get("${t.id}|sd", n)) ?: DoubleArray(n) { 1.0 }
             // Each position's average rating in won and lost games (before the correction of [resultShift]).
             val wlFull = w.ratingCal["${t.id}|wl"]?.takeIf { it.size == 2 * n } ?: DoubleArray(2 * n) { if (it < n) 1.0 + WIN_BONUS else 1.0 - WIN_BONUS }.also { w.ratingCal["${t.id}|wl"] = it }
             val anyQuick = CAL_BY_ENGINE && quick != null && quick.any { it }
             // The quick model's own (older saves: starting from the shared calibration).
             val calQuick = if (anyQuick) w.ratingCal["${t.id}$QUICK"]?.takeIf { it.size == n } ?: calFull.copyOf().also { w.ratingCal["${t.id}$QUICK"] = it } else calFull
             val wlQuick = if (anyQuick) w.ratingCal["${t.id}|wl$QUICK"]?.takeIf { it.size == 2 * n } ?: wlFull.copyOf().also { w.ratingCal["${t.id}|wl$QUICK"] = it } else wlFull
-            val shiftFull = resultShift(wlFull, n)
-            val shiftQuick = if (anyQuick) resultShift(wlQuick, n) else shiftFull
+            // The levels the ratings were made with (the quick model's own, else the full engines').
+            val ratedFull = if (used == null) calFull.copyOf() else used.get(t.id, n) ?: DoubleArray(n)
+            val ratedQuick = if (!anyQuick) ratedFull else if (used == null) calQuick.copyOf() else used.get("${t.id}$QUICK", n) ?: ratedFull
+            val wlRated = if (used == null) wlFull else used.get("${t.id}|wl", 2 * n)
+            val shiftFull = resultShift(wlRated, n)
+            val shiftQuick = if (anyQuick) resultShift(if (used == null) wlQuick else used.get("${t.id}|wl$QUICK", 2 * n) ?: wlRated, n) else shiftFull
             for ((gi, g) in games.withIndex()) {
                 val q = anyQuick && quick?.getOrNull(gi) == true
                 val cal = if (q) calQuick else calFull
+                val rated = if (q) ratedQuick else ratedFull
                 val wl = if (q) wlQuick else wlFull
                 val shift = if (q) shiftQuick else shiftFull
                 for (l in g.lines) {
                     val slot = t.lineup.indexOf(l.roleId)
                     if (slot < 0) continue
-                    cal[slot] = (cal[slot] + 0.01 * (l.rating - target(w, t, slot)) / 0.65).coerceIn(-0.5, 0.5)
+                    // The level at which this game's rating would have been on target, a hundredth of the way.
+                    val level = rated[slot] + (l.rating - target(w, t, slot)) / (0.65 * sc[slot])
+                    cal[slot] = (cal[slot] + 0.01 * (level - cal[slot])).coerceIn(-0.5, 0.5)
                     val bonus = if (g.winner >= 0) (if (l.team == g.winner) WIN_BONUS else -WIN_BONUS) else 0.0
                     val dev = (l.rating - 1.0 - bonus) / sc[slot]
                     sd[slot] = (sd[slot] + 0.01 * (dev * dev - sd[slot])).coerceIn(0.002, 0.5)
@@ -280,6 +307,8 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
         }
 
         private const val SD0 = 0.04
+        /** The most a day's series together move the MVP correction (times how far a position is from its share). */
+        private const val MVP_BATCH = 0.6
         private const val WIN_BONUS = 0.06
 
         /**
@@ -311,15 +340,17 @@ class StatBook(teams: List<TeamCtx>, val t: TitleDef) {
         /**
          * After a series is applied: the MVP's position gives up a little of its correction and the others gain,
          * so a position that wins more than its share of MVPs (1 in 5 in a five-player game) needs a clearly
-         * better series the next time. The step is larger for the first series of a save, then settles.
+         * better series the next time. The step is larger for the first series of a save, then settles. [batch]: how
+         * many of the game's series were played with the same correction (a day's); together they move it by a limited
+         * amount, so a day with a hundred series does not hand the next day's MVPs to another position.
          */
-        fun tallyMvp(w: dev.uem.em.model.World, t: TitleDef, games: List<dev.uem.em.model.GameRecord>, mvp: Int) {
+        fun tallyMvp(w: dev.uem.em.model.World, t: TitleDef, games: List<dev.uem.em.model.GameRecord>, mvp: Int, batch: Int = 1) {
             val n = t.lineup.size
             if (mvp < 0 || n < 2) return
             val slot = games.firstNotNullOfOrNull { g -> g.lines.firstOrNull { it.playerId == mvp } }?.let { t.lineup.indexOf(it.roleId) } ?: -1
             if (slot < 0) return
             val off = mvpOffsets(w, t) ?: DoubleArray(n + 1).also { w.ratingCal["${t.id}|mvp"] = it }
-            val gain = 0.004 + 0.04 / (1 + off[n] / 50)
+            val gain = minOf(0.004 + 0.04 / (1 + off[n] / 50), MVP_BATCH / maxOf(1, batch))
             for (s in 0 until n) off[s] = (off[s] - gain * ((if (s == slot) 1.0 else 0.0) - 1.0 / n)).coerceIn(-0.3, 0.3)
             off[n] += 1.0
         }

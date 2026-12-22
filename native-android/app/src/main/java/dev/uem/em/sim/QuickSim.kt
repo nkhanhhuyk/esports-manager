@@ -30,7 +30,7 @@ object QuickSim {
      * How strongly the quick model follows the strength gap, per game, so that a favourite wins about as often as on the
      * full engines (measured by QuickCalibrationTest: the same series on both). 1 = the model's base curve.
      */
-    val SLOPE = HashMap(mapOf("mlbb" to 0.85, "hok" to 0.90, "dota2" to 0.6, "lol" to 0.75, "wildrift" to 0.5, "valorant" to 0.3, "cs2" to 0.12))
+    val SLOPE = HashMap(mapOf("mlbb" to 0.85, "hok" to 1.9, "dota2" to 0.9, "lol" to 1.1, "wildrift" to 0.8, "valorant" to 0.36, "cs2" to 0.18))
     fun slope(titleId: String) = SLOPE[titleId] ?: 1.0
 
     /** Typical kills per game in the full engines (both teams). */
@@ -137,11 +137,25 @@ object QuickSim {
         for (side in 0..1) {
             val mine = teams[side].players; val theirs = teams[1 - side].players
             if (mine.isEmpty() || theirs.isEmpty()) continue
-            repeat(kills[side]) {
-                val killer = rng.pickCtx(mine) { killW(it) }
-                val victim = rng.pickCtx(theirs) { deathW(it) }
-                book.add(killer.p.id, K, 1.0); book.add(victim.p.id, D, 1.0)
-                for (m in mine) if (m !== killer && rng.chance(assistP(m))) book.add(m.p.id, A, 1.0)
+            // The weights hold for the whole game: worked out once, not for every kill.
+            val us = mine.indices.toList(); val them = theirs.indices.toList()
+            val kw = DoubleArray(mine.size) { maxOf(0.001, killW(mine[it])) }
+            val dw = DoubleArray(theirs.size) { maxOf(0.001, deathW(theirs[it])) }
+            val ap = DoubleArray(mine.size) { assistP(mine[it]) }
+            val own = IntArray(mine.size)
+            repeat(kills[side]) { n ->
+                var k = rng.weighted(us) { kw[it] }
+                // Teams share kills, as on the full engines (MobaEngine's kill credit): a player who already has a big share
+                // of them often leaves the last hit to a teammate. With every kill drawn afresh one player ended with 60 % or
+                // more of the team's kills in 11-12 % of the games, against 2-3 % there.
+                if (own[k] >= 4 && mine.size > 1) {
+                    val had = own[k].toDouble() / n
+                    if (had > 0.38 && rng.chance(((had - 0.38) * 2.2 + 0.12).coerceAtMost(0.7))) { val first = k; k = rng.weighted(us.filter { it != first }) { kw[it] } }
+                }
+                own[k]++
+                val v = rng.weighted(them) { dw[it] }
+                book.add(mine[k].p.id, K, 1.0); book.add(theirs[v].p.id, D, 1.0)
+                for (i in us) if (i != k && rng.chance(ap[i])) book.add(mine[i].p.id, A, 1.0)
             }
         }
         val minutes = dur / 60.0

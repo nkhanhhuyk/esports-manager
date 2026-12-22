@@ -204,7 +204,7 @@ object Advance {
          */
         fun startSteps(): Sequence<Step> = sequence {
             yield(Step({ dev.uem.em.mgmt.ManagerHistory.note(w); w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
-            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w); dev.uem.em.mgmt.Circuits.daily(w) } } }, name = "circuits"))
+            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w); dev.uem.em.mgmt.Circuits.daily(w); dev.uem.em.mgmt.Amateur.ensure(w); dev.uem.em.mgmt.Amateur.daily(w) } } }, name = "circuits"))
             yield(Step({ timed(0) { startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) } } }, name = "ecosystem"))
             for (s in dev.uem.em.mgmt.Nations.dailySteps(w)) {
                 val c = s.compute
@@ -212,6 +212,7 @@ object Advance {
             }
             yield(Step({ timed(0) { startSub(4) { Progress.startDue(w, d) } } }, name = "events starting"))
             yield(Step({ timed(0) { startSub(5) { dev.uem.em.mgmt.Patches.daily(w) } } }, name = "patches"))
+            yield(Step({ timed(0) { startSub(5) { dev.uem.em.sim.Composites.refresh(w) } } }, name = "lineup synergy"))
         }
 
         /** The next series to play today (brackets can schedule follow-ups the same day), or null when the day's play is over. */
@@ -272,7 +273,11 @@ object Advance {
 
         fun applyBatch(b: Batch, outcomes: List<SeriesOutcome>) {
             val t0 = System.nanoTime()
-            for (o in outcomes) apply(w, o)
+            // All of them were rated with the calibration as it is now (see StatBook.calibrate).
+            val used = dev.uem.em.sim.StatBook.Used(w)
+            val perTitle = HashMap<String, Int>()
+            for (o in outcomes) perTitle.merge(o.fixture.titleId, 1, Int::plus)
+            for (o in outcomes) apply(w, o, used, perTitle[o.fixture.titleId] ?: 1)
             if (b.resume != null) w.live = null
             timing[1] += System.nanoTime() - t0
         }
@@ -385,7 +390,7 @@ object Advance {
 
     /** Apply one series: fixture result, player and competition stats, learning, Elo, competition progress. */
     /** Apply a series result (also used for a series you played live). */
-    fun apply(w: World, o: SeriesOutcome) {
+    fun apply(w: World, o: SeriesOutcome, used: dev.uem.em.sim.StatBook.Used? = null, batch: Int = 1) {
         val f = o.fixture
         // A result is applied once: stats, prize money, Elo and progress are never counted twice.
         if (f.done) return
@@ -461,9 +466,9 @@ object Advance {
             for (b in g.bans) w.patchRun.getOrPut("${t.id}|$b") { IntArray(3) }[2]++
         }
         // Ratings: every position's average stays level through meta changes.
-        dev.uem.em.sim.StatBook.calibrate(w, t, o.record.games, o.quick)
+        dev.uem.em.sim.StatBook.calibrate(w, t, o.record.games, o.quick, used)
         // Series MVPs: every position near an equal share over a season.
-        dev.uem.em.sim.StatBook.tallyMvp(w, t, o.record.games, o.mvp)
+        dev.uem.em.sim.StatBook.tallyMvp(w, t, o.record.games, o.mvp, batch)
         // What each team showed: the next opponents' drafts read it (MOBAs with a ban / pick draft).
         if (t.isMoba && t.draft.mode == "sequential") for (s in 0..1) if (teamIds[s] >= 0) dev.uem.em.sim.SeriesIntel.remember(w.teams[teamIds[s]].shown, o.record.games, s)
         if (o.mvp >= 0) {
@@ -540,6 +545,8 @@ object Advance {
         step("luxury tax") { dev.uem.em.mgmt.SalaryCap.seasonEnd(w) }
         step("promotions") { Season.applyPromotions(w) }
         step("circuits") { dev.uem.em.mgmt.Circuits.seasonEnd(w) }
+        // National amateur leagues: prospects grow, clubs fold or are founded, scenes move towards turning professional (or back).
+        step("amateur leagues") { dev.uem.em.mgmt.Amateur.seasonEnd(w) }
         step("residency") { dev.uem.em.mgmt.Extras.residency(w) }
         step("awards") { dev.uem.em.mgmt.Career.awards(w) }
         step("season review") { dev.uem.em.mgmt.Extras.seasonReview(w) }
@@ -596,6 +603,8 @@ object Advance {
         chunks("staff hiring", { w.teams.size }, 80) { dev.uem.em.mgmt.Staffing.fillClubs(w, rng, it) }
         step("staff pool") { dev.uem.em.mgmt.Staffing.pool(w, rng) }
         step("youth intake") { dev.uem.em.mgmt.Career.youthIntake(w) }
+        // The most promising amateurs of each game become full players (scouts, academies and national teams can see them).
+        step("amateur showcase") { dev.uem.em.mgmt.Amateur.showcase(w) }
         step("academies founded") { dev.uem.em.mgmt.Academies.aiFound(w) }
         step("rosters") { fillRosters(w) }
         // Academies left short by contracts ending refill from the solo queue ladders (young players only).
@@ -611,8 +620,10 @@ object Advance {
         step("academy leagues") { dev.uem.em.mgmt.Academies.ensureLeagues(w) }
         // Lower leagues keep their number of clubs (promotion across several lower leagues, second teams moving).
         step("lower leagues") { dev.uem.em.mgmt.Circuits.rebalance(w, seats) }
+        // Amateur scenes that turn professional (or back) do so before the calendar is drawn.
+        step("amateur reforms") { dev.uem.em.mgmt.Amateur.reform(w) }
         step("calendar") { Season.plan(w, w.season) }
-        step("league rules") { dev.uem.em.mgmt.SalaryCap.plan(w, w.season); dev.uem.em.mgmt.Circuits.plan(w, w.season); dev.uem.em.comp.CustomComps.rollover(w) }
+        step("league rules") { dev.uem.em.mgmt.SalaryCap.plan(w, w.season); dev.uem.em.mgmt.Circuits.plan(w, w.season); for (id in w.titles) dev.uem.em.mgmt.Amateur.plan(w, id, w.season); dev.uem.em.comp.CustomComps.rollover(w) }
         // Clubs over their import limit as the season begins (new limits, promotions) get the season to get within it.
         step("import review") { dev.uem.em.mgmt.Imports.review(w) }
         step("preview") {

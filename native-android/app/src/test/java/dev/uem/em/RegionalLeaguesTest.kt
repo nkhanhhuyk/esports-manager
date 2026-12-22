@@ -1,0 +1,120 @@
+package dev.uem.em
+
+import dev.uem.em.comp.Formats
+import dev.uem.em.comp.Season
+import dev.uem.em.core.Dates
+import dev.uem.em.data.GameData
+import dev.uem.em.game.Advance
+import dev.uem.em.game.BoxStore
+import dev.uem.em.gen.WorldGen
+import dev.uem.em.model.World
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Professional leagues everywhere (the owner, 22 Dec 2026: "can u add more pro leagues for each game? i feel like some
+ * games dont even have leagues to represent some regions/continents"): in every game every region of the world is in at
+ * least one professional league; the real national leagues below LoL's and VALORANT's top leagues are there with their
+ * own clubs; their clubs play for promotion or for their Masters.
+ */
+class RegionalLeaguesTest {
+    private val all = listOf("lol", "valorant", "mlbb", "hok", "wildrift", "cs2", "dota2")
+
+    private fun world(seed: String, titles: List<String>, fictional: Boolean = false): World {
+        TestData.init(); BoxStore.clear()
+        return WorldGen.create(TestData.source, seed, "R", Dates.day(2026, 11, 21), titles = titles, fictional = fictional).also { it.simDetail = "fast" }
+    }
+
+    private fun check(w: World) {
+        for (t in w.titles) {
+            val leagues = w.leagues.filter { it.titleId == t && it.until == 0 && !it.academy }
+            val covered = leagues.flatMap { GameData.expand(it.region).ifEmpty { listOf(it.region) } }.toSet()
+            val missing = GameData.regions.keys - covered
+            assertTrue("$t (fictional ${w.fictional}): no professional league in $missing", missing.isEmpty())
+            assertTrue("$t: countries without a league", dev.uem.em.mgmt.Circuits.uncovered(w, t).isEmpty())
+            for (l in leagues) {
+                assertTrue("${l.name}: ${l.teamIds.size} clubs", l.teamIds.size >= 6)
+                assertTrue("${l.name}: second-tier league without a league above", l.tier == 1 || w.leagues[l.upperId].let { it.tier == 1 && it.titleId == t })
+                assertEquals("${l.name}: league and team records agree", l.teamIds.toSet(), w.teams.filter { it.leagueId == l.id }.map { it.id }.toSet())
+            }
+            assertTrue("$t: at most eight top leagues at the start", leagues.count { it.tier == 1 } <= 8)
+            val names = w.teams.filter { it.titleId == t && it.active && it.nationalOf.isEmpty() }.groupBy { it.name.lowercase().trim() }.filter { it.value.size > 1 }
+            assertTrue("$t: clubs sharing a name: ${names.keys}", names.isEmpty())
+            val shorts = leagues.groupBy { it.short }.filter { it.value.size > 1 }
+            assertTrue("$t: leagues sharing a short name: ${shorts.keys}", shorts.isEmpty())
+        }
+        val second = w.teams.filter { it.active && it.kind.isEmpty() && it.nationalOf.isEmpty() && it.parentId >= 0 }.groupBy { it.parentId }.filter { it.value.size > 1 }
+        assertTrue("clubs with several second teams: ${second.map { (p, l) -> "${w.teams[p].name}: ${l.joinToString { it.name }}" }.take(8)}", second.isEmpty())
+        // Nobody is on two rosters, and every roster player knows their club.
+        val seen = HashMap<Int, Int>()
+        for (team in w.teams) if (team.active && team.kind.isEmpty() && team.nationalOf.isEmpty()) for (pid in team.roster) {
+            val other = seen.put(pid, team.id)
+            assertTrue("${w.players[pid].handle} on ${team.name} and ${other?.let { w.teams[it].name }}", other == null)
+            assertEquals("${w.players[pid].handle} of ${team.name}", team.id, w.players[pid].teamId)
+        }
+    }
+
+    @Test
+    fun everyRegionHasAProfessionalLeagueInEveryGame() {
+        for (fictional in listOf(false, true)) check(world("regional-$fictional", all, fictional))
+    }
+
+    @Test
+    fun theRealNationalLeaguesAreThere() {
+        val w = world("regional-real", listOf("lol", "valorant"))
+        val lec = w.leagues.first { it.titleId == "lol" && it.short == "LEC" }
+        val by = w.leagues.filter { it.titleId == "lol" && it.until == 0 }.associateBy { it.short }
+        for ((short, upper) in listOf("LFL" to "LEC", "LES" to "LEC", "PRM" to "LEC", "RL" to "LEC", "TCL" to "LEC", "AL" to "LEC", "NACL" to "LCS", "LRN" to "LCS", "CD" to "CBLOL", "LRS" to "CBLOL")) {
+            val l = by[short] ?: error("$short is missing: ${by.keys}")
+            assertEquals("$short plays under $upper", upper, w.leagues[l.upperId].short)
+            assertTrue("$short real", l.real && l.tier == 2)
+            assertTrue("$short: real clubs ${l.teamIds.count { w.teams[it].real }}", l.teamIds.count { w.teams[it].real } >= 6)
+        }
+        assertEquals("FR", by["LFL"]!!.country)
+        // A relegated club plays in its country's league, a club without one in its region's.
+        fun home(country: String) = Season.lowerFor(w.leagues.filter { it.upperId == lec.id && !it.academy }, country, GameData.regionOf(country))!!.short
+        assertEquals("LFL", home("FR")); assertEquals("LES", home("ES")); assertEquals("PRM", home("DE")); assertEquals("TCL", home("TR")); assertEquals("RL", home("PL"))
+        assertEquals("AL", home("SA"))
+        assertTrue("a Danish club: ${home("DK")}", home("DK") in setOf("LFL", "LES", "PRM"))
+        // The LEC is franchised; the LCS and the CBLOL are not.
+        assertFalse(Formats.hasProRel(w, lec))
+        for (s in listOf("LCS", "CBLOL")) assertTrue("$s has promotion", Formats.hasProRel(w, by[s]!!))
+        val masters = w.comps.first { it.season == w.season && it.defKey == "lol:masters:L${lec.id}" }
+        assertEquals("EMEA Masters ${w.season}", masters.name)
+        // VALORANT's Challengers leagues, each with its three splits although the VCT itself is open.
+        val vcl = w.leagues.filter { it.titleId == "valorant" && it.real && it.tier == 2 && !it.academy }
+        println("VALORANT: " + vcl.joinToString { "${it.short} (${it.teamIds.size}, ${it.teamIds.count { t -> w.teams[t].real }} real)" })
+        assertTrue("Challengers leagues: ${vcl.size}", vcl.size >= 8)
+        for (l in vcl) assertEquals("${l.short}'s splits", 3, w.comps.count { it.season == w.season && it.leagueId == l.id })
+    }
+
+    @Test
+    fun theirSeasonIsPlayedAndTheWaysUpWork() {
+        val w = world("regional-season", listOf("lol"))
+        val s0 = w.season
+        val lower = w.leagues.filter { it.tier == 2 && !it.academy }.map { it.id }
+        val started = System.nanoTime()
+        // Up to the last days of the season (promotions are applied at its end).
+        while (w.season == s0 && w.day < Season.endDay(s0) - 1) Advance.run(w, 1)
+        println("a LoL season in %.0f s".format((System.nanoTime() - started) / 1e9))
+        for (id in lower) for (c in w.comps.filter { it.season == s0 && it.leagueId == id }) assertTrue("${c.name} played", c.done && c.placements.isNotEmpty())
+        val masters = w.comps.first { it.season == s0 && it.name == "EMEA Masters $s0" }
+        assertTrue("EMEA Masters played: ${masters.teamIds.size} clubs", masters.done && masters.teamIds.size >= 12)
+        assertTrue("two clubs a league", masters.teamIds.groupBy { w.teams[it].leagueId }.values.all { it.size == 2 })
+        println("EMEA Masters: " + masters.placements.take(4).joinToString { w.teams[it].name })
+        val promos = w.comps.filter { it.season == s0 && it.promoLeague >= 0 }
+        assertTrue("promotion tournaments played: ${promos.map { it.name }}", promos.isNotEmpty() && promos.all { it.done })
+        assertTrue("none for the LEC", promos.none { w.leagues[it.promoLeague].short == "LEC" })
+        // The next season: clubs that went down play in a lower league under the one they left.
+        val top = promos.associate { it.promoLeague to w.leagues[it.promoLeague].teamIds.toSet() }
+        while (w.season == s0) Advance.run(w, 1)
+        for ((lid, before) in top) {
+            val down = before - w.leagues[lid].teamIds.toSet()
+            println("${w.leagues[lid].short}: down ${down.map { "${w.teams[it].name} → ${w.leagues.getOrNull(w.teams[it].leagueId)?.short}" }}, up ${(w.leagues[lid].teamIds.toSet() - before).map { w.teams[it].name }}")
+            for (tid in down) if (w.teams[tid].active) assertEquals("${w.teams[tid].name} plays below ${w.leagues[lid].short}", lid, w.leagues[w.teams[tid].leagueId].upperId)
+        }
+        for (l in w.leagues.filter { it.until == 0 && !it.academy }) assertTrue("${l.name}: ${l.teamIds.size} clubs", l.teamIds.size >= 5)
+    }
+}

@@ -1,6 +1,9 @@
 package dev.uem.em.ui
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
 import dev.uem.em.mgmt.ChampionshipMemory
 import dev.uem.em.model.Competition
 import dev.uem.em.model.World
@@ -22,11 +25,19 @@ internal fun ChampionshipMemoryCard(vm: GameVm,w: World,c: Competition) {
             TeamLink(w,runner,label="Final · $score vs ${w.teams[runner].name}",color=Ui.accent)
             if (memory.lineup.isNotEmpty()) PlayerNames(w,memory.lineup,label="Deciding game · ",color=Ui.text)
             else Muted("The deciding lineup is unavailable in the retained box scores.")
-            if (f.mvp in w.players.indices) PlayerLink(w,f.mvp,label="Finals MVP · ${w.players[f.mvp].handle}",color=Ui.accent)
+            if (f.mvp in w.players.indices) MemoryMvp(w,"Finals MVP",f.mvp,teamInComp(w,c,f.mvp))
             Pill("Open final") { vm.go(Screen.Match(f.id)) }
         } else Muted("No deciding final recorded.")
         if (memory.participants.isNotEmpty() && memory.participants.toSet() != memory.lineup.toSet())
             PlayerNames(w,memory.participants,label="Played for the winners · ",color=Ui.text)
-        if (c.mvp in w.players.indices) PlayerLink(w,c.mvp,label="Tournament MVP · ${w.players[c.mvp].handle}",color=Ui.accent)
+        if (c.mvp in w.players.indices) MemoryMvp(w,"Tournament MVP",c.mvp,teamInComp(w,c,c.mvp))
     }
 }
+
+/** "Finals MVP · Shanks · AL": the player and the team they won it with, both links. */
+@Composable
+private fun MemoryMvp(w: World,label: String,player: Int,team: Int) =
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        Muted("$label · ",13)
+        AwardWinner(w,player,team,Ui.accent,13.sp,null)
+    }

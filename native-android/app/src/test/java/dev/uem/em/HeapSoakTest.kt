@@ -3,6 +3,7 @@ package dev.uem.em
 import dev.uem.em.core.Dates
 import dev.uem.em.game.Advance
 import dev.uem.em.game.BoxStore
+import dev.uem.em.gen.WorldGen
 import dev.uem.em.persist.SaveStore
 import org.junit.Assume
 import org.junit.Test
@@ -12,16 +13,21 @@ import java.io.File
  * Opt-in (`UEM_SOAK_SAVE=<save dir>`, `UEM_SOAK_SLOT`, `UEM_SOAK_DAYS`; run with `UEM_TEST_HEAP=448m` or so): a long
  * career simulated day after day on a phone-sized heap, as the app runs it (weekly box-score pages, a save at each
  * season's end), printing the live heap every month. A copy of the save is used; the original is not touched.
+ * `UEM_SOAK_NEW=new` starts a new career with every game instead (`UEM_SOAK_TITLES=lol,…`).
  */
 class HeapSoakTest {
     @Test
     fun seasonOnALimitedHeap() {
-        val src = System.getenv("UEM_SOAK_SAVE"); Assume.assumeTrue(src != null)
+        val src = System.getenv("UEM_SOAK_SAVE"); val fresh = System.getenv("UEM_SOAK_NEW"); Assume.assumeTrue(src != null || fresh != null)
         TestData.init()
-        val work = File("build/heap-soak").apply { deleteRecursively(); mkdirs() }
-        File(src!!).copyRecursively(work, overwrite = true)
+        val work = File("build/heap-soak${fresh?.let { "-$it" } ?: ""}").apply { deleteRecursively(); mkdirs() }
+        if (src != null) File(src).copyRecursively(work, overwrite = true)
         val store = SaveStore(work); BoxStore.clear(); BoxStore.store = store.pages()
         val slot = System.getenv("UEM_SOAK_SLOT") ?: "slot1"
+        // A new career instead of a save: made, saved and loaded again, as the app does ("old": without the generated
+        // regional leagues of 22 Dec 2026).
+        if (src == null) store.save(slot, WorldGen.create(TestData.source, "soak", "S", Dates.day(2026, 11, 21),
+            titles = System.getenv("UEM_SOAK_TITLES")?.split(',') ?: dev.uem.em.titles.Catalogue.IDS, regional = fresh != "old"), slot)
         val rt = Runtime.getRuntime()
         fun live(): Long { repeat(3) { System.gc(); Thread.sleep(80) }; return rt.totalMemory() - rt.freeMemory() }
         val w = store.load(slot)

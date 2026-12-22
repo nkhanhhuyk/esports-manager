@@ -74,7 +74,7 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
                 val national = p.stats.filter { it.season >= year && w.teams.getOrNull(it.teamId)?.nationalOf?.isNotEmpty() == true }.sumOf { it.gp }
                 val status = when { p.retired -> "Retired"; p.loanFrom >= 0 -> "On loan"; p.teamId < 0 -> "Free agent"; senior(p) -> "Senior games"; else -> "Developing" }
                 val moves = p.career.filter { it.season >= year && it.type in listOf("promoted","loan","transferred","released","called up") }
-                result.add(Entry(status,"Intake potential ${initial.takeIf { it>0 } ?: "—"} · year-end ${pa ?: "—"} · ability ${p.ca.roundToInt()} · $national national games · ${Milestones.titles(w,p)} career titles · fees ${formatMoney(sales(a,p))}\n"+moves.joinToString(" · ") { "${it.season} ${it.type}" },listOf(p.id),listOf(p.teamId)))
+                result.add(Entry(status,"Intake potential ${initial.takeIf { it>0 }?.let { dev.uem.em.sim.Scale.text(it.toDouble()) } ?: "—"} · year-end ${pa?.let { dev.uem.em.sim.Scale.text(it.toDouble()) } ?: "—"} · ability ${dev.uem.em.sim.Scale.text(p.ca)} · $national national games · ${Milestones.titles(w,p)} career titles · fees ${formatMoney(sales(a,p))}\n"+moves.joinToString(" · ") { "${it.season} ${it.type}" },listOf(p.id),listOf(p.teamId)))
             }
         }
         return result

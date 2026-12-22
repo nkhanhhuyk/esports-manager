@@ -45,7 +45,7 @@ object Development {
         val n = maxOf(1, (w.players.size + CHUNK - 1) / CHUNK)
         return List(n) { k -> {
             val r = rng ?: Rng.derive(w.seed, "dev", w.day).also { rng = it }
-            val c = ctx ?: Growth.ctx(w).also { ctx = it }
+            val c = ctx ?: Growth.monthCtx(w).also { ctx = it; Standard.measure(w) }
             val from = k * CHUNK
             val to = if (k == n - 1) w.players.size else minOf(w.players.size, (k + 1) * CHUNK)
             for (i in from until to) developMonth(w, w.players[i], r, c)
@@ -72,8 +72,10 @@ object Development {
         var delta = 0.0
         if (age < p.dev.peakAge) delta = max(0.0, p.pa - p.ca) * 0.05 * p.dev.growthRate * (0.6 + p.attrs[Attrs.LEARNING] / 125) * trainMult * Growth.growthMult(g)
         else if (age > p.dev.declineAge) delta = -0.22 * p.dev.declineRate * (1 + (age - p.dev.declineAge) * 0.25) * (1.15 - min1(trainMult) * 0.15) * Growth.declineMult(g)
-        delta += rng.normal(0.0, 0.15)
-        p.pa = clamp(p.pa + Growth.paDrift(p, age, g), maxOf(p.ca, 1.0), 99.0)
+        // Month-to-month noise; at the ceiling only downwards (a lucky month there used to raise the ceiling for good).
+        val noise = rng.normal(0.0, 0.15)
+        if (noise < 0 || p.ca + delta + noise < p.pa) delta += noise
+        p.pa = clamp(p.pa + Growth.paDrift(p, age, g - ctx.mean), maxOf(p.ca, 1.0), 99.0)
         if (team != null) {
             p.fatigue = clamp(p.fatigue + (intensity - 60) * 0.15, 0.0, 100.0)
             // A positional coach widens and deepens the player's character pool.
@@ -101,7 +103,7 @@ object Development {
         var n = 0
         for (a in Attrs.ALL) if (a.group != AttrGroup.Development) { wsum += groupWeight(focus, a.group); n++ }
         val norm = n / wsum
-        for (a in Attrs.ALL) if (a.group != AttrGroup.Development) p.attrs[a.index] = clamp(p.attrs[a.index] + step * groupWeight(focus, a.group) * norm * a.trainability.coerceAtLeast(0.3), 1.0, 99.0)
+        for (a in Attrs.ALL) if (a.group != AttrGroup.Development) p.attrs[a.index] = clamp(p.attrs[a.index] + Growth.attrStep(p.attrs[a.index], step * groupWeight(focus, a.group) * norm * a.trainability.coerceAtLeast(0.3)), 1.0, 99.0)
         p.attrVersion++
         p.ca = Ratings.computeCA(p, t)
         if (p.ca > p.pa) p.pa = p.ca

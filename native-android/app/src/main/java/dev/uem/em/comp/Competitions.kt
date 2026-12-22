@@ -33,6 +33,12 @@ object Season {
     // Every league's regular season is a double round robin (each pair meets twice); a big league plays more days a
     // week so the split still ends before the event that follows it (First Stand, the mid-season event, Worlds).
     private val SPLITS = listOf(Split(1, 1, 9, listOf(5, 6, 0), 6), Split(2, 3, 27, listOf(5, 6), 9), Split(3, 7, 24, listOf(4, 5, 6, 0), 5))
+    /**
+     * The leagues below the VCT (Challengers) play between the VCT's own events since its open format (2027: qualifiers on
+     * 2 Jan, 22 Mar and 27 Jul, the territories' events on 16 Jan, 5 Apr and 6 Aug): their clubs can enter every open
+     * qualifier, and one that comes through never has two matches at once.
+     */
+    private val CHALLENGERS_SPLITS = listOf(Split(1, 2, 6, listOf(5, 6, 0), 4), Split(2, 4, 27, listOf(5, 6, 0), 5), Split(3, 8, 28, listOf(5, 6, 0), 4))
     /** Days of the week used when a split needs more match days than usual (weekends first). */
     private val EXTRA_DAYS = listOf(5, 6, 0, 4, 3, 2, 1)
     private val SPLIT_POINTS = listOf(90, 70, 50, 40, 30, 30, 10, 10, 5, 5, 5, 5)
@@ -165,12 +171,17 @@ object Season {
         return c
     }
 
-    /** The lower league a team plays in when it leaves [upper]: the one covering its organisation's country. */
+    /** The lower league a team plays in when it leaves [upper]: its country's own league, one of its region, else the strongest. */
     fun homeLower(w: World, upper: League, team: dev.uem.em.model.Team): League? {
-        val lowers = w.leagues.filter { it.upperId == upper.id && it.tier == 2 && !it.academy }
         val org = w.orgs[team.orgId]
-        return lowers.firstOrNull { org.region in GameData.expand(it.region) || org.country in GameData.expand(it.region) } ?: lowers.maxByOrNull { leagueStrength(it) }
+        return lowerFor(w.leagues.filter { it.upperId == upper.id && it.tier == 2 && !it.academy && it.until == 0 }, org.country, org.region)
     }
+
+    /** Of [lowers], the league of [country]; else one of [region] (a league of the whole region before another country's own); else the strongest. */
+    fun lowerFor(lowers: List<League>, country: String, region: String): League? =
+        lowers.firstOrNull { it.country.isNotEmpty() && it.country == country }
+            ?: lowers.filter { region in GameData.expand(it.region) || country in GameData.expand(it.region) }.minByOrNull { if (it.country.isEmpty()) 0 else 1 }
+            ?: lowers.maxByOrNull { leagueStrength(it) }
 
     /** Move a team to another league (its academy steps out of a league its parent now plays in). */
     fun moveTeam(w: World, team: dev.uem.em.model.Team, to: League) {
@@ -238,6 +249,52 @@ object Season {
         }
     }
 
+    /** From this many lower leagues on, a league's promotion places go through its [regionalMasters]. */
+    private const val MANY_LOWERS = 4
+
+    /**
+     * The best two clubs of every lower league under a top league meet after the last split (LoL's EMEA Masters for the
+     * LEC's national and regional leagues): the title their clubs play for when the top league has no promotion, and the
+     * way to its promotion tournament when it has and there are [MANY_LOWERS] or more lower leagues.
+     */
+    private fun regionalMasters(w: World, t: TitleDef, season: Int, upper: League, splits: Map<Int, List<Competition>>, D: (Int, Int) -> Int): Competition? {
+        val up = Formats.promotionLowers(w, upper)
+        val lows = Formats.independentLowers(w, upper).filter { it.until == 0 }.mapNotNull { splits[it.id]?.lastOrNull() }
+        if (lows.size < 3 || (up.isNotEmpty() && up.size < MANY_LOWERS)) return null
+        val real = t.id == "lol" && upper.short == "LEC"
+        val c = mk(w, t, season, (if (real) "EMEA Masters" else "${upper.short} Regional Masters") + " $season", if (real) "EMEA M" else "${upper.short} RM", CompTier.CHALLENGER, null,
+            lows.map { "top:${it.id}:2" }, international(t, lows.size * 2, D(10, 13)), t.prizeScale * 120_000, 35, emptyList(), key = "${t.id}:masters:L${upper.id}")
+        c.realName = real
+        return c
+    }
+
+    /** A league's three splits: a regular season, then playoffs. */
+    private fun planSplits(w: World, t: TitleDef, season: Int, l: League, D: (Int, Int) -> Int, calendar: List<Split> = SPLITS): MutableList<Competition> {
+        val size = l.teamIds.size
+        val strength = leagueStrength(l)
+        val prizeBase = t.prizeScale * 1_000_000 * (if (l.tier == 1) 0.08 else 0.012) * (0.4 + strength / 100)
+        val list = ArrayList<Competition>()
+        // The league's format this season (reviewed now and then: regular season, playoff size, format, best-of).
+        val lf = Formats.leagueFormat(w, t, l, season, size)
+        for (sp in calendar) {
+            val dbl = lf.rs == "drr"
+            val rounds = (if (size % 2 == 0) size - 1 else size) * (if (dbl) 2 else 1)
+            val perWeek = maxOf(sp.dows.size, kotlin.math.ceil(rounds / sp.weeks.toDouble()).toInt()).coerceAtMost(7)
+            val dows = if (perWeek <= sp.dows.size) sp.dows else (sp.dows + EXTRA_DAYS.filter { it !in sp.dows }).take(perWeek)
+            val opening = D(sp.m,sp.d) - RegionalCalendar.offset(t.id,l.region)
+            val days = matchDays(opening, rounds, dows)
+            val poType = if (lf.po == "double") StageType.DOUBLE_ELIM else StageType.SINGLE_ELIM
+            val take = minOf(lf.teams, size)
+            val regAdv = Stage("Regular Season", if (dbl) StageType.DRR else StageType.RR, opening, t.formats.first.n, dows, advance = take)
+            val po = stage("Playoffs", poType, days.last() + 4, lf.bo, daysBetween = if (poType == StageType.DOUBLE_ELIM || lf.po == "gauntlet") 2 else 3)
+            if (lf.po == "gauntlet") po.variant = "gauntlet"
+            list.add(mk(w, t, season, "${l.name} $season Split ${sp.n}", "${l.short} S${sp.n}", if (l.tier == 1) CompTier.LEAGUE else CompTier.CHALLENGER, l,
+                listOf("league:${l.id}"), listOf(regAdv, po), prizeBase * (if (sp.n == 1) 0.7 else 1.0), if (l.tier == 1) (25 + strength * 0.3).toInt() else 12,
+                if (l.tier == 1) SPLIT_POINTS else emptyList(), sp.n))
+        }
+        return list
+    }
+
     private fun planTitles(w: World, season: Int) {
         w.titles.forEachIndexed { ti, titleId ->
             val t = Catalogue.get(titleId)
@@ -253,6 +310,8 @@ object Season {
             else { Coefficients.record(w, titleId, season - 2); Coefficients.record(w, titleId, season - 1) }
             val tier2 = w.leagues.filter { it.titleId == titleId && it.tier == 2 && it.until == 0 }
             if (titleId == "valorant" && Rulesets.vctOpen(season) && tier1.isNotEmpty()) {
+                // The national and regional leagues below the VCT play their splits too; their clubs enter the open qualifiers.
+                for (l in tier2) planSplits(w, t, season, l, ::D, CHALLENGERS_SPLITS)
                 planVctOpen(w, t, season, tier1, ::D)
                 rivalryCup(w, t, season, tier1, ::D)
                 allStarEvent(w, t, season, tier1, ::D)
@@ -260,36 +319,13 @@ object Season {
                 return@forEachIndexed
             }
             val splitComps = HashMap<Int, MutableList<Competition>>()
-            for (l in tier1 + tier2) {
-                val size = l.teamIds.size
-                val strength = leagueStrength(l)
-                val prizeBase = t.prizeScale * 1_000_000 * (if (l.tier == 1) 0.08 else 0.012) * (0.4 + strength / 100)
-                val list = ArrayList<Competition>()
-                // The league's format this season (reviewed now and then: regular season, playoff size, format, best-of).
-                val lf = Formats.leagueFormat(w, t, l, season, size)
-                for (sp in SPLITS) {
-                    val dbl = lf.rs == "drr"
-                    val rounds = (if (size % 2 == 0) size - 1 else size) * (if (dbl) 2 else 1)
-                    val perWeek = maxOf(sp.dows.size, kotlin.math.ceil(rounds / sp.weeks.toDouble()).toInt()).coerceAtMost(7)
-                    val dows = if (perWeek <= sp.dows.size) sp.dows else (sp.dows + EXTRA_DAYS.filter { it !in sp.dows }).take(perWeek)
-                    val opening = D(sp.m,sp.d) - RegionalCalendar.offset(titleId,l.region)
-                    val days = matchDays(opening, rounds, dows)
-                    val poType = if (lf.po == "double") StageType.DOUBLE_ELIM else StageType.SINGLE_ELIM
-                    val take = minOf(lf.teams, size)
-                    val regAdv = Stage("Regular Season", if (dbl) StageType.DRR else StageType.RR, opening, t.formats.first.n, dows, advance = take)
-                    val po = stage("Playoffs", poType, days.last() + 4, lf.bo, daysBetween = if (poType == StageType.DOUBLE_ELIM || lf.po == "gauntlet") 2 else 3)
-                    if (lf.po == "gauntlet") po.variant = "gauntlet"
-                    list.add(mk(w, t, season, "${l.name} $season Split ${sp.n}", "${l.short} S${sp.n}", if (l.tier == 1) CompTier.LEAGUE else CompTier.CHALLENGER, l,
-                        listOf("league:${l.id}"), listOf(regAdv, po), prizeBase * (if (sp.n == 1) 0.7 else 1.0), if (l.tier == 1) (25 + strength * 0.3).toInt() else 12,
-                        if (l.tier == 1) SPLIT_POINTS else emptyList(), sp.n))
-                }
-                splitComps[l.id] = list
-            }
+            for (l in tier1 + tier2) splitComps[l.id] = planSplits(w, t, season, l, ::D)
             if (tier1.isEmpty()) return@forEachIndexed
             // Promotion tournaments: a tier-1 league with its own lower leagues (LCP: LJL, PCS, VCS) puts its
             // last two teams against the lower leagues' champions (the strongest lower league sends two); the
             // top two play the tier-1 league next season. Midweek in October, after the last splits.
             for (upper in tier1) {
+                val masters = regionalMasters(w, t, season, upper, splitComps, ::D)
                 // Independent lower leagues only (not an academy league; the upper league's own Challengers division only when
                 // a major patch opened the league up — see Formats.proRel). A franchised league has none.
                 val lowers = Formats.promotionLowers(w, upper)
@@ -303,13 +339,17 @@ object Season {
                 // Survival series: the last place goes down and the best lower team comes up directly; the second-last plays
                 // the lower leagues' second-best in one series for the last place.
                 val lowSplit = splitComps[lowers[0].id]!!.last().id
+                // Many lower leagues: the last two of the top league against the best two of the lower leagues' Masters.
+                val viaMasters = masters != null && lowers.size >= MANY_LOWERS
                 val rules = when {
+                    viaMasters -> listOf("bottom:${last.id}:2", "promo:${masters!!.id}:2")
                     survival -> listOf("bottomnth:${last.id}:2", "promonth:$lowSplit:2")
                     playoff -> listOf("bottom:${last.id}:2") + (if (lowers.size == 1) listOf("promo:$lowSplit:2") else lowers.take(2).map { "promo:${splitComps[it.id]!!.last().id}:1" })
                     else -> listOf("bottom:${last.id}:2") + lowers.mapIndexed { i, l -> "promo:${splitComps[l.id]!!.last().id}:${if (i == 0) 2 else 1}" }
                 }
-                val pc = mk(w, t, season, when { survival -> "${upper.name} Survival Series $season"; playoff -> "${upper.name} Promotion Playoffs $season"; else -> "${upper.name} Promotion $season" }, "${upper.short} PRO", CompTier.CHALLENGER, null, rules,
+                val pc = mk(w, t, season, when { viaMasters -> "${upper.name} Promotion $season"; survival -> "${upper.name} Survival Series $season"; playoff -> "${upper.name} Promotion Playoffs $season"; else -> "${upper.name} Promotion $season" }, "${upper.short} PRO", CompTier.CHALLENGER, null, rules,
                     listOf(when {
+                        viaMasters -> stage("Promotion", StageType.RR, D(10, 29), t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
                         survival -> stage("Survival Series", StageType.SINGLE_ELIM, D(10, 13), t.formats.third.n, listOf(1, 2, 3), daysBetween = 1)
                         playoff -> stage("Promotion Playoffs", StageType.SINGLE_ELIM, D(10, 13), t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
                         else -> stage("Promotion", StageType.RR, D(10, 13), t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
@@ -1302,7 +1342,9 @@ object Progress {
                 "promo" -> {
                     val src = w.comps[p[1].toInt()]
                     if (!src.done) return null
-                    src.placements.withIndex().filter { (_, it) -> w.teams[it].active && w.teams[it].parentId < 0 && w.teams[it].leagueId == src.leagueId && !has(it) }.take(p[2].toInt())
+                    // (A lower-league Masters belongs to no league: any club of a lower league under the same top league.)
+                    src.placements.withIndex().filter { (_, it) -> w.teams[it].active && w.teams[it].parentId < 0 && !has(it) &&
+                        (w.teams[it].leagueId == src.leagueId || (src.leagueId < 0 && w.leagues.getOrNull(w.teams[it].leagueId)?.upperId == c.promoLeague)) }.take(p[2].toInt())
                         .forEach { (i, it) -> add(it, rule, "promotion candidate", src.id, i) }
                 }
                 "top" -> {
@@ -1455,6 +1497,11 @@ object Progress {
                     w.teams.filter { it.titleId == p[1] && it.active && it.kind == dev.uem.em.mgmt.Circuits.COUNTRY && GameData.continentOf(w.orgs[it.orgId].country) == p[2] &&
                         it.roster.count { pid -> dev.uem.em.mgmt.Circuits.eligible(w, c, w.players[pid]) == null && !w.players[pid].retired } >= size }
                         .sortedByDescending { it.elo }.forEach { add(it.id, rule, "community club of ${GameData.countries[w.orgs[it.orgId].country]?.name ?: "its country"}") }
+                }
+                // The World Amateur Finals: the six Continental Amateur Finals' winners and runners-up (see mgmt.Amateur).
+                "amworld" -> {
+                    val ids = dev.uem.em.mgmt.Amateur.worldEntrants(w, p[1], c.season) ?: return null
+                    for (id in ids) add(id, rule, "Continental Amateur Finals")
                 }
                 // The winner of an earlier international qualifies directly (LoL 2026: the MSI winner goes to Worlds).
                 "msiwin" -> {

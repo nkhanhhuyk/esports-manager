@@ -39,7 +39,7 @@ internal object Comparisons {
         val selected=listOf(a,b).filter { it>=0 }.distinct().map { id ->
             val stats=when(kind) {
                 0 -> w.players[id].let { listOf("Game" to game(it.titleId),"Age" to age(it.birth),
-                    "Role" to it.mainRole,"Ability" to it.ca.toInt().toString(),"Reputation" to it.rep.toInt().toString(),
+                    "Role" to it.mainRole,"Ability" to dev.uem.em.sim.Scale.text(it.ca),"Reputation" to it.rep.toInt().toString(),
                     "Salary" to formatMoney(it.salary),"Games" to it.stats.sumOf { line -> line.gp }.toString()) }
                 1 -> w.staff[id].let { listOf("Game" to game(it.titleId),"Age" to age(it.birth),
                     "Role" to Staffing.def(it.role).label,"Quality" to it.quality.toInt().toString(),

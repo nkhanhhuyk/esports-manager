@@ -191,6 +191,17 @@ class World(
     /** Optional per-career home shortcuts and hidden widget keys. */
     var dashboard: List<String> = emptyList(),
     val directoryWatches: MutableList<dev.uem.em.mgmt.DirectoryWatch> = ArrayList(),
+    /** Every country's amateur scene in every game (see mgmt.Amateur), and the games' amateur players in packed columns. */
+    val amScenes: MutableList<AmScene> = ArrayList(),
+    val prospects: MutableList<Prospects> = ArrayList(),
+    /** National amateur leagues set up (1; see mgmt.Amateur.ensure). */
+    var amateurNat: Int = 0,
+    /** Continental Amateur Finals played (compact): "title|season|continent" → "W:scene.club;R:scene.club;N:entrants". */
+    val amFinals: MutableMap<String, String> = HashMap(),
+    /** What lineup synergy is measured against in each game (see sim.Composites.refresh). */
+    val synergy: MutableList<SynergyRef> = ArrayList(),
+    /** Each game's standard of play (see mgmt.Standard): titleId → the level the world started at, and how far above it the best players are now. */
+    val standards: MutableMap<String, DoubleArray> = HashMap(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -577,6 +588,8 @@ class League(
     val successors: MutableList<Int> = ArrayList(),
     var since: Int = 0,
     var until: Int = 0,
+    /** A national league's country (the French LFL: FR); blank for a league of a whole region. */
+    val country: String = "",
 )
 
 /**

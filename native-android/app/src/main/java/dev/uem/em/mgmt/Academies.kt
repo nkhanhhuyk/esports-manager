@@ -77,10 +77,18 @@ object Academies {
     fun leagueFor(w: World, parent: Team) = w.leagues.getOrNull(parent.leagueId)?.let { academyLeague(w, it) }
         ?: w.leagues.getOrNull(parent.leagueId)?.let { l -> w.leagues.getOrNull(l.lowerId) }
         // A league with several lower leagues (LCP: LJL, PCS, VCS): the one of the organisation's country.
-        ?: w.leagues.getOrNull(parent.leagueId)?.let { l -> w.leagues.firstOrNull { it.upperId == l.id && it.tier == 2 && !it.academy && w.orgs[parent.orgId].region in GameData.expand(it.region) } }
-        ?: w.leagues.firstOrNull { it.titleId == parent.titleId && it.tier == 2 && !it.academy && it.region == parent.region }
+        ?: w.leagues.getOrNull(parent.leagueId)?.let { l -> w.orgs[parent.orgId].let { o -> dev.uem.em.comp.Season.lowerFor(w.leagues.filter { it.upperId == l.id && it.tier == 2 && !it.academy && it.until == 0 && o.region in GameData.expand(it.region) }, o.country, o.region) } }
+        ?: w.leagues.firstOrNull { it.titleId == parent.titleId && it.tier == 2 && !it.academy && it.until == 0 && it.region == parent.region }
 
     class Result(val ok: Boolean, val text: String, val team: Team? = null)
+
+    private val RX_ACADEMY = Regex("\\s+(Global\\s+)?(Academy|Juniors?|Youth)$", RegexOption.IGNORE_CASE)
+
+    /**
+     * What a club's second team is called: "<club> Academy". A club that is itself called an academy (FURIA Academy in
+     * VALORANT's Challengers, whose organisation has no first team there) gets a youth team, not an "Academy Academy".
+     */
+    fun secondName(parent: Team): String = if (RX_ACADEMY.containsMatchIn(parent.name)) parent.name.replace(RX_ACADEMY, "").trim() + " Youth" else "${parent.name} Academy"
 
     /** Found an academy for [parent] (paid by its organisation). */
     fun found(w: World, parent: Team, charge: Boolean = true, rng: Rng = Rng.derive(w.seed, "academy", parent.id, w.day), joinLeague: Boolean = true, realStaff: Boolean = true, fill: Boolean = false): Result {
@@ -90,11 +98,12 @@ object Academies {
         val org = w.orgs[parent.orgId]
         val cost = cost(w, parent)
         if (charge && org.balance < cost) return Result(false, "Founding an academy costs ${formatMoney(cost)}.")
-        if (charge) Economy.ledger(w, org, "academy", -cost, "${parent.name} Academy founded")
+        val name = secondName(parent)
+        if (charge) Economy.ledger(w, org, "academy", -cost, "$name founded")
         val t = Catalogue.get(parent.titleId)
         // A Challengers place only for a top-flight club's academy (a second-division club's second team is a development squad).
         val league = if (joinLeague && w.leagues.getOrNull(parent.leagueId)?.tier == 1) leagueFor(w, parent) else null
-        val team = Team(w.teams.size, org.id, parent.titleId, "${parent.name} Academy", (parent.short.take(4) + ".A"), parent.region, leagueId = league?.id ?: -1,
+        val team = Team(w.teams.size, org.id, parent.titleId, name, parent.short.substringBefore('.').take(4) + (if (name.endsWith(" Youth")) ".Y" else ".A"), parent.region, leagueId = league?.id ?: -1,
             style = parent.style, aggression = parent.aggression, chemistry = 55.0, elo = parent.elo - 180, metaAdapt = parent.metaAdapt - 4, coach = clamp(parent.coach - 10, 25.0, 85.0),
             real = false, dataNote = if (parent.real) "Academy of a real organisation: generated roster (no verified academy roster source)" else "Fictional academy team (generated roster)", parentId = parent.id)
         team.foundedDay = w.day
@@ -153,14 +162,16 @@ object Academies {
     private fun level(w: World, academy: Team): Double {
         val senior = parent(w, academy) ?: return 47.0
         val club = Lineups.strength(w, senior)
+        // Against the standard the game started at, not against today's: a stronger generation must not raise the next one.
+        val over = maxOf(0.0, Standard.gap(w, academy.titleId)) * 0.6
         val league = w.leagues.getOrNull(senior.leagueId)
         if (league == null || league.real || league.tier != 1 || Market.frozen(w))
-            return clamp(club - 13, 38.0, 68.0)
+            return clamp(club - 13 - over, 38.0, 68.0)
         val bar = seniorBar(w, senior)
         // The regional bar measures weakest starters. Keep part of the club pull
         // and narrow the gap between clubs without guaranteeing the weaker one a star.
         val reference = if (bar < 99.0) 0.25 * club + 0.75 * (bar + 4) else club
-        return clamp(reference - 13, 38.0, 68.0)
+        return clamp(reference - 13 - over, 38.0, 68.0)
     }
 
     private val barCache = HashMap<String, Pair<Int, Double>>()
@@ -257,7 +268,7 @@ object Academies {
     private fun discover(w: World, ctx: GenCtx, academy: Team, role: String, rng: Rng, cap: Double = 99.0, minAge: Int = 16): Player {
         val t = Catalogue.get(academy.titleId)
         val regs = GameData.expand(academy.region)
-        val p = PlayerGen.generate(ctx, t.id, role, GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!), rng.int(maxOf(16, minAge), maxOf(19, minAge)), clamp(rng.normal(level(w, academy), 3.5), 30.0, 80.0).coerceAtMost(cap), rng.normal(5.0, 3.0))
+        val p = PlayerGen.generate(ctx, t.id, role, GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!), rng.int(maxOf(16, minAge), maxOf(19, minAge)), clamp(rng.normal(level(w, academy), 3.5), 30.0, 80.0).coerceAtMost(cap), rng.normal(1.5, 3.0))
         p.amateur = true
         p.soloGrind = rng.float(0.3, 1.0)
         p.soloMmr = SoloQueue.target(w, p, 18.0) + rng.normal(0.0, 50.0)

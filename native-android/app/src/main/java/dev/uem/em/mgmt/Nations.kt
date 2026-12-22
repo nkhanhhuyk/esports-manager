@@ -227,7 +227,7 @@ object Nations {
         parts.add(if (sub) "substitute ($roleName)" else roleName + if (second) " — a second position: nobody plays it as a main one" else "")
         parts.add(club)
         val where = recentForm(w, p.titleId)[p.id]?.comps?.distinct()?.take(3)?.joinToString(", ").orEmpty()
-        parts.add(if (gp > 0) "recent form: rating %.2f over %d games (%s)".format(r, gp, where) else "no recent games (ability %.0f)".format(p.ca))
+        parts.add(if (gp > 0) "recent form: rating %.2f over %d games (%s)".format(r, gp, where) else "no recent games (ability ${dev.uem.em.sim.Scale.text(p.ca)})")
         if (best && gp >= 8) parts.add("the best form at the position")
         if (p.career.lastOrNull()?.type?.startsWith("amateur") == true) parts.add("an amateur: nobody else plays the position")
         return parts.joinToString(" · ")
@@ -578,6 +578,8 @@ object Nations {
         var chose: Map<Int, Choice> = emptyMap()
         var last: Map<Int, String> = emptyMap()
         val nats = todo.map { it.nationalOf }.toSet()
+        // Each nation's best amateurs (national amateur leagues) who would be among its three best in a position become full players first.
+        yield(Advance.DayRun.Step(work = { dev.uem.em.mgmt.Amateur.forNations(w, titleId, nats) }, name = "national squads (amateur call-ups)"))
         // Reading only (the simulation threads in the app): the game's players by nationality, who chooses which nation,
         // the nations each player last played for, and the tables every nation's selection reads.
         yield(Advance.DayRun.Step(work = {}, compute = {

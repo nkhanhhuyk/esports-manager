@@ -76,11 +76,9 @@ private fun DeskHeader(vm: GameVm,w: World,openMenu: () -> Unit,wide: Boolean,sh
             Column(Modifier.weight(1f)) {
                 when(val s=vm.screen) {
                     Screen.Home -> Text(if (w.userOrg>=0) "Club desk" else "Spectator",fontWeight=FontWeight.Black,fontSize=19.sp,color=Ui.text)
-                    is Screen.Player -> PlayerLink(w,s.id,size=18.sp,weight=FontWeight.Black)
-                    is Screen.Team -> TeamLink(w,s.id,size=18.sp,weight=FontWeight.Black)
-                    is Screen.Comp -> CompLink(w,s.id,size=18.sp,weight=FontWeight.Black)
-                    is Screen.Org -> OrgLink(w,s.id,size=18.sp,weight=FontWeight.Black)
-                    is Screen.Staff -> Text(screenTitle(w,s),Modifier.clickable { vm.go(s) },color=Ui.text,fontWeight=FontWeight.Black,fontSize=18.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    // A long name (an event, a full club name) takes a second line or a smaller size, never "…".
+                    is Screen.Player, is Screen.Team, is Screen.Comp, is Screen.Org, is Screen.Staff ->
+                        FitText(screenTitle(w,s),Ui.text,18.sp,Modifier.clickable { vm.go(s) },min=11.sp,weight=FontWeight.Black,lines=2)
                     is Screen.Match -> {
                         val f=w.fixtures[s.id]
                         Row(Modifier.horizontalScroll(rememberScrollState())) {

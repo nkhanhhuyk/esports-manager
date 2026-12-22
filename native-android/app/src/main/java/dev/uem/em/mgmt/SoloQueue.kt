@@ -216,7 +216,7 @@ object SoloQueue {
             repeat(rng.int(1, 3)) {
                 val region = rng.pick(regions)
                 val nat = GameData.countries.values.filter { c -> GameData.expand(region).contains(c.region) }.let { cs -> if (cs.isEmpty()) "KR" else rng.pick(cs).code }
-                val p = PlayerGen.generate(ctx, id, null, nat, rng.int(16, 20), rng.float(44.0, 60.0), rng.float(4.0, 12.0))
+                val p = PlayerGen.generate(ctx, id, null, nat, rng.int(16, 20), rng.float(44.0, 60.0), rng.float(2.0, 9.0))
                 // Ladder profile: mechanics ahead of teamwork and game sense.
                 for (i in 0 until Attrs.COUNT) when (Attrs.ALL[i].group) {
                     AttrGroup.Mechanical, AttrGroup.Combat -> p.attrs[i] = minOf(99.0, p.attrs[i] + rng.float(6.0, 14.0))

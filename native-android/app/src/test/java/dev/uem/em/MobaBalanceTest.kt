@@ -37,7 +37,9 @@ class MobaBalanceTest {
 
     private fun ctx(w: World, titleId: String, teamRank: Int, side: Int, rng: Rng): TeamCtx {
         val t = Catalogue.get(titleId)
-        val all = w.teams.filter { it.titleId == titleId && it.active && it.leagueId >= 0 && it.parentId < 0 }.sortedByDescending { dev.uem.em.sim.Lineups.strength(w, it) }
+        // Top leagues only: against a club of the second divisions (every region has one since 22 Dec 2026) the strongest
+        // roster wins every game, and early, which says nothing about a normal game's length.
+        val all = w.teams.filter { it.titleId == titleId && it.active && it.leagueId >= 0 && it.parentId < 0 && w.leagues[it.leagueId].tier == 1 }.sortedByDescending { dev.uem.em.sim.Lineups.strength(w, it) }
         val team = if (teamRank < 0) all.last() else all[teamRank.coerceAtMost(all.size - 1)]
         val lineup = dev.uem.em.sim.Lineups.auto(w, team)
         val chars = HashMap<Int, String>()

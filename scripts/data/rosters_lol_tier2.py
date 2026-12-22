@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-Add the Pacific second-tier leagues to the roster snapshot (development time only):
+Add the second-tier (regional) leagues to the roster snapshot (development time only):
 
-    python3 scripts/data/rosters_lol_tier2.py <cache dir>   ->  src/data/real/rosters.json
+    python3 scripts/data/rosters_lol_tier2.py <cache dir> [league ...]   ->  src/data/real/rosters.json
 
-LJL (Japan), PCS (Hong Kong, Macau, Taiwan, Southeast Asia) and VCS (Vietnam) from the Riot LoL
-Esports gateway with the public website key, as scripts/data/rosters.mjs does for the tier-1
-leagues: the teams of each league's latest split (the 120 days up to its last completed match),
-starters from the official live-stats feed of each team's most recent game, real names from the
-gateway's team list. The leagues are tier 2 under the LCP (their best teams play the LCP
-promotion tournament in the game). Teams already in a tier-1 league are left out; academies of
-LCP teams are marked (academy_of). Requests are spaced and cached.
+(no league named: all of LEAGUES; e.g. "lrn lrs" rebuilds only those two and leaves the others as they are).
+
+The leagues under the LCP (LJL, PCS, VCS), the LEC (LFL, LES, Prime League, Rift Legends, TCL, Arabian League),
+the LCS (NACL, LRN) and the CBLOL (Circuito Desafiante, LRS), from the Riot LoL Esports gateway with the public
+website key, as scripts/data/rosters.mjs does for the tier-1 leagues: the teams of each league's latest split (the
+120 days up to its last completed match), starters from the official live-stats feed of each team's most recent
+game, real names from the gateway's team list. The leagues are tier 2 under their top league. Teams already in a
+tier-1 league are left out; academies of tier-1 teams are marked (academy_of). At most TAKE teams a league, the
+ones with the most wins. Requests are spaced and cached.
 """
 import hashlib
 import json
@@ -62,11 +64,29 @@ def norm(s):
     return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", str(s or "")).lower())
 
 
-LEAGUES = [("LJL", "ljl", "JP"), ("PCS", "pcs", "PCS"), ("VCS", "vcs", "VN")]
+# (gateway name, id, region, country, top league, full name, home country of its teams when the gateway gives none)
+LEAGUES = [
+    ("LJL", "ljl", "JP", None, "lol-lcp", "LJL", "JP"), ("PCS", "pcs", "PCS", None, "lol-lcp", "PCS", None), ("VCS", "vcs", "VN", None, "lol-lcp", "VCS", "VN"),
+    ("La Ligue Française", "lfl", "EUW", "FR", "lol-lec", "La Ligue Française", "FR"), ("LES", "les", "EUW", "ES", "lol-lec", "Liga Española", "ES"),
+    ("Prime League", "prm", "EUW", "DE", "lol-lec", "Prime League", "DE"), ("Rift Legends", "rl", "EUE", "PL", "lol-lec", "Rift Legends", "PL"),
+    ("TCL", "tcl", "MENA", "TR", "lol-lec", "Türkiye Championship League", "TR"), ("Arabian League", "al", "MENA", None, "lol-lec", "Arabian League", None),
+    ("NACL", "nacl", "NA", None, "lol-lcs", "North American Challengers League", "US"), ("LRN", "lrn", "LATN", None, "lol-lcs", "Liga Regional Norte", "MX"),
+    ("Circuito Desafiante", "cd", "BR", None, "lol-cblol", "Circuito Desafiante", "BR"), ("LRS", "lrs", "LATS", None, "lol-cblol", "Liga Regional Sur", "AR"),
+]
+SHORT = {"lfl": "LFL", "prm": "PRM", "rl": "RL", "al": "AL", "cd": "CD"}
+# Misspelt names in the gateway's data.
+NAME = {"KaBuM! Eports": "KaBuM! Esports"}
+TAKE = 10
+only = set(a.lower() for a in sys.argv[2:])
+if only:
+    LEAGUES = [l for l in LEAGUES if l[1] in only]
 ROLE = {"top": "top", "jungle": "jungle", "mid": "mid", "bottom": "bot", "support": "support"}
 # Academies of LCP organisations (their parent team plays in the LCP).
 ACADEMY = {"ctbcflyingoysteracademy": "CTBC Flying Oyster", "dfmacademy": "DetonatioN FocusMe", "gzacademy": "Ground Zero Gaming",
-           "saigonmvkeacademy": "MVK Esports", "teamsecretwhalesacademy": "Team Secret Whales", "gamacademy": "GAM Esports"}
+           "saigonmvkeacademy": "MVK Esports", "teamsecretwhalesacademy": "Team Secret Whales", "gamacademy": "GAM Esports",
+           "karminecorpblue": "Karmine Corp", "vitalitybee": "Team Vitality", "movistarkoifenix": "Movistar KOI", "hereticsacademy": "Team Heretics",
+           "giantxitero": "GIANTX", "g2nord": "G2 Esports", "lyonacademy": "LYON", "paingamingacademy": "paiN Gaming",
+           "redkalungaacademy": "RED Kalunga", "vivokeydstarsacademy": "Vivo Keyd Stars"}
 
 # Home countries of the LCP organisations (the gateway gives none; a team that leaves the LCP plays
 # the lower league of its country).
@@ -77,20 +97,20 @@ snap = json.load(open(PATH))
 for t in snap["teams"]:
     if t["league_id"] == "lol-lcp" and not t.get("country") and norm(t["name"]) in LCP_COUNTRY:
         t["country"] = LCP_COUNTRY[norm(t["name"])]
-snap["leagues"] = [l for l in snap["leagues"] if l["league_id"] not in {"lol-" + s for _, s, _ in LEAGUES}]
-snap["teams"] = [t for t in snap["teams"] if t["league_id"] not in {"lol-" + s for _, s, _ in LEAGUES}]
+snap["leagues"] = [l for l in snap["leagues"] if l["league_id"] not in {"lol-" + l2[1] for l2 in LEAGUES}]
+snap["teams"] = [t for t in snap["teams"] if t["league_id"] not in {"lol-" + l2[1] for l2 in LEAGUES}]
 tier1 = {norm(t["name"]) for t in snap["teams"] if t["title_id"] == "lol"}
 leagues = gw("getLeagues?hl=en-US")["data"]["leagues"]
 all_teams = gw("getTeams?hl=en-US")["data"]["teams"]
 now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 added = {}
 taken = {norm(r["handle"]) for t in snap["teams"] if t["title_id"] == "lol" for r in t.get("roster", [])}
-for lname, sl, region in LEAGUES:
+for lname, sl, region, country, upper, full_name, home in LEAGUES:
     lg = next((l for l in leagues if l["name"] == lname), None)
     if lg is None:
         continue
-    snap["leagues"].append({"league_id": "lol-" + sl, "title_id": "lol", "name": lname, "short": lname, "region": region, "tier": 2, "upper": "lol-lcp",
-                            "source_url": f"https://lolesports.com/en-US/leagues/{lg['slug']}", "official_id": lg["id"]})
+    snap["leagues"].append({"league_id": "lol-" + sl, "title_id": "lol", "name": full_name, "short": SHORT.get(sl, lname), "region": region, "tier": 2, "upper": upper,
+                            "source_url": f"https://lolesports.com/en-US/leagues/{lg['slug']}", "official_id": lg["id"], **({"country": country} if country else {})})
     events = gw(f"getSchedule?hl=en-US&leagueId={lg['id']}")["data"]["schedule"]["events"]
     done = sorted([e for e in events if e["type"] == "match" and e["state"] == "completed"], key=lambda e: e["startTime"], reverse=True)
     if not done:
@@ -103,12 +123,18 @@ for lname, sl, region in LEAGUES:
             if t["code"] not in codes:
                 codes.append(t["code"])
     n = 0
+    # The teams with the most wins of the split first (a league keeps at most TAKE of them; a renamed team's latest name comes first).
+    def wins(code):
+        return sum(1 for e in recent for t in e["match"]["teams"] if t["code"] == code and (t.get("result") or {}).get("outcome") == "win")
+    if len(codes) > TAKE:
+        codes = [c for c in codes if c in set(sorted(codes, key=wins, reverse=True)[:TAKE])]
     for code in codes:
         last = next(e for e in recent if any(t["code"] == code for t in e["match"]["teams"]))
         meta = next(t for t in last["match"]["teams"] if t["code"] == code)
         if norm(meta["name"]) in tier1:
             continue
         full = next((t for t in all_teams if t["code"] == code and t["name"] == meta["name"]), None) or next((t for t in all_teams if t["name"] == meta["name"]), None)
+        title = NAME.get(meta["name"].strip(), meta["name"].strip())
         starters = []
         det = gw(f"getEventDetails?hl=en-US&id={last['match']['id']}")
         games = ((det or {}).get("data", {}).get("event", {}).get("match", {}) or {}).get("games", [])
@@ -154,8 +180,8 @@ for lname, sl, region in LEAGUES:
                 rec["w"] += 1
             elif out == "loss":
                 rec["l"] += 1
-        team = {"record": rec, "team_id": f"lol-{slug(meta['name'])}", "title_id": "lol", "league_id": "lol-" + sl, "name": meta["name"], "short": code,
-                "org": re.sub(r"\s+(Esports|Gaming|e-Sports Club)$", "", meta["name"], flags=re.I), "country": region if region in ("JP", "VN") else None,
+        team = {"record": rec, "team_id": f"lol-{slug(title)}", "title_id": "lol", "league_id": "lol-" + sl, "name": title, "short": code,
+                "org": re.sub(r"\s+(Esports|Gaming|e-Sports Club)$", "", title, flags=re.I), "country": home,
                 "region": region, "source_url": f"https://lolesports.com/en-US/leagues/{lg['slug']}", "collected_at": now, "roster": roster, "starters_from": last["startTime"]}
         if norm(meta["name"]) in ACADEMY:
             team["academy_of"] = ACADEMY[norm(meta["name"])]
@@ -165,5 +191,5 @@ for lname, sl, region in LEAGUES:
 json.dump(snap, open(PATH, "w"), ensure_ascii=False, separators=(",", ":"))
 print("added teams", added)
 for t in snap["teams"]:
-    if t["league_id"] in ("lol-ljl", "lol-pcs", "lol-vcs"):
+    if t["league_id"] in {"lol-" + l2[1] for l2 in LEAGUES}:
         print(t["league_id"], t["name"], t.get("academy_of", ""), [(r["handle"], r["role"], r["starter"]) for r in t["roster"]][:7])

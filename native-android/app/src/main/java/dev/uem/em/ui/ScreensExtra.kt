@@ -273,9 +273,9 @@ fun EditPlayerDialog(vm: GameVm, w: World, p: Player, onClose: () -> Unit) {
             OutlinedTextField(handle, { handle = it.take(16) }, label = { Text("Handle") }, singleLine = true)
             OutlinedTextField(nat, { nat = it.uppercase().take(2) }, label = { Text("Nationality (code)") }, singleLine = true)
             Tabs(t.lineupRoles.map { it.short }, role) { role = it }
-            Text("Current ability %.0f".format(ca), color = Ui.text)
+            Text("Current ability ${dev.uem.em.sim.Scale.text(ca.toDouble())}", color = Ui.text)
             Slider(value = ca, onValueChange = { ca = it }, valueRange = 30f..95f)
-            Text("Potential %.0f".format(maxOf(pa, ca)), color = Ui.text)
+            Text("Potential ${dev.uem.em.sim.Scale.text(maxOf(pa, ca).toDouble())}", color = Ui.text)
             Slider(value = pa, onValueChange = { pa = it }, valueRange = 30f..99f)
         }
     }, confirmButton = {

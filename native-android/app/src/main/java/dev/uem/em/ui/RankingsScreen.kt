@@ -111,7 +111,7 @@ fun RankingsScreen(vm: GameVm, w: World) {
                                 3 -> Num("%,.0f".format(row.national), Ui.muted)
                                 4 -> Num("%,.0f".format(row.players), Ui.muted)
                                 5 -> Num("${row.pros}", Ui.muted)
-                                else -> if (row.strength > 0) Rating(row.strength, 0, 12) else Muted("—", 11)
+                                else -> if (row.strength > 0) Ovr(row.strength, 0, 12) else Muted("—", 11)
                             }
                         }
                         if (!all && rows.size > limit) TextButton(onClick = { all = true }) { Text("Show all ${rows.size}", color = Ui.accent) }

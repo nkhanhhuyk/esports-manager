@@ -139,8 +139,8 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
         }
         item {
             Tiles(listOf(
-                Tile("Current ability", "%.1f".format(p.ca), Rate.band(p.ca), Rate.color(p.ca)),
-                Tile("Potential (scouted)", if (w.userOrg >= 0) Extras.potentialText(w, p) else "%.0f".format(p.pa), "knowledge $know%"),
+                Tile("Current ability", dev.uem.em.sim.Scale.text(p.ca, 1), OvrStyle.band(p.ca), OvrStyle.color(p.ca)),
+                Tile("Potential (scouted)", if (w.userOrg >= 0) Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa), "knowledge $know%"),
                 Tile("Market value", formatMoney(Economy.marketValue(w, p))),
                 Tile("Salary", if (p.teamId >= 0) formatMoney(p.salary) else "Free agent", if (p.teamId >= 0) "until end of ${p.contractEnd}" else null),
                 Tile("Form / Morale", "%+.1f / %.0f".format(p.form, p.morale), "fatigue %.0f".format(p.fatigue)),
@@ -199,8 +199,8 @@ private fun PlayerOverview(vm: GameVm, w: World, p: Player, t: TitleDef, know: I
         for ((label, v) in Attrs.summaries(p.attrs).filter { (k, _) -> if (t.isMoba) k != "Shooter" else k != "MOBA" }) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
                 Text(label, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(92.dp))
-                Bar(v, color = Rate.color(v), modifier = Modifier.weight(1f))
-                Column(Modifier.width(40.dp), horizontalAlignment = Alignment.End) { Rating(v) }
+                Bar(dev.uem.em.sim.Scale.show(v), color = OvrStyle.color(v), modifier = Modifier.weight(1f))
+                Column(Modifier.width(40.dp), horizontalAlignment = Alignment.End) { Ovr(v) }
             }
         }
     }
@@ -241,8 +241,8 @@ private fun SpecialitiesCard(w: World, p: Player, t: TitleDef) {
         Table(listOf(Col("Composite skill", 130.dp, false), Col("Rating", 54.dp), Col("Position avg.", 84.dp), Col("", 150.dp, false)), skills.size) { r, c ->
             when (c) {
                 0 -> Text(skills[r].name, color = if (skills[r].name in strong) Ui.gold else Ui.text, fontSize = 12.sp, maxLines = 1)
-                1 -> Rating(mine[r], size = 12)
-                2 -> Num(if (peers[r] > 0) "%.0f".format(peers[r]) else "–", color = Ui.muted)
+                1 -> Ovr(mine[r], size = 12)
+                2 -> Num(if (peers[r] > 0) dev.uem.em.sim.Scale.text(peers[r]) else "–", color = Ui.muted)
                 else -> Muted(skills[r].what, 10)
             }
         }
@@ -263,7 +263,7 @@ private fun PlayerAttributes(p: Player, t: TitleDef) {
         Text((if (adjusted) "☑ " else "☐ ") + "Show input-adjusted values for ${t.short} (${INPUT_LABEL[inputOf(t)]} proficiency ${ip.toInt()})", color = Ui.text, fontSize = 13.sp, modifier = Modifier.clickable { adjusted = !adjusted }.padding(vertical = 6.dp))
         Muted("Faded specialist attributes have little or no relevance in ${t.short}.", 11)
     }
-    Tiles(Attrs.summaries(p.attrs).map { (k, v) -> Tile(k, "%.0f".format(v), Rate.band(v), Rate.color(v)) })
+    Tiles(Attrs.summaries(p.attrs).map { (k, v) -> Tile(k, dev.uem.em.sim.Scale.text(v), OvrStyle.band(v), OvrStyle.color(v)) })
     val groups = AttrGroup.entries.toList()
     for (pair in groups.chunked(2)) Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
         for (g in pair) Column(Modifier.weight(1f).padding(4.dp).background(Ui.card, RoundedCornerShape(10.dp)).padding(8.dp)) {
@@ -273,7 +273,7 @@ private fun PlayerAttributes(p: Player, t: TitleDef) {
                 val v = if (adjusted) Attrs.effective(p.attrs, i, ip) else p.attrs[i]
                 Row(Modifier.fillMaxWidth().alpha(if (rel(i) < 0.3) 0.4f else 1f).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(Attrs.ALL[i].name, color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Rating(v, size = 12)
+                    Ovr(v, size = 12)
                 }
             }
         }
@@ -284,7 +284,7 @@ private fun PlayerAttributes(p: Player, t: TitleDef) {
 @Composable
 private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
     Card("Input proficiencies (separate from attributes)") {
-        for (i in 0..2) KV(INPUT_LABEL[i] + if (inputOf(t) == i) "  · required by ${t.short}" else "") { Rating(p.input[i]) }
+        for (i in 0..2) KV(INPUT_LABEL[i] + if (inputOf(t) == i) "  · required by ${t.short}" else "") { Ovr(p.input[i]) }
         Gap(4)
         Muted("Effective mechanics = M × (0.65 + 0.35 × P/100). Mental attributes are not penalised.", 11)
     }
@@ -299,7 +299,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
                 0 -> Text(role.name, color = Ui.text, fontSize = 13.sp, maxLines = 1)
                 1 -> Text(role.fclass.joinToString(", "), color = Ui.muted, fontSize = 11.sp, maxLines = 2)
                 2 -> Rating(p.profRole["${t.id}:${role.id}"] ?: 0.0)
-                else -> Rating(Ratings.effectiveness(p, t, role), 1)
+                else -> Ovr(Ratings.effectiveness(p, t, role), 1)
             }
         }
         Muted("E = 0.4 core + 0.3 specialist + 0.15 title + 0.1 role + 0.05 ${t.charLabel.lowercase()} / weapon proficiency.", 11)
@@ -376,7 +376,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
                 Text(role, color = Ui.text, fontSize = 12.sp)
                 Muted("${(r.second * 100).toInt()}% similar · ${Legacy.similarityLabel(r.second)}", 10)
             }
-            Muted("E ", 11); Rating(r.third, 1)
+            Muted("E ", 11); Ovr(r.third, 1)
         }
         Gap(4)
         Muted("Projection keeps all permanent attributes; title, role and ${t.charLabel.lowercase()} familiarity transfer by title similarity and must be rebuilt through training and play.", 11)
@@ -647,14 +647,16 @@ private fun ContractsByYear(vm: GameVm, w: World, p: Player) {
 private fun PlayerYearly(vm: GameVm, w: World, p: Player, know: Int) {
     val t = Catalogue.get(p.titleId)
     val rows = remember(p.id, p.yearly.size) { dev.uem.em.mgmt.Yearly.rows(p) }
-    val live = Attrs.summaries(p.attrs).map { it.second.roundToInt() }.toIntArray()
+    val live = Attrs.summaries(p.attrs).map { dev.uem.em.sim.Scale.show(it.second).roundToInt() }.toIntArray()
     // Only the relevant specialist summary (MOBA or shooter).
     val spec = if (t.isMoba) 7 else 8
     val cols = (0 until 7) + spec
     class R(val season: Int, val ca: Int, val pa: Int, val g: IntArray?, val current: Boolean)
+    // Stored yearly rows keep internal values (negative: unknown): shown on the scale.
+    fun sh(v: Int) = if (v < 0) v else dev.uem.em.sim.Scale.show(v.toDouble()).roundToInt()
     val start = w.season - p.caHistory.size
-    val fromCa = p.caHistory.mapIndexedNotNull { i, v -> val s = start + i; if (rows.any { it.season == s }) null else R(s, v.roundToInt(), -1, null, false) }
-    val all = (listOf(R(w.season, p.ca.roundToInt(), p.pa.roundToInt(), live, true)) + rows.map { R(it.season, it.ca, it.pa, it.groups, false) } + fromCa)
+    val fromCa = p.caHistory.mapIndexedNotNull { i, v -> val s = start + i; if (rows.any { it.season == s }) null else R(s, dev.uem.em.sim.Scale.show(v.toDouble()).roundToInt(), -1, null, false) }
+    val all = (listOf(R(w.season, dev.uem.em.sim.Scale.show(p.ca).roundToInt(), dev.uem.em.sim.Scale.show(p.pa).roundToInt(), live, true)) + rows.map { R(it.season, sh(it.ca), sh(it.pa), it.groups.let { g -> IntArray(g.size) { k -> sh(g[k]) } }, false) } + fromCa)
         .filter { it.current || it.season < w.season }.sortedByDescending { it.season }
     val showPa = w.userOrg < 0 || know >= 80
     Card("Ratings by year") {
@@ -668,7 +670,7 @@ private fun PlayerYearly(vm: GameVm, w: World, p: Player, know: Int) {
                 if (v == null || v < 0) { Muted("—", 11); return }
                 val d = if (before != null && before >= 0) v - before else 0
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("$v", color = Rate.color(v.toDouble()), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                    Text("$v", color = OvrStyle.color(dev.uem.em.sim.Scale.raw(v.toDouble())), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                     if (d != 0) Text(if (d > 0) " +$d" else " $d", color = if (d > 0) Ui.win else Ui.loss, fontSize = 10.sp, maxLines = 1, softWrap = false)
                 }
             }
@@ -693,10 +695,10 @@ private fun PlayerYearly(vm: GameVm, w: World, p: Player, know: Int) {
 private fun PlayerDevelopment(w: World, p: Player, know: Int) {
     Card("Current Ability by season") {
         val start = w.season - p.caHistory.size
-        val pts = p.caHistory.mapIndexed { i, v -> (start + i).toFloat() to v } + (w.season.toFloat() to p.ca.toFloat())
+        val pts = p.caHistory.mapIndexed { i, v -> (start + i).toFloat() to dev.uem.em.sim.Scale.show(v) } + (w.season.toFloat() to dev.uem.em.sim.Scale.show(p.ca).toFloat())
         val series = buildList {
             add(Series("Current ability", Ui.accent, pts))
-            if (know >= 80) add(Series("Potential", Ui.gold.copy(alpha = 0.6f), listOf(pts.first().first to p.pa.toFloat(), pts.last().first to p.pa.toFloat())))
+            if (know >= 80) add(Series("Potential", Ui.gold.copy(alpha = 0.6f), listOf(pts.first().first to dev.uem.em.sim.Scale.show(p.pa).toFloat(), pts.last().first to dev.uem.em.sim.Scale.show(p.pa).toFloat())))
         }
         LineChart(series, 30f, 100f, { "%.0f".format(it) })
         Gap(6)
@@ -725,10 +727,10 @@ private fun PlayerDevelopment(w: World, p: Player, know: Int) {
         KV("Trajectory", if (know >= 70) p.dev.trajectory else "Scout further to assess")
         KV("Expected peak", if (know >= 70) "around ${p.dev.peakAge}" else "?")
         KV("Decline from", if (know >= 70) "around ${p.dev.declineAge}" else "?")
-        KV("Potential", if (w.userOrg >= 0) Extras.potentialText(w, p) else "%.0f".format(p.pa))
-        KV("Room to grow", if (know >= 80) "%.1f".format((p.pa - p.ca).coerceAtLeast(0.0)) else "?")
-        if (p.swingSeason > 0) KV("Last off-season", "%+.1f current ability after %d%s".format(p.swing, p.swingSeason, when (p.swingKind) { "breakout" -> " (breakout)"; "slump" -> " (slump)"; "surge" -> " (dramatic rise)"; "collapse" -> " (collapse)"; else -> "" }))
-        for (i in Attrs.group(AttrGroup.Development)) KV(Attrs.ALL[i].name) { Rating(p.attrs[i]) }
+        KV("Potential", if (w.userOrg >= 0) Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa))
+        KV("Room to grow", if (know >= 80) "%.1f".format(dev.uem.em.sim.Scale.delta(p.ca, maxOf(p.ca, p.pa))) else "?")
+        if (p.swingSeason > 0) KV("Last off-season", "%+.1f current ability after %d%s".format(dev.uem.em.sim.Scale.delta(p.ca - p.swing, p.ca), p.swingSeason, when (p.swingKind) { "breakout" -> " (breakout)"; "slump" -> " (slump)"; "surge" -> " (dramatic rise)"; "collapse" -> " (collapse)"; else -> "" }))
+        for (i in Attrs.group(AttrGroup.Development)) KV(Attrs.ALL[i].name) { Ovr(p.attrs[i]) }
     }
 }
 
@@ -782,6 +784,7 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
             Column(Modifier.weight(1f)) {
                 Text(h.label, color = if (h.trophy) Ui.gold else Ui.text, fontSize = 13.sp, maxLines = 2)
                 if (h.team.isNotBlank()) Muted(h.team, 11)
+                else if (h.teamId in w.teams.indices) TeamLink(w, h.teamId, size = 11.sp, color = Ui.muted)
             }
             Muted("+%.1f".format(h.pts), 11)
         }
@@ -936,7 +939,7 @@ private fun PlayerEligibility(w: World, p: Player) {
             when (c) {
                 0 -> Text("${flag(o.nat)} ${name(o.nat)}", color = Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 1 -> Text(when (o.seat) { 0 -> "Starter"; 1 -> "Substitute"; else -> "Left out" }, color = when (o.seat) { 0 -> Ui.win; 1 -> Ui.text; else -> Ui.muted }, fontSize = 13.sp)
-                2 -> Num("%.0f".format(o.strength))
+                2 -> Num(dev.uem.em.sim.Scale.text(o.strength))
                 else -> Num("%.1f".format(o.standing))
             }
         }

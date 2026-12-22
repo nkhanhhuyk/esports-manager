@@ -136,7 +136,7 @@ class LinkAuditTest {
             "soloq" to Screen.SoloQ, "tiers" to Screen.Tiers, "schedule" to Screen.Schedule, "board" to Screen.Board, "finances" to Screen.Finances,
             "circuits" to Screen.Circuits, "national" to Screen.Team(nat.id), "academy" to Screen.Team(dev.uem.em.mgmt.Academies.of(w, t1)!!.id),
             "road" to Screen.Road(t1.id), "business" to Screen.Business, "transfers" to Screen.Transfers,
-            "compare-hub" to Screen.CompareHub,
+            "compare-hub" to Screen.CompareHub, "amateur" to Screen.Amateur("lol", "KR"),
         )
         val self = mapOf(
             "comp" to setOf(comp.name, comp.short, w.leagues.getOrNull(comp.leagueId)?.name.orEmpty(), w.leagues.getOrNull(comp.leagueId)?.short.orEmpty()),

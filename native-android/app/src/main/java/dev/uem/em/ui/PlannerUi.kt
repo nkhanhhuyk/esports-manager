@@ -58,7 +58,7 @@ internal fun PlannerScreen(vm: GameVm, w: World) {
                             PlayerPic(p, 38.dp)
                             PlayerLink(w, p.id, color = Ui.accent, weight = FontWeight.Bold, maxLines = 2)
                             if (p.teamId >= 0) TeamLink(w, p.teamId, maxLines = 2) else Muted("Free agent")
-                            KV("Ability", "%.1f".format(p.ca))
+                            KV("Ability", dev.uem.em.sim.Scale.text(p.ca, 1))
                             KV("Chemistry", "%.1f".format(option.chemistry))
                             KV("Imports", "${option.imports} / " + if (option.cap < 0) "∞" else option.cap.toString())
                             KV("Current end", if (p.teamId >= 0) p.contractEnd.toString() else "—")

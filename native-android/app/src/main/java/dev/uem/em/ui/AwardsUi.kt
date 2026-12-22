@@ -7,13 +7,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.mgmt.SplitAwards
 import dev.uem.em.model.Competition
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
+
+/** An award's winner with the team they won it with ("Shanks · AL"): both open their page. */
+@Composable
+internal fun AwardWinner(w: World, playerId: Int, teamId: Int, color: Color = Ui.text, size: TextUnit = 12.sp, weight: FontWeight? = FontWeight.SemiBold) =
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PlayerLink(w, playerId, size = size, color = color, weight = weight)
+        if (teamId in w.teams.indices) { Text(" · ", color = Ui.muted, fontSize = 11.sp); TeamLink(w, teamId, short = true, size = 11.sp, color = Ui.muted) }
+    }
+
+/** One cell of an All-Pro table: the player (the first team in gold) and their team at the time. */
+@Composable
+private fun AllProCell(w: World, a: dev.uem.em.model.Award?, first: Boolean) {
+    if (a == null) Muted("—", 12)
+    else AwardWinner(w, a.playerId, a.teamId, if (first) Ui.gold else Ui.text, weight = if (first) FontWeight.SemiBold else null)
+}
+
+/** The All-Pro tables' columns: a position, then each team. */
+private fun allProCols(teams: Int) = listOf(Col("Position", 64.dp, false)) + listOf("1st Team", "2nd Team", "3rd Team").take(teams).map { Col(it, 128.dp, false) }
 
 /** A league split's awards (mgmt.SplitAwards): the All-Pro teams by position, then the rookie, most improved and coach. */
 @Composable
@@ -31,25 +51,18 @@ internal fun SplitAwardsTab(vm: GameVm, w: World, c: Competition) {
     Card("Split ${c.split} All-Pro teams", right = { Muted("${c.season}", 11) }) {
         Muted("The best regulars of the regular season in each position (average rating, a little for the team's place).", 10)
         val teams = SplitAwards.TEAMS.map { n -> list.filter { it.name.contains(n) } }
-        Table(listOf(Col("Position", 64.dp, false), Col("1st Team", 128.dp, false), Col("2nd Team", 128.dp, false), Col("3rd Team", 128.dp, false)), t.lineup.size) { r, col ->
+        Table(allProCols(3), t.lineup.size) { r, col ->
             val role = t.role(t.lineup[r])
             if (col == 0) Text(role.name, color = Ui.muted, fontSize = 12.sp)
-            else {
-                val a = teams[col - 1].firstOrNull { it.name.endsWith("· ${role.short}") }
-                if (a == null) Muted("—", 12)
-                else Row(verticalAlignment = Alignment.CenterVertically) {
-                    PlayerLink(w, a.playerId, size = 12.sp, color = if (col == 1) Ui.gold else Ui.text, weight = if (col == 1) FontWeight.SemiBold else null)
-                    w.teams.getOrNull(a.teamId)?.let { Text(" ${it.short}", color = Ui.muted, fontSize = 11.sp) }
-                }
-            }
+            else AllProCell(w, teams[col - 1].firstOrNull { it.name.endsWith("· ${role.short}") }, col == 1)
         }
     }
     val others = list.filter { a -> SplitAwards.TEAMS.none { a.name.contains(it) } }
     if (others.isNotEmpty()) Card("Split ${c.split} individual awards") {
         for (a in others) KV(a.name.substringAfter("S${c.split} ")) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (a.staffId >= 0) w.staff.getOrNull(a.staffId)?.let { s -> Text(s.name(), color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { vm.go(Screen.Staff(s.id)) }) }
-                else PlayerLink(w, a.playerId, size = 12.sp, weight = FontWeight.SemiBold)
+            if (a.staffId < 0) AwardWinner(w, a.playerId, a.teamId)
+            else Row(verticalAlignment = Alignment.CenterVertically) {
+                w.staff.getOrNull(a.staffId)?.let { s -> Text(s.name(), color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { vm.go(Screen.Staff(s.id)) }) }
                 w.teams.getOrNull(a.teamId)?.let { Text(" · ", color = Ui.muted, fontSize = 11.sp); TeamLink(w, it.id, short = true, size = 11.sp, color = Ui.muted) }
             }
         }
@@ -60,42 +73,31 @@ internal fun SplitAwardsTab(vm: GameVm, w: World, c: Competition) {
 }
 
 /**
- * Every other competition's awards (22 Dec 2026): its MVPs, its All-Pro team by position (a second team at events of
- * twelve teams or more) and its play of the event. Each name opens the player.
+ * Every other competition's awards (22 Dec 2026): its MVPs (the event's, each stage's and the final's), its three
+ * All-Pro teams by position and its play of the event. Each name opens the player, each team opens the team they won
+ * it with.
  */
 @Composable
 internal fun EventAwardsTab(vm: GameVm, w: World, c: Competition) {
     val t = Catalogue.get(c.titleId)
     val list = remember(c.id, vm.version) { w.awards.filter { it.compId == c.id && SplitAwards.isEventTeam(it.name) } }
+    val stageMvps = remember(c.id, vm.version) { if (c.stages.size >= 2) c.stages.indices.mapNotNull { si -> dev.uem.em.comp.Progress.stageMvp(w, c, si).takeIf { it >= 0 }?.let { si to it } } else emptyList() }
     val play = dev.uem.em.mgmt.Plays.of(c)
     Card("Awards", right = { Muted("${c.season}", 11) }) {
-        if (c.mvp >= 0) KV(if (c.stages.size >= 2) "Competition MVP" else "MVP") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PlayerLink(w, c.mvp, size = 12.sp, color = Ui.gold, weight = FontWeight.SemiBold)
-                w.teams.getOrNull(teamInComp(w, c, c.mvp))?.let { Text(" · ", color = Ui.muted, fontSize = 11.sp); TeamLink(w, it.id, short = true, size = 11.sp, color = Ui.muted) }
-            }
-        }
-        finalsMvp(w, c).takeIf { it >= 0 }?.let { fm -> KV("Finals MVP") { PlayerLink(w, fm, size = 12.sp, weight = FontWeight.SemiBold) } }
-        if (play != null) KV(if (c.done) "Play of the event" else "Play of the event so far") { PlayerLink(w, play.playerId, size = 12.sp, weight = FontWeight.SemiBold) }
+        if (c.mvp >= 0) KV(if (c.stages.size >= 2) "Competition MVP" else "MVP") { AwardWinner(w, c.mvp, teamInComp(w, c, c.mvp), Ui.gold) }
+        for ((si, pid) in stageMvps) KV("${c.stages[si].name} MVP") { AwardWinner(w, pid, c.stageStat(si, pid)?.teamId ?: teamInComp(w, c, pid)) }
+        finalsMvp(w, c).takeIf { it >= 0 }?.let { fm -> KV("Finals MVP") { AwardWinner(w, fm, teamInComp(w, c, fm)) } }
+        if (play != null) KV(if (c.done) "Play of the event" else "Play of the event so far") { AwardWinner(w, play.playerId, play.teamId) }
         play?.let { LinkedText(dev.uem.em.mgmt.Plays.text(w, c, it), Ui.muted, 11.sp) }
-        if (c.mvp < 0 && play == null) Muted(if (c.done) "No awards were recorded for this edition." else if (dev.uem.em.mgmt.Plays.tracked(w, c)) "Given when the event ends: the MVP, the All-Pro team and the play of the event." else "Given when the event ends: the MVP.", 11)
+        if (c.mvp < 0 && play == null) Muted(if (c.done) "No awards were recorded for this edition." else if (dev.uem.em.mgmt.Plays.tracked(w, c)) "Given when the event ends: the MVP, the All-Pro teams and the play of the event." else "Given when the event ends: the MVP.", 11)
     }
-    if (list.isNotEmpty()) Card("All-Pro team") {
-        Muted("The best regular in each position over the whole event (average rating, a little for how far the team went).", 10)
-        val second = list.any { it.name.contains(SplitAwards.EVENT_TEAM2) }
-        val cols = listOf(Col("Position", 64.dp, false), Col("All-Pro Team", 140.dp, false)) + if (second) listOf(Col("Second Team", 140.dp, false)) else emptyList()
-        Table(cols, t.lineup.size) { r, col ->
+    if (list.isNotEmpty()) Card("All-Pro teams") {
+        Muted("The best regulars in each position over the whole event (average rating, a little for how far the team went).", 10)
+        val teams = list.maxOf { SplitAwards.eventTeam(it.name) } + 1
+        Table(allProCols(teams), t.lineup.size) { r, col ->
             val role = t.role(t.lineup[r])
             if (col == 0) Text(role.name, color = Ui.muted, fontSize = 12.sp)
-            else {
-                val key = if (col == 1) SplitAwards.EVENT_TEAM else SplitAwards.EVENT_TEAM2
-                val a = list.firstOrNull { it.name.contains(key) && it.name.endsWith(" ${role.short}") }
-                if (a == null) Muted("—", 12)
-                else Row(verticalAlignment = Alignment.CenterVertically) {
-                    PlayerLink(w, a.playerId, size = 12.sp, color = if (col == 1) Ui.gold else Ui.text, weight = if (col == 1) FontWeight.SemiBold else null)
-                    w.teams.getOrNull(a.teamId)?.let { Text(" ${it.short}", color = Ui.muted, fontSize = 11.sp) }
-                }
-            }
+            else AllProCell(w, list.firstOrNull { SplitAwards.eventTeam(it.name) == col - 1 && it.name.endsWith("· ${role.short}") }, col == 1)
         }
-    } else if (c.done) Card("All-Pro team") { Muted(if (dev.uem.em.mgmt.Plays.tracked(w, c)) "Not given for this edition: it ended before the game gave event All-Pro teams (22 Dec 2026), or had too few games." else "Qualifiers, play-ins and all-star events have no All-Pro team (the main events and league splits do).", 11) }
+    } else if (c.done) Card("All-Pro teams") { Muted(if (dev.uem.em.mgmt.Plays.tracked(w, c)) "Not given for this edition: it ended before the game gave event All-Pro teams (22 Dec 2026), or had too few games." else "Qualifiers, play-ins and all-star events have no All-Pro teams (the main events and league splits do).", 11) }
 }

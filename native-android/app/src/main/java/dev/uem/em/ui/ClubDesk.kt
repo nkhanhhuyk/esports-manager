@@ -182,7 +182,7 @@ internal fun StartingFive(w:World,team:Team) {
                     else {
                         PlayerPic(p,46.dp)
                         PlayerLink(w,p.id,size=11.sp,weight=FontWeight.Bold,maxLines=2)
-                        Rating(p.ca,1,12)
+                        Ovr(p.ca,1,12)
                     }
                 }
             }
@@ -288,7 +288,7 @@ internal fun ScoutingChart(p: Player, moba:Boolean, showAttributes: () -> Unit) 
             Column(Modifier.weight(1.1f)){
                 for((name,v) in skills) Row(verticalAlignment=Alignment.CenterVertically) {
                     Text(name,color=Ui.muted,fontSize=11.sp,modifier=Modifier.weight(1f))
-                    Rating(v,size=12)
+                    Ovr(v,size=12)
                 }
             }
         }

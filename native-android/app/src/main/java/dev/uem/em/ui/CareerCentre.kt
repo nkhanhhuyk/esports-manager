@@ -4,9 +4,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.uem.em.mgmt.CareerBook
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
@@ -123,7 +125,10 @@ internal fun CareerCentre(vm: GameVm,w: World) {
                         }
                         if (topic=="Trophy cabinet" && entry.event>=0) {
                             val cup=w.comps[entry.event]
-                            if (cup.mvp>=0) PlayerLink(w,cup.mvp,label="Event MVP · "+w.players[cup.mvp].handle)
+                            if (cup.mvp>=0) Row(verticalAlignment=Alignment.CenterVertically) {
+                                Muted("Event MVP · ",13)
+                                AwardWinner(w,cup.mvp,teamInComp(w,cup,cup.mvp),size=13.sp,weight=null)
+                            }
                             cup.skinLine?.let { line ->
                                 for (design in line.designs) PlayerLink(w,design.player,label="★ "+design.name)
                             }

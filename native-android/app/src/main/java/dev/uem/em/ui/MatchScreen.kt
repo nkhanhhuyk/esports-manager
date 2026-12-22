@@ -90,7 +90,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
                                 val tm = w.teams[tid]
                                 TeamPic(tm, 48.dp)
                                 Text(tm.name, color = if (f.done && f.winner == tid) Ui.gold else if (w.isUserTeam(tid)) Ui.accent else Ui.text, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2)
-                                Muted("str %.1f · Elo ${tm.elo.toInt()}".format(Lineups.strength(w, tm)), 10)
+                                Muted("str ${dev.uem.em.sim.Scale.text(Lineups.strength(w, tm), 1)} · Elo ${tm.elo.toInt()}", 10)
                             } else Muted("TBD")
                         }
                     }
@@ -100,8 +100,10 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Series MVP  ", color = Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         PlayerChip(w.players[f.mvp], vm, 22.dp)
-                        // The MVP's series numbers: average rating and K/D/A over the games played.
+                        // The MVP's team, and their series numbers: average rating and K/D/A over the games played.
                         val mine = rec?.games?.mapNotNull { g -> g.lines.firstOrNull { it.playerId == f.mvp } } ?: emptyList()
+                        val mvpTeam = c.pstats[f.mvp]?.teamId?.takeIf { it == f.a || it == f.b } ?: f.winner
+                        if (mvpTeam in w.teams.indices) { Text(" · ", color = Ui.muted, fontSize = 11.sp); TeamLink(w, mvpTeam, short = true, size = 12.sp, color = Ui.muted) }
                         if (mine.isNotEmpty()) {
                             val ki = t.statIndex["k"]; val di = t.statIndex["d"]; val ai = t.statIndex["a"]
                             val kda = if (ki != null && di != null && ai != null) " · %d/%d/%d".format(mine.sumOf { it.s[ki] }.toInt(), mine.sumOf { it.s[di] }.toInt(), mine.sumOf { it.s[ai] }.toInt()) else ""
@@ -185,7 +187,7 @@ private fun MatchPreview(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
                         Text(t.lineupRoles.getOrNull(i)?.short ?: "", color = Ui.muted, fontSize = 10.sp, modifier = Modifier.width(30.dp))
                         PlayerPic(p, 20.dp, round = true); HGap(4)
                         Text(p.handle, color = Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Rating(p.ca, size = 11)
+                        Ovr(p.ca, size = 11)
                     }
                 }
             }

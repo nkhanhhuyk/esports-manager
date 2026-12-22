@@ -225,6 +225,7 @@ object Ecosystem {
             "winregion" -> "An extra place for the region of ${comp(p[1])}'s winner"
             "ids" -> "Invited teams"
             "amateur" -> "The ${p[3]} strongest amateur clubs of ${league(p[2])?.name ?: "the region"}'s region"
+            "amworld" -> "The winners and runners-up of the six Continental Amateur Finals (national amateur league champions)"
             "amateurpts" -> "The ${p[3]} best amateur clubs of ${league(p[2])?.name ?: "the region"}'s region on Community Cup points"
             "kind" -> "Every ${p[3]} team of ${league(p[2])?.name ?: "the region"}'s region"
             else -> rule

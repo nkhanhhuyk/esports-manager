@@ -268,8 +268,8 @@ object Mentoring {
             val ready = when {
                 next == null -> "nobody — sign or develop one"
                 starter == null || next.ca >= starter.ca - 2 -> "ready now"
-                next.ca >= starter.ca - 8 -> "about a season away (%.0f vs %.0f)".format(next.ca, starter.ca)
-                else -> "not close (%.0f vs %.0f; potential %.0f)".format(next.ca, starter.ca, next.pa)
+                next.ca >= starter.ca - 8 -> "about a season away (%.0f vs %.0f)".format(dev.uem.em.sim.Scale.show(next.ca), dev.uem.em.sim.Scale.show(starter.ca))
+                else -> "not close (%.0f vs %.0f; potential %.0f)".format(dev.uem.em.sim.Scale.show(next.ca), dev.uem.em.sim.Scale.show(starter.ca), dev.uem.em.sim.Scale.show(next.pa))
             }
             Succession(t.role(role).name, starter, risks.joinToString(", ").ifBlank { "no risk now" }, next, ready)
         }

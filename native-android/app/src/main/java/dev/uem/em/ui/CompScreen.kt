@@ -69,6 +69,8 @@ fun CompsScreen(vm: GameVm, w: World) {
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
     var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
+    // Pro: the professional leagues and events; Amateur: the national amateur leagues, their finals and the development circuits.
+    var level by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val seasons = w.comps.map { it.season }.distinct().sortedDescending()
     Workbench("Competition calendar", preview = {
         Tabs(TITLE_TABS, titleIdx(title)) { title = if (it == 0) null else Catalogue.IDS[it - 1] }
@@ -79,23 +81,29 @@ fun CompsScreen(vm: GameVm, w: World) {
         }
     }) {
         if (mode == 0) {
-            Row(Modifier.padding(horizontal = 12.dp)) { Select("Season", seasons.map { "$it" }, seasons.indexOf(season).coerceAtLeast(0)) { season = seasons[it] } }
+            Row(Modifier.padding(horizontal = 12.dp)) {
+                Select("Season", seasons.map { "$it" }, seasons.indexOf(season).coerceAtLeast(0)) { season = seasons[it] }
+                Select("Level", listOf("Pro", "Amateur"), level) { level = it }
+            }
             // Leagues first (one entry each, all its splits; top divisions before lower ones, strongest first), then the other events by date.
-            val all = w.comps.filter { it.season == season && (title == null || it.titleId == title) }
+            val all = w.comps.filter { it.season == season && (title == null || it.titleId == title) && it.circuit.isBlank() == (level == 0) }
             val leagues = all.filter { it.leagueId >= 0 && it.split > 0 }.groupBy { "L${it.leagueId}-${it.tier}" }.values.map { g -> g.sortedBy { it.split } }
                 .sortedWith(compareBy<List<Competition>> { it.first().tier.ordinal }.thenBy { it.first().titleId }
                     .thenByDescending { g -> w.leagues.getOrNull(g.first().leagueId)?.let { dev.uem.em.comp.Season.leagueStrength(it) } ?: 0.0 })
             val others = all.filter { !(it.leagueId >= 0 && it.split > 0) }.sortedWith(compareBy<Competition> { it.startDay }.thenBy { it.tier.ordinal })
             LazyColumn(Modifier.fillMaxSize()) {
                 // Each top league's international places this season (from the two-year league coefficient).
-                if (title != null) item(key = "places") { PlacesCard(vm, w, title!!, season) }
+                if (title != null && level == 0) item(key = "places") { PlacesCard(vm, w, title!!, season) }
+                // Amateur: every nation's amateur league in the game, the continental finals and the world final.
+                if (level == 1) item(key = "amateur") { if (title != null) AmateurBoard(vm, w, title!!, season) else Card { Muted("Pick a game above for its national amateur leagues; the development circuits of every game are listed below.") } }
                 if (leagues.isNotEmpty()) item(key = "lh") { Muted("  Leagues", 12) }
                 items(leagues, key = { "L" + it.first().id }) { g -> LeagueRow(vm, w, g) }
                 if (others.isNotEmpty()) item(key = "oh") { Muted("  Events", 12) }
                 items(others, key = { it.id }) { c -> CompRow(vm, w, c) }
             }
         } else {
-            val series = w.comps.filter { title == null || it.titleId == title }.groupBy { seriesKey(it) }.values
+            Row(Modifier.padding(horizontal = 12.dp)) { Select("Level", listOf("Pro", "Amateur"), level) { level = it } }
+            val series = w.comps.filter { (title == null || it.titleId == title) && it.circuit.isBlank() == (level == 0) }.groupBy { seriesKey(it) }.values
                 .sortedWith(compareByDescending<List<Competition>> { it.first().tier.ordinal }.thenBy { it.first().titleId }.thenBy { seriesName(it.first()) })
             LazyColumn(Modifier.fillMaxSize()) {
                 items(series.toList(), key = { seriesKey(it.first()) }) { eds ->
@@ -361,8 +369,8 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                     Column(
                         Modifier.padding(end = 6.dp).background(if (i == si) Ui.accent else Ui.card2, RoundedCornerShape(10.dp)).clickable { si = i }.padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
-                        Text(if (pi) (if (piLabel == "Play-In") "Play-Ins" else piLabel) + (if (rc.stages.size > 1) " · ${s.name.removePrefix("$piLabel ").removePrefix(piLabel)}" else "") else s.name, color = if (i == si) Color.White else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("${stageType(s)} · ${statusLabel(s.status)}", color = if (i == si) Color.White.copy(alpha = 0.8f) else Ui.muted, fontSize = 10.sp)
+                        Text(if (pi) (if (piLabel == "Play-In") "Play-Ins" else piLabel) + (if (rc.stages.size > 1) " · ${s.name.removePrefix("$piLabel ").removePrefix(piLabel)}" else "") else s.name, color = if (i == si) Ui.onAccent else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("${stageType(s)} · ${statusLabel(s.status)}", color = if (i == si) Ui.onAccent.copy(alpha = 0.8f) else Ui.muted, fontSize = 10.sp)
                     }
                 }
             }
@@ -675,7 +683,7 @@ private fun Entrants(vm: GameVm, w: World, c: Competition) {
             SCol("Team", 150.dp, false) { tm -> TeamChip(w, tm.id, vm, 18.dp) },
             SCol("Region", 70.dp, false) { tm -> Muted(GameData.regionName(tm.region), 11) },
             SCol("Elo", 46.dp, key = { it.elo }) { tm -> Num("${tm.elo.toInt()}") },
-            SCol("Str", 44.dp, key = { Lineups.strength(w, it) }) { tm -> Rating(Lineups.strength(w, tm), 1) },
+            SCol("Str", 44.dp, key = { Lineups.strength(w, it) }) { tm -> Ovr(Lineups.strength(w, tm), 1) },
             SCol("Reg.", 40.dp, key = { (c.registrations[it.id]?.players?.size ?: 0).toDouble() }) { tm -> Num("${c.registrations[tm.id]?.players?.size ?: "—"}", Ui.muted) },
         ), initialSort = 0, initialDesc = false, onRow = { vm.go(Screen.Team(it.id)) }, highlight = { w.isUserTeam(it.id) })
     }

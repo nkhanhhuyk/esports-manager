@@ -137,7 +137,8 @@ private fun Records(vm: GameVm, w: World, title: String) {
         val comps = w.comps.filter { it.titleId == title && it.done && it.placements.isNotEmpty() }
         val worlds = comps.filter { it.tier == CompTier.WORLDS }.groupingBy { it.placements[0] }.eachCount().entries.sortedByDescending { it.value }.take(10)
         val trophies = w.teams.filter { it.titleId == title && it.trophies.isNotEmpty() }.sortedByDescending { it.trophies.size }.take(10)
-        val mvps = w.awards.filter { it.titleId == title && it.name.contains("MVP") && it.playerId >= 0 }.groupingBy { it.playerId }.eachCount().entries.sortedByDescending { it.value }.take(10)
+        val mvps = w.awards.filter { it.titleId == title && it.name.contains("MVP") && it.playerId >= 0 }.groupBy { it.playerId }.entries.sortedByDescending { it.value.size }.take(10)
+            .map { (pid, aw) -> Triple(pid, aw.size, aw.asReversed().map { it.teamId }.filter { it in w.teams.indices }.distinct()) }
         val players = w.players.filter { p -> p.stats.anyLine { _, ti, _ -> ti == title } }
         val best = players.flatMap { p -> p.stats.linesWhereGp { _, ti, _, gp -> ti == title && gp >= 20 }.map { p to it } }.sortedByDescending { it.second.ratingSum / it.second.gp }.take(10)
         val games = players.map { p -> p to p.stats.gamesWhere { _, ti, _ -> ti == title } }.sortedByDescending { it.second }.take(10).map { (p, g) -> Triple(p, g, p.stats.linesWhere { _, ti, _ -> ti == title }.sumOf { it.w }) }
@@ -152,7 +153,10 @@ private fun Records(vm: GameVm, w: World, title: String) {
         RecordList("Most world titles (team)", data[0] as List<Map.Entry<Int, Int>>, { TeamChip(w, it.key, vm, 18.dp) }) { "${it.value}" }
         RecordList("Most world titles (organisation)", data[7] as List<Map.Entry<Int, Int>>, { OrgLink(w, it.key) }) { "${it.value}" }
         RecordList("Most trophies (team)", data[1] as List<dev.uem.em.model.Team>, { TeamChip(w, it.id, vm, 18.dp) }) { "${it.trophies.size}" }
-        RecordList("Most MVP awards", data[2] as List<Map.Entry<Int, Int>>, { PlayerChip(w.players[it.key], vm, 18.dp) }) { "${it.value}" }
+        // With the teams the awards were won with, the latest first.
+        RecordList("Most MVP awards", data[2] as List<Triple<Int, Int, List<Int>>>, { (pid, _, tids) ->
+            Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(w.players[pid], vm, 18.dp); if (tids.isNotEmpty()) Muted("  " + tids.take(3).joinToString(", ") { w.teams[it].short }, 10) }
+        }) { "${it.second}" }
         RecordList("Best season rating (min. 20 games)", data[3] as List<Pair<Player, dev.uem.em.model.SeasonLine>>, { (p, l) -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(p, vm, 18.dp); Muted("  ${l.season} · ${w.teams.getOrNull(l.teamId)?.short ?: ""}", 10) } }) { "%.2f".format(it.second.ratingSum / it.second.gp) }
         RecordList("Most games (since the save began)", data[4] as List<Triple<Player, Int, Int>>, { PlayerChip(it.first, vm, 18.dp) }) { "${it.second} (${100 * it.third / maxOf(1, it.second)}% won)" }
         RecordList("Biggest transfer fees", data[5] as List<dev.uem.em.model.Transfer>, { x -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(w.players[x.playerId], vm, 18.dp); Muted("  ${x.season} · ${w.teams.getOrNull(x.fromTeam)?.short ?: "—"} → ${w.teams.getOrNull(x.toTeam)?.short ?: "—"}", 10) } }) { formatMoney(it.fee) }
@@ -217,7 +221,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
             val young = w.players.filter { !it.retired && it.titleId == title && it.teamId >= 0 && Dates.ageAt(it.birth, w.day) <= 21 }.sortedByDescending { it.ca + (it.pa - it.ca) * 0.5 }.take(10)
             for (p in young) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp); Muted("${w.teams[p.teamId].short} · ${t.role(p.roles[0]).short} · age ${Dates.ageAt(p.birth, w.day)}", 10) }
-                Rating(p.ca); Muted(" → ${if (w.userOrg >= 0) dev.uem.em.mgmt.Extras.potentialText(w, p) else "%.0f".format(p.pa)}", 11)
+                Ovr(p.ca); Muted(" → ${if (w.userOrg >= 0) dev.uem.em.mgmt.Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa)}", 11)
             }
         }
         Card("Biggest moves") {
@@ -240,7 +244,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(22.dp))
                     Column(Modifier.weight(1f)) { TeamChip(w, tm.id, vm, 16.dp) }
-                    Rating(dev.uem.em.sim.Lineups.strength(w, tm), 1)
+                    Ovr(dev.uem.em.sim.Lineups.strength(w, tm), 1)
                 }
             }
         }
@@ -259,7 +263,10 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
             if (aw.isEmpty()) Muted("Awards are given at the end of the season.")
             for (a in aw) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(a.name, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                if (a.playerId >= 0) PlayerChip(w.players[a.playerId], vm, 18.dp) else if (a.teamId >= 0) TeamChip(w, a.teamId, vm, 18.dp)
+                if (a.playerId >= 0) {
+                    PlayerChip(w.players[a.playerId], vm, 18.dp)
+                    if (a.teamId in w.teams.indices) { Text(" · ", color = Ui.muted, fontSize = 11.sp); TeamLink(w, a.teamId, short = true, size = 11.sp, color = Ui.muted) }
+                } else if (a.teamId >= 0) TeamChip(w, a.teamId, vm, 18.dp)
             }
         }
         Card("Biggest risers") {

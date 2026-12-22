@@ -84,6 +84,8 @@ sealed class Screen {
     /** A team's road through its game's competitions (qualification routes and status). */
     data class Road(val teamId: Int) : Screen()
     data object Circuits : Screen()
+    /** A country's national amateur league in one game (see mgmt.Amateur). */
+    data class Amateur(val titleId: String, val country: String) : Screen()
     /** Prepare for Match (one of your fixtures). */
     data class Prepare(val fixtureId: Int) : Screen()
     /** Find any player, team, organisation, competition, character or screen. */
@@ -283,7 +285,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** Pages closed (their saved state can go). */
     val closedPages = mutableStateListOf<Long>()
 
-    fun go(s: Screen) { stack.add(s); stackIds.add(++pageSeq) }
+    /** Opens a page. The page already on screen is not opened again (its own name in the header or a card). */
+    fun go(s: Screen) { if (stack.lastOrNull() == s) return; stack.add(s); stackIds.add(++pageSeq) }
     fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.size - 1); stackIds.removeLastOrNull()?.let { closedPages.add(it) }; true } else false
     /** Switch the page in place (a league's year or split): Back still returns to the page before it. */
     fun replace(s: Screen) { if (stack.isEmpty()) { go(s); return }; stack[stack.size - 1] = s; stackIds.removeLastOrNull()?.let { closedPages.add(it) }; stackIds.add(++pageSeq) }

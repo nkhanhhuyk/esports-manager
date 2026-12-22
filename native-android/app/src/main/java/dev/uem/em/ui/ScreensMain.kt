@@ -606,7 +606,7 @@ fun HomeScreen(vm: GameVm, w: World) {
                 HGap(10)
                 Column(Modifier.weight(1f)) {
                     Text(team.name, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(team.titleId); Muted("Strength ${"%.1f".format(Lineups.strength(w, team))} · Elo ${team.elo.toInt()}", 11) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(team.titleId); Muted("Strength ${dev.uem.em.sim.Scale.text(Lineups.strength(w, team), 1)} · Elo ${team.elo.toInt()}", 11) }
                 }
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ui.muted)
             }

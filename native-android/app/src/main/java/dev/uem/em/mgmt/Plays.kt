@@ -49,7 +49,7 @@ object Plays {
             p[9].toIntOrNull() ?: 0, p[10], p[11], p[12].toIntOrNull() ?: -1, p[13].toIntOrNull() ?: 0)
     }
 
-    /** "ShowMaker: 12/0/7 on Ahri against T1, game 2 of the final, won". */
+    /** "ShowMaker (DK): 12/0/7 on Ahri against T1, game 2 of the final, won". */
     fun text(w: World, c: Competition, p: Play): String {
         val t = Catalogue.get(c.titleId)
         val handle = w.players.getOrNull(p.playerId)?.handle ?: "?"
@@ -59,6 +59,7 @@ object Plays {
         val char = t.characters.firstOrNull { it.id == p.charId }?.name
         val map = if (!t.isMoba && t.maps.size > 1) t.maps.firstOrNull { it.id == p.mapId }?.name else null
         val opp = w.teams.getOrNull(p.opponent)?.short ?: "?"
+        val own = w.teams.getOrNull(p.teamId)?.let { " (${it.short})" } ?: ""
         val f = w.fixtures.getOrNull(p.fixtureId)?.takeIf { it.id == p.fixtureId && it.compId == c.id }
         val node = f?.let { fx -> if (fx.nodeId.isEmpty()) null else c.stages.getOrNull(fx.stageIdx)?.bracket?.firstOrNull { it.id == fx.nodeId } }
         val where = when {
@@ -69,7 +70,7 @@ object Plays {
             else -> c.stages.getOrNull(f?.stageIdx ?: -1)?.name?.lowercase(Locale.ROOT) ?: "the group stage"
         }
         val decider = if (p.flags and DECIDER != 0) " (the deciding game)" else ""
-        return "$handle: $feat${char?.let { " on $it" } ?: ""}${map?.let { " ($it)" } ?: ""} against $opp, $where$decider, ${if (p.won) "won" else "lost"}"
+        return "$handle$own: $feat${char?.let { " on $it" } ?: ""}${map?.let { " ($it)" } ?: ""} against $opp, $where$decider, ${if (p.won) "won" else "lost"}"
     }
 
     /** A series was applied: its games' lines are measured against the edition's best play so far. */

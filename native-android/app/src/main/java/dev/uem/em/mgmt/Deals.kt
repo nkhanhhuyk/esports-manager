@@ -59,7 +59,7 @@ object Deals {
             home.roster.add(p.id)
             p.career.add(CareerEntry(w.season, w.day, home.id, "loan return"))
             w.transfers.add(dev.uem.em.model.Transfer(w.day, w.season, p.id, loanTeam, home.id, 0.0, "loan return"))
-            if (w.isUserTeam(home.id)) w.inbox.add(Message(w.day, "Loans", "${p.handle} returns from loan", "${p.handle} is back (CA %.0f, potential %.0f).".format(p.ca, p.pa)))
+            if (w.isUserTeam(home.id)) w.inbox.add(Message(w.day, "Loans", "${p.handle} returns from loan", "${p.handle} is back (CA ${dev.uem.em.sim.Scale.text(p.ca)}, potential ${dev.uem.em.sim.Scale.text(p.pa)})."))
             p.loanFrom = -1
             w.loansOut = null
             val price=p.loanPrice

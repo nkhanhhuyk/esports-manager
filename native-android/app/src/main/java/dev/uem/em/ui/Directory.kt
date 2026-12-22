@@ -82,7 +82,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
                     for (tm in mine) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(tm.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         TitleTag(tm.titleId)
                         Column(Modifier.weight(1f)) { TeamChip(w, tm.id, vm, 18.dp); Muted("${tm.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: "no league"} · Elo ${tm.elo.toInt()}", 10) }
-                        Rating(Lineups.strength(w, tm), 1)
+                        Ovr(Lineups.strength(w, tm), 1)
                     }
                 }
             }
@@ -91,7 +91,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
                     Muted("${GameData.regionName(l.region)} · tier ${l.tier} · ${l.teamIds.size} teams${if (l.real) " · real league" else ""}", 11)
                     for (tid in l.teamIds.sortedByDescending { w.teams[it].elo }) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { TeamChip(w, tid, vm) }
-                        Muted("str ", 10); Rating(Lineups.strength(w, w.teams[tid]), 1, 12); Muted("  Elo ${w.teams[tid].elo.toInt()}", 11)
+                        Muted("str ", 10); Ovr(Lineups.strength(w, w.teams[tid]), 1, 12); Muted("  Elo ${w.teams[tid].elo.toInt()}", 11)
                     }
                 }
             }
@@ -107,7 +107,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
                         SCol("Title", 56.dp, false) { tm -> TitleTag(tm.titleId) },
                         SCol("Region", 70.dp, false) { tm -> Muted(GameData.regionName(tm.region), 11) },
                         SCol("League", 64.dp, false) { tm -> Muted(tm.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short } ?: if (tm.active) "—" else "dormant", 11) },
-                        SCol("Str", 44.dp, key = { Lineups.strength(w, it) }) { tm -> Rating(Lineups.strength(w, tm), 1) },
+                        SCol("Str", 44.dp, key = { Lineups.strength(w, it) }) { tm -> Ovr(Lineups.strength(w, tm), 1) },
                         SCol("Elo", 46.dp, key = { it.elo }) { tm -> Num("${tm.elo.toInt()}") },
                         SCol("Trophies", 58.dp, key = { it.trophies.size.toDouble() }) { tm -> Num("${tm.trophies.size}", Ui.gold) },
                         SCol("Payroll", 70.dp, key = { tm -> tm.roster.sumOf { w.players[it].salary } }) { tm -> Num(formatMoney(tm.roster.sumOf { w.players[it].salary }), Ui.muted) },
@@ -216,8 +216,8 @@ fun PlayersScreen(vm: GameVm, w: World) {
                     SCol("Title", 52.dp, false) { p -> TitleTag(p.titleId) },
                     SCol("Role", 40.dp, false) { p -> Muted(Catalogue.get(p.titleId).role(p.mainRole).short, 11) },
                     SCol("Team", 56.dp, false) { p -> if (p.teamId>=0) TeamLink(w,p.teamId,short=true,size=11.sp) else Muted("FA",11) },
-                    SCol("CA", 38.dp, key = { it.ca }) { p -> Rating(p.ca) },
-                    SCol("PA", 54.dp, key = { it.pa }) { p -> Num(if (w.userOrg >= 0) Extras.potentialText(w, p) else "%.0f".format(p.pa), Ui.muted) },
+                    SCol("CA", 38.dp, key = { it.ca }) { p -> Ovr(p.ca) },
+                    SCol("PA", 54.dp, key = { it.pa }) { p -> Num(if (w.userOrg >= 0) Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa), Ui.muted) },
                     SCol("Value", 64.dp, key = { Economy.marketValue(w, it) }) { p -> Num(formatMoney(Economy.marketValue(w, p))) },
                     SCol("Salary", 64.dp, key = { it.salary }) { p -> Num(if (p.teamId >= 0) formatMoney(p.salary) else "—", Ui.muted) },
                     SCol("Until", 42.dp, key = { it.contractEnd.toDouble() }) { p -> Num(if (p.teamId >= 0) "${p.contractEnd}" else "FA", Ui.muted) },
@@ -248,7 +248,7 @@ fun CompareScreen(vm: GameVm, w: World, a: Int, b: Int) {
             Card("Development (current ability by season)") {
                 LineChart(ps.mapIndexed { i, p ->
                     val start = w.season - p.caHistory.size
-                    Series(p.handle, cols[i], p.caHistory.mapIndexed { k, v -> (start + k).toFloat() to v } + (w.season.toFloat() to p.ca.toFloat()))
+                    Series(p.handle, cols[i], p.caHistory.mapIndexed { k, v -> (start + k).toFloat() to dev.uem.em.sim.Scale.show(v) } + (w.season.toFloat() to dev.uem.em.sim.Scale.show(p.ca).toFloat()))
                 }, 30f, 100f)
             }
         }
@@ -260,15 +260,15 @@ fun CompareScreen(vm: GameVm, w: World, a: Int, b: Int) {
                     Text(label, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Text(f(ps[1]), color = Ui.text, fontSize = 13.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 }
-                row("Current ability") { "%.1f".format(it.ca) }
-                row("Potential") { if (w.userOrg >= 0) Extras.potentialText(w, it) else "%.0f".format(it.pa) }
+                row("Current ability") { dev.uem.em.sim.Scale.text(it.ca, 1) }
+                row("Potential") { if (w.userOrg >= 0) Extras.potentialText(w, it) else dev.uem.em.sim.Scale.text(it.pa) }
                 row("Value") { formatMoney(Economy.marketValue(w, it)) }
                 row("Salary") { if (it.teamId >= 0) formatMoney(it.salary) else "—" }
                 row("Fame") { "${it.rep.toInt()}" }
                 row("Career games") { "${it.stats.sumOf { s -> s.gp }}" }
                 row("Career rating") { p -> p.stats.sumOf { it.gp }.let { g -> if (g > 0) "%.2f".format(p.stats.sumOf { it.ratingSum } / g) else "—" } }
                 row("Legacy") { "%.0f".format(Legacy.of(w, it).total) }
-                for ((k, _) in Attrs.summaries(ps[0].attrs)) row(k) { p -> "%.0f".format(Attrs.summaries(p.attrs).first { it.first == k }.second) }
+                for ((k, _) in Attrs.summaries(ps[0].attrs)) row(k) { p -> dev.uem.em.sim.Scale.text(Attrs.summaries(p.attrs).first { it.first == k }.second) }
             }
         }
         item {
@@ -279,9 +279,9 @@ fun CompareScreen(vm: GameVm, w: World, a: Int, b: Int) {
                         val va = ps[0].attrs[i]
                         val vb = ps[1].attrs[i]
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("%.0f".format(va), color = if (va > vb) Ui.win else Ui.muted, fontWeight = if (va > vb) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp, modifier = Modifier.width(36.dp))
+                            Text(dev.uem.em.sim.Scale.text(va), color = if (va > vb) Ui.win else Ui.muted, fontWeight = if (va > vb) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp, modifier = Modifier.width(36.dp))
                             Text(Attrs.ALL[i].name, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("%.0f".format(vb), color = if (vb > va) Ui.win else Ui.muted, fontWeight = if (vb > va) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp, modifier = Modifier.width(36.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            Text(dev.uem.em.sim.Scale.text(vb), color = if (vb > va) Ui.win else Ui.muted, fontWeight = if (vb > va) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp, modifier = Modifier.width(36.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
                     }
                 }
@@ -392,9 +392,10 @@ fun HistoryScreen(vm: GameVm, w: World) {
                         if (aw.isNotEmpty()) {
                             Gap(6)
                             Text("Awards", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            for (a in aw) Row(Modifier.fillMaxWidth().clickable(enabled = a.playerId >= 0) { vm.go(Screen.Player(a.playerId)) }.padding(vertical = 2.dp)) {
-                                Text(a.name, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                Text(w.players.getOrNull(a.playerId)?.handle ?: w.teams.getOrNull(a.teamId)?.short ?: "—", color = Ui.text, fontSize = 12.sp)
+                            for (a in aw) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(a.name, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                                if (a.playerId in w.players.indices) AwardWinner(w, a.playerId, a.teamId, weight = null)
+                                else if (a.teamId in w.teams.indices) TeamLink(w, a.teamId, short = true, size = 12.sp) else Muted("—", 12)
                             }
                         }
                     }
@@ -560,7 +561,7 @@ fun WorldScreen(vm: GameVm, w: World) {
                         SCol("FPS", 40.dp, key = { it.shooter.toDouble() }) { c -> Rating(c.shooter.toDouble()) },
                         SCol("Players", 54.dp, key = { (byCountry[it.code]?.size ?: 0).toDouble() }) { c -> Num("${byCountry[c.code]?.size ?: 0}") },
                         SCol("Best", 100.dp, false) { c -> byCountry[c.code]?.maxByOrNull { it.ca }?.let { PlayerChip(it, vm, 16.dp) } },
-                        SCol("Avg CA", 52.dp, key = { c -> byCountry[c.code]?.sortedByDescending { it.ca }?.take(10)?.map { it.ca }?.average() }) { c -> Num("%.1f".format(byCountry[c.code]?.sortedByDescending { it.ca }?.take(10)?.map { it.ca }?.average() ?: 0.0)) },
+                        SCol("Avg CA", 52.dp, key = { c -> byCountry[c.code]?.sortedByDescending { it.ca }?.take(10)?.map { it.ca }?.average() }) { c -> Num(dev.uem.em.sim.Scale.text(byCountry[c.code]?.sortedByDescending { it.ca }?.take(10)?.map { it.ca }?.average() ?: 0.0, 1)) },
                     ), initialSort = 4)
                     Muted("Avg CA = the country's ten best players. MOBA / FPS = how strong the scene is.", 10)
                 }
@@ -574,7 +575,7 @@ fun WorldScreen(vm: GameVm, w: World) {
                             Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(tm.id)) }.background(if (w.isUserTeam(tm.id)) Ui.card2 else Color.Transparent).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("${i + 1}", color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
                                 Column(Modifier.weight(1f)) { TeamChip(w, tm.id, vm, 18.dp); Muted("${GameData.regionName(tm.region)} · ${tm.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short } ?: "—"}", 10) }
-                                Rating(Lineups.strength(w, tm), 1, 12)
+                                Ovr(Lineups.strength(w, tm), 1, 12)
                                 Text("  ${tm.elo.toInt()}", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
@@ -587,7 +588,7 @@ fun WorldScreen(vm: GameVm, w: World) {
                             Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("${i + 1}", color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
                                 Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp); Muted("${Catalogue.get(title).role(p.mainRole).short} · ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "FA"}", 10) }
-                                Rating(p.ca, 1)
+                                Ovr(p.ca, 1)
                             }
                         }
                     }
