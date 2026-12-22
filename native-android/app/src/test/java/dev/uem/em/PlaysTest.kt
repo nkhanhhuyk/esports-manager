@@ -65,7 +65,7 @@ class PlaysTest {
         c.unpackStats()
         // Every team's five starters played six games; the first team's are the best.
         for ((i, tid) in c.teamIds.withIndex()) for (pid in w.teams[tid].roster.take(t.lineup.size)) c.pstats[pid] = CompStats(tid, gp = 6, r = 6 * (1.3 - i * 0.03))
-        c.placements = c.teamIds.toList()
+        c.placements = c.teamIds.toMutableList()
         SplitAwards.giveEvent(w, c)
         val aw = w.awards.filter { it.compId == c.id && SplitAwards.isEventTeam(it.name) }
         val first = aw.filter { it.name.contains(SplitAwards.EVENT_TEAM) }
