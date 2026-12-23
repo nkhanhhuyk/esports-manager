@@ -82,15 +82,17 @@ fun Rating(v: Double, digits: Int = 0, size: Int = 13, bold: Boolean = true) =
 
 /** A label / value row with a hairline under it (the web version's attr-row). */
 @Composable
-fun KV(label: String, value: String, color: Color = Ui.text, faded: Boolean = false) = KV(label, faded) {
+fun KV(label: String, value: String, color: Color = Ui.text, faded: Boolean = false, named: Boolean = false) = KV(label, faded, named) {
     LinkedText(value, color, 13.sp, FontWeight.SemiBold, maxLines = 3, align = TextAlign.End, modifier = Modifier.widthIn(max = 230.dp))
 }
 
+/** [named]: the label itself names a club, a league or a person ("Imports at T1"), who can be opened from it. */
 @Composable
-fun KV(label: String, faded: Boolean = false, value: @Composable () -> Unit) {
+fun KV(label: String, faded: Boolean = false, named: Boolean = false, value: @Composable () -> Unit) {
     Column(Modifier.alpha(if (faded) 0.45f else 1f)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = Ui.muted, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(end = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (named) LinkedText(label, Ui.muted, 13.sp, maxLines = 2, modifier = Modifier.weight(1f).padding(end = 8.dp))
+            else Text(label, color = Ui.muted, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(end = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             value()
         }
         HorizontalDivider(color = Ui.line.copy(alpha = 0.6f), thickness = 0.5.dp)
@@ -263,7 +265,8 @@ fun flag(cc: String): String {
     return String(Character.toChars(0x1F1E6 + (c[0] - 'A'))) + String(Character.toChars(0x1F1E6 + (c[1] - 'A')))
 }
 
-class Series(val name: String, val color: Color, val points: List<Pair<Float, Float>>)
+/** [to]: what the name in the legend opens (a player of a comparison). */
+class Series(val name: String, val color: Color, val points: List<Pair<Float, Float>>, val to: Screen? = null)
 
 /** A simple line chart with grid lines and labelled axes. */
 @Composable
@@ -298,7 +301,7 @@ fun LineChart(series: List<Series>, yMin: Float, yMax: Float, xLabel: (Float) ->
             Text(xLabel(x0), color = Ui.muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
             Text(xLabel(x1), color = Ui.muted, fontSize = 9.sp)
         }
-        if (series.size > 1) Row { for (s in series) { Text("■ ", color = s.color, fontSize = 11.sp); Text(s.name + "   ", color = Ui.muted, fontSize = 11.sp) } }
+        if (series.size > 1) Row { for (s in series) { Text("■ ", color = s.color, fontSize = 11.sp); LinkName(s.name, s.to, Ui.muted, 11.sp, null, 1, Modifier.padding(end = 10.dp)) } }
     }
 }
 
@@ -372,83 +375,104 @@ internal fun selectionText(t: dev.uem.em.titles.TitleDef, names: List<String>, c
     val how = if (byLoser) "lost the previous game" else "won the coin toss"
     fun side(team: Int) = if (team == blue) sides.first else sides.second
     fun order(team: Int) = if (firstPick < 0) "the other choice" else if (team == firstPick) "first pick" else "second pick"
-    return if (t.id in dev.uem.em.sim.LiveSeries.SPLIT_SELECTION) {
+    return if (choice == dev.uem.em.sim.LiveSeries.BLIND_PICK) "${names[chooser]} ($how) chose the ${side(chooser)} side; both teams picked blind"
+    else if (t.id in dev.uem.em.sim.LiveSeries.SPLIT_SELECTION) {
         if (choice == 0) "${names[chooser]} ($how) chose the ${side(chooser)} side; ${names[other]} then took ${order(other)}"
         else "${names[chooser]} ($how) chose ${order(chooser)}; ${names[other]} then took the ${side(other)} side"
     } else "${names[chooser]} ($how) chose the ${side(chooser)} side (${order(chooser)})"
 }
 
-/** Sort state and shared sideways scroll of a [lazySortTable]. */
-class TableState(sort: Int, desc: Boolean) {
+/** Sort state and shared sideways scroll of a [lazySortTable] or a [longTable]; kept when you come back to the page. */
+class TableState(sort: Int, desc: Boolean, scroll: Int = 0) {
     var sort by mutableStateOf(sort)
     var desc by mutableStateOf(desc)
-    val scroll = androidx.compose.foundation.ScrollState(0)
+    val scroll = androidx.compose.foundation.ScrollState(scroll)
     /** Column widths fitted to the rows seen so far (see FitWidths). */
     var fit: FitWidths = FitWidths(0)
-    internal var cacheKey: Any? = null
-    internal var cache: List<Any?> = emptyList()
+    private var cacheKey: Any? = null
+    private var cache: List<Any?> = emptyList()
+
+    /** A tap on a title: sort by it, again to reverse. */
+    fun by(column: Int) { if (sort == column) desc = !desc else { sort = column; desc = true } }
+
+    /** [rows] in the chosen order, worked out again only for another list or order. */
+    @Suppress("UNCHECKED_CAST")
+    internal fun <T> sorted(rows: List<T>, cols: List<SCol<T>>): List<T> {
+        if (fit.size != cols.size) fit = FitWidths(cols.size)
+        val ck = Triple(System.identityHashCode(rows), sort, desc)
+        if (cacheKey != ck) {
+            val k = cols.getOrNull(sort)?.key
+            cache = if (k == null) rows else {
+                val withVal = rows.map { it to k(it) }
+                val (has, none) = withVal.partition { it.second != null }
+                (if (desc) has.sortedByDescending { it.second!! } else has.sortedBy { it.second!! }).map { it.first } + none.map { it.first }
+            }
+            cacheKey = ck
+        }
+        return cache as List<T>
+    }
+
+    private var keyed: List<Any?>? = null
+    private var keys: List<String> = emptyList()
+
+    /** A key for every row of [sorted]: rows alike (two equal lines of a ledger) get one each too, the list stops with an error otherwise. */
+    internal fun <T> keys(sorted: List<T>, key: (T) -> Any): List<String> {
+        if (keyed !== sorted) {
+            val seen = HashSet<String>(sorted.size * 2)
+            keys = sorted.map { r -> val k = "${key(r)}"; var name = k; var n = 2; while (!seen.add(name)) name = "$k#${n++}"; name }
+            keyed = sorted
+        }
+        return keys
+    }
+
+    companion object {
+        internal val saver = androidx.compose.runtime.saveable.listSaver<TableState, Int>({ listOf(it.sort, if (it.desc) 1 else 0, it.scroll.value) }, { TableState(it[0], it[1] == 1, it[2]) })
+    }
 }
 
 @Composable
-fun rememberTableState(sort: Int = -1, desc: Boolean = true) = remember { TableState(sort, desc) }
+fun rememberTableState(sort: Int = -1, desc: Boolean = true) = androidx.compose.runtime.saveable.rememberSaveable(saver = TableState.saver) { TableState(sort, desc) }
 
 /**
  * A sortable table inside a LazyColumn: only the rows on screen are composed (big lists stay
  * smooth); every row scrolls sideways together with the header.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Suppress("UNCHECKED_CAST")
 fun <T> androidx.compose.foundation.lazy.LazyListScope.lazySortTable(state: TableState, rows: List<T>, cols: List<SCol<T>>, key: ((T) -> Any)? = null, onRow: ((T) -> Unit)? = null, highlight: (T) -> Boolean = { false }) {
-    val ck = Triple(System.identityHashCode(rows), state.sort, state.desc)
-    if (state.cacheKey != ck) {
-        val k = cols.getOrNull(state.sort)?.key
-        state.cache = if (k == null) rows else {
-            val withVal = rows.map { it to k(it) }
-            val (has, none) = withVal.partition { it.second != null }
-            (if (state.desc) has.sortedByDescending { it.second!! } else has.sortedBy { it.second!! }).map { it.first } + none.map { it.first }
-        }
-        state.cacheKey = ck
-    }
-    val sorted = state.cache as List<T>
-    if (state.fit.size != cols.size) state.fit = FitWidths(cols.size)
-    val fit = state.fit
-    if (arena) {
-        stickyHeader(key = "table-header") {
-            StudioSortedRow(state.scroll, fit, cols, -1) { i ->
-                GridLabel(cols[i].title, i == state.sort, state.desc, cols[i].key?.let {
-                    { if (state.sort == i) state.desc = !state.desc else { state.sort = i; state.desc = true } }
-                })
-            }
-        }
-        items(sorted.size, key = key?.let { id -> { i -> id(sorted[i]) } }) { index ->
-            val row = sorted[index]
-            StudioSortedRow(state.scroll, fit, cols, index, highlight(row), onRow?.let { action -> { action(row) } }) { i ->
-                cols[i].cell(row)
-            }
-        }
-        return
-    }
-    item(key = "table-header") {
-        Row(Modifier.fillMaxWidth().background(Ui.card2).horizontalScroll(state.scroll).padding(horizontal = 8.dp, vertical = 8.dp)) {
-            cols.forEachIndexed { i, c ->
-                Box(Modifier.width(fit.width(i, c.width)).let { m -> if (c.key != null) m.clickable { if (state.sort == i) state.desc = !state.desc else { state.sort = i; state.desc = true } } else m }.padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) {
-                    Text(
-                        c.title.uppercase() + if (i == state.sort) (if (state.desc) " ▾" else " ▴") else "", color = if (i == state.sort) Ui.accent else Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1, softWrap = false,
-                        textAlign = if (c.alignEnd) TextAlign.End else TextAlign.Start, modifier = Modifier.fitReport(fit, i),
-                    )
-                }
-            }
-        }
-    }
-    if (key != null) items(sorted.size, key = { key(sorted[it]) }) { i -> TableRow(state, sorted[i], cols, onRow, highlight, i) }
-    else items(sorted.size) { i -> TableRow(state, sorted[i], cols, onRow, highlight, i) }
+    val sorted = state.sorted(rows, cols)
+    if (arena) stickyHeader(key = "table-header") { TableTitles(state, cols) } else item(key = "table-header") { TableTitles(state, cols) }
+    items(sorted.size, key = key?.let { id -> { i -> id(sorted[i]) } }) { i -> TableLine(state, sorted[i], cols, onRow, highlight, i) }
 }
 
+/** The titles of a table whose rows are items of the page's list ([inCard]: inside a card's edges). */
 @Composable
-private fun <T> TableRow(state: TableState, r: T, cols: List<SCol<T>>, onRow: ((T) -> Unit)?, highlight: (T) -> Boolean, index: Int) {
+internal fun <T> TableTitles(state: TableState, cols: List<SCol<T>>, inCard: Boolean = false) {
+    if (arena) {
+        StudioSortedRow(state.scroll, state.fit, cols, -1) { i -> GridLabel(cols[i].title, i == state.sort, state.desc, cols[i].key?.let { { state.by(i) } }) }
+        return
+    }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (inCard) 8.dp else 0.dp)).background(Ui.card2).horizontalScroll(state.scroll).padding(horizontal = if (inCard) 0.dp else 8.dp, vertical = if (inCard) 6.dp else 8.dp)) {
+        cols.forEachIndexed { i, c ->
+            Box(Modifier.width(state.fit.width(i, c.width)).let { m -> if (c.key != null) m.clickable { state.by(i) } else m }.padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) {
+                Text(
+                    c.title.uppercase() + if (i == state.sort) (if (state.desc) " ▾" else " ▴") else "", color = if (i == state.sort) Ui.accent else Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1, softWrap = false,
+                    textAlign = if (c.alignEnd) TextAlign.End else TextAlign.Start, modifier = Modifier.fitReport(state.fit, i),
+                )
+            }
+        }
+    }
+}
+
+/** One row of such a table. */
+@Composable
+internal fun <T> TableLine(state: TableState, r: T, cols: List<SCol<T>>, onRow: ((T) -> Unit)?, highlight: (T) -> Boolean, index: Int, inCard: Boolean = false) {
+    if (arena) {
+        StudioSortedRow(state.scroll, state.fit, cols, index, highlight(r), onRow?.let { action -> { action(r) } }) { i -> cols[i].cell(r) }
+        return
+    }
     Column {
         Row(
-            Modifier.fillMaxWidth().background(if (highlight(r)) Ui.rowHi else if (arena && index % 2 == 0) Ui.card else Color.Transparent).let { if (onRow != null) it.clickable { onRow(r) } else it }.horizontalScroll(state.scroll).padding(horizontal = 8.dp, vertical = 7.dp),
+            Modifier.fillMaxWidth().background(if (highlight(r)) Ui.rowHi else Color.Transparent).let { if (onRow != null) it.clickable { onRow(r) } else it }.horizontalScroll(state.scroll).padding(horizontal = if (inCard) 0.dp else 8.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             cols.forEachIndexed { i, c -> Box(Modifier.width(state.fit.width(i, c.width)).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.fitReport(state.fit, i)) { c.cell(r) } } }

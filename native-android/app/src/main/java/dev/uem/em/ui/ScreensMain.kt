@@ -567,7 +567,7 @@ fun HomeScreen(vm: GameVm, w: World) {
                 Tile("Divisions", "${first.size}", first.map { Catalogue.get(it.titleId).short }.distinct().joinToString() + if (second.isNotEmpty()) " + ${count(second.size, "second team")}" else "")
             },
             Tile("Trophies", "${teams.sumOf { it.trophies.size }}", "prestige ${org.prestige.toInt()}", Ui.gold),
-            Tile("Unread inbox", "$unread", if (pending > 0) "$pending offer(s) for your players" else null, if (unread > 0) Ui.accent else Ui.text),
+            Tile("Unread inbox", "$unread", if (pending > 0) "${count(pending, "offer")} for your players" else null, if (unread > 0) Ui.accent else Ui.text),
             if (b != null) Tile("Board confidence", "${b.confidence.toInt()}/100", if (b.contractEnd > 0) "your contract: end of ${b.contractEnd}" else null, Rate.color(b.confidence)) else null,
         ))
     }

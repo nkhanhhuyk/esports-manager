@@ -507,14 +507,15 @@ class CoachBook private constructor(val head: Boolean) {
 
 /**
  * A staff member's ratings at the end of every season (like [Yearly] for players): ability, reputation, role, the
- * attributes and, for a head coach, how their team was set up. Recorded from 23 Dec 2026 on; earlier seasons of a
- * running career are not known.
+ * attributes and, for a head coach, how their team was set up. Recorded from 23 Dec 2026 on; the earlier seasons of a
+ * running career are worked out ([before]).
  */
 object StaffYearly {
     /** Season (from 2000), ability, reputation, role, the attributes, the team's style (from 1; 0: none) and its aggression. */
     private val STRIDE = 6 + Staffing.ATTRS.size
 
-    class Row(val season: Int, val ability: Int, val rep: Int, val role: String, val attrs: IntArray, val style: String, val aggression: Int)
+    /** [estimated]: not recorded at the time but worked out ([before]). */
+    class Row(val season: Int, val ability: Int, val rep: Int, val role: String, val attrs: IntArray, val style: String, val aggression: Int, val estimated: Boolean = false)
 
     private fun styles(s: Staff) = Catalogue.BY_ID[s.titleId]?.styles.orEmpty()
 
@@ -545,5 +546,39 @@ object StaffYearly {
             Row(2000 + v(o), v(o + 1), v(o + 2), Staffing.ROLES.getOrNull(v(o + 3))?.id ?: s.role, IntArray(n) { v(o + 4 + it) },
                 styles(s).getOrNull(v(o + 4 + n) - 1).orEmpty(), v(o + 5 + n))
         }
+    }
+
+    /**
+     * The seasons in this world before the first recorded one, oldest first, worked out back from it (or from now): a
+     * season's growth at that age ([Staffing.growth]), and the titles, coach awards and sackings that moved the
+     * reputation. Close, but estimates: a season's growth has a little luck in it.
+     */
+    fun before(w: World, s: Staff): List<Row> {
+        val n = Staffing.ATTRS.size
+        if (s.attrs.size != n) return emptyList()
+        fun season(day: Int) = Dates.year(day).let { y -> if (day >= Dates.day(y, 11, 21)) y + 1 else y }
+        val first = maxOf(season(s.spells.firstOrNull()?.from ?: return emptyList()), w.firstSeason)
+        val known = rows(s).firstOrNull()
+        var at = known?.season ?: if (s.retired && s.retiredSeason > 0) s.retiredSeason else w.season
+        val attrs = DoubleArray(n) { (known?.attrs?.get(it) ?: s.attrs[it]).toDouble() }
+        var rep = known?.rep?.toDouble() ?: s.rep
+        val out = ArrayList<Row>()
+        while (at > first) {
+            // Back through the season itself...
+            for (a in w.awards) if (a.staffId == s.id && a.season == at && a.name.endsWith(SplitAwards.COACH)) rep -= 2.0 * Levels.weight(Levels.of(w, a))
+            for (sp in s.spells) if (sp.to >= 0 && sp.why == Staffing.SACKED && season(sp.to) == at) rep += 4.0
+            // ... and through the change of season it began with: the growth, and what the last one's titles were worth.
+            at--
+            val turn = Dates.day(at, 11, 22)
+            val job = s.spells.lastOrNull { it.from < turn && (it.to < 0 || it.to >= turn) }
+            val role = job?.role ?: s.spells.lastOrNull { it.from < turn }?.role ?: s.role
+            val grown = Staffing.growth(Dates.ageAt(s.birth, turn))
+            for ((i, _) in Staffing.def(role).weights) attrs[i] = (attrs[i] - grown).coerceIn(8.0, 97.0)
+            if (job != null && role in Staffing.COACHING) rep -= Staffing.titlePoints(w, job.teamId, at) * (if (role == "head-coach") 0.8 else 0.35)
+            rep = rep.coerceIn(1.0, 99.0)
+            val then = IntArray(n) { attrs[it].roundToInt() }
+            out.add(Row(at, Staffing.qualityOf(role, then).roundToInt(), rep.roundToInt(), role, then, "", 0, estimated = true))
+        }
+        return out.asReversed()
     }
 }

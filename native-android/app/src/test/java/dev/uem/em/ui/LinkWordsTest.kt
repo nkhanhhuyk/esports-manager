@@ -57,7 +57,11 @@ class LinkWordsTest {
         assertEquals("the better known of two", Screen.Player(first.id), target("Zzyvaro signs a contract."))
         val star = join("Zzyvaro", 80.0)
         assertEquals("the better known of two", Screen.Player(star.id), target("Zzyvaro signs a contract."))
+        assertEquals("the one the page names", Screen.Player(first.id), Links.find(w, "Zzyvaro in for someone at Mid Lane", people = listOf(first.id)).singleOrNull()?.third?.screen)
         val club = w.teams.first { it.active && it.leagueId >= 0 && it.parentId < 0 }
+        club.short = "ZQ"; Links.forget()
+        assertEquals("a tag of two letters is no name by itself", null, target("Head coach, ZQ"))
+        assertEquals("the club the page names", Screen.Team(club.id), Links.find(w, "Head coach, ZQ", clubs = listOf(club.id)).singleOrNull()?.third?.screen)
         club.name = "Quorbix Nine"
         Links.forget()
         assertEquals("a renamed club", Screen.Team(club.id), target("Quorbix Nine win the final."))

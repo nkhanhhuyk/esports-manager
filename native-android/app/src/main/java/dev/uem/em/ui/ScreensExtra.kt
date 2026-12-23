@@ -328,7 +328,7 @@ fun FollowedCard(vm: GameVm, w: World) {
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     TeamChip(w, tid, vm, 18.dp)
-                    Muted(listOfNotNull(last?.let { "last: ${if (it.winner == tid) "W" else "L"} ${it.scoreA}-${it.scoreB} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }, next?.let { "next: ${Dates.short(it.day)} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }).joinToString(" · "), 11)
+                    Muted(listOfNotNull(last?.let { "last: ${if (it.winner == tid) "W" else "L"} ${it.scoreA}-${it.scoreB} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }, next?.let { "next: ${Dates.short(it.day)} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }).joinToString(" · "), 11, listOfNotNull(last, next).map { if (it.a == tid) it.b else it.a })
                 }
             }
         }

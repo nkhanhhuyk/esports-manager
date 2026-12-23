@@ -73,6 +73,8 @@ object GameData {
     /** A continent's (macro region's) name. */
     fun macroName(m: String): String = macros[m] ?: m
 
+    fun macroNames(): Collection<String> = macros.values
+
     /** A league region id (single region, or macro with optional ".”-separated member list). */
     fun expand(id: String): List<String> {
         if (regions.containsKey(id)) return listOf(id)
@@ -90,6 +92,12 @@ object GameData {
     fun regionName(id: String): String = regions[id]?.name ?: macros[id.substringBefore('-')] ?: id
     fun economy(id: String): Double = expand(id).let { r -> if (r.isEmpty()) 0.5 else r.sumOf { regions[it]!!.economy } / r.size }
     fun regionOf(nat: String) = countries[nat]?.region ?: "NA"
+
+    /**
+     * Whether a country lies in one of these regions. (Never compare a country's code with region ids: "SA" is Saudi Arabia
+     * and South Asia, "NA" is Namibia and North America.)
+     */
+    fun lies(country: String, regions: Collection<String>): Boolean = countries[country]?.region?.let { it in regions } == true
 
     /**
      * A fictional person's (first, last) names: the country's name pools (see [NameBank]; men's names), else a British

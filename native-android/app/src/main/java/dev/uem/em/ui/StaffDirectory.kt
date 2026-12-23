@@ -75,9 +75,9 @@ fun StaffDirectoryScreen(vm: GameVm, w: World) {
         lazySortTable(table, rows, listOf(
             SCol<StaffRow>("Name", 150.dp, false) { r -> Row(verticalAlignment = Alignment.CenterVertically) { StaffPic(r.s, 20.dp); Spacer(Modifier.width(4.dp)); flag(r.s.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); Spacer(Modifier.width(3.dp)) }; StaffChip(r.s, vm) } },
             SCol("Title", 52.dp, false) { r -> TitleTag(r.s.titleId) },
-            SCol("Role", 110.dp, false) { r -> Muted(Staffing.label(r.s), 11) },
+            SCol("Role", 110.dp, false) { r -> Text(Staffing.label(r.s), color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
             SCol("Age", 34.dp, key = { Staffing.age(w, it.s).toDouble() }) { r -> Num("${Staffing.age(w, r.s)}") },
-            SCol("Club", 60.dp, false) { r -> Muted(if (r.s.retired) "retired" else r.s.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "free", 11) },
+            SCol("Club", 60.dp, false) { r -> if (!r.s.retired && r.s.teamId in w.teams.indices) TeamLink(w, r.s.teamId, short = true, color = Ui.muted, size = 11.sp) else Muted(if (r.s.retired) "retired" else "free", 11) },
             SCol("Ability", 46.dp, key = { it.s.quality }) { r -> Rating(r.s.quality) },
             SCol("Rep", 38.dp, key = { it.s.rep }) { r -> Num("${r.s.rep.roundToInt()}") },
             SCol("Titles", 42.dp, key = { it.titles.toDouble() }) { r -> Num(if (r.titles > 0) "${r.titles}" else "—", Ui.gold) },

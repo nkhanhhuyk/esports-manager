@@ -56,7 +56,7 @@ object Hosts {
     /** Cities the game has an audience in (its leagues' regions). */
     fun candidates(w: World, titleId: String): List<City> {
         val regs = w.leagues.filter { it.titleId == titleId && it.tier == 1 && it.until == 0 }.flatMap { GameData.expand(it.region).ifEmpty { listOf(it.region) } }.toSet()
-        return CITIES.filter { c -> val r = GameData.countries[c.country]?.region; r != null && (r in regs || c.country in regs) }.ifEmpty { CITIES }
+        return CITIES.filter { c -> val r = GameData.countries[c.country]?.region; r != null && r in regs }.ifEmpty { CITIES }
     }
 
     /**

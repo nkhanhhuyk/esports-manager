@@ -33,9 +33,10 @@ object RuleBook {
     /** [open]: not known before the draw (never shown as a change from last year). */
     class Line(val key: String, val label: String, val value: String, val open: Boolean = false)
 
-    private fun draft(mode: String, moba: Boolean) = if (!moba) "Map veto, agents picked freely each map" else when (mode) {
+    private fun draft(mode: String, t: dev.uem.em.titles.TitleDef) = if (!t.isMoba) "Map veto, agents picked freely each map" else when (mode) {
+        dev.uem.em.comp.Fearless.BLIND -> "Blind pick (no bans; both teams pick unseen and can play the same ${t.charLabel.lowercase()})"
         "soft" -> "Soft Fearless (a team cannot repeat its own picks within a series)"
-        "hard" -> "Hard Fearless (no champion picked earlier in the series, by either team)"
+        "hard" -> "Hard Fearless (no ${t.charLabel.lowercase()} picked earlier in the series, by either team)"
         "insane" -> "Insane Fearless (no pick or ban repeated within the series)"
         else -> "Standard draft (picks free every game)"
     }
@@ -137,7 +138,7 @@ object RuleBook {
         }
         // Draft and match rules (the same for a league's splits unless a patch changed them).
         val modes = eds.map { dev.uem.em.comp.Fearless.modeOf(it) }.distinct()
-        out.add(Line("draft", "Draft", modes.joinToString(" → ") { draft(it, t.isMoba) }))
+        out.add(Line("draft", "Draft", modes.joinToString(" → ") { draft(it, t) }))
         if (t.isMoba) out.add(Line("comms", "Coach comms in fights", eds.map { e -> when (e.coachComms) { 1 -> "allowed"; 0 -> "not allowed"; else -> if (e.titleId in w.coachCommsTitles) "allowed (game rule)" else "not allowed (game rule)" } }.distinct().joinToString(" → ")))
         else out.add(Line("timeouts", "Tactical timeouts per map", eds.map { e -> "${e.timeouts.takeIf { it >= 0 } ?: dev.uem.em.sim.TacticalEngine.defaultTimeouts(t.id)}" }.distinct().joinToString(" → ")))
         // A world championship: how the leagues' places are decided, and the regional finals that year.

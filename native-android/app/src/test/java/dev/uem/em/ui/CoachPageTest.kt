@@ -191,6 +191,27 @@ class CoachPageTest {
         dir.deleteRecursively()
     }
 
+    /** A career from an older build has no records of its earlier seasons: what is worked out for them must be close. */
+    @Test
+    fun seasonsBeforeTheRecordsAreWorkedOut() {
+        val employed = w.staff.filter { !it.retired && it.teamId >= 0 && it.spells.any { sp -> sp.from < Dates.day(2027, 11, 1) } }
+        val ability = ArrayList<Int>(); val rep = ArrayList<Int>()
+        for (s in employed) {
+            val kept = s.yearly
+            val then = StaffYearly.rows(s).single()
+            assertTrue("${s.name()}: everything is recorded", StaffYearly.before(w, s).isEmpty())
+            s.yearly = ByteArray(0)
+            val about = try { StaffYearly.before(w, s).single() } finally { s.yearly = kept }
+            assertEquals(2027, about.season); assertTrue(about.estimated)
+            assertEquals("${s.name()}'s role", then.role, about.role)
+            ability.add(about.ability - then.ability); rep.add(about.rep - then.rep)
+            assertTrue("${s.name()}: ability ${about.ability}, it was ${then.ability}", abs(about.ability - then.ability) <= 4)
+        }
+        assertTrue("ability off by ${ability.map { abs(it) }.average()} on average", ability.map { abs(it) }.average() < 1.0)
+        assertTrue("ability ${ability.average()} too high or low", abs(ability.average()) < 0.4)
+        assertTrue("reputations that are more than a point off: ${rep.count { abs(it) > 1 }} of ${rep.size}", rep.count { abs(it) > 1 } <= rep.size / 20)
+    }
+
     private fun assertEquals(want: Int, got: Int, off: Int) = assertTrue("$got, not $want", abs(want - got) <= off)
 
     @Test

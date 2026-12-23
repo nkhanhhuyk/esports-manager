@@ -75,7 +75,12 @@ fun CompsScreen(vm: GameVm, w: World) {
     var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
     // Pro: the professional leagues and events; Amateur: the national amateur leagues, their finals and the development circuits.
     var level by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
-    val seasons = w.comps.map { it.season }.distinct().sortedDescending()
+    val seasons = remember(w, vm.version) { w.comps.mapTo(HashSet()) { it.season }.sortedDescending() }
+    // Read by the page, not by a card in its list: scrolling back up must find the rows where they were.
+    var cont by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    // Amateur: the nations' leagues, or the cups and university leagues (up to 243 leagues stood above them).
+    var cups by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    val amateur = title?.takeIf { mode == 0 && level == 1 }?.let { t -> steadyReport(vm, w, "amboard|$t|$season") { AmateurView.board(w, t, season) } }
     Workbench("Competition calendar", preview = {
         Tabs(TITLE_TABS, titleIdx(title)) { title = if (it == 0) null else Catalogue.IDS[it - 1] }
         Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -90,16 +95,24 @@ fun CompsScreen(vm: GameVm, w: World) {
                 Select("Level", listOf("Pro", "Amateur"), level) { level = it }
             }
             // Leagues first (one entry each, all its splits; top divisions before lower ones, strongest first), then the other events by date.
-            val all = w.comps.filter { it.season == season && (title == null || it.titleId == title) && it.circuit.isBlank() == (level == 0) && !it.neverPlayed }
-            val leagues = all.filter { it.leagueId >= 0 && it.split > 0 }.groupBy { "L${it.leagueId}-${it.tier}" }.values.map { g -> g.sortedBy { it.split } }
-                .sortedWith(compareBy<List<Competition>> { it.first().tier.ordinal }.thenBy { it.first().titleId }
-                    .thenByDescending { g -> w.leagues.getOrNull(g.first().leagueId)?.let { dev.uem.em.comp.Season.leagueStrength(it) } ?: 0.0 })
-            val others = all.filter { !(it.leagueId >= 0 && it.split > 0) }.sortedWith(compareBy<Competition> { it.startDay }.thenBy { it.tier.ordinal })
+            val (leagues, others) = remember(w, vm.version, title, season, level) {
+                val all = w.comps.filter { it.season == season && (title == null || it.titleId == title) && it.circuit.isBlank() == (level == 0) && !it.neverPlayed }
+                all.filter { it.leagueId >= 0 && it.split > 0 }.groupBy { "L${it.leagueId}-${it.tier}" }.values.map { g -> g.sortedBy { it.split } }
+                    .sortedWith(compareBy<List<Competition>> { it.first().tier.ordinal }.thenBy { it.first().titleId }
+                        .thenByDescending { g -> w.leagues.getOrNull(g.first().leagueId)?.let { dev.uem.em.comp.Season.leagueStrength(it) } ?: 0.0 }) to
+                    all.filter { !(it.leagueId >= 0 && it.split > 0) }.sortedWith(compareBy<Competition> { it.startDay }.thenBy { it.tier.ordinal })
+            }
             LazyColumn(Modifier.fillMaxSize()) {
                 // Each top league's international places this season (from the two-year league coefficient).
                 if (title != null && level == 0) item(key = "places") { PlacesCard(vm, w, title!!, season) }
                 // Amateur: every nation's amateur league in the game, the continental finals and the world final.
-                if (level == 1) item(key = "amateur") { if (title != null) AmateurBoard(vm, w, title!!, season) else Card { Note("Pick a game above for its national amateur leagues; the development circuits of every game are listed below.") } }
+                val game = title
+                if (level == 1 && game == null) item(key = "amateur") { Card { Note("Pick a game above for its national amateur leagues; the development circuits of every game are listed below.") } }
+                if (level == 1 && game != null) {
+                    item(key = "am-parts") { Tabs(listOf("National leagues", "Cups & universities"), cups) { cups = it } }
+                    if (cups == 0) { amateurBoard(vm, w, game, season, amateur, cont) { cont = it }; return@LazyColumn }
+                }
+                if (level == 1 && leagues.isEmpty() && others.isEmpty()) item(key = "am-empty") { Card { Note("No cup or university league of this season is on the calendar yet.") } }
                 if (leagues.isNotEmpty()) item(key = "lh") { SectionLabel("Leagues") }
                 items(leagues, key = { "L" + it.first().id }) { g -> LeagueRow(vm, w, g) }
                 if (others.isNotEmpty()) item(key = "oh") { SectionLabel("Events") }
@@ -107,10 +120,12 @@ fun CompsScreen(vm: GameVm, w: World) {
             }
         } else {
             Row(Modifier.padding(horizontal = 12.dp)) { Select("Level", listOf("Pro", "Amateur"), level) { level = it } }
-            val series = w.comps.filter { (title == null || it.titleId == title) && it.circuit.isBlank() == (level == 0) && !it.neverPlayed }.groupBy { seriesKey(it) }.values
-                .sortedWith(compareByDescending<List<Competition>> { it.first().tier.ordinal }.thenBy { it.first().titleId }.thenBy { seriesName(it.first()) })
+            val series = remember(w, vm.version, title, level) {
+                w.comps.filter { (title == null || it.titleId == title) && it.circuit.isBlank() == (level == 0) && !it.neverPlayed }.groupBy { seriesKey(it) }.values
+                    .sortedWith(compareByDescending<List<Competition>> { it.first().tier.ordinal }.thenBy { it.first().titleId }.thenBy { seriesName(it.first()) })
+            }
             LazyColumn(Modifier.fillMaxSize()) {
-                items(series.toList(), key = { seriesKey(it.first()) }) { eds ->
+                items(series, key = { seriesKey(it.first()) }) { eds ->
                     val latest = eds.maxByOrNull { it.season * 1000 + it.startDay }!!
                     val last = eds.filter { it.done && it.placements.isNotEmpty() }.maxByOrNull { it.season * 1000 + it.startDay }
                     val most = eds.filter { it.done && it.placements.isNotEmpty() }.groupingBy { it.placements[0] }.eachCount().maxByOrNull { it.value }
@@ -120,7 +135,7 @@ fun CompsScreen(vm: GameVm, w: World) {
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(latest.titleId); Text(seriesName(latest), color = if (latest.tier == CompTier.WORLDS) Ui.gold else Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             Muted("${listOf(tierLabel(latest.tier), if (latest.region.isNotEmpty()) GameData.regionName(latest.region) else "international").distinctBy { it.lowercase() }.joinToString(" · ")} · ${eds.size} edition${if (eds.size > 1) "s" else ""} · now ${latest.season}: ${statusLabel(latest.status)}", 11)
-                            if (most != null) Muted("Most titles: ${w.teams[most.key].short} (${most.value})", 11)
+                            if (most != null) Muted("Most titles: ${w.teams[most.key].short} (${most.value})", 11, listOf(most.key))
                         }
                         // The holder opens the edition they won, like the split champions of the season list.
                         if (last != null) Column(Modifier.clip(RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Comp(last.id)) }.padding(4.dp), horizontalAlignment = Alignment.End) {
@@ -145,12 +160,13 @@ private fun PlacesCard(vm: GameVm, w: World, title: String, season: Int) {
     // Each league's name opens its season page.
     val links = remember(title, season, vm.version) { rows.associate { p -> p.league to (w.comps.firstOrNull { it.leagueId == p.league && it.season == season && it.split > 0 }?.id ?: -1) } }
     val labels = dev.uem.em.comp.Formats.KEYS.map { dev.uem.em.comp.Formats.eventName(title, it) }
+    val events = remember(title, season, vm.version) { dev.uem.em.comp.Formats.KEYS.map { key -> w.comps.firstOrNull { it.season == season && it.defKey == "$title:$key" }?.id } }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card, RoundedCornerShape(10.dp)).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("International places $season", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f))
             Text("Coefficients ›", color = Ui.accent, fontSize = 11.sp, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Regions) }.padding(4.dp))
         }
-        Table(listOf(Col("League", 84.dp, false), Col("Coef.", 48.dp)) + labels.map { Col(it, 66.dp) }, rows.size) { r, col ->
+        Table(listOf(Col("League", 84.dp, false), Col("Coef.", 48.dp)) + labels.mapIndexed { i, l -> Col(l, 66.dp, to = events[i]?.let { Screen.Comp(it) }) }, rows.size) { r, col ->
             val p = rows[r]
             when (col) {
                 0 -> links[p.league]?.takeIf { it >= 0 }?.let { CompLink(w, it, label = w.leagues[p.league].short, color = Ui.accent, weight = FontWeight.SemiBold) }
@@ -218,7 +234,7 @@ private fun CompRow(vm: GameVm, w: World, c: Competition) {
                 Muted("${Dates.short(c.startDay)} · ${c.teamIds.size.takeIf { it > 0 }?.let { "$it teams · " } ?: ""}${when (c.status) { 0 -> "upcoming"; 1 -> c.stages.getOrNull(c.current)?.name ?: "live"; else -> "finished" }}", 11)
             }
             if (c.prizePool > 0) Muted("Prize pool ${formatMoney(c.prizePool)}${dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { " · " + dev.uem.em.comp.Fearless.LABEL[it] } ?: ""}", 11)
-            if (mine != null) Text("${w.teams[mine].short}: ${c.placements.indexOf(mine).takeIf { it >= 0 }?.let { ordinal(it + 1) } ?: if (c.done) "—" else "competing"}", color = Ui.accent, fontSize = 11.sp)
+            if (mine != null) LinkedText("${w.teams[mine].short}: ${c.placements.indexOf(mine).takeIf { it >= 0 }?.let { ordinal(it + 1) } ?: if (c.done) "—" else "competing"}", color = Ui.accent, size = 11.sp, clubs = listOf(mine))
         }
         if (c.done && c.placements.isNotEmpty()) Column(horizontalAlignment = Alignment.End) {
             Muted("Champion", 10)

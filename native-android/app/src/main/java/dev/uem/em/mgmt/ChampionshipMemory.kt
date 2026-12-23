@@ -4,6 +4,7 @@ import dev.uem.em.game.BoxStore
 import dev.uem.em.model.*
 
 internal object ChampionshipMemory {
+    /** [participants]: everyone who played for the winners, in position order. */
     data class Memory(val winner: Int, val final: Fixture?, val lineup: List<Int>, val participants: List<Int>)
 
     fun final(w: World, c: Competition): Fixture? {
@@ -23,10 +24,6 @@ internal object ChampionshipMemory {
             game?.lines.orEmpty().filter { it.team == (if (f.a == winner) 0 else 1) && it.playerId in w.players.indices }
                 .map { it.playerId }.distinct()
         }
-        val played = mutableListOf<Int>()
-        c.pstats.forEachHead { id,team,games ->
-            if (team == winner && games > 0 && id in w.players.indices) played.add(id)
-        }
-        return Memory(winner,f,lineup,played.sorted())
+        return Memory(winner,f,lineup,Champions.squad(w,c,winner).all)
     }
 }

@@ -17,8 +17,9 @@ import kotlin.math.exp
 
 /**
  * Scrims: every week each team plays its scrim blocks (Team.scrims, 0 to 6) against partners of its
- * region and level, with a quick practice model (no replays). Teams try their comfort and meta
- * picks and test new ones; the results build a record per character (or map) for the current
+ * region and level, with a quick practice model (no replays). Players work through their pools, no
+ * character twice in a block, and one or two picks a game are tests of something else ([picks]); the
+ * results build a record per character (or map) for the current
  * patch, so a team works out what works for it. That record moves its real drafts toward what
  * worked (and away from what failed), players get practice on what they played, and both sides
  * see what the other likes to pick. Teams also test strategies (styles) and AI teams switch to the one their
@@ -88,7 +89,12 @@ object Scrims {
     fun play(w: World, week: Week) {
         if (week.plans.isEmpty()) return
         val strength = java.util.concurrent.ConcurrentHashMap<Int, Double>()
-        week.results = dev.uem.em.game.Advance.parallel(week.plans.map { pl -> java.util.concurrent.Callable { play(w, pl, strength) } })
+        // Each game's most wanted characters of the patch, sorted once a week.
+        val wanted = HashMap<String, List<String>>()
+        for (pl in week.plans) wanted.getOrPut(pl.t.id) {
+            if (pl.t.draft.mode != "sequential") emptyList() else pl.t.characters.sortedByDescending { pl.patch.charMeta[it.id] ?: 0.0 }.take(CONTESTED).map { it.id }
+        }
+        week.results = dev.uem.em.game.Advance.parallel(week.plans.map { pl -> java.util.concurrent.Callable { play(w, pl, strength, wanted.getValue(pl.t.id)) } })
     }
 
     /** The results applied in block order. */
@@ -98,11 +104,13 @@ object Scrims {
     internal class Plan(val t: TitleDef, val patch: Patch, val a: Team, val b: Team, val round: Int, val booking: SessionBooking? = null)
 
     /** One game of a block: both sides' characters, the map, their strategies, who won. */
-    internal class Game(val ca: List<String>, val cb: List<String>, val map: String, val styleA: String, val styleB: String, val aWins: Boolean)
+    internal class Game(val a: Side, val b: Side, val map: String, val styleA: String, val styleB: String, val aWins: Boolean)
+    /** What one side played, in lineup order, and the slots whose pick was a test (their numbers in a row). */
+    internal class Side(val chars: List<String>, val tests: String)
     internal class Result(val plan: Plan, val games: List<Game>)
 
     /** A block played on a simulation thread: reads the world, changes nothing. */
-    private fun play(w: World, pl: Plan, strength: java.util.concurrent.ConcurrentHashMap<Int, Double>): Result {
+    private fun play(w: World, pl: Plan, strength: java.util.concurrent.ConcurrentHashMap<Int, Double>, strongest: List<String>): Result {
         val t = pl.t; val a = pl.a; val b = pl.b
         val rng = Rng.derive(w.seed, "scrimblock", t.id, w.day, a.id, b.id, pl.round)
         val book = pl.booking?.book
@@ -112,14 +120,25 @@ object Scrims {
         val sb = strength.getOrPut(b.id) { Lineups.strength(w, b) }
         val games = if (t.isMoba) 3 else 2
         val out = ArrayList<Game>()
+        val drafted = t.draft.mode == "sequential" && t.characters.isNotEmpty()
+        // What each side played earlier in the block (nobody plays a character twice, as in a Fearless series).
+        val hadA = HashSet<String>(); val hadB = HashSet<String>()
         repeat(games) { g ->
-            val ca = picks(w, t, pl.patch, a, rng, emptySet(),lineup,
-                if (pl.booking?.goal == Practice.goals[1]) book?.board?.priority else null)
-            val cb = picks(w, t, pl.patch, b, rng, if (t.draft.mode == "sequential") ca.toSet() else emptySet())
-            val map = if (pl.booking?.goal == Practice.goals[3]) book?.map.orEmpty() else if (!t.isMoba && t.maps.isNotEmpty()) rng.pick(t.maps).id else ""
             // Scrims are where strategies are tried: now and then a side plays another style than its usual one.
             val stA = if (pl.booking?.goal == Practice.goals[2]) book?.style ?: a.style else tryStyle(t, a, rng, g); val stB = tryStyle(t, b, rng, g)
-            val d = power(w, t, pl.patch, a, ca, map, sa, stA, lineup) - power(w, t, pl.patch, b, cb, map, sb, stB)
+            // Some of the patch's most wanted characters are banned in practice too.
+            val bans = strongest.filterTo(HashSet()) { rng.chance(BANNED) }
+            val focus = if (pl.booking?.goal == Practice.goals[1]) book?.board?.priority else null
+            val map = if (pl.booking?.goal == Practice.goals[3]) book?.map.orEmpty() else if (!t.isMoba && t.maps.isNotEmpty()) rng.pick(t.maps).id else ""
+            fun first() = picks(w, t, pl.patch, a, rng, g, stA, hadA, bans, map, lineup, focus)
+            fun second(taken: Set<String>) = picks(w, t, pl.patch, b, rng, g, stB, hadB, taken, map)
+            // The sides take turns picking first.
+            val ca: Side; val cb: Side
+            if (!drafted) { ca = first(); cb = second(emptySet()) }
+            else if (g % 2 == 0 || focus != null) { ca = first(); bans.addAll(ca.chars); cb = second(bans) }
+            else { cb = second(bans); bans.addAll(cb.chars); ca = first() }
+            if (t.isMoba) { hadA.addAll(ca.chars); hadB.addAll(cb.chars) }
+            val d = power(w, t, pl.patch, a, ca.chars, map, sa, stA, lineup) - power(w, t, pl.patch, b, cb.chars, map, sb, stB)
             out.add(Game(ca, cb, map, stA, stB, rng.chance(1.0 / (1.0 + exp(-d / 3.2)))))
         }
         return Result(pl, out)
@@ -130,22 +149,26 @@ object Scrims {
         val keep = w.isUserTeam(a.id) || w.isUserTeam(b.id) || a.id in w.followed || b.id in w.followed
         var wa = 0; var wb = 0
         val pa = ArrayList<String>(); val pb = ArrayList<String>(); val maps = ArrayList<String>(); val res = StringBuilder()
+        val ta = ArrayList<String>(); val tb = ArrayList<String>(); val sa = ArrayList<String>(); val sb = ArrayList<String>()
         for (g in r.games) {
             if (g.aWins) wa++ else wb++
             res.append(if (g.aWins) 'W' else 'L')
-            for (c in g.ca) note(a, c, g.aWins)
-            for (c in g.cb) note(b, c, !g.aWins)
+            for (c in g.a.chars) note(a, c, g.aWins)
+            for (c in g.b.chars) note(b, c, !g.aWins)
             note(a, "style:${g.styleA}", g.aWins)
             note(b, "style:${g.styleB}", !g.aWins)
             if (g.map.isNotEmpty()) { note(a, "map:${g.map}", g.aWins); note(b, "map:${g.map}", !g.aWins) }
             // Practice on what they played.
-            for ((team, cs) in listOf(a to g.ca, b to g.cb)) (if (team === a) r.plan.booking?.book?.starters ?: team.lineup else team.lineup).filter { it >= 0 }.forEachIndexed { i, pid ->
+            for ((team, cs) in listOf(a to g.a.chars, b to g.b.chars)) (if (team === a) r.plan.booking?.book?.starters ?: team.lineup else team.lineup).filter { it >= 0 }.forEachIndexed { i, pid ->
                 val p = w.players[pid]
                 cs.getOrNull(i)?.let { c -> p.profChar[c] = clamp((p.profChar[c] ?: 30.0) + 0.12, 0.0, 95.0) }
                 if (g.map.isNotEmpty()) p.profMap[g.map] = clamp((p.profMap[g.map] ?: 40.0) + 0.1, 0.0, 95.0)
             }
-            r.plan.booking?.let { Study.rehearse(a,it,g.ca,g.styleA) }
-            if (keep) { pa.add(g.ca.joinToString(",")); pb.add(g.cb.joinToString(",")); if (g.map.isNotEmpty()) maps.add(g.map) }
+            r.plan.booking?.let { Study.rehearse(a,it,g.a.chars,g.styleA) }
+            if (keep) {
+                pa.add(g.a.chars.joinToString(",")); pb.add(g.b.chars.joinToString(",")); if (g.map.isNotEmpty()) maps.add(g.map)
+                ta.add(g.a.tests); tb.add(g.b.tests); sa.add(if (g.styleA == a.style) "" else g.styleA); sb.add(if (g.styleB == b.style) "" else g.styleB)
+            }
         }
         r.plan.booking?.let { session ->
             if (session.goal == Practice.goals[0]) a.chemistry = minOf(99.0,a.chemistry + .12)
@@ -153,8 +176,8 @@ object Scrims {
                 w.players[id].fatigue = minOf(100.0,w.players[id].fatigue + 1)
         }
         val rs = res.toString()
-        a.scrimLog.add(ScrimBlock(w.day, b.id, wa, wb, pa, pb, maps, rs))
-        b.scrimLog.add(ScrimBlock(w.day, a.id, wb, wa, pb, pa, maps, rs.map { if (it == 'W') 'L' else 'W' }.joinToString("")))
+        a.scrimLog.add(ScrimBlock(w.day, b.id, wa, wb, pa, pb, maps, rs, ta, sa))
+        b.scrimLog.add(ScrimBlock(w.day, a.id, wb, wa, pb, pa, maps, rs.map { if (it == 'W') 'L' else 'W' }.joinToString(""), tb, sb))
         while (a.scrimLog.size > KEEP) a.scrimLog.removeAt(0)
         while (b.scrimLog.size > KEEP) b.scrimLog.removeAt(0)
         // AI teams settle on the strategy their scrims say works best on this patch (yours stays as you set it).
@@ -205,32 +228,86 @@ object Scrims {
         team.scrimPatch = n
     }
 
-    /** Characters a team plays in one scrim game: comfort and meta, what worked in scrims, and a test pick now and then. */
-    private fun picks(w: World, t: TitleDef, patch: Patch, team: Team, rng: Rng, taken: Set<String>, lineup: List<Int> = team.lineup, focus: String? = null): List<String> {
-        if (t.characters.isEmpty()) return emptyList()
-        val used = HashSet(taken)
+    /** The patch's strongest characters, of which some are banned in a practice game, and how often each one is. */
+    private const val CONTESTED = 12
+    private const val BANNED = 0.35
+    /** How much a player's own order of preference counts, and how much a pick the team has hardly tried on this patch does over one it has played a lot. */
+    private const val LIKED = 0.7
+    private const val CURIOUS = 0.6
+    /** The chance that a pick is a test: in the first game of a block, and more in each later one (early in a patch more again). */
+    private const val TEST = 0.15
+    private const val TEST_LATER = 0.12
+    private const val TEST_NEW_PATCH = 1.4
+
+    /**
+     * What a team plays in one scrim game of a block (the [game]th, with what it played before in the block in [had] and
+     * what is banned or taken in [taken]).
+     *
+     * Players used to choose among their top three on nearly every occasion, so a team's log showed the same five
+     * characters for weeks (the owner, 23 Dec 2026: "scrims still use the same heroes all the time and barely any
+     * experiments"). Now each player works through the whole pool of the patch: what the team has not tried counts for
+     * more, what it has played a lot for less, until the results tell them apart (measured against the team's own win
+     * rate: a strong team wins with nearly everything). And one or two picks a game, more as the block goes on and early
+     * in a patch, are tests of something outside that pool ([test]). VALORANT's agents follow the [map] too.
+     */
+    private fun picks(w: World, t: TitleDef, patch: Patch, team: Team, rng: Rng, game: Int, style: String, had: Set<String>, taken: Set<String>, map: String, lineup: List<Int> = team.lineup, focus: String? = null): Side {
+        if (t.characters.isEmpty()) return Side(emptyList(), "")
+        val used = HashSet(taken).also { it.addAll(had) }
+        val stats = team.scrimStats
+        val lanes = dev.uem.em.titles.LaneFit.now(w, t)
+        val bot = dev.uem.em.titles.RoleMeta.bot(w, t.id); val drafting = dev.uem.em.titles.RoleMeta.drafting(w, t.id)
         val out = ArrayList<String>()
+        val tests = StringBuilder()
         lineup.forEachIndexed { i, pid ->
             if (pid < 0 || i >= t.lineupRoles.size) return@forEachIndexed
             val p = w.players[pid]
-            if (focus != null && focus !in used && t.charIndex[focus]?.let { dev.uem.em.titles.LaneFit.now(w, t).plays(it, t.lineupRoles[i]) } == true) {
+            if (focus != null && focus !in used && t.charIndex[focus]?.let { lanes.plays(it, t.lineupRoles[i]) } == true) {
                 used.add(focus)
                 out.add(focus)
                 return@forEachIndexed
             }
-            val all = Draft.prefs(t, patch, p, i, team.style, dev.uem.em.titles.RoleMeta.bot(w, t.id), dev.uem.em.titles.RoleMeta.drafting(w, t.id)).filter { it.id !in used }
-            val cands = all.take(7)
-            if (cands.isEmpty()) return@forEachIndexed
-            // Scrims are for experimenting: early in a patch (little scrim data for this player's pool) a third of the
-            // picks test something new, later about one in seven; the tests favour what the team has barely tried.
-            val stats = team.scrimStats
-            val known = cands.sumOf { stats.games(it.id).toInt() }
-            val explore = if (known < 10) 0.33 else if (known < 30) 0.22 else 0.14
-            val c = if (rng.chance(explore)) all.take(14).minBy { stats.games(it.id) + rng.next() * 2.5 }
-            else cands.withIndex().maxBy { (k, c) -> (7 - k) / 7.0 + bonusOf(stats, c.id) * 2.5 + rng.next() * 0.35 }.value
+            val all = Draft.prefs(t, patch, p, i, team.style, bot, drafting)
+            var played = 0.0; var won = 0.0
+            for (c in all) { played += stats.games(c.id); won += stats.wins(c.id) }
+            val usual = (won + 1) / (played + 2)
+            val testing = (TEST + TEST_LATER * game) * (if (played < 12) TEST_NEW_PATCH else 1.0)
+            val trial = if (rng.chance(testing)) test(t, patch, lanes, i, style, stats, used, rng) else null
+            val c = trial ?: run {
+                // The strategy being tried asks for its own characters; the pool's order is made for the usual one.
+                fun suits(c: dev.uem.em.titles.CharDef) = (if (style == team.style) 0.0 else ((c.styles[style] ?: 5.0) - (c.styles[team.style] ?: 5.0)) / 10 * 0.8) +
+                    (if (t.id == "valorant" && map.isNotEmpty()) dev.uem.em.titles.MapMeta.fit(map, c.id) else 0.0)
+                // How it did against what the team usually wins.
+                fun worth(c: dev.uem.em.titles.CharDef): Double { val n = stats.games(c.id); return if (n == 0f) 0.0 else ((stats.wins(c.id) + 2 * usual) / (n + 2) - usual) * n / (n + 4) }
+                val open = kotlin.math.ln(2.0 + played)
+                all.withIndex().filter { it.value.id !in used }.maxByOrNull { (k, c) ->
+                    (all.size - k) / all.size.toDouble() * LIKED + worth(c) * 2.0 + CURIOUS * kotlin.math.sqrt(open / (1.0 + stats.games(c.id))) + suits(c) + rng.next() * 0.25
+                }?.value ?: test(t, patch, lanes, i, style, stats, used, rng)
+            } ?: return@forEachIndexed
+            if (trial != null) tests.append(out.size)
             used.add(c.id); out.add(c.id)
         }
-        return out
+        return Side(out, tests.toString())
+    }
+
+    /**
+     * A test for one lineup slot: any character that can be played there on this patch, better a strong or a fitting one the
+     * team has not tried; about one test in five is a character of another position that comes near this one. It mostly
+     * fails, and now and then a team finds something (a patch has to open the position before it is drafted in a match).
+     */
+    private fun test(t: TitleDef, patch: Patch, lanes: dev.uem.em.titles.LaneFit.Table, slot: Int, style: String, stats: Tallies, used: Set<String>, rng: Rng): dev.uem.em.titles.CharDef? {
+        val role = t.lineupRoles[slot]
+        val stray = rng.chance(0.2)
+        var best: dev.uem.em.titles.CharDef? = null; var bv = -1e9
+        // (Drawn at random and weighed: a sort of the whole roster for every test would cost a season seconds.)
+        repeat(16) {
+            val c = rng.pick(t.characters)
+            if (c.id in used || c.id == best?.id) return@repeat
+            val fit = lanes.of(c, role)
+            if (if (stray) fit >= 1.0 || fit < 0.3 else fit < dev.uem.em.titles.LaneFit.PLAYABLE) return@repeat
+            val v = (patch.charMeta[c.id] ?: 0.0) / 10 + ((c.styles[style] ?: 5.0) - 5) / 10 - 0.3 * stats.games(c.id) + (if (stray) fit else 0.0) + rng.next() * 0.5
+            if (v > bv) { bv = v; best = c }
+        }
+        return best
     }
 
     /** A side's strength in one scrim game: its players, what they picked and how well they know it. */

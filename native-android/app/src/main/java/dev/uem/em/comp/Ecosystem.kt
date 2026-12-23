@@ -90,7 +90,7 @@ object Ecosystem {
         if (own != null && own.tier == 1) return false
         val org = w.orgs[team.orgId]
         val regs = GameData.expand(league.region)
-        return org.region in regs || org.country in regs || team.region in regs
+        return org.region in regs || GameData.lies(org.country, regs) || team.region in regs
     }
 
     /**
@@ -195,7 +195,7 @@ object Ecosystem {
                 val n = p[2].toIntOrNull() ?: 0
                 val pts = p.getOrNull(5) == "points"
                 val rf = w.comps.firstOrNull { it.season == c.season && it.defKey == "${c.titleId}:rf:L${p[1]}" && !it.name.endsWith("(cancelled)") }
-                val rest = if (rf != null) "the winner(s) of ${rf.name}" else "the best on circuit points"
+                val rest = if (rf != null) "the best of ${rf.name}" else "the best on circuit points"
                 val d = Formats.direct(n)
                 val how = if (pts) (if (n <= d) "the top $n on circuit points" else "the top $d on circuit points, then $rest")
                     else "the last split's playoffs: ${Formats.directText(d)}" + if (n > d) ", then $rest" else ""
@@ -209,7 +209,7 @@ object Ecosystem {
             "lcq" -> "The next ${p[3]} teams of ${league(p[2])?.name} on circuit points after its direct Worlds places"
             "rest" -> "${p[3]} team(s) of ${league(p[2])?.name} that missed ${comp(p[1])}, by circuit points"
             "bottom" -> "The bottom ${p[2]} of ${comp(p[1])} (defending their places)"
-            "promo" -> "The best ${p[2]} independent team(s) of ${comp(p[1])}"
+            "promo" -> (if (p[2] == "1") "The best independent team" else "The best ${p[2]} independent teams") + " of ${comp(p[1])}"
             "qual" -> "Top ${p[2]} of ${comp(p[1])}"
             "elo" -> "${p[2]} invitations to the strongest top-league teams not already in"
             "fill" -> "Empty places filled by the strongest remaining nations (up to ${p[2]})"

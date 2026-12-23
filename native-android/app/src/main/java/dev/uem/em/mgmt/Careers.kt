@@ -15,11 +15,11 @@ import java.text.Normalizer
  */
 object Careers {
     class Spell(val team: String, val from: String, val to: String, val role: String, val source: String) {
-        /** "Feb 2013 – Nov 2013", "2018 – 2020", "Dec 2019 – now". */
-        fun period(): String {
+        /** "Feb 2013 – Nov 2013", "2018 – 2020", "Dec 2019 – now"; with [until] ("2026-11") a stay without an end goes up to that month. */
+        fun period(until: String = ""): String {
             fun d(s: String) = if (s.length >= 7) MONTHS.getOrElse(s.substring(5, 7).toInt() - 1) { "" } + " " + s.substring(0, 4) else s
             val a = d(from)
-            val b = if (to.isEmpty()) (if (source == "wiki") "now" else "") else d(to)
+            val b = if (to.isNotEmpty()) d(to) else if (source != "wiki") "" else if (until.isEmpty()) "now" else if (from < until) d(until) else ""
             return when {
                 a.isEmpty() -> b
                 b.isEmpty() || a == b -> a

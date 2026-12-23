@@ -11,6 +11,7 @@ import dev.uem.em.mgmt.Careers
 import dev.uem.em.mgmt.Circuits
 import dev.uem.em.mgmt.Economy
 import dev.uem.em.mgmt.HistoryBook
+import dev.uem.em.mgmt.PastPlaces
 import dev.uem.em.mgmt.PastRosters
 import dev.uem.em.mgmt.Staffing
 import dev.uem.em.model.AmScene
@@ -25,7 +26,8 @@ import org.junit.Test
 
 /**
  * The real teams of the past (the owner, 23 Dec 2026): every one is a team of its own beside what became of it and plays
- * its country's amateur league, with generated players and staff; clubs are made up only where these are too few.
+ * its country's amateur league, or has a professional place that a made-up club held (PastPlacesTest), with generated
+ * players and staff; clubs are made up only where these are too few.
  */
 class PastTeamsTest {
     private fun world(seed: String, titles: List<String> = listOf("lol", "valorant", "cs2")): World {
@@ -38,7 +40,7 @@ class PastTeamsTest {
 
     private fun setUp(w: World) { Circuits.ensure(w); Circuits.ensureCountries(w); Amateur.ensure(w) }
 
-    /** Every listed team has one record, at home in its country, and plays the amateur league there. Returns the teams by list entry. */
+    /** Every listed team has one record, at home in its country, and plays a league or the amateur league there. Returns the teams by list entry. */
     private fun everyoneThere(w: World, id: String): Map<PastTeams.Entry, Team> {
         val byName = w.teams.filter { it.titleId == id && it.nationalOf.isEmpty() && it.kind != PastTeams.ALIAS }.groupBy { Careers.norm(it.name) }
         val found = PastTeams.of(id).associateWith { e -> w.teams.filter { it.titleId == id && it.kind != PastTeams.ALIAS && PastTeams.find(it) === e } }
@@ -50,10 +52,12 @@ class PastTeamsTest {
         assertTrue("$id: names shared with a past team: ${same.keys.take(10)}", same.isEmpty())
         val teams = found.mapValues { it.value.single() }
         val lost = teams.filter { (e, t) ->
+            // (A place in a professional league of its part of the world, where the club was made up: see PastPlacesTest.)
+            if (t.active && t.leagueId >= 0) return@filter !PastPlaces.fits(w.leagues[t.leagueId], e.country)
             val at = Amateur.clubOf(w, t)
             at == null || w.amScenes[at.first].country != e.country || w.amScenes[at.first].clubs[at.second].folded != 0
         }
-        assertTrue("$id: not in the amateur league at home: ${lost.size} ${lost.entries.take(10).map { (e, t) -> "${e.name} (${e.country}, ${t.kind}, ${t.country}, league ${t.leagueId})" }}", lost.isEmpty())
+        assertTrue("$id: neither in a league nor in the amateur league at home: ${lost.size} ${lost.entries.take(10).map { (e, t) -> "${e.name} (${e.country}, ${t.kind}, ${t.country}, league ${t.leagueId})" }}", lost.isEmpty())
         return teams
     }
 
@@ -206,7 +210,7 @@ class PastTeamsTest {
         old.amateurNat = 1
         for (t in asleep) t.kind = ""
         val kr = old.amScenes[Amateur.scene(old, "lol", "KR")]
-        val before = Amateur.active(kr)
+        val before = old.amScenes.map { Amateur.active(it).toSet() }
         kr.round = 1
         Amateur.ensure(old)
         assertEquals("not in the middle of a season", 1, old.amateurNat)
@@ -214,7 +218,18 @@ class PastTeamsTest {
         Amateur.ensure(old)
         assertEquals(2, old.amateurNat)
         everyoneThere(old, "lol")
-        assertTrue("the clubs already there keep the first divisions", before.all { kr.clubs[it].div <= before.size / 10 + 1 })
+        // The real teams play above the made-up clubs that were there before them (the owner, 23 Dec 2026).
+        var mixed = 0
+        for ((si, sc) in old.amScenes.withIndex()) {
+            fun real(ci: Int) = sc.clubs[ci].let { c -> old.teams.getOrNull(if (c.teamId >= 0) c.teamId else c.past)?.real == true }
+            val act = Amateur.active(sc)
+            val made = act.filter { it in before[si] && !real(it) }
+            val lowest = act.filter { real(it) }.maxOfOrNull { sc.clubs[it].div } ?: continue
+            if (made.isEmpty()) continue
+            mixed++
+            assertTrue("${sc.country}: made-up clubs in divisions ${made.map { sc.clubs[it].div }}, real ones down to $lowest", made.all { sc.clubs[it].div >= lowest })
+        }
+        assertTrue("countries where real and made-up clubs play: $mixed", mixed >= 10)
         divisionsFit(kr)
         assertTrue("in the news", old.news.any { it.title.contains("teams of the past return") })
         val n = old.amScenes.sumOf { it.clubs.size }

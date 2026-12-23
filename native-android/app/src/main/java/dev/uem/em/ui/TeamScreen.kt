@@ -78,7 +78,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                     Text(" · ${GameData.regionName(team.region)}", color = Ui.muted, fontSize = 12.sp)
                 }
                 Muted(listOfNotNull(
-                    team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (scene != null) null else if (team.active) "no league" else "no league place now",
+                    team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (scene != null) null else when (whereabouts(w, team)) { "amateur" -> "amateur circuit club"; "university" -> "university team"; else -> if (team.active) "no league" else "no league place now" },
                     if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countries[team.nationalOf]?.name ?: team.nationalOf}" else null,
                     if (team.real) "real team" else null,
                 ).joinToString(" · "), 12)

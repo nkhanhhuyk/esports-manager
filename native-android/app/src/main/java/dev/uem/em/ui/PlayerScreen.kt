@@ -502,7 +502,7 @@ private fun PlayerStatistics(vm: GameVm, w: World, p: Player) {
                 val s = rows[r].pstats[p.id]!!
                 when (c) {
                     0 -> Text(rows[r].short, color = Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    1 -> Muted(w.teams.getOrNull(s.teamId)?.short ?: "—", 12)
+                    1 -> if (s.teamId in w.teams.indices) TeamLink(w, s.teamId, short = true, color = Ui.muted, size = 12.sp) else Muted("—", 12)
                     else -> { val col = cols[c - 2]; Num(col.v(s.gp, s.w, s.r, s.m, s.v, idx)?.let { col.fmt(it) } ?: "—") }
                 }
             }
@@ -525,7 +525,7 @@ private fun PlayerStatistics(vm: GameVm, w: World, p: Player) {
                 val s = if (total) tot else l!!.s
                 when {
                     c == 0 -> Num(if (total) "Career" else "${l!!.season}", bold = total)
-                    c == 1 -> if (total) Muted("") else Muted(w.teams.getOrNull(l!!.teamId)?.short ?: "—", 12)
+                    c == 1 -> if (total) Muted("") else if (l!!.teamId in w.teams.indices) TeamLink(w, l.teamId, short = true, color = Ui.muted, size = 12.sp) else Muted("—", 12)
                     c == 2 -> Num("$g", bold = total)
                     c == 3 -> Num(if (total) "${lines.sumOf { it.w }}-${lines.sumOf { it.l }}" else "${l!!.w}-${l.l}", bold = total)
                     c == 4 -> Num("%.2f".format((if (total) lines.sumOf { it.ratingSum } else l!!.ratingSum) / maxOf(1, g)), bold = true)
@@ -779,7 +779,8 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
             TitleTag(c.titleId)
             Column(Modifier.weight(1f)) {
                 Text(label, color = Ui.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Muted((if (c.leagueId >= 0 && c.split > 0) "${leagueYearName(c)} · Split ${c.split}" else c.name) + (w.teams.getOrNull(teamInComp(w, c, p.id))?.let { " · ${it.short}" } ?: ""), 11)
+                val club = teamInComp(w, c, p.id)
+                Muted((if (c.leagueId >= 0 && c.split > 0) "${leagueYearName(c)} · Split ${c.split}" else c.name) + (w.teams.getOrNull(club)?.let { " · ${it.short}" } ?: ""), 11, listOf(club))
             }
         }
     }
@@ -792,7 +793,7 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
             TitleTag(h.titleId)
             Column(Modifier.weight(1f)) {
                 Text(h.label, color = if (h.trophy) Ui.gold else Ui.text, fontSize = 13.sp, maxLines = 2)
-                if (h.team.isNotBlank()) Muted(h.team, 11)
+                if (h.team.isNotBlank()) RecordedClub(w, h.titleId, h.team)
                 else if (h.teamId in w.teams.indices) TeamLink(w, h.teamId, size = 11.sp, color = LINK_COLOR)
             }
             Muted("+%.1f".format(h.pts), 11)
@@ -856,10 +857,12 @@ private fun ProvenanceCard(w: World, p: Player) {
 @Composable
 fun CareerSpells(vm: GameVm, w: World, titleId: String, spells: List<dev.uem.em.mgmt.Careers.Spell>, extra: (@Composable (dev.uem.em.mgmt.Careers.Spell) -> Unit)? = null) {
     val t = Catalogue.get(titleId)
+    // A stay that was still going on is told up to the start of the save: from there on the save's own career goes on.
+    val until = if (w.firstSeason > 0) "${w.firstSeason - 1}-11" else ""
     for (sp in spells.reversed()) {
-        val team = remember(sp.team, titleId) { dev.uem.em.mgmt.HistoryBook.norm(sp.team).let { n -> w.teams.firstOrNull { it.titleId == titleId && (dev.uem.em.mgmt.HistoryBook.norm(it.name) == n || dev.uem.em.mgmt.HistoryBook.norm(it.short) == n) } } }
+        val team = remember(sp.team, titleId) { w.teams.getOrNull(Links.club(w, titleId, sp.team)) }
         Row(Modifier.fillMaxWidth().then(if (team != null) Modifier.clickable { vm.go(Screen.Team(team.id)) } else Modifier).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(sp.period(), color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(128.dp))
+            Text(sp.period(until), color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(128.dp))
             Column(Modifier.weight(1f)) {
                 if (team != null) Text(sp.team, color = Ui.accent, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 else LinkedText(sp.team, size = 13.sp, maxLines = 1) // a former name: the club it became, when the world has it
@@ -932,8 +935,8 @@ private fun PlayerEligibility(w: World, p: Player) {
         if (lg != null) Card("Import status") {
             val imp = dev.uem.em.mgmt.Imports.isImport(w, p, club)
             val cap = dev.uem.em.mgmt.Imports.cap(w, club)
-            KV("In ${lg.short}", if (imp) "Import" else "Local", if (imp) Ui.gold else Ui.win)
-            KV("Imports at ${club.short}", "${dev.uem.em.mgmt.Imports.onRoster(w, club)} on the roster" + if (cap >= 0) " (limit $cap, substitutes included)" else " (no limit)")
+            KV("In ${lg.short}", if (imp) "Import" else "Local", if (imp) Ui.gold else Ui.win, named = true)
+            KV("Imports at ${club.short}", "${dev.uem.em.mgmt.Imports.onRoster(w, club)} on the roster" + if (cap >= 0) " (limit $cap, substitutes included)" else " (no limit)", named = true)
             if (dev.uem.em.mgmt.Imports.inGrace(w, club)) Muted("${club.short} are over the limit, with until the end of ${club.importGrace} to get within it.${if (imp && dev.uem.em.mgmt.Imports.outlook(w, club)?.released?.any { it.id == p.id } == true) " As things stand, ${p.handle} would be released then." else ""}", 11)
             if (imp) {
                 val regions = GameData.expand(lg.region).ifEmpty { GameData.expand(club.region) }

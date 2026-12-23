@@ -204,6 +204,8 @@ class World(
     val standards: MutableMap<String, DoubleArray> = HashMap(),
     /** Heroes can be played outside their profile positions (1; see titles.LaneFit.begin). */
     var softLanes: Int = 0,
+    /** Real teams of the past have the made-up clubs' league places (1; see mgmt.PastPlaces.ensure). */
+    var pastPlaces: Int = 0,
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -485,7 +487,9 @@ class Team(
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */
 @Serializable
-class ScrimBlock(val day: Int, val opp: Int, val won: Int, val lost: Int, val picks: List<String> = emptyList(), val oppPicks: List<String> = emptyList(), val maps: List<String> = emptyList(), val results: String = "")
+class ScrimBlock(val day: Int, val opp: Int, val won: Int, val lost: Int, val picks: List<String> = emptyList(), val oppPicks: List<String> = emptyList(), val maps: List<String> = emptyList(), val results: String = "",
+    /** Per game: the lineup slots whose pick was a test ("02": the first and the third player's), and a strategy it tried ("": its usual one). */
+    val tests: List<String> = emptyList(), val styles: List<String> = emptyList())
 
 @Serializable
 class ScrimStat(var g: Int = 0, var w: Int = 0)

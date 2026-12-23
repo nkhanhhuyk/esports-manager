@@ -65,7 +65,7 @@ object FormatTalk {
                     listOf("Swiss is impossible to follow for casual viewers.", "Swiss pairings make the schedule unreadable. Bring the groups back."),
                     listOf("Swiss is the best format ever invented, change my mind.", "The 2-2 decider day will be the best day of the year."),
                     listOf("Trying to read a Swiss table: 🤯", "Me refreshing the Swiss draw every five minutes"),
-                    listOf("Swiss gives strong teams an easier path early: upsets matter more in the decider rounds.", "Three wins to advance: depth of champion pool will decide the 2-2 matches."))
+                    listOf("Swiss gives strong teams an easier path early: upsets matter more in the decider rounds.", "Three wins to advance: the deeper pools will decide the 2-2 matches."))
                 to.contains("group") -> Lines(
                     listOf("Groups bring back the group of death. Can't wait for the draw.", "Everyone plays everyone in their group. Simple and fair."),
                     listOf("Groups mean dead rubbers on the last day.", "One bad draw and a top team is out. Groups are a lottery."),
@@ -86,11 +86,11 @@ object FormatTalk {
                 listOf("Bo1 enjoyers when their team loses to a cheese pick: 🫠", "Bo1: one draft, one prayer 🙏"),
                 listOf("Bo1s favour teams with prepared pocket picks.", "Short series reward early-game teams: expect fast, aggressive drafts."))
             else Lines(
-                listOf("Longer series, the better team wins. Simple.", "Best-of-five knockouts: finally, proper series."),
+                listOf("Longer series, the better team wins. Simple as that.", "Best-of-five knockouts: finally, proper series."),
                 listOf("Longer series mean a longer event and more tired players.", "Fewer upsets, fewer stories. Longer isn't always better."),
                 listOf("Bo5 everywhere or I'm not watching.", "The favourite will win every Bo5 now, it's over."),
                 listOf("Drafters preparing five games of strats: 😵‍💫", "Game 5 enjoyers: ❤️"),
-                listOf("Longer series reward deep champion pools; one-trick teams are in trouble.", "Expect more adaptation between games: the coach's draft matters more."))
+                listOf("Longer series reward deep pools; one-trick teams are in trouble.", "Expect more adaptation between games: the coach's draft matters more."))
             "qual" -> if (text.contains("circuit points")) Lines(
                 listOf("Rewarding a whole year of results is fairer than one playoff run.", "Consistency finally pays."),
                 listOf("A points table kills the drama: the playoffs barely matter for Worlds now.", "No more Cinderella runs. Boring."),

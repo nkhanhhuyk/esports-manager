@@ -315,6 +315,10 @@ fun MarketScreen(vm: GameVm, w: World) {
     }
     val pendingIn = w.offers.count { it.status == "pending" && w.isUserTeam(it.toTeam) && !w.isUserTeam(it.fromTeam) }
     val table = rememberTableState(4)
+    val historyTable = rememberTableState(0)
+    val history = if (tab == 5) report(vm, w, title) {
+        w.transfers.asReversed().asSequence().filter { it.gameAtMove(w) == title }.take(300).toList()
+    } else null
     // Players or staff: the same market screen, two pages.
     var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(MarketMode.mode) }
     val staffTable = rememberTableState(4)
@@ -355,7 +359,7 @@ fun MarketScreen(vm: GameVm, w: World) {
             return@results
         }
         if (tab == 4) { item { OffersList(vm, w) }; return@results }
-        if (tab == 5) { item { TransferHistory(vm, w, title) }; return@results }
+        if (tab == 5) { transferHistory(vm, w, title, historyTable, history); return@results }
         item { Tabs(listOf("All roles") + t.lineupRoles.map { it.short }, if (role == null) 0 else t.lineup.indexOf(role) + 1) { role = if (it == 0) null else t.lineup[it - 1] } }
         item {
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -388,24 +392,18 @@ fun MarketScreen(vm: GameVm, w: World) {
     }
 }
 
-@Composable
-private fun TransferHistory(vm: GameVm, w: World, title: String) {
-    val list = report(vm, w, title) {
-        w.transfers.asReversed().asSequence().filter { it.gameAtMove(w) == title }.take(300).toList()
-    }
-    Card("Recent transfers · ${Catalogue.get(title).short}") {
+private fun androidx.compose.foundation.lazy.LazyListScope.transferHistory(vm: GameVm, w: World, title: String, table: TableState, list: List<dev.uem.em.model.Transfer>?) =
+    longTable("history", "Recent transfers · ${Catalogue.get(title).short}", table, list.orEmpty(), listOf(
+        SCol<dev.uem.em.model.Transfer>("Date", 84.dp, false, key = { it.day.toDouble() }) { x -> Muted(Dates.format(x.day), 11) },
+        SCol("Player", 120.dp, false) { x -> PlayerChip(w.players[x.playerId], vm, 18.dp) },
+        SCol("Type", 70.dp, false) { x -> Muted(x.kind, 11) },
+        SCol("From", 64.dp, false) { x -> Muted(w.teams.getOrNull(x.fromTeam)?.short ?: "—", 11) },
+        SCol("To", 64.dp, false) { x -> Muted(w.teams.getOrNull(x.toTeam)?.short ?: "—", 11) },
+        SCol("Fee", 66.dp, key = { it.fee }) { x -> Num(if (x.fee > 0) formatMoney(x.fee) else "", Ui.gold) },
+    ), key = { x -> "${x.day}|${x.playerId}|${x.fromTeam}|${x.toTeam}|${x.kind}" }, onRow = { vm.go(Screen.Player(it.playerId)) }, highlight = { w.isUserTeam(it.toTeam) || w.isUserTeam(it.fromTeam) }, head = {
         if (list == null) Instructions(if (vm.sim != null) "History updates after simulation." else "Reading transfers…")
         else if (list.isEmpty()) Note("No transfers yet.")
-        else SortTable(list, listOf(
-            SCol<dev.uem.em.model.Transfer>("Date", 84.dp, false, key = { it.day.toDouble() }) { x -> Muted(Dates.format(x.day), 11) },
-            SCol("Player", 120.dp, false) { x -> PlayerChip(w.players[x.playerId], vm, 18.dp) },
-            SCol("Type", 70.dp, false) { x -> Muted(x.kind, 11) },
-            SCol("From", 64.dp, false) { x -> Muted(w.teams.getOrNull(x.fromTeam)?.short ?: "—", 11) },
-            SCol("To", 64.dp, false) { x -> Muted(w.teams.getOrNull(x.toTeam)?.short ?: "—", 11) },
-            SCol("Fee", 66.dp, key = { it.fee }) { x -> Num(if (x.fee > 0) formatMoney(x.fee) else "", Ui.gold) },
-        ), initialSort = 0, onRow = { vm.go(Screen.Player(it.playerId)) }, highlight = { w.isUserTeam(it.toTeam) || w.isUserTeam(it.fromTeam) })
-    }
-}
+    })
 
 @Composable
 private fun OffersList(vm: GameVm, w: World) {
@@ -521,7 +519,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             Muted(dev.uem.em.mgmt.TransferTerms.labels[accepted.packageId])
             Btn("Agree terms") { dialog = "terms" }
         } else {
-            Muted("${w.teams[p.teamId].name} · value ${formatMoney(Economy.marketValue(w, p))} · ${Market.windowLabel(w)}${if (p.loanFrom >= 0) " · on loan from ${w.teams[p.loanFrom].short}" else ""}")
+            Muted("${w.teams[p.teamId].name} · value ${formatMoney(Economy.marketValue(w, p))} · ${Market.windowLabel(w)}${if (p.loanFrom >= 0) " · on loan from ${w.teams[p.loanFrom].short}" else ""}", clubs = listOf(p.loanFrom))
             Clauses.describe(p) { formatMoney(it) }.takeIf { it.isNotEmpty() }?.let { Muted(it.replaceFirstChar { c -> c.uppercase() }, 11) }
             Select("Seller rights",dev.uem.em.mgmt.TransferTerms.labels,packageId) { packageId=it }
             Row {
@@ -705,6 +703,8 @@ fun FinancesScreen(vm: GameVm, w: World) {
     val org = w.orgs[w.userOrg]
     val b = Economy.monthly(w, org)
     val prizes = org.ledger.filter { it.kind == "prize" }.sumOf { it.amount }
+    val ledgerTable = rememberTableState(0)
+    val ledger = remember(org.id, org.ledger.size, org.ledger.lastOrNull()) { org.ledger.asReversed().take(200) }
     Workspace(vm, "Financial position", "Accounts and facilities", listOf(Screen.Business, Screen.Board), .43f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -758,7 +758,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
                     if (bal < 0 && shortfall == null) shortfall = i
                     if (i % 3 == 0 || (shortfall == i)) KV("Month $m/${seasonOf}", formatMoney(bal), if (bal >= 0) Ui.text else Ui.loss)
                 }
-                Muted(if (shortfall != null) "Shortfall projected in $shortfall month(s): cut wages or sell players." else "No shortfall projected (sponsors that expire are removed from the forecast).", 11)
+                Muted(if (shortfall != null) "Shortfall projected in ${count(shortfall, "month")}: cut wages or sell players." else "No shortfall projected (sponsors that expire are removed from the forecast).", 11)
             }
         }
         item {
@@ -819,16 +819,12 @@ fun FinancesScreen(vm: GameVm, w: World) {
                 }
             }
         }
-        item {
-            Card("Ledger") {
-                SortTable(org.ledger.asReversed().take(200), listOf(
-                    SCol<dev.uem.em.model.LedgerLine>("Date", 64.dp, false, key = { it.day.toDouble() }) { l -> Muted(Dates.short(l.day), 11) },
-                    SCol("Type", 70.dp, false) { l -> Muted(l.kind, 11) },
-                    SCol("Amount", 76.dp, key = { it.amount }) { l -> Num(formatMoney(l.amount), if (l.amount >= 0) Ui.win else Ui.loss) },
-                    SCol("Note", 200.dp, false) { l -> Text(l.note, color = Ui.text, fontSize = 11.sp, maxLines = 2) },
-                ), initialSort = 0)
-            }
-        }
+        longTable("ledger", "Ledger", ledgerTable, ledger, listOf(
+            SCol<dev.uem.em.model.LedgerLine>("Date", 64.dp, false, key = { it.day.toDouble() }) { l -> Muted(Dates.short(l.day), 11) },
+            SCol("Type", 70.dp, false) { l -> Muted(l.kind, 11) },
+            SCol("Amount", 76.dp, key = { it.amount }) { l -> Num(formatMoney(l.amount), if (l.amount >= 0) Ui.win else Ui.loss) },
+            SCol("Note", 200.dp, false) { l -> Text(l.note, color = Ui.text, fontSize = 11.sp, maxLines = 2) },
+        ), key = { "${it.day}|${it.kind}|${it.amount}|${it.note}" })
     }
 }
 
@@ -1043,7 +1039,7 @@ private fun AcademyCard(vm: GameVm, w: World, team: Team) {
     val league = { tm: Team -> w.leagues.getOrNull(tm.leagueId)?.name ?: "development squad (no league)" }
     if (parent != null) {
         Card("Academy of ${parent.name}") {
-            Muted("Plays in ${league(team)}. Players move up to ${parent.short} from their page (no fee, same contract). Academy players train with the academy facility (level ${w.orgs[team.orgId].facilities.getOrElse(2) { 3 }}) and develop faster.", 12)
+            Muted("Plays in ${league(team)}. Players move up to ${parent.short} from their page (no fee, same contract). Academy players train with the academy facility (level ${w.orgs[team.orgId].facilities.getOrElse(2) { 3 }}) and develop faster.", 12, listOf(parent.id))
             Row { TextButton(onClick = { vm.go(Screen.Team(parent.id)) }) { Text("Open ${parent.short}", color = Ui.accent, fontSize = 13.sp) } }
         }
     } else if (academy != null) {
@@ -1092,7 +1088,8 @@ fun CommercialCard(vm: GameVm, w: World, org: dev.uem.em.model.Org) {
         val current = org.sponsors.filter { it.untilSeason >= w.season }
         if (current.isNotEmpty()) {
             Gap(6); Text("Current sponsors", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            for (s in current) Muted("${s.name}${if (s.industry.isNotEmpty()) " (${s.industry})" else ""}: ${formatMoney(s.perMonth)}/month until ${s.untilSeason}${if (s.bonus > 0) " · ${formatMoney(s.bonus)} per trophy" else ""}", 11)
+            // (Companies and their trades, "Volta Cloud (Cloud)": no one's in-game name.)
+            for (s in current) Text("${s.name}${if (s.industry.isNotEmpty()) " (${s.industry})" else ""}: ${formatMoney(s.perMonth)}/month until ${s.untilSeason}${if (s.bonus > 0) " · ${formatMoney(s.bonus)} per trophy" else ""}", color = Ui.muted, fontSize = 11.sp)
         }
         Gap(8)
         Text("Players' streaming", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)

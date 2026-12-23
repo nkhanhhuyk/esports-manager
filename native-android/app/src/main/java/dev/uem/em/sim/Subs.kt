@@ -312,7 +312,7 @@ object Subs {
         "form" -> "after a difficult game"
         "map-start" -> "planned map starter"
         "map" -> "for the map"
-        "pool" -> "for the champion pool left"
+        "pool" -> "for the picks left in the pool"
         "back" -> "the starter returns"
         "coach" -> "your call"
         "planned" -> "planned substitution"

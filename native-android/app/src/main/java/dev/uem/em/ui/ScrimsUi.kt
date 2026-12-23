@@ -1,12 +1,15 @@
 package dev.uem.em.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -50,6 +53,10 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
     Card("Scrim results", right = { if (log.isNotEmpty()) Muted("${log.sumOf { it.won }}–${log.sumOf { it.lost }} in games", 11) }) {
         if (log.isEmpty()) { Note("No scrims yet: blocks are played every week (a few after the season starts).", 11); return@Card }
         Muted("Practice blocks against partners from the same servers and of a similar level (${if (t.isMoba) "three games" else "two maps"} a block). Picks are kept for your and followed teams.", 10)
+        val used = log.flatMap { b -> b.picks.flatMap { it.split(',') } }.filter { it.isNotBlank() }
+        val tests = log.sumOf { b -> b.tests.sumOf { it.length } }
+        if (used.isNotEmpty()) Muted("${count(used.toSet().size, "different pick")} in ${count(log.count { it.picks.isNotEmpty() }, "block")}" +
+            (if (t.isMoba) "; nobody plays one twice in a block" else "") + (if (tests > 0) ". Gold frame: a test, something outside the player's usual picks ($tests of ${used.size})." else "."), 10)
         for (b in log) {
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -63,8 +70,33 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
                     val won = b.results.getOrNull(g) == 'W'
                     Text(if (won) "W" else "L", color = if (won) Ui.win else Ui.loss, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(14.dp))
                     b.maps.getOrNull(g)?.let { m -> Text(t.mapName(m), color = Ui.muted, fontSize = 10.sp, modifier = Modifier.padding(end = 4.dp)) }
-                    for (c in b.picks.getOrNull(g)?.split(',').orEmpty()) if (c.isNotBlank()) { CharPic(c, t.charIndex[c]?.name ?: c, 18.dp); HGap(1) }
+                    val tried = b.tests.getOrNull(g).orEmpty()
+                    b.picks.getOrNull(g)?.split(',').orEmpty().forEachIndexed { i, c ->
+                        if (c.isNotBlank()) { Box(if ('0' + i in tried) Modifier.border(1.5.dp, Ui.gold, RoundedCornerShape(3.dp)) else Modifier) { CharPic(c, t.charIndex[c]?.name ?: c, 18.dp) }; HGap(1) }
+                    }
                     if (b.oppPicks.getOrNull(g)?.isNotBlank() == true) { Text(" vs ", color = Ui.muted, fontSize = 9.sp); for (c in b.oppPicks[g].split(',')) if (c.isNotBlank()) { CharPic(c, t.charIndex[c]?.name ?: c, 18.dp); HGap(1) } }
+                    // A strategy it tried instead of its usual one.
+                    b.styles.getOrNull(g)?.takeIf { it.isNotEmpty() }?.let { Text("  tried $it", color = Ui.gold, fontSize = 10.sp, maxLines = 1, softWrap = false) }
+                }
+            }
+        }
+    }
+    if (t.characters.isNotEmpty() && log.any { it.picks.isNotEmpty() }) Card("Practised by position") {
+        Muted("What each position played in these blocks, the most practised first.", 10)
+        for ((i, r) in t.lineupRoles.withIndex()) {
+            val n = LinkedHashMap<String, Int>()
+            for (b in log) for (g in b.picks) g.split(',').getOrNull(i)?.takeIf { it.isNotBlank() }?.let { n.merge(it, 1, Int::plus) }
+            if (n.isEmpty()) continue
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.width(64.dp)) {
+                    Text(r.short, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Muted("${n.size} tried", 10)
+                }
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                    for ((c, k) in n.entries.sortedByDescending { it.value }) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(30.dp)) {
+                        CharPic(c, t.charIndex[c]?.name ?: c, 24.dp)
+                        Text("×$k", color = Ui.muted, fontSize = 9.sp)
+                    }
                 }
             }
         }
@@ -151,7 +183,7 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     TeamChip(w, opp, vm, 16.dp)
-                    Muted(if (won + lost == 0) "—" else if (won > lost * 1.5) "practice edge: this team" else if (lost > won * 1.5) "practice edge: ${w.teams[opp].short}" else "even in practice", 10)
+                    Muted(if (won + lost == 0) "—" else if (won > lost * 1.5) "practice edge: this team" else if (lost > won * 1.5) "practice edge: ${w.teams[opp].short}" else "even in practice", 10, listOf(opp))
                 }
                 Text("$won–$lost", color = if (won > lost) Ui.win else if (won < lost) Ui.loss else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
                 Row(Modifier.width(110.dp).horizontalScroll(rememberScrollState())) { for ((c, _) in their.entries.sortedByDescending { it.value }.take(4)) { CharPic(c, t.charIndex[c]?.name ?: c, 20.dp); HGap(1) } }

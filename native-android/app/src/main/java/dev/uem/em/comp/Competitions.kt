@@ -181,7 +181,7 @@ object Season {
     /** Of [lowers], the league of [country]; else one of [region] (a league of the whole region before another country's own); else the strongest. */
     fun lowerFor(lowers: List<League>, country: String, region: String): League? =
         lowers.firstOrNull { it.isHome(country) }
-            ?: lowers.filter { region in GameData.expand(it.region) || country in GameData.expand(it.region) }.minByOrNull { if (it.country.isEmpty()) 0 else 1 }
+            ?: lowers.filter { region in GameData.expand(it.region) || GameData.lies(country, GameData.expand(it.region)) }.minByOrNull { if (it.country.isEmpty()) 0 else 1 }
             ?: lowers.maxByOrNull { leagueStrength(it) }
 
     /** Move a team to another league (its academy steps out of a league its parent now plays in). */

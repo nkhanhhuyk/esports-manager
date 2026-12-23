@@ -73,7 +73,7 @@ object Divisions {
         if (buyer.teams.any { w.teams[it].titleId==t.titleId } || buyer.teams.none { senior(w.teams[it]) }) return false
         val l=w.leagues.getOrNull(t.leagueId) ?: return false
         val regs=GameData.expand(l.region)+l.region
-        return (buyer.region in regs || buyer.country in regs) && independent(w,w.orgs[t.orgId]) && sale(w,w.orgs[t.orgId])==t
+        return (buyer.region in regs || GameData.lies(buyer.country, regs)) && independent(w,w.orgs[t.orgId]) && sale(w,w.orgs[t.orgId])==t
     }
     fun offers(w:World,o:Org,title:String):List<Team> {
         if (o.teams.any { w.teams[it].titleId==title }) return emptyList()

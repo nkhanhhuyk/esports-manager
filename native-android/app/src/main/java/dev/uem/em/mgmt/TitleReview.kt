@@ -84,7 +84,7 @@ internal class TitleReview(private val book:CareerBook) {
             }
             if(t.id=="lol") {
                 s.record(if(side==g.blue) "Blue wins" else "Red wins",won)
-                if(g.sel.size>=2 && g.sel[0]==side) s.record(if(g.sel[1]==0)"Chose side · wins" else "Chose pick order · wins",won)
+                if(g.sel.size>=2 && g.sel[0]==side) s.record(if(g.sel[1]==1)"Chose pick order · wins" else "Chose side · wins",won)
             }
             if(t.id=="wildrift" && Early.has(g)) {
                 val gold=IntArray(2)

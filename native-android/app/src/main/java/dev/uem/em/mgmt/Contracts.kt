@@ -14,7 +14,7 @@ object Contracts {
     private const val KEEP = 60
 
     /** Contract types that continue the contract in force: its clauses stay unless new terms are given. */
-    private val KEEPS_CLAUSES = setOf("renewed", "traded")
+    private val KEEPS_CLAUSES = setOf("renewed", "traded", PastPlaces.TYPE)
 
     /**
      * Record the player's current contract (call after the club, salary and expiry are set) with its clauses: the

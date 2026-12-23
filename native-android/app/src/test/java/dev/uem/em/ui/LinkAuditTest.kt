@@ -46,6 +46,13 @@ class LinkAuditTest {
         effectContext = kotlinx.coroutines.test.StandardTestDispatcher()
     )
 
+    /** The height of a phone's screen in dp, and from how many of them on a card is too tall to be one item of its page. */
+    private val PHONE = 850f
+    private val TALL = 3
+
+    /** Words of the pages that are also someone's name (a label "Carry", the club Legacy): what they stand for is clear where they are. */
+    private val labels = HashSet<String>()
+
     private fun names(w: World): Map<String, String> {
         val m = HashMap<String, String>()
         for (o in w.orgs) if (o.name.length >= 2) m[o.name] = "org"
@@ -55,7 +62,7 @@ class LinkAuditTest {
         for (s in w.staff) if (s.teamId >= 0 || s.real) { m.putIfAbsent(s.name(), "staff"); if (s.handle.length >= 3) m.putIfAbsent(s.handle, "staff") }
         for (p in w.players) if ((!p.retired || p.real) && p.handle.length >= 2) m.putIfAbsent(p.handle, "player")
         // Words that are also a name but read as something else on the page: characters, maps, attributes, numbers.
-        val other = HashSet<String>()
+        val other = labels
         for (id in w.titles) { val t = dev.uem.em.titles.Catalogue.get(id); t.characters.forEach { other.add(it.name); other.add(it.cls) }; t.roles.forEach { other.add(it.name) } }
         dev.uem.em.model.Attrs.ALL.forEach { other.add(it.name) }
         for (id in w.titles) dev.uem.em.titles.Catalogue.get(id).allMaps.forEach { other.add(it.name) }
@@ -63,6 +70,13 @@ class LinkAuditTest {
         // An instruction's first word that a generated handle can also be (the Arena home tip: "Tap the play arrow…"), and
         // the "Data" label of an organisation's page.
         other.add("Tap"); other.add("Data"); other.addAll(listOf("Bo1", "Bo3", "Bo5", "Bo7"))
+        // Column heads, answers and statistics that are also someone's handle or a club's short name: creep score, games
+        // played, "Potential", "Damage a game".
+        other.addAll(listOf("No", "Yes", "CS", "GP", "PA", "Potential", "Damage"))
+        // Groups of attributes, kinds of characters, goals on the map and parts of a player's summary.
+        dev.uem.em.model.AttrGroup.entries.forEach { other.add(it.name) }
+        other.addAll(listOf("Carry", "Lord", "Turtle", "Pace", "Macro", "Map", "Clutch", "Flash", "Age", "AGE", "LEGACY", "to"))
+        dev.uem.em.data.GameData.regions.values.forEach { other.add(it.name) }
         // Weapons and weapon classes, and each word of a weapon's name ("Desert Eagle", "SSG 08", "Nova", "SMG · $1250" on the
         // Arena tier lists): they name the weapon, also when a generated handle or a team's short name is the same word.
         for (wp in dev.uem.em.sim.Weapons.CS2 + dev.uem.em.sim.Weapons.VAL) { other.add(wp.name); wp.name.split(' ').forEach { other.add(it) } }
@@ -144,6 +158,13 @@ class LinkAuditTest {
             }
         }
         val stageLengths = comp.stages.joinToString(" / ") { "Bo${it.bestOf}" }
+        // A real club in another spelling: the records say "KT Rolster", the game kt Rolster.
+        val spelt = HashMap<String, String>()
+        for (t in w.teams) if (t.real && t.nationalOf.isEmpty()) dev.uem.em.mgmt.HistoryBook.norm(t.name).let { if (it.length >= 5) spelt.putIfAbsent(it, t.name) }
+        for (n in names0 + labels) spelt.remove(dev.uem.em.mgmt.HistoryBook.norm(n))
+        val played = w.staff.firstOrNull { s -> s.titleId == title && s.real && s.role == "head-coach" && s.teamId >= 0 && dev.uem.em.mgmt.Careers.of(title, s.handle.ifEmpty { s.name() }).any { !it.isStaff } }
+        val scene = w.amScenes.filter { it.titleId == title }.maxByOrNull { sc -> sc.clubs.count { it.past >= 0 } }
+        val old = scene?.clubs?.firstOrNull { it.past >= 0 }?.let { w.teams[it.past] }
         val screens = listOf(
             "home" to Screen.Home, "regions" to Screen.Regions, "planner" to Screen.Planner,
             "prepare" to Screen.Prepare(w.fixtures.first { it.done && (it.a == t1.id || it.b == t1.id) }.id),
@@ -155,13 +176,16 @@ class LinkAuditTest {
             "circuits" to Screen.Circuits, "national" to Screen.Team(nat.id), "academy" to Screen.Team(academy.id),
             "road" to Screen.Road(t1.id), "business" to Screen.Business, "transfers" to Screen.Transfers,
             "compare-hub" to Screen.CompareHub, "amateur" to Screen.Amateur(title, nat.nationalOf),
-        ) + listOf("event" to dev.uem.em.model.CompTier.INTERNATIONAL, "worlds" to dev.uem.em.model.CompTier.WORLDS).mapNotNull { (page, tier) ->
+            "patches" to Screen.Patches, "centre" to Screen.Centre, "watch" to Screen.Watch, "more" to Screen.More, "settings" to Screen.Settings,
+            "compare" to Screen.Compare(faker.id, t1.roster.first { it != faker.id }), "news" to Screen.NewsArticle(0), "maps" to Screen.MapBook(),
+        ) + listOfNotNull(played?.let { "ex-player" to Screen.Staff(it.id) }, old?.let { "past-club" to Screen.Team(it.id) }, scene?.let { "past-league" to Screen.Amateur(title, it.country) }) + listOf("event" to dev.uem.em.model.CompTier.INTERNATIONAL, "worlds" to dev.uem.em.model.CompTier.WORLDS).mapNotNull { (page, tier) ->
             w.comps.lastOrNull { it.done && it.titleId == title && it.tier == tier }?.let { page to Screen.Comp(it.id) }
         }
         fun titleOf(page: String) = screens.firstOrNull { it.first == page }?.let { (it.second as? Screen.Comp)?.id }?.let { setOf(w.comps[it].name, w.comps[it].short) }.orEmpty()
         val self = mapOf(
             "comp" to setOf(comp.name, comp.short, w.leagues.getOrNull(comp.leagueId)?.name.orEmpty(), w.leagues.getOrNull(comp.leagueId)?.short.orEmpty()),
-            "team" to setOf(t1.name, t1.short), "org" to setOf(w.orgs[t1.orgId].name), "player" to setOf(faker.handle, faker.name()) + faker.name().split(' '), "staff" to setOf(coach.name(), coach.handle) + coach.name().split(' '),
+            "team" to setOf(t1.name, t1.short), "org" to setOf(w.orgs[t1.orgId].name), "player" to setOf(faker.handle, faker.name()) + faker.name().split(' '), "staff" to setOf(coach.name(), coach.handle, coach.fullName()) + coach.name().split(' '),
+            "ex-player" to played?.let { setOf(it.name(), it.handle, it.fullName()) + it.fullName().split(' ') }.orEmpty(), "past-club" to old?.let { setOf(it.name, it.short, w.orgs[it.orgId].name) }.orEmpty(),
             "national" to setOf(nat.name, nat.short), "academy" to setOf(academy.name, academy.short), "event" to titleOf("event"), "worlds" to titleOf("worlds"),
         )
         vm.tab(Screen.Home)
@@ -171,13 +195,32 @@ class LinkAuditTest {
         val path = HashMap<String, String>()
         // Every text shown and the first page it was seen on: build/page-texts.txt, for scripts/qa/text_lint.py.
         val shown = LinkedHashMap<String, String>()
+        // Every name made a link inside a text, with the texts (build/page-links.txt): an ordinary word among them is a fault.
+        val linked = java.util.TreeMap<String, LinkedHashMap<String, String>>()
         // Squeezed layouts: a label left (almost) no width wraps letter by letter into a tall column (a big empty gap).
         val squeezed = LinkedHashMap<String, MutableSet<String>>()
+        // Pages with a list item of several phone screens' height, and how many screens it is.
+        val tall = LinkedHashMap<String, Int>()
         val dp = rule.density.density
         val tabM = SemanticsMatcher("tab") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tab:") == true }
         val scrollM = SemanticsMatcher("scrolls down") { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
+        // The frames of this rule's test clock are drawn only when it moves: without that the page before stays on the
+        // screen (from 20 to 23 Dec 2026 the pages between Home and Players were never looked at). A page's numbers are
+        // worked out on another thread first ("Reading the results…").
+        fun words() = rule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes().flatMap { n -> texts(n).map { it.text } }
+        val loading = Regex("[A-Z][a-z]+ing\\b[^.]*…")
+        val still = hashSetOf("Everything else…")
+        fun draw() {
+            repeat(3) { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }
+            val end = System.currentTimeMillis() + 20_000
+            fun waiting() = words().filter { loading.matches(it) && it !in still }
+            while (waiting().isNotEmpty()) {
+                if (System.currentTimeMillis() > end) { for (x in waiting()) { still.add(x); println("still loading on ${vm.screen}: $x") }; break }
+                Thread.sleep(20); rule.mainClock.advanceTimeByFrame(); rule.waitForIdle()
+            }
+        }
         fun collect(where: String, own: Set<String>) {
-            rule.waitForIdle()
+            draw()
             val all = rule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()
             // Pictures (logos, photos) are one image each: a placeholder's initials are part of it, not a name.
             val pics = all.filter { it.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.Image }.map { it.boundsInRoot }
@@ -189,6 +232,8 @@ class LinkAuditTest {
                 if (n.boundsInRoot.height <= 0f) continue
                 for (a in texts(n)) if (a.text.trim().length >= 3 && b.width < 24 * dp && b.height > 48 * dp)
                     squeezed.getOrPut("\"${a.text.take(30)}\" ${(b.width / dp).toInt()}×${(b.height / dp).toInt()} dp") { LinkedHashSet() }.add(where + "@" + b.top.toInt())
+                for (a in texts(n)) for (l in a.getLinkAnnotations(0, a.length)) if (l.end - l.start < a.length || a.length <= 12)
+                    linked.getOrPut(a.text.substring(l.start, l.end)) { LinkedHashMap() }.putIfAbsent(a.text, where)
                 for (a in texts(n)) {
                     val s = clean(a.text)
                     if (tappable(n) || a.getLinkAnnotations(0, a.length).isNotEmpty()) continue
@@ -202,6 +247,8 @@ class LinkAuditTest {
                         }
                         continue
                     }
+                    val club = if (s in names0 || s in own) null else spelt[dev.uem.em.mgmt.HistoryBook.norm(s)]
+                    if (club != null && club !in own) { found.getOrPut("$club written \"$s\"") { LinkedHashSet() }.add(where + "@" + n.boundsInRoot.top.toInt()); continue }
                     // A name inside a longer plain text (a sentence, "T1: S1 2nd"): it should be a LinkedText.
                     if (s.length > 3 && s !in names0) for ((x, y, _) in Links.find(w, s, help = n.config.getOrNull(SemanticsProperties.TestTag) == "note")) {
                         val nm = s.substring(x, y)
@@ -212,9 +259,13 @@ class LinkAuditTest {
                 }
             }
         }
+        val same = ArrayList<String>()
         for ((name, screen) in screens) {
+            val before = words().toSet()
             rule.runOnIdle { vm.go(screen) }
             rule.awaitDirectoryData(screen)
+            draw()
+            if (screen != Screen.Home && words().toSet() == before) same.add(name)
             val own = self[name].orEmpty()
             val seen = HashSet<String>(); val queue = ArrayDeque<String>()
             fun tabs() = rule.onAllNodes(tabM, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }
@@ -223,6 +274,9 @@ class LinkAuditTest {
                 repeat(3) {
                     val lists = rule.onAllNodes(scrollM).fetchSemanticsNodes().sortedByDescending { it.boundsInRoot.height }
                     if (lists.isEmpty()) return
+                    // A card far taller than the screen is one item of the list: all of it is laid out at once, and scrolling
+                    // jumps (the amateur page's table of 243 rows, 23 Dec 2026). Listed in build/page-tall.txt.
+                    for (l in lists) for (x in l.children) (x.size.height / dp / PHONE).toInt().let { if (it >= TALL) tall.merge(where, it, ::maxOf) }
                     runCatching { rule.onAllNodes(scrollM)[rule.onAllNodes(scrollM).fetchSemanticsNodes().indexOf(lists[0])].performTouchInput { swipeUp(bottom - 20f, top + 20f, 200) } }
                     collect(where, own)
                 }
@@ -246,7 +300,11 @@ class LinkAuditTest {
         val tail = if (game == null) "" else "-$game"
         File("build/link-audit$tail.txt").writeText(sb.toString())
         File("build/page-texts$tail.txt").writeText(shown.entries.joinToString("\n") { "${it.value}\t${it.key.replace('\n', '⏎').replace('\t', ' ')}" })
+        File("build/page-links$tail.txt").writeText(linked.entries.joinToString("\n") { (k, v) -> "$k\t${v.size}\t" + v.entries.take(3).joinToString("  |  ") { "${it.value}: ${it.key.replace('\n', '⏎').take(90)}" } })
+        File("build/page-tall$tail.txt").writeText(tall.entries.sortedByDescending { it.value }.joinToString("\n") { "${it.value} phone screens\t${it.key}" })
         println(sb)
+        org.junit.Assert.assertEquals("pages that did not open", emptyList<String>(), same)
         if (save == null) assertTrue("names that cannot be tapped or squeezed labels:\n$sb", found.isEmpty() && squeezed.isEmpty())
+        if (save == null) assertTrue("cards of $TALL phone screens or more in one piece, which make scrolling lag (longCard and longTable draw only what is on screen): $tall", tall.isEmpty())
     }
 }

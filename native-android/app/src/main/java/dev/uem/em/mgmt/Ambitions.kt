@@ -163,7 +163,7 @@ object Ambitions {
         parts[7] = clamp(Economy.coachQuality(w, team) * 0.8 + (if (tier == 1) 15.0 else 0.0), 0.0, 100.0)
         val home = GameData.regionOf(p.nat)
         parts[8] = when {
-            team.region == home || p.nat in GameData.expand(team.region) -> 100.0
+            team.region == home || GameData.lies(p.nat, GameData.expand(team.region)) -> 100.0
             p.nats().drop(1).any { n -> team.region == GameData.regionOf(n) || n in GameData.expand(team.region) } -> 75.0
             else -> 20.0
         }

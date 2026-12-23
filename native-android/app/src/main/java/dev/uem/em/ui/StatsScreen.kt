@@ -45,20 +45,21 @@ private val STATS_TABS = listOf("Leaderboards", "Records", "Head-to-head", "Seas
 fun StatsScreen(vm: GameVm, w: World) {
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId } ?: "lol") }
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    val board = if (tab == 0) rememberBoard(vm, w, title) else null
     Workspace(vm, "Analysis", "Statistics", listOf(Screen.Rankings, Screen.History), .34f, summary = {
         item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
         item { Tabs(STATS_TABS, tab) { tab = it } }
     }) {
-        item {
+        if (board != null) leaderboards(vm, w, board)
+        else item {
             when (tab) {
-                0 -> Leaderboards(vm, w, title)
                 1 -> Records(vm, w, title)
                 2 -> HeadToHead(vm, w, title)
                 4 -> ClassStats(w, title)
                 else -> SeasonView(vm, w, title)
             }
-            Gap(16)
         }
+        item { Gap(16) }
     }
 }
 
@@ -70,14 +71,21 @@ private val LEVELS = listOf("Top leagues", "Second tier", "Academies", "All leve
 
 private class Agg(val p: Player, val gp: Int, val wins: Int, val rating: Double, val mvps: Int, val s: DoubleArray, val teamId: Int)
 
+/** The leaderboards of a game: what is chosen, and the players and clubs it gives. */
+private class Board(val title: String, val seasons: List<Int>, val si: Int, val level: Int, val role: Int, val minGp: Int, val maxGp: Int, val shown: List<Agg>, val teams: List<dev.uem.em.model.Team>,
+                    val table: TableState, val setSeason: (Int) -> Unit, val setLevel: (Int) -> Unit, val setRole: (Int) -> Unit, val setMinGp: (Int) -> Unit) {
+    val season = seasons.getOrNull(si)
+}
+
 @Composable
-private fun Leaderboards(vm: GameVm, w: World, title: String) {
+private fun rememberBoard(vm: GameVm, w: World, title: String): Board {
     val t = Catalogue.get(title)
     val seasons = remember(title, w.season, vm.version / 20) { HashSet<Int>().also { set -> set.add(w.season); for (p in w.players) p.stats.forEachHead { s, ti, _, _ -> if (ti == title) set.add(s) } }.sortedDescending() }
     var si by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
     var role by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(-1) }
     var minGp by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }
     var level by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    val table = rememberTableState(3)
     val season = seasons.getOrElse(si) { w.season }
     val rows = remember(title, season, level, vm.version) {
         val at = Levels.clubs(w, title, season)
@@ -92,35 +100,41 @@ private fun Leaderboards(vm: GameVm, w: World, title: String) {
     }
     val maxGp = rows.maxOfOrNull { it.gp } ?: 0
     val minNeeded = listOf(1, (maxGp * 0.25).toInt(), (maxGp * 0.5).toInt())[minGp.coerceIn(0, 2)].coerceAtLeast(1)
-    val shown = rows.filter { it.gp >= minNeeded && (role < 0 || it.p.roles[0] == t.lineup[role]) }
+    val shown = remember(rows, minNeeded, role) { rows.filter { it.gp >= minNeeded && (role < 0 || it.p.roles[0] == t.lineup[role]) } }
+    val teams = remember(title, level, vm.version) { w.teams.filter { it.active && it.titleId == title && it.leagueId >= 0 && (level == 3 || Levels.now(w, it.id) == level) }.sortedByDescending { it.elo } }
+    return Board(title, seasons, si, level, role, minGp, maxGp, shown, teams, table, { si = it }, { level = it }, { role = it }, { minGp = it })
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.leaderboards(vm: GameVm, w: World, b: Board) {
+    val t = Catalogue.get(b.title)
     val k = t.statIndex["k"]
     val d = t.statIndex["d"]
     val a = t.statIndex["a"]
-    Card("Leaderboards · ${t.short} $season", right = { Muted(count(shown.size, "player"), 11) }) {
+    longTable("leaders", "Leaderboards · ${t.short} ${b.season ?: w.season}", b.table, b.shown, listOf<SCol<Agg>>(
+        SCol("Player", 130.dp, false) { r -> Column { PlayerChip(r.p, vm, 18.dp); Row { TeamLink(w, r.teamId, short = true, size = 10.sp, color = Ui.muted); Text(" · ${t.role(r.p.roles[0]).short}", color = Ui.muted, fontSize = 10.sp) } } },
+        SCol("GP", 34.dp, key = { it.gp.toDouble() }) { Num("${it.gp}") },
+        SCol("Win%", 44.dp, key = { it.wins.toDouble() / it.gp }) { Num("${100 * it.wins / it.gp}") },
+        SCol("Rating", 50.dp, key = { it.rating }) { Num("%.2f".format(it.rating), bold = true) },
+    ) + (if (k != null && d != null && a != null) listOf(SCol<Agg>("KDA", 44.dp, key = { (it.s[k] + it.s[a]) / maxOf(1.0, it.s[d]) }) { Num("%.2f".format((it.s[k] + it.s[a]) / maxOf(1.0, it.s[d]))) }) else emptyList()) +
+        t.stats.mapIndexed { i, st -> SCol<Agg>(st.label + "/g", 56.dp, key = { it.s[i] / it.gp }) { r -> Num(if (r.s[i] / r.gp >= 1000) "%.1fk".format(r.s[i] / r.gp / 1000) else "%.1f".format(r.s[i] / r.gp)) } } +
+        SCol("MVP", 38.dp, key = { it.mvps.toDouble() }) { Num("${it.mvps}") },
+        key = { it.p.id }, right = { Muted(count(b.shown.size, "player"), 11) }, onRow = { vm.go(Screen.Player(it.p.id)) }, highlight = { w.isUserTeam(it.p.teamId) }) {
         Row {
-            Select("Season", seasons.map { "$it" }, si) { si = it }
-            Select("Level", LEVELS, level) { level = it }
+            Select("Season", b.seasons.map { "$it" }, b.si) { b.setSeason(it) }
+            Select("Level", LEVELS, b.level) { b.setLevel(it) }
         }
-        Select("Min. games", listOf("any", "${(maxGp * 0.25).toInt().coerceAtLeast(1)}+ (25%)", "${(maxGp * 0.5).toInt().coerceAtLeast(1)}+ (50%)"), minGp) { minGp = it }
-        Tabs(listOf("All") + t.lineup.map { t.role(it).short }, role + 1) { role = it - 1 }
-        SortTable(shown, listOf<SCol<Agg>>(
-            SCol("Player", 130.dp, false) { r -> Column { PlayerChip(r.p, vm, 18.dp); Row { TeamLink(w, r.teamId, short = true, size = 10.sp, color = Ui.muted); Text(" · ${t.role(r.p.roles[0]).short}", color = Ui.muted, fontSize = 10.sp) } } },
-            SCol("GP", 34.dp, key = { it.gp.toDouble() }) { Num("${it.gp}") },
-            SCol("Win%", 44.dp, key = { it.wins.toDouble() / it.gp }) { Num("${100 * it.wins / it.gp}") },
-            SCol("Rating", 50.dp, key = { it.rating }) { Num("%.2f".format(it.rating), bold = true) },
-        ) + (if (k != null && d != null && a != null) listOf(SCol<Agg>("KDA", 44.dp, key = { (it.s[k] + it.s[a]) / maxOf(1.0, it.s[d]) }) { Num("%.2f".format((it.s[k] + it.s[a]) / maxOf(1.0, it.s[d]))) }) else emptyList()) +
-            t.stats.mapIndexed { i, st -> SCol<Agg>(st.label + "/g", 56.dp, key = { it.s[i] / it.gp }) { r -> Num(if (r.s[i] / r.gp >= 1000) "%.1fk".format(r.s[i] / r.gp / 1000) else "%.1f".format(r.s[i] / r.gp)) } } +
-            SCol("MVP", 38.dp, key = { it.mvps.toDouble() }) { Num("${it.mvps}") },
-            initialSort = 3, limit = 150, onRow = { vm.go(Screen.Player(it.p.id)) }, highlight = { w.isUserTeam(it.p.teamId) })
+        Select("Min. games", listOf("any", "${(b.maxGp * 0.25).toInt().coerceAtLeast(1)}+ (25%)", "${(b.maxGp * 0.5).toInt().coerceAtLeast(1)}+ (50%)"), b.minGp) { b.setMinGp(it) }
+        Tabs(listOf("All") + t.lineup.map { t.role(it).short }, b.role + 1) { b.setRole(it - 1) }
     }
-    val teams = w.teams.filter { it.active && it.titleId == title && it.leagueId >= 0 && (level == 3 || Levels.now(w, it.id) == level) }.sortedByDescending { it.elo }
-    Card("Power ranking (Elo)", right = { Muted(LEVELS[level].lowercase(), 11) }) {
-        teams.take(25).forEachIndexed { i, team ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 1}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
-                Column(Modifier.weight(1f)) { TeamChip(w, team.id, vm, 18.dp) }
-                Muted(w.leagues[team.leagueId].short + "  ", 10)
-                Num("${team.elo.toInt()}")
+    item(key = "power") {
+        Card("Power ranking (Elo)", right = { Muted(LEVELS[b.level].lowercase(), 11) }) {
+            b.teams.take(25).forEachIndexed { i, team ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${i + 1}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
+                    Column(Modifier.weight(1f)) { TeamChip(w, team.id, vm, 18.dp) }
+                    Muted(w.leagues[team.leagueId].short + "  ", 10)
+                    Num("${team.elo.toInt()}")
+                }
             }
         }
     }
@@ -234,7 +248,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
         Card("Players to watch · breakout candidates") {
             val young = w.players.filter { !it.retired && it.titleId == title && it.teamId >= 0 && Dates.ageAt(it.birth, w.day) <= 21 }.sortedByDescending { it.ca + (it.pa - it.ca) * 0.5 }.take(10)
             for (p in young) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp); Muted("${w.teams[p.teamId].short} · ${t.role(p.roles[0]).short} · age ${Dates.ageAt(p.birth, w.day)}", 10) }
+                Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp); Muted("${w.teams[p.teamId].short} · ${t.role(p.roles[0]).short} · age ${Dates.ageAt(p.birth, w.day)}", 10, listOf(p.teamId)) }
                 Ovr(p.ca); Muted(" → ${if (w.userOrg >= 0) dev.uem.em.mgmt.Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa)}", 11)
             }
         }

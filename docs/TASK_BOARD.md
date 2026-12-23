@@ -2,13 +2,13 @@
 
 ## Owner's requests · 23 Dec 2026 (Claude Code)
 
-Two messages with nine screenshots (Worlds History, the Events page of 2030, a University League without teams, tier
-lists, LYON's and kt Rolster's championship skins, FlyQuest's past rosters, coach Score's page).
+Three messages with twelve screenshots (Worlds History, the Events page of 2030, a University League without teams, tier
+lists, LYON's and kt Rolster's championship skins, FlyQuest's past rosters, coach Score's page, the amateur page, T1's scrims).
 
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
 | QB1 Champions with their rosters and coaches by year, also after the save started, for every league and event | P1 | Claude Code | done | d054b19; ui.ChampionsHistoryTest |
-| QB2 The amateur scene starts with the real teams of the past (1,628 of them); generated clubs only fill the rest | P1 | Claude Code | in progress | `gen/PastTeams.kt`, `src/data/real/pastTeams.json`; PastTeamsTest, AmateurTest, CountryCircuitTest, ui.AmateurPagesTest |
+| QB2 The amateur scene starts with the real teams of the past (1,747 of them); generated clubs only fill the rest | P1 | Claude Code | in progress | `gen/PastTeams.kt`, `src/data/real/pastTeams.json`; PastTeamsTest, AmateurTest, CountryCircuitTest, ui.AmateurPagesTest |
 | QB3 Events page: a team opens the league's split, not the club | P1 | Claude Code | done | d054b19; ui.ChampionsHistoryTest |
 | QB4 Merged leagues leave the Events page of later years, their university leagues run again; one in every top league | P1 | Claude Code | done | d054b19; CircuitTest, EcosystemEvolutionTest |
 | QB5 Every hero in every position's tier list, tier "Unplayable", positions as a soft lock opened and closed by patches | P1 | Claude Code | in progress | `titles/LaneFit.kt`; LaneFitTest, ui.LaneTierPageTest, DraftVarietyTest |
@@ -18,6 +18,10 @@ lists, LYON's and kt Rolster's championship skins, FlyQuest's past rosters, coac
 | QB9 Links in the ledger and past rosters | P2 | Claude Code | in progress | d054b19; ui.LinkAuditTest |
 | QC1 Coach page with tabs: years of every job, win rates by season and club, style of play, ratings by year, honours, playing career | P1 | Claude Code | in progress | `mgmt/CoachBook.kt`, `ui/CoachPage.kt`; ui.CoachPageTest |
 | QC2 No two players of a champion share a skin; MVP skins are apart from them; nobody repeats a hero they already have | P1 | Claude Code | in progress | `mgmt/ChampionshipSkins.kt`; ChampionshipSkinsTest |
+| QD1 The amateur page opens at once and scrolls without lag or jumps; the same for every other long table | P1 | Claude Code | in progress | `ui/LongCard.kt`, `ui/AmateurUi.kt`; ui.AmateurPagesTest, ui.LinkAuditTest (cards taller than the screen) |
+| QD2 Scrims: many champions, marked tests, no repeats in a block | P1 | Claude Code | in progress | `mgmt/Scrims.kt`, `ui/ScrimsUi.kt`; ScrimVarietyTest |
+| QD3 Real teams of the past hold the professional places that made-up clubs had, in new and running careers | P1 | Claude Code | in progress | `mgmt/PastPlaces.kt`, `scripts/data/past_teams_mobile.py`; PastPlacesTest, PastTeamsTest |
+| QD4 Blind pick as a draft rule of the MOBAs | P1 | Claude Code | in progress | `comp/Fearless.kt`, `sim/Draft.kt`; BlindPickTest |
 
 ## Owner's requests · 22 Dec 2026 (Claude Code)
 

@@ -2,6 +2,7 @@ package dev.uem.em.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -15,6 +16,7 @@ import dev.uem.em.core.Dates
 import dev.uem.em.data.GameData
 import dev.uem.em.gen.PastTeams
 import dev.uem.em.mgmt.Amateur
+import dev.uem.em.mgmt.Circuits
 import dev.uem.em.model.AmScene
 import dev.uem.em.model.Team
 import dev.uem.em.model.World
@@ -67,7 +69,7 @@ internal object AmateurView {
             }
         }
         val world = w.comps.lastOrNull { it.season == season && it.defKey == "$titleId:amworld" }?.id ?: -1
-        return Board(scenes, finals, world, Amateur.proScore(w, titleId))
+        return Board(scenes.sortedByDescending { it.score }, finals, world, Amateur.proScore(w, titleId))
     }
 
     /** The scene's clubs in table order, division by division. */
@@ -160,62 +162,59 @@ private fun FiveLine(vm: GameVm, w: World, titleId: String, five: List<Amateur.W
 }
 
 /**
- * Events → Amateur: the game's national amateur leagues (by continent, biggest scenes first), the season's Continental
- * Amateur Finals and the World Amateur Finals.
+ * Events → Amateur: the season's Continental Amateur Finals, the World Amateur Finals and the game's national amateur leagues
+ * (by continent, biggest scenes first), each league a row of the page's own list ([longCard]). [data] is read by the page,
+ * not in here: null while it is read for the first time.
  */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun AmateurBoard(vm: GameVm, w: World, title: String, season: Int) {
-    val data = report(vm, w, "amboard|$title|$season") { AmateurView.board(w, title, season) }
-    var cont by rememberSaveable { mutableStateOf(0) }
-    val conts = listOf("All continents") + Amateur.CONTINENTS
-    Column {
-        when {
-            data == null -> Card { Note("The amateur leagues refresh when the simulation pauses.") }
-            data.scenes.isEmpty() -> Card { Note("The national amateur leagues start on the next day of the calendar.") }
-            else -> {
-                Card("Continental Amateur Finals $season") {
-                    Muted("Every national amateur champion plays its continent's finals on ${Dates.short(Amateur.finalsDay(season))}; the winners and runners-up go to the World Amateur Finals.", 11)
-                    Gap(4)
-                    for (f in data.finals) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(f.continent, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(104.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (f.winner == null) Note("not played yet", 12)
-                        else Column(Modifier.weight(1f)) {
-                            SideLink(vm, w, title, f.winner, Ui.gold)
-                            if (f.five.isNotEmpty()) FlowRow { for (pid in f.five) Box(Modifier.padding(end = 8.dp)) { PlayerChip(w.players[pid], vm, 16.dp) } }
-                            Row(verticalAlignment = Alignment.CenterVertically) { Muted("runner-up ", 11); SideLink(vm, w, title, f.runnerUp) }
-                            Muted("${f.entrants} national champions", 10)
-                        }
-                    }
-                    if (data.worldComp >= 0) { Gap(4); Row(verticalAlignment = Alignment.CenterVertically) { Muted("World final: ", 12); CompLink(w, data.worldComp, color = Ui.accent, weight = FontWeight.SemiBold, size = 12.sp) } }
-                }
-                Row(Modifier.padding(horizontal = 12.dp)) { Select("Continent", conts, cont) { cont = it } }
-                val rows = data.scenes.filter { cont == 0 || it.continent == conts[cont] }.sortedByDescending { it.score }
-                Card("National amateur leagues · ${rows.size}") {
-                    Muted("Scene score (0–100): two seasons at ${data.proScore.toInt()}+ with six clubs turn a scene professional (one at a time, three seasons apart; every scene that did raises the bar by three). Tap a league for its table, clubs and prospects.", 11)
-                    for (r in rows) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Amateur(title, r.country)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(flag(r.country), fontSize = 16.sp)
-                        HGap(8)
-                        Column(Modifier.weight(1f)) {
-                            Text(r.name, color = if (r.pro) Ui.gold else Ui.accent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val size = count(r.clubs, "club") + if (r.divisions > 1) ", ${r.divisions} divisions" else ""
-                            when {
-                                r.pro -> Muted("$size · professional", 11)
-                                r.leader != null -> ClubLine(vm, w, title, "$size · leader ", r.leader, " (round ${r.round})")
-                                r.champion != null -> ClubLine(vm, w, title, "$size · champion ", r.champion, " (${r.championSeason})")
-                                else -> Muted("$size · first season from February", 11)
-                            }
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Muted("Score", 10)
-                            Text("%.0f".format(r.score), color = if (r.score >= data.proScore) Ui.win else Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+internal fun LazyListScope.amateurBoard(vm: GameVm, w: World, title: String, season: Int, data: AmateurView.Board?, cont: Int, setCont: (Int) -> Unit) {
+    if (data == null) { item(key = "am-wait") { Card { Note(if (vm.sim != null) "The amateur leagues refresh when the simulation pauses." else "Reading the amateur leagues…") } }; return }
+    if (data.scenes.isEmpty()) { item(key = "am-none") { Card { Note("The national amateur leagues start on the next day of the calendar.") } }; return }
+    item(key = "am-finals") {
+        Card("Continental Amateur Finals $season") {
+            Muted("Every national amateur champion plays its continent's finals on ${Dates.short(Amateur.finalsDay(season))}; the winners and runners-up go to the World Amateur Finals.", 11)
+            Gap(4)
+            for (f in data.finals) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(f.continent, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(104.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (f.winner == null) Note("not played yet", 12)
+                else Column(Modifier.weight(1f)) {
+                    SideLink(vm, w, title, f.winner, Ui.gold)
+                    if (f.five.isNotEmpty()) FlowRow { for (pid in f.five) Box(Modifier.padding(end = 8.dp)) { PlayerChip(w.players[pid], vm, 16.dp) } }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Muted("runner-up ", 11); SideLink(vm, w, title, f.runnerUp) }
+                    Muted("${f.entrants} national champions", 10)
                 }
             }
+            if (data.worldComp >= 0) { Gap(4); Row(verticalAlignment = Alignment.CenterVertically) { Muted("World final: ", 12); CompLink(w, data.worldComp, color = Ui.accent, weight = FontWeight.SemiBold, size = 12.sp) } }
         }
     }
+    item(key = "am-continent") { Row(Modifier.padding(horizontal = 12.dp)) { Select("Continent", listOf("All continents") + Amateur.CONTINENTS, cont) { setCont(it) } } }
+    val rows = data.scenes.filter { cont == 0 || it.continent == Amateur.CONTINENTS.getOrNull(cont - 1) }
+    longCard("am", "National amateur leagues · ${rows.size}", rows.size, { rows[it].country }, head = {
+        Muted("Scene score (0–100): two seasons at ${data.proScore.toInt()}+ with six clubs turn a scene professional (one at a time, three seasons apart; every scene that did raises the bar by three). Tap a league for its table, clubs and prospects.", 11)
+    }) { i -> SceneRow(vm, w, title, rows[i], data.proScore) }
 }
+
+/** One country's amateur league in the list: its clubs, who leads or won, the scene's score. */
+@Composable
+private fun SceneRow(vm: GameVm, w: World, title: String, r: AmateurView.Scene, proScore: Double) =
+    Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Amateur(title, r.country)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(flag(r.country), fontSize = 16.sp)
+        HGap(8)
+        Column(Modifier.weight(1f)) {
+            Text(r.name, color = if (r.pro) Ui.gold else Ui.accent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val size = count(r.clubs, "club") + if (r.divisions > 1) ", ${r.divisions} divisions" else ""
+            when {
+                r.pro -> Muted("$size · professional", 11)
+                r.leader != null -> ClubLine(vm, w, title, "$size · leader ", r.leader, " (round ${r.round})")
+                r.champion != null -> ClubLine(vm, w, title, "$size · champion ", r.champion, " (${r.championSeason})")
+                else -> Muted("$size · first season from February", 11)
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text("Score", color = Ui.muted, fontSize = 10.sp) // the word, not the coach called Score
+            Text("%.0f".format(r.score), color = if (r.score >= proScore) Ui.win else Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+    }
 
 /** Tap a prospect: they become a full player (scouting, their page, signings) and their page opens. */
 private fun scout(vm: GameVm, w: World, titleId: String, index: Int, seed: Long) {
@@ -311,7 +310,8 @@ internal fun whereabouts(w: World, t: Team): String = when {
     t.leagueId in w.leagues.indices -> w.leagues[t.leagueId].short
     t.kind == PastTeams.ALIAS -> "another name"
     t.nationalOf.isNotEmpty() -> "—"
-    Amateur.leagueOf(w, t) != null -> "amateur"
+    Amateur.leagueOf(w, t) != null || (t.active && (t.kind == Circuits.AMATEUR || t.kind == Circuits.COUNTRY)) -> "amateur"
+    t.active && t.kind == Circuits.COLLEGIATE -> "university"
     t.active -> "no league"
     else -> "inactive"
 }

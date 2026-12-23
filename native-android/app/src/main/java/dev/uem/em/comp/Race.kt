@@ -74,7 +74,7 @@ object Race {
             when {
                 e != null && (e.src < 0 || e.src != rf?.id) -> Row(tid, p(tid), "Locked", e.how, true)
                 e != null -> Row(tid, p(tid), "LCQ-qualified", e.how, true)
-                rf != null && tid in rf.teamIds -> Row(tid, p(tid), if (rf.done) "Eliminated" else "LCQ eligible", if (rf.done) "Out in ${rf.short}" else "Plays ${rf.short} for the remaining place(s)", if (rf.done) false else null)
+                rf != null && tid in rf.teamIds -> Row(tid, p(tid), if (rf.done) "Eliminated" else "LCQ eligible", if (rf.done) "Out in ${rf.short}" else "Plays ${rf.short} for a remaining place", if (rf.done) false else null)
                 rf != null && rf.status == 0 -> Row(tid, p(tid), "Awaiting decisions", "${rf.short} entrants are the next teams on circuit points after the direct places", null)
                 else -> Row(tid, p(tid), "Best-of-the-Rest eligible", "Missed the Worlds places", null)
             }

@@ -7,6 +7,7 @@ import dev.uem.em.core.formatMoney
 import dev.uem.em.data.DataSource
 import dev.uem.em.data.GameData
 import dev.uem.em.model.CompTier
+import dev.uem.em.model.Competition
 import dev.uem.em.model.Message
 import dev.uem.em.model.News
 import dev.uem.em.model.Player
@@ -332,6 +333,19 @@ object Staffing {
     }
 
     /** Leave the club: sacked ([severance]: half of the remaining contract), resigned or contract ended. */
+    /** The whole staff of [from] works for [to] from now on, on the same contracts (a club that took another's place, see [PastPlaces]). */
+    internal fun takeOver(w: World, from: Team, to: Team, why: String) {
+        for (s in members(w, to)) release(w, s, "left", severance = false)
+        for (s in members(w, from)) {
+            spellEnd(w, s, why)
+            s.teamId = to.id; s.orgId = to.orgId
+            to.staffIds.add(s.id)
+            s.spells.add(StaffSpell(to.id, s.role, w.day))
+        }
+        from.staffIds.clear()
+        epoch++
+    }
+
     fun release(w: World, s: Staff, why: String, severance: Boolean = true) {
         val team = w.teams.getOrNull(s.teamId) ?: return
         if (severance) {
@@ -704,7 +718,7 @@ object Staffing {
             var hc = members(w, team).firstOrNull { it.role == "head-coach" }
             val g = won[team.id] + lost[team.id]
             if (hc != null && g >= 6 && won[team.id] < g * 0.3 && w.day - hc.joinedDay > 120 && team.elo >= 1520 && rng.chance(0.2)) {
-                release(w, hc, "sacked after poor results")
+                release(w, hc, SACKED)
                 hc.rep = (hc.rep - 4).coerceAtLeast(1.0)
                 hc = null
             }
@@ -736,18 +750,30 @@ object Staffing {
         pool(w, rng)
     }
 
+    /** What winning an event adds to the reputation of its coaches (see [staffContracts]). */
+    private fun titleWorth(c: Competition) = when (c.tier) { CompTier.WORLDS -> 12.0; CompTier.INTERNATIONAL -> 6.0; CompTier.LEAGUE -> 3.0; else -> 0.5 }
+
+    /** The same for all of a club's titles in a season. */
+    internal fun titlePoints(w: World, team: Int, season: Int): Double {
+        var sum = 0.0
+        for (c in w.comps) if (c.season == season && c.done && c.placements.firstOrNull() == team) sum += titleWorth(c)
+        return sum
+    }
+
+    /** What a season adds on average to the attributes a staff member's role uses. */
+    internal fun growth(age: Int) = if (age < 35) 1.2 else if (age < 50) 0.5 else if (age < 58) 0.0 else -0.8
+
+    internal const val SACKED = "sacked after poor results"
+
     internal fun staffContracts(w: World, rng: Rng) {
         val champions = HashMap<Int, Double>()
-        for (c in w.comps) if (c.done && c.season == w.season - 1 && c.placements.isNotEmpty()) {
-            val pts = when (c.tier) { CompTier.WORLDS -> 12.0; CompTier.INTERNATIONAL -> 6.0; CompTier.LEAGUE -> 3.0; else -> 0.5 }
-            champions.merge(c.placements[0], pts, Double::plus)
-        }
+        for (c in w.comps) if (c.done && c.season == w.season - 1 && c.placements.isNotEmpty()) champions.merge(c.placements[0], titleWorth(c), Double::plus)
         for (s in w.staff) {
             if (s.retired) continue
             val age = age(w, s)
             // Experience: younger staff grow in their role's attributes, older staff slowly lose some.
             if (s.attrs.size == ATTRS.size) {
-                val grow = if (age < 35) 1.2 else if (age < 50) 0.5 else if (age < 58) 0.0 else -0.8
+                val grow = growth(age)
                 for ((i, _) in def(s.role).weights) s.attrs[i] = (s.attrs[i] + grow + rng.normal(0.0, 0.8) * (if (s.teamId >= 0) 1.0 else 0.6)).roundToInt().coerceIn(8, 97)
                 refresh(s)
             }

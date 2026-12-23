@@ -101,9 +101,8 @@ object FaceYears {
         if (on.isEmpty()) return null
         // A move in the year: the club joined by mid-year, else the first one.
         val sp = on.lastOrNull { it.from.take(7) <= "%04d-07".format(year) } ?: on.first()
-        val n = HistoryBook.norm(sp.team)
-        val team = w.teams.firstOrNull { it.titleId == titleId && (HistoryBook.norm(it.name) == n || HistoryBook.norm(it.short) == n) }
-        return if (team != null) team.id to "" else -1 to sp.team
+        val team = Links.club(w, titleId, sp.team)
+        return if (team >= 0) team to "" else -1 to sp.team
     }
 
     private fun firstYear(spells: List<Careers.Spell>) = spells.mapNotNull { it.from.take(4).toIntOrNull() }.minOrNull()

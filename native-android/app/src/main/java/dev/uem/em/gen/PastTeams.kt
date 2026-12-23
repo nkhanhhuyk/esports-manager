@@ -108,10 +108,18 @@ object PastTeams {
     /** Whether a team record has no players, no league place and no other use: a past team that could play. */
     fun asleep(t: Team) = !t.active && t.real && t.leagueId < 0 && t.parentId < 0 && t.nationalOf.isEmpty() && t.squadFor < 0 && t.kind != ALIAS && t.roster.isEmpty()
 
-    /** A game's past teams that have no full team now, with what the list knows of them, most famous first (never your own organisation's). */
-    fun waiting(w: World, titleId: String): List<Pair<Team, Entry>> =
+    /** Whether the organisation has another team of its own in the game (MIBR Academy of VCL Brazil): it runs one full team there. */
+    private fun beside(w: World, t: Team) = w.orgs[t.orgId].teams.any { id ->
+        w.teams[id].let { it.id != t.id && it.titleId == t.titleId && it.active && it.parentId < 0 && it.nationalOf.isEmpty() }
+    }
+
+    /**
+     * A game's past teams that have no full team now, with what the list knows of them, most famous first (never your own
+     * organisation's). [full]: only those that can get one; the others play their country's amateur league all the same.
+     */
+    fun waiting(w: World, titleId: String, full: Boolean = true): List<Pair<Team, Entry>> =
         if (w.fictional) emptyList()
-        else w.teams.mapNotNull { t -> if (t.titleId == titleId && asleep(t) && !w.isUserTeam(t.id)) find(t)?.let { t to it } else null }
+        else w.teams.mapNotNull { t -> if (t.titleId == titleId && asleep(t) && !w.isUserTeam(t.id) && !(full && beside(w, t))) find(t)?.let { t to it } else null }
             .sortedWith(compareByDescending<Pair<Team, Entry>> { it.second.fame }.thenBy { it.first.id })
 
     /** Supporters a past team starts its amateur life with: the better known, the more. */
@@ -167,7 +175,13 @@ object PastTeams {
                 here.remove(norm(name))
             }
             for (e in of(id)) {
-                val old = here[norm(e.record)] ?: here[norm(e.name)]
+                val listed = here[norm(e.name)]; val recorded = here[norm(e.record)]
+                // It plays in a league under the list's name already (see WorldGen.createClub): a record under its other name is the same team.
+                val plays = listed != null && recorded != null && listed !== recorded && listed.real && !asleep(listed) && asleep(recorded)
+                if (plays) {
+                    recorded!!.kind = ALIAS; recorded.dataNote = "Another name of ${listed!!.name}, a team of its own in this game"; moved[recorded.id] = listed.id; here.remove(norm(e.record))
+                }
+                val old = if (plays) listed else recorded ?: listed
                 // A second record of the same team, under its other name (older careers): one page is enough.
                 here[norm(e.name)]?.takeIf { old != null && it !== old && asleep(it) }?.let { x ->
                     x.kind = ALIAS; x.dataNote = "Another name of ${old!!.name}, a team of its own in this game"; moved[x.id] = old.id; here.remove(norm(e.name))

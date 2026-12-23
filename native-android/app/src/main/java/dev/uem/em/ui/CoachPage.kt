@@ -384,21 +384,23 @@ private fun SeasonDrafts(vm: GameVm, w: World, s: Staff, book: CoachBook) {
 /** Ability, reputation and attributes at the end of every season, with this season's values on top and the changes. */
 @Composable
 internal fun StaffRatings(w: World, s: Staff) {
-    class R(val season: Int, val ability: Int, val rep: Int, val role: String, val attrs: IntArray, val now: Boolean)
+    class R(val season: Int, val ability: Int, val rep: Int, val role: String, val attrs: IntArray, val now: Boolean, val about: Boolean = false)
     val n = Staffing.ATTRS.size
     val rows = listOf(R(w.season, s.quality.roundToInt(), s.rep.roundToInt(), s.role, IntArray(n) { Staffing.attr(s, it).roundToInt() }, true)) +
-        remember(s.id, s.yearly.size) { StaffYearly.rows(s) }.filter { it.season < w.season || s.retired }.map { R(it.season, it.ability, it.rep, it.role, it.attrs, false) }.sortedByDescending { it.season }
+        remember(s.id, s.yearly.size) { StaffYearly.rows(s) }.filter { it.season < w.season || s.retired }.map { R(it.season, it.ability, it.rep, it.role, it.attrs, false) }.sortedByDescending { it.season } +
+        remember(s.id, s.yearly.size, w.season) { StaffYearly.before(w, s).asReversed() }.map { R(it.season, it.ability, it.rep, it.role, it.attrs, false, about = true) }
     val shown = if (s.retired && rows.size > 1) rows.drop(1) else rows
     Card("Ratings by year") {
         Muted("End-of-season ratings (this season: now). The small numbers are the change from the year before." +
+            (if (shown.any { it.about }) " ≈: not recorded at the time but worked out from the later ratings, by how staff grow with age and by their titles, coach awards and sackings." else "") +
             (if (shown.none { !it.now }) " The first full row is added when this season ends." else ""), 11)
         Gap(4)
         Table(listOf(Col("Season", 72.dp, false), Col("Age", 34.dp), Col("Club", 58.dp, false), Col("Role", 96.dp, false), Col("Ability", 54.dp), Col("Reputation", 74.dp)) + Staffing.ATTRS.map { Col(it, 74.dp) }, shown.size, highlight = { shown[it].now }) { r, c ->
-            val row = shown[r]; val prev = shown.getOrNull(r + 1)
+            val row = shown[r]; val prev = shown.getOrNull(r + 1)?.takeIf { !it.about }
             @Composable fun cell(v: Int, before: Int?) {
                 val d = if (before != null) v - before else 0
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("$v", color = Rate.color(v.toDouble()), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                    Text(if (row.about) "≈ $v" else "$v", color = Rate.color(v.toDouble()), fontSize = 12.sp, fontWeight = if (row.about) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1, softWrap = false)
                     if (d != 0) Text(if (d > 0) " +$d" else " −${-d}", color = if (d > 0) Ui.win else Ui.loss, fontSize = 10.sp, maxLines = 1, softWrap = false)
                 }
             }
@@ -416,8 +418,6 @@ internal fun StaffRatings(w: World, s: Staff) {
                 else -> cell(row.attrs[c - 6], prev?.attrs?.getOrNull(c - 6))
             }
         }
-        val first = s.spells.firstOrNull()?.let { Dates.year(it.from) + (if (Dates.month(it.from) >= 11) 1 else 0) }
-        if (first != null && first < w.season && shown.none { !it.now && it.season == first }) Note("Staff ratings are recorded from the season of the game's 23 December update on; earlier seasons of this career are not known.", 11)
     }
 }
 
@@ -436,14 +436,15 @@ internal fun StaffHonours(vm: GameVm, w: World, s: Staff, hs: List<Legacy.Honour
             Column(Modifier.weight(1f)) {
                 val color = if (h.trophy) Ui.gold else Ui.text
                 if (h.compId >= 0) CompLink(w, h.compId, label = h.label, color = color, size = 12.sp, maxLines = 2) else LinkedText(h.label, color = color, size = 12.sp)
-                if (h.teamId in w.teams.indices) TeamLink(w, h.teamId, size = 11.sp, color = LINK_COLOR) else if (h.team.isNotEmpty()) Muted(h.team, 11)
+                if (h.teamId in w.teams.indices) TeamLink(w, h.teamId, size = 11.sp, color = LINK_COLOR) else if (h.team.isNotEmpty()) RecordedClub(w, h.titleId, h.team)
             }
         }
         if (hs.size > all) CardLink("Show all ${hs.size}") { all = hs.size }
         Gap(4)
         KV("Legacy", "%.1f (honours %.1f%s · years %.1f · peak %.1f)".format(lg.total, lg.achievements, if (lg.pastPts > 0) ", %.1f of it from before the save".format(lg.pastPts) else "", lg.longevity, lg.peak))
         if (s.past.isNotEmpty()) Muted("Titles before the save: " + if (s.realSrc == "compiled") "compiled from public records." else "Leaguepedia tournament rosters.", 10)
-        if (s.nameGen) Muted("Real name not in the data: ${s.fullName()} is a name made by the game.", 10)
+        // (Not a link to someone else of that name.)
+        if (s.nameGen) Text("Real name not in the data: ${s.fullName()} is a name made by the game.", color = Ui.muted, fontSize = 10.sp)
     }
 }
 
@@ -487,7 +488,7 @@ internal fun PlayingCareer(vm: GameVm, w: World, s: Staff, past: PastLife) {
                 Column(Modifier.weight(1f)) {
                     val color = if (h.trophy) Ui.gold else Ui.text
                     if (h.compId >= 0) CompLink(w, h.compId, label = h.label, color = color, size = 12.sp, maxLines = 2) else LinkedText(h.label, color = color, size = 12.sp)
-                    if (h.teamId in w.teams.indices) TeamLink(w, h.teamId, size = 11.sp, color = LINK_COLOR) else if (h.team.isNotEmpty()) Muted(h.team, 11)
+                    if (h.teamId in w.teams.indices) TeamLink(w, h.teamId, size = 11.sp, color = LINK_COLOR) else if (h.team.isNotEmpty()) RecordedClub(w, h.titleId, h.team)
                 }
             }
             if (honours.size > all) CardLink("Show all ${honours.size}") { all = honours.size }
@@ -504,7 +505,7 @@ internal fun PlayingCareer(vm: GameVm, w: World, s: Staff, past: PastLife) {
             Text("${h.year}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
             Column(Modifier.weight(1f)) {
                 LinkedText(h.label, color = if (h.trophy) Ui.gold else Ui.text, size = 12.sp)
-                if (h.team.isNotEmpty()) Muted(h.team, 11)
+                if (h.team.isNotEmpty()) RecordedClub(w, s.titleId, h.team)
             }
         }
     }

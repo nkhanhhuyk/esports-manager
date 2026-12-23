@@ -116,7 +116,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
                     val plans = listOf(f.a, f.b).mapNotNull { tid -> dev.uem.em.mgmt.Prep.planFor(w, f.id, tid)?.takeIf { it.locked }?.let { tid to it } }
                     if (plans.isNotEmpty()) {
                         Gap(6)
-                        Muted("Preparation: " + plans.joinToString(" · ") { (tid, p) -> "${w.teams[tid].short} ${dev.uem.em.mgmt.Prep.LABEL[p.emphasis] ?: p.emphasis}${if (p.style.isNotBlank()) " (${p.style})" else ""} at %.0f%%".format(p.effect * 100) }, 10)
+                        Muted("Preparation: " + plans.joinToString(" · ") { (tid, p) -> "${w.teams[tid].short} ${dev.uem.em.mgmt.Prep.LABEL[p.emphasis] ?: p.emphasis}${if (p.style.isNotBlank()) " (${p.style})" else ""} at %.0f%%".format(p.effect * 100) }, 10, listOf(f.a, f.b))
                     }
                 }
             }
@@ -231,7 +231,7 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
             Gap(4)
             for (n in subs) Row(Modifier.clickable { vm.go(Screen.Player(n.inPid)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("⇄ ", color = Ui.gold, fontSize = 12.sp)
-                Text("${w.teams[if (n.side == 0) f.a else f.b].short}: " + dev.uem.em.sim.Subs.describe(w, t, n), color = Ui.text, fontSize = 12.sp)
+                LinkedText("${w.teams[if (n.side == 0) f.a else f.b].short}: " + dev.uem.em.sim.Subs.describe(w, t, n), color = Ui.text, size = 12.sp, clubs = listOf(f.a, f.b), people = listOf(n.inPid, n.out))
             }
         }
     }
@@ -255,7 +255,9 @@ internal fun DraftCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
     if (t.characters.isNotEmpty() && (g.bans.isNotEmpty() || g.lines.any { it.charId.isNotEmpty() })) Card("Draft") {
         val fm = dev.uem.em.comp.Fearless.played(t, w.comps[f.compId])
         val earlier = LocalMatchRecord.current?.games?.take(gi) ?: emptyList()
-        if (fm != "none" && earlier.isNotEmpty()) {
+        val blind = g.sel.getOrNull(1) == dev.uem.em.sim.LiveSeries.BLIND_PICK
+        if (blind) Note("Blind pick: no bans, and neither team saw the other's picks before both were done.", 11)
+        if (dev.uem.em.comp.Fearless.locksPicks(fm) && earlier.isNotEmpty()) {
             val played = Array(2) { side -> earlier.flatMap { e -> e.lines.filter { it.team == side }.map { it.charId } }.filter { it.isNotEmpty() }.toSet() }
             val banned = earlier.flatMap { it.bans }.toSet()
             val rows = when (fm) {
@@ -428,7 +430,7 @@ internal fun SeriesTotals(vm: GameVm, w: World, f: Fixture, t: TitleDef, games: 
                 Num(if (k != null && d != null && a != null) "%.2f".format((e.value.sumOf { it.s[k] } + e.value.sumOf { it.s[a] }) / maxOf(1.0, e.value.sumOf { it.s[d] })) else "—")
             },
             SCol("Rating", 54.dp, key = { e -> e.value.map { it.rating }.average() }) { e -> Num("%.2f".format(e.value.map { it.rating }.average()), bold = true) },
-            SCol(t.charLabel + "s", 140.dp, false) { e ->
+            SCol(t.charsLabel, 140.dp, false) { e ->
                 Row { for (l in e.value) if (l.charId.isNotEmpty()) { CharPic(l.charId, l.charId, 20.dp, round = true); HGap(2) } }
             },
         ), initialSort = 4, onRow = { vm.go(Screen.Player(it.key)) }, highlight = { it.key == f.mvp })
@@ -444,7 +446,7 @@ private fun DraftRecap(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
     val teams = intArrayOf(f.a, f.b)
     Gap(8)
     Text("Draft recap", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-    Muted("${w.teams[teams[order[0]]].short} on the left, ${w.teams[teams[order[1]]].short} on the right" + (if (g.draftNotes.isNotEmpty()) " · ↻ marks a step shaped by the earlier games" else ""), 10)
+    Muted("${w.teams[teams[order[0]]].short} on the left, ${w.teams[teams[order[1]]].short} on the right" + (if (g.draftNotes.isNotEmpty()) " · ↻ marks a step shaped by the earlier games" else ""), 10, teams.toList())
     var lastBan: Boolean? = null
     var phase = 0
     g.draftOrder.forEachIndexed { i, e ->
@@ -453,7 +455,7 @@ private fun DraftRecap(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
         val ban = p[0] == "b"
         val team = p[1].toIntOrNull() ?: 0
         val cid = p[2]
-        if (ban != lastBan) { phase++; lastBan = ban; Text("${if (ban) "Ban" else "Pick"} phase ${(phase + 1) / 2}", color = Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)) }
+        if (ban != lastBan) { phase++; lastBan = ban; Text(if (g.sel.getOrNull(1) == dev.uem.em.sim.LiveSeries.BLIND_PICK) "Picks, made without seeing the other side's" else "${if (ban) "Ban" else "Pick"} phase ${(phase + 1) / 2}", color = Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)) }
         val left = team == order[0]
         val pid = p.getOrNull(3)?.toIntOrNull() ?: -1
         // Why, when the earlier games shaped this step ("banned: they won two games with it").

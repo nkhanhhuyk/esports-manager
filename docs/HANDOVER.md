@@ -30,11 +30,23 @@ skin rules, less memory); a second set of four APKs follows.
   heroes, maps, places, items, sponsors and positions are listed there and stay plain, and no generated player gets such
   a name. Fixed help sentences use `Note(…)`, not `Muted(…)`. `UEM_WORDS=<save folder>` runs `ui.LinkWordsProbe`, which
   lists every word of a career's news, messages and posts that opens a player's page: run it after adding sentences.
-- **Past teams** (`gen/PastTeams.kt`, `src/data/real/pastTeams.json`): 1,628 real teams that disbanded, sold their place
+- **Past teams** (`gen/PastTeams.kt`, `src/data/real/pastTeams.json`): 1,747 real teams that disbanded, sold their place
   or changed their name are the first clubs of the amateur scenes (`Circuits.ensureCountries`, `Amateur.enroll`), each in
   its home country, with generated players and staff only. An amateur club that is one of them carries `AmClub.past`. Big
   scenes play in divisions of up to ten clubs (`Amateur.sizes`, two up and two down). A team and its later name are two
-  teams (SKT T1 and T1) that name each other on their pages (`PastRosters.Kin`).
+  teams (SKT T1 and T1) that name each other on their pages (`PastRosters.Kin`). They also hold the professional places
+  that made-up clubs had (`mgmt/PastPlaces.kt`): from the start in new careers (`WorldGen`), once between two seasons in a
+  running one (`World.pastPlaces`). Whether a club belongs to a league's part of the world is `GameData.lies`, never
+  "country in regions": "SA" is Saudi Arabia and South Asia, "NA" Namibia and North America.
+- **Long lists**: a page's list draws only the items on screen, so a card with more than about thirty rows must not be one
+  item. `longCard` (rows) and `longTable` (a table that sorts) in `ui/LongCard.kt` make each row an item. A page that works
+  something out reads it with `report(vm, w, …)`: the result is kept while you scroll and leave the page, and is read
+  beside a running save. `ui.LinkAuditTest` lists cards of three phone screens or more and fails on them.
+- **Scrims** (`mgmt/Scrims.kt`): a block's picks come from what the player is good at, the patch, the next opponents and
+  marked tests (`ScrimBlock.tests`); nobody repeats a pick in a block. `ScrimVarietyTest` prints picks a position, the
+  favourite's share and the share of tests: at least 12, at most 25 %, 10–35 %.
+- **Draft rules** (`comp/Fearless.kt`): standard, three kinds of Fearless and blind pick (`BLIND`: no bans, hidden picks,
+  the same hero on both sides). Anything that reads a draft asks `Fearless.played`/`blind`, not the old boolean flag.
 - **Positions are a soft lock** (`titles/LaneFit.kt`): every hero has a fit of 0–1 for every position, from its own
   positions, its class and its kit. Patches (`PatchRec.laneDelta`) and role metas open and close positions; below
   `PLAYABLE` a hero stands in the tier "Unplayable" and plays up to 16 % weaker there (`LaneFit.factor`). Drafts subtract
@@ -42,7 +54,8 @@ skin rules, less memory); a second set of four APKs follows.
 - **Championship skins** (`mgmt/ChampionshipSkins.kt`): players choose in the order of positions, never a hero a teammate
   took; then the final's MVP, then the event's MVP; a hero the player already has a skin for is their last choice.
 - **Coach pages** (`ui/CoachPage.kt`, `mgmt/CoachBook.kt`): everything is worked out from the kept fixtures and records
-  when the page opens, on a worker. Only the yearly ratings are stored (`Staff.yearly`, 20 bytes a season).
+  when the page opens, on a worker. Only the yearly ratings are stored (`Staff.yearly`, 20 bytes a season); seasons from
+  before that are worked out from the later ratings (`CoachBook.before`) and shown with "≈".
 - **Memory**: big read-only data files stay packed (`data/JsonShelf.kt`: an entry is parsed when it is asked for);
   attributes and proficiencies are single precision in memory and doubles in the save, and a team's scrim and draft
   records are arrays that are saved as the maps they were (`model/Compact.kt`); opposite places of a map share one
@@ -73,9 +86,10 @@ when the owner asks. Codex built NF1–NF123 (`FEATURE_IDEAS.md`) except NF57 (r
 (organisation headquarters), which the owner excluded; press conferences and promises are deferred, and player agents,
 relationships and languages are out of scope. Most useful first:
 
-1. **Run a team of the past**: choose an amateur club (SK Telecom T1, Moscow Five, a club of your home town) as your job,
-   sign its prospects, win its country's amateur league and climb to a professional league and the world championship
-   (today you can follow these clubs and scout their players, but not manage one).
+1. **Run a team of the past from the amateur leagues**: choose an amateur club (SK Telecom T1, Moscow Five, a club of your
+   home town) as your job, sign its prospects, win its country's amateur league and climb to a professional league and the
+   world championship (a team of the past that starts in a professional league can already be chosen in a new career; the
+   amateur ones can only be followed and scouted).
 2. **New leagues in running careers**: the national and regional leagues of 23 Dec join a career that is already going,
    once, at its next season change (today only new careers have them; a running one gets new leagues only when amateur
    scenes turn professional).

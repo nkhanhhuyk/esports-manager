@@ -166,12 +166,15 @@ private fun DraftView(live: LiveMatch) {
             }
             for (side in 0..1) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
                 if (arena) TeamLink(s.w, s.teams[side].id, short = true, size = 12.sp, modifier = Modifier.width(48.dp)) else Text(s.teams[side].short, color = if (side == live.me) Ui.gold else Ui.text, fontSize = 12.sp, modifier = Modifier.width(48.dp))
-                for (id in d.picks[side]) { CharPic(id, t.charIndex[id]?.name ?: id, 26.dp); HGap(2) }
+                // Blind pick: the other side's picks stay hidden from you until both teams are done.
+                if (d.blind && !d.done && !live.spectator && side != live.me) repeat(t.teamSize) {
+                    Box(Modifier.size(26.dp).background(Ui.card2, RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) { Text("?", color = Ui.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold) }; HGap(2)
+                } else for (id in d.picks[side]) { CharPic(id, t.charIndex[id]?.name ?: id, 26.dp); HGap(2) }
             }
             if (d.bans.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { Muted("Bans ", 11); for (b in d.bans) { Box(Modifier.alpha(0.5f)) { CharPic(b, t.charIndex[b]?.name ?: b, 20.dp) }; HGap(2) } }
             // The last step, when the earlier games shaped it: how the other side is adapting.
             val lastStep = d.order.size - 1
-            d.order.lastOrNull()?.split('|')?.takeIf { it.size >= 3 }?.let { p ->
+            d.order.lastOrNull()?.split('|')?.takeIf { it.size >= 3 && (!d.blind || d.done || live.spectator || it[1] == live.me.toString()) }?.let { p ->
                 val tm = p[1].toIntOrNull() ?: return@let
                 val why = dev.uem.em.sim.DraftNotes.forStep(t, d.notes, lastStep, s.teams[1 - tm].short)
                 if (why.isNotEmpty()) Text("↻ ${s.teams[tm].short} ${if (p[0] == "b") "banned" else "picked"} ${t.charIndex[p[2]]?.name ?: p[2]}: ${why.joinToString(" · ")}", color = Ui.gold, fontSize = 11.sp)
@@ -187,6 +190,7 @@ private fun DraftView(live: LiveMatch) {
             Gap(4)
             Text(when {
                 d.done || !d.sequential -> "Draft complete"
+                myTurn && d.blind -> "Your turn: PICK (blind: no bans, and both teams can play the same ${t.charLabel.lowercase()})"
                 myTurn -> "Your turn: ${if (cur!!.second) "BAN" else "PICK"}"
                 live.spectator && cur != null -> "${s.teams[cur.first].short} ${if (cur.second) "ban" else "pick"}…"
                 else -> "Opponent…"
@@ -207,7 +211,7 @@ private fun DraftView(live: LiveMatch) {
                         Text(c.name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Muted(why.joinToString(" · "), 11)
                     }
-                    Text(if (cur.second) "Ban" else "Pick", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    HGap(8); Text(if (cur.second) "Ban" else "Pick", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

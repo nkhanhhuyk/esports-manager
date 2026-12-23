@@ -8,6 +8,7 @@ import org.junit.Test
 
 class ChampionshipMemoryTest {
     @Test fun decidingLineupUsesWinningSideAndSurvivesMissingBox() {
+        TestData.init()
         val w=World("test","Test",100,2028,listOf("lol"))
         repeat(3) { w.players.add(Player(it,"A","B","P$it",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))) }
         val node=BracketNode("f",1,"Final","a","b",2,true,5,fixtureId=0)
@@ -22,7 +23,8 @@ class ChampionshipMemoryTest {
         BoxStore.clear()
         try {
             val old=ChampionshipMemory.read(w,c)
-            assertEquals(listOf(1,2),old.participants)
+            // (Everyone who played, in the order of the positions: both are mids here, so the order says nothing.)
+            assertEquals(setOf(1,2),old.participants.toSet()); assertEquals(2,old.participants.size)
             assertTrue(old.lineup.isEmpty())
             BoxStore.put(w,MatchRecord(0,100,listOf(game(2),game(1))))
             assertEquals(listOf(1),ChampionshipMemory.read(w,c).lineup)

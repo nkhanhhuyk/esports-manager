@@ -89,7 +89,7 @@ fun CircuitsScreen(vm: GameVm, w: World) {
                 for ((p, e) in prospects) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlayerPic(p, 20.dp); HGap(6)
                     Column(Modifier.weight(1f)) {
-                        Text(p.handle + (if (p.teamId >= 0 && w.teams[p.teamId].kind.isEmpty()) " (signed: ${w.teams[p.teamId].short})" else ""), color = Ui.text, fontSize = 12.sp)
+                        LinkedText(p.handle + (if (p.teamId >= 0 && w.teams[p.teamId].kind.isEmpty()) " (signed: ${w.teams[p.teamId].short})" else ""), color = Ui.text, size = 12.sp, clubs = listOf(p.teamId), people = listOf(p.id))
                         Muted("${t.role(p.mainRole).short} · age ${Dates.ageAt(p.birth, w.day)} · ${count(e.games, "game")} in ${count(e.events, "event")} · avg rating %.2f vs opposition Elo %.0f · confidence ${e.confidence}".format(e.rating, e.oppElo), 10)
                     }
                 }

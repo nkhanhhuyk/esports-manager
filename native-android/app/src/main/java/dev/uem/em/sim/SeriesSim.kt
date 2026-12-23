@@ -102,7 +102,8 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         var blue = chooser
         var firstPick = chooser
         var choice = 0
-        if (t.isMoba && t.id in SPLIT_SELECTION) {
+        if (fearlessMode == dev.uem.em.comp.Fearless.BLIND) choice = BLIND_PICK
+        else if (t.isMoba && t.id in SPLIT_SELECTION) {
             if (rng.chance(0.6)) { blue = chooser; firstPick = if (rng.chance(0.7)) 1 - chooser else chooser }
             else { choice = 1; firstPick = chooser; blue = if (rng.chance(0.7)) 1 - chooser else chooser }
         }
@@ -180,7 +181,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         DoubleArray(2) { i -> (Draft.knowledge(w, teams[i]) + dev.uem.em.mgmt.Prep.knowledgeBonus(prep[i]) +
             (if (t.id=="dota2") DotaCalls.draft(w,teams[i],lineups[i],calls[i]["draft"]) else 0.0)).coerceIn(0.0,1.0) }, IntArray(2) { i -> Draft.banTendency(w, teams[i]) },
         Array(2) { i -> dev.uem.em.mgmt.Prep.comfort(prep[i], players[i], dev.uem.em.mgmt.Scrims.bonus(w, teams[i])) }, dev.uem.em.titles.RoleMeta.bot(w, t.id), intel(), dev.uem.em.titles.RoleMeta.drafting(w, t.id), s.mapId,
-        if (prep[0]?.board == null && prep[1]?.board == null) null else Array(2) { prep[it]?.board }, calls)
+        if (prep[0]?.board == null && prep[1]?.board == null) null else Array(2) { prep[it]?.board }, calls, fearlessMode == dev.uem.em.comp.Fearless.BLIND)
 
     /** What the earlier games of this series, and each team's recent matches, showed (the draft adapts to it). */
     fun intel() = SeriesIntel.of(games, arrayOf(teams[0].shown, teams[1].shown))
@@ -319,6 +320,8 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
 
         /** Titles where the side chooser picks either a side or the pick order. */
         val SPLIT_SELECTION = setOf("lol", "dota2")
+        /** The mark of a blind pick in a game's side choice (0 a side, 1 the pick order): a side was chosen, nobody picked first. */
+        const val BLIND_PICK = 2
     }
 }
 

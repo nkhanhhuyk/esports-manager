@@ -61,6 +61,10 @@ object Links {
     /** A character or a map is meant where a player could have its name: "on Viktor", "(Mirage)", "Kayn: nerfed", "back to Ashe 2 times". */
     private val CHAR_BEFORE = Regex("(?:\\(|\\b(?:on|back to|their|nerfed|buffed|banned|ban|pick|picked|how|playing|Hero|Agent|hero|agent)[: ] ?|\\b[CQEXR]: )$")
     private val CHAR_AFTER = Regex("^(?:: (?:buffed|nerfed|reworked|adjusted)| in \\d+ of | \\d+ times| \\d+[–-]\\d+| ×\\d| going \\d+[–-]\\d+| keeps showing| nerf| buff)")
+    /** Lee "Faker" Sang-hyeok: the words of a real name before and after the quoted in-game name (other people can be called "Lee"). */
+    private val QUOTED = Regex("((?:\\p{Lu}[\\p{L}.'’-]*\\s){1,3})\"[^\"\\n]{1,24}\"((?:\\s\\p{Lu}[\\p{L}'’-]*){1,3}(?=$|[\\s]*[,;()·–|])|\\s\\p{Lu}[\\p{L}'’-]*)?")
+    private fun aroundHandles(text: String): List<IntRange> = QUOTED.findAll(text).flatMap { m -> listOfNotNull(m.groups[1]?.range, m.groups[2]?.range) }.toList()
+
     private fun ofCharacter(text: String, a: Int, b: Int) =
         CHAR_BEFORE.containsMatchIn(text.substring(maxOf(0, a - 12), a)) || CHAR_AFTER.containsMatchIn(text.substring(b, minOf(text.length, b + 16)))
 
@@ -91,7 +95,7 @@ object Links {
 
         /** Active and real (or famous) players' in-game names; one that several have goes to the best known of them. */
         fun put(p: Player): String? {
-            if (p.handle.length < 3 || p.handle in Words.LOWER || p.handle.lowercase().let { it in Words.COMMON || it in Words.positions }) return null
+            if (p.handle.length < 3 || p.handle in Words.LOWER || Words.common(p.handle) || p.handle.lowercase() in Words.positions) return null
             if (p.retired && !p.real && p.awards.isEmpty()) return null
             return put(p.handle, P(p.id), p.ca + (if (p.retired) -40.0 else 0.0) + (if (p.real) 10.0 else 0.0))
         }
@@ -131,7 +135,7 @@ object Links {
         // Staff by full name; a coach known by an in-game name also by that (a player of the same name comes first).
         for (s in w.staff) if (!s.retired || s.real) {
             if (' ' in s.name()) put(s.name(), S(s.id), 600.0)
-            if (s.handle.length >= 3 && s.handle !in Words.LOWER && s.handle.lowercase() !in Words.COMMON) put(s.handle, S(s.id), if (s.teamId >= 0) 20.0 else 1.0)
+            if (s.handle.length >= 3 && s.handle !in Words.LOWER && !Words.common(s.handle)) put(s.handle, S(s.id), if (s.teamId >= 0) 20.0 else 1.0)
         }
         for (p in Words.phrases) put(p, Plain, 0.5)
         // Competitions (unique names), organisations, teams (a name shared by an organisation's teams in several games opens the organisation).
@@ -139,6 +143,7 @@ object Links {
         for (t in w.teams) idx.put(t)
         val teamsByName = w.teams.filter { it.active || it.trophies.isNotEmpty() }.groupBy { it.name }
         for ((name, ts) in teamsByName) {
+            if (Words.unclear(name)) continue
             val orgs = ts.map { it.orgId }.distinct()
             if (ts.size == 1) put(name, T(ts[0].id), 2000.0) else if (orgs.size == 1) put(name, O(orgs[0]), 2000.0) else put(name, T(ts.maxBy { it.elo }.id), 2000.0)
         }
@@ -171,7 +176,26 @@ object Links {
     fun prepare(w: World) { index = build(w) }
 
     /** Someone or something was renamed, or the career is closed: the names are read again when a page needs them. */
-    fun forget() { index = null }
+    fun forget() { index = null; clubs.clear() }
+
+    /** The real clubs of a game by name and by short name, letters and digits only. */
+    private class Clubs(val world: Int) { var size = 0; val names = HashMap<String, Int>(); val shorts = HashMap<String, Int>() }
+    private val clubs = java.util.concurrent.ConcurrentHashMap<String, Clubs>()
+
+    /** The club of a game that a record of real events means by [name] ("KT Rolster" is kt Rolster here), or -1. */
+    @Synchronized fun club(w: World, titleId: String, name: String): Int {
+        if (name.isBlank()) return -1
+        val here = System.identityHashCode(w)
+        val c = clubs[titleId]?.takeIf { it.world == here && it.size <= w.teams.size } ?: Clubs(here).also { clubs[titleId] = it }
+        while (c.size < w.teams.size) {
+            val t = w.teams[c.size++]
+            if (t.titleId != titleId || !t.real || t.nationalOf.isNotEmpty()) continue
+            c.names.putIfAbsent(dev.uem.em.mgmt.HistoryBook.norm(t.name), t.id)
+            c.shorts.putIfAbsent(dev.uem.em.mgmt.HistoryBook.norm(t.short), t.id)
+        }
+        val n = dev.uem.em.mgmt.HistoryBook.norm(name)
+        return c.names[n] ?: c.shorts[n] ?: -1
+    }
 
     private fun startsPlayer(idx: Index, text: String, at: Int): Boolean {
         var j = at
@@ -179,19 +203,31 @@ object Links {
         return idx.byFirst[text.substring(at, j).trimEnd(',', '.', ';')]?.any { it.second is P } == true
     }
 
-    /** Spans of the text that name something: start, end, target. A [help] sentence names no one: only competitions count there. */
-    fun find(w: World, text: String, help: Boolean = false): List<Triple<Int, Int, Target>> {
+    /**
+     * Spans of the text that name something: start, end, target. A [help] sentence names no one: only competitions count there.
+     * [clubs] and [people]: whose tags and in-game names the text holds ("Head coach, DK"); they open exactly those. On its own a
+     * text opens a tag only when one club of all games has it and it is longer than two letters, and the best known of namesakes.
+     */
+    fun find(w: World, text: String, help: Boolean = false, clubs: List<Int> = emptyList(), people: List<Int> = emptyList()): List<Triple<Int, Int, Target>> {
         if (text.length < 2) return emptyList()
         val idx = indexFor(w)
         val out = ArrayList<Triple<Int, Int, Target>>()
         var i = 0
         val n = text.length
+        val around = if ('"' in text) aroundHandles(text) else null
+        val given: List<Pair<String, Target>> = if (clubs.isEmpty() && people.isEmpty()) emptyList() else
+            (clubs.mapNotNull { w.teams.getOrNull(it) }.map { it.short to T(it.id) } + people.mapNotNull { w.players.getOrNull(it) }.map { it.handle to P(it.id) })
+                .filter { it.first.isNotEmpty() }.sortedByDescending { it.first.length }
         while (i < n) {
+            // The real name around an in-game name: only the in-game name is a link.
+            if (around != null) { val skip = around.firstOrNull { i in it }; if (skip != null) { i = skip.last + 1; continue } }
             // (An amount of money is no name: "$24K".)
             if (!text[i].isLetterOrDigit() || (i > 0 && (text[i - 1].isLetterOrDigit() || text[i - 1] == '$'))) { i++; continue }
             var j = i
             while (j < n && !text[j].isWhitespace()) j++
             if (inDate(text, i, j)) { i = j; continue }
+            val known = given.firstOrNull { (name, _) -> text.startsWith(name, i) && (i + name.length == n || !text[i + name.length].isLetterOrDigit()) }
+            if (known != null) { out.add(Triple(i, i + known.first.length, known.second)); i += known.first.length; continue }
             var word = text.substring(i, j)
             var cands = idx.byFirst[word]
             if (cands == null) {
@@ -204,6 +240,7 @@ object Links {
                 val end = i + name.length
                 if (end < n && text[end].isLetterOrDigit()) continue
                 if (t is P && name.lowercase() in Words.characters && ofCharacter(text, i, end)) break
+                if (t is P && name in Words.cities && (i > 0 || end < n)) break
                 // "SEN yosemite" in a list of positions is the sentinel, not the club.
                 if (t is T && name.lowercase() in Words.positions && end + 1 < n && text[end] == ' ' && startsPlayer(idx, text, end + 1)) break
                 if (t !== Plain) out.add(Triple(i, end, t))
@@ -240,12 +277,12 @@ fun PlayerNames(w: World, ids: List<Int>, label: String = "", tail: String = "",
     }
 }
 
-/** Text whose names of teams, organisations, competitions and players are tappable ([help]: a fixed help sentence, see [Note]). */
+/** Text whose names of teams, organisations, competitions and players are tappable ([help]: a fixed help sentence, see [Note]; [clubs], [people]: whom it names, see [Links.find]). */
 @Composable
-fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, weight: FontWeight? = null, maxLines: Int = Int.MAX_VALUE, align: TextAlign? = null, modifier: Modifier = Modifier, help: Boolean = false) {
+fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, weight: FontWeight? = null, maxLines: Int = Int.MAX_VALUE, align: TextAlign? = null, modifier: Modifier = Modifier, help: Boolean = false, clubs: List<Int> = emptyList(), people: List<Int> = emptyList()) {
     val w = Sheets.world
     val go = Links.go
-    val spans = remember(text, w) { if (w == null || go == null) emptyList() else Links.find(w, text, help) }
+    val spans = remember(text, w, clubs, people) { if (w == null || go == null) emptyList() else Links.find(w, text, help, clubs, people) }
     if (spans.isEmpty()) { Text(text, color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = modifier); return }
     val linkStyle = if (arena) TextLinkStyles(SpanStyle(color = Ui.accent2)) else LINK_STYLE
     val s: AnnotatedString = buildAnnotatedString {
@@ -264,6 +301,16 @@ fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, wei
 internal fun LinkName(label: String, screen: Screen?, color: Color, size: TextUnit, weight: FontWeight?, maxLines: Int, modifier: Modifier) {
     Text(label, color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
         modifier = if (screen != null) modifier.clickable { Links.go?.invoke(screen) } else modifier)
+}
+
+/** Opens a page when tapped, if there is one to open. */
+internal fun Modifier.opens(screen: Screen?): Modifier = if (screen != null) clickable { Links.go?.invoke(screen) } else this
+
+/** A club as a record of real events names it: it opens the club this world has for it. */
+@Composable
+internal fun RecordedClub(w: World, titleId: String, name: String, size: TextUnit = 11.sp) {
+    val id = remember(titleId, name, w.teams.size) { Links.club(w, titleId, name) }
+    if (id >= 0) TeamLink(w, id, label = name, color = LINK_COLOR, size = size) else LinkedText(name, color = Ui.muted, size = size)
 }
 
 @Composable

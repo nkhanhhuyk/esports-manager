@@ -98,7 +98,7 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                             // Your club's name opens its page.
                             Text(org?.name ?: if (w.spectator) "Spectator" else "Esports Manager", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = if (org != null) Modifier.clickable { vm.go(Screen.Org(org.id)); close() } else Modifier)
-                            Text(if (org != null) (dev.uem.em.mgmt.Roles.LABEL[w.role] ?: "Manager") else "Following ${w.followed.size} team(s)", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1)
+                            Text(if (org != null) (dev.uem.em.mgmt.Roles.LABEL[w.role] ?: "Manager") else "Following ${count(w.followed.size, "team")}", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1)
                         }
                     }
                     Spacer(Modifier.size(10.dp))

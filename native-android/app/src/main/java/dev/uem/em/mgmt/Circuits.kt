@@ -159,6 +159,47 @@ object Circuits {
         }
     }
 
+    /**
+     * Careers from older versions, once and between two seasons ([PastPlaces.ensure]): the circuits' made-up community clubs
+     * make way for real teams of the past, where one from the league's regions (or from the club's country) is free. Their
+     * players are unsigned again. Returns how many past teams joined.
+     */
+    internal fun pastFirst(w: World): Int {
+        if (!developed(w)) return 0
+        val rng = Rng.derive(w.seed, "circuits-past", w.season)
+        val ctx = GenCtx(w, rng)
+        val busy = w.comps.filter { it.status == 1 }.flatMapTo(HashSet()) { it.teamIds }
+        val keep = PastPlaces.chosen(w); val moved = HashMap<Int, Int>()
+        fun yields(t: Team) = !t.real && !w.isUserTeam(t.id) && t.id !in keep && t.id !in busy && w.orgs[t.orgId].ownerOrg < 0
+        var n = 0
+        for (id in w.titles) {
+            val past = PastTeams.waiting(w, id).toMutableList()
+            if (past.isEmpty()) continue
+            if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
+            val joined = ArrayList<Team>()
+            for (l in tops(w, id)) {
+                val owner = HashMap<String, Boolean>()
+                fun here(cc: String) = GameData.regionOf(cc).let { r -> owner.getOrPut(r) { ownerLeague(w, id, r)?.id == l.id } }
+                for (old in teamsOf(w, id, l, AMATEUR)) {
+                    if (!yields(old)) continue
+                    joined.add(recruit(w, ctx, AMATEUR, past, ::here, rng) ?: break)
+                    moved[old.id] = joined.last().id; fold(w, old)
+                }
+            }
+            for (old in w.teams.filter { it.titleId == id && it.active && it.kind == COUNTRY && it.nationalOf.isEmpty() && yields(it) }) {
+                val home = Amateur.home(w, old)
+                joined.add(recruit(w, ctx, COUNTRY, past, { it == home }, rng) ?: continue)
+                moved[old.id] = joined.last().id; fold(w, old)
+            }
+            if (joined.isEmpty()) continue
+            n += joined.size
+            w.news.add(News(w.day, "${dev.uem.em.core.counted(joined.size, "team")} of the past ${if (joined.size == 1) "joins" else "join"} the ${Catalogue.get(id).short} amateur circuits",
+                "Real teams of the past take the places of made-up community clubs in the open cups and amateur championships: ${joined.joinToString(", ") { it.name }}.", joined.map { it.id }.take(8)))
+        }
+        PastPlaces.followInstead(w, moved)
+        return n
+    }
+
     // ------------------------------------------------------------------ continental amateur circuits
 
     /** Places nobody lives (no clubs there). */

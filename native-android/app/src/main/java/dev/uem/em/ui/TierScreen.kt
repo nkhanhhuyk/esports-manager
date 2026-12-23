@@ -182,13 +182,19 @@ fun TierScreen(vm: GameVm, w: World) {
         if (t.isMoba) item { ItemsCard(w, title) }
         if (t.isMoba) item { NeutralsCard(w, t) }
         if (t.isMoba) item { RunesCard(w, t) }
-        if (t.characters.isNotEmpty() && t.draft.mode == "sequential" && !Fearless.applies(t)) item {
-            Card("Draft rules (${t.short})") { Muted("Normal drafts only: Soft Fearless needs at least ${Fearless.POOL_FOR["soft"]} ${t.charLabel.lowercase()}s, Fearless ${Fearless.POOL_FOR["hard"]}, Insane Fearless ${Fearless.POOL_FOR["insane"]}; ${t.short} has ${t.characters.size}. New releases can lift it over.", 11) }
-        }
         if (Fearless.applies(t)) item {
             Card("Draft rules (${t.short})") {
-                for (scope in Fearless.SCOPES) KV(Fearless.SCOPE_LABEL[scope]!!, Fearless.LABEL[Fearless.rule(w, t, scope)]!!)
-                Muted("${t.short} has ${t.characters.size} ${t.charLabel.lowercase()}s. Soft Fearless needs ${Fearless.POOL_FOR["soft"]}, Fearless ${Fearless.POOL_FOR["hard"]}, Insane Fearless ${Fearless.POOL_FOR["insane"]}; a rule the pool is too small for steps down. Major patches can change these rules; each game evolves on its own.", 11)
+                val rules = Fearless.modesFor(t)
+                for (scope in Fearless.SCOPES) {
+                    val now = Fearless.rule(w, t, scope)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(Fearless.SCOPE_LABEL[scope]!!, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Select("", rules.map { Fearless.LABEL[it]!! }, rules.indexOf(now)) { if (rules[it] != now) { Fearless.set(w, t, scope, rules[it]); vm.edit() } }
+                    }
+                }
+                Muted("Tap a rule to change it: events that have not started play under the new one, those under way keep theirs.", 11)
+                for (m in rules) Muted("${Fearless.LABEL[m]}: ${Fearless.desc(m, t)}.", 11)
+                Muted("${t.short} has ${t.characters.size} ${t.charsLabel.lowercase()}. Soft Fearless needs ${Fearless.POOL_FOR["soft"]}, Fearless ${Fearless.POOL_FOR["hard"]}, Insane Fearless ${Fearless.POOL_FOR["insane"]}; a rule the pool is too small for steps down. Major patches can change these rules; each game evolves on its own.", 11)
             }
         }
         item { Gap(16) }

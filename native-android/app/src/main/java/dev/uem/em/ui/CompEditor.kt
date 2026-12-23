@@ -55,7 +55,7 @@ fun CompEditorScreen(vm: GameVm, w: World) {
                     Row(Modifier.fillMaxWidth().clickable { editing = cc.id }, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(cc.name, color = Ui.text, fontWeight = FontWeight.SemiBold)
-                            Muted("${Catalogue.get(cc.titleId).short} · ${CustomComps.FORMAT_LABEL[cc.format]} · ${if (cc.cancelled) "cancelled" else if (cc.published) "published" + (if (cc.recurring) ", every season" else "") else "draft"} · ${cc.editions.size} edition(s)", 11)
+                            Muted("${Catalogue.get(cc.titleId).short} · ${CustomComps.FORMAT_LABEL[cc.format]} · ${if (cc.cancelled) "cancelled" else if (cc.published) "published" + (if (cc.recurring) ", every season" else "") else "draft"} · ${count(cc.editions.size, "edition")}", 11)
                         }
                         Text("Edit ›", color = Ui.accent)
                     }
@@ -86,14 +86,20 @@ fun CompEditorScreen(vm: GameVm, w: World) {
                 Tabs(bos.map { "Bo$it" }, bos.indexOf(c.boGroup).coerceAtLeast(0)) { c.boGroup = bos[it]; changed() }
                 Tabs(bos.map { "Bo$it" }, bos.indexOf(c.boPlayoff).coerceAtLeast(0)) { c.boPlayoff = bos[it]; changed() }
                 Tabs(bos.map { "Final Bo$it" }, bos.indexOf(c.boFinal).coerceAtLeast(0)) { c.boFinal = bos[it]; changed() }
-                if (Catalogue.get(c.titleId).isMoba) { Muted("Draft rule", 11); val f = listOf("none", "soft", "hard", "insane"); Tabs(listOf("Normal", "Soft Fearless", "Fearless", "Insane Fearless"), f.indexOf(c.fearless).coerceAtLeast(0)) { c.fearless = f[it]; changed() } }
+                if (Catalogue.get(c.titleId).isMoba) {
+                    val rules = dev.uem.em.comp.Fearless.modesFor(Catalogue.get(c.titleId))
+                    val on = rules.indexOf(dev.uem.em.comp.Fearless.effective(Catalogue.get(c.titleId), c.fearless)).coerceAtLeast(0)
+                    Muted("Draft rule", 11)
+                    Tabs(rules.map { dev.uem.em.comp.Fearless.LABEL[it]!! }, on) { c.fearless = rules[it]; changed() }
+                    Muted(dev.uem.em.comp.Fearless.desc(rules[on], Catalogue.get(c.titleId)).replaceFirstChar { it.uppercase() } + ".", 11)
+                }
                 if (Catalogue.get(c.titleId).isMoba) { Note("Coach comms in fights (3 × 45 s per game)", 11); Tabs(listOf("Game's rule", "Allowed", "Not allowed"), when (c.coachComms) { 1 -> 1; 0 -> 2; else -> 0 }) { c.coachComms = when (it) { 1 -> 1; 2 -> 0; else -> -1 }; changed() } }
                 else { Note("Tactical timeouts per team per map", 11); val opts = listOf(-1, 0, 1, 2, 3, 4); Tabs(listOf("Default") + opts.drop(1).map { "$it" }, opts.indexOf(c.timeouts).coerceAtLeast(0)) { c.timeouts = opts[it]; changed() } }
             }
         }
         item {
             Card("Dates, money and venue") {
-                Muted("Starts ${Dates.format(Dates.day(w.season, c.startMonth, c.startDom))} (next season if that has passed) · ${c.daysBetween} day(s) between knockout rounds", 12)
+                Muted("Starts ${Dates.format(Dates.day(w.season, c.startMonth, c.startDom))} (next season if that has passed) · ${count(c.daysBetween, "day")} between knockout rounds", 12)
                 Slider(c.startMonth.toFloat(), { c.startMonth = it.roundToInt(); changed() }, valueRange = 1f..11f, steps = 9)
                 Slider(c.startDom.toFloat(), { c.startDom = it.roundToInt(); changed() }, valueRange = 1f..28f, steps = 26)
                 Slider(c.daysBetween.toFloat(), { c.daysBetween = it.roundToInt(); changed() }, valueRange = 1f..4f, steps = 2)

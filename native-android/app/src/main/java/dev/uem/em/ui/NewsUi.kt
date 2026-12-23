@@ -62,7 +62,7 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
         item {
             Card {
                 if (n.milestonePlayer >= 0) PlayerLink(w, n.milestonePlayer, color = Ui.accent, weight = FontWeight.Bold)
-                Text(n.title, color = Ui.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                LinkedText(n.title, Ui.text, 20.sp, FontWeight.Bold)
                 Muted(Dates.format(n.day), 11)
                 Gap(8)
                 LinkedText(n.body.ifBlank { n.title }, Ui.text, 14.sp)

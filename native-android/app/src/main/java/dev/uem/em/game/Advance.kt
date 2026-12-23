@@ -204,7 +204,7 @@ object Advance {
          */
         fun startSteps(): Sequence<Step> = sequence {
             yield(Step({ dev.uem.em.mgmt.ManagerHistory.note(w); w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
-            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w); dev.uem.em.mgmt.Circuits.daily(w); dev.uem.em.mgmt.Amateur.ensure(w); dev.uem.em.mgmt.Amateur.daily(w) } } }, name = "circuits"))
+            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w); dev.uem.em.mgmt.Circuits.daily(w); dev.uem.em.mgmt.PastPlaces.ensure(w); dev.uem.em.mgmt.Amateur.ensure(w); dev.uem.em.mgmt.Amateur.daily(w) } } }, name = "circuits"))
             yield(Step({ timed(0) { startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) } } }, name = "ecosystem"))
             for (s in dev.uem.em.mgmt.Nations.dailySteps(w)) {
                 val c = s.compute
@@ -407,7 +407,7 @@ object Advance {
         f.mvp = o.mvp
         val nStats = t.stats.size
         c.unpackStats()
-        val restricted=t.id=="hok" && dev.uem.em.comp.Fearless.played(t,c)!="none"
+        val restricted=t.id=="hok" && dev.uem.em.comp.Fearless.locksPicks(dev.uem.em.comp.Fearless.played(t,c))
         for (g in o.record.games) for ((li, l) in g.lines.withIndex()) {
             val p = w.players[l.playerId]
             val tid = teamIds[l.team]

@@ -222,14 +222,23 @@ take the player's position in the nearest other year, or the one position the te
 line-up of 2020, where the record listed only the head coach they became that autumn. Run the script again after
 `past_rosters.py`.
 
-**Past teams** (`src/data/real/pastTeams.json`, 23 Dec 2026; read by `gen/PastTeams.kt`). 1,628 real teams of the past
+**Past teams** (`src/data/real/pastTeams.json`, 23 Dec 2026; read by `gen/PastTeams.kt`). 1,747 real teams of the past
 that the snapshot's own teams do not cover: League of Legends 1,324, VALORANT 128, Counter-Strike 83, Dota 2 82, Mobile
-Legends 7, Wild Rift 4 (none is known for Honor of Kings). They replace the 150 dormant champions and finalists of
-25 Nov. No new source was asked: the names are those of careers.json, pastRosters.json, honours.json and history.json.
+Legends 72, Wild Rift 30, Honor of Kings 28. They replace the 150 dormant champions and finalists of 25 Nov. 1,628 of the
+names are those of careers.json, pastRosters.json, honours.json and history.json (no new source was asked).
+
+**The three mobile games by hand** (`scripts/data/past_teams_mobile.py`, 23 Dec 2026): those records name almost no former
+team of Honor of Kings, Mobile Legends and Wild Rift, so 119 more come from public articles; the script lists them with
+their sources. Only names, tags, home countries and the years the articles show, and a fame estimated from the titles they
+name; no players, no logos (generated crests). Honor of Kings: the former clubs of China's King Pro League 2016–2024 and the
+Korean league of 2018. Wild Rift: China's league 2022–2023 and the teams of Icons 2022. Mobile Legends: former clubs of the
+Indonesian, Philippine, Malaysian and Singaporean leagues and teams of the M2 to M4 World Championships. "Past" means that the
+articles know them up to that year; one or the other may still play somewhere. Nobody was found who lists former Honor of
+Kings teams of other regions.
 
 | Field | Where it comes from |
 |---|---|
-| Name, first and last known year | the records above; a name another past or current team already has gets the year or place that tells them apart |
+| Name, first and last known year | the records or articles above; a name another past or current team already has gets the year or place that tells them apart |
 | Home country | known for the team, or the flag most of its known players share; set by hand, name by name |
 | Fame 0–100 | its honours and how many of its players the records know; decides who plays in a country's first division |
 | Rosters by year on the team page | the past rosters and title rosters above, matched by exact name only, so no roster of a current team changes |

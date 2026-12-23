@@ -154,7 +154,8 @@ object CustomComps {
         comp.customId = c.id
         comp.coachComms = c.coachComms
         comp.timeouts = c.timeouts
-        if (t.isMoba && c.fearless != "none") { comp.fearlessMode = c.fearless; comp.fearless = c.fearless != "none" }
+        // Its own draft rule, a normal draft too (not the one the game's leagues play).
+        if (t.isMoba) { comp.fearlessMode = c.fearless.ifBlank { "none" }; comp.fearless = Fearless.locksPicks(comp.fearlessMode) }
         // Entry fees are paid by the invited organisations.
         if (c.entryFee > 0) for (id in ids) dev.uem.em.mgmt.Economy.ledger(w, w.orgs[w.teams[id].orgId], "entry", -c.entryFee, "Entry fee: ${comp.name}")
         c.editions.add(comp.id)

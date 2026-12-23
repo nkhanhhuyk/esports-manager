@@ -27,7 +27,7 @@ internal fun MatchCallsCard(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?
         }
         if (team.titleId=="hok") {
             val mode=dev.uem.em.comp.Fearless.played(Catalogue.get(team.titleId),w.comps[f.compId])
-            Muted("Pick restrictions · $mode. Under restrictions, games after the opener give 50% more hero mastery growth.")
+            Muted("Draft rule · ${dev.uem.em.comp.Fearless.LABEL[mode]}. Under the Fearless rules, games after the opener give 50% more hero mastery growth.")
         }
         if (team.titleId=="wildrift") Note("Short game favours early pressure. Late game favours scaling. This overrides the draft style for this series.")
         if (team.titleId=="cs2") {

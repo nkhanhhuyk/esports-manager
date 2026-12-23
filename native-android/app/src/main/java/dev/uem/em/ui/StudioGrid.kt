@@ -59,11 +59,11 @@ internal fun StudioRow(scroll:ScrollState,fit:FitWidths,widths:List<Dp>,ends:Lis
 }
 
 @Composable
-internal fun GridLabel(text:String,active:Boolean=false,desc:Boolean=false,sort:(()->Unit)?=null) {
+internal fun GridLabel(text:String,active:Boolean=false,desc:Boolean=false,sort:(()->Unit)?=null,link:Screen?=null) {
     Text(text.uppercase() + if(active) (if(desc) " ↓" else " ↑") else "",
-        color=if(active) Ui.accent else Ui.text,fontSize=11.sp,fontWeight=FontWeight.Bold,
+        color=if(active||link!=null) Ui.accent else Ui.text,fontSize=11.sp,fontWeight=FontWeight.Bold,
         fontFamily=FontFamily.Monospace,maxLines=1,softWrap=false,
-        modifier=if(sort==null) Modifier else Modifier.clickable { sort() })
+        modifier=if(sort==null) Modifier.opens(link) else Modifier.clickable { sort() })
 }
 
 @Composable

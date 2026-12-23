@@ -29,7 +29,11 @@ object Words {
             "saves total auto app ask asks clean counter item slot very also again ago half ones part parts logo log mode sale wards ward eco igl met " +
             "reads vod haste chain eye fun hand newer younger tip yes aim press pull pros rows shares subs ult bars body drew miss skins turns matter " +
             "camps cores pass tab folder itself lands marks node odds race fail fell flop jobs kids laner lows mine non prices ranges rates talk visa " +
-            "army band cards doors flag hater knows led mix pane party shaky sharper sit til vary votes ways woke"
+            "army band cards doors flag hater knows led mix pane party shaky sharper sit til vary votes ways woke " +
+            // Found by the link check on 23 Dec 2026: real players' names that are words of the app's own sentences.
+            "about after anyone attacker basic competitive control cool copy core damage epic expect focus follow four heads hide leave makes " +
+            "mental missing move nothing own pace perfect potential quality random rest save self shooter sim space spawn spike steal straight " +
+            "triple variety view chirp lens"
         ).split(' ').toHashSet()
 
     /** In lower case only ("a lineup can beat …", "a jump"): a player called "Beat" is still found in news. */
@@ -39,7 +43,7 @@ object Words {
             "die dive done double drake drone drop due dynamic easy echo edit else era ever every exit fame far favour feast field fields flame flash floor flying " +
             "fold forget forum frozen gank gear glow glyph grace grant green gun hall harsh hay heal heat held hidden history hop human hunter hurt hype hyper " +
             "icon jade job jump joke just kind kit knowledge lance lane lazy lie lightning line link little long loop lot love loyal macro made mall mana mark mass " +
-            "math may mean memory men min mini misty molly must neon nobody noodle nothing oak once org page pages pan parent past patience per pin ping png post " +
+            "magic math may mean memory men min mini misty molly moment must neon nobody noodle nothing oak once org page pages pan parent past patience per pin ping png post " +
             "price pure purple push raise ramen ran rate read rich rim ring river roots rule said sales same scout secret semi sense seven shark shield short silk " +
             "sim ski skip slowly slump small smoke snow sold something splash steady stomp story str style tap tempo than tien ties tiny tour traded trick tried " +
             "true try turkish tweet ultimate val vision vivid void wage wait wall warrior waters wave were whale white power hok lol mlbb dota posting going"
@@ -59,6 +63,12 @@ object Words {
     /** Whether the name of a club that few texts mean can be told from their other words: several words, or one that is none itself. */
     fun telling(name: String): Boolean = ' ' in name.trim() || name.length >= 4 &&
         name.lowercase().let { it !in COMMON && it !in LOWER && it !in ORDINARY && it !in characters && it !in positions } && GameData.countries.values.none { it.name.equals(name, true) }
+
+    /** Whether a club's name is a word of the texts in its own spelling ("Only", "Storm", "MVP"); "LOUD" and "BOSS" in capitals are the clubs. */
+    fun unclear(name: String): Boolean = name in SPOKEN || name != name.uppercase() && common(name)
+
+    /** Words that the texts write in capitals and a club of the past has as its name. */
+    private val SPOKEN = setOf("MVP", "OK", "AM")
 
     /** Names of characters and maps in one word (lower case): "13/0/6 on Viktor", "(Mirage)". */
     val characters: Set<String> by lazy {
@@ -89,11 +99,30 @@ object Words {
             dev.uem.em.titles.Spells.of(null, id).forEach { out.add(it.name) }
             dev.uem.em.titles.Neutrals.of(null, id).forEach { out.add(it.name); out.add(it.name + "s") }
         }
+        for (r in GameData.regions.values) out.add(r.name)
+        out.addAll(GameData.macroNames())
+        // First words of the texts' own sentences and labels that a real player goes by (Drop, Will, Pure, Simple …).
+        out.addAll(listOf("Upset rivals", "Upset city", "Winter Series", "Clear your", "Drop your", "Long season", "Stay together", "Mark it", "Pure quality", "Simple and", "Simple as",
+            "Strong lead", "Will they", "Winners and", "Comeback Player", "Golden Road", "Energy drinks"))
         for (cc in GameData.countries.keys) out.addAll(Cities.of(cc))
         dev.uem.em.comp.Hosts.CITIES.forEach { out.add(it.name) }
         out.addAll(dev.uem.em.mgmt.Commerce.companies())
         GameData.countries.values.forEach { out.add(it.name) }
         out.filterTo(HashSet()) { ' ' in it }
+    }
+
+    /** Whether a name is written the way an ordinary word is, and is one: "Perfect" and "perfect", not "PerfecT". */
+    fun common(name: String): Boolean {
+        val low = name.lowercase()
+        return low in COMMON && (name == low || name == name.uppercase() || name.drop(1) == low.drop(1))
+    }
+
+    /** Towns by name: a player called like one is meant only where the name stands alone ("Masters Toronto 2025"). */
+    val cities: Set<String> by lazy {
+        val out = HashSet<String>()
+        for (cc in GameData.countries.keys) out.addAll(Cities.of(cc))
+        dev.uem.em.comp.Hosts.CITIES.forEach { out.add(it.name) }
+        out
     }
 
     /** In-game names no generated player gets (lower case, without spaces). */

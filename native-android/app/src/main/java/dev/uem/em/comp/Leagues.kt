@@ -55,7 +55,7 @@ object Leagues {
     fun newDivisionOrgs(w: World, l: League): List<dev.uem.em.model.Org> {
         val regs = GameData.expand(l.region) + l.region
         return w.orgs.filter { o ->
-            (o.region in regs || o.country in regs) && o.balance > 0 && o.teams.none { w.isUserTeam(it) } &&
+            (o.region in regs || GameData.lies(o.country, regs)) && o.balance > 0 && o.teams.none { w.isUserTeam(it) } &&
                 o.teams.any { val t = w.teams[it]; t.active && t.nationalOf.isEmpty() && t.kind.isEmpty() && t.parentId < 0 && t.leagueId >= 0 } &&
                 o.teams.none { w.teams[it].titleId == l.titleId }
         }.sortedWith(compareByDescending<dev.uem.em.model.Org> { it.rep }.thenBy { it.id })
@@ -66,7 +66,7 @@ object Leagues {
     /** A club's home sub-region within a league's region list (by its organisation's region or country). */
     private fun home(w: World, t: Team, subs: List<String>): String? {
         val org = w.orgs[t.orgId]
-        return subs.firstOrNull { s -> org.region == s || org.country == s || org.region in GameData.expand(s) || org.country in GameData.expand(s) || t.region == s }
+        return subs.firstOrNull { s -> org.region == s || org.region in GameData.expand(s) || GameData.lies(org.country, GameData.expand(s) + s) || t.region == s }
     }
 
     /** A split of a league by home regions into two parts of at least six clubs each, or null. */

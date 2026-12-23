@@ -192,8 +192,9 @@ fun FormStrip(results: List<Boolean>, size: Dp = 18.dp) {
 @Composable
 fun EmptyNote(text: String) = Text(text, color = Ui.muted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
 
+/** Small grey text; the tags of [clubs] in it open them (see [Links.find]). */
 @Composable
-fun Muted(text: String, size: Int = 12) = LinkedText(text, Ui.muted, size.sp)
+fun Muted(text: String, size: Int = 12, clubs: List<Int> = emptyList()) = LinkedText(text, Ui.muted, size.sp, clubs = clubs)
 
 /** A fixed help sentence (no names filled in): its words stay plain when a player happens to be called "Beat" or "Swiss". */
 @Composable
@@ -220,7 +221,8 @@ fun PlayerChip(p: Player, vm: GameVm, size: Dp = 26.dp) {
 }
 
 /** A table that scrolls sideways when its columns are wider than the screen (no clipped text). */
-class Col(val title: String, val width: Dp, val alignEnd: Boolean = true)
+/** A column; a heading that names an event or a club opens it ([to]). */
+class Col(val title: String, val width: Dp, val alignEnd: Boolean = true, val to: Screen? = null)
 
 /**
  * Column widths that grow to fit what is shown: each header and cell reports its natural (one-line) width as it
@@ -259,7 +261,7 @@ fun Table(cols: List<Col>, rows: Int, onRow: ((Int) -> Unit)? = null, highlight:
         val widths = cols.map { it.width }
         val ends = cols.map { it.alignEnd }
         Column {
-            StudioRow(scroll, fit, widths, ends, -1) { i -> GridLabel(cols[i].title) }
+            StudioRow(scroll, fit, widths, ends, -1) { i -> GridLabel(cols[i].title, link = cols[i].to) }
             for (r in 0 until rows) StudioRow(scroll, fit, widths, ends, r, highlight(r),
                 onRow?.let { action -> { action(r) } }) { i -> cell(r, i) }
         }
@@ -270,7 +272,7 @@ fun Table(cols: List<Col>, rows: Int, onRow: ((Int) -> Unit)? = null, highlight:
             Row(Modifier.background(Ui.card2, RoundedCornerShape(8.dp)).padding(vertical = 5.dp)) {
                 cols.forEachIndexed { ci, c ->
                     Box(Modifier.width(fit.width(ci, c.width)).padding(horizontal = 4.dp), contentAlignment = if (c.alignEnd) Alignment.CenterEnd else Alignment.CenterStart) {
-                        Text(c.title.uppercase(), color = Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, modifier = Modifier.fitReport(fit, ci), textAlign = if (c.alignEnd) TextAlign.End else TextAlign.Start, maxLines = 1, softWrap = false)
+                        Text(c.title.uppercase(), color = if (c.to != null) Ui.accent else Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, modifier = Modifier.fitReport(fit, ci).opens(c.to), textAlign = if (c.alignEnd) TextAlign.End else TextAlign.Start, maxLines = 1, softWrap = false)
                     }
                 }
             }

@@ -5,9 +5,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import dev.uem.em.TestData
 import dev.uem.em.core.Dates
@@ -39,6 +43,9 @@ class AmateurPagesTest {
 
     private fun nodes(text: String, sub: Boolean = false) = rule.onAllNodes(hasText(text, substring = sub), useUnmergedTree = true).fetchSemanticsNodes()
     private fun shown(text: String, sub: Boolean = false) = nodes(text, sub).isNotEmpty()
+
+    /** The page's list (its rows come and go while it scrolls). */
+    private val list get() = rule.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
 
     /** The node or a parent takes a tap, or the text carries a link. */
     private fun tappable(n: SemanticsNode): Boolean {
@@ -93,6 +100,8 @@ class AmateurPagesTest {
         val si = Amateur.scene(w, "lol", country)
         val s = w.amScenes[si]
         val league = Amateur.name(w, s)
+        // (Only the rows on screen exist: scroll to it.)
+        list.performScrollToNode(hasText(league))
         assertTrue("$league listed on the board", shown(league))
         rule.runOnIdle { vm.go(Screen.Amateur("lol", country)) }
         rule.waitUntil(30_000) { shown("Table $season", sub = true) }
@@ -163,5 +172,64 @@ class AmateurPagesTest {
         assertTrue("three world titles", nodes("Worlds", sub = true).size >= 3)
         assertTrue("it became T1", shown("Earlier and later names") && nodes("T1").any { tappable(it) })
         UiDefaults.tab = 0
+    }
+
+    /**
+     * The owner, 23 Dec 2026: "the amateur leagues take a while to show up and when i scroll it lags sometimes and goes
+     * straight to the bottom or the top of the page". The 243 leagues were one item of the page's list, built in full before
+     * anything showed, and read again (empty meanwhile) each time it came back into view.
+     */
+    @Test fun theBoardOpensAtOnceAndScrollsEvenly() {
+        TestData.init(); Pics.init(TestData.source); Pics.online = false; BoxStore.clear()
+        val w = WorldGen.create(TestData.source, "amscroll", "A", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        Circuits.ensure(w); Circuits.ensureCountries(w); Amateur.ensure(w)
+        w.userOrg = w.teams.first { it.titleId == "lol" && it.leagueId >= 0 }.orgId
+        dev.uem.em.mgmt.Career.setupBoard(w)
+        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        vm.setWorldForTest(w)
+
+        // A page reads its report while the career is being saved.
+        val lock = GameVm::class.java.getDeclaredField("saveLock").apply { isAccessible = true }.get(vm) as kotlinx.coroutines.sync.Mutex
+        kotlinx.coroutines.runBlocking {
+            lock.lock()
+            try { assertEquals("read during a save", 5, kotlinx.coroutines.withTimeout(10_000) { vm.readReport(w) { 5 } }) } finally { lock.unlock() }
+        }
+
+        vm.tab(Screen.Home)
+        rule.setContent { AppRoot(vm) {} }
+        rule.runOnIdle { vm.go(Screen.Comps) }
+        rule.waitForIdle()
+        rule.onAllNodes(hasText("Pro"), useUnmergedTree = true)[0].performClick()
+        rule.waitForIdle()
+        rule.onAllNodes(hasText("Amateur"), useUnmergedTree = true).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()
+        rule.waitUntil(30_000) { shown("National amateur leagues", sub = true) }
+        rule.waitForIdle()
+        val leagues = AmateurView.board(w, "lol", w.season).scenes.map { it.name }
+        assertTrue("every nation has a league: ${leagues.size}", leagues.size > 200)
+        fun rows() = nodes("LoL Amateur League", sub = true).size
+        assertTrue("only the rows on screen exist: ${rows()} of ${leagues.size}", rows() in 5..70)
+
+        fun at() = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        val far = leagues[150]
+        list.performScrollToNode(hasText(far))
+        assertTrue("the 151st league", shown(far))
+        // Up again a little at a time: never further than the step (the scale counts 500 for each row).
+        var before = at()
+        repeat(30) {
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -300f) }
+            rule.waitForIdle()
+            val now = at()
+            assertTrue("step $it went from $before to $now", now <= before && before - now <= 5 * 500)
+            before = now
+        }
+        // To another page and back, the world changed meanwhile: the list is where it was.
+        val here = leagues.first { shown(it) }
+        val place = at()
+        rule.runOnIdle { vm.go(Screen.Amateur("lol", "FR")) }
+        rule.waitUntil(30_000) { shown("CHAMPIONS") }
+        rule.runOnIdle { vm.touch(); vm.back() }
+        rule.waitForIdle()
+        assertTrue("$here is still on screen", shown(here))
+        assertTrue("the place in the list: $place, then ${at()}", kotlin.math.abs(at() - place) <= 500)
     }
 }

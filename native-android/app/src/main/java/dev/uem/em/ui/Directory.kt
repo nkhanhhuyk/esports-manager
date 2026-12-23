@@ -57,6 +57,11 @@ fun TeamsScreen(vm: GameVm, w: World) {
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
     var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val table = rememberTableState(5)
+    // (The teams of the past that play amateur leagues come up when you search for them.)
+    val found = if (mode == 0) emptyList() else remember(title, q, w.teams.size, vm.version) {
+        w.teams.filter { (it.active || it.trophies.isNotEmpty() || q.trim().length >= 2) && it.kind != dev.uem.em.gen.PastTeams.ALIAS && (title == null || it.titleId == title) && (q.isBlank() || it.name.contains(q, true) || it.short.contains(q, true)) }
+    }
     Workspace(vm, "Team search", "Clubs and divisions", listOf(Screen.Players, Screen.Rankings), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -116,22 +121,16 @@ fun TeamsScreen(vm: GameVm, w: World) {
             item {
                 OutlinedTextField(q, { q = it }, label = { Text("Search teams") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
             }
-            item {
-                // (The teams of the past that play amateur leagues come up when you search for them.)
-                val rows = w.teams.filter { (it.active || it.trophies.isNotEmpty() || q.trim().length >= 2) && it.kind != dev.uem.em.gen.PastTeams.ALIAS && (title == null || it.titleId == title) && (q.isBlank() || it.name.contains(q, true) || it.short.contains(q, true)) }
-                Card(count(rows.size, "team")) {
-                    SortTable(rows, listOf(
-                        SCol<Team>("Team", 140.dp, false) { tm -> TeamChip(w, tm.id, vm, 18.dp) },
-                        SCol("Title", 56.dp, false) { tm -> TitleTag(tm.titleId) },
-                        SCol("Region", 70.dp, false) { tm -> Muted(GameData.regionName(tm.region), 11) },
-                        SCol("League", 64.dp, false) { tm -> Muted(whereabouts(w, tm), 11) },
-                        SCol("Str", 44.dp, key = { strengthOf(w, it) }) { tm -> Ovr(strengthOf(w, tm), 1) },
-                        SCol("Elo", 46.dp, key = { it.elo }) { tm -> Num("${tm.elo.toInt()}") },
-                        SCol("Trophies", 58.dp, key = { it.trophies.size.toDouble() }) { tm -> Num("${tm.trophies.size}", Ui.gold) },
-                        SCol("Payroll", 70.dp, key = { tm -> tm.roster.sumOf { w.players[it].salary } }) { tm -> Num(formatMoney(tm.roster.sumOf { w.players[it].salary }), Ui.muted) },
-                    ), initialSort = 5, limit = 300, onRow = { vm.go(Screen.Team(it.id)) }, highlight = { w.isUserTeam(it.id) })
-                }
-            }
+            longTable("teams", count(found.size, "team"), table, found, listOf(
+                SCol<Team>("Team", 140.dp, false) { tm -> TeamChip(w, tm.id, vm, 18.dp) },
+                SCol("Title", 56.dp, false) { tm -> TitleTag(tm.titleId) },
+                SCol("Region", 70.dp, false) { tm -> Muted(GameData.regionName(tm.region), 11) },
+                SCol("League", 64.dp, false) { tm -> Muted(whereabouts(w, tm), 11) },
+                SCol("Str", 44.dp, key = { strengthOf(w, it) }) { tm -> Ovr(strengthOf(w, tm), 1) },
+                SCol("Elo", 46.dp, key = { it.elo }) { tm -> Num("${tm.elo.toInt()}") },
+                SCol("Trophies", 58.dp, key = { it.trophies.size.toDouble() }) { tm -> Num("${tm.trophies.size}", Ui.gold) },
+                SCol("Payroll", 70.dp, key = { tm -> tm.roster.sumOf { w.players[it].salary } }) { tm -> Num(formatMoney(tm.roster.sumOf { w.players[it].salary }), Ui.muted) },
+            ), key = { it.id }, onRow = { vm.go(Screen.Team(it.id)) }, highlight = { w.isUserTeam(it.id) })
         }
     }
 }
@@ -266,7 +265,7 @@ fun CompareScreen(vm: GameVm, w: World, a: Int, b: Int) {
             Card("Development (current ability by season)") {
                 LineChart(ps.mapIndexed { i, p ->
                     val start = w.season - p.caHistory.size
-                    Series(p.handle, cols[i], p.caHistory.mapIndexed { k, v -> (start + k).toFloat() to dev.uem.em.sim.Scale.show(v) } + (w.season.toFloat() to dev.uem.em.sim.Scale.show(p.ca).toFloat()))
+                    Series(p.handle, cols[i], p.caHistory.mapIndexed { k, v -> (start + k).toFloat() to dev.uem.em.sim.Scale.show(v) } + (w.season.toFloat() to dev.uem.em.sim.Scale.show(p.ca).toFloat()), Screen.Player(p.id))
                 }, 30f, 100f)
             }
         }
@@ -373,6 +372,23 @@ fun HistoryScreen(vm: GameVm, w: World) {
             onComp = { o -> fComp = o?.key ?: ""; fCompTitle = o?.titleId ?: ""; fCompName = o?.name ?: "" },
             onClear = { fLeague = -1; fLeagueTitle = ""; fNation = ""; fComp = ""; fCompTitle = ""; fCompName = "" })
     }
+    // The GOAT rankings and Halls of Fame, worked out off the main thread (every player's honours over every finished
+    // competition; the coaches' over every fixture), again when a week has passed, new awards are given or the filter
+    // changes; the last table stays on screen meanwhile.
+    val greatTable = rememberTableState(11)
+    val coachTable = rememberTableState(7)
+    val retiredTable = rememberTableState(3)
+    val hof = tab == 2 || tab == 7
+    val greatKey = "$title|$tab|${filter.leagueId}|${filter.nation}|${filter.series}"
+    val great = if (tab == 1 || tab == 2) rememberOffMain(title, tab, w.season, w.awards.size, w.day / 7, filter.leagueId, filter.nation, filter.series) {
+        greatKey to LegacyFilter.players(w, title, filter, if (hof) HOF_THRESHOLD else null)
+    } else null
+    val coaches = if (tab == 6 || tab == 7) rememberOffMain(title, tab, w.season, w.day / 7, filter.leagueId, filter.nation, filter.series) {
+        greatKey to LegacyFilter.coaches(w, title, filter, if (hof) COACH_HOF else null)
+    } else null
+    val retired = if (tab == 4) remember(title, w.season, vm.version / 20) {
+        w.players.filter { it.retired && (title == null || it.titleId == title) }.sortedByDescending { it.retiredSeason * 1000 + it.stats.totalGames() }.take(300)
+    } else emptyList()
     Workspace(vm, "Trophy room", "Honours and records", listOf(Screen.Rankings, Screen.Stats), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -384,7 +400,9 @@ fun HistoryScreen(vm: GameVm, w: World) {
     }) {
         when (tab) {
             0 -> {
-                val seasons = w.comps.filter { (title == null || it.titleId == title) && it.done }.map { it.season }.distinct().sortedDescending()
+                // What a season's card lists; lower competitions alone made a card without a line in a career's first weeks.
+                val finished = w.comps.filter { (title == null || it.titleId == title) && it.done && it.placements.isNotEmpty() && it.tier != CompTier.CHALLENGER }
+                val seasons = finished.map { it.season }.distinct().sortedDescending()
                 if (seasons.isEmpty()) item { Card { Note("No finished competitions yet.") } }
                 // One season at a time, chosen in a Year dropdown (the owner, 22 Dec 2026: no scrolling to find a year);
                 // "All seasons" lists them all, the latest first. -1 = the latest season.
@@ -398,13 +416,12 @@ fun HistoryScreen(vm: GameVm, w: World) {
                 val shown = when { champYear == 0 -> seasons; champYear > 0 && champYear in seasons -> listOf(champYear); else -> seasons.take(1) }
                 for (s in shown) item(key = "s$s") {
                     Card("Season $s") {
-                        val comps = w.comps.filter { it.season == s && (title == null || it.titleId == title) && it.done && it.placements.isNotEmpty() && it.tier != CompTier.CHALLENGER }
-                            .sortedWith(compareByDescending<dev.uem.em.model.Competition> { it.tier.ordinal }.thenBy { it.titleId }.thenBy { it.startDay })
+                        val comps = finished.filter { it.season == s }.sortedWith(compareByDescending<dev.uem.em.model.Competition> { it.tier.ordinal }.thenBy { it.titleId }.thenBy { it.startDay })
                         for (c in comps) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (title == null) TitleTag(c.titleId)
                             Text(c.short, color = if (c.tier == CompTier.WORLDS) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(110.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Column(Modifier.weight(1f)) { TeamChip(w, c.placements[0], vm, 18.dp) }
-                            if (c.placements.size > 1) Muted("def. ${w.teams[c.placements[1]].short}", 10)
+                            if (c.placements.size > 1) Muted("def. ${w.teams[c.placements[1]].short}", 10, listOf(c.placements[1]))
                         }
                         val aw = w.awards.filter { it.season == s && (title == null || it.titleId == title) && !dev.uem.em.mgmt.SplitAwards.isListedWithComp(it.name) }
                         if (aw.isNotEmpty()) {
@@ -421,50 +438,40 @@ fun HistoryScreen(vm: GameVm, w: World) {
             }
             1, 2 -> {
                 item { filterBar() }
-                item {
-                    val hof = tab == 2
-                    // Worked out off the main thread (every player's honours over every finished competition), again when
-                    // a week has passed, new awards are given or the filter changes; the last table stays on screen meanwhile.
-                    val key = "$title|$tab|${filter.leagueId}|${filter.nation}|${filter.series}"
-                    val result = rememberOffMain(title, tab, w.season, w.awards.size, w.day / 7, filter.leagueId, filter.nation, filter.series) {
-                        key to LegacyFilter.players(w, title, filter, if (hof) HOF_THRESHOLD else null)
-                    }
-                    val rows = result?.second
-                    val described = LegacyFilter.describe(w, filter, compName, coaches = false)
-                    Card(when {
-                        described != null -> if (hof) "Hall of Fame · $described" else described
-                        !hof -> title?.let { "${Catalogue.get(it).name} all-time greats" } ?: "Greatest of all time (prestige-weighted)"
-                        else -> "Hall of Fame (retired, legacy ≥ ${HOF_THRESHOLD.toInt()})"
-                    }) {
-                        Muted(if (filter.scoped) "Only what was won and played in the chosen league / competition counts: its trophies, awards, games and seasons make the score (real titles before the save count where the records name the event)." +
-                                (if (hof) " Hall of Fame members stay the same; the filter ranks them by this score." else "")
-                            else "Real careers before the save count (League of Legends events since 2011, CS Majors, The International, VCT internationals); legends who retired before it are inducted on their real records." +
-                                (if (filter.nation.isNotEmpty()) " Legends who retired before the save have no nationality on record and are left out." else ""), 11)
-                        Gap(4)
-                        if (result != null && result.first != key) Muted("Updating…", 11)
-                        if (rows == null) Note("Working out every career's legacy…")
-                        else if (rows.isEmpty()) Muted(when {
-                            filter.active -> "Nobody matches this filter yet."
-                            hof -> "Nobody has been inducted yet: players enter when they retire with a legacy of ${HOF_THRESHOLD.toInt()}+."
-                            else -> "No players yet."
-                        })
-                        else SortTable(rows, listOf(
-                            SCol<LegacyFilter.Row>("Player", 130.dp, false) { r -> if (r.p != null) Row(verticalAlignment = Alignment.CenterVertically) { natFlags(r.p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PeakChip(r.p, vm, 18.dp) } else Text(r.name, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
-                            SCol("Title", 52.dp, false) { r -> TitleTag(r.titleId) },
-                            SCol("Trophies", 56.dp, key = { it.trophies.toDouble() }) { r -> Num("${r.trophies}", Ui.gold) },
-                            SCol("Awards", 50.dp, key = { it.awards.toDouble() }) { r -> Num("${r.awards}") },
-                            SCol("Games", 50.dp, key = { it.games.toDouble() }) { r -> Num(if (r.games > 0) "${r.games}" else "—", Ui.muted) },
-                            SCol("Win %", 48.dp, key = { it.winPct }) { r -> Num(if (r.games > 0) "%.0f".format(r.winPct) else "—") },
-                            SCol("Rating", 50.dp, key = { it.rating }) { r -> Num(if (r.games > 0) "%.2f".format(r.rating) else "—") },
-                            SCol("Achieve.", 58.dp, key = { it.score.achievements }) { Num("%.1f".format(it.score.achievements)) },
-                            SCol("Real past", 58.dp, key = { it.score.pastPts }) { Num(if (it.score.pastPts > 0) "%.1f".format(it.score.pastPts) else "—", Ui.muted) },
-                            SCol("Peak", 44.dp, key = { it.score.peak }) { Num("%.1f".format(it.score.peak)) },
-                            SCol("Longev.", 52.dp, key = { it.score.longevity }) { Num("%.1f".format(it.score.longevity)) },
-                            SCol("Legacy", 52.dp, key = { it.score.total }) { Num("%.1f".format(it.score.total), Ui.gold, bold = true) },
-                            SCol("Status", 150.dp, false) { r -> Muted(r.status, 11) },
-                        ), initialSort = 11, onRow = { r -> r.p?.let { vm.go(Screen.Player(it.id)) } })
-                    }
-                }
+                val rows = great?.second
+                val described = LegacyFilter.describe(w, filter, compName, coaches = false)
+                longTable("great", when {
+                    described != null -> if (hof) "Hall of Fame · $described" else described
+                    !hof -> title?.let { "${Catalogue.get(it).name} all-time greats" } ?: "Greatest of all time (prestige-weighted)"
+                    else -> "Hall of Fame (retired, legacy ≥ ${HOF_THRESHOLD.toInt()})"
+                }, greatTable, rows.orEmpty(), listOf(
+                    SCol<LegacyFilter.Row>("Player", 130.dp, false) { r -> if (r.p != null) Row(verticalAlignment = Alignment.CenterVertically) { natFlags(r.p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PeakChip(r.p, vm, 18.dp) } else Text(r.name, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
+                    SCol("Title", 52.dp, false) { r -> TitleTag(r.titleId) },
+                    SCol("Trophies", 56.dp, key = { it.trophies.toDouble() }) { r -> Num("${r.trophies}", Ui.gold) },
+                    SCol("Awards", 50.dp, key = { it.awards.toDouble() }) { r -> Num("${r.awards}") },
+                    SCol("Games", 50.dp, key = { it.games.toDouble() }) { r -> Num(if (r.games > 0) "${r.games}" else "—", Ui.muted) },
+                    SCol("Win %", 48.dp, key = { it.winPct }) { r -> Num(if (r.games > 0) "%.0f".format(r.winPct) else "—") },
+                    SCol("Rating", 50.dp, key = { it.rating }) { r -> Num(if (r.games > 0) "%.2f".format(r.rating) else "—") },
+                    SCol("Achieve.", 58.dp, key = { it.score.achievements }) { Num("%.1f".format(it.score.achievements)) },
+                    SCol("Real past", 58.dp, key = { it.score.pastPts }) { Num(if (it.score.pastPts > 0) "%.1f".format(it.score.pastPts) else "—", Ui.muted) },
+                    SCol("Peak", 44.dp, key = { it.score.peak }) { Num("%.1f".format(it.score.peak)) },
+                    SCol("Longev.", 52.dp, key = { it.score.longevity }) { Num("%.1f".format(it.score.longevity)) },
+                    SCol("Legacy", 52.dp, key = { it.score.total }) { Num("%.1f".format(it.score.total), Ui.gold, bold = true) },
+                    SCol("Status", 150.dp, false) { r -> Muted(r.status, 11) },
+                ), key = { r -> r.p?.id ?: "${r.titleId}|${r.name}|${r.legend?.firstYear}" }, onRow = { r -> r.p?.let { vm.go(Screen.Player(it.id)) } }, head = {
+                    Muted(if (filter.scoped) "Only what was won and played in the chosen league / competition counts: its trophies, awards, games and seasons make the score (real titles before the save count where the records name the event)." +
+                            (if (hof) " Hall of Fame members stay the same; the filter ranks them by this score." else "")
+                        else "Real careers before the save count (League of Legends events since 2011, CS Majors, The International, VCT internationals); legends who retired before it are inducted on their real records." +
+                            (if (filter.nation.isNotEmpty()) " Legends who retired before the save have no nationality on record and are left out." else ""), 11)
+                    Gap(4)
+                    if (great != null && great.first != greatKey) Muted("Updating…", 11)
+                    if (rows == null) Note("Working out every career's legacy…")
+                    else if (rows.isEmpty()) Muted(when {
+                        filter.active -> "Nobody matches this filter yet."
+                        hof -> "Nobody has been inducted yet: players enter when they retire with a legacy of ${HOF_THRESHOLD.toInt()}+."
+                        else -> "No players yet."
+                    })
+                })
             }
             3 -> item {
                 Card("Most decorated organisations (worlds ×3, internationals ×2, leagues ×1)") {
@@ -489,7 +496,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
             }
             6, 7 -> {
                 item { filterBar() }
-                item { CoachLegacy(vm, w, title, hof = tab == 7, filter = filter, compName = compName) }
+                coachLegacy(vm, w, title, hof, filter, compName, coachTable, coaches?.second, updating = coaches != null && coaches.first != greatKey)
             }
             5 -> {
                 val evs = dev.uem.em.mgmt.HistoryBook.champions(title)
@@ -513,20 +520,14 @@ fun HistoryScreen(vm: GameVm, w: World) {
                     }
                 }
             }
-            else -> item {
-                val rows = remember(title, w.season, vm.version / 20) { w.players.filter { it.retired && (title == null || it.titleId == title) }.sortedByDescending { it.retiredSeason * 1000 + it.stats.totalGames() }.take(300) }
-                Card("Retired players (${rows.size})") {
-                    if (rows.isEmpty()) Note("Nobody has retired since the save began.")
-                    else SortTable(rows, listOf(
-                        SCol<Player>("Player", 130.dp, false) { p -> PlayerChip(p, vm, 18.dp) },
-                        SCol("Name", 130.dp, false) { p -> OwnName(realName(p), 11) },
-                        SCol("Title", 52.dp, false) { p -> TitleTag(p.titleId) },
-                        SCol("Retired", 52.dp, key = { it.retiredSeason.toDouble() }) { p -> Num("${p.retiredSeason}") },
-                        SCol("Games", 50.dp, key = { p -> p.stats.totalGames().toDouble() }) { p -> Num("${p.stats.totalGames()}") },
-                        SCol("Legacy", 52.dp, key = { Legacy.of(w, it).total }) { p -> Num("%.0f".format(Legacy.of(w, p).total), Ui.gold) },
-                    ), initialSort = 3, onRow = { vm.go(Screen.Player(it.id)) })
-                }
-            }
+            else -> longTable("retired", "Retired players (${retired.size})", retiredTable, retired, listOf(
+                SCol<Player>("Player", 130.dp, false) { p -> PlayerChip(p, vm, 18.dp) },
+                SCol("Name", 130.dp, false) { p -> OwnName(realName(p), 11) },
+                SCol("Title", 52.dp, false) { p -> TitleTag(p.titleId) },
+                SCol("Retired", 52.dp, key = { it.retiredSeason.toDouble() }) { p -> Num("${p.retiredSeason}") },
+                SCol("Games", 50.dp, key = { p -> p.stats.totalGames().toDouble() }) { p -> Num("${p.stats.totalGames()}") },
+                SCol("Legacy", 52.dp, key = { Legacy.of(w, it).total }) { p -> Num("%.0f".format(Legacy.of(w, p).total), Ui.gold) },
+            ), key = { it.id }, onRow = { vm.go(Screen.Player(it.id)) }, head = { if (retired.isEmpty()) Note("Nobody has retired since the save began.") })
         }
         item { Gap(16) }
     }
@@ -540,6 +541,12 @@ private val WORLD_TABS = listOf("Titles", "Countries & scenes", "Global rankings
 fun WorldScreen(vm: GameVm, w: World) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId ?: "lol") }
+    val countryTable = rememberTableState(4)
+    val orgTable = rememberTableState(3)
+    // The players of every country, best first (listed again every week).
+    val byCountry = if (tab == 1) remember(w.season, w.day / 7, w.players.size) { w.players.filter { !it.retired }.groupBy { it.nat }.mapValues { (_, l) -> l.sortedByDescending { it.ca } } } else emptyMap()
+    val countries = remember(byCountry) { GameData.countries.values.filter { it.code in byCountry } }
+    val orgs = if (tab == 3) remember(w.orgs.size, vm.version) { w.orgs.filter { o -> o.teams.any { w.teams[it].active } } } else emptyList()
     Workspace(vm, "International scene", "World report", listOf(Screen.Circuits, Screen.Comps), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -568,22 +575,15 @@ fun WorldScreen(vm: GameVm, w: World) {
                     Note("Roster = number of champions / heroes / agents.", 10)
                 }
             }
-            1 -> item {
-                val byCountry = w.players.filter { !it.retired }.groupBy { it.nat }
-                val rows = GameData.countries.values.filter { byCountry.containsKey(it.code) }
-                Card("Countries & scenes (${rows.size})") {
-                    SortTable(rows, listOf(
-                        SCol<dev.uem.em.data.Country>("Country", 140.dp, false) { c -> Text("${flag(c.code)} ${c.name}", color = Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        SCol("Region", 80.dp, false) { c -> Muted(GameData.regionName(c.region), 11) },
-                        SCol("MOBA", 46.dp, key = { it.moba.toDouble() }) { c -> Rating(c.moba.toDouble()) },
-                        SCol("FPS", 40.dp, key = { it.shooter.toDouble() }) { c -> Rating(c.shooter.toDouble()) },
-                        SCol("Players", 54.dp, key = { (byCountry[it.code]?.size ?: 0).toDouble() }) { c -> Num("${byCountry[c.code]?.size ?: 0}") },
-                        SCol("Best", 100.dp, false) { c -> byCountry[c.code]?.maxByOrNull { it.ca }?.let { PlayerChip(it, vm, 16.dp) } },
-                        SCol("Avg CA", 52.dp, key = { c -> byCountry[c.code]?.sortedByDescending { it.ca }?.take(10)?.map { it.ca }?.average() }) { c -> Num(dev.uem.em.sim.Scale.text(byCountry[c.code]?.sortedByDescending { it.ca }?.take(10)?.map { it.ca }?.average() ?: 0.0, 1)) },
-                    ), initialSort = 4)
-                    Note("Avg CA = the country's ten best players. MOBA / FPS = how strong the scene is.", 10)
-                }
-            }
+            1 -> longTable("countries", "Countries & scenes (${countries.size})", countryTable, countries, listOf(
+                SCol<dev.uem.em.data.Country>("Country", 140.dp, false) { c -> Text("${flag(c.code)} ${c.name}", color = Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                SCol("Region", 80.dp, false) { c -> Muted(GameData.regionName(c.region), 11) },
+                SCol("MOBA", 46.dp, key = { it.moba.toDouble() }) { c -> Rating(c.moba.toDouble()) },
+                SCol("FPS", 40.dp, key = { it.shooter.toDouble() }) { c -> Rating(c.shooter.toDouble()) },
+                SCol("Players", 54.dp, key = { (byCountry[it.code]?.size ?: 0).toDouble() }) { c -> Num("${byCountry[c.code]?.size ?: 0}") },
+                SCol("Best", 100.dp, false) { c -> byCountry[c.code]?.firstOrNull()?.let { PlayerChip(it, vm, 16.dp) } },
+                SCol("Avg CA", 52.dp, key = { c -> byCountry[c.code]?.take(10)?.map { it.ca }?.average() }) { c -> Num(dev.uem.em.sim.Scale.text(byCountry[c.code]?.take(10)?.map { it.ca }?.average() ?: 0.0, 1)) },
+            ), key = { it.code }, head = { Note("Avg CA = the country's ten best players. MOBA / FPS = how strong the scene is.", 10) })
             2 -> {
                 item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
                 item {
@@ -612,21 +612,16 @@ fun WorldScreen(vm: GameVm, w: World) {
                     }
                 }
             }
-            else -> item {
-                val rows = w.orgs.filter { o -> o.teams.any { w.teams[it].active } }
-                Card("Organisations (${rows.size})") {
-                    SortTable(rows, listOf(
-                        SCol<dev.uem.em.model.Org>("Organisation", 140.dp, false) { o ->
-                            Row(verticalAlignment = Alignment.CenterVertically) { Pic(o.teams.firstNotNullOfOrNull { Pics.team(w.teams[it]) }, o.short, 18.dp); HGap(4); Text(o.name, color = if (o.id == w.userOrg) Ui.gold else Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        },
-                        SCol("Country", 56.dp, false) { o -> Text(flag(o.country).ifEmpty { o.country }, fontSize = 13.sp) },
-                        SCol("Divisions", 80.dp, false) { o -> Row { for (tid in o.teams.filter { w.teams[it].active }) TitleTag(w.teams[tid].titleId) } },
-                        SCol("Rep", 40.dp, key = { it.rep }) { o -> Rating(o.rep) },
-                        SCol("Fans", 64.dp, key = { it.fans }) { o -> Num("%,.0f".format(o.fans), Ui.muted) },
-                        SCol("Trophies", 56.dp, key = { o -> o.teams.sumOf { w.teams[it].trophies.size }.toDouble() }) { o -> Num("${o.teams.sumOf { w.teams[it].trophies.size }}", Ui.gold) },
-                    ), initialSort = 3, limit = 300, onRow = { o -> o.teams.firstOrNull { w.teams[it].active }?.let { vm.go(Screen.Team(it)) } }, highlight = { it.id == w.userOrg })
-                }
-            }
+            else -> longTable("orgs", "Organisations (${orgs.size})", orgTable, orgs, listOf(
+                SCol<dev.uem.em.model.Org>("Organisation", 140.dp, false) { o ->
+                    Row(verticalAlignment = Alignment.CenterVertically) { Pic(o.teams.firstNotNullOfOrNull { Pics.team(w.teams[it]) }, o.short, 18.dp); HGap(4); Text(o.name, color = if (o.id == w.userOrg) Ui.gold else Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                },
+                SCol("Country", 56.dp, false) { o -> Text(flag(o.country).ifEmpty { o.country }, fontSize = 13.sp) },
+                SCol("Divisions", 80.dp, false) { o -> Row { for (tid in o.teams.filter { w.teams[it].active }) TitleTag(w.teams[tid].titleId) } },
+                SCol("Rep", 40.dp, key = { it.rep }) { o -> Rating(o.rep) },
+                SCol("Fans", 64.dp, key = { it.fans }) { o -> Num("%,.0f".format(o.fans), Ui.muted) },
+                SCol("Trophies", 56.dp, key = { o -> o.teams.sumOf { w.teams[it].trophies.size }.toDouble() }) { o -> Num("${o.teams.sumOf { w.teams[it].trophies.size }}", Ui.gold) },
+            ), key = { it.id }, onRow = { o -> o.teams.firstOrNull { w.teams[it].active }?.let { vm.go(Screen.Team(it)) } }, highlight = { it.id == w.userOrg })
         }
         item { Gap(16) }
     }

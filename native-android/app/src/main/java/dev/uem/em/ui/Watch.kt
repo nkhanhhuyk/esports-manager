@@ -114,7 +114,7 @@ fun ResumeLiveCard(vm: GameVm, w: World) {
     val wins = IntArray(2).also { a -> st.games.forEach { a[it.winner]++ } }
     Card("Unfinished live series") {
         Text("${w.teams[f.a].name} ${wins[0]} – ${wins[1]} ${w.teams[f.b].name}", color = Ui.text, fontWeight = FontWeight.Bold)
-        Muted("${w.comps[f.compId].name} · Bo${f.bestOf} · ${st.games.size} game(s) played. Resume where you stopped; if you continue the calendar instead, the coaches finish it from this score.", 12)
+        Muted("${w.comps[f.compId].name} · Bo${f.bestOf} · ${count(st.games.size, "game")} played. Resume where you stopped; if you continue the calendar instead, the coaches finish it from this score.", 12)
         Gap(4)
         Button(onClick = { vm.startLive(f.id, st.spectator) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Resume") }
     }
@@ -156,7 +156,7 @@ fun SpectatorHome(vm: GameVm, w: World) {
                 HGap(12)
                 Column {
                     Text("Spectator", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                    Muted("Season ${w.season} · ${Dates.format(w.day)} · following ${followed.size} team(s)")
+                    Muted("Season ${w.season} · ${Dates.format(w.day)} · following ${count(followed.size, "team")}")
                 }
             }
         }

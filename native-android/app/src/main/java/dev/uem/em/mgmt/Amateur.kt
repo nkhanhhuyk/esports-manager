@@ -233,7 +233,8 @@ object Amateur {
     /**
      * Every country's amateur league in every game (new worlds and older saves alike, once): the circuits' clubs at home
      * there, every past team of the country, and made-up clubs up to what the scene can carry. Careers whose amateur
-     * leagues began without the past teams get them between two seasons, in divisions below the clubs already there.
+     * leagues began without the past teams get them between two seasons: the real ones play in the first divisions, best
+     * known first, and the made-up clubs below them. Only last season's champion keeps its place at the top.
      */
     fun ensure(w: World) {
         if (w.amateurNat >= 2) return
@@ -245,7 +246,7 @@ object Amateur {
             val t = Catalogue.get(id)
             val pool = pool(w, id)
             val full = w.teams.filter { it.titleId == id && plays(it) }.groupBy { home(w, it) }
-            val past = PastTeams.waiting(w, id).groupBy { it.second.country }
+            val past = PastTeams.waiting(w, id, full = false).groupBy { it.second.country }
             val taken = names(w, id)
             if (fresh) for (c in GameData.countries.values.sortedBy { it.code })
                 if (c.code !in UNINHABITED && c.continent.isNotBlank() && c.continent != "Antarctica") w.amScenes.add(AmScene(id, c.code))
@@ -253,19 +254,22 @@ object Amateur {
             for (si in scenes(w, id)) {
                 val s = w.amScenes[si]
                 if (s.status != AmScene.AMATEUR) continue
+                sift(w, s, pool)
                 val before = active(s).sortedBy { s.clubs[it].div }
                 for (ci in before) s.clubs[ci].let { if (it.coachSince == 0) it.coachSince = w.season }
-                val top = full[s.country].orEmpty().filter { team -> s.clubs.none { it.teamId == team.id } }.sortedByDescending { it.elo }.map { enter(w, s, it) }
+                val top = full[s.country].orEmpty().filter { team -> s.clubs.none { it.folded == 0 && it.teamId == team.id } }.sortedByDescending { it.elo }.map { enter(w, s, it) }
                 val old = past[s.country].orEmpty().map { (team, e) -> join(w, s, si, team, e, t, pool) }.sortedByDescending { s.clubs[it].fans }
                 val made = ArrayList<Int>()
                 if (fresh) repeat(maxOf(LEAST, clubsFor(w, t, s.country)) - s.clubs.size) { made.add(newClub(w, s, si, t, pool, rng, w.season, start = true, taken)) }
-                cut(s, top + before + old + made)
+                val champion = before.firstOrNull { ci -> s.clubs[ci].seasons.lastOrNull()?.let { it.season == w.season - 1 && it.division == 0 && it.place == 1 } == true }
+                val teams = (top + before.filter { s.clubs[it].teamId >= 0 }).sortedByDescending { w.teams[s.clubs[it].teamId].elo }
+                cut(s, (listOfNotNull(champion) + teams + old + before + made).distinct())
                 s.table = IntArray(s.clubs.size * 2)
                 s.score = score(w, s)
                 if (old.isNotEmpty()) { joined += old.size; leagues++ }
             }
             if (!fresh && joined > 0) w.news.add(News(w.day, "$joined teams of the past return to ${t.short}", "The amateur leagues of ${dev.uem.em.core.counted(leagues, "country", "countries")} take in the " +
-                "game's disbanded and renamed teams, each a club of its own with new players and staff. They start in divisions below the clubs already there."))
+                "game's disbanded and renamed teams, each a club of its own with new players and staff. The best known start in the first division, the made-up clubs play below them; last season's champions keep their place."))
         }
         if (fresh) for (id in w.titles) plan(w, id, w.season)
     }
@@ -344,20 +348,31 @@ object Amateur {
                     if (s.status == AmScene.PRO) { s.status = AmScene.AMATEUR; s.since = w.season }
                 }
                 if (s.status != AmScene.AMATEUR) continue
-                for (ci in active(s)) {
-                    val c = s.clubs[ci]
-                    val team = w.teams.getOrNull(c.teamId)
-                    val out = if (team != null) !plays(team) || home(w, team) != s.country else w.teams.getOrNull(c.past)?.active == true
-                    if (!out) continue
-                    leave(s, ci, pool, w.season - 1)
-                    // A full team that folded is a record again (see PastTeams.asleep): the club can come back.
-                    if (team != null && !team.active) { c.past = team.id; c.teamId = -1; c.coachSince = 0; c.coachId = -1 }
-                }
+                sift(w, s, pool)
                 val first = full[s.country].orEmpty().filter { team -> s.clubs.none { it.folded == 0 && it.teamId == team.id } }.sortedByDescending { it.elo }.map { enter(w, s, it) }
                 while (active(s).size < LEAST) newClub(w, s, si, t, pool, rng, w.season, start = false, taken ?: names(w, id).also { taken = it })
                 draw(w, s, first)
             }
         }
+    }
+
+    /** Clubs that play somewhere else now (a professional place, another country) or not at all leave the league. */
+    private fun sift(w: World, s: AmScene, pool: Prospects) {
+        for (ci in active(s)) {
+            val c = s.clubs[ci]
+            val team = w.teams.getOrNull(c.teamId)
+            val out = if (team != null) !plays(team) || home(w, team) != s.country else w.teams.getOrNull(c.past)?.active == true
+            if (!out) continue
+            leave(s, ci, pool, w.season - 1)
+            // A full team that folded is a record again (see PastTeams.asleep): the club can come back.
+            if (team != null && !team.active) { c.past = team.id; c.teamId = -1; c.coachSince = 0; c.coachId = -1 }
+        }
+    }
+
+    /** A past team that takes a professional place between two seasons leaves its country's amateur league at once (its players stay in the country). */
+    internal fun leaveFor(w: World, team: Team) {
+        val (si, ci) = placeOf(w, team) ?: return
+        leave(w.amScenes[si], ci, pool(w, team.titleId), w.season - 1)
     }
 
     /** The professional league a scene became, while it is played (after a reform that kept it the country's own league, the league that followed). */

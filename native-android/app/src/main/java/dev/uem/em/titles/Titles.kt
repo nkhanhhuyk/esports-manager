@@ -139,6 +139,8 @@ class TitleDef(
     val prizeScale: Double,
 ) {
     val isMoba get() = engine == Engine.MOBA
+    /** What the game calls several of its characters: heroes, champions, agents. */
+    val charsLabel get() = if (charLabel.endsWith("o")) "${charLabel}es" else "${charLabel}s"
     /** Every map of the game, in the pool or not (real ones and those this world's patches released). */
     var allMaps: List<MapDef> = maps
     /** A map's name, also for maps no longer in the pool. */

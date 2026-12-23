@@ -180,7 +180,16 @@ class DraftSession(
     val mapId: String = "",
     val boards: Array<dev.uem.em.mgmt.DraftBoard?>? = null,
     val calls: Array<Map<String,String>>? = null,
+    /**
+     * Blind pick: no bans, and neither team sees the other's picks before both are done, so both can play the same
+     * champion. The AI uses nothing of the other side's picks.
+     */
+    val blind: Boolean = false,
 ) {
+    /** The order of bans and picks: the game's own, or in a blind pick one team's picks and then the other's. */
+    private val steps = if (blind) maxOf(lineups[0].size, lineups[1].size, 1).let { n -> List(2 * n) { dev.uem.em.titles.DraftStep(it / n, false) } } else t.draft.steps
+    /** What [team] can see of the other side's picks. */
+    private fun seen(team: Int): List<String> = if (blind) emptyList() else picks[1 - team]
     val picks = arrayOf(ArrayList<String>(), ArrayList<String>())
     /** Who can be played where on this patch: a character's own positions, and those a patch or a role meta opened to it. */
     val lanes = dev.uem.em.titles.LaneFit.table(t, patch, topLane, botMeta)
@@ -219,7 +228,7 @@ class DraftSession(
     /** Series team acting now and whether it bans (null when the draft is over). */
     fun current(): Pair<Int, Boolean>? {
         if (!sequential) return null
-        val st = t.draft.steps.getOrNull(step) ?: return null
+        val st = steps.getOrNull(step) ?: return null
         return (if (st.team == 0) firstPick else 1 - firstPick) to st.ban
     }
 
@@ -305,13 +314,14 @@ class DraftSession(
             v += keep - drop
             if (keep - drop > nv) { nv = keep - drop; note = "pk|$wn" }
         }
-        val ew = intel.won[enemy][c.id] ?: 0
+        // (Nothing is taken away from the other side in a blind pick.)
+        val ew = if (blind) 0 else intel.won[enemy][c.id] ?: 0
         if (ew > 0) { val d = 0.35 * ew * (cf / 100).coerceIn(0.3, 1.0); v += d; if (d > nv) { nv = d; note = "pd|$ew" } }
         val eb = intel.bannedBy[enemy][c.id] ?: 0
         if (eb > 0) { val o = 0.2 * minOf(eb, 2) * (cf / 100).coerceIn(0.3, 1.0); v += o; if (o > nv) { nv = o; note = "po|$eb" } }
         var ans = 0.0; var ref = ""; var refN = 0
         for ((e, n) in intel.played[enemy]) {
-            if (e == c.id || e in picks[enemy] || !legal(enemy, false, e)) continue
+            if (e == c.id || e in seen(team) || (!blind && !legal(enemy, false, e))) continue
             val sc = cv.score(c.id, e) * minOf(n, 3) * (if ((intel.won[enemy][e] ?: 0) > 0) 1.3 else 0.8)
             if (sc > ans) { ans = sc; ref = e; refN = n }
         }
@@ -338,7 +348,7 @@ class DraftSession(
     private fun nextPickIsMine(team: Int): Boolean {
         var k = step + 1
         while (true) {
-            val st = t.draft.steps.getOrNull(k) ?: return false
+            val st = steps.getOrNull(k) ?: return false
             if (!st.ban) return (if (st.team == 0) firstPick else 1 - firstPick) == team
             k++
         }
@@ -433,8 +443,9 @@ class DraftSession(
         val out = ArrayList<Triple<CharDef, Double, List<String>>>()
         fun meta(c: CharDef) = patch.charMeta[c.id] ?: 0.0
         if (!ban) {
+            val shown = seen(team)
             val enemyBySlot = HashMap<Int, String>()
-            for ((pid, cid) in assign[enemy]) { val slot = lineups[enemy].indexOfFirst { it.id == pid }; if (slot >= 0) enemyBySlot[slot] = cid }
+            if (!blind) for ((pid, cid) in assign[enemy]) { val slot = lineups[enemy].indexOfFirst { it.id == pid }; if (slot >= 0) enemyBySlot[slot] = cid }
             val phase = picks[team].size.toDouble() / maxOf(1, lineups[team].size - 1)
             val deny = denyTargets(team)
             for (i in open[team]) for ((idx, c) in prefs[team][i].withIndex()) {
@@ -449,7 +460,7 @@ class DraftSession(
                 if (meta(c) >= 2.5) why.add("strong this patch (%+.1f)".format(meta(c))) else if (z < -1.0) why.add("weak this patch (%+.1f)".format(meta(c)))
                 enemyBySlot[i]?.let { e -> val sc = cv.score(c.id, e); v += 1.6 * (1.0 + 0.3 * phase) * sc; if (sc > 0.15) why.add("counters ${t.charIndex[e]?.name ?: e} in lane") else if (sc < -0.15) why.add("weak into ${t.charIndex[e]?.name ?: e}") }
                 if (picks[team].isNotEmpty()) { val syn = picks[team].sumOf { cv.synergy(c.id, it) } / picks[team].size; v += 0.7 * syn; if (syn > 0.15) why.add("fits your picks") }
-                if (picks[enemy].isNotEmpty()) { val ctr = picks[enemy].sumOf { cv.score(c.id, it) } / picks[enemy].size; v += 0.9 * (1.0 + 0.3 * phase) * ctr; if (ctr > 0.15) why.add("good against their comp") }
+                if (shown.isNotEmpty()) { val ctr = shown.sumOf { cv.score(c.id, it) } / shown.size; v += 0.9 * (1.0 + 0.3 * phase) * ctr; if (ctr > 0.15) why.add("good against their comp") }
                 deny[c.id]?.let { (d, who) -> v += Draft.DENY * d; if (d > 0.15) why.add("denies ${who.handle} a comfort pick") }
                 v += Draft.ROLE_META * roleMeta(i, c)
                 lanes.guest(c, t.lineupRoles[i])?.let { g -> if (g.fit < 1.0) { v -= Draft.OFF_ROLE * (1.0 - g.fit); why.add("not a usual ${t.lineupRoles[i].name}, playable there on this patch") } }
@@ -497,8 +508,10 @@ class DraftSession(
     /**
      * A ban only counts on a champion the opponent could still pick: under Fearless rules the
      * champions locked for the opponent are already out, so banning them would waste the ban.
+     * In a blind pick a champion is only taken for the team that picked it.
      */
-    fun legal(team: Int, ban: Boolean, id: String) = id !in banned && id !in picked && (if (ban) id !in locked[1 - team] else id !in locked[team])
+    fun legal(team: Int, ban: Boolean, id: String) = if (blind) !ban && id !in picks[team] && id !in locked[team]
+        else id !in banned && id !in picked && (if (ban) id !in locked[1 - team] else id !in locked[team])
 
     fun ban(id: String): Boolean {
         val cur = current() ?: return false
@@ -530,7 +543,7 @@ class DraftSession(
      */
     private fun denyTargets(team: Int): Map<String, Pair<Double, Player>> {
         val enemy = 1 - team
-        if (open[enemy].isEmpty()) return emptyMap()
+        if (blind || open[enemy].isEmpty()) return emptyMap()
         val out = HashMap<String, Pair<Double, Player>>()
         for (j in open[enemy]) {
             val pl = lineups[enemy][j]
@@ -553,7 +566,7 @@ class DraftSession(
         if (board != null && t.isMoba) {
             if (cur.second) {
                 if (board.ban in t.charIndex && ban(board.ban)) return
-            } else for (id in board.choices(picks[1-team])) {
+            } else for (id in board.choices(seen(team))) {
                 val ch = t.charIndex[id] ?: continue
                 val slot = open[team].filter { plays(it, ch) || id == board.flex }
                     .maxByOrNull { 200.0 * fit(it, ch) + (lineups[team][it].profChar[id] ?: 0.0) } ?: continue
@@ -591,8 +604,9 @@ class DraftSession(
         val enemy = 1 - team
         val k = know[team]
         // Lane opponents already shown by the enemy (their character by lineup slot).
+        val shown = seen(team)
         val enemyBySlot = HashMap<Int, String>()
-        for ((pid, cid) in assign[enemy]) { val slot = lineups[enemy].indexOfFirst { it.id == pid }; if (slot >= 0) enemyBySlot[slot] = cid }
+        if (!blind) for ((pid, cid) in assign[enemy]) { val slot = lineups[enemy].indexOfFirst { it.id == pid }; if (slot >= 0) enemyBySlot[slot] = cid }
         // How far into its picks the team is (0 first pick .. 1 last): the first picks secure the patch's power picks
         // before the enemy can, the last ones answer what the enemy showed.
         val phase = picks[team].size.toDouble() / maxOf(1, lineups[team].size - 1)
@@ -617,7 +631,7 @@ class DraftSession(
                 if (z < -1.0 && comfortOf[team][i](c) < 85.0) v -= k * 0.5 * (-1.0 - z)
                 // Counter-pick: the lane opponent first, then the rest of their picks (worth more the later the pick).
                 enemyBySlot[i]?.let { v += k * 1.6 * (1.0 + 0.3 * phase) * cv.score(c.id, it) }
-                if (picks[enemy].isNotEmpty()) v += k * 0.9 * (1.0 + 0.3 * phase) * picks[enemy].sumOf { cv.score(c.id, it) } / picks[enemy].size
+                if (shown.isNotEmpty()) v += k * 0.9 * (1.0 + 0.3 * phase) * shown.sumOf { cv.score(c.id, it) } / shown.size
                 if (picks[team].isNotEmpty()) v += k * 0.7 * picks[team].sumOf { cv.synergy(c.id, it) } / picks[team].size
                 v += k * 0.5 * (cv.power(c.id) - 0.5)
                 // Deny: what an enemy player still to pick is good on and wants is taken away from him.
@@ -727,7 +741,7 @@ class DraftSession(
 
     /** The Fearless pool is used up (a very long series): champions locked by earlier games come back, best meta first. */
     private fun exhausted(team: Int): CharDef? =
-        t.characters.filter { it.id !in picked && it.id !in banned }.maxByOrNull { patch.charMeta[it.id] ?: 0.0 }
+        t.characters.filter { it.id !in (if (blind) picks[team] else picked) && it.id !in banned }.maxByOrNull { patch.charMeta[it.id] ?: 0.0 }
 
     fun result() = Draft.Result(picks, bans, assign, firstPick, order, notes + dropNotes())
 }

@@ -16,7 +16,7 @@ import dev.uem.em.titles.TitleDef
 @Composable
 private fun Depth(w: World, t: TitleDef, mode: String, plan: FearlessPlan.Plan) {
     fun names(ids: List<String>) = ids.joinToString { t.charIndex[it]?.name ?: it }
-    Instructions("${Fearless.LABEL[mode]} · ${Fearless.DESC[mode]}")
+    Instructions("${Fearless.LABEL[mode]} · ${Fearless.desc(mode, t)}")
     Instructions("Up to ${count(plan.remaining, "game")} left. Comfort picks fit the role and have 60+ proficiency. Pools are measured at draft start. New bans and picks can reduce them.", 11)
     if (plan.used.isNotEmpty()) Instructions("Played by this team · " + names(plan.used))
     for (row in plan.seats) {
@@ -34,14 +34,14 @@ private fun Depth(w: World, t: TitleDef, mode: String, plan: FearlessPlan.Plan) 
 internal fun PrepDepth(w: World, f: Fixture, side: Int, version: Int) {
     val t = dev.uem.em.titles.Catalogue.get(f.titleId)
     val mode = Fearless.played(t, w.comps[f.compId])
-    if (mode == "none" || f.done) return
+    if (!Fearless.locksPicks(mode) || f.done) return
     val plan = remember(w, f.id, side, version, w.live) { FearlessPlan.prepare(w, f, side) }
     Card("Fearless pool planner") { Depth(w, t, mode, plan) }
 }
 
 @Composable
 internal fun LiveDepthButton(s: LiveSeries, side: Int) {
-    if (s.done || side !in 0..1 || s.fearlessMode == "none") return
+    if (s.done || side !in 0..1 || !Fearless.locksPicks(s.fearlessMode)) return
     var show by remember(s, s.gi) { mutableStateOf(false) }
     val plan = remember(s, s.gi, side, s.lineups[side].toList()) {
         FearlessPlan.plan(s.w, s.t, s.lineups[side], s.locked()[side], s.games, side, s.f.bestOf)

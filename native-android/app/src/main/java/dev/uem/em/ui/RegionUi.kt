@@ -12,22 +12,37 @@ import dev.uem.em.data.GameData
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 
+/**
+ * Something a page reads from the whole world, off the main thread; null while it is read or a simulation runs.
+ *
+ * A card that leaves the screen is thrown away by its list and made again when it comes back. What it had read is kept for
+ * this version of the world: it used to come back empty for a moment, and the shorter list jumped to its top or its end
+ * (the owner, 23 Dec 2026). Kept by the place in the page, as several cards read something of the same player.
+ */
 @Composable
-internal fun <T : Any> report(vm: GameVm, w: World, id: Any, read: () -> T): T? {
-    val running = vm.sim != null || vm.busy != null
-    return key(w, id, vm.version, running) {
-        produceState<T?>(null) { if (!running) value = vm.readReport(w, read) }.value
-    }
-}
+internal fun <T : Any> report(vm: GameVm, w: World, id: Any, read: () -> T): T? = readKept(vm, w, id, currentCompositeKeyHash to id, false, read)
 
-/** [report] that keeps its last result on screen while a newer one is read or a simulation runs. */
+/** [report] that keeps its last result on screen while a newer one is read or a simulation runs. [id] names it in the whole app. */
 @Composable
-internal fun <T : Any> steadyReport(vm: GameVm, w: World, id: Any, read: () -> T): T? {
-    val last = androidx.compose.runtime.remember(w, id) { arrayOfNulls<Any>(1) }
-    val fresh = report(vm, w, id, read)
+internal fun <T : Any> steadyReport(vm: GameVm, w: World, id: String, read: () -> T): T? {
+    val last = remember(w, id) { arrayOf(vm.keptReport(id)?.value) }
+    val fresh = readKept(vm, w, id, id, true, read)
     if (fresh != null) last[0] = fresh
     @Suppress("UNCHECKED_CAST")
     return fresh ?: last[0] as T?
+}
+
+@Composable
+private fun <T : Any> readKept(vm: GameVm, w: World, id: Any, place: Any, steady: Boolean, read: () -> T): T? {
+    val running = vm.sim != null || vm.busy != null
+    val version = vm.version
+    return key(w, id, version, running) {
+        @Suppress("UNCHECKED_CAST")
+        val before = remember { if (running) null else vm.keptReport(place)?.takeIf { it.version == version }?.value as T? }
+        produceState(before) {
+            if (!running && before == null) value = vm.readReport(w, read)?.also { if (vm.version == version) vm.keepReport(place, version, steady, it) }
+        }.value
+    }
 }
 
 @Composable
@@ -77,7 +92,7 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
             val rows = data?.rows.orEmpty()
             if (rows.isNotEmpty()) {
                 val next = rows.first().next.isNotEmpty()
-                Table(listOf(Col("League", 72.dp, false)) + labels.map { Col(it, 52.dp) } + (if (next) listOf(Col("Next season", 86.dp)) else emptyList()), rows.size) { r, col ->
+                Table(listOf(Col("League", 72.dp, false)) + labels.mapIndexed { i, l -> Col(l, 52.dp, to = data?.events?.getOrNull(i)?.takeIf { it >= 0 }?.let { Screen.Comp(it) }) } + (if (next) listOf(Col("Next season", 86.dp)) else emptyList()), rows.size) { r, col ->
                     val row = rows[r]
                     when {
                         col == 0 -> CompLink(w, row.link, label = w.leagues[row.league].short, color = Ui.accent, weight = FontWeight.SemiBold)

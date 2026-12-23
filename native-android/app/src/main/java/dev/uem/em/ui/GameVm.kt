@@ -183,9 +183,30 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         return interruptedDay
     }
 
-    // runSim waits on this same lock before changing the world. Do not start a scan in a running sim.
-    internal suspend fun <T : Any> readReport(w: World, read: () -> T): T? = saveLock.withLock {
+    /**
+     * Held while a page's report reads the world. A save only reads it too, so the two run side by side: reports used to
+     * wait for the save after every run of days, and pages stayed on "refreshes when the simulation pauses" for seconds.
+     */
+    private val reportLock = Mutex()
+
+    /** Alone with the world: nothing is being saved and no page is reading a report. */
+    private suspend fun <T> alone(block: suspend () -> T): T = saveLock.withLock { reportLock.withLock { block() } }
+
+    // Whatever changes the world waits for a running report first ([alone]). Do not start a scan in a running sim.
+    internal suspend fun <T : Any> readReport(w: World, read: () -> T): T? = reportLock.withLock {
         if (world !== w || sim != null || busy != null) null else withContext(Dispatchers.Default) { read() }
+    }
+
+    /** What pages read lately (see [report] and [steadyReport]): a card that scrolls back into view has its content at once. */
+    internal class KeptReport(val version: Int, val steady: Boolean, val value: Any)
+    private val keptReports = object : LinkedHashMap<Any, KeptReport>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, KeptReport>?) = size > 24
+    }
+    internal fun keptReport(id: Any): KeptReport? = keptReports[id]
+    internal fun keepReport(id: Any, version: Int, steady: Boolean, value: Any) {
+        // Only steady reports outlive the version of the world they were read from.
+        keptReports.values.removeAll { !it.steady && it.version != version }
+        keptReports[id] = KeptReport(version, steady, value)
     }
     private var simJob: Job? = null
     private var lastAutosaveDay = 0
@@ -241,6 +262,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** What still points at a career that is closed: caches kept between days, the picture lookups, the match records. */
     private fun releaseWorld() {
         Sheets.world = null
+        keptReports.clear()
         Links.forget()
         BoxStore.clear()
         dev.uem.em.mgmt.Nations.forgetForm()
@@ -337,7 +359,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 toast = "Could not start career: ${e.message}"
                 return@launch
             }
-            saveLock.withLock {
+            alone {
+                keptReports.clear()
                 BoxStore.clear()
                 slot = newSlot
                 world = w
@@ -481,7 +504,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         busy = Busy("Removing old box scores…", 0, 0)
         viewModelScope.launch {
             val r = try {
-                saveLock.withLock { withContext(Dispatchers.IO) { dev.uem.em.game.BoxRetention.apply(w) { d, n -> busy = Busy("Removing old box scores…", d, n) } } }
+                alone { withContext(Dispatchers.IO) { dev.uem.em.game.BoxRetention.apply(w) { d, n -> busy = Busy("Removing old box scores…", d, n) } } }
             } catch (e: Exception) { toast = "Could not remove old box scores: ${e.message}"; null }
             busy = null
             if (r != null) {
@@ -499,7 +522,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         busy = Busy("Removing 2D replays…", 0, 0)
         viewModelScope.launch {
             val n = try {
-                saveLock.withLock { withContext(Dispatchers.IO) { BoxStore.stripAllReplays(w) { d, t -> busy = Busy("Removing 2D replays…", d, t) } } }
+                alone { withContext(Dispatchers.IO) { BoxStore.stripAllReplays(w) { d, t -> busy = Busy("Removing 2D replays…", d, t) } } }
             } catch (e: Exception) { toast = "Could not remove the replays: ${e.message}"; null }
             busy = null
             if (n != null) {
@@ -600,8 +623,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         live = null
         busy = Busy("Loading…", 0, 0)
         viewModelScope.launch {
-            // Finish queued writes before clearing the shared pages or changing the active slot.
-            saveLock.withLock {
+            // Finish queued writes and a page's report before clearing the shared pages or changing the active slot.
+            alone {
                 // The career open now is let go first: a long career is hundreds of megabytes, and holding it while the other
                 // file is read needed twice that.
                 if (world != null) {
@@ -618,6 +641,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                             // Saves from the first native version: add staff, sponsors, salaries and a board.
                             Catalogue.applyCustom(lw)
                             dev.uem.em.mgmt.Economy.ensureSetup(lw, src)
+                            // Between two seasons the real teams of the past take their places now, not on the next day played.
+                            dev.uem.em.mgmt.PastPlaces.open(lw)
                             if (lw.userOrg >= 0 && lw.board == null) dev.uem.em.mgmt.Career.setupBoard(lw)
                             Links.prepare(lw)
                         }
@@ -758,8 +783,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         sim = SimState(label, 0, days ?: 0, endDay ?: 0)
         val app = getApplication<Application>()
         simJob = viewModelScope.launch {
-            // An autosave may still be writing this world: the simulation changes it, so it waits for the save.
-            saveLock.withLock { }
+            // An autosave may still be writing this world, a page may be reading it: the simulation changes it, so it waits for both.
+            alone { }
             if (autopilot) w.autopilot = true
             dev.uem.em.PerfLog.simulating = true; dev.uem.em.PerfLog.detail = w.simDetail
             var reason: String? = null
@@ -1006,7 +1031,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     }
 
     /** Tests only: show an already built world (the game data is loaded by the test). */
-    fun setWorldForTest(w: World) { Catalogue.applyCustom(w); world = w; ready = true; touch() }
+    fun setWorldForTest(w: World) { Catalogue.applyCustom(w); keptReports.clear(); world = w; ready = true; touch() }
 
     /** Tests only: told of every save written (the file, the world's season and day). */
     @Volatile var savedForTest: ((String, Int, Int) -> Unit)? = null
