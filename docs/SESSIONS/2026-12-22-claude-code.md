@@ -10,7 +10,18 @@ Commits:
 * `9878459`: the respawn fix, clubs beside awards, three All-Pro teams, national leagues, the display scale, amateur
   leagues.
 * `fc173d8`: Counter-Strike's regional leagues, no team plays twice a day, creep limits, award levels.
-* The commit after it: Counter-Strike positions, the support rule, amateur names, the last display faults, docs.
+* `b6a841e`: Counter-Strike positions, the support rule, amateur names, cut-off texts.
+* `d79cd9a`: older careers get their second and third All-Pro teams; careers of 17 and 22 Dec played on in this version.
+* `6a2c94e`: every club has its own name; ordinary words are no longer players' links.
+* `dad0576`: the list of names behind the links is built once and follows new players (0.1–0.4 s saved on about one
+  simulated day in four of a long career).
+* `2ada661`: promotion playoffs and survival series also where a Regional Masters feeds them; the last plain names of a
+  long career's pages are links; wrong plurals, "NaN" and "-0.0".
+* `d054b19`: the first of the owner's requests of 23 Dec (champions with their rosters, the Events page, merged leagues,
+  University Leagues, MVP skins); the rest of that message is in `docs/TASK_BOARD.md` (23 Dec table).
+* `4d0d7a0`: what the complete test run found: a slow social feed, former coaches at clubs they never coached, a lower
+  league left one club short, and tests whose expectations were out of date.
+* The four APKs were built from `4d0d7a0`; `d6f2238` after it changes a test only.
 
 ## Asked for
 
@@ -55,6 +66,15 @@ need tables of its own.
 
 ## Tests run (actual results)
 
-The full run on this code is still going (interim report).
+| Run | Code | Result |
+| --- | --- | --- |
+| The complete suite after Codex's work was merged | `085c0ef` | 410 tests, none failed |
+| All 242 test classes (402 tests), three at a time | `2ada661` | 233 classes passed, 9 failed: a slow social feed, coaches at clubs they never coached, a lower league left one club short, a name list, and expectations from before the new leagues. All corrected in `4d0d7a0` |
+| All 259 test classes (436 tests), three at a time | `4d0d7a0` | 256 classes passed, 3 failed, none through a fault of the game: `ui.ChampionsHistoryTest` and `SpecialTeamsTest` met the box-score folder an earlier class had left in the same process and pass alone (the first is corrected in `d6f2238`); `QuickCalibrationTest` judged too few series and passes with 1,000 |
+| The Arena edition's 33 screen-test classes | `4d0d7a0` | 32 passed; `ui.ChampionsHistoryTest` as above, passes alone |
+| Timing tests alone on a quiet machine: FormatTimingTest, PacingTest, PerfLogTest, SeasonSpeedTest | `4d0d7a0` | passed; 60 days take 13.5 s when one game is followed and 48.5 s with every league in full detail (on this machine, not on a phone) |
+| HeapSoakTest: a new career with all seven games, 400 days, saved at the season's end, in a heap of 448 MB | `4d0d7a0` | passed; the career itself needs at most 210 MB (197 MB after the season's save), at most 421 MB were in use right after a day, and the speed caches never had to be dropped |
+| Careers made with the builds of 17 and 22 Dec, played on for 400 days (OldCareerProbe) | `4d0d7a0` | every recorded result, award and trophy as before; no unfinished event, no team twice on a day, no integrity fault |
+| The four APKs | `4d0d7a0` | package, version, debuggable flag and certificate checked on each |
 
 Nothing was run on a phone.

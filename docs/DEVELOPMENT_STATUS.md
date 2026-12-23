@@ -1,12 +1,17 @@
 # Development status
 
-Last shipped builds as of **17 Dec 2026, evening** (code at `5354b7c`: Codex's UI4 Arena interface merged, the
-search freeze and crash fixed, national squads of every season, past national rosters with everyone called up, academy
-cover signings and no under-age starters, the pooled kill-order test; full suite run, four APKs of the two editions
-built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
+Last shipped builds as of **23 Dec 2026** (code at `4d0d7a0`: Codex's work of 18–22 Dec merged, both messages of the
+owner of 22 Dec done; four APKs of the two editions built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
 that were actually run; nothing has been run on a phone by an agent.
 
-## In development on codex/next-features
+## Batch of 22–23 Dec 2026 (owner's requests): finished
+
+What was asked, what was done and where: `docs/TASK_BOARD.md` (first table), `docs/SESSIONS/2026-12-22-claude-code.md`
+(with the measurements and the test runs), `docs/CHANGELOG.md` (for the player). On `4d0d7a0`
+256 of 259 test classes pass in one run and the other three alone; the Arena screens, timing, memory and older-career checks
+are in the session report.
+
+## Codex's work of 18–22 Dec (merged on 22 Dec as `085c0ef`, built on 23 Dec)
 
 22 Dec · On-demand history reduced retained JVM heap on two generated seven-title snapshots from 116 and 148 MiB to 102 and 118 MiB. Original and Arena each passed 102 targeted tests including all six paging cases. Both link audits were clean. Mapped pages use temporary storage. See [measurements and remaining checks](SESSIONS/2026-12-22-codex.md).
 

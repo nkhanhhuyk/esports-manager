@@ -126,6 +126,7 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 | Saves, model fields | `SaveTest`, `SaveFormatTest`, `MigrationTest`, `OldSaveFixtureTest`, `SaveRecoveryTest`, `CompactTest`; a career of the last build delivered with `OldCareerProbe` (below) |
 | Season loop, competitions | `SeasonTest`, `FormatsTest`, `QualificationTest`, `IntegrityTest`, `SimLoopTest` (ui) |
 | Screens | `ui/ScreenshotTest`, `ui/LinkAuditTest` (`UEM_LINKS=1`), `ui/LaunchTest` |
+| News, messages, social posts, help sentences | `ui/LinkWordsTest`; `ui/LinkWordsProbe` and `scripts/qa/text_lint.py` on a played career (below) |
 | Memory | `HistoryPagingTest`, `HeapProbeTest`, `HeapSoakTest`, `CompactTest` |
 
 ### Careers from an older version
@@ -136,6 +137,23 @@ calendar or the leagues must play such a career on. `OldCareerProbe` does both h
 September and after the season change; in the new code `UEM_OLD_SAVE=<saves>/d287 UEM_OLD_DAYS=200` loads a copy, compares
 every recorded result, award and trophy, plays on, checks that no event is left unfinished and nobody plays twice on a
 day, and saves and loads again. `UEM_SHOTS=1 UEM_SHOTS_SAVE=<saves>/d287 … ui.OwnerShotsProbe` draws its pages.
+`UEM_WORDS=<saves>/d287 … ui.LinkWordsProbe` writes every word of its news, messages and social posts that opens a
+player's page to `app/build/link-words.txt`, the most frequent first. Ordinary words, heroes, maps or places in that list
+belong in `data/Words.kt`.
+
+### Wording and pages of a long career
+
+A new world has few awards, past seasons and moved players, so some faults only show in a career that was played on:
+
+```sh
+# Every page and tab of a saved career (T1's; with UEM_LINKS_TITLE=cs2 the best Counter-Strike club's): names that are no
+# links go to app/build/link-audit.txt, all texts to app/build/page-texts.txt (…-cs2.txt).
+UEM_LINKS=1 UEM_LINKS_SAVE=<folder of a save "slot1"> ./gradlew testDebugUnitTest --tests '*LinkAuditTest'
+# Broken sentences in those texts, or in app/build/career-texts.txt (news, messages, posts; written by LinkWordsProbe).
+python3 -I ../scripts/qa/text_lint.py app/build/page-texts.txt
+# How long each page takes to open and to redraw while the game simulates: app/build/redraw.txt.
+UEM_REDRAW=<folder of a save "slot1"> ./gradlew testDebugUnitTest --tests '*RedrawProbe'
+```
 
 ### Measuring career memory
 

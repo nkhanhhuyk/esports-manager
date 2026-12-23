@@ -1,5 +1,24 @@
 # Task board
 
+## Owner's requests · 23 Dec 2026 (Claude Code)
+
+Two messages with nine screenshots (Worlds History, the Events page of 2030, a University League without teams, tier
+lists, LYON's and kt Rolster's championship skins, FlyQuest's past rosters, coach Score's page).
+
+| Task | Priority | Agent | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| QB1 Champions with their rosters and coaches by year, also after the save started, for every league and event | P1 | Claude Code | done | d054b19; ui.ChampionsHistoryTest |
+| QB2 The amateur scene starts with the real teams of the past (1,628 of them); generated clubs only fill the rest | P1 | Claude Code | in progress | `gen/PastTeams.kt`, `src/data/real/pastTeams.json`; PastTeamsTest, AmateurTest, CountryCircuitTest, ui.AmateurPagesTest |
+| QB3 Events page: a team opens the league's split, not the club | P1 | Claude Code | done | d054b19; ui.ChampionsHistoryTest |
+| QB4 Merged leagues leave the Events page of later years, their university leagues run again; one in every top league | P1 | Claude Code | done | d054b19; CircuitTest, EcosystemEvolutionTest |
+| QB5 Every hero in every position's tier list, tier "Unplayable", positions as a soft lock opened and closed by patches | P1 | Claude Code | in progress | `titles/LaneFit.kt`; LaneFitTest, ui.LaneTierPageTest, DraftVarietyTest |
+| QB6 Less memory: big tables stay packed, attributes in half the room | P1 | Claude Code | in progress | `data/JsonShelf.kt`, `model/Compact.kt`; CompactTest, HeapSoakTest |
+| QB7 Championship skins by position; MVP skins for the final's and the event's MVP | P1 | Claude Code | done | d054b19; ChampionshipSkinsTest |
+| QB8 A real player loses their photo after a change of game (Massu) | P1 | Claude Code | done | 2ada661; HomeGameTest |
+| QB9 Links in the ledger and past rosters | P2 | Claude Code | in progress | d054b19; ui.LinkAuditTest |
+| QC1 Coach page with tabs: years of every job, win rates by season and club, style of play, ratings by year, honours, playing career | P1 | Claude Code | in progress | `mgmt/CoachBook.kt`, `ui/CoachPage.kt`; ui.CoachPageTest |
+| QC2 No two players of a champion share a skin; MVP skins are apart from them; nobody repeats a hero they already have | P1 | Claude Code | in progress | `mgmt/ChampionshipSkins.kt`; ChampionshipSkinsTest |
+
 ## Owner's requests · 22 Dec 2026 (Claude Code)
 
 The owner's message of 22 Dec (screenshots of First Stand 2028, Worlds 2028, the Worlds 2030 ledger, Champions by
@@ -17,12 +36,12 @@ season and Singapore's squad selections). Codex's `codex/next-features` merged f
 | Signing key replaced (the first was lost); careers move by export and import | P1 | Claude Code | done | 8a97a02; BUILD_AND_TEST.md → Signing |
 | OB4 Every new career generates a different world | P1 | Claude Code | done | 507e7d3, fc173d8; SaveVarietyProbe: no generated player is the same in two careers |
 | OB7 BBGM-like rating spread (display scale), no inflation over the seasons; lineup synergy from composite skills | P1 | Claude Code | done | 9878459, fc173d8; LevelCurveTest, SynergyTest, RatingScaleProbe (real and made-up worlds) |
-| OB8 Amateur leagues in every nation and game, Pro/Amateur filter, continental and world finals, turning professional and back | P1 | Claude Code | done | 9878459, fc173d8; AmateurTest, ui.AmateurPagesTest |
+| OB8 Amateur leagues in every nation and game, Pro/Amateur filter, continental and world finals, turning professional and back | P1 | Claude Code | done | 9878459, fc173d8, b6a841e; AmateurTest, ui.AmateurPagesTest |
 | PC1 Impossible scores: 46 deaths, 42 kills, 70-minute games, a support with 1,168 creeps | P1 | Claude Code | done | 9878459, fc173d8; RespawnTest, EngineSanityTest, FightOutcomeTest, SwingTest, KdaTest |
 | PC2 Each winner's club next to every award; three All-Pro teams for every event | P1 | Claude Code | done | 9878459, fc173d8; SplitAwardsTest, PlaysTest, ui.LinkAuditTest |
 | PC3 More professional leagues: every region has one in every game | P1 | Claude Code | done | 9878459, fc173d8; LeagueCoverProbeTest, RegionalLeaguesTest, ClashesTest, QualificationTest |
 | PC4 Read the 6v6 vision and be prepared (nothing built) | P2 | Claude Code | done | `LONG_TERM_VISION.md`; what stands in the way of six players a side is noted in the [session report](SESSIONS/2026-12-22-claude-code.md) |
-| PC5 Faults found while checking PC1–PC3: award levels, leaderboards by level, Counter-Strike positions, cut-off texts, wrong links | P2 | Claude Code | done | fc173d8; AwardLevelsTest, ui.LinkAuditTest |
+| PC5 Faults found while checking PC1–PC3: award levels, leaderboards by level, Counter-Strike positions, cut-off texts, wrong links, clubs with the same name | P2 | Claude Code | done | fc173d8, b6a841e, d79cd9a, 6a2c94e; AwardLevelsTest, OrgNamesTest, ui.LinkWordsTest, ui.LinkAuditTest |
 
 The owner's second message of 22 Dec (five screenshots of the LCK and MSI 2027) is PC1–PC4. One-sided second divisions
 were measured (PC5) and left as they are: `KNOWN_ISSUES.md` → League dynasties.
@@ -51,7 +70,8 @@ were measured (PC5) and left as they are: `KNOWN_ISSUES.md` → League dynasties
 | Contracts and transfer history | P1 | OpenAI Codex | done | 45d0c33 and aeb6478, DealsTest, TransferLogTest and GameChangesTest |
 | Archived reports and replays | P1 | OpenAI Codex | done | a551775, MatchPageTest, ReplayTest and BoxRetentionTest |
 | All-Star and Rivalry Cup selection | P1 | OpenAI Codex | done | 0dc9cf8, AllStarTest |
-| Integration, signed builds and device checks | P1 | Claude Code | todo | See HANDOVER.md |
+| Integration and signed builds | P1 | Claude Code | done | 085c0ef; interim builds of 79d4e1d and the builds of 23 Dec (`CHANGELOG.md`) |
+| Checks on a phone | P1 | the owner | todo | an Arena performance log from the Find N5 (Settings → Performance log) |
 
 Original full suite at 0dc9cf8 passed 371, skipped 28 and failed 0. Arena at 708357b (same game code) passed 112 targeted checks plus 2 AllStarTest cases with no skips or failures. Both link audits found zero untappable names and zero squeezed labels. [Report](SESSIONS/2026-12-21-codex.md).
 

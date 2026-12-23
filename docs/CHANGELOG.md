@@ -10,6 +10,118 @@ of 16 Dec also the Arena edition: `esports-manager-arena.apk` and `esports-manag
 `dev.uem.em.arena`. The builds up to 17 Dec 2026 are signed with the first key, the builds from 22 Dec 2026 with a
 new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tested on a phone by an agent.
 
+## Build: 23 Dec 2026 (commit `4d0d7a0`): the impossible scores fixed, more professional leagues, amateur leagues, new rating scale, two editions
+
+Four APKs sent in the chat, signed with the same key as the interim build (certificate SHA-256 `67:4C:13:9A:…:EC:C1`, checked
+on all four). They install over the interim build of 22 Dec; over the builds up to 17 Dec only after export and
+uninstall (see the interim build below). Version 0.2.0-native, code 2:
+
+* `esports-manager-native.apk` (release, 9.9 MB) and `esports-manager-native-debug.apk` (23.3 MB): `dev.uem.em`.
+* `esports-manager-arena.apk` (release, 9.8 MB) and `esports-manager-arena-debug.apk` (22.5 MB): `dev.uem.em.arena`.
+
+Tests on this code: all 259 test classes (436 tests); three failed for reasons in the tests and pass alone. The Arena
+edition's 33 screen-test classes, the timing tests, a career of 400 days with 448 MB of memory (at most 210 MB needed, at
+most 421 MB in use right after a day) and careers of the builds of 17 and 22 Dec played on for 400 days passed. Nothing
+was run on a phone. Details: `docs/SESSIONS/2026-12-22-claude-code.md`.
+
+23 Dec 2026 · the first of the owner's new requests (the rest follows in the next build):
+
+- **Champions with their rosters after the save started, too.** The History tab of every league and competition lists each
+  season's (and split's) champion with the players and coaches who won, the runner-up and both MVPs, in the layout of
+  the years before the save.
+- **A tap on the Events page opens the split**, not the club.
+- **Merged leagues leave the Events page** of the years after the merger; search, the directory ("Former leagues") and
+  the years they played still have them. The University League that stopped after a few seasons belonged to such a merged
+  league. Every top league of all seven games now has a University League, no longer only two regions.
+- **Championship skins stand in the order of positions**, and the MVP of the world final and the MVP of the whole event
+  get skins of their own category.
+- **Massu's lost picture was a bug**: a real player who changed games was looked up under the new game and lost the photo.
+  Every real player keeps their photo now, also in careers where it had gone.
+- The social feed of a long career opens in about a tenth of a second (before 1–2.6 s): it had searched the whole
+  transfer archive for every post. A real coach the data places nowhere starts as a free agent, not at a club they never
+  coached.
+
+22 Dec 2026 · what the owner reported in the evening:
+
+- **46 deaths, 42 kills and 70-minute games fixed.** Three causes: a hero whose death timer ran out counted as alive where
+  they had died, with no health, until their own turn, so an enemy standing there killed them again and again; the winning
+  team chased into the enemy fountain instead of hitting the core; two even LoL teams could wait at Baron until the time
+  cap. In 28,740 games after the fix nobody was killed again on respawn (before 8–13 % of all deaths), no game reached the
+  cap, and the most deaths of a player were 14 in LoL and 19 in Dota 2. Box scores already saved keep their numbers.
+- **Creep scores within reach.** The quick simulation could give a player 856 creeps in 39 minutes (22 a minute); now at
+  most about 13 a minute in LoL, 1,168-creep supports are gone (at most 4 a minute).
+- **Supports die like in real games.** League and Wild Rift supports now stand in front of their carries; they were
+  covered like a carry, died least of all and filled 18 of the first 20 places by KDA. Over a League season the first
+  twenty are now mixed (support 4, jungle 7, mid 5, bot 3, top 1).
+- **Every award shows the player's club** at the time: Finals MVP, stage MVPs, Play of the event, All-Pro teams, split
+  and season awards, series MVPs.
+- **Three All-Pro teams for every competition**, like the league split awards. Competitions of an existing career that
+  were awarded with one team get their second and third from the stored statistics.
+- **More professional leagues.** Every region of the world has a professional league in every game. Real national
+  leagues with their real rosters: LoL's LFL, Liga Española, Prime League, Rift Legends, TCL, Arabian League, NACL, Liga
+  Regional Norte, Circuito Desafiante and Liga Regional Sur; fifteen VALORANT Challengers leagues; ten regional
+  Counter-Strike leagues from Valve's standings. Generated leagues, labelled fictional, where no permitted source lists
+  one (Africa, Southeast and South Asia, Oceania and others). They feed the top leagues by promotion, a Regional Masters
+  decides who goes up where a top league has four or more leagues below it, and LoL's EMEA leagues meet in the EMEA
+  Masters. These leagues exist in **new careers**; an existing career gets new ones when its amateur scenes turn
+  professional.
+- **No team plays twice on one day**: a match that clashes with a more important one moves, and its manager is told.
+- **A relegated club goes to its home region's league**, not to whichever lower league came first.
+
+Found while checking these pages:
+
+- **Real Counter-Strike positions**: the roster source lists none, so s1mple was a support and ZywOo a lurker. 168
+  well-known players now have their own position (every leading club's AWPer); their data card says the position is
+  commonly known, not verified. New careers only.
+- **Awards by level of play**: with the new national leagues a second-division player could win a game's Season MVP.
+  Season awards count games for top-league clubs and national teams; lower leagues' and academies' own awards count
+  0.35 and 0.2 of a top league's in the GOAT and Hall of Fame points.
+- **Stats hub: a Level choice** (Top leagues, Second tier, Academies, All levels), so the leaderboards are not filled by
+  weaker leagues.
+- **Amateur clubs are named after their towns** ("Busan Falcons" instead of "KR Falcons"), and no two clubs of a game
+  share a name.
+- Region standings use each game's own event names (Major I, Masters, KIC …), and the events page and Region standings
+  show the same number of world championship places.
+- Texts that were cut off are whole: titles in the top bar, tile labels, long league names. Dates no longer link to
+  players called Mar, May or Jun, "Harbour Falcons" no longer links to the Falcons, and "1 season" is not "1 seasons".
+- **Ordinary words are no longer links.** "They", "Career", "Watch", "beat", heroes ("on Viktor"), maps ("(Mirage)"),
+  places and sponsors opened the page of a player who happened to have that name; in one career's news 7,200 times.
+  Coaches and staff named in a text now open their page, and new generated players are never called like a word of the game.
+- **Every club has its own name**: the Philippine clubs of ONIC and Team Liquid are ONIC PH and Team Liquid PH (also in
+  existing careers), and generated clubs no longer share a word ("Ghost Gaming" beside "Team Ghost"). Team Spire's short
+  name is SPIRE, not TEAM.
+- An academy no longer shows its first team's old titles; drawn league crests read LCK, not LCKS; the Divisions tile counts
+  first teams ("LoL, Valorant + 2 second teams").
+- Careers made with the builds of 17 and 22 Dec were loaded and played on for up to 400 days in this version: every
+  recorded result, award and trophy stayed as it was.
+- A scouted potential range never starts below the ability already shown; the unread count no longer hides the More icon.
+- **Promotion playoffs and survival series are played** where a rule change announced them and the top league has four
+  or more leagues below it (the round robin was played instead).
+- In a long career every page of every game was opened and read: the player names on the Tactics page, the leagues in
+  award titles ("VCT Pacific Player of the Year"), a team's past leagues and events, the event of a past squad selection
+  and the leagues in rule changes are links now; "Swiss Stage" no longer opens a coach called Swiss.
+- **Less stutter while the game simulates**: the list of names behind the links was rebuilt from scratch on about one
+  simulated day in four (0.1–0.4 s each time in a long career); it is now built once while the career loads and only
+  follows new players.
+- Texts read right with a single item ("1 win", "1 title as head coach", "+1 place", no longer "1 wins"), record news
+  names the game instead of its internal id, the season review says so when a team played no event, and the tactics page
+  of an academy without players no longer shows "NaN".
+
+22 Dec 2026 · the rest of the owner's requests of that day:
+
+- **Amateur leagues** in every nation and game (five or more clubs each), with six continental finals and a World Amateur
+  Finals; Events has a Pro / Amateur choice for each game. Scenes grow, fold, turn professional and turn amateur again
+  by following, money, prestige and results, with news and social posts.
+- **Ratings on a Basketball-GM-like scale** (85+ generational, 75–84 MVP, 65–74 All-Star, 55–64 starter, 45–54 role
+  player), for ability, potential and attributes, and no more inflation: players rated 90+ on the internal scale went
+  from 11 to 91 in three seasons before, now 11 to 14.
+- **Lineup synergy**: composite skills (laning, teamfighting, objectives, macro …) lift lineups that cover them all and
+  hold back lineups with holes, by at most 3 %.
+- **Every new career generates different people**: no generated player is the same in two careers.
+- The rating and MVP calibration no longer overshoots with many games a day (LoL supports had 28 % of the series MVPs,
+  now 19–21 % for every position).
+- Made-up worlds start with star players too.
+
 ## Interim build: 22 Dec 2026 (commit `79d4e1d`): Codex's 22 Dec work merged, the first of the owner's 22 Dec requests, two editions, new signing key
 
 Four APKs sent in the chat, signed with the **new key** (certificate SHA-256 `67:4C:13:9A:…:EC:C1`, `docs/BUILD_AND_TEST.md` →
