@@ -72,7 +72,10 @@ object Extras {
         if (k >= 80) return dev.uem.em.sim.Scale.text(p.pa)
         val spread = ((100 - k) / 8.0).roundToInt().coerceAtLeast(2)
         val mid = dev.uem.em.sim.Scale.show(p.pa) + ((p.id * 37 % 7) - 3) * (100 - k) / 100.0
-        return "${(mid - spread).roundToInt().coerceAtLeast(1)}–${(mid + spread).roundToInt().coerceAtMost(99)}"
+        // Never below the ability everybody can see.
+        val low = maxOf((mid - spread).roundToInt(), dev.uem.em.sim.Scale.show(p.ca).roundToInt()).coerceIn(1, 99)
+        val high = (mid + spread).roundToInt().coerceIn(low, 99)
+        return if (high == low) "$low" else "$low–$high"
     }
 
     fun scout(w: World, playerId: Int) { if (playerId !in w.scoutQueue) w.scoutQueue.add(playerId) }

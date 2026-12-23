@@ -24,7 +24,7 @@ import dev.uem.em.titles.Catalogue
  */
 internal object AmateurView {
     class Scene(val country: String, val continent: String, val name: String, val pro: Boolean, val leagueComp: Int, val clubs: Int, val score: Double,
-                val streak: Int, val leader: String, val leaderTeam: Int, val champion: String, val round: Int)
+                val streak: Int, val leader: String, val leaderTeam: Int, val champion: String, val championTeam: Int, val championSeason: Int, val round: Int)
     class Side(val name: String, val country: String, val teamId: Int)
     class Final(val continent: String, val winner: Side?, val runnerUp: Side?, val entrants: Int)
     class Board(val scenes: List<Scene>, val finals: List<Final>, val worldComp: Int, val proScore: Double)
@@ -44,9 +44,9 @@ internal object AmateurView {
             val s = w.amScenes[si]
             val lead = if (s.status == AmScene.AMATEUR && s.round > 0) Amateur.standings(w, s).firstOrNull() else null
             val n = s.past.size
-            val champ = if (n >= 5) "${s.clubs.getOrNull(s.past[n - 4])?.name ?: "?"} (${s.past[n - 5]})" else ""
+            val champ = if (n >= 5) s.clubs.getOrNull(s.past[n - 4]) else null
             Scene(s.country, GameData.continentOf(s.country), Amateur.name(w, s), s.status == AmScene.PRO, proComp(w, s), Amateur.active(s).size, s.score, s.streak,
-                lead?.let { s.clubs[it].name } ?: "", lead?.let { s.clubs[it].teamId } ?: -1, champ, s.round)
+                lead?.let { s.clubs[it].name } ?: "", lead?.let { s.clubs[it].teamId } ?: -1, champ?.name ?: "", champ?.teamId ?: -1, if (n >= 5) s.past[n - 5] else 0, s.round)
         }
         fun side(v: String?): Side? {
             val parts = v?.split('.')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } ?: return null
@@ -106,6 +106,18 @@ private fun growth(ca: Double, pa: Double): String = when {
     else -> "Low"
 }
 
+/**
+ * One line around a club's name. The name is a link once the club has a page; before that it is plain text (the row opens
+ * the league) and not searched for names: "Harbour Falcons" linked its second half to the professional club Falcons.
+ */
+@Composable
+private fun ClubLine(w: World, before: String, club: String, teamId: Int, after: String) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(before, color = Ui.muted, fontSize = 11.sp, maxLines = 1)
+    if (teamId >= 0) TeamLink(w, teamId, color = Ui.accent, size = 11.sp, modifier = Modifier.weight(1f, fill = false))
+    else Text(club, color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+    Text(after, color = Ui.muted, fontSize = 11.sp, maxLines = 1)
+}
+
 @Composable
 private fun SideLink(w: World, side: AmateurView.Side?, color: androidx.compose.ui.graphics.Color = Ui.text) {
     if (side == null) { Muted("—", 12); return }
@@ -153,12 +165,12 @@ internal fun AmateurBoard(vm: GameVm, w: World, title: String, season: Int) {
                         HGap(8)
                         Column(Modifier.weight(1f)) {
                             Text(r.name, color = if (r.pro) Ui.gold else Ui.accent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Muted("${r.clubs} clubs · " + when {
-                                r.pro -> "professional"
-                                r.leader.isNotEmpty() -> "leader ${r.leader} (round ${r.round})"
-                                r.champion.isNotEmpty() -> "champion ${r.champion}"
-                                else -> "first season from February"
-                            }, 11)
+                            when {
+                                r.pro -> Muted("${r.clubs} clubs · professional", 11)
+                                r.leader.isNotEmpty() -> ClubLine(w, "${r.clubs} clubs · leader ", r.leader, r.leaderTeam, " (round ${r.round})")
+                                r.champion.isNotEmpty() -> ClubLine(w, "${r.clubs} clubs · champion ", r.champion, r.championTeam, " (${r.championSeason})")
+                                else -> Muted("${r.clubs} clubs · first season from February", 11)
+                            }
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Muted("Score", 10)

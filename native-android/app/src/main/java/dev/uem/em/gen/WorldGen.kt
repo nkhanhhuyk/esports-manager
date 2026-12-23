@@ -227,8 +227,17 @@ object WorldGen {
         "lol" -> LOL_ROLE[r.lowercase()]
         "wildrift" -> r.takeIf { it in setOf("baron", "jungle", "mid", "dragon", "support") }
         "dota2" -> r.takeIf { it in setOf("pos1", "pos2", "pos3", "pos4", "pos5") }
+        "cs2" -> r.takeIf { it in setOf("entry", "awper", "rifler", "support", "lurker") }
         else -> null
     }
+
+    /**
+     * Counter-Strike's roster source lists no positions: the well-known ones (every leading club's AWPer) come from the
+     * facts snapshot, compiled by hand (scripts/data/roles_cs2.py). The other positions of a club are the game's.
+     */
+    private fun knownRole(titleId: String, handle: String?): String? =
+        if (titleId != "cs2" || handle == null) null else facts["cs2|${norm(handle)}"]?.role?.let { factRoleId(titleId, it) }
+    private const val ROLE_COMPILED = "role (compiled)"
 
     /** Real birthdays, nationalities, names and (LoL) positions from the facts snapshot. */
     private fun applyFacts(p: Player) {
@@ -772,7 +781,7 @@ object WorldGen {
         org.fans = (org.rep.pow(2.2) * 40 * GameData.economy(org.region) + b.rng.int(1000, 20000))
         org.prestige = (org.rep * 0.5).roundToInt().toDouble()
         val usable = players.take(t.teamSize + 2 + 4)
-        val known = usable.map { o -> o.str("role")?.takeIf { r -> t.roles.any { it.id == r } } }
+        val known = usable.map { o -> o.str("role")?.takeIf { r -> t.roles.any { it.id == r } } ?: knownRole(titleId, o.str("handle")) }
         val missing = t.lineup.filter { r -> known.withIndex().none { (i, k) -> k == r && usable[i].str("starter") != "false" } }.toMutableList()
         val flagged = usable.any { it["starter"]?.jsonPrimitive?.contentOrNull == "true" }
         val firstOfRole = HashSet<Int>()
@@ -781,6 +790,7 @@ object WorldGen {
             val est = ArrayList<String>()
             // Positions worked out from recent pro matches (agents played, lanes and farm) rather than listed by the source.
             if (sp.str("role_source")?.startsWith("estimate") == true) est.add("role (from recent matches)")
+            else if (sp.str("role") == null && known[i] != null) est.add(ROLE_COMPILED)
             val roleId = known[i] ?: (missing.removeFirstOrNull() ?: Rng.of("realrole|$titleId|${norm(sp.str("handle") ?: "")}").pick(t.lineup)).also { est.add("role (game assignment)") }
             val nat = natOf(sp) ?: (valid(sp.str("nationality_estimate")) ?: dev.uem.em.mgmt.Naturalise.clubCountry(b.world, team) ?: org.country).also { est.add("nationality") }
             est.add("age")
@@ -902,7 +912,7 @@ object WorldGen {
             p.last = hp.last ?: ""
             p.real = true
             p.realSrc = hp.src
-            p.realEst = listOfNotNull("free agent", "age", if (roleId == null) "role (game assignment)" else if (factRole != null && hp.title == "dota2") "role (from recent matches)" else null, if (hp.nat == null) "nationality" else null)
+            p.realEst = listOfNotNull("free agent", "age", if (roleId == null) "role (game assignment)" else if (factRole != null && hp.title == "dota2") "role (from recent matches)" else if (factRole != null && hp.title == "cs2") ROLE_COMPILED else null, if (hp.nat == null) "nationality" else null)
             applyFacts(p)
             curate(b, p)
             // No real name in the data: one of the player's country, marked as generated (the owner, 17 Dec 2026).
@@ -1048,7 +1058,7 @@ object WorldGen {
             p.first = ""; p.last = ""
             p.real = true
             p.realSrc = "Past rosters: " + g.src.mapNotNull { sources.getOrNull(it) }.ifEmpty { listOf("real-data snapshot") }.joinToString(", ")
-            p.realEst = listOfNotNull("free agent", "age", if (roleId == null) "role (game assignment)" else null, if (flag == null) "nationality" else null)
+            p.realEst = listOfNotNull("free agent", "age", if (roleId == null) "role (game assignment)" else if (factRole != null && g.title == "cs2") ROLE_COMPILED else null, if (flag == null) "nationality" else null)
             applyFacts(p)
             curate(b, p)
             // No real name in the data: one of the player's country, marked as generated (the owner, 17 Dec 2026).

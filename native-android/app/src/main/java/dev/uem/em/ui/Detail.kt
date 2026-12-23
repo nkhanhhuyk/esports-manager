@@ -172,8 +172,8 @@ fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layo
                 decoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,
                 modifier = Modifier.padding(top = 2.dp).then(if (t.go != null) Modifier.clickable { Links.go?.invoke(t.go) } else Modifier))
             if (t.sub != null) {
-                if (t.subGo != null) Text(t.sub, color = Ui.text, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { Links.go?.invoke(t.subGo) })
-                else LinkedText(t.sub, color = Ui.muted, size = 10.sp, maxLines = 2)
+                if (t.subGo != null) Text(t.sub, color = Ui.text, fontSize = 10.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { Links.go?.invoke(t.subGo) })
+                else LinkedText(t.sub, color = Ui.muted, size = 10.sp, maxLines = 3)
             }
         }
     }

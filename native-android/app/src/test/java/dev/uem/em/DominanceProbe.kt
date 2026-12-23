@@ -54,4 +54,66 @@ class DominanceProbe {
             share("series MVPs", w.fixtures.filter { it.done && it.titleId == id }.map { it.mvp })
         }
     }
+
+    /**
+     * UEM_DOMINANCE=factors: what makes the clubs that run away with a league stronger than the rest of it, in the middle
+     * of the season: every factor of a lineup's strength (see sim.TeamContexts.build) for the club with the most games won
+     * against the mean of the others, in points of `overall`, by level of league.
+     */
+    @Test fun factors() {
+        assumeTrue("set UEM_DOMINANCE=factors", System.getenv("UEM_DOMINANCE") == "factors")
+        TestData.init(); BoxStore.clear()
+        val titles = System.getenv("UEM_DOM_TITLES")?.split(',') ?: listOf("lol")
+        val w = WorldGen.create(TestData.source, TestData.seed("dominance"), "D", Dates.day(2026, 11, 21), titles = titles)
+        w.simDetail = "fast"
+        w.userOrg = -1
+        class F(val v: DoubleArray)
+        val names = listOf("ability", "staff", "team morale", "chemistry", "chem phases", "own morale", "form", "fatigue", "synergy", "meta", "overall")
+        fun of(tid: Int): F? {
+            val team = w.teams[tid]; val t = dev.uem.em.titles.Catalogue.get(team.titleId)
+            val ids = team.lineup.filter { it >= 0 }
+            if (ids.size < t.teamSize) return null
+            val ps = ids.map { w.players[it] }
+            val chem = dev.uem.em.mgmt.Chemistry.lineup(w, team, ids)
+            val ctx = dev.uem.em.sim.TeamContexts.build(w, team, ids, 0, null, null, 0.0, null)
+            dev.uem.em.sim.TeamContexts.SYNERGY = false
+            val plain = dev.uem.em.sim.TeamContexts.build(w, team, ids, 0, null, null, 0.0, null).overall
+            dev.uem.em.sim.TeamContexts.SYNERGY = true
+            val m = dev.uem.em.mgmt.Morale
+            return F(doubleArrayOf(ps.map { it.ca }.average(), 100 * dev.uem.em.mgmt.Staffing.matchFactor(w, team), 100 * m.teamFactor(m.lineup(w, ids)), 100 * m.chemAll(chem), 100 * m.chemFactor(chem),
+                100 * ps.map { m.playerFactor(it.morale) }.average(), 100 * ps.map { 1 + it.form * 0.003 }.average(), 100 * ps.map { 1 - 0.12 * Math.pow(maxOf(0.0, it.fatigue) / 100, 1.5) }.average(),
+                100 * ctx.overall / plain, 97 + 4 * team.metaAdapt / 100, ctx.overall))
+        }
+        val steps = System.getenv("UEM_DOM_DAYS")?.split(',')?.map { it.toInt() } ?: listOf(60, 200)
+        var day = 0
+        for (st in steps) {
+            Advance.run(w, st - day); day = st
+            println("== ${titles.joinToString()} on ${Dates.format(w.day)}: the club with the most games won against the others of its league (mean over the leagues)")
+            for ((label, pick) in listOf<Pair<String, (dev.uem.em.model.League) -> Boolean>>("top leagues" to { l -> l.tier == 1 && !l.academy }, "second tier" to { l -> l.tier > 1 && !l.academy }, "academies" to { l -> l.academy })) {
+                val best = DoubleArray(names.size); val rest = DoubleArray(names.size); val sd = DoubleArray(names.size); var n = 0; var wonBest = 0.0
+                for (lg in w.leagues.filter { it.titleId in titles && pick(it) }) {
+                    val won = HashMap<Int, Int>(); val played = HashMap<Int, Int>()
+                    for (f in w.fixtures) {
+                        val c = w.comps.getOrNull(f.compId) ?: continue
+                        if (!f.done || c.leagueId != lg.id || c.split <= 0) continue
+                        won.merge(f.a, f.scoreA, Int::plus); won.merge(f.b, f.scoreB, Int::plus)
+                        played.merge(f.a, f.scoreA + f.scoreB, Int::plus); played.merge(f.b, f.scoreA + f.scoreB, Int::plus)
+                    }
+                    val clubs = lg.teamIds.mapNotNull { id -> of(id)?.let { id to it } }
+                    if (clubs.size < 4) continue
+                    val top = clubs.maxByOrNull { if ((played[it.first] ?: 0) >= 6) won.getValue(it.first).toDouble() / played.getValue(it.first) else it.second.v.last() / 1000 }!!
+                    val others = clubs.filter { it.first != top.first }
+                    for (i in names.indices) {
+                        best[i] += top.second.v[i]; val mean = others.map { it.second.v[i] }.average(); rest[i] += mean
+                        sd[i] += Math.sqrt(clubs.map { it.second.v[i] }.let { l -> val a = l.average(); l.sumOf { (it - a) * (it - a) } / l.size })
+                    }
+                    wonBest += (played[top.first] ?: 0).let { if (it > 0) 100.0 * won.getValue(top.first) / it else 50.0 }
+                    n++
+                }
+                if (n == 0) continue
+                println("$label ($n leagues, the best club won %.1f %% of its games)".format(wonBest / n))
+                for (i in names.indices) println("   %-12s best %6.2f, others %6.2f, difference %+5.2f, spread inside a league %.2f".format(names[i], best[i] / n, rest[i] / n, (best[i] - rest[i]) / n, sd[i] / n))
+            }
+        }
+    }
 }

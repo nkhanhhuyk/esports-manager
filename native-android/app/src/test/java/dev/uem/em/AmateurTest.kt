@@ -71,6 +71,17 @@ class AmateurTest {
                 for (ci in act) if (s.clubs[ci].teamId < 0) assertEquals("$id ${s.country} ${s.clubs[ci].name}: six players", 6, s.clubs[ci].roster.size)
             }
             out.appendLine("$id: ${sc.size} amateur leagues, ${sc.sumOf { Amateur.active(w.amScenes[it]).size }} clubs, ${Amateur.pool(w, id).size} players in the pool")
+            // Two clubs of one name could meet at the continental finals, and a name must not be taken for a professional club's.
+            val clubs = sc.flatMap { si -> w.amScenes[si].clubs.filter { it.teamId < 0 }.map { it.name to w.amScenes[si].country } }
+            val twice = clubs.groupBy { it.first.lowercase() }.filter { it.value.size > 1 }
+            assertTrue("$id: clubs sharing a name: ${twice.values.take(5)}", twice.isEmpty())
+            val teams = w.teams.filter { it.titleId == id && it.active }.map { it.name.lowercase() }.toHashSet()
+            assertTrue("$id: named like a team: ${clubs.filter { it.first.lowercase() in teams }.take(5)}", clubs.none { it.first.lowercase() in teams })
+            assertTrue("$id: named after a country code: ${clubs.filter { it.first.startsWith(it.second + " ") }.take(5)}", clubs.none { it.first.startsWith(it.second + " ") })
+            val long = clubs.maxByOrNull { it.first.length }!!
+            assertTrue("$id: a long name: $long", long.first.length <= 28)
+            assertTrue("$id: every country has its towns", countries.all { dev.uem.em.data.Cities.of(it.code).size >= (if (it.code == "VA") 1 else 2) })
+            out.appendLine("  e.g. " + sc.take(200).filterIndexed { i, _ -> i % 25 == 0 }.joinToString { si -> w.amScenes[si].let { s -> s.clubs.last().let { "${it.name} (${it.short}, ${s.country})" } } })
         }
         checkPools(w)
         // Once only.

@@ -24,7 +24,8 @@ internal fun <T : Any> report(vm: GameVm, w: World, id: Any, read: () -> T): T? 
 internal fun RegionsScreen(vm: GameVm, w: World) {
     var title by rememberSaveable { mutableStateOf(w.titles.first()) }
     val data = report(vm, w, title) { RegionReport.read(w, title) }
-    val labels = listOf("First Stand", "MSI", "Worlds")
+    // The game's own names: Major I and Major II in Counter-Strike, Masters and Champions in VALORANT …
+    val labels = listOf("fs", "msi", "worlds").map { dev.uem.em.comp.Formats.eventName(title, it) }
     @Composable fun league(row: RegionReport.Row) {
         val l = w.leagues[row.league]
         CompLink(w, row.link, label = GameData.regionName(l.region) + " · " + l.name,
@@ -45,7 +46,7 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
             Muted("100% is the starting audience. Results and hosting affect local interest, media rights, youth intake and academy investment.")
         } }
         item { Card("League coefficient", right = { Muted("two seasons", 11) }) {
-            Muted("International places are shared out again before every season on each league's two-year coefficient (UEFA style): its teams' points at First Stand, MSI and the world championship (play-ins included) per team sent — 2 a series won, half a point a game won in a loss, 1 for getting through a play-in, 1 for each later stage, and 3 / 2 / 1 more for the champion, the runner-up and the other semi-finalists; the world championship counts 1.5 times, MSI 1.25 times.", 10)
+            Muted("International places are shared out again before every season on each league's two-year coefficient (UEFA style): its teams' points at ${labels[0]}, ${labels[1]} and ${labels[2]} (play-ins included) per team sent — 2 a series won, half a point a game won in a loss, 1 for getting through a play-in, 1 for each later stage, and 3 / 2 / 1 more for the champion, the runner-up and the other semi-finalists; ${labels[2]} counts 1.5 times, ${labels[1]} 1.25 times.", 10)
             val rows = data?.rows.orEmpty()
             if (rows.isEmpty()) Muted(if (data == null) "Waiting for results…" else "No top leagues.")
             else Table(listOf(Col("League", 92.dp, false), Col("${w.season - 2}", 46.dp), Col("${w.season - 1}", 46.dp), Col("Coef.", 50.dp), Col("${w.season} so far", 62.dp), Col("Next", 46.dp)), rows.size) { r, col ->
@@ -74,7 +75,7 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
                         else -> Muted(row.next.joinToString(" · ").ifEmpty { "–" }, 11)
                     }
                 }
-                if (next) Muted("Next season: First Stand · MSI · Worlds places if the coefficient stood as it does now (each event keeps its size; the regions of the year's international winners also earn an extra world championship place).", 10)
+                if (next) Muted("Next season: ${labels.joinToString(" · ")} places if the coefficient stood as it does now (each event keeps its size; the regions of the year's international winners also earn an extra world championship place).", 10)
             }
             data?.events?.forEachIndexed { i, id -> if (id >= 0) CompLink(w, id, label = labels[i] + " · " + w.comps[id].name, color = Ui.accent, maxLines = 3) }
         } }

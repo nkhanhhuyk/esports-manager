@@ -143,16 +143,22 @@ object GameData {
         return "$base$n"
     }
 
+    /** Words that stand on their own after "Team" (Team Eclipse, not Team Raging). */
+    private val TEAM_WORDS = listOf("Apex", "Cobalt", "Crimson", "Eclipse", "Frost", "Ghost", "Gravity", "Horizon", "Hydra", "Iron", "Jade", "Legion", "Liberty",
+        "Nova", "Obsidian", "Omega", "Onyx", "Phantom", "Phoenix", "Prime", "Pulse", "Quantum", "Shadow", "Storm", "Thunder", "Titan", "Vanguard", "Velvet",
+        "Vertex", "Void", "Vortex", "Zenith")
+
     fun makeOrgName(rng: Rng, used: MutableSet<String>): Pair<String, String> {
         repeat(60) {
             val a = rng.pick(orgA)
             val b = rng.pick(orgB)
             val r = rng.next()
+            val two = if (a == b) "Team $a" else "$a $b"
             val name = when {
-                r < 0.55 -> "$a $b"
-                r < 0.75 -> "Team $a"
-                r < 0.9 -> "$b ${rng.pick(orgSuffix)}"
-                else -> a + b.lowercase()
+                r < 0.55 -> two
+                r < 0.75 -> "Team ${if (a in TEAM_WORDS) a else TEAM_WORDS[orgA.indexOf(a) % TEAM_WORDS.size]}"
+                r < 0.9 -> rng.pick(orgSuffix).let { s -> if (b in orgSuffix) two else "$b $s" }
+                else -> if (a != b && a.length + b.length <= 11) a + b.lowercase() else two
             }
             if (!used.add(name.lowercase())) return@repeat
             val words = name.removePrefix("Team ").split(" ")

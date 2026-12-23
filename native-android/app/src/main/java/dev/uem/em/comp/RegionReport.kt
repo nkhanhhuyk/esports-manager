@@ -31,7 +31,10 @@ object RegionReport {
         if (league == id) p[if (p[0] == "invite") 3 else 2].toIntOrNull() ?: 0 else 0
     }
 
-    /** Each top league's places at the season's internationals (First Stand, MSI, world championship) and its coefficient then. */
+    /**
+     * Each top league's places at the season's internationals (First Stand, MSI, world championship; the last with the
+     * extra places its clubs won at the first two) and its coefficient then.
+     */
     data class Places(val league: Int, val coef: Double, val places: List<Int>)
 
     fun places(w: World, title: String, season: Int): List<Places> {
@@ -40,9 +43,11 @@ object RegionReport {
         val evolving = Formats.applies(title) && leagues.size >= 2
         val events = Formats.KEYS.map { key -> w.comps.firstOrNull { it.season == season && it.defKey == "$title:$key" } }
         val current = if (evolving && season == w.season) Formats.KEYS.map { Formats.seeds(w, title, it, leagues) } else null
+        val bonus = events.last()?.let { Season.bonusLeagues(w, it) }.orEmpty()
         return leagues.mapIndexed { i, l ->
             Places(l.id, Coefficients.coefficient(w, title, l.id, season), Formats.KEYS.mapIndexed { k, key ->
-                w.formats[title]?.seats?.get("$season:$key:${l.id}") ?: current?.get(k)?.get(i) ?: fixed(w, events[k], l.id)
+                (w.formats[title]?.seats?.get("$season:$key:${l.id}") ?: current?.get(k)?.get(i) ?: fixed(w, events[k], l.id)) +
+                    (if (k == Formats.KEYS.lastIndex) bonus.count { it == l.id } else 0)
             })
         }.sortedWith(compareByDescending<Places> { it.coef }.thenByDescending { it.places.sum() })
     }

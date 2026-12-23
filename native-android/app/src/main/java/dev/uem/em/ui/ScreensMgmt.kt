@@ -1063,7 +1063,7 @@ fun CommercialCard(vm: GameVm, w: World, org: dev.uem.em.model.Org) {
                 Instructions("Competing sponsor pitch · ${formatMoney(o.rivalPrice)} per month. Above ${formatMoney(o.rivalPrice*1.18)} the rival wins.")
             }
             Text("${o.name} · ${o.industry}", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Muted("${formatMoney(o.perMonth)} per month · ${o.seasons} season(s) · ${formatMoney(o.bonus)} per trophy · answer by ${dev.uem.em.core.Dates.short(o.expires)}${if (o.note.isNotEmpty()) " · " + o.note else ""}", 11)
+            Muted("${formatMoney(o.perMonth)} per month · ${count(o.seasons, "season")} · ${formatMoney(o.bonus)} per trophy · answer by ${dev.uem.em.core.Dates.short(o.expires)}${if (o.note.isNotEmpty()) " · " + o.note else ""}", 11)
             androidx.compose.foundation.layout.FlowRow {
                 Pill("Accept", Ui.win.copy(alpha = 0.35f)) { note = dev.uem.em.mgmt.Commerce.accept(w, o.id); vm.edit() }
                 Pill("Ask +10%") { note = dev.uem.em.mgmt.Commerce.negotiate(w, o.id, 0.10, false); vm.edit() }

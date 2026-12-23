@@ -358,7 +358,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
     Workspace(vm, "Trophy room", "Honours and records", listOf(Screen.Rankings, Screen.Stats), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted("${w.comps.map { it.season }.distinct().size} seasons · ${w.comps.count { it.done }} competitions finished", 12)
+                Muted("${count(w.comps.map { it.season }.distinct().size, "season")} · ${count(w.comps.count { it.done }, "competition")} finished", 12)
             }
         }
         item { Tabs(ALL_TITLES, idxOf(title)) { title = titleAt(it) } }

@@ -4,6 +4,7 @@ import dev.uem.em.comp.Season
 import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
+import dev.uem.em.data.Cities
 import dev.uem.em.data.GameData
 import dev.uem.em.gen.GenCtx
 import dev.uem.em.gen.PlayerGen
@@ -48,7 +49,12 @@ import kotlin.math.ln
 object Amateur {
     private val UNINHABITED = setOf("AQ", "BV", "HM", "GS", "UM", "IO", "TF")
     private val PREFIX = listOf("Royal", "United", "Metro", "Capital", "Coastal", "Highland", "Northern", "Southern", "Eastern", "Western", "Central", "City",
-        "Old Town", "Harbour", "Riverside", "Valley", "Summit", "Lakeside", "Iron", "Golden", "Silver", "Crimson", "Azure", "Emerald")
+        "Old Town", "Harbour", "Riverside", "Valley", "Summit", "Lakeside", "Iron", "Golden", "Silver", "Crimson", "Azure", "Emerald",
+        "Midnight", "Neon", "Lunar", "Solar", "Arctic", "Jade", "Scarlet", "Obsidian", "Electric", "Hillside", "Bayside", "Uptown")
+    /** Real sports clubs these towns and words would form: left out. */
+    private val KNOWN = setOf("dresden monarchs", "rostock griffins", "leipzig lions", "aarhus tigers", "tampere saints", "budapest wolves", "dublin rebels", "oxford saints", "prague lions",
+        "zurich lions", "wrocław panthers", "kandy falcons", "galle titans", "lahore lions", "lahore eagles", "faisalabad wolves", "multan tigers", "peshawar panthers", "pokhara rhinos",
+        "boise hawks", "spokane empire", "el paso rhinos", "fresno falcons", "accra lions")
     private val WORDS = listOf("Phoenix", "Titans", "Wolves", "Falcons", "Dragons", "Vipers", "Storm", "Eclipse", "Nova", "Apex", "Zenith", "Rogues",
         "Valor", "Spectres", "Raptors", "Comets", "Pulse", "Vortex", "Legion", "Knights", "Lions", "Tigers", "Panthers", "Hawks", "Owls", "Ravens",
         "Sharks", "Cobras", "Rhinos", "Bulls", "Stags", "Foxes", "Bears", "Eagles", "Griffins", "Krakens", "Hydras", "Golems", "Wardens", "Rangers",
@@ -126,6 +132,7 @@ object Amateur {
         for (id in w.titles) {
             val t = Catalogue.get(id)
             val pool = pool(w, id)
+            val taken = names(w, id)
             for (c in GameData.countries.values.sortedBy { it.code }) {
                 if (c.code in UNINHABITED || c.continent.isBlank() || c.continent == "Antarctica") continue
                 val si = w.amScenes.size
@@ -137,7 +144,7 @@ object Amateur {
                     s.clubs.add(AmClub(team.name, team.short, o.fans, o.balance, w.season, teamId = team.id))
                 }
                 val n = maxOf(5, clubsFor(w, t, c.code)) - s.clubs.size
-                repeat(maxOf(0, n)) { newClub(w, s, si, t, pool, rng, w.season, start = true) }
+                repeat(maxOf(0, n)) { newClub(w, s, si, t, pool, rng, w.season, start = true, taken) }
                 s.table = IntArray(s.clubs.size * 2)
                 s.score = score(w, s)
             }
@@ -160,20 +167,36 @@ object Amateur {
         return 34.0 + pop * 0.15 + (c?.weight ?: 0) * 0.5
     }
 
-    private fun clubName(s: AmScene, rng: Rng): Pair<String, String> {
-        val taken = s.clubs.map { it.name.lowercase() }.toSet()
-        var name = ""
-        for (tries in 0 until 40) {
-            name = if (rng.chance(0.45)) "${s.country} ${rng.pick(WORDS)}" else "${rng.pick(PREFIX)} ${rng.pick(WORDS)}"
-            if (name.lowercase() !in taken) break
-        }
-        if (name.lowercase() in taken) name = "$name ${s.clubs.size + 1}"
-        val short = (s.country + name.split(' ').last().take(2)).uppercase().take(4)
-        return name to short
+    /** Every club name of a game: its amateur clubs in all countries and its teams. Two clubs of one name could meet at the finals. */
+    private fun names(w: World, titleId: String): HashSet<String> {
+        val out = HashSet<String>()
+        for (s in w.amScenes) if (s.titleId == titleId) for (c in s.clubs) out.add(c.name.lowercase())
+        for (team in w.teams) if (team.titleId == titleId) out.add(team.name.lowercase())
+        return out
     }
 
-    private fun newClub(w: World, s: AmScene, si: Int, t: TitleDef, pool: Prospects, rng: Rng, season: Int, start: Boolean): Int {
-        val (name, short) = clubName(s, rng)
+    /** Most clubs are named after their town ("Busan Falcons"), the others after a colour or a place ("Harbour Eagles"). */
+    private fun clubName(s: AmScene, rng: Rng, taken: Set<String>): Pair<String, String> {
+        val towns = Cities.of(s.country)
+        var name = ""
+        for (tries in 0 until 60) {
+            name = "${if (rng.chance(0.72)) rng.pick(towns) else rng.pick(PREFIX)} ${rng.pick(WORDS)}"
+            if (name.lowercase() !in taken && name.lowercase() !in KNOWN) break
+        }
+        if (name.lowercase() in taken) name = "$name ${s.clubs.size + 1}"
+        return name to initials(name)
+    }
+
+    /** "Busan Falcons" → BUFA (plain letters only). */
+    private fun initials(name: String): String {
+        val plain = java.text.Normalizer.normalize(name.replace('ł', 'l').replace('Ł', 'L').replace('ø', 'o').replace('Ø', 'O').replace('ı', 'i').replace('ə', 'e'), java.text.Normalizer.Form.NFKD)
+        val words = plain.split(' ', '-').map { x -> x.filter { it in 'a'..'z' || it in 'A'..'Z' } }.filter { it.isNotEmpty() }
+        return (words.first().take(2) + words.last().take(2)).uppercase()
+    }
+
+    private fun newClub(w: World, s: AmScene, si: Int, t: TitleDef, pool: Prospects, rng: Rng, season: Int, start: Boolean, taken: MutableSet<String>): Int {
+        val (name, short) = clubName(s, rng, taken)
+        taken.add(name.lowercase())
         val econ = GameData.regions[GameData.countries[s.country]?.region ?: ""]?.economy ?: 0.3
         val club = AmClub(name, short, fans = rng.float(40.0, 900.0) * (1 + level(w, s) / 40), cash = rng.float(3_000.0, 30_000.0) * econ * 2, founded = season)
         s.clubs.add(club)
@@ -412,6 +435,8 @@ object Amateur {
         val t = Catalogue.get(s.titleId)
         val c = GameData.countries[s.country] ?: return null
         val rng = Rng.derive(w.seed, "am-club", si, ci)
+        // Careers from before 23 Dec 2026 may have two amateur clubs of one name in different countries: the second to become a team adds its country.
+        if (w.teams.any { it.titleId == s.titleId && it.active && it.name.equals(club.name, true) }) club.name = "${club.name} ${s.country}"
         val org = Org(w.orgs.size, club.name, club.short, c.code, c.region, rep = 6.0, fans = club.fans, balance = club.cash)
         w.orgs.add(org)
         val team = Team(w.teams.size, org.id, t.id, club.name, club.short, c.region, style = rng.pick(t.styles), aggression = rng.float(35.0, 70.0), chemistry = 50.0,
@@ -551,6 +576,7 @@ object Amateur {
         // Prospects between clubs (their club folded), by scene: clubs needing players sign them first.
         val free = HashMap<String, MutableList<Int>>()
         for (pool in w.prospects) for (i in 0 until pool.size) if (pool.pid[i] == -1 && pool.club[i] < 0) free.getOrPut("${pool.titleId}|${pool.scene[i]}") { ArrayList() }.add(i)
+        val taken = HashMap<String, HashSet<String>>()
         for ((si, s) in w.amScenes.withIndex()) {
             if (s.status != AmScene.AMATEUR) { s.score = score(w, s); review(w, si); continue }
             val t = Catalogue.get(s.titleId)
@@ -587,7 +613,7 @@ object Amateur {
             }
             val cap = clubsFor(w, t, s.country)
             if (active(s).size < cap && rng.chance(0.35)) {
-                val ci = newClub(w, s, si, t, pool, rng, w.season + 1, start = false)
+                val ci = newClub(w, s, si, t, pool, rng, w.season + 1, start = false, taken.getOrPut(s.titleId) { names(w, s.titleId) })
                 w.news.add(News(w.day, "${s.clubs[ci].name} join the ${name(w, s)}", "A new club for ${w.season + 1}: the ${t.short} scene in ${GameData.countries[s.country]?.name} keeps growing."))
             }
             s.prestige *= 0.8

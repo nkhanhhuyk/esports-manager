@@ -155,7 +155,10 @@ private fun PlacesCard(vm: GameVm, w: World, title: String, season: Int) {
                 else -> Num(p.places.getOrElse(col - 2) { 0 }.let { if (it > 0) "$it" else "–" }, bold = true)
             }
         }
-        Muted("Shared out before each season on the leagues' two-year coefficient; winning an international also earns its region an extra world championship place.", 10)
+        // Only where the season's rules give the winner's region a place more (not at the Counter-Strike Majors).
+        val extra = remember(title, season, vm.version) { w.comps.any { c -> c.season == season && c.titleId == title && c.entrants.any { it.startsWith("winregion:") || it.startsWith("msiregion:") || it.startsWith("msiseed:") } } }
+        Muted("Shared out before each season on the leagues' two-year coefficient" +
+            (if (extra) "; the ${labels.last()} places include the extra ones won at ${labels.dropLast(1).joinToString(" and ")}." else "."), 10)
     }
 }
 
@@ -183,7 +186,7 @@ private fun LeagueRow(vm: GameVm, w: World, splits: List<Competition>) {
                 }
                 val prize = splits.sumOf { it.prizePool }
                 if (prize > 0) Muted("Prize money ${formatMoney(prize)}", 11)
-                if (mine != null) Text(w.teams[mine].short + ": " + splits.joinToString(" · ") { s -> "S${s.split} " + (s.placements.indexOf(mine).takeIf { it >= 0 && s.done }?.let { ordinal(it + 1) } ?: if (s.done) "—" else "…") }, color = Ui.accent, fontSize = 11.sp)
+                if (mine != null) Text(w.teams[mine].short + ": " + splits.joinToString(" · ") { s -> "S${s.split} " + (s.placements.indexOf(mine).takeIf { it >= 0 && s.done }?.let { ordinal(it + 1) } ?: if (s.done) "—" else if (s.status == 1) "live" else "–") }, color = Ui.accent, fontSize = 11.sp)
             }
         }
         // Split champions, Split 1 on the left: the split label opens the split, the champion (logo or name) its team.

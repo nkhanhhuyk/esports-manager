@@ -1,23 +1,39 @@
 # Handover
 
-## 22 Dec 2026 · Claude Code (interim build)
+## 23 Dec 2026 · Claude Code
 
-Branch `claude/ultimate-esports-manager-et6ogw`. Codex's `codex/next-features` (143 commits) was merged normally as
-`085c0ef` (full original suite: 410 tests, 28 skipped probes, 0 failures). On top of it, the first part of the owner's
-22 Dec requests (see `TASK_BOARD.md`): playoff seeding after groups, long names that fit, Champions by season by
-year, Teams by league and seed, small nations' squad selections, Play of the Split and All-Pro teams, two-year league
-coefficients for every game's international places, and Specialities on the Attributes tab. Four APKs were sent as an
-interim build (`CHANGELOG.md`).
+Branch `claude/ultimate-esports-manager-et6ogw`. Codex's `codex/next-features` (143 commits) is merged (`085c0ef`), and
+both of the owner's messages of 22 Dec are done (`TASK_BOARD.md`, first table; [session report](SESSIONS/2026-12-22-claude-code.md)).
+**Interim state:** the full test run on this code is still going; the four APKs follow after it.
+
+**What changed most, for whoever works on the code next:**
+
+- **MOBA engine** (`sim/MobaEngine.kt`): a hero whose death timer ends is back at the fountain at the start of their step;
+  nobody chases into the enemy fountain; objective stand-offs end after 24 seconds; creep and gold limits (`CS_PACE`);
+  supports in front of their carries (`Rules.supportGuard`). After any change to fights, measure the quick model's
+  tables again (`UEM_QTABLE=200 UEM_TITLES=lol …QuickTableProbeTest`, half a minute a game) and run the classes named
+  in `KNOWN_ISSUES.md`.
+- **Rating calibration**: a day's games are measured against the calibration they were rated with (`StatBook.Used`).
+- **Leagues**: every region has a professional league in every game (`gen/WorldGen.kt`, `comp/Formats.kt`), with real
+  national leagues where a permitted source lists them. `League.country` may hold several codes; `Season.lowerFor` finds
+  a relegated club's home league. Four or more lower leagues meet in a Regional Masters. `comp/Clashes.kt` keeps teams
+  from playing twice on one day.
+- **Amateur scenes** (`mgmt/Amateur.kt`): national leagues of packed prospects in every country, continental and world
+  finals, scenes turning professional and back with limits.
+- **Ratings** are shown on a Basketball-GM-like curve (`sim/Scale.kt`), display only: engines, saves and exports use the
+  internal scale. `Growth.Standard` holds each game's level of play where the world began.
+- **Awards** know their level (`mgmt/Levels.kt`): top league, lower league, academy.
+
+New leagues, Counter-Strike positions and town names for amateur clubs are in **new careers**; older careers get the
+amateur scenes, the engine fixes, the coefficients and the awards.
 
 **Signing key.** The key of the builds up to 17 Dec was lost with an old cloud container. The owner chose a new key
 (the same application IDs) and keeps a copy of the keystore file; careers move by Settings → Back up this career →
 Export save… in the old apps, uninstalling both, installing the new APKs and Import a save. A session without
 `~/.android/debug.keystore` asks the owner to attach the file (`BUILD_AND_TEST.md` → Signing). Never commit it.
 
-**In progress (Claude Code):** amateur leagues in every nation and game (Pro/Amateur filter on Events, continental and
-world amateur finals, scenes turning professional and back), a BBGM-like display scale for ratings, potential and
-attributes, and lineup synergy from the composite skills (at most ±3 % in matches). Then the full suite and four
-final APKs. After that, ask the owner for an Arena Settings → Performance log from the Find N5 (Codex's request).
+**Open:** an Arena Settings → Performance log from the owner's Find N5 on the new build (Codex's request); dynasties and
+memory growth in long careers (`KNOWN_ISSUES.md`).
 
 ## Suggested next features
 

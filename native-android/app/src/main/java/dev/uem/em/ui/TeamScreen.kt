@@ -324,7 +324,7 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
     val past = remember(team.id) { if (w.fictional || team.nationalOf.isNotEmpty()) emptyList() else dev.uem.em.mgmt.HistoryBook.forTeam(team.titleId, listOf(team.name, team.short, org.name)) }
     val byHandle = remember(team.titleId) { w.players.filter { it.titleId == team.titleId }.associateBy { dev.uem.em.mgmt.HistoryBook.norm(it.handle) } }
     if (past.isNotEmpty()) Card("Titles and finals before the save") {
-        Muted("${past.count { it.second }} titles · ${past.count { !it.second }} lost finals (real history: Leaguepedia for League of Legends, compiled for CS, Dota 2 and VALORANT)", 11)
+        Muted("${count(past.count { it.second }, "title")} · ${count(past.count { !it.second }, "lost final")} (real history: Leaguepedia for League of Legends, compiled for CS, Dota 2 and VALORANT)", 11)
         for ((e, won) in past.take(40)) Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (won) "🏆 " else "🥈 ", fontSize = 13.sp)
@@ -347,7 +347,7 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
     if (realAlumni.isNotEmpty()) Card("Former players (before the save)") {
         for ((h, titles, finals) in realAlumni) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { PlayerChip(it, vm, 18.dp) } ?: Text(h, color = Ui.text, fontSize = 13.sp) }
-            Muted("$titles titles · $finals finals" + (byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { p -> " · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}" } ?: " · not in the game"), 11)
+            Muted("${count(titles, "title")} · ${count(finals, "final")}" + (byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { p -> " · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}" } ?: " · not in the game"), 11)
         }
     }
     val alumni = w.players.filter { p -> p.teamId != team.id && p.stats.anyLine { _, _, te -> te == team.id } }.sortedByDescending { p -> p.stats.gamesWhere { _, _, te -> te == team.id } }.take(12)

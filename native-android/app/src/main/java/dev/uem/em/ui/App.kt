@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -313,7 +314,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     // Short enough for the top bar: the game's short name, and a league's split as "S2".
     is Screen.Comp -> w.comps.getOrNull(s.id)?.let { c ->
         val t = dev.uem.em.titles.Catalogue.get(c.titleId)
-        if (c.leagueId >= 0 && c.split > 0) leagueYearName(c) + " S${c.split}" else c.name.replace(" — ${t.name}", " · ${t.short}")
+        if (c.leagueId >= 0 && c.split > 0) (leagueYearName(c).takeIf { it.length <= 38 } ?: "${w.leagues[c.leagueId].short} ${c.season}") + " S${c.split}" else c.name.replace(" — ${t.name}", " · ${t.short}")
     } ?: "Event"
     is Screen.Team -> w.teams.getOrNull(s.id)?.name ?: "Team"
     is Screen.Org -> w.orgs.getOrNull(s.id)?.name ?: "Organisation"
@@ -547,7 +548,8 @@ private fun BottomBar(vm: GameVm) {
                         Box(Modifier.size(width = 54.dp, height = 28.dp).background(if (on) Ui.accentSoft else Color.Transparent, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
                             Icon(it.icon, contentDescription = it.label, tint = if (on) Ui.accent else Ui.muted, modifier = Modifier.size(22.dp))
                         }
-                        if (it.badge > 0) Box(Modifier.align(Alignment.TopEnd).padding(end = 6.dp)) { CountBubble(it.badge) }
+                        // Beside the icon's top corner, not over it (a two-digit count hid half of "More").
+                        if (it.badge > 0) Box(Modifier.align(Alignment.TopCenter).offset(x = 17.dp, y = (-4).dp)) { CountBubble(it.badge) }
                     }
                     Spacer(Modifier.height(2.dp))
                     Text(it.label, color = if (on) Ui.text else Ui.muted, fontSize = 11.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)

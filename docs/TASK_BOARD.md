@@ -15,9 +15,17 @@ season and Singapore's squad selections). Codex's `codex/next-features` merged f
 | OB6 Two-year league coefficients share out international places (all games) | P1 | Claude Code | done (interim build) | 35f8a95, 79d4e1d; CoefficientsTest, FormatsTest, WorldPlayInTest |
 | Specialities (composite skills) on the Attributes tab | P1 | Claude Code | done (interim build) | 507e7d3 |
 | Signing key replaced (the first was lost); careers move by export and import | P1 | Claude Code | done | 8a97a02; BUILD_AND_TEST.md → Signing |
-| OB4 Every new career generates a different world | P1 | Claude Code | in progress | per-save fill-ins in 507e7d3; SaveVarietyProbe to run |
-| OB7 BBGM-like rating spread (display scale); lineup synergy from composite skills | P1 | Claude Code | in progress | not yet merged |
-| OB8 Amateur leagues in every nation and game, Pro/Amateur filter, turning pro and back | P1 | Claude Code | in progress | not yet merged |
+| OB4 Every new career generates a different world | P1 | Claude Code | done | 507e7d3, fc173d8; SaveVarietyProbe: no generated player is the same in two careers |
+| OB7 BBGM-like rating spread (display scale), no inflation over the seasons; lineup synergy from composite skills | P1 | Claude Code | done | 9878459, fc173d8; LevelCurveTest, SynergyTest, RatingScaleProbe (real and made-up worlds) |
+| OB8 Amateur leagues in every nation and game, Pro/Amateur filter, continental and world finals, turning professional and back | P1 | Claude Code | done | 9878459, fc173d8; AmateurTest, ui.AmateurPagesTest |
+| PC1 Impossible scores: 46 deaths, 42 kills, 70-minute games, a support with 1,168 creeps | P1 | Claude Code | done | 9878459, fc173d8; RespawnTest, EngineSanityTest, FightOutcomeTest, SwingTest, KdaTest |
+| PC2 Each winner's club next to every award; three All-Pro teams for every event | P1 | Claude Code | done | 9878459, fc173d8; SplitAwardsTest, PlaysTest, ui.LinkAuditTest |
+| PC3 More professional leagues: every region has one in every game | P1 | Claude Code | done | 9878459, fc173d8; LeagueCoverProbeTest, RegionalLeaguesTest, ClashesTest, QualificationTest |
+| PC4 Read the 6v6 vision and be prepared (nothing built) | P2 | Claude Code | done | `LONG_TERM_VISION.md`; what stands in the way of six players a side is noted in the [session report](SESSIONS/2026-12-22-claude-code.md) |
+| PC5 Faults found while checking PC1–PC3: award levels, leaderboards by level, Counter-Strike positions, cut-off texts, wrong links | P2 | Claude Code | done | fc173d8; AwardLevelsTest, ui.LinkAuditTest |
+
+The owner's second message of 22 Dec (five screenshots of the LCK and MSI 2027) is PC1–PC4. One-sided second divisions
+were measured (PC5) and left as they are: `KNOWN_ISSUES.md` → League dynasties.
 
 ## Follow-up · 22 Dec 2026
 

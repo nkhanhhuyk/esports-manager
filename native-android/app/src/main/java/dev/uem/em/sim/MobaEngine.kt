@@ -297,10 +297,12 @@ object MobaEngine {
         /** MLBB and Honor of Kings allow purchases in lane without waiting for a courier. */
         val shopAnywhere: Boolean = false,
         /**
-         * Share of non-assassin damage that reaches a support after laning, where supports stand in front of their carries
-         * (LoL, Wild Rift): engage supports open the fight like any tank, enchanters step in to save the carry. With the
-         * back line's cover they died least of all (1.8 a game against the bot carry's 2.4, in pro play about 2.8 against 2)
-         * and took 18 of the first 20 places by KDA. 0: like the rest of the back line.
+         * Share of the damage that reaches a support after laning, where supports stand in front of their carries (LoL, Wild
+         * Rift): engage supports open the fight like any tank, enchanters step in to save the carry. With the back line's
+         * cover they died least of all (1.8 a game against the bot carry's 2.4, in pro play about 2.8 against 2) and took 18
+         * of the first 20 places by KDA. LoL over a season (KdaTest): 1.0 still gave them the best KDA of all (3.14, 12 of the
+         * first 20), 1.2 puts them between top laners and junglers as in real seasons, 1.6 last (2.20). 0: like the rest of
+         * the back line.
          */
         val supportGuard: Float = 0f,
     )
@@ -314,7 +316,7 @@ object MobaEngine {
         // HoK's structures: a quarter more health since 22 Dec 2026 (teams now finish a base they have opened, and mismatches
         // ended after 12.5 minutes on average; pro games take 15-17).
         "hok" to Rules(27f, 30, 4, 6, 15, 16.0, 85f, 3250f, 5250f, 260f, 75, intArrayOf(4, 8, 12), true, false, 1f, 1.1, 2.6, 1f, 0.12f, lateCaution = 0.12f, backGuard = 0.9f, peel = 0.3f, soloStance = -0.06f, topGroup = 2, showMin = 9.5, supportXp = 0.8, shopAnywhere = true),
-        "lol" to Rules(22f, 65, 6, 8, 18, 34.0, 80f, 4200f, 5400f, 300f, 120, intArrayOf(6, 11, 16), true, false, 1f, 0.7, 2.0, 1f, 0.55f, showMin = 18.5, supportXp = 0.8, supportGuard = 1f),
+        "lol" to Rules(22f, 65, 6, 8, 18, 34.0, 80f, 4200f, 5400f, 300f, 120, intArrayOf(6, 11, 16), true, false, 1f, 0.7, 2.0, 1f, 0.55f, showMin = 18.5, supportXp = 0.8, supportGuard = 1.2f),
         "dota2" to Rules(20f, 0, 4, 0, 30, 50.0, 100f, 4400f, 6000f, 290f, 60, intArrayOf(6, 12, 18), false, true, 1f, 1.4, 1.3, 2.3f, lateCaution = 0.15f, backGuard = 0.9f, showMin = 37.0, supportXp = 0.6, pos4Xp = 0.75),
     )
 

@@ -144,9 +144,9 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Market value", formatMoney(Economy.marketValue(w, p))),
                 Tile("Salary", if (p.teamId >= 0) formatMoney(p.salary) else "Free agent", if (p.teamId >= 0) "until end of ${p.contractEnd}" else null),
                 Tile("Form / Morale", "%+.1f / %.0f".format(p.form, p.morale), "fatigue %.0f".format(p.fatigue)),
-                Tile("${w.season} season", if (sgp > 0) "%.2f".format(seasonLines.sumOf { it.ratingSum } / sgp) else "—", "$sgp games, ${seasonLines.sumOf { it.mvps }} MVPs"),
-                Tile("Legacy", "%.0f".format(lg.total), "${honours.size} honours"),
-                Tile("Career", "${p.stats.sumOf { it.gp }} games", "${count(p.stats.map { it.season }.distinct().size, "season")} · ${count(p.stats.sumOf { it.mvps }, "MVP")}"),
+                Tile("${w.season} season", if (sgp > 0) "%.2f".format(seasonLines.sumOf { it.ratingSum } / sgp) else "—", "${count(sgp, "game")}, ${count(seasonLines.sumOf { it.mvps }, "MVP")}"),
+                Tile("Legacy", "%.0f".format(lg.total), count(honours.size, "honour")),
+                Tile("Career", count(p.stats.sumOf { it.gp }, "game"), "${count(p.stats.map { it.season }.distinct().size, "season")} · ${count(p.stats.sumOf { it.mvps }, "MVP")}"),
                 Tile("Trophies", "${honours.count { it.trophy }}", honours.firstOrNull { it.trophy }?.let { "last: ${it.season}" } ?: "none yet"),
             ))
         }
@@ -763,7 +763,9 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
     ChampionshipCard(vm, w, player = p.id)
     ReputationCard(vm, w, player = p.id)
     Card("MVP awards") {
-        if (mvps.isEmpty()) Muted("No MVP awards yet.")
+        val series = p.stats.sumOf { it.mvps }
+        if (series > 0) Muted("Match MVP ×$series", 11)
+        if (mvps.isEmpty()) Muted(if (series > 0) "No event or stage MVP award yet." else "No MVP awards yet.")
         else Muted(mvps.groupingBy { it.second }.eachCount().entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.key} ×${it.value}" }, 11)
         for ((c, label) in mvps) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("⭐", fontSize = 15.sp, modifier = Modifier.width(24.dp))
@@ -833,7 +835,10 @@ private fun ProvenanceCard(w: World, p: Player) {
         } else KV("Identity (handle, real name)", "Verified · $host", verified)
         KV("Nationality", when { "nationality (from the real name)" in est -> "Estimated from the real name"; "nationality" in est -> "Estimated by the game"; else -> "Verified" }, if ("nationality" in est) estimated else verified)
         KV("Birth date", when { "birthday (year known)" in est -> "Year verified, day estimated"; "age" in est -> "Estimated by the game"; else -> "Verified" }, if ("age" in est || "year known" in est) estimated else verified)
-        KV("Position", if ("role" in est) "Estimated (game assignment)" else "Verified", if ("role" in est) estimated else verified)
+        KV("Position", when {
+            "role (compiled)" in est -> "Commonly known (compiled by hand)"; "role (from recent matches)" in est -> "Estimated from recent matches"
+            "role" in est -> "Estimated (game assignment)"; else -> "Verified"
+        }, if ("role" in est) estimated else verified)
         KV("Team at the start", if ("free agent" in est) "Free agent (historical record)" else w.teams.getOrNull(p.career.firstOrNull()?.teamId ?: -1)?.dataNote?.ifBlank { null } ?: "Snapshot", Ui.text)
         KV("Ratings & attributes", "Game estimates, not real measurements", Ui.muted)
         if (p.realSrc.isNotBlank()) Muted("Source: ${p.realSrc}", 10)
