@@ -62,7 +62,7 @@ fun SocialScreen(vm: GameVm, w: World) {
     Workspace(vm, "Channels", "Posts", listOf(Screen.World, Screen.Comps), .4f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted("What fans, analysts, the press and team accounts are saying about the last ten days and the matches coming up. Fictional networks and fans; it changes with every result, transfer and patch.", 11)
+                Note("What fans, analysts, the press and team accounts are saying about the last ten days and the matches coming up. Fictional networks and fans; it changes with every result, transfer and patch.", 11)
             }
         }
         item { Tabs(Social.PLATFORMS.map { Social.PLATFORM_NAME[it]!! }, platform) { platform = it } }
@@ -83,7 +83,7 @@ fun SocialScreen(vm: GameVm, w: World) {
         else if (shown.isEmpty() && tones[selectedTone] == "Rumours") item {
             EmptyNote(if (dev.uem.em.mgmt.Market.inWindow(w)) "No current rumours for these teams." else "Transfer talk returns when the market opens.")
         }
-        else if (shown.isEmpty()) item { Card { Muted("Quiet here. Play some matches (or pick another network or filter) and the fans will have plenty to say.") } }
+        else if (shown.isEmpty()) item { Card { Note("Quiet here. Play some matches (or pick another network or filter) and the fans will have plenty to say.") } }
         items(shown, key = { it.key + it.platform }) { p ->
             when (p.platform) {
                 Social.AGORA -> AgoraPost(w, p)
@@ -109,7 +109,7 @@ private fun FanMood(w: World, teams: Set<Int>) {
                 Text("$face $label", color = if (m >= 0) Ui.win else Ui.loss, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Muted("From recent results; Fanbase groups get louder (and angrier) with losing streaks.", 10)
+        Note("From recent results; Fanbase groups get louder (and angrier) with losing streaks.", 10)
     }
 }
 

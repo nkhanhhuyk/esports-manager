@@ -92,7 +92,7 @@ fun WatchScreen(vm: GameVm, w: World) {
     Workspace(vm, "Match filters", "Fixtures", listOf(Screen.Schedule, Screen.Comps), .37f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted("Watch any match live: both coaches draft (shown step by step), then every game plays on the 2D map. The result counts — it is the same simulation as when you do not watch.", 12)
+                Note("Watch any match live: both coaches draft (shown step by step), then every game plays on the 2D map. The result counts — it is the same simulation as when you do not watch.", 12)
             }
         }
         item { ResumeLiveCard(vm, w) }
@@ -137,7 +137,7 @@ fun ReplayScreen(vm: GameVm, w: World, fixtureId: Int, game: Int) {
             if (rec != null && game + 1 < rec.games.size && rec.games[game + 1].replay != null) TextButton(onClick = { vm.back(); vm.go(Screen.Replay(fixtureId, game + 1)) }) { Text("Next game ›", color = Ui.accent) }
         }
         if (page.notice != null) Card { Instructions(page.notice) }
-        else if (g == null) Card { Muted("This game is not available.") }
+        else if (g == null) Card { Note("This game is not available.") }
         else CompositionLocalProvider(LocalMatchRecord provides rec) {
             if (t.isMoba) MobaViewer(w, f, g) else TacticalViewer(w, f, g)
         }
@@ -184,7 +184,7 @@ fun SpectatorHome(vm: GameVm, w: World) {
                 }
             }
         }
-        if (followed.isEmpty()) item { Card("Follow teams") { Muted("Open any team and tap Follow: the calendar stops before they play so you can watch them.") } }
+        if (followed.isEmpty()) item { Card("Follow teams") { Note("Open any team and tap Follow: the calendar stops before they play so you can watch them.") } }
         for (team in followed) item(key = "f${team.id}") {
             val next = w.fixtures.filter { !it.done && (it.a == team.id || it.b == team.id) }.minByOrNull { it.day }
             val last = w.fixtures.filter { it.done && (it.a == team.id || it.b == team.id) }.maxByOrNull { it.day }

@@ -269,7 +269,7 @@ class Series(val name: String, val color: Color, val points: List<Pair<Float, Fl
 @Composable
 fun LineChart(series: List<Series>, yMin: Float, yMax: Float, xLabel: (Float) -> String = { "%.0f".format(it) }, height: Dp = 180.dp) {
     val all = series.flatMap { it.points }
-    if (all.isEmpty()) { Muted("No data yet."); return }
+    if (all.isEmpty()) { Note("No data yet."); return }
     val x0 = all.minOf { it.first }
     val x1 = all.maxOf { it.first }.let { if (it == x0) x0 + 1 else it }
     Column {

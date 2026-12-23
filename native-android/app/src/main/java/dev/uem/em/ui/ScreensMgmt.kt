@@ -68,7 +68,7 @@ private val SQUAD_TABS = listOf("Lineup", "Tactics", "Training", "Staff", "Contr
 @Composable
 fun SquadScreen(vm: GameVm, w: World) {
     val teams = userTeams(w)
-    if (teams.isEmpty()) { Card { Muted("Your organisation has no active team.") }; return }
+    if (teams.isEmpty()) { Card { Note("Your organisation has no active team.") }; return }
     var ti by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.tab.coerceAtMost(SQUAD_TABS.size - 1)) }
     val team = teams[ti.coerceIn(0, teams.size - 1)]
@@ -131,7 +131,7 @@ fun SquadScreen(vm: GameVm, w: World) {
 @Composable
 private fun SquadLineup(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.TitleDef, pick: (Int) -> Unit) {
     Card("Starting lineup · ${team.name}", right = { Ghost(if (team.manualLineup) "Auto-pick" else "Coach picks") { team.manualLineup = false; team.lineupSig = 0; dev.uem.em.sim.Lineups.ensure(w, team); vm.edit() } }) {
-        Muted(if (team.manualLineup) "Your lineup (kept while everyone is available)." else "The coach picks the strongest available lineup. Tap a position to choose yourself.", 11)
+        Note(if (team.manualLineup) "Your lineup (kept while everyone is available)." else "The coach picks the strongest available lineup. Tap a position to choose yourself.", 11)
         Gap(6)
         if (arena) PositionBoard(w, team, t, pick) else {
         Row(Modifier.padding(bottom = 2.dp)) {
@@ -156,7 +156,7 @@ private fun SquadLineup(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.T
     }
     val bench = team.roster.filter { it !in team.lineup }.map { w.players[it] }
     Card("Bench (${bench.size})") {
-        if (bench.isEmpty()) Muted("No substitutes — sign one in the market.")
+        if (bench.isEmpty()) Note("No substitutes — sign one in the market.")
         for (p in bench) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(t.role(p.mainRole).short, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
             Column(Modifier.weight(1f)) { PlayerChip(p, vm, 22.dp); Muted("age ${Dates.ageAt(p.birth, w.day)} · potential ${dev.uem.em.mgmt.Extras.potentialText(w, p)}${if (p.injuryUntil > w.day) " · injured" else ""}", 10) }
@@ -195,7 +195,7 @@ private fun SquadTactics(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.
                 }
             }
             Gap(6)
-            Muted("Ban priorities (strongest in the meta)", 11)
+            Note("Ban priorities (strongest in the meta)", 11)
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp)) {
                 for (c in t.characters.sortedByDescending { patch.charMeta[it.id] ?: 0.0 }.take(10)) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(52.dp)) {
                     CharPic(c.id, c.name, 34.dp)
@@ -228,7 +228,7 @@ private fun SquadTraining(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles
         Slider(value = team.intensity.toFloat(), onValueChange = { team.intensity = it.roundToInt(); vm.edit() }, valueRange = 30f..95f)
         Muted("Scrims per week: ${team.scrims} — sharper and better drilled, but more tired", 12)
         Slider(value = team.scrims.toFloat(), onValueChange = { team.scrims = it.roundToInt(); vm.edit() }, valueRange = 0f..6f, steps = 5)
-        Muted("Solo queue practice — more queue time sharpens mechanics and widens character pools, but tires players", 12)
+        Note("Solo queue practice — more queue time sharpens mechanics and widens character pools, but tires players", 12)
         Tabs(listOf("Light", "Normal", "Heavy"), team.soloFocus.coerceIn(0, 2)) { team.soloFocus = it; vm.edit() }
         KV("Coaching quality", "%.0f".format(Economy.coachQuality(w, team)))
         KV("Training facilities", "level ${w.orgs[team.orgId].facilities[0]} (Finances)")
@@ -256,7 +256,7 @@ private fun SquadTraining(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles
             SCol(listOf("Touch", "M&K", "Pad")[ip], 46.dp, key = { it.input[ip] }) { p -> Ovr(p.input[ip], bold = false) },
             SCol("Learning", 58.dp, key = { it.attrs[dev.uem.em.model.Attrs.LEARNING] }) { p -> Ovr(p.attrs[dev.uem.em.model.Attrs.LEARNING], bold = false) },
         ), initialSort = 3, onRow = { vm.go(Screen.Player(it.id)) })
-        Muted("Players develop monthly by the team focus, intensity, coaching, facilities, age, work ethic and learning speed.", 10)
+        Note("Players develop monthly by the team focus, intensity, coaching, facilities, age, work ethic and learning speed.", 10)
     }
 }
 
@@ -280,7 +280,7 @@ private fun SquadContracts(vm: GameVm, w: World, team: Team) {
         dev.uem.em.mgmt.SalaryCap.status(w, team)?.let { Muted(it, 11) }
         w.capTax["${w.season - 1}:${team.id}"]?.let { v -> Muted(if (v > 0) "Luxury tax paid for ${w.season - 1}: ${formatMoney(v)}" else "Share of the league's luxury tax for ${w.season - 1}: ${formatMoney(-v)}", 11) }
         KV("Contracts ending this season", "${roster.count { it.contractEnd <= w.season }}")
-        Muted("Market = what the player would expect on the open market. Renew from the player's page.", 10)
+        Note("Market = what the player would expect on the open market. Renew from the player's page.", 10)
     }
 }
 
@@ -322,7 +322,7 @@ fun MarketScreen(vm: GameVm, w: World) {
         item { Tabs(listOf("Players", "Staff"), mode) { mode = it; MarketMode.mode = it } }
         if (mode == 1) {
             item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
-            item { Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Muted("Free agents sign at once; staff under contract need their club to accept compensation. Former and retired coaches are free agents. Coaching roles are for one game; support and organisation roles work in any.", 11) } }
+            item { Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Note("Free agents sign at once; staff under contract need their club to accept compensation. Former and retired coaches are free agents. Coaching roles are for one game; support and organisation roles work in any.", 11) } }
             return@controls
         }
         item {
@@ -361,7 +361,7 @@ fun MarketScreen(vm: GameVm, w: World) {
         }
         item {
             Text("${MARKET_TABS[tab]} · ${list.size} players", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
-            if (list.isEmpty()) Card { Muted(if (tab == 2) "Shortlist players from their pages (☆ Shortlist)." else "Nobody matches.") }
+            if (list.isEmpty()) Card { Note(if (tab == 2) "Shortlist players from their pages (☆ Shortlist)." else "Nobody matches.") }
         }
         lazySortTable(table, list, listOf(
                     SCol<Player>("Player", 130.dp, false) { p -> Row(verticalAlignment = Alignment.CenterVertically) { natFlags(p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(p, vm, 20.dp) } },
@@ -390,7 +390,7 @@ private fun TransferHistory(vm: GameVm, w: World, title: String) {
     }
     Card("Recent transfers · ${Catalogue.get(title).short}") {
         if (list == null) Instructions(if (vm.sim != null) "History updates after simulation." else "Reading transfers…")
-        else if (list.isEmpty()) Muted("No transfers yet.")
+        else if (list.isEmpty()) Note("No transfers yet.")
         else SortTable(list, listOf(
             SCol<dev.uem.em.model.Transfer>("Date", 84.dp, false, key = { it.day.toDouble() }) { x -> Muted(Dates.format(x.day), 11) },
             SCol("Player", 120.dp, false) { x -> PlayerChip(w.players[x.playerId], vm, 18.dp) },
@@ -405,7 +405,7 @@ private fun TransferHistory(vm: GameVm, w: World, title: String) {
 @Composable
 private fun OffersList(vm: GameVm, w: World) {
     val mine = w.offers.filter { w.isUserTeam(it.fromTeam) || w.isUserTeam(it.toTeam) }.sortedByDescending { it.day }.take(60)
-    if (mine.isEmpty()) { Card { Muted("No offers yet. Bid for a player from the player's page.") }; return }
+    if (mine.isEmpty()) { Card { Note("No offers yet. Bid for a player from the player's page.") }; return }
     for ((label, group) in listOf("Offers for your players" to mine.filter { w.isUserTeam(it.toTeam) && !w.isUserTeam(it.fromTeam) }, "Your bids and offers" to mine.filter { w.isUserTeam(it.fromTeam) })) {
         if (group.isEmpty()) continue
         Card(label) {
@@ -557,7 +557,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             var cash by remember { mutableDoubleStateOf(0.0) }
             AlertDialog(onDismissRequest = { dialog = null }, title = { Text("Trade for ${p.handle}") }, text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    Muted("Offer one of your players (value) plus cash:")
+                    Note("Offer one of your players (value) plus cash:")
                     for (m in mine) Row(Modifier.fillMaxWidth().clickable { pick = m.id }.padding(vertical = 4.dp)) {
                         Text((if (pick == m.id) "● " else "○ ") + m.handle, color = Ui.text)
                         Muted("  ${Catalogue.get(m.titleId).role(m.mainRole).short} · ${dev.uem.em.sim.Scale.text(m.ca)} · ${formatMoney(Economy.marketValue(w, m))}")
@@ -696,7 +696,7 @@ fun InboxScreen(vm: GameVm, w: World) {
 
 @Composable
 fun FinancesScreen(vm: GameVm, w: World) {
-    if (w.userOrg < 0) { Card { Muted("Spectator mode: no club finances.") }; return }
+    if (w.userOrg < 0) { Card { Note("Spectator mode: no club finances.") }; return }
     val org = w.orgs[w.userOrg]
     val b = Economy.monthly(w, org)
     val prizes = org.ledger.filter { it.kind == "prize" }.sumOf { it.amount }
@@ -776,13 +776,13 @@ fun FinancesScreen(vm: GameVm, w: World) {
                 dev.uem.em.mgmt.Supporters.ensure(org)
                 Text("${(org.fans / 1000).roundToInt()}K fans", color = Ui.text, fontWeight = FontWeight.Bold)
                 dev.uem.em.mgmt.Supporters.SEGMENTS.forEachIndexed { i, n -> Muted("$n: ${(org.fanSeg[i] / 1000).roundToInt()}K", 13) }
-                Muted("Core fans buy merchandise; casual fans follow results; local fans follow the league; international fans follow internationals.", 11)
+                Note("Core fans buy merchandise; casual fans follow results; local fans follow the league; international fans follow internationals.", 11)
             }
         }
         item {
             Card("Sponsors") {
                 for (s in org.sponsors) Muted("${s.name}: ${formatMoney(s.perMonth)}/month until ${s.untilSeason}", 13)
-                if (org.sponsors.isEmpty()) Muted("Sponsors sign at the start of each month.")
+                if (org.sponsors.isEmpty()) Note("Sponsors sign at the start of each month.")
             }
         }
         item {
@@ -833,7 +833,7 @@ fun BoardScreen(vm: GameVm, w: World) {
     Workspace(vm, "Board review", "Objectives", listOf(Screen.Finances, Screen.Business), .42f, summary = {
         item {
             Card("Board confidence") {
-                if (b == null) { Muted("No board yet."); return@Card }
+                if (b == null) { Note("No board yet."); return@Card }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${b.confidence.roundToInt()}", color = if (b.confidence >= 50) Ui.win else if (b.confidence >= 25) Ui.gold else Ui.loss, fontWeight = FontWeight.Black, fontSize = 30.sp)
                     Text(" / 100", color = Ui.muted, fontSize = 14.sp)
@@ -885,7 +885,7 @@ fun BoardScreen(vm: GameVm, w: World) {
 fun JobOffersScreen(vm: GameVm, w: World) {
     val offers = Career.jobOffers(w)
     Workspace(vm, "Next job", "Offers", listOf(), .38f, summary = {
-        item { Card("You have been dismissed") { Muted("These organisations would hire you:") } }
+        item { Card("You have been dismissed") { Note("These organisations would hire you:") } }
     }) {
         items(offers) { oid ->
             val o = w.orgs[oid]
@@ -982,9 +982,9 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
         // What was played on it (a past patch: archived when the next patch came; the current one: so far).
         val use = dev.uem.em.mgmt.PatchState.usage(w, rec, t.id).entries.filter { ':' !in it.key && '|' !in it.key && it.value[0] > 0 }.sortedByDescending { it.value[0] }.take(8)
         if (use.isNotEmpty()) {
-            Muted(if (live) "Most played so far on this patch" else "Most played on this patch", 11)
+            Note(if (live) "Most played so far on this patch" else "Most played on this patch", 11)
             for ((id, u) in use) KV(t.charIndex[id]?.name ?: id, "${u[0]} games · ${100 * u[1] / maxOf(1, u[0])}% wins${if (u[2] > 0) " · ${u[2]} bans" else ""}")
-        } else if (!live && rec != null && rec.usage.isEmpty()) Muted("Picks on this patch were not recorded (older save).", 10)
+        } else if (!live && rec != null && rec.usage.isEmpty()) Note("Picks on this patch were not recorded (older save).", 10)
         if (patch.styles.isNotEmpty()) {
             Muted("Playstyles", 11)
             for ((st, v) in patch.styles.entries.sortedByDescending { it.value }) Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1011,7 +1011,7 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
                 val prio = dev.uem.em.titles.RoleMeta.killPriority(w, t.id).entries.sortedByDescending { it.value }
                 Muted("Kill share expected: " + prio.joinToString(" > ") { dev.uem.em.titles.RoleMeta.posName(t.id, it.key) }, 10)
             }
-        } else if (!live && t.isMoba) Muted("Role metas of this patch were not recorded (older save); see its notes.", 10)
+        } else if (!live && t.isMoba) Note("Role metas of this patch were not recorded (older save); see its notes.", 10)
     }
 }
 

@@ -159,6 +159,7 @@ object WorldGen {
         // Added after everything else, so the rest of the world is generated exactly as without them.
         val extra = if (fictional) emptyList() else special.filter { sp -> sp.str("title_id") in titles && snapTeams.none { it.str("title_id") == sp.str("title_id") && it.str("name").equals(sp.str("name"), ignoreCase = true) } }
         val extraTeams = extra.map { "${it.str("title_id")}|${it.str("name")!!.lowercase()}" }.toSet()
+        if (!fictional) for (st in snapTeams + wrTeams + extra) for (n in listOfNotNull(st.str("org"), st.str("name"))) ctx.orgWords.add(GameData.clubWord(n))
         val extraPlayers = extra.flatMap { st -> st["roster"]!!.jsonArray.mapNotNull { r -> r.jsonObject.str("handle")?.let { "${st.str("title_id")}|${it.lowercase()}" } } }.toSet()
         for (id in titles) {
             val t = Catalogue.get(id)
@@ -342,8 +343,9 @@ object WorldGen {
         return out
     }
 
-    private fun createOrg(b: Build, region: String): Org {
-        val (name, short) = GameData.makeOrgName(b.rng, b.ctx.orgNames)
+    /** A new organisation with a generated name; [real]: the caller gives it its real one. */
+    private fun createOrg(b: Build, region: String, real: Boolean = false): Org {
+        val (name, short) = if (real) GameData.makeOrgName(b.rng, b.ctx.orgNames) else GameData.makeOrgName(b.rng, b.ctx.orgNames, b.ctx.orgWords)
         val country = GameData.countries.values.filter { it.region == region }.let { if (it.isEmpty()) "US" else b.rng.weighted(it) { c -> c.weight.toDouble() }.code }
         val rep = clamp(b.rng.normal(40.0, 15.0), 5.0, 90.0)
         val econ = GameData.economy(region)
@@ -751,11 +753,13 @@ object WorldGen {
         // The academy of a real team (a second team of the same organisation in a lower league).
         val parent = st.str("academy_of")?.let { pn -> b.world.teams.firstOrNull { it.titleId == titleId && it.parentId < 0 && it.name.equals(pn, ignoreCase = true) } }
         var org = parent?.let { b.world.orgs[it.orgId] } ?: b.realOrgs[key]
-        if (parent == null && org != null && org.teams.any { b.world.teams[it].titleId == titleId }) org = null
-        val name = cleanOrg(orgName)
+        // An organisation's other club in the same game (ONIC PH beside ONIC) is an organisation of its own, named after that club.
+        val other = parent == null && org != null && org.teams.any { b.world.teams[it].titleId == titleId }
+        if (other) org = null
+        val name = cleanOrg(if (other) st.str("name")!! else orgName)
         if (org == null) {
             val country = orgCountry ?: GameData.pickCountry(Rng.of("realorg|$titleId|${norm(name)}"), league.region)
-            org = createOrg(b, GameData.countries[country]?.region ?: GameData.expand(league.region)[0])
+            org = createOrg(b, GameData.countries[country]?.region ?: GameData.expand(league.region)[0], real = true)
             org.name = name
             org.short = shortOf(name, st.str("short"))
             org.country = country
@@ -873,7 +877,7 @@ object WorldGen {
             var org = b.realOrgs[key]?.takeIf { o -> o.teams.none { w.teams[it].titleId == titleId && orgKey(w.teams[it].name) == key } }
             if (org == null) {
                 val country = GameData.pickCountry(b.rng, region)
-                org = createOrg(b, GameData.countries[country]?.region ?: GameData.expand(region).firstOrNull() ?: "NA")
+                org = createOrg(b, GameData.countries[country]?.region ?: GameData.expand(region).firstOrNull() ?: "NA", real = true)
                 org.name = cleanOrg(name)
                 org.short = shortOf(name, ht.str("short"))
                 org.country = country

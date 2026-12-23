@@ -195,6 +195,10 @@ fun EmptyNote(text: String) = Text(text, color = Ui.muted, fontSize = 13.sp, tex
 @Composable
 fun Muted(text: String, size: Int = 12) = LinkedText(text, Ui.muted, size.sp)
 
+/** A fixed help sentence (no names filled in): its words stay plain when a player happens to be called "Beat" or "Swiss". */
+@Composable
+fun Note(text: String, size: Int = 12) = LinkedText(text, Ui.muted, size.sp, help = true, modifier = Modifier.testTag("note"))
+
 @Composable
 fun TeamChip(w: World, teamId: Int, vm: GameVm, size: Dp = 22.dp, bold: Boolean = false) {
     if (teamId < 0) { Muted("—"); return }

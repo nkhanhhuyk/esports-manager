@@ -16,24 +16,24 @@ internal fun MatchCallsCard(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?
     Card(Catalogue.get(team.titleId).short+" · match calls") {
         Pill(if (open) "Close" else if (calls.isEmpty()) "Coach decides" else "Review calls") { open=!open }
         if (!open) return@Card
-        Muted("Optional for this series. Save a playbook to reuse your choices.")
+        Note("Optional for this series. Save a playbook to reuse your choices.")
         if (team.titleId=="mlbb") {
             Muted("Regional opening · "+dev.uem.em.sim.River.identity(team.region,w.season)+" · changes every two seasons")
-            Muted("Funnelling shifts income toward jungle. Double support drafts a support mid alongside roam. The draft board comes first.")
+            Note("Funnelling shifts income toward jungle. Double support drafts a support mid alongside roam. The draft board comes first.")
         }
         if (team.titleId=="dota2") {
-            Muted("Captain leadership affects draft reads. Flex favours heroes with several role fits. Farm calls divide shared waves. Keep gold reserves buyback after minute 25 when available.")
-            Muted("Smoke hides a Roshan approach from distant vision until contact. Waiting for Aegis still allows a push with a two-player advantage.")
+            Note("Captain leadership affects draft reads. Flex favours heroes with several role fits. Farm calls divide shared waves. Keep gold reserves buyback after minute 25 when available.")
+            Note("Smoke hides a Roshan approach from distant vision until contact. Waiting for Aegis still allows a push with a two-player advantage.")
         }
         if (team.titleId=="hok") {
             val mode=dev.uem.em.comp.Fearless.played(Catalogue.get(team.titleId),w.comps[f.compId])
             Muted("Pick restrictions · $mode. Under restrictions, games after the opener give 50% more hero mastery growth.")
         }
-        if (team.titleId=="wildrift") Muted("Short game favours early pressure. Late game favours scaling. This overrides the draft style for this series.")
+        if (team.titleId=="wildrift") Note("Short game favours early pressure. Late game favours scaling. This overrides the draft style for this series.")
         if (team.titleId=="cs2") {
             val t=Catalogue.get(team.titleId)
             val ids=dev.uem.em.mgmt.MapPools.poolIds(w,t.id)
-            Muted("The veto weighs opponent strength, the weakest starter or your strongest specialist. Tap a player for their complete map pool.")
+            Note("The veto weighs opponent strength, the weakest starter or your strongest specialist. Tap a player for their complete map pool.")
             for (pid in plan?.starters.orEmpty().ifEmpty { team.lineup }) {
                 val p=w.players.getOrNull(pid) ?: continue
                 val top=ids.sortedByDescending { p.profMap[it] ?: 40.0 }.take(3)

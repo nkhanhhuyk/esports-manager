@@ -87,7 +87,7 @@ fun ObjTallyCard(w: World, t: TitleDef, teams: List<Int>, rows: List<ObjTally.Ro
             for (s in 0..1) Text(r.counts[s].toString(), color = if (r.counts[s] > r.counts[1 - s]) Ui.text else Ui.muted, fontSize = 12.sp,
                 fontWeight = if (r.counts[s] > r.counts[1 - s]) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
         }
-        if (rows.any { it.name == "Voidgrubs" }) Muted("Voidgrubs counted one by one (three per camp).", 10)
+        if (rows.any { it.name == "Voidgrubs" }) Note("Voidgrubs counted one by one (three per camp).", 10)
     }
 }
 

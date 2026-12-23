@@ -103,6 +103,11 @@ fun GenTeamLogo(seed: Int, size: Dp, name: String, short: String, c1: Color?, c2
     CrestLogo(crest, size, name)
 }
 
+private val SPLIT_MARK = Regex("\\s+(S\\d|\\d{4}|Split\\s?\\d)\\b.*$")
+
+/** The letters on a league's drawn crest: "LCK S1" is LCK, "CS EU S2" is CSEU. */
+internal fun crestLetters(short: String): String = short.replace(SPLIT_MARK, "").filter { it.isLetterOrDigit() }.take(4).uppercase()
+
 /** A generated competition logo by tier: trophy (world championship), globe (international), shield (league), banner (other). */
 @Composable
 fun GenCompLogo(c: Competition, size: Dp) {
@@ -131,6 +136,6 @@ fun GenCompLogo(c: Competition, size: Dp) {
                     for (k in 0 until 3) drawCircle(Color.White.copy(alpha = 0.8f), w * 0.03f, Offset(cx + (k - 1) * w * 0.12f, w * 0.24f)) }
             }
         }
-        if (c.tier == CompTier.LEAGUE || c.tier == CompTier.CHALLENGER || c.tier == CompTier.CUSTOM) Text(c.short.filter { it.isLetterOrDigit() }.take(4).uppercase(), color = Color.White, fontWeight = FontWeight.Black, fontSize = (size.value * 0.2f).sp)
+        if (c.tier == CompTier.LEAGUE || c.tier == CompTier.CHALLENGER || c.tier == CompTier.CUSTOM) Text(crestLetters(c.short), color = Color.White, fontWeight = FontWeight.Black, fontSize = (size.value * 0.2f).sp)
     }
 }

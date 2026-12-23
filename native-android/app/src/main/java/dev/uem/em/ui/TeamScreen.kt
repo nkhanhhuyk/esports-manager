@@ -133,7 +133,7 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
     val roster = team.roster.map { w.players[it] }
     fun slot(p: Player) = team.lineup.indexOf(p.id)
     val ip = inputOf(t)
-    Card("Roster (${roster.size}) — ${t.teamSize} starters", right = { Muted("tap a column to sort", 10) }) {
+    Card("Roster (${roster.size}) — ${t.teamSize} starters", right = { Note("tap a column to sort", 10) }) {
         SortTable(roster, listOf(
             SCol("Pos", 46.dp, false, { p -> slot(p).let { if (it < 0) 99.0 else it.toDouble() } }) { p -> val s = slot(p); if (s >= 0) Text(t.lineupRoles[s].short, color = Ui.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp) else Muted("sub", 11) },
             SCol("Player", 140.dp, false) { p ->
@@ -158,7 +158,7 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
             SCol("Value", 66.dp, key = { Economy.marketValue(w, it) }) { p -> Num(formatMoney(Economy.marketValue(w, p)), Ui.muted) },
         ), initialSort = 0, initialDesc = false, onRow = { vm.go(Screen.Player(it.id)) }, highlight = { it.id in team.lineup })
         Gap(4)
-        Muted("✚ injured · L on loan · E = effectiveness in the position the player fills (or their main role).", 10)
+        Note("✚ injured · L on loan · E = effectiveness in the position the player fills (or their main role).", 10)
     }
     val avgAge = roster.map { Dates.ageAt(it.birth, w.day) }.average()
     Card("Squad profile") {
@@ -202,7 +202,7 @@ private fun LineupSynergy(w: World, team: Team) {
             }
         }
         Gap(4)
-        Muted("Every skill wants someone in the lineup who stands out at it, measured against players of the same position and the lineup's own level: specialists who cover each other lift the whole team (up to +3%), a skill nobody covers holds it back (down to −3%). Five stars with the same strengths gain nothing extra for being stars.", 11)
+        Note("Every skill wants someone in the lineup who stands out at it, measured against players of the same position and the lineup's own level: specialists who cover each other lift the whole team (up to +3%), a skill nobody covers holds it back (down to −3%). Five stars with the same strengths gain nothing extra for being stars.", 11)
     }
 }
 
@@ -223,7 +223,7 @@ private fun TeamSchedule(vm: GameVm, w: World, team: Team) {
         if (comps.size > 2) Select("Competition", comps.map { if (it < 0) "All competitions" else w.comps[it].short }, ci.coerceIn(0, comps.size - 1)) { ci = it }
         Muted("Series ${sw}-${done.size - sw} · games $gw-$gl · ${fx.size - done.size} to play", 12)
         Gap(4)
-        if (fx.isEmpty()) Muted("No fixtures this season.")
+        if (fx.isEmpty()) Note("No fixtures this season.")
         for (f in fx) {
             val opp = if (f.a == team.id) f.b else f.a
             val won = f.winner == team.id
@@ -248,7 +248,7 @@ private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
     val d = t.statIndex["d"] ?: 1
     val a = t.statIndex["a"] ?: 2
     Card("$season season statistics", right = { Select("", seasons.map { "$it" }, seasons.indexOf(season).coerceAtLeast(0)) { season = seasons[it] } }) {
-        if (lines.isEmpty()) Muted("No games this season.")
+        if (lines.isEmpty()) Note("No games this season.")
         else SortTable(lines, listOf<SCol<Pair<Player, dev.uem.em.model.SeasonLine>>>(
             SCol("Player", 120.dp, false) { (p, _) -> PlayerChip(p, vm, 18.dp) },
             SCol("GP", 34.dp, key = { it.second.gp.toDouble() }) { Num("${it.second.gp}") },
@@ -297,7 +297,7 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
         }
     }
     Card("Season records") {
-        if (team.history.isEmpty()) Muted("First season in progress.")
+        if (team.history.isEmpty()) Note("First season in progress.")
         else Table(listOf(Col("Season", 52.dp, false), Col("League", 110.dp, false), Col("W-L", 50.dp), Col("Rank", 40.dp), Col("Elo", 46.dp), Col("Best results", 220.dp, false)), team.history.size) { r, c ->
             val h = team.history.reversed()[r]
             when (c) {
@@ -314,7 +314,7 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
         }
     }
     Card("Trophies") {
-        if (team.trophies.isEmpty()) Muted("No trophies yet.")
+        if (team.trophies.isEmpty()) Note("No trophies yet.")
         for (tr in team.trophies.reversed()) Row(Modifier.fillMaxWidth().clickable(enabled = tr.compId >= 0 && tr.compId < w.comps.size) { vm.go(Screen.Comp(tr.compId)) }.padding(vertical = 3.dp)) {
             Text("🏆 ", fontSize = 13.sp); Text("${tr.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp)); Text(tr.name, color = Ui.gold, fontSize = 13.sp)
         }
@@ -446,8 +446,8 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
 private fun TeamRegistration(vm: GameVm, w: World, team: Team, t: TitleDef) {
     val comps = w.comps.filter { it.season == w.season && team.id in it.teamIds && !it.done }.sortedBy { it.startDay }
     Card("Competition registration", right = { Muted("${t.teamSize + 4} players · 2 changes", 10) }) {
-        Muted("Rosters are registered when a competition starts; only registered players can play. Up to two amendments per competition.", 11)
-        if (comps.isEmpty()) Muted("No current or upcoming competitions.")
+        Note("Rosters are registered when a competition starts; only registered players can play. Up to two amendments per competition.", 11)
+        if (comps.isEmpty()) Note("No current or upcoming competitions.")
         for (c in comps) {
             Gap(6)
             Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }, verticalAlignment = Alignment.CenterVertically) {
@@ -481,7 +481,7 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
         val cEff = (dev.uem.em.mgmt.Morale.chemFactor(chem) / dev.uem.em.mgmt.Morale.chemFactor(60.0) - 1) * 100
         val aEff = (dev.uem.em.mgmt.Morale.chemAll(chem) - 1) * 100
         KV("In matches (vs a typical team)", "%+.1f%% everything from morale · chemistry %+.1f%% everything and %+.1f%% team play".format(mEff, aEff, cEff), if (mEff + aEff + cEff >= 0) Ui.win else Ui.loss)
-        Muted("Results, playing time, the staff's man management, the dressing room's mood, chemistry, contracts and pay move morale every week. Each player's own morale also changes their individual performance.", 11)
+        Note("Results, playing time, the staff's man management, the dressing room's mood, chemistry, contracts and pay move morale every week. Each player's own morale also changes their individual performance.", 11)
         val byMood = team.roster.map { w.players[it] }.filter { !it.retired }.sortedBy { it.morale }
         if (byMood.isNotEmpty()) {
             Gap(4)
@@ -523,7 +523,7 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
             val waiting = team.roster.filter { w.players[it].visaUntil > w.day }
             if (waiting.isNotEmpty()) PlayerNames(w, waiting, "Waiting for a work visa: ") { " (until ${Dates.short(w.players[it].visaUntil)})" }
             if (w.role == "commissioner") Row(verticalAlignment = Alignment.CenterVertically) {
-                Muted("Commissioner: imports allowed on a roster ", 11)
+                Note("Commissioner: imports allowed on a roster ", 11)
                 for (v in dev.uem.em.mgmt.Imports.STEPS) Pill(if (v < 0) "no limit" else "$v") { dev.uem.em.mgmt.Imports.setByCommissioner(w, team.leagueId, v); vm.edit() }
             }
         }
@@ -555,7 +555,7 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
     @Composable fun roster(title: String, ids0: List<Int>, sub: String?, leftDuring: List<Int>, season: Int) = Card(title, right = { if (sub != null) Muted(sub, 11) }) {
         val ids = ids0.filter { eligible(it) }
         val old = ids0.filterNot { eligible(it) }
-        if (ids.isEmpty()) Muted("No players recorded.", 11)
+        if (ids.isEmpty()) Note("No players recorded.", 11)
         for (pid in ids.sortedBy { t.lineup.indexOf(w.players[it].roles.firstOrNull()).let { i -> if (i < 0) 9 else i } }) {
             val p = w.players.getOrNull(pid) ?: continue
             Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(pid)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -589,7 +589,7 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
     // Earlier seasons: the end-of-season snapshot, or (older saves) the players who played for the team that season.
     // National teams: everyone called up that season.
     val seasons = (team.history.map { it.season } + played.keys + calls.keys).filter { it < w.season }.distinct().sortedDescending()
-    if (seasons.isEmpty()) Card { Muted("Rosters of the seasons you play appear here from the end of the first season.") }
+    if (seasons.isEmpty()) Card { Note("Rosters of the seasons you play appear here from the end of the first season.") }
     for (s in seasons) {
         val h = team.history.lastOrNull { it.season == s }
         if (nat.isNotEmpty()) { roster("Season $s", calls[s]?.keys?.toList().orEmpty(), eventsLine(s), emptyList(), s); continue }
@@ -651,7 +651,7 @@ private fun RealPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
         }
     }
     if (years.size > 6) Pill(if (showAll) "Show fewer years" else "Show all ${years.size} years") { showAll = !showAll }
-    Muted("Real records before the save: League of Legends from Games of Legends season pages and Leaguepedia tenures; Dota 2 from OpenDota pro matches (5+ games); VALORANT from vlr.gg transactions; CS2 from Valve Regional Standings and Major rosters; MLBB from the MPL sites; Wild Rift from the 2021 wiki. Earlier names of the club are joined in. Not every year is complete: smaller teams and early seasons have fewer records.", 10)
+    Note("Real records before the save: League of Legends from Games of Legends season pages and Leaguepedia tenures; Dota 2 from OpenDota pro matches (5+ games); VALORANT from vlr.gg transactions; CS2 from Valve Regional Standings and Major rosters; MLBB from the MPL sites; Wild Rift from the 2021 wiki. Earlier names of the club are joined in. Not every year is complete: smaller teams and early seasons have fewer records.", 10)
 }
 
 /** Transfers in and out of the team, by season. */
@@ -708,7 +708,7 @@ private fun NationalSquads(vm: GameVm, w: World, team: Team) {
     val picks = remember(team.id, year, w.squads.size, w.squadArchive.size) { year?.let { dev.uem.em.model.SquadArchive.of(w, team.id, it).reversed() }.orEmpty() }
     Card("Squad selections") {
         if (team.roster.isEmpty()) Muted("No squad between events: the selectors name one ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before each event this nation plays, and it steps down when the event ends.", 12)
-        if (years.isEmpty()) Muted("No squad named yet.", 12)
+        if (years.isEmpty()) Note("No squad named yet.", 12)
         if (years.size > 1) Select("Year", years.map { "$it" }, years.indexOf(year)) { yi = it }
         if (year != null && picks.isEmpty()) Muted("The selections of $year were not recorded (until 22 Dec 2026 only the stronger nations' squads for continental qualifiers were kept). The squads that played that year are below.", 11)
         for ((i, sp) in picks.withIndex()) {

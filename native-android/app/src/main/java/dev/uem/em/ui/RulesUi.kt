@@ -220,7 +220,7 @@ fun RuleChanges(vm: GameVm, w: World, c: Competition) {
         if (later.isNotEmpty()) {
             Gap(6)
             Text("Announced in $year for later seasons", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Muted("Format changes take effect from the season after they are announced (or later, when announced ahead): not this year's edition.", 10)
+            Note("Format changes take effect from the season after they are announced (or later, when announced ahead): not this year's edition.", 10)
             for (ch in later) {
                 val eff = RuleBook.effectiveOf(ch)
                 val st = when (ch.status) { "effective" -> "in effect from $eff"; "rejected" -> "not carried out"; else -> "takes effect in $eff" }
@@ -239,6 +239,6 @@ fun RuleChanges(vm: GameVm, w: World, c: Competition) {
             Muted("Commissioner: salary cap for $year", 11)
             Row { for (k in listOf(SalaryCap.NONE, SalaryCap.SOFT, SalaryCap.HARD)) Pill(SalaryCap.label(k)) { SalaryCap.setByCommissioner(w, c.leagueId, k); vm.edit() } }
         }
-        Muted("Formats and series lengths come from the year's editions; caps and taxes from the league's rules that season. The game's own format changes (seeds, play-ins, hosts) are on the Ecosystem page.", 10)
+        Note("Formats and series lengths come from the year's editions; caps and taxes from the league's rules that season. The game's own format changes (seeds, play-ins, hosts) are on the Ecosystem page.", 10)
     }
 }

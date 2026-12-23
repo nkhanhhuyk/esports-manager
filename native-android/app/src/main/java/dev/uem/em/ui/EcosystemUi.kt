@@ -163,7 +163,7 @@ fun QualificationCard(vm: GameVm, w: World, c: Competition) {
                 CompLink(w, pi.id, Ecosystem.shortLabel(w, pi), color = Ui.accent, size = 13.sp, weight = FontWeight.Bold)
             }
             for (rule in pi.entrants) LinkedText("• " + Ecosystem.describe(w, pi, rule), size = 12.sp)
-            if (pi.entries.isEmpty()) Muted("Its entrants are decided when it starts.", 10) else Ledger(vm, w, pi.entries)
+            if (pi.entries.isEmpty()) Note("Its entrants are decided when it starts.", 10) else Ledger(vm, w, pi.entries)
         }
         val inv = w.invites.filter { it.compId == c.id }
         if (inv.isNotEmpty()) {
@@ -192,7 +192,7 @@ fun FormatCard(w: World, titleId: String) {
     if (lines.isEmpty()) return
     val tf = w.formats[titleId]
     Card("Competition structure — ${Catalogue.get(titleId).short}") {
-        Muted("Next season's calendar, as the latest major patch left it. Formats change only with a major patch after the world championship, at most every two seasons — announced for next season or, sometimes, a season further ahead. Fictional future decisions, not real announcements.", 10)
+        Note("Next season's calendar, as the latest major patch left it. Formats change only with a major patch after the world championship, at most every two seasons — announced for next season or, sometimes, a season further ahead. Fictional future decisions, not real announcements.", 10)
         for (l in lines) LinkedText("• $l", size = 11.sp)
         // Announced for later seasons: what will change, and a preview.
         val pend = tf?.pending?.filter { it.status == "announced" }.orEmpty()
@@ -218,7 +218,7 @@ fun FormatCard(w: World, titleId: String) {
             var ti by androidx.compose.runtime.saveable.rememberSaveable(titleId) { androidx.compose.runtime.mutableStateOf(0) }
             Row { Select("", years, yi) { yi = it }; Select("", types, ti) { ti = it } }
             val shown = log.asReversed().filter { (yi == 0 || "${it.season}" == years[yi]) && (ti == 0 || typeOf(it.kind) == ti) }
-            if (shown.isEmpty()) Muted("No change of that kind.", 10)
+            if (shown.isEmpty()) Note("No change of that kind.", 10)
             for (ch in shown.take(30)) {
                 Text("${ch.season} · ${if (ch.id.isNotEmpty()) "[${ch.id}] " else ""}${ch.text}", color = Ui.accent, fontSize = 11.sp)
                 Muted("Effective ${if (ch.effective > 0) ch.effective else ch.season + 1} · ${ch.status.ifEmpty { "effective" }}${if (ch.why.isNotBlank()) " · ${ch.why}" else ""}", 10)
@@ -261,7 +261,7 @@ fun RaceCard(vm: GameVm, w: World, c: Competition) {
             Select("", listOf("no scenario", "wins ${next.first.short}", "is runner-up in ${next.first.short}"), what) { what = it }
         }
         if (bonus.isNotEmpty()) Text("What-if preview (not saved): ${w.teams[bonus.keys.first()].short} +${bonus.values.first().toInt()} points from ${next!!.first.short}. Results already decided do not change.", color = Ui.gold, fontSize = 11.sp)
-        Muted("Circuit points this season and each team's route. \"Projected\" and \"Conditional\" lines follow today's table and can change; \"Locked\" and \"Eliminated\" are settled.", 10)
+        Note("Circuit points this season and each team's route. \"Projected\" and \"Conditional\" lines follow today's table and can change; \"Locked\" and \"Eliminated\" are settled.", 10)
         for (r in rows) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(r.teamId)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             TeamPic(w.teams[r.teamId], 18.dp); HGap(6)
             Column(Modifier.weight(1f)) {

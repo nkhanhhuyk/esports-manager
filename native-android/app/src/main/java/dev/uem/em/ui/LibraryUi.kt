@@ -246,7 +246,7 @@ fun LibraryScreen(vm: GameVm, w: World, kind: String, initialTitle: String? = nu
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text(heading, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Muted("The real game's pictures and names; numbers are what the match engine uses, with this world's patch changes. Tap any icon for details.", 11)
+                Note("The real game's pictures and names; numbers are what the match engine uses, with this world's patch changes. Tap any icon for details.", 11)
             }
         }
         item { Tabs(games.map { Catalogue.get(it).short }, games.indexOf(title)) { title = games[it] } }
@@ -329,7 +329,7 @@ private fun RunesLibrary(w: World, t: TitleDef, open: ((@Composable () -> Unit))
         var hero by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
         val id = heroes.getOrNull(hero.coerceIn(0, maxOf(0, heroes.size - 1)))
         Card("Facets & talents") {
-            Muted("Each Dota 2 hero has two or three facets (one chosen before the game) and a talent tree: one of two talents at levels 10, 15, 20 and 25. Tap a hero.", 11)
+            Note("Each Dota 2 hero has two or three facets (one chosen before the game) and a talent tree: one of two talents at levels 10, 15, 20 and 25. Tap a hero.", 11)
             FlowRow { for ((i, h) in heroes.withIndex()) Box(Modifier.padding(2.dp).clickable { hero = i }.background(if (i == hero) Ui.accent else Color.Transparent, CircleShape).padding(2.dp)) { CharPic(h, t.charIndex[h]?.name ?: h, 30.dp, round = true, tap = false) } }
         }
         if (id != null) {
@@ -417,7 +417,7 @@ private fun NeutralsLibrary(w: World, t: TitleDef, open: ((@Composable () -> Uni
                         val m = Neutrals.mod(w, k.id)
                         DetailHead(k.name + if (k.custom) "  NEW" else "", o.name) { KindPic(t, k.id, k.objId, k.name, 48.dp) }
                         Text(Neutrals.statText(k.stats, m) + (if (k.duration > 0) " for ${k.duration} s" else if (k.stacking) " per stack, rest of the game" else "") + (if (k.endsOnDeath) " (lost on death)" else ""), color = Ui.text, fontSize = 12.sp)
-                        if (k.killerOnly) Muted("Only for the hero who lands the last hit.", 11)
+                        if (k.killerOnly) Note("Only for the hero who lands the last hit.", 11)
                         if (k.fromKill > 1) Muted("Dropped from Roshan kill ${k.fromKill} on.", 11)
                         if (k.soulAt > 0 && k.soul.isNotEmpty()) { Gap(4); Row(verticalAlignment = Alignment.CenterVertically) { KindPic(t, k.id, k.objId, k.soulName, 28.dp, soul = true); HGap(6); Muted("${k.soulName} (${k.soulAt} drakes): ${Neutrals.statText(k.soul, m)}", 11) } }
                         if (k.text.isNotBlank()) { Gap(4); Muted(k.text + (if (k.approx) " (values approximate)" else ""), 11) }

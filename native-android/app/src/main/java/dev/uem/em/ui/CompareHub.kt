@@ -105,7 +105,7 @@ internal fun CompareHub(vm:GameVm,w:World) {
     }) {
         item {
             Card("Comparison") {
-                if (data==null || data.selected.isEmpty()) Muted("Choose a name to begin.")
+                if (data==null || data.selected.isEmpty()) Note("Choose a name to begin.")
                 else {
                     Row(Modifier.fillMaxWidth()) {
                         for (entry in data.selected) Column(Modifier.weight(1f)) {

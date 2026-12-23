@@ -148,7 +148,26 @@ object GameData {
         "Nova", "Obsidian", "Omega", "Onyx", "Phantom", "Phoenix", "Prime", "Pulse", "Quantum", "Shadow", "Storm", "Thunder", "Titan", "Vanguard", "Velvet",
         "Vertex", "Void", "Vortex", "Zenith")
 
-    fun makeOrgName(rng: Rng, used: MutableSet<String>): Pair<String, String> {
+    /** The word a club is known by: "Team Ghost" and "Ghost Gaming" are both "ghost", "Crimson Serpents" is "crimsonserpents". */
+    fun clubWord(name: String): String {
+        val words = name.lowercase().split(' ').filter { it.isNotEmpty() && it != "team" }
+        return words.filter { w -> orgSuffix.none { it.equals(w, true) } }.ifEmpty { words }.joinToString("").filter { it.isLetterOrDigit() }
+    }
+
+    /**
+     * A generated club's name and short name. [used] holds the names drawn so far, [words] what the world's clubs are known by
+     * ([clubWord]): "Ghost Gaming" beside "Team Ghost" is drawn again, from a random stream of its own, so that nothing else of
+     * the world depends on it.
+     */
+    fun makeOrgName(rng: Rng, used: MutableSet<String>, words: MutableSet<String> = HashSet()): Pair<String, String> {
+        val drawn = drawOrgName(rng, used)
+        if (words.add(clubWord(drawn.first))) return drawn
+        val own = Rng.of("club|${drawn.first}|${words.size}")
+        repeat(400) { val n = drawOrgName(own, HashSet()); if (words.add(clubWord(n.first))) return n }
+        return drawn
+    }
+
+    private fun drawOrgName(rng: Rng, used: MutableSet<String>): Pair<String, String> {
         repeat(60) {
             val a = rng.pick(orgA)
             val b = rng.pick(orgB)

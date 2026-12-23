@@ -42,7 +42,7 @@ fun RankingsScreen(vm: GameVm, w: World) {
     Workspace(vm, "Ranking filters", "Leaderboard", listOf(Screen.Stats, Screen.History), .37f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted("Points from results: every finished event scores by placing, scaled by its prestige.", 12)
+                Note("Points from results: every finished event scores by placing, scaled by its prestige.", 12)
             }
         }
         item { Tabs(RANK_TABS, tab) { tab = it } }
@@ -54,7 +54,7 @@ fun RankingsScreen(vm: GameVm, w: World) {
                 item {
                     val rows = remember(day, titleId) { Rankings.clubs(w, titleId) }
                     Card("Club ranking · ${Catalogue.get(titleId).name}") {
-                        if (rows.all { it.points == 0.0 }) Muted("No results in the last 12 months yet: ordered by strength (Elo) until the first events finish.", 11)
+                        if (rows.all { it.points == 0.0 }) Note("No results in the last 12 months yet: ordered by strength (Elo) until the first events finish.", 11)
                         Table(listOf(Col("#", 30.dp), Col("Team", 170.dp, false), Col("League", 70.dp, false), Col("Points", 60.dp), Col("Best results", 220.dp, false)), minOf(limit, rows.size),
                             onRow = { vm.go(Screen.Team(rows[it].teamId)) }, highlight = { w.isUserTeam(rows[it].teamId) }) { r, c ->
                             val row = rows[r]
@@ -75,7 +75,7 @@ fun RankingsScreen(vm: GameVm, w: World) {
                 item {
                     val rows = remember(day) { Rankings.orgs(w, titles) }
                     Card("Organisations · all games") {
-                        if (rows.all { it.points == 0.0 }) Muted("No results in the last 12 months yet: ordered by their strongest team until the first events finish.", 11)
+                        if (rows.all { it.points == 0.0 }) Note("No results in the last 12 months yet: ordered by their strongest team until the first events finish.", 11)
                         Table(listOf(Col("#", 30.dp), Col("Organisation", 180.dp, false), Col("Points", 64.dp), Col("Games", 150.dp, false)), minOf(limit, rows.size),
                             onRow = { vm.go(Screen.Org(rows[it].orgId)) }, highlight = { rows[it].orgId == w.userOrg }) { r, c ->
                             val row = rows[r]
@@ -99,7 +99,7 @@ fun RankingsScreen(vm: GameVm, w: World) {
                 item {
                     val rows = remember(day, titleId) { if (titleId != null) Rankings.nations(w, titleId) else Rankings.nationsAll(w, titles) }
                     Card("Countries & territories · ${titleId?.let { Catalogue.get(it).name } ?: "all games"}") {
-                        if (rows.all { it.points == 0.0 }) Muted("No results yet: ordered by the strength of each country's best players until the first events finish.", 11)
+                        if (rows.all { it.points == 0.0 }) Note("No results yet: ordered by the strength of each country's best players until the first events finish.", 11)
                         Table(listOf(Col("#", 30.dp), Col("Country / territory", 170.dp, false), Col("Points", 60.dp), Col("National", 64.dp), Col("Club", 56.dp), Col("Pros", 42.dp), Col("Squad", 50.dp)), minOf(limit, rows.size),
                             onRow = { rows[it].teamId.takeIf { id -> id >= 0 }?.let { id -> vm.go(Screen.Team(id)) } }) { r, c ->
                             val row = rows[r]
@@ -115,15 +115,15 @@ fun RankingsScreen(vm: GameVm, w: World) {
                             }
                         }
                         if (!all && rows.size > limit) TextButton(onClick = { all = true }) { Text("Show all ${rows.size}", color = Ui.accent) }
-                        Muted("National = the national team's Esports Nations Cup and qualifier results (two years). Club = a quarter of the club ranking points earned by the country's players. Pros = players at a club. Squad = the best five players' rating. Tap a country for its national team (after its first qualifier).", 10)
+                        Note("National = the national team's Esports Nations Cup and qualifier results (two years). Club = a quarter of the club ranking points earned by the country's players. Pros = players at a club. Squad = the best five players' rating. Tap a country for its national team (after its first qualifier).", 10)
                     }
                 }
             }
         }
         item {
             Card("How the points work") {
-                Muted("Each finished competition gives prestige × 10 points to the winner, 70 % to the runner-up, 50 % to 3rd–4th, 30 % to 5th–8th, 15 % to 9th–16th and 5 % to the rest. Prestige: World Championship 100, Esports World Cup 80, Nations Cup 75, mid-season event 70, First Stand 60, top leagues 25–55 per split, Nations Cup qualifiers 30, second divisions 12.", 11)
-                Muted("Clubs: the last 12 months, results older than six months at half value. Countries and territories: two years, the older year at half value.", 11)
+                Note("Each finished competition gives prestige × 10 points to the winner, 70 % to the runner-up, 50 % to 3rd–4th, 30 % to 5th–8th, 15 % to 9th–16th and 5 % to the rest. Prestige: World Championship 100, Esports World Cup 80, Nations Cup 75, mid-season event 70, First Stand 60, top leagues 25–55 per split, Nations Cup qualifiers 30, second divisions 12.", 11)
+                Note("Clubs: the last 12 months, results older than six months at half value. Countries and territories: two years, the older year at half value.", 11)
             }
         }
     }
@@ -144,8 +144,8 @@ private fun OrgRankingCard(vm: GameVm, w: World) {
     val rows = remember(wi, mi, w.day) { dev.uem.em.comp.OrgRankings.sorted(dev.uem.em.comp.OrgRankings.table(w, from, to), mi).filter { it.total + it.development > 0 }.take(60) }
     Card("Organisation ranking") {
         Row { Select("", windows, wi) { wi = it }; Select("", modes, mi) { mi = it } }
-        Muted("World championship 100 points for a title (60 final, 35 semi-final), internationals by prestige, league titles 25; academy and second-tier results only in the development index. Per-title average divides by the games the organisation plays, so size alone does not win.", 10)
-        if (rows.isEmpty()) Muted("No finished events in this window yet.", 11)
+        Note("World championship 100 points for a title (60 final, 35 semi-final), internationals by prestige, league titles 25; academy and second-tier results only in the development index. Per-title average divides by the games the organisation plays, so size alone does not win.", 10)
+        if (rows.isEmpty()) Note("No finished events in this window yet.", 11)
         rows.forEachIndexed { i, r ->
             Row(Modifier.clickable { vm.go(Screen.Org(r.orgId)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}", color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))

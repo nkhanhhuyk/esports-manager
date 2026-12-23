@@ -11,7 +11,7 @@ internal fun MilestoneCard(vm: GameVm, w: World, p: Player) {
         Triple(Milestones.totals(p), Milestones.titles(w, p), Milestones.clubSeasons(w, p))
     }
     Card("Milestones") {
-        Muted("Includes earlier seasons in this save. Pre-save results and titles stay separate. Only titles where they played count. Qualifiers and play-ins are excluded.", 11)
+        Note("Includes earlier seasons in this save. Pre-save results and titles stay separate. Only titles where they played count. Qualifiers and play-ins are excluded.", 11)
         if (data == null) { Muted("Loading career…"); return@Card }
         @Composable fun progress(label: String, total: Int, step: Int, first: Int = step) {
             val next = if (total < first) first else (total / step + 1) * step

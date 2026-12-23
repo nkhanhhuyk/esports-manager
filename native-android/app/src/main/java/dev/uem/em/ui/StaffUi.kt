@@ -60,7 +60,7 @@ private fun hirers(w: World, s: Staff, role: String): List<Team> = w.orgs.getOrN
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StaffScreen(vm: GameVm, w: World, id: Int) {
-    val s = w.staff.getOrNull(id) ?: run { Card { Muted("Unknown staff member.") }; return }
+    val s = w.staff.getOrNull(id) ?: run { Card { Note("Unknown staff member.") }; return }
     val team = w.teams.getOrNull(s.teamId)
     val own = team != null && w.isUserTeam(team.id)
     val hs = remember(id, vm.version) { Staffing.honours(w, s) }
@@ -164,7 +164,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
         }
         item {
             Card("Honours") {
-                if (hs.isEmpty()) Muted("No titles yet.")
+                if (hs.isEmpty()) Note("No titles yet.")
                 for (h in hs.take(40)) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                     Text("${h.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
                     Text(h.label, color = if (h.trophy) Ui.gold else Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
@@ -181,7 +181,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
             val before = remember(id) { if (s.real) dev.uem.em.mgmt.Careers.of(s.titleId, s.handle.ifEmpty { s.name() }) else emptyList() }
             if (before.isNotEmpty()) Card("Career before the save") { CareerSpells(vm, w, s.titleId, before) }
             Card(if (before.isNotEmpty()) "Career in the save" else "Career") {
-                if (s.spells.isEmpty()) Muted(if (s.past.isNotEmpty() || before.isNotEmpty()) "No club in the save yet." else "No clubs yet.")
+                if (s.spells.isEmpty()) Note(if (s.past.isNotEmpty() || before.isNotEmpty()) "No club in the save yet." else "No clubs yet.")
                 for (sp in s.spells.reversed()) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         TeamChip(w, sp.teamId, vm, 16.dp)
@@ -339,7 +339,7 @@ fun SquadStaffPanel(vm: GameVm, w: World, team: Team) {
     Card("Staff · ${team.name}") { StaffList(vm, w, team, manage = canManage(w)) }
     Card("What your staff add") { StaffEffects(w, team) }
     Card("Hire") {
-        Muted("Open roles in a club this size are filled by AI clubs from the same market. Tap a role to see who is available (free agents and staff you could buy out).", 11)
+        Note("Open roles in a club this size are filled by AI clubs from the same market. Tap a role to see who is available (free agents and staff you could buy out).", 11)
         val have = Staffing.members(w, team).groupingBy { it.role }.eachCount()
         for (d in Staffing.ROLES) Row(Modifier.fillMaxWidth().clickable { if (canManage(w)) hireRole = d.id else vm.toast = Roles.denyReason(w, "staff") }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -425,7 +425,7 @@ fun CoachLegacy(vm: GameVm, w: World, title: String?, hof: Boolean, filter: Lega
             else "Titles as head coach count in full, as an assistant, draft or positional coach 40%. Real careers before the save count (League of Legends tournament rosters since 2011; compiled CS Majors, The International and VCT titles).", 11)
         Gap(4)
         if (result != null && result.first != key) Muted("Updating…", 11)
-        if (rows == null) Muted("Working out every coach's legacy…")
+        if (rows == null) Note("Working out every coach's legacy…")
         else if (rows.isEmpty()) Muted(when {
             filter.active -> "Nobody matches this filter yet."
             hof -> "Nobody yet: coaches enter when they retire with a legacy of ${COACH_HOF.toInt()}+."

@@ -26,6 +26,9 @@ object Commerce {
     private val INDUSTRIES = listOf("Energy drinks", "Telecom", "Banking", "Automotive", "Mobile phones", "Cloud", "Food delivery", "Apparel", "PC hardware", "Peripherals", "Airline", "Insurance", "Gaming chairs", "Crypto-free fintech", "Snacks")
     private val A = listOf("Nexa", "Volta", "Orion", "Helix", "Kairo", "Vanta", "Lumen", "Strata", "Quanta", "Zentra", "Arcus", "Polaris", "Meridian", "Atlas", "Cobalt", "Vertex", "Northwind", "Pinnacle", "Summit", "Bluewave")
 
+    /** Every sponsor name the game can make (sentences read them as names of companies, see data/Words). */
+    fun companies(): List<String> = A.flatMap { a -> (INDUSTRIES.map { it.substringBefore(' ').replaceFirstChar { c -> c.uppercase() } } + INDUSTRIES + Economy.COMPANY_B).distinct().map { "$a $it" } }
+
     /** A sponsor's monthly value for this organisation (reputation, divisions, fans). */
     fun value(w: World, org: Org): Double = org.teams.sumOf { Economy.divisionValue(w, w.teams[it]) } * 0.065 * (0.5 + org.rep / 100) / 3 * Staffing.sponsorFactor(w, org.id)
 

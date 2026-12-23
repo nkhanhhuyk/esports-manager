@@ -124,7 +124,7 @@ fun TransfersScreen(vm: GameVm, w: World) {
             true
         }.sortedWith(compareByDescending<Transfer> { it.day }.thenByDescending { it.fee }).toList()
     } ?: run {
-        Muted(if (vm.sim!=null) "Transfer history updates after simulation." else "Reading transfers…")
+        Note(if (vm.sim!=null) "Transfer history updates after simulation." else "Reading transfers…")
         return
     }
     Workspace(vm, "Transfer filters", "Transfer log", listOf(Screen.Players, Screen.Teams), .36f, summary = {
@@ -145,7 +145,7 @@ fun TransfersScreen(vm: GameVm, w: World) {
             }
         }
     }) {
-        if (rows.isEmpty()) item { Card { Muted(if (w.transfers.isEmpty()) "No moves yet: the transfer history fills in as the seasons are played." else "No moves match.") } }
+        if (rows.isEmpty()) item { Card { Note(if (w.transfers.isEmpty()) "No moves yet: the transfer history fills in as the seasons are played." else "No moves match.") } }
         items(rows) { x -> TransferRow(vm, w, x, showTitle = title == null) }
         item { Gap(24) }
     }

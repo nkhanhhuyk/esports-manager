@@ -22,7 +22,7 @@ internal fun MapCalls(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?,locke
         p.calls=if (value==null) p.calls-key else p.calls+(key to value)
         vm.edit()
     }
-    Muted("Only eligible players on the match bench can come in. Between maps the two-change series limit applies. Coach fills gaps or unavailable agents.")
+    Note("Only eligible players on the match bench can come in. Between maps the two-change series limit applies. Coach fills gaps or unavailable agents.")
     for ((i,role) in t.lineupRoles.withIndex()) {
         val key="starter/$map/$i"
         val agent="agent/$map/$i"

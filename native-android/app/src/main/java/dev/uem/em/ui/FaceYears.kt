@@ -247,7 +247,7 @@ object FaceYears {
 fun FacesThroughYearsCard(vm: GameVm, w: World, list: List<FaceYears.Then>, edited: Boolean) {
     if (list.size < 2) return
     Card("Through the years") {
-        Muted(if (edited) "The face set in the face editor keeps its look; the shirt is each season's club." else "Their face at the end of each season, at that age and in that season's club colours.", 11)
+        Note(if (edited) "The face set in the face editor keeps its look; the shirt is each season's club." else "Their face at the end of each season, at that age and in that season's club colours.", 11)
         Gap(6)
         val state = rememberLazyListState(initialFirstVisibleItemIndex = list.size - 1)
         LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

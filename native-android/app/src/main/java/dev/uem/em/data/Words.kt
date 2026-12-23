@@ -1,0 +1,86 @@
+package dev.uem.em.data
+
+import dev.uem.em.titles.Catalogue
+
+/**
+ * Words that the game's own sentences use, so that a player of that name cannot be told from them in a text: free text does not
+ * link them (ui/Links), and no generated player gets one as an in-game name. Real players keep theirs.
+ */
+object Words {
+    /** In any case: "They signed …", "Career milestone", "Watch the gold lane". */
+    val COMMON: Set<String> = (
+        "the and for you are but not all any can had her was one our out day get has him his how man new now old see two way who boy did its let put say she " +
+            "too use win won lost loss game games team teams map maps round match season split final finals group stage week month year years gold blue red top " +
+            "mid bot jungle support carry tank mage best good great bad high low first last next more most less king queen lord star stars fire ice storm ghost " +
+            "shadow light dark night sun moon wolf fox bear lion tiger eagle hawk dragon snake viper phoenix titan giant hero heroes legend legends ace max pro " +
+            "zero chief boss master captain coach player players fan fans home away world worlds league cup open major minor patch patches buff nerf buffs nerfs " +
+            "meta pick picks ban bans draft side sides kill kills death deaths assist assists rank ranked solo queue rookie veteran prodigy talent free agent " +
+            "agents trade trades loan loans deal deals offer offers sign signs signed contract contracts board money cash prize prizes title titles trophy " +
+            "trophies award awards mvp all-pro lead leads chance form peak rising young news report reports road path happy sad angry calm nervous furious buzzing " +
+            "hyped mouse keyboard touch controller event events back front left right up down fast slow quick hot cold lucky smile joy hope dream dreams silent " +
+            "quiet loud brave bold valve riot moonton tencent method formula standings regional qualifier qualifiers invitation invitations format formats ruleset " +
+            "circuit strength bounty spring summer autumn winter rival rivals masters extreme premier global " +
+            "challenge invitational championship rounds robin blood data they career watch proud absolute funny imagine somebody fix key panic " +
+            "safe baron roshan turtle tyrant tactical rune runes time mon tue wed thu fri sat only nobody " +
+            "remind chat sniper rifle pistol shotgun smg bo1 bo2 bo3 bo5 bo7"
+        ).split(' ').toHashSet()
+
+    /** In lower case only ("a lineup can beat …", "a jump"): a player called "Beat" is still found in news. */
+    val LOWER: Set<String> = (
+        "advance allow alpha among arc archer arrow art bal ball bar barrier beat big bingo black block bolt bounce bright broken bubble burns camp card carrier " +
+            "charity chart chase check cliff climb clutch comfort comment cool count crazy cross cruise cyan czech dash date dead decoy deep delta desert destroy " +
+            "die dive done double drake drone drop due dynamic easy echo edit else era ever every exit fame far favour feast field fields flame flash floor flying " +
+            "fold forget forum frozen gank gear glow glyph grace grant green gun hall harsh hay heal heat held hidden history hop human hunter hurt hype hyper " +
+            "icon jade job jump joke just kind kit knowledge lance lane lazy lie lightning line link little long loop lot love loyal macro made mall mana mark mass " +
+            "math may mean memory men min mini misty molly must neon nobody noodle nothing oak once org page pages pan parent past patience per pin ping png post " +
+            "price pure purple push raise ramen ran rate read rich rim ring river roots rule said sales same scout secret semi sense seven shark shield short silk " +
+            "sim ski skip slowly slump small smoke snow sold something splash steady stomp story str style tap tempo than tien ties tiny tour traded trick tried " +
+            "true try turkish tweet ultimate val vision vivid void wage wait wall warrior waters wave were whale white power hok lol mlbb dota posting going"
+        ).split(' ').toHashSet()
+
+    /** Names of characters and maps in one word (lower case): "13/0/6 on Viktor", "(Mirage)". */
+    val characters: Set<String> by lazy {
+        val out = HashSet<String>()
+        for (id in Catalogue.IDS) Catalogue.get(id).let { t -> (t.characters.map { it.name } + t.allMaps.map { it.name }).forEach { if (' ' !in it) out.add(it.lowercase()) } }
+        out
+    }
+
+    /** Positions in one word and their short labels (lower case): "the unsigned Roamer field", "brasa and spark at drg". */
+    val positions: Set<String> by lazy {
+        val out = HashSet<String>()
+        for (id in Catalogue.IDS) Catalogue.get(id).roles.forEach { r -> out.add(r.short.lowercase()); if (' ' !in r.name) out.add(r.name.lowercase()) }
+        out
+    }
+
+    /**
+     * Phrases that are read as a whole and name no one: "Twisted Fate", "Dust II", "Baron Lane", "Wild Rift", "Saint Helena",
+     * "Ho Chi Minh City", "Mountain Drakes", "Sword of the Divine", "Atlas Apparel".
+     */
+    val phrases: Set<String> by lazy {
+        val out = hashSetOf("Bang on", "bang on", "Wisdom Rune", "Wisdom Runes")
+        for (id in Catalogue.IDS) Catalogue.get(id).let { t ->
+            for (n in listOf(t.name, t.short) + t.characters.map { it.name }) { out.add(n); out.add(n.lowercase()) }
+            t.allMaps.forEach { out.add(it.name) }
+            t.roles.forEach { out.add(it.name); out.add(it.name.substringBefore(" (")) }
+            dev.uem.em.titles.Items.of(null, id).forEach { out.add(it.name) }
+            dev.uem.em.titles.Runes.of(null, id).forEach { out.add(it.name) }
+            dev.uem.em.titles.Spells.of(null, id).forEach { out.add(it.name) }
+            dev.uem.em.titles.Neutrals.of(null, id).forEach { out.add(it.name); out.add(it.name + "s") }
+        }
+        for (cc in GameData.countries.keys) out.addAll(Cities.of(cc))
+        dev.uem.em.comp.Hosts.CITIES.forEach { out.add(it.name) }
+        out.addAll(dev.uem.em.mgmt.Commerce.companies())
+        GameData.countries.values.forEach { out.add(it.name) }
+        out.filterTo(HashSet()) { ' ' in it }
+    }
+
+    /** In-game names no generated player gets (lower case, without spaces). */
+    val reserved: Set<String> by lazy {
+        val out = HashSet(COMMON); out.addAll(LOWER); out.addAll(characters); out.addAll(positions)
+        for (id in Catalogue.IDS) Catalogue.get(id).let { t ->
+            out.add(t.id); out.add(t.short.lowercase())
+            t.characters.forEach { c -> out.add(c.name.lowercase().filter { it.isLetterOrDigit() }) }
+        }
+        out
+    }
+}

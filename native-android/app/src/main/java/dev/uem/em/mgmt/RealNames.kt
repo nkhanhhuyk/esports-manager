@@ -44,7 +44,23 @@ object RealNames {
         s.first = f; s.last = l; s.nameGen = true
     }
 
+    /**
+     * Two real organisations of one name (ONIC and Team Liquid each have an Indonesian and a Philippine MLBB club, and careers
+     * from before 23 Dec 2026 gave both the organisation's name): the later one takes its club's name, "ONIC PH".
+     */
+    fun clubs(w: World): Int {
+        val seen = HashSet<String>()
+        var n = 0
+        for (o in w.orgs) {
+            if (!o.real || o.teams.none { w.teams[it].active } || seen.add(o.name.lowercase())) continue
+            val club = o.teams.map { w.teams[it] }.firstOrNull { it.active && it.real && it.parentId < 0 && it.nationalOf.isEmpty() } ?: continue
+            if (seen.add(club.name.lowercase())) { o.name = club.name; n++ }
+        }
+        return n
+    }
+
     fun migrate(w: World) {
+        clubs(w)
         if (w.nameFix >= LEVEL) return
         // Without the name bank the names would come from the older, smaller lists: try again on the next load.
         if (!NameBank.loaded) return

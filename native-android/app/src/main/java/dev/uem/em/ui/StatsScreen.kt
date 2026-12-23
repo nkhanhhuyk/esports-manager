@@ -129,7 +129,7 @@ private fun Leaderboards(vm: GameVm, w: World, title: String) {
 @Composable
 private fun <T> RecordList(title: String, rows: List<T>, label: @Composable (T) -> Unit, value: (T) -> String) {
     Card(title) {
-        if (rows.isEmpty()) Muted("No entries yet.")
+        if (rows.isEmpty()) Note("No entries yet.")
         rows.forEachIndexed { i, r ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}", color = if (i == 0) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(24.dp))
@@ -160,7 +160,7 @@ private fun Records(vm: GameVm, w: World, title: String) {
         val orgs = comps.filter { it.tier == CompTier.WORLDS }.groupingBy { w.teams[it.placements[0]].orgId }.eachCount().entries.sortedByDescending { it.value }.take(10)
         listOf(worlds, trophies, mvps, best, games, fees, legacy, orgs)
     }
-    if (data == null) { Card("Records") { Muted("Working out the records…") }; return }
+    if (data == null) { Card("Records") { Note("Working out the records…") }; return }
     @Suppress("UNCHECKED_CAST")
     run {
         RecordList("Most world titles (team)", data[0] as List<Map.Entry<Int, Int>>, { TeamChip(w, it.key, vm, 18.dp) }) { "${it.value}" }
@@ -180,7 +180,7 @@ private fun Records(vm: GameVm, w: World, title: String) {
 @Composable
 private fun HeadToHead(vm: GameVm, w: World, title: String) {
     val teams = w.teams.filter { it.titleId == title && (it.active || it.trophies.isNotEmpty()) }.sortedByDescending { it.elo }
-    if (teams.size < 2) { Card { Muted("Not enough teams.") }; return }
+    if (teams.size < 2) { Card { Note("Not enough teams.") }; return }
     val mine = teams.indexOfFirst { w.isUserTeam(it.id) }.takeIf { it >= 0 } ?: 0
     var ai by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(mine) }
     var bi by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(if (mine == 0) 1 else 0) }
@@ -198,7 +198,7 @@ private fun HeadToHead(vm: GameVm, w: World, title: String) {
             Tile(if (Catalogue.get(title).isMoba) "Games" else "Maps", "$ga – $gb"),
             Tile("Elo", "${ta.elo.toInt()} / ${tb.elo.toInt()}", "win chance ${(100 / (1 + 10.0.pow((tb.elo - ta.elo) / 400))).toInt()}%"),
         ))
-        if (fx.isEmpty()) Muted("They have not met since the save began.")
+        if (fx.isEmpty()) Note("They have not met since the save began.")
         for (f in fx) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(78.dp)) { Text(Dates.short(f.day), color = Ui.text, fontSize = 12.sp); Muted("${w.comps[f.compId].season}", 10) }
             Text(w.comps[f.compId].short, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -229,7 +229,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
                     Text("${(100 * 10.0.pow(tm.elo / 400) / sum).toInt()}%", color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
-            Muted("Share of title chances among the top eight by Elo.", 10)
+            Note("Share of title chances among the top eight by Elo.", 10)
         }
         Card("Players to watch · breakout candidates") {
             val young = w.players.filter { !it.retired && it.titleId == title && it.teamId >= 0 && Dates.ageAt(it.birth, w.day) <= 21 }.sortedByDescending { it.ca + (it.pa - it.ca) * 0.5 }.take(10)
@@ -247,7 +247,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
                 Instructions(if (vm.sim != null) "History updates after simulation." else "Reading transfers…")
                 return@Card
             }
-            if (moves.isEmpty()) Muted("No moves yet this season.")
+            if (moves.isEmpty()) Note("No moves yet this season.")
             for (x in moves) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { PlayerChip(w.players[x.playerId], vm, 18.dp); Muted("${w.teams.getOrNull(x.fromTeam)?.short ?: "free"} → ${w.teams.getOrNull(x.toTeam)?.short ?: "released"} · ${x.kind}", 10) }
                 if (x.fee > 0) Text(formatMoney(x.fee), color = Ui.gold, fontSize = 12.sp)
@@ -265,7 +265,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
     } else {
         val comps = w.comps.filter { it.season == season && it.titleId == title && it.done && it.placements.isNotEmpty() }.sortedByDescending { it.tier.ordinal * 1000 + it.startDay / 1000 }
         Card("Champions") {
-            if (comps.isEmpty()) Muted("No competition finished yet this season.")
+            if (comps.isEmpty()) Note("No competition finished yet this season.")
             for (c in comps) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(c.name, color = if (c.tier == CompTier.WORLDS) Ui.gold else Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 TeamChip(w, c.placements[0], vm, 16.dp, bold = true)
@@ -274,7 +274,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
         Card("Season awards") {
             // League split awards (mgmt.SplitAwards) are many: they are on each league's Awards tab and the players' pages.
             val aw = w.awards.filter { it.season == season && it.titleId == title && !dev.uem.em.mgmt.SplitAwards.isListedWithComp(it.name) }
-            if (aw.isEmpty()) Muted("Awards are given at the end of the season.")
+            if (aw.isEmpty()) Note("Awards are given at the end of the season.")
             for (a in aw) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(a.name, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 if (a.playerId >= 0) {

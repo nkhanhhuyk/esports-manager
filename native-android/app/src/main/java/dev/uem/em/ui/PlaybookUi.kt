@@ -17,7 +17,7 @@ internal fun RotationCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: Pr
         Pill(if (open) "Close" else "Plan changes") { open = !open }
         if (!open) return@Card
         if (team.playbooks.isNotEmpty()) {
-            Muted("Starting lineup only · first matching rule wins. Bracket series count as deciders. Weaker means 150 Elo below. A series lineup always takes priority.")
+            Note("Starting lineup only · first matching rule wins. Bracket series count as deciders. Weaker means 150 Elo below. A series lineup always takes priority.")
             val slots = listOf(0) + team.playbooks.map { it.slot }.sorted()
             val options = slots.map { if (it == 0) "Off" else "Plan $it" }
             for ((i,label) in Rotation.groups.withIndex()) {
@@ -31,9 +31,9 @@ internal fun RotationCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: Pr
                 Muted("Automatic lineup · plan $slot")
                 PlayerNames(w,it.starters)
             }
-        } else Muted("Save a playbook to rotate starters by opponent and competition.")
+        } else Note("Save a playbook to rotate starters by opponent and competition.")
         if (f.bestOf <= 1) return@Card
-        Muted("One substitution rule for this series. The substitute must be on the match bench. A poor game means a rating below 0.80.")
+        Note("One substitution rule for this series. The substitute must be on the match bench. A poor game means a rating below 0.80.")
         plan?.change?.let { rule ->
             val target = t.charIndex[rule.target]?.name ?: if (rule.target.isBlank()) "" else t.mapName(rule.target)
             KV(t.lineupRoles[rule.slot].name,rule.trigger + " " + target)
@@ -57,7 +57,7 @@ internal fun RotationCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: Pr
         val starters = Playbooks.lineup(w,f,team,team.lineup)
         val subs = team.roster.filter { it !in starters && Subs.plays(w.players[it],t.lineup[pos]) &&
             Subs.canPlay(w,w.comps[f.compId],team,w.players[it]) && Subs.importsAllow(w,team,starters,pos,w.players[it]) }
-        if (subs.isEmpty()) Muted("No eligible reserve at this position.")
+        if (subs.isEmpty()) Note("No eligible reserve at this position.")
         for (id in subs) {
             PlayerLink(w,id)
             Pill("Use as substitute") {
@@ -79,13 +79,13 @@ internal fun PlaybookCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: Pr
     val book = team.playbooks.firstOrNull { it.slot == slot+1 }
     val current = plan?.starters?.ifEmpty { team.lineup } ?: team.lineup
     Card("Tactical playbooks") {
-        Muted("Save starters, emphasis, style and draft priorities together. Loading applies to this series only.")
+        Note("Save starters, emphasis, style and draft priorities together. Loading applies to this series only.")
         if (team.surprisePick.isNotEmpty()) t.charIndex[team.surprisePick]?.let {
             KV("Private pick",it.name)
         }
         if (team.surpriseStyle.isNotEmpty()) KV("Private style",team.surpriseStyle)
         if (team.surprisePick.isNotEmpty() || team.surpriseStyle.isNotEmpty())
-            Muted("A rehearsed surprise helps in game one. Showing it in competition ends the advantage.")
+            Note("A rehearsed surprise helps in game one. Showing it in competition ends the advantage.")
         Study.previous(w,team,if (team.id==f.a) f.b else f.a)?.let { read ->
             KV("Last loss to this opponent",t.charIndex[read.pick]?.name ?: t.mapName(read.map))
         }
@@ -137,13 +137,13 @@ internal fun PlaybookCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: Pr
                 plan?.starters = emptyList()
                 vm.edit()
             }
-            if (!Playbooks.valid(w,team,c,current)) Muted("If these starters are ineligible on match day, the usual lineup and cover rules apply.")
+            if (!Playbooks.valid(w,team,c,current)) Note("If these starters are ineligible on match day, the usual lineup and cover rules apply.")
         }
         if (t.isMoba && t.characters.isNotEmpty()) {
             val b = plan?.board ?: DraftBoard()
             val pool = remember(t.characters) { t.characters.sortedBy { it.name } }
             val labels = remember(pool) { listOf("Coach decides") + pool.map { it.name } }
-            Muted("Draft board · automatic picks only. Counters take priority once a threat appears. Flex picks can fill another open role. Unavailable picks are skipped.")
+            Note("Draft board · automatic picks only. Counters take priority once a threat appears. Flex picks can fill another open role. Unavailable picks are skipped.")
             @Composable fun choice(label: String, id: String, change: (String) -> DraftBoard) {
                 val index = pool.indexOfFirst { it.id == id }+1
                 if (locked) KV(label,labels[index])

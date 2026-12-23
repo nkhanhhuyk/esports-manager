@@ -24,7 +24,7 @@ import dev.uem.em.model.World
 internal fun ForecastTable(w: World, comp:Int, order:List<Int>, review:Boolean) {
     val c=w.comps.getOrNull(comp) ?: return
     CompLink(w,c.id,color=Ui.accent,maxLines=2)
-    Muted(if (review) "Predicted → Final" else "Predicted finish")
+    Note(if (review) "Predicted → Final" else "Predicted finish")
     for ((i,id) in order.withIndex()) {
         val team=w.teams.getOrNull(id) ?: continue
         val pos=if (review) c.placements.indexOf(id) else -1
@@ -58,7 +58,7 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
     val n = dev.uem.em.model.NewsArchive.at(w, index)
     val total = dev.uem.em.model.NewsArchive.count(w)
     Workspace(vm, "Headlines", "Related stories", listOf(Screen.Social), .56f, summary = summary@{
-        if (n == null) { item { Card { Muted("This story is no longer available.") } }; return@summary }
+        if (n == null) { item { Card { Note("This story is no longer available.") } }; return@summary }
         item {
             Card {
                 if (n.milestonePlayer >= 0) PlayerLink(w, n.milestonePlayer, color = Ui.accent, weight = FontWeight.Bold)
@@ -70,7 +70,7 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
                     ForecastTable(w,n.forecastComp,n.teamIds,n.title == dev.uem.em.mgmt.Expectations.REVIEW)
                 } else if (n.teamIds.isNotEmpty()) {
                     Gap(10)
-                    Muted("Teams in this story", 11)
+                    Note("Teams in this story", 11)
                     androidx.compose.foundation.layout.FlowRow { for (tid in n.teamIds.distinct()) if (tid in w.teams.indices) TeamChip(w, tid, vm, 18.dp) }
                 }
             }

@@ -52,7 +52,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
         item { IdentityCard(vm,w,org) }
         item {
             Card("Content creators", right = { Muted("${org.creators.size} of ${Business.maxCreators(org)}", 11) }) {
-                Muted("Creators bring fans, reputation and revenue (ad share, sponsored segments, merchandise) for a monthly fee. Their audiences grow with your results. A bigger venue makes room for more.", 11)
+                Note("Creators bring fans, reputation and revenue (ad share, sponsored segments, merchandise) for a monthly fee. Their audiences grow with your results. A bigger venue makes room for more.", 11)
                 if (org.creators.isEmpty()) EmptyNote("No creators signed yet.")
                 for (c in org.creators) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -96,7 +96,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
         // Fan events.
         item {
             Card("Fan events") {
-                Muted("One event every two weeks. Players attend: a little tiring, good for morale. Revenue depends on your fans, reputation and the venue's capacity.", 11)
+                Note("One event every two weeks. Players attend: a little tiring, good for morale. Revenue depends on your fans, reputation and the venue's capacity.", 11)
                 for (k in Business.EVENTS) {
                     val why = Business.blocked(w, org, k)
                     val (cost, rev, fans) = Business.forecast(org, k, dev.uem.em.mgmt.Supporters.room(w, org))

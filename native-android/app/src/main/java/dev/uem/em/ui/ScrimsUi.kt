@@ -48,7 +48,7 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
     }
     val log = team.scrimLog.asReversed()
     Card("Scrim results", right = { if (log.isNotEmpty()) Muted("${log.sumOf { it.won }}–${log.sumOf { it.lost }} in games", 11) }) {
-        if (log.isEmpty()) { Muted("No scrims yet: blocks are played every week (a few after the season starts).", 11); return@Card }
+        if (log.isEmpty()) { Note("No scrims yet: blocks are played every week (a few after the season starts).", 11); return@Card }
         Muted("Practice blocks against partners from the same servers and of a similar level (${if (t.isMoba) "three games" else "two maps"} a block). Picks are kept for your and followed teams.", 10)
         for (b in log) {
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -75,7 +75,7 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
     val chars = rows.filter { !it.key.startsWith("map:") && !it.key.startsWith("style:") }.sortedWith(compareByDescending<Map.Entry<String, dev.uem.em.model.ScrimStat>> { Scrims.bonusOf(it.value) }.thenByDescending { it.value.g })
     val maps = rows.filter { it.key.startsWith("map:") }.sortedByDescending { Scrims.bonusOf(it.value) }
     Card("What works on this patch (scrims)") {
-        if (chars.isEmpty() && maps.isEmpty()) { Muted("Nothing tried on this patch yet.", 11); return@Card }
+        if (chars.isEmpty() && maps.isEmpty()) { Note("Nothing tried on this patch yet.", 11); return@Card }
         Muted("The team's scrim record by ${if (t.characters.isEmpty()) "map" else if (t.id == "valorant") "agent and map" else "champion / hero"}: picks that win in scrims move up its draft priorities, the ones that fail move down. A new patch halves the old record.", 10)
         for ((k, st) in chars.take(14)) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             CharPic(k, t.charIndex[k]?.name ?: k, 22.dp); HGap(6)
@@ -96,7 +96,7 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
     // The team's own tier list from scrims: what it learned works for it on this patch.
     val known = chars.filter { it.value.g >= 3 }
     if (t.characters.isNotEmpty() && known.isNotEmpty()) Card("Scrim tier list (this patch)") {
-        Muted("Built from the team's own scrim games: the more a pick is tried, the surer the verdict. Untried picks stay off the list.", 10)
+        Note("Built from the team's own scrim games: the more a pick is tried, the surer the verdict. Untried picks stay off the list.", 10)
         for ((tier, range) in listOf("S" to (0.15..9.0), "A" to (0.05..0.15), "B" to (-0.05..0.05), "C" to (-9.0..-0.05))) {
             val inTier = known.filter { Scrims.bonusOf(it.value) in range }
             if (inTier.isEmpty()) continue
@@ -110,7 +110,7 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
         }
     }
     if (styles.isNotEmpty()) Card("Strategies tested (this patch)") {
-        Muted("Scrims are where teams experiment: a share of games is played with another strategy, more early in a patch. AI teams switch to the one that works best.", 10)
+        Note("Scrims are where teams experiment: a share of games is played with another strategy, more early in a patch. AI teams switch to the one that works best.", 10)
         for ((k, st) in styles) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             val name = k.removePrefix("style:")
             Text(name.ifBlank { "balanced" } + if (name == team.style) "  (current)" else "", color = if (name == team.style) Ui.accent else Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -138,12 +138,12 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
         if (strongMaps.isNotEmpty()) KV("Strong maps", strongMaps.joinToString { t.mapName(it.key.removePrefix("map:")) }, Ui.win)
         if (weakMaps.isNotEmpty()) KV("Weak maps", weakMaps.joinToString { t.mapName(it.key.removePrefix("map:")) }, Ui.loss)
         bestStyle?.let { KV("Best strategy", it.key.removePrefix("style:").ifBlank { "balanced" } + " (${it.value.w}–${it.value.g - it.value.w})") }
-        if (pri.isEmpty() && avoid.isEmpty() && strongMaps.isEmpty() && weakMaps.isEmpty() && bestStyle == null) Muted("Not enough scrims on this patch to tell yet.", 11)
+        if (pri.isEmpty() && avoid.isEmpty() && strongMaps.isEmpty() && weakMaps.isEmpty() && bestStyle == null) Note("Not enough scrims on this patch to tell yet.", 11)
     }
     // What the team learned about the teams it scrimmed: their level and their habits.
     val partners = team.scrimLog.groupBy { it.opp }.entries.sortedByDescending { e -> e.value.maxOf { it.day } }.take(8)
     if (partners.isNotEmpty()) Card("Scrim partners (scouting)") {
-        Muted("Each partner's record against this team in practice and the picks it showed (picks are kept for your and followed teams).", 10)
+        Note("Each partner's record against this team in practice and the picks it showed (picks are kept for your and followed teams).", 10)
         for ((opp, blocks) in partners) {
             val won = blocks.sumOf { it.won }; val lost = blocks.sumOf { it.lost }
             val their = HashMap<String, Int>()
@@ -160,7 +160,7 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
     }
     val seen = Scrims.seen(w, team)
     if (seen.isNotEmpty()) Card("Seen from scrim partners") {
-        Muted("What the teams this one scrimmed liked to pick against it (useful before you face them).", 10)
+        Note("What the teams this one scrimmed liked to pick against it (useful before you face them).", 10)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp)) {
             for ((c, n) in seen.take(16)) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(48.dp)) {
                 CharPic(c, t.charIndex[c]?.name ?: c, 30.dp)

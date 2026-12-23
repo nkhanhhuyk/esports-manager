@@ -60,7 +60,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
     Workspace(vm, "Team search", "Clubs and divisions", listOf(Screen.Players, Screen.Rankings), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted("Your divisions and every active team", 12)
+                Note("Your divisions and every active team", 12)
             }
         }
         item { Tabs(ALL_TITLES, idxOf(title)) { title = titleAt(it) } }
@@ -179,7 +179,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
                     }
                     Select("Minimum ability",levels.map { if (it==0) "Any" else it.toString() },levels.indexOf(ability).coerceAtLeast(0)) { ability=levels[it] }
                     Select("Maximum current salary",wages.map { if (it==0) "Any" else formatMoney(it.toDouble()) },wages.indexOf(salary).coerceAtLeast(0)) { salary=wages[it] }
-                    Muted("Includes all nationalities. Free agents have no current salary. Weekly alerts go to the inbox.")
+                    Note("Includes all nationalities. Free agents have no current salary. Weekly alerts go to the inbox.")
                     Pill("Clear filters") { applyFilter(PlayerFilter()) }
                     if (result!=null && w.directoryWatches.none { it.filter==filter }) Pill("Save search") {
                         w.directoryWatches.add(DirectoryWatch(filter,seen=result.ids))
@@ -200,7 +200,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
                             if (watch.recent.isNotEmpty()) {
                                 Muted("Last alert · ${watch.recent.size} new matches")
                                 PlayerNames(w,watch.recent.take(20))
-                                if (watch.recent.size>20) Muted("First 20 shown. The table shows current matches.")
+                                if (watch.recent.size>20) Note("First 20 shown. The table shows current matches.")
                             }
                         }
                         if (vm.sim==null && vm.busy==null) Pill("Remove search") { w.directoryWatches.remove(watch); vm.edit() }
@@ -315,7 +315,7 @@ private fun LegacyFilterBar(w: World, title: String?, open: Boolean, onOpen: (Bo
         val opts = rememberOffMain(title, w.season, w.comps.size, w.leagues.size) {
             Triple(LegacyFilter.leagues(w, title), LegacyFilter.nations(w, title), LegacyFilter.competitions(w, title))
         }
-        if (opts == null) { Muted("Listing leagues, nations and competitions…", 11); return@Column }
+        if (opts == null) { Note("Listing leagues, nations and competitions…", 11); return@Column }
         val (leagues, nations0, comps) = opts
         // A nation chosen on another game's tab stays chosen (nationality is not per game).
         val nations = if (f.nation.isNotEmpty() && f.nation !in nations0) listOf(f.nation) + nations0 else nations0
@@ -367,7 +367,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
         when (tab) {
             0 -> {
                 val seasons = w.comps.filter { (title == null || it.titleId == title) && it.done }.map { it.season }.distinct().sortedDescending()
-                if (seasons.isEmpty()) item { Card { Muted("No finished competitions yet.") } }
+                if (seasons.isEmpty()) item { Card { Note("No finished competitions yet.") } }
                 // One season at a time, chosen in a Year dropdown (the owner, 22 Dec 2026: no scrolling to find a year);
                 // "All seasons" lists them all, the latest first. -1 = the latest season.
                 if (seasons.isNotEmpty()) item {
@@ -424,7 +424,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                                 (if (filter.nation.isNotEmpty()) " Legends who retired before the save have no nationality on record and are left out." else ""), 11)
                         Gap(4)
                         if (result != null && result.first != key) Muted("Updating…", 11)
-                        if (rows == null) Muted("Working out every career's legacy…")
+                        if (rows == null) Note("Working out every career's legacy…")
                         else if (rows.isEmpty()) Muted(when {
                             filter.active -> "Nobody matches this filter yet."
                             hof -> "Nobody has been inducted yet: players enter when they retire with a legacy of ${HOF_THRESHOLD.toInt()}+."
@@ -457,7 +457,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                         when (c.tier) { CompTier.WORLDS -> a[0]++; CompTier.INTERNATIONAL -> a[1]++; CompTier.LEAGUE -> a[2]++; else -> {} }
                     }
                     val rows = pts.entries.map { (o, a) -> Triple(o, a, a[0] * 3 + a[1] * 2 + a[2]) }.filter { it.third > 0 }.sortedByDescending { it.third }.take(30)
-                    if (rows.isEmpty()) Muted("No titles won yet.")
+                    if (rows.isEmpty()) Note("No titles won yet.")
                     rows.forEachIndexed { i, (o, a, total) ->
                         val org = w.orgs[o]
                         Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Org(o)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -498,10 +498,10 @@ fun HistoryScreen(vm: GameVm, w: World) {
             else -> item {
                 val rows = remember(title, w.season, vm.version / 20) { w.players.filter { it.retired && (title == null || it.titleId == title) }.sortedByDescending { it.retiredSeason * 1000 + it.stats.totalGames() }.take(300) }
                 Card("Retired players (${rows.size})") {
-                    if (rows.isEmpty()) Muted("Nobody has retired since the save began.")
+                    if (rows.isEmpty()) Note("Nobody has retired since the save began.")
                     else SortTable(rows, listOf(
                         SCol<Player>("Player", 130.dp, false) { p -> PlayerChip(p, vm, 18.dp) },
-                        SCol("Name", 130.dp, false) { p -> Muted(realName(p), 11) },
+                        SCol("Name", 130.dp, false) { p -> OwnName(realName(p), 11) },
                         SCol("Title", 52.dp, false) { p -> TitleTag(p.titleId) },
                         SCol("Retired", 52.dp, key = { it.retiredSeason.toDouble() }) { p -> Num("${p.retiredSeason}") },
                         SCol("Games", 50.dp, key = { p -> p.stats.totalGames().toDouble() }) { p -> Num("${p.stats.totalGames()}") },
@@ -525,7 +525,7 @@ fun WorldScreen(vm: GameVm, w: World) {
     Workspace(vm, "International scene", "World report", listOf(Screen.Circuits, Screen.Comps), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted("Games, national scenes, rankings and organisations", 12)
+                Note("Games, national scenes, rankings and organisations", 12)
                 CardLink("Career centre") { vm.go(Screen.Centre) }
                 CardLink("Region standings") { vm.go(Screen.Regions) }
             }
@@ -547,7 +547,7 @@ fun WorldScreen(vm: GameVm, w: World) {
                         SCol("Formats", 100.dp, false) { t -> Muted("${t.formats.first.label} / ${t.formats.second.label} / ${t.formats.third.label}", 11) },
                         SCol("Roster", 60.dp, key = { it.characters.size.toDouble() }) { t -> Num("${t.characters.size}", Ui.muted) },
                     ), onRow = { title = it.id; tab = 2 })
-                    Muted("Roster = number of champions / heroes / agents.", 10)
+                    Note("Roster = number of champions / heroes / agents.", 10)
                 }
             }
             1 -> item {
@@ -563,7 +563,7 @@ fun WorldScreen(vm: GameVm, w: World) {
                         SCol("Best", 100.dp, false) { c -> byCountry[c.code]?.maxByOrNull { it.ca }?.let { PlayerChip(it, vm, 16.dp) } },
                         SCol("Avg CA", 52.dp, key = { c -> byCountry[c.code]?.sortedByDescending { it.ca }?.take(10)?.map { it.ca }?.average() }) { c -> Num(dev.uem.em.sim.Scale.text(byCountry[c.code]?.sortedByDescending { it.ca }?.take(10)?.map { it.ca }?.average() ?: 0.0, 1)) },
                     ), initialSort = 4)
-                    Muted("Avg CA = the country's ten best players. MOBA / FPS = how strong the scene is.", 10)
+                    Note("Avg CA = the country's ten best players. MOBA / FPS = how strong the scene is.", 10)
                 }
             }
             2 -> {

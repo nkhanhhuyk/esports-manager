@@ -62,7 +62,8 @@ object TeamColors {
         if (org == null) return FREE
         val own = org.colors.filter { hex(it) }
         if (own.isNotEmpty() && own != DEFAULT) return complete(own)
-        if (org.real) (REAL[key(org.name)] ?: REAL[key(org.short)])?.let { return it }
+        // (The club's own word last: "Team Liquid PH" and "Liquid" wear Team Liquid's colours.)
+        if (org.real) (REAL[key(org.name)] ?: REAL[key(org.short)] ?: REAL[dev.uem.em.gen.WorldGen.orgKey(org.name)])?.let { return it }
         val h = (org.id * 0x9E3779B1.toInt()) xor org.name.hashCode()
         return SCHEMES[((h xor (h ushr 16)) and 0x7fffffff) % SCHEMES.size]
     }

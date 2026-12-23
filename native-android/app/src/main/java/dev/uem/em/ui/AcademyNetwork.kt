@@ -15,9 +15,9 @@ internal fun GraduateStandings(vm: GameVm,w: World,title: String) {
         val years = (w.season downTo (if (w.firstSeason>0) w.firstSeason else w.season)).toList()
         var index by remember(title,w.season) { mutableIntStateOf(0) }
         SearchSelect("Year",years.map { it.toString() },index) { index=it }
-        Muted("Last academy before a senior debut in this career. Earn 10 per active graduate, one per game, one per win and three per MVP. Current club ownership applies.")
+        Note("Last academy before a senior debut in this career. Earn 10 per active graduate, one per game, one per win and three per MVP. Current club ownership applies.")
         val rows=report(vm,w,"graduate-$title-$index") { Graduates.ranking(w,title,years[index]) } ?: return@Card
-        if (rows.isEmpty()) Muted("No recorded graduates with senior appearances.")
+        if (rows.isEmpty()) Note("No recorded graduates with senior appearances.")
         var page by remember(rows) { mutableIntStateOf(0) }
         if (page>0) Pill("Previous") { page-- }
         for ((i,row) in rows.withIndex().drop(page*6).take(6)) {
@@ -35,9 +35,9 @@ internal fun YouthInvestment(vm: GameVm,w: World,title: String,teams: List<Team>
     Card("Youth development") {
         Pill(if (open) "Close" else "Regional pipelines and academy budgets") { open=!open }
         if (!open) return@Card
-        Muted("Domestic competition, international results and academy investment raise the starting level of local prospects. The effect fades over time.")
+        Note("Domestic competition, international results and academy investment raise the starting level of local prospects. The effect fades over time.")
         val rows = w.pipelines.filterKeys { it.startsWith("$title:") }.entries.sortedByDescending { it.value }
-        if (rows.isEmpty()) Muted("First review at season close.")
+        if (rows.isEmpty()) Note("First review at season close.")
         var page by remember(title,rows.size) { mutableIntStateOf(0) }
         if (page>0) Pill("Previous") { page-- }
         for ((key,value) in rows.drop(page*6).take(6)) KV(key.substringAfter(":"),"+%.2f ability".format(value))
@@ -46,7 +46,7 @@ internal fun YouthInvestment(vm: GameVm,w: World,title: String,teams: List<Team>
             TeamLink(w,academy.id)
             val plan=academy.academyPlan ?: AcademyPlan()
             KV("Academy budget",formatMoney(plan.funds.toDouble()))
-            Muted("Each upgrade costs 15,000. Coaching and training improve development, accommodation speeds recovery and recruitment expands youth intake. Funding stays with this academy.")
+            Note("Each upgrade costs 15,000. Coaching and training improve development, accommodation speeds recovery and recruitment expands youth intake. Funding stays with this academy.")
             if (Roles.can(w,"facilities")) {
                 if (plan.funds < (12-plan.levels().sum())*15000) Pill("Allocate 15,000") {
                     if (!AcademyPlan.fund(w,academy)) vm.toast="Insufficient funds."
@@ -70,9 +70,9 @@ internal fun YouthHonours(w: World,title: String) {
     Card("Youth championships") {
         Pill(if (open) "Close results" else "National squads and results") { open=!open }
         if (!open) return@Card
-        Muted("In July up to eight complete national squads per age group play best-of-three series. A rating model uses the selected players’ role strengths. Ties go to the higher seed. Junior camps improve game familiarity.")
+        Note("In July up to eight complete national squads per age group play best-of-three series. A rating model uses the selected players’ role strengths. Ties go to the higher seed. Junior camps improve game familiarity.")
         val events=w.youthCups.filter { it.title==title }.asReversed()
-        if (events.isEmpty()) { Muted("No completed events. Each age group needs at least two complete squads."); return@Card }
+        if (events.isEmpty()) { Note("No completed events. Each age group needs at least two complete squads."); return@Card }
         var selected by remember(title,events.size) { mutableIntStateOf(0) }
         SearchSelect("Championship",events.map { "${it.season} · U${it.age}" },selected) { selected=it }
         val cup=events[selected]
@@ -95,12 +95,12 @@ internal fun TrialReports(vm: GameVm,w: World,title: String) {
     val t = dev.uem.em.titles.Catalogue.get(title)
     var opened by rememberSaveable(title) { mutableStateOf(false) }
     Card("Youth scouting tournaments") {
-        Muted("Unsigned players aged 15–20 compete in three position tests in April. Regional winners and uncontested entries advance to the international final.")
+        Note("Unsigned players aged 15–20 compete in three position tests in April. Regional winners and uncontested entries advance to the international final.")
         Pill(if (opened) "Close results" else "Tournament results") { opened = !opened }
         if (!opened) return@Card
         val history = report(vm,w,"trials-$title") { w.trials.filter { it.title==title } } ?: return@Card
         val years = history.asSequence().filter { it.title==title }.map { it.season }.distinct().sortedDescending().toList()
-        if (years.isEmpty()) { Muted("No completed trials yet."); return@Card }
+        if (years.isEmpty()) { Note("No completed trials yet."); return@Card }
         var year by remember(title,years) { mutableIntStateOf(0) }
         Select("Season",years.map { it.toString() },year) { year=it }
         val rows=history.filter { it.title==title && it.season==years[year] }
@@ -137,7 +137,7 @@ internal fun AcademyNetwork(vm: GameVm, w: World, team: Team) {
                         .sortedWith(compareByDescending<Team> { it.region==team.region }.thenBy { it.name })
                 } ?: return@Card
                 var page by remember(team.id,options) { mutableIntStateOf(0) }
-                if (options.isEmpty()) Muted("No eligible clubs in this game.")
+                if (options.isEmpty()) Note("No eligible clubs in this game.")
                 if (page>0) Pill("Previous") { page-- }
                 for (club in options.drop(page*6).take(6)) {
                     TeamLink(w,club.id)

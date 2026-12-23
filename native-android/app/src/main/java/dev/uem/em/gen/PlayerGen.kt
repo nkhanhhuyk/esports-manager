@@ -21,6 +21,8 @@ import kotlin.math.roundToInt
 class GenCtx(val world: World, val rng: Rng) {
     val handles = HashSet<String>()
     val orgNames = HashSet<String>()
+    /** What the clubs of this world are known by (GameData.clubWord), the real ones' first: no generated club repeats one. */
+    val orgWords = HashSet<String>()
 }
 
 /** Player generation, ported from the web version (attributes tuned to a target current ability). */

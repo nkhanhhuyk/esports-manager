@@ -458,7 +458,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
         }
         if (time >= dur) after?.invoke()
         // Scoreboard.
-        Card("Scoreboard", right = { Muted("tap a player to follow") }) {
+        Card("Scoreboard", right = { Note("tap a player to follow") }) {
             for (team in intArrayOf(blue, 1 - blue)) {
                 val ms = mapSide(team)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
@@ -526,7 +526,7 @@ private fun dist(ax: Float, ay: Float, bx: Float, by: Float): Float { val dx = a
 private fun PlayFeed(w: World, t: dev.uem.em.titles.TitleDef, ev: List<Ev>, g: GameRecord, Ti: Int, teams: Array<dev.uem.em.model.Team>, mapSide: (Int) -> Int, teamCol: Array<Color>) {
     val feed = ev.filter { it.t <= Ti && it.kind in setOf("kill", "obj", "tower", "base", "core", "fight", "steal", "aegis", "buyback") }.takeLast(10).reversed()
     Card("Play-by-play") {
-        if (feed.isEmpty()) Muted("Minions are on their way…")
+        if (feed.isEmpty()) Note("Minions are on their way…")
         for (e in feed) {
             val ms = if (e.team >= 0) mapSide(e.team) else 0
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {

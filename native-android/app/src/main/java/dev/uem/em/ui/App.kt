@@ -249,7 +249,7 @@ private fun LoadingScreen(vm: GameVm) {
             if (err == null) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)), color = Ui.accent, trackColor = Ui.card2)
                 Gap(10)
-                Muted("Loading the games, teams and maps…", 13)
+                Note("Loading the games, teams and maps…", 13)
             } else {
                 Text("The game data could not be loaded.", color = Ui.loss, fontWeight = FontWeight.SemiBold)
                 Gap(8)

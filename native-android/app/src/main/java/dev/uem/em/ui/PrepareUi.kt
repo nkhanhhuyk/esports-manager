@@ -42,7 +42,7 @@ import dev.uem.em.titles.Catalogue
 fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
     val f = w.fixtures[fixtureId]
     val teamId = if (w.isUserTeam(f.a)) f.a else if (w.isUserTeam(f.b)) f.b else -1
-    if (teamId < 0 || f.a < 0 || f.b < 0) { Card { Muted("Only your own scheduled matches can be prepared.") }; return }
+    if (teamId < 0 || f.a < 0 || f.b < 0) { Card { Note("Only your own scheduled matches can be prepared.") }; return }
     val team = w.teams[teamId]
     val oppId = if (teamId == f.a) f.b else f.a
     val t = Catalogue.get(team.titleId)
@@ -65,7 +65,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                 Text("Prepare for match", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) { TeamChip(w, teamId, vm, 18.dp); Muted("  vs  ", 12); TeamChip(w, oppId, vm, 18.dp) }
                 Muted("${c.name} · Bo${f.bestOf} · ${Dates.format(f.day)}${if (f.day <= w.day) " (today)" else " (in ${f.day - w.day} days)"}", 11)
-                Muted(if (locked) "The plan is locked: it was fixed when the match started." else "The plan locks when the match starts (playing it live or simulating the day). Changes after that do not count.", 10)
+                Note(if (locked) "The plan is locked: it was fixed when the match started." else "The plan locks when the match starts (playing it live or simulating the day). Changes after that do not count.", 10)
             }
         }
         if (t.isMoba && !f.done) item(key = "fearless-plan") { PrepDepth(w, f, if (teamId == f.a) 0 else 1, v) }
@@ -82,7 +82,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
             Card("Opponent report · confidence ${report.confidence}") {
                 Muted("${report.games} recorded ${if (t.isMoba) "games" else "maps"}${if (report.newest < 999) ", newest ${report.newest} days ago" else ""} · lead analyst %.0f. Labels: observed = from recorded matches; assumed = from the team's profile; estimated = the analysts' reading.".format(report.analyst), 10)
                 for ((k, value) in report.lines) KV(k, value)
-                if (report.games < 4) Muted("Small sample: treat every tendency here as a guess.", 10)
+                if (report.games < 4) Note("Small sample: treat every tendency here as a guess.", 10)
             }
         }
         item {
@@ -133,7 +133,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                         }
                     }
                     if (!t.isMoba && cur.emphasis == "map" && t.maps.size > 1) {
-                        Gap(4); Muted("Map to keep in the veto", 11)
+                        Gap(4); Note("Map to keep in the veto", 11)
                         FlowRow { for (m in t.maps) Pill(m.name, if (cur.map == m.id) Ui.accent else Ui.card2) { Prep.edit(w, f.id, teamId)?.map = m.id; vm.edit() } }
                     }
                     if (plan != null) TextButton(onClick = { w.preps.remove(plan); vm.edit() }) { Text("Clear plan (general practice)", color = Ui.muted) }
@@ -145,11 +145,11 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
         if (!locked) item { RotationCard(vm,w,f,team,plan) }
         item {
             Card("Strategy laboratory · sandbox") {
-                Muted("Replays this series many times on the real match engines with each plan (the opponent as your analysts expect it). Nothing here is recorded, paid or applied; results are estimates with an 80% range, not a forecast of the real match.", 10)
+                Note("Replays this series many times on the real match engines with each plan (the opponent as your analysts expect it). Nothing here is recorded, paid or applied; results are estimates with an 80% range, not a forecast of the real match.", 10)
                 val sizes = listOf(10, 20, 50)
                 Gap(4)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Muted("Runs per plan ", 11)
+                    Note("Runs per plan ", 11)
                     for ((i, n) in sizes.withIndex()) Pill("$n", if (labN == i) Ui.accent else Ui.card2) { labN = i }
                 }
                 Gap(4)
@@ -175,8 +175,8 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                         Bar(r.wins.toDouble() / maxOf(1, r.n), 1.0)
                     }
                     val overlap = res.size > 1 && res.maxOf { it.lo } < res.minOf { it.hi }
-                    if (overlap) Muted("The ranges overlap: the laboratory cannot tell these plans apart with this many runs.", 10)
-                    if (res.any { it.n < sizes[labN] }) Muted("Stopped early: fewer runs than asked.", 10)
+                    if (overlap) Note("The ranges overlap: the laboratory cannot tell these plans apart with this many runs.", 10)
+                    if (res.any { it.n < sizes[labN] }) Note("Stopped early: fewer runs than asked.", 10)
                 }
             }
         }

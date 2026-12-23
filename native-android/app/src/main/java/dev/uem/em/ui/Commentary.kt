@@ -151,7 +151,7 @@ object Commentary {
 fun CommentaryCard(lines: List<Commentary.Line>, ti: Int, n: Int = 5) {
     val shown = lines.filter { it.t <= ti }.takeLast(n).reversed()
     Card("Commentary") {
-        if (shown.isEmpty()) Muted("Welcome to the broadcast…")
+        if (shown.isEmpty()) Note("Welcome to the broadcast…")
         for ((i, l) in shown.withIndex()) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
             Muted("%d:%02d".format(l.t / 60, l.t % 60), 11)
             androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))

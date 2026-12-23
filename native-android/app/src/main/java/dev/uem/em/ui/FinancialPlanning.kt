@@ -19,7 +19,7 @@ internal fun IdentityCard(vm: GameVm,w: World,org: Org) {
         if (Roles.can(w,"finance") && org.identitySeason!=w.season) {
             var choice by rememberSaveable(org.id) { mutableIntStateOf(0) }
             Select("Philosophy",labels.values.toList(),choice) { choice=it }
-            Muted("Choose once per season. Your direction shapes supporter reactions to results and roster moves, and how delegated staff approach transfers.")
+            Note("Choose once per season. Your direction shapes supporter reactions to results and roster moves, and how delegated staff approach transfers.")
             Pill("Commit for the season") {
                 Identity.choose(w,org,labels.keys.elementAt(choice))
                 vm.edit()
@@ -33,7 +33,7 @@ internal fun BrandOffers(vm: GameVm,w: World,org: Org) {
     var show by rememberSaveable(org.id) { mutableStateOf(false) }
     Pill(if (show) "Close partnerships" else "Exclusive brand partnerships") { show=!show }
     if (!show) return
-    Muted("Two seasons including this one. Exclusive categories block competing sponsors. Apparel adds 8% to merchandise sales. Naming rights require a venue.")
+    Note("Two seasons including this one. Exclusive categories block competing sponsors. Apparel adds 8% to merchandise sales. Naming rights require a venue.")
     for ((i,name) in Brands.categories.withIndex()) {
         val existing=org.sponsors.firstOrNull { it.untilSeason>=w.season && Brands.group(it.industry)==name }
         if (existing!=null) KV(name,"${existing.name} · through ${existing.untilSeason}")
@@ -63,7 +63,7 @@ internal fun FinancialPlanning(vm: GameVm,w: World,org: Org) {
                 if (teams.size>1) Pill("Next division · ${index+1}/${teams.size}") { index=(index+1)%teams.size }
                 val total=org.budgets.filter { it.division in org.teams }.sumOf { it.annual.toDouble() }
                 KV("Annual allocations",formatMoney(total))
-                Muted("Targets flag overspending. They never withhold wages or prevent signings. Scouting covers paid assignments for the game. Academy facility funds are separate in Club projects.")
+                Note("Targets flag overspending. They never withhold wages or prevent signings. Scouting covers paid assignments for the game. Academy facility funds are separate in Club projects.")
                 for (kind in Planning.departments) {
                     if (team.parentId>=0 && kind=="Scouting") continue
                     val used=Planning.annual(w,team,kind)
@@ -97,7 +97,7 @@ internal fun FinancialPlanning(vm: GameVm,w: World,org: Org) {
                 Select("Expiring wages",wages.map { "$it%" },wage) { wage=it }
                 Select("Sponsor renewals",renew.map { "$it%" },sponsor) { sponsor=it }
                 Select("Annual prize income",prizes.map { formatMoney(it.toDouble()) },prize) { prize=it }
-                Muted("From today’s cash, project whole future seasons. Other monthly income and costs stay flat. Assumes no transfers or unexpected spending.")
+                Note("From today’s cash, project whole future seasons. Other monthly income and costs stay flat. Assumes no transfers or unexpected spending.")
                 val rows=report(vm,w,"projection-${org.id}-$horizon-$wage-$sponsor-$prize") {
                     Planning.forecast(w,org,3+horizon,wages[wage],renew[sponsor],prizes[prize])
                 }.orEmpty()
@@ -107,8 +107,8 @@ internal fun FinancialPlanning(vm: GameVm,w: World,org: Org) {
                 }
             }
             else -> {
-                Muted("Season-end estimates use division scale, reputation, Elo, local interest and player values. Organisation value adds cash.")
-                if (org.valuations.isEmpty()) { Muted("First snapshot at season close."); return@Card }
+                Note("Season-end estimates use division scale, reputation, Elo, local interest and player values. Organisation value adds cash.")
+                if (org.valuations.isEmpty()) { Note("First snapshot at season close."); return@Card }
                 var year by remember(org.id,org.valuations.size) { mutableIntStateOf(0) }
                 val rows=org.valuations.asReversed()
                 SearchSelect("Season",rows.map { it.season.toString() },year) { year=it }

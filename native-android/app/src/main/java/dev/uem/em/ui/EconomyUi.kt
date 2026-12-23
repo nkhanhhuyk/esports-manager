@@ -103,7 +103,7 @@ fun EconomyCard(vm: GameVm, w: World, t: TitleDef, f: Fixture, g: GameRecord) {
     for (rd in log.rounds) for (s in 0..1) for (i in 0 until n) { val pe = rd.players[s][i]; spent[s][i] += pe.spent; value[s][i] += (weapons.getOrNull(pe.weapon)?.cost ?: 0) + (if (pe.armor > 0) (if (cs) 650 else 400) * pe.armor else 0) }
     Card(if (cs) "Rounds, economy & loadouts" else "Rounds, economy, shields & abilities") {
         RoundStrip(log, cs, t.tactical?.half ?: 12, open) { open = if (open == it) -1 else it }
-        Muted("Every round's buys with the real prices. Tap a round for each player's loadout and what was left after buying.", 11)
+        Note("Every round's buys with the real prices. Tap a round for each player's loadout and what was left after buying.", 11)
         for (s in 0..1) {
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { TeamChip(w, teams[s], vm, 16.dp) }
             for (i in 0 until minOf(n, pid[s].size)) Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {

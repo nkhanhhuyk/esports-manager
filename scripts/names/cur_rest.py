@@ -14,7 +14,7 @@ AR_GULF_L = ("Al-Harbi Al-Qahtani Al-Otaibi Al-Ghamdi Al-Shehri Al-Dosari Al-Zah
              "Al-Sulaiti Al-Thani Al-Hashimi Al-Khalifa Al-Sabah Al-Ajmi Al-Enezi Al-Azmi Al-Rasheed Al-Habsi Al-Balushi Al-Busaidi "
              "Al-Hinai Al-Siyabi Al-Maamari Al-Wahaibi Al-Kindi Al-Ansari Al-Tamimi Al-Hassan Al-Hussaini Al-Zahrani Al-Ahmadi "
              "Al-Khaldi Al-Sharif Al-Jaber Al-Najjar Al-Hakim Al-Qasimi Al-Falasi Al-Maktoum Al-Dhaheri Al-Romaithi Al-Mheiri "
-             "Bin_Saleh Bin_Laden Bamatraf Baeshen Bakhsh Basha Al-Attas Al-Saqqaf Al-Haddad Al-Kathiri Al-Awlaki")
+             "Bin_Saleh Bin_Mahfouz Bamatraf Baeshen Bakhsh Basha Al-Attas Al-Saqqaf Al-Haddad Al-Kathiri Al-Amoudi")
 AR_LEV_FM = ("Mohammad*3 Ahmad*2 Ali Omar Khaled Hussein Hassan Ibrahim Youssef Mahmoud Mustafa Amjad Anas Bashar Fadi Ghassan "
              "Hadi Hamza Issa Jad Jamil Karim Majd Marwan Nabil Nour Rami Rabih Samer Sami Tarek Wael Walid Yazan Zaid Ziad Elie "
              "Georges Charbel Antoine Joseph Tony Michel Pierre Rabih Jihad Firas Haidar Abbas Ammar Mazen Raed Saif Laith Hamoudi "

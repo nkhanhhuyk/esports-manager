@@ -97,7 +97,7 @@ class AmateurPagesTest {
         rule.waitUntil(30_000) { shown("Table $season", sub = true) }
         rule.waitForIdle()
         assertTrue("$league: the page's title", shown(league))
-        assertTrue("$league: champions", shown("Champions"))
+        assertTrue("$league: champions", shown("Past champions"))
         val champ = Amateur.champion(w, s, season)
         val champTeam = s.clubs[champ].teamId
         if (champTeam >= 0) assertTrue("champion ${s.clubs[champ].name} is a link", nodes(s.clubs[champ].name).any { tappable(it) })

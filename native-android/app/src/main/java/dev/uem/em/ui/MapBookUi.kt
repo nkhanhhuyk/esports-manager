@@ -84,7 +84,7 @@ private fun MapList(vm: GameVm, w: World) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text("Maps", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Muted("Every map of the game: the competitive pool, the real maps outside it and the fictional maps this world's major patches released. A major patch can rotate the pool (in force the next season). Tap a map for its layout and how it plays.", 11)
+                Note("Every map of the game: the competitive pool, the real maps outside it and the fictional maps this world's major patches released. A major patch can rotate the pool (in force the next season). Tap a map for its layout and how it plays.", 11)
             }
         }
         item { Tabs(SHOOTERS.map { Catalogue.get(it).short }, SHOOTERS.indexOf(title)) { title = SHOOTERS[it] } }
@@ -165,7 +165,7 @@ private fun MapDetail(vm: GameVm, w: World, id: String) {
     val titleId = id.substringBefore(':')
     val t = Catalogue.get(titleId)
     val m = dev.uem.em.ui.Maps.shooter(id)
-    if (m == null) { Muted("No layout for this map."); return }
+    if (m == null) { Note("No layout for this map."); return }
     val cs = titleId == "cs2"
     val cm = w.customMaps.firstOrNull { it.id == id }
     val sides = t.tactical!!.sides
@@ -237,7 +237,7 @@ private fun Facts(t: TitleDef, m: Maps.Shooter, fictional: Boolean) {
         for (s in m.sites) KV("To ${s.id}", "attackers ~${secs(MapForge.pathLen(m, m.atk, s.node))} s, defenders ~${secs(MapForge.pathLen(m, m.def, s.node))} s")
         if (m.sites.size > 1) KV("Rotation between sites", "~${secs(tr.rotation)} s on average")
         KV("Longest open sightline", "${(tr.longest * 100).roundToInt()}% of the map's width")
-        Muted(if (fictional) "A fictional layout generated for this world (graph of callouts; walls from the corridors)." else "Approximate layout of the real map (graph of callouts; walls from the corridors).", 10)
+        Note(if (fictional) "A fictional layout generated for this world (graph of callouts; walls from the corridors)." else "Approximate layout of the real map (graph of callouts; walls from the corridors).", 10)
     }
 }
 
@@ -246,7 +246,7 @@ private fun Profile(w: World, t: TitleDef, m: Maps.Shooter, id: String, season: 
     val a = MapPools.totals(w, id, season)
     val cs = t.id == "cs2"
     Card("How it plays" + (season?.let { " · $it" } ?: " · all seasons")) {
-        if (a[MapPools.F_ROUNDS] == 0) { Muted("Not played yet in this world.", 12); return@Card }
+        if (a[MapPools.F_ROUNDS] == 0) { Note("Not played yet in this world.", 12); return@Card }
         fun pct(x: Int, n: Int) = if (n == 0) "—" else "${(x * 100.0 / n).roundToInt()}%"
         val r = a[MapPools.F_ROUNDS]; val atk = a[MapPools.F_ATK]
         KV("Games / rounds", "${a[MapPools.F_GAMES]} / $r")
@@ -322,7 +322,7 @@ private fun Agents(vm: GameVm, w: World, t: TitleDef, m: Maps.Shooter, id: Strin
 private fun Guns(w: World, t: TitleDef, id: String) {
     val tiers = remember(id) { TierList.weapons(w, t, mapId = id) }
     Card("Guns on this map") {
-        Muted("Open maps with long sightlines favour rifles and the AWP; tight corners favour SMGs and shotguns (tier list for this map, this patch).", 11)
+        Note("Open maps with long sightlines favour rifles and the AWP; tight corners favour SMGs and shotguns (tier list for this map, this patch).", 11)
         for ((tier, list) in tiers) if (list.isNotEmpty() && (tier == "S" || tier == "A" || tier == "D")) {
             Text(if (tier == "D") "Weaker here" else "Tier $tier", color = if (tier == "D") Ui.red else Ui.win, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,7 +332,7 @@ private fun Guns(w: World, t: TitleDef, id: String) {
                 }
             }
         }
-        Muted("Utility that matters most here: smokes for the site entries, flashes for the corners on each site, a molotov for the closest choke (see the 2D replays).", 10)
+        Note("Utility that matters most here: smokes for the site entries, flashes for the corners on each site, a molotov for the closest choke (see the 2D replays).", 10)
     }
 }
 
@@ -340,7 +340,7 @@ private fun Guns(w: World, t: TitleDef, id: String) {
 private fun BestTeams(w: World, t: TitleDef, id: String, season: Int) {
     val recs = MapPools.teams(w, id, season).filter { it.value[0] >= 3 && it.key in w.teams.indices }
     Card("Best teams here · $season") {
-        if (recs.isEmpty()) { Muted("No team has three games here this season yet.", 12); return@Card }
+        if (recs.isEmpty()) { Note("No team has three games here this season yet.", 12); return@Card }
         for ((tid, v) in recs.entries.sortedWith(compareByDescending<Map.Entry<Int, IntArray>> { it.value[1].toDouble() / it.value[0] }.thenByDescending { it.value[0] }).take(8))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
                 TeamPic(w.teams[tid], 22.dp)
@@ -354,7 +354,7 @@ private fun BestTeams(w: World, t: TitleDef, id: String, season: Int) {
 private fun Specialists(w: World, t: TitleDef, id: String) {
     val top = remember(id) { w.players.filter { !it.retired && it.titleId == t.id && it.teamId >= 0 && it.profMap.containsKey(id) }.sortedByDescending { it.profMap[id] ?: 0.0 }.take(8) }
     Card("Specialists (map experience)") {
-        if (top.isEmpty()) { Muted("Nobody has played it yet.", 12); return@Card }
+        if (top.isEmpty()) { Note("Nobody has played it yet.", 12); return@Card }
         for (p in top) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
             PlayerLink(w, p.id, modifier = Modifier.weight(1f))
             Text(w.teams.getOrNull(p.teamId)?.short ?: "", color = Ui.muted, fontSize = 11.sp, modifier = Modifier.padding(end = 8.dp))

@@ -145,14 +145,14 @@ fun MobaAnalysisCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
     ReviewCard(vm,w,f,t,g,gi)
     val r = remember(g) { MobaAnalysis.report(w, f, t, g) }
     if (r == null) {
-        Card("Analysis") { Muted(if (g.replay == null) "No replay was kept for this game, so there is no positional analysis." else "This game was recorded before positions were stored: timelines and heatmaps are unavailable.", 11) }
+        Card("Analysis") { Note(if (g.replay == null) "No replay was kept for this game, so there is no positional analysis." else "This game was recorded before positions were stored: timelines and heatmaps are unavailable.", 11) }
         return
     }
     val rp = g.replay!!
     fun watch(at: Int) { ReplayJump.seconds = max(0, at - 5); vm.go(Screen.Replay(f.id, gi)) }
     val blueName = w.teams[if (g.blue == 0) f.a else f.b].short
     val redName = w.teams[if (g.blue == 0) f.b else f.a].short
-    Card("Gold lead", right = { Muted("tap the chart to watch that moment") }) {
+    Card("Gold lead", right = { Note("tap the chart to watch that moment") }) {
         val maxAbs = max(1000, r.lead.maxOf { abs(it) })
         val dur = max(60, g.duration)
         Canvas(Modifier.fillMaxWidth().height(110.dp).pointerInput(g) { detectTapGestures { o -> watch((o.x / size.width * dur).toInt()) } }) {
@@ -235,7 +235,7 @@ private fun HeatmapCard(w: World, t: TitleDef, g: GameRecord, f: Fixture) {
         val names = listOf(w.teams[if (g.blue == 0) f.a else f.b].short + " team", w.teams[if (g.blue == 0) f.b else f.a].short + " team") + rp.pids.map { w.players[it].handle }
         Tabs(names, if (who == -1) 0 else if (who == -2) 1 else who + 2) { who = if (it == 0) -1 else if (it == 1) -2 else it - 2 }
         val mx = grid.maxOrNull() ?: 0f
-        if (mx <= 0f) Muted("Nothing recorded for this selection.", 11)
+        if (mx <= 0f) Note("Nothing recorded for this selection.", 11)
         Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(4.dp)) {
             val W = size.width; val u = W / 1000f
             drawRect(Color(0xFF1C3524), Offset.Zero, Size(W, W))
@@ -255,7 +255,7 @@ private fun ReviewCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
     if (notes.isEmpty()) return
     Card("Loss review") {
         TeamLink(w,if (g.winner == 0) f.b else f.a)
-        Muted("Questions to check against the match. A single statistic cannot establish the cause.")
+        Note("Questions to check against the match. A single statistic cannot establish the cause.")
         for (n in notes) {
             if (n.player >= 0) PlayerLink(w,n.player)
             KV(n.label,n.detail)
@@ -268,7 +268,7 @@ private fun ReviewCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
 fun ShooterAnalysisCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecord, gi: Int) {
     ReviewCard(vm,w,f,t,g,gi)
     val rp = g.replay
-    if (rp == null || rp.step <= 0) { Card("Analysis") { Muted(if (rp == null) "No replay was kept for this map, so there is no round analysis." else "This map was recorded before positions were stored: round analysis is unavailable.", 11) }; return }
+    if (rp == null || rp.step <= 0) { Card("Analysis") { Note(if (rp == null) "No replay was kept for this map, so there is no round analysis." else "This map was recorded before positions were stored: round analysis is unavailable.", 11) }; return }
     val ev = remember(g) { ReplayCodec.events(rp, t) }
     val names = arrayOf(w.teams[f.a].short, w.teams[f.b].short)
     val rounds = ev.filter { it.kind == "round" }
@@ -284,7 +284,7 @@ fun ShooterAnalysisCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRe
         val how = when { defused -> "defuse"; planted && win == r.team -> "detonation / elimination"; win == r.team -> "elimination"; planted -> "retake"; inR.count { it.kind == "kill" && it.team == r.team } >= 5 -> "elimination"; else -> "held / time" }
         R(i, r.t, r.team, r.text, win, how, inR.firstOrNull { it.kind == "kill" }, inR.firstOrNull { it.kind == "plant" }?.x ?: -1)
     }
-    Card("Rounds", right = { Muted("tap a round to watch it") }) {
+    Card("Rounds", right = { Note("tap a round to watch it") }) {
         for (r in rows) Row(Modifier.fillMaxWidth().clickable { watch(r.start) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${r.i + 1}", color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(22.dp))
             Box(Modifier.width(8.dp).height(8.dp).padding(0.dp)) { Canvas(Modifier.fillMaxWidth().height(8.dp)) { drawCircle(if (r.winner == 0) Ui.blue else Ui.red, size.minDimension / 2) } }

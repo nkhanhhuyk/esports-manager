@@ -55,7 +55,7 @@ import dev.uem.em.model.World
 @Composable
 fun FaceEditorScreen(vm: GameVm, w: World, key: String) {
     val who = remember(key, w) { FaceArt.subject(w, key) }
-    if (who == null) { Card { Muted("There is no one to edit here.") }; return }
+    if (who == null) { Card { Note("There is no one to edit here.") }; return }
     var face by remember(key) { mutableStateOf(FaceArt.dress(who.face, who.org)) }
     var link by remember(key) { mutableStateOf("") }
     var error by remember(key) { mutableStateOf<String?>(null) }
@@ -72,7 +72,7 @@ fun FaceEditorScreen(vm: GameVm, w: World, key: String) {
             HGap(12)
             Column(Modifier.weight(1f)) {
                 Text(who.name, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Muted(if (saved) "A face you set. Reset brings back the one the game made." else "The face the game made.", 12)
+                Note(if (saved) "A face you set. Reset brings back the one the game made." else "The face the game made.", 12)
                 Gap(6)
                 FlowRow {
                     Pill("Save", Ui.accent, Color.White) { w.faces[key] = face.toJsonString(); vm.edit(); vm.toast = "Face saved."; vm.back() }
@@ -107,7 +107,7 @@ fun FaceEditorScreen(vm: GameVm, w: World, key: String) {
                 }
             }
             Card("From the zengm face editor") {
-                Muted("Make a face there (Open in zengm editor), copy the page's address and paste it here.", 12)
+                Note("Make a face there (Open in zengm editor), copy the page's address and paste it here.", 12)
                 OutlinedTextField(link, { link = it.trim(); error = null }, label = { Text("Editor link") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Gap(6)
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,7 +120,7 @@ fun FaceEditorScreen(vm: GameVm, w: World, key: String) {
                 }
                 error?.let { Text(it, color = Ui.loss, fontSize = 12.sp) }
             }
-            Muted("The shirt always takes the club's colours and style. Faces are drawn on the phone, without internet; only the zengm editor's own page needs a connection. Save keeps the face in this save.", 11)
+            Note("The shirt always takes the club's colours and style. Faces are drawn on the phone, without internet; only the zengm editor's own page needs a connection. Save keeps the face in this save.", 11)
             Gap(16)
         }
     }

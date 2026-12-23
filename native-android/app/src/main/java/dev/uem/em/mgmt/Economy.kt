@@ -187,7 +187,7 @@ object Economy {
     }
 
     private val COMPANY_A = listOf("Nexa", "Volta", "Orion", "Helix", "Kairo", "Vanta", "Lumen", "Strata", "Quanta", "Zentra", "Arcus", "Polaris", "Meridian", "Atlas", "Cobalt", "Vertex", "Northwind", "Pinnacle", "Summit", "Bluewave")
-    private val COMPANY_B = listOf("Energy", "Telecom", "Bank", "Motors", "Mobile", "Cloud", "Foods", "Drinks", "Apparel", "Hardware", "Peripherals", "Airlines", "Insurance", "Labs", "Games", "Media", "Pay")
+    internal val COMPANY_B = listOf("Energy", "Telecom", "Bank", "Motors", "Mobile", "Cloud", "Foods", "Drinks", "Apparel", "Hardware", "Peripherals", "Airlines", "Insurance", "Labs", "Games", "Media", "Pay")
 
     /** Share of the prize pool by final placing in the old 12-place split (kept for reference in old saves). */
     val PRIZE_SPLIT = listOf(0.35, 0.2, 0.12, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.02, 0.015, 0.015)

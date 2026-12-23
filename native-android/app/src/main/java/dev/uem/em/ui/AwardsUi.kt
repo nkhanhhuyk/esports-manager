@@ -43,16 +43,16 @@ private fun allProCols(teams: Int) = listOf(Col("Position", 62.dp, false)) + lis
 internal fun SplitAwardsTab(vm: GameVm, w: World, c: Competition) {
     val t = Catalogue.get(c.titleId)
     val lg = w.leagues.getOrNull(c.leagueId)
-    if (lg?.academy == true) { Card("Awards") { Muted("Academy leagues give their awards at the end of the season: the MVP, the Rookie of the Season and the Team of the Season (see the History tab).") }; return }
+    if (lg?.academy == true) { Card("Awards") { Note("Academy leagues give their awards at the end of the season: the MVP, the Rookie of the Season and the Team of the Season (see the History tab).") }; return }
     val list = remember(c.id, vm.version) { SplitAwards.of(w, c) }
     if (list.isEmpty()) {
         Card("Split ${c.split} awards") {
-            Muted(if (c.done) "No awards for this split: it ended before the game gave split awards." else "Given when the split ends: the All-Pro teams (first, second and third team by position), the Rookie of the Split, the Most Improved Player and the Coach of the Split.")
+            Note(if (c.done) "No awards for this split: it ended before the game gave split awards." else "Given when the split ends: the All-Pro teams (first, second and third team by position), the Rookie of the Split, the Most Improved Player and the Coach of the Split.")
         }
         return
     }
     Card("Split ${c.split} All-Pro teams", right = { Muted("${c.season}", 11) }) {
-        Muted("The best regulars of the regular season in each position (average rating, a little for the team's place).", 10)
+        Note("The best regulars of the regular season in each position (average rating, a little for the team's place).", 10)
         val teams = SplitAwards.TEAMS.map { n -> list.filter { it.name.contains(n) } }
         Table(allProCols(3), t.lineup.size) { r, col ->
             val role = t.role(t.lineup[r])
@@ -71,7 +71,7 @@ internal fun SplitAwardsTab(vm: GameVm, w: World, c: Competition) {
         }
         dev.uem.em.mgmt.Plays.of(c)?.takeIf { others.any { it.name.endsWith(SplitAwards.PLAY) } }?.let { LinkedText("Play of the Split: ${dev.uem.em.mgmt.Plays.text(w, c, it)}", Ui.muted, 11.sp) }
         Gap(4)
-        Muted("Rookie: a first split at this level or higher, 22 or younger. Most improved: the largest rise in average rating since the league's previous split. Coach: the head coach whose team finished furthest above its expected place. Play of the Split: the split's standout single game (kills and assists against deaths in a MOBA, clutches and multi-kills in a shooter, the game's rating and the stakes).", 10)
+        Note("Rookie: a first split at this level or higher, 22 or younger. Most improved: the largest rise in average rating since the league's previous split. Coach: the head coach whose team finished furthest above its expected place. Play of the Split: the split's standout single game (kills and assists against deaths in a MOBA, clutches and multi-kills in a shooter, the game's rating and the stakes).", 10)
     }
 }
 
@@ -95,12 +95,12 @@ internal fun EventAwardsTab(vm: GameVm, w: World, c: Competition) {
         if (c.mvp < 0 && play == null) Muted(if (c.done) "No awards were recorded for this edition." else if (dev.uem.em.mgmt.Plays.tracked(w, c)) "Given when the event ends: the MVP, the All-Pro teams and the play of the event." else "Given when the event ends: the MVP.", 11)
     }
     if (list.isNotEmpty()) Card("All-Pro teams") {
-        Muted("The best regulars in each position over the whole event (average rating, a little for how far the team went).", 10)
+        Note("The best regulars in each position over the whole event (average rating, a little for how far the team went).", 10)
         val teams = list.maxOf { SplitAwards.eventTeam(it.name) } + 1
         Table(allProCols(teams), t.lineup.size) { r, col ->
             val role = t.role(t.lineup[r])
             if (col == 0) Text(role.name, color = Ui.muted, fontSize = 12.sp)
             else AllProCell(w, list.firstOrNull { SplitAwards.eventTeam(it.name) == col - 1 && it.name.endsWith("· ${role.short}") }, col == 1)
         }
-    } else if (c.done) Card("All-Pro teams") { Muted(if (dev.uem.em.mgmt.Plays.tracked(w, c)) "Not given for this edition: it ended before the game gave event All-Pro teams (22 Dec 2026), or had too few games." else "Qualifiers, play-ins and all-star events have no All-Pro teams (the main events and league splits do).", 11) }
+    } else if (c.done) Card("All-Pro teams") { Note(if (dev.uem.em.mgmt.Plays.tracked(w, c)) "Not given for this edition: it ended before the game gave event All-Pro teams (22 Dec 2026), or had too few games." else "Qualifiers, play-ins and all-star events have no All-Pro teams (the main events and league splits do).", 11) }
 }

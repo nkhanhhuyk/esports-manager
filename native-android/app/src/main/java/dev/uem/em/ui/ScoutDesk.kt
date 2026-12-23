@@ -24,8 +24,8 @@ internal fun ScoutDesk(vm: GameVm,w: World,title: String) {
             if (job.event>=0) CompLink(w,job.event)
             if (job.league>=0) w.comps.lastOrNull { it.leagueId==job.league }?.let { CompLink(w,it.id) }
             Muted(listOf(job.country,job.role,formatMoney(job.cost.toDouble())).filter { it.isNotBlank() }.joinToString(" · "))
-            if (!job.complete) Muted("Scouts are away.")
-            else if (job.findings.isEmpty()) Muted("No matches for this assignment.")
+            if (!job.complete) Note("Scouts are away.")
+            else if (job.findings.isEmpty()) Note("No matches for this assignment.")
             else PlayerNames(w,job.findings)
         }
         if (jobs.any { !it.complete }) return@Card
@@ -48,7 +48,7 @@ internal fun ScoutDesk(vm: GameVm,w: World,title: String) {
         }
         if (area>=2) {
             val options=if (area==2) events.filter { it.leagueId>=0 }.distinctBy { it.leagueId } else events
-            if (options.isEmpty()) { Muted("No fields have been announced yet."); return@Card }
+            if (options.isEmpty()) { Note("No fields have been announced yet."); return@Card }
             var index by remember(area,options) { mutableIntStateOf(0) }
             Pill("Previous field") { index=(index+options.size-1)%options.size }
             CompLink(w,options[index].id)
@@ -57,7 +57,7 @@ internal fun ScoutDesk(vm: GameVm,w: World,title: String) {
         }
         Select("Position",listOf("All positions")+t.roles.map { it.name },role) { role=it }
         Select("Budget",Missions.costs.mapIndexed { i,cost -> "${formatMoney(cost.toDouble())} · ${Missions.days[i]} days · up to ${3+3*i} players" },budget) { budget=it }
-        Muted("Scouts prioritise ladder performance, recent progress and reputation.")
+        Note("Scouts prioritise ladder performance, recent progress and reputation.")
         Pill("Send scouts",Ui.accent) {
             if (!Missions.send(w,title,country,league,event,t.roles.getOrNull(role-1)?.id.orEmpty(),budget))
                 vm.toast="Check cash and ongoing assignments."

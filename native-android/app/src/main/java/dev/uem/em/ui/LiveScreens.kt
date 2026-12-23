@@ -293,7 +293,7 @@ private fun SubsDialog(live: LiveMatch, onClose: () -> Unit) {
                         Text("Make it", color = Ui.accent, fontSize = 12.sp)
                     }
                     Gap()
-                } ?: Muted("Your coach would keep this lineup.", 11)
+                } ?: Note("Your coach would keep this lineup.", 11)
                 for ((slot, role) in t.lineupRoles.withIndex()) {
                     val cur = s.lineups[me].getOrNull(slot)?.takeIf { it >= 0 }?.let { w.players[it] }
                     val r = last?.lines?.firstOrNull { it.team == me && it.playerId == cur?.id }?.rating

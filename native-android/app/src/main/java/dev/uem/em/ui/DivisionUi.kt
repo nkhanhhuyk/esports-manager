@@ -16,7 +16,7 @@ internal fun DivisionBids(vm:GameVm,w:World,o:Org,title:String) {
             KV("Your bid",formatMoney(o.slotBid))
             Pill("Withdraw bid") { Divisions.withdraw(o); vm.edit() }
         }
-        if(offers.isEmpty()) Muted("No eligible divisions for sale here. Choose a game outside your current portfolio.")
+        if(offers.isEmpty()) Note("No eligible divisions for sale here. Choose a game outside your current portfolio.")
         else {
             var index by rememberSaveable(title) { mutableIntStateOf(0) }
             val t=offers.getOrElse(index) { offers.first() }

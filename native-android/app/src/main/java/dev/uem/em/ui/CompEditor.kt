@@ -40,7 +40,7 @@ fun CompEditorScreen(vm: GameVm, w: World) {
         Workspace(vm, "Event studio", "Custom events", listOf(Screen.Comps), summary = {
             item {
                 Card("Custom competitions") {
-                    Muted("Create a fictional event for any of the seven games: invite teams or take qualifiers from leagues and finished competitions, pick a format, match lengths, dates and prize money. Every draft is checked before it can be published; published editions are played and paid like official events and recurring ones return every season.", 12)
+                    Note("Create a fictional event for any of the seven games: invite teams or take qualifiers from leagues and finished competitions, pick a format, match lengths, dates and prize money. Every draft is checked before it can be published; published editions are played and paid like official events and recurring ones return every season.", 12)
                     TextButton(onClick = {
                         val id = (w.customComps.maxOfOrNull { it.id } ?: -1) + 1
                         val title = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it].titleId }?.firstOrNull() ?: w.titles.first()
@@ -87,8 +87,8 @@ fun CompEditorScreen(vm: GameVm, w: World) {
                 Tabs(bos.map { "Bo$it" }, bos.indexOf(c.boPlayoff).coerceAtLeast(0)) { c.boPlayoff = bos[it]; changed() }
                 Tabs(bos.map { "Final Bo$it" }, bos.indexOf(c.boFinal).coerceAtLeast(0)) { c.boFinal = bos[it]; changed() }
                 if (Catalogue.get(c.titleId).isMoba) { Muted("Draft rule", 11); val f = listOf("none", "soft", "hard", "insane"); Tabs(listOf("Normal", "Soft Fearless", "Fearless", "Insane Fearless"), f.indexOf(c.fearless).coerceAtLeast(0)) { c.fearless = f[it]; changed() } }
-                if (Catalogue.get(c.titleId).isMoba) { Muted("Coach comms in fights (3 × 45 s per game)", 11); Tabs(listOf("Game's rule", "Allowed", "Not allowed"), when (c.coachComms) { 1 -> 1; 0 -> 2; else -> 0 }) { c.coachComms = when (it) { 1 -> 1; 2 -> 0; else -> -1 }; changed() } }
-                else { Muted("Tactical timeouts per team per map", 11); val opts = listOf(-1, 0, 1, 2, 3, 4); Tabs(listOf("Default") + opts.drop(1).map { "$it" }, opts.indexOf(c.timeouts).coerceAtLeast(0)) { c.timeouts = opts[it]; changed() } }
+                if (Catalogue.get(c.titleId).isMoba) { Note("Coach comms in fights (3 × 45 s per game)", 11); Tabs(listOf("Game's rule", "Allowed", "Not allowed"), when (c.coachComms) { 1 -> 1; 0 -> 2; else -> 0 }) { c.coachComms = when (it) { 1 -> 1; 2 -> 0; else -> -1 }; changed() } }
+                else { Note("Tactical timeouts per team per map", 11); val opts = listOf(-1, 0, 1, 2, 3, 4); Tabs(listOf("Default") + opts.drop(1).map { "$it" }, opts.indexOf(c.timeouts).coerceAtLeast(0)) { c.timeouts = opts[it]; changed() } }
             }
         }
         item {
@@ -113,7 +113,7 @@ fun CompEditorScreen(vm: GameVm, w: World) {
                     TextButton(onClick = { for (tm in pool.take(16)) if (tm.id !in c.teams) c.teams.add(tm.id); changed() }) { Text("+ Top 16", color = Ui.accent, fontSize = 12.sp) }
                     TextButton(onClick = { c.teams.clear(); c.sources.clear(); changed() }) { Text("Clear", color = Ui.loss, fontSize = 12.sp) }
                 }
-                Muted("Qualifiers from leagues:", 11)
+                Note("Qualifiers from leagues:", 11)
                 Row { for (l in w.leagues.filter { it.titleId == c.titleId && it.tier == 1 }.take(6)) TextButton(onClick = { val s = "league:${l.id}"; if (s !in c.sources) c.sources.add(s); changed() }) { Text(l.short, color = Ui.accent, fontSize = 11.sp) } }
                 for (src in c.sources) Row(verticalAlignment = Alignment.CenterVertically) { Muted("• " + (if (src.startsWith("league")) "All of ${w.leagues[src.split(':')[1].toInt()].name}" else "Top ${src.split(':')[2]} of ${w.comps[src.split(':')[1].toInt()].name}"), 11); TextButton(onClick = { c.sources.remove(src); changed() }) { Text("remove", color = Ui.loss, fontSize = 11.sp) } }
                 for (tm in pool.take(40)) Row(Modifier.fillMaxWidth().clickable { if (tm.id in c.teams) c.teams.remove(tm.id) else c.teams.add(tm.id); changed() }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -133,7 +133,7 @@ fun CompEditorScreen(vm: GameVm, w: World) {
                     if (!c.published) TextButton(onClick = { w.customComps.remove(c); editing = -1; vm.edit() }) { Text("Delete draft", color = Ui.loss) }
                     else if (!c.cancelled) TextButton(onClick = { CustomComps.cancel(w, c); vm.toast = "Future editions cancelled"; changed() }) { Text("Cancel future editions", color = Ui.loss) }
                 }
-                Muted("User-created events are marked as custom and are kept apart from the official calendar and history.", 10)
+                Note("User-created events are marked as custom and are kept apart from the official calendar and history.", 10)
             }
         }
     }

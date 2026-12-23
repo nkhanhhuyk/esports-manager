@@ -45,7 +45,7 @@ import dev.uem.em.model.World
 @Composable
 fun CrestEditorScreen(vm: GameVm, w: World, orgId: Int) {
     val org = w.orgs.getOrNull(orgId)
-    if (org == null || !Crest.editable(org, w)) { Card { Muted("This club shows a real logo or a picture you linked: it stays as it is.") }; return }
+    if (org == null || !Crest.editable(org, w)) { Card { Note("This club shows a real logo or a picture you linked: it stays as it is.") }; return }
     val kit = remember(orgId) { TeamColors.of(org) }
     val saved = orgId in w.crests
     var crest by remember(orgId) { mutableStateOf(Crest.saved(w, orgId) ?: Crest.defaultFor(w, org)) }
@@ -59,7 +59,7 @@ fun CrestEditorScreen(vm: GameVm, w: World, orgId: Int) {
             HGap(12)
             Column(Modifier.weight(1f)) {
                 Text(org.name, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Muted(if (saved) "A crest you made. Reset brings back the logo the game draws." else "The logo the game draws for the club.", 12)
+                Note(if (saved) "A crest you made. Reset brings back the logo the game draws." else "The logo the game draws for the club.", 12)
                 Gap(6)
                 FlowRow {
                     Pill("Save", Ui.accent, Color.White) { w.crests[orgId] = crest.encode(); vm.edit(); vm.toast = "Crest saved."; vm.back() }
@@ -96,13 +96,13 @@ fun CrestEditorScreen(vm: GameVm, w: World, orgId: Int) {
                 Muted("Main colour", 12)
                 ColourRow(kit, crest.c1) { c -> change { it.c1 = c } }
                 Gap(4)
-                Muted("Second colour (a split field)", 12)
+                Note("Second colour (a split field)", 12)
                 ColourRow(kit, crest.c3) { c -> change { it.c3 = c } }
                 Gap(4)
-                Muted("Emblem, pattern and border", 12)
+                Note("Emblem, pattern and border", 12)
                 ColourRow(kit, crest.c2) { c -> change { it.c2 = c } }
             }
-            Muted("A crest you save is used by every team of the club without a real logo, in every game; real logos stay. It is kept in this save.", 11)
+            Note("A crest you save is used by every team of the club without a real logo, in every game; real logos stay. It is kept in this save.", 11)
             Gap(16)
         }
     }

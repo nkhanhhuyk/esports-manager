@@ -225,7 +225,7 @@ internal fun laneId(t: TitleDef, engineLane: Int, side: Int): String = when {
 fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Unit)? = null) {
     val t = Catalogue.get(f.titleId)
     val map = Maps.moba(t.id) ?: return
-    val rp = g.replay ?: run { Card { Muted("No 2D replay was recorded for this game.") }; return }
+    val rp = g.replay ?: run { Card { Note("No 2D replay was recorded for this game.") }; return }
     // Positional replays (v2) play in the full viewer; older replays keep this event view.
     if (rp.step > 0) { MobaReplayViewer(w, f, g, after); return }
     val ev = remember(g) { ReplayCodec.events(rp, t, w) }
@@ -488,7 +488,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
         }
         if (time >= dur) after?.invoke()
         // Live scoreboard: tap a player to follow them on the map.
-        Card("Scoreboard", right = { Muted("tap a player to follow") }) {
+        Card("Scoreboard", right = { Note("tap a player to follow") }) {
             for (team in intArrayOf(blue, 1 - blue)) {
                 val ms = mapSide(team)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
@@ -523,7 +523,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
         }
         val feed = ev.filter { it.t <= T && (it.kind == "kill" || it.kind == "obj" || it.kind == "tower" || it.kind == "base" || it.kind == "fight") }.takeLast(8).reversed()
         Card("Play-by-play") {
-            if (feed.isEmpty()) Muted("Minions are on their way…")
+            if (feed.isEmpty()) Note("Minions are on their way…")
             for (e in feed) {
                 val ms = if (e.team >= 0) mapSide(e.team) else 0
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
@@ -562,7 +562,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
 fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Unit)? = null) {
     val t = Catalogue.get(f.titleId)
     val map = Maps.shooter(g.mapId)
-    val rp = g.replay ?: run { Card { Muted("No 2D replay was recorded for this map.") }; return }
+    val rp = g.replay ?: run { Card { Note("No 2D replay was recorded for this map.") }; return }
     // Positional rounds (recorded per second) play in the full viewer.
     if (rp.step > 0) { ShooterReplayViewer(w, f, g, after); return }
     val ev = remember(g) { ReplayCodec.events(rp, t, w) }
@@ -750,12 +750,12 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
         Row(Modifier.padding(horizontal = 8.dp)) { Toggle("names", names) { names = it } }
         Slider(value = pos, onValueChange = { pos = it }, valueRange = 0f..nRounds.toFloat(), modifier = Modifier.padding(horizontal = 12.dp))
         if (pos >= nRounds) after?.invoke()
-        Card("Scoreboard", right = { Muted("tap a player to follow") }) {
+        Card("Scoreboard", right = { Note("tap a player to follow") }) {
             for (sd in 0..1) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
                     Box(Modifier.size(10.dp).background(teamCol[sd], CircleShape)); HGap(6)
                     BroadcastTeam(w, teams[sd].id, "${teams[sd].name} · ${sideName(sd)}", color = teamCol[sd], fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Muted("K / D / A", 10); Spacer(Modifier.width(44.dp))
+                    Note("K / D / A", 10); Spacer(Modifier.width(44.dp))
                 }
                 for (l in roster[sd]) {
                     val p = w.players[l.playerId]
@@ -795,7 +795,7 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
                 }
             }
         }
-        Muted("  Pinch to zoom, drag to pan, tap a round square to jump to it.", 10)
+        Note("  Pinch to zoom, drag to pan, tap a round square to jump to it.", 10)
         Spacer(Modifier.height(12.dp))
     }
 }

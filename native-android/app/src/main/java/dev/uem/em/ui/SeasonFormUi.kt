@@ -18,12 +18,12 @@ internal fun SeasonFormCard(vm: GameVm, w: World, p: Player) {
     val season = p.stats.ofSeason(w.season)
     val gp = season.sumOf { it.gp }
     Card("Form · ${w.season}") {
-        if (gp == 0) { Muted("No appearances this season."); return@Card }
+        if (gp == 0) { Note("No appearances this season."); return@Card }
         val avg = season.sumOf { it.ratingSum } / gp
         KV("Season average", "%.3f · %d games".format(avg, gp))
         if (points == null) { Muted("Loading ratings…"); return@Card }
         if (points.isEmpty()) {
-            Muted("No box scores kept for this season. Check box-score retention in Settings.")
+            Note("No box scores kept for this season. Check box-score retention in Settings.")
             return@Card
         }
         Muted("${points.size} of $gp games retained. Oldest first. Circle = win, cross = loss. The horizontal line is the full season average.", 11)

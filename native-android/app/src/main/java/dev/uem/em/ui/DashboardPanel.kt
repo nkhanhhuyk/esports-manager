@@ -34,7 +34,7 @@ internal fun DashboardPanel(vm: GameVm, w: World) {
             Muted("Widgets")
             for ((id,label) in widgets) if (w.userOrg>=0 || id=="figures" || id=="guide")
                 KV(label) { Pill(if (widget(w,id)) "Shown" else "Hidden") { toggle("hide/$id") } }
-            Muted("Favourite pages appear in the order you pin them.")
+            Note("Favourite pages appear in the order you pin them.")
             for (name in favouritePages.keys) KV(name) {
                 Pill(if (name in w.dashboard) "Unpin" else "Pin") { toggle(name) }
             }

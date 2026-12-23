@@ -34,11 +34,15 @@ object Leagues {
 
     /** Teams of the history database (or clubs that folded) that could return in an expansion: no players, no league. */
     fun dormant(w: World, l: League): List<Team> {
-        val live = w.teams.filter { it.titleId == l.titleId && it.active && it.nationalOf.isEmpty() }.flatMap { listOf(it.name.lowercase(), w.orgs[it.orgId].name.lowercase()) }.filter { it.length >= 3 }.toSet()
+        val active = w.teams.filter { it.titleId == l.titleId && it.active && it.nationalOf.isEmpty() }
+        val live = active.flatMap { listOf(it.name.lowercase(), w.orgs[it.orgId].name.lowercase()) }.filter { it.length >= 3 }.toSet()
+        // The same club under another spelling plays already ("KaBuM!" is "KaBuM! Esports").
+        val liveKeys = active.mapTo(HashSet()) { dev.uem.em.gen.WorldGen.orgKey(it.name) }
         return w.teams.filter {
             it.titleId == l.titleId && !it.active && it.leagueId < 0 && it.nationalOf.isEmpty() && it.kind.isEmpty() && it.parentId < 0 && it.squadFor < 0 &&
                 it.roster.isEmpty() && !w.isUserTeam(it.id) && Ecosystem.inRegion(w, it, l) && !SECOND.containsMatchIn(baseName(it.name)) &&
                 !it.name.contains("(archived)", true) && baseName(it.name).lowercase().let { b -> b !in live && live.none { n -> b.startsWith("$n ") } } &&
+                dev.uem.em.gen.WorldGen.orgKey(baseName(it.name)) !in liveKeys &&
                 w.orgs[it.orgId].teams.none { o -> o != it.id && w.teams[o].titleId == l.titleId && w.teams[o].active }
         }.sortedWith(compareByDescending<Team> { it.trophies.size * 5 + it.history.size * 2 + (if (it.real) 3 else 0) }.thenBy { it.id })
             .distinctBy { baseName(it.name).lowercase() }
@@ -202,7 +206,7 @@ object Leagues {
                         }
                         "founded" -> {
                             val used = w.orgs.mapTo(HashSet()) { it.name.lowercase() }
-                            val (oname, oshort) = GameData.makeOrgName(rng, used)
+                            val (oname, oshort) = GameData.makeOrgName(rng, used, w.orgs.mapTo(HashSet()) { GameData.clubWord(it.name) })
                             val country = GameData.pickCountry(rng, l.region)
                             val org = dev.uem.em.model.Org(w.orgs.size, oname, oshort, country, GameData.countries[country]?.region ?: l.region, rep = 25.0)
                             org.balance = 1_500_000.0 * GameData.economy(org.region)

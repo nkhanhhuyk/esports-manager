@@ -10,7 +10,7 @@ internal fun Exhibition(vm: GameVm,w: World,title: String,year: Int,club: Int) {
     val data=report(vm,w,"generations-$title-$year") { Generations.lineups(w,title,year) } ?: return
     val first=if (club<0) data else data.filter { it.team==club }
     if (first.isEmpty() || data.size<2) {
-        Card("Compare eras") { Muted("Two archived squads with enough rated players are needed.") }
+        Card("Compare eras") { Note("Two archived squads with enough rated players are needed.") }
         return
     }
     var left by rememberSaveable(title,club,year) { mutableIntStateOf(0) }
@@ -47,6 +47,6 @@ internal fun Exhibition(vm: GameVm,w: World,title: String,year: Int,club: Int) {
             val score=Generations.exhibition(a,b,w.seed,run)
             KV("Score","${score.first}–${score.second}")
         }
-        Muted("Uses season-end Elo and ratings for the most-used players on each archived roster. The game, contracts and records stay unchanged.")
+        Note("Uses season-end Elo and ratings for the most-used players on each archived roster. The game, contracts and records stay unchanged.")
     }
 }

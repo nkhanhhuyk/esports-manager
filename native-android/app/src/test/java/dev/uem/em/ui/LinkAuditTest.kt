@@ -58,7 +58,7 @@ class LinkAuditTest {
         other.addAll(listOf("Career", "Elite", "Core", "Focus", "Legacy", "Tactical", "Mental", "Touch", "Echo", "VS", "CA", "WW", "ban", "Summit", "Abyss"))
         // An instruction's first word that a generated handle can also be (the Arena home tip: "Tap the play arrow…"), and
         // the "Data" label of an organisation's page.
-        other.add("Tap"); other.add("Data")
+        other.add("Tap"); other.add("Data"); other.addAll(listOf("Bo1", "Bo3", "Bo5", "Bo7"))
         // Weapons and weapon classes, and each word of a weapon's name ("Desert Eagle", "SSG 08", "Nova", "SMG · $1250" on the
         // Arena tier lists): they name the weapon, also when a generated handle or a team's short name is the same word.
         for (wp in dev.uem.em.sim.Weapons.CS2 + dev.uem.em.sim.Weapons.VAL) { other.add(wp.name); wp.name.split(' ').forEach { other.add(it) } }
@@ -141,7 +141,7 @@ class LinkAuditTest {
         )
         val self = mapOf(
             "comp" to setOf(comp.name, comp.short, w.leagues.getOrNull(comp.leagueId)?.name.orEmpty(), w.leagues.getOrNull(comp.leagueId)?.short.orEmpty()),
-            "team" to setOf(t1.name, t1.short), "org" to setOf(w.orgs[t1.orgId].name), "player" to setOf(faker.handle, faker.name()), "staff" to setOf(coach.name(), coach.handle),
+            "team" to setOf(t1.name, t1.short), "org" to setOf(w.orgs[t1.orgId].name), "player" to setOf(faker.handle, faker.name()) + faker.name().split(' '), "staff" to setOf(coach.name(), coach.handle) + coach.name().split(' '),
             "national" to setOf(nat.name, nat.short), "academy" to dev.uem.em.mgmt.Academies.of(w, t1)!!.let { setOf(it.name, it.short) },
         )
         vm.tab(Screen.Home)
@@ -180,7 +180,7 @@ class LinkAuditTest {
                         continue
                     }
                     // A name inside a longer plain text (a sentence, "T1: S1 2nd"): it should be a LinkedText.
-                    if (s.length > 3 && s !in names0) for ((x, y, _) in Links.find(w, s)) {
+                    if (s.length > 3 && s !in names0) for ((x, y, _) in Links.find(w, s, help = n.config.getOrNull(SemanticsProperties.TestTag) == "note")) {
                         val nm = s.substring(x, y)
                         if (nm in own || names[nm] == null) continue
                         found.getOrPut("in text \"${s.take(70)}\" [$nm: ${names[nm]}]") { LinkedHashSet() }.add(where + "@" + n.boundsInRoot.top.toInt())

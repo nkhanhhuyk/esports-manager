@@ -151,7 +151,7 @@ internal fun TeamEarlyCard(vm: GameVm, w: World, team: dev.uem.em.model.Team, t:
     val n = t.teamSize.coerceAtLeast(1)
     val ge = sum(Early.G_E)
     Card("Early game & objectives", right = { if (comps.size > 1 || comp != null) Select("", listOf("All competitions") + comps.map { it.short }, ci.coerceIn(0, comps.size)) { ci = it } }) {
-        if (ge <= 0) { Muted("No games with early-game numbers in this range yet (they are recorded for games played from this version on)."); return@Card }
+        if (ge <= 0) { Note("No games with early-game numbers in this range yet (they are recorded for games played from this version on)."); return@Card }
         val mk = Early.marks(t.id)
         KV("Games", "%.0f".format(ge / n))
         KV("First blood", "%.0f%%".format(100 * sum(Early.T_FB) / ge))
@@ -166,7 +166,7 @@ internal fun TeamEarlyCard(vm: GameVm, w: World, team: dev.uem.em.model.Team, t:
         Gap(4)
         val shown = rows.filter { Early.at(it.second, t, Early.G_A) > 0 }.sortedBy { t.lineup.indexOf(it.first.roles.firstOrNull() ?: "").let { i -> if (i < 0) 9 else i } }
         if (shown.isNotEmpty()) {
-            Muted("Lane differences against the opponent in the same position (per game):", 10)
+            Note("Lane differences against the opponent in the same position (per game):", 10)
             fun per(r: DoubleArray, slot: Int, games: Int, scale: Double = 1.0) = Early.at(r, t, games).takeIf { it > 0 }?.let { Early.at(r, t, slot) / it / scale }
             Table(listOf(Col("Player", 120.dp, false), Col("GP", 34.dp), Col("GD@${mk[0]}", 58.dp), Col("CSD@${mk[0]}", 56.dp), Col("XPD@${mk[0]}", 56.dp), Col("GD@${mk[1]}", 58.dp), Col("FB%", 44.dp)), shown.size,
                 onRow = { vm.go(Screen.Player(shown[it].first.id)) }) { r, c ->
@@ -189,7 +189,7 @@ internal fun TeamEarlyCard(vm: GameVm, w: World, team: dev.uem.em.model.Team, t:
 @Composable
 internal fun EarlyComparison(w: World, t: TitleDef, teams: List<dev.uem.em.mgmt.LaneScout>) {
     Card("Early-game scouting") {
-        Muted("This season · firsts from running totals. Lanes use retained games at each mark. A win means more gold than the same position across the lane.", 11)
+        Note("This season · firsts from running totals. Lanes use retained games at each mark. A win means more gold than the same position across the lane.", 11)
         for ((i, team) in teams.withIndex()) {
             TeamLink(w, team.team, label = (if (i == 0) "Us · " else "Opponent · ") +
                 w.teams[team.team].name + " · ${team.games} games", color = Ui.accent, maxLines = 2)
@@ -200,7 +200,7 @@ internal fun EarlyComparison(w: World, t: TitleDef, teams: List<dev.uem.em.mgmt.
         for ((m, minute) in teams.first().marks.withIndex()) {
             Muted("$minute min · average differences and lane wins", 12)
             if (teams.all { it.lanes[m].all { lane -> lane.n == 0 } }) {
-                Muted("No retained games with this mark.", 11)
+                Note("No retained games with this mark.", 11)
             } else {
                 Table(listOf(Col("Position", 86.dp, false), Col("Side", 54.dp, false),
                     Col("Gold", 58.dp), Col("CS", 48.dp), Col("Wins", 55.dp)), t.lineup.size * 2) { r, c ->

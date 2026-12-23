@@ -94,7 +94,7 @@ private fun PicksDetail(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRe
     val patch = remember(f.id, k) { dev.uem.em.mgmt.PatchState.patchAt(w, t, k) }
     val teams = intArrayOf(f.a, f.b)
     Card("Picks in detail") {
-        Muted("Comfort: the player's mastery of the pick (0–100). Meta: its strength on the patch of the day (−10 to +10). Draft score: the whole composition (meta, styles, coverage, counters, comfort, synergy).", 10)
+        Note("Comfort: the player's mastery of the pick (0–100). Meta: its strength on the patch of the day (−10 to +10). Draft score: the whole composition (meta, styles, coverage, counters, comfort, synergy).", 10)
         for (side in order) {
             val lines = sorted(t, g.lines.filter { it.team == side })
             val enemy = g.lines.filter { it.team != side }
@@ -188,7 +188,7 @@ private fun StructuresCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Gam
                 }
             }
         }
-        Muted("Per player: structures · objectives (last hit or a share of the take).", 10)
+        Note("Per player: structures · objectives (last hit or a share of the take).", 10)
     }
 }
 
@@ -197,9 +197,9 @@ private fun StructuresCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Gam
 private fun ObjTimeline(w: World, f: Fixture, t: TitleDef, g: GameRecord) {
     val rp = g.replay
     Card("Timeline") {
-        if (rp == null) { Muted("No replay was kept for this game: the timeline is only recorded for games watched live (the totals above come from the box score).", 11); return@Card }
+        if (rp == null) { Note("No replay was kept for this game: the timeline is only recorded for games watched live (the totals above come from the box score).", 11); return@Card }
         val ev = remember(g) { dev.uem.em.sim.ReplayCodec.events(rp, t, w).filter { it.kind in setOf("obj", "tower", "base", "core", "soul", "steal") } }
-        if (ev.isEmpty()) { Muted("No objective was taken.", 11); return@Card }
+        if (ev.isEmpty()) { Note("No objective was taken.", 11); return@Card }
         val names = arrayOf(w.teams[f.a].short, w.teams[f.b].short)
         for (e in ev) Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("%d:%02d".format(e.t / 60, e.t % 60), color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(44.dp))
@@ -275,7 +275,7 @@ internal fun ClassCard(w: World, f: Fixture, t: TitleDef, games: List<GameRecord
     }
     val totalK = lines.sumOf { st(t, it.first, "k") }.coerceAtLeast(1.0)
     Card("${t.charLabel} classes in ${if (games.size == 1) "this game" else "this series"}") {
-        Muted("What each class did: kills, deaths and assists per pick, KDA ((K + A) / D), its share of all kills, damage and rating. Classes drive the kills in the engine: carries and assassins finish fights, tanks and supports assist.", 10)
+        Note("What each class did: kills, deaths and assists per pick, KDA ((K + A) / D), its share of all kills, damage and rating. Classes drive the kills in the engine: carries and assassins finish fights, tanks and supports assist.", 10)
         for ((side, filter) in listOf<Pair<Int, (Line) -> Boolean>>(-1 to { _ -> true }, order[0] to { l -> l.team == order[0] }, order[1] to { l -> l.team == order[1] })) {
             val rows = table(filter)
             if (rows.isEmpty()) continue
@@ -298,7 +298,7 @@ internal fun ClassCard(w: World, f: Fixture, t: TitleDef, games: List<GameRecord
                 }
             }
         }
-        Muted("Per pick (averages). Over a whole competition: Stats → Classes.", 10)
+        Note("Per pick (averages). Over a whole competition: Stats → Classes.", 10)
     }
 }
 
@@ -364,7 +364,7 @@ internal fun ClassStats(w: World, title: String) {
     val t = dev.uem.em.titles.Catalogue.get(title)
     if (t.characters.isEmpty()) { Card("Classes") { Muted("${t.name} has no ${t.charLabel.lowercase()} classes (every player buys the same weapons).", 11) }; return }
     val comps = remember(title, w.comps.size) { w.comps.filter { it.titleId == title && (it.status > 0) }.sortedByDescending { it.season * 1000 + it.startDay } }
-    if (comps.isEmpty()) { Card("Classes") { Muted("No games played yet.", 11) }; return }
+    if (comps.isEmpty()) { Card("Classes") { Note("No games played yet.", 11) }; return }
     var ci by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
     val c = comps[ci.coerceIn(0, comps.size - 1)]
     var data by androidx.compose.runtime.remember(c.id) { androidx.compose.runtime.mutableStateOf<Pair<List<ClassRow>, Int>?>(null) }
@@ -372,9 +372,9 @@ internal fun ClassStats(w: World, title: String) {
     Row(Modifier.padding(horizontal = 12.dp)) { Select("Competition", comps.map { it.name }, ci.coerceIn(0, comps.size - 1)) { ci = it } }
     val d = data
     Card("${t.charLabel} classes · ${c.name}") {
-        if (d == null) { Muted("Reading the box scores…", 11); return@Card }
+        if (d == null) { Note("Reading the box scores…", 11); return@Card }
         val (rows, games) = d
-        if (rows.isEmpty()) { Muted("No box scores kept for this competition (Settings → Save old box scores).", 11); return@Card }
+        if (rows.isEmpty()) { Note("No box scores kept for this competition (Settings → Save old box scores).", 11); return@Card }
         val totalK = rows.sumOf { it.k }.coerceAtLeast(1.0)
         Muted("$games games. Per pick: kills, deaths, assists, KDA ((K + A) / D), share of all kills, damage, wins and rating. In the engine a hero's class (not the position) decides who finishes kills: carries and assassins take them, tanks and supports assist.", 10)
         Table(listOf(Col("Class", 92.dp, false), Col("Picks", 46.dp), Col("K", 40.dp), Col("D", 40.dp), Col("A", 40.dp), Col("KDA", 46.dp), Col("Kill %", 50.dp), Col("Dmg", 54.dp), Col("Win %", 50.dp), Col("Rtg", 44.dp)), rows.size) { r, col ->
@@ -394,7 +394,7 @@ internal fun ClassStats(w: World, title: String) {
         }
         Gap(8)
         Text("By position: kills / deaths / assists per pick", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        Muted("The same class in different positions (a mage in mid or bot, a fighter top or jungle). Picks in brackets.", 10)
+        Note("The same class in different positions (a mage in mid or bot, a fighter top or jungle). Picks in brackets.", 10)
         val roles = t.lineup.filter { r -> rows.any { it.byRole.containsKey(r) } }
         Table(listOf(Col("Class", 92.dp, false)) + roles.map { Col(t.role(it).short, 84.dp) }, rows.size) { r, col ->
             val x = rows[r]

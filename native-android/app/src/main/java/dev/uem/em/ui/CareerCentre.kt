@@ -126,7 +126,7 @@ internal fun CareerCentre(vm: GameVm,w: World) {
                         if (topic=="Trophy cabinet" && entry.event>=0) {
                             val cup=w.comps[entry.event]
                             if (cup.mvp>=0) Row(verticalAlignment=Alignment.CenterVertically) {
-                                Muted("Event MVP · ",13)
+                                Note("Event MVP · ",13)
                                 AwardWinner(w,cup.mvp,teamInComp(w,cup,cup.mvp),size=13.sp,weight=null)
                             }
                             cup.skinLine?.let { line ->

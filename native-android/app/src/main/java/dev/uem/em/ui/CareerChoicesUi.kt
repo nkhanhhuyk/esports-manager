@@ -44,7 +44,7 @@ internal fun PlayerChapters(w: World, p: Player) {
         Card("Changed games") {
             KV(Dates.format(move.day), "${old.short} → ${t.short}")
             KV("Positions", "${old.role(move.roles.first()).name} → ${t.role(move.role).name}")
-            Muted("They kept their individual skills and started a new competitive pool.")
+            Note("They kept their individual skills and started a new competitive pool.")
         }
     }
     if (path.moves.isNotEmpty()) Card("Position history") {

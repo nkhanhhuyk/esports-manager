@@ -94,13 +94,13 @@ fun ScheduleScreen(vm: GameVm, w: World) {
             }
         }
     }) {
-        if (upcoming.isEmpty()) item { Card { Muted("Nothing scheduled yet: competitions add their matches as they start.") } }
+        if (upcoming.isEmpty()) item { Card { Note("Nothing scheduled yet: competitions add their matches as they start.") } }
         for ((day, list) in upcoming.groupBy { it.day }) {
             item(key = "ud$day") { Text(when (day - w.day) { 0 -> "Today"; 1 -> "Tomorrow"; else -> Dates.format(day, true) }, color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 8.dp)) }
             items(list, key = { "u${it.id}" }) { FixtureRow(vm, w, it) }
         }
         item { Text("Recent results", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp)) }
-        if (recent.isEmpty()) item { Card { Muted("No results yet.") } }
+        if (recent.isEmpty()) item { Card { Note("No results yet.") } }
         items(recent, key = { "r${it.id}" }) { FixtureRow(vm, w, it) }
         item { Gap(16) }
     }
@@ -338,14 +338,14 @@ fun DatabaseEditorCard(vm: GameVm, w: World) {
     val exporter = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { uri -> if (uri != null) vm.exportDatabase(uri) }
     val importer = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importDatabase(uri, forNew) }
     Card("Database editor") {
-        Muted("Export every player, team, organisation, league, competition, staff member and character picture to a spreadsheet. Open it in Google Sheets (File → Import → Upload) or Excel, fill in what is missing — names, IGNs, nationalities, dates of birth, roles, attributes, potential, teams, picture links — then download it as .xlsx and import it here. Every value is checked; problems are listed.", 11)
+        Note("Export every player, team, organisation, league, competition, staff member and character picture to a spreadsheet. Open it in Google Sheets (File → Import → Upload) or Excel, fill in what is missing — names, IGNs, nationalities, dates of birth, roles, attributes, potential, teams, picture links — then download it as .xlsx and import it here. Every value is checked; problems are listed.", 11)
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { exporter.launch("esports-manager-database-S${w.season}.xlsx") }) { Text("Export spreadsheet…", color = Ui.accent) }
             TextButton(onClick = { importer.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv", "text/comma-separated-values", "*/*")) }) { Text("Import edited file…", color = Ui.accent) }
         }
         Tabs(listOf("Apply to this save and new games", "This save only"), if (forNew) 0 else 1) { forNew = it == 0 }
         if (vm.hasDatabaseEdits()) Row(verticalAlignment = Alignment.CenterVertically) {
-            Muted("New real-world games use your edited database.", 11)
+            Note("New real-world games use your edited database.", 11)
             TextButton(onClick = { vm.clearDatabaseEdits() }) { Text("Use the original", color = Ui.muted, fontSize = 12.sp) }
         }
         vm.dbReport?.let { r ->

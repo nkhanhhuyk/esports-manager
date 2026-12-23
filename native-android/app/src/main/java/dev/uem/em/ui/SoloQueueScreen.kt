@@ -60,7 +60,7 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
     Workspace(vm, "Ladder filters", "Ranked players", listOf(Screen.Players, Screen.Rankings), .38f, summary = {
         item {
             Card("Solo queue") {
-                Muted("Ranked ladders of each game's servers. The ladder rewards mechanics and time spent queueing; teamwork, macro and shotcalling count for much more in professional play, so ladder stars are not always good professionals (and some strong professionals rank lower). Unsigned players near the top are worth scouting.", 11)
+                Note("Ranked ladders of each game's servers. The ladder rewards mechanics and time spent queueing; teamwork, macro and shotcalling count for much more in professional play, so ladder stars are not always good professionals (and some strong professionals rank lower). Unsigned players near the top are worth scouting.", 11)
             }
             Tabs(w.titles.map { Catalogue.get(it).short }, w.titles.indexOf(title)) { title = w.titles[it]; server = null }
             Tabs(listOf("Live ladder", "Weekly history"), if (history) 1 else 0) { history = it == 1; server = null }
@@ -71,13 +71,13 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
                 }
                 if (snap != null) Muted("  Week ${snap.week} of season ${snap.season} (${Dates.format(snap.day)}): the ladder as it stood that week — the top 60 and each server's top 10${if (snap.season < w.season - 1) " (older seasons keep their top 30)" else ""}. Teams as they were then.", 10)
                 else Muted(if (season == w.season) "  No week played yet this season: the first weekly ladder is kept on the first Monday." else "  No weekly ladders were kept for $season (older save).", 10)
-            } else Muted("  The ladder now: ratings, this season's games and the change since last week.", 10)
+            } else Note("  The ladder now: ratings, this season's games and the change since last week.", 10)
             Tabs(listOf("All servers") + servers.take(12).map { GameData.regionShort(it) }, if (server == null) 0 else servers.indexOf(server) + 1) { server = if (it == 0) null else servers[it - 1] }
             Tabs(listOf("Everyone", "Unsigned only"), if (unsigned) 1 else 0) { unsigned = it == 1 }
         }
     }) {
         items(list, key = { it.value.p.id }) { (place, r) -> LadderRow(vm, w, r, place + 1) }
-        if (list.isEmpty()) item { Card { Muted(if (history) "Nobody on this ladder that week." else "Nobody on this ladder yet: ratings appear after the first week of play.") } }
+        if (list.isEmpty()) item { Card { Note(if (history) "Nobody on this ladder that week." else "Nobody on this ladder yet: ratings appear after the first week of play.") } }
         item { Gap(16) }
     }
 }
@@ -125,7 +125,7 @@ private fun LadderHistory(vm: GameVm,w: World,p: Player) {
     if (pool.isNotEmpty()) KV("Current comfort pool",pool.joinToString(" · "))
     val duels=p.path?.duels.orEmpty().filter { it.day>dev.uem.em.comp.Season.endDay(season-1) && it.day<=dev.uem.em.comp.Season.endDay(season) }
     if (duels.isEmpty()) return
-    Muted("Individual challenges against professionals · separate from ranked totals")
+    Note("Individual challenges against professionals · separate from ranked totals")
     KV("Results","${duels.count { it.win }} wins from ${duels.size}")
     for (duel in duels.sortedByDescending { if(it.win) it.gap else Int.MIN_VALUE }.take(5)) {
         PlayerLink(w,duel.pro)
@@ -146,7 +146,7 @@ fun SoloQueueCard(vm: GameVm, w: World, p: Player) {
             KV("Ladder following",star.audience.toString())
             if (star.sponsorship>0) KV("Personal equipment deal · ${star.lastSeason}",dev.uem.em.core.formatMoney(star.sponsorship.toDouble()))
             if (star.offers.isNotEmpty()) {
-                Muted("Competing professional offers")
+                Note("Competing professional offers")
                 for (club in star.offers) TeamLink(w,club)
             }
         }

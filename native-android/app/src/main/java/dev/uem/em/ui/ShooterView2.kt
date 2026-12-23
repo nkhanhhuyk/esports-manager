@@ -253,9 +253,9 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
         }
         if (bc) BroadcastUi.Bookmarks(w, f, moments, Ti, { teams[it.coerceIn(0, 1)].short }, { teamCol[it.coerceIn(0, 1)] }) { s -> time = (s - 3).coerceAtLeast(0).toFloat(); playing = false; slate = false }
         if (econ != null) Column(Modifier.padding(horizontal = 12.dp)) { RoundStrip(econ, cs, t.tactical?.half ?: 12, ri) { r -> rounds.getOrNull(r)?.let { time = it.t.toFloat(); playing = false } } }
-        if (utilOn) Muted("  Utility on the map: grey disc smoke · white ring flash / concussion / blind · orange disc molly, incendiary or HE · blue line wall · dashed ring recon / trap", 9)
+        if (utilOn) Note("  Utility on the map: grey disc smoke · white ring flash / concussion / blind · orange disc molly, incendiary or HE · blue line wall · dashed ring recon / trap", 9)
         if (time >= dur) after?.invoke()
-        Card("Players", right = { Muted("tap to follow") }) {
+        Card("Players", right = { Note("tap to follow") }) {
             val rdNow = econ?.rounds?.getOrNull(ri)
             for (team in 0..1) for ((li, l) in g.lines.filter { it.team == team }.withIndex()) {
                 val pid = l.playerId

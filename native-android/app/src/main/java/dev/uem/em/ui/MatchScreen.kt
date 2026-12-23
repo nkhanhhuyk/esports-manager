@@ -148,14 +148,14 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
 
 @Composable
 private fun MatchPreview(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
-    if (f.a < 0 || f.b < 0) { Card("Preview") { Muted("Teams not decided yet.") }; return }
+    if (f.a < 0 || f.b < 0) { Card("Preview") { Note("Teams not decided yet.") }; return }
     val ta = w.teams[f.a]
     val tb = w.teams[f.b]
     val pa = 1 / (1 + 10.0.pow((tb.elo - ta.elo) / 400))
     val mine = w.isUserTeam(f.a) || w.isUserTeam(f.b)
     Card("Preview") {
         WatchButton(vm, w, f)
-        Muted(if (mine) "Your match: you make the veto / draft calls, then each game plays on the 2D map." else "Watch it live: both coaches draft (shown step by step), then each game plays on the 2D map. Watching does not change the result.", 11)
+        Note(if (mine) "Your match: you make the veto / draft calls, then each game plays on the 2D map." else "Watch it live: both coaches draft (shown step by step), then each game plays on the 2D map. Watching does not change the result.", 11)
         Gap(6)
         Text("Win chance (Elo)", color = Ui.muted, fontSize = 12.sp)
         Row(Modifier.fillMaxWidth().height(16.dp).padding(vertical = 3.dp)) {
@@ -219,7 +219,7 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
         Gap(4)
         earlyLine(w, f, t, g)?.let { Gap(2); LinkedText(it, size = 12.sp) }
         if (g.replay != null) Button(onClick = { vm.go(Screen.Replay(f.id, gi)) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Watch 2D replay") }
-        else Muted("No 2D replays are kept (box scores only). Watch a match live to see it on the 2D engine.", 11)
+        else Note("No 2D replays are kept (box scores only). Watch a match live to see it on the 2D engine.", 11)
         if (t.isMoba && g.sel.size >= 3) {
             val firstPick = g.sel.getOrElse(3) { if (t.id in dev.uem.em.sim.LiveSeries.SPLIT_SELECTION) -1 else g.blue }
             Gap(4)
@@ -489,7 +489,7 @@ private fun ScoutingCard(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
     val r = remember(f.id, teamId, vm.version) { dev.uem.em.mgmt.Scouting.report(w, teamId, order[1 - sel]) }
     Card("Scouting report") {
         Tabs(order.map { w.teams[it].short + if (w.isUserTeam(it)) " (you)" else "" }, sel) { sel = it }
-        if (r.series == 0) { Muted("No recorded matches yet: the report fills in as they play.", 11); return@Card }
+        if (r.series == 0) { Note("No recorded matches yet: the report fills in as they play.", 11); return@Card }
         Muted("Last ${r.series} series · ${r.games} ${if (t.isMoba) "games" else "maps"} · won ${r.wins} · form ${r.form}" + (if (t.isMoba && r.avgLength > 0) " · avg %d:%02d · %.1f kills".format(r.avgLength / 60, r.avgLength % 60, r.avgKills) else ""), 11)
         if (r.banApproach.isNotEmpty()) KV("Analysts' read", "They usually ${r.banApproach}")
         if (r.sideGames.sum() > 0) {

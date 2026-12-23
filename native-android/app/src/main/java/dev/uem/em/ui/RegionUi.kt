@@ -43,12 +43,12 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
                 Select("Country",countries.map { it.name },selected) { selected=it }
                 KV("National audience","%.0f%%".format(dev.uem.em.mgmt.Audience.index(w,title,countries[selected].code)*100))
             }
-            Muted("100% is the starting audience. Results and hosting affect local interest, media rights, youth intake and academy investment.")
+            Note("100% is the starting audience. Results and hosting affect local interest, media rights, youth intake and academy investment.")
         } }
         item { Card("League coefficient", right = { Muted("two seasons", 11) }) {
             Muted("International places are shared out again before every season on each league's two-year coefficient (UEFA style): its teams' points at ${labels[0]}, ${labels[1]} and ${labels[2]} (play-ins included) per team sent — 2 a series won, half a point a game won in a loss, 1 for getting through a play-in, 1 for each later stage, and 3 / 2 / 1 more for the champion, the runner-up and the other semi-finalists; ${labels[2]} counts 1.5 times, ${labels[1]} 1.25 times.", 10)
             val rows = data?.rows.orEmpty()
-            if (rows.isEmpty()) Muted(if (data == null) "Waiting for results…" else "No top leagues.")
+            if (rows.isEmpty()) Note(if (data == null) "Waiting for results…" else "No top leagues.")
             else Table(listOf(Col("League", 92.dp, false), Col("${w.season - 2}", 46.dp), Col("${w.season - 1}", 46.dp), Col("Coef.", 50.dp), Col("${w.season} so far", 62.dp), Col("Next", 46.dp)), rows.size) { r, col ->
                 val row = rows[r]
                 fun n(v: Double?) = v?.let { "%.1f".format(it) } ?: "–"
@@ -61,7 +61,7 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
                     else -> Num(n(row.nextCoef))
                 }
             }
-            Muted("Coef.: the two seasons this season's places came from. Next: last season and this one so far, which decide next season's places.", 10)
+            Note("Coef.: the two seasons this season's places came from. Next: last season and this one so far, which decide next season's places.", 10)
         } }
         item { Card("Places by event") {
             val rows = data?.rows.orEmpty()

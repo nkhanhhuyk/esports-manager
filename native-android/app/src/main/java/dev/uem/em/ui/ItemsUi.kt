@@ -77,7 +77,7 @@ fun ItemsCard(w: World, titleId: String) {
     var type by androidx.compose.runtime.saveable.rememberSaveable(titleId) { androidx.compose.runtime.mutableStateOf(0) }
     val types = TYPES.filter { t -> all.any { it.type == t } }
     Card("Items (${all.size})") {
-        Muted("The real items of the game; patches buff and nerf them and new ones are released. Heroes build them during the match.", 11)
+        Note("The real items of the game; patches buff and nerf them and new ones are released. Heroes build them during the match.", 11)
         Tabs(types.map { TYPE_LABEL[it] ?: it }, type.coerceAtMost(types.size - 1)) { type = it }
         val shown = all.filter { it.type == types.getOrNull(type) }.sortedByDescending { it.cost }
         for (it in shown) ItemLine(w, it)

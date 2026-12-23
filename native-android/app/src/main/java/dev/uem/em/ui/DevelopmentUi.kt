@@ -49,7 +49,7 @@ fun PlayerDevelopmentCard(vm: GameVm, w: World, p: Player) {
             for (line in m.log.takeLast(4)) Muted("· $line", 10)
             if (mine) TextButton(onClick = { Mentoring.end(w, m, "ended by you"); vm.edit() }) { Text("End mentorship", color = Ui.loss) }
         } else if (mine) {
-            Muted("No mentor. Pick a goal, then a mentor with capacity (teaching ability is not the same as being a star).", 11)
+            Note("No mentor. Pick a goal, then a mentor with capacity (teaching ability is not the same as being a star).", 11)
             androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp)) { for (g in Mentoring.GOALS) Pill(g.label) { picking = g.id } }
         }
         if (asMentor.isNotEmpty()) {
@@ -63,7 +63,7 @@ fun PlayerDevelopmentCard(vm: GameVm, w: World, p: Player) {
             Gap(4)
             Text("Mentors for ${g.label}", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             val cands = Mentoring.candidates(w, p, g)
-            if (cands.isEmpty()) Muted("Nobody at the organisation can take this on now (capacity, game or role knowledge).", 11)
+            if (cands.isEmpty()) Note("Nobody at the organisation can take this on now (capacity, game or role knowledge).", 11)
             for ((kind, id) in cands) {
                 val label = if (kind == "s") "${w.staff[id].name()} (${w.staff[id].role}) · teaching %.0f · %d/%d".format(Mentoring.teaching(w.staff[id]), Mentoring.load(w, id, true), Mentoring.capacity(w.staff[id]))
                     else "${w.players[id].handle} · teaching %.0f · %d/%d mentees".format(Mentoring.teaching(w.players[id]), Mentoring.load(w, id, false), Mentoring.capacity(w.players[id]))
@@ -118,7 +118,7 @@ fun TeamDevelopment(vm: GameVm, w: World, team: Team) {
 fun AmbitionsCard(w: World, p: Player, knowledge: Int) {
     val mine = p.teamId >= 0 && w.isUserTeam(p.teamId)
     Card("Ambitions") {
-        if (!mine && knowledge < 40) { Muted("Unknown: scout this player to learn what they want from a team.", 11); return@Card }
+        if (!mine && knowledge < 40) { Note("Unknown: scout this player to learn what they want from a team.", 11); return@Card }
         val priorities = dev.uem.em.mgmt.Ambitions.ranked(w, p)
         val favourite = dev.uem.em.mgmt.Preferences.favourite(w, p)
         val region = dev.uem.em.mgmt.Preferences.region(p, favourite, dev.uem.em.mgmt.Ambitions.of(w, p))
@@ -149,6 +149,6 @@ fun AmbitionsCard(w: World, p: Player, knowledge: Int) {
             if (p.wantsOutDay > 0) Text("Has asked to leave (${Dates.short(p.wantsOutDay)})", color = Ui.loss, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             else if (p.unhappy >= 35) Muted("Growing unhappy (%.0f): may ask to leave.".format(p.unhappy), 11)
         }
-        Muted("The weights decide the asking salary, whether the player renews, and which team is chosen when several are interested.", 10)
+        Note("The weights decide the asking salary, whether the player renews, and which team is chosen when several are interested.", 10)
     }
 }

@@ -21,7 +21,7 @@ fun NeutralsCard(w: World, t: TitleDef) {
     val kinds = Neutrals.of(w, t.id)
     if (kinds.isEmpty()) return
     Card("Neutral objectives (${t.short})") {
-        Muted("What each objective gives the team that slays it; patches change these and can add new kinds.", 11)
+        Note("What each objective gives the team that slays it; patches change these and can add new kinds.", 11)
         for (o in cfg.objectives) {
             val mine = kinds.filter { it.objId == o.id }
             if (mine.isEmpty()) continue

@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import dev.uem.em.data.Words
 import dev.uem.em.model.World
 
 /**
@@ -35,21 +36,9 @@ object Links {
     class O(val id: Int) : Target() { override val screen get() = Screen.Org(id) }
     class C(val id: Int) : Target() { override val screen get() = Screen.Comp(id) }
     class P(val id: Int) : Target() { override val screen get() = Screen.Player(id) }
-
-    /** Words that are also player handles but read as ordinary words in sentences. */
-    private val STOP = (
-        "the and for you are but not all any can had her was one our out day get has him his how man new now old see two way who boy did its let put say she too use win won lost loss game games team teams map maps round " +
-            "match season split final finals group stage week month year years gold blue red top mid bot jungle support carry tank mage best good great bad high low first last next more most less " +
-            "king queen lord star stars fire ice storm ghost shadow light dark night sun moon wolf fox bear lion tiger eagle hawk dragon snake viper phoenix titan giant hero heroes legend legends " +
-            "ace max pro zero one chief boss master captain coach player players fan fans home away world worlds league cup open major minor patch patches buff nerf buffs nerfs meta pick picks ban bans " +
-            "draft side sides kill kills death deaths assist assists rank ranked solo queue rookie veteran prodigy talent free agent agents trade trades loan loans deal deals offer offers sign signs " +
-            "signed contract contracts board money cash prize prizes title titles trophy trophies award awards mvp all-pro lead leads chance form peak rising young old new news report reports " +
-            "road path happy sad angry calm nervous furious buzzing hyped mouse keyboard touch controller event events back front left right up down day night " +
-            "fast slow quick hot cold lucky smile joy hope dream dreams silent quiet loud brave bold " +
-            "valve riot moonton tencent method formula standings regional qualifier qualifiers invitation invitations format formats ruleset circuit strength " +
-            // Words of real events' names ("BLAST Bounty Summer 2026", "Rivals Spring") and of statistics ("First blood").
-            "bounty spring summer autumn winter rival rivals masters extreme premier global challenge invitational championship rounds blood data"
-        ).split(' ').filter { it.isNotBlank() }.toHashSet()
+    class S(val id: Int) : Target() { override val screen get() = Screen.Staff(id) }
+    /** A phrase that names no one ([Words.phrases]): read as a whole, never a link. */
+    private object Plain : Target() { override val screen get() = Screen.Home }
 
     /** Month names in dates ("3 Mar 2001", "25 May – 20 Jun"): never a player called Mar, May or Jun. */
     private val MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec January February March April June July August September October November December".split(' ').toHashSet()
@@ -65,10 +54,16 @@ object Links {
         return b > j && b < text.length && text[b].isDigit()
     }
 
+    /** A character or a map is meant where a player could have its name: "on Viktor", "(Mirage)", "Kayn: nerfed", "back to Ashe 2 times". */
+    private val CHAR_BEFORE = Regex("(?:\\(|\\b(?:on|back to|their|nerfed|buffed|banned|ban|pick|picked|how|playing|Hero|Agent|hero|agent)[: ] ?|\\b[CQEXR]: )$")
+    private val CHAR_AFTER = Regex("^(?:: (?:buffed|nerfed|reworked|adjusted)| in \\d+ of | \\d+ times| \\d+[–-]\\d+| ×\\d| going \\d+[–-]\\d+| keeps showing| nerf| buff)")
+    private fun ofCharacter(text: String, a: Int, b: Int) =
+        CHAR_BEFORE.containsMatchIn(text.substring(maxOf(0, a - 12), a)) || CHAR_AFTER.containsMatchIn(text.substring(b, minOf(text.length, b + 16)))
+
     private class Index(val key: Long, val byFirst: HashMap<String, MutableList<Pair<String, Target>>>)
     @Volatile private var index: Index? = null
 
-    private fun keyOf(w: World) = (System.identityHashCode(w).toLong() shl 32) xor (w.players.size.toLong() * 31 + w.teams.size * 7 + w.comps.size * 13 + w.orgs.size)
+    private fun keyOf(w: World) = (System.identityHashCode(w).toLong() shl 32) xor (w.players.size.toLong() * 31 + w.teams.size * 7 + w.comps.size * 13 + w.orgs.size + w.staff.size * 17L)
 
     private fun build(w: World): Index {
         val names = HashMap<String, Target>()
@@ -81,10 +76,16 @@ object Links {
         }
         // Players: active and real (or famous) handles; ambiguous handles go to the best known player.
         for (p in w.players) {
-            if (p.handle.length < 3 || p.handle.lowercase() in STOP) continue
+            if (p.handle.length < 3 || p.handle in Words.LOWER || p.handle.lowercase().let { it in Words.COMMON || it in Words.positions }) continue
             if (p.retired && !p.real && p.awards.isEmpty()) continue
             put(p.handle, P(p.id), p.ca + (if (p.retired) -40.0 else 0.0) + (if (p.real) 10.0 else 0.0))
         }
+        // Staff by full name; a coach known by an in-game name also by that (a player of the same name comes first).
+        for (s in w.staff) if (!s.retired || s.real) {
+            if (' ' in s.name()) put(s.name(), S(s.id), 600.0)
+            if (s.handle.length >= 3 && s.handle !in Words.LOWER && s.handle.lowercase() !in Words.COMMON) put(s.handle, S(s.id), if (s.teamId >= 0) 20.0 else 1.0)
+        }
+        for (p in Words.phrases) put(p, Plain, 0.5)
         // Competitions (unique names), organisations, teams (a name shared by an organisation's teams in several games opens the organisation).
         for (c in w.comps) put(c.name, C(c.id), 1000.0 + c.season)
         val teamsByName = w.teams.filter { it.active || it.trophies.isNotEmpty() }.groupBy { it.name }
@@ -92,7 +93,7 @@ object Links {
             val orgs = ts.map { it.orgId }.distinct()
             if (ts.size == 1) put(name, T(ts[0].id), 2000.0) else if (orgs.size == 1) put(name, O(orgs[0]), 2000.0) else put(name, T(ts.maxBy { it.elo }.id), 2000.0)
         }
-        for (t in w.teams) if (t.active && t.short.length >= 3 && t.short.lowercase() !in STOP && t.short != t.name) {
+        for (t in w.teams) if (t.active && t.short.length >= 3 && t.short.lowercase() !in Words.COMMON && t.short != t.name) {
             val same = w.teams.count { it.active && it.short == t.short }
             if (same == 1) put(t.short, T(t.id), 1500.0)
         }
@@ -102,7 +103,7 @@ object Links {
             put(l.name, C(c.id), 900.0); if (l.short.length >= 3) put(l.short, C(c.id), 800.0)
         }
         // An organisation whose name is an ordinary word ("TOP") reads as the word ("BLG · TOP" is a position).
-        for (o in w.orgs) if (o.name.isNotBlank() && o.name.lowercase() !in STOP) {
+        for (o in w.orgs) if (o.name.isNotBlank() && o.name.lowercase() !in Words.COMMON) {
             val active = o.teams.filter { w.teams[it].active }
             put(o.name, if (active.size == 1 && w.teams[active[0]].name == o.name) T(active[0]) else O(o.id), 2500.0)
         }
@@ -118,15 +119,22 @@ object Links {
         return build(w).also { index = it }
     }
 
-    /** Spans of the text that name something: start, end, target. */
-    fun find(w: World, text: String): List<Triple<Int, Int, Target>> {
+    private fun startsPlayer(idx: Index, text: String, at: Int): Boolean {
+        var j = at
+        while (j < text.length && !text[j].isWhitespace()) j++
+        return idx.byFirst[text.substring(at, j).trimEnd(',', '.', ';')]?.any { it.second is P } == true
+    }
+
+    /** Spans of the text that name something: start, end, target. A [help] sentence names no one: only competitions count there. */
+    fun find(w: World, text: String, help: Boolean = false): List<Triple<Int, Int, Target>> {
         if (text.length < 2) return emptyList()
         val idx = indexFor(w)
         val out = ArrayList<Triple<Int, Int, Target>>()
         var i = 0
         val n = text.length
         while (i < n) {
-            if (!text[i].isLetterOrDigit() || (i > 0 && text[i - 1].isLetterOrDigit())) { i++; continue }
+            // (An amount of money is no name: "$24K".)
+            if (!text[i].isLetterOrDigit() || (i > 0 && (text[i - 1].isLetterOrDigit() || text[i - 1] == '$'))) { i++; continue }
             var j = i
             while (j < n && !text[j].isWhitespace()) j++
             if (inDate(text, i, j)) { i = j; continue }
@@ -138,10 +146,14 @@ object Links {
             }
             var matched = false
             if (cands != null) for ((name, t) in cands) {
-                if (!text.startsWith(name, i)) continue
+                if (!text.startsWith(name, i) || (help && t !is C && t !== Plain)) continue
                 val end = i + name.length
                 if (end < n && text[end].isLetterOrDigit()) continue
-                out.add(Triple(i, end, t)); i = end; matched = true; break
+                if (t is P && name.lowercase() in Words.characters && ofCharacter(text, i, end)) break
+                // "SEN yosemite" in a list of positions is the sentinel, not the club.
+                if (t is T && name.lowercase() in Words.positions && end + 1 < n && text[end] == ' ' && startsPlayer(idx, text, end + 1)) break
+                if (t !== Plain) out.add(Triple(i, end, t))
+                i = end; matched = true; break
             }
             if (!matched) i = j
         }
@@ -174,12 +186,12 @@ fun PlayerNames(w: World, ids: List<Int>, label: String = "", tail: String = "",
     }
 }
 
-/** Text whose names of teams, organisations, competitions and players are tappable. */
+/** Text whose names of teams, organisations, competitions and players are tappable ([help]: a fixed help sentence, see [Note]). */
 @Composable
-fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, weight: FontWeight? = null, maxLines: Int = Int.MAX_VALUE, align: TextAlign? = null, modifier: Modifier = Modifier) {
+fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, weight: FontWeight? = null, maxLines: Int = Int.MAX_VALUE, align: TextAlign? = null, modifier: Modifier = Modifier, help: Boolean = false) {
     val w = Sheets.world
     val go = Links.go
-    val spans = remember(text, w) { if (w == null || go == null) emptyList() else Links.find(w, text) }
+    val spans = remember(text, w) { if (w == null || go == null) emptyList() else Links.find(w, text, help) }
     if (spans.isEmpty()) { Text(text, color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = modifier); return }
     val linkStyle = if (arena) TextLinkStyles(SpanStyle(color = Ui.accent2)) else LINK_STYLE
     val s: AnnotatedString = buildAnnotatedString {

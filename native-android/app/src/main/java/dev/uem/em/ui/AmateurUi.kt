@@ -139,15 +139,15 @@ internal fun AmateurBoard(vm: GameVm, w: World, title: String, season: Int) {
     val conts = listOf("All continents") + Amateur.CONTINENTS
     Column {
         when {
-            data == null -> Card { Muted("The amateur leagues refresh when the simulation pauses.") }
-            data.scenes.isEmpty() -> Card { Muted("The national amateur leagues start on the next day of the calendar.") }
+            data == null -> Card { Note("The amateur leagues refresh when the simulation pauses.") }
+            data.scenes.isEmpty() -> Card { Note("The national amateur leagues start on the next day of the calendar.") }
             else -> {
                 Card("Continental Amateur Finals $season") {
                     Muted("Every national amateur champion plays its continent's finals on ${Dates.short(Amateur.finalsDay(season))}; the winners and runners-up go to the World Amateur Finals.", 11)
                     Gap(4)
                     for (f in data.finals) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(f.continent, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(104.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (f.winner == null) Muted("not played yet", 12)
+                        if (f.winner == null) Note("not played yet", 12)
                         else Column(Modifier.weight(1f)) {
                             SideLink(w, f.winner, Ui.gold)
                             Row(verticalAlignment = Alignment.CenterVertically) { Muted("runner-up ", 11); SideLink(w, f.runnerUp) }
@@ -201,7 +201,7 @@ internal fun AmateurScreen(vm: GameVm, w: World, titleId: String, country: Strin
     var open by rememberSaveable(titleId, country) { mutableStateOf(-1) }
     val t = Catalogue.get(titleId)
     Workspace(vm, data?.name ?: "Amateur league", "Clubs and prospects", listOf(Screen.Comps, Screen.Circuits), summary = {
-        if (data == null) item { Card { Muted("The league refreshes when the simulation pauses.") } }
+        if (data == null) item { Card { Note("The league refreshes when the simulation pauses.") } }
         else {
             item {
                 Card(data.name) {
@@ -223,7 +223,7 @@ internal fun AmateurScreen(vm: GameVm, w: World, titleId: String, country: Strin
             }
             item {
                 Card("Table ${w.season}" + if (data.rounds > 0) " · round ${data.round} of ${data.rounds}" else "") {
-                    if (data.status == AmScene.PRO) Muted("The scene is professional: its clubs play the league above.", 11)
+                    if (data.status == AmScene.PRO) Note("The scene is professional: its clubs play the league above.", 11)
                     Table(listOf(Col("Club", 150.dp, false), Col("W", 34.dp), Col("L", 34.dp), Col("Titles", 46.dp), Col("Strength", 60.dp)), data.clubs.size,
                         onRow = { open = if (open == data.clubs[it].index) -1 else data.clubs[it].index }, highlight = { data.clubs[it].index == open }) { r, c ->
                         val club = data.clubs[r]
@@ -235,7 +235,7 @@ internal fun AmateurScreen(vm: GameVm, w: World, titleId: String, country: Strin
                             else -> Ovr(club.strength)
                         }
                     }
-                    Muted("Tap a club for its roster. One round each Monday from February to June; the champion plays the continental finals in July.", 11)
+                    Note("Tap a club for its roster. One round each Monday from February to June; the champion plays the continental finals in July.", 11)
                 }
             }
         }
@@ -259,12 +259,12 @@ internal fun AmateurScreen(vm: GameVm, w: World, titleId: String, country: Strin
                             else -> Muted(growth(p.ca, p.pa), 12)
                         }
                     }
-                    Muted("Prospects are scouted when you tap them: they become full players with a page, and clubs can sign them. National teams call up a nation's best amateurs; the most promising ones are scouted each season.", 11)
+                    Note("Prospects are scouted when you tap them: they become full players with a page, and clubs can sign them. National teams call up a nation's best amateurs; the most promising ones are scouted each season.", 11)
                 }
             }
             item {
-                Card("Champions") {
-                    if (data.history.isEmpty()) Muted("The first season ends on 30 June.", 12)
+                Card("Past champions") {
+                    if (data.history.isEmpty()) Note("The first season ends on 30 June.", 12)
                     for (h in data.history.take(20)) KV("${h.season}") {
                         Column(horizontalAlignment = Alignment.End) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -274,7 +274,7 @@ internal fun AmateurScreen(vm: GameVm, w: World, titleId: String, country: Strin
                             }
                             if (h.runnerUp.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                                 Muted("runner-up ", 11)
-                                if (h.runnerTeam >= 0) TeamLink(w, h.runnerTeam, label = h.runnerUp, size = 12.sp) else Muted(h.runnerUp, 12)
+                                if (h.runnerTeam >= 0) TeamLink(w, h.runnerTeam, label = h.runnerUp, size = 12.sp) else OwnName(h.runnerUp, 12)
                             }
                         }
                     }

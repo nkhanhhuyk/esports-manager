@@ -132,7 +132,7 @@ fun StartScreen(vm: GameVm) {
             item(key = "crash") {
                 var shown by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
                 if (shown) Card("The app closed unexpectedly last time") {
-                    Muted("If it happens again, copy this and send it so it can be fixed.", 12)
+                    Note("If it happens again, copy this and send it so it can be fixed.", 12)
                     Gap(6)
                     CopyableError(crash)
                     TextButton(onClick = { CrashLog.clear(); shown = false }) { Text("Dismiss", color = Ui.muted) }
@@ -180,8 +180,8 @@ fun StartScreen(vm: GameVm) {
                 Gap()
                 Tabs(listOf("Real world", "Fictional world"), if (fictional) 1 else 0) { fictional = it == 1 }
                 Gap(6)
-                if (!fictional) Muted("Real leagues, teams and players from the 20 November 2026 snapshot for LoL, Valorant, CS2, Dota 2 and MLBB, with academy teams in the LCK Challengers League and MDL. Wild Rift uses the last available roster snapshot (early 2021, marked historical). Honor of Kings teams and players are fictional: no current verified source could be used. Team and player pages show what is verified, estimated or generated.")
-                else Muted("Every league, organisation, team, player and coach is generated, with generated crests and faces. The seven games, their characters, maps, patches and the competition calendar stay the same.")
+                if (!fictional) Note("Real leagues, teams and players from the 20 November 2026 snapshot for LoL, Valorant, CS2, Dota 2 and MLBB, with academy teams in the LCK Challengers League and MDL. Wild Rift uses the last available roster snapshot (early 2021, marked historical). Honor of Kings teams and players are fictional: no current verified source could be used. Team and player pages show what is verified, estimated or generated.")
+                else Note("Every league, organisation, team, player and coach is generated, with generated crests and faces. The seven games, their characters, maps, patches and the competition calendar stay the same.")
                 Gap(10)
                 PrimaryButton("Generate world", Icons.Rounded.Add, Modifier.fillMaxWidth()) { vm.newGame(name, fictional) }
             }
@@ -226,8 +226,8 @@ fun StartScreen(vm: GameVm) {
                 }
                 if (recovery) {
                     val backups=remember(s.slot,s.modified) { vm.store.history(s.slot) }
-                    Muted("Up to three previous saves. Recovery creates a separate career using available box scores. Save current changes first.")
-                    if (backups.isEmpty()) Muted("No previous saves yet.")
+                    Note("Up to three previous saves. Recovery creates a separate career using available box scores. Save current changes first.")
+                    if (backups.isEmpty()) Note("No previous saves yet.")
                     for ((generation,modified) in backups) {
                         val stamp=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(Date(modified))
                         TextButton(enabled=vm.busy==null && vm.sim==null && !vm.unsaved,
@@ -258,7 +258,7 @@ fun StartScreen(vm: GameVm) {
             val stored = remember(vm.busy) { PictureStore.count() to PictureStore.bytes() }
             SectionLabel("Settings")
             Card("Pictures") {
-                Muted("Download every picture the game knows — characters, weapons, team and league logos, player photos, all country flags and your database-editor links — into the app for good. They show without internet. A full download can take a few GB.", 11)
+                Note("Download every picture the game knows — characters, weapons, team and league logos, player photos, all country flags and your database-editor links — into the app for good. They show without internet. A full download can take a few GB.", 11)
                 Gap(4)
                 Muted("Stored now: ${stored.first} pictures (${stored.second / (1024 * 1024)} MB)", 11)
                 Gap(8)
@@ -295,7 +295,7 @@ fun SpectatorPickScreen(vm: GameVm, w: World) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 4.dp)) {
             Text("SPECTATOR MODE", color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text("Choose the teams to follow", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-            Muted("Pick as many as you like in every game. Followed teams get the schedule strip and the quick switcher while the days simulate; you can follow more from any team page later.", 12)
+            Note("Pick as many as you like in every game. Followed teams get the schedule strip and the quick switcher while the days simulate; you can follow more from any team page later.", 12)
             Gap(6)
             OutlinedTextField(value = query, onValueChange = { query = it.take(30) }, singleLine = true, placeholder = { Text("Search teams") }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, modifier = Modifier.fillMaxWidth())
         }
@@ -325,7 +325,7 @@ fun SpectatorPickScreen(vm: GameVm, w: World) {
             TextButton(onClick = { vm.pickingSpectator = false }) { Text("Back", color = Ui.muted) }
             Column(Modifier.weight(1f)) {
                 Text("${picked.size} team${if (picked.size == 1) "" else "s"} followed", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                if (picked.isEmpty()) Muted("None picked: the strongest team of each game is followed", 10)
+                if (picked.isEmpty()) Note("None picked: the strongest team of each game is followed", 10)
             }
             PrimaryButton("Start") { vm.chooseSpectator(picked.toList()) }
         }
@@ -559,7 +559,9 @@ fun HomeScreen(vm: GameVm, w: World) {
         Tiles(listOfNotNull(
             Tile("Balance", formatMoney(org.balance), "${if (net >= 0) "+" else ""}${formatMoney(net)} / month", if (org.balance >= 0) Ui.text else Ui.loss),
             Tile("Reputation", "${org.rep.toInt()}", "%,.0f fans".format(org.fans), Rate.color(org.rep)),
-            Tile("Divisions", "${teams.size}", teams.joinToString { Catalogue.get(it.titleId).short }),
+            teams.partition { it.parentId < 0 }.let { (first, second) ->
+                Tile("Divisions", "${first.size}", first.map { Catalogue.get(it.titleId).short }.distinct().joinToString() + if (second.isNotEmpty()) " + ${count(second.size, "second team")}" else "")
+            },
             Tile("Trophies", "${teams.sumOf { it.trophies.size }}", "prestige ${org.prestige.toInt()}", Ui.gold),
             Tile("Unread inbox", "$unread", if (pending > 0) "$pending offer(s) for your players" else null, if (unread > 0) Ui.accent else Ui.text),
             if (b != null) Tile("Board confidence", "${b.confidence.toInt()}/100", if (b.contractEnd > 0) "your contract: end of ${b.contractEnd}" else null, Rate.color(b.confidence)) else null,
@@ -779,7 +781,7 @@ fun MoreScreen(vm: GameVm, w: World) {
         item {
             SectionLabel("Game")
             Card("Save") {
-                Muted("Saves are written in the background and the game saves itself every simulated week and when you leave the app.")
+                Note("Saves are written in the background and the game saves itself every simulated week and when you leave the app.")
                 Gap(10)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PrimaryButton("Save now", Icons.Rounded.Done, Modifier.weight(1f)) { vm.save() }

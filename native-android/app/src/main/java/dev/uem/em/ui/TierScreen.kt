@@ -135,7 +135,7 @@ fun TierScreen(vm: GameVm, w: World) {
             Row(Modifier.padding(horizontal = 12.dp)) {
                 Select("Year", seasons.map { "$it" }, seasons.indexOf(year).coerceAtLeast(0)) { year = seasons[it] }
                 if (yearRecs.isNotEmpty()) Select("Patch", yearRecs.map { it.version.substringAfterLast(' ') + if (it === recs.last()) " (current)" else "" }, patchIdx.coerceIn(0, yearRecs.size - 1)) { patchIdx = it }
-                else Muted(if (year == w.season) "No patch yet this season: launch balance." else "No patches that season.", 11)
+                else Note(if (year == w.season) "No patch yet this season: launch balance." else "No patches that season.", 11)
             }
         }
         item { Tabs(views, view) { view = it; pick = 0 } }

@@ -41,11 +41,11 @@ fun CircuitsScreen(vm: GameVm, w: World) {
     Workspace(vm, "Development pathways", "Regional circuits", listOf(Screen.World, Screen.SoloQ), .4f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted("Community clubs of unsigned players, university teams and VALORANT Game Changers, with their own events. A roster place there is not a contract: professional teams can sign any of these players. Results are scouting evidence (with how much they say), not hidden ratings.", 11)
+                Note("Community clubs of unsigned players, university teams and VALORANT Game Changers, with their own events. A roster place there is not a contract: professional teams can sign any of these players. Results are scouting evidence (with how much they say), not hidden ratings.", 11)
             }
         }
         item { Tabs(games.map { Catalogue.get(it).short }, g) { g = it } }
-        if (w.teams.none { it.kind.isNotEmpty() }) item { Card { Muted("The circuits start on the next day of the calendar.") } }
+        if (w.teams.none { it.kind.isNotEmpty() }) item { Card { Note("The circuits start on the next day of the calendar.") } }
         item {
             val mine = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it] }?.filter { it.titleId == titleId }.orEmpty()
             if (mine.isNotEmpty()) Card("Your eligibility") {
@@ -84,7 +84,7 @@ fun CircuitsScreen(vm: GameVm, w: World) {
             val prospects = w.players.filter { it.titleId == titleId && !it.retired }.mapNotNull { p -> Circuits.evidence(w, p)?.takeIf { it.games >= 3 }?.let { p to it } }
                 .sortedByDescending { it.second.rating }.take(12)
             Card("Prospects from circuit results") {
-                if (prospects.isEmpty()) Muted("No circuit results yet this season.", 11)
+                if (prospects.isEmpty()) Note("No circuit results yet this season.", 11)
                 for ((p, e) in prospects) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlayerPic(p, 20.dp); HGap(6)
                     Column(Modifier.weight(1f)) {
@@ -106,6 +106,6 @@ fun CircuitEvidenceCard(w: World, p: Player) {
         KV("Average rating", "%.2f".format(e.rating))
         KV("Opposition level", "Elo %.0f (professional top leagues are about 1500-1900)".format(e.oppElo))
         KV("How much it says", e.confidence)
-        Muted("Amateur results show form against amateur opposition; they say little about stage nerves, team communication or play at the top level.", 10)
+        Note("Amateur results show form against amateur opposition; they say little about stage nerves, team communication or play at the top level.", 10)
     }
 }

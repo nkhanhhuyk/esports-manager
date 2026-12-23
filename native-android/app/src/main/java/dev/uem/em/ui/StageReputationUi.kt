@@ -14,6 +14,6 @@ internal fun ReputationCard(vm: GameVm, w: World, team: Int = -1, player: Int = 
             "${r.points} pts · ${count(r.wins, "title")} · ${r.finals} top two · ${count(r.events, "event")}"
         KV("Top leagues",summary(stats.domestic))
         KV("International",summary(stats.international))
-        Muted("In this career. A title earns the event’s prestige, second earns 60%, third or fourth 30% and other finishes 5%.")
+        Note("In this career. A title earns the event’s prestige, second earns 60%, third or fourth 30% and other finishes 5%.")
     }
 }

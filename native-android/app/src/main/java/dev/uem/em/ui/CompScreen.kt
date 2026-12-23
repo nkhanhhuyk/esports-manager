@@ -99,7 +99,7 @@ fun CompsScreen(vm: GameVm, w: World) {
                 // Each top league's international places this season (from the two-year league coefficient).
                 if (title != null && level == 0) item(key = "places") { PlacesCard(vm, w, title!!, season) }
                 // Amateur: every nation's amateur league in the game, the continental finals and the world final.
-                if (level == 1) item(key = "amateur") { if (title != null) AmateurBoard(vm, w, title!!, season) else Card { Muted("Pick a game above for its national amateur leagues; the development circuits of every game are listed below.") } }
+                if (level == 1) item(key = "amateur") { if (title != null) AmateurBoard(vm, w, title!!, season) else Card { Note("Pick a game above for its national amateur leagues; the development circuits of every game are listed below.") } }
                 if (leagues.isNotEmpty()) item(key = "lh") { SectionLabel("Leagues") }
                 items(leagues, key = { "L" + it.first().id }) { g -> LeagueRow(vm, w, g) }
                 if (others.isNotEmpty()) item(key = "oh") { SectionLabel("Events") }
@@ -265,7 +265,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
                 Muted(listOfNotNull(c.host.takeIf { it.isNotEmpty() }?.let { "Host: $it" }, "Prestige ${c.prestige}" + (prev?.let { p0 -> if (p0.prestige != c.prestige) " (${if (c.prestige > p0.prestige) "▲" else "▼"} from ${p0.prestige} in ${p0.season})" else "" } ?: "")).joinToString(" · "), 11)
                 if (c.attendance>0) {
                     KV("Opening attendance","%,d".format(c.attendance))
-                    Muted("Home support lifts morale. Visiting squads gain one fatigue point within their continent, three from abroad.")
+                    Note("Home support lifts morale. Visiting squads gain one fatigue point within their continent, three from abroad.")
                 }
                 if (w.role == "commissioner" && !c.done) Row {
                     if (t.isMoba) { Pill("Comms: rule") { c.coachComms = -1; vm.edit() }; Pill("allow") { c.coachComms = 1; vm.edit() }; Pill("ban") { c.coachComms = 0; vm.edit() } }
@@ -295,7 +295,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             val all = HashMap<Int, Int>().also { m -> for (e in w.comps.filter { it.defKey == c.defKey && it.done }) dev.uem.em.comp.Rivalry.score(w, e).forEach { (k, v) -> m.merge(k, v, Int::plus) } }
             val champs = w.comps.filter { it.defKey == c.defKey && it.done && it.placements.isNotEmpty() }.groupingBy { w.teams[it.placements[0]].leagueId }.eachCount()
             if (leagues.size == 2) Card("Rivalry") {
-                Muted("Series won by each league. Pride and prestige only: rivalry cups never count for seeds or circuit points.", 10)
+                Note("Series won by each league. Pride and prestige only: rivalry cups never count for seeds or circuit points.", 10)
                 KV("This edition", "${leagues[0].short} ${now[leagues[0].id] ?: 0} – ${now[leagues[1].id] ?: 0} ${leagues[1].short}")
                 KV("All editions", "${leagues[0].short} ${all[leagues[0].id] ?: 0} – ${all[leagues[1].id] ?: 0} ${leagues[1].short}")
                 KV("Titles", "${leagues[0].short} ${champs[leagues[0].id] ?: 0} – ${champs[leagues[1].id] ?: 0} ${leagues[1].short}")
@@ -308,8 +308,8 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             val table = remember(c.season, vm.version) { dev.uem.em.comp.Season.ewcClubStandings(w, c.season) }
             val events = w.comps.filter { it.season == c.season && it.name.startsWith(dev.uem.em.comp.Season.EWC) }
             Card("Club Championship ${c.season}", right = { Muted("${events.count { it.done }} of ${events.size} events done", 11) }) {
-                Muted("Points by placing in each game's event (1000 · 600 · 350 · 150); the best clubs share the Club Championship prize when the last event ends.", 11)
-                if (table.isEmpty()) Muted("No event finished yet.", 11)
+                Note("Points by placing in each game's event (1000 · 600 · 350 · 150); the best clubs share the Club Championship prize when the last event ends.", 11)
+                if (table.isEmpty()) Note("No event finished yet.", 11)
                 table.take(12).forEachIndexed { i, (org, pts, n) ->
                     Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Org(org)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${i + 1}", color = if (i == 0) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(24.dp))
@@ -327,7 +327,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
             val quals = w.comps.filter { it.season == c.season && it.titleId == c.titleId && dev.uem.em.comp.Season.isEncQualifier(it) }
             val cup = w.comps.firstOrNull { it.season == c.season && it.titleId == c.titleId && it.name.startsWith(dev.uem.em.comp.Season.ENC) && !dev.uem.em.comp.Season.isEncQualifier(it) }
             if (quals.isNotEmpty()) Card("Road to the Nations Cup", right = { Muted("${quals.count { it.done }} of ${quals.size} qualifiers done", 11) }) {
-                Muted("Every country and territory plays its continent's qualifier after First Stand (best-of-one groups midweek, then a best-of-three bracket). The two finalists of each continent go to the Nations Cup: 12 nations, two groups of six, the top four of each group to the quarterfinals.", 11)
+                Note("Every country and territory plays its continent's qualifier after First Stand (best-of-one groups midweek, then a best-of-three bracket). The two finalists of each continent go to the Nations Cup: 12 nations, two groups of six, the top four of each group to the quarterfinals.", 11)
                 for (q in quals) {
                     val continent = q.entrants.firstOrNull { it.startsWith("continent:") }?.split(':')?.drop(2)?.joinToString(":") ?: q.short
                     Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(q.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -391,7 +391,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
         }
         when (tab) {
             0 -> item { if (st != null) StageCard(vm, w, sc, st) }
-            1 -> if (st != null) stageMatches(vm, w, sc, refs.indexOf(ref), st) else item { Card { Muted("No matches scheduled yet.") } }
+            1 -> if (st != null) stageMatches(vm, w, sc, refs.indexOf(ref), st) else item { Card { Note("No matches scheduled yet.") } }
             2 -> item { CompPlayerStats(vm, w, c) }
             3 -> item { Placements(vm, w, c) }
             5 -> item { CompHistory(vm, w, c) }
@@ -444,7 +444,7 @@ private fun CircuitPointsTab(vm: GameVm, w: World, c: Competition) {
             else -> "Points from every event finished by the end of split ${c.split}. Choose split ${d.lastSplit} for the season's total."
         }, 11)
         Gap(4)
-        if (d.sources.isEmpty()) { Muted("No circuit points given yet this season.", 11); return@Card }
+        if (d.sources.isEmpty()) { Note("No circuit points given yet this season.", 11); return@Card }
         val cols = listOf(Col("#", 24.dp), Col("Team", 140.dp, false)) + d.sources.map { Col(it.short.removePrefix("${w.leagues.getOrNull(c.leagueId)?.short ?: ""} ").ifBlank { it.short }, 56.dp) } + Col("Total", 52.dp)
         Table(cols, d.teams.size, onRow = { vm.go(Screen.Team(d.teams[it])) }, highlight = { w.isUserTeam(d.teams[it]) }) { r, col ->
             val tid = d.teams[r]
@@ -541,7 +541,7 @@ private fun BracketView(vm: GameVm, w: World, st: Stage) {
  */
 private fun androidx.compose.foundation.lazy.LazyListScope.stageMatches(vm: GameVm, w: World, c: Competition, si: Int, st: Stage) {
     val fx = st.fixtureIds.map { w.fixtures[it] }
-    if (fx.isEmpty() && st.type != StageType.SWISS) { item { Card { Muted("No matches scheduled yet.") } }; return }
+    if (fx.isEmpty() && st.type != StageType.SWISS) { item { Card { Note("No matches scheduled yet.") } }; return }
     val kind = FixtureFilters.kind(st)
     item(key = "filter-${c.id}-$si") {
         val navKey = "${c.id}:$si"
@@ -628,7 +628,7 @@ private fun CompPlayerStats(vm: GameVm, w: World, c: Competition) {
         }
         if (stagesWithStats.size >= 2) Select("Range", listOf("Combined") + stagesWithStats.map { c.stages[it].name }, range.coerceIn(0, stagesWithStats.size)) { range = it }
         if (team < 0) Select("Min. games", listOf("any", "${(maxGp * 0.4).toInt().coerceAtLeast(1)}+ (40%)", "${(maxGp * 0.6).toInt().coerceAtLeast(1)}+ (60%)"), minIdx) { minIdx = it }
-        if (rows.isEmpty()) Muted("No games played yet.")
+        if (rows.isEmpty()) Note("No games played yet.")
         else SortTable(rows, listOf<SCol<Map.Entry<Int, CompStats>>>(
             SCol("Player", 140.dp, false) { e -> Column { PlayerChip(w.players[e.key], vm, 18.dp); Muted("${w.teams.getOrNull(e.value.teamId)?.short ?: "—"} · ${Catalogue.get(c.titleId).role(w.players[e.key].roles[0]).short}", 10) } },
         ) + cols.map { col -> SCol<Map.Entry<Int, CompStats>>(col.title, 58.dp, key = { e -> col.v(e.value.gp, e.value.w, e.value.r, e.value.m, e.value.v, idx) }) { e -> Num(col.v(e.value.gp, e.value.w, e.value.r, e.value.m, e.value.v, idx)?.let { col.fmt(it) } ?: "—") } },
@@ -640,16 +640,16 @@ private fun CompPlayerStats(vm: GameVm, w: World, c: Competition) {
 private fun Placements(vm: GameVm, w: World, c: Competition) {
     Card(if (c.done) "Final placements" else "Prize distribution") {
         if (!c.done) {
-            Muted("Prize money by placing (paid when the competition ends):", 12)
+            Note("Prize money by placing (paid when the competition ends):", 12)
             if (c.tier != dev.uem.em.model.CompTier.CUSTOM && c.prizePool > 0) Muted("The pool moves with the game's popularity, the event's reputation and its local market: " + dev.uem.em.comp.Prizes.explain(w, c), 10)
-            Muted("Every team is paid; the gaps between places are kept small.", 10)
+            Note("Every team is paid; the gaps between places are kept small.", 10)
             val n = c.teamIds.size.takeIf { it > 0 } ?: c.entrants.sumOf { r -> r.split(':').getOrNull(2)?.toIntOrNull()?.takeIf { it in 1..32 } ?: 1 }.coerceIn(2, 32)
             Economy.prizeShares(n).forEachIndexed { i, sh -> KV(ordinal(i + 1), "${formatMoney(c.prizePool * sh)}${c.circuitPoints.getOrNull(i)?.takeIf { it > 0 }?.let { " · $it pts" } ?: ""}") }
             return@Card
         }
         // Where the placings lead: places at the season's other events, named and linked (the order stays the placing order).
         val earned = remember(c.id, w.day) { dev.uem.em.comp.Ecosystem.earned(w, c) }
-        if (earned.isNotEmpty()) Muted("Qualifications earned are noted under each team (some places are decided on circuit points or through regional finals, so they need not follow the placing order).", 10)
+        if (earned.isNotEmpty()) Note("Qualifications earned are noted under each team (some places are decided on circuit points or through regional finals, so they need not follow the placing order).", 10)
         c.placements.forEachIndexed { i, tid ->
             Row(Modifier.fillMaxWidth().background(if (w.isUserTeam(tid)) Ui.card2 else Color.Transparent).clickable { vm.go(Screen.Team(tid)) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (i == 0) "🏆" else ordinal(i + 1), color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
@@ -678,7 +678,7 @@ private fun Placements(vm: GameVm, w: World, c: Competition) {
 private fun Entrants(vm: GameVm, w: World, c: Competition) {
     QualificationCard(vm, w, c)
     Card("Teams (${c.teamIds.size})") {
-        if (c.teamIds.isEmpty()) Muted("Entrants are decided when the competition starts.")
+        if (c.teamIds.isEmpty()) Note("Entrants are decided when the competition starts.")
         // First by league or region, each in the order it qualified (or finished, in a league's own edition): the
         // "Seed" column; tap another column to sort by it.
         val groups = remember(c.id, c.teamIds.size, c.entries.size, c.placements.size) { dev.uem.em.comp.Ecosystem.byLeague(w, c) }
@@ -727,14 +727,14 @@ internal fun finalsMvp(w: World, c: dev.uem.em.model.Competition): Int =
 private fun CompHistory(vm: GameVm, w: World, c: dev.uem.em.model.Competition) {
     val family = remember(c.id, vm.version) { compFamily(w, c) }
     Card("Champions in the save") {
-        if (family.isEmpty()) Muted("No finished edition yet.")
+        if (family.isEmpty()) Note("No finished edition yet.")
         // A league: each year with its splits' champions (newest first).
         for (e in family) Column(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(e.id)) }.padding(vertical = 5.dp)) {
             if (e.split > 0 && family.firstOrNull { it.season == e.season } === e) {
                 Text("${e.season}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
                 // The league's Player of the Year (over every split of the year).
                 w.awards.firstOrNull { a -> a.season == e.season && a.name.endsWith("Player of the Year") && a.compId >= 0 && w.comps.getOrNull(a.compId)?.leagueId == e.leagueId }?.let { a ->
-                    w.players.getOrNull(a.playerId)?.let { p -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("Player of the Year ", 11); PlayerChip(p, vm, 16.dp); w.teams.getOrNull(a.teamId)?.let { Muted(" · ${it.short}", 11) } } }
+                    w.players.getOrNull(a.playerId)?.let { p -> Row(verticalAlignment = Alignment.CenterVertically) { Note("Player of the Year ", 11); PlayerChip(p, vm, 16.dp); w.teams.getOrNull(a.teamId)?.let { Muted(" · ${it.short}", 11) } } }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -747,13 +747,13 @@ private fun CompHistory(vm: GameVm, w: World, c: dev.uem.em.model.Competition) {
             if (mvp != null || fm != null) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 52.dp)) {
                 // With the team they won it with (players move on).
                 mvp?.let { Muted("MVP ", 11); PlayerChip(it, vm, 14.dp); w.teams.getOrNull(teamInComp(w, e, it.id))?.let { t -> Muted(" (${t.short})", 11) } }
-                fm?.let { Muted("  ·  Finals MVP ", 11); PlayerChip(it, vm, 14.dp); w.teams.getOrNull(teamInComp(w, e, it.id))?.let { t -> Muted(" (${t.short})", 11) } }
+                fm?.let { Note("  ·  Finals MVP ", 11); PlayerChip(it, vm, 14.dp); w.teams.getOrNull(teamInComp(w, e, it.id))?.let { t -> Muted(" (${t.short})", 11) } }
             }
         }
     }
     val real = remember(c.id) { dev.uem.em.mgmt.HistoryBook.forComp(c, w.leagues.getOrNull(c.leagueId)?.short) }
     if (real.isNotEmpty() && !w.fictional) Card("Before the save (real history)") {
-        Muted("From the records of every edition since the scene began (League of Legends: Leaguepedia; CS Majors, The International and VCT events compiled). Finals MVP where the records name one.", 10)
+        Note("From the records of every edition since the scene began (League of Legends: Leaguepedia; CS Majors, The International and VCT events compiled). Finals MVP where the records name one.", 10)
         val byHandle = remember(c.titleId) { w.players.filter { it.titleId == c.titleId }.associateBy { dev.uem.em.mgmt.HistoryBook.norm(it.handle) } }
         for (e in real) Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
             Text("${e.year} · ${e.name}", color = if (e.tier == "worlds") Ui.gold else Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

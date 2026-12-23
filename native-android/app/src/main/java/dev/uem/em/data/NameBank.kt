@@ -338,8 +338,18 @@ object NameBank {
             h = ascii(style(rng, h)).replace(" ", "")
             if (h.length < 2) return@repeat
             if (h.length > 14) h = h.take(14)
-            if (used.add(h.lowercase())) return h
+            if (used.add(h.lowercase())) return if (h.lowercase() in Words.reserved) other(h, used, flavour) else h
         }
         return null
+    }
+
+    /** Another name in place of one that reads as a word of the game ([Words]): from a stream of its own, so the rest of the world stays. */
+    private fun other(drawn: String, used: MutableSet<String>, flavour: String): String {
+        val own = Rng.of("handle|$drawn|${used.size}")
+        repeat(60) {
+            val h = ascii(style(own, if (own.chance(0.5)) pseudo(own, flavour) else word(own) + own.pick(WORD_END))).replace(" ", "").take(14)
+            if (h.length >= 3 && h.lowercase() !in Words.reserved && used.add(h.lowercase())) return h
+        }
+        return drawn
     }
 }

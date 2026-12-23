@@ -23,7 +23,7 @@ internal fun PracticePlanner(vm: GameVm, w: World, team: Team) {
         val teams = report(vm,w,"practice-${team.id}") {
             w.teams.filter { Practice.partner(team,it) }.sortedBy { it.name }.map { it.id }
         } ?: return@Card
-        if (teams.isEmpty()) { Muted("No partners available."); return@Card }
+        if (teams.isEmpty()) { Note("No partners available."); return@Card }
         val dates = Practice.dates(w)
         val books = team.playbooks.sortedBy { it.slot }
         var day by remember(team.id,w.day) { mutableIntStateOf(0) }
@@ -58,7 +58,7 @@ internal fun PracticePlanner(vm: GameVm, w: World, team: Team) {
         } }
         var objective by remember(goals) { mutableIntStateOf(0) }
         Select("Focus",goals,objective) { objective=it }
-        Muted("One extra block per practice day. Save a playbook in Prepare for Match to rehearse specific picks, styles or maps. Unavailable lineups cancel the block.")
+        Note("One extra block per practice day. Save a playbook in Prepare for Match to rehearse specific picks, styles or maps. Unavailable lineups cancel the block.")
         Pill("Book session",Ui.accent) {
             status = if (Practice.book(w,team,w.teams[teams[opp]],dates[day],goals[objective],book))
                 "Booked." else "Choose a free date and partner."
