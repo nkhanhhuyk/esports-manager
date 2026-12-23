@@ -34,7 +34,7 @@ object Academies {
     private val ACADEMY_NAMES = mapOf("lol|CN" to ("LoL Development League" to "LDL"), "lol|NA" to ("LCS Academy League" to "LCS Academy"), "lol|BR" to ("CBLOL Academy" to "CBLOL Academy"))
 
     /** The academy league under a top league, if it has one. */
-    fun academyLeague(w: World, upper: dev.uem.em.model.League): dev.uem.em.model.League? = w.leagues.firstOrNull { it.academy && it.upperId == upper.id }
+    fun academyLeague(w: World, upper: dev.uem.em.model.League): dev.uem.em.model.League? = w.leagues.firstOrNull { it.academy && it.upperId == upper.id && it.until == 0 }
 
     /**
      * Academy leagues: every top league of LoL, MLBB, HoK and Wild Rift has one for its clubs' second teams

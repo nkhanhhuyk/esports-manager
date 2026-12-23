@@ -28,7 +28,7 @@ import dev.uem.em.titles.Catalogue
 
 /**
  * Development circuits (More tab): by game and region — amateur clubs, Community Cups and the Amateur
- * Championship (and who moves up), University League and Game Changers where they exist, eligibility,
+ * Championship (and who moves up), University League, eligibility,
  * and the best prospects with how much their results say.
  */
 @Composable
@@ -37,11 +37,12 @@ fun CircuitsScreen(vm: GameVm, w: World) {
     var g by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(maxOf(0, games.indexOf(w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId }))) }
     val titleId = games[g]
     val t = Catalogue.get(titleId)
-    val regions = w.leagues.filter { it.titleId == titleId && it.tier == 1 }
+    // Leagues that run now (one that merged into another has no circuits any more).
+    val regions = Circuits.tops(w, titleId)
     Workspace(vm, "Development pathways", "Regional circuits", listOf(Screen.World, Screen.SoloQ), .4f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Note("Community clubs of unsigned players, university teams and VALORANT Game Changers, with their own events. A roster place there is not a contract: professional teams can sign any of these players. Results are scouting evidence (with how much they say), not hidden ratings.", 11)
+                Note("Community clubs of unsigned players and university teams, with their own events. A roster place there is not a contract: professional teams can sign any of these players. Results are scouting evidence (with how much they say), not hidden ratings.", 11)
             }
         }
         item { Tabs(games.map { Catalogue.get(it).short }, g) { g = it } }
@@ -50,17 +51,17 @@ fun CircuitsScreen(vm: GameVm, w: World) {
             val mine = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it] }?.filter { it.titleId == titleId }.orEmpty()
             if (mine.isNotEmpty()) Card("Your eligibility") {
                 for (tm in mine) Muted("${tm.name}: " + when (tm.kind) {
-                    "" -> "a professional team — not eligible for amateur, university or Game Changers events (contracted players). It can enter open qualifiers where the ruleset has them; sign circuit players from the Market or develop them in the academy."
+                    "" -> "a professional team — not eligible for amateur or university events (contracted players). It can enter open qualifiers where the ruleset has them; sign circuit players from the Market or develop them in the academy."
                     else -> "a ${tm.kind} team — enters its circuit's events; its champion can move up (see below)."
                 }, 11)
             }
         }
     }) {
         items(regions) { l ->
-            val clubs = w.teams.filter { it.titleId == titleId && it.active && it.kind.isNotEmpty() && it.region == l.region }
-            val events = w.comps.filter { c -> c.season == w.season && c.titleId == titleId && c.circuit.isNotBlank() && c.entrants.any { it.split(':').getOrNull(2) == "L${l.id}" } }.sortedBy { it.startDay }
+            val clubs = Circuits.clubsOf(w, titleId, l)
+            val events = w.comps.filter { c -> c.season == w.season && c.titleId == titleId && c.circuit.isNotBlank() && c.entrants.any { it.split(':').getOrNull(2) == "L${l.id}" } && !c.neverPlayed }.sortedBy { it.startDay }
             val pts = Circuits.amateurPoints(w, w.season, titleId)
-            val lower = w.leagues.firstOrNull { it.upperId == l.id && it.tier == 2 && l.lowerId != it.id && !it.academy }
+            val lower = w.leagues.firstOrNull { it.upperId == l.id && it.tier == 2 && l.lowerId != it.id && !it.academy && it.until == 0 }
             Card("${l.short} region") {
                 Muted(if (lower != null) "Amateur Championship winner moves up to ${lower.name}; its lowest independent team drops to the amateur circuit." else "No independent lower league here: amateur clubs move up through open qualifiers where the game has them.", 11)
                 Text("Events ${w.season}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))

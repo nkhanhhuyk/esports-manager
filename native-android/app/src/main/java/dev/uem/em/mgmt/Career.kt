@@ -227,11 +227,11 @@ object Career {
         for (id in w.titles) {
             val t = Catalogue.get(id)
             val pop = Catalogue.POPULARITY[id]!!
-            val regs = w.leagues.filter { it.titleId == id }.flatMap { GameData.expand(it.region) }.ifEmpty { listOf("NA") }
+            val regs = w.leagues.filter { it.titleId == id && it.until == 0 }.flatMap { GameData.expand(it.region) }.ifEmpty { listOf("NA") }
             // Enough prospects to replace retirements: the pool stays near its size at the start.
             val active = w.players.count { !it.retired && it.titleId == id }
             val target = w.poolTarget.getOrPut(id) { active }
-            val base = w.leagues.count { it.titleId == id } * 4
+            val base = w.leagues.count { it.titleId == id && it.until == 0 } * 4
             val n = maxOf(base, ((target - active) * 0.6).roundToInt()).coerceAtMost(base * 6)
             val made = (0 until n).map {
                 val country = GameData.pickNationality(rng, regs, t.isMoba, pop)

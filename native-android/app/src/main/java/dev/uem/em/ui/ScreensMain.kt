@@ -749,7 +749,7 @@ fun MoreScreen(vm: GameVm, w: World) {
             MoreEntry("Match centre", "Watch any match live on the 2D map, the series you watched", Icons.Rounded.PlayArrow, Screen.Watch, Ui.red),
             MoreEntry("Schedule", "Your and followed teams' matches", Icons.Rounded.DateRange, Screen.Schedule, Ui.gold),
             MoreEntry("Create a competition", "Your own events for any of the seven games: formats, teams, dates, prizes, every season", Icons.Rounded.Add, Screen.CompEditor),
-            MoreEntry("Amateur & development circuits", "Community clubs, Community Cups, Amateur Championship, University League, Game Changers; prospects", Icons.Rounded.Favorite, Screen.Circuits, Ui.win),
+            MoreEntry("Amateur & development circuits", "Community clubs, Community Cups, Amateur Championship, University League; prospects", Icons.Rounded.Favorite, Screen.Circuits, Ui.win),
         ),
         "World" to listOf(
             MoreEntry("Teams", "All leagues and teams, team directory", Icons.Rounded.AccountCircle, Screen.Teams),

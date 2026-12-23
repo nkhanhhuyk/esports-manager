@@ -227,7 +227,11 @@ object Ecosystem {
             "amateur" -> "The ${p[3]} strongest amateur clubs of ${league(p[2])?.name ?: "the region"}'s region"
             "amworld" -> "The winners and runners-up of the six Continental Amateur Finals (national amateur league champions)"
             "amateurpts" -> "The ${p[3]} best amateur clubs of ${league(p[2])?.name ?: "the region"}'s region on Community Cup points"
-            "kind" -> "Every ${p[3]} team of ${league(p[2])?.name ?: "the region"}'s region"
+            "kind" -> "Every ${when (p[3]) { "collegiate" -> "university team"; "gc" -> "Game Changers team"; else -> "development team" }} of ${league(p[2])?.name ?: "the region"}'s region"
+            "country" -> "The community clubs of ${p[2]} (countries without a league of their own)"
+            "allstar" -> "All-star squads of ${league(p[1])?.name ?: "the league"}"
+            "rivalstar" -> "The select squads of the two best leagues"
+            "rivalcont" -> "The select squads of the two best continents"
             else -> rule
         }
     }

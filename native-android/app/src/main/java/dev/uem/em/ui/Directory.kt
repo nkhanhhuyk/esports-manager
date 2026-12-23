@@ -86,12 +86,29 @@ fun TeamsScreen(vm: GameVm, w: World) {
                     }
                 }
             }
-            for (l in w.leagues.filter { title == null || it.titleId == title }.sortedWith(compareBy({ it.titleId }, { it.tier }))) item(key = "l${l.id}") {
+            // Leagues that run now; the ones that merged, split up or closed are listed after them.
+            val (live, ended) = w.leagues.filter { title == null || it.titleId == title }.partition { it.until == 0 }
+            for (l in live.sortedWith(compareBy({ it.titleId }, { it.tier }))) item(key = "l${l.id}") {
                 Card(l.name, onTitle = { w.comps.lastOrNull { it.leagueId == l.id }?.let { vm.go(Screen.Comp(it.id)) } }, right = { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { w.comps.lastOrNull { it.leagueId == l.id }?.let { vm.go(Screen.Comp(it.id)) } }) { TitleTag(l.titleId); w.comps.lastOrNull { it.leagueId == l.id }?.let { CompPic(w, it, 22.dp) } ?: Pic(Pics.league(l), l.short, 22.dp) } }) {
                     Muted("${GameData.regionName(l.region)} · tier ${l.tier} · ${l.teamIds.size} teams${if (l.real) " · real league" else ""}", 11)
                     for (tid in l.teamIds.sortedByDescending { w.teams[it].elo }) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { TeamChip(w, tid, vm) }
                         Muted("str ", 10); Ovr(Lineups.strength(w, w.teams[tid]), 1, 12); Muted("  Elo ${w.teams[tid].elo.toInt()}", 11)
+                    }
+                }
+            }
+            if (ended.isNotEmpty()) item(key = "ended") {
+                Card("Former leagues", right = { Muted("${ended.size}", 11) }) {
+                    for (l in ended.sortedWith(compareByDescending<dev.uem.em.model.League> { it.until }.thenBy { it.name })) {
+                        val last = w.comps.lastOrNull { it.leagueId == l.id && !it.neverPlayed }
+                        Row(Modifier.fillMaxWidth().then(if (last != null) Modifier.clickable { vm.go(Screen.Comp(last.id)) } else Modifier).padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TitleTag(l.titleId)
+                            Column(Modifier.weight(1f)) {
+                                Text(l.name, color = if (last != null) Ui.accent else Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                val next = l.successors.mapNotNull { w.leagues.getOrNull(it)?.short }
+                                Muted("Last season ${l.until}" + if (next.isNotEmpty()) " · became ${next.joinToString(" and ")}" else "", 11)
+                            }
+                        }
                     }
                 }
             }
@@ -540,7 +557,7 @@ fun WorldScreen(vm: GameVm, w: World) {
                         SCol("Type", 70.dp, false) { t -> Muted(if (t.isMoba) "MOBA" else "Tactical FPS", 11) },
                         SCol("Input", 90.dp, false) { t -> Muted(if (t.inputMkb) "Mouse & keyboard" else "Touch", 11) },
                         SCol("Team", 40.dp, key = { it.teamSize.toDouble() }) { t -> Num("${t.teamSize}") },
-                        SCol("Leagues", 54.dp, key = { t -> w.leagues.count { it.titleId == t.id }.toDouble() }) { t -> Num("${w.leagues.count { it.titleId == t.id }}") },
+                        SCol("Leagues", 54.dp, key = { t -> w.leagues.count { it.titleId == t.id && it.until == 0 }.toDouble() }) { t -> Num("${w.leagues.count { it.titleId == t.id && it.until == 0 }}") },
                         SCol("Teams", 48.dp, key = { t -> w.teams.count { it.titleId == t.id && it.active }.toDouble() }) { t -> Num("${w.teams.count { it.titleId == t.id && it.active }}") },
                         SCol("Players", 54.dp, key = { t -> w.players.count { it.titleId == t.id && !it.retired }.toDouble() }) { t -> Num("${w.players.count { it.titleId == t.id && !it.retired }}") },
                         SCol("Patch", 60.dp, false) { t -> Muted(w.patches.lastOrNull { it.titleId == t.id }?.version ?: "—", 11) },

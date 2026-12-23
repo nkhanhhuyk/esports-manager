@@ -114,7 +114,7 @@ fun CompEditorScreen(vm: GameVm, w: World) {
                     TextButton(onClick = { c.teams.clear(); c.sources.clear(); changed() }) { Text("Clear", color = Ui.loss, fontSize = 12.sp) }
                 }
                 Note("Qualifiers from leagues:", 11)
-                Row { for (l in w.leagues.filter { it.titleId == c.titleId && it.tier == 1 }.take(6)) TextButton(onClick = { val s = "league:${l.id}"; if (s !in c.sources) c.sources.add(s); changed() }) { Text(l.short, color = Ui.accent, fontSize = 11.sp) } }
+                Row { for (l in dev.uem.em.mgmt.Circuits.tops(w, c.titleId).take(8)) TextButton(onClick = { val s = "league:${l.id}"; if (s !in c.sources) c.sources.add(s); changed() }) { Text(l.short, color = Ui.accent, fontSize = 11.sp) } }
                 for (src in c.sources) Row(verticalAlignment = Alignment.CenterVertically) { Muted("• " + (if (src.startsWith("league")) "All of ${w.leagues[src.split(':')[1].toInt()].name}" else "Top ${src.split(':')[2]} of ${w.comps[src.split(':')[1].toInt()].name}"), 11); TextButton(onClick = { c.sources.remove(src); changed() }) { Text("remove", color = Ui.loss, fontSize = 11.sp) } }
                 for (tm in pool.take(40)) Row(Modifier.fillMaxWidth().clickable { if (tm.id in c.teams) c.teams.remove(tm.id) else c.teams.add(tm.id); changed() }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (tm.id in c.teams) "☑" else "☐", color = Ui.accent); HGap(6); TeamPic(tm, 20.dp); HGap(6)

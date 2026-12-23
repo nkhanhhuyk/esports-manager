@@ -763,6 +763,8 @@ class Competition(
      * before 22 Dec 2026, qualifiers and exhibitions have none).
      */
     var bestPlay: String = "",
+    /** World championships: the MVP skins (mgmt.ChampionshipSkins). */
+    var mvpSkins: List<MvpSkin> = emptyList(),
 ) {
     init { if (packed.isNotEmpty()) CompPacking.attach(this) }
 
@@ -775,6 +777,12 @@ class Competition(
     fun stageRows(stage: Int): Map<Int, CompStats> = stageStats.filterKeys { it / STAGE_KEY == stage }.mapKeys { it.key % STAGE_KEY }
 
     val done get() = status == 2
+
+    /**
+     * Called off, or over without a single team (before 23 Dec 2026 the cups and university leagues of leagues that had
+     * merged were still planned, with nobody to play them): the lists of events leave it out.
+     */
+    val neverPlayed get() = status == 2 && (name.endsWith("(cancelled)") || (teamIds.isEmpty() && placements.isEmpty()))
 }
 
 /** A league's rules in one season, set when its calendar is drawn up (see mgmt.SalaryCap). */

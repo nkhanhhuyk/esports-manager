@@ -4,6 +4,7 @@ import dev.uem.em.comp.Season
 import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
+import dev.uem.em.data.Cities
 import dev.uem.em.data.GameData
 import dev.uem.em.gen.GenCtx
 import dev.uem.em.gen.PlayerGen
@@ -31,7 +32,8 @@ import dev.uem.em.titles.TitleDef
  *   into the region's independent lower league (where one exists) and the bottom independent team drops
  *   to amateur status. Amateur clubs also enter open qualifiers (VALORANT 2027, CS2 Majors, Dota 2 TI).
  * * **University League** (fictional preset): enrolled students aged 25 or under without a professional
- *   contract (LoL, VALORANT, CS2 in the Americas and Europe).
+ *   contract, in every top league's region of every game (before 23 Dec 2026 only League of Legends, VALORANT and
+ *   Counter-Strike in the Americas and Europe).
  * * **VALORANT Game Changers** (Riot's circuit for women and marginalized genders) is no longer run: the
  *   game's players and staff are men (the owner's choice, 15 Dec 2026; see [GAME_CHANGERS]). Older saves'
  *   Game Changers clubs fold once their last event is over.
@@ -43,11 +45,17 @@ object Circuits {
     const val AMATEUR = "amateur"; const val COLLEGIATE = "collegiate"; const val GC = "gc"; const val COUNTRY = "country"
     private val CLUB_A = listOf("Northside", "Riverside", "Harbor", "Summit", "Ironwood", "Old Town", "Lakeside", "Eastgate", "Westfield", "Southbank", "Highland", "Midtown", "Bayview", "Crossroads", "Redhill", "Greenway")
     private val CLUB_B = listOf("Esports", "Gaming", "Collective", "Squad", "Club", "Academy", "Crew", "Union", "Five", "Society")
-    private val UNIS = listOf("Northbridge University", "Eastvale University", "Westmoor College", "Ashford Institute", "Lakehurst University", "Crestfield University", "Ravenport College", "Silverbrook University")
+    /** Universities in a top league's University League (topped back up to this many at every season's end). */
+    const val UNIVERSITIES = 4
+    /** Countries whose universities are also called colleges. */
+    private val ENGLISH = setOf("US", "CA", "GB", "IE", "AU", "NZ", "ZA", "NG", "KE", "GH", "IN", "PK", "SG", "PH", "MY", "JM", "TT", "BB")
 
-    /** Which development circuits a game runs in a top league's region. */
-    fun collegiateRegion(titleId: String, league: dev.uem.em.model.League): Boolean =
-        titleId in setOf("lol", "valorant", "cs2") && (league.region.startsWith("AMER") || league.region == "NA" || league.region.startsWith("EMEA"))
+    /**
+     * A game's top leagues that run now: each has its Community Cups, Amateur Championship and University League. A league
+     * that ended (merged into another, split up) has none: its clubs play in the league that took over its region. Before
+     * 23 Dec 2026 its circuits were still planned every season, with no clubs to play them.
+     */
+    fun tops(w: World, titleId: String): List<dev.uem.em.model.League> = w.leagues.filter { it.titleId == titleId && it.tier == 1 && it.until == 0 }
     /**
      * Whether VALORANT Game Changers runs: not any more, as the game's players and staff are men (the owner's choice,
      * 15 Dec 2026). No new Game Changers clubs or events; older saves' events not yet started are cancelled
@@ -95,9 +103,9 @@ object Circuits {
         for (p in w.players) ctx.handles.add(p.handle.lowercase())
         for (id in w.titles) {
             val t = Catalogue.get(id)
-            for (l in w.leagues.filter { it.titleId == id && it.tier == 1 }) {
+            for (l in tops(w, id)) {
                 repeat(amateurClubs(l)) { newTeam(w, ctx, t, l, AMATEUR, rng) }
-                if (collegiateRegion(id, l)) repeat(4) { newTeam(w, ctx, t, l, COLLEGIATE, rng) }
+                repeat(UNIVERSITIES) { newTeam(w, ctx, t, l, COLLEGIATE, rng) }
                 if (gcRegion(id, l)) repeat(4) { newTeam(w, ctx, t, l, GC, rng) }
             }
         }
@@ -198,23 +206,55 @@ object Circuits {
     private fun amateurClubs(l: dev.uem.em.model.League) = if (dev.uem.em.comp.Season.leagueStrength(l) >= 60) 6 else 4
 
     private fun newTeam(w: World, ctx: GenCtx, t: TitleDef, l: dev.uem.em.model.League, kind: String, rng: Rng): Team {
+        if (kind == COLLEGIATE) return universityTeam(w, ctx, t, l, rng)
         val regs = GameData.expand(l.region)
         val country = GameData.countries.values.filter { it.region in regs }.let { if (it.isEmpty()) "US" else rng.pick(it).code }
         var name: String
         var guard = 0
         do {
             name = when (kind) {
-                COLLEGIATE -> rng.pick(UNIS) + " " + t.short
                 GC -> "${rng.pick(CLUB_A)} ${rng.pick(listOf("Valkyries", "Sirens", "Aurora", "Phoenix", "Nova", "Lumen"))}"
                 else -> "${rng.pick(CLUB_A)} ${rng.pick(CLUB_B)}"
             }
         } while (w.teams.any { it.titleId == t.id && it.name == name } && guard++ < 30)
-        val short = name.split(' ').filter { it.isNotBlank() }.joinToString("") { it.take(1) }.uppercase().take(4) + (if (kind == COLLEGIATE) "U" else "")
-        val org = Org(w.orgs.size, name.removeSuffix(" ${t.short}"), short, country, regs.firstOrNull() ?: l.region, rep = 8.0, fans = rng.float(300.0, 6000.0), balance = rng.float(15_000.0, 60_000.0))
+        val short = name.split(' ').filter { it.isNotBlank() }.joinToString("") { it.take(1) }.uppercase().take(4)
+        val org = Org(w.orgs.size, name, short, country, regs.firstOrNull() ?: l.region, rep = 8.0, fans = rng.float(300.0, 6000.0), balance = rng.float(15_000.0, 60_000.0))
         w.orgs.add(org)
         val team = Team(w.teams.size, org.id, t.id, name, short, l.region, style = rng.pick(t.styles), aggression = rng.float(35.0, 70.0), chemistry = 45.0,
             elo = 1500.0 - rng.float(260.0, 420.0), metaAdapt = 50.0, coach = rng.float(25.0, 45.0), real = false,
-            dataNote = when (kind) { COLLEGIATE -> "Fictional university team (generated students)"; GC -> "Fictional VALORANT Game Changers team (generated players)"; else -> "Fictional amateur community club (unsigned players)" }, kind = kind)
+            dataNote = if (kind == GC) "Fictional VALORANT Game Changers team (generated players)" else "Fictional amateur community club (unsigned players)", kind = kind)
+        w.teams.add(team); org.teams.add(team.id)
+        fill(w, ctx, team, rng)
+        return team
+    }
+
+    /**
+     * A university's team for a top league's University League. Half the time a university of the region that already plays
+     * another game (one organisation, a team in each game); else a new one: a town of a country in the region (where the
+     * game is popular, and one the league has no university of yet if there is one), "Busan University", "University of Porto".
+     */
+    private fun universityTeam(w: World, ctx: GenCtx, t: TitleDef, l: dev.uem.em.model.League, rng: Rng): Team {
+        val regs = GameData.expand(l.region).ifEmpty { listOf("NA") }
+        val here = teamsOf(w, t.id, l, COLLEGIATE).mapTo(HashSet()) { w.orgs[it.orgId].country }
+        val known = w.orgs.filter { o -> o.country !in here && GameData.regionOf(o.country) in regs && o.teams.isNotEmpty() &&
+            o.teams.all { w.teams[it].kind == COLLEGIATE && w.teams[it].titleId != t.id } }
+        val org = (if (known.isNotEmpty() && rng.chance(0.5)) rng.pick(known) else null) ?: run {
+            var code = GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!)
+            var guard = 0
+            while (code in here && guard++ < 12) code = GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!)
+            val names = w.orgs.mapTo(HashSet()) { it.name.lowercase() }
+            var town = ""; var name = ""
+            for (k in 0 until 40) {
+                town = rng.pick(Cities.of(code))
+                name = when (rng.int(0, if (code in ENGLISH) 4 else 3)) { 0, 1 -> "University of $town"; 2 -> "$town University"; 3 -> "$town Tech"; else -> "$town College" }
+                if (name.lowercase() !in names) break
+            }
+            if (name.lowercase() in names) name = "$town University ${names.count { it.startsWith("$town university".lowercase()) } + 1}"
+            val short = java.text.Normalizer.normalize(town, java.text.Normalizer.Form.NFKD).filter { it in 'a'..'z' || it in 'A'..'Z' }.take(3).uppercase() + "U"
+            Org(w.orgs.size, name, short, code, GameData.regionOf(code), rep = 8.0, fans = rng.float(300.0, 6000.0), balance = rng.float(15_000.0, 60_000.0)).also { w.orgs.add(it) }
+        }
+        val team = Team(w.teams.size, org.id, t.id, "${org.name} ${t.short}", org.short, GameData.regionOf(org.country), style = rng.pick(t.styles), aggression = rng.float(35.0, 70.0), chemistry = 45.0,
+            elo = 1500.0 - rng.float(260.0, 420.0), metaAdapt = 50.0, coach = rng.float(25.0, 45.0), real = false, dataNote = "Fictional university team (generated students)", kind = COLLEGIATE)
         w.teams.add(team); org.teams.add(team.id)
         fill(w, ctx, team, rng)
         return team
@@ -270,7 +310,7 @@ object Circuits {
         planContinental(w, season, from)
         for (id in w.titles) {
             val t = Catalogue.get(id)
-            for ((li, l) in w.leagues.filter { it.titleId == id && it.tier == 1 }.withIndex()) {
+            for ((li, l) in tops(w, id).withIndex()) {
                 val off = (w.titles.indexOf(id) + li) % 3
                 val base = l.short.removePrefix("VCT ").trim()
                 fun day(m: Int, d: Int) = Dates.day(season, m, d) + off
@@ -284,7 +324,7 @@ object Circuits {
                 if (day(11, 3) >= from) event(w, t, season, l, "$base Amateur Championship $season", "$base Am Champ", AMATEUR, "amateurpts:${t.id}:L${l.id}:8", "amateur",
                     listOf(stage("Groups", StageType.GROUPS, day(11, 3), 3, listOf(2, 3, 4), groups = 2, advance = 2, daysBetween = 1), stage("Final Four", StageType.SINGLE_ELIM, day(11, 3) + 7, 3, listOf(2, 3, 4), daysBetween = 1)),
                     15_000.0, 12, "${t.id}:L${l.id}:amchamp")
-                if (collegiateRegion(id, l) && day(2, 4) >= from) {
+                if (day(2, 4) >= from) {
                     val ul = event(w, t, season, l, "$base University League $season", "$base Uni", COLLEGIATE, "kind:${t.id}:L${l.id}:$COLLEGIATE", "enrolled;age<=25;amateur",
                         listOf(Stage("Season", StageType.RR, day(2, 4), 3, listOf(3), advance = 4, daysBetween = 7), stage("Finals", StageType.SINGLE_ELIM, day(5, 5), 3, listOf(3), daysBetween = 7)), 10_000.0, 10, "${t.id}:L${l.id}:uni")
                     ul.realName = false
@@ -330,11 +370,36 @@ object Circuits {
         // A development club belongs to one top league's circuit: the first live top league covering its region
         // (exactly, or as one of a merged / multi-region league's sub-regions). Never two at once.
         val owner = HashMap<String, Int>()
-        fun ownerOf(region: String) = owner.getOrPut(region) {
-            val live = w.leagues.filter { it.titleId == titleId && it.tier == 1 && it.until == 0 }
-            (live.firstOrNull { it.region == region } ?: live.firstOrNull { region in dev.uem.em.data.GameData.expand(it.region) })?.id ?: -1
-        }
+        fun ownerOf(region: String) = owner.getOrPut(region) { ownerLeague(w, titleId, region)?.id ?: -1 }
         return w.teams.filter { it.titleId == titleId && it.active && it.kind == kind && (league == null || ownerOf(it.region) == league.id) }
+    }
+
+    /**
+     * The live top league whose circuits a club of this region plays in: the region's own, one covering it, or one that
+     * shares part of it (a club registered under a merged league's regions after that league split again).
+     */
+    private fun ownerLeague(w: World, titleId: String, region: String): dev.uem.em.model.League? {
+        val live = tops(w, titleId)
+        val parts = GameData.expand(region)
+        return live.firstOrNull { it.region == region } ?: live.firstOrNull { region in GameData.expand(it.region) } ?: live.firstOrNull { l -> GameData.expand(l.region).any { it in parts } }
+    }
+
+    /** A league's development clubs of every kind (community clubs, universities, Game Changers in older careers). */
+    fun clubsOf(w: World, titleId: String, league: dev.uem.em.model.League): List<Team> = listOf(AMATEUR, COLLEGIATE, GC).flatMap { teamsOf(w, titleId, league, it) }
+
+    /**
+     * Older careers: the circuits planned for a league that had already ended (merged into another) have no clubs. Those
+     * not played yet are called off; the lists of events leave them out ([Competition.neverPlayed]).
+     */
+    private fun cancelEnded(w: World) {
+        for (c in w.comps) {
+            if (c.status != 0 || c.circuit.isEmpty()) continue
+            val lid = c.entrants.firstOrNull()?.split(':')?.getOrNull(2)?.takeIf { it.startsWith("L") }?.drop(1)?.toIntOrNull() ?: continue
+            val l = w.leagues.getOrNull(lid) ?: continue
+            if (l.until == 0 || l.until >= c.season) continue
+            c.status = 2
+            if (!c.name.endsWith("(cancelled)")) c.name += " (cancelled)"
+        }
     }
 
     /**
@@ -363,6 +428,7 @@ object Circuits {
     /** Each day: signed or retired players leave development rosters, which refill from the region's unsigned players. */
     fun daily(w: World) {
         windDownGameChangers(w)
+        cancelEnded(w)
         var dirty = false
         for (team in w.teams) {
             if (!team.active || team.kind.isEmpty()) continue
@@ -448,14 +514,14 @@ object Circuits {
             if (org.balance >= 0 && !(team.elo < 1050 && rng.chance(0.15))) continue
             team.active = false
             team.roster.clear(); team.lineup = Lineups.auto(w, team)
-            val league = w.leagues.firstOrNull { it.titleId == team.titleId && it.tier == 1 && it.region == team.region } ?: continue
+            val league = ownerLeague(w, team.titleId, team.region) ?: continue
             if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
             val nt = newTeam(w, ctx, Catalogue.get(team.titleId), league, AMATEUR, rng)
             w.news.add(News(w.day, "${team.name} fold", "${team.name} leave the amateur circuit; ${nt.name} take their place.", listOf(team.id, nt.id)))
         }
         // Clubs that went up leave the circuit: new community clubs form, so every region keeps its circuit (a circuit of
         // two clubs could not play its championship).
-        if (w.teams.any { it.kind == AMATEUR }) for (id in w.titles) for (l in w.leagues.filter { it.titleId == id && it.tier == 1 && it.until == 0 }) {
+        if (w.teams.any { it.kind == AMATEUR }) for (id in w.titles) for (l in tops(w, id)) {
             var have = teamsOf(w, id, l, AMATEUR).size
             while (have < amateurClubs(l)) {
                 if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
@@ -463,6 +529,17 @@ object Circuits {
                 w.news.add(News(w.day, "${nt.name} formed", "A new community club joins the ${l.short} amateur circuit.", listOf(nt.id)))
                 have++
             }
+        }
+        // Every top league has its University League (careers from before 23 Dec 2026 had it in two regions of three games;
+        // a league founded or split off this season starts without universities).
+        if (w.teams.any { it.kind.isNotEmpty() }) for (id in w.titles) {
+            val made = ArrayList<Team>()
+            for (l in tops(w, id)) repeat(maxOf(0, UNIVERSITIES - teamsOf(w, id, l, COLLEGIATE).size)) {
+                if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
+                made.add(newTeam(w, ctx, Catalogue.get(id), l, COLLEGIATE, rng))
+            }
+            if (made.isNotEmpty()) w.news.add(News(w.day, "${dev.uem.em.core.counted(made.size, "university", "universities")} ${if (made.size == 1) "joins" else "join"} the ${Catalogue.get(id).short} University Leagues",
+                "New for ${w.season + 1}: ${made.joinToString(", ") { w.orgs[it.orgId].name }}.", made.map { it.id }.take(8)))
         }
     }
 
