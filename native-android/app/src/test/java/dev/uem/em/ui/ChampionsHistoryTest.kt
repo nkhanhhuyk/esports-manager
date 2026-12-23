@@ -58,7 +58,9 @@ class ChampionsHistoryTest {
     companion object {
         /** Season one in full, the merger of LCS and CBLOL, and season two until the university finals are over. */
         private val career by lazy {
-            TestData.init(); Pics.init(TestData.source); Pics.online = false; BoxStore.clear()
+            TestData.init(); Pics.init(TestData.source); Pics.online = false
+            // (A page of the app opened by an earlier test leaves its box score folder attached.)
+            BoxStore.clear(); BoxStore.store = null
             val w = WorldGen.create(TestData.source, "champions-history", "C", Dates.day(2026, 11, 21), titles = listOf("lol"))
             w.simDetail = "fast"
             Advance.run(w, 1)
