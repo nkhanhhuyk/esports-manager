@@ -846,7 +846,7 @@ private fun ProvenanceCard(w: World, p: Player) {
             "role (compiled)" in est -> "Commonly known (compiled by hand)"; "role (from recent matches)" in est -> "Estimated from recent matches"
             "role" in est -> "Estimated (game assignment)"; else -> "Verified"
         }, if ("role" in est) estimated else verified)
-        KV("Team at the start", if ("free agent" in est) "Free agent (historical record)" else w.teams.getOrNull(p.career.firstOrNull()?.teamId ?: -1)?.dataNote?.ifBlank { null } ?: "Snapshot", Ui.text)
+        KV("Team at the start", if ("free agent" in est) "Free agent (historical record)" else w.teams.getOrNull(p.career.firstOrNull()?.teamId ?: -1)?.dataNote?.replace("player(s)", "players")?.ifBlank { null } ?: "Snapshot", Ui.text)
         KV("Ratings & attributes", "Game estimates, not real measurements", Ui.muted)
         if (p.realSrc.isNotBlank()) Muted("Source: ${p.realSrc}", 10)
     }

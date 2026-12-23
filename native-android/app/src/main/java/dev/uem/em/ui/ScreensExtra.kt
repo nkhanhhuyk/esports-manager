@@ -44,15 +44,18 @@ import kotlin.math.roundToInt
 
 @Composable
 fun ScheduleScreen(vm: GameVm, w: World) {
-    var scope by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    // A spectator has no teams of their own: the followed ones first.
+    var scope by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(if (w.userOrg < 0) 1 else ScheduleMode.scope.also { ScheduleMode.scope = 0 }) }
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId ?: "lol") }
-    val ids: Set<Int> = when (scope) {
-        0 -> w.teams.filter { w.isUserTeam(it.id) }.map { it.id }.toSet()
-        1 -> w.followed.toSet()
-        else -> w.teams.filter { it.titleId == title }.map { it.id }.toSet()
+    val ids: Set<Int> = remember(vm.version, scope, title) {
+        when (scope) {
+            0 -> w.teams.filter { w.isUserTeam(it.id) }.map { it.id }.toSet()
+            1 -> w.followed.toSet()
+            else -> w.teams.filter { it.titleId == title }.map { it.id }.toSet()
+        }
     }
-    val upcoming = w.fixtures.filter { !it.done && (it.a in ids || it.b in ids) }.sortedBy { it.day }.take(80)
-    val recent = w.fixtures.filter { it.done && (it.a in ids || it.b in ids) }.sortedByDescending { it.day }.take(40)
+    val upcoming = remember(ids) { Follow.upcoming(w, 80) { it in ids } }
+    val recent = remember(ids) { w.fixtures.filter { it.done && (it.a in ids || it.b in ids) }.sortedByDescending { it.day }.take(40) }
     var monthOffset by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     Workspace(vm, "Calendar", "Fixtures and results", listOf(Screen.Watch, Screen.Comps), .44f, summary = {
         item {
@@ -71,7 +74,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
             while (m < 1) { m += 12; y-- }
             val first = Dates.day(y, m, 1)
             val days = (1..31).takeWhile { d -> d == 1 || Dates.month(first + d - 1) == m }.size
-            val matchDays = w.fixtures.filter { (it.a in ids || it.b in ids) && it.day in first until first + days }.groupBy { it.day }
+            val matchDays = remember(ids, first) { w.fixtures.filter { it.day in first until first + days && (it.a in ids || it.b in ids) }.groupBy { it.day } }
             Card("${listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[m - 1]} $y", right = {
                 Row { Pill("‹") { monthOffset-- }; Pill("Today") { monthOffset = 0 }; Pill("›") { monthOffset++ } }
             }) {
@@ -317,18 +320,26 @@ fun EditTeamDialog(vm: GameVm, w: World, team: Team, onClose: () -> Unit) {
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = Ui.muted) } })
 }
 
-/** Followed teams on Home. */
+/** What the schedule opens with next: 0 your teams, 1 the ones you follow, 2 all teams of a game. */
+object ScheduleMode { var scope = 0 }
+
+/** Followed teams on Home: the dozen that play next (or played last); the schedule has all of them. */
 @Composable
 fun FollowedCard(vm: GameVm, w: World) {
     if (w.followed.isEmpty()) return
-    Card("Following") {
-        for (tid in w.followed) {
-            val last = w.fixtures.lastOrNull { it.done && (it.a == tid || it.b == tid) }
-            val next = w.fixtures.filter { !it.done && (it.a == tid || it.b == tid) }.minByOrNull { it.day }
+    val shown = 12
+    val rows = remember(vm.version, w.followed.size) {
+        Follow.lines(w, w.followed).entries.map { (tid, l) -> Triple(tid, l.results.firstOrNull(), l.next) }
+            .sortedWith(compareBy<Triple<Int, dev.uem.em.model.Fixture?, dev.uem.em.model.Fixture?>> { it.third?.day ?: Int.MAX_VALUE }.thenByDescending { it.second?.day ?: 0 })
+    }
+    Card(if (rows.size > shown) "Following · ${rows.size}" else "Following", right = {
+        CardLink(if (rows.size > shown) "All matches" else "Schedule") { ScheduleMode.scope = 1; vm.go(Screen.Schedule) }
+    }) {
+        for ((tid, last, next) in rows.take(shown)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     TeamChip(w, tid, vm, 18.dp)
-                    Muted(listOfNotNull(last?.let { "last: ${if (it.winner == tid) "W" else "L"} ${it.scoreA}-${it.scoreB} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }, next?.let { "next: ${Dates.short(it.day)} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }).joinToString(" · "), 11, listOfNotNull(last, next).map { if (it.a == tid) it.b else it.a })
+                    Muted(listOfNotNull(last?.let { "last: ${if (it.winner == tid) "W" else "L"} ${if (it.a == tid) "${it.scoreA}-${it.scoreB}" else "${it.scoreB}-${it.scoreA}"} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }, next?.let { "next: ${Dates.short(it.day)} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }).joinToString(" · "), 11, listOfNotNull(last, next).map { if (it.a == tid) it.b else it.a })
                 }
             }
         }

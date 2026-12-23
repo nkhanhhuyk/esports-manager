@@ -28,7 +28,7 @@ class IntegrityTest {
         BoxStore.clear()
         BoxStore.store = null
         val w = WorldGen.create(TestData.source, "recon", "Recon", Dates.day(2026, 11, 21))
-        val t1 = w.teams.first { it.name == "T1" }
+        val t1 = w.teams.first { it.titleId == "lol" && it.name == "T1" }
         w.userOrg = t1.orgId
         dev.uem.em.mgmt.Career.setupBoard(w)
         val season = w.season
@@ -112,13 +112,13 @@ class IntegrityTest {
         BoxStore.clear()
         BoxStore.store = store.pages()
         val w = WorldGen.create(TestData.source, "soak", "Soak", Dates.day(2026, 11, 21))
-        w.userOrg = w.teams.first { it.name == "T1" }.orgId
+        w.userOrg = w.teams.first { it.titleId == "lol" && it.name == "T1" }.orgId
         dev.uem.em.mgmt.Career.setupBoard(w)
         val start = w.season
         val rt = Runtime.getRuntime()
         // A recurring user competition must get one edition per season, every season.
         val custom = dev.uem.em.model.CustomComp(0, "Soak Invitational", "SOAK", "lol", "se", startMonth = 8, startDom = 1, recurring = true)
-        custom.sources.add("league:${w.teams.first { it.name == "T1" }.leagueId}")
+        custom.sources.add("league:${w.teams.first { it.titleId == "lol" && it.name == "T1" }.leagueId}")
         w.customComps.add(custom)
         assertEquals(null, dev.uem.em.comp.CustomComps.publish(w, custom))
         val seasons = (System.getenv("UEM_SOAK_SEASONS") ?: "20").toInt()

@@ -41,7 +41,7 @@ class ScreenshotWideTest {
         fun world(): World = world ?: run {
             TestData.init(); Pics.init(TestData.source); Pics.online = false; Maps.init(TestData.source); BoxStore.clear()
             val w = WorldGen.create(TestData.source, "wide", "Wide", Dates.day(2026, 11, 21))
-            w.userOrg = w.teams.first { it.name == "T1" }.orgId
+            w.userOrg = w.teams.first { it.titleId == "lol" && it.name == "T1" }.orgId
             dev.uem.em.mgmt.Career.setupBoard(w)
             Advance.run(w, 75)
             world = w; w
@@ -67,7 +67,7 @@ class ScreenshotWideTest {
         vm.setWorldForTest(w)
         vm.setTheme(if (light) "light" else "dark")
         val out = File("build/screens-wide").apply { mkdirs() }
-        val t1 = w.teams.first { it.name == "T1" }
+        val t1 = w.teams.first { it.titleId == "lol" && it.name == "T1" }
         val faker = w.players.first { it.handle == "Faker" }
         val comp = w.comps.first { it.leagueId == t1.leagueId && it.season == w.season }
         vm.tab(Screen.Home)

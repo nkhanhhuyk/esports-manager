@@ -46,18 +46,50 @@ object Follow {
     fun current(vm: GameVm, w: World): Int? = vm.tickerTeam.takeIf { it in choices(w) } ?: choices(w).firstOrNull()
 
     /** Recent results (newest last) and upcoming fixtures of a team. */
-    fun schedule(w: World, team: Int): Pair<List<Fixture>, List<Fixture>> {
-        val next = ArrayList<Fixture>()
-        for (d in w.day..(w.day + 45)) { for (id in w.schedule[d].orEmpty()) w.fixtures[id].let { if (!it.done && (it.a == team || it.b == team)) next.add(it) }; if (next.size >= 5) break }
-        // Recent results: the newest fixtures are near the end of the list (scheduled with their events).
-        val past = ArrayList<Fixture>()
-        var i = w.fixtures.size - 1
-        var scanned = 0
-        while (i >= 0 && past.size < 4 && scanned < 40_000) {
-            val f = w.fixtures[i]; i--; scanned++
-            if (f.done && (f.a == team || f.b == team) && f.day >= w.day - 120) past.add(f)
+    fun schedule(w: World, team: Int): Pair<List<Fixture>, List<Fixture>> =
+        lines(w, listOf(team), 4)[team]?.results.orEmpty().filter { it.day >= w.day - 120 }.reversed() to upcoming(w, 5, 45) { it == team }
+
+    /** The next unplayed series in which one of the teams plays, soonest first (from the calendar, day by day). */
+    fun upcoming(w: World, max: Int, days: Int = 400, team: (Int) -> Boolean): List<Fixture> {
+        val out = ArrayList<Fixture>()
+        for (d in w.day..w.day + days) {
+            for (id in w.schedule[d].orEmpty()) w.fixtures[id].let { if (!it.done && (team(it.a) || team(it.b))) out.add(it) }
+            if (out.size >= max) break
         }
-        return past.sortedBy { it.day }.takeLast(4) to next.sortedBy { it.day }
+        return out.take(max)
+    }
+
+    /** A team's last results, newest first, and its next series. */
+    class Line(val results: List<Fixture>, val next: Fixture?)
+
+    /**
+     * The last [results] results and the next series of each of these teams, in one pass over the save's series. The
+     * home page went through all of them several times for every team it shows: with a few hundred followed clubs and
+     * a career of some seasons that held the screen for a second.
+     */
+    fun lines(w: World, teams: Collection<Int>, results: Int = 1): Map<Int, Line> {
+        val slot = IntArray(w.teams.size) { -1 }
+        var n = 0
+        for (t in teams) if (t in slot.indices && slot[t] < 0) slot[t] = n++
+        if (n == 0) return emptyMap()
+        val last = Array(n) { ArrayList<Fixture>(results + 1) }
+        val next = arrayOfNulls<Fixture>(n)
+        fun take(f: Fixture, s: Int) {
+            if (!f.done) { if (f.day < (next[s]?.day ?: Int.MAX_VALUE)) next[s] = f; return }
+            val l = last[s]
+            // Newest first; of two on one day the one scheduled later.
+            var at = l.size
+            while (at > 0 && l[at - 1].day <= f.day) at--
+            if (at >= results) return
+            l.add(at, f)
+            if (l.size > results) l.removeAt(l.size - 1)
+        }
+        for (i in 0 until w.fixtures.size) {
+            val f = w.fixtures[i]
+            if (f.a >= 0 && slot[f.a] >= 0) take(f, slot[f.a])
+            if (f.b >= 0 && slot[f.b] >= 0) take(f, slot[f.b])
+        }
+        return teams.filter { it in slot.indices }.associateWith { Line(last[slot[it]], next[slot[it]]) }
     }
 }
 

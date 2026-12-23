@@ -100,7 +100,9 @@ class RegionalLeaguesTest {
             Triple("CS NA", "CS AM", 8), Triple("CS BR", "CS AM", 8), Triple("CS LAT", "CS AM", 2), Triple("CS OCE", "CS AP", 7), Triple("CS EAS", "CS AP", 3))) {
             val l = by[short] ?: error("$short is missing: ${by.keys}")
             assertEquals("$short plays under $upper", upper, w.leagues[l.upperId].short)
-            assertTrue("$short: real clubs", l.tier == 2 && l.teamIds.count { w.teams[it].real } == real)
+            // (Teams of the past play where the source names too few clubs of today; see PastPlacesTest.)
+            val today = l.teamIds.map { w.teams[it] }.filter { it.real && dev.uem.em.gen.PastTeams.find(it) == null }.map { it.name }
+            assertTrue("$short: clubs of today $today", l.tier == 2 && today.size == real)
             assertFalse("$short is the game's own league", l.real)
         }
         fun home(name: String) = w.leagues[w.teams.single { it.name == name && it.active && it.parentId < 0 }.leagueId].short

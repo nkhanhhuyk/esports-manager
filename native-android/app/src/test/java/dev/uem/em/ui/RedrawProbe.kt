@@ -1,7 +1,13 @@
 package dev.uem.em.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import dev.uem.em.TestData
 import dev.uem.em.game.BoxStore
@@ -18,7 +24,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Opt-in (UEM_REDRAW=<folder of a save "slot1">): how long the main pages take to open and to redraw in a played career, and
+ * Opt-in (UEM_REDRAW=<folder of a save "slot1">, UEM_REDRAW_TABS=1 for every tab too): how long the main pages take to open, to redraw and to scroll in a played career, and
  * the game's own functions the time goes to (the page's thread is looked at every two milliseconds). While the game
  * simulates, the open page redraws every second, so a slow one makes the phone stutter. A computer without a screen draws
  * differently from a phone: compare pages and versions with each other, not with a phone. Writes build/redraw.txt.
@@ -40,6 +46,7 @@ class RedrawProbe {
         val store = SaveStore(copy); BoxStore.store = store.pages()
         val w = store.load("slot1")
         dev.uem.em.titles.Catalogue.applyCustom(w); dev.uem.em.mgmt.Economy.ensureSetup(w, TestData.source)
+        w.sacked = false // (a dismissed manager sees only the job offers)
         val mine = w.orgs[w.userOrg].teams.map { w.teams[it] }.first { it.active && it.titleId == "lol" && it.parentId < 0 }
         val comp = w.comps.last { it.leagueId == mine.leagueId && it.titleId == "lol" }
         val event = w.comps.last { it.titleId == "lol" && it.done && it.tier == CompTier.INTERNATIONAL }
@@ -50,9 +57,10 @@ class RedrawProbe {
             "world" to Screen.World, "market" to Screen.Market, "transfers" to Screen.Transfers, "inbox" to Screen.Inbox, "social" to Screen.Social,
             "soloq" to Screen.SoloQ, "tiers" to Screen.Tiers, "board" to Screen.Board, "finances" to Screen.Finances, "business" to Screen.Business,
             "circuits" to Screen.Circuits, "staff" to Screen.StaffDir, "amateur" to Screen.Amateur("lol", "KR"), "planner" to Screen.Planner,
+            "staff member" to Screen.Staff(w.staff.filter { !it.retired && it.titleId == "lol" && it.teamId >= 0 }.maxBy { it.quality }.id),
         ).let { all -> System.getenv("UEM_REDRAW_PAGES")?.split(',')?.let { f -> all.filter { it.first in f } } ?: all }
         val vm = GameVm(ApplicationProvider.getApplicationContext())
-        vm.setWorldForTest(w); vm.tab(Screen.Home)
+        vm.setWorldForTest(w); BoxStore.store = store.pages(); vm.tab(Screen.Home)
 
         val me = Thread.currentThread()
         val hits = ConcurrentHashMap<String, Int>(); var watching = false; var over = false
@@ -73,21 +81,64 @@ class RedrawProbe {
         val out = StringBuilder("players ${w.players.size}, teams ${w.teams.size}, events ${w.comps.size}, day ${dev.uem.em.core.Dates.format(w.day)}\n")
         fun ms(f: () -> Unit): Double { val a = System.nanoTime(); f(); return (System.nanoTime() - a) / 1e6 }
         rule.setContent { AppRoot(vm) {} }
+        // A page is drawn only when the test clock moves: frame by frame, each one timed.
+        fun frame() = ms { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }
+        fun reading() = rule.onAllNodes(androidx.compose.ui.test.hasText("Reading ", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        fun open(s: Screen): Double = ms { rule.runOnIdle { vm.tab(s) }; repeat(3) { frame() } }
+        fun ready(): Double = ms { var n = 0; while (reading() && n++ < 600) { Thread.sleep(5); frame() } }
         // Warm up: every page once, so that the first ones do not carry the cost of a cold start.
-        for ((_, s) in pages) { rule.runOnIdle { vm.tab(s) }; rule.waitForIdle() }
-        for ((name, s) in pages) {
-            rule.runOnIdle { vm.tab(if (name == "home") Screen.Inbox else Screen.Home) }; rule.waitForIdle()
+        for ((_, s) in pages) { open(s); ready() }
+        val any = SemanticsMatcher("any") { true }
+        val isTab = SemanticsMatcher("tab") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tab:") == true }
+        fun words() = rule.onAllNodes(any, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text } }
+        class View(val name: String, val open: Double, val wait: Double, val again: Double, val middle: Double, val longest: Double, val top: String)
+        val views = ArrayList<View>()
+        fun view(name: String, go: () -> Double) {
             hits.clear(); watching = true
-            val open = ms { rule.runOnIdle { vm.tab(s) }; rule.waitForIdle() }
+            val open = go(); val wait = ready()
             watching = false
-            repeat(3) { Thread.sleep(60); rule.waitForIdle() }
+            repeat(3) { Thread.sleep(60); frame() }
+            val again = (0 until 5).map { ms { rule.runOnIdle { vm.touch() }; frame() } }.sorted()
+            // Down the page in steps of more than a screen: the frames the finger would see.
+            val list = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy) and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes().maxByOrNull { it.size.width * it.size.height }
+            val frames = ArrayList<Double>()
             watching = true
-            val again = (0 until 7).map { ms { rule.runOnIdle { vm.touch() }; rule.waitForIdle() } }.sorted()
+            if (list != null) repeat(5) {
+                rule.runOnIdle { list.config[SemanticsActions.ScrollBy].action?.invoke(0f, 1800f); Unit }
+                repeat(24) { frames.add(frame()) }
+            }
             watching = false
-            out.append("%-9s open %5.0f ms · redraw %5.0f ms (most %.0f)\n".format(name, open, again[3], again.last()))
             val all = hits.values.sum().coerceAtLeast(1)
-            for ((k, v) in hits.entries.sortedByDescending { it.value }.take(7)) if (v * 100 / all >= 3) out.append("      %3d %%  %s\n".format(v * 100 / all, k))
+            views.add(View(name, open, wait, again[2], frames.filter { it > 0.5 }.sorted().let { it.getOrElse(it.size / 2) { 0.0 } }, frames.maxOrNull() ?: 0.0,
+                hits.entries.sortedByDescending { it.value }.take(4).filter { it.value * 100 / all >= 5 }.joinToString("; ") { "${it.value * 100 / all} % ${it.key}" }))
         }
+        val home = words()
+        for ((name, s) in pages) {
+            open(if (name == "home") Screen.Inbox else Screen.Home); ready()
+            view(name) { open(s) }
+            val seen = words()
+            if (name != "home" && seen == home) out.append("$name shows nothing of its own: ${seen.take(4)}\n")
+            // The tabs of these pages start below the first screen: opened by their number.
+            val below = mapOf("team" to 11, "player" to 12, "league" to 9, "event" to 8, "staff member" to 6)[name]
+            if (System.getenv("UEM_REDRAW_TABS") != null && below != null) {
+                for (n in 1 until below) {
+                    open(Screen.Home); ready()
+                    UiDefaults.tab = n
+                    try { view("$name, tab ${n + 1}") { open(s) } } finally { UiDefaults.tab = 0 }
+                }
+                continue
+            }
+            if (System.getenv("UEM_REDRAW_TABS") != null) for (tag in rule.onAllNodes(isTab, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }.distinct().take(12)) {
+                open(Screen.Home); open(s); ready()
+                val node = rule.onAllNodes(hasTestTag(tag), useUnmergedTree = true)
+                if (node.fetchSemanticsNodes().isEmpty()) continue
+                view("$name/${tag.removePrefix("tab:")}") { ms { runCatching { node[0].performClick() }; repeat(3) { frame() } } }
+            }
+        }
+        fun line(v: View) = "%-34s open %5.0f ms · ready %+5.0f ms · redraw %4.0f ms · scrolling: a frame %4.1f ms, the longest %4.0f ms   %s\n".format(v.name.take(34), v.open, v.wait, v.again, v.middle, v.longest, v.top)
+        out.append("\nSlowest to open\n"); for (v in views.sortedByDescending { it.open + it.wait }.take(25)) out.append(line(v))
+        out.append("\nLongest frame while scrolling\n"); for (v in views.sortedByDescending { it.longest }.take(25)) out.append(line(v))
+        out.append("\nAll ${views.size}\n"); for (v in views) out.append(line(v))
         over = true
         File("build/redraw.txt").writeText(out.toString()); println(out)
         BoxStore.store = null; BoxStore.clear()

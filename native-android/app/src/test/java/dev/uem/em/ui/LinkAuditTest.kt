@@ -124,7 +124,7 @@ class LinkAuditTest {
         }
         val game = System.getenv("UEM_LINKS_TITLE")
         val title = game ?: "lol"
-        val t1 = if (game == null) w.teams.first { it.name == "T1" }
+        val t1 = if (game == null) w.teams.first { it.titleId == "lol" && it.name == "T1" }
             else w.teams.filter { it.titleId == game && it.active && it.parentId < 0 && it.kind.isEmpty() && it.nationalOf.isEmpty() && w.leagues.getOrNull(it.leagueId)?.tier == 1 }.maxBy { it.elo }
         if (game != null) w.userOrg = t1.orgId
         if (save == null) {
@@ -199,6 +199,9 @@ class LinkAuditTest {
         val linked = java.util.TreeMap<String, LinkedHashMap<String, String>>()
         // Squeezed layouts: a label left (almost) no width wraps letter by letter into a tall column (a big empty gap).
         val squeezed = LinkedHashMap<String, MutableSet<String>>()
+        // Texts over each other: parts of a page stacked instead of standing under each other (the squad's playstyle and
+        // training settings lay under another card, out of reach, from 21 Nov to 23 Dec 2026).
+        val stacked = LinkedHashMap<String, MutableSet<String>>()
         // Pages with a list item of several phone screens' height, and how many screens it is.
         val tall = LinkedHashMap<String, Int>()
         val dp = rule.density.density
@@ -224,6 +227,13 @@ class LinkAuditTest {
             val all = rule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()
             // Pictures (logos, photos) are one image each: a placeholder's initials are part of it, not a name.
             val pics = all.filter { it.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.Image }.map { it.boundsInRoot }
+            val boxes = all.map { n -> n.boundsInRoot to texts(n).joinToString(" ") { it.text }.trim() }.filter { (b, a) -> a.isNotEmpty() && b.width > 0f && b.height > 0f }.sortedBy { it.first.top }
+            for (i in boxes.indices) for (j in i + 1 until boxes.size) {
+                val (p, a) = boxes[i]; val (q, b) = boxes[j]
+                if (q.top >= p.bottom) break
+                val o = p.intersect(q)
+                if (o.width > 0f && o.height > 0f && o.width * o.height > 0.3f * minOf(p.width * p.height, q.width * q.height)) stacked.getOrPut("\"${a.take(40)}\" and \"${b.take(40)}\"") { LinkedHashSet() }.add(where + "@" + o.top.toInt())
+            }
             for (n in all) {
                 for (a in texts(n)) if (a.text.isNotBlank()) shown.putIfAbsent(a.text, where)
                 if (n.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tab:") == true) continue
@@ -297,6 +307,8 @@ class LinkAuditTest {
         for ((k, v) in found.entries.sortedBy { it.key }) sb.appendLine("$k  — ${v.take(6).joinToString()}${if (v.size > 6) " …" else ""}${path[k]?.let { "\n    in: $it" } ?: ""}")
         sb.appendLine("${squeezed.size} squeezed labels (no width: wraps letter by letter)")
         for ((k, v) in squeezed) sb.appendLine("$k  — ${v.take(6).joinToString()}")
+        sb.appendLine("${stacked.size} pairs of texts over each other")
+        for ((k, v) in stacked.entries.take(60)) sb.appendLine("$k  — ${v.take(6).joinToString()}")
         val tail = if (game == null) "" else "-$game"
         File("build/link-audit$tail.txt").writeText(sb.toString())
         File("build/page-texts$tail.txt").writeText(shown.entries.joinToString("\n") { "${it.value}\t${it.key.replace('\n', '⏎').replace('\t', ' ')}" })
@@ -304,7 +316,7 @@ class LinkAuditTest {
         File("build/page-tall$tail.txt").writeText(tall.entries.sortedByDescending { it.value }.joinToString("\n") { "${it.value} phone screens\t${it.key}" })
         println(sb)
         org.junit.Assert.assertEquals("pages that did not open", emptyList<String>(), same)
-        if (save == null) assertTrue("names that cannot be tapped or squeezed labels:\n$sb", found.isEmpty() && squeezed.isEmpty())
+        if (save == null) assertTrue("names that cannot be tapped, squeezed labels or texts over each other:\n$sb", found.isEmpty() && squeezed.isEmpty() && stacked.isEmpty())
         if (save == null) assertTrue("cards of $TALL phone screens or more in one piece, which make scrolling lag (longCard and longTable draw only what is on screen): $tall", tall.isEmpty())
     }
 }

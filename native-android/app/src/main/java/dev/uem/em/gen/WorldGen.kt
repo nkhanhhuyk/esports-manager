@@ -201,6 +201,9 @@ object WorldGen {
         for (id in titles) world.poolTarget[id] = world.players.count { !it.retired && it.titleId == id }
         // After the pool's target size: these extra veterans retire over the seasons without a matching youth boom.
         if (!fictional) { PastTeams.apply(world); addPastRosterPlayers(b) }
+        // A past team that an organisation of today has again stands behind its other teams: pages, crests and the schedule
+        // strip open with the first one (T1's Wild Rift team of 2022 came before its League team).
+        for (o in world.orgs) if (o.teams.size > 1) o.teams.sortBy { if (PastTeams.find(world.teams[it]) != null) 1 else 0 }
         Season.plan(world, season)
         // The level this world's ratings are held to (see mgmt.Standard).
         dev.uem.em.mgmt.Standard.start(world)

@@ -348,6 +348,43 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     Screen.PickOrg -> "Choose your job"
 }
 
+/**
+ * [screenTitle] for the top bar, which has two lines of about [letters] letters beside the Continue button: an event
+ * whose name does not fit there is shortened step by step, down to its short name and year ("LoL World Championship
+ * 2028", "ENC 2027 North America Qualifier", "WR PH/ID RF 2027"), instead of ending in "…"; the page's heading has the
+ * whole name. A club with a longer name goes by its tag.
+ */
+internal fun barTitle(w: World, s: Screen, letters: Int): String {
+    val full = screenTitle(w, s)
+    if (inTwoLines(full, letters)) return full
+    when (s) {
+        is Screen.Comp -> {
+            val c = w.comps.getOrNull(s.id) ?: return full
+            val t = dev.uem.em.titles.Catalogue.get(c.titleId)
+            var name = full
+            for ((long, short) in listOf("Esports Nations Cup" to "ENC", "Esports World Cup" to "EWC", t.name to t.short, "Counter-Strike" to "CS", "(first half)" to "I", "(second half)" to "II",
+                "Regional Finals" to "Finals", "Regional Qualifier" to "Qualifier", "Continental Academy Champions League" to "Academy Champions League", " · ${t.short}" to "", " — " to " ")) {
+                name = name.replace(long, short)
+                if (inTwoLines(name, letters)) return name
+            }
+            return if ("${c.season}" in c.short) c.short else "${c.short} ${c.season}"
+        }
+        is Screen.Team -> return w.teams.getOrNull(s.id)?.short ?: full
+        is Screen.Amateur -> return full.removeSuffix(" amateur league").let { if (inTwoLines(it, letters)) it else "${s.country} · " + dev.uem.em.titles.Catalogue.get(s.titleId).short }
+        else -> return full
+    }
+}
+
+/** Whether whole words of [text] fill at most two lines of [letters] letters. */
+internal fun inTwoLines(text: String, letters: Int): Boolean {
+    var lines = 1; var at = 0
+    for (word in text.split(' ')) {
+        if (word.length > letters) return false
+        if (at > 0 && at + 1 + word.length > letters) { lines++; at = word.length } else at += word.length + if (at > 0) 1 else 0
+    }
+    return lines <= 2
+}
+
 @Composable
 private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: WindowInsetsSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal, compact: Boolean = false) {
     val deep = vm.stack.size > 1
@@ -359,11 +396,13 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
             Column(Modifier.weight(1f).padding(start = 2.dp, end = 6.dp)) {
                 // Names in the title (a match's teams, a road's team…) open their pages.
                 // A long name (an event, a full club name) takes a second line or a smaller size, never "…".
+                // Letters a line holds at the smallest size: the bar without its buttons.
+                val letters = ((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - if (compact) 250 else 311) / 5.3f).toInt().coerceAtLeast(16)
                 when (val s = vm.screen) {
                     is Screen.Player, is Screen.Team, is Screen.Comp, is Screen.Org, is Screen.Staff ->
-                        FitText(screenTitle(w, s), Ui.text, 16.sp, Modifier.clickable { vm.go(s) }, min = 10.sp, weight = FontWeight.Bold, lines = 2)
+                        FitText(barTitle(w, s, letters), Ui.text, 16.sp, Modifier.clickable { vm.go(s) }, min = 10.sp, weight = FontWeight.Bold, lines = 2)
                     is Screen.Match, is Screen.Road -> LinkedText(screenTitle(w, s), weight = FontWeight.Bold, size = 16.sp, maxLines = 1)
-                    else -> FitText(screenTitle(w, s), Ui.text, 16.sp, min = 10.sp, weight = FontWeight.Bold, lines = 2)
+                    else -> FitText(barTitle(w, s, letters), Ui.text, 16.sp, min = 10.sp, weight = FontWeight.Bold, lines = 2)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(Dates.format(w.day, !compact), color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

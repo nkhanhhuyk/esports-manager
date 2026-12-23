@@ -36,7 +36,9 @@ skin rules, less memory); a second set of four APKs follows.
   scenes play in divisions of up to ten clubs (`Amateur.sizes`, two up and two down). A team and its later name are two
   teams (SKT T1 and T1) that name each other on their pages (`PastRosters.Kin`). They also hold the professional places
   that made-up clubs had (`mgmt/PastPlaces.kt`): from the start in new careers (`WorldGen`), once between two seasons in a
-  running one (`World.pastPlaces`). Whether a club belongs to a league's part of the world is `GameData.lies`, never
+  running one (`World.pastPlaces`). In a new career 120 organisations of today have a past team again; it stands last in
+  `Org.teams`, because pages, crests and the schedule strip open with the first team. Tests that want T1 ask for the game
+  as well: there are three teams of that name. Whether a club belongs to a league's part of the world is `GameData.lies`, never
   "country in regions": "SA" is Saudi Arabia and South Asia, "NA" Namibia and North America.
 - **Long lists**: a page's list draws only the items on screen, so a card with more than about thirty rows must not be one
   item. `longCard` (rows) and `longTable` (a table that sorts) in `ui/LongCard.kt` make each row an item. A page that works

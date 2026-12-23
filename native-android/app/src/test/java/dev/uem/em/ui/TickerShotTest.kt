@@ -54,7 +54,7 @@ class TickerShotTest {
     fun pageStartsBelowTheStrip() {
         TestData.init(); Pics.init(TestData.source); Pics.online = false; Maps.init(TestData.source); BoxStore.clear()
         val w = WorldGen.create(TestData.source, "ticker", "Ticker", Dates.day(2026, 11, 21))
-        val t1 = w.teams.first { it.name == "T1" }
+        val t1 = w.teams.first { it.titleId == "lol" && it.name == "T1" }
         w.userOrg = t1.orgId
         dev.uem.em.mgmt.Career.setupBoard(w)
         Advance.run(w, 75)

@@ -74,11 +74,13 @@ private fun DeskHeader(vm: GameVm,w: World,openMenu: () -> Unit,wide: Boolean,sh
             }
             if (vm.stack.size>1) IconButton(onClick={ vm.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack,"Back",tint=Ui.accent) }
             Column(Modifier.weight(1f)) {
+                // Letters a line holds at the smallest size (see [barTitle]).
+                val letters=((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp-(if(wide) 520 else 250))/5.8f).toInt().coerceAtLeast(16)
                 when(val s=vm.screen) {
                     Screen.Home -> Text(if (w.userOrg>=0) "Club desk" else "Spectator",fontWeight=FontWeight.Black,fontSize=19.sp,color=Ui.text)
                     // A long name (an event, a full club name) takes a second line or a smaller size, never "…".
                     is Screen.Player, is Screen.Team, is Screen.Comp, is Screen.Org, is Screen.Staff ->
-                        FitText(screenTitle(w,s),Ui.text,18.sp,Modifier.clickable { vm.go(s) },min=10.sp,weight=FontWeight.Black,lines=2)
+                        FitText(barTitle(w,s,letters),Ui.text,18.sp,Modifier.clickable { vm.go(s) },min=10.sp,weight=FontWeight.Black,lines=2)
                     is Screen.Match -> {
                         val f=w.fixtures[s.id]
                         Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -88,7 +90,7 @@ private fun DeskHeader(vm: GameVm,w: World,openMenu: () -> Unit,wide: Boolean,sh
                         }
                     }
                     is Screen.Road -> LinkedText(screenTitle(w,s),Ui.text,18.sp,FontWeight.Black,maxLines=1)
-                    else -> FitText(screenTitle(w,s),Ui.text,18.sp,min=10.sp,weight=FontWeight.Black,lines=2)
+                    else -> FitText(barTitle(w,s,letters),Ui.text,18.sp,min=10.sp,weight=FontWeight.Black,lines=2)
                 }
                 if (!wide) Text(Dates.format(w.day) + if (vm.unsaved) " •" else "",color=if(vm.unsaved) Ui.gold else Ui.muted,fontSize=11.sp,maxLines=1)
             }

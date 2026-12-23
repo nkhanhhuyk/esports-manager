@@ -26,8 +26,8 @@ class BatchFixesTest {
     fun insaneFearlessNeverRepeatsOrWastesBans() {
         val league = w.comps.first { it.titleId == "lol" && it.leagueId >= 0 && it.season == w.season }
         league.fearlessMode = "insane"
-        val a = w.teams.first { it.name == "T1" }
-        val b = w.teams.first { it.name.startsWith("Gen.G") && it.parentId < 0 }
+        val a = w.teams.first { it.titleId == "lol" && it.name == "T1" }
+        val b = w.teams.first { it.titleId == "lol" && it.name.startsWith("Gen.G") && it.parentId < 0 }
         for (k in 0 until 6) {
             val f = Fixture(100_000 + k, league.id, 0, "lol", w.day, a.id, b.id, 5)
             val out = SeriesSim.run(w, f, arrayOf(Lineups.auto(w, a), Lineups.auto(w, b)))
@@ -174,7 +174,7 @@ class BatchFixesTest {
         Advance.run(w, 21)
         val played = w.teams.filter { it.active && it.scrimLog.isNotEmpty() }
         assertTrue(played.size > 100)
-        val t1 = w.teams.first { it.name == "T1" }
+        val t1 = w.teams.first { it.titleId == "lol" && it.name == "T1" }
         assertTrue(t1.scrimLog.isNotEmpty() && Scrims.bonus(w, t1).isNotEmpty())
         println("T1 scrims: " + t1.scrimLog.joinToString { "${w.teams[it.opp].short} ${it.won}-${it.lost}" })
     }

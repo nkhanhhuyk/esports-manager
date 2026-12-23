@@ -17,7 +17,7 @@ class FanMarketTest {
     fun fansLevelOffAtTheMarket() {
         TestData.init(); BoxStore.clear()
         val w = WorldGen.create(TestData.source, "fans", "F", Dates.day(2026, 11, 21))
-        val org = w.orgs[w.teams.first { it.name == "T1" }.orgId]
+        val org = w.orgs[w.teams.first { it.titleId == "lol" && it.name == "T1" }.orgId]
         Supporters.ensure(org)
         val start = org.fans
         val market = Supporters.market(w, org)

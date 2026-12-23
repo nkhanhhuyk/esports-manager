@@ -190,7 +190,7 @@ object Ecosystem {
         fun league(id: String) = w.leagues.getOrNull(id.removePrefix("L").toIntOrNull() ?: -1)
         return when (p[0]) {
             "league" -> "Every team of ${league(p[1])?.name ?: "the league"}"
-            "top" -> if (p.size > 3) "${p[2]} play-in seed(s) from ${comp(p[1])}: the next after its top ${p[3]}" else "Top ${p[2]} of ${comp(p[1])}"
+            "top" -> if (p.size > 3) "${dev.uem.em.core.counted(p[2].toIntOrNull() ?: 0, "play-in seed")} from ${comp(p[1])}: the next after its top ${p[3]}" else "Top ${p[2]} of ${comp(p[1])}"
             "circuit" -> {
                 val n = p[2].toIntOrNull() ?: 0
                 val pts = p.getOrNull(5) == "points"
@@ -207,7 +207,7 @@ object Ecosystem {
             "rival" -> "The top ${p[3]} of ${league(p[1])?.name} and of ${league(p[2])?.name} on circuit points (pride and prestige only)"
             "pseed" -> "${league(p[2])?.name}'s Worlds seeds below its top ${p[3]} (of ${p[4]}): play-in seeds"
             "lcq" -> "The next ${p[3]} teams of ${league(p[2])?.name} on circuit points after its direct Worlds places"
-            "rest" -> "${p[3]} team(s) of ${league(p[2])?.name} that missed ${comp(p[1])}, by circuit points"
+            "rest" -> "${dev.uem.em.core.counted(p[3].toIntOrNull() ?: 0, "team")} of ${league(p[2])?.name} that missed ${comp(p[1])}, by circuit points"
             "bottom" -> "The bottom ${p[2]} of ${comp(p[1])} (defending their places)"
             "promo" -> (if (p[2] == "1") "The best independent team" else "The best ${p[2]} independent teams") + " of ${comp(p[1])}"
             "qual" -> "Top ${p[2]} of ${comp(p[1])}"
@@ -270,7 +270,8 @@ object Ecosystem {
         val lastSplit = c.leagueId >= 0 && c.split > 0 && w.comps.none { it.season == c.season && it.leagueId == c.leagueId && it.split > c.split }
         val mine = c.placements.toHashSet()
         for (x in w.comps) {
-            if (x.id == c.id || x.titleId != c.titleId || x.entries.isEmpty() || x.season !in c.season..c.season + 1) continue
+            // The season first: the entries of finished events are packed, and reading them opens the event.
+            if (x.id == c.id || x.titleId != c.titleId || x.season !in c.season..c.season + 1 || x.entries.isEmpty()) continue
             for (e in x.entries) {
                 if (e.status != "in" || e.teamId !in mine) continue
                 val p = e.route.split(':')
@@ -369,6 +370,9 @@ object Ecosystem {
     private fun chance(w: World, c: Competition, team: Team): Road? {
         val lines = ArrayList<String>()
         var good: Boolean? = null
+        // A way in that is not decided yet: without one, an event whose places went to others is no longer in reach.
+        var open = false
+        var declined = false
         for (rule in c.entrants) {
             if (!ruleConcerns(w, rule, team)) continue
             val p = rule.split(':')
@@ -382,28 +386,31 @@ object Ecosystem {
                         val i = src.placements.indexOf(team.id)
                         if (i in 0 until n) { lines.add("$text — finished ${dev.uem.em.core.ordinal(i + 1)}: in when the event starts"); good = true }
                         else lines.add("$text — finished ${if (i >= 0) dev.uem.em.core.ordinal(i + 1) else "out"}")
-                    } else lines.add("$text — ${scenario(w, src, team, n)}").also { if (good == null) good = null }
+                    } else { lines.add("$text — ${scenario(w, src, team, n)}"); open = true }
                 }
                 "circuit", "points", "pseed", "lcq", "rest" -> {
                     val pts = Progress.circuitPoints(w, c.season, c.titleId)
                     val league = w.leagues[(if (p[0] in setOf("pseed", "lcq", "rest")) p[2] else p[1]).removePrefix("L").toInt()]
                     val order = league.teamIds.sortedByDescending { pts[it] ?: 0.0 }
                     lines.add("$text — ${dev.uem.em.core.ordinal(order.indexOf(team.id) + 1)} on points (${(pts[team.id] ?: 0.0).toInt()})")
+                    open = true
                 }
                 "invite" -> {
                     val inv = w.invites.lastOrNull { it.compId == c.id && it.teamId == team.id }
-                    if (inv != null) { lines.add("$text — invitation ${inv.status}"); good = inv.status == "accepted" || inv.status == "pending" }
+                    if (inv != null) { lines.add("$text — invitation ${inv.status}"); if (inv.status == "accepted" || inv.status == "pending") good = true else declined = true }
                     else {
+                        open = true
                         val st = standings(w, p[1], leagueOf(w, p[2]))
                         lines.add("$text — ${dev.uem.em.core.ordinal(st.indexOfFirst { it.first == team.id } + 1)} in the standings now; invitations go out ${Dates.format(c.startDay - INVITE_LEAD)}")
                     }
                 }
-                "open" -> lines.add("$text — eligible if not invited")
-                else -> lines.add(text)
+                "open" -> { lines.add("$text — eligible if not invited"); open = true }
+                else -> { lines.add(text); open = true }
             }
         }
         if (lines.isEmpty()) return null
-        return Road(c, if (good == true) "On course" else "Can qualify", lines.joinToString("\n"), good)
+        val status = when { good == true -> "On course"; open -> "Can qualify"; declined -> "Declined"; else -> "Did not qualify" }
+        return Road(c, status, lines.joinToString("\n"), if (good == true) true else if (open) null else false)
     }
 
     /**

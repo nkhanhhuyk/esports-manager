@@ -378,7 +378,7 @@ fun LazyListScope.staffMarket(vm: GameVm, w: World, title: String, state: TableS
         SCol<Staff>("Name", 130.dp, false) { s -> Row(verticalAlignment = Alignment.CenterVertically) { flag(s.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); androidx.compose.foundation.layout.Spacer(Modifier.width(3.dp)) }; Text(s.name(), color = Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         SCol("Role", 110.dp, false) { s -> Muted(Staffing.label(s), 11) },
         SCol("Age", 34.dp, key = { Staffing.age(w, it).toDouble() }) { s -> Num("${Staffing.age(w, s)}") },
-        SCol("Club", 56.dp, false) { s -> Muted(s.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "free", 11) },
+        SCol("Club", 56.dp, false) { s -> Muted(s.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "free", 11, listOf(s.teamId)) },
         SCol("Ability", 46.dp, key = { it.quality }) { s -> Rating(s.quality) },
         SCol("Rep", 38.dp, key = { it.rep }) { s -> Num("${s.rep.roundToInt()}") },
         SCol("Titles", 40.dp, key = { s -> s.past.count { it.split('|').getOrNull(5) == "1" }.toDouble() }) { s -> Num("${s.past.count { it.split('|').getOrNull(5) == "1" }}", Ui.gold) },

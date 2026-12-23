@@ -48,7 +48,9 @@ object Rankings {
             val age = w.day - endDay(w, c)
             if (age < 0 || age > window) continue
             val decay = if (age <= window / 2) 1.0 else 0.5
-            c.placements.forEachIndexed { i, tid -> out.getOrPut(tid) { ArrayList() }.add(c.id to c.prestige * 10.0 * share(i + 1) * decay) }
+            // Amateur and university events count a fifth: clubs that won a few community cups stood above top-league clubs.
+            val level = if (c.leagueId < 0 && c.circuit.isNotBlank()) 0.2 else 1.0
+            c.placements.forEachIndexed { i, tid -> out.getOrPut(tid) { ArrayList() }.add(c.id to c.prestige * 10.0 * share(i + 1) * decay * level) }
         }
         return out
     }

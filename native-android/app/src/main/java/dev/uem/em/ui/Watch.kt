@@ -132,7 +132,7 @@ fun ReplayScreen(vm: GameVm, w: World, fixtureId: Int, game: Int) {
         Row(Modifier.fillMaxWidth().background(Ui.card).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Replay · ${if (t.isMoba) "Game" else "Map"} ${game + 1}", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Muted("${w.teams[f.a].short} ${f.scoreA} – ${f.scoreB} ${w.teams[f.b].short} · ${w.comps[f.compId].name}", 12)
+                Muted("${w.teams[f.a].short} ${f.scoreA} – ${f.scoreB} ${w.teams[f.b].short} · ${w.comps[f.compId].name}", 12, listOf(f.a, f.b))
             }
             if (rec != null && game + 1 < rec.games.size && rec.games[game + 1].replay != null) TextButton(onClick = { vm.back(); vm.go(Screen.Replay(fixtureId, game + 1)) }) { Text("Next game ›", color = Ui.accent) }
         }
@@ -148,7 +148,8 @@ fun ReplayScreen(vm: GameVm, w: World, fixtureId: Int, game: Int) {
 @Composable
 fun SpectatorHome(vm: GameVm, w: World) {
     val followed = w.followed.mapNotNull { w.teams.getOrNull(it) }
-    val today = w.fixtures.filter { !it.done && it.day <= w.day + 1 && it.a >= 0 && it.b >= 0 }.sortedByDescending { weight(w, it) }
+    val today = remember(vm.version) { (w.schedule[w.day].orEmpty() + w.schedule[w.day + 1].orEmpty()).map { w.fixtures[it] }.filter { !it.done && it.a >= 0 && it.b >= 0 }.sortedByDescending { weight(w, it) } }
+    val lines = remember(vm.version, w.followed.size) { Follow.lines(w, w.followed) }
     Workspace(vm, "Following", "Live and upcoming", listOf(Screen.Watch, Screen.Schedule), .44f, summary = {
         item {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -186,8 +187,8 @@ fun SpectatorHome(vm: GameVm, w: World) {
         }
         if (followed.isEmpty()) item { Card("Follow teams") { Note("Open any team and tap Follow: the calendar stops before they play so you can watch them.") } }
         for (team in followed) item(key = "f${team.id}") {
-            val next = w.fixtures.filter { !it.done && (it.a == team.id || it.b == team.id) }.minByOrNull { it.day }
-            val last = w.fixtures.filter { it.done && (it.a == team.id || it.b == team.id) }.maxByOrNull { it.day }
+            val next = lines[team.id]?.next
+            val last = lines[team.id]?.results?.firstOrNull()
             Card(null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TitleTag(team.titleId)
@@ -201,7 +202,7 @@ fun SpectatorHome(vm: GameVm, w: World) {
                     Muted(Dates.short(last.day), 11)
                 }
                 if (next != null) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Muted("Next: ${Dates.short(next.day)} vs ${w.teams.getOrNull(if (next.a == team.id) next.b else next.a)?.short ?: "TBD"} · ${w.comps[next.compId].short}", 12)
+                    Muted("Next: ${Dates.short(next.day)} vs ${w.teams.getOrNull(if (next.a == team.id) next.b else next.a)?.short ?: "TBD"} · ${w.comps[next.compId].short}", 12, listOf(next.a, next.b))
                     Column(Modifier.weight(1f)) {}
                     WatchButton(vm, w, next)
                 }

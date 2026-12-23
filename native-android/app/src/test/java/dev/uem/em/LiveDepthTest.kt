@@ -51,7 +51,7 @@ class LiveDepthTest {
     fun businessSide() {
         TestData.init(); BoxStore.clear()
         val w = WorldGen.create(TestData.source, "biz", "B", Dates.day(2026, 11, 21))
-        val org = w.orgs[w.teams.first { it.name == "T1" }.orgId]
+        val org = w.orgs[w.teams.first { it.titleId == "lol" && it.name == "T1" }.orgId]
         w.userOrg = org.id
         org.balance = 20_000_000.0
         // Venue, creators, events (two-week gap), and the money shows in the monthly breakdown.

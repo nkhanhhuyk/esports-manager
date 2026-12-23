@@ -55,7 +55,7 @@ object Commerce {
                 if(rival!=null) { o.rivalOrg=rival.id; o.rivalPrice=per*.94 }
             }
             w.sponsorOffers.add(o)
-            w.inbox.add(Message(w.day, "Commercial", "Sponsorship offer: ${o.name}", "${o.name} (${o.industry}) offers ${formatMoney(o.perMonth)} per month for ${o.seasons} season(s), plus ${formatMoney(o.bonus)} for every trophy. Answer in Finances → Commercial within three weeks."))
+            w.inbox.add(Message(w.day, "Commercial", "Sponsorship offer: ${o.name}", "${o.name} (${o.industry}) offers ${formatMoney(o.perMonth)} per month for ${dev.uem.em.core.counted(o.seasons, "season")}, plus ${formatMoney(o.bonus)} for every trophy. Answer in Finances → Commercial within three weeks."))
         }
     }
 

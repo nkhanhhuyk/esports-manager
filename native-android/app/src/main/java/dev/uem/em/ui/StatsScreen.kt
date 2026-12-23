@@ -160,7 +160,9 @@ private fun Records(vm: GameVm, w: World, title: String) {
     val data = rememberOffMain(title, w.season, w.day / 7, w.awards.size) {
         val comps = w.comps.filter { it.titleId == title && it.done && it.placements.isNotEmpty() }
         val worlds = comps.filter { it.tier == CompTier.WORLDS }.groupingBy { it.placements[0] }.eachCount().entries.sortedByDescending { it.value }.take(10)
-        val trophies = w.teams.filter { it.titleId == title && it.trophies.isNotEmpty() }.sortedByDescending { it.trophies.size }.take(10)
+        // Titles of top leagues and of the events above them, as for the MVPs: amateur, academy and second-division cups are on the clubs' pages.
+        val trophies = w.teams.filter { it.titleId == title && it.trophies.isNotEmpty() }.map { t -> t to t.trophies.count { tr -> w.comps.getOrNull(tr.compId)?.let { Levels.of(w, it) == Levels.TOP } == true } }
+            .filter { it.second > 0 }.sortedByDescending { it.second }.take(10)
         // MVPs of top leagues and of the events above them (lower divisions give the same awards).
         val levels = HashMap<Int, IntArray>()
         fun top(teamId: Int, season: Int) = levels.getOrPut(season) { Levels.clubs(w, title, season) }.getOrElse(teamId) { Levels.NONE } == Levels.TOP
@@ -179,14 +181,14 @@ private fun Records(vm: GameVm, w: World, title: String) {
     run {
         RecordList("Most world titles (team)", data[0] as List<Map.Entry<Int, Int>>, { TeamChip(w, it.key, vm, 18.dp) }) { "${it.value}" }
         RecordList("Most world titles (organisation)", data[7] as List<Map.Entry<Int, Int>>, { OrgLink(w, it.key) }) { "${it.value}" }
-        RecordList("Most trophies (team)", data[1] as List<dev.uem.em.model.Team>, { TeamChip(w, it.id, vm, 18.dp) }) { "${it.trophies.size}" }
+        RecordList("Most trophies (top leagues and internationals)", data[1] as List<Pair<dev.uem.em.model.Team, Int>>, { TeamChip(w, it.first.id, vm, 18.dp) }) { "${it.second}" }
         // With the teams the awards were won with, the latest first.
         RecordList("Most MVP awards", data[2] as List<Triple<Int, Int, List<Int>>>, { (pid, _, tids) ->
-            Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(w.players[pid], vm, 18.dp); if (tids.isNotEmpty()) Muted("  " + tids.take(3).joinToString(", ") { w.teams[it].short }, 10) }
+            Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(w.players[pid], vm, 18.dp); if (tids.isNotEmpty()) Muted("  " + tids.take(3).joinToString(", ") { w.teams[it].short }, 10, tids) }
         }) { "${it.second}" }
-        RecordList("Best season rating (top leagues, min. 20 games)", data[3] as List<Pair<Player, dev.uem.em.model.SeasonLine>>, { (p, l) -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(p, vm, 18.dp); Muted("  ${l.season} · ${w.teams.getOrNull(l.teamId)?.short ?: ""}", 10) } }) { "%.2f".format(it.second.ratingSum / it.second.gp) }
+        RecordList("Best season rating (top leagues, min. 20 games)", data[3] as List<Pair<Player, dev.uem.em.model.SeasonLine>>, { (p, l) -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(p, vm, 18.dp); Muted("  ${l.season} · ${w.teams.getOrNull(l.teamId)?.short ?: ""}", 10, listOf(l.teamId)) } }) { "%.2f".format(it.second.ratingSum / it.second.gp) }
         RecordList("Most games (since the save began)", data[4] as List<Triple<Player, Int, Int>>, { PlayerChip(it.first, vm, 18.dp) }) { "${it.second} (${100 * it.third / maxOf(1, it.second)}% won)" }
-        RecordList("Biggest transfer fees", data[5] as List<dev.uem.em.model.Transfer>, { x -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(w.players[x.playerId], vm, 18.dp); Muted("  ${x.season} · ${w.teams.getOrNull(x.fromTeam)?.short ?: "—"} → ${w.teams.getOrNull(x.toTeam)?.short ?: "—"}", 10) } }) { formatMoney(it.fee) }
+        RecordList("Biggest transfer fees", data[5] as List<dev.uem.em.model.Transfer>, { x -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(w.players[x.playerId], vm, 18.dp); Muted("  ${x.season} · ${w.teams.getOrNull(x.fromTeam)?.short ?: "—"} → ${w.teams.getOrNull(x.toTeam)?.short ?: "—"}", 10, listOf(x.fromTeam, x.toTeam)) } }) { formatMoney(it.fee) }
         RecordList("Greatest legacies", data[6] as List<Pair<Player, Double>>, { PlayerChip(it.first, vm, 18.dp) }) { "%.0f".format(it.second) }
     }
 }
@@ -200,7 +202,7 @@ private fun HeadToHead(vm: GameVm, w: World, title: String) {
     var bi by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(if (mine == 0) 1 else 0) }
     val ta = teams[ai.coerceIn(0, teams.size - 1)]
     val tb = teams[bi.coerceIn(0, teams.size - 1)]
-    val fx = w.fixtures.filter { it.done && ((it.a == ta.id && it.b == tb.id) || (it.a == tb.id && it.b == ta.id)) }.sortedByDescending { it.day }
+    val fx = remember(vm.version, ta.id, tb.id) { w.fixtures.filter { it.done && ((it.a == ta.id && it.b == tb.id) || (it.a == tb.id && it.b == ta.id)) }.sortedByDescending { it.day } }
     val aw = fx.count { it.winner == ta.id }
     val ga = fx.sumOf { if (it.a == ta.id) it.scoreA else it.scoreB }
     val gb = fx.sumOf { if (it.a == ta.id) it.scoreB else it.scoreA }
@@ -263,7 +265,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
             }
             if (moves.isEmpty()) Note("No moves yet this season.")
             for (x in moves) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { PlayerChip(w.players[x.playerId], vm, 18.dp); Muted("${w.teams.getOrNull(x.fromTeam)?.short ?: "free"} → ${w.teams.getOrNull(x.toTeam)?.short ?: "released"} · ${x.kind}", 10) }
+                Column(Modifier.weight(1f)) { PlayerChip(w.players[x.playerId], vm, 18.dp); Muted("${w.teams.getOrNull(x.fromTeam)?.short ?: "free"} → ${w.teams.getOrNull(x.toTeam)?.short ?: "released"} · ${x.kind}", 10, listOf(x.fromTeam, x.toTeam)) }
                 if (x.fee > 0) Text(formatMoney(x.fee), color = Ui.gold, fontSize = 12.sp)
             }
         }

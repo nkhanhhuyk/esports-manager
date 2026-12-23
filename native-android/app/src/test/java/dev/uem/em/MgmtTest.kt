@@ -17,7 +17,7 @@ class MgmtTest {
         TestData.init()
         BoxStore.clear()
         val w = WorldGen.create(TestData.source, "mgmt", "Mgmt", Dates.day(2026, 11, 21))
-        val t1 = w.teams.first { it.name == "T1" }
+        val t1 = w.teams.first { it.titleId == "lol" && it.name == "T1" }
         w.userOrg = t1.orgId
         Career.setupBoard(w)
         val org = w.orgs[t1.orgId]

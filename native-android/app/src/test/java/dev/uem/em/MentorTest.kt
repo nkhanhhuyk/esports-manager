@@ -25,7 +25,7 @@ class MentorTest {
     fun mentoringAndPathway() {
         TestData.init(); BoxStore.clear()
         val w = WorldGen.create(TestData.source, "mentor", "M", Dates.day(2026, 11, 21))
-        val team = w.teams.first { it.name == "T1" }
+        val team = w.teams.first { it.titleId == "lol" && it.name == "T1" }
         w.userOrg = team.orgId
         dev.uem.em.mgmt.Career.setupBoard(w)
         val roster = team.roster.map { w.players[it] }

@@ -88,19 +88,22 @@ fun SquadScreen(vm: GameVm, w: World) {
     }) {
         item { Tabs(SQUAD_TABS, tab) { tab = it } }
         if (tab == 0) item { Leaders(vm,w,team) }
-        item {
-            val coach = Roles.can(w, "tactics")
-            if (!coach && (tab == 1 || tab == 2)) Card { Muted(Roles.denyReason(w, "tactics") + " You can see the plan but not change it.", 12) }
-            if (tab == 3 && !Roles.can(w, "staff")) Card { Muted(Roles.denyReason(w, "staff"), 12) }
-            when (tab) {
-                0 -> SquadLineup(vm, w, team, t) { if (coach && Roles.handles(w, "lineups")) pickSlot = it else vm.toast = if (!coach) Roles.denyReason(w, "tactics") else "Lineups are delegated to your head coach (Settings → Delegation)" }
-                1 -> Box(if (coach) Modifier else Modifier.alpha(0.6f)) { SquadTactics(vm, w, team, t); if (!coach) Box(Modifier.matchParentSize().clickable(enabled = true) {}) }
-                2 -> Box(if (coach) Modifier else Modifier.alpha(0.6f)) { SquadTraining(vm, w, team, t); if (!coach) Box(Modifier.matchParentSize().clickable(enabled = true) {}) }
-                3 -> SquadStaffPanel(vm, w, team)
-                else -> SquadContracts(vm, w, team)
+        val coach = Roles.can(w, "tactics")
+        if (!coach && (tab == 1 || tab == 2)) item { Card { Muted(Roles.denyReason(w, "tactics") + " You can see the plan but not change it.", 12) } }
+        if (tab == 3 && !Roles.can(w, "staff")) item { Card { Muted(Roles.denyReason(w, "staff"), 12) } }
+        // Each tab's parts are items of the page's list: they stand under each other and are built when they come into view.
+        when (tab) {
+            0 -> item { SquadLineup(vm, w, team, t) { if (coach && Roles.handles(w, "lineups")) pickSlot = it else vm.toast = if (!coach) Roles.denyReason(w, "tactics") else "Lineups are delegated to your head coach (Settings → Delegation)" } }
+            1 -> item { Locked(!coach) { SquadTactics(vm, w, team, t) } }
+            2 -> {
+                item { Locked(!coach) { SquadTraining(vm, w, team) } }
+                teamScrims(vm, w, team, showTraining = false, locked = !coach)
+                item { Locked(!coach) { SquadProgress(vm, w, team, t) } }
             }
-            Gap(16)
+            3 -> item { SquadStaffPanel(vm, w, team) }
+            else -> item { SquadContracts(vm, w, team) }
         }
+        item { Gap(16) }
     }
     if (pickSlot >= 0) {
         val role = t.lineupRoles[pickSlot]
@@ -223,7 +226,7 @@ private fun SquadTactics(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.
 }
 
 @Composable
-private fun SquadTraining(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.TitleDef) {
+private fun SquadTraining(vm: GameVm, w: World, team: Team) {
     Card("Development objective & sessions") {
         Muted("Focus")
         Tabs(Development.FOCUS.map { Development.FOCUS_LABEL[it]!! }, Development.FOCUS.indexOf(team.focus).coerceAtLeast(0)) { team.focus = Development.FOCUS[it]; vm.edit() }
@@ -246,7 +249,12 @@ private fun SquadTraining(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles
         KV("Meta adaptation") { Rating(team.metaAdapt) }
         KV("Injured", "${roster.count { it.injuryUntil > w.day }}")
     }
-    TeamScrims(vm, w, team, showTraining = false)
+}
+
+/** Every player's progress: ability, last season's change, condition, learning. */
+@Composable
+private fun SquadProgress(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.TitleDef) {
+    val roster = team.roster.map { w.players[it] }
     Card("Individual development") {
         val ip = inputOf(t)
         SortTable(roster, listOf(
@@ -327,7 +335,7 @@ fun MarketScreen(vm: GameVm, w: World) {
     var staffQ by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     Workspace(vm, "Recruitment", "Market desk", listOf(Screen.Players, Screen.Transfers), .40f, summary = controls@{
         item { RaceFeed(vm,w) }
-        item { CardLink("Transfer planner") { vm.go(Screen.Planner) } }
+        item { Row(Modifier.padding(horizontal = 8.dp)) { CardLink("Transfer planner") { vm.go(Screen.Planner) } } }
         item { Tabs(listOf("Players", "Staff"), mode) { mode = it; MarketMode.mode = it } }
         if (mode == 1) {
             item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
@@ -376,7 +384,7 @@ fun MarketScreen(vm: GameVm, w: World) {
                     SCol<Player>("Player", 130.dp, false) { p -> Row(verticalAlignment = Alignment.CenterVertically) { natFlags(p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(p, vm, 20.dp) } },
                     SCol("Role", 40.dp, false) { p -> Muted(Catalogue.get(p.titleId).role(p.mainRole).short, 11) },
                     SCol("Age", 34.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
-                    SCol("Club", 56.dp, false) { p -> Muted(p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "free", 11) },
+                    SCol("Club", 56.dp, false) { p -> Muted(p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "free", 11, listOf(p.teamId)) },
                     SCol("CA", 38.dp, key = { it.ca }) { p -> Ovr(p.ca) },
                     SCol("PA", 54.dp, key = { it.pa }) { p -> Num(dev.uem.em.mgmt.Extras.potentialText(w, p), Ui.muted) },
                     SCol("Value", 64.dp, key = { Economy.marketValue(w, it) }) { p -> Num(formatMoney(Economy.marketValue(w, p))) },
@@ -397,8 +405,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.transferHistory(vm: G
         SCol<dev.uem.em.model.Transfer>("Date", 84.dp, false, key = { it.day.toDouble() }) { x -> Muted(Dates.format(x.day), 11) },
         SCol("Player", 120.dp, false) { x -> PlayerChip(w.players[x.playerId], vm, 18.dp) },
         SCol("Type", 70.dp, false) { x -> Muted(x.kind, 11) },
-        SCol("From", 64.dp, false) { x -> Muted(w.teams.getOrNull(x.fromTeam)?.short ?: "—", 11) },
-        SCol("To", 64.dp, false) { x -> Muted(w.teams.getOrNull(x.toTeam)?.short ?: "—", 11) },
+        SCol("From", 64.dp, false) { x -> Muted(w.teams.getOrNull(x.fromTeam)?.short ?: "—", 11, listOf(x.fromTeam)) },
+        SCol("To", 64.dp, false) { x -> Muted(w.teams.getOrNull(x.toTeam)?.short ?: "—", 11, listOf(x.toTeam)) },
         SCol("Fee", 66.dp, key = { it.fee }) { x -> Num(if (x.fee > 0) formatMoney(x.fee) else "", Ui.gold) },
     ), key = { x -> "${x.day}|${x.playerId}|${x.fromTeam}|${x.toTeam}|${x.kind}" }, onRow = { vm.go(Screen.Player(it.playerId)) }, highlight = { w.isUserTeam(it.toTeam) || w.isUserTeam(it.fromTeam) }, head = {
         if (list == null) Instructions(if (vm.sim != null) "History updates after simulation." else "Reading transfers…")

@@ -109,6 +109,12 @@ object Scrims {
     internal class Side(val chars: List<String>, val tests: String)
     internal class Result(val plan: Plan, val games: List<Game>)
 
+    /**
+     * The gap in strength with which a side wins 73 % of practice games: that of the game's official ones, or a little
+     * more, as both sides try things. (It was 3.2 everywhere: the best clubs won 31 of 36, more than their matches.)
+     */
+    private fun width(t: TitleDef) = if (t.isMoba) (6.0 / dev.uem.em.sim.QuickSim.slope(t.id)).coerceIn(4.0, 8.0) else 6.0
+
     /** A block played on a simulation thread: reads the world, changes nothing. */
     private fun play(w: World, pl: Plan, strength: java.util.concurrent.ConcurrentHashMap<Int, Double>, strongest: List<String>): Result {
         val t = pl.t; val a = pl.a; val b = pl.b
@@ -121,6 +127,7 @@ object Scrims {
         val games = if (t.isMoba) 3 else 2
         val out = ArrayList<Game>()
         val drafted = t.draft.mode == "sequential" && t.characters.isNotEmpty()
+        val width = width(t)
         // What each side played earlier in the block (nobody plays a character twice, as in a Fearless series).
         val hadA = HashSet<String>(); val hadB = HashSet<String>()
         repeat(games) { g ->
@@ -139,7 +146,7 @@ object Scrims {
             else { cb = second(bans); bans.addAll(cb.chars); ca = first() }
             if (t.isMoba) { hadA.addAll(ca.chars); hadB.addAll(cb.chars) }
             val d = power(w, t, pl.patch, a, ca.chars, map, sa, stA, lineup) - power(w, t, pl.patch, b, cb.chars, map, sb, stB)
-            out.add(Game(ca, cb, map, stA, stB, rng.chance(1.0 / (1.0 + exp(-d / 3.2)))))
+            out.add(Game(ca, cb, map, stA, stB, rng.chance(1.0 / (1.0 + exp(-d / width)))))
         }
         return Result(pl, out)
     }

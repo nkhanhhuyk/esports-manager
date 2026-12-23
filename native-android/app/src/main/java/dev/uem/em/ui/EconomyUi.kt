@@ -126,7 +126,7 @@ fun EconomyCard(vm: GameVm, w: World, t: TitleDef, f: Fixture, g: GameRecord) {
                 if (rd.how >= 0) Text("  ${RoundIcons.icon(rd.how)}" + (map?.sites?.getOrNull(rd.site)?.id?.let { " $it" } ?: ""), color = Ui.text, fontSize = 10.sp)
             }
             if (open == r) Column(Modifier.padding(start = 30.dp, bottom = 6.dp)) {
-                if (rd.how >= 0) Muted("${RoundIcons.icon(rd.how)} ${RoundIcons.label(cs, rd.how)}" + (map?.sites?.getOrNull(rd.site)?.id?.let { " · site $it" } ?: "") + " · ${w.teams[teams[win.coerceIn(0, 1)]].short} win", 10)
+                if (rd.how >= 0) Muted("${RoundIcons.icon(rd.how)} ${RoundIcons.label(cs, rd.how)}" + (map?.sites?.getOrNull(rd.site)?.id?.let { " · site $it" } ?: "") + " · ${w.teams[teams[win.coerceIn(0, 1)]].short} win", 10, teams)
                 for (s in 0..1) for (i in 0 until minOf(n, pid[s].size)) {
                     val pe = rd.players[s][i]
                     val wp = weapons.getOrNull(pe.weapon)

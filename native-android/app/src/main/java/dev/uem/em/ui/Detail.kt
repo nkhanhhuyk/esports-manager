@@ -375,7 +375,7 @@ internal fun selectionText(t: dev.uem.em.titles.TitleDef, names: List<String>, c
     val how = if (byLoser) "lost the previous game" else "won the coin toss"
     fun side(team: Int) = if (team == blue) sides.first else sides.second
     fun order(team: Int) = if (firstPick < 0) "the other choice" else if (team == firstPick) "first pick" else "second pick"
-    return if (choice == dev.uem.em.sim.LiveSeries.BLIND_PICK) "${names[chooser]} ($how) chose the ${side(chooser)} side; both teams picked blind"
+    return if (choice == dev.uem.em.sim.LiveSeries.BLIND_PICK) "${names[chooser]} ($how) chose the ${side(chooser)} side; both teams pick blind"
     else if (t.id in dev.uem.em.sim.LiveSeries.SPLIT_SELECTION) {
         if (choice == 0) "${names[chooser]} ($how) chose the ${side(chooser)} side; ${names[other]} then took ${order(other)}"
         else "${names[chooser]} ($how) chose ${order(chooser)}; ${names[other]} then took the ${side(other)} side"

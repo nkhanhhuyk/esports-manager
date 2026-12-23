@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,6 +67,9 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
     val am = report(vm, w, "amclub|$id") { listOfNotNull(AmateurView.page(w, team)) }?.firstOrNull()
     val tabs = if (light) LIGHT_TABS else TEAM_TABS.indices.toList()
     if (tab !in tabs) tab = tabs.first()
+    // The two long tabs are read for the page: their cards are single items of its list, built when they come into view.
+    val story = if (tab == 5) rememberStory(vm, w, team) else null
+    val rosters = if (tab == 6) rememberRosters(vm, w, team) else null
     DetailPage(summary = {
         item {
             Passport("Club", Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(if (arena) Ui.shape else androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (w.isUserTeam(id)) Ui.heroGoldSoft else Ui.heroSoft).arenaLines(Ui.accent).padding(if (arena) 12.dp else 16.dp), portrait = {
@@ -84,7 +88,8 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 ).joinToString(" · "), 12)
                 if (scene != null) Text(dev.uem.em.mgmt.Amateur.name(w, scene) + if (am != null && am.divisions > 1) " · Division ${am.division + 1}" else "", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable { vm.go(Screen.Amateur(team.titleId, scene.country)) }.padding(vertical = 2.dp))
-                if (team.dataNote.isNotBlank()) LinkedText(team.dataNote, color = if (team.dataNote.startsWith("Fictional") || team.dataNote.startsWith("Special") || team.dataNote.contains("historical") || team.dataNote.startsWith("Academy") || team.dataNote.startsWith("Real academy")) Ui.gold else Ui.muted, size = 11.sp)
+                // (Careers from before 23 Dec 2026 kept "5 player(s) listed".)
+                if (team.dataNote.isNotBlank()) LinkedText(team.dataNote.replace("player(s)", "players"), color = if (team.dataNote.startsWith("Fictional") || team.dataNote.startsWith("Special") || team.dataNote.contains("historical") || team.dataNote.startsWith("Academy") || team.dataNote.startsWith("Real academy")) Ui.gold else Ui.muted, size = 11.sp)
                 if (team.active && team.kind.isEmpty() && team.nationalOf.isEmpty()) Muted("Organisation strategy: ${dev.uem.em.mgmt.Ambitions.STRATEGY_LABEL[dev.uem.em.mgmt.Ambitions.strategy(w, team)]}", 11)
                 if (dev.uem.em.mgmt.Ambitions.rebuilding(w, team)) Text("Rebuilding the roster: ${team.rebuildNote}", color = Ui.loss, fontSize = 11.sp)
                 dev.uem.em.mgmt.Academies.parent(w, team)?.let { par -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("Academy of ", 12); TeamChip(w, par.id, vm, 16.dp) } }
@@ -120,7 +125,17 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
         }
     }) {
         item { Tabs(tabs.map { TEAM_TABS[it] }, tabs.indexOf(tab)) { tab = tabs[it] } }
-        item {
+        if (story != null) {
+            if (am != null) item(key = "h-amateur") { AmateurSeasons(am) }
+            teamHistory(vm, w, team, story)
+            item { Gap(16) }
+        } else if (rosters != null) {
+            pastRosters(vm, w, team, t, rosters)
+            item { Gap(16) }
+        } else if (tab == 4) {
+            teamScrims(vm, w, team)
+            item { Gap(16) }
+        } else item {
             if (light && tab in listOf(0, 3)) {
                 if (am == null) Card { Note("The club refreshes when the simulation pauses.") }
                 else if (tab == 0) { AmateurRoster(vm, w, team.titleId, am); AmateurTable(vm, w, team.titleId, am) }
@@ -133,9 +148,6 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 1 -> { if (am != null && am.plays) AmateurTable(vm, w, team.titleId, am); TeamSchedule(vm, w, team) }
                 2 -> TeamStats(vm, w, team, t)
                 3 -> TeamStaff(vm, w, team)
-                4 -> TeamScrims(vm, w, team)
-                5 -> { if (am != null) AmateurSeasons(am); TeamHistory(vm, w, team) }
-                6 -> TeamPastRosters(vm, w, team, t)
                 7 -> TeamTransfers(vm, w, team)
                 8 -> TeamOrg(vm, w, team)
                 9 -> TeamRegistration(vm, w, team, t)
@@ -227,8 +239,8 @@ private fun LineupSynergy(w: World, team: Team) {
 @Composable
 private fun TeamSchedule(vm: GameVm, w: World, team: Team) {
     var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
-    val seasons = w.comps.filter { team.id in it.teamIds }.map { it.season }.distinct().sortedDescending().ifEmpty { listOf(w.season) }
-    val all = w.fixtures.filter { (it.a == team.id || it.b == team.id) && w.comps[it.compId].season == season }.sortedBy { it.day }
+    val seasons = remember(vm.version, team.id) { w.comps.filter { team.id in it.teamIds }.map { it.season }.distinct().sortedDescending().ifEmpty { listOf(w.season) } }
+    val all = remember(vm.version, team.id, season) { w.fixtures.filter { (it.a == team.id || it.b == team.id) && w.comps[it.compId].season == season }.sortedBy { it.day } }
     // One competition at a time when the season is long.
     val comps = listOf(-1) + all.map { it.compId }.distinct()
     var ci by androidx.compose.runtime.saveable.rememberSaveable(team.id, season) { androidx.compose.runtime.mutableStateOf(0) }
@@ -257,11 +269,19 @@ private fun TeamSchedule(vm: GameVm, w: World, team: Team) {
     }
 }
 
+/** A team's events of a season in order, with the series it won and played in each. */
+internal fun seriesByEvent(w: World, team: Int, season: Int): List<Triple<dev.uem.em.model.Competition, Int, Int>> {
+    val own = HashMap<Int, IntArray>()
+    for (f in w.fixtures) if (f.done && (f.a == team || f.b == team)) own.getOrPut(f.compId) { IntArray(2) }.let { it[1]++; if (f.winner == team) it[0]++ }
+    return w.comps.filter { it.season == season && team in it.teamIds }.sortedBy { it.startDay }.map { c -> own[c.id].let { Triple(c, it?.get(0) ?: 0, it?.get(1) ?: 0) } }
+}
+
 @Composable
 private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
     var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
-    val lines = w.players.flatMap { p -> p.stats.linesWhere { s, _, te -> te == team.id && s == season }.map { p to it } }
-    val seasons = HashSet<Int>().also { set -> set.add(w.season); for (p in w.players) p.stats.forEachHead { s, _, te, _ -> if (te == team.id) set.add(s) } }.sortedDescending()
+    // Read once a refresh, not at every redraw: both go through all players' statistics.
+    val lines = remember(vm.version, team.id, season) { w.players.flatMap { p -> p.stats.linesWhere { s, _, te -> te == team.id && s == season }.map { p to it } } }
+    val seasons = remember(vm.version / 20, team.id, w.season) { HashSet<Int>().also { set -> set.add(w.season); for (p in w.players) p.stats.forEachHead { s, _, te, _ -> if (te == team.id) set.add(s) } }.sortedDescending() }
     val k = t.statIndex["k"] ?: 0
     val d = t.statIndex["d"] ?: 1
     val a = t.statIndex["a"] ?: 2
@@ -279,15 +299,14 @@ private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
     }
     TeamEarlyCard(vm, w, team, t, season)
     PartnershipCard(vm, w, team, season)
-    val comps = w.comps.filter { it.season == season && team.id in it.teamIds }.sortedBy { it.startDay }
+    // Series won and played in each event: one pass over the series instead of every stage of every event.
+    val comps = remember(vm.version, team.id, season) { seriesByEvent(w, team.id, season) }
     if (comps.isNotEmpty()) Card("By competition") {
-        for (c in comps) {
-            val fx = c.stages.flatMap { it.fixtureIds }.map { w.fixtures[it] }.filter { it.done && (it.a == team.id || it.b == team.id) }
-            val sw = fx.count { it.winner == team.id }
+        for ((c, sw, played) in comps) {
             val place = c.placements.indexOf(team.id).takeIf { it >= 0 }?.let { "#${it + 1}" } ?: if (c.done) "—" else c.stages.getOrNull(c.current)?.name ?: "upcoming"
             Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(c.name, color = if (c.tier == CompTier.WORLDS) Ui.gold else Ui.text, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Muted("$sw-${fx.size - sw}  ", 12)
+                Muted("$sw-${played - sw}  ", 12)
                 Text(place, color = if (place == "#1") Ui.gold else Ui.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
@@ -300,45 +319,21 @@ private fun TeamStaff(vm: GameVm, w: World, team: Team) {
     Card("What the staff add") { StaffEffects(w, team) }
 }
 
+/** What a club's History tab shows, read once for the page, not once for every card that comes back into view. */
+private class ClubStory(
+    val rivals: List<Pair<Int, Double>>,
+    /** Series won and lost against each opponent. */
+    val record: Map<Int, IntArray>,
+    /** The season's events the club finished among the first four, the biggest first. */
+    val best: Map<Int, List<dev.uem.em.model.Competition>>,
+    /** The real club's titles and lost finals before the save, and the real players by handle. */
+    val past: List<Pair<dev.uem.em.mgmt.HistoryBook.Event, Boolean>>, val byHandle: Map<String, Player>,
+    /** Who played those finals and is not in the club now, with titles and finals; who played for it in the save. */
+    val before: List<Triple<String, Int, Int>>, val alumni: List<Player>,
+)
+
 @Composable
-private fun TeamHistory(vm: GameVm, w: World, team: Team) {
-    ChampionshipCard(vm, w, team = team.id)
-    ReputationCard(vm, w, team = team.id)
-    val rivals = dev.uem.em.mgmt.Deals.rivalsOf(w, team.id)
-    if (rivals.isNotEmpty()) Card("Rivalries") {
-        for ((rid, v) in rivals) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
-            Column(Modifier.weight(1f)) { TeamChip(w, rid, vm, 18.dp) }
-            val h2h = w.fixtures.filter { it.done && ((it.a == team.id && it.b == rid) || (it.b == team.id && it.a == rid)) }
-            Muted("${h2h.count { it.winner == team.id }}-${h2h.count { it.winner == rid }} h2h · ", 11)
-            Bar(v, modifier = Modifier.width(50.dp), color = Ui.loss)
-            Muted(" ${v.toInt()}", 11)
-        }
-    }
-    if (team.active || team.history.isNotEmpty()) Card("Season records") {
-        if (team.history.isEmpty()) Note("First season in progress.")
-        else Table(listOf(Col("Season", 52.dp, false), Col("League", 110.dp, false), Col("W-L", 50.dp), Col("Rank", 40.dp), Col("Elo", 46.dp), Col("Best results", 220.dp, false)), team.history.size) { r, c ->
-            val h = team.history.reversed()[r]
-            when (c) {
-                0 -> Num("${h.season}")
-                1 -> LinkedText(w.leagues.getOrNull(h.leagueId)?.short ?: "—", Ui.text, 12.sp, maxLines = 1)
-                2 -> Num("${h.w}-${h.l}")
-                3 -> Num(if (h.position > 0) "#${h.position}" else "—", bold = true)
-                4 -> Num("${h.elo.toInt()}", Ui.muted)
-                else -> {
-                    val best = w.comps.filter { it.season == h.season && it.done && team.id in it.placements.take(4) }.sortedByDescending { it.tier.ordinal }
-                    if (best.isEmpty()) Muted("—", 11)
-                    else FlowRow { best.forEachIndexed { i, b -> CompLink(w, b.id, b.short, Ui.muted, 11.sp); Text(": #${b.placements.indexOf(team.id) + 1}${if (i < best.size - 1) ", " else ""}", color = Ui.muted, fontSize = 11.sp) } }
-                }
-            }
-        }
-    }
-    if (team.active || team.trophies.isNotEmpty()) Card("Trophies") {
-        if (team.trophies.isEmpty()) Note("No trophies yet.")
-        for (tr in team.trophies.reversed()) Row(Modifier.fillMaxWidth().clickable(enabled = tr.compId >= 0 && tr.compId < w.comps.size) { vm.go(Screen.Comp(tr.compId)) }.padding(vertical = 3.dp)) {
-            Text("🏆 ", fontSize = 13.sp); Text("${tr.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp)); Text(tr.name, color = Ui.gold, fontSize = 13.sp)
-        }
-    }
-    KinCard(vm, w, team)
+private fun rememberStory(vm: GameVm, w: World, team: Team): ClubStory {
     // The real club's record before the save: titles and lost finals with the rosters that played them.
     val org = w.orgs[team.orgId]
     // (A generated club has none; a second team, an academy or a side in a lower league, only what it won under its own name.)
@@ -349,9 +344,72 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
         else dev.uem.em.mgmt.HistoryBook.forTeam(team.titleId, if (second) listOf(team.name) else listOf(team.name, team.short, org.name), exact = second)
     }
     val byHandle = remember(team.titleId) { dev.uem.em.mgmt.HistoryBook.people(w, team.titleId) }
-    if (past.isNotEmpty()) Card("Titles and finals before the save") {
-        Muted("${count(past.count { it.second }, "title")} · ${count(past.count { !it.second }, "lost final")} (real history: Leaguepedia for League of Legends, compiled for CS, Dota 2 and VALORANT)", 11)
-        for ((e, won) in past.take(40)) Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    // Former players from that real history (who played its finals), with their finals there.
+    val before = remember(team.id) {
+        val current = team.roster.map { dev.uem.em.mgmt.HistoryBook.norm(w.players[it].handle) }.toSet()
+        past.flatMap { (e, won) -> (if (won) e.winners else e.runners).map { it to won } }.groupBy { dev.uem.em.mgmt.HistoryBook.norm(it.first) }
+            .filter { it.key !in current }.map { (k, v) -> Triple(v.first().first, v.count { it.second }, v.size) }.sortedWith(compareByDescending<Triple<String, Int, Int>> { it.second }.thenByDescending { it.third }).take(30)
+    }
+    return remember(vm.version, team.id) {
+        // One pass over the series and one over the events, not one for each rival and each season.
+        val record = HashMap<Int, IntArray>()
+        for (f in w.fixtures) if (f.done && (f.a == team.id || f.b == team.id)) record.getOrPut(if (f.a == team.id) f.b else f.a) { IntArray(2) }[if (f.winner == team.id) 0 else 1]++
+        val best = w.comps.filter { it.done && it.placements.indexOf(team.id) in 0..3 }.groupBy { it.season }.mapValues { (_, l) -> l.sortedByDescending { it.tier.ordinal } }
+        val alumni = w.players.filter { p -> p.teamId != team.id && p.stats.anyLine { _, _, te -> te == team.id } }.sortedByDescending { p -> p.stats.gamesWhere { _, _, te -> te == team.id } }.take(12)
+        ClubStory(dev.uem.em.mgmt.Deals.rivalsOf(w, team.id), record, best, past, byHandle, before, alumni)
+    }
+}
+
+/** A club's history: every card, and every row of the long ones, is a single item of the page's list ([longCard]). */
+@OptIn(ExperimentalLayoutApi::class)
+private fun LazyListScope.teamHistory(vm: GameVm, w: World, team: Team, b: ClubStory) {
+    item(key = "h-skins") { ChampionshipCard(vm, w, team = team.id) }
+    item(key = "h-reputation") { ReputationCard(vm, w, team = team.id) }
+    if (b.rivals.isNotEmpty()) item(key = "h-rivals") {
+        Card("Rivalries") {
+            for ((rid, v) in b.rivals) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                Column(Modifier.weight(1f)) { TeamChip(w, rid, vm, 18.dp) }
+                val (won, lost) = b.record[rid] ?: IntArray(2)
+                Muted("$won-$lost h2h · ", 11)
+                Bar(v, modifier = Modifier.width(50.dp), color = Ui.loss)
+                Muted(" ${v.toInt()}", 11)
+            }
+        }
+    }
+    val rows = team.history.reversed()
+    if (team.active || rows.isNotEmpty()) item(key = "h-seasons") {
+        Card("Season records") {
+            if (rows.isEmpty()) Note("First season in progress.")
+            else Table(listOf(Col("Season", 52.dp, false), Col("League", 110.dp, false), Col("W-L", 50.dp), Col("Rank", 40.dp), Col("Elo", 46.dp), Col("Best results", 220.dp, false)), rows.size) { r, c ->
+                val h = rows[r]
+                when (c) {
+                    0 -> Num("${h.season}")
+                    1 -> LinkedText(w.leagues.getOrNull(h.leagueId)?.short ?: "—", Ui.text, 12.sp, maxLines = 1)
+                    2 -> Num("${h.w}-${h.l}")
+                    3 -> Num(if (h.position > 0) "#${h.position}" else "—", bold = true)
+                    4 -> Num("${h.elo.toInt()}", Ui.muted)
+                    else -> {
+                        val best = b.best[h.season].orEmpty()
+                        if (best.isEmpty()) Muted("—", 11)
+                        else FlowRow { best.forEachIndexed { i, c -> CompLink(w, c.id, c.short, Ui.muted, 11.sp); Text(": #${c.placements.indexOf(team.id) + 1}${if (i < best.size - 1) ", " else ""}", color = Ui.muted, fontSize = 11.sp) } }
+                    }
+                }
+            }
+        }
+    }
+    val cups = team.trophies.reversed()
+    if (team.active || cups.isNotEmpty()) longCard("h-trophies", "Trophies", cups.size, { it }, head = if (cups.isEmpty()) ({ Note("No trophies yet.") }) else null) { i ->
+        val tr = cups[i]
+        Row(Modifier.fillMaxWidth().clickable(enabled = tr.compId >= 0 && tr.compId < w.comps.size) { vm.go(Screen.Comp(tr.compId)) }.padding(vertical = 3.dp)) {
+            Text("🏆 ", fontSize = 13.sp); Text("${tr.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp)); Text(tr.name, color = Ui.gold, fontSize = 13.sp)
+        }
+    }
+    item(key = "h-kin") { KinCard(vm, w, team) }
+    if (b.past.isNotEmpty()) longCard("h-past", "Titles and finals before the save", b.past.size, { it }, head = {
+        Muted("${count(b.past.count { it.second }, "title")} · ${count(b.past.count { !it.second }, "lost final")} (real history: Leaguepedia for League of Legends, compiled for CS, Dota 2 and VALORANT)", 11)
+    }) { i ->
+        val (e, won) = b.past[i]
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (won) "🏆 " else "🥈 ", fontSize = 13.sp)
                 Text("${e.year}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
@@ -359,28 +417,23 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
             }
             val roster = if (won) e.winners else e.runners
             if (roster.isNotEmpty()) FlowRow(Modifier.padding(start = 56.dp)) {
-                for (h in roster) byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { p -> Box(Modifier.padding(end = 6.dp)) { PlayerChip(p, vm, 14.dp) } } ?: Muted("$h  ", 11)
+                for (h in roster) b.byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { p -> Box(Modifier.padding(end = 6.dp)) { PlayerChip(p, vm, 14.dp) } } ?: Muted("$h  ", 11)
             }
             if (won && e.finalsMvp.isNotBlank()) Muted("Finals MVP ${e.finalsMvp}", 10)
         }
     }
-    // Former players from that real history (who played its finals), with their finals there.
-    val realAlumni = remember(team.id) {
-        val current = team.roster.map { dev.uem.em.mgmt.HistoryBook.norm(w.players[it].handle) }.toSet()
-        past.flatMap { (e, won) -> (if (won) e.winners else e.runners).map { it to won } }.groupBy { dev.uem.em.mgmt.HistoryBook.norm(it.first) }
-            .filter { it.key !in current }.map { (k, v) -> Triple(v.first().first, v.count { it.second }, v.size) }.sortedWith(compareByDescending<Triple<String, Int, Int>> { it.second }.thenByDescending { it.third }).take(30)
-    }
-    if (realAlumni.isNotEmpty()) Card("Former players (before the save)") {
-        for ((h, titles, finals) in realAlumni) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { PlayerChip(it, vm, 18.dp) } ?: Text(h, color = Ui.text, fontSize = 13.sp) }
-            Muted("${count(titles, "title")} · ${count(finals, "final")}" + (byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { p -> " · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}" } ?: " · not in the game"), 11)
+    if (b.before.isNotEmpty()) longCard("h-before", "Former players (before the save)", b.before.size, { it }) { i ->
+        val (h, titles, finals) = b.before[i]
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { b.byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { PlayerChip(it, vm, 18.dp) } ?: Text(h, color = Ui.text, fontSize = 13.sp) }
+            Muted("${count(titles, "title")} · ${count(finals, "final")}" + (b.byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { p -> " · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}" } ?: " · not in the game"), 11, listOfNotNull(b.byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.teamId))
         }
     }
-    val alumni = w.players.filter { p -> p.teamId != team.id && p.stats.anyLine { _, _, te -> te == team.id } }.sortedByDescending { p -> p.stats.gamesWhere { _, _, te -> te == team.id } }.take(12)
-    if (alumni.isNotEmpty()) Card("Former players (in the save)") {
-        for (p in alumni) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (b.alumni.isNotEmpty()) longCard("h-alumni", "Former players (in the save)", b.alumni.size, { it }) { i ->
+        val p = b.alumni[i]
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp) }
-            Muted("${count(p.stats.gamesWhere { _, _, te -> te == team.id }, "game")} · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}", 11)
+            Muted("${count(p.stats.gamesWhere { _, _, te -> te == team.id }, "game")} · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}", 11, listOf(p.teamId))
         }
     }
 }
@@ -574,13 +627,21 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
 }
 
 
-/** The roster of every season: the current one, then each season's roster at its end (and who left during it). */
+/** What the Past rosters tab shows, read once for the page: each season's and each year's roster is an item of the page's list. */
+private class RosterBook(
+    /** Games for the team by season and player. */
+    val played: Map<Int, Map<Int, Int>>,
+    /** National teams: who was called up each season. */
+    val calls: Map<Int, Map<Int, dev.uem.em.mgmt.NationalRosters.Line>>,
+    /** Transfers out of the team by season. */
+    val out: Map<Int, List<dev.uem.em.model.Transfer>>,
+    /** The real rosters before the save, and the real players and staff of the game by handle. */
+    val years: List<dev.uem.em.mgmt.PastRosters.Year>, val people: Map<String, List<Player>>, val staff: Map<String, List<dev.uem.em.model.Staff>>,
+)
+
 @Composable
-private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
-    // National teams: only players of the nationality; day stand-ins from older versions are listed apart. All-star
-    // and select squads ("*…") have no nationality.
+private fun rememberRosters(vm: GameVm, w: World, team: Team): RosterBook {
     val nat = team.nationalOf
-    fun eligible(pid: Int) = nat.isEmpty() || nat.startsWith("*") || w.players.getOrNull(pid)?.let { nat in it.nats() } == true
     // Games for the team by season and the seasons it has lines in: one pass over the players (not one per season).
     val played = remember(team.id, w.season, vm.version / 20) {
         val gp = HashMap<Int, HashMap<Int, Int>>()
@@ -592,17 +653,67 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
     val calls = remember(team.id, w.season, vm.version / 20, w.squads.size, w.squadArchive.size) {
         if (nat.isEmpty()) emptyMap() else dev.uem.em.mgmt.NationalRosters.bySeason(w, team, played.mapValues { (_, m) -> m.filterValues { it > 0 }.keys }).mapValues { (_, l) -> l.associateBy { it.playerId } }
     }
-    fun callLine(season: Int, pid: Int): String? = calls[season]?.get(pid)?.let { c ->
+    val seasonsOut = if (nat.isNotEmpty()) emptyMap() else report(vm, w, team.id) {
+        w.transfers.forTeam(team.id).filter { it.fromTeam == team.id }.groupBy { it.season }
+    }.orEmpty()
+    val years = remember(team.id, team.name) { if (!team.real || nat.isNotEmpty()) emptyList() else dev.uem.em.mgmt.PastRosters.of(team.titleId, team.name).filter { it.year < w.firstSeason } }
+    val people = remember(team.titleId, years.isEmpty()) { if (years.isEmpty()) emptyMap() else w.players.filter { it.real && dev.uem.em.mgmt.GameChanges.home(it) == team.titleId }.groupBy { dev.uem.em.mgmt.Careers.norm(it.handle) } }
+    val staff = remember(team.titleId, years.isEmpty()) { if (years.isEmpty()) emptyMap() else w.staff.filter { it.real && it.titleId == team.titleId }.groupBy { dev.uem.em.mgmt.Careers.norm(it.handle) } }
+    return RosterBook(played, calls, seasonsOut, years, people, staff)
+}
+
+/** The roster of every season: the current one, then each season's roster at its end (and who left during it), then the real years before the save. */
+private fun LazyListScope.pastRosters(vm: GameVm, w: World, team: Team, t: TitleDef, b: RosterBook) {
+    val nat = team.nationalOf
+    fun roster(title: String, ids: List<Int>, sub: String?, left: List<Int>, season: Int) = item(key = "r-$season") { SeasonRoster(vm, w, team, t, b, title, ids, sub, left, season) }
+    // A national (all-star, select) team's season: its events and placings ("ENC #2 · NC #5").
+    fun eventsLine(s: Int) = dev.uem.em.mgmt.NationalRosters.events(team, s).joinToString(" · ") { h -> (w.comps.getOrNull(h.compId)?.short ?: "event") + if (h.position > 0) " #${h.position}" else "" }.ifBlank { null }
+    if (nat.isEmpty()) { if (team.active || team.roster.isNotEmpty()) roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, b.out[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster }, w.season) }
+    else roster("Season ${w.season} (current)", (team.roster.toList() + b.calls[w.season]?.keys.orEmpty()).distinct(), eventsLine(w.season), emptyList(), w.season)
+    // Earlier seasons: the end-of-season snapshot, or (older saves) the players who played for the team that season.
+    // National teams: everyone called up that season.
+    val seasons = (team.history.map { it.season } + b.played.keys + b.calls.keys).filter { it < w.season }.distinct().sortedDescending()
+    if (seasons.isEmpty()) item(key = "r-none") { Card { Note(if (team.active) "Rosters of the seasons you play appear here from the end of the first season." else "This club has had no full team in this career. Its amateur players are on the Roster tab.") } }
+    for (s in seasons) {
+        val h = team.history.lastOrNull { it.season == s }
+        if (nat.isNotEmpty()) { roster("Season $s", b.calls[s]?.keys?.toList().orEmpty(), eventsLine(s), emptyList(), s); continue }
+        val ids = h?.roster?.toList()?.takeIf { it.isNotEmpty() } ?: b.played[s].orEmpty().filter { it.value > 0 }.keys.toList()
+        val left = b.out[s].orEmpty().map { it.playerId }.distinct().filter { it !in ids }
+        roster("Season $s", ids, h?.let { hh -> listOfNotNull(w.leagues.getOrNull(hh.leagueId)?.short, if (hh.position > 0) "#${hh.position}" else null).joinToString(" · ").ifBlank { null } }, left, s)
+    }
+    if (b.years.isEmpty()) return
+    item(key = "y-head") {
+        Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) {
+            Text("Before the save: real rosters", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Note("${count(b.years.size, "year")}, ${if (b.years.size > 1) "${b.years.last().year}–" else ""}${b.years.first().year}: who played for ${team.name} each year (and the staff where known)", 11)
+        }
+    }
+    for (y in b.years) item(key = "y-${y.year}") { RealYear(vm, w, t, b, y) }
+    item(key = "y-sources") {
+        Note("Real records before the save: League of Legends from Games of Legends season pages and Leaguepedia tenures; Dota 2 from OpenDota pro matches (5+ games); VALORANT from vlr.gg transactions; CS2 from Valve Regional Standings and Major rosters; MLBB from the MPL sites; Wild Rift from the 2021 wiki. Earlier names of the club are joined in. Not every year is complete: smaller teams and early seasons have fewer records.", 10)
+    }
+}
+
+/** One season's roster of a team. */
+@Composable
+private fun SeasonRoster(vm: GameVm, w: World, team: Team, t: TitleDef, b: RosterBook, title: String, ids0: List<Int>, sub: String?, leftDuring: List<Int>, season: Int) {
+    // National teams: only players of the nationality; day stand-ins from older versions are listed apart. All-star
+    // and select squads ("*…") have no nationality.
+    val nat = team.nationalOf
+    fun eligible(pid: Int) = nat.isEmpty() || nat.startsWith("*") || w.players.getOrNull(pid)?.let { nat in it.nats() } == true
+    fun callLine(season: Int, pid: Int): String? = b.calls[season]?.get(pid)?.let { c ->
         listOfNotNull(c.named.takeIf { it > 0 }?.let { "named $it×" }, c.events.takeIf { it > 0 }?.let { "$it event${if (it == 1) "" else "s"}" }).joinToString(" · ").ifEmpty { null }
     }
-    @Composable fun roster(title: String, ids0: List<Int>, sub: String?, leftDuring: List<Int>, season: Int) = Card(title, right = { if (sub != null) Muted(sub, 11) }) {
+    Card(title, right = { if (sub != null) Muted(sub, 11) }) {
         val ids = ids0.filter { eligible(it) }
         val old = ids0.filterNot { eligible(it) }
         if (ids.isEmpty()) Note("No players recorded.", 11)
-        for (pid in ids.sortedBy { t.lineup.indexOf(w.players[it].roles.firstOrNull()).let { i -> if (i < 0) 9 else i } }) {
+        // Their position in this game (someone who changed games since has another one now).
+        fun position(p: Player) = dev.uem.em.mgmt.Champions.rolesIn(p, t.id).firstOrNull()
+        for (pid in ids.sortedBy { t.lineup.indexOf(position(w.players[it])).let { i -> if (i < 0) 9 else i } }) {
             val p = w.players.getOrNull(pid) ?: continue
             Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(pid)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(t.role(p.roles.firstOrNull() ?: "").short, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(40.dp))
+                Text(position(p)?.let { t.role(it).short }.orEmpty(), color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(40.dp))
                 PlayerPic(p, 22.dp, round = true); HGap(6)
                 Column(Modifier.weight(1f)) {
                     Text(p.handle, color = Ui.text, fontSize = 13.sp)
@@ -610,7 +721,7 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
                 }
                 // Games for the team that season, and the player's peak current ability that season (recorded weekly;
                 // seasons before it was kept show the end-of-season rating, marked ≈).
-                val gp = played[season]?.get(pid) ?: 0
+                val gp = b.played[season]?.get(pid) ?: 0
                 val peak = dev.uem.em.mgmt.Peaks.of(p, season)?.let { dev.uem.em.sim.Scale.text(it.toDouble()) }
                     ?: (if (season == w.season) dev.uem.em.sim.Scale.text(p.ca) else dev.uem.em.mgmt.Yearly.rows(p).lastOrNull { it.season == season }?.ca?.let { "≈" + dev.uem.em.sim.Scale.text(it.toDouble()) })
                 Column(horizontalAlignment = Alignment.End) {
@@ -622,81 +733,48 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
         if (leftDuring.isNotEmpty()) { Gap(4); PlayerNames(w, leftDuring, "Left during the season: ") }
         if (old.isNotEmpty()) { Gap(4); PlayerNames(w, old, "Day stand-ins from an older version (not of this nationality; no longer possible): ") { " ${flag(w.players[it].nat)}" } }
     }
-    val seasonsOut = if (nat.isNotEmpty()) emptyMap() else report(vm, w, team.id) {
-        w.transfers.forTeam(team.id).filter { it.fromTeam == team.id }.groupBy { it.season }
-    }.orEmpty()
-    // A national (all-star, select) team's season: its events and placings ("ENC #2 · NC #5").
-    fun eventsLine(s: Int) = dev.uem.em.mgmt.NationalRosters.events(team, s).joinToString(" · ") { h -> (w.comps.getOrNull(h.compId)?.short ?: "event") + if (h.position > 0) " #${h.position}" else "" }.ifBlank { null }
-    if (nat.isEmpty()) { if (team.active || team.roster.isNotEmpty()) roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, seasonsOut[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster }, w.season) }
-    else roster("Season ${w.season} (current)", (team.roster.toList() + calls[w.season]?.keys.orEmpty()).distinct(), eventsLine(w.season), emptyList(), w.season)
-    // Earlier seasons: the end-of-season snapshot, or (older saves) the players who played for the team that season.
-    // National teams: everyone called up that season.
-    val seasons = (team.history.map { it.season } + played.keys + calls.keys).filter { it < w.season }.distinct().sortedDescending()
-    if (seasons.isEmpty()) Card { Note(if (team.active) "Rosters of the seasons you play appear here from the end of the first season." else "This club has had no full team in this career. Its amateur players are on the Roster tab.") }
-    for (s in seasons) {
-        val h = team.history.lastOrNull { it.season == s }
-        if (nat.isNotEmpty()) { roster("Season $s", calls[s]?.keys?.toList().orEmpty(), eventsLine(s), emptyList(), s); continue }
-        val ids = h?.roster?.toList()?.takeIf { it.isNotEmpty() } ?: played[s].orEmpty().filter { it.value > 0 }.keys.toList()
-        val left = seasonsOut[s].orEmpty().map { it.playerId }.distinct().filter { it !in ids }
-        roster("Season $s", ids, h?.let { hh -> listOfNotNull(w.leagues.getOrNull(hh.leagueId)?.short, if (hh.position > 0) "#${hh.position}" else null).joinToString(" · ").ifBlank { null } }, left, s)
-    }
-    if (team.real && nat.isEmpty()) RealPastRosters(vm, w, team, t)
 }
 
-/** The real rosters of the team before the save, year by year (pastRosters.json). */
+/** One real year of the club before the save (pastRosters.json). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RealPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
-    val years = remember(team.id, team.name) { dev.uem.em.mgmt.PastRosters.of(team.titleId, team.name).filter { it.year < w.firstSeason } }
-    if (years.isEmpty()) return
-    var showAll by androidx.compose.runtime.saveable.rememberSaveable(team.id) { androidx.compose.runtime.mutableStateOf(false) }
-    val people = remember(team.titleId) { w.players.filter { it.real && dev.uem.em.mgmt.GameChanges.home(it) == team.titleId }.groupBy { dev.uem.em.mgmt.Careers.norm(it.handle) } }
-    val staffBy = remember(team.titleId) { w.staff.filter { it.real && it.titleId == team.titleId }.groupBy { dev.uem.em.mgmt.Careers.norm(it.handle) } }
-    Gap(8)
-    Column(Modifier.padding(horizontal = 8.dp)) {
-        Text("Before the save: real rosters", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-        Note("${count(years.size, "year")}, ${if (years.size > 1) "${years.last().year}–" else ""}${years.first().year}: who played for ${team.name} each year (and the staff where known)", 11)
-    }
-    Gap(4)
-    for (y in if (showAll) years else years.take(6)) {
-        val srcs = (y.players + y.staff).flatMap { it.sources }.distinct().sorted().map { dev.uem.em.mgmt.PastRosters.sourceName(it) }.filter { it.isNotBlank() }
-        Card("${y.year}" + if (y.names.isNotEmpty()) " · as ${y.names.joinToString(" / ")}" else "", right = { Note(count(y.players.size, "player"), 11) }) {
-            val sorted = y.players.sortedWith(compareBy({ e -> t.lineup.indexOf(e.role.ifEmpty { people[dev.uem.em.mgmt.Careers.norm(e.handle)]?.firstOrNull()?.roles?.firstOrNull() ?: "" }).let { if (it < 0) 9 else it } }, { it.handle.lowercase() }))
-            for (e in sorted) {
-                val p = people[dev.uem.em.mgmt.Careers.norm(e.handle)]?.let { l -> if (l.size == 1) l[0] else l.firstOrNull { it.nat == e.nat } ?: l[0] }
-                val role = e.role.takeIf { r -> t.roles.any { it.id == r } } ?: p?.roles?.firstOrNull()?.takeIf { e.role.isEmpty() }
-                Row(Modifier.fillMaxWidth().then(if (p != null) Modifier.clickable { vm.go(Screen.Player(p.id)) } else Modifier).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(role?.let { t.role(it).short } ?: when (e.role) { "sub" -> "Sub"; "stand-in" -> "Stand-in"; "trial" -> "Trial"; "loan" -> "Loan"; else -> "" }, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(40.dp))
-                    if (p != null) { PlayerPic(p, 22.dp, round = true); HGap(6) }
-                    Column(Modifier.weight(1f)) {
-                        Text(p?.handle ?: e.handle, color = if (p != null) Ui.accent else Ui.text, fontSize = 13.sp)
-                        val natCode = e.nat.ifEmpty { p?.nat ?: "" }
-                        val line = listOfNotNull(natCode.takeIf { it.isNotEmpty() }?.let { flag(it) }, p?.name()?.takeIf { it.isNotBlank() }).joinToString(" ")
-                        if (line.isNotBlank()) OwnName(line, 10)
-                    }
-                    val m = e.months()
-                    if (m.isNotEmpty()) Note(m, 10)
+private fun RealYear(vm: GameVm, w: World, t: TitleDef, b: RosterBook, y: dev.uem.em.mgmt.PastRosters.Year) {
+    val srcs = (y.players + y.staff).flatMap { it.sources }.distinct().sorted().map { dev.uem.em.mgmt.PastRosters.sourceName(it) }.filter { it.isNotBlank() }
+    Card("${y.year}" + if (y.names.isNotEmpty()) " · as ${y.names.joinToString(" / ")}" else "", right = { Note(count(y.players.size, "player"), 11) }) {
+        val sorted = y.players.sortedWith(compareBy({ e -> t.lineup.indexOf(e.role.ifEmpty { b.people[dev.uem.em.mgmt.Careers.norm(e.handle)]?.firstOrNull()?.let { dev.uem.em.mgmt.Champions.rolesIn(it, t.id).firstOrNull() } ?: "" }).let { if (it < 0) 9 else it } }, { it.handle.lowercase() }))
+        for (e in sorted) {
+            val p = b.people[dev.uem.em.mgmt.Careers.norm(e.handle)]?.let { l -> if (l.size == 1) l[0] else l.firstOrNull { it.nat == e.nat } ?: l[0] }
+            val role = e.role.takeIf { r -> t.roles.any { it.id == r } } ?: p?.let { dev.uem.em.mgmt.Champions.rolesIn(it, t.id).firstOrNull() }?.takeIf { e.role.isEmpty() }
+            Row(Modifier.fillMaxWidth().then(if (p != null) Modifier.clickable { vm.go(Screen.Player(p.id)) } else Modifier).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(role?.let { t.role(it).short } ?: when (e.role) { "sub" -> "Sub"; "stand-in" -> "Stand-in"; "trial" -> "Trial"; "loan" -> "Loan"; else -> "" }, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(40.dp))
+                if (p != null) { PlayerPic(p, 22.dp, round = true); HGap(6) }
+                Column(Modifier.weight(1f)) {
+                    Text(p?.handle ?: e.handle, color = if (p != null) Ui.accent else Ui.text, fontSize = 13.sp)
+                    val natCode = e.nat.ifEmpty { p?.nat ?: "" }
+                    val line = listOfNotNull(natCode.takeIf { it.isNotEmpty() }?.let { flag(it) }, p?.name()?.takeIf { it.isNotBlank() }).joinToString(" ")
+                    if (line.isNotBlank()) OwnName(line, 10)
                 }
+                val m = e.months()
+                if (m.isNotEmpty()) Note(m, 10)
             }
-            if (y.staff.isNotEmpty()) {
-                Gap(4)
-                Row(verticalAlignment = Alignment.Top) {
-                    Text("Staff", color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(40.dp))
-                    Column(Modifier.weight(1f)) {
-                        for (e in y.staff) {
-                            val s = staffBy[dev.uem.em.mgmt.Careers.norm(e.handle)]?.firstOrNull()
-                            Row(Modifier.fillMaxWidth().then(if (s != null) Modifier.clickable { vm.go(Screen.Staff(s.id)) } else Modifier).padding(vertical = 1.dp)) {
-                                Text(s?.handle ?: e.handle, color = if (s != null) Ui.accent else Ui.text, fontSize = 12.sp)
-                                Note("  ${dev.uem.em.mgmt.PastRosters.staffLabel(e.role)}" + e.months().let { if (it.isNotEmpty()) " · $it" else "" }, 11)
-                            }
+        }
+        if (y.staff.isNotEmpty()) {
+            Gap(4)
+            Row(verticalAlignment = Alignment.Top) {
+                Text("Staff", color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(40.dp))
+                Column(Modifier.weight(1f)) {
+                    for (e in y.staff) {
+                        val s = b.staff[dev.uem.em.mgmt.Careers.norm(e.handle)]?.firstOrNull()
+                        Row(Modifier.fillMaxWidth().then(if (s != null) Modifier.clickable { vm.go(Screen.Staff(s.id)) } else Modifier).padding(vertical = 1.dp)) {
+                            Text(s?.handle ?: e.handle, color = if (s != null) Ui.accent else Ui.text, fontSize = 12.sp)
+                            Note("  ${dev.uem.em.mgmt.PastRosters.staffLabel(e.role)}" + e.months().let { if (it.isNotEmpty()) " · $it" else "" }, 11)
                         }
                     }
                 }
             }
-            if (srcs.isNotEmpty()) { Gap(2); Muted("Source: " + srcs.joinToString(", "), 10) }
         }
+        if (srcs.isNotEmpty()) { Gap(2); Muted("Source: " + srcs.joinToString(", "), 10) }
     }
-    if (years.size > 6) Pill(if (showAll) "Show fewer years" else "Show all ${years.size} years") { showAll = !showAll }
-    Note("Real records before the save: League of Legends from Games of Legends season pages and Leaguepedia tenures; Dota 2 from OpenDota pro matches (5+ games); VALORANT from vlr.gg transactions; CS2 from Valve Regional Standings and Major rosters; MLBB from the MPL sites; Wild Rift from the 2021 wiki. Earlier names of the club are joined in. Not every year is complete: smaller teams and early seasons have fewer records.", 10)
 }
 
 /** Transfers in and out of the team, by season. */

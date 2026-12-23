@@ -720,15 +720,35 @@ object Circuits {
 
     /** What a player's development-circuit matches show (sample size and level of opposition, not hidden ratings). */
     fun evidence(w: World, p: Player): Evidence? {
-        var games = 0; var r = 0.0; var opp = 0.0; val evs = HashSet<Int>()
-        for (c in w.comps) {
-            if (c.circuit.isBlank() || p.id !in c.pstats) continue
-            val s = c.pstats[p.id]!!
-            games += s.gp; r += s.r; evs.add(c.id)
-            opp += c.teamIds.map { w.teams[it].elo }.average() * s.gp
+        val sum = EvidenceSum()
+        for (c in w.comps) if (c.circuit.isNotBlank()) c.pstats[p.id]?.let { sum.add(it, w, c) }
+        return sum.result()
+    }
+
+    private class EvidenceSum { var games = 0; var r = 0.0; var opp = 0.0; var events = 0
+        fun add(s: dev.uem.em.model.CompStats, w: World, c: Competition, elo: Double = oppElo(w, c)) { games += s.gp; r += s.r; opp += elo * s.gp; events++ }
+        fun result(): Evidence? = if (games == 0) null else
+            Evidence(games, r / games, opp / games, events, when { games >= 25 && events >= 4 -> "fair"; games >= 10 -> "low"; else -> "very low" })
+    }
+
+    private fun oppElo(w: World, c: Competition) = c.teamIds.map { w.teams[it].elo }.average()
+
+    /**
+     * The players of a game with the best results in its development circuits ([evidence], at least three games), best
+     * first: every circuit event is read once (player by player, the page stood still for half a second in a career of
+     * six seasons).
+     */
+    fun prospects(w: World, titleId: String, max: Int): List<Pair<Player, Evidence>> {
+        val sums = HashMap<Int, EvidenceSum>()
+        for (i in 0 until w.comps.size) {
+            val c = w.comps[i]
+            if (c.circuit.isBlank() || c.teamIds.isEmpty()) continue
+            val elo = oppElo(w, c)
+            for ((pid, s) in c.pstats) sums.getOrPut(pid) { EvidenceSum() }.add(s, w, c, elo)
         }
-        if (games == 0) return null
-        val conf = when { games >= 25 && evs.size >= 4 -> "fair"; games >= 10 -> "low"; else -> "very low" }
-        return Evidence(games, r / games, opp / games, evs.size, conf)
+        return sums.entries.mapNotNull { (pid, sum) ->
+            val p = w.players.getOrNull(pid)?.takeIf { it.titleId == titleId && !it.retired } ?: return@mapNotNull null
+            sum.result()?.takeIf { it.games >= 3 }?.let { p to it }
+        }.sortedWith(compareByDescending<Pair<Player, Evidence>> { it.second.rating }.thenBy { it.first.id }).take(max)
     }
 }

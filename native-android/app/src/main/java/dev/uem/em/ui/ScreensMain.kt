@@ -399,7 +399,7 @@ fun PickOrgScreen(vm: GameVm, w: World) {
 
 /** The next fixture of one of your teams (today first), or null. */
 internal fun nextUserFixture(w: World): Fixture? =
-    dev.uem.em.game.Advance.userFixtureDue(w) ?: w.fixtures.filter { !it.done && it.day >= w.day && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) }.minByOrNull { it.day }
+    dev.uem.em.game.Advance.userFixtureDue(w) ?: Follow.upcoming(w, 1) { w.isUserTeam(it) }.firstOrNull()
 
 internal fun whenText(w: World, day: Int): String {
     val d = day - w.day
@@ -553,6 +553,9 @@ fun HomeScreen(vm: GameVm, w: World) {
     if (w.userOrg < 0) { SpectatorHome(vm, w); return }
     val org = w.orgs[w.userOrg]
     val teams = org.teams.map { w.teams[it] }.filter { it.active }
+    val lines = remember(vm.version, w.userOrg) { Follow.lines(w, teams.map { it.id }, 5) }
+    // Where each team stands for the season's events: its road, and what it can play next while no match is set.
+    val roads = remember(vm.version, w.userOrg) { teams.filter { it.nationalOf.isEmpty() }.associate { it.id to dev.uem.em.comp.Ecosystem.road(w, it) } }
     @Composable fun tilesBlock() {
         val fin = dev.uem.em.mgmt.Economy.monthly(w, org)
         val net = fin.income - fin.costs
@@ -576,7 +579,7 @@ fun HomeScreen(vm: GameVm, w: World) {
         val inv = dev.uem.em.comp.Ecosystem.pending(w)
         Card("Road to the next events", right = { if (inv.isNotEmpty()) Tag("${inv.size} INVITATION(S)", Ui.goldSoft, Ui.gold) }) {
             for (tm in teams.filter { it.nationalOf.isEmpty() }) {
-                val road = dev.uem.em.comp.Ecosystem.road(w, tm).firstOrNull { !it.comp.done && it.comp.tier != dev.uem.em.model.CompTier.LEAGUE }
+                val road = roads[tm.id].orEmpty().firstOrNull { !it.comp.done && it.good != false && it.comp.tier != dev.uem.em.model.CompTier.LEAGUE }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Road(tm.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     TeamPic(tm, 24.dp); HGap(10)
                     Column(Modifier.weight(1f)) {
@@ -589,7 +592,7 @@ fun HomeScreen(vm: GameVm, w: World) {
         }
     }
     @Composable fun upcomingBlock() {
-        val next = w.fixtures.filter { !it.done && it.day >= w.day && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) }.sortedBy { it.day }.take(6)
+        val next = Follow.upcoming(w, 6) { w.isUserTeam(it) }
         if (next.isNotEmpty()) Card("Upcoming matches", right = { CardLink("Schedule") { vm.go(Screen.Schedule) } }) {
             for (f in next) {
                 val mine = if (w.isUserTeam(f.a)) f.a else f.b
@@ -616,8 +619,8 @@ fun HomeScreen(vm: GameVm, w: World) {
                 }
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ui.muted)
             }
-            val upcoming = w.fixtures.filter { !it.done && (it.a == team.id || it.b == team.id) }.minByOrNull { it.day }
-            val recent = w.fixtures.filter { it.done && (it.a == team.id || it.b == team.id) }.sortedByDescending { it.day }.take(5)
+            val upcoming = lines[team.id]?.next
+            val recent = lines[team.id]?.results.orEmpty()
             Gap(10)
             if (upcoming != null) {
                 val opp = if (upcoming.a == team.id) upcoming.b else upcoming.a
@@ -629,7 +632,7 @@ fun HomeScreen(vm: GameVm, w: World) {
                     }
                 }
             } else {
-                val next = w.comps.filter { it.status == 0 && it.titleId == team.titleId && (it.leagueId == team.leagueId || it.leagueId < 0) }.minByOrNull { it.startDay }
+                val next = roads[team.id].orEmpty().firstOrNull { it.comp.status == 0 && it.good != false }?.comp
                 Muted(if (next != null) "No match scheduled · next event: ${next.name} (${Dates.short(next.startDay)})" else "No match scheduled.")
             }
             if (recent.isNotEmpty()) {
@@ -711,6 +714,7 @@ fun HomeScreen(vm: GameVm, w: World) {
         return
     }
     // One column on phones; on wide screens (unfolded, tablets, sideways) the cards flow into two or more.
+    // An item of this grid lays its parts over each other: a block of several needs its own Column.
     LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Adaptive(if (arena) 346.dp else 380.dp), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item(key = "header", span = StaggeredGridItemSpan.FullLine) { ClubHeader(vm, w, org, teams) }
         item(key = "resume", span = StaggeredGridItemSpan.FullLine) { ResumeLiveCard(vm, w) }
@@ -719,7 +723,7 @@ fun HomeScreen(vm: GameVm, w: World) {
         item(key = "next", span = panel) { NextMatchHero(vm, w) }
         item(key = "actions", span = panel) { QuickActions(vm, w) }
         item(key = "custom", span = panel) { DashboardPanel(vm,w) }
-        if (widget(w,"figures")) item(key = "tiles", span = panel) { tilesBlock() }
+        if (widget(w,"figures")) item(key = "tiles", span = panel) { Column { tilesBlock() } }
         if (widget(w,"impact")) item(key = "impact") { PatchImpactCard(vm, w, teams) }
         if (arena) item(key = "tips") { TipCard(vm, w) }
         if (widget(w,"road")) item(key = "road") { roadBlock() }

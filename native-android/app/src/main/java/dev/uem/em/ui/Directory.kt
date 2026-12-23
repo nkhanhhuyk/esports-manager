@@ -257,7 +257,7 @@ fun CompareScreen(vm: GameVm, w: World, a: Int, b: Int) {
                 for ((i, p) in ps.withIndex()) Column(Modifier.weight(1f).clickable { vm.go(Screen.Player(p.id)) }, horizontalAlignment = Alignment.CenterHorizontally) {
                     PlayerPic(p, 60.dp, round = true)
                     Text(p.handle, color = cols[i], fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Muted("${Catalogue.get(p.titleId).short} ${Catalogue.get(p.titleId).role(p.mainRole).short} · ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "FA"} · ${Dates.ageAt(p.birth, w.day)}", 11)
+                    Muted("${Catalogue.get(p.titleId).short} ${Catalogue.get(p.titleId).role(p.mainRole).short} · ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "FA"} · ${Dates.ageAt(p.birth, w.day)}", 11, listOf(p.teamId))
                 }
             }
         }
@@ -547,6 +547,9 @@ fun WorldScreen(vm: GameVm, w: World) {
     val byCountry = if (tab == 1) remember(w.season, w.day / 7, w.players.size) { w.players.filter { !it.retired }.groupBy { it.nat }.mapValues { (_, l) -> l.sortedByDescending { it.ca } } } else emptyMap()
     val countries = remember(byCountry) { GameData.countries.values.filter { it.code in byCountry } }
     val orgs = if (tab == 3) remember(w.orgs.size, vm.version) { w.orgs.filter { o -> o.teams.any { w.teams[it].active } } } else emptyList()
+    // The strongest clubs (with their line-up's rating) and the best players of the game chosen.
+    val clubs = if (tab == 2) remember(title, vm.version) { w.teams.filter { it.active && it.titleId == title }.sortedByDescending { it.elo }.take(60).map { it to Lineups.strength(w, it) } } else emptyList()
+    val best = if (tab == 2) remember(title, vm.version) { w.players.filter { !it.retired && it.titleId == title }.sortedByDescending { it.ca }.take(30) } else emptyList()
     Workspace(vm, "International scene", "World report", listOf(Screen.Circuits, Screen.Comps), .36f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -585,30 +588,22 @@ fun WorldScreen(vm: GameVm, w: World) {
                 SCol("Avg CA", 52.dp, key = { c -> byCountry[c.code]?.take(10)?.map { it.ca }?.average() }) { c -> Num(dev.uem.em.sim.Scale.text(byCountry[c.code]?.take(10)?.map { it.ca }?.average() ?: 0.0, 1)) },
             ), key = { it.code }, head = { Note("Avg CA = the country's ten best players. MOBA / FPS = how strong the scene is.", 10) })
             2 -> {
-                item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it] } }
-                item {
-                    val rows = w.teams.filter { it.active && it.titleId == title }.sortedByDescending { it.elo }.take(60)
-                    Card("Global ranking · ${Catalogue.get(title).name}") {
-                        rows.forEachIndexed { i, tm ->
-                            Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(tm.id)) }.background(if (w.isUserTeam(tm.id)) Ui.card2 else Color.Transparent).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("${i + 1}", color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
-                                Column(Modifier.weight(1f)) { TeamChip(w, tm.id, vm, 18.dp); Muted("${GameData.regionName(tm.region)} · ${tm.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short } ?: "—"}", 10) }
-                                Ovr(Lineups.strength(w, tm), 1, 12)
-                                Text("  ${tm.elo.toInt()}", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
+                item { Tabs(w.titles.map { Catalogue.get(it).short }, w.titles.indexOf(title)) { title = w.titles[it] } }
+                longCard("clubs", "Global ranking · ${Catalogue.get(title).name}", clubs.size, { clubs[it].first.id }) { i ->
+                    val (tm, strength) = clubs[i]
+                    Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(tm.id)) }.background(if (w.isUserTeam(tm.id)) Ui.card2 else Color.Transparent).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${i + 1}", color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
+                        Column(Modifier.weight(1f)) { TeamChip(w, tm.id, vm, 18.dp); Muted("${GameData.regionName(tm.region)} · ${tm.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short } ?: "—"}", 10) }
+                        Ovr(strength, 1, 12)
+                        Text("  ${tm.elo.toInt()}", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                item {
-                    val rows = w.players.filter { !it.retired && it.titleId == title }.sortedByDescending { it.ca }.take(30)
-                    Card("Top players · ${Catalogue.get(title).short}") {
-                        rows.forEachIndexed { i, p ->
-                            Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("${i + 1}", color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
-                                Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp); Muted("${Catalogue.get(title).role(p.mainRole).short} · ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "FA"}", 10) }
-                                Ovr(p.ca, 1)
-                            }
-                        }
+                longCard("best", "Top players · ${Catalogue.get(title).short}", best.size, { best[it].id }) { i ->
+                    val p = best[i]
+                    Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${i + 1}", color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
+                        Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp); Muted("${Catalogue.get(title).role(p.mainRole).short} · ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "FA"}", 10, listOf(p.teamId)) }
+                        Ovr(p.ca, 1)
                     }
                 }
             }

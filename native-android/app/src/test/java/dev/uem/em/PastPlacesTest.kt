@@ -63,6 +63,11 @@ class PastPlacesTest {
         }
         // (An organisation's teams in several games belong together.)
         for (o in w.orgs) for (id in titles) assertTrue(o.name, o.teams.count { w.teams[it].let { t -> t.titleId == id && t.active && t.parentId < 0 && t.nationalOf.isEmpty() } } <= 1)
+        // …with its teams of today in front: pages open with the first one (T1's Wild Rift team of 2022 came before its League team).
+        val mixed = w.orgs.map { o -> o to o.teams.map { PastTeams.find(w.teams[it]) != null } }.filter { (_, past) -> true in past && false in past }
+        println("PAST ${mixed.size} organisations of today have a past team again: ${mixed.take(5).map { it.first.name }}")
+        assertTrue("organisations of today with a past team", mixed.isNotEmpty())
+        for ((o, past) in mixed) assertEquals("${o.name}: ${o.teams.map { w.teams[it].let { t -> "${t.titleId} ${t.name}" } }}", past.sorted(), past)
         assertEquals(emptyList<String>(), Invariants.world(w).violations)
     }
 

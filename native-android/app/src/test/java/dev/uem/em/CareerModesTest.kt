@@ -41,7 +41,7 @@ class CareerModesTest {
         Academies.fillAll(w)
         for (a in academies) assertTrue("${a.name}: ${a.roster.size}", a.roster.size >= Catalogue.get(a.titleId).teamSize)
         // Move a player down and back up.
-        val t1 = w.teams.first { it.name == "T1" }
+        val t1 = w.teams.first { it.titleId == "lol" && it.name == "T1" }
         val ac = Academies.of(w, t1)!!
         // T1 starts with its real five, so nobody can be moved down until someone comes up.
         assertTrue(t1.roster.size > Catalogue.get(t1.titleId).teamSize || !Academies.move(w, w.players[t1.roster.last()]).ok)
@@ -51,7 +51,7 @@ class CareerModesTest {
         assertTrue(Academies.move(w, p).ok)
         assertEquals(ac.id, p.teamId)
         // An AI team missing a position promotes from its academy before signing anyone.
-        val gen = w.teams.first { it.name.startsWith("Gen.G") && it.parentId < 0 }
+        val gen = w.teams.first { it.titleId == "lol" && it.name.startsWith("Gen.G") && it.parentId < 0 }
         val jungler = gen.roster.map { w.players[it] }.filter { it.roles[0] == "jungle" }
         for (j in jungler) { gen.roster.remove(j.id); j.teamId = -1 }
         val acG = Academies.of(w, gen)!!
@@ -93,7 +93,7 @@ class CareerModesTest {
         TestData.init()
         BoxStore.clear()
         val w = WorldGen.create(TestData.source, "roles", "R", Dates.day(2026, 11, 21))
-        val t1 = w.teams.first { it.name == "T1" }
+        val t1 = w.teams.first { it.titleId == "lol" && it.name == "T1" }
         w.userOrg = t1.orgId
         // Owner: no board, cannot pick lineups or sign players; the staff do.
         w.role = "owner"
@@ -122,7 +122,7 @@ class CareerModesTest {
         TestData.init()
         BoxStore.clear()
         val w = WorldGen.create(TestData.source, "years", "Y", Dates.day(2026, 11, 21), titles = listOf("lol", "valorant"))
-        val t1 = w.teams.first { it.name == "T1" }
+        val t1 = w.teams.first { it.titleId == "lol" && it.name == "T1" }
         w.userOrg = t1.orgId
         Career.setupBoard(w)
         w.autopilot = true

@@ -94,8 +94,16 @@ object Advance {
         return Result(done, false)
     }
 
-    /** The user's next unplayed series due today or tomorrow. */
-    fun userFixtureDue(w: World) = w.fixtures.asReversed().firstOrNull { !it.done && it.day <= w.day + 1 && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) }
+    /** The user's next unplayed series due today or tomorrow (from the calendar: the top bar of every page asks). */
+    fun userFixtureDue(w: World): Fixture? {
+        if (w.userOrg < 0) return null
+        var due: Fixture? = null
+        for (d in w.day - 30..w.day + 1) for (id in w.schedule[d].orEmpty()) {
+            val f = w.fixtures[id]
+            if (!f.done && (w.isUserTeam(f.a) || w.isUserTeam(f.b)) && f.id > (due?.id ?: -1)) due = f
+        }
+        return due
+    }
 
     fun userPlaysOn(w: World, day: Int): Boolean {
         val ids = w.schedule[day] ?: return false

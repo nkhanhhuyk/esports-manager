@@ -255,7 +255,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
     val tabs = if (c.leagueId >= 0 && c.split > 0) COMP_TABS + "Circuit points" + "Awards" else COMP_TABS + "Awards"
     var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf((UiDefaults.keepTab.takeIf { it >= 0 }?.also { UiDefaults.keepTab = -1 } ?: UiDefaults.tab).coerceAtMost(tabs.size - 1)) }
     // Stages shown: an event's play-in (its own competition) first, as a separate Play-Ins stage, then the event's stages.
-    val playIn = w.comps.firstOrNull { it.season == c.season && c.defKey.isNotEmpty() && it.defKey == c.defKey + ":playin" }
+    val playIn = remember(id, vm.version) { w.comps.firstOrNull { it.season == c.season && c.defKey.isNotEmpty() && it.defKey == c.defKey + ":playin" } }
     val mainOf = if (c.defKey.endsWith(":playin")) w.comps.firstOrNull { it.season == c.season && it.defKey == c.defKey.removeSuffix(":playin") } else null
     val refs: List<Pair<Competition, Int>> = (playIn?.stages?.indices?.map { playIn to it } ?: emptyList()) + c.stages.indices.map { c to it }
     // The stage chosen stays when you come back to the page (Back).
@@ -263,8 +263,9 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
         if (playIn != null && c.status == 0) playIn.current.coerceIn(0, maxOf(0, playIn.stages.size - 1))
         else (playIn?.stages?.size ?: 0) + c.current.coerceIn(0, maxOf(0, c.stages.size - 1))) }
     val piLabel = dev.uem.em.comp.Formats.playInLabel(c.titleId)
-    val editions = w.comps.filter { seriesKey(it) == seriesKey(c) && (it.id == c.id || !it.neverPlayed) }.sortedByDescending { it.season * 1000 + it.startDay }
+    val editions = remember(id, vm.version) { val series = seriesKey(c); w.comps.filter { seriesKey(it) == series && (it.id == c.id || !it.neverPlayed) }.sortedByDescending { it.season * 1000 + it.startDay } }
     val past = if (tab == 5) rememberPast(vm, w, c) else null
+    val board = if (tab == 2) rememberCompBoard(vm, w, c) else null
     DetailPage(summary = {
         item {
             Passport("Competition", Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp), portrait = {
@@ -417,7 +418,7 @@ fun CompScreen(vm: GameVm, w: World, id: Int) {
         when (tab) {
             0 -> item { if (st != null) StageCard(vm, w, sc, st) }
             1 -> if (st != null) stageMatches(vm, w, sc, refs.indexOf(ref), st) else item { Card { Note("No matches scheduled yet.") } }
-            2 -> item { CompPlayerStats(vm, w, c) }
+            2 -> board?.let { compPlayerStats(vm, w, c, it) }
             3 -> item { Placements(vm, w, c) }
             5 -> past?.let { compHistory(vm, w, c, it) }
             6 -> item { RuleChanges(vm, w, c) }
@@ -628,36 +629,44 @@ fun FixtureRow(vm: GameVm, w: World, f: Fixture) {
     }
 }
 
+/** The player statistics of a competition: what is chosen, and the players it gives. */
+private class CompBoard(val groups: List<Pair<String, List<StatCol>>>, val g: Int, val stages: List<Int>, val range: Int, val teams: List<Int>, val team: Int, val minIdx: Int, val maxGp: Int,
+                        val rows: List<Map.Entry<Int, CompStats>>, val table: TableState, val setG: (Int) -> Unit, val setRange: (Int) -> Unit, val setTeam: (Int) -> Unit, val setMin: (Int) -> Unit)
+
 @Composable
-private fun CompPlayerStats(vm: GameVm, w: World, c: Competition) {
-    val t = Catalogue.get(c.titleId)
+private fun rememberCompBoard(vm: GameVm, w: World, c: Competition): CompBoard {
+    val gs = groups(Catalogue.get(c.titleId))
     var g by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var team by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
-    val gs = groups(t)
-    val cols = gs[g.coerceIn(0, gs.size - 1)].second
-    val idx: (String) -> Int = { t.statIndex[it] ?: -1 }
     // Range: every stage combined, or one stage (Regular Season, Playoffs, Swiss Stage, Knockout Stage…).
     val stagesWithStats = remember(c.id, vm.version) { c.stages.indices.filter { si -> c.stageStats.keys.any { it / dev.uem.em.model.STAGE_KEY == si } } }
     var range by androidx.compose.runtime.saveable.rememberSaveable(c.id) { androidx.compose.runtime.mutableStateOf(0) }
     val stats: Map<Int, CompStats> = remember(c.id, range, vm.version) { stagesWithStats.getOrNull(range - 1)?.let { c.stageRows(it) } ?: c.pstats }
-    val teams = stats.values.map { it.teamId }.distinct().filter { it >= 0 }.sortedBy { w.teams[it].name }
+    val teams = remember(stats) { stats.values.map { it.teamId }.distinct().filter { it >= 0 }.sortedBy { w.teams[it].name } }
     // A team that went out early has few games: rates like KDA are noise there, so a minimum applies (40% of the most games by default).
     var minIdx by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }
-    val maxGp = stats.values.maxOfOrNull { it.gp } ?: 0
+    val maxGp = remember(stats) { stats.values.maxOfOrNull { it.gp } ?: 0 }
     val minNeeded = listOf(1, (maxGp * 0.4).toInt(), (maxGp * 0.6).toInt())[minIdx.coerceIn(0, 2)].coerceAtLeast(1)
-    val rows = stats.entries.filter { it.value.gp >= (if (team >= 0) 1 else minNeeded) && (team < 0 || it.value.teamId == team) }.toList()
-    Card("Player stats", right = { Muted(count(rows.size, "player"), 11) }) {
+    // Another group of columns gives another list too: the table keeps its order for as long as the list is the same.
+    val rows = remember(stats, team, minNeeded, g) { stats.entries.filter { it.value.gp >= (if (team >= 0) 1 else minNeeded) && (team < 0 || it.value.teamId == team) }.toList() }
+    val table = rememberTableState(3)
+    return CompBoard(gs, g.coerceIn(0, gs.size - 1), stagesWithStats, range.coerceIn(0, stagesWithStats.size), teams, team, minIdx, maxGp, rows, table, { g = it }, { range = it }, { team = it }, { minIdx = it })
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.compPlayerStats(vm: GameVm, w: World, c: Competition, b: CompBoard) {
+    val t = Catalogue.get(c.titleId)
+    val idx: (String) -> Int = { t.statIndex[it] ?: -1 }
+    longTable("stats", "Player stats", b.table, b.rows, listOf<SCol<Map.Entry<Int, CompStats>>>(
+        SCol("Player", 140.dp, false) { e -> Column { PlayerChip(w.players[e.key], vm, 18.dp); Muted("${w.teams.getOrNull(e.value.teamId)?.short ?: "—"}${dev.uem.em.mgmt.Champions.rolesIn(w.players[e.key], t.id).firstOrNull()?.let { " · " + t.role(it).short }.orEmpty()}", 10, listOf(e.value.teamId)) } },
+    ) + b.groups[b.g].second.map { col -> SCol<Map.Entry<Int, CompStats>>(col.title, 58.dp, key = { e -> col.v(e.value.gp, e.value.w, e.value.r, e.value.m, e.value.v, idx) }) { e -> Num(col.v(e.value.gp, e.value.w, e.value.r, e.value.m, e.value.v, idx)?.let { col.fmt(it) } ?: "—") } },
+        key = { it.key }, right = { Muted(count(b.rows.size, "player"), 11) }, onRow = { vm.go(Screen.Player(it.key)) }, highlight = { w.isUserTeam(it.value.teamId) }) {
         Row {
-            Select("Stats", gs.map { it.first }, g) { g = it }
-            Select("Team", listOf("All teams") + teams.map { w.teams[it].short }, if (team < 0) 0 else (teams.indexOf(team) + 1).coerceAtLeast(0)) { team = if (it == 0) -1 else teams[it - 1] }
+            Select("Stats", b.groups.map { it.first }, b.g) { b.setG(it) }
+            Select("Team", listOf("All teams") + b.teams.map { w.teams[it].short }, if (b.team < 0) 0 else (b.teams.indexOf(b.team) + 1).coerceAtLeast(0)) { b.setTeam(if (it == 0) -1 else b.teams[it - 1]) }
         }
-        if (stagesWithStats.size >= 2) Select("Range", listOf("Combined") + stagesWithStats.map { c.stages[it].name }, range.coerceIn(0, stagesWithStats.size)) { range = it }
-        if (team < 0) Select("Min. games", listOf("any", "${(maxGp * 0.4).toInt().coerceAtLeast(1)}+ (40%)", "${(maxGp * 0.6).toInt().coerceAtLeast(1)}+ (60%)"), minIdx) { minIdx = it }
-        if (rows.isEmpty()) Note("No games played yet.")
-        else SortTable(rows, listOf<SCol<Map.Entry<Int, CompStats>>>(
-            SCol("Player", 140.dp, false) { e -> Column { PlayerChip(w.players[e.key], vm, 18.dp); Muted("${w.teams.getOrNull(e.value.teamId)?.short ?: "—"} · ${Catalogue.get(c.titleId).role(w.players[e.key].roles[0]).short}", 10) } },
-        ) + cols.map { col -> SCol<Map.Entry<Int, CompStats>>(col.title, 58.dp, key = { e -> col.v(e.value.gp, e.value.w, e.value.r, e.value.m, e.value.v, idx) }) { e -> Num(col.v(e.value.gp, e.value.w, e.value.r, e.value.m, e.value.v, idx)?.let { col.fmt(it) } ?: "—") } },
-            initialSort = 3.coerceAtMost(cols.size), limit = 200, onRow = { vm.go(Screen.Player(it.key)) }, highlight = { w.isUserTeam(it.value.teamId) })
+        if (b.stages.size >= 2) Select("Range", listOf("Combined") + b.stages.map { c.stages[it].name }, b.range) { b.setRange(it) }
+        if (b.team < 0) Select("Min. games", listOf("any", "${(b.maxGp * 0.4).toInt().coerceAtLeast(1)}+ (40%)", "${(b.maxGp * 0.6).toInt().coerceAtLeast(1)}+ (60%)"), b.minIdx) { b.setMin(it) }
+        if (b.rows.isEmpty()) Note("No games played yet.")
     }
 }
 

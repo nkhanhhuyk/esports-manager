@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.core.Dates
 import dev.uem.em.mgmt.Circuits
+import dev.uem.em.model.Competition
 import dev.uem.em.model.Player
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
@@ -38,7 +39,17 @@ fun CircuitsScreen(vm: GameVm, w: World) {
     val titleId = games[g]
     val t = Catalogue.get(titleId)
     // Leagues that run now (one that merged into another has no circuits any more).
-    val regions = Circuits.tops(w, titleId)
+    val regions = remember(vm.version, titleId) { Circuits.tops(w, titleId) }
+    // The season's events by the league they belong to, and the cup points: read once for the page, not for every region.
+    val events = remember(vm.version, titleId) {
+        val by = HashMap<Int, MutableList<Competition>>()
+        for (c in w.comps) if (c.season == w.season && c.titleId == titleId && c.circuit.isNotBlank() && !c.neverPlayed)
+            for (l in c.entrants.mapNotNull { e -> e.split(':').getOrNull(2)?.takeIf { it.startsWith("L") }?.drop(1)?.toIntOrNull() }.distinct()) by.getOrPut(l) { ArrayList() }.add(c)
+        by.values.forEach { l -> l.sortBy { it.startDay } }
+        by
+    }
+    val pts = remember(vm.version, titleId) { Circuits.amateurPoints(w, w.season, titleId) }
+    val prospects = steadyReport(vm, w, "prospects|$titleId") { Circuits.prospects(w, titleId, 12) }
     Workspace(vm, "Development pathways", "Regional circuits", listOf(Screen.World, Screen.SoloQ), .4f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -59,18 +70,16 @@ fun CircuitsScreen(vm: GameVm, w: World) {
     }) {
         items(regions) { l ->
             val clubs = Circuits.clubsOf(w, titleId, l)
-            val events = w.comps.filter { c -> c.season == w.season && c.titleId == titleId && c.circuit.isNotBlank() && c.entrants.any { it.split(':').getOrNull(2) == "L${l.id}" } && !c.neverPlayed }.sortedBy { it.startDay }
-            val pts = Circuits.amateurPoints(w, w.season, titleId)
             val lower = w.leagues.firstOrNull { it.upperId == l.id && it.tier == 2 && l.lowerId != it.id && !it.academy && it.until == 0 }
             Card("${l.short} region") {
                 Muted(if (lower != null) "Amateur Championship winner moves up to ${lower.name}; its lowest independent team drops to the amateur circuit." else "No independent lower league here: amateur clubs move up through open qualifiers where the game has them.", 11)
                 Text("Events ${w.season}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-                for (c in events) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                for (c in events[l.id].orEmpty()) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(c.name, color = Ui.accent, fontSize = 12.sp)
                         Muted("${Dates.short(c.startDay)} · ${Circuits.eligibilityText(c)}", 10)
                     }
-                    Muted(if (c.done) "won by ${c.placements.firstOrNull()?.let { w.teams[it].short } ?: "—"}" else if (c.status == 1) "in progress" else "upcoming", 10)
+                    Muted(if (c.done) "won by ${c.placements.firstOrNull()?.let { w.teams[it].short } ?: "—"}" else if (c.status == 1) "in progress" else "upcoming", 10, c.placements.take(1))
                 }
                 Text("Clubs (Community Cup points)", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                 for (tm in clubs.sortedWith(compareByDescending<dev.uem.em.model.Team> { pts[it.id] ?: 0.0 }.thenByDescending { it.elo })) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(tm.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -82,11 +91,10 @@ fun CircuitsScreen(vm: GameVm, w: World) {
             }
         }
         item {
-            val prospects = w.players.filter { it.titleId == titleId && !it.retired }.mapNotNull { p -> Circuits.evidence(w, p)?.takeIf { it.games >= 3 }?.let { p to it } }
-                .sortedByDescending { it.second.rating }.take(12)
             Card("Prospects from circuit results") {
-                if (prospects.isEmpty()) Note("No circuit results yet this season.", 11)
-                for ((p, e) in prospects) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (prospects == null) Instructions(if (vm.sim != null) "The list updates when the simulation pauses." else "Reading the results…")
+                else if (prospects.isEmpty()) Note("No circuit results yet this season.", 11)
+                for ((p, e) in prospects.orEmpty()) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlayerPic(p, 20.dp); HGap(6)
                     Column(Modifier.weight(1f)) {
                         LinkedText(p.handle + (if (p.teamId >= 0 && w.teams[p.teamId].kind.isEmpty()) " (signed: ${w.teams[p.teamId].short})" else ""), color = Ui.text, size = 12.sp, clubs = listOf(p.teamId), people = listOf(p.id))

@@ -164,10 +164,11 @@ private fun MatchPreview(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
         }
         Row { Text("${ta.short} ${(pa * 100).toInt()}%", color = Ui.blue, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("${(100 - pa * 100).toInt()}% ${tb.short}", color = Ui.red, fontSize = 12.sp) }
         Gap(6)
-        val h2h = w.fixtures.filter { it.done && ((it.a == f.a && it.b == f.b) || (it.a == f.b && it.b == f.a)) }
+        val h2h = remember(vm.version, f.id) { w.fixtures.filter { it.done && ((it.a == f.a && it.b == f.b) || (it.a == f.b && it.b == f.a)) } }
+        val form = remember(vm.version, f.id) { listOf(f.a, f.b).associateWith { lastResults(w, it, f.day).reversed() } }
         KV("Head to head", if (h2h.isEmpty()) "first meeting" else "${ta.short} ${h2h.count { it.winner == f.a }} – ${h2h.count { it.winner == f.b }} ${tb.short}")
         for (tid in listOf(f.a, f.b)) KV("Form ${w.teams[tid].short}") {
-            Row { for (r in lastResults(w, tid, f.day).reversed()) Text(if (r.winner == tid) "W" else "L", color = if (r.winner == tid) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp)) }
+            Row { for (r in form[tid].orEmpty()) Text(if (r.winner == tid) "W" else "L", color = if (r.winner == tid) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp)) }
         }
         dev.uem.em.mgmt.Deals.rivalsOf(w, f.a).firstOrNull { it.first == f.b }?.let { KV("Rivalry", "intensity ${it.second.toInt()}", Ui.loss) }
         if (w.isUserTeam(f.a) || w.isUserTeam(f.b)) {
