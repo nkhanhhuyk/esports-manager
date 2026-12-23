@@ -25,11 +25,38 @@ internal object SocialTalk {
     /** A fact about the series: who it is about (+1 winner, -1 loser, 0 both), good or bad for them, a short phrase, its subject. */
     class Fact(val about: Int, val good: Boolean, val core: String, val subject: String, val weight: Double, val kind: String)
 
-    class Ctx(val w: World, val t: TitleDef, val f: Fixture, val games: List<GameRecord>, val win: Team, val lose: Team, val winIdx: Int, val rng: Rng)
+    class Ctx(val w: World, val t: TitleDef, val f: Fixture, val games: List<GameRecord>, val win: Team, val lose: Team, val winIdx: Int, val rng: Rng, val book: Book)
 
-    fun ctx(w: World, t: TitleDef, f: Fixture, win: Team, lose: Team, rng: Rng): Ctx {
+    /**
+     * What the threads of one feed look up again and again, read once for all of them: each club's series and the last
+     * fee paid for each player. (Every thread used to search the whole transfer archive once per player and the whole
+     * schedule several times, which took seconds after a few seasons.)
+     */
+    class Book(private val w: World) {
+        private val byTeam: Map<Int, List<Fixture>> by lazy {
+            val m = HashMap<Int, ArrayList<Fixture>>()
+            for (f in w.fixtures) {
+                if (f.a >= 0) m.getOrPut(f.a) { ArrayList() }.add(f)
+                if (f.b >= 0 && f.b != f.a) m.getOrPut(f.b) { ArrayList() }.add(f)
+            }
+            m
+        }
+        private val fees: Map<Int, dev.uem.em.model.Transfer> by lazy {
+            val m = HashMap<Int, dev.uem.em.model.Transfer>()
+            for (x in w.transfers) if (x.fee > 0 && w.players.getOrNull(x.playerId)?.teamId == x.toTeam) m[x.playerId] = x
+            m
+        }
+
+        /** The club's series, played and to come, in the order of the schedule. */
+        fun series(teamId: Int): List<Fixture> = byTeam[teamId].orEmpty()
+
+        /** The last move with a fee that brought the player to the club they are at. */
+        fun fee(playerId: Int): dev.uem.em.model.Transfer? = fees[playerId]
+    }
+
+    fun ctx(w: World, t: TitleDef, f: Fixture, win: Team, lose: Team, rng: Rng, book: Book = Book(w)): Ctx {
         val games = BoxStore.get(w, f.id)?.games.orEmpty()
-        return Ctx(w, t, f, games, win, lose, if (f.winner == f.a) 0 else 1, rng)
+        return Ctx(w, t, f, games, win, lose, if (f.winner == f.a) 0 else 1, rng, book)
     }
 
     private fun charName(c: Ctx, id: String) = c.t.charIndex[id]?.name ?: ""
@@ -130,7 +157,7 @@ internal object SocialTalk {
         val stage = comp.stages.getOrNull(c.f.stageIdx)
         stage?.standings?.firstOrNull { it.teamId == c.win.id }?.let { r -> if (r.w + r.l >= 3) out.add(Fact(1, true, "${c.win.short} moving to ${r.w}–${r.l}", c.win.short, 1.0, "table")) }
         stage?.standings?.firstOrNull { it.teamId == c.lose.id }?.let { r -> if (r.w + r.l >= 3) out.add(Fact(-1, false, "${c.lose.short} sitting at ${r.w}–${r.l}", c.lose.short, 1.0, "table")) }
-        val h2h = c.w.fixtures.filter { it.done && it.id != c.f.id && it.day <= c.f.day && ((it.a == c.win.id && it.b == c.lose.id) || (it.a == c.lose.id && it.b == c.win.id)) }
+        val h2h = c.book.series(c.win.id).filter { it.done && it.id != c.f.id && it.day <= c.f.day && ((it.a == c.win.id && it.b == c.lose.id) || (it.a == c.lose.id && it.b == c.win.id)) }
         if (h2h.size >= 2) {
             val wW = h2h.count { it.winner == c.win.id }
             if (wW == 0) out.add(Fact(1, true, "${c.win.short} finally beating ${c.lose.short} after ${h2h.size} straight losses to them", c.win.short, 2.4, "story"))
@@ -138,8 +165,8 @@ internal object SocialTalk {
         }
         fun streak(team: Team, won: Boolean): Int {
             var n = 0
-            for (fx in c.w.fixtures.asReversed()) {
-                if (!fx.done || fx.day > c.f.day || (fx.a != team.id && fx.b != team.id)) continue
+            for (fx in c.book.series(team.id).asReversed()) {
+                if (!fx.done || fx.day > c.f.day) continue
                 if ((fx.winner == team.id) == won) n++ else break
                 if (n > 12) break
             }
@@ -148,7 +175,7 @@ internal object SocialTalk {
         streak(c.win, true).takeIf { it >= 4 }?.let { out.add(Fact(1, true, "${c.win.short} making it $it wins in a row", c.win.short, 1.6, "form")) }
         streak(c.lose, false).takeIf { it >= 3 }?.let { out.add(Fact(-1, false, "${c.lose.short} losing $it in a row now", c.lose.short, 1.7, "form")) }
         if (c.lose.elo > c.win.elo + 70) out.add(Fact(1, true, "${c.win.short} upsetting ${c.lose.short}", c.win.short, 2.4, "upset"))
-        val next = c.w.fixtures.filter { !it.done && it.day > c.f.day && (it.a == c.win.id || it.b == c.win.id) && it.a >= 0 && it.b >= 0 }.minByOrNull { it.day }
+        val next = c.book.series(c.win.id).filter { !it.done && it.day > c.f.day && it.a >= 0 && it.b >= 0 }.minByOrNull { it.day }
         if (next != null) { val o = c.w.teams[if (next.a == c.win.id) next.b else next.a]; out.add(Fact(1, true, "${c.win.short} getting ${o.short} next", o.short, 0.7, "next")) }
         if (comp.tier == CompTier.WORLDS || comp.tier == CompTier.INTERNATIONAL) out.add(Fact(1, true, "${c.win.short} staying alive at ${comp.short.ifBlank { comp.name }}", c.win.short, 0.9, "stakes"))
         return out
@@ -271,7 +298,7 @@ internal object SocialTalk {
         // 7. A fee that looks good or bad now.
         for (x in tot.values.sortedByDescending { kotlin.math.abs(it.r / it.g - 1.0) }) {
             val p = pl(x.pid) ?: continue
-            val tr = w.transfers.lastOrNull { it.playerId == p.id && it.toTeam == p.teamId && it.fee > 0 } ?: continue
+            val tr = c.book.fee(p.id) ?: continue
             val good = x.r / x.g >= 1.0
             out.add(Angle(side(x.team), if (good) "${dev.uem.em.core.formatMoney(tr.fee)} for ${p.handle} looks cheap today." else "${dev.uem.em.core.formatMoney(tr.fee)} for ${p.handle}, and that was the return?", 1.1))
             break

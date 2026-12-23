@@ -581,7 +581,7 @@ object Circuits {
                 val p = pts.getOrPut(l.titleId) { amateurPoints(w, w.season, l.titleId) }
                 val size = Catalogue.get(l.titleId).teamSize
                 val pick = w.teams.filter { it.active && it.titleId == l.titleId && it.kind == AMATEUR && it.parentId < 0 && !w.isUserTeam(it.id) && inRegion(it, l) && it.roster.count { pid -> !w.players[pid].retired } >= size }
-                    .maxWithOrNull(compareBy<Team>({ p[it.id] ?: 0.0 }, { it.elo })) ?: break
+                    .maxWithOrNull(compareBy<Team>({ p[it.id] ?: 0.0 }, { it.elo })) ?: Amateur.riser(w, l) ?: break
                 promote(w, pick, l, "Fictional club promoted from the amateur circuit (a free place in ${l.short}, ${w.season})")
                 w.news.add(News(w.day, "${pick.name} promoted to ${l.short}", "${pick.name} take a free place in ${l.name} (a club left the league at the end of the season).", listOf(pick.id)))
             }

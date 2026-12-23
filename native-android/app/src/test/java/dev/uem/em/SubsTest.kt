@@ -75,13 +75,13 @@ class SubsTest {
         val f = w.fixtures.first { !it.done && it.titleId == "lol" && it.a >= 0 && it.b >= 0 && it.bestOf >= 3 }
         val t = Catalogue.get("lol")
         val a = w.teams[f.a]
-        // Give side 0 a substitute for the jungle (a free agent jungler joins the roster).
+        // Give side 0 a substitute for the jungle (a free agent jungler joins the roster; the line-up is the one from before).
+        val lu = arrayOf(Lineups.auto(w, a).toList(), Lineups.auto(w, w.teams[f.b]).toList())
         val fa = w.players.filter { it.titleId == "lol" && it.teamId < 0 && !it.retired && it.roles[0] == "jungle" && Lineups.available(w, it) && Dates.ageAt(it.birth, w.day) >= t.minAge }.maxBy { it.ca }
         fa.teamId = a.id; a.roster.add(fa.id)
         val notJungle = w.players.first { it.titleId == "lol" && it.teamId < 0 && !it.retired && "jungle" !in it.roles.take(2) && Lineups.available(w, it) && Dates.ageAt(it.birth, w.day) >= t.minAge }
         notJungle.teamId = a.id; a.roster.add(notJungle.id)
         w.comps[f.compId].registrations[a.id]?.players?.addAll(listOf(fa.id, notJungle.id))
-        val lu = arrayOf(Lineups.auto(w, a).toList(), Lineups.auto(w, w.teams[f.b]).toList())
         val s = LiveSeries(w, f, lu)
         s.aiSides[0] = false
         assertTrue("bench has the jungler", fa.id in s.bench[0])
@@ -175,7 +175,7 @@ class SubsTest {
         if (notes2.single().endsWith("|signed")) { assertEquals(w.season, cover.contractEnd); assertTrue(w.news.any { it.title == "${team.name} sign ${cover.handle}" }) }
         else assertTrue("promoted while the regular is out", cover.callUpFrom >= 0 && cover.callUpFor in junglers.map { it.id })
         // Nobody plays the position any more (the junglers leave): the club promotes its prospect or signs one.
-        for (p in junglers + cover) { team.roster.remove(p.id); p.teamId = -1 }
+        for (p in junglers + cover) { team.roster.remove(p.id); p.teamId = -1; p.callUpFrom = -1; p.callUpFor = -1 }
         team.lineupSig = 0
         val (lu4, notes4) = Subs.standIns(w, null, team, Lineups.ensure(w, team), emptySet(), 0)
         val filled = w.players[lu4[slot]]

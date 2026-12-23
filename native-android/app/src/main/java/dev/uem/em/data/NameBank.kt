@@ -213,7 +213,9 @@ object NameBank {
             val score = (if (g != null) 2.0 else 0.0) + (if (fams.any { it in p.family }) 1.0 else 0.0) + m.weights[i] / 1000.0
             if (score > bestScore) { bestScore = score; best = p; bestGiven = g ?: "" }
         }
-        return Origin(best.id, bestGiven.isNotEmpty() && womans(best, first.trim()))
+        // (Robin Thompson of Canada: Robin is a woman's name in English and a man's in French, and Thompson a family name in both.)
+        fun mans(p: Pool) = p !== best && first.trim().let { it in p.maleFirst && it !in p.femaleFirst } && fams.any { it in p.family }
+        return Origin(best.id, bestGiven.isNotEmpty() && womans(best, first.trim()) && m.pools.none { mans(it) })
     }
 
     /**

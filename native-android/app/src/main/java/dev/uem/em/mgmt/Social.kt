@@ -142,7 +142,8 @@ object Social {
             val imp = tierW(c.tier) * (1.0 + sqrt((fansOf(w, ta) + fansOf(w, tb)) / 2e6)) * (if (w.isUserTeam(f.a) || w.isUserTeam(f.b) || f.a in w.followed || f.b in w.followed) 2.5 else 1.0)
             if (f.done && f.day <= w.day) recent.add(f to imp) else if (!f.done && f.day > w.day - 1) coming.add(f to imp)
         }
-        for ((f, imp) in recent.sortedByDescending { it.second }.take(if (teams.isEmpty()) 28 else 40)) series(w, f, imp, out)
+        val book = SocialTalk.Book(w)
+        for ((f, imp) in recent.sortedByDescending { it.second }.take(if (teams.isEmpty()) 28 else 40)) series(w, f, imp, out, book)
         for ((f, imp) in coming.sortedByDescending { it.second }.take(if (teams.isEmpty()) 10 else 14)) upcoming(w, f, imp, out)
         out.addAll(Headlines.posts(w, titleId, teams))
         out.addAll(rumours(w, titleId, teams))
@@ -161,7 +162,7 @@ object Social {
                 PRESS.first(), null, story.body, "news", club.titleId, story.teamIds, listOf(player.id),
                 0, 0, IntArray(6), emptyList()))
         }
-        streaks(w, titleId, teams, out)
+        streaks(w, titleId, teams, out, book)
         titlesWon(w, titleId, teams, out)
         form(w, titleId, teams, out)
         // With a team filter, only posts about those teams (a series' other supporters' group stays out).
@@ -170,7 +171,7 @@ object Social {
     }
 
     // ------------------------------------------------------------------ finished series
-    private fun series(w: World, f: Fixture, imp: Double, out: MutableList<Post>) {
+    private fun series(w: World, f: Fixture, imp: Double, out: MutableList<Post>, book: SocialTalk.Book) {
         val t = Catalogue.get(f.titleId)
         val c = w.comps[f.compId]
         val aWon = f.winner == f.a
@@ -198,7 +199,7 @@ object Social {
         val board = "a/${t.short.lowercase().filter { it.isLetterOrDigit() }}"
 
         // What this series offers to talk about (stat lines, characters, game lengths, map scores, storylines).
-        val talk = SocialTalk.ctx(w, t, f, win, lose, rng)
+        val talk = SocialTalk.ctx(w, t, f, win, lose, rng, book)
         val facts = SocialTalk.facts(talk)
         fun talkAbout(fs: List<SocialTalk.Fact>, n: Int, wgt: Double) = SocialTalk.comments(talk, fs, n, { tm -> fan(rng, t, tm) }, { rng.pick(ANALYSTS) }, { rng.pick(MEMES) }) { x -> engagement(w, rng, wgt * x * imp, win, lose) }
 
@@ -547,10 +548,10 @@ object Social {
     }
 
     // ------------------------------------------------------------------ streaks, titles, form
-    private fun streaks(w: World, titleId: String?, teams: Set<Int>, out: MutableList<Post>) {
+    private fun streaks(w: World, titleId: String?, teams: Set<Int>, out: MutableList<Post>, book: SocialTalk.Book) {
         val cand = if (teams.isNotEmpty()) teams.mapNotNull { w.teams.getOrNull(it) } else w.teams.filter { it.active && it.leagueId >= 0 && it.parentId < 0 && (titleId == null || it.titleId == titleId) && fansOf(w, it) > 150_000 }
         for (team in cand.take(80)) {
-            val last = w.fixtures.asReversed().asSequence().filter { it.done && (it.a == team.id || it.b == team.id) && it.day >= w.day - 40 }.take(8).toList()
+            val last = book.series(team.id).asReversed().asSequence().filter { it.done && it.day >= w.day - 40 }.take(8).toList()
             if (last.size < 3) continue
             val won = last[0].winner == team.id
             var n = 0; for (f in last) if ((f.winner == team.id) == won) n++ else break

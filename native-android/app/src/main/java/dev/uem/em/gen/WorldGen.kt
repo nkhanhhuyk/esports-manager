@@ -780,7 +780,13 @@ object WorldGen {
         team.country = home ?: listOfNotNull(orgCountry, top?.takeIf { it.value >= 3 }?.key).firstOrNull { it in GameData.countries && (leagueRegions.isEmpty() || GameData.regionOf(it) in leagueRegions) } ?: ""
         team.real = true
         team.realSrc = st.str("source_url") ?: ""
-        if (parent != null) team.parentId = parent.id
+        if (parent != null) {
+            team.parentId = parent.id
+            // A club is at home where its second team plays the country's own league (Vitality.Bee in France's LFL, G2 NORD
+            // in Germany's Prime League); the second team is based with it (Naturalise.clubCountry).
+            league.country.substringBefore(' ').takeIf { it in GameData.countries }?.let { parent.country = it }
+            team.country = ""
+        }
         org.rep = maxOf(org.rep, clamp(42 + (teamMean - 64) * 3 + b.rng.normal(0.0, 4.0), 15.0, 95.0)).roundToInt().toDouble()
         org.fans = (org.rep.pow(2.2) * 40 * GameData.economy(org.region) + b.rng.int(1000, 20000))
         org.prestige = (org.rep * 0.5).roundToInt().toDouble()

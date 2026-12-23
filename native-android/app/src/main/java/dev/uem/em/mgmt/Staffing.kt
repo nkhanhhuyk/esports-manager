@@ -552,15 +552,15 @@ object Staffing {
     fun mainTeam(w: World, orgId: Int): Int = w.orgs.getOrNull(orgId)?.teams?.filter { w.teams[it].active && w.teams[it].parentId < 0 && w.teams[it].nationalOf.isEmpty() }
         ?.maxByOrNull { w.teams[it].elo } ?: -1
 
-    /** Fill a team's empty roles (from the free pool first; new people when nobody suitable is free). */
-    fun fill(w: World, team: Team, rng: Rng, pool: MutableList<Staff>? = null, news: Boolean = false): Int {
+    /** Fill a team's empty roles (from the free pool first; new people when nobody suitable is free). [real]: may real people take the job? */
+    fun fill(w: World, team: Team, rng: Rng, pool: MutableList<Staff>? = null, news: Boolean = false, real: Boolean = true): Int {
         var n = 0
         val have = members(w, team).map { it.role to it.spec }.toMutableList()
         val level = clamp(42 + (team.elo - 1500) / 14, 25.0, 82.0)
         for ((role, spec) in plan(w, team)) {
             val i = have.indexOfFirst { it.first == role && (role != "position-coach" || it.second == spec) }
             if (i >= 0) { have.removeAt(i); continue }
-            val cand = (pool ?: w.staff).asSequence().filter { it.teamId < 0 && !it.retired && (it.role == role || (role == "assistant-coach" && it.role == "head-coach" && it.rep < 40)) &&
+            val cand = (pool ?: w.staff).asSequence().filter { it.teamId < 0 && !it.retired && (real || !it.real) && (it.role == role || (role == "assistant-coach" && it.role == "head-coach" && it.rep < 40)) &&
                     (!def(role).titleBound || it.titleId == team.titleId) && refusal(w, it, team, role) == null && it.quality <= level + 12 }
                 .maxByOrNull { it.quality + (if (it.role == role) 3 else 0) + (if (role == "position-coach" && it.spec == spec) 4 else 0) }
             val org = w.orgs[team.orgId]
@@ -651,7 +651,8 @@ object Staffing {
     fun setup(w: World, src: DataSource?) {
         if (src != null) loadReal(w, src)
         val rng = Rng.derive(w.seed, "staff-setup2")
-        for (team in w.teams) if (team.active) fill(w, team, rng)
+        // A real coach works where the data says; the others start free, in the market, not at a club they never coached.
+        for (team in w.teams) if (team.active) fill(w, team, rng, real = false)
         pool(w, rng)
         if (src != null) loadReal(w, src, special = true)
         w.staffVersion = 2

@@ -35,10 +35,12 @@ class SeasonTest {
         assertTrue(encs.all { e -> e.teamIds.groupBy { dev.uem.em.data.GameData.continentOf(w.teams[it].nationalOf) }.values.all { it.size == 2 } })
         assertEquals(s0 + 1, w.season)
         assertTrue(stuck.isEmpty())
-        // The LCP promotion tournament was played and its top two play the LCP this season.
-        val promo = w.comps.first { it.season == s0 && it.promoLeague >= 0 }
+        // The LCP promotion tournament was played and its top two play the LCP this season. (Six lower leagues since 22 Dec
+        // 2026: their best two meet in the Regional Masters, whose best two play the LCP's last two.)
+        val lcp = w.leagues.first { it.titleId == "lol" && it.short == "LCP" }
+        val promo = w.comps.first { it.season == s0 && it.promoLeague == lcp.id }
         println("promotion: ${promo.entrants} -> ${promo.placements.map { w.teams[it].name + " (" + (w.leagues.getOrNull(w.teams[it].leagueId)?.short ?: "-") + ")" }}")
-        assertTrue("promotion played", promo.done && promo.teamIds.size == 6)
+        assertTrue("promotion played", promo.done && promo.teamIds.size == 4)
         assertTrue(promo.placements.take(2).all { w.teams[it].leagueId == promo.promoLeague })
         assertEquals(8, w.leagues[promo.promoLeague].teamIds.size)
         // Relegated teams play the lower league of their region (Taiwan -> PCS, Japan -> LJL, Vietnam -> VCS).

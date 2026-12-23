@@ -8,6 +8,10 @@ import dev.uem.em.mgmt.Extras
 import dev.uem.em.mgmt.Naturalise
 import dev.uem.em.model.ContractRec
 import dev.uem.em.model.World
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,6 +31,12 @@ class ClubCountryTest {
         }
     }
 
+    /** "game|club" → the home country set by hand in the roster snapshot (Counter-Strike). */
+    private val homes: Map<String, String> by lazy {
+        kotlinx.serialization.json.Json.parseToJsonElement(TestData.source.read("rosters.json")).jsonObject["teams"]!!.jsonArray.map { it.jsonObject }
+            .mapNotNull { o -> o["home_country"]?.jsonPrimitive?.contentOrNull?.let { "${o["title_id"]!!.jsonPrimitive.content}|${o["name"]!!.jsonPrimitive.content}" to it } }.toMap()
+    }
+
     private fun regions(w: World, t: dev.uem.em.model.Team): Set<String> =
         (w.leagues.getOrNull(t.leagueId)?.let { GameData.expand(it.region) }.orEmpty() + GameData.expand(t.region)).toSet()
 
@@ -43,6 +53,8 @@ class ClubCountryTest {
             if (parent != null) { assertEquals("${t.name} (${t.titleId}) is based with ${parent.name}", Naturalise.clubCountry(w, parent), c); continue }
             val regs = regions(w, t)
             if (regs.isEmpty()) continue
+            // (A home set by hand in the roster snapshot counts wherever the league is: Mongolia's The MongolZ play in Asia's.)
+            if (t.real && "${t.titleId}|${t.name}" in homes) { assertEquals("${t.name} (${t.titleId})", homes["${t.titleId}|${t.name}"], c); continue }
             clubs++
             assertTrue("${t.name} (${t.titleId}): $c is not in ${regs.joinToString()}", c != null && GameData.regionOf(c) in regs)
             if (GameData.regionOf(w.orgs[t.orgId].country) !in regs) orgElsewhere++

@@ -462,6 +462,23 @@ object Amateur {
     }
 
     /**
+     * The best club of the amateur leagues in a lower league's countries, as a full team that leaves its amateur league (a
+     * new club takes its place there): for a free place in a professional league whose region has no club in the amateur
+     * circuit (a season's champion went up and nobody came down to it).
+     */
+    fun riser(w: World, l: League): Team? {
+        val regs = GameData.expand(l.region)
+        val mine = scenes(w, l.titleId).filter { si -> w.amScenes[si].let { it.status == AmScene.AMATEUR && (l.isHome(it.country) || GameData.regionOf(it.country) in regs) } }
+        val (si, ci) = mine.flatMap { si -> active(w.amScenes[si]).filter { w.amScenes[si].clubs[it].teamId < 0 }.map { si to it } }
+            .maxByOrNull { (si, ci) -> strength(w, w.amScenes[si], ci) } ?: return null
+        val s = w.amScenes[si]
+        val team = clubTeam(w, si, ci) ?: return null
+        s.clubs[ci].folded = w.season
+        newClub(w, s, si, Catalogue.get(s.titleId), pool(w, s.titleId), Rng.derive(w.seed, "am-riser", si, ci, w.season), w.season, start = false, names(w, s.titleId))
+        return team
+    }
+
+    /**
      * Before a game's national squads are named: each nation's best amateur in a position becomes a full player when
      * nobody of the nation plays the position or the amateur is better than the nation's best there (small nations get
      * call-ups from their amateur leagues instead of the same few players every time).
