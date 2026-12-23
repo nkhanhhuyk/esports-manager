@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.counted
 import dev.uem.em.model.*
 
 /** Store the actual pre-match order in the article. Later Elo changes cannot rewrite a prediction. */
@@ -22,7 +23,7 @@ internal object Expectations {
             if (pos<0) null else i-pos
         }
         val rise=shifts.maxOrNull() ?: return
-        val copy = if (rise>0) "Biggest climb · +$rise places against the opening forecast."
+        val copy = if (rise>0) "Biggest climb · +${counted(rise,"place")} against the opening forecast."
             else "No team finished higher than predicted."
         w.news.add(News(w.day,REVIEW,copy,forecast.teamIds,forecastComp=c.id))
     }

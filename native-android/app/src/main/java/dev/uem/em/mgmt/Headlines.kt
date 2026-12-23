@@ -1,6 +1,7 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.counted
 import dev.uem.em.core.formatMoney
 import dev.uem.em.model.*
 
@@ -34,7 +35,7 @@ internal object Headlines {
             val body = buildString {
                 append("${Dates.short(w.day-6)} – ${Dates.short(w.day)} · ")
                 if (last == null) append("No series played.") else {
-                    append("$wins wins, ${games.size-wins} losses. Last result ")
+                    append("${counted(wins,"win")}, ${counted(games.size-wins,"loss","losses")}. Last result ")
                     append(if (last.a == id) "${last.scoreA}–${last.scoreB}." else "${last.scoreB}–${last.scoreA}.")
                 }
                 if (arrivals+exits > 0) append(" Roster moves · $arrivals in, $exits out.")
@@ -104,7 +105,7 @@ internal object Headlines {
             if (!former(p,tr.toTeam,tr.day)) continue
             val appearances = p.stats.filter { it.teamId==tr.toTeam && it.season < tr.season }.sumOf { it.gp }
             publish("return-${w.transfers.lastIndex-i}",tr.day,"Back at the club",
-                if (appearances>0) "A familiar shirt. They played $appearances games here in earlier seasons." else "They have rejoined a former club.",
+                if (appearances>0) "A familiar shirt. They played ${counted(appearances,"game")} here in earlier seasons." else "They have rejoined a former club.",
                 listOf(tr.toTeam),listOf(p.id))
         }
         // Use scheduled fixtures and a current player from each side. Never infer a reunion from a stand-in game.
@@ -139,7 +140,7 @@ internal object Headlines {
                 else -> "Thank you for the memories."
             }
             publish("tribute-$winter-${p.id}",winter,"Retirement tribute",
-                "In this career · ${stats[Milestones.GAMES]} games, ${stats[Milestones.WINS]} wins, ${Milestones.titles(w,p)} titles and ${p.stats.sumOf { it.mvps }} series MVPs. $chapter",
+                "In this career · ${counted(stats[Milestones.GAMES],"game")}, ${counted(stats[Milestones.WINS],"win")}, ${counted(Milestones.titles(w,p),"title")} and ${counted(p.stats.sumOf { it.mvps },"series MVP")}. $chapter",
                 listOf(club),listOf(p.id))
         }
         return out

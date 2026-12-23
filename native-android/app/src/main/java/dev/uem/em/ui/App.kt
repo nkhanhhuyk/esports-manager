@@ -424,7 +424,7 @@ internal fun SimMenu(vm: GameVm, w: World) {
                     }
                     DropdownMenuItem(text = { Text("To a date…") }, onClick = { menu = false; pickDate = true })
                     for (span in listOf(GameVm.Span.YEARS_2, GameVm.Span.YEARS_5, GameVm.Span.YEARS_10)) {
-                        DropdownMenuItem(text = { Text("${span.years} seasons…") }, onClick = { menu = false; years = span })
+                        DropdownMenuItem(text = { Text("${count(span.years, "season")}…") }, onClick = { menu = false; years = span })
                     }
                     DropdownMenuItem(text = { Text("Infinite (until you stop)") }, onClick = { menu = false; vm.advance(GameVm.Span.INFINITE) })
                     HorizontalDivider(color = Ui.line)
@@ -446,7 +446,7 @@ internal fun SimBanner(vm: GameVm, w: World, s: SimState) {
     Column(Modifier.fillMaxWidth().background(Ui.card2).padding(horizontal = 12.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(s.label, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text((if (s.eta.isEmpty()) "" else "${s.eta} left · ")+Dates.format(w.day) + if (s.total > 0) " · ${s.done}/${s.total} days" else " · ${s.done} days", color = Ui.muted, fontSize = 11.sp, maxLines = 1)
+            Text((if (s.eta.isEmpty()) "" else "${s.eta} left · ")+Dates.format(w.day) + if (s.total > 0) " · ${s.done}/${s.total} days" else " · ${count(s.done, "day")}", color = Ui.muted, fontSize = 11.sp, maxLines = 1)
         }
         Spacer(Modifier.height(4.dp))
         // A still bar (an endless animated one redraws the screen every frame): the run's progress, or the season's
@@ -487,7 +487,7 @@ fun YearsDialog(vm: GameVm, w: World, span: GameVm.Span, close: () -> Unit) {
     AlertDialog(onDismissRequest = close, containerColor = Ui.card2,
         confirmButton = { TextButton(onClick = { close(); vm.advance(span) }) { Text("Simulate", color = Ui.accent) } },
         dismissButton = { TextButton(onClick = close) { Text("Cancel", color = Ui.muted) } },
-        title = { Text("Simulate ${span.years} seasons?") },
+        title = { Text("Simulate ${count(span.years, "season")}?") },
         text = { Text("Plays every match to the end of season $last. " + (if (w.userOrg >= 0) "Your staff pick lineups, train the team, sign and renew players, hire staff and upgrade facilities meanwhile. " else "") + "The game is saved after each season and you can stop at any time.") })
 }
 

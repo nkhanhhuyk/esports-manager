@@ -68,8 +68,9 @@ class BatchFixesTest {
         val lowers = w.leagues.filter { it.upperId == lcp.id && !it.academy }
         // Its second teams have an academy league of their own (no promotion with it).
         assertTrue(w.leagues.any { it.upperId == lcp.id && it.academy })
-        assertEquals(setOf("LJL", "PCS", "VCS"), lowers.map { it.short }.toSet())
-        assertTrue(lowers.all { it.tier == 2 && it.real && it.teamIds.size >= 5 })
+        // Three real national leagues, and generated ones for the regions without one (Southeast and South Asia, Oceania).
+        assertEquals(setOf("LJL", "PCS", "VCS"), lowers.filter { it.real }.map { it.short }.toSet())
+        assertTrue("${lowers.map { it.short to it.teamIds.size }}", lowers.size == 6 && lowers.all { it.tier == 2 && it.teamIds.size >= 5 })
         val dupes = w.teams.filter { it.titleId == "lol" && it.nationalOf.isEmpty() }.groupBy { it.name.lowercase() }.filter { it.value.size > 1 }.keys
         assertTrue("teams twice: $dupes", dupes.isEmpty())
         val dupP = w.players.filter { it.titleId == "lol" && it.real && !it.retired }.groupBy { it.handle.lowercase() }.filter { it.value.size > 1 }.keys
@@ -78,9 +79,12 @@ class BatchFixesTest {
         val dfm = w.teams.first { it.name == "DFM Academy" }
         assertEquals("DetonatioN FocusMe", w.teams[dfm.parentId].name)
         assertEquals("LJL", w.leagues[dfm.leagueId].short)
-        // The promotion tournament: LCP's last two against the lower leagues' best (no academies).
+        // The promotion tournament: LCP's last two against the best two of the Regional Masters, where each lower league (no
+        // academies) sends two.
         val pc = w.comps.first { it.promoLeague == lcp.id && it.season == w.season }
-        assertTrue(pc.entrants.count { it.startsWith("promo:") } == 3 && pc.entrants.any { it.startsWith("bottom:") })
+        val masters = w.comps[pc.entrants.single { it.startsWith("promo:") }.split(':')[1].toInt()]
+        assertTrue("${pc.entrants} from ${masters.name}", masters.name.startsWith("LCP Regional Masters") && pc.entrants.any { it.startsWith("bottom:") })
+        assertEquals("${masters.entrants}", lowers.map { it.id }.toSet(), masters.entrants.map { it.split(':').let { r -> assertEquals("top", r[0]); assertEquals("2", r[2]); w.comps[r[1].toInt()].leagueId } }.toSet())
         // Winners go up, the LCP teams that missed out go down to their home league.
         val down = lcp.teamIds.take(2)
         val up = lowers.first { it.short == "VCS" }.teamIds.first { w.teams[it].parentId < 0 }

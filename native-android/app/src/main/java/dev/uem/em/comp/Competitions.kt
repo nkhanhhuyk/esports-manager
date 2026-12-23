@@ -213,7 +213,7 @@ object Season {
             val pn = c.entrants.firstOrNull { it.startsWith("promonth:") }?.split(':')?.getOrNull(1)?.toIntOrNull()?.let { w.comps[it] }
             if (bn != null && pn != null) {
                 val directDown = bn.placements.lastOrNull { w.teams[it].leagueId == upper.id && w.teams[it].active && it !in c.teamIds }
-                val directUp = pn.placements.firstOrNull { w.teams[it].active && w.teams[it].parentId < 0 && w.teams[it].leagueId == pn.leagueId && it !in c.teamIds }
+                val directUp = pn.placements.firstOrNull { it !in c.teamIds && mayGoUp(w, pn, upper.id, it) }
                 if (directDown != null && directUp != null) {
                     homeLower(w, upper, w.teams[directDown])?.let { to ->
                         moveTeam(w, w.teams[directDown], to)
@@ -237,6 +237,14 @@ object Season {
                 w.news.add(dev.uem.em.model.News(w.day, "${team.name} promoted to ${upper.short}", "${team.name}${from?.let { " (${it.short})" } ?: ""} earned a place in ${upper.name} through ${c.name}.", listOf(tid)))
             }
         }
+    }
+
+    /**
+     * A club placed in [src] that may go up to league [upperId]: a first team, still in the lower league that played it (a
+     * Regional Masters belongs to no league: any club of a lower league under the same top league).
+     */
+    internal fun mayGoUp(w: World, src: Competition, upperId: Int, tid: Int): Boolean = w.teams[tid].let { t ->
+        t.active && t.parentId < 0 && (t.leagueId == src.leagueId || (src.leagueId < 0 && w.leagues.getOrNull(t.leagueId)?.upperId == upperId))
     }
 
     fun plan(w: World, season: Int) {
@@ -340,20 +348,21 @@ object Season {
                 // Survival series: the last place goes down and the best lower team comes up directly; the second-last plays
                 // the lower leagues' second-best in one series for the last place.
                 val lowSplit = splitComps[lowers[0].id]!!.last().id
-                // Many lower leagues: the last two of the top league against the best two of the lower leagues' Masters.
+                // Many lower leagues: their best two are those of their Masters, whatever the promotion's format (later in the month).
                 val viaMasters = masters != null && lowers.size >= MANY_LOWERS
+                val from = if (viaMasters) masters!!.id else lowSplit
+                val day = if (viaMasters) D(10, 29) else D(10, 13)
                 val rules = when {
-                    viaMasters -> listOf("bottom:${last.id}:2", "promo:${masters!!.id}:2")
-                    survival -> listOf("bottomnth:${last.id}:2", "promonth:$lowSplit:2")
+                    survival -> listOf("bottomnth:${last.id}:2", "promonth:$from:2")
+                    viaMasters -> listOf("bottom:${last.id}:2", "promo:$from:2")
                     playoff -> listOf("bottom:${last.id}:2") + (if (lowers.size == 1) listOf("promo:$lowSplit:2") else lowers.take(2).map { "promo:${splitComps[it.id]!!.last().id}:1" })
                     else -> listOf("bottom:${last.id}:2") + lowers.mapIndexed { i, l -> "promo:${splitComps[l.id]!!.last().id}:${if (i == 0) 2 else 1}" }
                 }
-                val pc = mk(w, t, season, when { viaMasters -> "${upper.name} Promotion $season"; survival -> "${upper.name} Survival Series $season"; playoff -> "${upper.name} Promotion Playoffs $season"; else -> "${upper.name} Promotion $season" }, "${upper.short} PRO", CompTier.CHALLENGER, null, rules,
+                val pc = mk(w, t, season, when { survival -> "${upper.name} Survival Series $season"; playoff -> "${upper.name} Promotion Playoffs $season"; else -> "${upper.name} Promotion $season" }, "${upper.short} PRO", CompTier.CHALLENGER, null, rules,
                     listOf(when {
-                        viaMasters -> stage("Promotion", StageType.RR, D(10, 29), t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
-                        survival -> stage("Survival Series", StageType.SINGLE_ELIM, D(10, 13), t.formats.third.n, listOf(1, 2, 3), daysBetween = 1)
-                        playoff -> stage("Promotion Playoffs", StageType.SINGLE_ELIM, D(10, 13), t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
-                        else -> stage("Promotion", StageType.RR, D(10, 13), t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
+                        survival -> stage("Survival Series", StageType.SINGLE_ELIM, day, t.formats.third.n, listOf(1, 2, 3), daysBetween = 1)
+                        playoff -> stage("Promotion Playoffs", StageType.SINGLE_ELIM, day, t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
+                        else -> stage("Promotion", StageType.RR, day, t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
                     }), t.prizeScale * 60_000, 20, emptyList())
                 pc.promoLeague = upper.id
                 pc.realName = true
@@ -1336,16 +1345,14 @@ object Progress {
                 "promonth" -> {
                     val src = w.comps[p[1].toInt()]
                     if (!src.done) return null
-                    src.placements.withIndex().filter { (_, it) -> w.teams[it].active && w.teams[it].parentId < 0 && w.teams[it].leagueId == src.leagueId }.getOrNull(p[2].toInt() - 1)
+                    src.placements.withIndex().filter { (_, it) -> Season.mayGoUp(w, src, c.promoLeague, it) }.getOrNull(p[2].toInt() - 1)
                         ?.let { (i, it) -> add(it, rule, "survival series challenger", src.id, i) }
                 }
                 // The best teams of a finished lower-league split that may go up: no academies (their parent's league).
                 "promo" -> {
                     val src = w.comps[p[1].toInt()]
                     if (!src.done) return null
-                    // (A lower-league Masters belongs to no league: any club of a lower league under the same top league.)
-                    src.placements.withIndex().filter { (_, it) -> w.teams[it].active && w.teams[it].parentId < 0 && !has(it) &&
-                        (w.teams[it].leagueId == src.leagueId || (src.leagueId < 0 && w.leagues.getOrNull(w.teams[it].leagueId)?.upperId == c.promoLeague)) }.take(p[2].toInt())
+                    src.placements.withIndex().filter { (_, it) -> !has(it) && Season.mayGoUp(w, src, c.promoLeague, it) }.take(p[2].toInt())
                         .forEach { (i, it) -> add(it, rule, "promotion candidate", src.id, i) }
                 }
                 "top" -> {

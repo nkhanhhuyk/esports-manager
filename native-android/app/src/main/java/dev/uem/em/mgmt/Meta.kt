@@ -1,6 +1,7 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Rng
+import dev.uem.em.core.counted
 import dev.uem.em.model.CustomChar
 import dev.uem.em.model.CustomWeapon
 import dev.uem.em.model.World
@@ -256,7 +257,7 @@ object TierList {
         else if (live != null) live[key]?.takeIf { it[0] + it[2] >= 3 }
         else w.charStats["${w.season}|$key"]?.takeIf { it[0] + it[2] >= 3 } ?: w.charStats["${w.season - 1}|$key"]?.takeIf { it[0] + it[2] >= 3 }
 
-    private fun usageNote(u: IntArray?) = if (u == null) "" else "${u[0]} games, ${if (u[0] > 0) "${100 * u[1] / u[0]}% wins" else "—"}${if (u[2] > 0) ", ${u[2]} bans" else ""}"
+    private fun usageNote(u: IntArray?) = if (u == null) "" else "${counted(u[0], "game")}, ${if (u[0] > 0) "${100 * u[1] / u[0]}% wins" else "—"}${if (u[2] > 0) ", ${counted(u[2], "ban")}" else ""}"
 
     /**
      * A character's tier score: its patch strength, the strategies the patch favours that it is built for, how well it

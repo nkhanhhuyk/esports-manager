@@ -138,6 +138,9 @@ class RegionalLeaguesTest {
         for (m in majors) println("${m.name}: " + m.teamIds.groupBy { w.leagues.getOrNull(w.teams[it].leagueId)?.short }.map { "${it.key} ${it.value.size}" })
         noDoubleBookings(w)
         val top = promos.associate { it.promoLeague to w.leagues[it.promoLeague].teamIds.toSet() }
+        // The two other promotion formats for the next season (a rule change can bring them): a survival series and playoffs.
+        val eu = w.leagues.single { it.short == "CS EU" }; val ap = w.leagues.single { it.short == "CS AP" }
+        Formats.of(w, "cs2").promo.let { it[eu.id] = "survival"; it[ap.id] = "playoff" }
         while (w.season == s0) Advance.run(w, 1)
         for ((lid, before) in top) {
             val gone = before - w.leagues[lid].teamIds.toSet()
@@ -145,6 +148,25 @@ class RegionalLeaguesTest {
             for (tid in gone) if (w.teams[tid].active) assertEquals("${w.teams[tid].name} plays below ${w.leagues[lid].short}", lid, w.leagues[w.teams[tid].leagueId].upperId)
         }
         for (l in w.leagues.filter { it.until == 0 && !it.academy }) assertTrue("${l.name}: ${l.teamIds.size} clubs", l.teamIds.size >= 5)
+
+        // Both formats take the lower leagues' best from the Regional Masters where the top league has one.
+        val s1 = w.season
+        val survival = w.comps.single { it.season == s1 && it.promoLeague == eu.id }; val playoffs = w.comps.single { it.season == s1 && it.promoLeague == ap.id }
+        val euMasters = w.comps.single { it.season == s1 && it.name.startsWith("CS EU Regional Masters") }
+        assertTrue("${survival.name} ${survival.entrants}", survival.name.contains("Survival Series") && survival.entrants.any { it == "promonth:${euMasters.id}:2" })
+        assertTrue("${playoffs.name} ${playoffs.stages.map { it.type }}", playoffs.name.contains("Promotion Playoffs") && playoffs.stages.single().type == dev.uem.em.model.StageType.SINGLE_ELIM)
+        while (w.season == s1 && w.day < Season.endDay(s1) - 1) Advance.run(w, 1)
+        assertTrue("survival series played by ${survival.teamIds.map { w.teams[it].name }}", survival.done && survival.teamIds.size == 2 && survival.teamIds.count { w.teams[it].leagueId == eu.id } == 1)
+        assertTrue("promotion playoffs played by ${playoffs.teamIds.map { w.teams[it].name }}", playoffs.done && playoffs.teamIds.size == 4 && playoffs.teamIds.count { w.teams[it].leagueId == ap.id } == 2)
+        noDoubleBookings(w)
+        val euBefore = eu.teamIds.toSet()
+        val best = euMasters.placements.first { w.teams[it].parentId < 0 && w.teams[it].active }
+        while (w.season == s1) Advance.run(w, 1)
+        val euAfter = eu.teamIds.toSet()
+        println("CS EU after its survival series: down ${(euBefore - euAfter).map { w.teams[it].name }}, up ${(euAfter - euBefore).map { w.teams[it].name }}")
+        assertEquals("as many clubs as before", euBefore.size, euAfter.size)
+        assertTrue("the Masters' best club, ${w.teams[best].name}, comes up directly", best in euAfter)
+        assertTrue("one or two clubs change places", (euAfter - euBefore).size in 1..2)
     }
 
     /** No team played two series on one day. */

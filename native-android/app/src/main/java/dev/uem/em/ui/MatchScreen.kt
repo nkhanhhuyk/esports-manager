@@ -490,7 +490,7 @@ private fun ScoutingCard(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
     Card("Scouting report") {
         Tabs(order.map { w.teams[it].short + if (w.isUserTeam(it)) " (you)" else "" }, sel) { sel = it }
         if (r.series == 0) { Note("No recorded matches yet: the report fills in as they play.", 11); return@Card }
-        Muted("Last ${r.series} series · ${r.games} ${if (t.isMoba) "games" else "maps"} · won ${r.wins} · form ${r.form}" + (if (t.isMoba && r.avgLength > 0) " · avg %d:%02d · %.1f kills".format(r.avgLength / 60, r.avgLength % 60, r.avgKills) else ""), 11)
+        Muted("Last ${r.series} series · ${count(r.games, if (t.isMoba) "game" else "map")} · won ${r.wins} · form ${r.form}" + (if (t.isMoba && r.avgLength > 0) " · avg %d:%02d · %.1f kills".format(r.avgLength / 60, r.avgLength % 60, r.avgKills) else ""), 11)
         if (r.banApproach.isNotEmpty()) KV("Analysts' read", "They usually ${r.banApproach}")
         if (r.sideGames.sum() > 0) {
             val names = if (t.isMoba) (if (t.id == "dota2") "Radiant" to "Dire" else "Blue" to "Red") else "Attack first" to "Defence first"

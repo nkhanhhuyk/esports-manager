@@ -439,7 +439,7 @@ object Social {
             for ((i, pid) in sp.players.withIndex()) {
                 val p = w.players[pid]
                 val note = sp.notes.getOrElse(i) { "" }
-                val rating = Regex("rating (\\d\\.\\d+) over (\\d+) games").find(note)
+                val rating = Regex("rating (\\d\\.\\d+) over (\\d+) games?").find(note)
                 if (rating != null && rating.groupValues[1].toDouble() >= 1.12) facts.add(SocialTalk.Fact(1, true, "${p.handle} earning the call with a ${rating.groupValues[1]} rating over ${rating.groupValues[2]} games", p.handle, 1.8, "form"))
                 if (pid in sp.newIn) facts.add(SocialTalk.Fact(1, true, "a first call-up for ${p.handle}${w.teams.getOrNull(p.teamId)?.let { " (${it.short})" } ?: ""}", p.handle, 1.6, "debut"))
                 if (note.contains("second position")) facts.add(SocialTalk.Fact(1, false, "${p.handle} filling in at ${t.role(sp.roles[i]).name.lowercase()}", p.handle, 1.5, "position"))

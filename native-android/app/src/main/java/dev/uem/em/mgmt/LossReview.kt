@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.counted
 import dev.uem.em.model.GameRecord
 import dev.uem.em.sim.*
 import dev.uem.em.titles.TitleDef
@@ -50,7 +51,7 @@ object LossReview {
                     if (!nearby) alone[e.b] = (alone[e.b] ?: 0)+1
                 }
                 alone.maxByOrNull { it.value }?.let {
-                    out.add(Finding("Positioning","No live ally within 15% of map width at the sample before ${it.value} deaths. Check isolation and cover.",it.key))
+                    out.add(Finding("Positioning","No live ally within 15% of map width at the sample before ${counted(it.value,"death")}. Check isolation and cover.",it.key))
                 }
             }
         } else {
@@ -58,13 +59,13 @@ object LossReview {
                 val poor = rounds.filter { (if (side == 0) it.buyA else it.buyB) in 2..3 }
                 if (poor.isNotEmpty()) out.add(Finding("Economy","Lost ${poor.count { it.winner != side }} of ${poor.size} force or eco rounds. Review buy timing."))
                 val sites = rounds.count { it.winner != side && it.how in 1..2 }
-                if (sites>0) out.add(Finding("Site control","Lost $sites rounds to detonations or defuses. Review post-plant positions and retakes."))
+                if (sites>0) out.add(Finding("Site control","Lost ${counted(sites,"round")} to detonations or defuses. Review post-plant positions and retakes."))
             }
         }
         t.statIndex["d"]?.let { k ->
             val worst = team.maxByOrNull { it.s.getOrElse(k){0.0} } ?: return@let
             val count = worst.s.getOrElse(k){0.0}.toInt()
-            if (count > 0) out.add(Finding("Individual review","$count deaths. Check whether teammates were in position to trade or protect them.",worst.playerId))
+            if (count > 0) out.add(Finding("Individual review","${counted(count,"death")}. Check whether teammates were in position to trade or protect them.",worst.playerId))
         }
         return out
     }

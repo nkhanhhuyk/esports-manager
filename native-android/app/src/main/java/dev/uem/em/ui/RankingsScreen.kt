@@ -151,7 +151,7 @@ private fun OrgRankingCard(vm: GameVm, w: World) {
                 Text("${i + 1}", color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
                 Column(Modifier.weight(1f)) {
                     Text(w.orgs[r.orgId].name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Muted(r.byTitle.entries.sortedByDescending { it.value }.joinToString(" · ") { "${Catalogue.get(it.key).short} ${it.value.toInt()}" }.ifEmpty { "${r.titles.size} games" } +
+                    Muted(r.byTitle.entries.sortedByDescending { it.value }.joinToString(" · ") { "${Catalogue.get(it.key).short} ${it.value.toInt()}" }.ifEmpty { count(r.titles.size, "game") } +
                         (if (r.best.isNotEmpty()) " · best: " + r.best.joinToString { w.comps[it].short } else ""), 10)
                 }
                 Text("${(when (mi) { 1 -> r.perTitle; 2 -> r.development; else -> r.total }).toInt()}", color = Ui.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)

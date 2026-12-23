@@ -94,7 +94,7 @@ internal fun EarlyGameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Gam
                 fun mine(k: Int) = e[p + k]
                 fun diff(k: Int): Int? = if (q < 0 || e[p + k] < 0 || e[q + k] < 0) null else e[p + k] - e[q + k]
                 @Composable fun diffCell(d: Int?, k: Boolean = false, lvl: Boolean = false) = if (d == null) Num("—", Ui.muted)
-                    else Num(if (lvl) "%+.1f".format(d / 10.0) else signed(d, k), if (d > 0) Ui.win else if (d < 0) Ui.loss else Ui.muted, bold = true)
+                    else Num(if (lvl) dev.uem.em.core.plusMinus(d / 10.0) else signed(d, k), if (d > 0) Ui.win else if (d < 0) Ui.loss else Ui.muted, bold = true)
                 when (c) {
                     0 -> Row(verticalAlignment = Alignment.CenterVertically) { Muted(t.role(l.roleId).short + " ", 10); PlayerLink(w, l.playerId, size = 12.sp) }
                     1 -> Num(if (mine(0) < 0) "—" else big(mine(0)))
@@ -192,7 +192,7 @@ internal fun EarlyComparison(w: World, t: TitleDef, teams: List<dev.uem.em.mgmt.
         Note("This season · firsts from running totals. Lanes use retained games at each mark. A win means more gold than the same position across the lane.", 11)
         for ((i, team) in teams.withIndex()) {
             TeamLink(w, team.team, label = (if (i == 0) "Us · " else "Opponent · ") +
-                w.teams[team.team].name + " · ${team.games} games", color = Ui.accent, maxLines = 2)
+                w.teams[team.team].name + " · ${count(team.games, "game")}", color = Ui.accent, maxLines = 2)
         }
         fun rate(i: Int, slot: Int) = teams[i].rate(slot)?.let { "%.1f%%".format(it) } ?: "—"
         for ((label, slot) in listOf("First blood" to Early.T_FB, "First tower" to Early.T_FT, "First objective" to Early.T_FO))

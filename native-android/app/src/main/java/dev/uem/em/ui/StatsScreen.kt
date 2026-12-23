@@ -96,7 +96,7 @@ private fun Leaderboards(vm: GameVm, w: World, title: String) {
     val k = t.statIndex["k"]
     val d = t.statIndex["d"]
     val a = t.statIndex["a"]
-    Card("Leaderboards · ${t.short} $season", right = { Muted("${shown.size} players", 11) }) {
+    Card("Leaderboards · ${t.short} $season", right = { Muted(count(shown.size, "player"), 11) }) {
         Row {
             Select("Season", seasons.map { "$it" }, si) { si = it }
             Select("Level", LEVELS, level) { level = it }
@@ -276,7 +276,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
             val aw = w.awards.filter { it.season == season && it.titleId == title && !dev.uem.em.mgmt.SplitAwards.isListedWithComp(it.name) }
             if (aw.isEmpty()) Note("Awards are given at the end of the season.")
             for (a in aw) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(a.name, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                LinkedText(a.name, Ui.muted, 12.sp, modifier = Modifier.weight(1f))
                 if (a.playerId >= 0) {
                     PlayerChip(w.players[a.playerId], vm, 18.dp)
                     if (a.teamId in w.teams.indices) { Text(" · ", color = Ui.muted, fontSize = 11.sp); TeamLink(w, a.teamId, short = true, size = 11.sp, color = Ui.muted) }
@@ -287,7 +287,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
             val risers = w.players.filter { !it.retired && it.titleId == title && it.caHistory.size >= 1 }.map { it to (it.ca - it.caHistory.last()) }.sortedByDescending { it.second }.take(8)
             for ((p, d) in risers) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp) }
-                Text("%+.1f".format(d), color = if (d >= 0) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(dev.uem.em.core.plusMinus(d), color = if (d >= 0) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
     }

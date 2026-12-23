@@ -50,7 +50,9 @@ class AmbitionsTest {
 
         // Three seasons of markets.
         val start = w.season
-        while (w.season < start + 3) Advance.run(w, 30)
+        // Releases a league forces on a club over its import limit (Imports.enforce), by day and title: not the club's choice.
+        val byLimit = HashSet<Pair<Int, String>>()
+        while (w.season < start + 3) { Advance.run(w, 30); w.news.forEach { if ("import limit" in it.body && " release " in it.title) byLimit.add(it.day to it.title) } }
         // No flipping: nobody joined by a transfer and was transferred again within the protection period.
         val byPlayer = w.transfers.filter { it.kind == "transfer" }.groupBy { it.playerId }
         var flips = 0
@@ -60,7 +62,7 @@ class AmbitionsTest {
         // One season with a new club (Holds): nobody who joined a senior club from outside is sold or traded on
         // within a season, and AI clubs do not release a player they signed less than a season ago.
         val joins = setOf("signed", "free agent", "transfer", "trade", "pre-contract", "trial")
-        var earlyMoves = 0; var quickReleases = 0
+        var earlyMoves = 0; var quickReleases = 0; var forced = 0; val which = ArrayList<String>()
         for ((_, list) in w.transfers.groupBy { it.playerId }) {
             val l = list.sortedBy { it.day }
             for (i in l.indices) {
@@ -69,12 +71,17 @@ class AmbitionsTest {
                 val j = l.subList(0, i).lastOrNull { it.toTeam == x.fromTeam } ?: continue
                 if (j.kind !in joins || x.day - j.day >= dev.uem.em.mgmt.Holds.HOLD_DAYS) continue
                 if (x.kind == "transfer" || x.kind == "trade") earlyMoves++
-                if (x.kind == "released" && !w.isUserTeam(x.fromTeam)) quickReleases++
+                if (x.kind == "released" && !w.isUserTeam(x.fromTeam)) {
+                    val handle = w.players[x.playerId].handle; val club = w.teams[x.fromTeam].name
+                    val limit = byLimit.any { (d, title) -> d == x.day && title.startsWith("$club release ") && handle in title }
+                    which.add("$handle, $club: ${j.kind} ${Dates.format(j.day)}, released ${Dates.format(x.day)}${if (limit) " (the league's import limit)" else ""}")
+                    if (limit) forced++ else quickReleases++
+                }
             }
         }
-        out.appendLine("moved on within a season of joining: $earlyMoves; released within a season of signing: $quickReleases")
+        out.appendLine("moved on within a season of joining: $earlyMoves; released within a season of signing: $quickReleases, and $forced by a league's import limit  $which")
         assertEquals("sold or traded within a season of joining", 0, earlyMoves)
-        assertEquals("released by an AI club within a season of signing", 0, quickReleases)
+        assertEquals("released by an AI club within a season of signing $which", 0, quickReleases)
         // Movement and tenure.
         val pros = w.players.filter { !it.retired && it.teamId >= 0 && w.teams[it.teamId].kind.isEmpty() && w.teams[it.teamId].nationalOf.isEmpty() }
         fun tenure(p: dev.uem.em.model.Player) = (w.day - p.joinedDay) / 365.0

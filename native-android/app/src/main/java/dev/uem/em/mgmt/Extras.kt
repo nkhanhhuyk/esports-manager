@@ -246,7 +246,7 @@ object Extras {
                 // Unsigned or outside a top league: scouts take note; a young talent shows he can handle the stage.
                 if (p.soloMmr <= 0.0) { p.amateur = p.teamId < 0 && p.career.none { it.teamId >= 0 } }
                 if (Dates.ageAt(p.birth, w.day) <= 22) p.pa = clamp(p.pa + 1.5, p.ca, 99.0)
-                noticed.add("${p.handle} (${GameData.countries[p.nat]?.name ?: p.nat}, ${if (p.teamId < 0) "unsigned" else w.teams[p.teamId].name}, rating %.2f in $gp games)".format(avg))
+                noticed.add("${p.handle} (${GameData.countries[p.nat]?.name ?: p.nat}, ${if (p.teamId < 0) "unsigned" else w.teams[p.teamId].name}, rating %.2f in ${dev.uem.em.core.counted(gp, "game")})".format(avg))
             }
         }
         if (noticed.isEmpty()) return
@@ -287,7 +287,7 @@ object Extras {
             val titles = team.trophies.filter { it.season == w.season }.map { it.name }
             val comps = w.comps.filter { it.season == w.season && tid in it.placements }.sortedBy { it.startDay }.joinToString { "${it.short} ${dev.uem.em.core.ordinal(it.placements.indexOf(tid) + 1)}" }
             val best = team.roster.map { w.players[it] }.maxByOrNull { p -> p.stats.ofSeason(w.season).let { s -> if (s.sumOf { it.gp } == 0) 0.0 else s.sumOf { it.ratingSum } / s.sumOf { it.gp } } }
-            lines.add("${t.short} ${team.name}: $comps${if (titles.isNotEmpty()) " · trophies: ${titles.joinToString()}" else ""}${best?.let { " · best player ${it.handle}" } ?: ""}")
+            lines.add("${t.short} ${team.name}: ${comps.ifEmpty { "no events" }}${if (titles.isNotEmpty()) " · trophies: ${titles.joinToString()}" else ""}${best?.let { " · best player ${it.handle}" } ?: ""}")
         }
         if (lines.isNotEmpty()) w.inbox.add(Message(w.day, "Board", "Season review ${w.season}", lines.joinToString("\n") + "\nBoard confidence: ${w.board?.confidence?.roundToInt() ?: "—"}/100."))
     }

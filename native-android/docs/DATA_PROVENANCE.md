@@ -347,6 +347,13 @@ scenes that only share a top league with several other regions, and labels their
   with a better ranked club, and women's line-ups. bo3.gg, where the other CS2 clubs' logos and photos come from, refused automated
   requests on 22 Dec 2026 (one request, HTTP 403), so these clubs have no logos or photos yet and get a generated crest
   and drawn faces.
+* **Counter-Strike positions** (`scripts/data/roles_cs2.py`): no roster source lists them, so the positions of 168
+  well-known players (AWPers, in-game leaders, entry fraggers …) were compiled by hand from commonly known positions;
+  public overviews of AWPers and roles, seen through a web search, agree on the best-known ones, the rest was not checked
+  one by one. The player page's data card says "commonly known (compiled by hand)", not verified; everybody else keeps a
+  position given by the game.
+* **Towns** (`data/Cities.kt`): the names of generated amateur clubs use real towns of each country and territory, compiled
+  by hand; the clubs themselves are made up and labelled so.
 * **Second teams**: a second team of a club in the top league (NRG Academy, KRÜ SPARK, Karmine Corp Blue) belongs to it; one
   whose club has no team in that game's top league (FURIA Academy, MIBR Academy) stays with its organisation.
 * **Pictures** (`scripts/data/lower_league_pictures.py`): logos and photos from the same pages, as links like all others.

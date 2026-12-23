@@ -364,7 +364,7 @@ fun <T : Any> rememberOffMain(vararg keys: Any?, compute: () -> T): T? {
 }
 
 /** "1 season", "2 seasons". */
-fun count(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
+fun count(n: Int, one: String, many: String = one + "s") = dev.uem.em.core.counted(n, one, many)
 
 /** Settings instructions are ordinary text. An unrelated player may have a handle like “Save”. */
 @Composable

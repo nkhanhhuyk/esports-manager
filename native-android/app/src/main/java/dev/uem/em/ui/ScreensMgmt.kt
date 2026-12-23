@@ -147,7 +147,7 @@ private fun SquadLineup(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.T
                     Column(Modifier.weight(1f)) { PlayerChip(p, vm, 24.dp); if (p.mainRole != role.id) Muted("plays ${t.role(p.mainRole).short} usually", 9) }
                     Column(Modifier.width(40.dp), horizontalAlignment = Alignment.End) { Ovr(dev.uem.em.sim.Ratings.effectiveness(p, t, role), 1, 12) }
                     Column(Modifier.width(40.dp), horizontalAlignment = Alignment.End) { Ovr(p.ca, size = 12, bold = false) }
-                    Text("%+.1f".format(p.form), color = if (p.form >= 0) Ui.win else Ui.loss, fontSize = 12.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    Text(dev.uem.em.core.plusMinus(p.form), color = if (p.form >= 0) Ui.win else Ui.loss, fontSize = 12.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                     Text("%.0f".format(p.fatigue) + if (p.injuryUntil > w.day) "✚" else "", color = if (p.fatigue > 60 || p.injuryUntil > w.day) Ui.loss else Ui.text, fontSize = 12.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 } else Text("— empty —", color = Ui.loss, modifier = Modifier.weight(1f))
             }
@@ -185,7 +185,7 @@ private fun SquadTactics(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.
                 val role = t.lineupRoles[i]
                 val pool = t.characters.filter { it.fits(role) }.sortedByDescending { (p.profChar[it.id] ?: 0.0) * 0.6 + (patch.charMeta[it.id] ?: 0.0) * 4 }.take(5)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                    Column(Modifier.width(70.dp)) { Text(p.handle, color = Ui.text, fontSize = 12.sp, maxLines = 1); Muted(role.short, 10) }
+                    Column(Modifier.width(70.dp)) { PlayerLink(w, pid, size = 12.sp); Muted(role.short, 10) }
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         for (c in pool) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(48.dp)) {
                             CharPic(c.id, c.name, 32.dp, round = true)
@@ -200,14 +200,16 @@ private fun SquadTactics(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.
                 for (c in t.characters.sortedByDescending { patch.charMeta[it.id] ?: 0.0 }.take(10)) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(52.dp)) {
                     CharPic(c.id, c.name, 34.dp)
                     Text(c.name, color = Ui.text, fontSize = 8.sp, maxLines = 1)
-                    Text("%+.1f".format(patch.charMeta[c.id] ?: 0.0), color = Ui.win, fontSize = 9.sp)
+                    Text(dev.uem.em.core.plusMinus(patch.charMeta[c.id] ?: 0.0), color = Ui.win, fontSize = 9.sp)
                 }
             }
         }
     }
     if (t.maps.size > 1 && !t.isMoba) Card("Map preferences (used in vetoes)") {
-        val players = team.lineup.filter { it >= 0 }.map { w.players[it] }
-        val maps = t.maps.map { m -> m to players.map { it.profMap[m.id] ?: 40.0 }.average() }.sortedByDescending { it.second }
+        val players = team.lineup.filter { it >= 0 }.ifEmpty { team.roster }.map { w.players[it] }
+        // (An academy before its first signing has nobody to ask.)
+        if (players.isEmpty()) Note("No players yet.", 11)
+        val maps = if (players.isEmpty()) emptyList() else t.maps.map { m -> m to players.map { it.profMap[m.id] ?: 40.0 }.average() }.sortedByDescending { it.second }
         maps.forEachIndexed { i, (m, v) ->
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(m.name, color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(90.dp))
@@ -235,8 +237,10 @@ private fun SquadTraining(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles
     }
     val roster = team.roster.map { w.players[it] }
     Card("Team condition") {
-        KV("Average fatigue", "%.0f".format(roster.map { it.fatigue }.average()), if (roster.map { it.fatigue }.average() > 50) Ui.loss else Ui.text)
-        KV("Average morale") { Rating(roster.map { it.morale }.average()) }
+        if (roster.isNotEmpty()) {
+            KV("Average fatigue", "%.0f".format(roster.map { it.fatigue }.average()), if (roster.map { it.fatigue }.average() > 50) Ui.loss else Ui.text)
+            KV("Average morale") { Rating(roster.map { it.morale }.average()) }
+        }
         KV("Chemistry") { Rating(team.chemistry) }
         KV("Meta adaptation") { Rating(team.metaAdapt) }
         KV("Injured", "${roster.count { it.injuryUntil > w.day }}")
@@ -250,7 +254,7 @@ private fun SquadTraining(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles
             SCol("Age", 36.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
             SCol("CA", 40.dp, key = { it.ca }) { p -> Ovr(p.ca) },
             SCol("PA", 54.dp, key = { it.pa }) { p -> Num(dev.uem.em.mgmt.Extras.potentialText(w, p), Ui.muted) },
-            SCol("Last season", 70.dp, key = { p -> p.caHistory.lastOrNull()?.let { p.ca - it } }) { p -> p.caHistory.lastOrNull()?.let { val d = dev.uem.em.sim.Scale.delta(it.toDouble(), p.ca); Num("%+.1f".format(d), if (d >= 0) Ui.win else Ui.loss) } ?: Muted("—") },
+            SCol("Last season", 70.dp, key = { p -> p.caHistory.lastOrNull()?.let { p.ca - it } }) { p -> p.caHistory.lastOrNull()?.let { val d = dev.uem.em.sim.Scale.delta(it.toDouble(), p.ca); Num(dev.uem.em.core.plusMinus(d), if (d >= 0) Ui.win else Ui.loss) } ?: Muted("—") },
             SCol("Fatigue", 52.dp, key = { it.fatigue }) { p -> Num("%.0f".format(p.fatigue), if (p.fatigue > 60) Ui.loss else Ui.text) },
             SCol("Morale", 50.dp, key = { it.morale }) { p -> Rating(p.morale, bold = false) },
             SCol(listOf("Touch", "M&K", "Pad")[ip], 46.dp, key = { it.input[ip] }) { p -> Ovr(p.input[ip], bold = false) },
@@ -360,7 +364,7 @@ fun MarketScreen(vm: GameVm, w: World) {
             }
         }
         item {
-            Text("${MARKET_TABS[tab]} · ${list.size} players", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
+            Text("${MARKET_TABS[tab]} · ${count(list.size, "player")}", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
             if (list.isEmpty()) Card { Note(if (tab == 2) "Shortlist players from their pages (☆ Shortlist)." else "Nobody matches.") }
         }
         lazySortTable(table, list, listOf(
@@ -974,7 +978,7 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
                         CharPic(c.id, c.name, 36.dp, round = true)
                         Text(c.name, color = Ui.text, fontSize = 8.sp, maxLines = 1)
                         val m = patch.charMeta[c.id] ?: 0.0
-                        Text("%+.1f".format(m), color = if (m >= 0) Ui.win else Ui.loss, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(dev.uem.em.core.plusMinus(m), color = if (m >= 0) Ui.win else Ui.loss, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -983,13 +987,13 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
         val use = dev.uem.em.mgmt.PatchState.usage(w, rec, t.id).entries.filter { ':' !in it.key && '|' !in it.key && it.value[0] > 0 }.sortedByDescending { it.value[0] }.take(8)
         if (use.isNotEmpty()) {
             Note(if (live) "Most played so far on this patch" else "Most played on this patch", 11)
-            for ((id, u) in use) KV(t.charIndex[id]?.name ?: id, "${u[0]} games · ${100 * u[1] / maxOf(1, u[0])}% wins${if (u[2] > 0) " · ${u[2]} bans" else ""}")
+            for ((id, u) in use) KV(t.charIndex[id]?.name ?: id, "${count(u[0], "game")} · ${100 * u[1] / maxOf(1, u[0])}% wins${if (u[2] > 0) " · ${count(u[2], "ban")}" else ""}")
         } else if (!live && rec != null && rec.usage.isEmpty()) Note("Picks on this patch were not recorded (older save).", 10)
         if (patch.styles.isNotEmpty()) {
             Muted("Playstyles", 11)
             for ((st, v) in patch.styles.entries.sortedByDescending { it.value }) Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(st, color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(100.dp))
-                Text("%+.1f".format(v), color = if (v >= 0) Ui.win else Ui.loss, fontSize = 12.sp)
+                Text(dev.uem.em.core.plusMinus(v), color = if (v >= 0) Ui.win else Ui.loss, fontSize = 12.sp)
             }
         }
         if (patch.obj.isNotEmpty()) {

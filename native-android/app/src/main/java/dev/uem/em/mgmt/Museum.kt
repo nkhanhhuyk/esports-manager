@@ -1,6 +1,7 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.counted
 import dev.uem.em.core.formatMoney
 import dev.uem.em.mgmt.CareerBook.Entry
 import dev.uem.em.model.*
@@ -49,7 +50,7 @@ internal fun CareerBook.records(): List<Entry> = buildList {
         if (run[f.winner]>record && include(f.winner) && w.teams[f.winner].nationalOf.isEmpty() && w.teams[f.winner].kind.isEmpty()) { record=run[f.winner]; leader=f.winner }
     }
     val active=clubs.filter { include(it.id) }.maxByOrNull { run[it.id] }
-    if (leader>=0 && active!=null) add(Entry("Series win streak","Record $record · longest open run ${run[active.id]} · ${record-run[active.id]+1} wins to pass",
+    if (leader>=0 && active!=null) add(Entry("Series win streak","Record $record · longest open run ${run[active.id]} · ${counted(record-run[active.id]+1,"win")} to pass",
         teams=listOf(leader,active.id)))
 }
 

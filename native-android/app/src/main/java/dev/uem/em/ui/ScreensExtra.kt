@@ -284,7 +284,10 @@ fun EditPlayerDialog(vm: GameVm, w: World, p: Player, onClose: () -> Unit) {
                 vm.toast="This organisation has retired that handle."
                 return@TextButton
             }
+            // A real player keeps their photo under a new handle (photos are found by the handle).
+            val photo = Pics.player(p)
             p.handle = handle.ifBlank { p.handle }
+            if (photo != null && Pics.player(p) == null) w.images["player:${p.id}"] = photo
             if (dev.uem.em.data.GameData.countries.containsKey(nat)) p.nat = nat
             val newRole = t.lineup[role]
             if (newRole != p.mainRole) p.roles = listOf(newRole, p.mainRole)

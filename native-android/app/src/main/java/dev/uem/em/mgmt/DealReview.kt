@@ -1,6 +1,7 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.counted
 import dev.uem.em.core.formatMoney
 import dev.uem.em.game.BoxStore
 import dev.uem.em.model.*
@@ -37,7 +38,7 @@ internal fun dealReview(w:World,p:Player):List<CareerBook.Entry> = buildList {
                 pay+=c.signing+c.salary*(limit-c.day).coerceAtLeast(0)/365.25
             }
             val cost=if(contract<0) "—" else formatMoney(pay)
-            return "$months mo${if(cutoff(months)>w.day && leave>w.day) " to date" else ""} · ${played.size} games · $rating · $cost"
+            return "$months mo${if(cutoff(months)>w.day && leave>w.day) " to date" else ""} · ${counted(played.size,"game")} · $rating · $cost"
         }
         add(CareerBook.Entry("${Dates.format(d.day)} · ${formatMoney(d.fee)}",
             listOf(6L,12L,24L).joinToString("\n") { window(it) }+"\n$missing series without box scores",teams=listOf(d.fromTeam,d.toTeam)))

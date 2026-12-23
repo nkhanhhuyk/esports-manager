@@ -44,7 +44,9 @@ class FormatsTest {
             assertTrue(w.comps.any { it.leagueId == al.id && it.season == w.season })
         }
         assertTrue("LCK CL is the LCK's academy league", w.leagues.any { it.short == "LCK CL" && it.academy })
-        for (pc in w.comps.filter { it.promoLeague >= 0 }) for (r in pc.entrants.filter { it.startsWith("promo:") }) assertTrue(!w.leagues[w.comps[r.split(':')[1].toInt()].leagueId].academy)
+        // (A Regional Masters, the way up where a top league has four or more lower leagues, belongs to no league.)
+        for (pc in w.comps.filter { it.promoLeague >= 0 }) for (r in pc.entrants.filter { it.startsWith("promo:") })
+            assertTrue(w.leagues.getOrNull(w.comps[r.split(':')[1].toInt()].leagueId)?.academy != true)
 
         // Regional finals where a league has three or more Worlds places (the last place comes from them; with two, the
         // finalists go); the best-of-the-rest invitational.

@@ -6,7 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 /** Compose can become idle while the directory worker is still reading the world. */
 internal fun ComposeTestRule.awaitDirectoryData(screen: Screen) {
     val label = when (screen) {
-        Screen.Players -> "players match"
+        Screen.Players -> "tick two to compare"
         Screen.Transfers -> "between clubs"
         Screen.CompareHub -> "Choose two."
         else -> return

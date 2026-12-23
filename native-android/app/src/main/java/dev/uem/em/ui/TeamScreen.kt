@@ -150,7 +150,7 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
             SCol("CA", 40.dp, key = { it.ca }) { p -> Ovr(p.ca) },
             SCol("PA", 56.dp, key = { it.pa }) { p -> Num(if (w.userOrg >= 0) Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa), Ui.muted) },
             SCol("Input", 42.dp, key = { it.input[ip] }) { p -> Ovr(p.input[ip], bold = false) },
-            SCol("Form", 42.dp, key = { it.form }) { p -> Num("%+.1f".format(p.form), if (p.form >= 0) Ui.win else Ui.loss) },
+            SCol("Form", 42.dp, key = { it.form }) { p -> Num(dev.uem.em.core.plusMinus(p.form), if (p.form >= 0) Ui.win else Ui.loss) },
             SCol("Morale", 50.dp, key = { it.morale }) { p -> Rating(p.morale, bold = false) },
             SCol("Fatigue", 54.dp, key = { it.fatigue }) { p -> Num("%.0f".format(p.fatigue) + if (p.injuryUntil > w.day) " ✚" else "", if (p.fatigue > 60 || p.injuryUntil > w.day) Ui.loss else Ui.text) },
             SCol("Salary", 66.dp, key = { it.salary }) { p -> Num(formatMoney(p.salary)) },
@@ -302,13 +302,14 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
             val h = team.history.reversed()[r]
             when (c) {
                 0 -> Num("${h.season}")
-                1 -> Text(w.leagues.getOrNull(h.leagueId)?.short ?: "—", color = Ui.text, fontSize = 12.sp, maxLines = 1)
+                1 -> LinkedText(w.leagues.getOrNull(h.leagueId)?.short ?: "—", Ui.text, 12.sp, maxLines = 1)
                 2 -> Num("${h.w}-${h.l}")
                 3 -> Num(if (h.position > 0) "#${h.position}" else "—", bold = true)
                 4 -> Num("${h.elo.toInt()}", Ui.muted)
                 else -> {
                     val best = w.comps.filter { it.season == h.season && it.done && team.id in it.placements.take(4) }.sortedByDescending { it.tier.ordinal }
-                    Text(best.joinToString(", ") { "${it.short}: #${it.placements.indexOf(team.id) + 1}" }.ifEmpty { "—" }, color = Ui.muted, fontSize = 11.sp, maxLines = 2)
+                    if (best.isEmpty()) Muted("—", 11)
+                    else FlowRow { best.forEachIndexed { i, b -> CompLink(w, b.id, b.short, Ui.muted, 11.sp); Text(": #${b.placements.indexOf(team.id) + 1}${if (i < best.size - 1) ", " else ""}", color = Ui.muted, fontSize = 11.sp) } }
                 }
             }
         }
@@ -328,7 +329,7 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
         if (w.fictional || !team.real || team.nationalOf.isNotEmpty()) emptyList()
         else dev.uem.em.mgmt.HistoryBook.forTeam(team.titleId, if (second) listOf(team.name) else listOf(team.name, team.short, org.name), exact = second)
     }
-    val byHandle = remember(team.titleId) { w.players.filter { it.titleId == team.titleId }.associateBy { dev.uem.em.mgmt.HistoryBook.norm(it.handle) } }
+    val byHandle = remember(team.titleId) { dev.uem.em.mgmt.HistoryBook.people(w, team.titleId) }
     if (past.isNotEmpty()) Card("Titles and finals before the save") {
         Muted("${count(past.count { it.second }, "title")} · ${count(past.count { !it.second }, "lost final")} (real history: Leaguepedia for League of Legends, compiled for CS, Dota 2 and VALORANT)", 11)
         for ((e, won) in past.take(40)) Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -360,7 +361,7 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
     if (alumni.isNotEmpty()) Card("Former players (in the save)") {
         for (p in alumni) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp) }
-            Muted("${p.stats.gamesWhere { _, _, te -> te == team.id }} games · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}", 11)
+            Muted("${count(p.stats.gamesWhere { _, _, te -> te == team.id }, "game")} · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}", 11)
         }
     }
 }
@@ -571,7 +572,7 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
                 val peak = dev.uem.em.mgmt.Peaks.of(p, season)?.let { dev.uem.em.sim.Scale.text(it.toDouble()) }
                     ?: (if (season == w.season) dev.uem.em.sim.Scale.text(p.ca) else dev.uem.em.mgmt.Yearly.rows(p).lastOrNull { it.season == season }?.ca?.let { "≈" + dev.uem.em.sim.Scale.text(it.toDouble()) })
                 Column(horizontalAlignment = Alignment.End) {
-                    Muted((callLine(season, pid)?.let { "$it · " } ?: "") + "$gp games", 10)
+                    Muted((callLine(season, pid)?.let { "$it · " } ?: "") + count(gp, "game"), 10)
                     if (peak != null) Text("peak CA $peak", color = Ui.text, fontSize = 11.sp)
                 }
             }
@@ -606,15 +607,17 @@ private fun RealPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
     val years = remember(team.id, team.name) { dev.uem.em.mgmt.PastRosters.of(team.titleId, team.name).filter { it.year < w.firstSeason } }
     if (years.isEmpty()) return
     var showAll by androidx.compose.runtime.saveable.rememberSaveable(team.id) { androidx.compose.runtime.mutableStateOf(false) }
-    val people = remember(team.titleId) { w.players.filter { it.real && it.titleId == team.titleId }.groupBy { dev.uem.em.mgmt.Careers.norm(it.handle) } }
+    val people = remember(team.titleId) { w.players.filter { it.real && dev.uem.em.mgmt.GameChanges.home(it) == team.titleId }.groupBy { dev.uem.em.mgmt.Careers.norm(it.handle) } }
     val staffBy = remember(team.titleId) { w.staff.filter { it.real && it.titleId == team.titleId }.groupBy { dev.uem.em.mgmt.Careers.norm(it.handle) } }
     Gap(8)
-    Text("Before the save: real rosters", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-    Muted("${years.size} year(s), ${years.last().year}–${years.first().year}: who played for ${team.name} each year (and the staff where known)", 11)
+    Column(Modifier.padding(horizontal = 8.dp)) {
+        Text("Before the save: real rosters", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Note("${count(years.size, "year")}, ${if (years.size > 1) "${years.last().year}–" else ""}${years.first().year}: who played for ${team.name} each year (and the staff where known)", 11)
+    }
     Gap(4)
     for (y in if (showAll) years else years.take(6)) {
         val srcs = (y.players + y.staff).flatMap { it.sources }.distinct().sorted().map { dev.uem.em.mgmt.PastRosters.sourceName(it) }.filter { it.isNotBlank() }
-        Card("${y.year}" + if (y.names.isNotEmpty()) " · as ${y.names.joinToString(" / ")}" else "", right = { Muted("${y.players.size} player(s)", 11) }) {
+        Card("${y.year}" + if (y.names.isNotEmpty()) " · as ${y.names.joinToString(" / ")}" else "", right = { Note(count(y.players.size, "player"), 11) }) {
             val sorted = y.players.sortedWith(compareBy({ e -> t.lineup.indexOf(e.role.ifEmpty { people[dev.uem.em.mgmt.Careers.norm(e.handle)]?.firstOrNull()?.roles?.firstOrNull() ?: "" }).let { if (it < 0) 9 else it } }, { it.handle.lowercase() }))
             for (e in sorted) {
                 val p = people[dev.uem.em.mgmt.Careers.norm(e.handle)]?.let { l -> if (l.size == 1) l[0] else l.firstOrNull { it.nat == e.nat } ?: l[0] }
@@ -626,10 +629,10 @@ private fun RealPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
                         Text(p?.handle ?: e.handle, color = if (p != null) Ui.accent else Ui.text, fontSize = 13.sp)
                         val natCode = e.nat.ifEmpty { p?.nat ?: "" }
                         val line = listOfNotNull(natCode.takeIf { it.isNotEmpty() }?.let { flag(it) }, p?.name()?.takeIf { it.isNotBlank() }).joinToString(" ")
-                        if (line.isNotBlank()) Muted(line, 10)
+                        if (line.isNotBlank()) OwnName(line, 10)
                     }
                     val m = e.months()
-                    if (m.isNotEmpty()) Muted(m, 10)
+                    if (m.isNotEmpty()) Note(m, 10)
                 }
             }
             if (y.staff.isNotEmpty()) {
@@ -641,7 +644,7 @@ private fun RealPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
                             val s = staffBy[dev.uem.em.mgmt.Careers.norm(e.handle)]?.firstOrNull()
                             Row(Modifier.fillMaxWidth().then(if (s != null) Modifier.clickable { vm.go(Screen.Staff(s.id)) } else Modifier).padding(vertical = 1.dp)) {
                                 Text(s?.handle ?: e.handle, color = if (s != null) Ui.accent else Ui.text, fontSize = 12.sp)
-                                Muted("  ${dev.uem.em.mgmt.PastRosters.staffLabel(e.role)}" + e.months().let { if (it.isNotEmpty()) " · $it" else "" }, 11)
+                                Note("  ${dev.uem.em.mgmt.PastRosters.staffLabel(e.role)}" + e.months().let { if (it.isNotEmpty()) " · $it" else "" }, 11)
                             }
                         }
                     }
@@ -713,7 +716,7 @@ private fun NationalSquads(vm: GameVm, w: World, team: Team) {
         if (year != null && picks.isEmpty()) Muted("The selections of $year were not recorded (until 22 Dec 2026 only the stronger nations' squads for continental qualifiers were kept). The squads that played that year are below.", 11)
         for ((i, sp) in picks.withIndex()) {
             val t = Catalogue.get(sp.titleId)
-            Text("${Dates.format(sp.day)} · ${w.comps.getOrNull(sp.compId)?.name ?: "an event"}", color = if (i == 0) Ui.text else Ui.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+            LinkedText("${Dates.format(sp.day)} · ${w.comps.getOrNull(sp.compId)?.name ?: "an event"}", if (i == 0) Ui.text else Ui.muted, 13.sp, FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
             for ((k, pid) in sp.players.withIndex()) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
                 Text(t.role(sp.roles.getOrElse(k) { "" }).short, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(44.dp))
                 Column(Modifier.weight(1f)) {

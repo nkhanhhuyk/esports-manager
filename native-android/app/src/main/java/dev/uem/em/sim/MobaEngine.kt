@@ -155,9 +155,9 @@ object MobaEngine {
      * Every title 0.75 since mid-December 2026 (was 0.6): drafts that follow the patch meta put more mages in mid, and
      * mid laners out-killed the bot carries of LoL and Dota 2 (tuning probe UEM_CREDIT). LoL and HoK 0.55 since
      * 22 Dec 2026: without the kills on heroes who had just respawned (see [Sim.run]) their carries took 38-39 % of the
-     * team's kills (60 series: 35-36 % now).
+     * team's kills (60 series: 35-36 % now). Dota 2 too since 23 Dec 2026 (240 series: 37 % with 0.75, 35 % now).
      */
-    val CREDIT = HashMap(mapOf("lol" to 0.55f, "wildrift" to 0.75f, "mlbb" to 0.75f, "hok" to 0.55f, "dota2" to 0.75f)).also { m ->
+    val CREDIT = HashMap(mapOf("lol" to 0.55f, "wildrift" to 0.75f, "mlbb" to 0.75f, "hok" to 0.55f, "dota2" to 0.55f)).also { m ->
         System.getenv("UEM_CREDIT")?.toFloatOrNull()?.let { v -> for (k in m.keys) m[k] = v } }
     /**
      * Share of the team's kills above which the meta's carry starts leaving last hits to teammates (others: 0.38). The

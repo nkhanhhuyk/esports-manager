@@ -1,6 +1,7 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.counted
 import dev.uem.em.mgmt.CareerBook.Entry
 import dev.uem.em.model.*
 import kotlinx.serialization.Serializable
@@ -33,7 +34,7 @@ object ManagerHistory {
                 Milestones.counts(c) && c.placements.firstOrNull() in counts && c.stages.lastOrNull()?.fixtureIds?.lastOrNull() in fs.map { it.id }
             }
             add(Entry("${Dates.format(period.day)} – ${Dates.format(end)}",
-                "$wins wins in ${games.size} series · $trophies titles · ${coaches.size} coaches · ${promoted.size} promotions",
+                "${counted(wins,"win")} in ${games.size} series · ${counted(trophies,"title")} · ${counted(coaches.size,"coach","coaches")} · ${counted(promoted.size,"promotion")}",
                 promoted.map { it.id },ids))
             for(s in coaches) add(Entry("Coaching staff",Staffing.label(s),staff=s.id))
         }
@@ -51,7 +52,7 @@ object ManagerHistory {
         }
         if(record<100) return
         val chase=best.filter { record-it.second in 1..10 }.maxByOrNull { it.second } ?: return
-        w.news.add(News(w.day,"Career games record in sight","They are ${record-chase.second} games from the $title record of $record in this save.",
+        w.news.add(News(w.day,"Career games record in sight","They are ${counted(record-chase.second,"game")} from the ${dev.uem.em.titles.Catalogue.get(title).name} record of $record in this save.",
             milestonePlayer=chase.first))
     }
 
@@ -70,9 +71,9 @@ object ManagerHistory {
                 else -> "Season in review" }
             val honours=awards[y].orEmpty().size
             val narrative=buildString {
-                if(gp>0) append("They won ${lines.sumOf { it.w }} of $gp games and averaged %.2f. ".format(lines.sumOf { it.ratingSum }/gp))
+                if(gp>0) append("They won ${lines.sumOf { it.w }} of ${counted(gp,"game")} and averaged %.2f. ".format(lines.sumOf { it.ratingSum }/gp))
                 if(honours>0) append("They earned $honours individual honours. ")
-                if(!cups[y].isNullOrEmpty()) append("They lifted ${cups[y]!!.size} trophies. ")
+                if(!cups[y].isNullOrEmpty()) append("They lifted ${counted(cups[y]!!.size,"trophy","trophies")}. ")
                 append(moves[y].orEmpty().joinToString(" · ") { it.type })
             }
             add(Entry("$y · $chapter",narrative,teams=(lines.map { it.teamId } + moves[y].orEmpty().map { it.teamId }).distinct()))
@@ -109,7 +110,7 @@ internal fun CareerBook.archive(topic:String):List<Entry> = when(topic) {
             val p=w.players.getOrNull(id) ?: return@mapNotNull null
             val s=staff[id]
             Entry(if(s!=null) Staffing.label(s) else if(p.retired) p.path?.chapter?.takeIf { it.isNotEmpty() } ?: "Retired" else if(p.teamId<0) "Free agent" else "Playing",
-                "${p.stats.totalGames()} games · ${Milestones.titles(w,p)} titles",listOf(id),listOf(s?.teamId ?: p.teamId),staff=s?.id ?: -1)
+                "${counted(p.stats.totalGames(),"game")} · ${counted(Milestones.titles(w,p),"title")}",listOf(id),listOf(s?.teamId ?: p.teamId),staff=s?.id ?: -1)
         }
     }
     "Dream teams" -> {

@@ -199,6 +199,12 @@ fun formatMoney(x: Double): String {
     }
 }
 
+/** "+1.2", "-0.4"; what rounds to nothing is "0.0", not "-0.0". */
+fun plusMinus(v: Double, digits: Int = 1): String = "%+.${digits}f".format(v).let { s -> if (s.any { it in '1'..'9' }) s else s.drop(1) }
+
+/** "1 season", "2 seasons". */
+fun counted(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
+
 fun ordinal(n: Int): String {
     val v = n % 100
     val suffix = if (v in 11..13) "th" else when (n % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }

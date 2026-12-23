@@ -174,7 +174,7 @@ internal fun PositionBoard(w:World,team:Team,t:TitleDef,pick:(Int)->Unit) {
                     }
                     measure("Fit","%.1f".format(fit),Rate.color(fit))
                     measure("CA",dev.uem.em.sim.Scale.text(p.ca),Ui.text)
-                    measure("Form","%+.1f".format(p.form),if(p.form>=0) Ui.win else Ui.loss)
+                    measure("Form",dev.uem.em.core.plusMinus(p.form),if(p.form>=0) Ui.win else Ui.loss)
                     measure("Fatigue","%.0f".format(p.fatigue),if(p.fatigue>60) Ui.loss else Ui.text)
                 }
                 if(p.injuryUntil>w.day) Text("Injured",color=Ui.loss,fontSize=12.sp)

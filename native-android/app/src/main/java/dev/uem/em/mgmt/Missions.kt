@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.counted
 import dev.uem.em.model.*
 import kotlinx.serialization.Serializable
 
@@ -40,6 +41,6 @@ object Missions {
         if (m.org!=w.userOrg) return
         val score=(45+Extras.scoutQuality(w)*.3+costs.indexOf(m.cost)*10).toInt().coerceAtMost(95)
         for (id in ids) w.scouting[id]=maxOf(w.scouting[id] ?: 0,score)
-        w.inbox.add(Message(w.day,"Scouting","Assignment finished","Found ${ids.size} players. Open Club projects for the report."))
+        w.inbox.add(Message(w.day,"Scouting","Assignment finished","Found ${counted(ids.size,"player")}. Open Club projects for the report."))
     }
 }

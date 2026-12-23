@@ -89,7 +89,7 @@ fun CircuitsScreen(vm: GameVm, w: World) {
                     PlayerPic(p, 20.dp); HGap(6)
                     Column(Modifier.weight(1f)) {
                         Text(p.handle + (if (p.teamId >= 0 && w.teams[p.teamId].kind.isEmpty()) " (signed: ${w.teams[p.teamId].short})" else ""), color = Ui.text, fontSize = 12.sp)
-                        Muted("${t.role(p.mainRole).short} · age ${Dates.ageAt(p.birth, w.day)} · ${e.games} games in ${e.events} events · avg rating %.2f vs opposition Elo %.0f · confidence ${e.confidence}".format(e.rating, e.oppElo), 10)
+                        Muted("${t.role(p.mainRole).short} · age ${Dates.ageAt(p.birth, w.day)} · ${count(e.games, "game")} in ${count(e.events, "event")} · avg rating %.2f vs opposition Elo %.0f · confidence ${e.confidence}".format(e.rating, e.oppElo), 10)
                     }
                 }
             }
@@ -102,7 +102,7 @@ fun CircuitsScreen(vm: GameVm, w: World) {
 fun CircuitEvidenceCard(w: World, p: Player) {
     val e = Circuits.evidence(w, p) ?: return
     Card("Circuit evidence") {
-        KV("Games", "${e.games} in ${e.events} events")
+        KV("Games", "${e.games} in ${count(e.events, "event")}")
         KV("Average rating", "%.2f".format(e.rating))
         KV("Opposition level", "Elo %.0f (professional top leagues are about 1500-1900)".format(e.oppElo))
         KV("How much it says", e.confidence)

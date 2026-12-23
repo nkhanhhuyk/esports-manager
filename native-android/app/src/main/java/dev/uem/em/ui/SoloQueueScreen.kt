@@ -102,7 +102,7 @@ private fun LadderRow(vm: GameVm, w: World, r: Ladder, place: Int) {
             Text(SoloQueue.rank(p.titleId, r.mmr, place), color = Ui.text, fontSize = 11.sp, maxLines = 1)
             val wr = if (r.games > 0) " · ${100 * r.wins / r.games}%" else ""
             val kda = if (r.live) SoloQueue.kdaText(p, short = true).let { if (it.isEmpty()) "" else " · $it" } else ""
-            Text("${r.games} games$wr$kda ${if (r.delta >= 1) "▲" else if (r.delta <= -1) "▼" else ""}", color = if (r.delta >= 1) Ui.win else if (r.delta <= -1) Ui.loss else Ui.muted, fontSize = 10.sp)
+            Text("${count(r.games, "game")}$wr$kda ${if (r.delta >= 1) "▲" else if (r.delta <= -1) "▼" else ""}", color = if (r.delta >= 1) Ui.win else if (r.delta <= -1) Ui.loss else Ui.muted, fontSize = 10.sp)
         }
     }
 }
@@ -152,16 +152,16 @@ fun SoloQueueCard(vm: GameVm, w: World, p: Player) {
         }
         KV("Rank", SoloQueue.rank(p.titleId, p.soloMmr, place))
         KV("Server", "${GameData.regionName(server)} · #$place")
-        KV("This season", "${p.soloGames} games · ${if (p.soloGames > 0) "${100 * p.soloWins / p.soloGames}% wins" else "—"} · peak ${SoloQueue.rank(p.titleId, p.soloPeak)}")
+        KV("This season", "${count(p.soloGames, "game")} · ${if (p.soloGames > 0) "${100 * p.soloWins / p.soloGames}% wins" else "—"} · peak ${SoloQueue.rank(p.titleId, p.soloPeak)}")
         SoloQueue.kdaText(p).takeIf { it.isNotEmpty() }?.let { KV("K / D / A per game", it) }
-        KV("Last week", "%+.0f".format(p.soloDelta), if (p.soloDelta >= 0) Ui.win else Ui.loss)
+        KV("Last week", dev.uem.em.core.plusMinus(p.soloDelta, 0), if (p.soloDelta >= 0) Ui.win else Ui.loss)
         KV("Queue habits", when { p.soloGrind > 0.4 -> "grinds a lot"; p.soloGrind < -0.4 -> "rarely queues"; else -> "regular" })
         Muted(SoloQueue.comparison(w, p), 11)
         LadderHistory(vm,w,p)
         if (p.amateur) Text("Amateur: has never played professionally.", color = Ui.gold, fontSize = 11.sp)
         if (p.soloHistory.isNotEmpty()) {
             Gap(4)
-            for (h in p.soloHistory.takeLast(5).reversed()) { val x = h.split('|'); if (x.size >= 5) Muted("Season ${x[0]}: ${SoloQueue.rank(p.titleId, x[1].toDouble())} · ${x[2]} games · ${if (x[2].toInt() > 0) 100 * x[3].toInt() / x[2].toInt() else 0}% · peak ${SoloQueue.rank(p.titleId, x[4].toDouble())}" +
+            for (h in p.soloHistory.takeLast(5).reversed()) { val x = h.split('|'); if (x.size >= 5) Muted("Season ${x[0]}: ${SoloQueue.rank(p.titleId, x[1].toDouble())} · ${count(x[2].toInt(), "game")} · ${if (x[2].toInt() > 0) 100 * x[3].toInt() / x[2].toInt() else 0}% · peak ${SoloQueue.rank(p.titleId, x[4].toDouble())}" +
                 (if (x.size >= 8 && x[2].toInt() > 0 && x[6].toInt() + x[5].toInt() > 0) " · KDA %.2f".format((x[5].toDouble() + x[7].toDouble()) / maxOf(1.0, x[6].toDouble())) else ""), 10) }
         }
     }

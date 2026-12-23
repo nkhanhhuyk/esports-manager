@@ -17,7 +17,7 @@ import dev.uem.em.titles.TitleDef
 private fun Depth(w: World, t: TitleDef, mode: String, plan: FearlessPlan.Plan) {
     fun names(ids: List<String>) = ids.joinToString { t.charIndex[it]?.name ?: it }
     Instructions("${Fearless.LABEL[mode]} · ${Fearless.DESC[mode]}")
-    Instructions("Up to ${plan.remaining} games left. Comfort picks fit the role and have 60+ proficiency. Pools are measured at draft start. New bans and picks can reduce them.", 11)
+    Instructions("Up to ${count(plan.remaining, "game")} left. Comfort picks fit the role and have 60+ proficiency. Pools are measured at draft start. New bans and picks can reduce them.", 11)
     if (plan.used.isNotEmpty()) Instructions("Played by this team · " + names(plan.used))
     for (row in plan.seats) {
         Gap(6)

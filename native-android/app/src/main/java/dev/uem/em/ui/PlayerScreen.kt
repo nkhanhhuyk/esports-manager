@@ -193,7 +193,7 @@ private fun PlayerOverview(vm: GameVm, w: World, p: Player, t: TitleDef, know: I
         KV("Personality", personality(p, know))
         KV("Development profile", if (know >= 70) "${p.dev.trajectory} developer" else "Scout further to assess")
         KV("Morale") { Rating(p.morale) }
-        KV("Form", "%+.1f".format(p.form), if (p.form >= 0) Ui.win else Ui.loss)
+        KV("Form", dev.uem.em.core.plusMinus(p.form), if (p.form >= 0) Ui.win else Ui.loss)
         KV("Fatigue", "%.0f".format(p.fatigue), if (p.fatigue > 60) Ui.loss else Ui.text)
         KV("Unhappiness", "%.0f".format(p.unhappy), if (p.unhappy > 50) Ui.loss else Ui.text)
         KV("Transfer listed", if (p.listed) "Yes" else "No")
@@ -441,7 +441,7 @@ private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
     // Their face season by season (a drawn face only: a photo stays a photo).
     PlayerYearsCard(vm, w, p)
     // Before the save: the real career (team spells with months and positions where the wikis record them).
-    val before = remember(p.id) { if (p.real) dev.uem.em.mgmt.Careers.of(p.titleId, p.handle) else emptyList() }
+    val before = remember(p.id) { if (p.real) dev.uem.em.mgmt.Careers.of(dev.uem.em.mgmt.GameChanges.home(p), p.handle) else emptyList() }
     if (before.isNotEmpty()) Card("Career before the save") {
         CareerSpells(vm, w, p.titleId, before)
     }
@@ -725,7 +725,7 @@ private fun PlayerDevelopment(w: World, p: Player, know: Int) {
                 val v = f.value.coerceIn(-1.0, 1.0).toFloat()
                 Box(Modifier.fillMaxWidth(kotlin.math.abs(v) / 2).height(6.dp).offset(x = if (v >= 0) 35.dp else (35 * (1 + v)).dp).background(if (v >= 0) Ui.win else Ui.loss, RoundedCornerShape(3.dp)))
             }
-            Text("%+.1f".format(f.value), color = if (f.value >= 0) Ui.win else Ui.loss, fontSize = 11.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(40.dp).padding(start = 6.dp))
+            Text(dev.uem.em.core.plusMinus(f.value), color = if (f.value >= 0) Ui.win else Ui.loss, fontSize = 11.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(40.dp).padding(start = 6.dp))
         }
     }
     Card("Development profile") {

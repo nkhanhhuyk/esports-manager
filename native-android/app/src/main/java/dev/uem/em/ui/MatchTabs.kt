@@ -113,7 +113,7 @@ private fun PicksDetail(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRe
                     1 -> Row(verticalAlignment = Alignment.CenterVertically) { CharPic(l.charId, ch?.name ?: l.charId, 20.dp, round = true); HGap(4); Text(ch?.name ?: "—", color = Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     2 -> Muted(ch?.cls ?: "—", 11)
                     3 -> { val v = w.players[l.playerId].profChar[l.charId] ?: 0.0; Num("%.0f".format(v), if (v >= 70) Ui.win else if (v < 35) Ui.loss else Ui.text) }
-                    4 -> { val m = patch.charMeta[l.charId] ?: 0.0; Num("%+.1f".format(m), if (m >= 2) Ui.win else if (m <= -2) Ui.loss else Ui.muted) }
+                    4 -> { val m = patch.charMeta[l.charId] ?: 0.0; Num(dev.uem.em.core.plusMinus(m), if (m >= 2) Ui.win else if (m <= -2) Ui.loss else Ui.muted) }
                     5 -> Num("%.0f/%.0f/%.0f".format(st(t, l, "k"), st(t, l, "d"), st(t, l, "a")))
                     else -> Num("%.2f".format(l.rating), if (l.rating >= 1.2) Ui.win else if (l.rating < 0.85) Ui.loss else Ui.text, bold = true)
                 }
@@ -376,7 +376,7 @@ internal fun ClassStats(w: World, title: String) {
         val (rows, games) = d
         if (rows.isEmpty()) { Note("No box scores kept for this competition (Settings → Save old box scores).", 11); return@Card }
         val totalK = rows.sumOf { it.k }.coerceAtLeast(1.0)
-        Muted("$games games. Per pick: kills, deaths, assists, KDA ((K + A) / D), share of all kills, damage, wins and rating. In the engine a hero's class (not the position) decides who finishes kills: carries and assassins take them, tanks and supports assist.", 10)
+        Muted("${count(games, "game")}. Per pick: kills, deaths, assists, KDA ((K + A) / D), share of all kills, damage, wins and rating. In the engine a hero's class (not the position) decides who finishes kills: carries and assassins take them, tanks and supports assist.", 10)
         Table(listOf(Col("Class", 92.dp, false), Col("Picks", 46.dp), Col("K", 40.dp), Col("D", 40.dp), Col("A", 40.dp), Col("KDA", 46.dp), Col("Kill %", 50.dp), Col("Dmg", 54.dp), Col("Win %", 50.dp), Col("Rtg", 44.dp)), rows.size) { r, col ->
             val x = rows[r]; val n = x.picks.coerceAtLeast(1).toDouble()
             when (col) {

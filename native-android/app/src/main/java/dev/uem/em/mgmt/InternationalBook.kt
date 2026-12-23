@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.counted
 import dev.uem.em.game.BoxStore
 import dev.uem.em.model.*
 import dev.uem.em.mgmt.CareerBook.Entry
@@ -55,7 +56,7 @@ internal fun CareerBook.international(topic:String):List<Entry> {
                     }
                 }
                 val wins=played.count { it.placements.first()==team.id }
-                wins to Entry("$wins wins · ${played.size} finals","%.1f%% won · best run $streak finals in the same event".format(100.0*wins/played.size),teams=listOf(team.id))
+                wins to Entry("${counted(wins,"win")} · ${counted(played.size,"final")}","%.1f%% won · best run ${counted(streak,"final")} in the same event".format(100.0*wins/played.size),teams=listOf(team.id))
             }.sortedByDescending { it.first }.map { it.second }
         }
         "Golden Road" -> {

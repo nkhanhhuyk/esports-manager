@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.counted
 import dev.uem.em.game.BoxStore
 import dev.uem.em.mgmt.CareerBook.Entry
 import dev.uem.em.model.*
@@ -210,19 +211,19 @@ internal class TitleReview(private val book:CareerBook) {
                 "dota2" -> if(s.replays>0) "\nLargest winning gold recovery · ${s.deficit}" else ""
                 else -> ""
             }
-            add(Entry("${s.games} games · ${s.replays} replays",info+extra,teams=listOf(team)))
+            add(Entry("${counted(s.games,"game")} · ${counted(s.replays,"replay")}",info+extra,teams=listOf(team)))
             for((line,rate) in s.comps.entries.sortedByDescending { it.value.n })
                 add(Entry("Agent composition · ${rate.summary()}",line,teams=listOf(team)))
         }
         for((pair,rate) in duos) add(Entry("Roamer + jungle","Game wins · ${rate.summary()}",pair.toList()))
         if(t.id=="lol" || t.id=="dota2") for((id,p) in players.entries.sortedByDescending { it.value.games }) {
-            add(Entry("${p.picks.size} distinct picks · ${p.games} games",p.picks.entries.sortedByDescending { it.value.n }.joinToString("\n") {
+            add(Entry("${counted(p.picks.size,"distinct pick")} · ${counted(p.games,"game")}",p.picks.entries.sortedByDescending { it.value.n }.joinToString("\n") {
                 (t.charIndex[it.key]?.name ?: it.key)+" · "+it.value.summary()
             },listOf(id)))
         }
         if(!t.isMoba) for((id,p) in players.entries.sortedByDescending { it.value.clutch }) {
             val rounds=maxOf(1,p.rounds)
-            add(Entry("${p.clutch} clutches · %.2f rating".format(p.rating/p.games),
+            add(Entry("${counted(p.clutch,"clutch","clutches")} · %.2f rating".format(p.rating/p.games),
                 "K/D/A ${p.kills}/${p.deaths}/${p.assists} · opening ${p.first}–${p.lost}\n"+
                 "ADR %.1f · KAST %.1f%% · kills/round %.2f".format(p.damage.toDouble()/rounds,100.0*p.kast/rounds,p.kills.toDouble()/rounds)+
                 "\nDeaths traded in 5s · ${p.trades.summary()}\n"+p.maps.entries.joinToString(" · ") { (map,rate) ->

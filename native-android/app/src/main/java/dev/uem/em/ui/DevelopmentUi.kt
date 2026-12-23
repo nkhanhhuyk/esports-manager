@@ -55,7 +55,7 @@ fun PlayerDevelopmentCard(vm: GameVm, w: World, p: Player) {
         if (asMentor.isNotEmpty()) {
             Gap(4)
             Text("Mentoring", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            for (x in asMentor) Muted("${w.players[x.menteeId].handle} — ${Mentoring.goal(x.goal).label}, ${x.sessions} sessions, +%.1f".format(x.gained), 11)
+            for (x in asMentor) Muted("${w.players[x.menteeId].handle} — ${Mentoring.goal(x.goal).label}, ${count(x.sessions, "session")}, +%.1f".format(x.gained), 11)
             Muted("Capacity ${asMentor.size}/${Mentoring.capacity(p)} · teaching ability %.0f".format(Mentoring.teaching(p)), 10)
         }
         picking?.let { gid ->
@@ -94,7 +94,7 @@ fun TeamDevelopment(vm: GameVm, w: World, team: Team) {
             PlayerPic(w.players[m.menteeId], 20.dp); HGap(6)
             Column(Modifier.weight(1f)) {
                 Text("${w.players[m.menteeId].handle} ← ${Mentoring.mentorName(w, m)}", color = Ui.text, fontSize = 12.sp)
-                Muted("${Mentoring.goal(m.goal).label} · ${m.sessions} sessions (${m.missed} missed) · +%.1f · ${Mentoring.relationText(m.relation)} · review ${Dates.short(m.reviewDay)}".format(m.gained), 10)
+                Muted("${Mentoring.goal(m.goal).label} · ${count(m.sessions, "session")} (${m.missed} missed) · +%.1f · ${Mentoring.relationText(m.relation)} · review ${Dates.short(m.reviewDay)}".format(m.gained), 10)
             }
         }
     }

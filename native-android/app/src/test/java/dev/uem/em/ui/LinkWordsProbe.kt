@@ -41,6 +41,8 @@ class LinkWordsProbe {
                     at.putIfAbsent(word, t.substring(maxOf(0, a - 30), minOf(t.length, b + 40)).replace('\n', ' '))
                 }
             }
+            // For scripts/qa/text_lint.py (wrong plurals, values not filled in, doubled words …).
+            File("build/career-texts.txt").writeText(texts.withIndex().filter { it.value.isNotBlank() }.joinToString("\n") { (i, t) -> "${if (i < news) "news" else if (i < mail) "message" else "post"}\t${t.replace('\n', '⏎').replace('\t', ' ')}" })
             println("${news / 2} news items, ${(mail - news) / 2} messages, ${texts.size - mail} social texts; ${seen.size} different player links")
             val lines = seen.entries.sortedByDescending { it.value.sum() }.map { (word, n) -> "${n.joinToString("/")}  $word  | ${at[word]}" }
             File("build/link-words.txt").writeText(lines.joinToString("\n"))

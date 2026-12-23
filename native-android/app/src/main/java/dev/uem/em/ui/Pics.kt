@@ -63,7 +63,7 @@ object Pics {
     private fun ov(key: String): String? = Sheets.world?.images?.get(key)
     fun char(id: String?) = id?.let { ov("char:$it") ?: chars[it] }
     fun weapon(id: String) = weapons[id]
-    fun player(p: Player) = ov("player:${p.id}") ?: if (p.real) players["${p.titleId}|${norm(p.handle)}"] else null
+    fun player(p: Player) = ov("player:${p.id}") ?: if (p.real) players["${dev.uem.em.mgmt.GameChanges.home(p)}|${norm(p.handle)}"] else null
     /** Team logo; national teams show their country's flag (flagcdn.com). */
     fun team(t: Team) = ov("team:${t.id}") ?: Sheets.world?.let { w -> w.orgs.getOrNull(t.orgId)?.let { ov("org:${it.id}") } } ?: if (t.nationalOf.isNotEmpty()) flagUrl(t.nationalOf) else if (t.real) teams["${t.titleId}|${norm(t.name)}"] else null
     fun flagUrl(cc: String) = "https://flagcdn.com/w160/${cc.lowercase().let { if (it == "uk") "gb" else it }}.png"

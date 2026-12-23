@@ -13,6 +13,12 @@ class GameChange(val day: Int, val from: String, val roles: List<String>, val ro
     val previousMmr: Double)
 
 object GameChanges {
+    /**
+     * The game a player's real-life records are kept under (photo, career, honours, past rosters): the one they came
+     * from once they have changed games, else the one they play.
+     */
+    fun home(p: Player): String = p.path?.gameChange?.from ?: p.titleId
+
     /** One unsigned player per destination per winter, before clubs fill their rosters. */
     fun winter(w: World) {
         if (Market.frozen(w) || w.titles.size < 2) return

@@ -84,7 +84,7 @@ object Commerce {
         o.round++
         if (longer) {
             val ok = rng.chance(clamp(0.7 + (org.rep - 50) / 150 - o.round * 0.1, 0.2, 0.9))
-            return if (ok) { o.seasons++; o.perMonth = (o.perMonth * 0.97 / 100).roundToInt() * 100.0; o.note = "Agreed to a longer deal"; "${o.name} agree to ${o.seasons} seasons at ${formatMoney(o.perMonth)} per month" }
+            return if (ok) { o.seasons++; o.perMonth = (o.perMonth * 0.97 / 100).roundToInt() * 100.0; o.note = "Agreed to a longer deal"; "${o.name} agree to ${dev.uem.em.core.counted(o.seasons, "season")} at ${formatMoney(o.perMonth)} per month" }
             else { o.note = "Prefers the original length"; "${o.name} want to keep it at ${o.seasons} season(s)" }
         }
         val pAccept = clamp(0.85 - askPct * 2.4 + (org.rep - 50) / 120 - (o.round - 1) * 0.15, 0.05, 0.92)

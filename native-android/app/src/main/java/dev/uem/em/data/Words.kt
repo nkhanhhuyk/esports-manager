@@ -20,7 +20,7 @@ object Words {
             "hyped mouse keyboard touch controller event events back front left right up down fast slow quick hot cold lucky smile joy hope dream dreams silent " +
             "quiet loud brave bold valve riot moonton tencent method formula standings regional qualifier qualifiers invitation invitations format formats ruleset " +
             "circuit strength bounty spring summer autumn winter rival rivals masters extreme premier global " +
-            "challenge invitational championship rounds robin blood data they career watch proud absolute funny imagine somebody fix key panic " +
+            "challenge invitational championship rounds robin swiss blood data they career watch proud absolute funny imagine somebody fix key panic " +
             "safe baron roshan turtle tyrant tactical rune runes time mon tue wed thu fri sat only nobody " +
             "remind chat sniper rifle pistol shotgun smg bo1 bo2 bo3 bo5 bo7"
         ).split(' ').toHashSet()

@@ -621,7 +621,7 @@ private fun CompPlayerStats(vm: GameVm, w: World, c: Competition) {
     val maxGp = stats.values.maxOfOrNull { it.gp } ?: 0
     val minNeeded = listOf(1, (maxGp * 0.4).toInt(), (maxGp * 0.6).toInt())[minIdx.coerceIn(0, 2)].coerceAtLeast(1)
     val rows = stats.entries.filter { it.value.gp >= (if (team >= 0) 1 else minNeeded) && (team < 0 || it.value.teamId == team) }.toList()
-    Card("Player stats", right = { Muted("${rows.size} players", 11) }) {
+    Card("Player stats", right = { Muted(count(rows.size, "player"), 11) }) {
         Row {
             Select("Stats", gs.map { it.first }, g) { g = it }
             Select("Team", listOf("All teams") + teams.map { w.teams[it].short }, if (team < 0) 0 else (teams.indexOf(team) + 1).coerceAtLeast(0)) { team = if (it == 0) -1 else teams[it - 1] }
@@ -754,7 +754,7 @@ private fun CompHistory(vm: GameVm, w: World, c: dev.uem.em.model.Competition) {
     val real = remember(c.id) { dev.uem.em.mgmt.HistoryBook.forComp(c, w.leagues.getOrNull(c.leagueId)?.short) }
     if (real.isNotEmpty() && !w.fictional) Card("Before the save (real history)") {
         Note("From the records of every edition since the scene began (League of Legends: Leaguepedia; CS Majors, The International and VCT events compiled). Finals MVP where the records name one.", 10)
-        val byHandle = remember(c.titleId) { w.players.filter { it.titleId == c.titleId }.associateBy { dev.uem.em.mgmt.HistoryBook.norm(it.handle) } }
+        val byHandle = remember(c.titleId) { dev.uem.em.mgmt.HistoryBook.people(w, c.titleId) }
         for (e in real) Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
             Text("${e.year} · ${e.name}", color = if (e.tier == "worlds") Ui.gold else Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             LinkedText("🏆 ${e.winner}" + if (e.runnerUp.isNotBlank()) "  ·  def. ${e.runnerUp}" else "", size = 12.sp)

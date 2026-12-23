@@ -211,7 +211,7 @@ private fun CharSheetBody(w: World, id: String) {
         if (tier != null) KV("Tier as ${role.name}", tier, TIER_COLORS[tier] ?: Ui.text)
     }
     val u = w.charStats["${w.season}|$id"]
-    if (u != null) KV("This season", "${u[0]} games · ${if (u[0] > 0) "${100 * u[1] / u[0]}% wins" else "—"} · ${u[2]} bans")
+    if (u != null) KV("This season", "${count(u[0], "game")} · ${if (u[0] > 0) "${100 * u[1] / u[0]}% wins" else "—"} · ${count(u[2], "ban")}")
     val info = GameInfo.char(id)
     val stats = info?.stats ?: custom?.let { cc -> listOf("Difficulty" to "${cc.kit.getOrElse(0) { 5 }} / 10", "Offense" to "${cc.kit.getOrElse(1) { 5 }} / 10", "Durability" to "${cc.kit.getOrElse(2) { 5 }} / 10", "Control" to "${cc.kit.getOrElse(3) { 5 }} / 10") } ?: emptyList()
     if (stats.isNotEmpty()) {
@@ -277,7 +277,7 @@ private fun WeaponSheetBody(w: World, id: String) {
     }
     Gap(8)
     val meta = Patch.of(w, t).charMeta["w:$id"] ?: 0.0
-    if (meta != 0.0) KV("Patch changes", "%+.1f".format(meta), if (meta >= 0) Ui.win else Ui.loss)
+    if (meta != 0.0) KV("Patch changes", dev.uem.em.core.plusMinus(meta), if (meta >= 0) Ui.win else Ui.loss)
     val overall = TierList.weapons(w, t).firstOrNull { (_, l) -> l.any { it.id == id } }?.first
     if (overall != null) KV("Overall tier", overall, TIER_COLORS[overall] ?: Ui.text)
     for (role in t.lineupRoles) {

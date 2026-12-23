@@ -133,7 +133,7 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                 item("1 day", Icons.Rounded.Refresh) { close(); vm.advance(GameVm.Span.DAY) }
                 item("1 week", Icons.Rounded.DateRange) { close(); vm.advance(GameVm.Span.WEEK) }
                 item("1 month", Icons.Rounded.DateRange) { close(); vm.advance(GameVm.Span.MONTH) }
-                item("To the World Championships", Icons.Rounded.Star, vm.daysToWorlds(w)?.let { "$it days" } ?: "under way or finished this season") { close(); vm.advance(GameVm.Span.WORLDS) }
+                item("To the World Championships", Icons.Rounded.Star, vm.daysToWorlds(w)?.let { count(it, "day") } ?: "under way or finished this season") { close(); vm.advance(GameVm.Span.WORLDS) }
                 item("To the end of the season", Icons.Rounded.Done) { close(); vm.advance(GameVm.Span.SEASON_END) }
                 item("2 / 5 / 10 seasons", Icons.Rounded.Refresh, "your staff run the club meanwhile") { close(); years = GameVm.Span.YEARS_2 }
                 head("MY CLUB")

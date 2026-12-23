@@ -609,7 +609,7 @@ object Amateur {
                 club.folded = w.season
                 for (i in club.roster) pool.club[i] = -1
                 club.roster = IntArray(0)
-                w.news.add(News(w.day, "${club.name} fold", "${club.name} leave the ${name(w, s)} after ${w.season - club.founded + 1} seasons: the money ran out."))
+                w.news.add(News(w.day, "${club.name} fold", "${club.name} leave the ${name(w, s)} after ${dev.uem.em.core.counted(w.season - club.founded + 1, "season")}: the money ran out."))
             }
             val cap = clubsFor(w, t, s.country)
             if (active(s).size < cap && rng.chance(0.35)) {

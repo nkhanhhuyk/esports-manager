@@ -246,7 +246,7 @@ internal object SocialTalk {
             if (line != null && line.gp >= 6) {
                 val avg = line.ratingSum / line.gp
                 out.add(Angle(side(x.team), rng.pick(listOf(
-                    "${p.handle} is on %.2f rating over ${line.gp} games this season. That is not a hot streak any more, that's the level.".format(avg),
+                    "${p.handle} is on %.2f rating over ${dev.uem.em.core.counted(line.gp, "game")} this season. That is not a hot streak any more, that's the level.".format(avg),
                     "People still sleep on ${p.handle}: ${line.w}–${line.l} in games this season and %.2f average rating.".format(avg))), 1.3))
             }
             if (age <= 19) out.add(Angle(side(x.team), "${p.handle} is $age. Let that sink in.", 1.0))

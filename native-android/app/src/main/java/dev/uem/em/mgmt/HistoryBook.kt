@@ -75,14 +75,17 @@ object HistoryBook {
     }
 
     /** A player's real honours from before the save (empty for generated players and other games). */
-    fun of(w: World, p: Player): List<Past> = if (w.fictional || !p.real) emptyList() else byKey[key(p.titleId, p.handle)]?.honours ?: emptyList()
+    fun of(w: World, p: Player): List<Past> = if (w.fictional || !p.real) emptyList() else byKey[key(GameChanges.home(p), p.handle)]?.honours ?: emptyList()
+
+    /** The real players of a game's history in this world, by the handle as [norm] writes it (also those who play another game now). */
+    fun people(w: World, titleId: String): Map<String, Player> = w.players.filter { it.real && GameChanges.home(it) == titleId }.associateBy { norm(it.handle) }
 
     fun legend(titleId: String, handle: String): Legend? = byKey[key(titleId, handle)]
 
     /** Real-history players with no player in this world (retired before the save, or not in the database). */
     fun absent(w: World, titleId: String?): List<Legend> {
         val present = HashSet<String>()
-        for (p in w.players) present.add(key(p.titleId, p.handle))
+        for (p in w.players) present.add(key(GameChanges.home(p), p.handle))
         return byKey.filter { (k, l) -> k !in present && (titleId == null || l.titleId == titleId) }.values.toList()
     }
 

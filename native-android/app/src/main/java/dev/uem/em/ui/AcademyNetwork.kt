@@ -22,7 +22,7 @@ internal fun GraduateStandings(vm: GameVm,w: World,title: String) {
         if (page>0) Pill("Previous") { page-- }
         for ((i,row) in rows.withIndex().drop(page*6).take(6)) {
             OrgLink(w,row.org)
-            Muted("#${i+1} · ${row.points} points · ${row.games} games · ${row.wins} wins · ${row.mvps} MVPs")
+            Muted("#${i+1} · ${count(row.points, "point")} · ${count(row.games, "game")} · ${count(row.wins, "win")} · ${count(row.mvps, "MVP")}")
             PlayerNames(w,row.players)
         }
         if ((page+1)*6<rows.size) Pill("Next") { page++ }

@@ -23,7 +23,7 @@ internal fun MilestoneCard(vm: GameVm, w: World, p: Player) {
         progress("Titles", data.second, 5, 1)
         progress("Seasons", p.stats.filter { it.gp > 0 }.map { it.season }.distinct().size, 5)
         for ((id, years) in data.third.entries.sortedByDescending { it.value.size }) {
-            OrgLink(w, id, label = w.orgs[id].name + " · ${years.size} seasons", color = Ui.accent, maxLines = 2)
+            OrgLink(w, id, label = w.orgs[id].name + " · ${count(years.size, "season")}", color = Ui.accent, maxLines = 2)
         }
     }
 }

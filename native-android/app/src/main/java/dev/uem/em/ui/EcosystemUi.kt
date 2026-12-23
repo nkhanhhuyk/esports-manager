@@ -220,7 +220,7 @@ fun FormatCard(w: World, titleId: String) {
             val shown = log.asReversed().filter { (yi == 0 || "${it.season}" == years[yi]) && (ti == 0 || typeOf(it.kind) == ti) }
             if (shown.isEmpty()) Note("No change of that kind.", 10)
             for (ch in shown.take(30)) {
-                Text("${ch.season} · ${if (ch.id.isNotEmpty()) "[${ch.id}] " else ""}${ch.text}", color = Ui.accent, fontSize = 11.sp)
+                LinkedText("${ch.season} · ${if (ch.id.isNotEmpty()) "[${ch.id}] " else ""}${ch.text}", Ui.accent, 11.sp)
                 Muted("Effective ${if (ch.effective > 0) ch.effective else ch.season + 1} · ${ch.status.ifEmpty { "effective" }}${if (ch.why.isNotBlank()) " · ${ch.why}" else ""}", 10)
             }
         }

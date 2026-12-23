@@ -3,6 +3,7 @@ package dev.uem.em.mgmt
 import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
+import dev.uem.em.core.counted
 import dev.uem.em.data.GameData
 import dev.uem.em.game.Advance
 import dev.uem.em.model.Competition
@@ -227,7 +228,7 @@ object Nations {
         parts.add(if (sub) "substitute ($roleName)" else roleName + if (second) " — a second position: nobody plays it as a main one" else "")
         parts.add(club)
         val where = recentForm(w, p.titleId)[p.id]?.comps?.distinct()?.take(3)?.joinToString(", ").orEmpty()
-        parts.add(if (gp > 0) "recent form: rating %.2f over %d games (%s)".format(r, gp, where) else "no recent games (ability ${dev.uem.em.sim.Scale.text(p.ca)})")
+        parts.add(if (gp > 0) "recent form: rating %.2f over %s (%s)".format(r, counted(gp, "game"), where) else "no recent games (ability ${dev.uem.em.sim.Scale.text(p.ca)})")
         if (best && gp >= 8) parts.add("the best form at the position")
         if (p.career.lastOrNull()?.type?.startsWith("amateur") == true) parts.add("an amateur: nobody else plays the position")
         return parts.joinToString(" · ")
@@ -448,7 +449,7 @@ object Nations {
             val note = listOfNotNull(
                 w.teams.getOrNull(hc.teamId)?.let { "head coach of ${it.name}" } ?: if (hc.realSrc.startsWith("national:")) "the federation's own coach" else "free agent",
                 wr?.let { "won %d%% of series this season".format((it * 100).roundToInt()) },
-                hc.past.count { it.split('|').getOrNull(5) == "1" && it.split('|').getOrNull(6) == "1" }.takeIf { it > 0 }?.let { "$it titles as head coach before the save" },
+                hc.past.count { it.split('|').getOrNull(5) == "1" && it.split('|').getOrNull(6) == "1" }.takeIf { it > 0 }?.let { "${counted(it, "title")} as head coach before the save" },
                 "reputation ${hc.rep.roundToInt()}",
             ).joinToString(" · ")
             out.add(hc to note)

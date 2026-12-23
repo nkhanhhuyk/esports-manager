@@ -253,8 +253,8 @@ object SoloQueue {
         return when (titleId) {
             "dota2" -> "${tier.first}${if (tier.first == "Immortal" && place > 0) " #$place" else ""} · ${(mmr * 4.3).roundToInt()} MMR"
             "cs2" -> "Premier ${"%,d".format((mmr * 11).roundToInt())}${if (place in 1..100) " · top 100 (#$place)" else ""}"
-            "mlbb" -> if (mmr >= 1950) "${tier.first} · ${((mmr - 1950) / 9).roundToInt()} stars" else tier.first
-            "hok" -> if (mmr >= 2150) "${tier.first} · ${((mmr - 2150) / 10).roundToInt()} stars" else tier.first
+            "mlbb" -> if (mmr >= 1950) "${tier.first} · ${dev.uem.em.core.counted(((mmr - 1950) / 9).roundToInt(), "star")}" else tier.first
+            "hok" -> if (mmr >= 2150) "${tier.first} · ${dev.uem.em.core.counted(((mmr - 2150) / 10).roundToInt(), "star")}" else tier.first
             "valorant" -> if (top) "${tier.first} · ${((mmr - tiers[tiers.size - 2].second) / 2).roundToInt()} RR${if (place > 0) " (#$place)" else ""}" else "${tier.first} ${3 - ((mmr - tier.second) / ((tiers.getOrNull(idx + 1)?.second ?: (tier.second + 350)) - tier.second) * 3).toInt().coerceIn(0, 2)}"
             else -> if (mmr >= 2250) "${tier.first} · ${((mmr - 2250) * 0.9).roundToInt()} LP" else "${tier.first} ${4 - ((mmr - tier.second) / ((tiers.getOrNull(idx + 1)?.second ?: (tier.second + 300)) - tier.second) * 4).toInt().coerceIn(0, 3)}"
         }

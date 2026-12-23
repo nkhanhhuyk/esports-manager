@@ -182,7 +182,7 @@ object Prep {
         val conf = when { score >= 18 -> "good"; score >= 8 -> "fair"; r.games > 0 -> "low"; else -> "none (no recorded games)" }
         val t = Catalogue.get(opp.titleId)
         val lines = ArrayList<Pair<String, String>>()
-        lines.add("Record (observed)" to "${r.wins}-${r.games - r.wins} in the last ${r.series} series (${r.games} games)")
+        lines.add("Record (observed)" to "${r.wins}-${r.games - r.wins} in the last ${r.series} series (${dev.uem.em.core.counted(r.games, "game")})")
         lines.add("Form (observed)" to r.form)
         lines.add("Public rating (results)" to "Elo ${opp.elo.toInt()} — from results only")
         if (t.isMoba) {

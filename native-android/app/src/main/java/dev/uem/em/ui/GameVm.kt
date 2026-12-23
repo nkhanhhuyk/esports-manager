@@ -503,7 +503,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) { toast = "Could not remove the replays: ${e.message}"; null }
             busy = null
             if (n != null) {
-                toast = if (n == 0) "No 2D replays stored" else "Removed the 2D replays of $n games (box scores kept)"
+                toast = if (n == 0) "No 2D replays stored" else "Removed the 2D replays of ${count(n, "game")} (box scores kept)"
                 unsaved = true; touch(); save(silent = true)
             }
         }
@@ -890,7 +890,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             span == Span.INFINITE -> { runSim("Simulating until you stop", null, autopilot = true); return }
             span.years > 0 -> {
                 val endDay = Season.endDay(w.season + span.years - 1)
-                runSim("Simulating ${span.years} seasons", maxOf(1, endDay - w.day), autopilot = true, endDay = endDay) { _, _ ->
+                runSim("Simulating ${count(span.years, "season")}", maxOf(1, endDay - w.day), autopilot = true, endDay = endDay) { _, _ ->
                     toast = if (cancel.get()) "Stopped in season ${w.season}" else "Simulated to the end of season ${w.season - 1} — welcome to ${w.season}"
                 }
                 return

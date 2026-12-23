@@ -20,13 +20,13 @@ internal fun SeasonFormCard(vm: GameVm, w: World, p: Player) {
     Card("Form · ${w.season}") {
         if (gp == 0) { Note("No appearances this season."); return@Card }
         val avg = season.sumOf { it.ratingSum } / gp
-        KV("Season average", "%.3f · %d games".format(avg, gp))
+        KV("Season average", "%.3f · %s".format(avg, count(gp, "game")))
         if (points == null) { Muted("Loading ratings…"); return@Card }
         if (points.isEmpty()) {
             Note("No box scores kept for this season. Check box-score retention in Settings.")
             return@Card
         }
-        Muted("${points.size} of $gp games retained. Oldest first. Circle = win, cross = loss. The horizontal line is the full season average.", 11)
+        Muted("${points.size} of ${count(gp, "game")} retained. Oldest first. Circle = win, cross = loss. The horizontal line is the full season average.", 11)
         val low = minOf(avg, points.minOf { it.rating }) - .04
         val high = maxOf(avg, points.maxOf { it.rating }) + .04
         val good = Ui.win

@@ -56,6 +56,15 @@ object RealNames {
             val club = o.teams.map { w.teams[it] }.firstOrNull { it.active && it.real && it.parentId < 0 && it.nationalOf.isEmpty() } ?: continue
             if (seen.add(club.name.lowercase())) { o.name = club.name; n++ }
         }
+        // A generated club that is one word twice ("Esports Esports"): a name of its own.
+        for (o in w.orgs) {
+            val old = o.name
+            if (o.real || old.split(' ').let { it.size != 2 || !it[0].equals(it[1], true) }) continue
+            val words = w.orgs.mapTo(HashSet()) { GameData.clubWord(it.name) }
+            o.name = GameData.makeOrgName(Rng.of("double|${w.seed}|$old"), w.orgs.mapTo(HashSet()) { it.name }, words).first
+            for (t in o.teams.map { w.teams[it] }) if (t.name.startsWith(old)) t.name = o.name + t.name.removePrefix(old)
+            n++
+        }
         return n
     }
 

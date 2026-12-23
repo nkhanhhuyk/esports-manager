@@ -64,7 +64,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text("Prepare for match", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) { TeamChip(w, teamId, vm, 18.dp); Muted("  vs  ", 12); TeamChip(w, oppId, vm, 18.dp) }
-                Muted("${c.name} · Bo${f.bestOf} · ${Dates.format(f.day)}${if (f.day <= w.day) " (today)" else " (in ${f.day - w.day} days)"}", 11)
+                Muted("${c.name} · Bo${f.bestOf} · ${Dates.format(f.day)}${if (f.day <= w.day) " (today)" else " (in ${count(f.day - w.day, "day")})"}", 11)
                 Note(if (locked) "The plan is locked: it was fixed when the match started." else "The plan locks when the match starts (playing it live or simulating the day). Changes after that do not count.", 10)
             }
         }
@@ -80,7 +80,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
         else item {
             val report = scouting.first
             Card("Opponent report · confidence ${report.confidence}") {
-                Muted("${report.games} recorded ${if (t.isMoba) "games" else "maps"}${if (report.newest < 999) ", newest ${report.newest} days ago" else ""} · lead analyst %.0f. Labels: observed = from recorded matches; assumed = from the team's profile; estimated = the analysts' reading.".format(report.analyst), 10)
+                Muted("${count(report.games, if (t.isMoba) "recorded game" else "recorded map")}${if (report.newest < 999) ", newest ${count(report.newest, "day")} ago" else ""} · lead analyst %.0f. Labels: observed = from recorded matches; assumed = from the team's profile; estimated = the analysts' reading.".format(report.analyst), 10)
                 for ((k, value) in report.lines) KV(k, value)
                 if (report.games < 4) Note("Small sample: treat every tendency here as a guess.", 10)
             }

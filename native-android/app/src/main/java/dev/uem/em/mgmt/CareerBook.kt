@@ -2,6 +2,7 @@ package dev.uem.em.mgmt
 
 import dev.uem.em.comp.Stages
 import dev.uem.em.core.Dates
+import dev.uem.em.core.counted
 import dev.uem.em.core.formatMoney
 import dev.uem.em.game.BoxStore
 import dev.uem.em.model.*
@@ -106,11 +107,11 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
             val replace = incoming[d.fromTeam]?.firstOrNull { it.day>=d.day && it.playerId != p.id && w.players[it.playerId].mainRole == p.mainRole }
             val previous = if (before.sumOf { it.gp }>0) "%.2f".format(before.sumOf { it.ratingSum }/before.sumOf { it.gp }) else "—"
             val tag = when { gp<5 -> "Provisional"; d.fee==0.0 && score>=14 -> "Free signing"; value>1.5*d.fee && score>=14 -> "Bargain"; d.fee>value && score<0 -> "Underperforming"; else -> "Review" }
-            val detail = "$tag · Fee ${formatMoney(d.fee)} · annual wage ${cost?.let { formatMoney(it.salary) } ?: "—"} · value now ${formatMoney(value)}\n$gp games · rating $previous → ${if(gp>0) "%.2f".format(avg) else "—"} · role %.2f · $trophies titles".format(base)
+            val detail = "$tag · Fee ${formatMoney(d.fee)} · annual wage ${cost?.let { formatMoney(it.salary) } ?: "—"} · value now ${formatMoney(value)}\n${counted(gp,"game")} · rating $previous → ${if(gp>0) "%.2f".format(avg) else "—"} · role %.2f · ${counted(trophies,"title")}".format(base)
             val replacement = replace?.let { r ->
                 val stats = w.players[r.playerId].stats.filter { it.teamId==r.toTeam && it.season in year..year+1 }
                 val games = stats.sumOf { it.gp }
-                "\nNext same-role signing below · $games games · " + if(games>0) "%.2f".format(stats.sumOf { it.ratingSum }/games) else "—"
+                "\nNext same-role signing below · ${counted(games,"game")} · " + if(games>0) "%.2f".format(stats.sumOf { it.ratingSum }/games) else "—"
             }.orEmpty()
             (if (gp<5) -1000.0 else score) to Entry("$grade · ${Dates.short(d.day)}",detail+replacement,listOfNotNull(p.id,replace?.playerId),listOf(d.fromTeam,d.toTeam))
         }.sortedByDescending { it.first }.map { it.second }
@@ -174,7 +175,7 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
         return records.values.sortedWith(compareByDescending<Record>{it.worlds.size}.thenByDescending { it.cups.size }.thenByDescending { it.wins }).map {
             val name = when { it.worlds.size>=2 -> "World dynasty"; it.cups.size>=3 -> "Title dynasty"; else -> "Lineup" }
             Entry("$name · ${Dates.format(it.first)} – ${Dates.format(it.last)}",
-                "${it.games} games · longest unchanged run ${lengths[it]} · %.1f%% won · ${it.cups.size} closing lineups · ${it.worlds.size} Worlds".format(100.0*it.wins/it.games), it.ids,listOf(it.team))
+                "${counted(it.games,"game")} · longest unchanged run ${lengths[it]} · %.1f%% won · ${counted(it.cups.size,"closing lineup")} · ${it.worlds.size} Worlds".format(100.0*it.wins/it.games), it.ids,listOf(it.team))
         }
     }
     /** Conditional estimates, using the exact RR comparator. Only strict win bounds certify a place. */

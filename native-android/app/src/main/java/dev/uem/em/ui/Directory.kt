@@ -101,7 +101,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
             }
             item {
                 val rows = w.teams.filter { (it.active || it.trophies.isNotEmpty()) && (title == null || it.titleId == title) && (q.isBlank() || it.name.contains(q, true) || it.short.contains(q, true)) }
-                Card("${rows.size} teams") {
+                Card(count(rows.size, "team")) {
                     SortTable(rows, listOf(
                         SCol<Team>("Team", 140.dp, false) { tm -> TeamChip(w, tm.id, vm, 18.dp) },
                         SCol("Title", 56.dp, false) { tm -> TitleTag(tm.titleId) },
@@ -153,7 +153,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Muted(if (result==null) (if (vm.sim!=null) "Results update after simulation." else "Searching…")
-                        else "${result.count} players match"+(if (result.count>400) " · top 400" else "")+" · tick two to compare",12)
+                        else "${count(result.count, "player")} found"+(if (result.count>400) " · top 400" else "")+" · tick two to compare",12)
                 }
                 if (sel.size >= 2) Pill("Compare ${sel.size}", Ui.accent, Color.White) { vm.go(Screen.Compare(sel[0], sel[1])) }
             }
@@ -393,7 +393,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                             Gap(6)
                             Text("Awards", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             for (a in aw) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(a.name, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                                LinkedText(a.name, Ui.muted, 12.sp, modifier = Modifier.weight(1f).padding(end = 8.dp))
                                 if (a.playerId in w.players.indices) AwardWinner(w, a.playerId, a.teamId, weight = null)
                                 else if (a.teamId in w.teams.indices) TeamLink(w, a.teamId, short = true, size = 12.sp) else Muted("—", 12)
                             }
@@ -463,7 +463,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                         Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Org(o)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${i + 1}", color = if (i == 0) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(24.dp))
                             Pic(org.teams.firstNotNullOfOrNull { Pics.team(w.teams[it]) }, org.short, 20.dp); HGap(6)
-                            Column(Modifier.weight(1f)) { Text(org.name, color = if (o == w.userOrg) Ui.gold else Ui.text, fontSize = 13.sp); Muted("${a[0]} worlds · ${a[1]} internationals · ${a[2]} leagues", 10) }
+                            Column(Modifier.weight(1f)) { Text(org.name, color = if (o == w.userOrg) Ui.gold else Ui.text, fontSize = 13.sp); Muted("${a[0]} Worlds · ${count(a[1], "international")} · ${count(a[2], "league")}", 10) }
                             Text("$total", color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }

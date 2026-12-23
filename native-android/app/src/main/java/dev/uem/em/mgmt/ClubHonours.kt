@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.counted
 import dev.uem.em.model.*
 import dev.uem.em.mgmt.CareerBook.Entry
 import dev.uem.em.game.BoxStore
@@ -22,7 +23,7 @@ object ClubHonours {
         }
         val following=if (through==w.season) minOf(20,p.followers/5000) else 0
         val score=games+years*22+titles*35+following
-        return score to "$games appearances · $years seasons · $titles titles · $score points"
+        return score to "${counted(games,"appearance")} · ${counted(years,"season")} · ${counted(titles,"title")} · $score points"
     }
 
     fun honour(w: World,team: Team,p: Player): Boolean {

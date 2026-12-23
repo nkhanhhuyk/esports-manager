@@ -136,10 +136,10 @@ object FaceYears {
 
     /** The club and name of a player's season: the real career before the save, the save's records after. */
     private fun playerClub(w: World, p: Player, spells: List<Careers.Spell>, start: Int): (Int) -> Pair<Int, String> = { s ->
-        (if (s < start) realClub(w, p.titleId, spells, s, start) else null) ?: (clubIn(w, p, s) to "")
+        (if (s < start) realClub(w, dev.uem.em.mgmt.GameChanges.home(p), spells, s, start) else null) ?: (clubIn(w, p, s) to "")
     }
 
-    private fun spellsOf(p: Player) = if (p.real) Careers.of(p.titleId, p.handle).filter { !it.isStaff } else emptyList()
+    private fun spellsOf(p: Player) = if (p.real) Careers.of(dev.uem.em.mgmt.GameChanges.home(p), p.handle).filter { !it.isStaff } else emptyList()
 
     private fun firstOf(w: World, p: Player, spells: List<Careers.Spell>, last: Int): Int {
         var first = last
