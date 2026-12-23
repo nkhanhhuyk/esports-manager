@@ -22,7 +22,14 @@ object Words {
             "circuit strength bounty spring summer autumn winter rival rivals masters extreme premier global " +
             "challenge invitational championship rounds robin swiss blood data they career watch proud absolute funny imagine somebody fix key panic " +
             "safe baron roshan turtle tyrant tactical rune runes time mon tue wed thu fri sat only nobody " +
-            "remind chat sniper rifle pistol shotgun smg bo1 bo2 bo3 bo5 bo7"
+            "remind chat sniper rifle pistol shotgun smg bo1 bo2 bo3 bo5 bo7 " +
+            // Words of the pages and news that syllables can happen to form as well ("Live: you draft …", 23 Dec 2026).
+            "this from that when what then end ends wins live elo level tier box longer shorter early later plan bid cap fee tax five ten none many few " +
+            "step steps run hard cost costs call set sets guns kda local msi buy sell sells gets make goes went came take pay fit fits give lets even " +
+            "saves total auto app ask asks clean counter item slot very also again ago half ones part parts logo log mode sale wards ward eco igl met " +
+            "reads vod haste chain eye fun hand newer younger tip yes aim press pull pros rows shares subs ult bars body drew miss skins turns matter " +
+            "camps cores pass tab folder itself lands marks node odds race fail fell flop jobs kids laner lows mine non prices ranges rates talk visa " +
+            "army band cards doors flag hater knows led mix pane party shaky sharper sit til vary votes ways woke"
         ).split(' ').toHashSet()
 
     /** In lower case only ("a lineup can beat …", "a jump"): a player called "Beat" is still found in news. */

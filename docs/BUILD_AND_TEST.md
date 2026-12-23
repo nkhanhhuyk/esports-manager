@@ -136,7 +136,8 @@ calendar or the leagues must play such a career on. `OldCareerProbe` does both h
 (`git worktree add <folder> <commit>`) `UEM_OLD_MAKE=<saves>` makes a T1 career with every game and saves it in June, in
 September and after the season change; in the new code `UEM_OLD_SAVE=<saves>/d287 UEM_OLD_DAYS=200` loads a copy, compares
 every recorded result, award and trophy, plays on, checks that no event is left unfinished and nobody plays twice on a
-day, and saves and loads again. `UEM_SHOTS=1 UEM_SHOTS_SAVE=<saves>/d287 … ui.OwnerShotsProbe` draws its pages.
+day, and saves and loads again. `UEM_SHOTS=1 UEM_SHOTS_SAVE=<saves>/d287 … ui.OwnerShotsProbe` draws its pages
+(`UEM_SHOTS_WIDE=1` on the unfolded screen, `UEM_SHOTS_COACH=<handle>` that coach's page with all its tabs).
 `UEM_WORDS=<saves>/d287 … ui.LinkWordsProbe` writes every word of its news, messages and social posts that opens a
 player's page to `app/build/link-words.txt`, the most frequent first. Ordinary words, heroes, maps or places in that list
 belong in `data/Words.kt`.

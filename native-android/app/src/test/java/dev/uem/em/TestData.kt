@@ -23,7 +23,8 @@ object TestData {
         // Classes run one after another in one process: the box scores and the save folder of an earlier class's career
         // belong to that career (the app clears them when it opens another one).
         val now = Throwable().stackTrace.lastOrNull { it.className.startsWith("dev.uem.em.") }?.className?.substringBefore('$').orEmpty()
-        if (now != running) { running = now; dev.uem.em.game.BoxStore.clear(); dev.uem.em.game.BoxStore.store = null }
+        // (And the sheet of a hero or weapon it left open.)
+        if (now != running) { running = now; dev.uem.em.game.BoxStore.clear(); dev.uem.em.game.BoxStore.store = null; dev.uem.em.ui.Sheets.open = null }
         // Tests measure simulation time on every core (the app defaults to half of them).
         dev.uem.em.game.Advance.speedMode = "full"
         GameData.init(source)

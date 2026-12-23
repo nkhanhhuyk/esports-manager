@@ -40,9 +40,16 @@ class OwnerShotsProbe {
     private val TEAMS = 4
     private val AWARDS = 7
 
+    private val wide = System.getenv("UEM_SHOTS_WIDE") == "1"
+
     @Test
-    fun pages() {
-        assumeTrue("set UEM_SHOTS=1", System.getenv("UEM_SHOTS") == "1")
+    fun pages() { assumeTrue("set UEM_SHOTS=1", System.getenv("UEM_SHOTS") == "1" && !wide); draw("") }
+
+    /** UEM_SHOTS_WIDE=1: the same pages on the inner screen of the owner's phone (a foldable), as "wide-…". */
+    @Test @Config(qualifiers = "w860dp-h946dp-port-xhdpi")
+    fun unfolded() { assumeTrue("set UEM_SHOTS=1", System.getenv("UEM_SHOTS") == "1" && wide); draw("wide-") }
+
+    private fun draw(prefix: String) {
         TestData.init(); Pics.init(TestData.source); Pics.online = false; Maps.init(TestData.source)
         dev.uem.em.faces.FaceParts.init(TestData.source); FaceArt.inline = true
         BoxStore.clear()
@@ -69,7 +76,7 @@ class OwnerShotsProbe {
             val v = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             v.draw(Canvas(bmp))
-            File(out, "$id-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(out, "$prefix$id-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         vm.tab(Screen.Home)
         rule.setContent { AppRoot(vm) {} }

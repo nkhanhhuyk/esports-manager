@@ -264,6 +264,12 @@ class AmateurTest {
                 assertTrue("$k: the event keeps its size or grows by one (${totals[k]} → ${after[k]})", after[k] == totals[k] || after[k] == totals[k]!! + 1)
             }
             assertTrue("ranked", league.id in tf.rank)
+            // Its cups and University League have clubs from the first season on (they were called off until 23 Dec 2026).
+            Circuits.plan(w, w.season)
+            val own = Circuits.clubsOf(w, "lol", league)
+            assertEquals("${league.name}: universities", Circuits.UNIVERSITIES, own.count { it.kind == Circuits.COLLEGIATE })
+            assertTrue("${league.name}: community clubs", own.count { it.kind == Circuits.AMATEUR } >= 4)
+            for (c in own) assertTrue("${c.name}: ${c.roster.size} players", c.roster.size >= 5)
         } else {
             assertEquals("a second division", 2, league.tier)
             val upper = w.leagues[league.upperId]

@@ -85,12 +85,13 @@ class OldCareerProbe {
         val store = SaveStore(dir); BoxStore.store = store.pages()
         try {
             val w = store.load("slot1")
-            Catalogue.applyCustom(w); dev.uem.em.mgmt.Economy.ensureSetup(w, TestData.source)
             assertEquals("the save itself was read", "save", store.lastLoad?.source)
+            // As it was saved: opening a career can add to it (the teams of the past, 23 Dec 2026).
             val facts = File(src, "facts.txt").takeIf { it.exists() }?.readLines().orEmpty().filter { "=" in it }.associate { it.substringBefore("=") to it.substringAfter("=").toInt() }
             fun fact(k: String, v: Int) { facts[k]?.let { assertEquals(k, it, v) } }
             fact("day", w.day); fact("season", w.season); fact("players", w.players.size); fact("teams", w.teams.size); fact("comps", w.comps.size)
             fact("done", w.fixtures.count { it.done }); fact("trophies", w.teams.sumOf { it.trophies.size })
+            Catalogue.applyCustom(w); dev.uem.em.mgmt.Economy.ensureSetup(w, TestData.source)
             val first = w.fixtures.first { it.done }; val last = w.fixtures.last { it.done }
             assertNotNull("the oldest box score", BoxStore.get(w, first.id)); assertNotNull("the latest box score", BoxStore.get(w, last.id))
             val before = Results(w)

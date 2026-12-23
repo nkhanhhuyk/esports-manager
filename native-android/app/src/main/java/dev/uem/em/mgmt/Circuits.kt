@@ -357,6 +357,21 @@ object Circuits {
 
     // ------------------------------------------------------------------ calendar
 
+    /**
+     * A top league that was founded or split off this season change has no community clubs or universities yet: it gets its
+     * first ones before its events are planned (its cups and University League of the first season had no entrants).
+     */
+    private fun found(w: World, t: TitleDef, l: dev.uem.em.model.League) {
+        val clubs = teamsOf(w, t.id, l, AMATEUR).size; val unis = teamsOf(w, t.id, l, COLLEGIATE).size
+        if (clubs > 0 && unis > 0) return
+        val rng = Rng.derive(w.seed, "circuit-new-league", l.id, w.season)
+        val ctx = GenCtx(w, rng)
+        for (p in w.players) ctx.handles.add(p.handle.lowercase())
+        val past = PastTeams.waiting(w, t.id).toMutableList()
+        if (clubs == 0) repeat(amateurClubs(l)) { amateurClub(w, ctx, t, l, past, rng) }
+        if (unis == 0) repeat(UNIVERSITIES) { newTeam(w, ctx, t, l, COLLEGIATE, rng) }
+    }
+
     /** A season's development events from [from] on: Community Cups, Amateur Championship, University League, Game Changers. */
     fun plan(w: World, season: Int, from: Int = 0) {
         if (!developed(w)) return
@@ -364,6 +379,7 @@ object Circuits {
         for (id in w.titles) {
             val t = Catalogue.get(id)
             for ((li, l) in tops(w, id).withIndex()) {
+                found(w, t, l)
                 val off = (w.titles.indexOf(id) + li) % 3
                 val base = l.short.removePrefix("VCT ").trim()
                 fun day(m: Int, d: Int) = Dates.day(season, m, d) + off
@@ -577,7 +593,7 @@ object Circuits {
         // two clubs could not play its championship).
         if (w.teams.any { it.kind == AMATEUR }) for (id in w.titles) topUp(w, id, rng, ctx, past(id))
         // Every top league has its University League (careers from before 23 Dec 2026 had it in two regions of three games;
-        // a league founded or split off this season starts without universities).
+        // for a league founded or split off this season change see [found]).
         if (developed(w)) for (id in w.titles) {
             val made = ArrayList<Team>()
             for (l in tops(w, id)) repeat(maxOf(0, UNIVERSITIES - teamsOf(w, id, l, COLLEGIATE).size)) {
