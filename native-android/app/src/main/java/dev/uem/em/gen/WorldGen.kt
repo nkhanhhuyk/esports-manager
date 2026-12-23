@@ -140,8 +140,8 @@ object WorldGen {
         val y = Dates.year(startDay)
         val season = if (Dates.month(startDay) >= 11) y + 1 else y
         val world = World(seed = seed, name = name, day = startDay, season = season, titles = titles, fictional = fictional)
-        // Clubs' earlier names and the career records' teams come last (below), not in the set-up of older saves.
-        world.histTeams = 1
+        // The past teams come last (below), not in the set-up of older saves.
+        world.histTeams = 2
         world.firstSeason = season
         Catalogue.applyCustom(world)
         val ctx = GenCtx(world, Rng.of("$seed|world"))
@@ -160,6 +160,8 @@ object WorldGen {
         val extra = if (fictional) emptyList() else special.filter { sp -> sp.str("title_id") in titles && snapTeams.none { it.str("title_id") == sp.str("title_id") && it.str("name").equals(sp.str("name"), ignoreCase = true) } }
         val extraTeams = extra.map { "${it.str("title_id")}|${it.str("name")!!.lowercase()}" }.toSet()
         if (!fictional) for (st in snapTeams + wrTeams + extra) for (n in listOfNotNull(st.str("org"), st.str("name"))) ctx.orgWords.add(GameData.clubWord(n))
+        // No made-up club with the name of a real club of the past, either.
+        if (!fictional) for (id in Catalogue.IDS) for (e in PastTeams.of(id)) ctx.orgWords.add(GameData.clubWord(e.name))
         val extraPlayers = extra.flatMap { st -> st["roster"]!!.jsonArray.mapNotNull { r -> r.jsonObject.str("handle")?.let { "${st.str("title_id")}|${it.lowercase()}" } } }.toSet()
         for (id in titles) {
             val t = Catalogue.get(id)
@@ -191,7 +193,7 @@ object WorldGen {
         if (!fictional) applyRealAcademies(b)
         for (id in titles) world.poolTarget[id] = world.players.count { !it.retired && it.titleId == id }
         // After the pool's target size: these extra veterans retire over the seasons without a matching youth boom.
-        if (!fictional) { addHistoricalTeams(b); addPastRosterPlayers(b); HistoricalTeams.add(world, src) }
+        if (!fictional) { PastTeams.apply(world); addPastRosterPlayers(b) }
         Season.plan(world, season)
         // The level this world's ratings are held to (see mgmt.Standard).
         dev.uem.em.mgmt.Standard.start(world)
@@ -874,6 +876,7 @@ object WorldGen {
             } }
         val liveTeamNames = w.teams.map { "${it.titleId}|${it.name.lowercase()}" }.toHashSet()
         val dormant = HashMap<String, Team>()
+        val aliases = HashMap<String, String>()
         for ((ht, titleId, name) in histTeams) {
             if (titleId !in titles || "$titleId|${name.lowercase()}" in liveTeamNames || "$titleId|${name.lowercase()}" in skipTeams) continue
             val r = ht.str("region")
@@ -881,6 +884,9 @@ object WorldGen {
             val key = orgKey(name)
             // A club that left the game but still has a second team there (FURIA Academy) stays one organisation.
             var org = b.realOrgs[key]?.takeIf { o -> o.teams.none { w.teams[it].titleId == titleId && orgKey(w.teams[it].name) == key } }
+            // Another name of a club, a second team, a national or a women's team (see PastTeams): no team of its own.
+            val club = PastTeams.clubOf(titleId, name)
+            val fresh = org == null
             if (org == null) {
                 val country = GameData.pickCountry(b.rng, region)
                 org = createOrg(b, GameData.countries[country]?.region ?: GameData.expand(region).firstOrNull() ?: "NA", real = true)
@@ -889,15 +895,28 @@ object WorldGen {
                 org.country = country
                 org.real = true
                 org.rep = clamp(b.rng.normal(32.0, 8.0), 10.0, 60.0).roundToInt().toDouble()
-                b.realOrgs.putIfAbsent(key, org)
+                if (club == null) b.realOrgs.putIfAbsent(key, org)
             }
             val team = createTeam(b, org, titleId, region, null, name, ht.str("short") ?: name)
+            if (club != null) {
+                // (Drawn all the same: the rest of the world does not depend on this list.)
+                org.teams.remove(team.id); w.teams.removeAt(w.teams.lastIndex)
+                if (fresh) w.orgs.removeAt(w.orgs.lastIndex)
+                if (club.isNotEmpty()) aliases["$titleId|${name.lowercase()}"] = club
+                continue
+            }
             team.active = false
             team.real = true
             team.realSrc = ht.str("source_url") ?: ""
             team.elo = 1450.0
             team.dataNote = if (titleId == "wildrift") "Real team from the Wild Rift Esports Wiki (early 2021), without a league place now" else "Real team without a current league place (historical record); its former players are free agents"
             dormant["$titleId|${name.lowercase()}"] = team
+        }
+        // Their former players left the club behind the name.
+        if (aliases.isNotEmpty()) {
+            val byName = HashMap<String, Team>()
+            for (x in w.teams) if (x.real && x.parentId < 0) byName.putIfAbsent("${x.titleId}|${norm(x.name)}", x)
+            for ((k, club) in aliases) byName["${k.substringBefore('|')}|${norm(club)}"]?.let { dormant[k] = it }
         }
         val live = HashMap<String, HashSet<String>>()
         for (p in w.players) if (p.real) live.getOrPut(p.titleId) { HashSet() }.add(p.handle.lowercase())
@@ -938,46 +957,6 @@ object WorldGen {
      * added last, from their own random streams, so the rest of the world is generated exactly as without
      * them; the oldest retire over the next seasons like any unsigned veteran.
      */
-    /**
-     * Historical teams (pastRosters.json entries marked h: champions and finalists of the real events that are
-     * not teams of the snapshot, such as Taipei Assassins or Azubu Frost) join the world as dormant real teams
-     * with their rosters by year; their players are added as free agents by [addPastRosterPlayers]. Each from its
-     * own random stream, after the rest of the world.
-     */
-    private fun addHistoricalTeams(b: Build) {
-        val w = b.world
-        val text = runCatching { b.src.read("pastRosters.json") }.getOrNull() ?: return
-        val teams = runCatching { Json.parseToJsonElement(text).jsonObject["teams"]?.jsonObject }.getOrNull() ?: return
-        val titles = w.titles.toSet()
-        val names = w.teams.map { "${it.titleId}|${norm(it.name)}" }.toHashSet()
-        for ((key, v) in teams) {
-            val o = v.jsonObject
-            if (o["h"] == null) continue
-            val title = key.substringBefore('|')
-            val name = o.str("n") ?: continue
-            if (title !in titles || !names.add("$title|${norm(name)}")) continue
-            val t = Catalogue.get(title)
-            val rng = Rng.of("hist|$title|${norm(name)}")
-            // The country most of its players come from (roster flags, else the facts snapshot).
-            val flags = HashMap<String, Int>()
-            for ((_, y) in o["y"]!!.jsonObject) for (e in y.jsonObject["p"]?.jsonArray ?: continue) {
-                val a = e.jsonArray
-                val h = a.getOrNull(0)?.jsonPrimitive?.contentOrNull ?: continue
-                val cc = valid(a.getOrNull(2)?.jsonPrimitive?.contentOrNull) ?: valid(facts["$title|${norm(h)}"]?.cc) ?: continue
-                flags[cc] = (flags[cc] ?: 0) + 1
-            }
-            val country = flags.entries.sortedWith(compareBy({ -it.value }, { it.key })).firstOrNull()?.key ?: if (title == "cs2" || title == "dota2") "SE" else "US"
-            val region = GameData.countries[country]?.region ?: "NA"
-            val org = Org(w.orgs.size, cleanOrg(name), shortOf(name, null), country, region, rep = clamp(rng.normal(30.0, 8.0), 10.0, 60.0).roundToInt().toDouble())
-            org.real = true
-            w.orgs.add(org)
-            val team = Team(w.teams.size, org.id, title, name, shortOf(name, null), region, style = rng.pick(t.styles), elo = 1450.0, real = true, active = false,
-                dataNote = "Historical team: real rosters and results before the save, no league place now; its players are free agents")
-            w.teams.add(team)
-            org.teams.add(team.id)
-        }
-    }
-
     private fun addPastRosterPlayers(b: Build) {
         // One normalisation for every source here (the past rosters, the careers keys and the UI use it: "Noob™" is noobtm).
         fun norm(h: String) = dev.uem.em.mgmt.Careers.norm(h)
@@ -1048,7 +1027,13 @@ object WorldGen {
         if (agg.isEmpty()) return
         val avg = titles.associateWith { id -> w.players.filter { it.titleId == id && it.teamId >= 0 && it.real }.map { it.ca }.ifEmpty { listOf(62.0) }.average() }
         val teamByName = HashMap<String, Team>()
-        for (tm in w.teams) if (tm.real) { teamByName.putIfAbsent("${tm.titleId}|${tm.name}", tm); teamByName.putIfAbsent("${tm.titleId}|${norm(tm.name)}", tm) }
+        for (tm in w.teams) if (tm.real) {
+            teamByName.putIfAbsent("${tm.titleId}|${tm.name}", tm); teamByName.putIfAbsent("${tm.titleId}|${norm(tm.name)}", tm)
+            // A past team goes by a name of its own here ("Griffin"), the records by theirs ("Griffin (Korean Team)").
+            PastTeams.find(tm)?.let { teamByName.putIfAbsent("${tm.titleId}|${norm(it.record)}", tm) }
+        }
+        // The names in the records that are another name of a club.
+        for ((title, l) in PastTeams.others()) for ((n, club) in l) if (club.isNotEmpty()) teamByName["$title|${norm(club)}"]?.let { teamByName.putIfAbsent("$title|${norm(n)}", it) }
         for (g in agg.values.sortedWith(compareBy({ it.title }, { norm(it.handle) }))) {
             val t = Catalogue.get(g.title)
             val listed = g.roles.entries.filter { (r, _) -> t.roles.any { it.id == r } }.sortedWith(compareBy({ -it.value }, { it.key })).firstOrNull()?.key

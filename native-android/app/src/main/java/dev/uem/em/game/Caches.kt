@@ -36,6 +36,16 @@ object Caches {
     }
 
     /**
+     * After the week's training, scrims and solo queue: they change what every player is comfortable on, so the draft
+     * preference lists made before are never read again (about 15 MB in a long career, most of them of players whose
+     * club has no match for a while).
+     */
+    fun week(w: World) {
+        val ps = w.players
+        for (i in ps.indices) ps[i].prefCache = null
+    }
+
+    /**
      * Called between simulated days. When less than a sixth of the app's memory is free, it collects once and, if
      * room is still short, drops the speed caches before the next day: late in a season a long career runs close to
      * the phone's limit (512 MB in the crash reports), and the room goes to the day's work instead. Results never

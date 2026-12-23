@@ -18,7 +18,7 @@ class DealsTest {
         val c = dev.uem.em.model.Team(2, 2, "cs2", "C", "C", "KR")
         w.teams.addAll(listOf(a, b, c))
         val p = dev.uem.em.model.Player(0, "A", "B", "13", Dates.day(2008, 1, 1), "KR", "lol",
-            listOf("mid"), DoubleArray(86), DoubleArray(3))
+            listOf("mid"), dev.uem.em.model.Skills(86), DoubleArray(3))
         w.players.add(p)
         p.teamId = a.id
         p.contractEnd = w.season

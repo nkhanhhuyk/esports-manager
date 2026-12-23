@@ -17,6 +17,12 @@ object Draft {
     @JvmField var META_PREF = System.getenv("UEM_META_PREF")?.toDoubleOrNull() ?: 1.3
     /** Weight of the patch in a pick (per standard score of strength, times how well the team reads the patch). */
     @JvmField var META_PICK = System.getenv("UEM_META_PICK")?.toDoubleOrNull() ?: 0.55
+    /**
+     * What a character played outside its own positions costs in a draft (times how far it is from home, see
+     * titles.LaneFit): a patch or a role meta makes it playable there, but most players stay with the characters of the
+     * position unless it is strong or they have practised it. Tuning probe: UEM_OFF_ROLE.
+     */
+    @JvmField var OFF_ROLE = System.getenv("UEM_OFF_ROLE")?.toDoubleOrNull() ?: 1.0
     /** Weight of taking away what an enemy player still to pick is good on and wants (deny picks). */
     @JvmField var DENY = System.getenv("UEM_DENY")?.toDoubleOrNull() ?: 0.6
     /**
@@ -125,13 +131,16 @@ object Draft {
         // In a mage APC or bruiser bot meta, bot laners practise those characters: part of their carry comfort carries over.
         val best = if (isBot && (bot == "bot-mage" || bot == "bot-bruiser")) t.characters.filter { it.fits(role) }.maxOfOrNull { cf(it) } ?: 0.0 else 0.0
         fun comfortIn(c: CharDef) = if (isBot && !c.fits(role) && dev.uem.em.titles.RoleMeta.botExtra(t, bot, c)) maxOf(cf(c), best * 0.4) else cf(c)
+        // Characters of other positions that this patch or the role metas made playable here (see titles.LaneFit).
+        val lanes = dev.uem.em.titles.LaneFit.table(t, patch, top, bot)
+        fun away(c: CharDef) = if (c.fits(role)) 0.0 else Draft.OFF_ROLE * (1.0 - lanes.of(c, role))
         // The strategies the patch made stronger or weaker ("teamfight strategies stronger"): characters built for them.
         fun styleMeta(c: CharDef): Double { var v = 0.0; for ((k, m) in patch.styles) v += (m - 1.0) * ((c.styles[k] ?: 5.0) - 5.0) / 5.0; return v }
         // The patch counts for more than it did (0.8): pro players practise what is strong, and the comfort pick only
         // beats the meta pick when the player is clearly better on it.
-        return t.characters.asSequence().filter { !fitAny || it.fits(role) || (isBot && dev.uem.em.titles.RoleMeta.botExtra(t, bot, it)) }
+        return t.characters.asSequence().filter { !fitAny || lanes.plays(it, role) }
             .map { it to ((patch.charMeta[it.id] ?: 0.0) / 10 * META_PREF + comfortIn(it) / 100 * 1.1 + ((it.styles[style] ?: 5.0) - 5) / 10 + styleMeta(it) * 0.8 +
-                ROLE_PREF * ((if (isBot) dev.uem.em.titles.RoleMeta.botBias(bot, it, t.id) else 0.0) + (if (t.isMoba) dev.uem.em.titles.RoleMeta.posBias(top, pos, it) else 0.0))) }
+                ROLE_PREF * ((if (isBot) dev.uem.em.titles.RoleMeta.botBias(bot, it, t.id) else 0.0) + (if (t.isMoba) dev.uem.em.titles.RoleMeta.posBias(top, pos, it) else 0.0)) - away(it)) }
             .sortedByDescending { it.second }.take(14).map { it.first }.toList()
     }
 
@@ -173,6 +182,11 @@ class DraftSession(
     val calls: Array<Map<String,String>>? = null,
 ) {
     val picks = arrayOf(ArrayList<String>(), ArrayList<String>())
+    /** Who can be played where on this patch: a character's own positions, and those a patch or a role meta opened to it. */
+    val lanes = dev.uem.em.titles.LaneFit.table(t, patch, topLane, botMeta)
+    /** How well a character suits lineup slot [i]: 1 in its own position. */
+    fun fit(i: Int, c: CharDef): Double = t.lineupRoles.getOrNull(i)?.let { lanes.of(c, it) } ?: 0.0
+    private fun plays(i: Int, c: CharDef): Boolean = t.lineupRoles.getOrNull(i)?.let { lanes.plays(c, it) } == true
     // Each lineup slot's position and what the role metas in force ask of it (see Draft.ROLE_META).
     private val slotPos = t.lineupRoles.map { dev.uem.em.titles.RoleMeta.pos(it.id) }
     private fun roleMeta(i: Int, c: CharDef): Double {
@@ -264,7 +278,7 @@ class DraftSession(
             c.id == key && !keyBanned[team] -> "bk|$wn"
             wn > 0 -> "bw|$wn"
             pl > 0 -> "bp|$pl"
-            (intel.recent[enemy][c.id]?.w ?: 0f) >= 1f -> "br|0"
+            intel.recent[enemy].wins(c.id) >= 1f -> "br|0"
             else -> null
         }
         return v to note
@@ -361,7 +375,7 @@ class DraftSession(
         // What the enemy showed in earlier games and recent matches.
         if (adapt[team] > 0) {
             for (cid in intel.played[enemy].keys.sorted()) t.charIndex[cid]?.let { cand.add(it) }
-            for (cid in intel.recent[enemy].keys.sorted()) t.charIndex[cid]?.let { cand.add(it) }
+            for (cid in intel.recent[enemy].shown().keys.sorted()) t.charIndex[cid]?.let { cand.add(it) }
         }
         val key = keyThreat(team)
         banNote = null
@@ -438,6 +452,7 @@ class DraftSession(
                 if (picks[enemy].isNotEmpty()) { val ctr = picks[enemy].sumOf { cv.score(c.id, it) } / picks[enemy].size; v += 0.9 * (1.0 + 0.3 * phase) * ctr; if (ctr > 0.15) why.add("good against their comp") }
                 deny[c.id]?.let { (d, who) -> v += Draft.DENY * d; if (d > 0.15) why.add("denies ${who.handle} a comfort pick") }
                 v += Draft.ROLE_META * roleMeta(i, c)
+                lanes.guest(c, t.lineupRoles[i])?.let { g -> if (g.fit < 1.0) { v -= Draft.OFF_ROLE * (1.0 - g.fit); why.add("not a usual ${t.lineupRoles[i].name}, playable there on this patch") } }
                 if (t.isMoba) {
                     val pos = dev.uem.em.titles.RoleMeta.pos(t.lineupRoles[i].id)
                     if (pos == dev.uem.em.titles.RoleMeta.BOT) { if (botMeta != "bot-marksman" && dev.uem.em.titles.RoleMeta.botBias(botMeta, c, t.id) > 0.1) why.add("fits the bot-lane meta") }
@@ -498,7 +513,7 @@ class DraftSession(
         val team = cur.first
         if (cur.second || !legal(team, false, id) || open[team].isEmpty()) return false
         val c = t.charIndex[id] ?: return false
-        val idx = if (playerIdx in open[team]) playerIdx else open[team].maxBy { i -> (if (c.fits(t.lineupRoles[i])) 100.0 else 0.0) + (lineups[team][i].profChar[id] ?: 0.0) }
+        val idx = if (playerIdx in open[team]) playerIdx else open[team].maxBy { i -> 200.0 * fit(i, c) + (lineups[team][i].profChar[id] ?: 0.0) }
         place(team, idx, id)
         step++
         return true
@@ -540,9 +555,8 @@ class DraftSession(
                 if (board.ban in t.charIndex && ban(board.ban)) return
             } else for (id in board.choices(picks[1-team])) {
                 val ch = t.charIndex[id] ?: continue
-                val slot = open[team].filter { ch.fits(t.lineupRoles[it]) || id == board.flex }
-                    .maxByOrNull { (if (ch.fits(t.lineupRoles[it])) 100.0 else 0.0) +
-                        (lineups[team][it].profChar[id] ?: 0.0) } ?: continue
+                val slot = open[team].filter { plays(it, ch) || id == board.flex }
+                    .maxByOrNull { 200.0 * fit(it, ch) + (lineups[team][it].profChar[id] ?: 0.0) } ?: continue
                 if (pick(id,slot)) return
             }
         }
@@ -594,7 +608,7 @@ class DraftSession(
                 var v = (14 - idx) / 14.0 * 3.0
                 if (signature==c.id) v+=1.6
                 if (calls?.get(team)?.get("draft")=="Flex heroes") {
-                    val fits=open[team].count { c.fits(t.lineupRoles[it]) }
+                    val fits=open[team].count { plays(it, c) }
                     if (fits>1) v+=.4*minOf(3,fits-1)
                 }
                 // The patch: what is strong is picked first, what is weak only by a player who is clearly best on it.
@@ -610,6 +624,8 @@ class DraftSession(
                 deny[c.id]?.let { v += k * Draft.DENY * it.first }
                 // The role metas the patch notes announce (the bot lane's, each position's).
                 v += k * Draft.ROLE_META * roleMeta(i, c)
+                // A character of another position: worth less than one at home, the further from its own.
+                if (!c.fits(t.lineupRoles[i])) v -= Draft.OFF_ROLE * (1.0 - fit(i, c))
                 // Earlier games of the series: keep what won, move off what lost, deny, answer.
                 val (sv, sn) = seriesPick(team, i, c)
                 v += sv
@@ -641,7 +657,7 @@ class DraftSession(
         if (board != null && t.isMoba) for (id in board.choices(emptyList())) {
             val ch = t.charIndex[id] ?: continue
             if (id in locked[s] || id in taken) continue
-            val slot = open[s].firstOrNull { ch.fits(t.lineupRoles[it]) }
+            val slot = open[s].firstOrNull { ch.fits(t.lineupRoles[it]) } ?: open[s].firstOrNull { plays(it, ch) }
                 ?: open[s].firstOrNull()?.takeIf { id == board.flex } ?: continue
             taken.add(id)
             place(s,slot,id)
@@ -666,7 +682,7 @@ class DraftSession(
         for (i in open[s].toList()) {
             val id=calls?.get(s)?.get("agent/$mapId/$i") ?: continue
             val c=t.charIndex[id] ?: continue
-            if (id in taken || id in locked[s] || !(t.lineupRoles[i].id=="flex" || c.fits(t.lineupRoles[i]))) continue
+            if (id in taken || id in locked[s] || !(t.lineupRoles[i].id=="flex" || plays(i, c))) continue
             taken.add(id)
             place(s,i,id)
         }
@@ -677,8 +693,9 @@ class DraftSession(
             val flex = role.id == "flex"
             val have = picks[s].mapNotNull { t.charIndex[it]?.cls }.toSet()
             val cf = comfortOf[s][i]
-            val c = t.characters.filter { it.id !in taken && it.id !in locked[s] && (flex || it.fits(role)) }.maxByOrNull { c ->
-                cf(c) / 100 * 1.1 + (patch.charMeta[c.id] ?: 0.0) / 10 * 0.8 + dev.uem.em.titles.MapMeta.fit(mapId, c.id) + (bonus?.get(c.id) ?: 0.0) * 0.5 +
+            val c = t.characters.filter { it.id !in taken && it.id !in locked[s] && (flex || lanes.plays(it, role)) }.maxByOrNull { c ->
+                cf(c) / 100 * 1.1 + (patch.charMeta[c.id] ?: 0.0) / 10 * 0.8 + dev.uem.em.titles.MapMeta.fit(mapId, c.id) + (bonus?.get(c.id) ?: 0.0) * 0.5 -
+                    (if (flex || c.fits(role)) 0.0 else Draft.OFF_ROLE * (1.0 - lanes.of(c, role))) +
                     (if (flex && c.cls == flexCls) 0.2 else 0.0) + (if (flex && c.cls in setOf("Controller", "Initiator") && c.cls !in have) 0.6 else 0.0) +
                     rng.float(0.0, 0.08)
             } ?: t.characters.firstOrNull { it.id !in taken } ?: continue

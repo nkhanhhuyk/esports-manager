@@ -4,7 +4,7 @@ import dev.uem.em.core.Rng
 import dev.uem.em.model.GameRecord
 import dev.uem.em.model.Line
 import dev.uem.em.model.Player
-import dev.uem.em.model.ShownStat
+import dev.uem.em.model.Tallies
 import dev.uem.em.sim.Draft
 import dev.uem.em.sim.DraftNotes
 import dev.uem.em.sim.DraftSession
@@ -132,7 +132,7 @@ class DraftAdaptTest {
             val lus = teams.map { tm -> dev.uem.em.sim.Lineups.auto(w, tm).filter { it >= 0 }.map { w.players[it] } }
             val res = IntArray(4).let { arrayOf(it, IntArray(4)) }
             for ((mode, on) in listOf(0 to false, 1 to true)) {
-                val shown = teams.map { HashMap<String, ShownStat>() }
+                val shown = teams.map { Tallies() }
                 val lastBans = HashMap<Int, Set<String>>()
                 for (round in 0 until 8) for (i in teams.indices) for (j in teams.indices) {
                     if (i >= j || lus[i].size < t.lineupRoles.size || lus[j].size < t.lineupRoles.size) continue
@@ -147,7 +147,7 @@ class DraftAdaptTest {
                         lastBans[ti] = mine
                         // The opponent's best recent character (most wins in its memory): banned?
                         val opp = if (s == 0) j else i
-                        shown[opp].entries.filter { it.value.w >= 1f }.maxWithOrNull(compareBy({ it.value.w }, { it.key }))?.let { top ->
+                        shown[opp].shown().entries.filter { it.value.w >= 1f }.maxWithOrNull(compareBy({ it.value.w }, { it.key }))?.let { top ->
                             if (top.key !in d.picks[1 - s] || top.key in mine) { res[mode][3]++; if (top.key in mine) res[mode][2]++ }
                         }
                     }
@@ -214,7 +214,7 @@ class DraftAdaptTest {
         val styles = arrayOf(teams[0].style, teams[1].style)
         val g1 = DraftSession(t, patch, lu, styles, 0, arrayOf(emptySet(), emptySet()), Rng.of("n1")).runAll()
         val rec = record(t, patch, lu, g1, Rng.of("n1r"), styles)
-        val intel = SeriesIntel.of(listOf(rec), arrayOf(mapOf(), mapOf("x" to ShownStat(2f, 1f))))
+        val intel = SeriesIntel.of(listOf(rec), arrayOf(Tallies(), Tallies().also { it.add("x", 2f, 1f) }))
         val a = DraftSession(t, patch, lu, styles, 1, arrayOf(emptySet(), emptySet()), Rng.of("n2"), intel = intel).runAll()
         val b = DraftSession(t, patch, lu, styles, 1, arrayOf(emptySet(), emptySet()), Rng.of("n2"), intel = intel).runAll()
         assertEquals("same series, same draft", a.order, b.order)
@@ -225,9 +225,9 @@ class DraftAdaptTest {
             assertTrue("note $n reads", DraftNotes.text(t, p.kind, p.n, p.ref, "OPP").isNotEmpty())
         }
         // The team's memory of recent series fades and stays small.
-        val shown = HashMap<String, ShownStat>()
+        val shown = Tallies()
         for (i in 0 until 8) SeriesIntel.remember(shown, listOf(rec), 0)
         assertTrue("memory capped", shown.size <= 12)
-        assertTrue("memory fades to a steady level", shown.values.all { it.g < 3.5f })
+        assertTrue("memory fades to a steady level", shown.shown().values.all { it.g < 3.5f })
     }
 }

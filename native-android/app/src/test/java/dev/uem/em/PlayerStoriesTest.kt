@@ -9,7 +9,7 @@ import org.junit.Test
 
 class PlayerStoriesTest {
     private val w=World("test","Test",Dates.day(2028,5,27),2028,listOf("lol"))
-    private val p=Player(0,"A","B","13",Dates.day(2008,2,1),"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3))
+    private val p=Player(0,"A","B","13",Dates.day(2008,2,1),"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))
     init {
         TestData.init()
         repeat(2) { w.teams.add(Team(it,it,"lol","Club$it","C$it","KR")) }

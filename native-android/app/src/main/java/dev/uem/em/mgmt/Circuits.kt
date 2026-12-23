@@ -7,6 +7,7 @@ import dev.uem.em.core.clamp
 import dev.uem.em.data.Cities
 import dev.uem.em.data.GameData
 import dev.uem.em.gen.GenCtx
+import dev.uem.em.gen.PastTeams
 import dev.uem.em.gen.PlayerGen
 import dev.uem.em.model.CareerEntry
 import dev.uem.em.model.CompTier
@@ -31,6 +32,8 @@ import dev.uem.em.titles.TitleDef
  *   Community Cups each quarter, a regional Amateur Championship in November; its champion is promoted
  *   into the region's independent lower league (where one exists) and the bottom independent team drops
  *   to amateur status. Amateur clubs also enter open qualifiers (VALORANT 2027, CS2 Majors, Dota 2 TI).
+ *   The real teams of the past ([PastTeams]) come first, with generated players and coaches; a club is made up only
+ *   where no past team of the region is free (the owner, 23 Dec 2026).
  * * **University League** (fictional preset): enrolled students aged 25 or under without a professional
  *   contract, in every top league's region of every game (before 23 Dec 2026 only League of Legends, VALORANT and
  *   Counter-Strike in the Americas and Europe).
@@ -95,22 +98,65 @@ object Circuits {
 
     // ------------------------------------------------------------------ setup
 
+    /** Whether the world has development teams (or had: a folded one keeps its kind). */
+    private fun developed(w: World) = w.teams.any { it.kind.isNotEmpty() && it.kind != PastTeams.ALIAS }
+
     /** Create the development teams of a world that has none (new worlds and older saves alike). */
     fun ensure(w: World) {
-        if (w.teams.any { it.kind.isNotEmpty() }) return
+        if (developed(w)) return
         val rng = Rng.derive(w.seed, "circuits", w.season)
         val ctx = GenCtx(w, rng)
         for (p in w.players) ctx.handles.add(p.handle.lowercase())
         for (id in w.titles) {
             val t = Catalogue.get(id)
+            val past = PastTeams.waiting(w, id).toMutableList()
             for (l in tops(w, id)) {
-                repeat(amateurClubs(l)) { newTeam(w, ctx, t, l, AMATEUR, rng) }
+                repeat(amateurClubs(l)) { amateurClub(w, ctx, t, l, past, rng) }
                 repeat(UNIVERSITIES) { newTeam(w, ctx, t, l, COLLEGIATE, rng) }
                 if (gcRegion(id, l)) repeat(4) { newTeam(w, ctx, t, l, GC, rng) }
             }
         }
         // This season's remaining events (an older save gets the rest of the current calendar).
         plan(w, w.season, w.day + 7)
+    }
+
+    /**
+     * A free place in the amateur circuits goes to a real team of the past ([past]: those of the game without a full team,
+     * see [PastTeams.waiting]), a well-known one most often. One that plays its country's amateur league already comes with
+     * its players and coach. Null when no team from a fitting country is free.
+     */
+    private fun recruit(w: World, ctx: GenCtx, kind: String, past: MutableList<Pair<Team, PastTeams.Entry>>, fits: (String) -> Boolean, rng: Rng): Team? {
+        val free = past.filter { fits(it.second.country) }
+        if (free.isEmpty()) return null
+        val pick = rng.weighted(free) { it.second.fame + 3.0 }
+        past.remove(pick)
+        val team = pick.first
+        Amateur.placeOf(w, team)?.let { (si, ci) -> Amateur.clubTeam(w, si, ci) }
+        if (team.active) team.kind = kind else PastTeams.wake(w, team, kind, rng)
+        fill(w, ctx, team, rng)
+        return team
+    }
+
+    /** A new club of a top league's amateur circuit: a past team of its region, else a made-up community club. */
+    private fun amateurClub(w: World, ctx: GenCtx, t: TitleDef, l: dev.uem.em.model.League, past: MutableList<Pair<Team, PastTeams.Entry>>, rng: Rng): Team {
+        val owner = HashMap<String, Boolean>()
+        return recruit(w, ctx, AMATEUR, past, { cc -> GameData.regionOf(cc).let { r -> owner.getOrPut(r) { ownerLeague(w, t.id, r)?.id == l.id } } }, rng) ?: newTeam(w, ctx, t, l, AMATEUR, rng)
+    }
+
+    /** Every top league's amateur circuit of a game back to its number of clubs (some went up, or turned professional). */
+    internal fun topUp(w: World, titleId: String, rng: Rng = Rng.derive(w.seed, "circuit-top-up", titleId, w.season), ctx: GenCtx = GenCtx(w, rng),
+                       past: MutableList<Pair<Team, PastTeams.Entry>> = PastTeams.waiting(w, titleId).toMutableList()) {
+        val t = Catalogue.get(titleId)
+        for (l in tops(w, titleId)) {
+            var have = teamsOf(w, titleId, l, AMATEUR).size
+            while (have < amateurClubs(l)) {
+                if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
+                val nt = amateurClub(w, ctx, t, l, past, rng)
+                w.news.add(if (nt.real) News(w.day, "${nt.name} join the ${l.short} amateur circuit", "A team of the past plays the ${t.short} cups and the amateur championship of ${l.name} again.", listOf(nt.id))
+                    else News(w.day, "${nt.name} formed", "A new community club joins the ${l.short} amateur circuit.", listOf(nt.id)))
+                have++
+            }
+        }
     }
 
     // ------------------------------------------------------------------ continental amateur circuits
@@ -125,6 +171,9 @@ object Circuits {
         for (l in w.leagues) if (l.titleId == titleId && l.until == 0 && !l.academy) { covered.add(l.region); covered.addAll(GameData.expand(l.region)) }
         return GameData.countries.values.filter { it.region !in covered && it.code !in UNINHABITED && it.continent.isNotBlank() && it.continent != "Antarctica" }.sortedBy { it.code }
     }
+
+    /** Community clubs of a country no league covers, in its continent's Amateur Circuit. */
+    const val COMMUNITY = 2
 
     /**
      * Two community clubs for every country and territory a game has no league for, rostered by its own unsigned
@@ -147,7 +196,8 @@ object Circuits {
         for (id in w.titles) {
             val t = Catalogue.get(id)
             val names = w.teams.filter { it.titleId == id }.mapTo(HashSet()) { it.name.lowercase() }
-            for (c in uncovered(w, id)) repeat(2) { countryClub(w, ctx, t, c, names, free, rng); made++ }
+            val past = PastTeams.waiting(w, id).toMutableList()
+            for (c in uncovered(w, id)) repeat(COMMUNITY) { recruit(w, ctx, COUNTRY, past, { it == c.code }, rng) ?: countryClub(w, ctx, t, c, names, free, rng); made++ }
         }
         if (made > 0) planContinental(w, w.season, w.day + 7)
     }
@@ -188,7 +238,7 @@ object Circuits {
         for ((ti, id) in w.titles.withIndex()) {
             val t = Catalogue.get(id)
             for ((ci, cont) in CONTINENTS.withIndex()) {
-                val n = w.teams.count { it.titleId == id && it.active && it.kind == COUNTRY && GameData.continentOf(w.orgs[it.orgId].country) == cont }
+                val n = w.teams.count { it.titleId == id && it.active && it.kind == COUNTRY && GameData.continentOf(Amateur.home(w, it)) == cont }
                 if (n < 4) continue
                 val start = Dates.day(season, 7, 6) + (ti + ci) % 4
                 if (start < from) continue
@@ -265,13 +315,15 @@ object Circuits {
         val t = Catalogue.get(team.titleId)
         val regs = GameData.expand(team.region).toSet()
         val taken = w.teams.filter { it.kind.isNotEmpty() && it.active }.flatMap { it.roster }.toHashSet()
+        // A team of the past plays with generated players only (see PastTeams).
+        val past = PastTeams.find(team) != null
         for (role in t.lineup) {
             if (team.roster.any { w.players[it].roles.firstOrNull() == role }) continue
-            val home = w.orgs[team.orgId].country
-            val pool = if (team.kind == AMATEUR) w.players.filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && GameData.regionOf(it.nat) in regs && it.ca < 64 && it.enrolled.isBlank() && it.circuits.isBlank() }
-                else if (team.kind == COUNTRY) w.players.filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && it.nat == home && it.ca < 64 && it.enrolled.isBlank() && it.circuits.isBlank() }
+            val home = Amateur.home(w, team)
+            val pool = if (team.kind == AMATEUR) w.players.filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && GameData.regionOf(it.nat) in regs && it.ca < 64 && it.enrolled.isBlank() && it.circuits.isBlank() && !(past && it.real) }
+                else if (team.kind == COUNTRY) w.players.filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && it.nat == home && it.ca < 64 && it.enrolled.isBlank() && it.circuits.isBlank() && !(past && it.real) }
                 else emptyList()
-            val p = pool.maxByOrNull { it.ca + (if (it.amateur) 4 else 0) + rng.next() * 6 } ?: newcomer(w, ctx, team, role, rng)
+            val p = pool.maxByOrNull { it.ca + (if (it.amateur) 4 else 0) + rng.next() * 6 } ?: newcomer(w, ctx, team, role, rng, if (team.kind == COUNTRY || past) home else null)
             team.roster.add(p.id); taken.add(p.id)
             p.career.add(CareerEntry(w.season, w.day, team.id, team.kind))
         }
@@ -287,9 +339,10 @@ object Circuits {
     /** Extra potential of a newcomer to amateur play: most have little; one in 25 is a real talent. */
     private fun talent(rng: Rng) = if (rng.chance(0.04)) rng.float(12.0, 24.0) else rng.float(0.0, 6.0)
 
-    private fun newcomer(w: World, ctx: GenCtx, team: Team, role: String, rng: Rng): Player {
+    /** A new amateur player for a club: from [home], or from anywhere in the club's region. */
+    private fun newcomer(w: World, ctx: GenCtx, team: Team, role: String, rng: Rng, home: String?): Player {
         val t = Catalogue.get(team.titleId)
-        val nat = if (team.kind == COUNTRY) w.orgs[team.orgId].country else GameData.pickNationality(rng, GameData.expand(team.region), t.isMoba, Catalogue.POPULARITY[t.id]!!)
+        val nat = home ?: GameData.pickNationality(rng, GameData.expand(team.region), t.isMoba, Catalogue.POPULARITY[t.id]!!)
         val age = when (team.kind) { COLLEGIATE -> rng.int(18, 22); else -> rng.int(16, 23) }
         val p = PlayerGen.generate(ctx, t.id, role, nat, age, clamp(rng.normal(if (team.kind == AMATEUR) 50.0 else 47.0, 5.0), 35.0, 62.0), talent(rng))
         p.amateur = true
@@ -306,7 +359,7 @@ object Circuits {
 
     /** A season's development events from [from] on: Community Cups, Amateur Championship, University League, Game Changers. */
     fun plan(w: World, season: Int, from: Int = 0) {
-        if (w.teams.none { it.kind.isNotEmpty() }) return
+        if (!developed(w)) return
         planContinental(w, season, from)
         for (id in w.titles) {
             val t = Catalogue.get(id)
@@ -414,8 +467,7 @@ object Circuits {
         for (team in w.teams) {
             if (!team.active || team.kind != GC || team.id in playing) continue
             for (pid in team.roster) dropRegistrations(w, team, pid)
-            team.active = false
-            team.roster.clear(); team.lineup = Lineups.auto(w, team)
+            fold(w, team)
             folded.add(team)
         }
         if (folded.isEmpty()) return
@@ -456,9 +508,10 @@ object Circuits {
             for (team in w.teams) {
                 if (!team.active || team.kind != AMATEUR || w.isUserTeam(team.id) || !rng.chance(0.2)) continue
                 val regs = GameData.expand(team.region).toSet()
+                val past = PastTeams.find(team) != null
                 val weakest = team.roster.map { w.players[it] }.minByOrNull { it.ca } ?: continue
                 val role = weakest.roles.firstOrNull() ?: continue
-                val better = w.players.asSequence().filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && GameData.regionOf(it.nat) in regs && it.ca < 64 && it.ca >= weakest.ca + 6 && it.enrolled.isBlank() && it.circuits.isBlank() }.maxByOrNull { it.ca } ?: continue
+                val better = w.players.asSequence().filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && GameData.regionOf(it.nat) in regs && it.ca < 64 && it.ca >= weakest.ca + 6 && it.enrolled.isBlank() && it.circuits.isBlank() && !(past && it.real) }.maxByOrNull { it.ca } ?: continue
                 team.roster.remove(weakest.id); dropRegistrations(w, team, weakest.id)
                 team.roster.add(better.id); taken.add(better.id)
                 better.career.add(CareerEntry(w.season, w.day, team.id, team.kind))
@@ -500,39 +553,32 @@ object Circuits {
                 ?: lowers.firstOrNull { inRegion(champ, it) } ?: lowers.firstOrNull() ?: continue
             val last = w.comps.lastOrNull { it.season == w.season && it.leagueId == lower.id && it.done }?.placements?.lastOrNull { w.teams[it].parentId < 0 && w.teams[it].kind.isEmpty() && !w.isUserTeam(it) && w.teams[it].leagueId == lower.id } ?: continue
             val down = w.teams[last]
-            promote(w, champ, lower, "Fictional club promoted from the amateur circuit (${c.name})")
+            promote(w, champ, lower, "promoted from the amateur circuit (${c.name})")
             relegate(w, down, lower)
             c.entries.add(dev.uem.em.model.QualEntry(champ.id, "promotion:${lower.id}", c.id, 0, "promoted to ${lower.short}", "${down.short} relegated to the amateur circuit", "promoted", w.day))
             w.news.add(News(w.day, "${champ.name} promoted to ${lower.short}", "${champ.name} won ${c.name} and join ${lower.name}; ${down.name} drop to the amateur circuit.", listOf(champ.id, down.id)))
         }
         for (p in w.players) if (p.enrolled.isNotBlank() && Dates.ageAt(p.birth, w.day) >= 24 && rng.chance(0.5)) p.enrolled = ""
-        // Amateur clubs out of money fold; a new club forms in their region.
+        // Amateur clubs out of money fold; another club of their region takes the place.
         val ctx = GenCtx(w, rng)
+        val waiting = HashMap<String, MutableList<Pair<Team, PastTeams.Entry>>>()
+        fun past(id: String) = waiting.getOrPut(id) { PastTeams.waiting(w, id).toMutableList() }
         for (team in w.teams.toList()) {
             if (!team.active || team.kind != AMATEUR) continue
             val org = w.orgs[team.orgId]
             if (org.balance >= 0 && !(team.elo < 1050 && rng.chance(0.15))) continue
-            team.active = false
-            team.roster.clear(); team.lineup = Lineups.auto(w, team)
+            fold(w, team)
             val league = ownerLeague(w, team.titleId, team.region) ?: continue
             if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
-            val nt = newTeam(w, ctx, Catalogue.get(team.titleId), league, AMATEUR, rng)
+            val nt = amateurClub(w, ctx, Catalogue.get(team.titleId), league, past(team.titleId).also { l -> l.removeAll { it.first.id == team.id } }, rng)
             w.news.add(News(w.day, "${team.name} fold", "${team.name} leave the amateur circuit; ${nt.name} take their place.", listOf(team.id, nt.id)))
         }
         // Clubs that went up leave the circuit: new community clubs form, so every region keeps its circuit (a circuit of
         // two clubs could not play its championship).
-        if (w.teams.any { it.kind == AMATEUR }) for (id in w.titles) for (l in tops(w, id)) {
-            var have = teamsOf(w, id, l, AMATEUR).size
-            while (have < amateurClubs(l)) {
-                if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
-                val nt = newTeam(w, ctx, Catalogue.get(id), l, AMATEUR, rng)
-                w.news.add(News(w.day, "${nt.name} formed", "A new community club joins the ${l.short} amateur circuit.", listOf(nt.id)))
-                have++
-            }
-        }
+        if (w.teams.any { it.kind == AMATEUR }) for (id in w.titles) topUp(w, id, rng, ctx, past(id))
         // Every top league has its University League (careers from before 23 Dec 2026 had it in two regions of three games;
         // a league founded or split off this season starts without universities).
-        if (w.teams.any { it.kind.isNotEmpty() }) for (id in w.titles) {
+        if (developed(w)) for (id in w.titles) {
             val made = ArrayList<Team>()
             for (l in tops(w, id)) repeat(maxOf(0, UNIVERSITIES - teamsOf(w, id, l, COLLEGIATE).size)) {
                 if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
@@ -543,17 +589,25 @@ object Circuits {
         }
     }
 
+    /** A development club stops playing: its players and staff are free. A team of the past is a record again and can come back. */
+    private fun fold(w: World, team: Team) {
+        team.active = false
+        team.roster.clear(); team.lineup = Lineups.auto(w, team)
+        for (s in Staffing.members(w, team)) Staffing.release(w, s, "club folded", severance = false)
+        if (PastTeams.find(team) != null) team.kind = ""
+    }
+
     /** A club of the league's region: the same region, one of its sub-regions, or a multi-region circuit that covers it (APN-PCS.JP.VN covers PCS). */
     private fun inRegion(t: Team, l: dev.uem.em.model.League) = t.region == l.region || t.region in dev.uem.em.data.GameData.expand(l.region) || l.region in dev.uem.em.data.GameData.expand(t.region)
 
-    /** An amateur club goes up: it turns semi-professional (its players now sign contracts with it). */
+    /** An amateur club goes up ([note]: how): it turns semi-professional (its players now sign contracts with it). */
     private fun promote(w: World, champ: Team, lower: dev.uem.em.model.League, note: String) {
         // Retired players (retirements are decided at the season's end, before seats are filled) are not signed.
         champ.roster.removeAll { w.players[it].retired }
         champ.lineup = Lineups.auto(w, champ)
         champ.kind = ""
         champ.leagueId = lower.id; lower.teamIds.add(champ.id)
-        champ.dataNote = note
+        champ.dataNote = PastTeams.find(champ)?.let { "${PastTeams.note(it)}. ${note.replaceFirstChar { x -> x.uppercase() }}" } ?: if (champ.real) note.replaceFirstChar { x -> x.uppercase() } else "Fictional club $note"
         for (pid in champ.roster) { val p = w.players[pid]; if (p.teamId < 0) { p.teamId = champ.id; p.contractEnd = w.season + 2; p.salary = Economy.expectedSalary(p, region = champ.region) * 0.4; Holds.onJoin(w, p, champ); Contracts.record(w, p, "signed (promoted club)"); p.career.add(CareerEntry(w.season + 1, w.day, champ.id, "signed (promoted club)")) } }
     }
 
@@ -582,7 +636,7 @@ object Circuits {
                 val size = Catalogue.get(l.titleId).teamSize
                 val pick = w.teams.filter { it.active && it.titleId == l.titleId && it.kind == AMATEUR && it.parentId < 0 && !w.isUserTeam(it.id) && inRegion(it, l) && it.roster.count { pid -> !w.players[pid].retired } >= size }
                     .maxWithOrNull(compareBy<Team>({ p[it.id] ?: 0.0 }, { it.elo })) ?: Amateur.riser(w, l) ?: break
-                promote(w, pick, l, "Fictional club promoted from the amateur circuit (a free place in ${l.short}, ${w.season})")
+                promote(w, pick, l, "promoted from the amateur circuit (a free place in ${l.short}, ${w.season})")
                 w.news.add(News(w.day, "${pick.name} promoted to ${l.short}", "${pick.name} take a free place in ${l.name} (a club left the league at the end of the season).", listOf(pick.id)))
             }
             guard = 0

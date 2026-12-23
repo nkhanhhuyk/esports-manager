@@ -7,7 +7,7 @@ import org.junit.Test
 
 class ConfidenceTest {
     @Test fun recoveryAndNoCarryIntoAnotherSeries() {
-        val p=Player(0,"A","B","A",0,"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3))
+        val p=Player(0,"A","B","A",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))
         val game=GameRecord(1,1200,"",lines=listOf(Line(0,0,"mid",rating=.5,s=doubleArrayOf())))
         fun effect()=Confidence.adjustment(0,listOf(p),game,2030)
         val rookie=effect()

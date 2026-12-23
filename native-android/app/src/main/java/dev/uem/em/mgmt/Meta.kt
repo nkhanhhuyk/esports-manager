@@ -210,7 +210,13 @@ object Release {
  */
 object TierList {
     val TIERS = listOf("S", "A", "B", "C", "D")
-    class Entry(val id: String, val name: String, val score: Double, val note: String = "")
+    /**
+     * The tier under D in the lists by position: every character that nobody should play there on this patch. The lists
+     * hold all of the game's characters (the owner, 23 Dec 2026); a patch or a role meta can lift one out of here.
+     */
+    const val UNPLAYABLE = "Unplayable"
+    /** [away]: played in a position that is not one of the character's own. */
+    class Entry(val id: String, val name: String, val score: Double, val note: String = "", val away: Boolean = false)
 
     /** Split a ranked list into tiers: top 10% S, next 22% A, 32% B, 22% C, the rest D. */
     fun tiers(entries: List<Entry>): List<Pair<String, List<Entry>>> {
@@ -244,7 +250,7 @@ object TierList {
      * a new patch's list follows the patch notes until pro play has had its say.
      */
     private fun liveUse(w: World, t: TitleDef): Map<String, IntArray>? = dev.uem.em.mgmt.PatchState.usage(w, null, t.id)
-        .takeIf { u -> LIVE_MIN <= 0 || u.entries.sumOf { (k, v) -> if ('|' in k) 0 else v[0] } >= LIVE_MIN }
+        .takeIf { u -> LIVE_MIN <= 0 || u.entries.sumOf { (k, v) -> if ('|' in k || '@' in k) 0 else v[0] } >= LIVE_MIN }
 
     /**
      * Picks on the current patch before the live tier list reads them (until then: the season's totals). 0, the
@@ -257,6 +263,19 @@ object TierList {
         else if (live != null) live[key]?.takeIf { it[0] + it[2] >= 3 }
         else w.charStats["${w.season}|$key"]?.takeIf { it[0] + it[2] >= 3 } ?: w.charStats["${w.season - 1}|$key"]?.takeIf { it[0] + it[2] >= 3 }
 
+    /**
+     * What a character did in one position: the games and wins it played there, the bans it drew anywhere. Counted by
+     * position since 23 Dec 2026: patches from before, and a finished patch's list for a character's own position, show
+     * the games of every position; null when it was not seen three times.
+     */
+    private fun usageIn(w: World, c: CharDef, role: RoleDef, home: Boolean, at: View?, live: Map<String, IntArray>?): IntArray? {
+        val use = at?.use ?: live ?: return usage(w, c.id, at, live)
+        val here = use["${c.id}@${role.id}"]
+        if (here == null && home && (at != null || use.keys.none { '@' in it })) return usage(w, c.id, at, live)
+        val bans = if (home) use[c.id]?.get(2) ?: 0 else 0
+        return intArrayOf(here?.get(0) ?: 0, here?.get(1) ?: 0, bans).takeIf { it[0] + it[2] >= (if (home) 3 else 1) }
+    }
+
     private fun usageNote(u: IntArray?) = if (u == null) "" else "${counted(u[0], "game")}, ${if (u[0] > 0) "${100 * u[1] / u[0]}% wins" else "—"}${if (u[2] > 0) ", ${counted(u[2], "ban")}" else ""}"
 
     /**
@@ -266,10 +285,11 @@ object TierList {
      * than the most practised characters).
      */
     fun charScore(w: World, t: TitleDef, patch: Patch, c: CharDef, mapId: String? = null, at: View? = null, role: RoleDef? = null,
-                  live: Map<String, IntArray>? = null, metas: List<String>? = null): Pair<Double, String> {
+                  live: Map<String, IntArray>? = null, metas: List<String>? = null, fit: Double = 1.0): Pair<Double, String> {
         val meta = patch.charMeta[c.id] ?: 0.0
-        val u = usage(w, if (mapId != null) "$mapId|${c.id}" else c.id, at, live)
-        var score = meta
+        val u = if (mapId == null && role != null && role.id != "flex") usageIn(w, c, role, c.fits(role), at, live) else usage(w, if (mapId != null) "$mapId|${c.id}" else c.id, at, live)
+        // Away from its own positions a character is worth less, even where a patch made it playable.
+        var score = meta - (1.0 - fit) * AWAY
         var st = 0.0
         for ((k, m) in patch.styles) st += (m - 1.0) * ((c.styles[k] ?: 5.0) - 5.0) / 5.0
         score += st * 6
@@ -290,6 +310,9 @@ object TierList {
         return score to usageNote(u)
     }
 
+    /** What a tier score loses for a character far from its own positions (the patch strength runs from -10 to 10). */
+    private const val AWAY = 6.0
+
     /** The game's own view of how well an agent suits a map (changes with each patch of the game). */
     fun mapAffinity(w: World, t: TitleDef, charId: String, mapId: String, k: Int? = null): Double {
         val patches = k ?: w.patches.count { it.titleId == t.id }
@@ -308,18 +331,40 @@ object TierList {
     /** A character's classes (a champion can be both, e.g. Fighter and Tank). */
     fun classesOf(c: dev.uem.em.titles.CharDef): List<String> = c.classes.ifEmpty { listOf(c.cls) }.filter { it.isNotBlank() }
 
+    /** Who can be played where: now, or on the past patch [at]. */
+    fun lanes(w: World, t: TitleDef, at: View? = null): dev.uem.em.titles.LaneFit.Table {
+        if (at == null) return dev.uem.em.titles.LaneFit.now(w, t)
+        val metas = at.roleMetas.split(',').filter { it.isNotBlank() }.takeIf { it.size == 7 }
+        return dev.uem.em.titles.LaneFit.table(t, at.patch, metas?.take(6)?.joinToString(",").orEmpty(), metas?.get(6) ?: "bot-marksman", heroes(w, t, at))
+    }
+
+    /** The game's characters now, or on the past patch [at]: not those released after it (by day; older saves only know the season). */
+    private fun heroes(w: World, t: TitleDef, at: View?): List<dev.uem.em.titles.CharDef> {
+        if (at == null) return t.characters
+        val later = w.customChars.filter { it.titleId == t.id && (if (it.day > 0) it.day > at.day else it.season > at.season) }.mapTo(HashSet()) { it.id }
+        return if (later.isEmpty()) t.characters else t.characters.filter { it.id !in later }
+    }
+
     /** Classes among a pool, the most common first. */
     fun classList(t: TitleDef, role: RoleDef? = null): List<String> =
         t.characters.filter { role == null || it.fits(role) }.flatMap { classesOf(it) }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+            // By position: the classes at home there first, then the game's others (its list holds everyone).
+            .let { own -> if (role == null) own else (own + classList(t)).distinct() }
 
     fun characters(w: World, t: TitleDef, role: RoleDef?, mapId: String? = null, cls: String? = null, at: View? = null): List<Pair<String, List<Entry>>> {
         val patch = at?.patch ?: Patch.of(w, t)
-        // A past patch: not the characters released after it (by day; older saves only know the season).
-        val later = if (at == null) emptySet() else w.customChars.filter { it.titleId == t.id && (if (it.day > 0) it.day > at.day else it.season > at.season) }.map { it.id }.toSet()
-        val pool = t.characters.filter { (role == null || it.fits(role)) && (cls == null || cls in classesOf(it)) && it.id !in later }
+        val all = heroes(w, t, at).filter { cls == null || cls in classesOf(it) }
+        // By position: everyone, those nobody should play there in a tier of their own at the end.
+        val lanes = if (role == null) null else lanes(w, t, at)
+        val (pool, rest) = if (role == null || lanes == null) all to emptyList() else all.partition { lanes.plays(it, role) }
         val live = if (at == null) liveUse(w, t) else null
         val metas = if (!t.isMoba) null else if (at != null) at.roleMetas.split(',').filter { it.isNotBlank() }.takeIf { it.size == 7 } else dev.uem.em.titles.RoleMeta.current(w, t.id)
-        return tiers(pool.map { c -> val (s, n) = charScore(w, t, patch, c, mapId, at, role, live, metas); Entry(c.id, c.name, s, n) })
+        fun entry(c: CharDef, fit: Double) = charScore(w, t, patch, c, mapId, at, role, live, metas, fit).let { (s, n) -> Entry(c.id, c.name, s, n, role != null && !c.fits(role)) }
+        val rows = tiers(pool.map { entry(it, if (role == null || lanes == null) 1.0 else lanes.of(it, role)) })
+        if (role == null || lanes == null || rest.isEmpty()) return rows
+        // The nearest to being playable first: the next patch may well bring one of them up.
+        val out = rest.map { c -> val f = lanes.of(c, role); Entry(c.id, c.name, f * 10, usageNote(usageIn(w, c, role, false, at, live))) }.sortedWith(compareByDescending<Entry> { it.score }.thenBy { it.name })
+        return rows + (UNPLAYABLE to out)
     }
 
     /** Weapon strength from its stats within its category, plus patch changes. */

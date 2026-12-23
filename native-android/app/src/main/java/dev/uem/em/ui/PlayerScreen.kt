@@ -651,7 +651,7 @@ private fun ContractsByYear(vm: GameVm, w: World, p: Player) {
  * summaries, with this season's live values on top and each change from the year before.
  */
 @Composable
-private fun PlayerYearly(vm: GameVm, w: World, p: Player, know: Int) {
+internal fun PlayerYearly(vm: GameVm, w: World, p: Player, know: Int) {
     val t = Catalogue.get(p.titleId)
     val rows = remember(p.id, p.yearly.size) { dev.uem.em.mgmt.Yearly.rows(p) }
     val live = Attrs.summaries(p.attrs).map { dev.uem.em.sim.Scale.show(it.second).roundToInt() }.toIntArray()
@@ -793,7 +793,7 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
             Column(Modifier.weight(1f)) {
                 Text(h.label, color = if (h.trophy) Ui.gold else Ui.text, fontSize = 13.sp, maxLines = 2)
                 if (h.team.isNotBlank()) Muted(h.team, 11)
-                else if (h.teamId in w.teams.indices) TeamLink(w, h.teamId, size = 11.sp, color = Ui.muted)
+                else if (h.teamId in w.teams.indices) TeamLink(w, h.teamId, size = 11.sp, color = LINK_COLOR)
             }
             Muted("+%.1f".format(h.pts), 11)
         }
@@ -852,9 +852,9 @@ private fun ProvenanceCard(w: World, p: Player) {
 }
 
 
-/** Real team spells before the save, newest first; a team in this world opens its page. */
+/** Real team spells before the save, newest first; a team in this world opens its page. [extra] is shown under a spell (what a coach won there). */
 @Composable
-fun CareerSpells(vm: GameVm, w: World, titleId: String, spells: List<dev.uem.em.mgmt.Careers.Spell>) {
+fun CareerSpells(vm: GameVm, w: World, titleId: String, spells: List<dev.uem.em.mgmt.Careers.Spell>, extra: (@Composable (dev.uem.em.mgmt.Careers.Spell) -> Unit)? = null) {
     val t = Catalogue.get(titleId)
     for (sp in spells.reversed()) {
         val team = remember(sp.team, titleId) { dev.uem.em.mgmt.HistoryBook.norm(sp.team).let { n -> w.teams.firstOrNull { it.titleId == titleId && (dev.uem.em.mgmt.HistoryBook.norm(it.name) == n || dev.uem.em.mgmt.HistoryBook.norm(it.short) == n) } } }
@@ -870,6 +870,7 @@ fun CareerSpells(vm: GameVm, w: World, titleId: String, spells: List<dev.uem.em.
                     else -> t.lineupRoles.firstOrNull { it.id == sp.role || dev.uem.em.titles.RoleMeta.pos(it.id) == sp.role }?.name ?: sp.role.replaceFirstChar { it.uppercase() }
                 }
                 if (role.isNotEmpty()) Muted(role, 10)
+                extra?.invoke(sp)
             }
         }
     }

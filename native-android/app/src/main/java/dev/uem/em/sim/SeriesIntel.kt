@@ -1,7 +1,7 @@
 package dev.uem.em.sim
 
 import dev.uem.em.model.GameRecord
-import dev.uem.em.model.ShownStat
+import dev.uem.em.model.Tallies
 
 /**
  * What the two teams know about each other going into a draft (series team indexes): what each side
@@ -30,7 +30,7 @@ class SeriesIntel(
     /** Per side: player id → character played in the last game. */
     val lastChar: Array<Map<Int, String>>,
     /** Per side: recent official matches before this series (decayed games, wins by character). */
-    val recent: Array<Map<String, ShownStat>>,
+    val recent: Array<Tallies>,
     /** Per side: its bans in the last game. */
     val lastBans: Array<List<String>> = arrayOf(emptyList(), emptyList()),
 ) {
@@ -50,7 +50,8 @@ class SeriesIntel(
             val rf = (rating[e][c] ?: 1.0).coerceIn(0.5, 1.8)
             v = (0.3 * pl + 0.6 * wn) * rf + (if (pl >= 2 && wn >= 1) 0.4 else 0.0) - (if (wn == 0) 0.2 * pl else 0.0)
         }
-        recent[e][c]?.let { r -> if (r.g >= 1f) v += 0.25 * (0.3 * r.g + 0.9 * r.w) / (1.0 + 0.15 * r.g) }
+        val g = recent[e].games(c)
+        if (g >= 1f) v += 0.25 * (0.3 * g + 0.9 * recent[e].wins(c)) / (1.0 + 0.15 * g)
         return v.coerceIn(-0.4, 2.6)
     }
 
@@ -58,10 +59,10 @@ class SeriesIntel(
     fun own(side: Int, c: String) = Triple(played[side][c] ?: 0, won[side][c] ?: 0, rating[side][c] ?: 1.0)
 
     companion object {
-        private val EMPTY = arrayOf<Map<String, ShownStat>>(emptyMap(), emptyMap())
+        private val EMPTY = arrayOf(Tallies(), Tallies())
         val NONE = of(emptyList())
 
-        fun of(games: List<GameRecord>, recent: Array<Map<String, ShownStat>> = EMPTY): SeriesIntel {
+        fun of(games: List<GameRecord>, recent: Array<Tallies> = EMPTY): SeriesIntel {
             val played = Array(2) { HashMap<String, Int>() }
             val won = Array(2) { HashMap<String, Int>() }
             val rSum = Array(2) { HashMap<String, Double>() }
@@ -97,16 +98,12 @@ class SeriesIntel(
          * After an official series: a team's record of what it showed fades (×0.7 per series, so about
          * the last three or four series count) and this series' characters are added, games and wins.
          */
-        fun remember(shown: MutableMap<String, ShownStat>, games: List<GameRecord>, side: Int) {
+        fun remember(shown: Tallies, games: List<GameRecord>, side: Int) {
             if (games.none { g -> g.lines.any { it.team == side && it.charId.isNotEmpty() } }) return
-            val it = shown.entries.iterator()
-            while (it.hasNext()) { val e = it.next(); e.value.g *= 0.7f; e.value.w *= 0.7f; if (e.value.g < 0.3f) it.remove() }
-            for (g in games) for (l in g.lines) if (l.team == side && l.charId.isNotEmpty()) {
-                val st = shown.getOrPut(l.charId) { ShownStat() }
-                st.g += 1f; if (g.winner == side) st.w += 1f
-            }
+            shown.fade(0.3f) { it * 0.7f }
+            for (g in games) for (l in g.lines) if (l.team == side && l.charId.isNotEmpty()) shown.add(l.charId, 1f, if (g.winner == side) 1f else 0f)
             // Keep the record small: the twelve most shown characters.
-            if (shown.size > 12) shown.entries.sortedWith(compareBy({ it.value.g }, { it.key })).take(shown.size - 12).map { it.key }.forEach { shown.remove(it) }
+            shown.keep(12)
         }
     }
 }

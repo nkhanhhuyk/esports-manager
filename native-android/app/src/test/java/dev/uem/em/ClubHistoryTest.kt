@@ -56,7 +56,7 @@ class ClubHistoryTest {
         val w=clubs()
         val t=Catalogue.get("lol")
         val lines=t.lineup.mapIndexed { i,role ->
-            val p=Player(i,"A","B","P$i",0,"KR","lol",listOf(role),DoubleArray(86){60.0},DoubleArray(3){90.0})
+            val p=Player(i,"A","B","P$i",0,"KR","lol",listOf(role),dev.uem.em.model.Skills(DoubleArray(86){60.0}),DoubleArray(3){90.0})
             w.players.add(p)
             p.stats.add(SeasonLine(2028,"lol",0,gp=2,w=2,ratingSum=2.5))
             Line(i,0,role,rating=1.25,s=DoubleArray(t.stats.size))

@@ -46,10 +46,11 @@ internal fun MapCalls(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?,locke
             KV("Alternative") { PlayerLink(w,pid) }
             Pill("Start in "+role.short) { save(key,pid.toString()) }
         }
-        val choices=t.characters.filter { c -> (role.id=="flex" || c.fits(role)) &&
+        val lanes=dev.uem.em.titles.LaneFit.now(w,t)
+        val choices=t.characters.filter { c -> (role.id=="flex" || lanes.plays(c,role)) &&
             t.lineup.indices.none { j -> j!=i && calls["agent/$map/$j"]==c.id } }.sortedBy { it.name }
         val p=id?.let { w.players.getOrNull(it) }
-        val labels=listOf("Coach")+choices.map { it.name+" · "+(p?.profChar?.get(it.id)?.toInt()?.toString() ?: "—") }
+        val labels=listOf("Coach")+choices.map { it.name+" · "+(p?.profChar?.get(it.id)?.toInt()?.toString() ?: "—")+if (role.id!="flex" && !it.fits(role)) " · off-role" else "" }
         Select("Agent · mastery",labels,1+choices.indexOfFirst { it.id==calls[agent] }) { save(agent,choices.getOrNull(it-1)?.id) }
     }
 }

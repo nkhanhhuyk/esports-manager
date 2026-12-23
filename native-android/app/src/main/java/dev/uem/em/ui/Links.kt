@@ -19,7 +19,10 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import dev.uem.em.data.Words
+import dev.uem.em.gen.PastTeams
+import dev.uem.em.model.Org
 import dev.uem.em.model.Player
+import dev.uem.em.model.Team
 import dev.uem.em.model.World
 
 /**
@@ -65,13 +68,16 @@ object Links {
     private class Index(w: World) {
         val world = System.identityHashCode(w)
         var players = 0
+        private var teams = w.teams.size
+        private var orgs = w.orgs.size
         private val others = sizes(w)
         val names = HashMap<String, Target>()
         val weight = HashMap<String, Double>()
         val byFirst = HashMap<String, MutableList<Pair<String, Target>>>()
 
-        fun fits(w: World) = world == System.identityHashCode(w) && players <= w.players.size && others == sizes(w)
-        private fun sizes(w: World) = listOf(w.teams.size, w.comps.size, w.orgs.size, w.staff.size)
+        fun fits(w: World) = world == System.identityHashCode(w) && players <= w.players.size && teams <= w.teams.size && orgs <= w.orgs.size && others == sizes(w) &&
+            (teams until w.teams.size).all { aside(w.teams[it]) } && (orgs until w.orgs.size).all { i -> w.orgs[i].teams.let { l -> l.isNotEmpty() && l.all { aside(w.teams[it]) } } }
+        private fun sizes(w: World) = listOf(w.comps.size, w.staff.size)
 
         /** The name as it is listed, or null if a better known one has it (or it is no name to look for). */
         fun put(name: String, t: Target, wt: Double): String? {
@@ -90,13 +96,29 @@ object Links {
             return put(p.handle, P(p.id), p.ca + (if (p.retired) -40.0 else 0.0) + (if (p.real) 10.0 else 0.0))
         }
 
-        /** The players who came into the world since: while the game simulates, the screens redraw every second. */
+        /** A club without a full team (a team of the past in an amateur league, or an amateur club whose page was opened). */
+        private fun aside(t: Team) = !t.active && t.trophies.isEmpty() && t.nationalOf.isEmpty()
+
+        /** It comes after everyone else of its name, and only by a name that is no ordinary word. */
+        fun put(t: Team): String? = if (aside(t) && t.kind != PastTeams.ALIAS && Words.telling(t.name)) put(t.name, T(t.id), 5.0) else null
+
+        /** The same for an organisation that has only such clubs. */
+        fun put(w: World, o: Org): String? {
+            val clubs = o.teams.filter { w.teams[it].kind != PastTeams.ALIAS }
+            return if (clubs.isNotEmpty() && Words.telling(o.name)) put(o.name, if (clubs.size == 1) T(clubs[0]) else O(o.id), 6.0) else null
+        }
+
+        private fun list(n: String?) {
+            if (n == null) return
+            val l = byFirst.getOrPut(n.substringBefore(' ')) { ArrayList(1) }
+            l.removeAll { it.first == n }; l.add(n to names.getValue(n)); l.sortByDescending { it.first.length }
+        }
+
+        /** The players and amateur clubs that came into the world since: while the game simulates, the screens redraw every second. */
         fun grow(w: World) {
-            while (players < w.players.size) {
-                val n = put(w.players[players++]) ?: continue
-                val l = byFirst.getOrPut(n.substringBefore(' ')) { ArrayList(1) }
-                l.removeAll { it.first == n }; l.add(n to names.getValue(n)); l.sortByDescending { it.first.length }
-            }
+            while (players < w.players.size) list(put(w.players[players++]))
+            while (teams < w.teams.size) list(put(w.teams[teams++]))
+            while (orgs < w.orgs.size) list(w.orgs[orgs++].let { o -> if (o.name.isBlank() || o.name.lowercase() in Words.COMMON) null else put(w, o) })
         }
     }
     @Volatile private var index: Index? = null
@@ -114,6 +136,7 @@ object Links {
         for (p in Words.phrases) put(p, Plain, 0.5)
         // Competitions (unique names), organisations, teams (a name shared by an organisation's teams in several games opens the organisation).
         for (c in w.comps) put(c.name, C(c.id), 1000.0 + c.season)
+        for (t in w.teams) idx.put(t)
         val teamsByName = w.teams.filter { it.active || it.trophies.isNotEmpty() }.groupBy { it.name }
         for ((name, ts) in teamsByName) {
             val orgs = ts.map { it.orgId }.distinct()
@@ -131,6 +154,7 @@ object Links {
         // An organisation whose name is an ordinary word ("TOP") reads as the word ("BLG · TOP" is a position).
         for (o in w.orgs) if (o.name.isNotBlank() && o.name.lowercase() !in Words.COMMON) {
             val active = o.teams.filter { w.teams[it].active }
+            if (active.isEmpty() && o.teams.isNotEmpty() && o.teams.all { w.teams[it].trophies.isEmpty() }) { idx.put(w, o); continue }
             put(o.name, if (active.size == 1 && w.teams[active[0]].name == o.name) T(active[0]) else O(o.id), 2500.0)
         }
         for ((n, t) in idx.names) idx.byFirst.getOrPut(n.substringBefore(' ')) { ArrayList(1) }.add(n to t)

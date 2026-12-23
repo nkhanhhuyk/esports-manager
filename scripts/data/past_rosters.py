@@ -479,6 +479,9 @@ def main():
                         if a and (not prev["a"] or a < prev["a"]): prev["a"] = a
                         if (b and prev["b"] and b > prev["b"]) or not b: prev["b"] = b if b else ""
                     if h != prev["h"] and h[:1].isupper() and not prev["h"][:1].isupper(): prev["h"] = h
+        # 2018: bot laners who took the jungle role in "funnel" line-ups are junglers in the source's table.
+        for k, e in years.get(2018, {}).items():
+            if ti == "lol" and e["r"] == "jungle" and k[0] in ("uzi", "codysun", "holyphoenix", "lloyd"): e["r"] = "bot"
         ys = {}
         for y in sorted(years):
             staff_keys = {k[0] for k in years[y] if k[1]}

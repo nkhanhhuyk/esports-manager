@@ -183,6 +183,8 @@ object RoleMeta {
         if (pos == BOT && botMeta == "bot-marksman") isA(c, MARKSMAN)
         else (if (pos == BOT) botBias(botMeta, c) else posBias(metas, pos, c) - posBias(metas.split(',').filter { it in PACE }.joinToString(","), pos, c)) >= 0.1
     private val PACE = setOf("early-skirmish", "scaling", "objective-control")
+    /** Whether a meta is about the pace of games (it favours no position). */
+    fun isPace(id: String) = id in PACE
 
     /** What the top laner drafts under the top metas: carries when the top side carries, tanks, bruisers or split-pushers by the top meta. */
     fun topBias(top: String, c: CharDef): Double {

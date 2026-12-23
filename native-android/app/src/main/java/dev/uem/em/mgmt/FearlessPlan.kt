@@ -13,9 +13,10 @@ object FearlessPlan {
 
     fun plan(w: World, t: TitleDef, lineup: List<Int>, locked: Set<String>, games: List<GameRecord>,
              side: Int, bestOf: Int): Plan {
+        val lanes = dev.uem.em.titles.LaneFit.now(w, t)
         val seats = t.lineupRoles.mapIndexedNotNull { i, role ->
             val p = w.players.getOrNull(lineup.getOrNull(i) ?: -1) ?: return@mapIndexedNotNull null
-            val best = p.profChar.keys.filter { (p.profChar[it] ?: 0.0) >= 60 && t.charIndex[it]?.fits(role) == true }
+            val best = p.profChar.keys.filter { (p.profChar[it] ?: 0.0) >= 60 && t.charIndex[it]?.let { c -> lanes.plays(c, role) } == true }
                 .sortedByDescending { p.profChar[it] }
             Seat(p.id, role.short, best.filterNot { it in locked }, best.filter { it in locked })
         }

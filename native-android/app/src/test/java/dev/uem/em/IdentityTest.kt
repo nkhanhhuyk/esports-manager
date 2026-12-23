@@ -16,7 +16,7 @@ class IdentityTest {
         assertTrue(Identity.choose(w,o,"moneyball"))
         assertFalse(Identity.choose(w,o,"brand"))
         val before=o.fans
-        val p=Player(0,"A","B","P",0,"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3))
+        val p=Player(0,"A","B","P",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))
         Identity.move(w,p,null,t,200000.0)
         assertTrue(o.fans<before)
         assertEquals(0,o.reactionPlayer)

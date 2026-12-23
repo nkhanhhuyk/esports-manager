@@ -63,7 +63,7 @@ class FeatureIntegrationTest {
         w.dashboard = listOf("Calendar", "hide/guide", "Players")
         repeat(33) { id ->
             w.players.add(Player(id, "Test", "Player", "P$id", Dates.day(2008, 1, 1), "KR", "lol",
-                listOf("mid"), DoubleArray(86), DoubleArray(3), ca = if (id == 32) 60.0 else 80.0))
+                listOf("mid"), dev.uem.em.model.Skills(86), DoubleArray(3), ca = if (id == 32) 60.0 else 80.0))
         }
         val filter = PlayerFilter(title = "lol", country = "KR", ability = 70, role = "mid")
         w.directoryWatches.add(DirectoryWatch(filter, true, DirectoryWatch.scan(w, filter).ids, intArrayOf(31)))

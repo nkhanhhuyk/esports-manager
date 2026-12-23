@@ -17,7 +17,7 @@ class PracticeTest {
             w.teams.add(team)
             for (role in t.lineup + t.lineup.first()) {
                 val p=Player(w.players.size,"A","B","P",Dates.day(2006,1,1),"KR",t.id,listOf(role),
-                    DoubleArray(86){65.0},DoubleArray(3){90.0},teamId=id)
+                    dev.uem.em.model.Skills(DoubleArray(86){65.0}),DoubleArray(3){90.0},teamId=id)
                 w.players.add(p)
                 team.roster.add(p.id)
             }

@@ -79,7 +79,7 @@ object Legacy {
         val ix = index(w)
         val t = ix.tallies[p.id]
         val past = HistoryBook.of(w, p).filter { it.year < ix.start }
-        return ((t?.trophies ?: 0) + past.count { it.trophy }) to ((t?.awards ?: 0) + past.count { !it.trophy && !it.label.contains("runner-up") })
+        return ((t?.trophies ?: 0) + past.count { it.trophy }) to ((t?.awards ?: 0) + past.count { !it.trophy && !it.final })
     }
 
     private fun score(p: Player, ach: Double, by: Map<String, Double>, pastPts: Double, pastFirst: Int?, pastLast: Int?): Score {

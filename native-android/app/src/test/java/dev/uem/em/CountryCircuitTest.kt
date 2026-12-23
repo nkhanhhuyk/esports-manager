@@ -5,6 +5,7 @@ import dev.uem.em.data.GameData
 import dev.uem.em.game.Advance
 import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
+import dev.uem.em.mgmt.Amateur
 import dev.uem.em.mgmt.Circuits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,16 +39,16 @@ class CountryCircuitTest {
         for (id in titles) {
             val unc = Circuits.uncovered(w, id)
             val mine = clubs.filter { it.titleId == id }
-            out.appendLine("$id: ${unc.size} countries without a league, ${mine.size} clubs; by continent ${mine.groupBy { GameData.continentOf(w.orgs[it.orgId].country) }.mapValues { it.value.size }}")
+            out.appendLine("$id: ${unc.size} countries without a league, ${mine.size} clubs; by continent ${mine.groupBy { GameData.continentOf(Amateur.home(w, it)) }.mapValues { it.value.size }}")
             assertEquals("$id: two clubs a country", unc.size * 2, mine.size)
-            for (c in unc) assertEquals("${c.name} ($id)", 2, mine.count { w.orgs[it.orgId].country == c.code })
+            for (c in unc) assertEquals("${c.name} ($id)", 2, mine.count { Amateur.home(w, it) == c.code })
         }
         assertTrue("VALORANT's leagues cover every region", clubs.none { it.titleId == "valorant" } || "valorant" !in titles)
         // Their own country's players, a full lineup each.
         for (team in clubs) {
             val size = dev.uem.em.titles.Catalogue.get(team.titleId).teamSize
             assertTrue("${team.name} roster", team.roster.size >= size)
-            assertTrue("${team.name} own players", team.roster.all { w.players[it].nat == w.orgs[team.orgId].country })
+            assertTrue("${team.name} own players", team.roster.all { w.players[it].nat == Amateur.home(w, team) })
         }
         out.appendLine("e.g. " + clubs.take(6).joinToString { "${it.name} (${it.roster.joinToString("/") { pid -> w.players[pid].let { p -> "${p.first} '${p.handle}' ${p.last}" } }})" })
         // Again: nothing more (once only).

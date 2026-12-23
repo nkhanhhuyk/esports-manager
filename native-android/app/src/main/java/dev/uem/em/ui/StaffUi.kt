@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import dev.uem.em.core.Dates
 import dev.uem.em.core.formatMoney
 import dev.uem.em.data.GameData
+import dev.uem.em.mgmt.CoachBook
 import dev.uem.em.mgmt.Legacy
 import dev.uem.em.mgmt.LegacyFilter
 import dev.uem.em.mgmt.Roles
@@ -63,9 +64,16 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
     val s = w.staff.getOrNull(id) ?: run { Card { Note("Unknown staff member.") }; return }
     val team = w.teams.getOrNull(s.teamId)
     val own = team != null && w.isUserTeam(team.id)
-    val hs = remember(id, vm.version) { Staffing.honours(w, s) }
-    val lg = Staffing.legacy(w, s, hs)
-    val pupils = report(vm,w,"pupils-$id") { w.staff.filter { it.mentorId == id } }.orEmpty()
+    val coach = remember(id, s.spells.size) { CoachBook.coached(s) }
+    val past = remember(id) { PastLife(w, s) }
+    // The honours and the coaching record go through every series of the save: read on a worker.
+    val hs = steadyReport(vm, w, "staff-honours-$id") { Staffing.honours(w, s) }
+    val lg = remember(hs) { hs?.let { Staffing.legacy(w, s, it) } }
+    val both = remember(id, s.spells.size) { s.spells.any { it.role == "head-coach" } && s.spells.any { it.role != "head-coach" && it.role in Staffing.COACHING } }
+    var headOnly by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
+    val book = if (coach) steadyReport(vm, w, "coach-$id-$headOnly") { CoachBook.read(w, s, headOnly) } else null
+    val tabs = StaffTabs.of(coach, s.playerId >= 0 || past.playing.isNotEmpty())
+    var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(tabs.getOrElse(UiDefaults.tab) { StaffTabs.OVERVIEW }) }
     var offer by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
     var renew by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
     var roleDlg by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
@@ -81,7 +89,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                     flag(s.nat).takeIf { it.isNotEmpty() }?.let { Text("$it ", fontSize = 18.sp) }
                     if(arena) Text(s.name(),color=Ui.text,fontWeight=FontWeight.Black,fontSize=23.sp,modifier=Modifier.clickable { vm.go(Screen.Staff(s.id)) }) else Text(s.name(), color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (s.handle.isNotEmpty() && s.fullName().isNotEmpty()) Muted(s.fullName(), 13)
+                if (s.handle.isNotEmpty() && s.fullName().isNotEmpty()) OwnName(s.fullName(), 13)
                 FlowRow { TitleTag(s.titleId); Text(Staffing.label(s), color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
                 Gap(2)
                 if (team != null) TeamChip(w, team.id, vm, 18.dp) else Muted(if (s.retired) "Retired ${s.retiredSeason}" else "Free agent", 12)
@@ -99,26 +107,29 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                 if (FaceArt.editable(w, s)) Pill("Face") { vm.go(Screen.Face(FaceArt.staffKey(s))) }
             }
         }
-        if (s.mentorId >= 0 || pupils.isNotEmpty()) item {
-            Card("Coaching tree") {
-                w.staff.getOrNull(s.mentorId)?.let { mentor ->
-                    Muted("Learned from · " + dev.uem.em.mgmt.ClubProjects.schools[dev.uem.em.mgmt.ClubProjects.school(s)])
-                    StaffChip(mentor,vm)
-                }
-                if (pupils.isNotEmpty()) Muted("Coaches mentored")
-                for (pupil in pupils) StaffChip(pupil,vm)
-            }
-        }
-        if (s.spells.any { it.role in Staffing.COACHING }) item { ReputationCard(vm, w, coach = s.id) }
         item {
-            Tiles(listOf(
-                Tile("Ability as ${Staffing.label(s).lowercase()}", "%.0f".format(s.quality), Rate.band(s.quality), Rate.color(s.quality)),
+            Tiles(listOfNotNull(
+                Tile("Ability", "%.0f".format(s.quality), "${Rate.band(s.quality)} ${Staffing.label(s).lowercase()}", Rate.color(s.quality)),
                 Tile("Reputation", "%.0f".format(s.rep)),
                 if (s.teamId >= 0) Tile("Salary", formatMoney(s.salary), "until end of ${s.contractEnd}") else Tile("Asks about", formatMoney(Staffing.demand(w, s, w.orgs.getOrNull(w.userOrg)?.region ?: "NA")), "per season"),
-                Tile("Coaching legacy", "%.1f".format(lg.total), "${hs.count { it.trophy }} titles", Ui.gold),
+                if (coach) Tile("Series won", book?.total?.let { if (it.series > 0) "${it.rate.roundToInt()}%" else "—" } ?: "…", book?.total?.let { "${it.w}–${it.l}" + (if (headOnly) " as head coach" else " in the save") } ?: "",
+                    book?.total?.takeIf { it.series > 0 }?.let { if (it.rate >= 55) Ui.win else if (it.rate <= 45) Ui.loss else Ui.text } ?: Ui.text) else null,
+                Tile("Titles", hs?.let { l -> "${l.count { it.trophy }}" } ?: "…", hs?.firstOrNull { it.trophy }?.let { "last: ${it.season}" } ?: if (hs == null) "" else "none yet", Ui.gold),
+                Tile("Coaching legacy", lg?.let { "%.1f".format(it.total) } ?: "…", null, Ui.gold),
             ))
         }
     }) {
+        item { Tabs(tabs, tabs.indexOf(tab).coerceAtLeast(0)) { tab = tabs[it] } }
+        val filter: @Composable () -> Unit = { if (both) Select("", listOf("All coaching jobs", "As head coach"), if (headOnly) 1 else 0) { headOnly = it == 1 } }
+        when (tab) {
+            StaffTabs.CAREER -> item { CoachCareer(vm, w, s, past, book); Gap(16) }
+            StaffTabs.RECORD -> item { CoachRecord(vm, w, s, book, filter); Gap(16) }
+            StaffTabs.STYLE -> item { CoachStyle(vm, w, s, book, filter); Gap(16) }
+            StaffTabs.RATINGS -> item { StaffRatings(w, s); Gap(16) }
+            StaffTabs.HONOURS -> item { StaffHonours(vm, w, s, hs, lg); Gap(16) }
+            StaffTabs.PLAYED -> item { PlayingCareer(vm, w, s, past); Gap(16) }
+        }
+        if (tab != StaffTabs.OVERVIEW && tab in tabs) return@DetailPage
         item {
             Card("Attributes") {
                 val key = Staffing.def(s.role).weights.map { it.first }.toSet()
@@ -162,35 +173,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                 }
             }
         }
-        item {
-            Card("Honours") {
-                if (hs.isEmpty()) Note("No titles yet.")
-                for (h in hs.take(40)) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                    Text("${h.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
-                    Text(h.label, color = if (h.trophy) Ui.gold else Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Muted(h.team.ifEmpty { w.teams.getOrNull(h.teamId)?.short ?: "" }, 11)
-                }
-                Gap(4)
-                KV("Legacy", "%.1f (titles %.1f · real career %.1f · years %.1f · peak %.1f)".format(lg.total, lg.achievements, lg.pastPts, lg.longevity, lg.peak))
-                if (s.past.isNotEmpty()) Muted("Titles before the save: " + if (s.realSrc == "compiled") "compiled from public records." else "Leaguepedia tournament rosters.", 10)
-                if (s.nameGen) Muted("Real name not in the data: ${s.fullName()} is a name made by the game.", 10)
-            }
-        }
-        item {
-            StaffYearsCard(vm, w, s)
-            val before = remember(id) { if (s.real) dev.uem.em.mgmt.Careers.of(s.titleId, s.handle.ifEmpty { s.name() }) else emptyList() }
-            if (before.isNotEmpty()) Card("Career before the save") { CareerSpells(vm, w, s.titleId, before) }
-            Card(if (before.isNotEmpty()) "Career in the save" else "Career") {
-                if (s.spells.isEmpty()) Note(if (s.past.isNotEmpty() || before.isNotEmpty()) "No club in the save yet." else "No clubs yet.")
-                for (sp in s.spells.reversed()) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        TeamChip(w, sp.teamId, vm, 16.dp)
-                        Muted("${Staffing.roleLabel(sp.role, s.titleId, if (sp.role == "position-coach") s.spec else "")} · ${Dates.short(sp.from)} – ${if (sp.to < 0) "now" else Dates.short(sp.to)}" + (if (sp.why.isNotEmpty()) " · ${sp.why}" else ""), 11)
-                    }
-                }
-            }
-            Gap(16)
-        }
+        item { Gap(16) }
     }
     if (offer) OfferDialog(vm, w, s) { offer = false }
     if (renew && team != null) RenewDialog(vm, w, s, team) { renew = false }

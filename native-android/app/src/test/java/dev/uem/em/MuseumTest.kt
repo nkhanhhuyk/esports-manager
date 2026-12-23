@@ -16,7 +16,7 @@ class MuseumTest {
         w.teams.add(team)
         team.history.add(TeamSeason(2026,0,8,2,18,1100.0))
         team.history.add(TeamSeason(2029,0,1,18,2,1700.0))
-        val p=Player(0,"A","B","C",Dates.day(2001,1,1),"KR",t.id,listOf("mid"),DoubleArray(86),DoubleArray(3))
+        val p=Player(0,"A","B","C",Dates.day(2001,1,1),"KR",t.id,listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))
         w.players.add(p)
         p.stats.add(SeasonLine(2028,t.id,0,31,ratingSum=32.0))
         p.stats.add(SeasonLine(2030,t.id,0,41,ratingSum=47.0))

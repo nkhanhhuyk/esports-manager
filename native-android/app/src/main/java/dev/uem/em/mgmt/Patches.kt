@@ -8,6 +8,7 @@ import dev.uem.em.model.News
 import dev.uem.em.model.PatchRec
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
+import dev.uem.em.titles.LaneFit
 import dev.uem.em.titles.RoleMeta
 import dev.uem.em.titles.TitleDef
 import kotlin.math.abs
@@ -73,6 +74,11 @@ object Patches {
             repeat(newChars) { Release.character(w, t, rng, delta)?.let { notes.add(0, it) } }
             if (!t.isMoba && rng.chance(if (kind == "major") 0.6 else 0.25)) Release.weapon(w, t, rng)?.let { notes.add(0, it) }
         }
+        // Positions: some heroes become playable where they were not, others lose a position a patch gave them (its own random stream).
+        val before = LaneFit.now(w, t)
+        val laneRng = Rng.derive(w.seed, "lanes", t.id, w.day)
+        val (lanes, laneNotes) = LaneFit.shift(w, t, kind, laneRng, delta, current)
+        laneNotes.asReversed().forEach { notes.add(0, it) }
         // Role metas: who the carry is, how junglers / supports / mids / tops play, the pace of games.
         if (t.isMoba) dev.uem.em.titles.RoleMeta.shift(w, t, kind, rng).asReversed().forEach { notes.add(0, it) }
         // Items: buffs and nerfs (scale of the item's stats), a new item now and then on a major patch.
@@ -180,7 +186,8 @@ object Patches {
         // The patch that ends now keeps what was played on it; the new one starts counting.
         w.patches.lastOrNull { it.titleId == t.id }?.let { prev -> if (prev.usage.isEmpty()) prev.usage = PatchState.usageOf(w, t.id) }
         w.patchRun.keys.removeAll { it.startsWith("${t.id}|") }
-        w.patches.add(PatchRec(t.id, "${t.short} $version", w.day, kind, notes, delta, style, obj, roleMetas = RoleMeta.current(w, t.id).joinToString(",")))
+        w.patches.add(PatchRec(t.id, "${t.short} $version", w.day, kind, notes, delta, style, obj, roleMetas = RoleMeta.current(w, t.id).joinToString(","), laneDelta = lanes))
+        LaneFit.practise(w, t, before, laneRng)
         // Every team has to relearn part of the game; good analysts and draft coaches lose less.
         val drop = when (kind) { "major" -> 8.0; "medium" -> 4.0; else -> 1.5 }
         for (team in w.teams) if (team.active && team.titleId == t.id) team.metaAdapt = dev.uem.em.core.clamp(team.metaAdapt - drop * (1.15 - 0.6 * Staffing.adaptLevel(w, team) / 100), 30.0, 99.0)
@@ -236,6 +243,14 @@ object PatchState {
 
     fun current(w: World, t: TitleDef) = w.patches.lastOrNull { it.titleId == t.id }
 
+    /** The positions open to characters of other positions after the title's first [k] patches: "character@role" to how much the patches raised the fit. */
+    fun lanesAt(w: World, t: TitleDef, k: Int = Int.MAX_VALUE): Map<String, Double> {
+        val m = HashMap<String, Double>()
+        var i = 0
+        for (p in w.patches) if (p.titleId == t.id) { if (i++ >= k) break; for ((key, v) in p.laneDelta) m[key] = (m[key] ?: 0.0) + v }
+        return m.filterValues { it > 0.001 }
+    }
+
     /**
      * The balance state after the title's first [k] patches (0 = launch): the same computation as [metaOf]
      * on the patches up to then, so a past patch's meta is reproduced from the saved patch records.
@@ -259,12 +274,19 @@ object PatchState {
             for ((key, v) in p.styleDelta) styles[key] = dev.uem.em.core.clamp((styles[key] ?: 1.0) + v, 0.7, 1.3)
             for ((key, v) in p.objMods) obj[key] = if (key == "defender") (obj[key] ?: 0.0) + v else dev.uem.em.core.clamp((obj[key] ?: 1.0) * v, 0.5, 2.0)
         }
-        return dev.uem.em.sim.Patch(metaAt(w, t, k), styles, obj, w.seed, k)
+        return dev.uem.em.sim.Patch(metaAt(w, t, k), styles, obj, w.seed, k, lanesAt(w, t, k))
     }
 
-    /** The current patch's usage, most played first (top 40): "key:games:wins:bans;...". */
-    fun usageOf(w: World, titleId: String): String = w.patchRun.entries.filter { it.key.startsWith("$titleId|") }
-        .sortedByDescending { it.value[0] + it.value[2] }.take(40).joinToString(";") { "${it.key.substringAfter('|')}:${it.value[0]}:${it.value[1]}:${it.value[2]}" }
+    /**
+     * The current patch's usage, most played first: "key:games:wins:bans;..." The top 40 characters, then the dozen most
+     * played in a position that is not one of their own ("character@role").
+     */
+    fun usageOf(w: World, titleId: String): String {
+        val t = Catalogue.get(titleId)
+        val mine = w.patchRun.entries.filter { it.key.startsWith("$titleId|") }.map { it.key.substringAfter('|') to it.value }.sortedByDescending { it.second[0] + it.second[2] }
+        val guests = mine.filter { (k, _) -> '@' in k && t.charIndex[k.substringBefore('@')]?.fits(t.role(k.substringAfter('@'))) == false }.take(12)
+        return (mine.filter { '@' !in it.first }.take(40) + guests).joinToString(";") { (k, v) -> "$k:${v[0]}:${v[1]}:${v[2]}" }
+    }
 
     /** A patch's usage as key → games, wins, bans (the live counter for the game's current patch). */
     fun usage(w: World, rec: dev.uem.em.model.PatchRec?, titleId: String): Map<String, IntArray> {

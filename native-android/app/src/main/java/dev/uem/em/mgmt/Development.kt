@@ -83,7 +83,7 @@ object Development {
                 for (e in p.profChar.entries.sortedByDescending { it.value }.take(4)) p.profChar[e.key] = clamp(e.value + 0.25 * posCoach / 100 * trainMult, 0.0, 99.0)
                 if (rng.chance(posCoach / 100 * 0.12)) {
                     val role = t.role(p.mainRole)
-                    val fresh = t.characters.filter { it.fits(role) && it.id !in p.profChar }.let { if (it.isEmpty()) null else rng.pick(it) }
+                    val fresh = dev.uem.em.titles.LaneFit.now(w, t).pool(role).filter { it.id !in p.profChar }.let { if (it.isEmpty()) null else rng.pick(it) }
                     if (fresh != null) p.profChar[fresh.id] = 30.0
                 }
             }
@@ -92,7 +92,7 @@ object Development {
                 for (e in top) p.profChar[e.key] = clamp(e.value + 0.8 * trainMult, 0.0, 99.0)
                 if (t.characters.isNotEmpty() && rng.chance(0.25)) {
                     val role = t.role(p.mainRole)
-                    val fresh = t.characters.filter { it.fits(role) && it.id !in p.profChar }.let { if (it.isEmpty()) null else rng.pick(it) }
+                    val fresh = dev.uem.em.titles.LaneFit.now(w, t).pool(role).filter { it.id !in p.profChar }.let { if (it.isEmpty()) null else rng.pick(it) }
                     if (fresh != null) p.profChar[fresh.id] = 30.0
                 }
             }

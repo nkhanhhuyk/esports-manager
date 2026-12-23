@@ -56,10 +56,11 @@ class Interner {
         // Protobuf decodes maps itself, so it bypasses Dec.decodeString. Share the
         // repeated character, map and style IDs but keep order and each team's own stats.
         for (team in w.teams) {
-            team.scrimStats = internKeys(team.scrimStats)
-            team.shown = internKeys(team.shown)
+            team.scrimStats.internKeys(::intern)
+            team.shown.internKeys(::intern)
         }
         for (p in w.players) {
+            p.roles = dev.uem.em.model.RoleLists.of(p.roles)
             p.profTitle = compact(p.profTitle); p.profRole = compact(p.profRole); p.profChar = compact(p.profChar)
             p.profMap = compact(p.profMap); p.profWeapon = compact(p.profWeapon)
         }

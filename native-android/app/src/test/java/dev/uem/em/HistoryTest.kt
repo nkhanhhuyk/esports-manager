@@ -5,6 +5,7 @@ import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.HistoryBook
 import dev.uem.em.mgmt.Legacy
+import dev.uem.em.mgmt.Staffing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,6 +28,13 @@ class HistoryTest {
         assertTrue("Faker's real titles: ${hs.count { it.past && it.trophy }}", hs.any { it.past && it.season == 2013 && it.label.contains("World") })
         val lg = Legacy.of(w, faker, hs)
         assertTrue("Faker's legacy counts the real career: ${lg.pastPts}", lg.pastPts > 100 && lg.total > lg.pastPts)
+        // A play-in or a qualifier earns a place in an event, not a title: for a player, a coach and a club.
+        assertTrue(HistoryBook.events.first { it.name == "LCK 2026 Season Play-In" }.qualifier && HistoryBook.events.count { it.qualifier } in 20..40 && worlds.none { it.qualifier })
+        assertTrue(HistoryBook.forTeam("lol", listOf("kt Rolster", "KT")).let { es -> es.any { it.second } && es.none { it.first.qualifier } })
+        for ((who, won) in listOf("Bdd" to Legacy.honours(w, w.players.first { it.titleId == "lol" && it.handle == "Bdd" }), "Score" to Staffing.honours(w, w.staff.first { it.real && it.handle == "Score" }))) {
+            val playIn = won.filter { it.label.contains("Play-In") }
+            assertTrue("$who's play-in: ${playIn.map { it.label to it.trophy }}", playIn.isNotEmpty() && playIn.none { it.trophy } && playIn.all { it.pts <= 1.5 })
+        }
         // A fictional world has no real history.
         val fw = WorldGen.create(TestData.source, "histf", "F", Dates.day(2026, 11, 21), fictional = true)
         assertTrue(fw.players.none { p -> Legacy.honours(fw, p).any { it.past } })

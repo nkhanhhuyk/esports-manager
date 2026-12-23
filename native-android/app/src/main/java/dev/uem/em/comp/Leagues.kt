@@ -44,8 +44,8 @@ object Leagues {
                 !it.name.contains("(archived)", true) && baseName(it.name).lowercase().let { b -> b !in live && live.none { n -> b.startsWith("$n ") } } &&
                 dev.uem.em.gen.WorldGen.orgKey(baseName(it.name)) !in liveKeys &&
                 w.orgs[it.orgId].teams.none { o -> o != it.id && w.teams[o].titleId == l.titleId && w.teams[o].active }
-        }.sortedWith(compareByDescending<Team> { it.trophies.size * 5 + it.history.size * 2 + (if (it.real) 3 else 0) }.thenBy { it.id })
-            .distinctBy { baseName(it.name).lowercase() }
+        }.map { it to it.trophies.size * 5 + it.history.size * 2 + (if (it.real) 3 else 0) + (dev.uem.em.gen.PastTeams.find(it)?.fame ?: 0) / 20.0 }
+            .sortedWith(compareByDescending<Pair<Team, Double>> { it.second }.thenBy { it.first.id }).map { it.first }.distinctBy { baseName(it.name).lowercase() }
     }
 
     /** A team name without a wiki-style disambiguation ("Griffin (Korean Team)" → "Griffin"). */
@@ -146,6 +146,23 @@ object Leagues {
         dev.uem.em.mgmt.Economy.ledger(w, org, "expansion", t.baseSalary * t.teamSize * 2.5, "League expansion backing: ${team.name}")
     }
 
+    /** A former team returns for a league's expansion: on the page it always had, without players, built from the market. */
+    internal fun revive(w: World, team: Team, l: League, season: Int, elo: Double, rng: Rng) {
+        val last = team.history.lastOrNull()?.season
+        // A real team of the past usually plays its country's amateur league until then (it leaves it, see Amateur.enroll).
+        val amateur = dev.uem.em.mgmt.Amateur.placeOf(w, team)?.let { (si, _) -> dev.uem.em.mgmt.Amateur.name(w, w.amScenes[si]) }
+        team.active = true
+        team.name = baseName(team.name)
+        team.roster.clear(); team.lineup = ArrayList()
+        team.elo = elo
+        team.dataNote = "Returned for ${l.short}'s $season expansion" + (if (last != null) " (last season played: $last)" else if (amateur != null) " (from the $amateur)" else " (a team from the history books)") + "; started without players and built its roster from free agents and transfers"
+        Season.moveTeam(w, team, l)
+        expansionBacking(w, team, dev.uem.em.titles.Catalogue.get(l.titleId))
+        dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
+        w.news.add(News(w.day, "${team.name} return in ${l.short}", "${team.name} are back: ${l.short} expands for $season and the ${if (team.real) "historic" else "former"} club takes one of the new places" +
+            (if (amateur != null) ", up from the $amateur" else "") + ". Its ${if (amateur != null) "amateur" else "old"} players are not part of it — the roster is built from free agents and transfers.", listOf(team.id)))
+    }
+
     private fun param(p: PendingChange, k: String) = p.state.split(';').firstOrNull { it.startsWith("$k=") }?.substringAfter('=')
 
     private fun live(l: League?) = l != null && l.tier == 1 && l.until == 0
@@ -191,19 +208,7 @@ object Leagues {
                             Season.moveTeam(w, team, l)
                             w.news.add(News(w.day, "${team.name} join ${l.short}", "${l.short} expands for $season: ${team.name}${from?.let { " (from ${it.short})" } ?: ""} take one of the two new places.", listOf(team.id)))
                         }
-                        "revive" -> {
-                            val team = v as Team
-                            val last = team.history.lastOrNull()?.season
-                            team.active = true
-                            team.name = baseName(team.name)
-                            team.roster.clear(); team.lineup = ArrayList()
-                            team.elo = bottom - 40
-                            team.dataNote = "Returned for ${l.short}'s $season expansion" + (if (last != null) " (last season played: $last)" else " (a team from the history books)") + "; started without players and built its roster from free agents and transfers"
-                            Season.moveTeam(w, team, l)
-                            expansionBacking(w, team, t)
-                            dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
-                            w.news.add(News(w.day, "${team.name} return in ${l.short}", "${team.name} are back: ${l.short} expands for $season and the ${if (team.real) "historic" else "former"} club takes one of the new places. Its old players are not part of it — the roster is built from free agents and transfers.", listOf(team.id)))
-                        }
+                        "revive" -> revive(w, v as Team, l, season, bottom - 40, rng)
                         "founded" -> {
                             val used = w.orgs.mapTo(HashSet()) { it.name.lowercase() }
                             val (oname, oshort) = GameData.makeOrgName(rng, used, w.orgs.mapTo(HashSet()) { GameData.clubWord(it.name) })
@@ -293,7 +298,7 @@ object Leagues {
                 val low = w.leagues.getOrNull(param(p, "l")?.toIntOrNull() ?: -1)?.takeIf { it.tier == 2 && it.until == 0 } ?: return false
                 val up = w.leagues.getOrNull(param(p, "u")?.toIntOrNull() ?: -1)
                 if (clubs(w, low).size < 4) return false
-                val c = League(w.leagues.size, low.titleId, low.region, 1, low.name, low.short, since = season, real = low.real, realSrc = low.realSrc)
+                val c = League(w.leagues.size, low.titleId, low.region, 1, low.name, low.short, since = season, real = low.real, realSrc = low.realSrc, country = low.country)
                 c.predecessors.add(low.id)
                 w.leagues.add(c)
                 for (team in low.teamIds.map { w.teams[it] }.toList()) {
@@ -312,7 +317,7 @@ object Leagues {
             "associate" -> {
                 val weak = w.leagues.getOrNull(param(p, "l")?.toIntOrNull() ?: -1)?.takeIf { live(it) } ?: return false
                 val host = w.leagues.getOrNull(param(p, "h")?.toIntOrNull() ?: -1)?.takeIf { live(it) } ?: return false
-                val c = League(w.leagues.size, weak.titleId, weak.region, 2, weak.name, weak.short, upperId = host.id, since = season, real = weak.real, realSrc = weak.realSrc)
+                val c = League(w.leagues.size, weak.titleId, weak.region, 2, weak.name, weak.short, upperId = host.id, since = season, real = weak.real, realSrc = weak.realSrc, country = weak.country)
                 c.predecessors.add(weak.id)
                 w.leagues.add(c)
                 for (team in clubs(w, weak)) Season.moveTeam(w, team, c)

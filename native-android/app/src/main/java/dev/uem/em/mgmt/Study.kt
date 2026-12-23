@@ -12,7 +12,7 @@ object Study {
         val book = session.book ?: return
         if (session.goal == Practice.goals[1]) {
             val id = book.board?.priority ?: return
-            if (id in picks && (a.shown[id]?.g ?: 0f) < .5f) a.surprisePick = id
+            if (id in picks && a.shown.games(id) < .5f) a.surprisePick = id
         }
         if (session.goal == Practice.goals[2] && style.isNotBlank()) a.surpriseStyle = style
     }

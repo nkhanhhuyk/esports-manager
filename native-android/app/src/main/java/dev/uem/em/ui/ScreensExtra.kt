@@ -312,7 +312,8 @@ fun EditTeamDialog(vm: GameVm, w: World, team: Team, onClose: () -> Unit) {
             OutlinedTextField(name, { name = it.take(30) }, label = { Text("Name") }, singleLine = true)
             OutlinedTextField(short, { short = it.uppercase().take(6) }, label = { Text("Short name") }, singleLine = true)
         }
-    }, confirmButton = { TextButton(onClick = { team.name = name.ifBlank { team.name }; team.short = short.ifBlank { team.short }; Links.forget(); vm.edit(); onClose() }) { Text("Save", color = Ui.accent) } },
+    }, confirmButton = { TextButton(onClick = { team.name = name.ifBlank { team.name }; team.short = short.ifBlank { team.short }
+        dev.uem.em.mgmt.Amateur.clubOf(w, team)?.let { (si, ci) -> w.amScenes[si].clubs[ci].let { it.name = team.name; it.short = team.short } }; Links.forget(); vm.edit(); onClose() }) { Text("Save", color = Ui.accent) } },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = Ui.muted) } })
 }
 

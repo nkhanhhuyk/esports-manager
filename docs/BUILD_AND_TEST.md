@@ -168,6 +168,11 @@ UEM_TEST_HEAP=448m UEM_SOAK_SAVE="$UEM_SAMPLE_DIR" UEM_SOAK_SLOT="$UEM_SAMPLE_SL
 
 Run separately with JDK 21 and ANDROID_HOME. Preserve `app/build/heap-probe.txt` before repeating. Compare heap after GC on reload, in-use heap after each day and storage separately. The day samples miss peaks within a day. The JVM heap omits file-backed pages and native graphics. Switching from a desktop test to the phone also changes the filesystem and memory pressure. Collect a second Arena Settings → Performance log after a signed build.
 
+A change that only stores or remembers things differently must not change a career. `SameWorldProbe` plays a copy of a
+career on and prints a fingerprint of its players, teams, organisations, staff, events and news every two weeks
+(`UEM_SAME=<folder with slot1>`, `UEM_SAME_DAYS=98`). Run it in a checkout of the old commit (copy the test file there) and
+in the new code: the lines must be the same.
+
 HistoryPagingTest checks fallback when storage is low, exact save bytes and edits using synthetic 10, 25, 50 and 100 season histories. It does not measure the cost of simulating those careers.
 
 ## The web version (not developed any more)

@@ -20,6 +20,16 @@ internal fun <T : Any> report(vm: GameVm, w: World, id: Any, read: () -> T): T? 
     }
 }
 
+/** [report] that keeps its last result on screen while a newer one is read or a simulation runs. */
+@Composable
+internal fun <T : Any> steadyReport(vm: GameVm, w: World, id: Any, read: () -> T): T? {
+    val last = androidx.compose.runtime.remember(w, id) { arrayOfNulls<Any>(1) }
+    val fresh = report(vm, w, id, read)
+    if (fresh != null) last[0] = fresh
+    @Suppress("UNCHECKED_CAST")
+    return fresh ?: last[0] as T?
+}
+
 @Composable
 internal fun RegionsScreen(vm: GameVm, w: World) {
     var title by rememberSaveable { mutableStateOf(w.titles.first()) }

@@ -1502,9 +1502,9 @@ object Progress {
                 // A continent's Amateur Circuit: the community clubs of its countries that no league of the game covers.
                 "country" -> {
                     val size = Catalogue.get(p[1]).teamSize
-                    w.teams.filter { it.titleId == p[1] && it.active && it.kind == dev.uem.em.mgmt.Circuits.COUNTRY && GameData.continentOf(w.orgs[it.orgId].country) == p[2] &&
+                    w.teams.filter { it.titleId == p[1] && it.active && it.kind == dev.uem.em.mgmt.Circuits.COUNTRY && GameData.continentOf(dev.uem.em.mgmt.Amateur.home(w, it)) == p[2] &&
                         it.roster.count { pid -> dev.uem.em.mgmt.Circuits.eligible(w, c, w.players[pid]) == null && !w.players[pid].retired } >= size }
-                        .sortedByDescending { it.elo }.forEach { add(it.id, rule, "community club of ${GameData.countries[w.orgs[it.orgId].country]?.name ?: "its country"}") }
+                        .sortedByDescending { it.elo }.forEach { add(it.id, rule, "community club of ${GameData.countries[dev.uem.em.mgmt.Amateur.home(w, it)]?.name ?: "its country"}") }
                 }
                 // The World Amateur Finals: the six Continental Amateur Finals' winners and runners-up (see mgmt.Amateur).
                 "amworld" -> {

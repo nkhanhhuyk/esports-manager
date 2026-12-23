@@ -9,7 +9,7 @@ import org.junit.Test
 class ChampionshipMemoryTest {
     @Test fun decidingLineupUsesWinningSideAndSurvivesMissingBox() {
         val w=World("test","Test",100,2028,listOf("lol"))
-        repeat(3) { w.players.add(Player(it,"A","B","P$it",0,"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3))) }
+        repeat(3) { w.players.add(Player(it,"A","B","P$it",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))) }
         val node=BracketNode("f",1,"Final","a","b",2,true,5,fixtureId=0)
         val stage=Stage("Bracket",StageType.SINGLE_ELIM,1,5,bracket=mutableListOf(node))
         val c=Competition(0,"Cup","Cup","lol",2028,CompTier.LEAGUE,entrants=emptyList(),stages=mutableListOf(stage),

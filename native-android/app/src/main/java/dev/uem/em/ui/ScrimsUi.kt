@@ -71,7 +71,7 @@ fun TeamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true) {
     }
     val patch = Patch.of(w, t)
     val current = team.scrimPatch == patch.n
-    val rows = team.scrimStats.entries.filter { current && it.value.g > 0 }
+    val rows = team.scrimStats.scrims().entries.filter { current && it.value.g > 0 }
     val chars = rows.filter { !it.key.startsWith("map:") && !it.key.startsWith("style:") }.sortedWith(compareByDescending<Map.Entry<String, dev.uem.em.model.ScrimStat>> { Scrims.bonusOf(it.value) }.thenByDescending { it.value.g })
     val maps = rows.filter { it.key.startsWith("map:") }.sortedByDescending { Scrims.bonusOf(it.value) }
     Card("What works on this patch (scrims)") {

@@ -107,13 +107,13 @@ object PlayerGen {
         }
         val r = { clamp(rng.normal(55.0, 18.0), 1.0, 99.0).roundToInt() }
         val p = Player(
-            id = w.players.size, first = first, last = last, handle = handle, birth = birth, nat = nat, titleId = t.id, roles = listOf(roleId, second),
-            attrs = DoubleArray(Attrs.COUNT), input = input, profTitle = dev.uem.em.model.StrDoubleMap(1).also { it[t.id] = T }, profRole = profRole, profChar = profChar, profMap = profMap, profWeapon = profWeapon,
+            id = w.players.size, first = first, last = last, handle = handle, birth = birth, nat = nat, titleId = t.id, roles = dev.uem.em.model.RoleLists.of(listOf(roleId, second)),
+            attrs = dev.uem.em.model.Skills(Attrs.COUNT), input = input, profTitle = dev.uem.em.model.StrDoubleMap(1).also { it[t.id] = T }, profRole = profRole, profChar = profChar, profMap = profMap, profWeapon = profWeapon,
             form = rng.normal(0.0, 2.0).roundToInt().toDouble(), morale = clamp(rng.normal(65.0, 10.0), 30.0, 95.0).roundToInt().toDouble(), fatigue = rng.float(0.0, 15.0).roundToInt().toDouble(),
             dev = dev(rng), pers = intArrayOf(r(), r(), r(), r(), r(), clamp(rng.normal(30.0, 18.0), 1.0, 99.0).roundToInt(), r()), joinedDay = w.day,
         )
         var mean = targetCA - 4
-        p.attrs = attributes(rng, t, roleId, age, mean)
+        p.attrs = dev.uem.em.model.Skills(attributes(rng, t, roleId, age, mean))
         val role = t.role(roleId)
         for (it in 0 until 3) {
             p.attrVersion++

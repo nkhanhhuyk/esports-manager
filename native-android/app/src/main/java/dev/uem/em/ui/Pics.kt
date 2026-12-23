@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import dev.uem.em.data.DataSource
+import dev.uem.em.gen.PastTeams
 import dev.uem.em.model.League
 import dev.uem.em.model.Player
 import dev.uem.em.model.Team
@@ -65,7 +66,7 @@ object Pics {
     fun weapon(id: String) = weapons[id]
     fun player(p: Player) = ov("player:${p.id}") ?: if (p.real) players["${dev.uem.em.mgmt.GameChanges.home(p)}|${norm(p.handle)}"] else null
     /** Team logo; national teams show their country's flag (flagcdn.com). */
-    fun team(t: Team) = ov("team:${t.id}") ?: Sheets.world?.let { w -> w.orgs.getOrNull(t.orgId)?.let { ov("org:${it.id}") } } ?: if (t.nationalOf.isNotEmpty()) flagUrl(t.nationalOf) else if (t.real) teams["${t.titleId}|${norm(t.name)}"] else null
+    fun team(t: Team) = ov("team:${t.id}") ?: Sheets.world?.let { w -> w.orgs.getOrNull(t.orgId)?.let { ov("org:${it.id}") } } ?: if (t.nationalOf.isNotEmpty()) flagUrl(t.nationalOf) else if (t.real) teams["${t.titleId}|${norm(t.name)}"] ?: PastTeams.find(t)?.takeIf { it.record != it.name }?.let { teams["${t.titleId}|${norm(it.record)}"] } else null
     fun flagUrl(cc: String) = "https://flagcdn.com/w160/${cc.lowercase().let { if (it == "uk") "gb" else it }}.png"
     fun league(l: League) = ov("league:${l.id}") ?: if (l.real) leagues["${l.titleId}|${norm(l.name)}"] ?: leagues["${l.titleId}|${norm(l.short)}"] else null
     fun comp(c: dev.uem.em.model.Competition) = ov("comp:${c.id}")

@@ -31,7 +31,7 @@ class AcademyReviewTest {
         checkRoster()
         for ((i, role) in roles.withIndex()) {
             w.players.add(Player(i, "A", "B", "p$i", 0, "KR", "lol", listOf(role, roles.last()),
-                DoubleArray(86), DoubleArray(3)))
+                dev.uem.em.model.Skills(86), DoubleArray(3)))
             team.roster.add(i)
             checkRoster()
         }
@@ -59,7 +59,7 @@ class AcademyReviewTest {
                 w.season = 2028 + i
                 w.day = Dates.day(w.season - 1, 11, 22)
                 val p = Player(i, "Test", "Player", "p$i", Dates.day(2010, 1, 1), "KR", "lol",
-                    listOf("mid"), DoubleArray(86), DoubleArray(3), ca = 45.0, pa = 85.0)
+                    listOf("mid"), dev.uem.em.model.Skills(86), DoubleArray(3), ca = 45.0, pa = 85.0)
                 w.players.add(p)
                 Academies.intake(w, listOf(p))
                 assertEquals(1, w.teams.count { p.id in it.roster })

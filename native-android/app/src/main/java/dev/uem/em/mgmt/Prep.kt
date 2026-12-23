@@ -203,11 +203,12 @@ object Prep {
 
     fun readiness(w: World, team: Team): List<Ready> {
         val t = Catalogue.get(team.titleId)
+        val lanes = dev.uem.em.titles.LaneFit.now(w, t)
         return team.lineup.mapIndexed { i, pid ->
             if (pid < 0) return@mapIndexed null
             val p = w.players[pid]
             val role = t.lineupRoles.getOrNull(i)
-            val pool = if (t.characters.isEmpty() || role == null) 0 else p.profChar.entries.count { (id, v) -> v >= 60 && t.charIndex[id]?.fits(role) == true }
+            val pool = if (t.characters.isEmpty() || role == null) 0 else p.profChar.entries.count { (id, v) -> v >= 60 && t.charIndex[id]?.let { lanes.plays(it, role) } == true }
             Ready(pid, p.fatigue, p.form, p.injuryUntil > w.day, p.profRole["${t.id}:${role?.id}"] ?: 0.0, pool)
         }.filterNotNull()
     }

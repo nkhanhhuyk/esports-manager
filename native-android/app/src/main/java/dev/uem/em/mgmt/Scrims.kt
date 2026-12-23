@@ -5,6 +5,7 @@ import dev.uem.em.core.clamp
 import dev.uem.em.data.GameData
 import dev.uem.em.model.ScrimBlock
 import dev.uem.em.model.ScrimStat
+import dev.uem.em.model.Tallies
 import dev.uem.em.model.Team
 import dev.uem.em.model.World
 import dev.uem.em.sim.Draft
@@ -132,11 +133,11 @@ object Scrims {
         for (g in r.games) {
             if (g.aWins) wa++ else wb++
             res.append(if (g.aWins) 'W' else 'L')
-            for (c in g.ca) stat(a, c).let { it.g++; if (g.aWins) it.w++ }
-            for (c in g.cb) stat(b, c).let { it.g++; if (!g.aWins) it.w++ }
-            stat(a, "style:${g.styleA}").let { it.g++; if (g.aWins) it.w++ }
-            stat(b, "style:${g.styleB}").let { it.g++; if (!g.aWins) it.w++ }
-            if (g.map.isNotEmpty()) { stat(a, "map:${g.map}").let { it.g++; if (g.aWins) it.w++ }; stat(b, "map:${g.map}").let { it.g++; if (!g.aWins) it.w++ } }
+            for (c in g.ca) note(a, c, g.aWins)
+            for (c in g.cb) note(b, c, !g.aWins)
+            note(a, "style:${g.styleA}", g.aWins)
+            note(b, "style:${g.styleB}", !g.aWins)
+            if (g.map.isNotEmpty()) { note(a, "map:${g.map}", g.aWins); note(b, "map:${g.map}", !g.aWins) }
             // Practice on what they played.
             for ((team, cs) in listOf(a to g.ca, b to g.cb)) (if (team === a) r.plan.booking?.book?.starters ?: team.lineup else team.lineup).filter { it >= 0 }.forEachIndexed { i, pid ->
                 val p = w.players[pid]
@@ -163,40 +164,42 @@ object Scrims {
     /** The strategy a side plays in a scrim game: usually its own, sometimes one it is testing (more often early in a patch). */
     private fun tryStyle(t: TitleDef, team: Team, rng: Rng, game: Int): String {
         if (t.styles.size < 2) return team.style
-        val tried = team.scrimStats.keys.count { it.startsWith("style:") }
+        val tried = team.scrimStats.let { s -> (0 until s.size).count { s.keyAt(it).startsWith("style:") } }
         val p = if (tried < 3) 0.35 else 0.18
         return if (game > 0 && rng.chance(p)) rng.pick(t.styles.filter { it != team.style }.ifEmpty { t.styles }) else team.style
     }
 
     /** A style clearly better than the current one in scrims on this patch (enough games), or null. */
     private fun bestStyle(t: TitleDef, team: Team): String? {
-        val cur = bonusOf(team.scrimStats["style:${team.style}"])
-        val best = team.scrimStats.entries.filter { it.key.startsWith("style:") && it.value.g >= 8 }.maxByOrNull { bonusOf(it.value) } ?: return null
-        val name = best.key.removePrefix("style:")
-        return if (name != team.style && name in t.styles && bonusOf(best.value) > cur + 0.12) name else null
+        val s = team.scrimStats
+        val best = (0 until s.size).filter { s.keyAt(it).startsWith("style:") && s.gamesAt(it) >= 8f }.maxByOrNull { bonusOf(s.gamesAt(it), s.winsAt(it)) } ?: return null
+        val name = s.keyAt(best).removePrefix("style:")
+        return if (name != team.style && name in t.styles && bonusOf(s.gamesAt(best), s.winsAt(best)) > bonusOf(s, "style:${team.style}") + 0.12) name else null
     }
 
     /** Draft weight of a character (or map) from a team's scrims on this patch: -0.5 (failed) .. +0.5 (works), by how sure it is. */
-    fun bonusOf(st: ScrimStat?): Double {
-        if (st == null || st.g == 0) return 0.0
-        val rate = (st.w + 1.0) / (st.g + 2.0) - 0.5
-        return rate * st.g / (st.g + 4.0)
+    fun bonusOf(st: ScrimStat?): Double = if (st == null) 0.0 else bonusOf(st.g.toFloat(), st.w.toFloat())
+    private fun bonusOf(s: Tallies, key: String): Double = bonusOf(s.games(key), s.wins(key))
+    private fun bonusOf(games: Float, wins: Float): Double {
+        if (games == 0f) return 0.0
+        val rate = (wins + 1.0) / (games + 2.0) - 0.5
+        return rate * games / (games + 4.0)
     }
 
     /** What a team's scrims say about every character it tried on this patch (for its drafts). */
     fun bonus(w: World, team: Team): Map<String, Double> {
         val t = Catalogue.get(team.titleId)
-        if (team.scrimPatch != Patch.of(w, t).n || team.scrimStats.isEmpty()) return emptyMap()
-        return team.scrimStats.mapValues { bonusOf(it.value) }
+        val s = team.scrimStats
+        if (team.scrimPatch != Patch.of(w, t).n || s.isEmpty()) return emptyMap()
+        return HashMap<String, Double>(s.size * 2).also { for (i in 0 until s.size) it[s.keyAt(i)] = bonusOf(s.gamesAt(i), s.winsAt(i)) }
     }
 
-    private fun stat(team: Team, key: String) = team.scrimStats.getOrPut(key) { ScrimStat() }
+    private fun note(team: Team, key: String, won: Boolean) = team.scrimStats.add(key, 1f, if (won) 1f else 0f)
 
     private fun rollPatch(team: Team, n: Int) {
         if (team.scrimPatch == n) return
         // A new patch: what worked before is only half known now.
-        val it = team.scrimStats.entries.iterator()
-        while (it.hasNext()) { val e = it.next(); e.value.g /= 2; e.value.w /= 2; if (e.value.g == 0) it.remove() }
+        team.scrimStats.fade(1f) { (it.toInt() / 2).toFloat() }
         team.surprisePick = ""
         team.surpriseStyle = ""
         team.scrimPatch = n
@@ -210,7 +213,7 @@ object Scrims {
         lineup.forEachIndexed { i, pid ->
             if (pid < 0 || i >= t.lineupRoles.size) return@forEachIndexed
             val p = w.players[pid]
-            if (focus != null && focus !in used && t.charIndex[focus]?.fits(t.lineupRoles[i]) == true) {
+            if (focus != null && focus !in used && t.charIndex[focus]?.let { dev.uem.em.titles.LaneFit.now(w, t).plays(it, t.lineupRoles[i]) } == true) {
                 used.add(focus)
                 out.add(focus)
                 return@forEachIndexed
@@ -220,10 +223,11 @@ object Scrims {
             if (cands.isEmpty()) return@forEachIndexed
             // Scrims are for experimenting: early in a patch (little scrim data for this player's pool) a third of the
             // picks test something new, later about one in seven; the tests favour what the team has barely tried.
-            val known = cands.sumOf { team.scrimStats[it.id]?.g ?: 0 }
+            val stats = team.scrimStats
+            val known = cands.sumOf { stats.games(it.id).toInt() }
             val explore = if (known < 10) 0.33 else if (known < 30) 0.22 else 0.14
-            val c = if (rng.chance(explore)) all.take(14).minBy { (team.scrimStats[it.id]?.g ?: 0) + rng.next() * 2.5 }
-            else cands.withIndex().maxBy { (k, c) -> (7 - k) / 7.0 + bonusOf(team.scrimStats[c.id]) * 2.5 + rng.next() * 0.35 }.value
+            val c = if (rng.chance(explore)) all.take(14).minBy { stats.games(it.id) + rng.next() * 2.5 }
+            else cands.withIndex().maxBy { (k, c) -> (7 - k) / 7.0 + bonusOf(stats, c.id) * 2.5 + rng.next() * 0.35 }.value
             used.add(c.id); out.add(c.id)
         }
         return out
@@ -236,8 +240,12 @@ object Scrims {
         val ids = lineup.filter { it >= 0 }
         if (picks.isNotEmpty()) {
             var q = 0.0
+            val lanes = dev.uem.em.titles.LaneFit.now(w, t)
             picks.forEachIndexed { i, c ->
                 val p = ids.getOrNull(i)?.let { w.players[it] }
+                // Away from its own positions a character is a little weaker (see titles.LaneFit.factor; the ratings are about 70).
+                val role = t.lineupRoles.getOrNull(i); val ch = t.charIndex[c]
+                if (role != null && ch != null) q += (dev.uem.em.titles.LaneFit.factor(lanes.of(ch, role)) - 1) * 70
                 q += (patch.charMeta[c] ?: 0.0) * 0.22 + (((p?.profChar?.get(c) ?: 30.0) - 60.0) / 10.0) * 0.8
             }
             s += q / picks.size

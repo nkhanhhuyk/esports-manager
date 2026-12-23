@@ -16,7 +16,7 @@ class GameChangesTest {
         w.teams.add(Team(0,0,"dota2","Team","T","KR"))
         w.teams.add(Team(1,1,"cs2","Other","O","KR"))
         fun free() = Player(w.players.size,"A","B","C",Dates.day(2006,1,1),"KR","lol",listOf("mid"),
-            DoubleArray(86){65.0},DoubleArray(3){85.0},ca=70.0).also { w.players.add(it) }
+            dev.uem.em.model.Skills(DoubleArray(86){65.0}),DoubleArray(3){85.0},ca=70.0).also { w.players.add(it) }
         val signed = free().apply { preContractTeam=0 }
         val p = free()
         p.profChar["old"]=93.0

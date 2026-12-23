@@ -339,7 +339,8 @@ fun PickOrgScreen(vm: GameVm, w: World) {
     var role by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("coach-gm") }
     val orgs = remember(title) {
         w.orgs.filter { o -> o.teams.any { w.teams[it].active && (title == null || w.teams[it].titleId == title) } }
-            .sortedWith(compareByDescending<dev.uem.em.model.Org> { it.real }.thenByDescending { it.rep })
+            // Clubs in a professional league first: teams of the past are real too, but they play amateur leagues now.
+            .sortedWith(compareByDescending<dev.uem.em.model.Org> { o -> o.real && o.teams.any { w.teams[it].active && w.teams[it].leagueId >= 0 } }.thenByDescending { it.real }.thenByDescending { it.rep })
     }
     Workbench("Club selection", Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), preview = {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 4.dp)) {
@@ -381,7 +382,10 @@ fun PickOrgScreen(vm: GameVm, w: World) {
                             Gap(2)
                             Row(Modifier.horizontalScroll(rememberScrollState())) { for (t in teams.distinctBy { it.titleId }) TitleTag(t.titleId) }
                             Gap(2)
-                            Muted(teams.joinToString(" · ") { t -> "${t.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short } ?: "development"}${if (t.parentId >= 0) " (academy)" else ""}".trim() }, 11)
+                            Muted(teams.joinToString(" · ") { t ->
+                                when { t.leagueId >= 0 -> w.leagues[t.leagueId].short; t.kind == "amateur" -> "amateur club"; t.kind == "collegiate" -> "university team"; else -> "development" } +
+                                    if (t.parentId >= 0) " (academy)" else ""
+                            }, 11)
                             Muted("Reputation ${o.rep.toInt()} · balance ${formatMoney(o.balance)}", 11)
                         }
                         HGap(8)

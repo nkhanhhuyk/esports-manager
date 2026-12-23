@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -43,7 +44,8 @@ import dev.uem.em.model.World
 import dev.uem.em.sim.Patch
 import dev.uem.em.titles.Catalogue
 
-private val TIER_COLORS = mapOf("S" to Color(0xFFFF7F7F), "A" to Color(0xFFFFBF7F), "B" to Color(0xFFFFDF7F), "C" to Color(0xFFBFFF7F), "D" to Color(0xFF7FBFFF))
+private val TIER_COLORS = mapOf("S" to Color(0xFFFF7F7F), "A" to Color(0xFFFFBF7F), "B" to Color(0xFFFFDF7F), "C" to Color(0xFFBFFF7F), "D" to Color(0xFF7FBFFF),
+    TierList.UNPLAYABLE to Color(0xFF9AA3B5))
 
 /** A weapon icon (official picture or a generated emblem); tap for its sheet. */
 @Composable
@@ -57,7 +59,7 @@ fun WeaponPic(id: String, name: String, category: String, size: androidx.compose
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TierRows(rows: List<Pair<String, List<TierList.Entry>>>, icon: @Composable (TierList.Entry) -> Unit) {
-    for ((tier, list) in rows) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Ui.card2, RoundedCornerShape(8.dp))) {
+    for ((tier, list) in rows) if (tier == TierList.UNPLAYABLE) Unplayable(list) else Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Ui.card2, RoundedCornerShape(8.dp))) {
         Box(Modifier.width(40.dp).heightIn(min = 64.dp).background(TIER_COLORS[tier]!!, RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp)), contentAlignment = Alignment.Center) {
             Text(tier, color = Color.Black, fontWeight = FontWeight.Black, fontSize = 22.sp)
         }
@@ -65,8 +67,28 @@ private fun TierRows(rows: List<Pair<String, List<TierList.Entry>>>, icon: @Comp
             if (list.isEmpty()) Muted("—", 12)
             for (e in list) Column(Modifier.width(62.dp).padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 icon(e)
-                Text(e.name, color = Ui.text, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Text(e.name, color = if (e.away) Ui.gold else Ui.text, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (e.away) Text("off-role", color = Ui.gold, fontSize = 8.sp, maxLines = 1)
                 if (e.note.isNotEmpty()) Text(e.note, color = Ui.muted, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+/** The tier under D: everyone nobody should play in the position on this patch, small, the nearest to being playable first. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Unplayable(list: List<TierList.Entry>) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Ui.card2, RoundedCornerShape(8.dp))) {
+        Row(Modifier.fillMaxWidth().background(TIER_COLORS[TierList.UNPLAYABLE]!!, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(TierList.UNPLAYABLE, color = Color.Black, fontWeight = FontWeight.Black, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Text("${list.size}", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        }
+        FlowRow(Modifier.fillMaxWidth().padding(6.dp)) {
+            for (e in list) Column(Modifier.width(48.dp).padding(horizontal = 1.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.alpha(0.6f)) { CharPic(e.id, e.name, 32.dp, round = true) }
+                Text(e.name, color = Ui.muted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (e.note.isNotEmpty()) Text(e.note, color = Ui.muted, fontSize = 7.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         }
     }
@@ -147,6 +169,7 @@ fun TierScreen(vm: GameVm, w: World) {
             Card {
                 val isWeapon = views[view].startsWith("Guns") || (title == "cs2" && views[view] == "Overall")
                 val isLoadout = views[view] == "Loadouts by role"
+                if (rows.any { it.first == TierList.UNPLAYABLE }) Note("Every ${t.charLabel.lowercase()} of the game. \"Off-role\" ones are not usual here: a patch or the role meta made them playable for now. Playing an unplayable one costs the player up to 16 % of their level.", 11)
                 TierRows(rows) { e ->
                     when {
                         isLoadout -> Row { val ids = e.id.split('+'); for (id in ids.take(2)) { val wp = Release.weaponsOf(w, title).firstOrNull { it.id == id }; if (wp != null) WeaponPic(wp.id, wp.name, wp.category, 26.dp) } }
@@ -206,10 +229,19 @@ private fun CharSheetBody(w: World, id: String) {
     Gap(8)
     val meta = patch.charMeta[id] ?: 0.0
     KV("Current patch", "%+.1f meta".format(meta), if (meta >= 0) Ui.win else Ui.loss)
-    for (role in t.lineupRoles.filter { c.fits(it) }) {
-        val tier = TierList.characters(w, t, role).firstOrNull { (_, l) -> l.any { it.id == id } }?.first
-        if (tier != null) KV("Tier as ${role.name}", tier, TIER_COLORS[tier] ?: Ui.text)
+    // Its own positions first, then those this patch or the role metas opened to it; the rest are out of reach for now.
+    val lanes = remember(id, patch) { TierList.lanes(w, t) }
+    val (there, not) = t.lineupRoles.distinctBy { it.id }.partition { lanes.plays(c, it) }
+    for (role in there.sortedBy { if (c.fits(it)) 0 else 1 }) {
+        val tier = TierList.characters(w, t, role).firstOrNull { (_, l) -> l.any { it.id == id } }?.first ?: continue
+        KV("Tier as ${role.name}", tier, TIER_COLORS[tier] ?: Ui.text)
+        lanes.guest(c, role)?.let { g ->
+            val by = if (g.meta.isNotEmpty()) dev.uem.em.titles.RoleMeta.label(t.id, g.meta)
+                else w.patches.lastOrNull { it.titleId == t.id && (it.laneDelta["$id@${role.id}"] ?: 0.0) > 0 }?.version?.let { "patch ${it.substringAfterLast(' ')}" } ?: "the patches"
+            Muted("Off-role: opened by $by", 11)
+        }
     }
+    if (not.isNotEmpty()) Muted("Unplayable on this patch: " + not.joinToString { it.name }, 11)
     val u = w.charStats["${w.season}|$id"]
     if (u != null) KV("This season", "${count(u[0], "game")} · ${if (u[0] > 0) "${100 * u[1] / u[0]}% wins" else "—"} · ${count(u[2], "ban")}")
     val info = GameInfo.char(id)

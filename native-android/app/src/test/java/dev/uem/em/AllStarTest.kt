@@ -30,7 +30,7 @@ class AllStarTest {
         fun candidate(role: String, age: Int, wait: Int, ability: Double) {
             val id = w.players.size
             w.players.add(dev.uem.em.model.Player(id, "A", "B", "P$id", Dates.day(2027 - age, 11, 17),
-                "KR", "cs2", listOf(role), DoubleArray(86) { ability }, DoubleArray(3) { ability },
+                "KR", "cs2", listOf(role), dev.uem.em.model.Skills(DoubleArray(86) { ability }), DoubleArray(3) { ability },
                 teamId = 0, ca = ability, visaUntil = day + wait))
             team.roster.add(id)
         }

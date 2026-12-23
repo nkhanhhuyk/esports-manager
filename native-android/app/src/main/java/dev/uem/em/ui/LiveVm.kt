@@ -124,12 +124,13 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
         bump()
     }
 
-    fun draftAct(charId: String) {
+    /** Ban or pick for your team; a pick made in a position's tab goes to that position's player ([slot]) while it is open. */
+    fun draftAct(charId: String, slot: Int = -1) {
         if (spectator) return
         val d = draft ?: return
         val cur = d.current() ?: return
         if (cur.first != me) return
-        val ok = if (cur.second) d.ban(charId) else d.pick(charId)
+        val ok = if (cur.second) d.ban(charId) else d.pick(charId, slot)
         if (ok) runAiDraft()
     }
 

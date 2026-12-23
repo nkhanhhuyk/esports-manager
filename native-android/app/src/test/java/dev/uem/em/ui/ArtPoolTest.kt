@@ -37,7 +37,7 @@ class ArtPoolTest {
         "logo/wolves.webp", "logo/phoenix.webp", "logo/emblem-01.webp", "logo/emblem-02.webp", "logo/emblem-03.webp")
 
     private fun player(id: Int, first: String, last: String, nat: String, real: Boolean = false) =
-        Player(id, first, last, "h$id", 2004, nat, "lol", listOf("mid"), DoubleArray(86) { 50.0 }, DoubleArray(3) { 50.0 }).also { it.real = real }
+        Player(id, first, last, "h$id", 2004, nat, "lol", listOf("mid"), dev.uem.em.model.Skills(DoubleArray(86) { 50.0 }), DoubleArray(3) { 50.0 }).also { it.real = real }
 
     @Test fun picksByKindAndKeepsThem() {
         TestData.init()

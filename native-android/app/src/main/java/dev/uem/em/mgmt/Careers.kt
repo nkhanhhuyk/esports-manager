@@ -52,9 +52,11 @@ object Careers {
                 val root = Json.parseToJsonElement(text).jsonObject
                 sources = root["sources"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap()
                 root["as_of"]?.jsonPrimitive?.content?.take(4)?.toIntOrNull()?.let { asOfYear = it }
+                // Teams, dates, roles and sources come back thousands of times: one string each.
+                val one = HashMap<String, String>()
                 for ((k, v) in root["careers"]!!.jsonObject) out[k] = v.jsonArray.map { e ->
                     val a = e.jsonArray
-                    fun s(i: Int) = a.getOrNull(i)?.jsonPrimitive?.content?.takeIf { it != "null" } ?: ""
+                    fun s(i: Int) = a.getOrNull(i)?.jsonPrimitive?.content?.takeIf { it != "null" }?.let { x -> one.getOrPut(x) { x } } ?: ""
                     Spell(s(0), s(1), s(2), s(3), s(4))
                 }
             }

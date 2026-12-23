@@ -154,7 +154,7 @@ class World(
     val leagueRules: MutableList<LeagueRules> = ArrayList(),
     /** Luxury tax by "season:teamId": paid (positive) or the team's share of the league's tax (negative). */
     val capTax: MutableMap<String, Double> = HashMap(),
-    /** Historical teams added (1: clubs' earlier names and the career records' teams; see gen.HistoricalTeams). */
+    /** Past teams added (1: some, careers from before 23 Dec 2026; 2: all of the list; see gen.PastTeams). */
     var histTeams: Int = 0,
     /** Community clubs of the countries no league covers (1: created; see mgmt.Circuits.ensureCountries). */
     var countryClubs: Int = 0,
@@ -202,6 +202,8 @@ class World(
     val synergy: MutableList<SynergyRef> = ArrayList(),
     /** Each game's standard of play (see mgmt.Standard): titleId → the level the world started at, and how far above it the best players are now. */
     val standards: MutableMap<String, DoubleArray> = HashMap(),
+    /** Heroes can be played outside their profile positions (1; see titles.LaneFit.begin). */
+    var softLanes: Int = 0,
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -236,7 +238,7 @@ class Player(
     var titleId: String,
     var roles: List<String>,
     /** 86 attributes, 1..99. */
-    @ProtoPacked var attrs: DoubleArray,
+    @ProtoPacked @Serializable(with = SkillsSerializer::class) var attrs: Skills,
     /** Input proficiency: touch, mouse & keyboard, controller. */
     @ProtoPacked var input: DoubleArray,
     @Serializable(with = StrDoubleMapSerializer::class) var profTitle: MutableMap<String, Double> = StrDoubleMap(),
@@ -438,7 +440,7 @@ class Team(
     /** Recent scrim blocks (newest last). */
     var scrimLog: MutableList<ScrimBlock> = ArrayList(),
     /** Scrim record on this patch by character (MOBAs, Valorant) or map (shooters): key → games, wins. */
-    var scrimStats: MutableMap<String, ScrimStat> = HashMap(),
+    @Serializable(with = ScrimTallies::class) var scrimStats: Tallies = Tallies(),
     /** Patch the scrim record belongs to (a new patch halves the old record). */
     var scrimPatch: Int = -1,
     /** "" professional / academy / national; "amateur" (community club), "collegiate" (university team), "gc" (VALORANT Game Changers). */
@@ -448,7 +450,7 @@ class Team(
     /** Why the last rebuild began (for news and the team page). */
     var rebuildNote: String = "",
     /** Characters shown in recent official series (MOBAs; fades every series): opponents' drafts read it. */
-    var shown: MutableMap<String, ShownStat> = HashMap(),
+    @Serializable(with = ShownTallies::class) var shown: Tallies = Tallies(),
     /** National teams: the competition the current squad was selected for (-1: no squad; the team is empty between events). */
     var squadFor: Int = -1,
     /** Academies: the day the academy was founded (it starts with no players; -1 in older saves). */
@@ -995,6 +997,8 @@ class Staff(
     var nameGen: Boolean = false,
     var mentorId: Int = -1,
     var coachingSchool: Int = -1,
+    /** Ratings at the end of every season (packed, see mgmt.StaffYearly). */
+    var yearly: ByteArray = ByteArray(0),
 ) {
     fun name() = handle.ifEmpty { "$first $last".trim() }
     fun fullName() = "$first $last".trim()
@@ -1072,6 +1076,8 @@ class PatchRec(
     val roleMetas: String = "",
     /** What was played on this patch, written when the next patch arrives: "charKey:games:wins:bans;..." (most played first). */
     var usage: String = "",
+    /** Positions this patch opened to characters of other positions, or closed again: "character@role" to the shift of the fit (see titles.LaneFit). */
+    val laneDelta: Map<String, Double> = emptyMap(),
 )
 
 @Serializable

@@ -24,6 +24,7 @@ import org.junit.Test
  * National amateur leagues (22 Dec 2026): every country in every game, at least five clubs, a league season from
  * February to June, continental finals in July and the World Amateur Finals entrants; season end (growth, clubs, the
  * packed pools); a scene turning professional and back (with its international places); national call-ups; the save.
+ * Divisions of up to ten clubs since 23 Dec 2026, when the real teams of the past joined (see PastTeamsTest).
  */
 @OptIn(ExperimentalSerializationApi::class)
 class AmateurTest {
@@ -77,8 +78,10 @@ class AmateurTest {
             assertTrue("$id: clubs sharing a name: ${twice.values.take(5)}", twice.isEmpty())
             val teams = w.teams.filter { it.titleId == id && it.active }.map { it.name.lowercase() }.toHashSet()
             assertTrue("$id: named like a team: ${clubs.filter { it.first.lowercase() in teams }.take(5)}", clubs.none { it.first.lowercase() in teams })
-            assertTrue("$id: named after a country code: ${clubs.filter { it.first.startsWith(it.second + " ") }.take(5)}", clubs.none { it.first.startsWith(it.second + " ") })
-            val long = clubs.maxByOrNull { it.first.length }!!
+            // (Made-up clubs only: a real team of the past keeps its name.)
+            val madeUp = sc.flatMap { si -> w.amScenes[si].clubs.filter { it.teamId < 0 && it.past < 0 }.map { it.name to w.amScenes[si].country } }
+            assertTrue("$id: named after a country code: ${madeUp.filter { it.first.startsWith(it.second + " ") }.take(5)}", madeUp.none { it.first.startsWith(it.second + " ") })
+            val long = madeUp.maxByOrNull { it.first.length }!!
             assertTrue("$id: a long name: $long", long.first.length <= 28)
             assertTrue("$id: every country has its towns", countries.all { dev.uem.em.data.Cities.of(it.code).size >= (if (it.code == "VA") 1 else 2) })
             out.appendLine("  e.g. " + sc.take(200).filterIndexed { i, _ -> i % 25 == 0 }.joinToString { si -> w.amScenes[si].let { s -> s.clubs.last().let { "${it.name} (${it.short}, ${s.country})" } } })
@@ -107,11 +110,14 @@ class AmateurTest {
             for (si in Amateur.scenes(w, id)) {
                 val s = w.amScenes[si]
                 val act = Amateur.active(s)
-                val m = if (act.size % 2 == 0) act.size else act.size + 1
-                assertEquals("$id ${s.country}: every round played", 2 * (m - 1), s.round)
-                val wins = act.sumOf { s.table[it * 2] }; val losses = act.sumOf { s.table[it * 2 + 1] }
-                assertEquals("$id ${s.country}: a winner and a loser each match", wins, losses)
-                assertEquals("$id ${s.country}: every club plays everyone twice", act.size * (act.size - 1), wins)
+                val divisions = act.groupBy { s.clubs[it].div }
+                assertEquals("$id ${s.country}: every round played", divisions.values.maxOf { Amateur.rounds(it.size) }, s.round)
+                assertTrue("$id ${s.country}: the season's rounds fit between February and June (${s.round})", s.round <= 18)
+                for ((div, l) in divisions) {
+                    val wins = l.sumOf { s.table[it * 2] }; val losses = l.sumOf { s.table[it * 2 + 1] }
+                    assertEquals("$id ${s.country} division ${div + 1}: a winner and a loser each match", wins, losses)
+                    assertEquals("$id ${s.country} division ${div + 1}: every club plays everyone twice", l.size * (l.size - 1), wins)
+                }
                 val champ = Amateur.champion(w, s, season)
                 assertTrue("$id ${s.country}: a champion", champ in act)
                 assertEquals("$id ${s.country}: the champion tops the table", Amateur.standings(w, s).first(), champ)
@@ -123,14 +129,15 @@ class AmateurTest {
             val t = Catalogue.get(id)
             for (tid in entrants) {
                 val team = w.teams[tid]
-                assertEquals("${team.name}: an amateur club", Circuits.COUNTRY, team.kind)
+                assertTrue("${team.name}: an amateur club (${team.kind})", team.kind == Circuits.COUNTRY || team.kind == Circuits.AMATEUR)
                 assertTrue("${team.name}: a full lineup", team.roster.size >= t.teamSize)
                 for (pid in team.roster) {
                     val p = w.players[pid]
                     // Unsigned: generated amateurs, or former professionals without a club (a real free agent may play
                     // for his country's community club, as Relhia does for the Philippines).
                     assertTrue("${p.handle}: unsigned (team ${p.teamId}, ${p.realSrc}, club ${team.name})", p.teamId < 0 && !p.retired)
-                    assertEquals("${p.handle}: own country's player", w.orgs[team.orgId].country, p.nat)
+                    // (A club of a region's amateur circuit has players from all over its region.)
+                    if (team.kind == Circuits.COUNTRY) assertEquals("${p.handle}: own country's player", team.country, p.nat)
                 }
             }
             // The event's entrant rule reads the same list.
@@ -145,6 +152,9 @@ class AmateurTest {
         w.day = Dates.day(season, 11, 25)
         val before = Amateur.pool(w, "lol").size
         Amateur.seasonEnd(w)
+        checkPools(w)
+        w.season = season + 1
+        Amateur.enroll(w)
         checkPools(w)
         for (id in titles) for (si in Amateur.scenes(w, id)) {
             val s = w.amScenes[si]
@@ -185,10 +195,12 @@ class AmateurTest {
             assertEquals(a.titleId + a.country + a.status + a.leagueId + a.since + a.streak + a.round, b.titleId + b.country + b.status + b.leagueId + b.since + b.streak + b.round)
             assertEquals(a.score, b.score, 1e-9); assertEquals(a.prestige, b.prestige, 1e-9)
             assertTrue("${a.country} past", a.past.contentEquals(b.past)); assertTrue("${a.country} table", a.table.contentEquals(b.table))
+            for (k in 0 until a.past.size / 5) assertEquals("${a.country}: the champions' line-up", Amateur.winners(w, a, k).map { it.handle }, Amateur.winners(back, b, k).map { it.handle })
             assertEquals(a.clubs.size, b.clubs.size)
             for ((x, y) in a.clubs.zip(b.clubs)) {
                 assertEquals(x.name + x.short + x.founded + x.folded + x.teamId + x.titles, y.name + y.short + y.founded + y.folded + y.teamId + y.titles)
-                assertTrue("${x.name} roster", x.roster.contentEquals(y.roster))
+                assertEquals("${x.name}: team page, division, coach", listOf(x.past, x.div, x.coachSince, x.coachId), listOf(y.past, y.div, y.coachSince, y.coachId))
+                assertTrue("${x.name} roster", x.roster.contentEquals(y.roster)); assertTrue("${x.name} seasons", x.log.contentEquals(y.log))
             }
         }
         assertEquals(w.prospects.size, back.prospects.size)
@@ -227,7 +239,7 @@ class AmateurTest {
         for (si in cand) { w.amScenes[si].streak = 2; w.amScenes[si].score = 90.0 }
         val leagues0 = w.leagues.size
         Amateur.reform(w)
-        val pro = Amateur.scenes(w, "lol").filter { w.amScenes[it].status == AmScene.PRO }
+        val pro = Amateur.scenes(w, "lol").filter { w.amScenes[it].leagueId >= 0 }
         assertEquals("one new professional league a season", 1, pro.size)
         for (si in cand) w.amScenes[si].streak = 0
         val ps = w.amScenes[pro.first()]
@@ -240,6 +252,10 @@ class AmateurTest {
             assertEquals("${team.name}: a professional team", "", team.kind)
             for (pid in team.roster) { val p = w.players[pid]; assertTrue("${p.handle}: signed", p.teamId == tid && !p.amateur && p.salary > 0) }
         }
+        // Five or more other clubs keep playing the country's amateur league; with fewer the whole scene is professional.
+        val others = Amateur.active(ps).filter { w.teams.getOrNull(ps.clubs[it].teamId)?.leagueId != league.id }
+        assertEquals("the other ${others.size} clubs", if (others.size >= Amateur.LEAST) AmScene.AMATEUR else AmScene.PRO, ps.status)
+        assertTrue("the league's clubs left the amateur competitions", ps.status == AmScene.PRO || ps.clubs.none { it.folded == 0 && it.teamId in league.teamIds })
         val after = places()
         if (top) {
             assertEquals("a top league (nobody plays professionally there)", 1, league.tier)
@@ -261,9 +277,9 @@ class AmateurTest {
         assertTrue("in the news", w.news.any { it.title.contains("turns professional") })
         out.appendLine("turned professional: ${league.name} (tier ${league.tier}, ${league.teamIds.size} clubs: ${league.teamIds.joinToString { w.teams[it].name }})")
         // The market has to carry it first: no other scene of the game follows at once.
-        for (si in cand) if (w.amScenes[si].status == AmScene.AMATEUR) w.amScenes[si].streak = 2
+        for (si in cand) if (w.amScenes[si].leagueId < 0) w.amScenes[si].streak = 2
         Amateur.reform(w)
-        assertEquals("the next one waits", 1, Amateur.scenes(w, "lol").count { w.amScenes[it].status == AmScene.PRO })
+        assertEquals("the next one waits", 1, Amateur.scenes(w, "lol").count { w.amScenes[it].leagueId >= 0 })
         for (si in cand) w.amScenes[si].streak = 0
 
         // And back: two seasons under the lower threshold.
@@ -285,6 +301,12 @@ class AmateurTest {
             for (pid in team.roster) { val p = w.players[pid]; assertTrue("${p.handle}: contract ended", p.teamId < 0 && p.amateur) }
         }
         assertTrue("announced", tf.log.any { it.kind == "amateur" && league.id in it.leagues })
+        // The clubs that came down enter their country's amateur league when the season's divisions are drawn.
+        Amateur.enroll(w)
+        for (tid in w.teams.filter { it.dataNote.contains("Amateur club again") }.map { it.id }) {
+            val club = Amateur.clubOf(w, w.teams[tid])
+            assertTrue("${w.teams[tid].name}: plays the amateur league again", club != null && w.amScenes[club.first].clubs[club.second].folded == 0)
+        }
     }
 
     /** Careers made before 22 Dec 2026 have regions without any league: a scene there becomes a top league. */

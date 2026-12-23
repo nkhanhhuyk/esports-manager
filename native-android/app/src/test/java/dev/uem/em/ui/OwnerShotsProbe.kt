@@ -24,11 +24,12 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Opt-in (UEM_SHOTS=1): pictures of the pages the owner's requests of 22 Dec 2026 changed, in a career played past MSI:
- * awards with clubs and three All-Pro teams, the new national leagues, amateur leagues, ratings, places by league. For
- * reading with the eyes; writes build/owner-shots. UEM_SHOTS_TITLE (lol) and UEM_SHOTS_DAYS choose the game and length.
- * UEM_SHOTS_SAVE=<folder of a save, slot1> shows a copy of that career instead, played on for UEM_SHOTS_DAYS (30): how a
- * career of an older version looks in this one.
+ * Opt-in (UEM_SHOTS=1): pictures of the pages the owner's requests of 22 and 23 Dec 2026 changed, in a career played past
+ * MSI: awards with clubs and three All-Pro teams, the new national leagues, amateur leagues, ratings, places by league, a
+ * coach's page (UEM_SHOTS_COACH=<handle>), tier lists, a team of the past. For reading with the eyes; writes
+ * build/owner-shots. UEM_SHOTS_TITLE (lol) and UEM_SHOTS_DAYS choose the game and length. UEM_SHOTS_SAVE=<folder of a
+ * save, slot1> shows a copy of that career instead, played on for UEM_SHOTS_DAYS (30): how a career of an older version
+ * looks in this one.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -97,7 +98,16 @@ class OwnerShotsProbe {
         rule.onAllNodes(hasText("Amateur"), useUnmergedTree = true).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()
         repeat(10) { rule.waitForIdle(); Thread.sleep(150) }
         shot("events-amateur")
-        w.amScenes.firstOrNull { it.titleId == id }?.let { open("amateur-league", Screen.Amateur(id, it.country)) }
+        w.amScenes.filter { it.titleId == id }.maxByOrNull { s -> s.clubs.size }?.let { s ->
+            open("amateur-league", Screen.Amateur(id, s.country))
+            s.clubs.filter { it.past >= 0 && it.folded == 0 }.maxByOrNull { it.fans }?.let { open("team-of-the-past", Screen.Team(it.past)) }
+        }
+        // The owner's requests of 23 Dec 2026: every tab of a head coach's page (UEM_SHOTS_COACH=<handle>, else the best one), positions, skins.
+        val coaches = w.staff.filter { it.titleId == id && !it.retired }
+        (coaches.firstOrNull { it.handle == System.getenv("UEM_SHOTS_COACH") } ?: coaches.filter { it.role == "head-coach" && it.teamId >= 0 }.maxByOrNull { it.quality })
+            ?.let { c -> for (k in 0..6) open("coach-$k", Screen.Staff(c.id), k) }
+        open("tiers", Screen.Tiers)
+        w.comps.lastOrNull { it.titleId == id && it.skinLine != null }?.let { open("worlds-skins", Screen.Comp(it.id)); println("skins: " + it.skinLine!!.designs.joinToString { d -> "${d.handle} ${d.name}" } + " | MVP " + it.mvpSkins.joinToString { m -> "${m.kind} ${m.handle} ${m.name}" }) }
         open("home", Screen.Home)
         println("pictures in ${out.absolutePath}: ${out.list()?.size}")
         BoxStore.store = null; BoxStore.clear()

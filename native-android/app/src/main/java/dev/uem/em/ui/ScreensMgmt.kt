@@ -178,12 +178,13 @@ private fun SquadTactics(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.
     }
     if (t.characters.isNotEmpty()) {
         val patch = dev.uem.em.sim.Patch.of(w, t)
+        val lanes = dev.uem.em.titles.LaneFit.now(w, t)
         Card("${t.charLabel} pools & ban priorities (current meta order)") {
             team.lineup.forEachIndexed { i, pid ->
                 if (pid < 0) return@forEachIndexed
                 val p = w.players[pid]
                 val role = t.lineupRoles[i]
-                val pool = t.characters.filter { it.fits(role) }.sortedByDescending { (p.profChar[it.id] ?: 0.0) * 0.6 + (patch.charMeta[it.id] ?: 0.0) * 4 }.take(5)
+                val pool = t.characters.filter { lanes.plays(it, role) }.sortedByDescending { (p.profChar[it.id] ?: 0.0) * 0.6 + (patch.charMeta[it.id] ?: 0.0) * 4 }.take(5)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                     Column(Modifier.width(70.dp)) { PlayerLink(w, pid, size = 12.sp); Muted(role.short, 10) }
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -983,8 +984,18 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
                 }
             }
         }
+        // Characters played away from their own positions on it: a patch or a role meta opened the position to them.
+        val lanes = remember(t.id, k, rec, patch) { dev.uem.em.mgmt.TierList.lanes(w, t, if (live) null else dev.uem.em.mgmt.TierList.view(w, t, rec)) }
+        val away = t.lineupRoles.filter { it.id != "flex" }.distinctBy { it.id }.map { role -> role to lanes.guests(role).filter { (lanes.guest(it, role)?.fit ?: 1.0) < 1.0 } }.filter { it.second.isNotEmpty() }
+        if (away.isNotEmpty()) {
+            Muted("Playable off-role", 11)
+            for ((role, list) in away) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(role.name, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(92.dp))
+                for (c in list) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) { CharPic(c.id, c.name, 24.dp, round = true); HGap(4); Text(c.name, color = Ui.text, fontSize = 12.sp) }
+            }
+        }
         // What was played on it (a past patch: archived when the next patch came; the current one: so far).
-        val use = dev.uem.em.mgmt.PatchState.usage(w, rec, t.id).entries.filter { ':' !in it.key && '|' !in it.key && it.value[0] > 0 }.sortedByDescending { it.value[0] }.take(8)
+        val use = dev.uem.em.mgmt.PatchState.usage(w, rec, t.id).entries.filter { ':' !in it.key && '|' !in it.key && '@' !in it.key && it.value[0] > 0 }.sortedByDescending { it.value[0] }.take(8)
         if (use.isNotEmpty()) {
             Note(if (live) "Most played so far on this patch" else "Most played on this patch", 11)
             for ((id, u) in use) KV(t.charIndex[id]?.name ?: id, "${count(u[0], "game")} · ${100 * u[1] / maxOf(1, u[0])}% wins${if (u[2] > 0) " · ${count(u[2], "ban")}" else ""}")

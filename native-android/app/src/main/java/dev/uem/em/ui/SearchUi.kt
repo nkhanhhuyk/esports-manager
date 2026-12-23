@@ -148,11 +148,12 @@ object Search {
                 IntArray(st.size) { (if (st[it].real) 6 else 0) + (st[it].rep / 25).toInt() }))
         }
         run {
-            val ts = w.teams
+            val ts = w.teams.filter { it.kind != dev.uem.em.gen.PastTeams.ALIAS }
             groups.add(SearchIndex.Group(3, IntArray(ts.size) { ts[it].id }, Array(ts.size) { ts[it].name }, Array(ts.size) { ts[it].short }, 0, IntArray(ts.size) { if (ts[it].active) 8 else 0 }))
         }
         run {
-            val os = w.orgs
+            // (Not the owner of nothing but another name of a club.)
+            val os = w.orgs.filter { o -> o.teams.isEmpty() || o.teams.any { w.teams[it].kind != dev.uem.em.gen.PastTeams.ALIAS } }
             groups.add(SearchIndex.Group(4, IntArray(os.size) { os[it].id }, Array(os.size) { os[it].name }, Array(os.size) { os[it].short }, 0, IntArray(os.size) { -5 }))
         }
         run {
@@ -179,7 +180,7 @@ object Search {
                     f.score, { vm.go(Screen.Staff(s.id)) }, key = "staff:${s.id}")
             }
             3 -> w.teams.getOrNull(f.id)?.let { t ->
-                Hit("Team", t.name, listOfNotNull(Catalogue.get(t.titleId).short, t.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, if (!t.active) "inactive" else null).joinToString(" · "),
+                Hit("Team", t.name, listOfNotNull(Catalogue.get(t.titleId).short, whereabouts(w, t).takeIf { it != "—" }).joinToString(" · "),
                     f.score, { vm.go(Screen.Team(t.id)) }, { TeamPic(t, 30.dp) }, key = "team:${t.id}")
             }
             4 -> w.orgs.getOrNull(f.id)?.let { o -> Hit("Organisation", o.name, "${o.teams.size} team(s) · reputation ${o.rep.toInt()}", f.score, { vm.go(Screen.Org(o.id)) }, key = "org:${o.id}") }

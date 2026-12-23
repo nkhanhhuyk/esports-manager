@@ -67,11 +67,14 @@ class MobaMap(val id: String, val name: String) {
     val walk = BooleanArray(N * N)
     /** Each cell's place among the walkable cells (−1: blocked); made again after [walk] changes (see [clearFields]). */
     @Volatile private var walkIdx: IntArray? = null
+    /** The same counted from the opposite corner of the map (empty: this grid is not the same from both sides). */
+    @Volatile private var turnedIdx: IntArray? = null
     /**
      * Distance fields built so far, at most [fieldsKept] per map (the oldest goes first). A map's games use about
      * 1,000–1,200 targets; each field keeps the walkable cells only (about 1,400 of the 2,500: 2.8 KB instead of 5 KB),
-     * so they all stay (about 16 MB for the five maps instead of 28 MB): a field takes some tens of microseconds to
-     * build, and a cap below the targets in use made games up to 75% slower.
+     * and the fields of two places that mirror each other share their distances ([field]), so they all stay (about 8 MB
+     * for the five maps instead of 28 MB): a field takes some tens of microseconds to build, and a cap below the targets
+     * in use made games up to 75% slower.
      */
     private val fields = java.util.concurrent.atomic.AtomicReferenceArray<Field>(N * N)
     private val order = IntArray(N * N)
@@ -86,7 +89,7 @@ class MobaMap(val id: String, val name: String) {
     fun cx(c: Int) = (c % N) * CELL + CELL / 2
     fun cy(c: Int) = (c / N) * CELL + CELL / 2
 
-    internal fun clearFields() { synchronized(order) { for (i in 0 until N * N) fields.set(i, null); head = 0; count = 0; walkIdx = null } }
+    internal fun clearFields() { synchronized(order) { for (i in 0 until N * N) fields.set(i, null); head = 0; count = 0; walkIdx = null; turnedIdx = null } }
 
     private fun walkIndex(): IntArray = walkIdx ?: IntArray(N * N).also { a ->
         var k = 0
@@ -94,11 +97,18 @@ class MobaMap(val id: String, val name: String) {
         walkIdx = a
     }
 
+    /** [walkIndex] from the opposite corner, or an empty array when some cell is open on one side only. */
+    private fun turnedIndex(): IntArray = turnedIdx ?: walkIndex().let { a ->
+        val b = IntArray(N * N) { a[N * N - 1 - it] }
+        (if (a.indices.all { (a[it] >= 0) == (b[it] >= 0) }) b else IntArray(0)).also { turnedIdx = it }
+    }
+
     /**
      * Walking distances (in 10ths of a cell, 8-connected) to one target cell: 0 at the target, Short.MAX_VALUE where
      * it cannot be reached (and in blocked cells, which no path enters). Only the walkable cells are stored.
+     * [turned]: the distances are those of the opposite place, read from the opposite corner.
      */
-    class Field internal constructor(private val target: Int, private val idx: IntArray, private val d: ShortArray) {
+    class Field internal constructor(private val target: Int, private val idx: IntArray, internal val d: ShortArray, internal val turned: Boolean = false) {
         operator fun get(cell: Int): Short {
             if (cell == target) return 0
             val k = idx[cell]
@@ -111,9 +121,11 @@ class MobaMap(val id: String, val name: String) {
 
     fun field(target: Int): Field {
         fields.get(target)?.let { return it }
+        // The maps look the same from both sides, so the distances to a place are those to the place opposite, turned round.
+        val twin = fields.get(N * N - 1 - target)?.let { o -> (if (o.turned) walkIndex() else turnedIndex()).takeIf { it.isNotEmpty() }?.let { Field(target, it, o.d, !o.turned) } }
         // Computed outside any lock (two threads may build the same field once; both results are equal) and published
         // safely (volatile store). A field handed out stays valid after it leaves the cache.
-        val f = computeField(target)
+        val f = twin ?: computeField(target)
         synchronized(order) {
             if (fields.get(target) == null) {
                 val cap = fieldsKept.coerceIn(1, N * N)

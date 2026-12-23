@@ -72,7 +72,8 @@ object Economy {
     fun ledger(w: World, org: Org, kind: String, amount: Double, note: String = "") {
         if (!amount.isFinite()) return
         org.balance += amount
-        org.ledger.add(LedgerLine(w.day, kind, amount.roundToInt().toDouble(), note))
+        // The same few notes ("Fan event", a prize's name) are written for thousands of clubs: one text for all of them.
+        org.ledger.add(LedgerLine(w.day, kind, amount.roundToInt().toDouble(), if (note.length <= 48) note.intern() else note))
         val max = if (org.id == w.userOrg) 300 else 30
         if (org.ledger.size > max + 20) org.ledger.subList(0, org.ledger.size - max).clear()
     }
@@ -245,8 +246,10 @@ object Economy {
         MaleOnly.migrate(w)
         RealNames.migrate(w)
         SplitAwards.complete(w)
-        // Older saves: the clubs' earlier names and the career records' teams join as dormant historical teams (once).
-        if (src != null && w.histTeams < 1) { dev.uem.em.gen.HistoricalTeams.add(w, src); w.histTeams = 1 }
+        // Older saves: every real team of the past is a team of its own (once); they play in the amateur leagues (see Amateur.ensure).
+        if (w.histTeams < 2) dev.uem.em.gen.PastTeams.apply(w)
+        // Players know the heroes the role metas already ask for in another position (once, see titles.LaneFit).
+        dev.uem.em.titles.LaneFit.begin(w)
         // World championships played before the game had MVP skins get theirs (without sales).
         ChampionshipSkins.backfill(w)
         // Clubs over their import limit in a save from before the season of grace get it now (see Imports).

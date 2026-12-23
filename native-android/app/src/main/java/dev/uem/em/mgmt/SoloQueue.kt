@@ -49,8 +49,8 @@ object SoloQueue {
     /** Individual skill for the ladder (0..100 scale like ratings). */
     fun soloSkill(w: World, p: Player): Double {
         val t = Catalogue.get(p.titleId)
-        val b = Ratings.base(p, t, t.role(p.mainRole))
-        fun ph(x: Phase) = b.phaseC[x.ordinal]
+        val role = t.role(p.mainRole)
+        fun ph(x: Phase) = Ratings.core(p, t, role, x)
         val core = if (t.isMoba) 0.32 * ph(Phase.SKIRMISH) + 0.26 * ph(Phase.LANING) + 0.14 * ph(Phase.CLUTCH) + 0.12 * (if (p.mainRole.contains("jung")) ph(Phase.JUNGLE) else ph(Phase.MOVEMENT)) + 0.16 * ph(Phase.SURVIVAL)
         else 0.42 * ph(Phase.AIM) + 0.2 * ph(Phase.ENTRY) + 0.16 * ph(Phase.CLUTCH) + 0.12 * ph(Phase.MOVEMENT) + 0.1 * ph(Phase.SURVIVAL)
         // A personal knack for solo play (carry mentality, comfort playing alone): some are better there than their ratings say.

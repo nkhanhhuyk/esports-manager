@@ -186,11 +186,13 @@ class ChampionsHistoryTest {
         for (s in worlds.mvpSkins) {
             assertTrue("${s.kind}: ${s.handle} ${s.name}", s.target in Catalogue.get("lol").charIndex && s.sold > 0 && s.revenue == 5 * s.sold)
             assertEquals(worlds.pstats[s.player]!!.teamId, s.team)
-            // Another champion than in the bundle.
-            line.designs.firstOrNull { it.player == s.player }?.let { assertNotEquals(it.target, s.target) }
+            // None of the champions' skins, unless the event's MVP played for another team.
+            if (s.kind == "finals" || s.team == line.team) assertTrue("${s.kind} ${s.name}", line.designs.none { it.target == s.target })
         }
+        assertEquals("the champions' skins are all different", line.designs.size, line.designs.map { it.target }.distinct().size)
+        if (worlds.mvpSkins.first().team == line.team) assertEquals("two MVP skins", 2, worlds.mvpSkins.map { it.target }.distinct().size)
         val fs = worlds.mvpSkins.last()
-        assertTrue("${fs.name}: played in the final ($heroes)", fs.target in heroes || heroes.all { h -> h == line.designs.firstOrNull { it.player == finals }?.target || worlds.mvpSkins.any { it !== fs && it.player == finals && it.target == h } })
+        assertTrue("${fs.name}: played in the final ($heroes)", fs.target in heroes || heroes.all { h -> line.designs.any { it.target == h } })
         assertTrue("one announcement", w.news.count { it.title.startsWith("MVP skins released") } == 1)
         assertTrue(ChampionshipSkins.mvpHistory(w, fs.team, null).any { it.first == worlds.id } && ChampionshipSkins.mvpHistory(w, null, fs.player).single { it.first == worlds.id }.second.any { it.kind == "finals" })
         // Championships from before the feature get theirs once, without sales.

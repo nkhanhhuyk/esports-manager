@@ -12,7 +12,7 @@ import org.junit.Test
 @OptIn(ExperimentalSerializationApi::class)
 class CareerChoicesTest {
     private fun player(id:Int, birth:Int=2000) = Player(id,"A","B","P$id",Dates.day(birth,1,1),"KR","lol",
-        listOf("mid"), DoubleArray(86){65.0}, DoubleArray(3){90.0})
+        listOf("mid"), dev.uem.em.model.Skills(DoubleArray(86){65.0}), DoubleArray(3){90.0})
 
     @Test fun changeSurvivesSaveAndPreservesManualLineup() {
         TestData.init()

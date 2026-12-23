@@ -36,7 +36,7 @@ class SquadChoicesTest {
         }
         w.userOrg=0
         val team = w.teams.first()
-        val p=Player(0,"A","B","13",0,"KR","lol",listOf(Catalogue.get("lol").lineup.first()),DoubleArray(86){60.0},DoubleArray(3))
+        val p=Player(0,"A","B","13",0,"KR","lol",listOf(Catalogue.get("lol").lineup.first()),dev.uem.em.model.Skills(DoubleArray(86){60.0}),DoubleArray(3))
         w.players.add(p)
         p.teamId=0
         team.roster.add(0)

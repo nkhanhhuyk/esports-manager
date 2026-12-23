@@ -9,7 +9,7 @@ class BidRaceTest {
     @Test fun deadlinesAndLostSeller() {
         assertEquals(Dates.day(2028,1,12),BidRace.closes(Dates.day(2027,12,1)))
         val w = World("race","test",Dates.day(2027,6,19),2027,listOf("lol"))
-        val p = Player(0,"A","B","P",0,"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3))
+        val p = Player(0,"A","B","P",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))
         w.players.add(p)
         p.teamId=0
         repeat(3) { w.teams.add(Team(it,it,"lol","C$it","C","KR")) }

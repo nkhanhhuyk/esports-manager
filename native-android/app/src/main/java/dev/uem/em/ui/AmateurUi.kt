@@ -13,8 +13,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.core.Dates
 import dev.uem.em.data.GameData
+import dev.uem.em.gen.PastTeams
 import dev.uem.em.mgmt.Amateur
 import dev.uem.em.model.AmScene
+import dev.uem.em.model.Team
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 
@@ -23,79 +25,88 @@ import dev.uem.em.titles.Catalogue
  * game, continental finals and a world final; Events → Amateur). Read while no simulation runs (see [report]).
  */
 internal object AmateurView {
-    class Scene(val country: String, val continent: String, val name: String, val pro: Boolean, val leagueComp: Int, val clubs: Int, val score: Double,
-                val streak: Int, val leader: String, val leaderTeam: Int, val champion: String, val championTeam: Int, val championSeason: Int, val round: Int)
-    class Side(val name: String, val country: String, val teamId: Int)
-    class Final(val continent: String, val winner: Side?, val runnerUp: Side?, val entrants: Int)
+    /** A club: its place in the scene's list (the page opens from it) and its name. */
+    class Side(val name: String, val country: String, val index: Int)
+    class Scene(val country: String, val continent: String, val name: String, val pro: Boolean, val leagueComp: Int, val clubs: Int, val divisions: Int, val score: Double,
+                val leader: Side?, val champion: Side?, val championSeason: Int, val round: Int)
+    class Final(val continent: String, val winner: Side?, val runnerUp: Side?, val entrants: Int, val five: List<Int>)
     class Board(val scenes: List<Scene>, val finals: List<Final>, val worldComp: Int, val proScore: Double)
-    class Club(val index: Int, val name: String, val teamId: Int, val wins: Int, val losses: Int, val strength: Double, val titles: Int, val founded: Int)
+    class Club(val index: Int, val name: String, val division: Int, val place: Int, val wins: Int, val losses: Int, val strength: Double, val titles: Int, val teamId: Int)
     class Prospect(val index: Int, val seed: Long, val name: String, val handle: String, val pid: Int, val role: String, val age: Int, val ca: Double, val pa: Double)
-    /** A past season: the champion (with its record) and the runner-up; a team id each when the club has a full team. */
-    class Past(val season: Int, val champion: String, val championTeam: Int, val wins: Int, val losses: Int, val runnerUp: String, val runnerTeam: Int)
+    /** A past season: the champion (with its record and line-up) and the runner-up. */
+    class Past(val season: Int, val champion: Side, val wins: Int, val losses: Int, val runnerUp: Side?, val five: List<Amateur.Winner>)
     class Detail(val name: String, val status: Int, val since: Int, val leagueComp: Int, val score: Double, val streak: Int, val prestige: Double,
-                 val clubs: List<Club>, val rosters: Map<Int, List<Prospect>>, val history: List<Past>, val round: Int, val rounds: Int, val proScore: Double)
+                 val clubs: List<Club>, val divisions: Int, val history: List<Past>, val round: Int, val proScore: Double, val pastTeams: Int)
+    /** An amateur club on its team page. [light]: it has no full team, its players are the game's amateur prospects. */
+    class Page(val scene: Int, val club: Int, val country: String, val league: String, val plays: Boolean, val light: Boolean, val division: Int, val divisions: Int,
+               val table: List<Club>, val round: Int, val titles: Int, val fans: Double, val strength: Double, val coach: String, val coachId: Int,
+               val players: List<Prospect>, val seasons: List<dev.uem.em.model.AmClub.Season>)
 
     /** The professional league's latest competition (its page), or -1. */
     private fun proComp(w: World, s: AmScene): Int =
         if (s.leagueId < 0) -1 else w.comps.lastOrNull { it.leagueId == s.leagueId }?.id ?: -1
 
     fun board(w: World, titleId: String, season: Int): Board {
+        fun side(s: AmScene, ci: Int?): Side? = ci?.let { s.clubs.getOrNull(it) }?.let { Side(it.name, s.country, ci) }
         val scenes = Amateur.scenes(w, titleId).map { si ->
             val s = w.amScenes[si]
             val lead = if (s.status == AmScene.AMATEUR && s.round > 0) Amateur.standings(w, s).firstOrNull() else null
             val n = s.past.size
-            val champ = if (n >= 5) s.clubs.getOrNull(s.past[n - 4]) else null
-            Scene(s.country, GameData.continentOf(s.country), Amateur.name(w, s), s.status == AmScene.PRO, proComp(w, s), Amateur.active(s).size, s.score, s.streak,
-                lead?.let { s.clubs[it].name } ?: "", lead?.let { s.clubs[it].teamId } ?: -1, champ?.name ?: "", champ?.teamId ?: -1, if (n >= 5) s.past[n - 5] else 0, s.round)
+            Scene(s.country, GameData.continentOf(s.country), Amateur.name(w, s), s.status == AmScene.PRO, proComp(w, s), Amateur.active(s).size, Amateur.divisions(s), s.score,
+                side(s, lead), if (n >= 5) side(s, s.past[n - 4]) else null, if (n >= 5) s.past[n - 5] else 0, s.round)
         }
         fun side(v: String?): Side? {
             val parts = v?.split('.')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } ?: return null
-            val s = w.amScenes.getOrNull(parts[0]) ?: return null
-            val c = s.clubs.getOrNull(parts[1]) ?: return null
-            return Side(c.name, s.country, c.teamId)
+            return side(w.amScenes.getOrNull(parts[0]) ?: return null, parts[1])
         }
         val finals = Amateur.CONTINENTS.map { cont ->
             val raw = w.amFinals["$titleId|$season|$cont"]
-            if (raw == null) Final(cont, null, null, 0) else {
+            if (raw == null) Final(cont, null, null, 0, emptyList()) else {
                 val head = raw.substringBefore('\n').split(';').associate { it.substringBefore(':') to it.substringAfter(':', "") }
-                Final(cont, side(head["W"]), side(head["R"]), head["N"]?.toIntOrNull() ?: 0)
+                Final(cont, side(head["W"]), side(head["R"]), head["N"]?.toIntOrNull() ?: 0, head["P"].orEmpty().split(',').mapNotNull { it.toIntOrNull() }.filter { it in 0 until w.players.size })
             }
         }
         val world = w.comps.lastOrNull { it.season == season && it.defKey == "$titleId:amworld" }?.id ?: -1
         return Board(scenes, finals, world, Amateur.proScore(w, titleId))
     }
 
+    /** The scene's clubs in table order, division by division. */
+    private fun table(w: World, s: AmScene): List<Club> {
+        val at = HashMap<Int, Int>()
+        return Amateur.standings(w, s).map { ci ->
+            val c = s.clubs[ci]
+            Club(ci, c.name, c.div, at.merge(c.div, 1, Int::plus)!!, s.table.getOrElse(ci * 2) { 0 }, s.table.getOrElse(ci * 2 + 1) { 0 }, Amateur.strength(w, s, ci), c.titles, if (c.teamId >= 0) c.teamId else c.past)
+        }
+    }
+
     fun detail(w: World, titleId: String, country: String): List<Detail> {
         val si = Amateur.scene(w, titleId, country)
         if (si < 0) return emptyList()
         val s = w.amScenes[si]
-        val t = Catalogue.get(titleId)
-        val pool = Amateur.pool(w, titleId)
-        val order = Amateur.standings(w, s)
-        val clubs = order.map { ci ->
-            val c = s.clubs[ci]
-            Club(ci, c.name, c.teamId, s.table.getOrElse(ci * 2) { 0 }, s.table.getOrElse(ci * 2 + 1) { 0 }, Amateur.strength(w, s, ci), c.titles, c.founded)
-        }
-        val rosters = order.associateWith { ci ->
-            val c = s.clubs[ci]
-            val team = w.teams.getOrNull(c.teamId)
-            if (team != null) team.roster.mapNotNull { w.players.getOrNull(it) }.map { p ->
-                Prospect(-1, 0L, "${p.first} ${p.last}", p.handle, p.id, t.roles.firstOrNull { it.id == p.mainRole }?.short ?: p.mainRole, Dates.ageAt(p.birth, w.day), p.ca, p.pa)
-            } else c.roster.filter { it in 0 until pool.size }.map { i ->
-                val (first, last, handle) = Amateur.person(w, pool, i)
-                val roleId = t.lineup.getOrNull(pool.role[i]) ?: t.lineup.first()
-                Prospect(i, pool.seed[i], "$first $last", handle, pool.pid[i].coerceAtLeast(-1), t.roles.firstOrNull { it.id == roleId }?.short ?: roleId,
-                    Dates.ageAt(pool.birth[i], w.day), Amateur.ca(w, pool, i), pool.pa[i].toDouble())
-            }.sortedBy { t.lineup.indexOf(t.roles.firstOrNull { r -> r.short == it.role }?.id ?: "") }
-        }
         val history = (0 until s.past.size / 5).reversed().map { k ->
             val a = s.past.copyOfRange(k * 5, k * 5 + 5)
-            val c = s.clubs.getOrNull(a[1]); val r = s.clubs.getOrNull(a[4])
-            AmateurView.Past(a[0], c?.name ?: "—", c?.teamId ?: -1, a[2], a[3], r?.name ?: "", r?.teamId ?: -1)
+            AmateurView.Past(a[0], Side(s.clubs.getOrNull(a[1])?.name ?: "—", country, a[1]), a[2], a[3], s.clubs.getOrNull(a[4])?.let { Side(it.name, country, a[4]) }, Amateur.winners(w, s, k))
         }
-        val n = order.size
-        val rounds = if (n < 2) 0 else 2 * ((if (n % 2 == 0) n else n + 1) - 1)
-        return listOf(Detail(Amateur.name(w, s), s.status, s.since, proComp(w, s), s.score, s.streak, s.prestige, clubs, rosters, history, s.round, rounds, Amateur.proScore(w, titleId)))
+        val clubs = table(w, s)
+        return listOf(Detail(Amateur.name(w, s), s.status, s.since, proComp(w, s), s.score, s.streak, s.prestige, clubs, Amateur.divisions(s), history, s.round, Amateur.proScore(w, titleId),
+            clubs.count { c -> w.teams.getOrNull(c.teamId)?.let { PastTeams.find(it) } != null }))
+    }
+
+    /** What a club's team page shows of its amateur league (null: it never played there). */
+    fun page(w: World, team: Team): Page? {
+        val (si, ci) = Amateur.clubOf(w, team) ?: return null
+        val s = w.amScenes[si]; val c = s.clubs[ci]
+        val t = Catalogue.get(s.titleId)
+        val pool = Amateur.pool(w, s.titleId)
+        val plays = c.folded == 0 && s.status == AmScene.AMATEUR
+        val light = plays && c.teamId < 0
+        fun role(id: String) = t.roles.firstOrNull { it.id == id }?.short ?: id
+        val players = if (!light) emptyList() else c.roster.filter { it in 0 until pool.size }.sortedWith(compareBy<Int> { pool.role[it] }.thenByDescending { Amateur.ca(w, pool, it) }).map { i ->
+            val (first, last, handle) = Amateur.person(w, pool, i)
+            Prospect(i, pool.seed[i], "$first $last", handle, pool.pid[i].coerceAtLeast(-1), role(t.lineup.getOrNull(pool.role[i]) ?: t.lineup.first()), Dates.ageAt(pool.birth[i], w.day), Amateur.ca(w, pool, i), pool.pa[i].toDouble())
+        }
+        return Page(si, ci, s.country, Amateur.name(w, s), plays, light, c.div, Amateur.divisions(s), if (plays) table(w, s).filter { it.division == c.div } else emptyList(), s.round, c.titles,
+            c.fans, Amateur.strength(w, s, ci), if (light) Amateur.coach(w, si, ci) else "", c.coachId, players, c.seasons)
     }
 }
 
@@ -106,25 +117,45 @@ private fun growth(ca: Double, pa: Double): String = when {
     else -> "Low"
 }
 
-/**
- * One line around a club's name. The name is a link once the club has a page; before that it is plain text (the row opens
- * the league) and not searched for names: "Harbour Falcons" linked its second half to the professional club Falcons.
- */
+/** Opens an amateur club's team page (a made-up club gets its page the first time someone opens it). */
+internal fun openClub(vm: GameVm, w: World, titleId: String, country: String, index: Int) {
+    if (vm.sim != null || vm.busy != null) { vm.toast = "Amateur clubs open when the simulation pauses"; return }
+    val si = Amateur.scene(w, titleId, country)
+    val club = w.amScenes.getOrNull(si)?.clubs?.getOrNull(index) ?: return
+    val before = w.teams.size
+    val team = Amateur.clubRecord(w, si, index)
+    if (w.teams.size > before) vm.edit()
+    vm.go(Screen.Team(team.id))
+}
+
+/** One line around a club's name, which opens the club's page (the text is not searched for names: "Harbour Falcons" is not the professional club Falcons). */
 @Composable
-private fun ClubLine(w: World, before: String, club: String, teamId: Int, after: String) = Row(verticalAlignment = Alignment.CenterVertically) {
+private fun ClubLine(vm: GameVm, w: World, titleId: String, before: String, club: AmateurView.Side, after: String) = Row(verticalAlignment = Alignment.CenterVertically) {
     Text(before, color = Ui.muted, fontSize = 11.sp, maxLines = 1)
-    if (teamId >= 0) TeamLink(w, teamId, color = Ui.accent, size = 11.sp, modifier = Modifier.weight(1f, fill = false))
-    else Text(club, color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+    Text(club.name, color = Ui.accent, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).clickable { openClub(vm, w, titleId, club.country, club.index) })
     Text(after, color = Ui.muted, fontSize = 11.sp, maxLines = 1)
 }
 
 @Composable
-private fun SideLink(w: World, side: AmateurView.Side?, color: androidx.compose.ui.graphics.Color = Ui.text) {
+private fun SideLink(vm: GameVm, w: World, titleId: String, side: AmateurView.Side?, color: androidx.compose.ui.graphics.Color = Ui.text) {
     if (side == null) { Muted("—", 12); return }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.clickable { openClub(vm, w, titleId, side.country, side.index) }, verticalAlignment = Alignment.CenterVertically) {
         Text(flag(side.country) + " ", fontSize = 12.sp)
-        if (side.teamId >= 0) TeamLink(w, side.teamId, color = color, size = 12.sp, weight = FontWeight.SemiBold)
-        else Text(side.name, color = color, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(side.name, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A champion's line-up in position order: full players with their picture, prospects by name (tap: scouted), who stopped playing by name. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FiveLine(vm: GameVm, w: World, titleId: String, five: List<Amateur.Winner>) = FlowRow(Modifier.padding(top = 2.dp)) {
+    for (x in five) Box(Modifier.padding(end = 8.dp)) {
+        val p = w.players.getOrNull(x.playerId)
+        when {
+            p != null -> PlayerChip(p, vm, 18.dp)
+            x.index >= 0 -> Text(x.handle, color = Ui.accent, fontSize = 13.sp, modifier = Modifier.clickable { scout(vm, w, titleId, x.index, x.seed) })
+            else -> Text(x.handle, color = Ui.text, fontSize = 13.sp)
+        }
     }
 }
 
@@ -132,6 +163,7 @@ private fun SideLink(w: World, side: AmateurView.Side?, color: androidx.compose.
  * Events → Amateur: the game's national amateur leagues (by continent, biggest scenes first), the season's Continental
  * Amateur Finals and the World Amateur Finals.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AmateurBoard(vm: GameVm, w: World, title: String, season: Int) {
     val data = report(vm, w, "amboard|$title|$season") { AmateurView.board(w, title, season) }
@@ -149,8 +181,9 @@ internal fun AmateurBoard(vm: GameVm, w: World, title: String, season: Int) {
                         Text(f.continent, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(104.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (f.winner == null) Note("not played yet", 12)
                         else Column(Modifier.weight(1f)) {
-                            SideLink(w, f.winner, Ui.gold)
-                            Row(verticalAlignment = Alignment.CenterVertically) { Muted("runner-up ", 11); SideLink(w, f.runnerUp) }
+                            SideLink(vm, w, title, f.winner, Ui.gold)
+                            if (f.five.isNotEmpty()) FlowRow { for (pid in f.five) Box(Modifier.padding(end = 8.dp)) { PlayerChip(w.players[pid], vm, 16.dp) } }
+                            Row(verticalAlignment = Alignment.CenterVertically) { Muted("runner-up ", 11); SideLink(vm, w, title, f.runnerUp) }
                             Muted("${f.entrants} national champions", 10)
                         }
                     }
@@ -165,11 +198,12 @@ internal fun AmateurBoard(vm: GameVm, w: World, title: String, season: Int) {
                         HGap(8)
                         Column(Modifier.weight(1f)) {
                             Text(r.name, color = if (r.pro) Ui.gold else Ui.accent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val size = count(r.clubs, "club") + if (r.divisions > 1) ", ${r.divisions} divisions" else ""
                             when {
-                                r.pro -> Muted("${r.clubs} clubs · professional", 11)
-                                r.leader.isNotEmpty() -> ClubLine(w, "${r.clubs} clubs · leader ", r.leader, r.leaderTeam, " (round ${r.round})")
-                                r.champion.isNotEmpty() -> ClubLine(w, "${r.clubs} clubs · champion ", r.champion, r.championTeam, " (${r.championSeason})")
-                                else -> Muted("${r.clubs} clubs · first season from February", 11)
+                                r.pro -> Muted("$size · professional", 11)
+                                r.leader != null -> ClubLine(vm, w, title, "$size · leader ", r.leader, " (round ${r.round})")
+                                r.champion != null -> ClubLine(vm, w, title, "$size · champion ", r.champion, " (${r.championSeason})")
+                                else -> Muted("$size · first season from February", 11)
                             }
                         }
                         Column(horizontalAlignment = Alignment.End) {
@@ -184,23 +218,134 @@ internal fun AmateurBoard(vm: GameVm, w: World, title: String, season: Int) {
 }
 
 /** Tap a prospect: they become a full player (scouting, their page, signings) and their page opens. */
-private fun scout(vm: GameVm, w: World, titleId: String, p: AmateurView.Prospect) {
-    if (p.pid >= 0) { vm.go(Screen.Player(p.pid)); return }
+private fun scout(vm: GameVm, w: World, titleId: String, index: Int, seed: Long) {
     if (vm.sim != null || vm.busy != null) { vm.toast = "Scouting opens when the simulation pauses"; return }
     val pool = Amateur.pool(w, titleId)
-    if (p.index !in 0 until pool.size || pool.seed[p.index] != p.seed) { vm.touch(); return }
-    val player = Amateur.materialize(w, pool, p.index) ?: return
+    if (index !in 0 until pool.size || pool.seed[index] != seed) { vm.touch(); return }
+    val player = Amateur.materialize(w, pool, index) ?: return
     vm.edit()
     vm.go(Screen.Player(player.id))
 }
 
-/** One country's amateur league in one game: status and score, this season's table, a club's roster, past champions. */
+/** An amateur club's players: prospects, scouted when you tap them. */
+@Composable
+internal fun AmateurRoster(vm: GameVm, w: World, titleId: String, page: AmateurView.Page) {
+    val rows = page.players
+    Card("Roster (${rows.size})") {
+        Table(listOf(Col("Player", 150.dp, false), Col("Pos", 46.dp, false), Col("Age", 36.dp), Col("Ability", 56.dp), Col("Growth", 62.dp, false)), rows.size) { r, c ->
+            val p = rows[r]
+            when (c) {
+                0 -> if (p.pid >= 0) PlayerLink(w, p.pid)
+                    else Column(Modifier.clickable { scout(vm, w, titleId, p.index, p.seed) }) {
+                        Text(p.handle, color = Ui.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        OwnName(p.name, 10)
+                    }
+                1 -> Muted(p.role, 12)
+                2 -> Num("${p.age}")
+                3 -> Ovr(p.ca)
+                else -> Muted(growth(p.ca, p.pa), 12)
+            }
+        }
+        if (page.coach.isNotEmpty()) { Gap(4); KV("Head coach") { CoachLink(vm, w, page) } }
+        Note("Amateurs without a contract. Tap a prospect to scout them: they become a full player with a page, and clubs can sign them. National teams call up a nation's best amateurs; the most promising ones are scouted each season.", 11)
+    }
+}
+
+/** The head coach of an amateur club (their page is made the first time someone opens it). */
+@Composable
+internal fun CoachLink(vm: GameVm, w: World, page: AmateurView.Page) =
+    if (page.coachId in w.staff.indices) StaffChip(w.staff[page.coachId], vm, bold = true)
+    else Text(page.coach, color = Ui.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable {
+        if (vm.sim != null || vm.busy != null) vm.toast = "The coach's page opens when the simulation pauses"
+        else Amateur.coachRecord(w, page.scene, page.club)?.let { vm.edit(); vm.go(Screen.Staff(it.id)) }
+    })
+
+/** The table of one division, with the clubs that go up (green) and down (red); [mine] stands out. */
+@Composable
+internal fun DivisionTable(vm: GameVm, w: World, titleId: String, country: String, clubs: List<AmateurView.Club>, divisions: Int, mine: Int = -1) {
+    val division = clubs.firstOrNull()?.division ?: 0
+    // (As the next season's draw moves them: see Amateur.MOVES.)
+    val up = if (division > 0) minOf(Amateur.MOVES, clubs.size / 2) else 0
+    val down = if (division < divisions - 1) minOf(Amateur.MOVES, clubs.size / 2) else 0
+    Table(listOf(Col("#", 28.dp), Col("Club", 150.dp, false), Col("W", 34.dp), Col("L", 34.dp), Col("Titles", 46.dp), Col("Strength", 60.dp)), clubs.size,
+        onRow = { openClub(vm, w, titleId, country, clubs[it].index) }, highlight = { clubs[it].index == mine }) { r, c ->
+        val club = clubs[r]
+        when (c) {
+            0 -> Num("${club.place}", if (club.place <= up) Ui.win else if (club.place > clubs.size - down) Ui.loss else if (division == 0 && club.place == 1) Ui.gold else Ui.muted, bold = true)
+            1 -> Text(club.name, color = Ui.accent, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            2 -> Num("${club.wins}")
+            3 -> Num("${club.losses}")
+            4 -> Num("${club.titles}", if (club.titles > 0) Ui.gold else Ui.muted)
+            else -> Ovr(club.strength)
+        }
+    }
+}
+
+/** The division an amateur club plays in, on its page. */
+@Composable
+internal fun AmateurTable(vm: GameVm, w: World, titleId: String, page: AmateurView.Page) {
+    if (page.table.isEmpty()) return
+    val rounds = Amateur.rounds(page.table.size)
+    Card(page.league, onTitle = { vm.go(Screen.Amateur(titleId, page.country)) },
+        right = { Muted(listOfNotNull(if (page.divisions > 1) "Division ${page.division + 1}" else null, if (page.round > 0) "round ${minOf(page.round, rounds)} of $rounds" else null).joinToString(" · "), 11) }) {
+        DivisionTable(vm, w, titleId, page.country, page.table, page.divisions, page.club)
+    }
+}
+
+/** What an amateur club's page shows instead of a professional team's numbers. */
+@Composable
+internal fun AmateurTiles(w: World, page: AmateurView.Page) {
+    val row = page.table.firstOrNull { it.index == page.club }
+    Tiles(listOf(
+        Tile("Strength", dev.uem.em.sim.Scale.text(page.strength, 1), color = OvrStyle.color(page.strength)),
+        Tile("Place", row?.let { "#${it.place}" } ?: "—", if (page.divisions > 1) "Division ${page.division + 1} of ${page.divisions}" else "one division"),
+        Tile("Season ${w.season}", row?.let { "${it.wins}–${it.losses}" } ?: "—", "won–lost"),
+        Tile("Players", "${page.players.size}", "without a contract"),
+        Tile("Supporters", "%,.0f".format(page.fans)),
+        Tile("Amateur titles", "${page.titles}", color = if (page.titles > 0) Ui.gold else Ui.text),
+    ))
+}
+
+/** Where a team plays, in a word or two: its league, its country's amateur league, or nowhere now. */
+internal fun whereabouts(w: World, t: Team): String = when {
+    t.leagueId in w.leagues.indices -> w.leagues[t.leagueId].short
+    t.kind == PastTeams.ALIAS -> "another name"
+    t.nationalOf.isNotEmpty() -> "—"
+    Amateur.leagueOf(w, t) != null -> "amateur"
+    t.active -> "no league"
+    else -> "inactive"
+}
+
+/** A team's strength in the lists: a full team's lineup, or an amateur club's prospects. */
+internal fun strengthOf(w: World, t: Team): Double =
+    if (t.active || t.roster.isNotEmpty()) dev.uem.em.sim.Lineups.strength(w, t) else Amateur.placeOf(w, t)?.let { (si, ci) -> Amateur.strength(w, w.amScenes[si], ci) } ?: 0.0
+
+/** An amateur club's seasons in its country's league, on the History tab of its page. */
+@Composable
+internal fun AmateurSeasons(page: AmateurView.Page) {
+    if (page.seasons.isEmpty() && page.titles == 0) return
+    Card(page.league, right = { if (page.titles > 0) Text(count(page.titles, "title"), color = Ui.gold, fontSize = 12.sp) }) {
+        if (page.seasons.isEmpty()) { Note("First season in progress."); return@Card }
+        val rows = page.seasons.reversed()
+        Table(listOf(Col("Season", 56.dp, false), Col("Division", 66.dp), Col("Place", 48.dp), Col("W-L", 56.dp)), rows.size) { r, c ->
+            val s = rows[r]
+            when (c) {
+                0 -> Num("${s.season}")
+                1 -> Num("${s.division + 1}")
+                2 -> Num("#${s.place}", if (s.division == 0 && s.place == 1) Ui.gold else Ui.text, bold = true)
+                else -> Num("${s.wins}-${s.losses}")
+            }
+        }
+    }
+}
+
+/** One country's amateur league in one game: status and score, this season's divisions, the champions with their line-ups. */
 @Composable
 internal fun AmateurScreen(vm: GameVm, w: World, titleId: String, country: String) {
     val data = report(vm, w, "am|$titleId|$country") { AmateurView.detail(w, titleId, country) }?.firstOrNull()
-    var open by rememberSaveable(titleId, country) { mutableStateOf(-1) }
+    var division by rememberSaveable(titleId, country) { mutableStateOf(0) }
     val t = Catalogue.get(titleId)
-    Workspace(vm, data?.name ?: "Amateur league", "Clubs and prospects", listOf(Screen.Comps, Screen.Circuits), summary = {
+    Workspace(vm, data?.name ?: "Amateur league", "Champions", listOf(Screen.Comps, Screen.Circuits), summary = {
         if (data == null) item { Card { Note("The league refreshes when the simulation pauses.") } }
         else {
             item {
@@ -208,76 +353,51 @@ internal fun AmateurScreen(vm: GameVm, w: World, titleId: String, country: Strin
                     KV("Game", t.name)
                     KV("Status", when {
                         data.status == AmScene.PRO -> "Professional since ${data.since}"
+                        data.leagueComp >= 0 -> "Amateur, below the professional league since ${data.since}"
                         data.since > 0 -> "Amateur again since ${data.since}"
                         else -> "Amateur"
                     })
+                    KV("Clubs", "${data.clubs.size}" + if (data.pastTeams > 0) " · ${count(data.pastTeams, "real team")} of the past" else "")
                     if (data.leagueComp >= 0) KV("Professional league") { CompLink(w, data.leagueComp, color = Ui.accent, weight = FontWeight.SemiBold) }
                     KV("Scene score", "%.0f / 100".format(data.score))
-                    KV(if (data.status == AmScene.PRO) "Seasons under ${Amateur.AMATEUR_SCORE.toInt()}" else "Seasons at ${data.proScore.toInt()}+", "${data.streak} of 2")
+                    KV(if (data.leagueComp >= 0) "Seasons under ${Amateur.AMATEUR_SCORE.toInt()}" else "Seasons at ${data.proScore.toInt()}+", "${data.streak} of 2")
                     KV("Amateur prestige", "%.1f".format(data.prestige))
-                    Muted("The score weighs the game's popularity in the country with this season's audience (30%), the economy (18%), the country's size (18%), " +
-                        "results at the continental and world amateur finals (14%), the clubs' fans (12%) and money (8%). Two seasons in a row at ${data.proScore.toInt()} or more " +
-                        "with six clubs or more turn the scene professional (its clubs sign their players and leave the amateur competitions); a league that turned professional " +
-                        "this way and stays under ${Amateur.AMATEUR_SCORE.toInt()} for two seasons becomes amateur again.", 11)
+                    Note("The score weighs the game's popularity in the country with this season's audience (30%), the economy (18%), the country's size (18%), " +
+                        "results at the continental and world amateur finals (14%), its biggest clubs' fans (12%) and money (8%). Two seasons in a row at ${data.proScore.toInt()} or more " +
+                        "with six clubs or more turn the scene professional: its eight leading clubs sign their players and leave the amateur competitions, and the others keep playing " +
+                        "this league when there are five or more. A league that turned professional this way and stays under ${Amateur.AMATEUR_SCORE.toInt()} for two seasons becomes amateur again.", 11)
                 }
             }
             item {
-                Card("Table ${w.season}" + if (data.rounds > 0) " · round ${data.round} of ${data.rounds}" else "") {
+                val shown = division.coerceIn(0, data.divisions - 1)
+                val clubs = data.clubs.filter { it.division == shown }
+                val rounds = Amateur.rounds(clubs.size)
+                Card("Table ${w.season}" + if (rounds > 0 && data.status == AmScene.AMATEUR) " · round ${minOf(data.round, rounds)} of $rounds" else "") {
                     if (data.status == AmScene.PRO) Note("The scene is professional: its clubs play the league above.", 11)
-                    Table(listOf(Col("Club", 150.dp, false), Col("W", 34.dp), Col("L", 34.dp), Col("Titles", 46.dp), Col("Strength", 60.dp)), data.clubs.size,
-                        onRow = { open = if (open == data.clubs[it].index) -1 else data.clubs[it].index }, highlight = { data.clubs[it].index == open }) { r, c ->
-                        val club = data.clubs[r]
-                        when (c) {
-                            0 -> if (club.teamId >= 0) TeamLink(w, club.teamId) else Text(club.name, color = Ui.accent, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            1 -> Num("${club.wins}")
-                            2 -> Num("${club.losses}")
-                            3 -> Num("${club.titles}")
-                            else -> Ovr(club.strength)
-                        }
-                    }
-                    Note("Tap a club for its roster. One round each Monday from February to June; the champion plays the continental finals in July.", 11)
+                    if (data.divisions > 1) Select("Division", (1..data.divisions).map { "Division $it" }, shown) { division = it }
+                    DivisionTable(vm, w, titleId, country, clubs, data.divisions)
+                    Note("Tap a club for its page: players, coach, seasons. One round each Monday from February to June; " + (if (data.divisions > 1)
+                        "two clubs go up (green) and two go down (red) between the divisions each season, and the champion of Division 1 plays the continental finals in July." else "the champion plays the continental finals in July."), 11)
                 }
             }
         }
     }) {
         if (data != null) {
-            val club = data.clubs.firstOrNull { it.index == open }
-            if (club != null) item {
-                val rows = data.rosters[club.index].orEmpty()
-                Card("${club.name} · roster", right = { Muted("since ${club.founded}", 11) }) {
-                    Table(listOf(Col("Player", 150.dp, false), Col("Pos", 46.dp, false), Col("Age", 36.dp), Col("Ability", 56.dp), Col("Growth", 62.dp, false)), rows.size) { r, c ->
-                        val p = rows[r]
-                        when (c) {
-                            0 -> if (p.pid >= 0) PlayerLink(w, p.pid)
-                                else Column(Modifier.clickable { scout(vm, w, titleId, p) }) {
-                                    Text(p.handle, color = Ui.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                    Muted(p.name, 10)
-                                }
-                            1 -> Muted(p.role, 12)
-                            2 -> Num("${p.age}")
-                            3 -> Ovr(p.ca)
-                            else -> Muted(growth(p.ca, p.pa), 12)
-                        }
+            item { SectionLabel("Champions") }
+            if (data.history.isEmpty()) item { Card { Note("The first season ends on 30 June.", 12) } }
+            items(data.history.size, key = { "amy${data.history[it].season}" }) { i ->
+                val h = data.history[i]
+                Card("${h.season}", right = { Muted("${h.wins}–${h.losses}", 12) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("🏆 ", fontSize = 13.sp)
+                        Text(h.champion.name, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false).clickable { openClub(vm, w, titleId, country, h.champion.index) })
                     }
-                    Note("Prospects are scouted when you tap them: they become full players with a page, and clubs can sign them. National teams call up a nation's best amateurs; the most promising ones are scouted each season.", 11)
-                }
-            }
-            item {
-                Card("Past champions") {
-                    if (data.history.isEmpty()) Note("The first season ends on 30 June.", 12)
-                    for (h in data.history.take(20)) KV("${h.season}") {
-                        Column(horizontalAlignment = Alignment.End) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (h.championTeam >= 0) TeamLink(w, h.championTeam, label = h.champion, color = Ui.gold, weight = FontWeight.SemiBold)
-                                else Text(h.champion, color = Ui.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                Muted("  ${h.wins}–${h.losses}", 12)
-                            }
-                            if (h.runnerUp.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-                                Muted("runner-up ", 11)
-                                if (h.runnerTeam >= 0) TeamLink(w, h.runnerTeam, label = h.runnerUp, size = 12.sp) else OwnName(h.runnerUp, 12)
-                            }
-                        }
-                    }
+                    h.runnerUp?.let { r -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Muted("runner-up ", 11)
+                        Text(r.name, color = Ui.accent, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).clickable { openClub(vm, w, titleId, country, r.index) })
+                    } }
+                    if (h.five.isNotEmpty()) FiveLine(vm, w, titleId, h.five)
                 }
             }
         }

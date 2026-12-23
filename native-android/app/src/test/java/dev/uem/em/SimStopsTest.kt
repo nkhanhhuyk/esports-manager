@@ -35,7 +35,7 @@ class SimStopsTest {
         w.orgs.add(Org(0,"A","A","KR","KR",teams=mutableListOf(0)))
         w.teams.add(Team(0,0,"lol","A","A","KR"))
         w.teams.add(Team(1,1,"lol","B","B","KR"))
-        val p=Player(0,"A","B","13",0,"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3))
+        val p=Player(0,"A","B","13",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))
         w.players.add(p)
         w.teams[0].lineup.add(0)
         val watch=SimStops(w,StopEvent.entries.toSet())

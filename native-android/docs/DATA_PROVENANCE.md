@@ -214,11 +214,32 @@ T1 → T1, Samsung Galaxy / KSV → Gen.G, DAMWON → Dplus KIA, MAD Lions → M
 Weibo Gaming); slot purchases are not joined. Roles that are neither playing nor coaching (streamer, content
 creator) are left out.
 
-**Historical teams.** Champions and finalists of the real events (honours.json) that are not teams of the
-snapshot join as well: 150 dormant real teams (132 LoL, 9 Dota 2, 6 CS2, 3 VALORANT), such as Taipei
-Assassins, Azubu Frost or Moscow Five, with their rosters by year from the same sources (career records,
-title rosters, Games of Legends). They are matched by exact name only, after the game's own teams, so no
-roster of a current team changes.
+**Positions corrected** (`scripts/data/role_fixes.py`, 23 Dec 2026; League of Legends). A roster record names one position
+for a whole stay, the statistics site lists the "funnel" bot laners of 2018 as junglers, and title rosters name no
+positions. 45 entries of well-known players are set by hand (Score as KT's jungler 2015–2019, Perkz as G2's bot laner in
+2019, xPeke as Fnatic's mid laner, Uzi in 2018, Zven as Cloud9's support in 2023 …); about 420 entries without a position
+take the player's position in the nearest other year, or the one position the team has open. Bjergsen is back in TSM's
+line-up of 2020, where the record listed only the head coach they became that autumn. Run the script again after
+`past_rosters.py`.
+
+**Past teams** (`src/data/real/pastTeams.json`, 23 Dec 2026; read by `gen/PastTeams.kt`). 1,628 real teams of the past
+that the snapshot's own teams do not cover: League of Legends 1,324, VALORANT 128, Counter-Strike 83, Dota 2 82, Mobile
+Legends 7, Wild Rift 4 (none is known for Honor of Kings). They replace the 150 dormant champions and finalists of
+25 Nov. No new source was asked: the names are those of careers.json, pastRosters.json, honours.json and history.json.
+
+| Field | Where it comes from |
+|---|---|
+| Name, first and last known year | the records above; a name another past or current team already has gets the year or place that tells them apart |
+| Home country | known for the team, or the flag most of its known players share; set by hand, name by name |
+| Fame 0–100 | its honours and how many of its players the records know; decides who plays in a country's first division |
+| Rosters by year on the team page | the past rosters and title rosters above, matched by exact name only, so no roster of a current team changes |
+| Logo | from the logo snapshot where it has one (LoL 84, Counter-Strike 63, Dota 2 46, Wild Rift 3); else a generated crest |
+
+A team and what it became are two teams (the owner's decision): SK Telecom T1 beside T1, Samsung Galaxy beside Gen.G. 500
+further names of the records are listed under `out` with the club they belong to and do not play: second teams and
+academies, other spellings and sponsor names of a club that is there already, women's teams, national and all-star teams.
+**Their players and staff in the game are generated**; the people who really played there are in the game where the
+records place them now.
 
 **Every player on these rosters, and every player of the career and honours records, is in the game.**
 The 3,175 who were not in the real-data snapshot or the history pack join a new world as real free agents

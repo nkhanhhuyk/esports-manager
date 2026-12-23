@@ -11,7 +11,7 @@ class HeadlinesTest {
     init {
         repeat(2) { w.teams.add(Team(it,it,"lol","Club$it","C$it","KR")) }
         w.followed.add(1)
-        val p=Player(0,"A","B","13",0,"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3))
+        val p=Player(0,"A","B","13",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))
         p.teamId=0
         w.players.add(p)
     }

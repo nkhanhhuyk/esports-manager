@@ -31,7 +31,7 @@ class HistoryPagingTest {
 
     @Test fun mappedTablesKeepEveryByteAndCanBeEdited() {
         val w = World("test", "test", 1, 2126, listOf("lol"))
-        val p = Player(0, "A", "B", "P", 0, "KR", "lol", listOf("mid"), DoubleArray(86), DoubleArray(3))
+        val p = Player(0, "A", "B", "P", 0, "KR", "lol", listOf("mid"), dev.uem.em.model.Skills(86), DoubleArray(3))
         w.players.add(p)
         val lines = p.stats as SeasonLines
         for (season in 2026 until 2126) {

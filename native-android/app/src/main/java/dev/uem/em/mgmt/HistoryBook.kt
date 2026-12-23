@@ -1,6 +1,7 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.data.DataSource
+import dev.uem.em.gen.PastTeams
 import dev.uem.em.model.Player
 import dev.uem.em.model.World
 import kotlinx.serialization.json.Json
@@ -20,7 +21,14 @@ object HistoryBook {
     class Event(val titleId: String, val name: String, val year: Int, val league: String, val tier: String, val prestige: Double,
                 val winner: String, val runnerUp: String, val winners: List<String>, val runners: List<String>, val source: String,
                 /** MVP of the final (Leaguepedia, where recorded), else empty. */
-                val finalsMvp: String = "")
+                val finalsMvp: String = "") {
+        val qualifier: Boolean = qualifier(name)
+    }
+
+    private val QUALIFIERS = Regex("(?i)\\b(?:play-?in|qualifier|promotion)\\b")
+    /** A play-in, a qualifier or a promotion tournament: its winner earned a place in an event, not a title (as in the game itself). */
+    fun qualifier(event: String): Boolean = QUALIFIERS.containsMatchIn(event)
+
     class Award(val titleId: String, val year: Int, val name: String, val player: String, val source: String)
     /** One past honour of a player: a title won (or a final reached) or an award; [ev] is the event of a title or final. */
     class Past(val year: Int, val titleId: String, val label: String, val team: String, val pts: Double, val trophy: Boolean, val final: Boolean, val ev: Event? = null)
@@ -38,7 +46,8 @@ object HistoryBook {
     var sources: Map<String, String> = emptyMap(); private set
     private var byKey: Map<String, Legend> = emptyMap()
 
-    fun norm(h: String) = h.lowercase().filter { it.isLetterOrDigit() }
+    /** A name as the records are looked up by it: small letters and digits, without accents ("LEVIATÁN" and "Leviatan" are one club). */
+    fun norm(h: String): String = (if (h.all { it.code < 128 }) h else java.text.Normalizer.normalize(h, java.text.Normalizer.Form.NFKD)).lowercase().filter { it.isLetterOrDigit() }
     private fun key(titleId: String, handle: String) = "$titleId|${norm(handle)}"
 
     /** Points as the game scores its own honours: world titles most, then internationals, then leagues. A lost final counts 30%. */
@@ -67,8 +76,9 @@ object HistoryBook {
             // Games where only the biggest events are recorded (CS Majors, TI, VCT internationals) count them double,
             // so a career there compares with a League of Legends career that also lists every league title.
             val k = coverageFactor(e.source)
-            for (h in e.winners) add(e.titleId, h, Past(e.year, e.titleId, e.name, e.winner, points(e.tier, e.prestige, true) * k, true, true, e))
-            for (h in e.runners) add(e.titleId, h, Past(e.year, e.titleId, "${e.name} (runner-up)", e.runnerUp, points(e.tier, e.prestige, false) * k, false, true, e))
+            val tier = if (e.qualifier) "cup" else e.tier
+            for (h in e.winners) add(e.titleId, h, Past(e.year, e.titleId, if (e.qualifier) "${e.name} (winner)" else e.name, e.winner, points(tier, e.prestige, true) * k, !e.qualifier, true, e))
+            for (h in e.runners) add(e.titleId, h, Past(e.year, e.titleId, "${e.name} (runner-up)", e.runnerUp, points(tier, e.prestige, false) * k, false, true, e))
         }
         for (a in awards) add(a.titleId, a.player, Past(a.year, a.titleId, "${a.name} ${a.year}", "", 6.0 * coverageFactor(a.source), false, false))
         byKey = acc.entries.associate { (k, v) -> k to Legend(k.substringBefore('|'), v.first, v.second.sortedByDescending { it.year }) }
@@ -109,7 +119,7 @@ object HistoryBook {
 
     /** Real editions of a competition before the save: its league's titles, the same international event, the world championship. */
     fun forComp(c: dev.uem.em.model.Competition, leagueShort: String?): List<Event> {
-        val evs = events.filter { it.titleId == c.titleId && it.winner.isNotBlank() }
+        val evs = events.filter { it.titleId == c.titleId && it.winner.isNotBlank() && !it.qualifier }
         fun first(e: Event) = e.name.split(' ').first().uppercase()
         return when (c.tier) {
             dev.uem.em.model.CompTier.WORLDS -> evs.filter { it.tier == "worlds" }
@@ -160,12 +170,19 @@ object HistoryBook {
 
     /**
      * A real team's titles (true) and lost finals (false) before the save, by its names. [exact]: only records under one of
-     * these very names (a second team, whose name holds its first team's: "Gen.G Global Academy", "Vitality.Bee").
+     * these very names (a second team, whose name holds its first team's: "Gen.G Global Academy", "Vitality.Bee"). What a
+     * past team won is on its own page, not on the club's it became (SK Telecom T1's titles, not T1's).
      */
     fun forTeam(titleId: String, names: List<String>, exact: Boolean = false): List<Pair<Event, Boolean>> {
+        val own = names.firstOrNull()?.let { PastTeams.find(titleId, it) }
         val keys = if (exact) names.map { norm(it) }.toSet() else teamKeys(names)
-        fun match(x: String) = if (exact) norm(x) in keys else teamMatch(keys, x)
-        return events.filter { it.titleId == titleId }.flatMap { e -> listOfNotNull(if (match(e.winner)) e to true else null, if (e.runnerUp.isNotBlank() && match(e.runnerUp)) e to false else null) }
+        fun match(x: String): Boolean {
+            val past = PastTeams.behind(titleId, x)
+            if (own != null || past != null) return past === own
+            if (exact) return norm(x) in keys
+            return teamMatch(keys, x) || PastTeams.clubOf(titleId, x)?.let { it.isNotEmpty() && norm(it) in keys } == true
+        }
+        return events.filter { it.titleId == titleId && !it.qualifier }.flatMap { e -> listOfNotNull(if (match(e.winner)) e to true else null, if (e.runnerUp.isNotBlank() && match(e.runnerUp)) e to false else null) }
             .sortedWith(compareByDescending<Pair<Event, Boolean>> { it.first.year }.thenBy { tierRank(it.first.tier) })
     }
 

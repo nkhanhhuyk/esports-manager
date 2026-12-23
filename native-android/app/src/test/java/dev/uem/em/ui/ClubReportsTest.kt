@@ -39,7 +39,7 @@ class ClubReportsTest {
         w.orgs.add(Org(0, team.name, team.short, "KR", "KR", teams = mutableListOf(0)))
         val lines = t.lineupRoles.mapIndexed { i, role ->
             val p = Player(i, "A", "B", if (i == 0) "13" else "P$i", 0, "KR", t.id,
-                listOf(role.id), DoubleArray(86), DoubleArray(3))
+                listOf(role.id), dev.uem.em.model.Skills(86), DoubleArray(3))
             val pick = t.characters.first { it.fits(role) }
             p.profChar[pick.id] = 90.0
             w.players.add(p)

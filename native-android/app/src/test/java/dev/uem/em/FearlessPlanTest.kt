@@ -20,7 +20,7 @@ class FearlessPlanTest {
         val t = Catalogue.get("lol")
         val role = t.lineupRoles.first()
         val w = World("plan","plan",1,2027,listOf(t.id))
-        val p = Player(0,"A","B","P",0,"KR",t.id,listOf(role.id),DoubleArray(86),DoubleArray(3))
+        val p = Player(0,"A","B","P",0,"KR",t.id,listOf(role.id),dev.uem.em.model.Skills(86),DoubleArray(3))
         w.players.add(p)
         val pool = t.characters.filter { it.fits(role) }.take(5)
         pool.forEachIndexed { i,c -> p.profChar[c.id] = if (i==4) 59.0 else 60.0 }

@@ -117,14 +117,15 @@ fun TeamsScreen(vm: GameVm, w: World) {
                 OutlinedTextField(q, { q = it }, label = { Text("Search teams") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
             }
             item {
-                val rows = w.teams.filter { (it.active || it.trophies.isNotEmpty()) && (title == null || it.titleId == title) && (q.isBlank() || it.name.contains(q, true) || it.short.contains(q, true)) }
+                // (The teams of the past that play amateur leagues come up when you search for them.)
+                val rows = w.teams.filter { (it.active || it.trophies.isNotEmpty() || q.trim().length >= 2) && it.kind != dev.uem.em.gen.PastTeams.ALIAS && (title == null || it.titleId == title) && (q.isBlank() || it.name.contains(q, true) || it.short.contains(q, true)) }
                 Card(count(rows.size, "team")) {
                     SortTable(rows, listOf(
                         SCol<Team>("Team", 140.dp, false) { tm -> TeamChip(w, tm.id, vm, 18.dp) },
                         SCol("Title", 56.dp, false) { tm -> TitleTag(tm.titleId) },
                         SCol("Region", 70.dp, false) { tm -> Muted(GameData.regionName(tm.region), 11) },
-                        SCol("League", 64.dp, false) { tm -> Muted(tm.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short } ?: if (tm.active) "—" else "dormant", 11) },
-                        SCol("Str", 44.dp, key = { Lineups.strength(w, it) }) { tm -> Ovr(Lineups.strength(w, tm), 1) },
+                        SCol("League", 64.dp, false) { tm -> Muted(whereabouts(w, tm), 11) },
+                        SCol("Str", 44.dp, key = { strengthOf(w, it) }) { tm -> Ovr(strengthOf(w, tm), 1) },
                         SCol("Elo", 46.dp, key = { it.elo }) { tm -> Num("${tm.elo.toInt()}") },
                         SCol("Trophies", 58.dp, key = { it.trophies.size.toDouble() }) { tm -> Num("${tm.trophies.size}", Ui.gold) },
                         SCol("Payroll", 70.dp, key = { tm -> tm.roster.sumOf { w.players[it].salary } }) { tm -> Num(formatMoney(tm.roster.sumOf { w.players[it].salary }), Ui.muted) },

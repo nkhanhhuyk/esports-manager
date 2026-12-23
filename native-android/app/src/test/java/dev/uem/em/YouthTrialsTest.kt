@@ -11,7 +11,7 @@ class YouthTrialsTest {
         TestData.init()
         val w=World("youth","test",Dates.day(2028,4,1),2028,listOf("lol"),userOrg=0)
         for (id in 0..4) w.players.add(Player(id,"A","B","P$id",Dates.day(2010,1,1),
-            if (id<2) "KR" else "US","lol",listOf("mid"),DoubleArray(86){60.0},DoubleArray(3){90.0}))
+            if (id<2) "KR" else "US","lol",listOf("mid"),dev.uem.em.model.Skills(DoubleArray(86){60.0}),DoubleArray(3){90.0}))
         w.players[4].teamId=1
         val rows=YouthTrials.evaluate(w)
         assertTrue(w.trials.isEmpty())

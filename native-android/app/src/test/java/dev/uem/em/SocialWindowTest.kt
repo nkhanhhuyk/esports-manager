@@ -15,7 +15,7 @@ class SocialWindowTest {
             w.orgs.add(Org(it,"Club$it","C$it","KR","KR"))
         }
         repeat(2) {
-            val p = Player(it,"A","B",if (it==0) "13" else "ON",0,"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3))
+            val p = Player(it,"A","B",if (it==0) "13" else "ON",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))
             w.players.add(p)
             p.teamId = it
             w.teams[it].roster.add(it)

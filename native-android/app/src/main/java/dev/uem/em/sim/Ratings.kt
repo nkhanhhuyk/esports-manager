@@ -20,7 +20,7 @@ object Ratings {
 
     fun inputProf(p: Player, t: TitleDef): Double = p.input[if (t.inputMkb) 1 else 0]
 
-    fun weighted(attrs: DoubleArray, idx: IntArray, w: DoubleArray, ip: Double): Double {
+    fun weighted(attrs: dev.uem.em.model.Skills, idx: IntArray, w: DoubleArray, ip: Double): Double {
         if (idx.isEmpty()) return 0.0
         val pen = Attrs.INPUT_SPAN * (1 - ip / 100)
         var s = 0.0
@@ -31,9 +31,14 @@ object Ratings {
         return s
     }
 
-    /** Core and specialist ratings of a player in a role (cached per attribute version). */
-    class Base(val c: Double, val s: Double, val phaseC: DoubleArray, val phaseS: DoubleArray,
-        internal val key: Long = 0L, internal val next: Base? = null)
+    /**
+     * Core and specialist ratings of a player in a role (cached per attribute version). [mix]: the two weighted and added
+     * phase by phase (the first terms of [phaseRating]), made when a match or a composite asks for them ([phases]): most
+     * players of a world only need the two totals, and 16 phases twice for each of them came to 19 MB in a long career.
+     */
+    class Base(val c: Double, val s: Double, internal val key: Long = 0L, internal val next: Base? = null) {
+        @Volatile internal var mix: DoubleArray? = null
+    }
 
     fun base(p: Player, t: TitleDef, role: RoleDef): Base {
         val ip = inputProf(p, t)
@@ -57,18 +62,31 @@ object Ratings {
         val rw = t.roleWeights[role.id]!!
         val c = weighted(p.attrs, rw.overallCore, rw.overallCoreW, ip)
         val s = if (rw.overallSpec.isNotEmpty()) weighted(p.attrs, rw.overallSpec, rw.overallSpecW, ip) else c
-        val n = Phase.entries.size
-        val pc = DoubleArray(n)
-        val ps = DoubleArray(n)
-        for (i in 0 until n) {
-            val (ci, cw) = rw.phaseCore[i]
-            pc[i] = weighted(p.attrs, ci, cw, ip)
-            val sp = rw.phaseSpec[i]
-            ps[i] = if (sp != null) weighted(p.attrs, sp.first, sp.second, ip) else pc[i]
-        }
-        val b = Base(c, s, pc, ps, key, current)
+        val b = Base(c, s, key, current)
         p.ratingCache = b
         return b
+    }
+
+    /** A player's rating in one phase from the core attributes alone (solo queue skill). */
+    fun core(p: Player, t: TitleDef, role: RoleDef, ph: Phase): Double {
+        val (ci, cw) = t.roleWeights[role.id]!!.phaseCore[ph.ordinal]
+        return weighted(p.attrs, ci, cw, inputProf(p, t))
+    }
+
+    /** Core and specialist parts of a player's rating in a role by phase, weighted and added, for [phaseRating]. */
+    fun phases(p: Player, t: TitleDef, role: RoleDef): DoubleArray {
+        val b = base(p, t, role)
+        b.mix?.let { return it }
+        val rw = t.roleWeights[role.id]!!
+        val ip = inputProf(p, t)
+        val mix = DoubleArray(Phase.entries.size) { i ->
+            val (ci, cw) = rw.phaseCore[i]
+            val c = weighted(p.attrs, ci, cw, ip)
+            val sp = rw.phaseSpec[i]
+            WC * c + WS * (if (sp != null) weighted(p.attrs, sp.first, sp.second, ip) else c)
+        }
+        b.mix = mix
+        return mix
     }
 
     /** Character proficiency: the pick's own value, else transfer from same-class experience; with no pick the best three comfort picks. */
@@ -109,7 +127,7 @@ object Ratings {
         return WC * b.c + WS * b.s + WT * tt + WR * r + WP * pp
     }
 
-    fun phaseRating(b: Base, ph: Int, tt: Double, r: Double, pp: Double): Double = WC * b.phaseC[ph] + WS * b.phaseS[ph] + WT * tt + WR * r + WP * pp
+    fun phaseRating(mix: DoubleArray, ph: Int, tt: Double, r: Double, pp: Double): Double = mix[ph] + WT * tt + WR * r + WP * pp
 
     /** Current ability: main title, main role, comfort picks. */
     fun computeCA(p: Player, t: TitleDef): Double = Math.round(effectiveness(p, t, t.role(p.mainRole)) * 10) / 10.0

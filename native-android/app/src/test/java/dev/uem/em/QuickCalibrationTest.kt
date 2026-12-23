@@ -36,11 +36,12 @@ class QuickCalibrationTest {
             val pairs = ArrayList<Pair<Int, Int>>()
             for (c in comps) { val teams = w.leagues[c.leagueId].teamIds.filter { w.teams[it].active }; for (i in teams.indices) for (j in i + 1 until teams.size) pairs.add(teams[i] to teams[j]) }
             val rng = dev.uem.em.core.Rng.of("calib-$id")
-            val pick = rng.shuffle(pairs.toMutableList()).take(per)
+            val all = rng.shuffle(pairs.toMutableList())
             val tally = Tally()
             var fullGames = 0; var quickGames = 0; var fullFav = 0; var quickFav = 0
-            for ((k, ab) in pick.withIndex()) {
-                val (a, b) = ab
+            var k = 0
+            fun play(series: Int) { while (k < minOf(series, all.size)) {
+                val (a, b) = all[k]
                 val ta = w.teams[a]; val tb = w.teams[b]
                 val la = ta.lineup.takeIf { l -> l.isNotEmpty() && l.all { it >= 0 } } ?: Lineups.auto(w, ta)
                 val lb = tb.lineup.takeIf { l -> l.isNotEmpty() && l.all { it >= 0 } } ?: Lineups.auto(w, tb)
@@ -55,7 +56,13 @@ class QuickCalibrationTest {
                     if (quick) { tally.quick[bk] += favWins; tally.quickN[bk] += games; quickFav += favWins; quickGames += games }
                     else { tally.full[bk] += favWins; tally.fullN[bk] += games; fullFav += favWins; fullGames += games }
                 }
-            }
+                k++
+            } }
+            fun gap() = if (fullOnly) 0.0 else abs(fullFav.toDouble() / fullGames - quickFav.toDouble() / quickGames)
+            play(per)
+            // About 580 games give each share to four points either way: a gap over the limit is measured on four times as many before it counts.
+            if (gap() > 0.06) play(per * 4)
+            val pick = all.take(k)
             fun pct(x: Int, n: Int) = if (n == 0) "  -  " else "%4.0f%%".format(100.0 * x / n)
             out.appendLine("$id: favourite wins ${pct(fullFav, fullGames)} of games on the full engines, ${pct(quickFav, quickGames)} on the quick model ($fullGames / $quickGames games)")
             out.appendLine("   by strength gap  <2: ${pct(tally.full[0], tally.fullN[0])} vs ${pct(tally.quick[0], tally.quickN[0])} | 2-4: ${pct(tally.full[1], tally.fullN[1])} vs ${pct(tally.quick[1], tally.quickN[1])} | 4-7: ${pct(tally.full[2], tally.fullN[2])} vs ${pct(tally.quick[2], tally.quickN[2])} | 7-11: ${pct(tally.full[3], tally.fullN[3])} vs ${pct(tally.quick[3], tally.quickN[3])} | 11+: ${pct(tally.full[4], tally.fullN[4])} vs ${pct(tally.quick[4], tally.quickN[4])}")
@@ -80,8 +87,7 @@ class QuickCalibrationTest {
                 dev.uem.em.sim.QuickSim.SLOPE[id] = keep
                 out.appendLine(line)
             }
-            val diff = if (fullOnly) 0.0 else abs(fullFav.toDouble() / fullGames - quickFav.toDouble() / quickGames)
-            if (diff > 0.06) bad.add("$id: favourite ${pct(fullFav, fullGames)} full vs ${pct(quickFav, quickGames)} quick")
+            if (gap() > 0.06) bad.add("$id: favourite ${pct(fullFav, fullGames)} full vs ${pct(quickFav, quickGames)} quick")
         }
         println(out)
         java.io.File("build/quick-calibration.txt").writeText(out.toString())

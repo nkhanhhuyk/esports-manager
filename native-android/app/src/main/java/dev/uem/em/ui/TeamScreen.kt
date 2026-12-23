@@ -46,6 +46,8 @@ import dev.uem.em.model.forEachHead
 import dev.uem.em.model.anyLine
 import dev.uem.em.model.gamesWhere
 
+/** The tabs of an amateur club without a full team: roster, staff, history, past rosters, transfers, organisation. */
+private val LIGHT_TABS = listOf(0, 3, 5, 6, 7, 8)
 private val TEAM_TABS = listOf("Roster", "Schedule & Results", "Statistics", "Staff", "Training & scrims", "History", "Past rosters", "Transfer history", "Organisation", "Registration", "Development")
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -58,6 +60,12 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
     val staff = team.staffIds.map { w.staff[it] }
     val playerPay = team.roster.sumOf { w.players[it].salary }
     val staffPay = staff.sumOf { it.salary }
+    // A club of an amateur league: [light] ones have no full team (their players are the game's amateur prospects).
+    val scene = remember(id, w.day, vm.version / 20) { dev.uem.em.mgmt.Amateur.leagueOf(w, team) }
+    val light = scene != null && !team.active
+    val am = report(vm, w, "amclub|$id") { listOfNotNull(AmateurView.page(w, team)) }?.firstOrNull()
+    val tabs = if (light) LIGHT_TABS else TEAM_TABS.indices.toList()
+    if (tab !in tabs) tab = tabs.first()
     DetailPage(summary = {
         item {
             Passport("Club", Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(if (arena) Ui.shape else androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(if (w.isUserTeam(id)) Ui.heroGoldSoft else Ui.heroSoft).arenaLines(Ui.accent).padding(if (arena) 12.dp else 16.dp), portrait = {
@@ -70,12 +78,14 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                     Text(" · ${GameData.regionName(team.region)}", color = Ui.muted, fontSize = 12.sp)
                 }
                 Muted(listOfNotNull(
-                    team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (team.active) "no league" else "dormant (no league place)",
+                    team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (scene != null) null else if (team.active) "no league" else "no league place now",
                     if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countries[team.nationalOf]?.name ?: team.nationalOf}" else null,
                     if (team.real) "real team" else null,
                 ).joinToString(" · "), 12)
+                if (scene != null) Text(dev.uem.em.mgmt.Amateur.name(w, scene) + if (am != null && am.divisions > 1) " · Division ${am.division + 1}" else "", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { vm.go(Screen.Amateur(team.titleId, scene.country)) }.padding(vertical = 2.dp))
                 if (team.dataNote.isNotBlank()) LinkedText(team.dataNote, color = if (team.dataNote.startsWith("Fictional") || team.dataNote.startsWith("Special") || team.dataNote.contains("historical") || team.dataNote.startsWith("Academy") || team.dataNote.startsWith("Real academy")) Ui.gold else Ui.muted, size = 11.sp)
-                if (team.kind.isEmpty() && team.nationalOf.isEmpty()) Muted("Organisation strategy: ${dev.uem.em.mgmt.Ambitions.STRATEGY_LABEL[dev.uem.em.mgmt.Ambitions.strategy(w, team)]}", 11)
+                if (team.active && team.kind.isEmpty() && team.nationalOf.isEmpty()) Muted("Organisation strategy: ${dev.uem.em.mgmt.Ambitions.STRATEGY_LABEL[dev.uem.em.mgmt.Ambitions.strategy(w, team)]}", 11)
                 if (dev.uem.em.mgmt.Ambitions.rebuilding(w, team)) Text("Rebuilding the roster: ${team.rebuildNote}", color = Ui.loss, fontSize = 11.sp)
                 dev.uem.em.mgmt.Academies.parent(w, team)?.let { par -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("Academy of ", 12); TeamChip(w, par.id, vm, 16.dp) } }
                 dev.uem.em.mgmt.Academies.of(w, team)?.let { ac -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("Academy: ", 12); TeamChip(w, ac.id, vm, 16.dp) } }
@@ -86,16 +96,17 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 Pill("Edit") { editing = true }
                 if (team.nationalOf.isEmpty() && Pics.team(team) == null) Pill("Crest") { vm.go(Screen.Crest(org.id)) }
                 if (w.isUserTeam(id)) Pill("Squad & tactics") { vm.tab(Screen.Squad) }
-                if (team.nationalOf.isEmpty()) Pill("Road to the next events") { vm.go(Screen.Road(id)) }
+                if (team.active && team.nationalOf.isEmpty()) Pill("Road to the next events") { vm.go(Screen.Road(id)) }
                 team.leagueId.takeIf { it >= 0 }?.let { lid -> w.comps.lastOrNull { it.leagueId == lid && it.season == w.season && it.status > 0 }?.let { c -> Pill("League table") { vm.go(Screen.Comp(c.id)) } } }
             }
             if (editing) EditTeamDialog(vm, w, team) { editing = false }
         }
-        if(arena) item { StartingFive(w,team) }
+        if(arena && !light) item { StartingFive(w,team) }
         item {
-            Tiles(listOf(
+            if (light) { if (am != null) AmateurTiles(w, am) }
+            else Tiles(listOf(
                 Tile("Strength", dev.uem.em.sim.Scale.text(Lineups.strength(w, team), 1), color = OvrStyle.color(Lineups.strength(w, team))),
-                Tile("Elo", "${team.elo.toInt()}", "rank ${w.teams.filter { it.titleId == team.titleId && it.active }.sortedByDescending { it.elo }.indexOf(team) + 1} in ${t.short}"),
+                Tile("Elo", "${team.elo.toInt()}", if (!team.active) "not ranked" else "rank ${w.teams.filter { it.titleId == team.titleId && it.active }.sortedByDescending { it.elo }.indexOf(team) + 1} in ${t.short}"),
                 Tile("Chemistry", "%.0f".format(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup)), "cohesion %.0f".format(team.chemistry), color = Rate.color(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup))),
                 dev.uem.em.mgmt.Morale.team(w, team).let { m -> Tile("Team morale", "%.0f".format(m), dev.uem.em.mgmt.Morale.label(m), color = Rate.color(m)) },
                 Tile("Meta adaptation", "%.0f".format(team.metaAdapt), color = Rate.color(team.metaAdapt)),
@@ -108,15 +119,22 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
             ))
         }
     }) {
-        item { Tabs(TEAM_TABS, tab) { tab = it } }
+        item { Tabs(tabs.map { TEAM_TABS[it] }, tabs.indexOf(tab)) { tab = tabs[it] } }
         item {
-            when (tab) {
+            if (light && tab in listOf(0, 3)) {
+                if (am == null) Card { Note("The club refreshes when the simulation pauses.") }
+                else if (tab == 0) { AmateurRoster(vm, w, team.titleId, am); AmateurTable(vm, w, team.titleId, am) }
+                else Card("Staff") {
+                    if (am.coach.isEmpty()) Note("No head coach yet.") else KV("Head coach") { CoachLink(vm, w, am) }
+                    Note("An amateur club has no other staff.", 11)
+                }
+            } else when (tab) {
                 0 -> { if (team.nationalOf.isNotEmpty()) NationalSquads(vm, w, team); TeamRoster(vm, w, team, t); TeamChemistryCard(vm, w, team) }
-                1 -> TeamSchedule(vm, w, team)
+                1 -> { if (am != null && am.plays) AmateurTable(vm, w, team.titleId, am); TeamSchedule(vm, w, team) }
                 2 -> TeamStats(vm, w, team, t)
                 3 -> TeamStaff(vm, w, team)
                 4 -> TeamScrims(vm, w, team)
-                5 -> TeamHistory(vm, w, team)
+                5 -> { if (am != null) AmateurSeasons(am); TeamHistory(vm, w, team) }
                 6 -> TeamPastRosters(vm, w, team, t)
                 7 -> TeamTransfers(vm, w, team)
                 8 -> TeamOrg(vm, w, team)
@@ -296,7 +314,7 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
             Muted(" ${v.toInt()}", 11)
         }
     }
-    Card("Season records") {
+    if (team.active || team.history.isNotEmpty()) Card("Season records") {
         if (team.history.isEmpty()) Note("First season in progress.")
         else Table(listOf(Col("Season", 52.dp, false), Col("League", 110.dp, false), Col("W-L", 50.dp), Col("Rank", 40.dp), Col("Elo", 46.dp), Col("Best results", 220.dp, false)), team.history.size) { r, c ->
             val h = team.history.reversed()[r]
@@ -314,12 +332,13 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
             }
         }
     }
-    Card("Trophies") {
+    if (team.active || team.trophies.isNotEmpty()) Card("Trophies") {
         if (team.trophies.isEmpty()) Note("No trophies yet.")
         for (tr in team.trophies.reversed()) Row(Modifier.fillMaxWidth().clickable(enabled = tr.compId >= 0 && tr.compId < w.comps.size) { vm.go(Screen.Comp(tr.compId)) }.padding(vertical = 3.dp)) {
             Text("🏆 ", fontSize = 13.sp); Text("${tr.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp)); Text(tr.name, color = Ui.gold, fontSize = 13.sp)
         }
     }
+    KinCard(vm, w, team)
     // The real club's record before the save: titles and lost finals with the rosters that played them.
     val org = w.orgs[team.orgId]
     // (A generated club has none; a second team, an academy or a side in a lower league, only what it won under its own name.)
@@ -363,6 +382,27 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
             Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp) }
             Muted("${count(p.stats.gamesWhere { _, _, te -> te == team.id }, "game")} · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}", 11)
         }
+    }
+}
+
+/** What the club was called before, or became: teams of their own in this game (SK Telecom T1 and T1), each with its own titles and rosters. */
+@Composable
+private fun KinCard(vm: GameVm, w: World, team: Team) {
+    val lines = remember(team.id, team.name) {
+        if (w.fictional || !team.real || team.nationalOf.isNotEmpty() || team.parentId >= 0) emptyList() else {
+            val kin = dev.uem.em.mgmt.PastRosters.earlier(team.titleId, team.name).map { "Before" to it } + listOfNotNull(dev.uem.em.mgmt.PastRosters.later(team.titleId, team.name)?.let { "Became" to it })
+            val ids = if (kin.isEmpty()) emptyMap() else dev.uem.em.gen.PastTeams.byRecord(w, team.titleId, dev.uem.em.mgmt.Careers::norm)
+            kin.mapNotNull { (label, k) -> ids[dev.uem.em.mgmt.Careers.norm(k.name)]?.takeIf { it != team.id }?.let { Triple(label, it, if (k.from == k.to) "${k.from}" else "${k.from}–${k.to}") } }
+        }
+    }
+    if (lines.isEmpty()) return
+    Card("Earlier and later names") {
+        for ((label, tid, years) in lines) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(56.dp))
+            Column(Modifier.weight(1f)) { TeamChip(w, tid, vm, 18.dp) }
+            Muted(years, 11)
+        }
+        Note("The same club under another name: a team of its own in this game, with its own titles and rosters.", 11)
     }
 }
 
@@ -416,14 +456,16 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
     Card("Divisions") {
         for (tid in org.teams) {
             val x = w.teams[tid]
+            if (x.kind == dev.uem.em.gen.PastTeams.ALIAS) continue
+            val amateur = !x.active && dev.uem.em.mgmt.Amateur.placeOf(w, x) != null
             Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(tid)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TitleTag(x.titleId)
                 TeamPic(x, 22.dp); HGap(6)
                 Column(Modifier.weight(1f)) {
                     Text(x.name, color = if (tid == currentTeam) Ui.accent else Ui.text, fontSize = 13.sp)
-                    Muted("${x.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short } ?: if (x.active) "no league" else "dormant"} · Elo ${x.elo.toInt()} · ${x.roster.size} players", 10)
+                    Muted(if (amateur) "amateur league, unsigned players" else if (!x.active) "no league place now" else "${whereabouts(w, x)} · Elo ${x.elo.toInt()} · ${count(x.roster.size, "player")}", 10)
                 }
-                Ovr(Lineups.strength(w, x), 1)
+                if (x.active || amateur) Ovr(strengthOf(w, x), 1)
             }
         }
     }
@@ -585,12 +627,12 @@ private fun TeamPastRosters(vm: GameVm, w: World, team: Team, t: TitleDef) {
     }.orEmpty()
     // A national (all-star, select) team's season: its events and placings ("ENC #2 · NC #5").
     fun eventsLine(s: Int) = dev.uem.em.mgmt.NationalRosters.events(team, s).joinToString(" · ") { h -> (w.comps.getOrNull(h.compId)?.short ?: "event") + if (h.position > 0) " #${h.position}" else "" }.ifBlank { null }
-    if (nat.isEmpty()) roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, seasonsOut[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster }, w.season)
+    if (nat.isEmpty()) { if (team.active || team.roster.isNotEmpty()) roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, seasonsOut[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster }, w.season) }
     else roster("Season ${w.season} (current)", (team.roster.toList() + calls[w.season]?.keys.orEmpty()).distinct(), eventsLine(w.season), emptyList(), w.season)
     // Earlier seasons: the end-of-season snapshot, or (older saves) the players who played for the team that season.
     // National teams: everyone called up that season.
     val seasons = (team.history.map { it.season } + played.keys + calls.keys).filter { it < w.season }.distinct().sortedDescending()
-    if (seasons.isEmpty()) Card { Note("Rosters of the seasons you play appear here from the end of the first season.") }
+    if (seasons.isEmpty()) Card { Note(if (team.active) "Rosters of the seasons you play appear here from the end of the first season." else "This club has had no full team in this career. Its amateur players are on the Roster tab.") }
     for (s in seasons) {
         val h = team.history.lastOrNull { it.season == s }
         if (nat.isNotEmpty()) { roster("Season $s", calls[s]?.keys?.toList().orEmpty(), eventsLine(s), emptyList(), s); continue }

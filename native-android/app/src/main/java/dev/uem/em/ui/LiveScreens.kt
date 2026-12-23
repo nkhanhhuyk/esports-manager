@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -213,16 +214,22 @@ private fun DraftView(live: LiveMatch) {
     }) {
         if (d.sequential && !d.done && !live.spectator) {
             Tabs(listOf("All") + t.lineupRoles.map { it.short }, role + 1) { role = it - 1 }
-            val chars = t.characters.filter { role < 0 || it.fits(t.lineupRoles[role]) }.sortedByDescending { s.patch.charMeta[it.id] ?: 0.0 }
+            val (chars, rest) = t.characters.sortedByDescending { s.patch.charMeta[it.id] ?: 0.0 }.partition { role < 0 || d.lanes.plays(it, t.lineupRoles[role]) }
+            @Composable fun choice(c: dev.uem.em.titles.CharDef, there: Boolean) {
+                val ok = myTurn && d.legal(live.me, cur!!.second, c.id)
+                val away = there && role >= 0 && !c.fits(t.lineupRoles[role])
+                Column(Modifier.padding(3.dp).alpha(if (!ok && myTurn) 0.3f else if (there) 1f else 0.6f).clickable(enabled = ok) { live.draftAct(c.id, role) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    CharPic(c.id, c.name, 48.dp, tap = false)
+                    Text(c.name, color = if (away) Ui.gold else Ui.text, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val m = s.patch.charMeta[c.id] ?: 0.0
+                    Text((if (m >= 0) "▲%.1f".format(m) else "▼%.1f".format(-m)) + if (away) " off-role" else "", color = if (m >= 0) Ui.win else Ui.loss, fontSize = 9.sp, maxLines = 1)
+                }
+            }
             LazyVerticalGrid(columns = GridCells.Adaptive(68.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
-                items(chars, key = { it.id }) { c ->
-                    val ok = myTurn && d.legal(live.me, cur!!.second, c.id)
-                    Column(Modifier.padding(3.dp).alpha(if (ok || !myTurn) 1f else 0.3f).clickable(enabled = ok) { live.draftAct(c.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        CharPic(c.id, c.name, 48.dp, tap = false)
-                        Text(c.name, color = Ui.text, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val m = s.patch.charMeta[c.id] ?: 0.0
-                        Text(if (m >= 0) "▲%.1f".format(m) else "▼%.1f".format(-m), color = if (m >= 0) Ui.win else Ui.loss, fontSize = 9.sp)
-                    }
+                items(chars, key = { it.id }) { c -> choice(c, true) }
+                if (rest.isNotEmpty()) {
+                    item(key = "unplayable", span = { GridItemSpan(maxLineSpan) }) { Note("Unplayable as ${t.lineupRoles[role].name} on this patch: whoever plays one of these anyway plays up to 16 % worse.", 11) }
+                    items(rest, key = { it.id }) { c -> choice(c, false) }
                 }
             }
         } else if (arena) {

@@ -4,6 +4,7 @@ import dev.uem.em.model.CompPacking
 import dev.uem.em.model.Player
 import dev.uem.em.model.ScrimStat
 import dev.uem.em.model.ShownStat
+import dev.uem.em.model.Tallies
 import dev.uem.em.model.Team
 import dev.uem.em.persist.Interner
 import dev.uem.em.model.SeasonLine
@@ -48,7 +49,7 @@ class CompactTest {
     fun packingInBatchesPreservesHistoryAndLeavesCurrentSeasonWritable() {
         val w = World("pack", "pack", 1, 2028, listOf("lol"))
         repeat(5) { id ->
-            val p = Player(id, "A", "B", "p$id", 0, "KR", "lol", listOf("mid"), DoubleArray(86), DoubleArray(3))
+            val p = Player(id, "A", "B", "p$id", 0, "KR", "lol", listOf("mid"), dev.uem.em.model.Skills(86), DoubleArray(3))
             p.stats.add(SeasonLine(2027, "lol", id, gp = 10 + id, ratingSum = 63.125))
             p.stats.add(SeasonLine(2028, "lol", id, gp = 3))
             w.players.add(p)
@@ -72,9 +73,9 @@ class CompactTest {
         val w = World("keys", "keys", 1, 2028, listOf("lol"))
         repeat(2) { i ->
             val t = Team(i, i, "lol", "Club $i", "C$i", "KR")
-            t.scrimStats[String("mid".toCharArray())] = ScrimStat(i + 1, i)
-            t.scrimStats["style:balanced"] = ScrimStat()
-            t.shown[String("mid".toCharArray())] = ShownStat(1.25f, 0.5f)
+            t.scrimStats.add(String("mid".toCharArray()), i + 1f, i.toFloat())
+            t.scrimStats.add("style:balanced", 0f, 0f)
+            t.shown.add(String("mid".toCharArray()), 1.25f, 0.5f)
             w.teams.add(t)
         }
         fun bytes() = ProtoBuf.encodeToByteArray(ListSerializer(Team.serializer()), w.teams)
@@ -82,11 +83,47 @@ class CompactTest {
         val (a, b) = w.teams
         Interner().players(w)
         assertArrayEquals(before, bytes())
-        assertTrue(a.scrimStats.keys.single { it == "mid" } === b.shown.keys.single())
-        a.scrimStats.getValue("mid").g = 99
+        assertTrue(a.scrimStats.keyAt(0) === b.shown.keyAt(0))
+        a.scrimStats.add("mid", 99f, 0f)
         a.shown.clear()
-        assertEquals(2, b.scrimStats.getValue("mid").g)
+        assertEquals(2f, b.scrimStats.games("mid"))
         assertEquals(1, b.shown.size)
+    }
+
+    /** The scrim record of a team as it was before (a map of records) and as it is now: the same bytes both ways, and the same sums. */
+    @Test
+    fun talliesAreSavedAsTheMapsTheyWere() {
+        @kotlinx.serialization.Serializable class Was(val a: Int = 1, val scrims: Map<String, ScrimStat> = emptyMap(), val shown: Map<String, ShownStat> = emptyMap(), val z: Int = 2)
+        @kotlinx.serialization.Serializable class Now(val a: Int = 1, @kotlinx.serialization.Serializable(with = dev.uem.em.model.ScrimTallies::class) val scrims: Tallies = Tallies(),
+            @kotlinx.serialization.Serializable(with = dev.uem.em.model.ShownTallies::class) val shown: Tallies = Tallies(), val z: Int = 2)
+        val rng = dev.uem.em.core.Rng.of("tallies")
+        val scrims = LinkedHashMap<String, ScrimStat>(); val shown = LinkedHashMap<String, ShownStat>()
+        val now = Now(7, z = 9)
+        repeat(4000) {
+            val key = "lol-hero${rng.int(0, 60)}"; val won = rng.chance(0.5)
+            scrims.getOrPut(key) { ScrimStat() }.let { s -> s.g++; if (won) s.w++ }
+            now.scrims.add(key, 1f, if (won) 1f else 0f)
+            shown.getOrPut(key) { ShownStat() }.let { s -> s.g += 1f; if (won) s.w += 1f }
+            now.shown.add(key, 1f, if (won) 1f else 0f)
+            if (it % 400 == 399) {
+                val a = scrims.entries.iterator(); while (a.hasNext()) { val e = a.next(); e.value.g /= 2; e.value.w /= 2; if (e.value.g < 4) a.remove() }
+                now.scrims.fade(4f) { v -> (v.toInt() / 2).toFloat() }
+                val b = shown.entries.iterator(); while (b.hasNext()) { val e = b.next(); e.value.g *= 0.7f; e.value.w *= 0.7f; if (e.value.g < 6f) b.remove() }
+                now.shown.fade(6f) { v -> v * 0.7f }
+                if (shown.size > 12) shown.entries.sortedWith(compareBy({ it.value.g }, { it.key })).take(shown.size - 12).map { it.key }.forEach { shown.remove(it) }
+                now.shown.keep(12)
+            }
+        }
+        val old = ProtoBuf.encodeToByteArray(Was.serializer(), Was(7, scrims, shown, 9))
+        assertTrue(scrims.isNotEmpty() && shown.isNotEmpty())
+        assertArrayEquals(old, ProtoBuf.encodeToByteArray(Now.serializer(), now))
+        val back = ProtoBuf.decodeFromByteArray(Now.serializer(), old)
+        assertEquals(now.scrims, back.scrims); assertEquals(now.shown, back.shown); assertEquals(9, back.z)
+        assertArrayEquals(old, ProtoBuf.encodeToByteArray(Now.serializer(), back))
+        val json = kotlinx.serialization.json.Json.encodeToString(Now.serializer(), now)
+        assertEquals(kotlinx.serialization.json.Json.encodeToString(Was.serializer(), Was(7, scrims, shown, 9)), json)
+        assertEquals(now.shown, kotlinx.serialization.json.Json.decodeFromString(Now.serializer(), json).shown)
+        assertTrue(ProtoBuf.encodeToByteArray(Now.serializer(), Now()).contentEquals(ProtoBuf.encodeToByteArray(Was.serializer(), Was())))
     }
 
     @Test
@@ -197,6 +234,20 @@ class CompactTest {
         val compact = StrDoubleMap.of(plain)
         assertArrayEquals(pb.encodeToByteArray(MapSerializer(String.serializer(), Double.serializer()), plain), pb.encodeToByteArray(StrDoubleMapSerializer, compact))
         assertEquals(plain, pb.decodeFromByteArray(StrDoubleMapSerializer, pb.encodeToByteArray(MapSerializer(String.serializer(), Double.serializer()), plain)))
+
+        // A player's attributes: single precision in memory, the same list of doubles in the save.
+        val points = DoubleArray(86) { 1.0 + it }
+        val doubles = kotlinx.serialization.builtins.DoubleArraySerializer()
+        val skills = dev.uem.em.model.Skills(points)
+        assertArrayEquals(pb.encodeToByteArray(doubles, points), pb.encodeToByteArray(dev.uem.em.model.SkillsSerializer, skills))
+        assertArrayEquals(points, pb.decodeFromByteArray(dev.uem.em.model.SkillsSerializer, pb.encodeToByteArray(doubles, points)).toDoubles(), 0.0)
+        assertEquals(points.toList(), skills.toList())
+        val older = Player(7, "A", "B", "p7", 0, "KR", "lol", listOf("mid"), dev.uem.em.model.Skills(DoubleArray(86) { 40.0 + it / 3.0 }), DoubleArray(3))
+        val saved = pb.encodeToByteArray(Player.serializer(), older)
+        val loaded = pb.decodeFromByteArray(Player.serializer(), saved)
+        assertTrue(older.attrs.contentEquals(loaded.attrs))
+        assertEquals(40.0 + 85 / 3.0, loaded.attrs[85], 1e-5)
+        assertArrayEquals("saving again changes nothing", saved, pb.encodeToByteArray(Player.serializer(), loaded))
 
         val ints = arrayListOf(3, 1, 4, 1, 5, 9, 2, 6)
         assertArrayEquals(pb.encodeToByteArray(ListSerializer(Int.serializer()), ints), pb.encodeToByteArray(IntListSerializer, IntList.of(ints)))

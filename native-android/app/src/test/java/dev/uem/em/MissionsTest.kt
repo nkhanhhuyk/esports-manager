@@ -12,7 +12,7 @@ class MissionsTest {
         val w=World("scout","test",Dates.day(2027,5,1),2027,listOf("lol"),userOrg=0)
         w.orgs.add(Org(0,"A","A","KR","KR"))
         for (id in 0..2) w.players.add(Player(id,"A","B","P$id",0,if(id==1)"US" else "KR","lol",
-            listOf(if(id==2)"top" else "mid"),DoubleArray(86),DoubleArray(3)))
+            listOf(if(id==2)"top" else "mid"),dev.uem.em.model.Skills(86),DoubleArray(3)))
         fun send()=Missions.send(w,"lol","KR",-1,-1,"mid",0)
         assertTrue(send())
         assertFalse(send())

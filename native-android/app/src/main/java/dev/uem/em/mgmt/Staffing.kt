@@ -578,7 +578,7 @@ object Staffing {
 
     private fun pastPts(p: List<String>): Double = p.sumOf { e ->
         val f = e.split('|')
-        val pts = HistoryBook.points(f.getOrElse(3) { "league" }, f.getOrNull(4)?.toDoubleOrNull() ?: 1.0, f.getOrNull(5) == "1")
+        val pts = HistoryBook.points(if (HistoryBook.qualifier(f.getOrElse(1) { "" })) "cup" else f.getOrElse(3) { "league" }, f.getOrNull(4)?.toDoubleOrNull() ?: 1.0, f.getOrNull(5) == "1")
         pts * (if (f.getOrNull(6) == "1") 1.0 else 0.4)
     }
 
@@ -799,7 +799,8 @@ object Staffing {
     internal fun fillClubs(w: World, rng: Rng, indices: IntRange) {
         for (i in indices) {
             val team = w.teams[i]
-            if (team.active && !w.isUserTeam(team.id)) fill(w, team, rng)
+            // An amateur club that is a real team of the past keeps to generated people, on the staff as on the roster.
+            if (team.active && !w.isUserTeam(team.id)) fill(w, team, rng, real = team.kind.isEmpty() || dev.uem.em.gen.PastTeams.find(team) == null)
         }
     }
 
@@ -843,8 +844,9 @@ object Staffing {
             val y = f[0].toIntOrNull() ?: continue
             if (y >= start) continue
             val won = f.getOrNull(5) == "1"; val head = f.getOrNull(6) == "1"
-            val pts = HistoryBook.points(f.getOrElse(3) { "league" }, f.getOrNull(4)?.toDoubleOrNull() ?: 1.0, won) * (if (head) 1.0 else 0.4) * (if (s.realSrc == "compiled") 2.0 else 1.0)
-            out.add(Legacy.Honour(y, s.titleId, f.getOrElse(1) { "" } + (if (!won) " (runner-up)" else "") + (if (!head) " (coaching staff)" else ""), -1, -1, pts, won, f.getOrElse(2) { "" }, past = true))
+            val event = f.getOrElse(1) { "" }; val qualifier = HistoryBook.qualifier(event)
+            val pts = HistoryBook.points(if (qualifier) "cup" else f.getOrElse(3) { "league" }, f.getOrNull(4)?.toDoubleOrNull() ?: 1.0, won) * (if (head) 1.0 else 0.4) * (if (s.realSrc == "compiled") 2.0 else 1.0)
+            out.add(Legacy.Honour(y, s.titleId, event + (if (!won) " (runner-up)" else if (qualifier) " (winner)" else "") + (if (!head) " (coaching staff)" else ""), -1, -1, pts, won && !qualifier, f.getOrElse(2) { "" }, past = true))
         }
         return out.sortedWith(compareByDescending<Legacy.Honour> { it.season }.thenByDescending { it.pts })
     }

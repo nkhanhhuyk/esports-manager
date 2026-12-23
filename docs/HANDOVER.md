@@ -30,6 +30,25 @@ skin rules, less memory); a second set of four APKs follows.
   heroes, maps, places, items, sponsors and positions are listed there and stay plain, and no generated player gets such
   a name. Fixed help sentences use `Note(…)`, not `Muted(…)`. `UEM_WORDS=<save folder>` runs `ui.LinkWordsProbe`, which
   lists every word of a career's news, messages and posts that opens a player's page: run it after adding sentences.
+- **Past teams** (`gen/PastTeams.kt`, `src/data/real/pastTeams.json`): 1,628 real teams that disbanded, sold their place
+  or changed their name are the first clubs of the amateur scenes (`Circuits.ensureCountries`, `Amateur.enroll`), each in
+  its home country, with generated players and staff only. An amateur club that is one of them carries `AmClub.past`. Big
+  scenes play in divisions of up to ten clubs (`Amateur.sizes`, two up and two down). A team and its later name are two
+  teams (SKT T1 and T1) that name each other on their pages (`PastRosters.Kin`).
+- **Positions are a soft lock** (`titles/LaneFit.kt`): every hero has a fit of 0–1 for every position, from its own
+  positions, its class and its kit. Patches (`PatchRec.laneDelta`) and role metas open and close positions; below
+  `PLAYABLE` a hero stands in the tier "Unplayable" and plays up to 16 % weaker there (`LaneFit.factor`). Drafts subtract
+  `OFF_ROLE × (1 − fit)`. `LaneFitTest` prints the share of off-role picks for each game: keep it below about one in ten.
+- **Championship skins** (`mgmt/ChampionshipSkins.kt`): players choose in the order of positions, never a hero a teammate
+  took; then the final's MVP, then the event's MVP; a hero the player already has a skin for is their last choice.
+- **Coach pages** (`ui/CoachPage.kt`, `mgmt/CoachBook.kt`): everything is worked out from the kept fixtures and records
+  when the page opens, on a worker. Only the yearly ratings are stored (`Staff.yearly`, 20 bytes a season).
+- **Memory**: big read-only data files stay packed (`data/JsonShelf.kt`: an entry is parsed when it is asked for);
+  attributes and proficiencies are single precision in memory and doubles in the save, and a team's scrim and draft
+  records are arrays that are saved as the maps they were (`model/Compact.kt`); opposite places of a map share one
+  distance table (`sim/MobaMap.kt`); draft preferences go after each week's training (`Caches.week`) and counter tables
+  two patches later (`sim/Counters.kt`). A change like these must not change a result: play one career on with the old and
+  the new code and compare the fingerprints (`SameWorldProbe`, `docs/BUILD_AND_TEST.md`).
 - **Older careers**: `OldCareerProbe` (`BUILD_AND_TEST.md`) makes a career with an older build and plays it on in this one.
 - **Pages of a long career**: `ui/LinkAuditTest` can walk a saved career in any game and writes every text it sees for
   `scripts/qa/text_lint.py`; `ui/RedrawProbe` times each page (`BUILD_AND_TEST.md` → Wording and pages of a long career).
@@ -54,17 +73,20 @@ when the owner asks. Codex built NF1–NF123 (`FEATURE_IDEAS.md`) except NF57 (r
 (organisation headquarters), which the owner excluded; press conferences and promises are deferred, and player agents,
 relationships and languages are out of scope. Most useful first:
 
-1. **New leagues in running careers**: the national and regional leagues of 23 Dec join a career that is already going,
+1. **Run a team of the past**: choose an amateur club (SK Telecom T1, Moscow Five, a club of your home town) as your job,
+   sign its prospects, win its country's amateur league and climb to a professional league and the world championship
+   (today you can follow these clubs and scout their players, but not manage one).
+2. **New leagues in running careers**: the national and regional leagues of 23 Dec join a career that is already going,
    once, at its next season change (today only new careers have them; a running one gets new leagues only when amateur
    scenes turn professional).
-2. **Lineup-fit transfer search**: sort the transfer list and scouting results by how much a player would lift your
+3. **Lineup-fit transfer search**: sort the transfer list and scouting results by how much a player would lift your
    lineup synergy (the composite skill nobody in your five covers).
-3. **AI clubs sign for synergy**: rival clubs fill the composite skills their lineups lack instead of only buying the
+4. **AI clubs sign for synergy**: rival clubs fill the composite skills their lineups lack instead of only buying the
    highest rating, so rosters look built and synergy matters across the league.
-4. **National open cups**: a knockout cup in each country where amateur clubs meet its professional clubs, with upsets
+5. **National open cups**: a knockout cup in each country where amateur clubs meet its professional clubs, with upsets
    and prize money that help a scene turn professional.
-5. **Live international draws**: watch the First Stand, MSI and world championship draws pot by pot, with the seeding
-   rules (no same-group or winner-v-winner first round) explained as each team is placed.
+
+Also open: live international draws (First Stand, MSI and Worlds pot by pot, with the seeding rules explained).
 
 ## 22 Dec 2026 · OpenAI Codex → Claude Code
 

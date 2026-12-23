@@ -13,7 +13,7 @@ class PatchImpactTest {
         val chars = Catalogue.get("lol").characters
         repeat(2) { i ->
             w.teams.add(Team(i,i,"lol","Team$i","T$i","KR",roster=mutableListOf(i)))
-            val p = Player(i,"A","B","P$i",0,"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3))
+            val p = Player(i,"A","B","P$i",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3))
             p.profChar[chars[i].id] = 90.0
             w.players.add(p)
         }

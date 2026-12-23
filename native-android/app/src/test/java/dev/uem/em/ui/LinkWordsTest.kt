@@ -7,6 +7,8 @@ import dev.uem.em.data.Words
 import dev.uem.em.gen.GenCtx
 import dev.uem.em.gen.PlayerGen
 import dev.uem.em.gen.WorldGen
+import dev.uem.em.model.Org
+import dev.uem.em.model.Team
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -59,6 +61,11 @@ class LinkWordsTest {
         club.name = "Quorbix Nine"
         Links.forget()
         assertEquals("a renamed club", Screen.Team(club.id), target("Quorbix Nine win the final."))
+        // An amateur club gets a record when its page is opened: its name leads there from then on.
+        assertEquals(null, target("Vuldrax Harbour win the amateur league."))
+        val org = Org(w.orgs.size, "Vuldrax Harbour", "VDX", "KR", "KR").also { w.orgs.add(it) }
+        val amateurs = Team(w.teams.size, org.id, "hok", org.name, org.short, "KR", active = false, country = "KR").also { w.teams.add(it); org.teams.add(it.id) }
+        assertEquals("an amateur club's page", Screen.Team(amateurs.id), target("Vuldrax Harbour win the amateur league."))
         // The same names as an index read afresh.
         val texts = w.news.map { it.title + " " + it.body } + w.players.takeLast(300).map { "${it.handle} (${w.teams.getOrNull(it.teamId)?.name})" }
         val grown = texts.map { t -> Links.find(w, t).map { Triple(it.first, it.second, it.third.screen) } }

@@ -51,7 +51,14 @@ object Counters {
     }
     /** Per game: the table for the current character list (rebuilt when a patch adds characters). */
     private val tables = ConcurrentHashMap<String, Table>()
-    private val views = ConcurrentHashMap<Patch, View>()
+
+    /** One patch's matchups for a character [table]: all pairs, m[a * n + b] = how well a plays into b (−1..1), and the lookups on them. */
+    private class Held(val patch: Patch, val table: Table, val m: FloatArray, val view: View)
+    /**
+     * Per game the matchups of the two patches used last: the current one, and an older one a page looks at. A patch
+     * that is over is not asked for again (every patch stayed here before: 7 MB after seven seasons).
+     */
+    private val held = ConcurrentHashMap<String, List<Held>>()
 
     /** Fast lookups for one game and patch (used in drafts, where thousands of matchups are read). */
     class View internal constructor(private val index: Map<String, Int>, private val n: Int, private val m: FloatArray, private val profiles: Array<Profile>, private val ids: List<String> = emptyList()) {
@@ -164,53 +171,49 @@ object Counters {
         return s
     }
 
-    /** Lookups for a game and patch (cached per patch). */
-    fun view(t: TitleDef, patch: Patch): View {
-        val (tb, m) = matrix(t, patch)
-        return views[patch]?.takeIf { viewSize[patch] == tb.ids.size } ?: View(tb.index, tb.ids.size, m, tb.profiles, tb.ids).also { views[patch] = it; viewSize[patch] = tb.ids.size }
-    }
-    private val viewSize = ConcurrentHashMap<Patch, Int>()
-    private val matrices = ConcurrentHashMap<Patch, FloatArray>()
+    /** Lookups for a game and patch (kept for the two patches used last). */
+    fun view(t: TitleDef, patch: Patch): View = matchups(t, patch).view
 
     /** Drops the matchup tables built per patch (built again as needed; see game.Caches). */
-    fun trim() { matrices.clear(); views.clear(); viewSize.clear() }
+    fun trim() = held.clear()
 
-    /** All matchups of a game for a patch: m[a * n + b] = how well a plays into b (−1..1). */
-    private fun matrix(t: TitleDef, patch: Patch): Pair<Table, FloatArray> {
+    /** How many patches' matchups are kept (for the tests). */
+    internal fun kept(): Int = held.values.sumOf { it.size }
+
+    private fun matchups(t: TitleDef, patch: Patch): Held {
         val tb = table(t)
+        held[t.id]?.firstOrNull { it.patch === patch && it.table === tb }?.let { return it }
         val n = tb.ids.size
-        val m = matrices[patch]?.takeIf { it.size == n * n } ?: run {
-            if (matrices.size > 48) { matrices.clear(); views.clear(); viewSize.clear() }
-            val out = FloatArray(n * n)
-            val base = tb.base
-            val seed = (patch.seedKey.hashCode().toLong() shl 32) xor t.id.hashCode().toLong()
-            val idh = LongArray(n) { tb.ids[it].hashCode().toLong() }
-            for (i in 0 until n) for (j in i + 1 until n) {
-                // Patch drift: part changes every patch, part every few patches.
-                val pair = (idh[i] shl 32) xor (idh[j] and 0xffffffffL)
-                val r1 = gauss(seed, 1L + patch.n, pair, 11L) * 0.16f
-                val r2 = gauss(seed, 100_000L + patch.n / 3, pair, 13L) * 0.12f
-                val v = (base[i * n + j] + r1 + r2).coerceIn(-1f, 1f)
-                out[i * n + j] = v; out[j * n + i] = -v
-            }
-            matrices[patch] = out
-            out
+        val out = FloatArray(n * n)
+        val base = tb.base
+        val seed = (patch.seedKey.hashCode().toLong() shl 32) xor t.id.hashCode().toLong()
+        val idh = LongArray(n) { tb.ids[it].hashCode().toLong() }
+        for (i in 0 until n) for (j in i + 1 until n) {
+            // Patch drift: part changes every patch, part every few patches.
+            val pair = (idh[i] shl 32) xor (idh[j] and 0xffffffffL)
+            val r1 = gauss(seed, 1L + patch.n, pair, 11L) * 0.16f
+            val r2 = gauss(seed, 100_000L + patch.n / 3, pair, 13L) * 0.12f
+            val v = (base[i * n + j] + r1 + r2).coerceIn(-1f, 1f)
+            out[i * n + j] = v; out[j * n + i] = -v
         }
-        return tb to m
+        val fresh = Held(patch, tb, out, View(tb.index, n, out, tb.profiles, tb.ids))
+        held.compute(t.id) { _, l -> listOf(fresh) + l.orEmpty().filter { it.patch !== patch }.take(1) }
+        return fresh
     }
 
     /** How well `a` plays into `b` on this patch (−1..1; 0 for unknown). */
     fun score(t: TitleDef, patch: Patch, a: String, b: String): Double {
-        val (tb, m) = matrix(t, patch)
+        val h = matchups(t, patch); val tb = h.table
         val i = tb.index[a] ?: return 0.0
         val j = tb.index[b] ?: return 0.0
-        return m[i * tb.ids.size + j].toDouble()
+        return h.m[i * tb.ids.size + j].toDouble()
     }
 
     /** Characters that counter `id` (best first) and characters `id` counters. */
     fun countersOf(t: TitleDef, patch: Patch, id: String, n: Int = 6): Pair<List<Pair<String, Double>>, List<Pair<String, Double>>> {
-        val (tb, m) = matrix(t, patch)
+        val h = matchups(t, patch); val tb = h.table
         val j = tb.index[id] ?: return emptyList<Pair<String, Double>>() to emptyList()
+        val m = h.m
         val size = tb.ids.size
         val vs = tb.ids.indices.filter { it != j }.map { i -> tb.ids[i] to m[i * size + j].toDouble() }
         return vs.sortedByDescending { it.second }.take(n).filter { it.second > 0.15 } to vs.sortedBy { it.second }.take(n).filter { it.second < -0.15 }.map { it.first to -it.second }

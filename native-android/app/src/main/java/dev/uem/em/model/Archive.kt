@@ -178,6 +178,15 @@ object SquadArchive {
         return out
     }
 
+    /** Every squad of a game with this person on its coaching staff, oldest first. */
+    fun coachedBy(w: World, staffId: Int, titleId: String): List<SquadPick> {
+        val out = ArrayList<SquadPick>()
+        for (p in w.squadArchive) if (p.titleId == titleId) picks(p).filterTo(out) { staffId in it.coaches }
+        for (sp in w.squads) if (sp.titleId == titleId && staffId in sp.coaches) out.add(sp)
+        out.sortBy { it.day }
+        return out
+    }
+
     /** Every squad this national team named, oldest first. */
     fun all(w: World, teamId: Int): List<SquadPick> = years(w, teamId).asReversed().flatMap { of(w, teamId, it) }
 

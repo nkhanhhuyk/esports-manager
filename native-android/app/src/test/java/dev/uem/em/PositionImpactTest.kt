@@ -42,7 +42,7 @@ class PositionImpactTest {
                         lineup.forEachIndexed { k, pid -> if (pid >= 0) { val opts = t.characters.filter { it.fits(t.lineupRoles[k]) && it.id !in used }; val c = opts[rng.int(0, opts.size - 1)]; used.add(c.id); chars[pid] = c.id } }
                         val c = TeamContexts.build(w, team, lineup, side, chars, null, 0.0, rng)
                         if (side != boosted) c else TeamCtx(c.team, c.idx, c.players.mapIndexed { k, pc ->
-                            if (k != pos) pc else PlayerCtx(pc.p, pc.role, pc.charId, pc.char, pc.base, pc.mult, DoubleArray(pc.phase.size) { j -> (pc.phase[j] + 10).coerceAtMost(100.0) })
+                            if (k != pos) pc else PlayerCtx(pc.p, pc.role, pc.charId, pc.char, pc.mult, DoubleArray(pc.phase.size) { j -> (pc.phase[j] + 10).coerceAtMost(100.0) })
                         }, c.phase, c.overall, c.aggression)
                     }
                     val o = MobaEngine.simulate(t, ctxs, arrayOf(CompEval.NEUTRAL, CompEval.NEUTRAL), rng, patch, null, MobaEngine.Opts(world = w))

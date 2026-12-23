@@ -10,7 +10,7 @@ class DirectoryWatchTest {
         val w=World("x","test",Dates.day(2028,6,1),2028,listOf("lol"))
         repeat(65) {
             w.players.add(Player(it,"A","B","P$it",Dates.day(2008,1,1),"KR","lol",listOf("mid"),
-                DoubleArray(86),DoubleArray(3),ca=65.0,nat2="SG"))
+                dev.uem.em.model.Skills(86),DoubleArray(3),ca=65.0,nat2="SG"))
         }
         val f=PlayerFilter(title="lol",role="mid",status=1,maxAge=21,country="SG",ability=70)
         val watch=DirectoryWatch(f,true,DirectoryWatch.scan(w,f).ids)

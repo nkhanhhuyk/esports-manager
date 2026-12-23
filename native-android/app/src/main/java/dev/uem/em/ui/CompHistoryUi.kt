@@ -38,10 +38,10 @@ internal fun rememberPast(vm: GameVm, w: World, c: Competition): CompPast {
     val people = remember(c.id) { if (real.isEmpty()) emptyMap() else HistoryBook.people(w, c.titleId) }
     // The clubs of the records that are teams here too (also those without a league place now): their logo and page.
     val teams = remember(c.id) {
-        val names = real.flatMapTo(HashSet()) { listOf(HistoryBook.norm(it.winner), HistoryBook.norm(it.runnerUp)) }
-        val out = HashMap<String, Int>()
-        if (names.isNotEmpty()) for (t in w.teams) if (t.titleId == c.titleId && t.real && t.nationalOf.isEmpty()) HistoryBook.norm(t.name).let { n -> if (n in names && (n !in out || t.active)) out[n] = t.id }
-        out
+        if (real.isEmpty()) emptyMap() else {
+            val names = real.flatMapTo(HashSet()) { listOf(HistoryBook.norm(it.winner), HistoryBook.norm(it.runnerUp)) }
+            dev.uem.em.gen.PastTeams.byRecord(w, c.titleId, HistoryBook::norm).filterKeys { it in names }
+        }
     }
     return remember(years, real, people, teams) { CompPast(years, real, people, teams) }
 }

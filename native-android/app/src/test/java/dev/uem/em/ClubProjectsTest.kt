@@ -19,7 +19,7 @@ class ClubProjectsTest {
             w.orgs.add(Org(i,tm.name,tm.short,region,region,teams=mutableListOf(i)))
             for(role in t.lineup) {
                 val id=w.players.size
-                val p=Player(id,"A","B","P$id",0,region,"lol",listOf(role),DoubleArray(86){60.0},DoubleArray(3){90.0})
+                val p=Player(id,"A","B","P$id",0,region,"lol",listOf(role),dev.uem.em.model.Skills(DoubleArray(86){60.0}),DoubleArray(3){90.0})
                 w.players.add(p)
                 tm.lineup.add(id)
                 tm.roster.add(id)

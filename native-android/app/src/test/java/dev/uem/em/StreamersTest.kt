@@ -12,7 +12,7 @@ class StreamersTest {
         val org=Org(0,"A","A","KR","KR",teams=mutableListOf(0))
         w.orgs.add(org)
         w.teams.add(Team(0,0,"lol","A","A","KR",roster=mutableListOf(0)))
-        val p=Player(0,"A","B","C",0,"KR","lol",listOf("mid"),DoubleArray(86),DoubleArray(3),teamId=0,rep=85.0)
+        val p=Player(0,"A","B","C",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3),teamId=0,rep=85.0)
         w.players.add(p)
         repeat(12) { Streamers.grow(w,org) }
         assertTrue(p.followers>=1000)

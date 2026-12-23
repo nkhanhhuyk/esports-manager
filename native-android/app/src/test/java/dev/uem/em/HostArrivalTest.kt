@@ -11,7 +11,7 @@ class HostArrivalTest {
         val w=World("test","Test",20000,2028,listOf("lol"))
         for ((i,cc) in listOf("KR","JP","US").withIndex()) {
             w.teams.add(Team(i,i,"lol","Club$i","C$i",cc,country=cc,roster=mutableListOf(i)))
-            w.players.add(Player(i,"A","B","P$i",0,cc,"lol",listOf("mid"),DoubleArray(86),DoubleArray(3),morale=50.0,fatigue=0.0))
+            w.players.add(Player(i,"A","B","P$i",0,cc,"lol",listOf("mid"),dev.uem.em.model.Skills(86),DoubleArray(3),morale=50.0,fatigue=0.0))
         }
         val c=Competition(0,"Cup","Cup","lol",2028,CompTier.WORLDS,entrants=emptyList(),stages=mutableListOf(),
             teamIds=mutableListOf(0,1,2),host="Seoul, KR")

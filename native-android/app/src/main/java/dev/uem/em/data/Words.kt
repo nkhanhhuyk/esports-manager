@@ -38,6 +38,21 @@ object Words {
             "true try turkish tweet ultimate val vision vivid void wage wait wall warrior waters wave were whale white power hok lol mlbb dota posting going"
         ).split(' ').toHashSet()
 
+    /** Teams of the past whose name in one word reads as an ordinary word or a place in a sentence, or is half of a made-up club's name ("Harbour Vipers"). */
+    private val ORDINARY: Set<String> = (
+        "absolute absolved adverse aegis affirmation alliance anarchy apogee architect barrage bombers bonkers busan cheetahs chungbuk color complexity daejeon " +
+            "defenders demise dusty elements ember enclave endpoint enemy eruption exalty fireball fusion gangwon gravitas griffin gyeonggi gyeongnam hawks heroic " +
+            "hungry immortals impunity incheon infinite infinity insilio intuition invaders jeju jeonnam katana legion leonard liberty lotus louvre magnetic mammoth " +
+            "maze mega memo miners monte nerv neurons nouns omega order outplayed outsiders overused pampas pathos peace penguins pentagram primate racoon radiance " +
+            "rampage rebels reject rejected renegades resolve resurgence revenger rise rogue savage sejong seoul sharks skyline slick solid spirituals sprout stardust " +
+            "stormbringers submarines supernova talon teamless tempest tricked trinity twelve ulsan unpaid valiants valorous vault venom verdant vestigial vipers vortex " +
+            "winners witchcraft wizards"
+        ).split(' ').toHashSet()
+
+    /** Whether the name of a club that few texts mean can be told from their other words: several words, or one that is none itself. */
+    fun telling(name: String): Boolean = ' ' in name.trim() || name.length >= 4 &&
+        name.lowercase().let { it !in COMMON && it !in LOWER && it !in ORDINARY && it !in characters && it !in positions } && GameData.countries.values.none { it.name.equals(name, true) }
+
     /** Names of characters and maps in one word (lower case): "13/0/6 on Viktor", "(Mirage)". */
     val characters: Set<String> by lazy {
         val out = HashSet<String>()

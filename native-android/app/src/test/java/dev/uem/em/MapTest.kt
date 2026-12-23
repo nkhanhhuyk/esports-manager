@@ -34,6 +34,32 @@ class MapTest {
         }
     }
 
+    /**
+     * A map looks the same from both sides, so the walking distances to a place are kept once for it and the place
+     * opposite: what the second one reads must be what a search from it finds, cell by cell.
+     */
+    @Test
+    fun oppositePlacesShareTheirDistances() {
+        init()
+        for (t in listOf("mlbb", "hok", "lol", "wildrift", "dota2").map { Catalogue.get(it) }) {
+            val m = dev.uem.em.sim.MobaMap.of(t.id)
+            val n = dev.uem.em.sim.MobaMap.N * dev.uem.em.sim.MobaMap.N
+            var shared = 0
+            for (target in 0 until n) {
+                m.clearFields()
+                val searched = m.field(target).let { f -> ShortArray(n) { f[it] } }
+                m.clearFields()
+                m.field(n - 1 - target)
+                val f = m.field(target)
+                if (f.turned) shared++
+                for (c in 0 until n) if (searched[c] != f[c]) org.junit.Assert.fail("${t.id}: from cell $c to $target ${f[c]} instead of ${searched[c]}")
+            }
+            m.clearFields()
+            println("${t.id}: $shared of $n places read the distances of the place opposite")
+            assertTrue("${t.id} looks the same from both sides", shared == n)
+        }
+    }
+
     @Test
     fun specialTraversal() {
         init()

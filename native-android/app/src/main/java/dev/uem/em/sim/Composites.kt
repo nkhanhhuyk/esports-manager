@@ -59,10 +59,10 @@ object Composites {
     /** The player's composite skills in a position (default: their main one), 1..99 like the attributes. */
     fun of(p: Player, t: TitleDef, roleId: String = p.roles.firstOrNull() ?: t.lineup.first()): DoubleArray {
         val role = t.role(roleId)
-        val b = Ratings.base(p, t, role)
+        val mix = Ratings.phases(p, t, role)
         val (tt, r) = Ratings.familiarity(p, t, role)
         val pp = Ratings.charProf(p, t, role)
-        return skills(t).map { s -> s.parts.sumOf { (ph, wt) -> wt * Ratings.phaseRating(b, ph.ordinal, tt, r, pp) } / s.parts.sumOf { it.second } }.toDoubleArray()
+        return skills(t).map { s -> s.parts.sumOf { (ph, wt) -> wt * Ratings.phaseRating(mix, ph.ordinal, tt, r, pp) } / s.parts.sumOf { it.second } }.toDoubleArray()
     }
 
     /** What the players of a position in a game usually have: the mean composites of the active league players there. */

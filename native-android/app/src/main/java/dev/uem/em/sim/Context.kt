@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** A player in one game: ratings by phase after condition, form and day-to-day noise. */
-class PlayerCtx(val p: Player, val role: RoleDef, val charId: String?, val char: CharDef?, val base: Ratings.Base, val mult: Double, val phase: DoubleArray) {
+class PlayerCtx(val p: Player, val role: RoleDef, val charId: String?, val char: CharDef?, val mult: Double, val phase: DoubleArray) {
     val roleId get() = role.id
     // Fight weightings depend only on position and character: worked out once per game.
     val dmgW: Double
@@ -58,7 +58,9 @@ class CompEval(val total: Double, val counter: Double, val profile: Map<String, 
  * The balance patch of a title in a season: character meta strength (−10..10) and style weights,
  * derived from the world seed (stage 1 of the native app: one patch per title per season).
  */
-class Patch(val charMeta: Map<String, Double>, val styles: Map<String, Double>, val obj: Map<String, Double> = emptyMap(), val seedKey: String = "", val n: Int = 0) {
+class Patch(val charMeta: Map<String, Double>, val styles: Map<String, Double>, val obj: Map<String, Double> = emptyMap(), val seedKey: String = "", val n: Int = 0,
+            /** Positions that patches opened to characters of other positions ("character@role" to how much it raised the fit; see titles.LaneFit). */
+            val lanes: Map<String, Double> = emptyMap()) {
     /** This object's number in the process: caches kept on players compare it instead of holding on to old patches. */
     val serial: Long = SERIALS.incrementAndGet()
     fun objValue(id: String) = obj[id] ?: 1.0
@@ -71,8 +73,11 @@ class Patch(val charMeta: Map<String, Double>, val styles: Map<String, Double>, 
         /** The title's current balance state: base meta plus every patch so far (see mgmt.Patches). */
         fun of(w: World, t: TitleDef): Patch {
             val n = w.patches.count { it.titleId == t.id }
+            val game = "${System.identityHashCode(w)}|${w.seed}|${t.id}|"
             if (cache.size > 256) cache.clear()
-            return cache.getOrPut("${System.identityHashCode(w)}|${w.seed}|${t.id}|$n") {
+            return cache["$game$n"] ?: cache.getOrPut("$game$n") {
+                // Patches only go forward: the states before this one are not asked for again.
+                cache.keys.removeIf { it.startsWith(game) && it != "$game$n" }
                 val styles = HashMap<String, Double>()
                 for (s in t.styles) styles[s] = 1.0
                 val obj = HashMap<String, Double>()
@@ -80,7 +85,7 @@ class Patch(val charMeta: Map<String, Double>, val styles: Map<String, Double>, 
                     for ((k, v) in p.styleDelta) styles[k] = clamp((styles[k] ?: 1.0) + v, 0.7, 1.3)
                     for ((k, v) in p.objMods) obj[k] = if (k == "defender") (obj[k] ?: 0.0) + v else clamp((obj[k] ?: 1.0) * v, 0.5, 2.0)
                 }
-                Patch(dev.uem.em.mgmt.PatchState.metaOf(w, t), styles, obj, w.seed, n)
+                Patch(dev.uem.em.mgmt.PatchState.metaOf(w, t), styles, obj, w.seed, n, dev.uem.em.mgmt.PatchState.lanesAt(w, t))
             }
         }
     }
@@ -105,22 +110,29 @@ object TeamContexts {
     @JvmField var SYNERGY = System.getenv("UEM_SYNERGY") != "0"
     private val TEAM_PHASES = setOf(Phase.TEAMFIGHT, Phase.UTILITY, Phase.SUPPORT, Phase.OBJECTIVE, Phase.IGL, Phase.MACRO)
 
-    fun player(w: World, t: TitleDef, playerId: Int, role: RoleDef, charId: String?, mapId: String?, pressure: Double, rng: Rng?): PlayerCtx {
+    /** [fit]: how well the character can be played in the position on this patch (see titles.LaneFit; 1 at home). */
+    fun player(w: World, t: TitleDef, playerId: Int, role: RoleDef, charId: String?, mapId: String?, pressure: Double, rng: Rng?, fit: Double = 1.0): PlayerCtx {
         val p = w.players[playerId]
-        val base = Ratings.base(p, t, role)
+        val mix = Ratings.phases(p, t, role)
         val (tt, r) = Ratings.familiarity(p, t, role)
         val pp = Ratings.charProf(p, t, role, charId)
-        var mult = Ratings.conditionMultiplier(p, w.day)
+        var mult = Ratings.conditionMultiplier(p, w.day) * dev.uem.em.titles.LaneFit.factor(fit)
         if (mapId != null && t.maps.size > 1) mult *= 0.965 + 0.06 * ((p.profMap[mapId] ?: 40.0) / 100)
         if (pressure > 0) mult *= 1 + pressure * ((p.attrs[dev.uem.em.model.Attrs.COMPOSURE] + p.pers[6]) / 200.0 - 0.55) * 0.05
         if (rng != null) mult *= 1 + rng.normal(0.0, Ratings.consistencySd(p))
-        val phase = DoubleArray(Phase.entries.size) { Ratings.phaseRating(base, it, tt, r, pp) * mult }
-        return PlayerCtx(p, role, charId, charId?.let { t.charIndex[it] }, base, mult, phase)
+        val phase = DoubleArray(Phase.entries.size) { Ratings.phaseRating(mix, it, tt, r, pp) * mult }
+        return PlayerCtx(p, role, charId, charId?.let { t.charIndex[it] }, mult, phase)
     }
 
     fun build(w: World, team: Team, lineup: List<Int>, idx: Int, chars: Map<Int, String>?, mapId: String?, pressure: Double, rng: Rng?, day: Double = 1.0, calls: Map<String,String> = emptyMap()): TeamCtx {
         val t = dev.uem.em.titles.Catalogue.get(team.titleId)
-        val players = lineup.mapIndexedNotNull { i, pid -> if (pid >= 0) player(w, t, pid, t.lineupRoles[i], chars?.get(pid), mapId, pressure, rng) else null }
+        val lanes = if (chars == null) null else dev.uem.em.titles.LaneFit.now(w, t)
+        val players = lineup.mapIndexedNotNull { i, pid ->
+            if (pid < 0) return@mapIndexedNotNull null
+            val role = t.lineupRoles[i]
+            val fit = chars?.get(pid)?.let { t.charIndex[it] }?.let { c -> if (lanes == null || dev.uem.em.titles.LaneFit.called(t, calls, role, c)) 1.0 else lanes.of(c, role) } ?: 1.0
+            player(w, t, pid, role, chars?.get(pid), mapId, pressure, rng, fit)
+        }
         // The staff: head coach, preparation (analysts, assistant, draft coach), positional coaches (see Staffing).
         // It works through every player (the engines play from the players' ratings), centred on a typical
         // staff so the overall level, and the kill and death calibration, stay where they were.

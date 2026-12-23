@@ -129,7 +129,7 @@ private fun Ledger(vm: GameVm, w: World, entries: List<dev.uem.em.model.QualEntr
     for ((lid, list) in groups) {
         val ins = list.count { it.value.status == "in" }
         val label = w.leagues.getOrNull(lid)?.short ?: GameData.regionName(w.teams[list.first().value.teamId].region)
-        Text("$label · $ins place${if (ins == 1) "" else "s"}", color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+        LinkedText("$label · $ins place${if (ins == 1) "" else "s"}", color = Ui.accent, size = 11.sp, weight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
         var seed = 0
         for ((_, e) in list.sortedBy { it.index }) Row(Modifier.padding(vertical = 2.dp).clickable { vm.go(Screen.Team(e.teamId)) }, verticalAlignment = Alignment.CenterVertically) {
             if (e.status == "in") seed++

@@ -17,14 +17,15 @@ import kotlinx.serialization.encoding.Encoder
 
 /**
  * A small string → number map in two parallel arrays (keys with their hashes, values), in insertion order. Proficiency
- * maps hold a few dozen entries each; a lookup compares hashes first. About a quarter of a HashMap's memory.
+ * maps hold a few dozen entries each; a lookup compares hashes first. About a quarter of a HashMap's memory. The numbers
+ * (0–100) are kept in single precision, which is far finer than anything that reads them.
  */
 class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
     // Every player has all five maps, including weapons in MOBAs. The first insertion
     // always allocates private storage before it writes to an empty map.
     private var ks = if (capacity == 0) NO_KEYS else arrayOfNulls<String>(capacity)
     private var hs = if (capacity == 0) EMPTY_INTS else IntArray(capacity)
-    private var vs = if (capacity == 0) NO_VALUES else DoubleArray(capacity)
+    private var vs = if (capacity == 0) NO_VALUES else FloatArray(capacity)
     // Only full key arrays can be shared. An insertion always grows them before writing.
     private var sharedKeys = false
     private var n = 0
@@ -37,23 +38,23 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
         return -1
     }
 
-    override fun get(key: String): Double? { val i = indexOf(key); return if (i < 0) null else vs[i] }
+    override fun get(key: String): Double? { val i = indexOf(key); return if (i < 0) null else vs[i].toDouble() }
     override fun containsKey(key: String): Boolean = indexOf(key) >= 0
     override fun put(key: String, value: Double): Double? {
         val i = indexOf(key)
-        if (i >= 0) { val old = vs[i]; vs[i] = value; return old }
+        if (i >= 0) { val old = vs[i].toDouble(); vs[i] = value.toFloat(); return old }
         if (n == ks.size) {
             val cap = maxOf(4, n + (n shr 1) + 1)
             ks = ks.copyOf(cap); hs = hs.copyOf(cap); vs = vs.copyOf(cap)
             sharedKeys = false
         }
-        ks[n] = key; hs[n] = key.hashCode(); vs[n] = value; n++
+        ks[n] = key; hs[n] = key.hashCode(); vs[n] = value.toFloat(); n++
         return null
     }
     override fun remove(key: String): Double? {
         val i = indexOf(key)
         if (i < 0) return null
-        val old = vs[i]
+        val old = vs[i].toDouble()
         removeAt(i)
         return old
     }
@@ -122,8 +123,8 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
                     val at = i++; last = at
                     return object : MutableMap.MutableEntry<String, Double> {
                         override val key: String get() = ks[at]!!
-                        override val value: Double get() = vs[at]
-                        override fun setValue(newValue: Double): Double { val o = vs[at]; vs[at] = newValue; return o }
+                        override val value: Double get() = vs[at].toDouble()
+                        override fun setValue(newValue: Double): Double { val o = vs[at].toDouble(); vs[at] = newValue.toFloat(); return o }
                         override fun equals(other: Any?) = other is Map.Entry<*, *> && other.key == key && other.value == value
                         override fun hashCode() = key.hashCode() xor value.hashCode()
                         override fun toString() = "$key=$value"
@@ -135,9 +136,142 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
 
     companion object {
         private val NO_KEYS = arrayOfNulls<String>(0)
-        private val NO_VALUES = DoubleArray(0)
+        private val NO_VALUES = FloatArray(0)
         fun of(m: Map<String, Double>): StrDoubleMap = if (m is StrDoubleMap) m else StrDoubleMap(m.size).also { c -> for ((k, v) in m) c.put(k, v) }
     }
+}
+
+/**
+ * A player's 86 attributes (1–99) in single precision: half the room of doubles in every player of a career, the retired
+ * ones too, and a hundred thousand times finer than one attribute point. Saved as the list of doubles it always was.
+ */
+@kotlinx.serialization.Serializable(with = SkillsSerializer::class)
+class Skills private constructor(private val v: FloatArray) : Iterable<Double> {
+    constructor(size: Int) : this(FloatArray(size))
+    constructor(a: DoubleArray) : this(FloatArray(a.size) { a[it].toFloat() })
+
+    val size: Int get() = v.size
+    val indices: IntRange get() = v.indices
+    operator fun get(i: Int): Double = v[i].toDouble()
+    operator fun set(i: Int, x: Double) { v[i] = x.toFloat() }
+    inline fun getOrElse(i: Int, other: (Int) -> Double): Double = if (i in indices) get(i) else other(i)
+    fun copyOf(): Skills = Skills(v.copyOf())
+    fun fill(x: Double) = v.fill(x.toFloat())
+    fun contentEquals(o: Skills): Boolean = v.contentEquals(o.v)
+    fun toDoubles(): DoubleArray = DoubleArray(v.size) { v[it].toDouble() }
+    override fun iterator(): Iterator<Double> = object : DoubleIterator() {
+        private var i = 0
+        override fun hasNext() = i < v.size
+        override fun nextDouble(): Double { if (i >= v.size) throw NoSuchElementException(); return v[i++].toDouble() }
+    }
+}
+
+/** Saves [Skills] as an ordinary packed list of doubles (the same bytes as before). */
+object SkillsSerializer : KSerializer<Skills> {
+    private val inner = kotlinx.serialization.builtins.DoubleArraySerializer()
+    override val descriptor: SerialDescriptor get() = inner.descriptor
+    override fun serialize(encoder: Encoder, value: Skills) = encoder.encodeSerializableValue(inner, value.toDoubles())
+    override fun deserialize(decoder: Decoder): Skills = Skills(decoder.decodeSerializableValue(inner))
+}
+
+/**
+ * Games and wins by name, in arrays: a team's scrims on this patch by character, map and strategy ([ScrimTallies]), and
+ * the characters it showed lately in official matches ([ShownTallies]). About 140,000 names live in a long career, where
+ * a map entry and an object for each came to 12 MB. Names keep the order they were first added in.
+ */
+class Tallies {
+    private var ks = arrayOfNulls<String>(0)
+    private var hs = EMPTY_INTS
+    /** Games and wins in turn. */
+    private var gw = NO_GAMES
+    var size = 0
+        private set
+
+    private fun indexOf(key: String): Int {
+        val h = key.hashCode()
+        for (i in 0 until size) if (hs[i] == h) { val k = ks[i]; if (k === key || k == key) return i }
+        return -1
+    }
+    fun isEmpty() = size == 0
+    fun isNotEmpty() = size > 0
+    /** Games and wins with a name: 0 when it is not there. */
+    fun games(key: String): Float { val i = indexOf(key); return if (i < 0) 0f else gw[2 * i] }
+    fun wins(key: String): Float { val i = indexOf(key); return if (i < 0) 0f else gw[2 * i + 1] }
+    fun keyAt(i: Int): String = ks[i]!!
+    fun gamesAt(i: Int): Float = gw[2 * i]
+    fun winsAt(i: Int): Float = gw[2 * i + 1]
+
+    fun add(key: String, games: Float, wins: Float) {
+        var i = indexOf(key)
+        if (i < 0) {
+            if (size == ks.size) {
+                val cap = maxOf(4, size + (size shr 1) + 1)
+                ks = ks.copyOf(cap); hs = hs.copyOf(cap); gw = gw.copyOf(2 * cap)
+            }
+            i = size++
+            ks[i] = key; hs[i] = key.hashCode(); gw[2 * i] = 0f; gw[2 * i + 1] = 0f
+        }
+        gw[2 * i] += games; gw[2 * i + 1] += wins
+    }
+
+    /** Every number becomes what [f] makes of it; names left with fewer than [least] games go. */
+    fun fade(least: Float, f: (Float) -> Float) = pack { i -> gw[2 * i] = f(gw[2 * i]); gw[2 * i + 1] = f(gw[2 * i + 1]); gw[2 * i] >= least }
+
+    /** Keeps the [n] names with the most games (of level ones the last in the alphabet). */
+    fun keep(n: Int) {
+        if (size <= n) return
+        val out = (0 until size).sortedWith(compareBy({ gw[2 * it] }, { ks[it] })).take(size - n).toHashSet()
+        pack { it !in out }
+    }
+
+    fun clear() = pack { false }
+
+    private inline fun pack(stays: (Int) -> Boolean) {
+        var k = 0
+        for (i in 0 until size) {
+            if (!stays(i)) continue
+            if (k != i) { ks[k] = ks[i]; hs[k] = hs[i]; gw[2 * k] = gw[2 * i]; gw[2 * k + 1] = gw[2 * i + 1] }
+            k++
+        }
+        for (i in k until size) ks[i] = null
+        size = k
+    }
+
+    /** The names replaced by shared instances and no spare room (after loading a save). */
+    fun internKeys(intern: (String) -> String) { for (i in 0 until size) ks[i] = intern(ks[i]!!); trim() }
+    fun trim() { if (ks.size > size) { ks = ks.copyOf(size); hs = hs.copyOf(size); gw = gw.copyOf(2 * size) } }
+
+    /** As records by name, for the pages and the save. */
+    fun scrims(): Map<String, ScrimStat> = LinkedHashMap<String, ScrimStat>().also { for (i in 0 until size) it[ks[i]!!] = ScrimStat(gw[2 * i].toInt(), gw[2 * i + 1].toInt()) }
+    fun shown(): Map<String, ShownStat> = LinkedHashMap<String, ShownStat>().also { for (i in 0 until size) it[ks[i]!!] = ShownStat(gw[2 * i], gw[2 * i + 1]) }
+
+    override fun equals(other: Any?) = other is Tallies && other.size == size && (0 until size).all { val j = other.indexOf(ks[it]!!); j >= 0 && other.gamesAt(j) == gamesAt(it) && other.winsAt(j) == winsAt(it) }
+    override fun hashCode(): Int { var h = size; for (i in 0 until size) h += hs[i]; return h }
+    override fun toString() = shown().entries.joinToString(prefix = "{", postfix = "}") { "${it.key}=${it.value.w}/${it.value.g}" }
+
+    private companion object { val NO_GAMES = FloatArray(0) }
+}
+
+/** A team's scrim record, saved as the map of whole numbers it always was. */
+object ScrimTallies : KSerializer<Tallies> {
+    private val inner = MapSerializer(String.serializer(), ScrimStat.serializer())
+    override val descriptor: SerialDescriptor get() = inner.descriptor
+    override fun serialize(encoder: Encoder, value: Tallies) = encoder.encodeSerializableValue(inner, value.scrims())
+    override fun deserialize(decoder: Decoder): Tallies = Tallies().also { t -> for ((k, s) in decoder.decodeSerializableValue(inner)) t.add(k, s.g.toFloat(), s.w.toFloat()) }
+}
+
+/** What a team showed lately, saved as the map of records it always was. */
+object ShownTallies : KSerializer<Tallies> {
+    private val inner = MapSerializer(String.serializer(), ShownStat.serializer())
+    override val descriptor: SerialDescriptor get() = inner.descriptor
+    override fun serialize(encoder: Encoder, value: Tallies) = encoder.encodeSerializableValue(inner, value.shown())
+    override fun deserialize(decoder: Decoder): Tallies = Tallies().also { t -> for ((k, s) in decoder.decodeSerializableValue(inner)) t.add(k, s.g, s.w) }
+}
+
+/** The players' position lists ("mid", "support"): the few there are, each once for all players. They are replaced, never changed. */
+object RoleLists {
+    private val pool = java.util.concurrent.ConcurrentHashMap<List<String>, List<String>>()
+    fun of(roles: List<String>): List<String> = pool[roles] ?: java.util.Collections.unmodifiableList(ArrayList(roles)).let { pool.putIfAbsent(it, it) ?: it }
 }
 
 /** A list of ints in one array (ids of players, teams, fixtures): no boxed number per entry. */

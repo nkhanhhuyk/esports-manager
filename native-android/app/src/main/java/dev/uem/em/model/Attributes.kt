@@ -114,14 +114,14 @@ object Attrs {
     const val INPUT_SPAN = 0.35
 
     /** Mechanical attributes lose value when a player is unfamiliar with the title's input. */
-    fun effective(attrs: DoubleArray, i: Int, inputProf: Double): Double = attrs[i] * (1 - SENS[i] * INPUT_SPAN * (1 - inputProf / 100))
+    fun effective(attrs: Skills, i: Int, inputProf: Double): Double = attrs[i] * (1 - SENS[i] * INPUT_SPAN * (1 - inputProf / 100))
 
     init {
         check(ALL.size == COUNT) { "attribute table has ${ALL.size} entries" }
     }
 
     /** Summary ratings shown on player pages. */
-    fun summaries(a: DoubleArray): List<Pair<String, Double>> {
+    fun summaries(a: Skills): List<Pair<String, Double>> {
         fun avg(idx: IntArray) = if (idx.isEmpty()) 0.0 else idx.sumOf { a[it] } / idx.size
         val sense = intArrayOf(idx("mapAwareness"), idx("anticipation"), idx("decisionMaking"), idx("opponentTracking"), idx("winConditionRecognition"), idx("riskAssessment"), idx("informationControl"))
         return listOf(

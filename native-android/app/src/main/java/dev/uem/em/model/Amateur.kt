@@ -6,12 +6,13 @@ import kotlinx.serialization.protobuf.ProtoPacked
 /**
  * A country's amateur scene in one game (see mgmt.Amateur): its national amateur league and clubs. When the scene
  * turns professional, [leagueId] names the league it became; when that league drops back, the scene is amateur again.
+ * (A scene with enough clubs left over keeps its amateur league below the new professional one.)
  */
 @Serializable
 class AmScene(
     val titleId: String,
     val country: String,
-    /** [AMATEUR] or [PRO]. */
+    /** [AMATEUR]: the country's amateur league is played; [PRO]: the scene is professional and has none. */
     var status: Int = AMATEUR,
     /** The professional league the scene became (-1: none). */
     var leagueId: Int = -1,
@@ -29,11 +30,19 @@ class AmScene(
     @ProtoPacked var table: IntArray = IntArray(0),
     /** Rounds played this season. */
     var round: Int = 0,
+    /**
+     * The champions' line-ups: for each season in [past], one player per position (the game's lineup), as a prospect's
+     * seed or −id − 1 of a full player; 0: not known (seasons before 23 Dec 2026).
+     */
+    @ProtoPacked var winners: LongArray = LongArray(0),
 ) {
     companion object { const val AMATEUR = 0; const val PRO = 1 }
 }
 
-/** A club of an amateur scene: its players are prospects of the game's pool, or a full team once it has one. */
+/**
+ * A club of an amateur scene: its players are prospects of the game's pool, or a full team once it has one. Many are real
+ * teams of the past (see gen.PastTeams).
+ */
 @Serializable
 class AmClub(
     var name: String,
@@ -41,14 +50,35 @@ class AmClub(
     var fans: Double,
     var cash: Double,
     val founded: Int,
-    /** Season it folded (0: active). */
+    /** Season it left the amateur league: it folded, or its team went up to a professional league (0: it plays). */
     var folded: Int = 0,
     /** Its full team (-1: none yet): made when the club plays a real event or its league turns professional. */
     var teamId: Int = -1,
     /** Prospects (indices in the game's [Prospects]) on the club's roster while it has no full team. */
     @ProtoPacked var roster: IntArray = IntArray(0),
     var titles: Int = 0,
-)
+    /**
+     * Its team record while it has no full team (-1: none): a real team of the past has one from the start, a made-up club
+     * from the day someone opens its page.
+     */
+    var past: Int = -1,
+    /** Division of the amateur league it plays in (0: the first). */
+    var div: Int = 0,
+    /** Its seasons in the amateur league, oldest first, one number each (see [Season]). */
+    @ProtoPacked var log: IntArray = IntArray(0),
+    /** The season its head coach came (the coach's name follows from it), and their staff record once there is one (-1). */
+    var coachSince: Int = 0,
+    var coachId: Int = -1,
+) {
+    /** One season of [log]: division from 0, place from 1, series won and lost. */
+    class Season(val season: Int, val division: Int, val place: Int, val wins: Int, val losses: Int)
+
+    fun addSeason(s: Season) {
+        log = log + (((s.season - 2000).coerceIn(0, 255) shl 23) or (s.division.coerceIn(0, 63) shl 17) or (s.place.coerceIn(0, 31) shl 12) or (s.wins.coerceIn(0, 63) shl 6) or s.losses.coerceIn(0, 63))
+    }
+
+    val seasons: List<Season> get() = log.map { x -> Season(2000 + (x ushr 23), (x ushr 17) and 63, (x ushr 12) and 31, (x ushr 6) and 63, x and 63) }
+}
 
 /**
  * The amateur players of one game, in packed columns (a few bytes each instead of a full player record). A prospect

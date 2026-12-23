@@ -17,7 +17,7 @@ class LeadershipTest {
         w.orgs.add(Org(0,t.name,t.short,"KR","KR"))
         w.userOrg=0
         repeat(3) { i ->
-            val p = Player(i,"A","B","P$i",0,"KR","lol",listOf("mid"),DoubleArray(86){50.0},DoubleArray(3))
+            val p = Player(i,"A","B","P$i",0,"KR","lol",listOf("mid"),dev.uem.em.model.Skills(DoubleArray(86){50.0}),DoubleArray(3))
             p.teamId=0
             w.players.add(p)
             t.roster.add(i)

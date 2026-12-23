@@ -65,7 +65,7 @@ object Abilities {
     /** Valorant agent ability (round utility). */
     class ValAbility(val slot: String, val name: String, val kinds: List<String>, val cost: Int, val ultPoints: Int, val charges: Int)
 
-    @Volatile private var root: JsonObject? = null
+    @Volatile private var root: dev.uem.em.data.JsonShelf? = null
     private val kits = ConcurrentHashMap<String, Kit>()
     private val valKits = ConcurrentHashMap<String, List<ValAbility>>()
     var sources: Map<String, String> = emptyMap(); private set
@@ -77,10 +77,10 @@ object Abilities {
         val j = Json.parseToJsonElement(text).jsonObject
         sources = j["sources"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap()
         method = j["method"]?.jsonPrimitive?.contentOrNull ?: ""
-        root = j["chars"]!!.jsonObject
+        root = dev.uem.em.data.JsonShelf(j["chars"]!!.jsonObject)
     }
 
-    fun hasSourced(charId: String) = root?.containsKey(charId) == true
+    fun hasSourced(charId: String) = root?.contains(charId) == true
 
     private fun floats(o: JsonObject, k: String): FloatArray? = o[k]?.let { e -> runCatching { e.jsonArray.map { it.jsonPrimitive.floatOrNull ?: 0f }.toFloatArray() }.getOrNull() }
 
@@ -108,7 +108,7 @@ object Abilities {
         val id = charId ?: "none"
         // Keyed with the class too: fictional characters released in different worlds can share an id.
         return kits.getOrPut(if (char == null) id else "$id|${char.cls}|${char.name}") {
-            val o = root?.get(id)?.jsonObject
+            val o = root?.get(id)
             val k = o?.let { runCatching { parse(id, it) }.getOrNull() }
             normalise(if (k != null && k.actives.size >= 2) k else template(id, char), char)
         }
@@ -117,7 +117,7 @@ object Abilities {
     fun valorant(charId: String?): List<ValAbility> {
         val id = charId ?: return emptyList()
         return valKits.getOrPut(id) {
-            val o = root?.get(id)?.jsonObject ?: return@getOrPut emptyList()
+            val o = root?.get(id) ?: return@getOrPut emptyList()
             o["abilities"]!!.jsonArray.map { a0 -> val a = a0.jsonObject
                 ValAbility(a["slot"]!!.jsonPrimitive.content, a["name"]!!.jsonPrimitive.content, a["kinds"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
                     a["cost"]?.jsonPrimitive?.intOrNull ?: 0, a["ultPoints"]?.jsonPrimitive?.intOrNull ?: 0, a["charges"]?.jsonPrimitive?.intOrNull ?: 1) }

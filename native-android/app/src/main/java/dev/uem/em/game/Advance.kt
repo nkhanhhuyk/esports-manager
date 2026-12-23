@@ -339,7 +339,7 @@ object Advance {
                 step("scrims") { timed(3) { sub(12) { dev.uem.em.mgmt.Deals.scrimLoads(w); week = dev.uem.em.mgmt.Scrims.plan(w) } } }
                 out.add(Step(work = { timed(3) { sub(12) { week?.let { dev.uem.em.mgmt.Scrims.apply(w, it) } } } },
                     compute = { timed(3) { sub(12) { week?.let { dev.uem.em.mgmt.Scrims.play(w, it) } } } }, name = "scrims (results)"))
-                step("solo queue") { timed(3) { sub(13) { dev.uem.em.mgmt.SoloQueue.weekly(w) } } }
+                step("solo queue") { timed(3) { sub(13) { dev.uem.em.mgmt.SoloQueue.weekly(w); Caches.week(w) } } }
                 step("commerce") { timed(3) { sub(14) { dev.uem.em.mgmt.Commerce.weekly(w) } } }
             }
             step("market") { timed(4) { dev.uem.em.mgmt.Market.daily(w); dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) } }
@@ -461,7 +461,7 @@ object Advance {
             }
             for (b in g.bans) w.charStats.getOrPut("${w.season}|$b") { IntArray(3) }[2]++
             // The same on the game's current patch (archived into the patch when the next one comes).
-            for (l in g.lines) if (l.charId.isNotEmpty()) for (key in listOfNotNull(l.charId, if (!t.isMoba) "${g.mapId}|${l.charId}" else null)) {
+            for (l in g.lines) if (l.charId.isNotEmpty()) for (key in listOfNotNull(l.charId, "${l.charId}@${l.roleId}", if (!t.isMoba) "${g.mapId}|${l.charId}" else null)) {
                 val a = w.patchRun.getOrPut("${t.id}|$key") { IntArray(3) }
                 a[0]++
                 if (l.team == g.winner) a[1]++
@@ -573,6 +573,7 @@ object Advance {
                 if (!p.retired) { p.caHistory.add(p.ca.toFloat()); dev.uem.em.mgmt.Yearly.snapshot(w, p) }
             }
         }
+        step("yearly staff ratings") { for (s in w.staff) dev.uem.em.mgmt.StaffYearly.snapshot(w, s) }
         val swing by lazy { dev.uem.em.mgmt.Swings.SeasonPass(w) }
         chunks("swing outlook", { w.players.size }, 800) { swing.measure(it) }
         chunks("rating swings", { w.players.size }, 800) { swing.applyChanges(it) }
@@ -626,7 +627,7 @@ object Advance {
         // Amateur scenes that turn professional (or back) do so before the calendar is drawn.
         step("amateur reforms") { dev.uem.em.mgmt.Amateur.reform(w) }
         step("calendar") { Season.plan(w, w.season) }
-        step("league rules") { dev.uem.em.mgmt.SalaryCap.plan(w, w.season); dev.uem.em.mgmt.Circuits.plan(w, w.season); for (id in w.titles) dev.uem.em.mgmt.Amateur.plan(w, id, w.season); dev.uem.em.comp.CustomComps.rollover(w) }
+        step("league rules") { dev.uem.em.mgmt.SalaryCap.plan(w, w.season); dev.uem.em.mgmt.Circuits.plan(w, w.season); dev.uem.em.mgmt.Amateur.enroll(w); for (id in w.titles) dev.uem.em.mgmt.Amateur.plan(w, id, w.season); dev.uem.em.comp.CustomComps.rollover(w) }
         // Clubs over their import limit as the season begins (new limits, promotions) get the season to get within it.
         step("import review") { dev.uem.em.mgmt.Imports.review(w) }
         step("preview") {

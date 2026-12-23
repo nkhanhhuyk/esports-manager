@@ -206,7 +206,7 @@ object Subs {
         val free = pool.filter { it.id !in amateurs }.toList()
         if (free.isEmpty()) return null
         val regs = dev.uem.em.data.GameData.expand(team.region).toHashSet()
-        val country = if (team.kind == dev.uem.em.mgmt.Circuits.COUNTRY) w.orgs[team.orgId].country else ""
+        val country = if (team.kind == dev.uem.em.mgmt.Circuits.COUNTRY) dev.uem.em.mgmt.Amateur.home(w, team) else ""
         fun around(p: Player): Boolean {
             if (p.nats().any { dev.uem.em.data.GameData.regionOf(it) in regs }) return true
             val last = p.career.lastOrNull { it.teamId >= 0 }?.teamId ?: return false
