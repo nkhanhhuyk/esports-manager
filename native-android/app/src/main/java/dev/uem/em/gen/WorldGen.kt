@@ -382,6 +382,8 @@ object WorldGen {
         val known = b.realOrgs[key]?.takeIf { o -> (norm(o.name) == norm(e.name) || o.country == e.country) && o.teams.none { w.teams[it].titleId == titleId } }
         val org = if (known != null) known.also { w.orgs.removeAt(w.orgs.lastIndex) } else made.also { o ->
             o.name = e.name; o.short = e.short; o.country = e.country; o.region = GameData.regionOf(e.country); o.real = true
+            // Its supporters are at home in its own region, not in the one the made-up club was planned for.
+            o.fans += o.rep.pow(2.2) * 40 * (GameData.economy(o.region) - GameData.economy(orgRegion))
             b.realOrgs.putIfAbsent(key, o)
         }
         val team = createTeam(b, org, titleId, league.region, league, e.name, e.short)

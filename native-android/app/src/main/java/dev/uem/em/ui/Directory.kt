@@ -386,7 +386,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
     val coaches = if (tab == 6 || tab == 7) rememberOffMain(title, tab, w.season, w.day / 7, filter.leagueId, filter.nation, filter.series) {
         greatKey to LegacyFilter.coaches(w, title, filter, if (hof) COACH_HOF else null)
     } else null
-    val retired = if (tab == 4) remember(title, w.season, vm.version / 20) {
+    val retired = if (tab == 4) remember(title, w.season, vm.step(20)) {
         w.players.filter { it.retired && (title == null || it.titleId == title) }.sortedByDescending { it.retiredSeason * 1000 + it.stats.totalGames() }.take(300)
     } else emptyList()
     Workspace(vm, "Trophy room", "Honours and records", listOf(Screen.Rankings, Screen.Stats), .36f, summary = {

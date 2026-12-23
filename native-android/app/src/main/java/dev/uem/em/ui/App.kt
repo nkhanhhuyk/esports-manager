@@ -388,6 +388,7 @@ internal fun inTwoLines(text: String, letters: Int): Boolean {
 @Composable
 private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: WindowInsetsSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal, compact: Boolean = false) {
     val deep = vm.stack.size > 1
+    @Suppress("UNUSED_EXPRESSION") vm.version // the date and the match that is due
     Column(Modifier.fillMaxWidth().background(Ui.card).windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) {
         Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 6.dp, top = if (arena) 1.dp else 4.dp, bottom = if (arena) 1.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = openMenu) { Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = if (arena) Ui.accent else Ui.text) }
@@ -533,6 +534,7 @@ fun YearsDialog(vm: GameVm, w: World, span: GameVm.Span, close: () -> Unit) {
 internal class NavItem(val label: String, val icon: ImageVector, val screen: Screen, val badge: Int = 0)
 
 private fun navItems(vm: GameVm): List<NavItem> {
+    @Suppress("UNUSED_EXPRESSION") vm.version // the unread messages: new ones come while days are played
     val unread = vm.world?.inbox?.count { !it.read } ?: 0
     val spectator = (vm.world?.userOrg ?: 0) < 0
     return if (spectator) listOf(NavItem("Home", Icons.Rounded.Home, Screen.Home), NavItem("Watch", Icons.Rounded.PlayArrow, Screen.Watch), NavItem("Events", Icons.Rounded.Star, Screen.Comps), NavItem("Teams", Icons.Rounded.AccountCircle, Screen.Teams), NavItem("More", Icons.AutoMirrored.Rounded.List, Screen.More))

@@ -460,7 +460,7 @@ private fun circuitTable(w: World, c: Competition): CircuitTable {
 
 @Composable
 private fun CircuitPointsTab(vm: GameVm, w: World, c: Competition) {
-    val d = remember(c.id, vm.version / 8) { circuitTable(w, c) }
+    val d = remember(c.id, vm.step(8)) { circuitTable(w, c) }
     val head = if (d.last) "Circuit points ${c.season}: season total" else "Circuit points ${c.season} at the end of split ${c.split}"
     Card(head) {
         Muted(when {
@@ -642,13 +642,14 @@ private fun rememberCompBoard(vm: GameVm, w: World, c: Competition): CompBoard {
     val stagesWithStats = remember(c.id, vm.version) { c.stages.indices.filter { si -> c.stageStats.keys.any { it / dev.uem.em.model.STAGE_KEY == si } } }
     var range by androidx.compose.runtime.saveable.rememberSaveable(c.id) { androidx.compose.runtime.mutableStateOf(0) }
     val stats: Map<Int, CompStats> = remember(c.id, range, vm.version) { stagesWithStats.getOrNull(range - 1)?.let { c.stageRows(it) } ?: c.pstats }
-    val teams = remember(stats) { stats.values.map { it.teamId }.distinct().filter { it >= 0 }.sortedBy { w.teams[it].name } }
+    // (The version too: a running event's numbers grow in the same map.)
+    val teams = remember(stats, vm.version) { stats.values.map { it.teamId }.distinct().filter { it >= 0 }.sortedBy { w.teams[it].name } }
     // A team that went out early has few games: rates like KDA are noise there, so a minimum applies (40% of the most games by default).
     var minIdx by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }
-    val maxGp = remember(stats) { stats.values.maxOfOrNull { it.gp } ?: 0 }
+    val maxGp = remember(stats, vm.version) { stats.values.maxOfOrNull { it.gp } ?: 0 }
     val minNeeded = listOf(1, (maxGp * 0.4).toInt(), (maxGp * 0.6).toInt())[minIdx.coerceIn(0, 2)].coerceAtLeast(1)
     // Another group of columns gives another list too: the table keeps its order for as long as the list is the same.
-    val rows = remember(stats, team, minNeeded, g) { stats.entries.filter { it.value.gp >= (if (team >= 0) 1 else minNeeded) && (team < 0 || it.value.teamId == team) }.toList() }
+    val rows = remember(stats, vm.version, team, minNeeded, g) { stats.entries.filter { it.value.gp >= (if (team >= 0) 1 else minNeeded) && (team < 0 || it.value.teamId == team) }.toList() }
     val table = rememberTableState(3)
     return CompBoard(gs, g.coerceIn(0, gs.size - 1), stagesWithStats, range.coerceIn(0, stagesWithStats.size), teams, team, minIdx, maxGp, rows, table, { g = it }, { range = it }, { team = it }, { minIdx = it })
 }

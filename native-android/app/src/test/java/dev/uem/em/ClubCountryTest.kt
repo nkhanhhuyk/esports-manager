@@ -55,9 +55,11 @@ class ClubCountryTest {
             if (regs.isEmpty()) continue
             // (A home set by hand in the roster snapshot counts wherever the league is: Mongolia's The MongolZ play in Asia's.)
             if (t.real && "${t.titleId}|${t.name}" in homes) { assertEquals("${t.name} (${t.titleId})", homes["${t.titleId}|${t.name}"], c); continue }
+            // (A league can name its home countries itself: Counter-Strike's East Asia League is Mongolia's as well.)
+            val home = c != null && w.leagues[t.leagueId].isHome(c)
             clubs++
-            assertTrue("${t.name} (${t.titleId}): $c is not in ${regs.joinToString()}", c != null && GameData.regionOf(c) in regs)
-            if (GameData.regionOf(w.orgs[t.orgId].country) !in regs) orgElsewhere++
+            assertTrue("${t.name} (${t.titleId}): $c is not in ${regs.joinToString()}", c != null && (home || GameData.regionOf(c) in regs))
+            if (!home && GameData.regionOf(w.orgs[t.orgId].country) !in regs) orgElsewhere++
         }
         println("clubs $clubs, of which $orgElsewhere belong to an organisation based in another region")
         assertTrue("no club of an organisation based elsewhere: the test proves nothing", orgElsewhere > 0)

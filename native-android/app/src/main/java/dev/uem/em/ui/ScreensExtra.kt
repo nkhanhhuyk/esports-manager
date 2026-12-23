@@ -54,8 +54,9 @@ fun ScheduleScreen(vm: GameVm, w: World) {
             else -> w.teams.filter { it.titleId == title }.map { it.id }.toSet()
         }
     }
-    val upcoming = remember(ids) { Follow.upcoming(w, 80) { it in ids } }
-    val recent = remember(ids) { w.fixtures.filter { it.done && (it.a in ids || it.b in ids) }.sortedByDescending { it.day }.take(40) }
+    // (The teams stay the same from day to day: without the version the lists would stand still while days are played.)
+    val upcoming = remember(vm.version, ids) { Follow.upcoming(w, 80) { it in ids } }
+    val recent = remember(vm.version, ids) { w.fixtures.filter { it.done && (it.a in ids || it.b in ids) }.sortedByDescending { it.day }.take(40) }
     var monthOffset by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     Workspace(vm, "Calendar", "Fixtures and results", listOf(Screen.Watch, Screen.Comps), .44f, summary = {
         item {
@@ -74,7 +75,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
             while (m < 1) { m += 12; y-- }
             val first = Dates.day(y, m, 1)
             val days = (1..31).takeWhile { d -> d == 1 || Dates.month(first + d - 1) == m }.size
-            val matchDays = remember(ids, first) { w.fixtures.filter { it.day in first until first + days && (it.a in ids || it.b in ids) }.groupBy { it.day } }
+            val matchDays = remember(vm.version, ids, first) { w.fixtures.filter { it.day in first until first + days && (it.a in ids || it.b in ids) }.groupBy { it.day } }
             Card("${listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[m - 1]} $y", right = {
                 Row { Pill("‹") { monthOffset-- }; Pill("Today") { monthOffset = 0 }; Pill("›") { monthOffset++ } }
             }) {

@@ -17,7 +17,7 @@ lists, LYON's and kt Rolster's championship skins, FlyQuest's past rosters, coac
 | QB8 A real player loses their photo after a change of game (Massu) | P1 | Claude Code | done | 2ada661; HomeGameTest |
 | QB9 Links in the ledger and past rosters | P2 | Claude Code | in progress | d054b19; ui.LinkAuditTest |
 | QC1 Coach page with tabs: years of every job, win rates by season and club, style of play, ratings by year, honours, playing career | P1 | Claude Code | in progress | `mgmt/CoachBook.kt`, `ui/CoachPage.kt`; ui.CoachPageTest |
-| QC2 No two players of a champion share a skin; MVP skins are apart from them; nobody repeats a hero they already have | P1 | Claude Code | in progress | `mgmt/ChampionshipSkins.kt`; ChampionshipSkinsTest |
+| QC2 No two players of a champion share a skin; MVP skins are apart from them; nobody repeats a hero they already have. Skins a career already has are corrected when it is opened (the owner's picture of 23 Dec: Worlds 2028, the champions' MVP with a teammate's Ekko) | P1 | Claude Code | in progress | `mgmt/ChampionshipSkins.kt` (`backfill`); ChampionshipSkinsTest |
 | QD1 The amateur page opens at once and scrolls without lag or jumps; the same for every other long table | P1 | Claude Code | in progress | `ui/LongCard.kt`, `ui/AmateurUi.kt`; ui.AmateurPagesTest, ui.LinkAuditTest (cards taller than the screen), ui.PageListsTest |
 | QD2 Scrims: many champions, marked tests, no repeats in a block | P1 | Claude Code | in progress | `mgmt/Scrims.kt`, `ui/ScrimsUi.kt`; ScrimVarietyTest |
 | QD3 Real teams of the past hold the professional places that made-up clubs had, in new and running careers | P1 | Claude Code | in progress | `mgmt/PastPlaces.kt`, `scripts/data/past_teams_mobile.py`; PastPlacesTest, PastTeamsTest |

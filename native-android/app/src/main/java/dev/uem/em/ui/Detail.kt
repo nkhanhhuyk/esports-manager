@@ -313,12 +313,12 @@ class SCol<T>(val title: String, val width: Dp, val alignEnd: Boolean = true, va
 fun <T> SortTable(rows: List<T>, cols: List<SCol<T>>, initialSort: Int = -1, limit: Int = 400, onRow: ((T) -> Unit)? = null, highlight: (T) -> Boolean = { false }, initialDesc: Boolean = true) {
     var sort by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(initialSort) }
     var desc by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(initialDesc) }
-    val sorted = remember(rows, sort, desc) {
-        val k = cols.getOrNull(sort)?.key
-        if (k == null) rows else {
-            val withVal = rows.map { it to k(it) }
-            val (has, none) = withVal.partition { it.second != null }
-            (if (desc) has.sortedByDescending { it.second!! } else has.sortedBy { it.second!! }).map { it.first } + none.map { it.first }
+    // (The values are a key of their own: the rows can be the same objects a week later, with other numbers.)
+    val values = cols.getOrNull(sort)?.key?.let { k -> rows.map { k(it) } }
+    val sorted = remember(rows, sort, desc, values) {
+        if (values == null) rows else {
+            val (has, none) = rows.indices.partition { values[it] != null }
+            ((if (desc) has.sortedByDescending { values[it]!! } else has.sortedBy { values[it]!! }) + none).map { rows[it] }
         }
     }
     val fit = rememberFitWidths(cols.size)

@@ -1,6 +1,7 @@
 package dev.uem.em.ui
 
 import android.app.Application
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -129,6 +130,14 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** A simulation in progress (screens stay usable; see [runSim]). */
     var sim by mutableStateOf<SimState?>(null)
         private set
+    /** Days are being played: changes only when a simulation starts and ends, [sim] with every step of it. */
+    val playing by derivedStateOf { sim != null }
+
+    /**
+     * The key for something a page works out from all players: only at every [every]th refresh while days are played,
+     * at each refresh otherwise, so the page is up to date as soon as they stop.
+     */
+    fun step(every: Int): Int = if (playing) version / every else -1 - version
     /** "Save now" pressed during a simulation: saved at the next day's end. */
     @Volatile private var saveRequested = false
     /** The app went to the background while a simulation ran: save as soon as it ends. */

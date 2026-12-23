@@ -68,6 +68,8 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
     var years by remember { mutableStateOf<GameVm.Span?>(null) }
     fun close() { scope.launch { drawer.close() } }
     ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = drawer.isOpen, scrimColor = Color(0x99000000), drawerContent = {
+        // The date, the days to Worlds and the unread messages: read again when the menu opens, and while it is open.
+        @Suppress("UNUSED_EXPRESSION") if (drawer.targetValue == DrawerValue.Open) vm.version
         ModalDrawerSheet(drawerContainerColor = Ui.bg, drawerShape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp), modifier = Modifier.width(310.dp)) {
             Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
                 if (arena) {

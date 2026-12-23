@@ -33,6 +33,10 @@ collection and never finishes (`jstat -gcutil <pid>` shows the old generation at
 invocation and give the daemon more room: `./gradlew -Pkotlin.daemon.jvmargs=-Xmx5g assembleRelease`, then
 `assembleDebug`, `assembleArena`, `assembleArenaDebug`.
 
+Complete compiles (23 Dec 2026): `gradle.properties` sets `kotlin.incremental=false`, so a changed file means that all are
+compiled again (about three minutes). Keep it: an incremental compile makes table cells keep old numbers on an open page,
+because the Compose compiler no longer sees that the model's classes change in place (`docs/HANDOVER.md`).
+
 ### Signing
 
 Owner update, 16 Dec 2026. For the Codex batch, Claude Code builds and delivers both APKs from the pushed
@@ -125,7 +129,7 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 | Nations, naturalisation | `NationsTest`, `ClubCountryTest`, `ImportRulesTest` |
 | Saves, model fields | `SaveTest`, `SaveFormatTest`, `MigrationTest`, `OldSaveFixtureTest`, `SaveRecoveryTest`, `CompactTest`; a career of the last build delivered with `OldCareerProbe` (below) |
 | Season loop, competitions | `SeasonTest`, `FormatsTest`, `QualificationTest`, `IntegrityTest`, `SimLoopTest` (ui) |
-| Screens | `ui/ScreenshotTest`, `ui/LinkAuditTest` (`UEM_LINKS=1`), `ui/LaunchTest` |
+| Screens | `ui/ScreenshotTest`, `ui/LinkAuditTest` (`UEM_LINKS=1`), `ui/LaunchTest`; anything a page keeps with `remember`: `ui/OpenPageTest` (days are played while each page and tab is open; it must show what it shows when it is opened again) |
 | News, messages, social posts, help sentences | `ui/LinkWordsTest`; `ui/LinkWordsProbe` and `scripts/qa/text_lint.py` on a played career (below) |
 | Memory | `HistoryPagingTest`, `HeapProbeTest`, `HeapSoakTest`, `CompactTest` |
 

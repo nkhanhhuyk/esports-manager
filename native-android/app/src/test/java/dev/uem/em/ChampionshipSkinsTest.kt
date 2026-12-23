@@ -159,6 +159,39 @@ class ChampionshipSkinsTest {
         assertTrue(w.orgs.all { it.ledger.isEmpty() } && w.news.isEmpty())
     }
 
+    /**
+     * The owner's picture of Worlds 2028 (a career of the first build of 23 Dec 2026): the event's MVP, the champions' mid
+     * laner, had the Ekko of their own jungler. When the career is opened they get another skin and nothing else changes; a
+     * championship played with these players gives them one of their own at once.
+     */
+    @Test fun theWorldsMvpOfTheChampionsHasTheirOwnSkin() {
+        TestData.init(); dev.uem.em.game.BoxStore.clear()
+        val t = Catalogue.get("lol")
+        fun id(name: String) = t.characters.single { it.name == name }.id
+        val five = listOf("Tahm Kench", "Ekko", "Irelia", "Ezreal", "Thresh")
+        // The mid laner is at their best on the jungler's champion, then on the one of their own championship skin.
+        fun players() = world("lol") { p -> when (p) { 2 -> listOf(id("Irelia"), id("Ekko"), id("Ahri")); 4 -> listOf(id("Thresh"), id("Shaco"), id("Nautilus")); in 0..4 -> listOf(id(five[p]), id("Ornn"), id("Jax")); else -> listOf(id("Azir")) } }
+        val w = players()
+        val c = worlds(w, 2028, mvp = 2, finalsMvp = 4)
+        val line = ChampionshipLine(0, five.mapIndexed { i, n -> SignatureSkin(i, "P$i", id(n), n) }, 43_287, 129_861, 1_100)
+        val final = MvpSkin("finals", 4, 0, "P4", id("Shaco"), "Shaco", 21_632, 108_160, 550)
+        val event = MvpSkin("worlds", 2, 0, "P2", id("Ekko"), "Ekko", 21_621, 108_105, 550)
+        c.skinLine = line; c.mvpSkins = listOf(event, final)
+        ChampionshipSkins.backfill(w)
+        assertEquals("the champions' five stay", line, c.skinLine)
+        assertEquals("only the event MVP's skin is another one", listOf(event.copy(target = id("Ahri"), name = "Ahri"), final), c.mvpSkins)
+        // The same players win it with the rules in place.
+        val v = players(); val d = worlds(v, 2028, mvp = 2, finalsMvp = 4)
+        ChampionshipSkins.launch(v, d)
+        assertEquals(five.toSet(), d.skinLine!!.designs.map { it.name }.toSet())
+        assertEquals(listOf("Ahri", "Shaco"), d.mvpSkins.map { it.name })
+        // An event MVP of the beaten finalists may have a champion's.
+        val u = players(); u.players[7].profChar[id("Ekko")] = 99.0
+        val e = worlds(u, 2028, mvp = 7, finalsMvp = 4)
+        ChampionshipSkins.launch(u, e)
+        assertEquals(listOf("Ekko", "Shaco"), e.mvpSkins.map { it.name })
+    }
+
     /** The first build of 23 Dec 2026 gave out MVP skins before the rules were there: only what breaks them changes, once. */
     @Test fun mvpSkinsFromBeforeTheRulesAreCorrected() {
         TestData.init(); dev.uem.em.game.BoxStore.clear()

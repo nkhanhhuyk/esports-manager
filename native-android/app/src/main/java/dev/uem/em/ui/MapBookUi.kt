@@ -352,7 +352,7 @@ private fun BestTeams(w: World, t: TitleDef, id: String, season: Int) {
 
 @Composable
 private fun Specialists(w: World, t: TitleDef, id: String) {
-    val top = remember(id) { w.players.filter { !it.retired && it.titleId == t.id && it.teamId >= 0 && it.profMap.containsKey(id) }.sortedByDescending { it.profMap[id] ?: 0.0 }.take(8) }
+    val top = remember(id, w.day / 7) { w.players.filter { !it.retired && it.titleId == t.id && it.teamId >= 0 && it.profMap.containsKey(id) }.sortedByDescending { it.profMap[id] ?: 0.0 }.take(8) }
     Card("Specialists (map experience)") {
         if (top.isEmpty()) { Note("Nobody has played it yet.", 12); return@Card }
         for (p in top) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {

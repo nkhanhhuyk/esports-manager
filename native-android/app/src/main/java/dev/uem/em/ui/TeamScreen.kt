@@ -281,7 +281,7 @@ private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
     var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
     // Read once a refresh, not at every redraw: both go through all players' statistics.
     val lines = remember(vm.version, team.id, season) { w.players.flatMap { p -> p.stats.linesWhere { s, _, te -> te == team.id && s == season }.map { p to it } } }
-    val seasons = remember(vm.version / 20, team.id, w.season) { HashSet<Int>().also { set -> set.add(w.season); for (p in w.players) p.stats.forEachHead { s, _, te, _ -> if (te == team.id) set.add(s) } }.sortedDescending() }
+    val seasons = remember(vm.step(20), team.id, w.season) { HashSet<Int>().also { set -> set.add(w.season); for (p in w.players) p.stats.forEachHead { s, _, te, _ -> if (te == team.id) set.add(s) } }.sortedDescending() }
     val k = t.statIndex["k"] ?: 0
     val d = t.statIndex["d"] ?: 1
     val a = t.statIndex["a"] ?: 2
@@ -643,14 +643,14 @@ private class RosterBook(
 private fun rememberRosters(vm: GameVm, w: World, team: Team): RosterBook {
     val nat = team.nationalOf
     // Games for the team by season and the seasons it has lines in: one pass over the players (not one per season).
-    val played = remember(team.id, w.season, vm.version / 20) {
+    val played = remember(team.id, w.season, vm.step(20)) {
         val gp = HashMap<Int, HashMap<Int, Int>>()
         for (i in 0 until w.players.size) w.players[i].stats.forEachHead { s, _, te, g -> if (te == team.id) gp.getOrPut(s) { HashMap() }.merge(i, g, Int::plus) }
         gp
     }
     // National teams, all-star and select squads: everyone called up each season, not only the last event's squad
     // (mgmt.NationalRosters: squads named, each event's roster with its stand-ins, anyone who played).
-    val calls = remember(team.id, w.season, vm.version / 20, w.squads.size, w.squadArchive.size) {
+    val calls = remember(team.id, w.season, vm.step(20), w.squads.size, w.squadArchive.size) {
         if (nat.isEmpty()) emptyMap() else dev.uem.em.mgmt.NationalRosters.bySeason(w, team, played.mapValues { (_, m) -> m.filterValues { it > 0 }.keys }).mapValues { (_, l) -> l.associateBy { it.playerId } }
     }
     val seasonsOut = if (nat.isNotEmpty()) emptyMap() else report(vm, w, team.id) {
@@ -688,7 +688,8 @@ private fun LazyListScope.pastRosters(vm: GameVm, w: World, team: Team, t: Title
             Note("${count(b.years.size, "year")}, ${if (b.years.size > 1) "${b.years.last().year}–" else ""}${b.years.first().year}: who played for ${team.name} each year (and the staff where known)", 11)
         }
     }
-    for (y in b.years) item(key = "y-${y.year}") { RealYear(vm, w, t, b, y) }
+    // (By number: a name that two clubs have had gives a year twice.)
+    for ((i, y) in b.years.withIndex()) item(key = "y-$i") { RealYear(vm, w, t, b, y) }
     item(key = "y-sources") {
         Note("Real records before the save: League of Legends from Games of Legends season pages and Leaguepedia tenures; Dota 2 from OpenDota pro matches (5+ games); VALORANT from vlr.gg transactions; CS2 from Valve Regional Standings and Major rosters; MLBB from the MPL sites; Wild Rift from the 2021 wiki. Earlier names of the club are joined in. Not every year is complete: smaller teams and early seasons have fewer records.", 10)
     }

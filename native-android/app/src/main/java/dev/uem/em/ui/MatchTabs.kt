@@ -363,7 +363,7 @@ internal fun classTable(w: World, t: TitleDef, compId: Int): Pair<List<ClassRow>
 internal fun ClassStats(w: World, title: String) {
     val t = dev.uem.em.titles.Catalogue.get(title)
     if (t.characters.isEmpty()) { Card("Classes") { Muted("${t.name} has no ${t.charLabel.lowercase()} classes (every player buys the same weapons).", 11) }; return }
-    val comps = remember(title, w.comps.size) { w.comps.filter { it.titleId == title && (it.status > 0) }.sortedByDescending { it.season * 1000 + it.startDay } }
+    val comps = remember(title, w.comps.size, w.day) { w.comps.filter { it.titleId == title && (it.status > 0) }.sortedByDescending { it.season * 1000 + it.startDay } }
     if (comps.isEmpty()) { Card("Classes") { Note("No games played yet.", 11) }; return }
     var ci by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
     val c = comps[ci.coerceIn(0, comps.size - 1)]

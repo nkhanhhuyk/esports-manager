@@ -80,7 +80,7 @@ private class Board(val title: String, val seasons: List<Int>, val si: Int, val 
 @Composable
 private fun rememberBoard(vm: GameVm, w: World, title: String): Board {
     val t = Catalogue.get(title)
-    val seasons = remember(title, w.season, vm.version / 20) { HashSet<Int>().also { set -> set.add(w.season); for (p in w.players) p.stats.forEachHead { s, ti, _, _ -> if (ti == title) set.add(s) } }.sortedDescending() }
+    val seasons = remember(title, w.season, vm.step(20)) { HashSet<Int>().also { set -> set.add(w.season); for (p in w.players) p.stats.forEachHead { s, ti, _, _ -> if (ti == title) set.add(s) } }.sortedDescending() }
     var si by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
     var role by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(-1) }
     var minGp by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(1) }

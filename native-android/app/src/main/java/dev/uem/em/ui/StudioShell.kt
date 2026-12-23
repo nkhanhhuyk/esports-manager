@@ -62,6 +62,7 @@ internal fun StudioShell(vm: GameVm, w: World, openMenu: () -> Unit, tabs: List<
 
 @Composable
 private fun DeskHeader(vm: GameVm,w: World,openMenu: () -> Unit,wide: Boolean,short: Boolean) {
+    @Suppress("UNUSED_EXPRESSION") vm.version // the date and the match that is due
     val due=dev.uem.em.game.Advance.userFixtureDue(w)
     Column(Modifier.fillMaxWidth().background(Ui.card)) {
         Row(Modifier.fillMaxWidth().heightIn(min=if(short) 48.dp else 56.dp).padding(horizontal=4.dp),
