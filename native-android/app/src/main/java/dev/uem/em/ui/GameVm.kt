@@ -241,6 +241,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** What still points at a career that is closed: caches kept between days, the picture lookups, the match records. */
     private fun releaseWorld() {
         Sheets.world = null
+        Links.forget()
         BoxStore.clear()
         dev.uem.em.mgmt.Nations.forgetForm()
         dev.uem.em.mgmt.Legacy.forget()
@@ -322,6 +323,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 WorldGen.create(src, "${System.currentTimeMillis()}", name.ifBlank { "Career" }, Dates.today(), fictional = fictional).also { nw ->
                     // Your database edits apply to every new real-world game (matched by name).
                     if (!fictional && dbFile.exists()) runCatching { dev.uem.em.mgmt.Database.import(nw, dev.uem.em.data.Xlsx.read(dbFile.inputStream()), byKey = true) }.onSuccess { dbReport = it }
+                    Links.prepare(nw)
                 }
             }
             // A new file: never overwrite an existing save with the same name. Its box scores (and archived seasons)
@@ -445,6 +447,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 val rep = withContext(Dispatchers.Default) { dev.uem.em.mgmt.Database.import(w, book, byKey = false) }
                 if (forNewGames && isZip) withContext(Dispatchers.IO) { dbFile.writeBytes(bytes) }
                 dbReport = rep
+                Links.forget()
                 unsaved = true
                 touch()
                 toast = "Imported: " + rep.text() + if (forNewGames && isZip) " Kept for new games." else ""
@@ -616,6 +619,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                             Catalogue.applyCustom(lw)
                             dev.uem.em.mgmt.Economy.ensureSetup(lw, src)
                             if (lw.userOrg >= 0 && lw.board == null) dev.uem.em.mgmt.Career.setupBoard(lw)
+                            Links.prepare(lw)
                         }
                     }
                     slot = destination

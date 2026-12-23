@@ -2,7 +2,10 @@ package dev.uem.em.ui
 
 import dev.uem.em.TestData
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Rng
 import dev.uem.em.data.Words
+import dev.uem.em.gen.GenCtx
+import dev.uem.em.gen.PlayerGen
 import dev.uem.em.gen.WorldGen
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -35,5 +38,31 @@ class LinkWordsTest {
         assertEquals("the club", Links.T(club.id).screen, named("Finals: LRK, then the rest").singleOrNull()?.second?.screen)
         assertEquals("a coach's page", Screen.Staff(coach.id), named("Head coach ${coach.name()} stays.").singleOrNull()?.second?.screen)
         assertEquals("help sentences name no one", emptyList<String>(), words("Beat the best and play with Smoky.", help = true))
+    }
+
+    /** The names are read once for a career; people who join it later are added, and a rename is read again. */
+    @Test
+    fun namesFollowTheWorld() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "linkgrow", "Grow", Dates.day(2026, 11, 21), titles = listOf("hok"))
+        fun target(text: String) = Links.find(w, text).singleOrNull()?.third?.screen
+        assertEquals(null, target("Zzyvaro signs a contract."))
+        val ctx = GenCtx(w, Rng.of("linkgrow"))
+        fun join(handle: String, ca: Double) = PlayerGen.generate(ctx, "hok", null, "KR", 20, ca).also { it.handle = handle; it.ca = ca }
+        val first = join("Zzyvaro", 60.0)
+        assertEquals("a new player's page", Screen.Player(first.id), target("Zzyvaro signs a contract."))
+        join("Zzyvaro", 50.0)
+        assertEquals("the better known of two", Screen.Player(first.id), target("Zzyvaro signs a contract."))
+        val star = join("Zzyvaro", 80.0)
+        assertEquals("the better known of two", Screen.Player(star.id), target("Zzyvaro signs a contract."))
+        val club = w.teams.first { it.active && it.leagueId >= 0 && it.parentId < 0 }
+        club.name = "Quorbix Nine"
+        Links.forget()
+        assertEquals("a renamed club", Screen.Team(club.id), target("Quorbix Nine win the final."))
+        // The same names as an index read afresh.
+        val texts = w.news.map { it.title + " " + it.body } + w.players.takeLast(300).map { "${it.handle} (${w.teams.getOrNull(it.teamId)?.name})" }
+        val grown = texts.map { t -> Links.find(w, t).map { Triple(it.first, it.second, it.third.screen) } }
+        Links.forget()
+        assertEquals(texts.map { t -> Links.find(w, t).map { Triple(it.first, it.second, it.third.screen) } }, grown)
     }
 }

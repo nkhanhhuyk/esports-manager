@@ -19,6 +19,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import dev.uem.em.data.Words
+import dev.uem.em.model.Player
 import dev.uem.em.model.World
 
 /**
@@ -60,26 +61,51 @@ object Links {
     private fun ofCharacter(text: String, a: Int, b: Int) =
         CHAR_BEFORE.containsMatchIn(text.substring(maxOf(0, a - 12), a)) || CHAR_AFTER.containsMatchIn(text.substring(b, minOf(text.length, b + 16)))
 
-    private class Index(val key: Long, val byFirst: HashMap<String, MutableList<Pair<String, Target>>>)
-    @Volatile private var index: Index? = null
-
-    private fun keyOf(w: World) = (System.identityHashCode(w).toLong() shl 32) xor (w.players.size.toLong() * 31 + w.teams.size * 7 + w.comps.size * 13 + w.orgs.size + w.staff.size * 17L)
-
-    private fun build(w: World): Index {
+    /** The world's names: what each opens, how well known it is (of two alike the better known one counts), and all by first word. */
+    private class Index(w: World) {
+        val world = System.identityHashCode(w)
+        var players = 0
+        private val others = sizes(w)
         val names = HashMap<String, Target>()
         val weight = HashMap<String, Double>()
-        fun put(name: String, t: Target, wt: Double) {
+        val byFirst = HashMap<String, MutableList<Pair<String, Target>>>()
+
+        fun fits(w: World) = world == System.identityHashCode(w) && players <= w.players.size && others == sizes(w)
+        private fun sizes(w: World) = listOf(w.teams.size, w.comps.size, w.orgs.size, w.staff.size)
+
+        /** The name as it is listed, or null if a better known one has it (or it is no name to look for). */
+        fun put(name: String, t: Target, wt: Double): String? {
             val n = name.trim()
-            if (n.length < 2 || n.all { it.isDigit() }) return
+            if (n.length < 2 || n.all { it.isDigit() }) return null
             val prev = weight[n]
-            if (prev == null || wt > prev) { names[n] = t; weight[n] = wt }
+            if (prev != null && wt <= prev) return null
+            names[n] = t; weight[n] = wt
+            return n
         }
-        // Players: active and real (or famous) handles; ambiguous handles go to the best known player.
-        for (p in w.players) {
-            if (p.handle.length < 3 || p.handle in Words.LOWER || p.handle.lowercase().let { it in Words.COMMON || it in Words.positions }) continue
-            if (p.retired && !p.real && p.awards.isEmpty()) continue
-            put(p.handle, P(p.id), p.ca + (if (p.retired) -40.0 else 0.0) + (if (p.real) 10.0 else 0.0))
+
+        /** Active and real (or famous) players' in-game names; one that several have goes to the best known of them. */
+        fun put(p: Player): String? {
+            if (p.handle.length < 3 || p.handle in Words.LOWER || p.handle.lowercase().let { it in Words.COMMON || it in Words.positions }) return null
+            if (p.retired && !p.real && p.awards.isEmpty()) return null
+            return put(p.handle, P(p.id), p.ca + (if (p.retired) -40.0 else 0.0) + (if (p.real) 10.0 else 0.0))
         }
+
+        /** The players who came into the world since: while the game simulates, the screens redraw every second. */
+        fun grow(w: World) {
+            while (players < w.players.size) {
+                val n = put(w.players[players++]) ?: continue
+                val l = byFirst.getOrPut(n.substringBefore(' ')) { ArrayList(1) }
+                l.removeAll { it.first == n }; l.add(n to names.getValue(n)); l.sortByDescending { it.first.length }
+            }
+        }
+    }
+    @Volatile private var index: Index? = null
+
+    private fun build(w: World): Index {
+        val idx = Index(w)
+        fun put(name: String, t: Target, wt: Double) { idx.put(name, t, wt) }
+        for (p in w.players) idx.put(p)
+        idx.players = w.players.size
         // Staff by full name; a coach known by an in-game name also by that (a player of the same name comes first).
         for (s in w.staff) if (!s.retired || s.real) {
             if (' ' in s.name()) put(s.name(), S(s.id), 600.0)
@@ -93,13 +119,13 @@ object Links {
             val orgs = ts.map { it.orgId }.distinct()
             if (ts.size == 1) put(name, T(ts[0].id), 2000.0) else if (orgs.size == 1) put(name, O(orgs[0]), 2000.0) else put(name, T(ts.maxBy { it.elo }.id), 2000.0)
         }
-        for (t in w.teams) if (t.active && t.short.length >= 3 && t.short.lowercase() !in Words.COMMON && t.short != t.name) {
-            val same = w.teams.count { it.active && it.short == t.short }
-            if (same == 1) put(t.short, T(t.id), 1500.0)
-        }
+        val shorts = HashMap<String, Int>()
+        for (t in w.teams) if (t.active) shorts[t.short] = (shorts[t.short] ?: 0) + 1
+        for (t in w.teams) if (t.active && shorts[t.short] == 1 && t.short.length >= 3 && t.short.lowercase() !in Words.COMMON && t.short != t.name) put(t.short, T(t.id), 1500.0)
         // Leagues open their current (or latest) competition.
+        val comps = w.comps.groupBy { it.leagueId }
         for (l in w.leagues) {
-            val c = w.comps.filter { it.leagueId == l.id }.maxWithOrNull(compareBy({ it.season }, { if (it.status > 0) 1 else 0 }, { it.startDay })) ?: continue
+            val c = comps[l.id]?.maxWithOrNull(compareBy({ it.season }, { if (it.status > 0) 1 else 0 }, { it.startDay })) ?: continue
             put(l.name, C(c.id), 900.0); if (l.short.length >= 3) put(l.short, C(c.id), 800.0)
         }
         // An organisation whose name is an ordinary word ("TOP") reads as the word ("BLG · TOP" is a position).
@@ -107,17 +133,21 @@ object Links {
             val active = o.teams.filter { w.teams[it].active }
             put(o.name, if (active.size == 1 && w.teams[active[0]].name == o.name) T(active[0]) else O(o.id), 2500.0)
         }
-        val byFirst = HashMap<String, MutableList<Pair<String, Target>>>()
-        for ((n, t) in names) byFirst.getOrPut(n.substringBefore(' ')) { ArrayList() }.add(n to t)
-        for (l in byFirst.values) l.sortByDescending { it.first.length }
-        return Index(keyOf(w), byFirst)
+        for ((n, t) in idx.names) idx.byFirst.getOrPut(n.substringBefore(' ')) { ArrayList(1) }.add(n to t)
+        for (l in idx.byFirst.values) if (l.size > 1) l.sortByDescending { it.first.length }
+        return idx
     }
 
     private fun indexFor(w: World): Index {
-        val k = keyOf(w)
-        index?.let { if (it.key == k) return it }
+        index?.let { if (it.fits(w)) { it.grow(w); return it } }
         return build(w).also { index = it }
     }
+
+    /** Reads the names of a career that is being opened, before its first page needs them (on the loading thread). */
+    fun prepare(w: World) { index = build(w) }
+
+    /** Someone or something was renamed, or the career is closed: the names are read again when a page needs them. */
+    fun forget() { index = null }
 
     private fun startsPlayer(idx: Index, text: String, at: Int): Boolean {
         var j = at
