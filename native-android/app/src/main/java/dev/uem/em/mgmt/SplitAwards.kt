@@ -156,19 +156,14 @@ object SplitAwards {
         if ((c.leagueId >= 0 && c.split > 0) || !Plays.tracked(w, c) || c.teamIds.size < 4) return
         if (w.awards.any { it.compId == c.id && isEventTeam(it.name) }) return
         val t = Catalogue.get(c.titleId)
-        val regs = regulars(HashMap(c.pstats)).filter { it.value.gp >= 2 }
-        if (regs.size < t.lineup.size) return
-        val place = HashMap<Int, Int>().also { m -> c.placements.forEachIndexed { i, tid -> m.putIfAbsent(tid, i) } }
-        fun bonus(tid: Int) = when (place[tid] ?: 99) { 0 -> 0.08; 1 -> 0.05; 2, 3 -> 0.03; else -> 0.0 }
-        fun score(pid: Int) = regs[pid]!!.let { it.r / it.gp + bonus(it.teamId) }
-        val teams = if (c.teamIds.size >= 6) 3 else 2
+        val field = Field(c)
+        if (field.regs.size < t.lineup.size) return
         val first = ArrayList<String>()
         val mine = ArrayList<String>()
         for (role in t.lineup) {
-            val best = regs.keys.filter { w.players.getOrNull(it)?.mainRole == role }.sortedByDescending { score(it) }.take(teams)
-            best.forEachIndexed { i, pid ->
+            field.best(w, role).take(eventTeams(c)).forEachIndexed { i, pid ->
                 val p = w.players[pid]
-                val tid = regs[pid]?.teamId ?: p.teamId
+                val tid = field.regs[pid]?.teamId ?: p.teamId
                 val name = "${c.short} ${EVENT_TEAMS[i]} ${t.role(role).short}"
                 w.awards.add(Award(c.season, c.titleId, name, pid, tid, c.id))
                 p.awards.add("${c.season} $name")
@@ -181,6 +176,51 @@ object SplitAwards {
         val play = Plays.of(c)?.let { Plays.text(w, c, it) }
         w.news.add(News(w.day, "${c.name}: the All-Pro teams", "First Team: ${first.joinToString(", ")}" + (play?.let { "\nPlay of the event: $it" } ?: "") + "\nThe second and third teams are on the event's Awards tab.", c.placements.take(4)))
         if (mine.isNotEmpty()) w.inbox.add(Message(w.day, c.short, "${c.name} All-Pro honours", mine.joinToString("\n") { "• $it" }))
+    }
+
+    /** How many All-Pro teams an event names. */
+    private fun eventTeams(c: Competition) = if (c.teamIds.size >= 6) 3 else 2
+
+    /** An event's regulars of two games or more, ranked by average rating and a little for how far the team went. */
+    private class Field(c: Competition) {
+        val regs = regulars(HashMap(c.pstats)).filter { it.value.gp >= 2 }
+        private val place = HashMap<Int, Int>().also { m -> c.placements.forEachIndexed { i, tid -> m.putIfAbsent(tid, i) } }
+        private fun bonus(tid: Int) = when (place[tid] ?: 99) { 0 -> 0.08; 1 -> 0.05; 2, 3 -> 0.03; else -> 0.0 }
+        private fun score(pid: Int) = regs[pid]!!.let { it.r / it.gp + bonus(it.teamId) }
+        fun best(w: World, role: String): List<Int> = regs.keys.filter { w.players.getOrNull(it)?.mainRole == role }.sortedByDescending { score(it) }
+    }
+
+    /**
+     * An older career, when it is opened: events that ended while the game named one All-Pro team (two at big events) get
+     * the second and third teams they lack, from the statistics they kept. What was given stays, and the new places pay
+     * no bonuses and make no news. How many were added.
+     */
+    fun complete(w: World): Int {
+        var added = 0
+        for (id in w.awards.filter { it.name.contains(EVENT_TEAM_OLD) }.map { it.compId }.distinct()) {
+            val c = w.comps.getOrNull(id) ?: continue
+            val t = Catalogue.get(c.titleId)
+            val field = Field(c)
+            val given = w.awards.filter { it.compId == id && isEventTeam(it.name) }
+            var at = w.awards.indexOfLast { it.compId == id && isEventTeam(it.name) } + 1
+            for (role in t.lineup) {
+                val short = t.role(role).short
+                val have = given.filter { it.name.endsWith("· $short") }.map { eventTeam(it.name) }
+                val left = field.best(w, role).filter { pid -> given.none { it.playerId == pid } }.iterator()
+                for (i in 0 until eventTeams(c)) {
+                    if (i in have || !left.hasNext()) continue
+                    val p = w.players[left.next()]
+                    val name = "${c.short} ${EVENT_TEAMS[i]} $short"
+                    w.awards.add(at, Award(c.season, c.titleId, name, p.id, field.regs[p.id]?.teamId ?: p.teamId, c.id))
+                    // Contract bonuses are paid up to a place in this list (Clauses.daily): it moves along.
+                    if (at <= w.bonusAwards) w.bonusAwards++
+                    at++
+                    p.awards.add(p.awards.indexOfLast { (it.take(4).toIntOrNull() ?: 0) <= c.season } + 1, "${c.season} $name")
+                    added++
+                }
+            }
+        }
+        return added
     }
 
     /** First split in a league of this level or higher, 22 or younger, no career before the save. */

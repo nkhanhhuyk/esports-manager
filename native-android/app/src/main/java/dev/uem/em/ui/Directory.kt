@@ -487,9 +487,9 @@ fun HistoryScreen(vm: GameVm, w: World) {
                         for (e in list) Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (title == null) TitleTag(e.titleId)
-                                Text(e.name, color = if (e.tier == "worlds") Ui.gold else Ui.text, fontSize = 13.sp, fontWeight = if (e.tier == "worlds") FontWeight.Bold else FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                LinkedText(e.name, if (e.tier == "worlds") Ui.gold else Ui.text, 13.sp, if (e.tier == "worlds") FontWeight.Bold else FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f))
                             }
-                            Text("🏆 ${e.winner}" + if (e.runnerUp.isNotBlank()) "  ·  def. ${e.runnerUp}" else "", color = Ui.text, fontSize = 12.sp)
+                            LinkedText("🏆 ${e.winner}" + if (e.runnerUp.isNotBlank()) "  ·  def. ${e.runnerUp}" else "", size = 12.sp)
                             if (e.winners.isNotEmpty()) Muted(e.winners.joinToString(", "), 11)
                         }
                     }

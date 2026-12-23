@@ -120,13 +120,22 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 | Change | Run at least |
 | --- | --- |
 | Draft, metas, patches | `MetaTest`, `DraftVarietyTest`, `DraftAdaptTest`, `PickVarietyTest` |
-| MOBA engine | `MobaBalanceTest`, `BoxScoreTest`, `FightOutcomeTest`, `KillSpreadTest`, `ClassKillsTest`, `RoleDeathsTest`, `ObjTallyTest`, `ComebackProbeTest` |
+| MOBA engine | `MobaBalanceTest`, `BoxScoreTest`, `FightOutcomeTest`, `KillSpreadTest`, `ClassKillsTest`, `RoleDeathsTest`, `RespawnTest`, `EngineSanityTest`, `KdaTest`, `ObjTallyTest`, `ComebackProbeTest`; then the quick model's tables (`QuickTableProbeTest`, `UEM_QTABLE=200`) and `QuickBoxScoreTest`, `QuickCalibrationTest` |
 | Shooters | `ShooterBalanceTest`, `ShooterMapsTest`, `MapTest` |
 | Nations, naturalisation | `NationsTest`, `ClubCountryTest`, `ImportRulesTest` |
-| Saves, model fields | `SaveTest`, `SaveFormatTest`, `MigrationTest`, `OldSaveFixtureTest`, `SaveRecoveryTest`, `CompactTest` |
+| Saves, model fields | `SaveTest`, `SaveFormatTest`, `MigrationTest`, `OldSaveFixtureTest`, `SaveRecoveryTest`, `CompactTest`; a career of the last build delivered with `OldCareerProbe` (below) |
 | Season loop, competitions | `SeasonTest`, `FormatsTest`, `QualificationTest`, `IntegrityTest`, `SimLoopTest` (ui) |
 | Screens | `ui/ScreenshotTest`, `ui/LinkAuditTest` (`UEM_LINKS=1`), `ui/LaunchTest` |
 | Memory | `HistoryPagingTest`, `HeapProbeTest`, `HeapSoakTest`, `CompactTest` |
+
+### Careers from an older version
+
+The owner moves careers from one build to the next with Export and Import, so every build that changes the model, the
+calendar or the leagues must play such a career on. `OldCareerProbe` does both halves: in a checkout of the older commit
+(`git worktree add <folder> <commit>`) `UEM_OLD_MAKE=<saves>` makes a T1 career with every game and saves it in June, in
+September and after the season change; in the new code `UEM_OLD_SAVE=<saves>/d287 UEM_OLD_DAYS=200` loads a copy, compares
+every recorded result, award and trophy, plays on, checks that no event is left unfinished and nobody plays twice on a
+day, and saves and loads again. `UEM_SHOTS=1 UEM_SHOTS_SAVE=<saves>/d287 … ui.OwnerShotsProbe` draws its pages.
 
 ### Measuring career memory
 

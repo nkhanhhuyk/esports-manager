@@ -757,7 +757,7 @@ private fun CompHistory(vm: GameVm, w: World, c: dev.uem.em.model.Competition) {
         val byHandle = remember(c.titleId) { w.players.filter { it.titleId == c.titleId }.associateBy { dev.uem.em.mgmt.HistoryBook.norm(it.handle) } }
         for (e in real) Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
             Text("${e.year} · ${e.name}", color = if (e.tier == "worlds") Ui.gold else Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("🏆 ${e.winner}" + if (e.runnerUp.isNotBlank()) "  ·  def. ${e.runnerUp}" else "", color = Ui.text, fontSize = 12.sp)
+            LinkedText("🏆 ${e.winner}" + if (e.runnerUp.isNotBlank()) "  ·  def. ${e.runnerUp}" else "", size = 12.sp)
             if (e.finalsMvp.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
                 Muted("Finals MVP ", 11)
                 byHandle[dev.uem.em.mgmt.HistoryBook.norm(e.finalsMvp)]?.let { PlayerChip(it, vm, 14.dp) } ?: Text(e.finalsMvp, color = Ui.text, fontSize = 11.sp)

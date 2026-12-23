@@ -46,7 +46,9 @@ object Links {
             "signed contract contracts board money cash prize prizes title titles trophy trophies award awards mvp all-pro lead leads chance form peak rising young old new news report reports " +
             "road path happy sad angry calm nervous furious buzzing hyped mouse keyboard touch controller event events back front left right up down day night " +
             "fast slow quick hot cold lucky smile joy hope dream dreams silent quiet loud brave bold " +
-            "valve riot moonton tencent method formula standings regional qualifier qualifiers invitation invitations format formats ruleset circuit strength"
+            "valve riot moonton tencent method formula standings regional qualifier qualifiers invitation invitations format formats ruleset circuit strength " +
+            // Words of real events' names ("BLAST Bounty Summer 2026", "Rivals Spring") and of statistics ("First blood").
+            "bounty spring summer autumn winter rival rivals masters extreme premier global challenge invitational championship rounds blood data"
         ).split(' ').filter { it.isNotBlank() }.toHashSet()
 
     /** Month names in dates ("3 Mar 2001", "25 May – 20 Jun"): never a player called Mar, May or Jun. */

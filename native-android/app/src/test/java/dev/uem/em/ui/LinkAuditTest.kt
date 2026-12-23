@@ -56,8 +56,9 @@ class LinkAuditTest {
         dev.uem.em.model.Attrs.ALL.forEach { other.add(it.name) }
         for (id in w.titles) dev.uem.em.titles.Catalogue.get(id).allMaps.forEach { other.add(it.name) }
         other.addAll(listOf("Career", "Elite", "Core", "Focus", "Legacy", "Tactical", "Mental", "Touch", "Echo", "VS", "CA", "WW", "ban", "Summit", "Abyss"))
-        // An instruction's first word that a generated handle can also be (the Arena home tip: "Tap the play arrow…").
-        other.add("Tap")
+        // An instruction's first word that a generated handle can also be (the Arena home tip: "Tap the play arrow…"), and
+        // the "Data" label of an organisation's page.
+        other.add("Tap"); other.add("Data")
         // Weapons and weapon classes, and each word of a weapon's name ("Desert Eagle", "SSG 08", "Nova", "SMG · $1250" on the
         // Arena tier lists): they name the weapon, also when a generated handle or a team's short name is the same word.
         for (wp in dev.uem.em.sim.Weapons.CS2 + dev.uem.em.sim.Weapons.VAL) { other.add(wp.name); wp.name.split(' ').forEach { other.add(it) } }

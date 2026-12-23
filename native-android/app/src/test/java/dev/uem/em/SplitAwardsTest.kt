@@ -118,6 +118,33 @@ class SplitAwardsTest {
         // A second division's award is worth a part of a top league's.
         val low = w.awards.first { it.playerId >= 0 && it.name.contains(SplitAwards.TEAMS[0]) && Levels.of(w, it) == Levels.LOWER }
         assertEquals(Levels.weight(Levels.LOWER), Legacy.awardPts(w, low), 1e-9)
+        // A career of the first 22 Dec 2026 build, whose events named one All-Pro team (two with twelve teams or more): the
+        // missing ones are added when it is opened, the same players as if they had been named on the day, and once.
+        fun teamsOf(c: dev.uem.em.model.Competition) = w.awards.filter { it.compId == c.id && SplitAwards.isEventTeam(it.name) }
+            .map { "${SplitAwards.eventTeam(it.name)} ${it.name.substringAfter("· ")} ${it.playerId} ${it.teamId} ${it.season}" }.sorted()
+        val events = w.comps.filter { c -> c.done && c.titleId == "lol" && w.awards.any { it.compId == c.id && SplitAwards.isEventTeam(it.name) } }
+        assertTrue("events with All-Pro teams", events.isNotEmpty())
+        val named = events.associate { it.id to teamsOf(it) }
+        val paid = w.awards.last().let { it.season.toString() + it.name + it.playerId }
+        w.bonusAwards = w.awards.size - 1 // the last award's bonus is still to be paid
+        for (c in events) {
+            for (a in w.awards.filter { it.compId == c.id && SplitAwards.isEventTeam(it.name) }) {
+                val team = SplitAwards.eventTeam(a.name); val at = w.awards.indexOf(a)
+                if (team == 0) { w.awards[at] = Award(a.season, a.titleId, a.name.replace("All-Pro First Team ·", "All-Pro Team ·"), a.playerId, a.teamId, a.compId); continue }
+                if (team == 1 && c.teamIds.size >= 12) continue
+                w.awards.removeAt(at); if (at < w.bonusAwards) w.bonusAwards--
+                w.players[a.playerId].awards.remove("${a.season} ${a.name}")
+            }
+        }
+        val fewer = w.awards.size
+        val added = SplitAwards.complete(w)
+        println("All-Pro teams of ${events.size} events completed: $added places")
+        assertEquals(fewer + added, w.awards.size); assertTrue(added > 0)
+        for (c in events) assertEquals("${c.name}: the same teams as named on the day", named[c.id], teamsOf(c))
+        assertEquals("completed once", 0, SplitAwards.complete(w))
+        assertEquals("only the last award's bonus is left to pay", w.awards.size - 1, w.bonusAwards)
+        assertEquals(paid, w.awards[w.bonusAwards].let { it.season.toString() + it.name + it.playerId })
+        for (a in w.awards.filter { it.compId in named && SplitAwards.eventTeam(it.name) > 0 }) assertTrue("${a.name} on the player's list", "${a.season} ${a.name}" in w.players[a.playerId].awards)
         // The world stays consistent (no award twice, and the rest of the checks).
         val r = Invariants.world(w)
         assertTrue(r.violations.take(5).toString(), r.violations.isEmpty())

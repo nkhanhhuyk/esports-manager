@@ -100,9 +100,13 @@ fun TeamDevelopment(vm: GameVm, w: World, team: Team) {
     }
     Card("Succession plan") {
         for (s in Mentoring.succession(w, team)) Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Ui.card2, RoundedCornerShape(6.dp)).padding(6.dp)) {
-            Text("${s.role}: ${s.starter?.handle ?: "—"}", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            // Links by id: a handle that is also an ordinary word ("Cloud", "Painter") stays plain in free text.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${s.role}: ", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                PlayerLink(w, s.starter?.id ?: -1, size = 12.sp, weight = FontWeight.SemiBold)
+            }
             Muted("Risk: ${s.risk}", 10)
-            Muted("Next in line: ${s.next?.let { "${it.handle} (${Mentoring.stage(w, it)})" } ?: "—"} · ${s.readiness}", 10)
+            PlayerNames(w, listOfNotNull(s.next?.id), label = "Next in line: ", tail = if (s.next == null) "— · ${s.readiness}" else "", size = 10.sp, extra = { " (${Mentoring.stage(w, w.players[it])}) · ${s.readiness}" })
         }
     }
     val gaps = Mentoring.opportunityGaps(w, team)

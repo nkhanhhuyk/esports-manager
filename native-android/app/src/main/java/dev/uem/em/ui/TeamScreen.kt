@@ -321,7 +321,13 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
     }
     // The real club's record before the save: titles and lost finals with the rosters that played them.
     val org = w.orgs[team.orgId]
-    val past = remember(team.id) { if (w.fictional || team.nationalOf.isNotEmpty()) emptyList() else dev.uem.em.mgmt.HistoryBook.forTeam(team.titleId, listOf(team.name, team.short, org.name)) }
+    // (A generated club has none; a second team, an academy or a side in a lower league, only what it won under its own name.)
+    val past = remember(team.id) {
+        fun tier(t: Team) = w.leagues.getOrNull(t.leagueId)?.tier ?: 9
+        val second = team.parentId >= 0 || org.teams.map { w.teams[it] }.any { it.id != team.id && it.active && it.titleId == team.titleId && it.parentId < 0 && it.kind.isEmpty() && it.nationalOf.isEmpty() && tier(it) < tier(team) }
+        if (w.fictional || !team.real || team.nationalOf.isNotEmpty()) emptyList()
+        else dev.uem.em.mgmt.HistoryBook.forTeam(team.titleId, if (second) listOf(team.name) else listOf(team.name, team.short, org.name), exact = second)
+    }
     val byHandle = remember(team.titleId) { w.players.filter { it.titleId == team.titleId }.associateBy { dev.uem.em.mgmt.HistoryBook.norm(it.handle) } }
     if (past.isNotEmpty()) Card("Titles and finals before the save") {
         Muted("${count(past.count { it.second }, "title")} · ${count(past.count { !it.second }, "lost final")} (real history: Leaguepedia for League of Legends, compiled for CS, Dota 2 and VALORANT)", 11)
@@ -329,7 +335,7 @@ private fun TeamHistory(vm: GameVm, w: World, team: Team) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (won) "🏆 " else "🥈 ", fontSize = 13.sp)
                 Text("${e.year}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
-                Text(e.name, color = if (won) Ui.gold else Ui.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                LinkedText(e.name, if (won) Ui.gold else Ui.text, 13.sp, modifier = Modifier.weight(1f))
             }
             val roster = if (won) e.winners else e.runners
             if (roster.isNotEmpty()) FlowRow(Modifier.padding(start = 56.dp)) {

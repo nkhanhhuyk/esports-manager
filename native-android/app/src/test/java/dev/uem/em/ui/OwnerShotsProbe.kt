@@ -13,6 +13,7 @@ import dev.uem.em.game.Advance
 import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.model.CompTier
+import dev.uem.em.persist.SaveStore
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +27,8 @@ import java.io.File
  * Opt-in (UEM_SHOTS=1): pictures of the pages the owner's requests of 22 Dec 2026 changed, in a career played past MSI:
  * awards with clubs and three All-Pro teams, the new national leagues, amateur leagues, ratings, places by league. For
  * reading with the eyes; writes build/owner-shots. UEM_SHOTS_TITLE (lol) and UEM_SHOTS_DAYS choose the game and length.
+ * UEM_SHOTS_SAVE=<folder of a save, slot1> shows a copy of that career instead, played on for UEM_SHOTS_DAYS (30): how a
+ * career of an older version looks in this one.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -43,11 +46,20 @@ class OwnerShotsProbe {
         dev.uem.em.faces.FaceParts.init(TestData.source); FaceArt.inline = true
         BoxStore.clear()
         val id = System.getenv("UEM_SHOTS_TITLE") ?: "lol"
-        val w = WorldGen.create(TestData.source, "ownershots", "Shots", Dates.day(2026, 11, 21), titles = listOf(id))
+        val save = System.getenv("UEM_SHOTS_SAVE")
+        val w = if (save != null) {
+            val copy = File("build/owner-shots-save").apply { deleteRecursively(); mkdirs() }
+            File(save).copyRecursively(copy, overwrite = true)
+            val store = SaveStore(copy); BoxStore.store = store.pages()
+            // As the app opens it (GameVm.load).
+            store.load("slot1").also { dev.uem.em.titles.Catalogue.applyCustom(it); dev.uem.em.mgmt.Economy.ensureSetup(it, TestData.source) }
+        } else WorldGen.create(TestData.source, "ownershots", "Shots", Dates.day(2026, 11, 21), titles = listOf(id))
         w.simDetail = "fast"
-        w.userOrg = w.teams.first { it.titleId == id && it.leagueId >= 0 && w.leagues[it.leagueId].tier == 1 }.orgId
-        dev.uem.em.mgmt.Career.setupBoard(w)
-        Advance.run(w, System.getenv("UEM_SHOTS_DAYS")?.toInt() ?: 260)
+        if (save == null) {
+            w.userOrg = w.teams.first { it.titleId == id && it.leagueId >= 0 && w.leagues[it.leagueId].tier == 1 }.orgId
+            dev.uem.em.mgmt.Career.setupBoard(w)
+        }
+        Advance.run(w, System.getenv("UEM_SHOTS_DAYS")?.toInt() ?: if (save != null) 30 else 260)
         val vm = GameVm(ApplicationProvider.getApplicationContext())
         vm.setWorldForTest(w)
         val out = File("build/owner-shots").apply { mkdirs() }
@@ -86,6 +98,8 @@ class OwnerShotsProbe {
         repeat(10) { rule.waitForIdle(); Thread.sleep(150) }
         shot("events-amateur")
         w.amScenes.firstOrNull { it.titleId == id }?.let { open("amateur-league", Screen.Amateur(id, it.country)) }
+        open("home", Screen.Home)
         println("pictures in ${out.absolutePath}: ${out.list()?.size}")
+        BoxStore.store = null; BoxStore.clear()
     }
 }

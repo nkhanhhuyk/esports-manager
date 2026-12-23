@@ -106,6 +106,12 @@ def event_teams(eid):
     return title, order
 
 
+def initials(club):
+    """A short name for a club the source gives no tag: "Team Spire" is SPIRE, not TEAM."""
+    club = re.sub(r'(?i)^(team|the) ', '', club)
+    return club if len(club) <= 5 else club[:4]
+
+
 if only_events:
     for lid, name, short, region, cc, upper, events in LEAGUES:
         for e in events:
@@ -216,7 +222,7 @@ for lid, name, short, region, cc, upper, events in LEAGUES:
             continue
         names.add(tname.lower())
         seen.update(r['handle'].lower() for r in players)
-        (rows if len(players) >= 3 else thin).append({'team_id': f'valorant-{slug(tname)}', 'title_id': 'valorant', 'league_id': lid, 'name': tname, 'short': (tag or tname[:4]).upper(), 'org': org_of(tname),
+        (rows if len(players) >= 3 else thin).append({'team_id': f'valorant-{slug(tname)}', 'title_id': 'valorant', 'league_id': lid, 'name': tname, 'short': (tag or initials(tname)).upper(), 'org': org_of(tname),
                      'country': country or cc, 'region': region, 'source_url': VLR + path, 'collected_at': now, 'roster': roster})
         if academy_of(tname):
             (rows if len(players) >= 3 else thin)[-1]['academy_of'] = academy_of(tname)

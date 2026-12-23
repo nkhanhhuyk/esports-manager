@@ -155,10 +155,13 @@ object HistoryBook {
         return keys.any { k -> n == k || (k.length >= 4 && n.length >= 4 && (n.contains(k) || k.contains(n))) }
     }
 
-    /** A real team's titles (true) and lost finals (false) before the save, by its names. */
-    fun forTeam(titleId: String, names: List<String>): List<Pair<Event, Boolean>> {
-        val keys = teamKeys(names)
-        fun match(x: String) = teamMatch(keys, x)
+    /**
+     * A real team's titles (true) and lost finals (false) before the save, by its names. [exact]: only records under one of
+     * these very names (a second team, whose name holds its first team's: "Gen.G Global Academy", "Vitality.Bee").
+     */
+    fun forTeam(titleId: String, names: List<String>, exact: Boolean = false): List<Pair<Event, Boolean>> {
+        val keys = if (exact) names.map { norm(it) }.toSet() else teamKeys(names)
+        fun match(x: String) = if (exact) norm(x) in keys else teamMatch(keys, x)
         return events.filter { it.titleId == titleId }.flatMap { e -> listOfNotNull(if (match(e.winner)) e to true else null, if (e.runnerUp.isNotBlank() && match(e.runnerUp)) e to false else null) }
             .sortedWith(compareByDescending<Pair<Event, Boolean>> { it.first.year }.thenBy { tierRank(it.first.tier) })
     }
