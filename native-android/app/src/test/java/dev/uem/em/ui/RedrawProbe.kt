@@ -58,6 +58,12 @@ class RedrawProbe {
             "soloq" to Screen.SoloQ, "tiers" to Screen.Tiers, "board" to Screen.Board, "finances" to Screen.Finances, "business" to Screen.Business,
             "circuits" to Screen.Circuits, "staff" to Screen.StaffDir, "amateur" to Screen.Amateur("lol", "KR"), "planner" to Screen.Planner,
             "staff member" to Screen.Staff(w.staff.filter { !it.retired && it.titleId == "lol" && it.teamId >= 0 }.maxBy { it.quality }.id),
+            "centre" to Screen.Centre, "org" to Screen.Org(mine.orgId), "match" to Screen.Match(w.fixtures.last { it.done && (it.a == mine.id || it.b == mine.id) }.id),
+            "road" to Screen.Road(mine.id), "watch" to Screen.Watch, "compare" to Screen.Compare(mine.roster[0], mine.roster[1]), "compare hub" to Screen.CompareHub,
+            "patches" to Screen.Patches, "items" to Screen.Library("items"), "objectives" to Screen.Library("objectives"), "maps" to Screen.MapBook(), "editor" to Screen.CompEditor,
+            "search" to Screen.Search, "settings" to Screen.Settings, "more" to Screen.More,
+            "national team" to Screen.Team(w.teams.firstOrNull { it.titleId == "lol" && it.nationalOf == "KR" }?.id ?: mine.id),
+            "prepare" to Screen.Prepare((w.fixtures.firstOrNull { !it.done && (it.a == mine.id || it.b == mine.id) } ?: w.fixtures.last()).id),
         ).let { all -> System.getenv("UEM_REDRAW_PAGES")?.split(',')?.let { f -> all.filter { it.first in f } } ?: all }
         val vm = GameVm(ApplicationProvider.getApplicationContext())
         vm.setWorldForTest(w); BoxStore.store = store.pages(); vm.tab(Screen.Home)

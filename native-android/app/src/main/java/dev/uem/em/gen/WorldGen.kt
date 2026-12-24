@@ -148,6 +148,9 @@ object WorldGen {
         world.histTeams = 2
         // (Tests: [past] = false makes a career as versions before that did, with made-up clubs in the leagues.)
         world.pastPlaces = if (past) 1 else 0
+        // Heroes for another position are picked up once every team stands (below): a real second team is rated by its club's
+        // first team, whose strength must be the same in every career.
+        world.softLanes = 1
         world.firstSeason = season
         Catalogue.applyCustom(world)
         val ctx = GenCtx(world, Rng.of("$seed|world"))
@@ -198,6 +201,8 @@ object WorldGen {
         // review can open it to promotion later).
         world.leagues.firstOrNull { it.titleId == "lol" && it.real && it.short == "LEC" }?.let { dev.uem.em.comp.Formats.of(world, "lol").proRel[it.id] = false }
         if (!fictional) applyRealAcademies(b)
+        world.softLanes = 0
+        dev.uem.em.titles.LaneFit.begin(world)
         for (id in titles) world.poolTarget[id] = world.players.count { !it.retired && it.titleId == id }
         // After the pool's target size: these extra veterans retire over the seasons without a matching youth boom.
         if (!fictional) { PastTeams.apply(world); addPastRosterPlayers(b) }

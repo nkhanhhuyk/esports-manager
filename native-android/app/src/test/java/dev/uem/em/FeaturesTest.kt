@@ -161,7 +161,8 @@ class RealDataTest {
         var same = 0
         for ((k, p) in ra) { val q = rb[k] ?: continue
             if (p.ca != q.ca) println("DIFF $k nat ${p.nat}/${q.nat} birth ${p.birth}/${q.birth} roles ${p.roles}/${q.roles} input ${p.input.toList()}/${q.input.toList()} team ${a.teams[p.teamId].name}/${b.teams[q.teamId].name} attrs ${p.attrs.toList().zip(q.attrs.toList()).count { it.first != it.second }} prof ${p.profTitle}/${q.profTitle} ${p.profRole}/${q.profRole}")
-            assertEquals("$k CA", p.ca, q.ca, 0.0); assertEquals("$k PA", p.pa, q.pa, 0.0); same++ }
+            assertEquals("$k CA", p.ca, q.ca, 0.0); assertEquals("$k PA", p.pa, q.pa, 0.0)
+            assertEquals("$k attributes", p.attrs.toList(), q.attrs.toList()); same++ }
         assertTrue(same > 500)
         val faker = a.players.first { it.titleId == "lol" && it.handle == "Faker" }
         val chovy = a.players.first { it.titleId == "lol" && it.handle == "Chovy" }

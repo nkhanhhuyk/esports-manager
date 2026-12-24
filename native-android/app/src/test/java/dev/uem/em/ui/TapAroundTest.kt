@@ -162,7 +162,11 @@ class TapAroundTest {
         }.apply { isDaemon = true; start() }
         rule.setContent { AppRoot(vm) {} }
 
-        fun draw(frames: Int = 3) { repeat(frames) { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() } }
+        /** The next frames, each until the page rests: half a minute on a busy machine. (A field in front never rests, see [dialog].) */
+        fun draw(frames: Int = 3) = repeat(frames) {
+            rule.mainClock.advanceTimeByFrame()
+            for (again in 0..8) try { rule.waitForIdle(); break } catch (e: Throwable) { if (again == 8 || !restless(e) || fieldWindow()) throw e }
+        }
         /** The same without waiting for rest. */
         fun tick() = repeat(3) { rule.mainClock.advanceTimeByFrame(); ShadowLooper.idleMainLooper() }
         fun label(n: SemanticsNode): String = (n.config.getOrNull(SemanticsProperties.TestTag)?.let { "$it " } ?: "") +
@@ -251,6 +255,7 @@ class TapAroundTest {
         }
 
         var n = 0; var done = 0; var alive = true
+        val watched = HashMap<String, Int>()
         while (n++ < steps && alive) {
             val w = vm.world ?: first
             if (vm.live != null) try { match() } catch (e: Throwable) { note("live match", e); if (vm.live != null) vm.endLive() }
@@ -269,9 +274,15 @@ class TapAroundTest {
             try {
                 if (n % 5 == 0) paint()
                 if (n % 40 == 0) { ShadowLooper.idleMainLooper(4, TimeUnit.SECONDS); draw(1) } // (the automatic save after a change)
-                // A series of today, your own first.
-                val today = if (n % 60 != 30 || vm.sim != null) emptyList() else w.fixtures.filter { !it.done && it.day <= w.day + 1 && it.a >= 0 && it.b >= 0 }.sortedByDescending { w.isUserTeam(it.a) || w.isUserTeam(it.b) }
-                if (today.isNotEmpty()) { trail.addLast("$page: live match ${w.teams[today[0].a].short} - ${w.teams[today[0].b].short}"); rule.runOnIdle { vm.startLive(today[0].id, spectate = rng.nextInt(4) == 0) } }
+                // A series of today or of the coming week ("Go to match day & watch"), in the game watched least so far, your own first.
+                fun game(f: dev.uem.em.model.Fixture) = w.comps[f.compId].titleId
+                val next = if (n % 60 != 30 || vm.sim != null) null else w.fixtures.filter { !it.done && it.day <= w.day + 8 && it.a >= 0 && it.b >= 0 }
+                    .minWithOrNull(compareBy({ 2 * (watched[game(it)] ?: 0) - if (w.isUserTeam(it.a) || w.isUserTeam(it.b)) 1 else 0 }, { it.day }))
+                if (next != null) {
+                    watched.merge(game(next), 1, Int::plus)
+                    trail.addLast("$page: live match ${w.teams[next.a].short} - ${w.teams[next.b].short} (${game(next)}, in ${next.day - 1 - w.day} days)")
+                    rule.runOnIdle { if (next.day <= w.day + 1) vm.startLive(next.id, spectate = rng.nextInt(4) == 0) else vm.advanceAndWatch(next.id) }
+                }
                 else if (roll < 7) { trail.addLast("$page: Back"); rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() } }
                 else if (roll < 11) {
                     fun <T> List<T>.any(): T = this[rng.nextInt(size)]
@@ -307,7 +318,7 @@ class TapAroundTest {
         while (alive && (vm.sim != null || vm.busy != null) && System.currentTimeMillis() < end) { ShadowLooper.idleMainLooper(); Thread.sleep(20) }
         over = true; watch.join(1_000)
         val w = vm.world ?: first
-        println("$done steps on ${pages.size} pages (${pages.entries.sortedByDescending { it.value }.joinToString { "${it.key} ${it.value}" }}), ${visits.size} kinds of buttons, $dialogs steps in dialogs with fields, $matches live matches; ${Dates.format(w.day)}")
+        println("$done steps on ${pages.size} pages (${pages.entries.sortedByDescending { it.value }.joinToString { "${it.key} ${it.value}" }}), ${visits.size} kinds of buttons, $dialogs steps in dialogs with fields, $matches live matches $watched; ${Dates.format(w.day)}")
         println("messages: " + toasts.entries.sortedByDescending { it.value }.take(60).joinToString(" / ") { "${it.key.take(90)} ×${it.value}" })
         val damaged = Invariants.world(w).violations.filter { it !in oldFaults }
         val later = runCatching { Advance.run(w, 21) }.exceptionOrNull()

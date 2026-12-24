@@ -38,7 +38,9 @@ class QuickBoxScoreTest {
             val comps = w.comps.filter { it.season == w.season && it.titleId == id && it.tier == CompTier.LEAGUE && it.split > 0 }
             val pairs = ArrayList<Pair<Int, Int>>()
             for (c in comps) { val teams = w.leagues[c.leagueId].teamIds.filter { w.teams[it].active }; for (i in teams.indices) for (j in i + 1 until teams.size) pairs.add(teams[i] to teams[j]) }
-            val pick = dev.uem.em.core.Rng.of("box-$id").shuffle(pairs.toMutableList()).take(per)
+            // The farm by how one-sided a game was needs more games than the averages do (the closest third of 280 games said
+            // +5% one time and +9% the next, of 1,100 games +7% both times): the quick model alone plays more series for it.
+            val pick = dev.uem.em.core.Rng.of("box-$id").shuffle(pairs.toMutableList()).take(if (t.isMoba) per * 5 else per)
             val acc = arrayOf(Acc(keys.size), Acc(keys.size))
             // Per game, both ways: the winners' gold lead, both teams' creep score and gold, minutes, winners' kill share
             // (FarmDiagTest.closeness), for the farm by how one-sided the game was.
@@ -48,17 +50,18 @@ class QuickBoxScoreTest {
                 val (a, b) = ab
                 val la = w.teams[a].lineup.takeIf { l -> l.isNotEmpty() && l.all { it >= 0 } } ?: Lineups.auto(w, w.teams[a])
                 val lb = w.teams[b].lineup.takeIf { l -> l.isNotEmpty() && l.all { it >= 0 } } ?: Lineups.auto(w, w.teams[b])
-                for (q in 0..1) {
+                for (q in (if (k < per) 0 else 1)..1) {
                     val f = dev.uem.em.model.Fixture(800_000 + k * 2 + q, comps.first().id, 0, id, w.day + 30, a, b, 3)
                     val o = SeriesSim.run(w, f, arrayOf(la, lb), quick = q == 1)
                     val A = acc[q]
                     for (g in o.record.games) {
-                        A.games++; A.dur += g.duration; A.rounds += g.score.sum()
                         if (t.isMoba && csI >= 0 && goldI >= 0 && ki >= 0) {
                             val tot = DoubleArray(6) // cs, gold of the winners; cs, gold of the losers; kills of each
                             for (l in g.lines) { val o2 = if (l.team == g.winner) 0 else 2; tot[o2] += l.s[csI]; tot[o2 + 1] += l.s[goldI]; tot[4 + o2 / 2] += l.s[ki] }
                             farm[q] += doubleArrayOf(tot[1] / maxOf(1.0, tot[3]) - 1, tot[0], tot[1], tot[2], tot[3], g.duration / 60.0, tot[4] / maxOf(1.0, tot[4] + tot[5]))
                         }
+                        if (k >= per) continue
+                        A.games++; A.dur += g.duration; A.rounds += g.score.sum()
                         for (l in g.lines) {
                             A.lines++
                             for (i in keys.indices) A.sum[i] += l.s.getOrElse(i) { 0.0 }
