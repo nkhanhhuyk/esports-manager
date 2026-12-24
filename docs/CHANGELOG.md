@@ -76,6 +76,11 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   The app now asks for a small copy (about 10 KB) and takes the original only if that fails. All pictures together are a few hundred
   MB for the offline download instead of a few GB. The download takes about a quarter of an hour: the free picture service blocks a phone
   for an hour when it asks for more than 2,500 new pictures in ten minutes, so the app spaces them and says when some are left.
+- **Pictures downloaded inside a career show without internet**: "My games" and "All seven games" (Settings → Pictures offline) stored
+  VALORANT's pictures under an address no page looks for. They also bring the items, weapons and badges of past teams now.
+- **A season played again from an older save keeps its own story**: the saves of a career share their files, so after going back and
+  playing a season differently, the later save would have shown the other version's amateur results. A season's page now checks its
+  file against the career's own records first; if they differ it shows the career's table, with scores that fit it.
 - **205 League players had a dark silhouette for a photo** (some of them an invisible one). They have a drawn face now, like everybody without
   a photo. Five teams wore the League of Legends site's own icon: two have their real badge now, three a crest of the game.
 - **A photo or logo that could not be loaded** (no signal for a moment, a busy server) is asked for again after 3, 12 and 40 seconds. It

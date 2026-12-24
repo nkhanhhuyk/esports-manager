@@ -84,17 +84,26 @@ object Pics {
         out.addAll(chars.values); out.addAll(weapons.values); out.addAll(teams.values); out.addAll(leagues.values); out.addAll(players.values)
         for (cc in dev.uem.em.data.GameData.countries.keys) out.add(flagUrl(cc))
         if (w != null) out.addAll(w.images.values)
-        for (id in listOf("lol", "wildrift", "mlbb", "hok", "dota2")) for (it in dev.uem.em.titles.Items.of(null, id)) it.img?.let { out.add(it) }
+        for (id in WITH_ITEMS) for (it in dev.uem.em.titles.Items.of(null, id)) it.img?.let { out.add(it) }
         return out.toList()
     }
 
-    /** Every picture URL for the given games (characters, team and league logos, real players). */
+    private val WITH_ITEMS = listOf("lol", "wildrift", "mlbb", "hok", "dota2")
+
+    /**
+     * Every picture link of some games for the offline download: characters, weapons, items, logos (those of past teams, too), photos, and
+     * what else this career shows of them (links of your own, national teams' flags, players who came from another game). The links
+     * themselves, by which [PictureStore] keeps the pictures: until 24 Dec 2026 these were the image proxy's addresses for the hosts
+     * that go through it, so VALORANT's pictures were stored and never found again.
+     */
     fun allFor(w: dev.uem.em.model.World, titles: Set<String>): List<String> {
         val out = LinkedHashSet<String>()
-        for ((k, v) in chars) if (k.substringBefore('-') in titles) out.add(display(v))
-        for (l in w.leagues) if (l.titleId in titles) league(l)?.let { out.add(display(it)) }
-        for (t in w.teams) if (t.titleId in titles) team(t)?.let { out.add(display(it)) }
-        for (p in w.players) if (!p.retired && p.titleId in titles) player(p)?.let { out.add(display(it)) }
+        for ((k, v) in chars) if (k.substringBefore('-') in titles) out.add(v)
+        for (part in listOf(weapons, teams, leagues, players)) for ((k, v) in part) if (k.substringBefore('|') in titles) out.add(v)
+        for (id in WITH_ITEMS) if (id in titles) for (it in dev.uem.em.titles.Items.of(null, id)) it.img?.let { out.add(it) }
+        for (l in w.leagues) if (l.titleId in titles) league(l)?.let { out.add(it) }
+        for (t in w.teams) if (t.titleId in titles) team(t)?.let { out.add(it) }
+        for (p in w.players) if (!p.retired && p.titleId in titles) player(p)?.let { out.add(it) }
         return out.toList()
     }
 

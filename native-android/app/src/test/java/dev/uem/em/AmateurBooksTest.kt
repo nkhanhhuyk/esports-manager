@@ -199,9 +199,21 @@ class AmateurBooksTest {
         assertEquals("with its champion", Amateur.champion(w, kr, season), now.sides.getValue(old.placements[0]).club)
         assertEquals("and the line-up that won", 5, old.pstats.size)
 
+        // The season on file as it went when somebody played it again from an older save: this career's own records count.
+        val lost = BookKey("lol", "KR", season); val asia = BookKey("lol", "Asia", season, -1)
+        val file = Yearbooks.read(w, "lol", season)!!
+        file.leagues.first { it.scene == si }.results.let { it[0] = it[0] xor 1 }
+        file.finals.first { it.continent == "Asia" }.series.let { x -> val last = (0 until x.size / 4).maxOf { x[it * 4] }; val k = (0 until x.size / 4).first { x[it * 4] == last } * 4 + 3; x[k] = x[k] % 8 * 8 + x[k] / 8 }
+        BoxStore.putFile(w.pagesName(), "amateur/lol-$season.yb", kotlinx.serialization.protobuf.ProtoBuf.encodeToByteArray(dev.uem.em.model.Yearbook.serializer(), file))
+        Yearbooks.trim(); AmateurBooks.trim()
+        val other = book(w, lost)
+        assertTrue("the other story's line-ups are not this season's", other.nameless)
+        for (row in other.comp.stages[0].standings) assertEquals("the career's table", kr.clubs[other.sides.getValue(row.teamId).club].seasons.first { it.season == season }.wins, row.w)
+        assertEquals("the career's finalists", 2, book(w, asia).comp.placements.size)
+        assertEquals("the leagues that went the same way", print[BookKey("lol", "SG", season)], print(book(w, BookKey("lol", "SG", season))))
+
         // Seasons from before the results were kept: the table is known, the scores are worked out to fit it, nobody knows who played.
         BoxStore.clear(); Yearbooks.trim(); AmateurBooks.trim()
-        val lost = BookKey("lol", "KR", season)
         val b = book(w, lost)
         assertTrue("no line-ups", b.nameless && b.records.isEmpty())
         assertEquals("every result was worked out", b.world.fixtures.count { it.done }, b.fitted)
@@ -209,7 +221,7 @@ class AmateurBooksTest {
             val c = kr.clubs[b.sides.getValue(row.value.teamId).club].seasons.first { it.season == season }
             assertEquals("the place", c.place, row.index + 1); assertEquals("won", c.wins, row.value.w); assertEquals("lost", c.losses, row.value.l)
         }
-        val fin = book(w, BookKey("lol", "Asia", season, -1))
+        val fin = book(w, asia)
         assertEquals("the finalists of old finals", 2, fin.comp.placements.size)
         println(out)
         java.io.File("build/amateur-books.txt").writeText(out.toString())

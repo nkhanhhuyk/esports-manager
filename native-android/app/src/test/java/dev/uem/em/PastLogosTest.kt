@@ -32,6 +32,16 @@ class PastLogosTest {
             val teams = w.teams.filter { it.titleId == id && it.real && shown.any { p -> p.name == it.name } }
             for (t in teams) assertNotNull("$id ${t.name}", Pics.team(t))
         }
+        // The buttons inside a career ("My games", "All seven games") store the same links: a page looks a picture up by its own link, not by
+        // the address of the image proxy (VALORANT's were stored that way and never found until 24 Dec 2026).
+        val inside = Pics.allFor(w, w.titles.toSet()).toSet()
+        assertEquals("only the start menu loads them", emptyList<String>(), (all - inside).filter { !it.startsWith("https://flagcdn.com/") })
+        assertEquals("addresses no page looks for", emptyList<String>(), inside.filter { Pics.isProxy(it) })
+        for (p in w.players) if (!p.retired) Pics.player(p)?.let { assertTrue("${p.handle}: $it", it in inside) }
+        val one = Pics.allFor(w, setOf("valorant"))
+        println("${inside.size} pictures of seven games, ${one.size} of VALORANT")
+        assertTrue("${one.size} of VALORANT", one.size in 600..1_800)
+        assertEquals("League's among them", 0, one.count { "lolesports" in it || "ddragon" in it })
         // Renamed teams are teams of their own (the owner, 23 Dec 2026), badge included.
         for ((old, now) in listOf("SK Telecom T1" to "T1", "Samsung Galaxy" to "Gen.G Esports", "Kingzone DragonX" to "KIWOOM DRX", "DAMWON Gaming" to "Dplus KIA")) {
             val a = Pics.teamLink("lol", old); val b = Pics.teamLink("lol", now)

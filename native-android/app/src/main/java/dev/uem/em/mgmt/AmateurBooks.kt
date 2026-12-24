@@ -11,11 +11,14 @@ import dev.uem.em.game.Advance
 import dev.uem.em.gen.GenCtx
 import dev.uem.em.gen.PlayerGen
 import dev.uem.em.model.AmClub
+import dev.uem.em.model.AmScene
 import dev.uem.em.model.CompStats
 import dev.uem.em.model.CompTier
 import dev.uem.em.model.Competition
+import dev.uem.em.model.FinalsYear
 import dev.uem.em.model.Fixture
 import dev.uem.em.model.IntList
+import dev.uem.em.model.LeagueYear
 import dev.uem.em.model.MatchRecord
 import dev.uem.em.model.Org
 import dev.uem.em.model.PatchRec
@@ -219,14 +222,43 @@ object AmateurBooks {
         fun kept(five: LongArray, country: String, day: Int): List<Human?> = five.map { x -> if (x == 0L) null else if (x < 0) human(0L, (-x - 1).toInt(), day - 7000, 50.0, null, country) else human(x, -1, day - 7000, 50.0, null, country) }
     }
 
+    /**
+     * Whether a season's file tells what this career has on record: who played in the division and what they won. The saves of a career
+     * share their files, so a season that was played again from an older save is on file as it went there.
+     */
+    private fun own(s: AmScene, y: LeagueYear, key: BookKey): Boolean {
+        val n = y.sizes.getOrNull(key.division) ?: return false
+        val at = y.sizes.take(key.division).sum()
+        val wins = IntArray(n); var all = true
+        for (r in 0 until minOf(y.rounds, Amateur.rounds(n))) {
+            val x = y.results.getOrElse(r * y.sizes.size + key.division) { -1 }
+            if (x < 0) all = false else for ((k, p) in Amateur.pairs(n, r).withIndex()) wins[if ((x shr k) and 1 == 1) p.first else p.second]++
+        }
+        return (0 until n).all { k ->
+            val mine = (s.clubs.getOrNull(y.clubs[at + k]) ?: return false).seasons.firstOrNull { it.season == key.season }
+            mine == null || (mine.division == key.division && if (all) mine.wins == wins[k] else mine.wins >= wins[k])
+        }
+    }
+
+    /** The same for a continent's finals: their last match as the career has it. */
+    private fun own(f: FinalsYear, champion: Pair<Int, Int>, second: Pair<Int, Int>?): Boolean {
+        fun club(k: Int) = f.clubs[k * 2] to f.clubs[k * 2 + 1]
+        val rows = (0 until f.series.size / 4).map { k -> IntArray(4) { f.series[k * 4 + it] } }
+        val last = rows.maxOfOrNull { it[0] } ?: return (0 until f.clubs.size / 2).any { club(it) == champion }
+        return rows.any { x ->
+            val first = x[3] / 8 > x[3] % 8
+            x[0] == last && club(if (first) x[1] else x[2]) == champion && (second == null || club(if (first) x[2] else x[1]) == second)
+        }
+    }
+
     /** A division of a country's league in one season. */
     private fun league(w: World, key: BookKey): Source? {
         val si = Amateur.scene(w, key.titleId, key.place)
         val s = w.amScenes.getOrNull(si) ?: return null
         val t = Catalogue.get(key.titleId)
         val size = t.lineup.size
-        val year = Yearbooks.league(w, si, key.season)
         val running = key.season == w.season
+        val year = Yearbooks.league(w, si, key.season)?.takeIf { running || own(s, it, key) }
         if (running && year == null) return null
         fun log(c: AmClub) = c.seasons.firstOrNull { it.season == key.season && it.division == key.division }
         val at = year?.sizes?.take(key.division)?.sum() ?: 0
@@ -303,7 +335,7 @@ object AmateurBooks {
             return Triple(side("W:") ?: return null, side("R:"), raw.substringAfter(";P:", "").split(',').mapNotNull { it.toIntOrNull() })
         }
         val (champion, second, _) = row(key.season) ?: return null
-        val f = Yearbooks.finals(w, key.titleId, key.season, key.place)
+        val f = Yearbooks.finals(w, key.titleId, key.season, key.place)?.takeIf { own(it, champion, second) }
         val names = Names(w, key.titleId)
         fun how(si: Int) = "champion of the ${Amateur.name(w, w.amScenes[si])}"
         val end = Amateur.finalsDay(key.season)
