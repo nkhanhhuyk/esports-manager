@@ -167,32 +167,36 @@ object Search {
     }
 
     /** The hits to draw for [found] (on the main thread: the detail lines read the world). One hit per key. */
-    fun hits(vm: GameVm, w: World, ix: SearchIndex, found: List<SearchIndex.Found>): List<Hit> = found.mapNotNull { f ->
-        when (f.kind) {
-            0 -> SCREENS.getOrNull(f.id)?.let { (name, _, s) -> Hit("Screen", name, "Open", f.score, { vm.go(s) }, key = "screen:${f.id}") }
-            1 -> w.players.getOrNull(f.id)?.let { p ->
-                val team = w.teams.getOrNull(p.teamId)
-                Hit("Player", p.handle, listOfNotNull(Catalogue.get(p.titleId).short, team?.name ?: if (p.retired) "retired" else "free agent", realName(p).takeIf { it.isNotBlank() }).joinToString(" · "),
-                    f.score, { vm.go(Screen.Player(p.id)) }, { PlayerPic(p, 30.dp) }, key = "player:${p.id}")
+    fun hits(vm: GameVm, w: World, ix: SearchIndex, found: List<SearchIndex.Found>): List<Hit> {
+        // (Where a game's unsigned players play is only worked out when one of them is found.)
+        val homes = HashMap<String, Map<Int, dev.uem.em.mgmt.Amateur.Home>>()
+        return found.mapNotNull { f ->
+            when (f.kind) {
+                0 -> SCREENS.getOrNull(f.id)?.let { (name, _, s) -> Hit("Screen", name, "Open", f.score, { vm.go(s) }, key = "screen:${f.id}") }
+                1 -> w.players.getOrNull(f.id)?.let { p ->
+                    val team = w.teams.getOrNull(p.teamId)
+                    Hit("Player", p.handle, listOfNotNull(Catalogue.get(p.titleId).short, team?.name ?: if (p.retired) "retired" else homes.getOrPut(p.titleId) { dev.uem.em.mgmt.Amateur.homes(w, p.titleId) }[p.id]?.name ?: "free agent", realName(p).takeIf { it.isNotBlank() }).joinToString(" · "),
+                        f.score, { vm.go(Screen.Player(p.id)) }, { PlayerPic(p, 30.dp) }, key = "player:${p.id}")
+                }
+                2 -> w.staff.getOrNull(f.id)?.let { s ->
+                    Hit("Staff", s.name(), listOfNotNull(Catalogue.get(s.titleId).short, dev.uem.em.mgmt.Staffing.label(s), w.teams.getOrNull(s.teamId)?.name ?: if (s.retired) "retired" else "free agent").joinToString(" · "),
+                        f.score, { vm.go(Screen.Staff(s.id)) }, key = "staff:${s.id}")
+                }
+                3 -> w.teams.getOrNull(f.id)?.let { t ->
+                    Hit("Team", t.name, listOfNotNull(Catalogue.get(t.titleId).short, whereabouts(w, t).takeIf { it != "—" }).joinToString(" · "),
+                        f.score, { vm.go(Screen.Team(t.id)) }, { TeamPic(t, 30.dp) }, key = "team:${t.id}")
+                }
+                4 -> w.orgs.getOrNull(f.id)?.let { o -> Hit("Organisation", o.name, "${count(o.teams.size, "team")} · reputation ${o.rep.toInt()}", f.score, { vm.go(Screen.Org(o.id)) }, key = "org:${o.id}") }
+                5 -> w.comps.getOrNull(f.id)?.let { c ->
+                    Hit("Competition", c.name, "${Catalogue.get(c.titleId).short} · ${c.season}${if (c.done) " · finished" else if (c.status == 1) " · in progress" else ""}", f.score, { vm.go(Screen.Comp(c.id)) }, key = "comp:${c.id}")
+                }
+                6 -> ix.chars.getOrNull(f.id)?.let { (tid, ch) ->
+                    Hit("Character", ch.name, "${Catalogue.get(tid).short} · ${ch.cls}", f.score, { Sheets.openChar(ch.id) }, { CharPic(ch.id, ch.name, 30.dp, round = true, tap = false) }, key = "char:$tid:${ch.id}")
+                }
+                else -> null
             }
-            2 -> w.staff.getOrNull(f.id)?.let { s ->
-                Hit("Staff", s.name(), listOfNotNull(Catalogue.get(s.titleId).short, dev.uem.em.mgmt.Staffing.label(s), w.teams.getOrNull(s.teamId)?.name ?: if (s.retired) "retired" else "free agent").joinToString(" · "),
-                    f.score, { vm.go(Screen.Staff(s.id)) }, key = "staff:${s.id}")
-            }
-            3 -> w.teams.getOrNull(f.id)?.let { t ->
-                Hit("Team", t.name, listOfNotNull(Catalogue.get(t.titleId).short, whereabouts(w, t).takeIf { it != "—" }).joinToString(" · "),
-                    f.score, { vm.go(Screen.Team(t.id)) }, { TeamPic(t, 30.dp) }, key = "team:${t.id}")
-            }
-            4 -> w.orgs.getOrNull(f.id)?.let { o -> Hit("Organisation", o.name, "${count(o.teams.size, "team")} · reputation ${o.rep.toInt()}", f.score, { vm.go(Screen.Org(o.id)) }, key = "org:${o.id}") }
-            5 -> w.comps.getOrNull(f.id)?.let { c ->
-                Hit("Competition", c.name, "${Catalogue.get(c.titleId).short} · ${c.season}${if (c.done) " · finished" else if (c.status == 1) " · in progress" else ""}", f.score, { vm.go(Screen.Comp(c.id)) }, key = "comp:${c.id}")
-            }
-            6 -> ix.chars.getOrNull(f.id)?.let { (tid, ch) ->
-                Hit("Character", ch.name, "${Catalogue.get(tid).short} · ${ch.cls}", f.score, { Sheets.openChar(ch.id) }, { CharPic(ch.id, ch.name, 30.dp, round = true, tap = false) }, key = "char:$tid:${ch.id}")
-            }
-            else -> null
-        }
-    }.distinctBy { it.key }
+        }.distinctBy { it.key }
+    }
 
     /** Everything matching [raw], best first, in one go (the search page does the same in steps, off the main thread). */
     fun find(vm: GameVm, w: World, raw: String, limit: Int = 60): List<Hit> {

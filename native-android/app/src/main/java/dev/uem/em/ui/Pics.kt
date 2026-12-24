@@ -98,6 +98,12 @@ object Pics {
     fun display(url: String) = if (PROXIED.any { url.contains(it) }) proxied(url) else url
 }
 
+/** Pauses before a picture that could not be loaded is asked for again, for as long as it is on the screen. */
+private val AGAIN_MS = longArrayOf(3_000, 12_000, 40_000)
+
+/** The picture does not exist (any more), so there is no use in asking again; a missing signal, a slow or a busy server is another matter. */
+internal fun pictureGone(e: Throwable?): Boolean = (e as? coil.network.HttpException)?.response?.code?.let { it in 400..499 && it != 408 && it != 425 && it != 429 } == true
+
 /**
  * A picture with generated art (or the game's own badge: initials on a colour) as fallback; [loading], when given,
  * shows instead of the fallback while the picture loads (a photo's initials, so no drawn face flashes before it). A [logo] is
@@ -107,6 +113,10 @@ object Pics {
 fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, color: Color = Color(0xFF2B3550), filter: androidx.compose.ui.graphics.ColorFilter? = null, fallback: (@Composable () -> Unit)? = null, loading: (@Composable () -> Unit)? = null, logo: Boolean = false) {
     val shape = if (round) CircleShape else RoundedCornerShape(6.dp)
     var attempt by remember(url) { mutableStateOf(0) }
+    // A picture that failed is asked for again after a while. (It used to stay away until its list was left and opened again.)
+    var rounds by remember(url) { mutableStateOf(0) }
+    val failed: (coil.compose.AsyncImagePainter.State.Error) -> Unit = { if (attempt > 0 && pictureGone(it.result.throwable)) rounds = AGAIN_MS.size; attempt++ }
+    if (attempt > 1 && url != null && Pics.online && rounds < AGAIN_MS.size) androidx.compose.runtime.LaunchedEffect(url, rounds) { kotlinx.coroutines.delay(AGAIN_MS[rounds]); rounds++; attempt = 0 }
     // Until the picture is in, the game's own drawn one shows in its place (and stays if the picture never comes).
     var loaded by remember(url) { mutableStateOf(false) }
     var ground by remember(url) { mutableStateOf(if (logo) LogoGround.of(url) else null) }
@@ -118,7 +128,7 @@ fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, c
     @Composable fun own() {
         if (fallback != null) fallback() else Initials(label, size)
     }
-    @Composable fun wait() { if (loading != null) loading() else own() }
+    @Composable fun wait() { if (loading != null && rounds == 0) loading() else own() }
     // One image for accessibility and tests: a placeholder's initials are part of the picture.
     Box(Modifier.size(size).clip(shape).background(ground?.takeIf { loaded } ?: color).clearAndSetSemantics { contentDescription = label; role = androidx.compose.ui.semantics.Role.Image }, contentAlignment = Alignment.Center) {
         if (stored != null && attempt == 0) {
@@ -132,7 +142,7 @@ fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, c
             val first = Pics.display(url)
             val shown = if (attempt == 0) first else if (first == url) Pics.proxied(url) else url
             if (!loaded) wait()
-            AsyncImage(model = shown, contentDescription = label, contentScale = scale, modifier = inside, colorFilter = filter, onSuccess = seen, onError = { attempt++ })
+            AsyncImage(model = shown, contentDescription = label, contentScale = scale, modifier = inside, colorFilter = filter, onSuccess = seen, onError = failed)
         }
     }
 }

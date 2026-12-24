@@ -142,6 +142,14 @@ internal fun openClub(vm: GameVm, w: World, titleId: String, country: String, in
     vm.go(Screen.Team(team.id))
 }
 
+/** The club an unsigned player plays for: opens it. */
+@Composable
+internal fun AmateurHome(vm: GameVm, w: World, titleId: String, home: Amateur.Home, size: androidx.compose.ui.unit.Dp) {
+    if (home.team >= 0) TeamChip(w, home.team, vm, size)
+    else Text(home.name, color = Ui.accent, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.clickable { w.amScenes.getOrNull(home.scene)?.let { openClub(vm, w, titleId, it.country, home.club) } })
+}
+
 /** One line around a club's name, which opens the club's page (the text is not searched for names: "Harbour Falcons" is not the professional club Falcons). */
 @Composable
 private fun ClubLine(vm: GameVm, w: World, titleId: String, before: String, club: AmateurView.Side, after: String) = Row(verticalAlignment = Alignment.CenterVertically) {

@@ -74,6 +74,9 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 
 ## Matches
 
+* **The coach's lineup** (`sim/Lineups.kt`): everybody at a main position first, then second positions, the best fit with the lineup among
+  equals. It is chosen again before every match and at the end of a day on which the roster changed or somebody is fit again
+  (`Extras.lineupParts`). A lineup you set yourself stays while everybody in it can play.
 * **Lineup synergy** (`sim/Composites.kt`): attributes are combined into phase skills (laning, teamfighting, objective control,
   late-game macro…; entry, utility, clutch… in shooters). A skill is covered when one player stands out in it against the
   lineup's level. Covered skills lift a team and gaps hold it back by up to 3 % in every match. `sim/LineupFit.kt` says what a

@@ -1,10 +1,12 @@
 package dev.uem.em
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.runAll
 import dev.uem.em.game.Advance
 import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Academies
+import dev.uem.em.mgmt.Extras
 import dev.uem.em.model.LiveState
 import dev.uem.em.sim.LiveSeries
 import dev.uem.em.sim.Lineups
@@ -118,6 +120,28 @@ class SubsTest {
             assertTrue(resumed.pending().isEmpty())
         } else assertFalse("no substitutions once the series is over", resumed.substitute(0, slot, starter, "coach"))
         println("sub: " + Subs.describe(w, t, n))
+    }
+
+    /** A club's page shows whom its coach would field today: the lineup follows the roster at the end of the day, not at the next match. */
+    @Test
+    fun lineupsFollowTheRoster() {
+        TestData.init(); BoxStore.clear()
+        val w = WorldGen.create(TestData.source, "fresh", "FR", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        Advance.run(w, 4)
+        assertEquals("lineups out of date", emptyList<String>(), w.teams.filter { it.active && !it.manualLineup && it.nationalOf.isEmpty() && it.roster.isNotEmpty() && it.lineupSig == 0 }.map { it.name })
+        val t = Catalogue.get("lol")
+        val team = w.teams.first { it.active && it.parentId < 0 && it.nationalOf.isEmpty() && it.roster.size > t.teamSize && Lineups.auto(w, it).let { l -> l == it.lineup && l.all { p -> p >= 0 } } }
+        val right = team.lineup.toList()
+        // The roster changed: somebody else had the place.
+        team.lineup = right.toMutableList().also { it[2] = team.roster.first { p -> p !in right } }; team.lineupSig = 0
+        Extras.lineupParts(w).runAll()
+        assertEquals(right, team.lineup.toList())
+        // Fit again today: back in the lineup today.
+        val hurt = w.players[right[2]]
+        hurt.injuryUntil = w.day + 3; Lineups.ensure(w, team)
+        assertFalse("injured", hurt.id in team.lineup)
+        w.day += 3; Extras.lineupParts(w).runAll()
+        assertEquals(right, team.lineup.toList())
     }
 
     @Test

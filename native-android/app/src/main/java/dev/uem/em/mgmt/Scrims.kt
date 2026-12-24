@@ -1,7 +1,9 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
+import dev.uem.em.core.runAll
 import dev.uem.em.data.GameData
 import dev.uem.em.model.ScrimBlock
 import dev.uem.em.model.ScrimStat
@@ -194,7 +196,13 @@ object Scrims {
     }
 
     /** The results applied in block order. */
-    fun apply(w: World, week: Week) { for (r in week.results) apply(w, r) }
+    fun apply(w: World, week: Week) = applyParts(w, week).runAll()
+
+    /** [apply] in small parts (see core.Pace). */
+    fun applyParts(w: World, week: Week): Sequence<Unit> = sequence {
+        val pace = Pace()
+        for (r in week.results) { apply(w, r); if (pace.due()) { yield(Unit); pace.go() } }
+    }
 
     /** A block to play: two teams of a game and server, the round of the week it belongs to. */
     internal class Plan(val t: TitleDef, val patch: Patch, val a: Team, val b: Team, val round: Int, val booking: SessionBooking? = null)

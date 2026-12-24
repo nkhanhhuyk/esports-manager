@@ -333,8 +333,25 @@ private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
 
 @Composable
 private fun TeamStaff(vm: GameVm, w: World, team: Team) {
+    if (team.nationalOf.isNotEmpty()) { NationalCoaches(vm, w, team); return }
     Card("Staff") { StaffList(vm, w, team, manage = false) }
     Card("What the staff add") { StaffEffects(w, team) }
+}
+
+/** A national team's coaches: they are named with every squad and work for their clubs the rest of the year. */
+@Composable
+private fun NationalCoaches(vm: GameVm, w: World, team: Team) {
+    val pick = remember(w, team.id, w.squads.size, w.squadArchive.size) {
+        dev.uem.em.model.SquadArchive.years(w, team.id).maxOrNull()?.let { y -> dev.uem.em.model.SquadArchive.of(w, team.id, y).filter { it.coaches.isNotEmpty() }.maxByOrNull { it.day } }
+    }
+    Card("Coaches") {
+        if (pick == null) { Muted("The coaches are named with the squad, ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before an event.", 12); return@Card }
+        LinkedText("Named on ${Dates.format(pick.day)} for ${w.comps.getOrNull(pick.compId)?.name ?: "an event"}", Ui.muted, 12.sp)
+        for ((k, sid) in pick.coaches.withIndex()) w.staff.getOrNull(sid)?.let { s ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { StaffChip(s, vm); Muted("${dev.uem.em.mgmt.Staffing.label(s)} · ${pick.coachNotes.getOrElse(k) { "" }}", 11) }
+        }
+        Note("Coaches are named with every squad, ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before an event. The rest of the year they work for their clubs.", 11)
+    }
 }
 
 /** What a club's History tab shows, read once for the page, not once for every card that comes back into view. */
@@ -348,7 +365,13 @@ private class ClubStory(
     val past: List<Pair<dev.uem.em.mgmt.HistoryBook.Event, Boolean>>, val byHandle: Map<String, Player>,
     /** Who played those finals and is not in the club now, with titles and finals; who played for it in the save. */
     val before: List<Triple<String, Int, Int>>, val alumni: List<Player>,
+    /** Where the game's unsigned players play. */
+    val homes: Map<Int, dev.uem.em.mgmt.Amateur.Home>,
 )
+
+/** Where somebody who left is now, in a word, and the club it names. */
+private fun nowAt(w: World, p: Player, homes: Map<Int, dev.uem.em.mgmt.Amateur.Home>): Pair<String, Int> =
+    w.teams.getOrNull(p.teamId)?.let { it.short to it.id } ?: if (p.retired) "retired" to -1 else homes[p.id]?.let { it.name to it.team } ?: ("free agent" to -1)
 
 @Composable
 private fun rememberStory(vm: GameVm, w: World, team: Team): ClubStory {
@@ -373,8 +396,10 @@ private fun rememberStory(vm: GameVm, w: World, team: Team): ClubStory {
         val record = HashMap<Int, IntArray>()
         for (f in w.fixtures) if (f.done && (f.a == team.id || f.b == team.id)) record.getOrPut(if (f.a == team.id) f.b else f.a) { IntArray(2) }[if (f.winner == team.id) 0 else 1]++
         val best = w.comps.filter { it.done && it.placements.indexOf(team.id) in 0..3 }.groupBy { it.season }.mapValues { (_, l) -> l.sortedByDescending { it.tier.ordinal } }
-        val alumni = w.players.filter { p -> p.teamId != team.id && p.stats.anyLine { _, _, te -> te == team.id } }.sortedByDescending { p -> p.stats.gamesWhere { _, _, te -> te == team.id } }.take(12)
-        ClubStory(dev.uem.em.mgmt.Deals.rivalsOf(w, team.id), record, best, past, byHandle, before, alumni)
+        // (Players of an amateur club have no contract with it: they are on its roster only.)
+        val homes = dev.uem.em.mgmt.Amateur.homes(w, team.titleId)
+        val alumni = w.players.filter { p -> p.teamId != team.id && homes[p.id]?.team != team.id && p.stats.anyLine { _, _, te -> te == team.id } }.sortedByDescending { p -> p.stats.gamesWhere { _, _, te -> te == team.id } }.take(12)
+        ClubStory(dev.uem.em.mgmt.Deals.rivalsOf(w, team.id), record, best, past, byHandle, before, alumni, homes)
     }
 }
 
@@ -443,16 +468,18 @@ private fun LazyListScope.teamHistory(vm: GameVm, w: World, team: Team, b: ClubS
     }
     if (b.before.isNotEmpty()) longCard("h-before", "Former players (before the save)", b.before.size, { it }) { i ->
         val (h, titles, finals) = b.before[i]
+        val now = b.byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]
+        val at = now?.let { nowAt(w, it, b.homes) }
         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { b.byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { PlayerChip(it, vm, 18.dp) } ?: Text(h, color = Ui.text, fontSize = 13.sp) }
-            Muted("${count(titles, "title")} · ${count(finals, "final")}" + (b.byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.let { p -> " · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}" } ?: " · not in the game"), 11, listOfNotNull(b.byHandle[dev.uem.em.mgmt.HistoryBook.norm(h)]?.teamId))
+            Column(Modifier.weight(1f)) { now?.let { PlayerChip(it, vm, 18.dp) } ?: Text(h, color = Ui.text, fontSize = 13.sp) }
+            Muted("${count(titles, "title")} · ${count(finals, "final")}" + (at?.let { " · now ${it.first}" } ?: " · not in the game"), 11, listOfNotNull(at?.second?.takeIf { it >= 0 }))
         }
     }
     if (b.alumni.isNotEmpty()) longCard("h-alumni", "Former players (in the save)", b.alumni.size, { it }) { i ->
-        val p = b.alumni[i]
+        val p = b.alumni[i]; val at = nowAt(w, p, b.homes)
         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { PlayerChip(p, vm, 18.dp) }
-            Muted("${count(p.stats.gamesWhere { _, _, te -> te == team.id }, "game")} · now ${p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: if (p.retired) "retired" else "free agent"}", 11, listOf(p.teamId))
+            Muted("${count(p.stats.gamesWhere { _, _, te -> te == team.id }, "game")} · now ${at.first}", 11, listOf(at.second))
         }
     }
 }

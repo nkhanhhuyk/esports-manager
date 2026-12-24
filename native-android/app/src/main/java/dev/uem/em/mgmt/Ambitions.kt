@@ -1,8 +1,10 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
+import dev.uem.em.core.runAll
 import dev.uem.em.data.GameData
 import dev.uem.em.model.CompTier
 import dev.uem.em.model.Message
@@ -246,9 +248,14 @@ object Ambitions {
     // ------------------------------------------------------------------ weekly mood
 
     /** Weekly: unhappiness follows how well the club fits; an unhappy player asks to leave (AI clubs list him). */
-    fun weekly(w: World) {
+    fun weekly(w: World) = weeklyParts(w).runAll()
+
+    /** [weekly] in small parts (see core.Pace). */
+    fun weeklyParts(w: World): Sequence<Unit> = sequence {
+        val pace = Pace()
         for (p in w.players) {
             if (p.retired || p.teamId < 0 || p.loanFrom >= 0) continue
+            if (pace.due()) { yield(Unit); pace.go() }
             val team = w.teams[p.teamId]
             if (team.kind.isNotEmpty() || team.nationalOf.isNotEmpty()) continue
             val m = fit(w, p, team, p.salary)

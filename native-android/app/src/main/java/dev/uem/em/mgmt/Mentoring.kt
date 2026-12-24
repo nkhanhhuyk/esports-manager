@@ -1,8 +1,10 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
+import dev.uem.em.core.runAll
 import dev.uem.em.model.Attrs
 import dev.uem.em.model.CareerEntry
 import dev.uem.em.model.DevPlan
@@ -152,11 +154,16 @@ object Mentoring {
     private fun available(w: World, p: Player) = !p.retired && p.injuryUntil <= w.day && p.visaUntil <= w.day
 
     /** One week: a session for each relationship that can meet; reviews and AI mentoring. */
-    fun weekly(w: World) {
+    fun weekly(w: World) = weeklyParts(w).runAll()
+
+    /** [weekly] in small parts (see core.Pace): a hundred milliseconds in one go on the build machine, more on a phone. */
+    fun weeklyParts(w: World): Sequence<Unit> = sequence {
         val rng = Rng.derive(w.seed, "mentoring", w.day)
         val sessionsBy = HashMap<String, Int>()
+        val pace = Pace()
         for (m in w.mentorships) {
             if (!m.active) continue
+            if (pace.due()) { yield(Unit); pace.go() }
             val mentee = w.players[m.menteeId]
             val g = goal(m.goal)
             val menteeOrg = orgOfPlayer(w, mentee)
@@ -214,7 +221,7 @@ object Mentoring {
             if (!user && (m.gained >= CAP_PER_ATTR * g.attrs.size * 0.9 || m.relation < 25)) end(w, m, "review: ${if (m.relation < 25) "relationship broke down" else "goal reached"}")
             else m.reviewDay = w.day + WEEKS * 7
         }
-        aiMentoring(w)
+        aiMentoring(w, pace)
         // Ended relationships are kept a year (yours three), and each log keeps its latest entries.
         if (w.mentorships.size > 1500) w.mentorships.removeAll { m -> !m.active && m.endedDay < w.day - (if (w.isUserTeam(w.players[m.menteeId].teamId)) 3 * 365 else 365) }
         for (m in w.mentorships) if (m.log.size > 40) m.log.subList(0, m.log.size - 40).clear()
@@ -223,13 +230,14 @@ object Mentoring {
     fun relationText(r: Double) = when { r >= 75 -> "close"; r >= 55 -> "good"; r >= 35 -> "workable"; else -> "strained" }
 
     /** AI organisations (and delegated user teams): young players with room to grow get a suitable mentor. */
-    private fun aiMentoring(w: World) {
+    private suspend fun SequenceScope<Unit>.aiMentoring(w: World, pace: Pace) {
         val rng = Rng.derive(w.seed, "ai-mentors", w.day)
         val book = Book(w)
         for (team in w.teams) {
             if (!team.active || team.kind.isNotEmpty() || team.nationalOf.isNotEmpty()) continue
             if (w.isUserTeam(team.id) && !Roles.delegated(w, "development")) continue
             if (rng.chance(0.5)) continue
+            if (pace.due()) { yield(Unit); pace.go() }
             val young = team.roster.map { w.players[it] }.filter { !it.retired && Dates.ageAt(it.birth, w.day) <= 21 && it.pa - it.ca >= 6 && !book.has(it.id) }.maxByOrNull { it.pa - it.ca } ?: continue
             val g = GOALS.minByOrNull { gg -> gg.attrs.sumOf { young.attrs[Attrs.idx(it)] } / gg.attrs.size } ?: continue
             val c = candidates(w, young, g, book).firstOrNull() ?: continue

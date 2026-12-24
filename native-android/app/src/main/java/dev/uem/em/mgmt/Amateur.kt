@@ -133,6 +133,24 @@ object Amateur {
         return if (ci < 0) null else si to ci
     }
 
+    /** The club somebody without a contract plays for: [team] is its record (-1: an amateur club nobody opened yet, known by its [scene] and [club]). */
+    class Home(val name: String, val team: Int, val scene: Int = -1, val club: Int = -1, val university: Boolean = false)
+
+    /** A game's unsigned players who play for an amateur club or a university, by player. */
+    fun homes(w: World, titleId: String): Map<Int, Home> {
+        val out = HashMap<Int, Home>()
+        w.prospects.firstOrNull { it.titleId == titleId }?.let { pool ->
+            for (i in 0 until pool.size) {
+                val pid = pool.pid[i]; val ci = pool.club[i]
+                if (pid < 0 || ci < 0) continue
+                val c = w.amScenes.getOrNull(pool.scene[i])?.clubs?.getOrNull(ci) ?: continue
+                if (c.folded == 0) out[pid] = Home(c.name, if (c.teamId >= 0) c.teamId else c.past, pool.scene[i], ci)
+            }
+        }
+        for (t in w.teams) if (t.active && t.titleId == titleId && t.kind.isNotEmpty() && t.nationalOf.isEmpty()) for (pid in t.roster) out[pid] = Home(t.name, t.id, university = t.kind == Circuits.COLLEGIATE)
+        return out
+    }
+
     /** The amateur league a team plays in now, with or without a full team; null for every other team. */
     fun leagueOf(w: World, team: Team): AmScene? =
         clubOf(w, team)?.let { (si, ci) -> w.amScenes[si].takeIf { it.status == AmScene.AMATEUR && it.clubs[ci].folded == 0 } }

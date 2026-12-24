@@ -379,22 +379,26 @@ object Advance {
                 out.add(Step(work = { timed(3) { sub(6) { page?.let { BoxStore.settle(w, it) } } } },
                     compute = { timed(3) { sub(6) { page = BoxStore.writePage(w) } } }, name = "box score paging"))
                 step("weekly development") { timed(3) { sub(7) { dev.uem.em.mgmt.Development.weekly(w); dev.uem.em.mgmt.Peaks.weekly(w) } } }
-                step("mentoring") { timed(3) { sub(8) { dev.uem.em.mgmt.Mentoring.weekly(w) } } }
-                step("ambitions") { timed(3) { sub(9) { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.weekly(w); dev.uem.em.mgmt.Imports.review(w) } } }
+                out.add(Step.inParts("mentoring") { counted(dev.uem.em.mgmt.Mentoring.weeklyParts(w)) { timing[3] += it; subTiming[8] += it } })
+                step("ambitions") { timed(3) { sub(9) { dev.uem.em.mgmt.Ambitions.ensure(w) } } }
+                out.add(Step.inParts("ambitions") { counted(dev.uem.em.mgmt.Ambitions.weeklyParts(w)) { timing[3] += it; subTiming[9] += it } })
+                step("import limits") { timed(3) { sub(9) { dev.uem.em.mgmt.Imports.review(w) } } }
                 step("breaks") { timed(3) { sub(10) { dev.uem.em.mgmt.Extras.weeklyBreaks(w) } } }
                 step("scouting") { timed(3) { sub(11) { dev.uem.em.mgmt.Extras.weeklyScouting(w) } } }
                 // Scrims: the teams' week and the pairings, then the blocks played (reading the world only), then
                 // their results applied: the same as Deals.weeklyScrims in one go.
                 var week: dev.uem.em.mgmt.Scrims.Week? = null
                 step("scrims") { timed(3) { sub(12) { dev.uem.em.mgmt.Deals.scrimLoads(w); week = dev.uem.em.mgmt.Scrims.plan(w) } } }
-                out.add(Step(work = { timed(3) { sub(12) { week?.let { dev.uem.em.mgmt.Scrims.apply(w, it) } } } },
-                    compute = { timed(3) { sub(12) { week?.let { dev.uem.em.mgmt.Scrims.play(w, it) } } } }, name = "scrims (results)"))
+                out.add(Step(work = {}, compute = { timed(3) { sub(12) { week?.let { dev.uem.em.mgmt.Scrims.play(w, it) } } } }, name = "scrims (played)"))
+                out.add(Step.inParts("scrims (results)") { counted(week?.let { dev.uem.em.mgmt.Scrims.applyParts(w, it) } ?: emptySequence()) { timing[3] += it; subTiming[12] += it } })
                 out.add(Step.inParts("solo queue") { counted(dev.uem.em.mgmt.SoloQueue.weeklyParts(w)) { timing[3] += it; subTiming[13] += it } })
                 step("solo queue") { timed(3) { sub(13) { Caches.week(w) } } }
                 step("commerce") { timed(3) { sub(14) { dev.uem.em.mgmt.Commerce.weekly(w) } } }
             }
             out.add(Step.inParts("market") { counted(dev.uem.em.mgmt.Market.dailyParts(w)) { timing[4] += it } })
-            step("market") { timed(4) { dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w); dev.uem.em.mgmt.Extras.fillPlaces(w) } }
+            step("market") { timed(4) { dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) } }
+            // Every club's lineup follows its roster of today.
+            out.add(Step.inParts("club lineups") { counted(dev.uem.em.mgmt.Extras.lineupParts(w)) { timing[4] += it } })
             if (Dates.dow(d) == 1) {
                 var alerts=emptyList<dev.uem.em.mgmt.DirectoryWatch.Update>()
                 if (w.directoryWatches.any { it.alerts }) out.add(Step(

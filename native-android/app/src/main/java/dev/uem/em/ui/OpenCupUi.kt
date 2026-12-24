@@ -251,8 +251,8 @@ private fun CupsOf(vm: GameVm, w: World, titleId: String, season: Int) {
 internal fun CupLine(vm: GameVm, w: World, team: Team) {
     val line = remember(w, vm.version, team.id) { CupView.line(w, team) } ?: return
     FlowCup {
-        Text(line.name, color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { vm.go(Screen.OpenCup(team.titleId, line.country)) })
-        Text(": ${line.text}", color = Ui.muted, fontSize = 12.sp)
+        Text("${line.name}: ", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { vm.go(Screen.OpenCup(team.titleId, line.country)) })
+        Text(line.text, color = Ui.muted, fontSize = 12.sp)
         line.other?.let { CupSide(vm, w, team.titleId, it, strong = false, faded = false) }
     }
 }

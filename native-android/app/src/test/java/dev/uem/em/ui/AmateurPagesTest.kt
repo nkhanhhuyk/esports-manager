@@ -209,6 +209,10 @@ class AmateurPagesTest {
         assertEquals("the prospect's handle kept", handle, p.handle)
         assertEquals("the pool points at the player", p.id, pool.pid[i])
         assertTrue("the player's page is open", vm.screen.let { it is Screen.Player && it.id == p.id })
+        // No contract, but no free agent without a club either: their page names the club, as a link.
+        assertEquals("the club they play for", club.name, Amateur.homes(w, "lol")[p.id]?.name)
+        rule.waitUntil(30_000) { shown("amateur, no contract", sub = true) }
+        assertTrue("${club.name} is a link", nodes(club.name).any { tappable(it) })
 
         // The coach's page.
         rule.runOnIdle { vm.back() }
@@ -228,6 +232,18 @@ class AmateurPagesTest {
         for (year in listOf("2013", "2015", "2016")) assertTrue("the title of $year", shown(year))
         assertTrue("three world titles", nodes("Worlds", sub = true).size >= 3)
         assertTrue("it became T1", shown("Earlier and later names") && nodes("T1").any { tappable(it) })
+        // Who plays for an amateur club now is none of its former players (they are on its roster without a contract).
+        val am = w.teams[entrants[0]]
+        val stays = am.roster.map { w.players[it] }
+        val left = w.players.first { it.titleId == "lol" && it.teamId >= 0 && stays.none { s -> s.handle == it.handle } }
+        rule.runOnIdle {
+            for (x in stays + left) x.stats.add(dev.uem.em.model.SeasonLine(season, "lol", am.id, gp = 3))
+            vm.touch(); vm.go(Screen.Team(am.id))
+        }
+        rule.waitUntil(30_000) { shown("Former players (in the save)") }
+        rule.waitForIdle()
+        assertTrue("${left.handle} left", shown(left.handle))
+        assertEquals("called former players of ${am.name}", emptyList<String>(), stays.map { it.handle }.filter { shown(it) })
         UiDefaults.tab = 0
     }
 

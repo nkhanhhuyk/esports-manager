@@ -26,15 +26,17 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   a rare one has four or more. They often become the heart of the meta, and nine in ten are nerfed in the next bigger patch.
 - **Scrims test more**: a club plays its own strategy in about 45 % of the games (it was 78 %) and tries every other one on a patch; about 30
   different partners in half a year (it was 19), and not the next opponent.
-- **The patch page names the overpowered heroes** with how often they were picked or banned (and says why half of all games is
-  nearly the most a hero can reach under Fearless rules), writes objective changes as what they are (respawn times in minutes,
-  rewards), and a strategy's strength as "10 % stronger than usual" (it said "+1.1").
+- **The patch page names the overpowered heroes** with how often they were picked or banned (and says why even one that is always
+  taken is missing from many games of a Fearless series), writes objective changes as what they are (respawn times in minutes,
+  rewards), and a strategy's strength as "10 % stronger than usual" (it said "+1.1"). The abilities of a new hero no longer link to
+  players who happen to have the same name.
 - **League's best KDAs belong to mids and bot carries**: in some careers junglers and top laners took 15 of the first 20 places,
   because junglers died as rarely as the carries. They now die a little more, mid and bot carry a little less, as in pro seasons.
 - **Deals signed in December start with the new season**: a sponsor or content creator for one season stays through the next year
   instead of leaving after three weeks.
-- **No empty places after the season**: a club whose injured player was fit again kept the place open until its next match, so it
-  looked far too weak all December. It is filled the day the player is back.
+- **Every club page shows the lineup of today**: coaches looked at a lineup again only before the next match. Until then a page could
+  show an empty place, or a support as the mid laner ahead of the mid signed for it, and the club weaker than it is (161 of 376
+  League of Legends clubs in one July). Now they do it on the day a roster changes or a player is fit again; yours at once.
 - **The date stays readable in the top bar** when a match is due: on pages with a back button "MATCH TOMORROW" pushed it out. The
   label gets shorter where there is no room, and at last the date itself turns gold.
 - **A call-up from the academy ends by itself**: when the regular is back and you do not decide within two weeks, the player goes back
@@ -46,6 +48,10 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   strength and wages of nobody, cup results read from the club's own side, and called-up players keep their label. The home page
   shows your clubs' open cups during the winter break, and the market says who can sign before 1 January.
 - **Nations are links**: a flag or country on a player's, coach's or club's page opens the national team.
+- **An amateur's page names the club they play for** (it only said "Free agent"), and an amateur club no longer lists its own players as
+  former ones. A national team's staff tab shows the coaches named with its last squad.
+- **A photo or logo that could not be loaded** (no signal for a moment, a busy server) is asked for again after 3, 12 and 40 seconds. It
+  stayed away until the list was opened again, or until the player's page had loaded it.
 - **Player pictures** in amateur lists are there at once and stay the same on the player's page; an amateur roster looks like a
   professional one, and the amateur club page's button, headings and empty cards are put right.
 - **Run an amateur club.** A new career (and the job offers) has "Amateur clubs": SK Telecom T1, Moscow Five or a club of your

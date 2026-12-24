@@ -67,7 +67,13 @@ Then a second look at everything (pictures of every page in December, counts ove
 | Wild Rift had 1.8 overpowered heroes a patch in a played career: those that stayed came on top of the new ones | they count among the few; 0.8–1.2 on average in every game |
 | 992 of a new career's "1,108 moves" were second teams being filled on its first day | the list starts empty (`gen/WorldGen.create`) |
 | A one-season sponsor or content creator signed in December left on 1 January, as the old season counted as the first | `Market.firstSeason` for every deal that counts in seasons |
-| Hanwha Life at strength 45 in December: an injured starter's place stayed empty until the next match | `Extras.fillPlaces`, every day |
+| Hanwha Life at strength 45 in December: an injured starter's place stayed empty until the next match | filled every day (`Extras.lineupParts`) |
+| A support as the mid laner on a team page while a better mid sat on the bench: 161 of 376 League clubs showed another lineup than their coach would pick, 137 of them because a roster change only counted at the next match | `Extras.lineupParts` at the end of every day, `GameVm.edit` at once for your clubs |
+| An amateur or student was a "Free agent" on their own page and in the search, and their club listed them as a former player (they are on its roster without a contract) | `Amateur.homes`: who plays where without a contract; used by the player page, the search and the club's history |
+| The staff tab of a national team said "No staff (coaching level 55)" with what nobody adds | the coaches named with its last squad (`NationalCoaches` in `ui/TeamScreen.kt`) |
+| Mentoring, ambitions and scrim results held a Monday for 0.1 to 0.2 s each | in parts like the other long steps: the longest block of a December Monday is 0.08 s (it was 0.23 s, both on a busy machine) |
+| A photo that failed to load twice stayed away while its list was open (the second half of "player pictures dont show up until i tap into the player page") | `Pic` asks again after 3, 12 and 40 seconds, unless the picture does not exist (`ui/Pics.kt`, `PictureRetryTest`) |
+| The abilities of a new agent ("Q: Flare; E: Blaze Wall") opened players of that name | `Links.BROUGHT`: what a patch brings names nobody |
 | League junglers and top laners took 13 to 15 of the first 20 places by KDA in four of ten worlds, old code too | `MobaEngine.DEATH_CAL`: junglers 1.08 → 1.15, mid 0.84 → 0.80, bot 0.66 → 0.61; the quick model's death shares measured again |
 | A patch's strategy values, multipliers around 1, were shown as "+1.1" | "10 % stronger than usual" |
 | `DraftAdaptTest` failed for League: over eight rounds the effect of a club's memory on its bans (about 10 points) has a standard error of 4 | 20 rounds, more bans in each game and at least 5 points over the three together |

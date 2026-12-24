@@ -95,6 +95,8 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
     val sgp = seasonLines.sumOf { it.gp }
     // The face editor (tap the picture, or Face): FaceEditorScreen. Only for players without a photo: those with one keep it.
     val faceEditable = FaceArt.editable(p)
+    // Somebody without a contract may play for an amateur club or a university.
+    val plays = remember(w, id, vm.version) { if (p.teamId >= 0 || p.retired) null else dev.uem.em.mgmt.Amateur.homes(w, p.titleId)[p.id] }
     val editFace = { vm.go(Screen.Face(FaceArt.playerKey(p))) }
     DetailPage(summary = {
         item {
@@ -114,7 +116,9 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                     Text("${t.role(p.roles[0]).name}${p.roles.getOrNull(1)?.let { " / " + t.role(it).name } ?: ""}", color = Ui.text, fontSize = 12.sp)
                 }
                 Gap(2)
-                if (p.teamId >= 0) TeamChip(w, p.teamId, vm, 18.dp) else Muted(if (p.retired) p.path?.chapter?.takeIf { it.isNotEmpty() } ?: "Retired ${p.retiredSeason}" else "Free agent")
+                if (p.teamId >= 0) TeamChip(w, p.teamId, vm, 18.dp)
+                else if (plays != null) FlowRow { AmateurHome(vm, w, p.titleId, plays, 18.dp); Muted(if (plays.university) "  student, no contract" else "  amateur, no contract", 12) }
+                else Muted(if (p.retired) p.path?.chapter?.takeIf { it.isNotEmpty() } ?: "Retired ${p.retiredSeason}" else "Free agent")
                 // A retired player who moved into staff work.
                 w.staff.firstOrNull { it.playerId == p.id }?.let { s -> Text("Now: ${dev.uem.em.mgmt.Staffing.label(s).lowercase()}${w.teams.getOrNull(s.teamId)?.let { " at ${it.name}" } ?: " (free agent)"} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Staff(s.id)) }) }
                 // (Each nationality opens its national team.)
@@ -152,7 +156,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Current ability", dev.uem.em.sim.Scale.text(p.ca, 1), OvrStyle.band(p.ca), OvrStyle.color(p.ca)),
                 Tile("Potential (scouted)", if (w.userOrg >= 0) Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa), "knowledge $know%"),
                 Tile("Market value", formatMoney(Economy.marketValue(w, p))),
-                Tile("Salary", if (p.teamId >= 0) formatMoney(p.salary) else "Free agent", if (p.teamId >= 0) "until 31 Dec ${p.contractEnd}" else null),
+                Tile("Salary", if (p.teamId >= 0) formatMoney(p.salary) else if (plays != null) "None" else "Free agent", if (p.teamId >= 0) "until 31 Dec ${p.contractEnd}" else if (plays != null) "free to sign" else null),
                 Tile("Form / Morale", "%+.1f / %.0f".format(p.form, p.morale), "fatigue %.0f".format(p.fatigue)),
                 Tile("${w.season} season", if (sgp > 0) "%.2f".format(seasonLines.sumOf { it.ratingSum } / sgp) else "—", "${count(sgp, "game")}, ${count(seasonLines.sumOf { it.mvps }, "MVP")}"),
                 Tile("Legacy", "%.0f".format(lg.total), count(honours.size, "honour")),
@@ -591,7 +595,11 @@ internal fun StatsByTeam(vm: GameVm, w: World, tt: dev.uem.em.titles.TitleDef, l
 @Composable
 private fun PlayerContract(vm: GameVm, w: World, p: Player, own: Boolean) {
     Card("Current contract") {
-        if (p.teamId < 0) Muted("Free agent.") else {
+        val plays = remember(w, p.id, vm.version) { if (p.teamId >= 0 || p.retired) null else dev.uem.em.mgmt.Amateur.homes(w, p.titleId)[p.id] }
+        if (plays != null) {
+            KV("Plays for") { AmateurHome(vm, w, p.titleId, plays, 16.dp) }
+            Muted("No contract: clubs can sign ${p.handle} without a fee while their transfer window is open.")
+        } else if (p.teamId < 0) Muted("Free agent.") else {
             KV("Club") { TeamChip(w, p.teamId, vm, 16.dp) }
             KV("Salary", formatMoney(p.salary) + " / season")
             KV("Expires", "31 December ${p.contractEnd}")

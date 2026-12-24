@@ -1,6 +1,7 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.data.GameData
@@ -55,15 +56,19 @@ object Extras {
     }
 
     /**
-     * Daily: a club with an empty place in its lineup fills it the day a player is fit (or allowed) to play again, and
-     * looks again once a week. The lineup used to wait for the club's next match: after the season its page showed the
-     * place empty, and the club far too weak, until the new year.
+     * Daily: a club's coach picks the lineup again when the roster changed, when a player is fit (or allowed) to play again, and
+     * once a week while a place is empty. It used to wait for the club's next match: until then the club's page showed places
+     * empty or somebody out of position ahead of the player signed for it, and the club weaker than it is.
      */
-    fun fillPlaces(w: World) {
-        val all = Dates.dow(w.day) == 0
-        for (t in w.teams) {
-            if (!t.active || t.manualLineup || t.nationalOf.isNotEmpty() || t.roster.isEmpty() || t.lineup.none { it < 0 }) continue
-            if (all || t.roster.any { id -> w.players[id].let { it.injuryUntil == w.day || it.visaUntil == w.day } }) Lineups.ensure(w, t)
+    fun lineupParts(w: World): Sequence<Unit> = sequence {
+        val weekly = Dates.dow(w.day) == 0
+        val pace = Pace()
+        for (i in w.teams.indices) {
+            val t = w.teams[i]
+            if (!t.active || t.manualLineup || t.nationalOf.isNotEmpty() || t.roster.isEmpty()) continue
+            if (t.lineupSig != 0 && !(weekly && t.lineup.any { it < 0 }) && t.roster.none { id -> w.players[id].let { it.injuryUntil == w.day || it.visaUntil == w.day } }) continue
+            Lineups.ensure(w, t)
+            if (pace.due()) { yield(Unit); pace.go() }
         }
     }
 

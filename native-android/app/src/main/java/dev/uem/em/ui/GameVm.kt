@@ -23,6 +23,7 @@ import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.model.World
 import dev.uem.em.persist.SaveStore
+import dev.uem.em.sim.Lineups
 import dev.uem.em.titles.Catalogue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -353,7 +354,15 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     fun touch() { version++ }
 
     /** A change made from a screen (tactics, signings…): marks the game unsaved. */
-    fun edit() { unsaved = true; version++ }
+    fun edit() {
+        // Your coaches look at a lineup again right after you changed its roster (the other clubs' do at the end of the day).
+        val w = world
+        if (w != null && sim == null && busy == null) for (id in w.orgs.getOrNull(w.userOrg)?.teams.orEmpty()) {
+            val t = w.teams[id]
+            if (t.active && !t.manualLineup && t.lineupSig == 0 && t.roster.isNotEmpty()) Lineups.ensure(w, t)
+        }
+        unsaved = true; version++
+    }
     fun saves() = store.list()
 
     /**
