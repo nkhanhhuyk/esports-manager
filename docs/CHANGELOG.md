@@ -45,8 +45,17 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - **An amateur club you run** gets what professional clubs get: notes on how the last defeat against an opponent came about, and a
   valuation every season.
 - **A new career starts with an empty transfer list**: the second teams filled on its first day no longer count as about 1,000 moves.
-- **1 January is shorter**: the calendar, the contracts and the university clubs' new students are worked through in small parts:
-  they were the day's three longest pauses (0.24, 0.21 and 0.18 s on the test machine; a phone takes two to three times as long).
+- **1 January is shorter**: the calendar, the league rules and the contracts are worked through in small parts: they were the day's
+  three longest pauses (0.24, 0.21 and 0.18 s on the test machine; a phone takes two to three times as long). So are the university
+  clubs' new students on 2 January (0.16 s).
+- **Playing time is measured in games**: a player's games were compared with the club's series ("30 of 12 games"), so a substitute who
+  played one game in three developed like a regular, and hardly anybody counted as sitting on the bench.
+- **A club that drops to the amateur leagues closes its academy.** Clubs run by the game went on paying a second team that played nowhere
+  (28 after two seasons), and one signed the same player twice on 1 January. Your own academy stays, and you can now close it yourself on
+  the Squad page: its players and staff leave, you pay half of what is left of their contracts, and it can be founded again later.
+- **Small corrections on the match preview and the player page**: win chances add up to 100 %, recent form reads from the oldest to the
+  newest match everywhere, an input proficiency is the same number on both tabs, followers have thousands separators, a contract's
+  last season says "this season only", and texts between cards no longer touch the screen's edge.
 - **Nothing cut off in match lists**: "Group A · roun" is "Group A, round 3" on two lines, and an organisation's trophy cabinet can show
   every trophy (it stopped at 30).
 - **Tidier team pages**: tiles of one height in even rows, a national team without a squad says when it is named instead of showing a
@@ -67,6 +76,10 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   home town. Its league is played for real every Monday from February to June, players join on agreements at any time of the year, and
   the way up goes through the country's league, the Amateur Championship and a promotion series to the top league and the
   world championship. Clubs that finish last go down again, yours too, and the board has an opinion about both.
+- **Amateur clubs have the supporters and money of amateur clubs**: 117 real teams of the past kept those of a professional club (up to
+  570,000 supporters and $2.9M), an easy start for whoever took one over. Running careers are put right once; clubs that played
+  professionally in your career keep theirs. The Squad page no longer promises such a club's academy a place in a professional league.
+- **Schedule → All teams of a game:** the calendar shows how many matches each day has (it said "WWW" on every day).
 - **New leagues join running careers** once, at the next season change: the national and regional leagues of 23 Dec with their
   clubs and players.
 - **Lineup fit.** The transfer list, scouting results, shortlists and planner can be sorted by what a player would do for your

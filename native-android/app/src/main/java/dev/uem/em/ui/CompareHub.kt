@@ -90,12 +90,12 @@ internal fun CompareHub(vm:GameVm,w:World) {
         item { OutlinedTextField(query,{ query=it },label={Text("Find a name")},singleLine=true,
             modifier=Modifier.fillMaxWidth().padding(12.dp)) }
         if (a<0 || b<0) {
-            if (data==null) item { Muted(if (vm.sim!=null) "Available after simulation." else "Searching…") }
+            if (data==null) item { Aside(if (vm.sim!=null) "Available after simulation." else "Searching…",12,help=true) }
             else {
-                item { Muted(if (data.candidates.isEmpty()) "No matches." else "Choose two. Search to narrow the first 40 results.") }
+                item { Aside(if (data.candidates.isEmpty()) "Nobody of that name." else "Choose two. Search to narrow the first 40 results.",12,help=true) }
                 items(data.candidates.size) { i ->
                     val id=data.candidates[i]
-                    Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { link(id) }
                         Pill("Select") { if (a<0) a=id else b=id; query="" }
                     }

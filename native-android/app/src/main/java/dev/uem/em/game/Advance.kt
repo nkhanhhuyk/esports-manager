@@ -680,6 +680,7 @@ object Advance {
         step("solo queue") { dev.uem.em.mgmt.SoloQueue.rollover(w) }
         step("loans and pre-contracts") { dev.uem.em.mgmt.Deals.returnLoans(w); dev.uem.em.mgmt.Deals.executePreContracts(w) }
         step("division sales") { dev.uem.em.mgmt.Divisions.settle(w) }
+        step("academies given up") { dev.uem.em.mgmt.Academies.giveUp(w) }
         parts("contracts") { dev.uem.em.mgmt.Market.seasonEndParts(w, rng) }
         // Clubs whose season of grace is over and still over their import limit lose the extra imports.
         step("import limits") { dev.uem.em.mgmt.Imports.enforce(w) }
@@ -697,9 +698,6 @@ object Advance {
         // National and regional leagues that came with a later version join an older career, once.
         parts("new leagues") { dev.uem.em.gen.WorldGen.joinLeagues(w) }
         parts("rosters") { fillParts(w) }
-        // Academies left short by contracts ending refill from the solo queue ladders (young players only).
-        val scouting by lazy { dev.uem.em.mgmt.Academies.scoutPass(w, rng, perDay = 8) }
-        chunks("academy scouting", { w.teams.size }, 80) { scouting(it) }
         // Your teams too: a lineup left short by contracts ending (or a hard salary cap) is covered at once.
         step("your rosters") { dev.uem.em.mgmt.Market.coverUserRosters(w) }
         step("succession") { dev.uem.em.mgmt.Mentoring.aiSuccession(w) }
@@ -712,6 +710,9 @@ object Advance {
         step("lower leagues") { dev.uem.em.mgmt.Circuits.rebalance(w, seats) }
         // Amateur scenes that turn professional (or back) do so before the calendar is drawn.
         step("amateur reforms") { dev.uem.em.mgmt.Amateur.reform(w) }
+        // Academies left short by contracts ending refill from the solo queue ladders (young players only), once it is known which clubs go on.
+        val scouting by lazy { dev.uem.em.mgmt.Academies.scoutPass(w, rng, perDay = 8) }
+        chunks("academy scouting", { w.teams.size }, 80) { scouting(it) }
         parts("calendar") { Season.planParts(w, w.season) }
         step("league rules") { dev.uem.em.mgmt.SalaryCap.plan(w, w.season) }
         step("circuit calendar") { dev.uem.em.mgmt.Circuits.plan(w, w.season) }

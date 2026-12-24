@@ -200,6 +200,10 @@ fun Muted(text: String, size: Int = 12, clubs: List<Int> = emptyList()) = Linked
 @Composable
 fun Note(text: String, size: Int = 12) = LinkedText(text, Ui.muted, size.sp, help = true, modifier = Modifier.testTag("note"))
 
+/** A line of its own between cards and tabs, as far from the screen's edge as they are. */
+@Composable
+fun Aside(text: String, size: Int = 11, help: Boolean = false) = Box(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) { if (help) Note(text, size) else Muted(text, size) }
+
 @Composable
 fun TeamChip(w: World, teamId: Int, vm: GameVm, size: Dp = 22.dp, bold: Boolean = false) {
     if (teamId < 0) { Muted("—"); return }

@@ -1131,12 +1131,19 @@ private fun AcademyCard(vm: GameVm, w: World, team: Team) {
         Card("Academy · ${academy.name}") {
             val best = Academies.prospects(w, academy, null).take(3)
             PlayerNames(w, best.map { it.id }, "${league(academy)} · ${academy.roster.size} players · best prospects: ", size = 12.sp) { pid -> w.players[pid].let { " (${Catalogue.get(it.titleId).role(it.mainRole).short}, %.0f, age ${Dates.ageAt(it.birth, w.day)})".format(dev.uem.em.sim.Scale.show(it.ca)) } }
-            Row { TextButton(onClick = { vm.go(Screen.Team(academy.id)) }) { Text("Open academy", color = Ui.accent, fontSize = 13.sp) } }
+            var closing by remember(academy.id) { mutableStateOf(false) }
+            Row {
+                TextButton(onClick = { vm.go(Screen.Team(academy.id)) }) { Text("Open academy", color = Ui.accent, fontSize = 13.sp) }
+                if (w.isUserTeam(team.id) && Roles.can(w, "expansion")) TextButton(onClick = { Academies.closeBlocked(w, academy)?.let { vm.toast = it } ?: run { closing = true } }) { Text("Close the academy", color = Ui.muted, fontSize = 13.sp) }
+            }
+            if (closing) AlertDialog(onDismissRequest = { closing = false }, title = { Text("Close ${academy.name}?") },
+                text = { Text("Its ${dev.uem.em.core.counted(academy.roster.size, "player")} and staff leave, and you pay half of what is left of their contracts (${formatMoney(Academies.closeCost(w, academy))}). Players you called up stay with ${team.name}. You can found an academy again later.") },
+                confirmButton = { Ghost("Close the academy", Ui.loss) { vm.toast = Academies.userClose(w, academy).text; closing = false; vm.edit() } }, dismissButton = { Ghost("Cancel") { closing = false } })
         }
     } else {
         Card("Academy") {
             val cost = Academies.cost(w, team)
-            val where = Academies.leagueFor(w, team)?.let { "It would play in ${it.name}." } ?: "Your region has no Challengers league, so it would train and scrim as a development squad."
+            val where = Academies.newLeague(w, team)?.let { "It would play in ${it.name}." } ?: "${Academies.noLeague(w, team)}, so it would train and scrim as a development squad."
             Muted("Found an academy team of young prospects for ${team.name}. $where Each year it signs the best of the region's youth intake.", 12)
             if (Roles.can(w, "expansion")) TextButton(onClick = { val r = Academies.found(w, team); vm.toast = r.text; if (r.ok) vm.edit() }) { Text("Found academy · ${formatMoney(cost)}", color = Ui.accent, fontSize = 13.sp) }
             else Muted("As ${Roles.LABEL[w.role]} you cannot found academies — the owner or sporting director decides.", 11)

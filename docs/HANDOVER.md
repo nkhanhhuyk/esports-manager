@@ -35,6 +35,14 @@ the second message (amateur pages, badges of past teams, team pages, contracts a
   their own pool in `ui/PictureStore.kt`.
 - **OP heroes** (`mgmt/Overpowered.kt`): how many a patch has is drawn first, then who; `PatchRec.spread` keeps the strength of the field, and the
   tier list, drafts and the next patch's nerfs read the same list.
+- **Lineups follow the roster** (`Extras.lineupToday`, `Lineups.squad`, `Team.squadSig`): once a day every club compares who is on its roster and
+  able to play, as one number, with the squad its lineup was last chosen from. Code that changes a roster need not mark it any more.
+- **Supporters of past teams** (`PastTeams.modest`): an organisation without a professional team has those of an amateur club (`ClubHomes.correct`
+  puts older careers right once, together with their homes).
+- **Closing an academy** (`Academies.close`, `giveUp`, `userClose`): a club run by the game that loses its last league closes its second team;
+  a user's stays until they close it on the Squad page (not while its league runs). The team stays in `World.teams`, inactive, and `found`
+  brings the same one back. On 1 January academies sign their new players after promotions, reforms and refilled leagues ("academy scouting").
+- **Playing time** (`Growth.ctx`): the season's games of a club, as `SeasonLine.gp` counts them, not its series.
 - **Scrim plans** (`mgmt/Scrims.kt`): what to try and against whom is planned per block from what the club has already tested on the patch.
 
 ## 23 Dec 2026 · Claude Code

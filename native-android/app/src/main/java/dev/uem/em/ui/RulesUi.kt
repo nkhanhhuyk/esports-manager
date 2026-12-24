@@ -162,7 +162,7 @@ object RuleBook {
         // League rules: salary cap, luxury tax, imports, roster.
         if (c.leagueId >= 0) SalaryCap.rules(w, c.leagueId, c.season)?.let { r ->
             out.add(Line("cap", "Salary cap", when (r.cap) { SalaryCap.NONE -> "None"; SalaryCap.SOFT -> "Soft: ${formatMoney(r.capAmount)} in player wages"; else -> "Hard: ${formatMoney(r.capAmount)} in player wages" }))
-            out.add(Line("tax", "Luxury tax", if (r.taxRate <= 0) "None" else "${(r.taxRate * 100).toInt()}% of wages above ${formatMoney(r.taxLine)}, shared by the clubs under it"))
+            out.add(Line("tax", "Luxury tax", if (r.taxRate <= 0) "None" else "${kotlin.math.round(r.taxRate * 100).toInt()}% of wages above ${formatMoney(r.taxLine)}, shared by the clubs under it"))
             out.add(Line("imports", "Imports on a roster", (if (r.imports < 0) "No limit" else "${r.imports} (substitutes included)") +
                 (r.importsNext.takeIf { it != -2 }?.let { n -> " · from ${r.season + 1}: ${if (n < 0) "no limit" else "$n"}" } ?: "")))
             out.add(Line("roster", "Roster limit", "${r.roster} players"))

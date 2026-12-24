@@ -76,12 +76,12 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
                     Select("Year", seasons.map { "$it" }, seasons.indexOf(season).coerceAtLeast(0)) { season = seasons[it]; server = null }
                     if (weeks.isNotEmpty()) Select("Week", weeks.map { "Week ${it.week} · ${Dates.short(it.day)}" }, sel) { weekPick = it; server = null }
                 }
-                if (snap != null) Muted("  Week ${snap.week} of season ${snap.season} (${Dates.format(snap.day)}): the ladder as it stood that week — the top 60 and each server's top 10${if (snap.season < w.season - 1) " (older seasons keep their top 30)" else ""}. Teams as they were then.", 10)
-                else Muted(if (season == w.season) "  No week played yet this season: the first weekly ladder is kept on the first Monday." else "  No weekly ladders were kept for $season (older save).", 10)
-            } else Note("  The ladder now: ratings, this season's games and the change since last week.", 10)
+                if (snap != null) Aside("Week ${snap.week} of season ${snap.season} (${Dates.format(snap.day)}): the ladder as it stood that week — the top 60 and each server's top 10${if (snap.season < w.season - 1) " (older seasons keep their top 30)" else ""}. Teams as they were then.", 10)
+                else Aside(if (season == w.season) "No week played yet this season: the first weekly ladder is kept on the first Monday." else "No weekly ladders were kept for $season (older save).", 10)
+            } else Aside("The ladder now: ratings, this season's games and the change since last week.", 10, help = true)
             Tabs(listOf("All servers") + servers.take(12).map { GameData.regionShort(it) }, if (server == null) 0 else servers.indexOf(server) + 1) { server = if (it == 0) null else servers[it - 1] }
             Tabs(listOf("Everyone", "Unsigned only") + (if (lineup != null && !history) listOf("Unsigned for your lineup") else emptyList()), if (byFit) 2 else if (unsigned) 1 else 0) { unsigned = it == 1; fitting = it == 2 }
-            if (byFit) Note("  Unsigned players, first those who would lift your lineup synergy most in their position. A player's page tells you what else would change.", 10)
+            if (byFit) Aside("Unsigned players, first those who would lift your lineup synergy most in their position. A player's page tells you what else would change.", 10, help = true)
         }
     }) {
         items(list, key = { it.value.p.id }) { (place, r) -> LadderRow(vm, w, r, place + 1, book?.get(r.p.id)) }

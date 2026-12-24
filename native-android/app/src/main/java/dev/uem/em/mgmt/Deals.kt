@@ -55,22 +55,24 @@ object Deals {
 
     /** New Year: loaned players return home. */
     fun returnLoans(w: World) {
-        for (p in w.players) {
-            if (p.loanFrom < 0 || p.loanUntil >= w.season) continue
-            val home = w.teams[p.loanFrom]
-            w.teams.getOrNull(p.teamId)?.let { it.roster.remove(p.id); it.lineup.replaceAll { x -> if (x == p.id) -1 else x } }
-            val loanTeam = p.teamId
-            p.teamId = home.id
-            home.roster.add(p.id)
-            p.career.add(CareerEntry(w.season, w.day, home.id, "loan return"))
-            w.transfers.add(dev.uem.em.model.Transfer(w.day, w.season, p.id, loanTeam, home.id, 0.0, "loan return"))
-            if (w.isUserTeam(home.id)) w.inbox.add(Message(w.day, "Loans", "${p.handle} returns from loan", "${p.handle} is back (CA ${dev.uem.em.sim.Scale.text(p.ca)}, potential ${dev.uem.em.sim.Scale.text(p.pa)})."))
-            p.loanFrom = -1
-            w.loansOut = null
-            val price=p.loanPrice
-            p.loanPrice=0.0
-            if(price>0) TransferTerms.exercise(w,p,loanTeam,price)
-        }
+        for (p in w.players) if (p.loanFrom >= 0 && p.loanUntil < w.season) loanBack(w, p)
+    }
+
+    /** A player on loan goes home. */
+    internal fun loanBack(w: World, p: Player) {
+        val home = w.teams[p.loanFrom]
+        w.teams.getOrNull(p.teamId)?.let { it.roster.remove(p.id); it.lineup.replaceAll { x -> if (x == p.id) -1 else x } }
+        val loanTeam = p.teamId
+        p.teamId = home.id
+        home.roster.add(p.id)
+        p.career.add(CareerEntry(w.season, w.day, home.id, "loan return"))
+        w.transfers.add(dev.uem.em.model.Transfer(w.day, w.season, p.id, loanTeam, home.id, 0.0, "loan return"))
+        if (w.isUserTeam(home.id)) w.inbox.add(Message(w.day, "Loans", "${p.handle} returns from loan", "${p.handle} is back (CA ${dev.uem.em.sim.Scale.text(p.ca)}, potential ${dev.uem.em.sim.Scale.text(p.pa)})."))
+        p.loanFrom = -1
+        w.loansOut = null
+        val price=p.loanPrice
+        p.loanPrice=0.0
+        if(price>0) TransferTerms.exercise(w,p,loanTeam,price)
     }
 
     // ------------------------------------------------------------------ trades

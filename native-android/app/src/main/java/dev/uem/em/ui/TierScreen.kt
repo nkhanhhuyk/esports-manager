@@ -308,7 +308,7 @@ private fun CharSheetBody(w: World, id: String) {
         row("Strong against", strong, Ui.win)
         if (t.isMoba) row("Works well with", partners, Ui.accent)
         val p = dev.uem.em.sim.Counters.profile(t, id)
-        if (p != null && t.isMoba) Muted("Kit: control ${(p.hardCc * 100).toInt()} · mobility ${(p.mob * 100).toInt()} · range ${(p.range * 100).toInt()} · sustain ${(p.sustain * 100).toInt()} · burst ${(p.burst * 100).toInt()} · durability ${(p.tanky * 100).toInt()} (percentiles in ${t.short}); matchup scores change with patches.", 10)
+        if (p != null && t.isMoba) Muted("Kit: control ${kotlin.math.round(p.hardCc * 100).toInt()} · mobility ${kotlin.math.round(p.mob * 100).toInt()} · range ${kotlin.math.round(p.range * 100).toInt()} · sustain ${kotlin.math.round(p.sustain * 100).toInt()} · burst ${kotlin.math.round(p.burst * 100).toInt()} · durability ${kotlin.math.round(p.tanky * 100).toInt()} (percentiles in ${t.short}); matchup scores change with patches.", 10)
     }
     val skills = info?.skills ?: custom?.skills?.map { it.split('|').let { p -> Triple(p[0], p[1], p.getOrElse(2) { "" }) } } ?: emptyList()
     Gap(6)

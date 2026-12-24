@@ -246,7 +246,8 @@ class AmateurPagesTest {
         rule.runOnIdle { vm.go(Screen.Team(skt.id)) }
         rule.waitUntil(30_000) { shown("Titles and finals before the save") }
         rule.waitForIdle()
-        for (year in listOf("2013", "2015", "2016")) assertTrue("the title of $year", shown(year))
+        // (The oldest is the last of the card: below the screen's edge in the Arena layout.)
+        for (year in listOf("2016", "2015", "2013")) { if (!shown(year)) list.performScrollToNode(hasText(year)); assertTrue("the title of $year", shown(year)) }
         assertTrue("three world titles", nodes("Worlds", sub = true).size >= 3)
         assertTrue("it became T1", shown("Earlier and later names") && nodes("T1").any { tappable(it) })
         // Who plays for an amateur club now is none of its former players (they are on its roster without a contract).

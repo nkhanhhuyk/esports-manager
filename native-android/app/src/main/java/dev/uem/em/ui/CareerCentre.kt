@@ -98,7 +98,7 @@ internal fun CareerCentre(vm: GameVm,w: World) {
             report.isEmpty() -> item { EmptyNote("No qualifying records. Try a different year or club.") }
             else -> {
                 val start=minOf(page*25,(report.size-1)/25*25)
-                item { Row {
+                item { Row(Modifier.padding(horizontal=12.dp)) {
                     if(start>0) Pill("Previous") { page=start/25-1 }
                     Pill("${start+1}–${minOf(start+25,report.size)} of ${report.size}") { page=0 }
                     if(start+25<report.size) Pill("Next") { page=start/25+1 }

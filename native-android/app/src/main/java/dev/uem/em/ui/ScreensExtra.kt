@@ -42,6 +42,15 @@ import dev.uem.em.sim.Ratings
 import dev.uem.em.titles.Catalogue
 import kotlin.math.roundToInt
 
+/**
+ * What a day of the calendar says: W and L of the teams shown and • for a match to come, up to three signs; else, and always for all
+ * teams of a game (where every match has a winner), how many matches the day has.
+ */
+internal fun dayMark(day: List<dev.uem.em.model.Fixture>, ids: Set<Int>, all: Boolean): String {
+    val signs = if (all) "" else day.joinToString("") { f -> if (!f.done) "•" else listOf(f.a, f.b).filter { it in ids }.joinToString("") { if (it == f.winner) "W" else "L" } }
+    return if (signs.length in 1..3) signs else "${day.size}"
+}
+
 @Composable
 fun ScheduleScreen(vm: GameVm, w: World) {
     // A spectator has no teams of their own: the followed ones first.
@@ -63,7 +72,8 @@ fun ScheduleScreen(vm: GameVm, w: World) {
     Workspace(vm, "Calendar", "Fixtures and results", listOf(Screen.Watch, Screen.Comps), .44f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted("${upcoming.size + drawn.size} upcoming · ${recent.size} recent", 12)
+                // (The lists stop at 80 matches and 40 results: a whole game has more than that in two days.)
+                Muted((if (upcoming.size >= 80) "the next 80 matches" else "${upcoming.size + drawn.size} upcoming") + (if (recent.size >= 40) " · the last 40 results" else " · ${recent.size} recent"), 12)
             }
         }
         item { Tabs(listOf("My teams", "Followed", "All teams of a game"), scope) { scope = it } }
@@ -92,11 +102,12 @@ fun ScheduleScreen(vm: GameVm, w: World) {
                             if (idx in 0 until days) {
                                 Text("${idx + 1}", color = Ui.text, fontSize = 11.sp)
                                 val fx = matchDays[day]
-                                Text(if (fx == null) (if (drawn.any { it.m.day == day }) "•" else " ") else fx.joinToString("") { f -> if (!f.done) "•" else if (f.winner in ids) "W" else "L" }.take(3), color = if (fx?.all { it.done } == true) Ui.gold else Ui.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(if (fx == null) (if (drawn.any { it.m.day == day }) "•" else " ") else dayMark(fx, ids, scope == 2), color = if (fx?.all { it.done } == true) Ui.gold else Ui.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             } else Text(" ", fontSize = 11.sp)
                         }
                     }
                 }
+                if (scope == 2) { Gap(4); Muted("The small numbers are the matches of each day.", 11) }
             }
         }
     }) {

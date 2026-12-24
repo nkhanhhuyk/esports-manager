@@ -433,7 +433,7 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
         val sc = ref?.first ?: c
         val st = ref?.let { (rc, k) -> rc.stages[k] }
         if (ref != null && sc.id != c.id && (tab == 0 || tab == 1)) item {
-            Muted("  ${if (piLabel == "Play-In") "Play-Ins" else piLabel} (${sc.name}): ${sc.stages.size} stage${if (sc.stages.size > 1) "s" else ""}; the top ${c.entrants.firstOrNull { it.startsWith("qual:${sc.id}:") }?.substringAfterLast(':') ?: "?"} join the main event.", 11)
+            Aside("${if (piLabel == "Play-In") "Play-Ins" else piLabel} (${sc.name}): ${sc.stages.size} stage${if (sc.stages.size > 1) "s" else ""}; the top ${c.entrants.firstOrNull { it.startsWith("qual:${sc.id}:") }?.substringAfterLast(':') ?: "?"} join the main event.", 11)
         }
         when (shown) {
             "Standings" -> item { if (st != null) StageCard(vm, w, sc, st) }
@@ -617,13 +617,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.stageMatches(vm: Game
                 if (sel > 0 && sel < main.size) Pill("‹ ${options[sel - 1].label}") { choose(sel - 1) }
                 if (sel < main.size - 1) Pill("${options[sel + 1].label} ›") { choose(sel + 1) }
             }
-            Muted("  " + FixtureFilters.summary(shown), 11)
+            Aside(FixtureFilters.summary(shown))
             if (shown.fixtures.isEmpty()) Card { Muted(if (kind == "swiss") "No ${shown.label} yet: they are drawn once the earlier rounds are played." else "No matches here yet.") }
             for ((d, list) in shown.fixtures.groupBy { it.day }) {
                 Text(Dates.format(d, true), color = Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp))
                 for (f in list) {
-                    if (kind == "swiss" && (shown.key == "sx" || shown.key == "all")) Muted("    Round ${f.round + 1} · ${FixtureFilters.recordText(recs, f)}", 10)
-                    else if (kind == "swiss") Muted("    Round ${f.round + 1}", 10)
+                    if (kind == "swiss" && (shown.key == "sx" || shown.key == "all")) Aside("Round ${f.round + 1} · ${FixtureFilters.recordText(recs, f)}", 10)
+                    else if (kind == "swiss") Aside("Round ${f.round + 1}", 10)
                     FixtureRow(vm, w, f)
                 }
             }

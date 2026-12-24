@@ -80,6 +80,7 @@ object ClubHomes {
         w.clubHomes = 1
         if (w.fictional) return
         apart(w)
+        PastTeams.modest(w)
         val seen = HashSet<String>()
         for (o in w.orgs) {
             if (!o.real) continue

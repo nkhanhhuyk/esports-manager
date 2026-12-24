@@ -48,6 +48,9 @@ object BookPages {
     /** The book shown last: links are followed from its page. (A state: the title above the page waits for the book as the page does.) */
     internal var open: Book? by mutableStateOf(null)
 
+    /** A season is being worked out: an open page still shows it as it was before the last day (tests wait for it). */
+    internal val working get() = making.isLocked
+
     fun page(k: BookKey): Screen = if (k.cup) Screen.OpenCup(k.titleId, k.place, k.season) else if (k.finals) Screen.AmateurFinals(k.titleId, k.place, k.season) else Screen.Amateur(k.titleId, k.place, k.season, k.division)
 
     /** The page to open for [s] (null: none can be opened now; the player has been told). */

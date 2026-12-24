@@ -275,7 +275,7 @@ private fun PlayerAttributes(p: Player, t: TitleDef) {
         return t.specRelevance[a.key] ?: if (t.isMoba == (a.group == AttrGroup.MOBA)) 1.0 else 0.0
     }
     Column(Modifier.padding(horizontal = 12.dp)) {
-        Text((if (adjusted) "☑ " else "☐ ") + "Show input-adjusted values for ${t.short} (${INPUT_LABEL[inputOf(t)]} proficiency ${ip.toInt()})", color = Ui.text, fontSize = 13.sp, modifier = Modifier.clickable { adjusted = !adjusted }.padding(vertical = 6.dp))
+        Text((if (adjusted) "☑ " else "☐ ") + "Show input-adjusted values for ${t.short} (${INPUT_LABEL[inputOf(t)]} proficiency ${dev.uem.em.sim.Scale.text(ip)})", color = Ui.text, fontSize = 13.sp, modifier = Modifier.clickable { adjusted = !adjusted }.padding(vertical = 6.dp))
         Muted("Faded specialist attributes have little or no relevance in ${t.short}.", 11)
     }
     Tiles(Attrs.summaries(p.attrs).map { (k, v) -> Tile(k, dev.uem.em.sim.Scale.text(v), OvrStyle.band(v), OvrStyle.color(v)) })
@@ -301,7 +301,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
     Card("Input proficiencies (separate from attributes)") {
         for (i in 0..2) KV(INPUT_LABEL[i] + if (inputOf(t) == i) "  · required by ${t.short}" else "") { Ovr(p.input[i]) }
         Gap(4)
-        Note("Effective mechanics = M × (0.65 + 0.35 × P/100). Mental attributes are not penalised.", 11)
+        Note("Full proficiency with the game's input lets the mechanics count in full; without any, two thirds of them. Mental attributes are not affected.", 11)
     }
     Card("Title familiarity") {
         if (p.profTitle.isEmpty()) Muted("—")
@@ -389,7 +389,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
             TitleTag(r.first.id)
             Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(role, color = Ui.text, fontSize = 12.sp)
-                Muted("${(r.second * 100).toInt()}% similar · ${Legacy.similarityLabel(r.second)}", 10)
+                Muted("${kotlin.math.round(r.second * 100).toInt()}% similar · ${Legacy.similarityLabel(r.second)}", 10)
             }
             Muted("E ", 11); Ovr(r.third, 1)
         }
@@ -402,7 +402,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
 private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
     PlayerChapters(w,p)
     if (p.followers>0) Card("Streaming") {
-        KV("Followers",p.followers.toString())
+        KV("Followers","%,d".format(p.followers))
         val org=w.orgs.getOrNull(w.userOrg)
         if (p.retired && p.followers>=1000 && org!=null && dev.uem.em.mgmt.Roles.can(w,"finance")) {
             if (org.creators.any { it.playerId==p.id }) Note("Creating content for your organisation.")
@@ -603,7 +603,7 @@ private fun PlayerContract(vm: GameVm, w: World, p: Player, own: Boolean) {
             KV("Club") { TeamChip(w, p.teamId, vm, 16.dp) }
             KV("Salary", formatMoney(p.salary) + " / season")
             KV("Expires", "31 December ${p.contractEnd}")
-            KV("Seasons left", "${maxOf(0, p.contractEnd - w.season)}")
+            KV("Seasons left", (p.contractEnd - w.season).let { if (it <= 0) "this season only" else "$it after this one" })
             KV("Market value", formatMoney(Economy.marketValue(w, p)))
             KV("Expected salary (market)", formatMoney(Economy.expectedSalary(p, p.titleId, w.teams[p.teamId].region)))
             if (own) KV("Release cost", formatMoney(Market.releaseCost(w, p)), Ui.loss)

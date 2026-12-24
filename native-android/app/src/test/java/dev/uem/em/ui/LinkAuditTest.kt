@@ -67,6 +67,8 @@ class LinkAuditTest {
         dev.uem.em.model.Attrs.ALL.forEach { other.add(it.name) }
         for (id in w.titles) dev.uem.em.titles.Catalogue.get(id).allMaps.forEach { other.add(it.name) }
         other.addAll(listOf("Career", "Elite", "Core", "Focus", "Legacy", "Tactical", "Mental", "Touch", "Echo", "VS", "CA", "WW", "ban", "Summit", "Abyss"))
+        // The highest tier of the tier lists, also a club's short name.
+        other.add("OP")
         // An instruction's first word that a generated handle can also be (the Arena home tip: "Tap the play arrow…"), and
         // the "Data" label of an organisation's page.
         other.add("Tap"); other.add("Data"); other.addAll(listOf("Bo1", "Bo3", "Bo5", "Bo7"))

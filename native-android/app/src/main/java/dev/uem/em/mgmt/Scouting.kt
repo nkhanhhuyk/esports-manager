@@ -60,7 +60,8 @@ object Scouting {
             PlayerNote(pid, played[pid]?.entries?.sortedByDescending { it.value }?.take(4)?.map { it.key to it.value } ?: emptyList(),
                 p.profChar.entries.sortedByDescending { it.value }.take(3).map { it.key to it.value })
         }
-        val last = fixtures.take(5).joinToString("") { if (it.winner == teamId) "W" else "L" }
+        // (Oldest first, as form is written everywhere.)
+        val last = fixtures.take(5).reversed().joinToString("") { if (it.winner == teamId) "W" else "L" }
         // Ideas from the current patch: ban the star's comfort, counter their most played characters.
         val ideas = ArrayList<String>()
         if (t.characters.isNotEmpty()) {
@@ -80,7 +81,7 @@ object Scouting {
         val sideNames = if (t.isMoba) (if (t.id == "dota2") "Radiant" to "Dire" else "blue" to "red") else "attack-first" to "defence-first"
         if (sideG[0] >= 3 && sideG[1] >= 3) {
             val a = sideW[0].toDouble() / sideG[0]; val b = sideW[1].toDouble() / sideG[1]
-            if (kotlin.math.abs(a - b) > 0.2) ideas.add("They do better on ${if (a > b) sideNames.first else sideNames.second} side (${(maxOf(a, b) * 100).toInt()}% vs ${(minOf(a, b) * 100).toInt()}%).")
+            if (kotlin.math.abs(a - b) > 0.2) ideas.add("They do better on ${if (a > b) sideNames.first else sideNames.second} side (${kotlin.math.round(maxOf(a, b) * 100).toInt()}% vs ${kotlin.math.round(minOf(a, b) * 100).toInt()}%).")
         }
         return Report(teamId, fixtures.size, games, wins,
             bans.entries.sortedByDescending { it.value }.take(8).map { it.key to it.value },

@@ -124,6 +124,8 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
   A club's normal weekly review in its window still uses 2.5. Fictional top leagues rotate their
   academies' intake order each season from a seeded draw. With unchanged membership each gets a turn
   at the first slot in its league. They still compete for the same pool and must meet eligibility rules.
+  A club that drops to the amateur leagues gives its academy up: contracts end, the staff leave. Yours stays until you close it (Squad
+  page; between seasons, or on any day when it plays in no league), for half of what is left of its players' and staff's contracts.
 * **Development** (`mgmt/Development.kt`, `Growth.kt`, `Mentoring.kt`): training, mentoring, development plans,
   monthly and weekly growth, peaks, yearly swings.
 * **Economy** (`mgmt/Economy.kt`, `Business.kt`, `Commerce.kt`, `Supporters.kt`, `SalaryCap.kt`): sponsors,

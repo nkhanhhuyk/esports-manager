@@ -66,7 +66,7 @@ fun SocialScreen(vm: GameVm, w: World) {
             }
         }
         item { Tabs(Social.PLATFORMS.map { Social.PLATFORM_NAME[it]!! }, platform) { platform = it } }
-        item { Muted("  ${Social.PLATFORM_NAME[pf]} — ${Social.PLATFORM_DESC[pf]}", 10) }
+        item { Aside("${Social.PLATFORM_NAME[pf]} — ${Social.PLATFORM_DESC[pf]}") }
         item { Tabs(games.map { it?.let { id -> Catalogue.get(id).short } ?: "All games" }, game) { game = it } }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -231,7 +231,7 @@ private fun Poll(poll: List<Pair<String, Int>>) {
                 Box(Modifier.fillMaxWidth(f.coerceIn(0.02f, 1f)).height(24.dp).background(Ui.accent.copy(alpha = 0.35f), RoundedCornerShape(6.dp)))
                 Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text("${(f * 100).toInt()}%", color = Ui.text, fontSize = 12.sp)
+                    Text("${kotlin.math.round(f * 100).toInt()}%", color = Ui.text, fontSize = 12.sp)
                 }
             }
         }

@@ -763,6 +763,7 @@ object Circuits {
 
     /** A development club stops playing: its players and staff are free. A team of the past is a record again and can come back. */
     private fun fold(w: World, team: Team) {
+        Academies.of(w, team)?.let { Academies.close(w, it) }
         team.active = false
         team.roster.clear(); team.lineup = Lineups.auto(w, team)
         for (s in Staffing.members(w, team)) Staffing.release(w, s, "club folded", severance = false)
@@ -789,6 +790,7 @@ object Circuits {
     private fun relegate(w: World, down: Team, lower: dev.uem.em.model.League) {
         lower.teamIds.remove(down.id); down.leagueId = -1; down.kind = AMATEUR
         down.dataNote = "Relegated to the amateur circuit (${lower.short} ${w.season})"
+        if (!w.isUserTeam(down.id)) Academies.of(w, down)?.let { Academies.close(w, it, "released (club relegated)") }
         for (pid in down.roster.toList()) { val p = w.players[pid]; if (p.teamId == down.id) { Contracts.ended(w, p, down.id, "released (club relegated)"); p.teamId = -1; p.contractEnd = 0; p.career.add(CareerEntry(w.season + 1, w.day, -1, "released (club relegated)")) } }
         AmateurJobs.wentDown(w, down, lower)
         Career.moved(w, down, false, "the amateur leagues")

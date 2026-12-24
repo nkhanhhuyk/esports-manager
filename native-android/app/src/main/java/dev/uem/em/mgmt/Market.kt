@@ -239,7 +239,7 @@ object Market {
 
     // ------------------------------------------------------------------------ mechanics
 
-    private fun leave(w: World, p: Player, type: String) {
+    internal fun leave(w: World, p: Player, type: String) {
         val team = w.teams.getOrNull(p.teamId) ?: return
         CareerChoices.stop(p)
         team.roster.remove(p.id)

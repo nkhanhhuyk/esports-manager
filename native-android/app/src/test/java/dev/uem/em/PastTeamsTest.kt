@@ -4,6 +4,7 @@ import dev.uem.em.comp.Leagues
 import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.game.BoxStore
+import dev.uem.em.gen.ClubHomes
 import dev.uem.em.gen.PastTeams
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Amateur
@@ -14,8 +15,10 @@ import dev.uem.em.mgmt.HistoryBook
 import dev.uem.em.mgmt.PastPlaces
 import dev.uem.em.mgmt.PastRosters
 import dev.uem.em.mgmt.Staffing
+import dev.uem.em.mgmt.Supporters
 import dev.uem.em.model.AmScene
 import dev.uem.em.model.Team
+import dev.uem.em.model.TeamSeason
 import dev.uem.em.model.World
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -101,6 +104,11 @@ class PastTeamsTest {
         for (name in listOf("Cloud9", "DRX", "Gen.G")) assertTrue("$name is no separate team", w.teams.none { it.titleId == "lol" && it.name == name })
         assertNotNull("Cloud9 is Cloud9 Kia", PastTeams.clubOf("lol", "Cloud9"))
         assertNull("SK Telecom T1 is a team of its own", PastTeams.clubOf("lol", "SK Telecom T1"))
+        // Their organisations have the supporters and the money of amateur clubs (until 24 Dec 2026 over a hundred had a professional club's).
+        fun known(o: dev.uem.em.model.Org) = PastTeams.small(w, o) && o.teams.any { PastTeams.find(w.teams[it]) != null }
+        val clubs = w.orgs.filter { known(it) }
+        assertTrue("${clubs.size} organisations of past teams", clubs.size > 500)
+        clubs.filter { it.fans > 8_000 || it.balance > 100_000 }.let { rich -> assertTrue("too big for an amateur club: ${rich.joinToString { "${it.name} ${it.fans.toInt()} supporters, ${it.balance.toInt()} dollars" }}", rich.isEmpty()) }
         // Second sides stay out.
         val second = PastTeams.of("lol").filter { Regex("(?i)\\bacademy\\b").containsMatchIn(it.name) }
         assertTrue("second teams on the list: ${second.map { it.name }}", second.isEmpty())
@@ -193,6 +201,30 @@ class PastTeamsTest {
     }
 
     /** Careers from before 23 Dec 2026: every past team joins once, whatever version began them. */
+    /** A career from before 24 Dec 2026: clubs that never played professionally in it get an amateur club's supporters and money, once. */
+    @Test
+    fun olderCareersCorrectTheirSupporters() {
+        val w = world("past-fans", listOf("lol"))
+        val clubs = w.orgs.filter { o -> PastTeams.small(w, o) && o.teams.any { PastTeams.find(w.teams[it]) != null } }.take(4)
+        for (o in clubs) { Supporters.setTotal(o, 400_000.0); o.balance = 2_000_000.0 }
+        val (plain, mine, fallen, late) = clubs
+        w.userOrg = mine.id
+        // One that played in a professional league in this career keeps what it earned there.
+        fallen.teams.first().let { w.teams[it].history.add(TeamSeason(w.season, 0, 8, 4, 14, 1400.0)) }
+        val pros = w.orgs.filter { !PastTeams.small(w, it) }.associate { it.id to it.fans }
+        w.clubHomes = 0
+        ClubHomes.correct(w)
+        assertTrue("${plain.name}: ${plain.fans}", plain.fans in 1_000.0..8_000.0)
+        assertTrue("${plain.name}: ${plain.balance}", plain.balance in 8_000.0..30_000.0)
+        assertEquals("its segments add up", plain.fans, plain.fanSeg.sum(), 0.01)
+        assertEquals("the user's own club", 400_000.0, mine.fans, 1.0); assertEquals(2_000_000.0, mine.balance, 1.0)
+        assertEquals("a club that fell out of a professional league", 400_000.0, fallen.fans, 1.0)
+        for ((id, fans) in pros) assertEquals("professional clubs keep theirs: ${w.orgs[id].name}", fans, w.orgs[id].fans, 0.01)
+        Supporters.setTotal(late, 300_000.0)
+        ClubHomes.correct(w)
+        assertEquals("only once", 300_000.0, late.fans, 1.0)
+    }
+
     @Test
     fun olderCareersGetThemOnce() {
         val w = world("past-older", listOf("lol", "cs2"))

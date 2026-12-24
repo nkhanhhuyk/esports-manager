@@ -126,6 +126,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
         else if (page.notice != null) item { Card { Instructions(page.notice) } }
         else if (rec == null && w.book != null) item { Card { Note(bookWait(w.book!!)) } }
         else if (rec == null) item { Card { Muted(if (f.page == dev.uem.em.game.BoxRetention.DELETED) "This match's box score was removed by your settings (Settings → Save old box scores). The result and the statistics stay."
+            else if (f.page < 0 && dev.uem.em.mgmt.Amateur.LEAGUE_KEY in w.comps[f.compId].defKey) "This round was played before you took over the club: only its result was kept."
             else "Box scores are not available for this match (they are kept for every match from now on; very old weekly pages may have been trimmed).") } }
         else {
             item {
@@ -159,12 +160,13 @@ private fun MatchPreview(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
         if (w.book == null) WatchButton(vm, w, f)
         if (w.book == null) Note(if (mine) "Your match: you make the veto / draft calls, then each game plays on the 2D map." else "Watch it live: both coaches draft (shown step by step), then each game plays on the 2D map. Watching does not change the result.", 11)
         Gap(6)
+        val pct = kotlin.math.round(pa * 100).toInt()
         Text("Win chance (Elo)", color = Ui.muted, fontSize = 12.sp)
         Row(Modifier.fillMaxWidth().height(16.dp).padding(vertical = 3.dp)) {
             Box(Modifier.weight(pa.toFloat().coerceIn(0.02f, 0.98f)).height(10.dp).background(Ui.blue, RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp)))
             Box(Modifier.weight((1 - pa).toFloat().coerceIn(0.02f, 0.98f)).height(10.dp).background(Ui.red, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)))
         }
-        Row { Text("${ta.short} ${(pa * 100).toInt()}%", color = Ui.blue, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("${(100 - pa * 100).toInt()}% ${tb.short}", color = Ui.red, fontSize = 12.sp) }
+        Row { Text("${ta.short} ${pct}%", color = Ui.blue, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("${100 - pct}% ${tb.short}", color = Ui.red, fontSize = 12.sp) }
         Gap(6)
         val h2h = remember(w, vm.version, f.id) { w.fixtures.filter { it.done && ((it.a == f.a && it.b == f.b) || (it.a == f.b && it.b == f.a)) } }
         val form = remember(w, vm.version, f.id) { listOf(f.a, f.b).associateWith { lastResults(w, it, f.day).reversed() } }
@@ -496,7 +498,7 @@ private fun ScoutingCard(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
         Tabs(order.map { w.teams[it].short + if (w.isUserTeam(it)) " (you)" else "" }, sel) { sel = it }
         if (r.series == 0) { Note("No recorded matches yet: the report fills in as they play.", 11); return@Card }
         Muted("Last ${r.series} series · ${count(r.games, if (t.isMoba) "game" else "map")} · won ${r.wins} · form ${r.form}" + (if (t.isMoba && r.avgLength > 0) " · avg %d:%02d · %.1f kills".format(r.avgLength / 60, r.avgLength % 60, r.avgKills) else ""), 11)
-        if (r.banApproach.isNotEmpty()) KV("Analysts' read", "They usually ${r.banApproach}")
+        if (r.banApproach.isNotEmpty()) KV("Analysts' read", r.banApproach.replaceFirstChar { it.uppercase() })
         if (r.sideGames.sum() > 0) {
             val names = if (t.isMoba) (if (t.id == "dota2") "Radiant" to "Dire" else "Blue" to "Red") else "Attack first" to "Defence first"
             KV("By side", "${names.first} ${r.sideWins[0]}-${r.sideGames[0] - r.sideWins[0]} · ${names.second} ${r.sideWins[1]}-${r.sideGames[1] - r.sideWins[1]}")

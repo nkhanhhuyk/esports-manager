@@ -49,7 +49,7 @@ class OpenPageTest {
         val loading = Regex("[A-Z][a-z]+ing\\b[^.]*…")
         repeat(3) { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }
         val end = System.currentTimeMillis() + 10_000
-        while (texts().any { (s, _) -> loading.matches(s) && s != "Everything else…" } && System.currentTimeMillis() < end) {
+        while ((BookPages.working || texts().any { (s, _) -> loading.matches(s) && s != "Everything else…" }) && System.currentTimeMillis() < end) {
             Thread.sleep(10); rule.mainClock.advanceTimeByFrame(); rule.waitForIdle()
         }
         // (A report that was kept is read again without a word: let it finish.)
@@ -66,9 +66,9 @@ class OpenPageTest {
         val club = w.teams.first { it.titleId == "mlbb" && it.active && it.parentId < 0 && it.leagueId >= 0 && w.leagues[it.leagueId].tier == 1 }
         w.userOrg = club.orgId; dev.uem.em.mgmt.Career.setupBoard(w)
         w.teams.filter { it.leagueId == club.leagueId && it.id != club.id }.take(3).forEach { w.followed.add(it.id) }
-        // Until the season's first series are played.
+        // Until the league's first series are played (your club's cup matches come before them, in December).
         var days = 0
-        while (days < 150 && w.fixtures.count { it.done && w.isUserTeam(it.a) || it.done && w.isUserTeam(it.b) } < 3) { Advance.run(w, 1); days++ }
+        while (days < 150 && w.fixtures.count { it.done && w.comps[it.compId].leagueId == club.leagueId && (it.a == club.id || it.b == club.id) } < 3) { Advance.run(w, 1); days++ }
         return w
     }
 

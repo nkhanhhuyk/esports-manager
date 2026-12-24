@@ -328,6 +328,7 @@ object Invariants {
         }
         for (tm in w.teams) if (tm.parentId >= 0) {
             val parent = w.teams.getOrNull(tm.parentId)
+            if (tm.active && parent?.active == false) r.bad("academy ${tm.name}: its club ${parent.name} no longer plays")
             if (parent == null || parent.titleId != tm.titleId || parent.orgId != tm.orgId) r.bad("academy ${tm.name}: parent ${tm.parentId} is not its organisation's ${tm.titleId} team")
         }
         // Organisations: a team belongs to the organisation that lists it, in one game per team.

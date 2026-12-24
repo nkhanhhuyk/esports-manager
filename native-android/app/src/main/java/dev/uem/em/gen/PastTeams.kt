@@ -125,6 +125,25 @@ object PastTeams {
     /** Supporters a past team starts its amateur life with: the better known, the more. */
     fun fans(e: Entry, rng: Rng): Double = 1_500.0 + e.fame * 50 + rng.float(0.0, 600.0)
 
+    /**
+     * An organisation of the records without a professional team has the supporters and the money of an amateur club. Its own were
+     * drawn like a professional one's: until 24 Dec 2026 over a hundred kept them (Rascal Jester had 570,000 supporters).
+     */
+    private fun modest(o: Org, e: Entry) {
+        val rng = Rng.of("past-means|${o.name}")
+        dev.uem.em.mgmt.Supporters.setTotal(o, fans(e, rng))
+        o.balance = minOf(o.balance, rng.float(8_000.0, 30_000.0))
+    }
+
+    /** The same for a career from before, once: clubs that never played professionally in it and have far more supporters than an amateur club gathers. */
+    fun modest(w: World) {
+        for (o in w.orgs) {
+            if (!o.real || o.id == w.userOrg || !small(w, o) || o.teams.any { id -> w.teams[id].history.any { it.leagueId >= 0 } }) continue
+            val e = o.teams.firstNotNullOfOrNull { id -> find(w.teams[id]) } ?: continue
+            if (o.fans > 4 * (1_800.0 + e.fame * 50)) modest(o, e)
+        }
+    }
+
     fun note(e: Entry) = "Real team of the past${if (e.years.isEmpty()) "" else " (${e.years})"}: a team of its own in this game, with generated players and staff"
 
     /** A past team plays again as an amateur club (the caller gives it players). */
@@ -196,6 +215,7 @@ object PastTeams {
                     if (org.teams.none { w.teams[it].active }) {
                         if (WorldGen.orgKey(org.name) == WorldGen.orgKey(old.name) && (norm(name) == norm(org.name) || norm(name) !in orgByName)) { org.name = name; org.short = e.short; know(org) }
                         org.country = e.country; org.region = region
+                        modest(org, e)
                     }
                     old.name = name; old.short = e.short; old.region = region; old.country = e.country; old.kind = ""
                     old.dataNote = note(e)

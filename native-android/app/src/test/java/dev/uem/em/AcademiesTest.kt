@@ -195,4 +195,81 @@ class AcademiesTest {
         val fw = WorldGen.create(TestData.source, "realacadf", "F", Dates.day(2026, 11, 21), fictional = true)
         assertTrue("no real academies in a fictional world", fw.teams.none { it.dataNote.startsWith("Real academy") })
     }
+
+    /** Only a top league's club has a place for a second team in a Challengers league; the Squad page says the same before an academy is founded. */
+    @Test
+    fun anAmateurClubsAcademyIsADevelopmentSquad() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "academy-place", "A", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w)
+        val lck = w.teams.first { it.active && it.parentId < 0 && w.leagues.getOrNull(it.leagueId)?.let { l -> l.tier == 1 && l.region == "KR" } == true }
+        assertEquals("LCK CL", Academies.newLeague(w, lck)?.short)
+        val clubs = w.teams.filter { it.active && it.parentId < 0 && it.leagueId < 0 && it.nationalOf.isEmpty() && it.kind.isNotEmpty() }
+        assertTrue("amateur clubs of several regions", clubs.map { it.region }.distinct().size > 3)
+        for (c in clubs) assertEquals("${c.name} (${c.region})", null, Academies.newLeague(w, c))
+        for (c in w.teams.filter { it.active && it.parentId < 0 && w.leagues.getOrNull(it.leagueId)?.tier == 2 }) assertEquals("${c.name} plays the second league itself", null, Academies.newLeague(w, c))
+        val club = clubs.first { it.region == "KR" }
+        assertTrue(Academies.noLeague(w, club), "Your region has no" !in Academies.noLeague(w, club))
+        val r = Academies.found(w, club, charge = false)
+        assertTrue(r.text, r.ok && Academies.noLeague(w, club) in r.text)
+        assertEquals(-1, r.team!!.leagueId)
+    }
+
+    /** 24 Dec 2026: 28 clubs that had dropped to the amateur leagues in two seasons went on paying a second team; on 1 January one signed the same player twice. */
+    @Test
+    fun aClubThatDropsOutGivesItsAcademyUp() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "academy-closed", "A", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        Academies.fillAll(w)
+        val league = w.leagues.first { l -> l.tier == 2 && !l.academy && l.teamIds.any { id -> w.teams[id].parentId < 0 && Academies.of(w, w.teams[id])?.roster.orEmpty().size >= 5 } }
+        val club = league.teamIds.map { w.teams[it] }.first { it.parentId < 0 && Academies.of(w, it)?.roster.orEmpty().size >= 5 }
+        val academy = Academies.of(w, club)!!
+        val players = academy.roster.map { w.players[it] }
+        // One is called up, one is out on loan, one is here on loan.
+        val (up, out, guest) = players
+        academy.roster.remove(up.id); club.roster.add(up.id); up.teamId = club.id; up.callUpFrom = academy.id
+        val other = w.teams.first { it.active && it.parentId < 0 && it.leagueId == league.id && it.id != club.id }
+        academy.roster.remove(out.id); other.roster.add(out.id); out.teamId = other.id; out.loanFrom = academy.id; out.loanUntil = w.season
+        guest.loanFrom = other.id; guest.loanUntil = w.season
+        assertTrue("staff to begin with", dev.uem.em.mgmt.Staffing.members(w, academy).isNotEmpty())
+        dev.uem.em.mgmt.Circuits.toAmateur(w, club, league)
+        assertEquals("amateur", club.kind)
+        assertTrue("the academy is closed", !academy.active && academy.leagueId == -1 && academy.roster.isEmpty() && Academies.of(w, club) == null)
+        assertTrue("nobody is employed there", w.players.none { it.teamId == academy.id } && w.staff.none { it.teamId == academy.id })
+        assertTrue("its league plays without it", w.leagues.none { academy.id in it.teamIds })
+        for (p in players.drop(3)) { assertEquals(p.handle, -1, p.teamId); assertEquals(1, w.transfers.count { it.playerId == p.id && it.fromTeam == academy.id && it.toTeam == -1 }) }
+        assertEquals("a guest goes home", other.id, guest.teamId); assertEquals(-1, guest.loanFrom); assertTrue(guest.id in other.roster)
+        assertEquals("who is out on loan stays there", other.id, out.teamId); assertEquals(-1, out.loanFrom)
+        assertEquals("nobody waits to go back", -1, up.callUpFrom)
+        // The club comes back and founds an academy again: the same team, not a second one of the same name.
+        val teams = w.teams.size
+        club.kind = ""; club.leagueId = league.id
+        val again = Academies.found(w, club, charge = false)
+        assertTrue(again.text, again.ok); assertEquals(academy.id, again.team!!.id); assertEquals(teams, w.teams.size)
+        assertEquals(1, w.orgs[club.orgId].teams.count { it == academy.id })
+        assertTrue(dev.uem.em.comp.Invariants.world(w).violations.filter { "academy" in it }.toString(), dev.uem.em.comp.Invariants.world(w).violations.none { "academy" in it })
+    }
+
+    /** Your own academy stays until you close it: not while its league runs, and what is left of the contracts is paid. */
+    @Test
+    fun youCloseYourAcademyYourself() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "academy-yours", "A", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        val club = w.teams.first { it.active && it.parentId < 0 && w.leagues.getOrNull(it.leagueId)?.let { l -> l.tier == 1 && l.region == "KR" } == true }
+        val academy = Academies.of(w, club)!!
+        w.userOrg = club.orgId
+        assertTrue(Academies.closeBlocked(w, academy)!!, "once the season is over" in Academies.closeBlocked(w, academy)!!)
+        assertTrue(!Academies.userClose(w, academy).ok && academy.active)
+        // A development squad (no league, no matches) can close on any day.
+        w.leagues[academy.leagueId].teamIds.remove(academy.id); academy.leagueId = -1
+        val cost = Academies.closeCost(w, academy); val before = w.orgs[club.orgId].balance
+        val r = Academies.userClose(w, academy)
+        assertTrue(r.text, r.ok && !academy.active); assertTrue("the contracts cost something", cost > 0)
+        assertEquals(before - cost, w.orgs[club.orgId].balance, 1.0)
+        // Dropping out does not close yours.
+        val second = Academies.found(w, club, charge = false).team!!
+        dev.uem.em.mgmt.Circuits.toAmateur(w, club, w.leagues[club.leagueId]); Academies.giveUp(w)
+        assertTrue("it stays until you close it", second.active)
+        assertTrue(w.inbox.last { "play amateur" in it.subject }.body, "you can close the academy on the Squad page" in w.inbox.last { "play amateur" in it.subject }.body)
+    }
 }

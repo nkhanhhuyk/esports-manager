@@ -86,6 +86,13 @@ object Academies {
         }
         ?: w.leagues.firstOrNull { it.titleId == parent.titleId && it.tier == 2 && !it.academy && it.until == 0 && it.region == parent.region }
 
+    /** The league a new academy of [parent] plays in: only a top league's club has a place for a second team there. None: a development squad. */
+    fun newLeague(w: World, parent: Team) = if (w.leagues.getOrNull(parent.leagueId)?.tier == 1) leagueFor(w, parent) else null
+
+    /** Why a new academy of [parent] is a development squad (without [newLeague]). */
+    fun noLeague(w: World, parent: Team) =
+        if (w.leagues.getOrNull(parent.leagueId)?.tier == 1) "Your region has no Challengers league" else "Only a top league's club has a place for a second team in a Challengers league"
+
     class Result(val ok: Boolean, val text: String, val team: Team? = null)
 
     private val RX_ACADEMY = Regex("\\s+(Global\\s+)?(Academy|Juniors?|Youth)$", RegexOption.IGNORE_CASE)
@@ -107,14 +114,15 @@ object Academies {
         val name = secondName(parent)
         if (charge) Economy.ledger(w, org, "academy", -cost, "$name founded")
         val t = Catalogue.get(parent.titleId)
-        // A Challengers place only for a top-flight club's academy (a second-division club's second team is a development squad).
-        val league = if (joinLeague && w.leagues.getOrNull(parent.leagueId)?.tier == 1) leagueFor(w, parent) else null
-        val team = Team(w.teams.size, org.id, parent.titleId, name, parent.short.substringBefore('.').take(4) + (if (name.endsWith(" Youth")) ".Y" else ".A"), parent.region, leagueId = league?.id ?: -1,
+        val league = if (joinLeague) newLeague(w, parent) else null
+        // A club that had an academy before gets the same team back (see [close]).
+        val old = w.teams.firstOrNull { it.parentId == parent.id && !it.active && it.orgId == org.id && it.titleId == parent.titleId }
+            ?.also { it.active = true; it.name = name; it.region = parent.region; it.leagueId = league?.id ?: -1; it.chemistry = 55.0; it.elo = parent.elo - 180 }
+        val team = old ?: Team(w.teams.size, org.id, parent.titleId, name, parent.short.substringBefore('.').take(4) + (if (name.endsWith(" Youth")) ".Y" else ".A"), parent.region, leagueId = league?.id ?: -1,
             style = parent.style, aggression = parent.aggression, chemistry = 55.0, elo = parent.elo - 180, metaAdapt = parent.metaAdapt - 4, coach = clamp(parent.coach - 10, 25.0, 85.0),
             real = false, dataNote = if (parent.real) "Academy of a real organisation: generated roster (no verified academy roster source)" else "Fictional academy team (generated roster)", parentId = parent.id)
         team.foundedDay = w.day
-        w.teams.add(team)
-        org.teams.add(team.id)
+        if (old == null) { w.teams.add(team); org.teams.add(team.id) }
         league?.teamIds?.add(team.id)
         // A new academy has no players: its scouts sign young players off the solo queue ladders ([scoutDaily]).
         // `fill` (tests and tools only) gives it a generated roster at once, as academies used to start.
@@ -135,8 +143,59 @@ object Academies {
         // The world's second teams start with staff of their own (the real former coaches stay on the market).
         Staffing.fill(w, team, rng, pool = if (realStaff) null else ArrayList(), news = false)
         team.lineup = Lineups.auto(w, team)
-        val where = if (league != null) "It joins ${league.name} (Challengers) — fixtures start with the next split." else "Your region has no Challengers league, so it trains and scrims as a development squad."
+        val where = if (league != null) "It joins ${league.name} (Challengers) — fixtures start with the next split." else "${noLeague(w, parent)}, so it trains and scrims as a development squad."
         return Result(true, "${team.name} founded. $where" + if (!fill) " It starts with no players: sign young players from the solo queue ladder (a free agent's page, Sign to the academy); the academy staff fill any position still empty two weeks before its first match." else "", team)
+    }
+
+    /**
+     * A club gives its academy up (24 Dec 2026: clubs that dropped to the amateur leagues went on paying a second team, 28 of them after two
+     * seasons): every contract ends ([type]), the staff leave, players on loan go home and called-up players stay with the club. The team
+     * remains in the records, and [found] brings it back.
+     */
+    fun close(w: World, academy: Team, type: String = "released") {
+        val club = parent(w, academy)
+        val home = club?.takeIf { it.active && (it.kind.isEmpty() || w.isUserTeam(it.id)) }?.id ?: -1
+        for (p in w.players) {
+            if (p.callUpFrom == academy.id) { p.callUpFrom = -1; p.callUpFor = -1 }
+            // Out on loan: the club's own afterwards, or (a club that gives up its contracts) the club's where they play.
+            if (p.loanFrom == academy.id) { p.loanFrom = home; if (home < 0) p.loanPrice = 0.0 }
+        }
+        for (pid in academy.roster.toList()) w.players[pid].let { p -> if (p.teamId == academy.id && !p.retired) { if (p.loanFrom >= 0) Deals.loanBack(w, p) else Market.leave(w, p, type) } }
+        w.loansOut = null
+        for (s in Staffing.members(w, academy)) Staffing.release(w, s, "academy closed", severance = false)
+        academy.academyPlan?.let { if (it.funds > 0) { Economy.ledger(w, w.orgs[academy.orgId], "academy", it.funds.toDouble(), "${academy.name}: unspent budget"); it.funds = 0 } }
+        for (l in w.leagues) l.teamIds.remove(academy.id)
+        academy.leagueId = -1; academy.active = false; academy.manualLineup = false
+        academy.roster.clear(); academy.lineup = Lineups.auto(w, academy)
+    }
+
+    /** AI clubs that stopped playing or dropped to the amateur leagues keep no academy (careers from before 24 Dec 2026 still have some). */
+    fun giveUp(w: World) {
+        for (a in w.teams) if (a.active && isAcademy(a) && !w.isUserTeam(a.id)) w.teams[a.parentId].let { if (!it.active || it.kind.isNotEmpty()) close(w, a, "released (club relegated)") }
+    }
+
+    /** What closing your academy costs: its players' and staff's remaining contracts, as with single releases. */
+    fun closeCost(w: World, academy: Team): Double = academy.roster.map { w.players[it] }.filter { it.teamId == academy.id && it.loanFrom < 0 && !it.retired }.sumOf { Market.releaseCost(w, it) } +
+        Staffing.members(w, academy).sumOf { Staffing.severance(w, it) }
+
+    /** Why your academy cannot close today, or null: its matches have to be played first. */
+    fun closeBlocked(w: World, academy: Team): String? {
+        val last = w.fixtures.filter { !it.done && (it.a == academy.id || it.b == academy.id) }.maxOfOrNull { it.day }
+        val league = w.leagues.getOrNull(academy.leagueId)
+        return when {
+            league != null && !dev.uem.em.comp.Season.over(w) -> "${academy.name} play in ${league.name}: you can close the academy once the season is over (from 22 November)."
+            last != null -> "${academy.name} still have matches to play until ${dev.uem.em.core.Dates.format(last)}."
+            else -> null
+        }
+    }
+
+    /** You close your academy (the club page's card). */
+    fun userClose(w: World, academy: Team): Result {
+        closeBlocked(w, academy)?.let { return Result(false, it) }
+        val cost = closeCost(w, academy)
+        if (cost > 0) Economy.ledger(w, w.orgs[academy.orgId], "release", -cost, "${academy.name} closed")
+        close(w, academy)
+        return Result(true, "${academy.name} is closed" + (if (cost > 0) " (paid ${formatMoney(cost)})" else "") + ". Its players are free agents.")
     }
 
     /** Academies sign young players: 21 or younger, or an amateur off the ladder who has never played professionally (up to 23). */

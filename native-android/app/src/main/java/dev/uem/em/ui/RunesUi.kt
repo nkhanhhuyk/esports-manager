@@ -63,7 +63,7 @@ private fun RuneRow(w: World, r: RuneDef) {
         Column {
             Text(r.name + (if (r.custom) "  NEW" else "") + "  · " + slotName(r.slot), color = if (r.custom) Ui.gold else Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             if (r.desc.isNotBlank()) Muted(r.desc + (if (r.approx) " (summary)" else ""), 10)
-            Text("In the sim: " + Neutrals.statText(r.stats, mod) + (if (mod != 1.0) "  (patched ${if (mod > 1) "+" else ""}${((mod - 1) * 100).toInt()}%)" else ""), color = Ui.text, fontSize = 10.sp)
+            Text("In the sim: " + Neutrals.statText(r.stats, mod) + (if (mod != 1.0) "  (patched ${if (mod > 1) "+" else ""}${kotlin.math.round((mod - 1) * 100).toInt()}%)" else ""), color = Ui.text, fontSize = 10.sp)
         }
     }
 }

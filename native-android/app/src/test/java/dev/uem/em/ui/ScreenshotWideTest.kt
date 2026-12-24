@@ -38,7 +38,8 @@ class ScreenshotWideTest {
 
     companion object {
         private var world: World? = null
-        fun world(): World = world ?: run {
+        // (Made again when another test class of the same process has emptied the box scores since: its matches would have none.)
+        fun world(): World = world?.takeIf { w -> w.fixtures.firstOrNull { it.done && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) }?.let { BoxStore.get(w, it.id) } != null } ?: run {
             TestData.init(); Pics.init(TestData.source); Pics.online = false; Maps.init(TestData.source); BoxStore.clear()
             val w = WorldGen.create(TestData.source, "wide", "Wide", Dates.day(2026, 11, 21))
             w.userOrg = w.teams.first { it.titleId == "lol" && it.name == "T1" }.orgId

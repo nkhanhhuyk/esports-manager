@@ -174,7 +174,8 @@ object AmateurJobs {
         val names = gone.map { it.handle }.let { l -> if (l.size < 2) l.joinToString("") else l.dropLast(1).joinToString(", ") + " and " + l.last() }
         w.inbox.add(Message(w.day, "Board", "${team.name} play amateur next season", "${team.name} lost their place in ${from.name}, and every contract has ended. " +
             (if (gone.isEmpty()) "Your players stay on amateur agreements. " else "$names ${if (gone.size == 1) "leaves" else "leave"} to look for a professional club; the others stay on amateur agreements. ") +
-            "The coaching staff around the head coach leave" + (if (alone) ", and the club gives up the facilities and shops it can no longer pay for" else "") + ". Win the Amateur Championship to come back."))
+            "The coaching staff around the head coach leave" + (if (alone) ", and the club gives up the facilities and shops it can no longer pay for" else "") + ". " +
+            (Academies.of(w, team)?.let { "${it.name} carry on, and so do the wages: you can close the academy on the Squad page. " } ?: "") + "Win the Amateur Championship to come back."))
     }
 
     // ------------------------------------------------------------------ players

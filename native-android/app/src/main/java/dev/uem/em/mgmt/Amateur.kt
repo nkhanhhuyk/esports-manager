@@ -770,7 +770,7 @@ object Amateur {
         worldField(w, c.titleId, c.season)
     }
 
-    private const val LEAGUE_KEY = ":am:"
+    internal const val LEAGUE_KEY = ":am:"
     private const val FINALS_KEY = ":amfinals:"
 
     /** The tables as they stand, the first division's clubs first: wins, then the maps won and lost, then fewer losses, then strength (as every league ranks, see comp.Stages.sortStandings). */

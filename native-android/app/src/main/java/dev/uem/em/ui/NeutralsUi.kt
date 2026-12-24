@@ -36,7 +36,7 @@ fun NeutralsCard(w: World, t: TitleDef) {
                     }
                     Text(Neutrals.statText(k.stats, mod) + (if (k.duration > 0) " for ${k.duration} s" else if (k.stacking) " per stack, rest of the game" else "") +
                         (if (k.endsOnDeath) " (lost on death)" else ""), color = Ui.text, fontSize = 11.sp)
-                    if (mod != 1.0) Muted("Patched: ${if (mod > 1) "+" else ""}${((mod - 1) * 100).toInt()}% since release", 10)
+                    if (mod != 1.0) Muted("Patched: ${if (mod > 1) "+" else ""}${kotlin.math.round((mod - 1) * 100).toInt()}% since release", 10)
                     if (k.soulAt > 0 && k.soul.isNotEmpty()) Muted("${k.soulName} (${k.soulAt} drakes): ${Neutrals.statText(k.soul, mod)}", 10)
                     if (k.text.isNotBlank()) Muted(k.text + (if (k.approx) " (values approximate)" else ""), 10)
                 }
