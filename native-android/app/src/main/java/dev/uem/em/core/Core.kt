@@ -202,6 +202,16 @@ fun formatMoney(x: Double): String {
 /** "+1.2", "-0.4"; what rounds to nothing is "0.0", not "-0.0". */
 fun plusMinus(v: Double, digits: Int = 1): String = signedAs("%+.${digits}f", v)
 
+private val LIKE_YOU = Regex("(?i)(uni|use|eu|ut[ie]|one\\b).*")
+
+/** [what] with its article, as its first word is spoken: "a hard cap", "an eco buy", "an 18-year-old", "an $80K bonus". */
+fun aOrAn(what: String): String {
+    val s = what.trimStart('$', '€', '"', '“')
+    val digits = s.takeWhile { it.isDigit() }
+    val an = if (digits.isNotEmpty()) digits[0] == '8' || digits == "11" || digits == "18" else (s.firstOrNull()?.lowercaseChar() ?: ' ') in "aeiou" && !LIKE_YOU.matches(s)
+    return (if (an) "an " else "a ") + what
+}
+
 /** [v] in a format with a sign; what rounds to nothing has none ("0.0", not "-0.0"). */
 fun signedAs(format: String, v: Double): String = format.format(v).let { s -> if (s.any { it in '1'..'9' }) s else s.replace("-", "").replace("+", "") }
 

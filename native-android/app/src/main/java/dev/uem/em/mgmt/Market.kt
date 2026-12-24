@@ -105,7 +105,7 @@ object Market {
         if (!renewal && !amateur && !later && frozen(w) && team.roster.count { !w.players[it].retired } >= Catalogue.get(team.titleId).teamSize) return Reply(false, FROZEN_TEXT)
         if (!renewal && !amateur && !later && !inWindow(w,team) && team.roster.size >= Catalogue.get(team.titleId).teamSize + 2) return Reply(false, "Outside a transfer window you can only sign free agents when your roster is short.")
         if (!renewal && org.balance < salary * 0.25) return Reply(false, "Not enough money for the signing.")
-        if (terms.signing > org.balance) return Reply(false, "Not enough money for a ${formatMoney(terms.signing)} signing bonus.")
+        if (terms.signing > org.balance) return Reply(false, "Not enough money for ${dev.uem.em.core.aOrAn(formatMoney(terms.signing))} signing bonus.")
         SalaryCap.blocks(w, team, salary, if (renewal) p.salary else 0.0)?.let { return Reply(false, it) }
         Imports.blocks(w, team, p)?.let { return Reply(false, it) }
         val ask = asking(w, team, p) * (if (renewal) (1.0 + p.unhappy / 300) else 1.0)
@@ -511,7 +511,7 @@ object Market {
             while (team.roster.count { !w.players[it].retired } < t.teamSize) {
                 val need = missingRoles(w, team).firstOrNull()
                 if (need != null && Academies.aiPromote(w, team)) {
-                    w.inbox.add(Message(w.day, "Coaching staff", "Academy call-up", "${team.name} were missing a ${t.role(need).name}, so the coaching staff promoted one from the academy."))
+                    w.inbox.add(Message(w.day, "Coaching staff", "Academy call-up", "${team.name} were missing ${dev.uem.em.core.aOrAn(t.role(need).name)}, so the coaching staff promoted one from the academy."))
                     continue
                 }
                 val p = (need?.let { bestForRole(w, team.titleId, it, fits = Imports.fitter(w, team)) }) ?: bestFitting(w, team) ?: break

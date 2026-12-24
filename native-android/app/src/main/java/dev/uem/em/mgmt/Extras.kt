@@ -245,7 +245,7 @@ object Extras {
                 val country = GameData.countries[c]?.name ?: c
                 val n = Naturalise.seasonsIn(p, c)
                 if (w.isUserTeam(team.id) || team.id in w.followed || p.rep >= 50) w.news.add(News(w.day, "${p.handle} naturalised in $country",
-                    "After $n seasons at clubs in $country, ${p.handle} becomes a $country national too (${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}): no longer an import in its leagues, and eligible for its national team.", listOf(team.id)))
+                    "After $n seasons at clubs in $country, ${p.handle} becomes a national of $country too (${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}): no longer an import in its leagues, and eligible for its national team.", listOf(team.id)))
                 if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, "Player affairs", "${p.handle} naturalised in $country", "${p.handle} now holds $country nationality after $n seasons there and no longer counts as an import in leagues of that region."))
             }
         }

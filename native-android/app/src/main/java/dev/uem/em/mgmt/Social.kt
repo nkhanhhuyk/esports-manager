@@ -243,8 +243,8 @@ object Social {
         if (ln.isNotEmpty() && imp >= 2.5) {
             val ratings = (winners.entries.sortedByDescending { it.value[0] } + losers.entries.sortedByDescending { it.value[0] }).map { it.key to tenScale(it.value[0]) }
             val rc = ArrayList<Comment>()
-            star?.let { val r = tenScale(it.value[0]); val hn = handle(w, it.key); rc.add(Comment(fan(rng, t, win), SocialVoice.say(rng, "rt-star", listOf("$r for $hn is too low, that was a ${(r + 1).coerceAtMost(10.0)}.", "$hn only a $r? Rewatch game 1.", "Fair $r for $hn, maybe half a point more.", "$hn deserved the highest score here, and got it.", "$r feels right for $hn. Clean series.", "Bump $hn up, the impact was bigger than the stats.")), engagement(w, rng, 0.05 * imp, win))) }
-            flop?.let { val r = tenScale(it.value[0]); val hn = handle(w, it.key); rc.add(Comment(fan(rng, t, lose), SocialVoice.say(rng, "rt-flop", listOf("$hn a $r? Generous.", "$r for $hn is about right sadly.", "Harsh on $hn, the whole team struggled.", "$hn at $r... yeah, rough series.", "I\'d go lower than $r for $hn.", "Give $hn a pass, one bad series.")), engagement(w, rng, 0.04 * imp, lose),
+            star?.let { val r = tenScale(it.value[0]); val hn = handle(w, it.key); rc.add(Comment(fan(rng, t, win), SocialVoice.say(rng, "rt-star", listOf("$r for $hn is too low, that was ${dev.uem.em.core.aOrAn("${(r + 1).coerceAtMost(10.0)}")}.", "$hn only ${dev.uem.em.core.aOrAn("$r")}? Rewatch game 1.", "Fair $r for $hn, maybe half a point more.", "$hn deserved the highest score here, and got it.", "$r feels right for $hn. Clean series.", "Bump $hn up, the impact was bigger than the stats.")), engagement(w, rng, 0.05 * imp, win))) }
+            flop?.let { val r = tenScale(it.value[0]); val hn = handle(w, it.key); rc.add(Comment(fan(rng, t, lose), SocialVoice.say(rng, "rt-flop", listOf("$hn ${dev.uem.em.core.aOrAn("$r")}? Generous.", "$r for $hn is about right sadly.", "Harsh on $hn, the whole team struggled.", "$hn at $r... yeah, rough series.", "I\'d go lower than $r for $hn.", "Give $hn a pass, one bad series.")), engagement(w, rng, 0.04 * imp, lose),
                 listOf(Comment(fan(rng, t, lose), SocialVoice.say(rng, "s15", listOf("Ratings threads are just vibes, chill.", "Numbers are numbers.", "Fair rating honestly.", "Too harsh.", "That's about right.", "Not that low, come on.")), engagement(w, rng, 0.02 * imp, lose))))) }
             out.add(Post("rt${f.id}", AGORA, f.day, base + 0.7, rng.pick(ANALYSTS), "[Ratings] ${win.short} vs ${lose.short} — every player out of 10",
                 "Player ratings from the series ($score). Highest: ${star?.let { "${handle(w, it.key)} ${tenScale(it.value[0])}" } ?: "-"}; lowest: ${flop?.let { "${handle(w, it.key)} ${tenScale(it.value[0])}" } ?: "-"}.",
@@ -286,7 +286,7 @@ object Social {
         // Fanbase: both supporters' groups.
         val joyTotal = engagement(w, rng, 1.0 * imp, win)
         out.add(Post("fw${f.id}", FANBASE, f.day, base + 0.6, fan(rng, t, win), null,
-            SocialVoice.say(rng, "s25", listOf("WE WON 🎉 $score against ${lose.short}! Who else was screaming at the screen?", "What a night to be a ${win.short} fan. $score!", "Never doubted them for a second (I doubted them several times).", "$score!! I'm losing my voice!", "Proud of this team. $score vs ${lose.short}.", "Best feeling in the world. $score.", "Whole fanbase eating good tonight.")),
+            SocialVoice.say(rng, "s25", listOf("WE WON 🎉 $score against ${lose.short}! Who else was screaming at the screen?", "What a night for ${win.short} fans. $score!", "Never doubted them for a second (I doubted them several times).", "$score!! I'm losing my voice!", "Proud of this team. $score vs ${lose.short}.", "Best feeling in the world. $score.", "Whole fanbase eating good tonight.")),
             "reaction", t.id, listOf(win.id), emptyList(), 0, 0, reactions(rng, joyTotal, "joy"),
             talkAbout(facts.filter { it.about >= 0 }, 3, 0.06).ifEmpty { listOf(Comment(fan(rng, t, win), SocialVoice.say(rng, "s26", listOf("Best team in the league, don't @ me", "${mvpName ?: "Everyone"} deserves a statue", "Group chat is going crazy", "Screaming at my phone rn", "Tickets for the next one bought", "Celebrations all week", "Somebody frame this win")), engagement(w, rng, 0.06 * imp, win))) },
             place = "${win.name} Fans"))
@@ -561,7 +561,7 @@ object Social {
             val imp = 2.0 + sqrt(fansOf(w, team) / 1e6)
             val day = last[0].day
             if (won) out.add(Post("sw${team.id}-${last[0].id}", CHIRP, day, day * 10.0 + imp - 0.3, fan(rng, t, null), null,
-                SocialVoice.say(rng, "s36", listOf("${team.short} have won $n in a row. Can anyone stop them?", "$n straight for ${team.short}. This is getting scary.", "${team.short} on a $n-series streak and nobody is talking about it enough.")),
+                SocialVoice.say(rng, "s36", listOf("${team.short} have won $n in a row. Can anyone stop them?", "$n straight for ${team.short}. This is getting scary.", "${team.short} on ${dev.uem.em.core.aOrAn("$n-series")} streak and nobody is talking about it enough.")),
                 "appreciation", t.id, listOf(team.id), emptyList(), engagement(w, rng, 0.5 * imp, team), engagement(w, rng, 0.1 * imp, team), IntArray(6),
                 listOf(Comment(fan(rng, t, null), SocialVoice.say(rng, "s37", listOf("Peak too early, watch them choke in playoffs.", "Inevitable.", "Streaks end. This one will too.", "Running hot.", "Keep it going.", "Respect the grind.")), engagement(w, rng, 0.04 * imp, team)))))
             else {

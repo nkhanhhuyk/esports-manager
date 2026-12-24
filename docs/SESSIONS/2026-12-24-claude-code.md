@@ -102,6 +102,7 @@ Then a second look at everything (pictures of every page in December, counts ove
 | A club relegated to the amateur leagues: "Payroll $440K" (the salaries of contracts that had ended) and 16 staff on $150K | `Economy.wages` counts contracts; `Staffing.trim`: rival clubs keep the head coach, as yours already did; older careers at the next New Year |
 | "Form -0.0", "+0 a game" | `core.signedAs`: what rounds to nothing has no sign |
 | "Roster (4) — 5 starters" | the number of starters there are |
+| "with a eco buy", "missing a Offlaner", "a 18-year-old", "becomes a Australia national" | `core.aOrAn`; "a national of Australia" |
 | History of a university, an amateur club or an academy without a league: "2027 · 0-0" whatever it had played | every series of the year is counted (`ClubStory.seasons`) |
 | An all-star team's page: "The selections of 2027 were not recorded (until 22 Dec 2026 …)", a sentence about nations | left out; it says when such a squad is named |
 | A sponsor called "Zentra Crypto-free"; "Keep the balance above -$226K" for a club at -$452K; "a amateur team" | "Zentra Fintech"; "Halve the debt: a balance above …"; the text for amateur clubs |

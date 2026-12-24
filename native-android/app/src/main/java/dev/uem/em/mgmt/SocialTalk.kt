@@ -89,7 +89,7 @@ internal object SocialTalk {
                 if (g.score.size == 2) {
                     val kw = g.score[g.winner.coerceIn(0, 1)]; val kl = g.score[1 - g.winner.coerceIn(0, 1)]
                     if (kl > kw) out.add(Fact(side(g.winner), true, "${gw.short} winning ${gameWord(c)} ${gi + 1} despite losing the kills $kw–$kl", gw.short, 1.8, "game"))
-                    else if (kw >= kl + 15) out.add(Fact(side(g.winner), true, "a $kw–$kl stomp in ${gameWord(c)} ${gi + 1}", gw.short, 1.3, "game"))
+                    else if (kw >= kl + 15) out.add(Fact(side(g.winner), true, "${dev.uem.em.core.aOrAn("$kw–$kl")} stomp in ${gameWord(c)} ${gi + 1}", gw.short, 1.3, "game"))
                 }
                 // Objectives taken (drakes, Lords, Roshan...).
                 val cnt = HashMap<String, IntArray>()
@@ -375,7 +375,7 @@ internal object SocialTalk {
         val fromTier = from?.let { f -> if (f.parentId >= 0) 3 else w.leagues.getOrNull(f.leagueId)?.tier ?: 3 } ?: 3
         val toTier = w.leagues.getOrNull(to.leagueId)?.tier ?: 3
         if (fromTier > toTier && toTier == 1) out.add(Fact(1, true, "${p.handle} finally getting a shot in ${w.leagues[to.leagueId].short}", p.handle, 2.2, "step"))
-        if (age <= 19) out.add(Fact(1, true, "a $age-year-old ${t.role(p.mainRole).name.lowercase()} joining ${to.short}", p.handle, 1.2, "age"))
+        if (age <= 19) out.add(Fact(1, true, "${dev.uem.em.core.aOrAn("$age-year-old")} ${t.role(p.mainRole).name.lowercase()} joining ${to.short}", p.handle, 1.2, "age"))
         if (age >= 28) out.add(Fact(1, false, "${to.short} betting on a $age-year-old", p.handle, 1.0, "age"))
         val benched = to.lineup.filter { it >= 0 && it != p.id }.map { w.players[it] }.firstOrNull { it.mainRole == p.mainRole }
         if (benched != null) out.add(Fact(1, false, "${benched.handle} probably heading to the bench", benched.handle, 1.4, "bench"))

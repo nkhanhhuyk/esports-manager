@@ -116,7 +116,7 @@ object Commentary {
                     roundNo++; roundKills = HashMap(); first = true; alive[0] = t.teamSize; alive[1] = t.teamSize; clutch = -1
                     val buys = e.text.split('|')
                     val atk = e.team.coerceIn(0, 1)
-                    out.add(Line(e.t, "Round $roundNo (${e.a}-${e.b}): ${teams[atk].short} on attack with a ${buys.getOrElse(0) { "" }} buy, ${teams[1 - atk].short} ${buys.getOrElse(1) { "" }}"))
+                    out.add(Line(e.t, "Round $roundNo (${e.a}-${e.b}): ${teams[atk].short} on attack with ${dev.uem.em.core.aOrAn(buys.getOrElse(0) { "" })} buy, ${teams[1 - atk].short} ${buys.getOrElse(1) { "" }}"))
                 }
                 "kill" -> {
                     val ks = e.team.coerceIn(0, 1)
