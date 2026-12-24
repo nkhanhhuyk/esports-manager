@@ -56,6 +56,17 @@ object Naturalise {
         store(p, m)
     }
 
+    /** Seasons counted for a wrong country (the club is at home in [to], see gen.ClubHomes). */
+    fun move(p: Player, from: String, to: String) {
+        val m = seasons(p)
+        if (from in p.nats()) return
+        val n = m.remove(from) ?: return
+        m[to] = (m[to] ?: 0) + n
+        store(p, m)
+        if (p.resCountry == from) p.resCountry = to
+        if (p.residency == from) p.residency = to
+    }
+
     /** Records how a nationality was gained ("n": naturalised, "h": family heritage). */
     fun note(p: Player, country: String, kind: Char, season: Int) {
         val keep = p.natVia.split(';').filter { it.isNotBlank() && !it.startsWith("$country:") }

@@ -96,7 +96,7 @@ fun CompsScreen(vm: GameVm, w: World) {
             }
             // Leagues first (one entry each, all its splits; top divisions before lower ones, strongest first), then the other events by date.
             val (leagues, others) = remember(w, vm.version, title, season, level) {
-                val all = w.comps.filter { it.season == season && (title == null || it.titleId == title) && it.circuit.isBlank() == (level == 0) && !it.neverPlayed }
+                val all = w.comps.filter { it.season == season && (title == null || it.titleId == title) && atLevel(it, level) && !it.neverPlayed }
                 all.filter { it.leagueId >= 0 && it.split > 0 }.groupBy { "L${it.leagueId}-${it.tier}" }.values.map { g -> g.sortedBy { it.split } }
                     .sortedWith(compareBy<List<Competition>> { it.first().tier.ordinal }.thenBy { it.first().titleId }
                         .thenByDescending { g -> w.leagues.getOrNull(g.first().leagueId)?.let { dev.uem.em.comp.Season.leagueStrength(it) } ?: 0.0 }) to
@@ -105,6 +105,8 @@ fun CompsScreen(vm: GameVm, w: World) {
             LazyColumn(Modifier.fillMaxSize()) {
                 // Each top league's international places this season (from the two-year league coefficient).
                 if (title != null && level == 0) item(key = "places") { PlacesCard(vm, w, title!!, season) }
+                // The countries' open cups: professional and amateur clubs together, so on both levels.
+                title?.let { game -> item(key = "open-cups") { OpenCupsRow(vm, w, game, season) } }
                 // Amateur: every nation's amateur league in the game, the continental finals and the world final.
                 val game = title
                 if (level == 1 && game == null) item(key = "amateur") { Card { Note("Pick a game above for its national amateur leagues; the development circuits of every game are listed below.") } }
@@ -121,7 +123,7 @@ fun CompsScreen(vm: GameVm, w: World) {
         } else {
             Row(Modifier.padding(horizontal = 12.dp)) { Select("Level", listOf("Pro", "Amateur"), level) { level = it } }
             val series = remember(w, vm.version, title, level) {
-                w.comps.filter { (title == null || it.titleId == title) && it.circuit.isBlank() == (level == 0) && !it.neverPlayed }.groupBy { seriesKey(it) }.values
+                w.comps.filter { (title == null || it.titleId == title) && atLevel(it, level) && !it.neverPlayed }.groupBy { seriesKey(it) }.values
                     .sortedWith(compareByDescending<List<Competition>> { it.first().tier.ordinal }.thenBy { it.first().titleId }.thenBy { seriesName(it.first()) })
             }
             LazyColumn(Modifier.fillMaxSize()) {
@@ -148,6 +150,9 @@ fun CompsScreen(vm: GameVm, w: World) {
         }
     }
 }
+
+/** Professional events, or the amateur and university ones; a national open cup is both. */
+private fun atLevel(c: Competition, level: Int) = c.circuit == dev.uem.em.mgmt.OpenCups.CIRCUIT || c.circuit.isBlank() == (level == 0)
 
 /**
  * A game's top leagues with their places at the season's internationals and their coefficient (the owner, 22 Dec 2026:
@@ -747,7 +752,7 @@ internal fun entrantSummary(c: dev.uem.em.model.Competition): String = c.entrant
         "rest" -> "best of the rest"; "allstar" -> "all-star squads"; "rivalstar" -> "leagues' select squads"; "rivalcont" -> "continents' select squads"; "qual", "lcq" -> "qualifiers"; "msiwin" -> "mid-season champion"
         "msiseed", "msiregion" -> "best regions' extra seeds"; "winregion" -> "winners' regions' extra seeds"; "rival" -> "rival leagues' best"; "bottom", "bottomnth" -> "league's last places"; "promo", "promonth" -> "lower leagues' best"
         "nation", "nations", "continent", "fill" -> "national teams"; "elo" -> "invited on strength"; "open" -> "open qualifiers"; "points" -> "championship points"
-        "amateur", "amateurpts" -> "amateur clubs"; "country" -> "community clubs of countries without a league"; "amworld" -> "continental amateur finals"; "ids" -> "invited"; else -> it
+        "amateur", "amateurpts" -> "amateur clubs"; "country" -> "community clubs of countries without a league"; "amworld" -> "continental amateur finals"; "amleague" -> "the division's clubs"; "amfinals" -> "national amateur champions"; "opencup" -> "the country's professional and amateur clubs"; "ids" -> "invited"; else -> it
     }
 }
 

@@ -41,6 +41,9 @@ object Links {
     class C(val id: Int) : Target() { override val screen get() = Screen.Comp(id) }
     class P(val id: Int) : Target() { override val screen get() = Screen.Player(id) }
     class S(val id: Int) : Target() { override val screen get() = Screen.Staff(id) }
+    /** A country's amateur league in a game, and its open cup. */
+    class A(val titleId: String, val country: String) : Target() { override val screen get() = Screen.Amateur(titleId, country) }
+    class N(val titleId: String, val country: String) : Target() { override val screen get() = Screen.OpenCup(titleId, country) }
     /** A phrase that names no one ([Words.phrases]): read as a whole, never a link. */
     private object Plain : Target() { override val screen get() = Screen.Home }
 
@@ -156,6 +159,11 @@ object Links {
             val c = comps[l.id]?.maxWithOrNull(compareBy({ it.season }, { if (it.status > 0) 1 else 0 }, { it.startDay })) ?: continue
             put(l.name, C(c.id), 900.0); if (l.short.length >= 3) put(l.short, C(c.id), 800.0)
         }
+        // The countries' amateur leagues, and their open cups once one was drawn (the edition you play in is a competition too).
+        for (s in w.amScenes) {
+            if (s.status == dev.uem.em.model.AmScene.AMATEUR) put(dev.uem.em.mgmt.Amateur.name(w, s), A(s.titleId, s.country), 700.0)
+            if (s.cups.isNotEmpty()) put(dev.uem.em.mgmt.OpenCups.name(w, s), N(s.titleId, s.country), 700.0)
+        }
         // An organisation whose name is an ordinary word ("TOP") reads as the word ("BLG · TOP" is a position).
         for (o in w.orgs) if (o.name.isNotBlank() && o.name.lowercase() !in Words.COMMON) {
             val active = o.teams.filter { w.teams[it].active }
@@ -236,7 +244,7 @@ object Links {
             }
             var matched = false
             if (cands != null) for ((name, t) in cands) {
-                if (!text.startsWith(name, i) || (help && t !is C && t !== Plain)) continue
+                if (!text.startsWith(name, i) || (help && t !is C && t !is A && t !is N && t !== Plain)) continue
                 val end = i + name.length
                 if (end < n && text[end].isLetterOrDigit()) continue
                 if (t is P && name.lowercase() in Words.characters && ofCharacter(text, i, end)) break

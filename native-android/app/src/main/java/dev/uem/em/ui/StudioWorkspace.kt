@@ -105,7 +105,7 @@ internal fun Workbench(label:String,modifier:Modifier=Modifier.fillMaxSize(),pre
 
 /** Quick side by side inspection without disturbing the existing sort, filters or offer sheet. */
 @Composable
-internal fun ScoutBench(vm:GameVm,w:World,pool:List<Player>){
+internal fun ScoutBench(vm:GameVm,w:World,pool:List<Player>,book:FitBook?=null){
     if(pool.isEmpty()) return
     var a by rememberSaveable { mutableIntStateOf(-1) }
     var b by rememberSaveable { mutableIntStateOf(-1) }
@@ -142,6 +142,10 @@ internal fun ScoutBench(vm:GameVm,w:World,pool:List<Player>){
                     Text("CA ${dev.uem.em.sim.Scale.text(p.ca,1)}",color=OvrStyle.color(p.ca),fontSize=14.sp)
                     Text("Age ${Dates.ageAt(p.birth,w.day)}",fontSize=12.sp,color=Ui.text)
                     Text(formatMoney(dev.uem.em.mgmt.Economy.marketValue(w,p)),fontSize=12.sp,color=Ui.muted)
+                    book?.get(p.id)?.let { c ->
+                        Text("Lineup synergy ${dev.uem.em.sim.LineupFit.percent(c.synergy)}",fontSize=12.sp,color=fitColor(c.synergy))
+                        c.covers?.let { Text("Brings ${it.lowercase()}",fontSize=12.sp,color=Ui.gold) }
+                    }
                     Text("Remove",color=Ui.accent,fontSize=12.sp,modifier=Modifier.clickable {
                         if(p.id==a) a=b
                         b=-1

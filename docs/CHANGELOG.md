@@ -12,6 +12,21 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+- **Run an amateur club.** A new career (and the job offers) has "Amateur clubs": SK Telecom T1, Moscow Five or a club of your
+  home town. Its league is played for real every Monday from February to June, players join on agreements at any time of the year, and
+  the way up goes through the country's league, the Amateur Championship and a promotion series to the top league and the
+  world championship. Clubs that finish last go down again, yours too, and the board has an opinion about both.
+- **New leagues join running careers** once, at the next season change: the national and regional leagues of 23 Dec with their
+  clubs and players.
+- **Lineup fit.** The transfer list, scouting results, shortlists and planner can be sorted by what a player would do for your
+  lineup's synergy, and say which missing skill they bring. A player's page shows it for your team.
+- **Rival clubs sign for synergy**: they look for the skill nobody in their lineup covers, and the news says so.
+- **National open cups** in December: every country with professional clubs has a knockout cup where its amateur clubs meet them
+  (KeSPA Cup, Demacia Cup, 220 more), with a page, a bracket, past winners, prize money and upsets. If a club of yours takes part, you play
+  it like any other event.
+- **Synergy counts for what it says**: a lineup is measured against what lineups usually have, about one real gap each.
+- **Real clubs have their true home**: about 45 had a random country (Fnatic, G2, NAVI, Vitality, the Arabian League's clubs).
+  Running careers are corrected once.
 - **No more long freezes** (from the owner's performance log of 24 Dec): the season's end re-read every stored box score on the
   screen's own thread (9.5 seconds on the Find N5), and Mondays held the screen for up to 1.2 seconds. Long days now run in small
   parts that let the screen draw; the longest is 0.19 s on the build machine, where it was over a second. The spring months

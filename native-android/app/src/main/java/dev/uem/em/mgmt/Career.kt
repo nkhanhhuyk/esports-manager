@@ -33,6 +33,7 @@ object Career {
         val objectives = ArrayList<BoardObjective>()
         for (tid in org.teams) {
             val team = w.teams[tid]
+            if (AmateurJobs.runs(w, team)) AmateurJobs.objective(w, team)?.let { objectives.add(it) }
             if (!team.active || team.leagueId < 0) continue
             val league = w.leagues[team.leagueId]
             val rank = league.teamIds.sortedByDescending { w.teams[it].elo }.indexOf(team.id) + 1
@@ -41,10 +42,14 @@ object Career {
             objectives.add(BoardObjective("${t.short}: finish top $target in ${league.short} (final split)", "league", tid, target))
             if (league.tier == 1 && rank <= 2) objectives.add(BoardObjective("${t.short}: qualify for the world championship", "worlds", tid, 1))
         }
-        val floor = (org.balance * 0.5 / 10000).roundToInt() * 10000
+        // (An amateur club counts its money in thousands.)
+        val step = if (org.balance < 200_000) 1000 else 10000
+        val floor = (org.balance * 0.5 / step).roundToInt() * step
         objectives.add(BoardObjective("Keep the balance above ${formatMoney(floor.toDouble())}", "balance", -1, floor))
         val prev = w.board
-        w.board = Board(w.season, prev?.confidence?.let { clamp(it * 0.5 + 30, 30.0, 80.0) } ?: 60.0, objectives, contractEnd = prev?.contractEnd?.takeIf { it >= w.season } ?: (w.season + 1))
+        // (The verdict on the season just finished stays readable: its last notes go along.)
+        w.board = Board(w.season, prev?.confidence?.let { clamp(it * 0.5 + 30, 30.0, 80.0) } ?: 60.0, objectives, ArrayList(prev?.notes.orEmpty().takeLast(10)),
+            contractEnd = prev?.contractEnd?.takeIf { it >= w.season } ?: (w.season + 1))
         w.inbox.add(Message(w.day, "Board", "Objectives for ${w.season}", objectives.joinToString("\n") { "• ${it.text}" }))
     }
 
@@ -67,13 +72,24 @@ object Career {
                 else -> {
                     val team = w.teams[tid]
                     val league = w.leagues.getOrNull(team.leagueId)
-                    val expected = league?.teamIds?.sortedByDescending { w.teams[it].elo }?.indexOf(tid)?.plus(1) ?: (n / 2)
-                    ((expected - place) * 2.5).coerceIn(-10.0, 10.0) + (if (place == 1) 5 else 0)
+                    // In its league, what the board expected when the season began (its objective): by the end a club that lost all
+                    // season is rated last, and finishing last looked like what was expected (until 24 Dec 2026).
+                    val goal = w.board?.takeIf { it.season == c.season }?.objectives?.firstOrNull { it.teamId == tid && it.kind == (if (league != null) "league" else "amleague") }?.target
+                    val own = if (league != null) c.leagueId == league.id else c.id == AmateurJobs.event(w, team)?.id
+                    val expected = (if (!own || goal == null) null else if (league != null) maxOf(1, goal - 1) else if (goal <= 2) goal else goal + 1)
+                        ?: league?.teamIds?.sortedByDescending { w.teams[it].elo }?.indexOf(tid)?.plus(1)
+                        ?: if (AmateurJobs.runs(w, team)) c.placements.sortedByDescending { w.teams[it].elo }.indexOf(tid) + 1 else n / 2
+                    ((expected - place) * 2.0).coerceIn(-8.0, 10.0) + (if (place == 1) 5 else 0)
                 }
             }
             conf(w, delta, "${w.teams[tid].short}: ${ordinal(place)} in ${c.short}")
             if (place == 1) w.inbox.add(Message(w.day, "Board", "Congratulations: ${c.name}", "The board congratulates you on winning ${c.name}."))
         }
+    }
+
+    /** Your club changes divisions at the season's end (before the board's review): promotion speaks for you, relegation against you. */
+    fun moved(w: World, team: dev.uem.em.model.Team, up: Boolean, to: String) {
+        if (w.isUserTeam(team.id) && team.parentId < 0) conf(w, if (up) 15.0 else -15.0, "${team.short}: ${if (up) "promoted" else "relegated"} to $to")
     }
 
     /** Season end: objectives reviewed; a manager below 20 confidence is dismissed. */
@@ -85,10 +101,13 @@ object Career {
             val met = when (o.kind) {
                 "league" -> {
                     val team = w.teams[o.teamId]
-                    val last = w.comps.lastOrNull { it.season == w.season && it.leagueId == team.leagueId && it.done }
+                    // (A club that changed divisions this very day is judged by the league it played in.)
+                    val mine = w.comps.filter { it.season == w.season && it.leagueId >= 0 && it.promoLeague < 0 && it.done && o.teamId in it.placements }
+                    val last = mine.lastOrNull { it.leagueId == team.leagueId } ?: mine.lastOrNull()
                     val pos = last?.placements?.indexOf(o.teamId)?.plus(1) ?: 99
                     pos in 1..o.target
                 }
+                "amleague" -> AmateurJobs.place(w, w.teams[o.teamId]) in 1..o.target
                 "worlds" -> w.comps.any { it.season == w.season && it.tier == CompTier.WORLDS && o.teamId in it.teamIds }
                 else -> org.balance >= o.target
             }
@@ -107,6 +126,7 @@ object Career {
 
     fun jobOffers(w: World): List<Int> {
         val rep = w.orgs.getOrNull(w.userOrg)?.rep ?: 50.0
+        // (Amateur clubs of any country can be chosen as well, see [AmateurJobs]: nobody is left without a job.)
         return w.orgs.filter { o -> o.id != w.userOrg && o.teams.any { w.teams[it].active && w.teams[it].leagueId >= 0 } && o.rep <= rep + 8 + (o.teams.maxOfOrNull { ManagerRecord.fit(w,w.teams[it]) } ?: 0) }
             .sortedByDescending { it.rep }.take(6).map { it.id }
     }
@@ -115,6 +135,7 @@ object Career {
         w.userOrg = orgId
         w.sacked = false
         w.board = null
+        AmateurJobs.begin(w)
         setupBoard(w)
         w.news.add(News(w.day, "${w.managerName} takes over at ${w.orgs[orgId].name}", "A new manager arrives at ${w.orgs[orgId].name}."))
     }

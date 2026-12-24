@@ -102,56 +102,74 @@ object Composites {
 
     /** How far synergy can move a lineup's play either way, and how much per point of synergy score (see [score]). */
     const val SYNERGY_MAX = 0.03
-    const val SYNERGY_PER = 0.012
+    const val SYNERGY_PER = 0.022
     /** A skill's stand-out counts up to this much; a hole counts one and a half times its shortfall, down to minus this. */
     private const val STAND_CAP = 6.0
+    /** A skill whose best player is this far short of what lineups usually have there: nobody stands out at it. */
+    const val HOLE = 1.0
 
-    /** One skill in a lineup: who stands out most at it (lineup index, -1 none) and by how much above the lineup's level. */
+    /** One skill in a lineup: who stands out most at it (lineup index, -1 none) and how much more, or less, than usual in the game's league lineups. */
     class Cover(val skill: String, val leader: Int, val stand: Double)
 
     /**
-     * Lineup synergy (the owner, 22 Dec 2026: "so roster synergy matters more than stacking five high-ovr stars"): every
-     * composite skill wants someone in the lineup who stands out at it. [stand] holds each player's composites minus what
-     * players of their position usually have; the lineup's own level (the mean of all of them) is taken off, so five stars
-     * with the same strengths gain nothing for being stars: the score is about cover. Each skill scores its best player's
-     * stand-out (at most +6) or, for a hole (nobody above the lineup's level), one and a half times the shortfall; the
-     * score is the mean over the skills.
+     * How far each player stands out at a skill, by [stand] (their composites minus what players of their position usually
+     * have): what they do better there than in the rest of their own game, and better than the lineup's level (its median player).
+     * So a star does not cover everything by being a star, and a weak player does not cover a skill the others are better at.
+     * (Until 24 Dec 2026 everybody was measured against the lineup's mean: nearly every skill of every lineup counted as covered,
+     * and a better player in place of the weakest one lowered the synergy by lifting that mean.)
      */
-    fun score(stand: Array<DoubleArray>): Double {
-        val n = stand.size
-        if (n == 0) return 0.0
-        val nk = stand[0].size
-        var m = 0.0
-        for (row in stand) for (v in row) m += v
-        m /= (n * nk)
+    private fun levels(stand: Array<DoubleArray>): DoubleArray {
+        val own = DoubleArray(stand.size) { stand[it].average() }
+        val sorted = own.copyOf().also { it.sort() }
+        val n = sorted.size
+        val median = if (n % 2 == 1) sorted[n / 2] else (sorted[n / 2 - 1] + sorted[n / 2]) / 2
+        return DoubleArray(n) { maxOf(own[it], median) }
+    }
+
+    /** Each skill's best stand-out in a lineup and whose it is (see [levels]). */
+    private inline fun leaders(stand: Array<DoubleArray>, each: (skill: Int, leader: Int, by: Double) -> Unit) {
+        val level = levels(stand)
+        for (k in stand[0].indices) {
+            var best = Double.NEGATIVE_INFINITY; var bi = -1
+            for (i in stand.indices) { val v = stand[i][k] - level[i]; if (v > best) { best = v; bi = i } }
+            each(k, bi, best)
+        }
+    }
+
+    /** A lineup's stand-outs per skill, not yet compared with the usual ones: what [SynergyRef.lead] is the average of. */
+    fun leads(stand: Array<DoubleArray>): DoubleArray = DoubleArray(if (stand.isEmpty()) 0 else stand[0].size).also { out -> if (stand.isNotEmpty()) leaders(stand) { k, _, by -> out[k] = by } }
+
+    /**
+     * Lineup synergy (the owner, 22 Dec 2026: "so roster synergy matters more than stacking five high-ovr stars"): every
+     * composite skill wants someone in the lineup who stands out at it. Each skill scores its best player's stand-out against
+     * what the game's league lineups usually have there ([usual]; at most +6) or, short of that, one and a half times the
+     * shortfall; the score is the mean over the skills. The lineup's overall level plays no part.
+     */
+    fun score(stand: Array<DoubleArray>, usual: DoubleArray? = null): Double {
+        if (stand.isEmpty()) return 0.0
         var s = 0.0
-        for (k in 0 until nk) {
-            var best = Double.NEGATIVE_INFINITY
-            for (i in 0 until n) if (stand[i][k] > best) best = stand[i][k]
-            val c = best - m
+        leaders(stand) { k, _, by ->
+            val c = by - (usual?.getOrNull(k) ?: 0.0)
             s += if (c >= 0) minOf(c, STAND_CAP) else 1.5 * maxOf(c, -STAND_CAP)
         }
-        return s / nk
+        return s / stand[0].size
     }
 
     /** Each skill's cover in a lineup (for the team page): see [score]. */
-    fun cover(t: TitleDef, stand: Array<DoubleArray>): List<Cover> {
+    fun cover(t: TitleDef, stand: Array<DoubleArray>, usual: DoubleArray? = null): List<Cover> {
         val sk = skills(t)
-        val n = stand.size
-        if (n == 0) return sk.map { Cover(it.name, -1, 0.0) }
-        var m = 0.0
-        for (row in stand) for (v in row) m += v
-        m /= (n * sk.size)
-        return sk.indices.map { k ->
-            var best = Double.NEGATIVE_INFINITY; var bi = -1
-            for (i in 0 until n) if (stand[i][k] > best) { best = stand[i][k]; bi = i }
-            Cover(sk[k].name, bi, best - m)
-        }
+        if (stand.isEmpty()) return sk.map { Cover(it.name, -1, 0.0) }
+        val out = ArrayList<Cover>(sk.size)
+        leaders(stand) { k, i, by -> out.add(Cover(sk[k].name, i, by - (usual?.getOrNull(k) ?: 0.0))) }
+        return out
     }
 
     fun ref(w: World, titleId: String): SynergyRef? = w.synergy.firstOrNull { it.titleId == titleId }
 
-    /** The match factor for a synergy score in a game: about ±1.2 % a point from the league average, at most ±3 %. */
+    /** Whether a game's reference is complete (an older save's is worked out anew on its next day). */
+    fun ready(ref: SynergyRef, t: TitleDef): Boolean = skills(t).size.let { nk -> ref.lead.size == nk && ref.peers.size == t.lineupRoles.size * nk }
+
+    /** The match factor for a synergy score in a game: about ±2.2 % a point from the league average, at most ±3 %. */
     fun factorOf(ref: SynergyRef, score: Double): Double = (1 + SYNERGY_PER * (score - ref.avg)).coerceIn(1 - SYNERGY_MAX, 1 + SYNERGY_MAX)
 
     /** Stand-outs for a lineup from its composites ([comps], one per player) and the positions they play ([slots]). */
@@ -171,16 +189,16 @@ object Composites {
     fun factor(w: World, t: TitleDef, phases: List<DoubleArray>, scales: DoubleArray, slots: IntArray): Double {
         val ref = ref(w, t.id) ?: return 1.0
         val nk = skills(t).size
-        if (ref.peers.size != t.lineupRoles.size * nk) return 1.0
+        if (!ready(ref, t)) return 1.0
         val st = stand(ref, nk, phases.mapIndexed { i, ph -> fromPhases(t, ph, scales[i].takeIf { it > 0 } ?: 1.0) }, slots) ?: return 1.0
-        return factorOf(ref, score(st))
+        return factorOf(ref, score(st, ref.lead))
     }
 
     /** A team's lineup synergy now (score, match factor, each skill's cover), for the team page; null without a reference. */
     fun ofLineup(w: World, t: TitleDef, lineup: List<Int>): Triple<Double, Double, List<Cover>>? {
         val ref = ref(w, t.id) ?: return null
         val nk = skills(t).size
-        if (ref.peers.size != t.lineupRoles.size * nk) return null
+        if (!ready(ref, t)) return null
         val comps = ArrayList<DoubleArray>(); val slots = ArrayList<Int>()
         lineup.forEachIndexed { i, pid ->
             val p = w.players.getOrNull(pid) ?: return@forEachIndexed
@@ -188,21 +206,22 @@ object Composites {
             comps.add(of(p, t, t.lineupRoles[i].id)); slots.add(i)
         }
         val st = stand(ref, nk, comps, slots.toIntArray()) ?: return null
-        val sc = score(st)
-        return Triple(sc, factorOf(ref, sc), cover(t, st))
+        val sc = score(st, ref.lead)
+        return Triple(sc, factorOf(ref, sc), cover(t, st, ref.lead))
     }
 
     /**
      * Each game's synergy reference, worked out on the first of the month (and whenever a game has none): the composite
-     * skills of the league players of each lineup position, and the average synergy score of the league teams' lineups,
-     * so the match factor is centred: synergy moves teams against each other, not the game's overall level.
+     * skills of the league players of each lineup position, how far the best player of a league lineup usually stands out at each
+     * skill, and the average synergy score of those lineups, so the match factor is centred: synergy moves teams against each
+     * other, not the game's overall level.
      */
     fun refresh(w: World, force: Boolean = false) {
         val monthly = dev.uem.em.core.Dates.dom(w.day) == 1
         for (titleId in w.titles) {
             val have = ref(w, titleId)
-            if (!force && have != null && !(monthly && have.day != w.day)) continue
             val t = Catalogue.get(titleId)
+            if (!force && have != null && ready(have, t) && !(monthly && have.day != w.day)) continue
             val nk = skills(t).size
             val roles = t.lineupRoles
             val teams = w.teams.filter { it.titleId == titleId && it.nationalOf.isEmpty() && it.leagueId >= 0 && it.roster.isNotEmpty() }
@@ -219,7 +238,7 @@ object Composites {
             val ref = have ?: SynergyRef(titleId).also { w.synergy.add(it) }
             ref.day = w.day
             ref.peers = DoubleArray(sum.size) { val ri = it / nk; if (cnt[ri] > 0) sum[it] / cnt[ri] else 0.0 }
-            var tot = 0.0; var nt = 0
+            val lineups = ArrayList<Array<DoubleArray>>(teams.size)
             for (team in teams) {
                 val ids = team.lineup.takeIf { it.size == roles.size && it.all { pid -> pid >= 0 } } ?: Lineups.auto(w, team)
                 val comps = ArrayList<DoubleArray>(); val slots = ArrayList<Int>()
@@ -228,10 +247,12 @@ object Composites {
                     if (i >= roles.size) return@forEachIndexed
                     comps.add(of(p, t, roles[i].id)); slots.add(i)
                 }
-                val st = stand(ref, nk, comps, slots.toIntArray()) ?: continue
-                tot += score(st); nt++
+                lineups.add(stand(ref, nk, comps, slots.toIntArray()) ?: continue)
             }
-            ref.avg = if (nt > 0) tot / nt else 0.0
+            val lead = DoubleArray(nk)
+            for (st in lineups) { val l = leads(st); for (k in 0 until nk) lead[k] += l[k] / lineups.size }
+            ref.lead = lead
+            ref.avg = if (lineups.isEmpty()) 0.0 else lineups.sumOf { score(it, lead) } / lineups.size
         }
     }
 }

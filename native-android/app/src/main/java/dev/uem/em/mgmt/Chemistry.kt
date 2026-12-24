@@ -117,7 +117,9 @@ object Imports {
     private fun localRegions(w: World, team: Team): Set<String>? {
         val lg = leagueOf(w, team) ?: return null
         val regions = GameData.expand(lg.region).ifEmpty { GameData.expand(team.region) }
-        return if (regions.isEmpty()) null else regions.toSet()
+        // A club from elsewhere (a World Amateur Finals winner whose country has no league) keeps its own country's players as locals.
+        val own = if (team.country.isEmpty()) "" else GameData.regionOf(team.country)
+        return if (regions.isEmpty()) null else if (own.isEmpty() || own in regions) regions.toSet() else regions.toHashSet().also { it.add(own) }
     }
 
     // Any of the player's nationalities (up to five) of the league's region makes them local.

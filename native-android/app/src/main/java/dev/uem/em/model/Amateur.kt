@@ -35,9 +35,45 @@ class AmScene(
      * seed or −id − 1 of a full player; 0: not known (seasons before 23 Dec 2026).
      */
     @ProtoPacked var winners: LongArray = LongArray(0),
+    /**
+     * This season's results: one number for each round and division (round after round), a bit for each series in the
+     * order of the draw, set when the club named first won. -1: not known (rounds played before 24 Dec 2026, or a
+     * division that is played for real, see [live]).
+     */
+    @ProtoPacked var results: IntArray = IntArray(0),
+    /**
+     * The division played as a competition of its own because you run one of its clubs: the competition (-1: none; it
+     * belongs to the season it is of) and the division.
+     */
+    var live: Int = -1,
+    var liveDiv: Int = 0,
+    /** The country's open cups, oldest first; this season's is the last one from its draw on (see mgmt.OpenCups). */
+    val cups: MutableList<CupEdition> = ArrayList(),
 ) {
     companion object { const val AMATEUR = 0; const val PRO = 1 }
 }
+
+/**
+ * One edition of a country's open cup in one game (see mgmt.OpenCups): a knockout between its professional clubs and the best
+ * clubs of its amateur league. A club is a team (its id) or, when it plays in the amateur league, -1 - its index in the scene's clubs.
+ */
+@Serializable
+class CupEdition(
+    val season: Int,
+    /** The clubs by seed: the first meets the last, and so on; the first seeds go through without a match when places stay free. */
+    @ProtoPacked var seeds: IntArray = IntArray(0),
+    /**
+     * One number for each match, round after round in the order of the bracket, the match for third place last: maps won by
+     * the first club × 8 + maps won by the second (0: not played yet).
+     */
+    @ProtoPacked var scores: IntArray = IntArray(0),
+    /** Prize money. */
+    var prize: Double = 0.0,
+    /** The competition it is played as because a club of yours takes part (-1: only its results are kept). */
+    var comp: Int = -1,
+    /** The winner's line-up, as [AmScene.winners] keeps one. */
+    @ProtoPacked var five: LongArray = LongArray(0),
+)
 
 /**
  * A club of an amateur scene: its players are prospects of the game's pool, or a full team once it has one. Many are real

@@ -14,7 +14,8 @@ object Lineups {
      * The coach's lineup: every position goes to a player whose main position it is, else one who lists
      * it as his second; a player out of position only when nobody available plays it at all. Within
      * those, the best fit for the position (ability there, character pool, freshness); the league's
-     * import limit holds throughout.
+     * import limit holds throughout. Between players of one position the one who completes the lineup may start
+     * ahead of a slightly better one: synergy counts in every match (see [LineupFit]).
      */
     fun auto(w: World, team: Team): MutableList<Int> {
         val t = Catalogue.get(team.titleId)
@@ -79,8 +80,27 @@ object Lineups {
         pass(2)
         // A slot nobody local can fill still gets the best remaining player (an empty seat is worse).
         for (i in slots.indices) if (slots[i] < 0) pairs.filter { it.ri == i && it.p.id !in used }.minWithOrNull(compareBy<Pair> { it.tier }.thenByDescending { it.e })?.let { slots[i] = it.p.id; used.add(it.p.id) }
+        // Who completes the lineup best. The bench may only change it for a clear gain, so it does not go back and forth.
+        val bench = players.filter { it.id !in used && t.lineup.contains(it.roles[0]) }
+        if (bench.isNotEmpty() && slots.none { it < 0 }) {
+            var fit = LineupFit.of(w, team, slots.toList())
+            for (p in bench.sortedByDescending { it.ca }) {
+                val c = fit?.change(p) ?: continue
+                val out = w.players[c.replaces]
+                if (c.strength - (p.fatigue - out.fatigue) * 0.03 / slots.size < BENCH_GAIN) continue
+                if (cap >= 0 && dev.uem.em.mgmt.Imports.isImport(w, p, team) && !dev.uem.em.mgmt.Imports.isImport(w, out, team)) {
+                    if (imports >= cap) continue
+                    imports++
+                }
+                slots[slots.indexOf(out.id)] = p.id
+                fit = LineupFit.of(w, team, slots.toList())
+            }
+        }
         return slots.toMutableList()
     }
+
+    /** What a substitute must add to the lineup's strength, synergy included, to start ahead of a player of the same position. */
+    private const val BENCH_GAIN = 0.1
 
     /** Keep the lineup unless it is broken or the coach's automatic choice could have changed. */
     fun ensure(w: World, team: Team): List<Int> {

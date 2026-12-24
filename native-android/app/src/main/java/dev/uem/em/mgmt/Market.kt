@@ -59,6 +59,8 @@ object Market {
      * team that gives him what else he wants (winning, a starting place, prestige... see [Ambitions]).
      */
     fun asking(w: World, team: Team, p: Player): Double {
+        // An amateur club of yours pays expenses, near a salary only for someone who could be a professional.
+        if (AmateurJobs.runs(w, team)) return AmateurJobs.asking(w, team, p)
         val base = Economy.expectedSalary(p, team.titleId, team.region)
         // The club's general manager talks wages down (Staffing.wageFactor).
         val manager = if (w.isUserTeam(team.id)) 1.0-.002*ManagerRecord.fit(w,team) else 1.0
@@ -67,6 +69,8 @@ object Market {
 
     /** A player who joined a club recently is not sold on again (no flipping within the same months). */
     const val SETTLE_DAYS = 150
+    /** A club signs nobody more than this much weaker than the starter they would replace, however well their skills complete the lineup. */
+    private const val WEAKER = 1.5
     fun settled(w: World, p: Player) = !Holds.held(w, p) && (w.day - p.joinedDay >= SETTLE_DAYS || (p.listed && w.day - p.joinedDay >= 60))
 
     class Reply(val ok: Boolean, val text: String)
@@ -83,8 +87,11 @@ object Market {
         if (p.titleId != team.titleId) return Reply(false, "${p.handle} plays ${Catalogue.get(p.titleId).short}.")
         val renewal = p.teamId == teamId
         if (!renewal && team.roster.size >= Deals.maxRoster(team.titleId)) return Reply(false, "${team.name} already have ${team.roster.size} players (maximum ${Deals.maxRoster(team.titleId)}).")
-        if (!renewal && frozen(w) && team.roster.count { !w.players[it].retired } >= Catalogue.get(team.titleId).teamSize) return Reply(false, FROZEN_TEXT)
-        if (!renewal && !inWindow(w,team) && team.roster.size >= Catalogue.get(team.titleId).teamSize + 2) return Reply(false, "Outside a transfer window you can only sign free agents when your roster is short.")
+        // Amateur clubs have no transfer window: unsigned players join on any day, in the first season too.
+        val amateur = AmateurJobs.runs(w, team)
+        if (!renewal && amateur) AmateurJobs.blocks(w, p)?.let { return Reply(false, it) }
+        if (!renewal && !amateur && frozen(w) && team.roster.count { !w.players[it].retired } >= Catalogue.get(team.titleId).teamSize) return Reply(false, FROZEN_TEXT)
+        if (!renewal && !amateur && !inWindow(w,team) && team.roster.size >= Catalogue.get(team.titleId).teamSize + 2) return Reply(false, "Outside a transfer window you can only sign free agents when your roster is short.")
         if (!renewal && org.balance < salary * 0.25) return Reply(false, "Not enough money for the signing.")
         if (terms.signing > org.balance) return Reply(false, "Not enough money for a ${formatMoney(terms.signing)} signing bonus.")
         SalaryCap.blocks(w, team, salary, if (renewal) p.salary else 0.0)?.let { return Reply(false, it) }
@@ -238,6 +245,10 @@ object Market {
     }
 
     /** A signing with its clauses: the user's agreed [terms], else an AI club's (Clauses.ai); the user's cover signings get the usual terms. */
+    /** For the news of a signing: the skill the newcomer brings that nobody in the club's lineup covers, or nothing. */
+    private fun brings(w: World, team: Team, p: Player): String =
+        dev.uem.em.sim.LineupFit.of(w, team)?.change(p)?.covers?.let { " ${p.handle} brings ${it.lowercase()}, which nobody in the lineup covered." } ?: ""
+
     private fun sign(w: World, p: Player, team: Team, salary: Double, years: Int, fee: Double, type: String,
                      terms: Clauses.Terms = if (w.isUserTeam(team.id)) Clauses.Terms.usual(salary) else Clauses.ai(w, p, team, salary, years)) {
         if (p.teamId != team.id) {
@@ -247,7 +258,9 @@ object Market {
             if (p.teamId >= 0) leave(w, p, "transferred")
             p.teamId = team.id
             dev.uem.em.mgmt.Imports.onJoin(w, p, team)
-            team.roster.add(p.id)
+            // (A player registered with your amateur club is on its roster already.)
+            if (p.id !in team.roster) team.roster.add(p.id)
+            if (team.kind.isNotEmpty()) Amateur.replace(w, p)
             Holds.onJoin(w, p, team)
             p.career.add(CareerEntry(w.season, w.day, team.id, type))
             w.transfers.add(Transfer(w.day, w.season, p.id, fromTeam, team.id, fee, type))
@@ -259,7 +272,7 @@ object Market {
         p.listed = false
         Contracts.record(w, p, type, terms)
         if (terms.signing > 0) Economy.ledger(w, w.orgs[team.orgId], "signing", -terms.signing, "Signing bonus: ${p.handle}")
-        if (w.isUserTeam(team.id) || p.rep >= 60) w.news.add(News(w.day, "${p.handle} ${if (type == "renewed") "renews with" else "joins"} ${team.name}", "${p.handle} (${Catalogue.get(p.titleId).short}) ${if (type == "renewed") "extends" else "signs"} until the end of ${p.contractEnd}.", listOf(team.id)))
+        if (w.isUserTeam(team.id) || p.rep >= 60) w.news.add(News(w.day, "${p.handle} ${if (type == "renewed") "renews with" else "joins"} ${team.name}", "${p.handle} (${Catalogue.get(p.titleId).short}) ${if (type == "renewed") "extends" else "signs"} until the end of ${p.contractEnd}." + (if (type == "renewed") "" else brings(w, team, p)), listOf(team.id)))
     }
 
     /**
@@ -268,6 +281,7 @@ object Market {
      */
     internal fun transfer(w: World, p: Player, buyer: Team, fee: Double, salary: Double, years: Int, terms: Clauses.Terms? = null, viaClause: Boolean = false, packageId: Int = 0) {
         val seller = w.teams.getOrNull(p.teamId)
+        val brings = brings(w, buyer, p)
         for (offer in w.offers) if (offer.playerId == p.id && BidRace.active(offer)) offer.status = "withdrawn"
         Identity.move(w,p,seller,buyer,fee)
         Graduates.pay(w,p,buyer,seller,fee)
@@ -300,8 +314,8 @@ object Market {
             w.news.add(News(w.day,"Opening at ${seller.name}",if(reserve) "An academy promotion could fill the vacancy." else "Recruitment is looking for cover.",listOf(seller.id)))
         }
         // Keep the completed transfer as the headline, including release clauses.
-        if (viaClause) w.news.add(News(w.day, "${buyer.name} trigger ${p.handle}'s release clause", "${buyer.name} pay ${p.handle}'s ${formatMoney(fee)} release clause${seller?.let { ": ${it.name} could not refuse" } ?: ""}.", listOfNotNull(buyer.id, seller?.id)))
-        else w.news.add(News(w.day, "${p.handle} moves to ${buyer.name}", "${buyer.name} sign ${p.handle}${seller?.let { " from ${it.name}" } ?: ""} for ${formatMoney(fee)}.", listOfNotNull(buyer.id, seller?.id)))
+        if (viaClause) w.news.add(News(w.day, "${buyer.name} trigger ${p.handle}'s release clause", "${buyer.name} pay ${p.handle}'s ${formatMoney(fee)} release clause${seller?.let { ": ${it.name} could not refuse" } ?: ""}.$brings", listOfNotNull(buyer.id, seller?.id)))
+        else w.news.add(News(w.day, "${p.handle} moves to ${buyer.name}", "${buyer.name} sign ${p.handle}${seller?.let { " from ${it.name}" } ?: ""} for ${formatMoney(fee)}.$brings", listOfNotNull(buyer.id, seller?.id)))
     }
 
     /**
@@ -463,6 +477,12 @@ object Market {
             val t = Catalogue.get(team.titleId)
             // Your academy: its staff fill a position left empty from the solo queue ladder (Academies.scoutDaily).
             if (Academies.isAcademy(team)) continue
+            if (AmateurJobs.runs(w, team)) {
+                if (team.roster.count { !w.players[it].retired } >= t.teamSize) continue
+                val new = Circuits.help(w, team)
+                if (new.isNotEmpty()) w.inbox.add(Message(w.day, team.name, "New players: ${new.joinToString { it.handle }}", "${team.name} could not field a full lineup, so people around the club found ${if (new.size == 1) "a player" else "players"} for the open position${if (new.size == 1) "" else "s"}."))
+                continue
+            }
             while (team.roster.count { !w.players[it].retired } < t.teamSize) {
                 val need = missingRoles(w, team).firstOrNull()
                 if (need != null && Academies.aiPromote(w, team)) {
@@ -484,19 +504,28 @@ object Market {
         // Players are judged on ability and recent seasons (form, games, the level they played at): see Extras.selectionScore.
         val judged = HashMap<Int, Double>()
         fun judge(p: dev.uem.em.model.Player) = judged.getOrPut(p.id) { Extras.selectionScore(w, p) }
+        // ... and, unless the roster is short, on what their skills are worth to the rest of the lineup: a club that lacks a skill
+        // looks for somebody who brings it instead of only for the highest rating (the owner, 24 Dec 2026; see LineupFit.worth).
+        val fit = if (short) null else dev.uem.em.sim.LineupFit.of(w, team, lineup)
         // Weakest position (a starter out of position counts as a hole there).
         var weakSlot = -1
         var weakCa = 999.0
+        var bare = 0.0
         t.lineup.forEachIndexed { i, r ->
-            val pid = lineup.getOrNull(i) ?: -1
-            val pl = w.players.getOrNull(pid)
-            val ca = if (pl != null && (pl.mainRole == r || pl.roles.getOrNull(1) == r)) judge(pl) else 0.0
-            if (ca < weakCa) { weakCa = ca; weakSlot = i }
+            val pl = w.players.getOrNull(lineup.getOrNull(i) ?: -1)
+            val there = pl != null && (pl.mainRole == r || pl.roles.getOrNull(1) == r)
+            val own = if (there) judge(pl!!) else 0.0
+            val ca = if (there) own + (fit?.worth(pl!!, i) ?: 0.0) else 0.0
+            if (ca < weakCa) { weakCa = ca; weakSlot = i; bare = own }
         }
         // A position nobody plays as his main role comes first; otherwise the weakest starter's.
         val missing = missingRoles(w, team)
         val role = missing.firstOrNull() ?: if (weakSlot >= 0) t.lineup[weakSlot] else rng.pick(t.lineup)
-        if (missing.isNotEmpty()) weakCa = 0.0
+        if (missing.isNotEmpty()) { weakCa = 0.0; bare = 0.0; weakSlot = t.lineup.indexOf(role) }
+        val worth = HashMap<Int, Double>()
+        fun value(p: Player) = judge(p) + if (fit == null || weakSlot < 0) 0.0 else worth.getOrPut(p.id) { fit.worth(p, weakSlot) }
+        // (Nobody clearly weaker than the starter, whatever they bring; it also keeps the search short.)
+        fun better(p: Player, by: Double) = judge(p) > (if (fit == null) weakCa + by else bare - WEAKER) && value(p) > weakCa + by
         val budget = org.balance * Ambitions.budgetShare(w, team)
         // Free agents first.
         val academy = Academies.isAcademy(team)
@@ -504,7 +533,7 @@ object Market {
         val fits = Imports.fitter(w, team)
         val people = at?.at(team.titleId, role) ?: w.players
         val fa = people.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && it.mainRole == role && (!academy || dev.uem.em.core.Dates.ageAt(it.birth, w.day) <= 21) && fits(it) }
-            .filter { judge(it) > weakCa + (if (short) -15.0 else 3.5) }.sortedByDescending { judge(it) }.take(5).toList()
+            .filter { better(it, if (short) -15.0 else 3.5) }.sortedByDescending { value(it) }.take(5).toList()
         // A full roster signs only when somebody can make room (see releasable).
         if (!short && fa.isNotEmpty() && team.roster.size >= t.teamSize + 3 && releasable(w, team) == null) return
         for (p in fa) {
@@ -544,7 +573,7 @@ object Market {
                 !(w.isUserTeam(team.id) && w.isUserTeam(p.teamId)) && p.titleId == team.titleId && p.mainRole == role && settled(w, p) &&
                 !(dominant && !p.listed) &&
                 (w.teams[p.teamId].elo < myElo + 40 || p.listed || (tempted(p) && dominance(w.teams[p.teamId]) >= 2)) }
-            .filter { judge(it) > weakCa + 4.5 }.sortedByDescending { Ambitions.targetScore(w, team, it) + (judge(it) - it.ca) + if (Ambitions.rebuilding(w,team)) (23 - Dates.ageAt(it.birth,w.day)).coerceIn(0,6) else 0 }.take(4).toList()
+            .filter { better(it, 4.5) }.sortedByDescending { Ambitions.targetScore(w, team, it) + (value(it) - it.ca) + if (Ambitions.rebuilding(w,team)) (23 - Dates.ageAt(it.birth,w.day)).coerceIn(0,6) else 0 }.take(4).toList()
         for (p in targets) {
             val value = Economy.marketValue(w, p)
             if (value > budget) continue

@@ -198,6 +198,7 @@ class CoachBook private constructor(val head: Boolean) {
         /** What a series is called on the page's table of kinds. */
         fun kind(c: Competition, f: Fixture): String = when {
             c.promoLeague >= 0 -> "Promotion series"
+            c.circuit == OpenCups.CIRCUIT -> "National open cups"
             c.circuit.isNotEmpty() -> "Amateur and university"
             c.tier == CompTier.WORLDS -> "World championships"
             c.tier == CompTier.INTERNATIONAL -> "International events"

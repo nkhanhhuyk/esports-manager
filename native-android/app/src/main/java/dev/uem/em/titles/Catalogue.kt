@@ -118,6 +118,7 @@ object Catalogue {
         dev.uem.em.mgmt.Careers.init(src) // real career moves: read on first use
         dev.uem.em.mgmt.PastRosters.init(src) // real past rosters by team: read on first use
         dev.uem.em.gen.PastTeams.init(src) // the list of past teams: read on first use
+        dev.uem.em.gen.WorldGen.open(src) // leagues that join a running career
     }
 
     private val base = HashMap<String, List<CharDef>>()

@@ -319,10 +319,11 @@ object Invariants {
             }
         }
         for (tm in w.teams) if (tm.active && tm.leagueId >= 0 && inLeague[tm.id] != tm.leagueId) r.bad("${tm.name} belongs to league ${tm.leagueId} but is not listed there")
-        // An academy league holds the second teams of the league above it.
+        // An academy league holds the second teams of the league above it, and up to two independent clubs (amateur champions, a club
+        // that lost its place in the league above; a third only when it is yours).
         for (l in w.leagues) if (l.academy && l.until == 0) for (tid in l.teamIds) {
             val tm = w.teams[tid]
-            if (tm.parentId < 0) r.bad("${l.short}: ${tm.name} is not a second team")
+            if (tm.parentId < 0) { if (l.teamIds.count { w.teams[it].parentId < 0 && !w.isUserTeam(it) } > dev.uem.em.mgmt.Circuits.GUESTS + 1) r.bad("${l.short}: too many independent clubs among the second teams") }
             else if (l.upperId >= 0 && w.teams[tm.parentId].leagueId != l.upperId) r.bad("${l.short}: ${tm.name}'s club plays in ${w.leagues.getOrNull(w.teams[tm.parentId].leagueId)?.short ?: "no league"}, not ${w.leagues[l.upperId].short}")
         }
         for (tm in w.teams) if (tm.parentId >= 0) {

@@ -41,6 +41,7 @@ object PastPlaces {
 
     /** When a career from an older version is opened between two seasons, what follows from that shows at once. */
     fun open(w: World) {
+        dev.uem.em.gen.ClubHomes.correct(w)
         if (w.pastPlaces >= 1 && w.amateurNat >= 2) return
         Circuits.ensure(w); Circuits.ensureCountries(w)
         ensure(w)
@@ -115,6 +116,27 @@ object PastPlaces {
             (if (moved.isEmpty()) "" else "${counted(moved.size, "made-up club")} in professional leagues sold ${if (moved.size == 1) "its place" else "their places"} to real teams of the past (${told.joinToString(", ")}). " +
                 "The players, staff and second teams stay with the place; the old clubs keep their pages and results. The news lists every one.\n\n") +
                 "The other past teams play in their countries' amateur leagues: Events, pick a game, then Amateur."))
+    }
+
+    /**
+     * Leagues that just joined a running career ([dev.uem.em.gen.WorldGen.joinLeagues]): teams of the past take the places of
+     * their generated clubs before a match is played, as in a new career. The generated clubs leave no trace but a record.
+     */
+    fun fill(w: World, leagues: List<League>) {
+        if (w.fictional || w.histTeams < 2) return
+        val moved = HashMap<Int, Int>()
+        for ((id, ls) in leagues.groupBy { it.titleId }) {
+            val waiting = PastTeams.waiting(w, id).toMutableList()
+            for (l in ls) for (from in l.teamIds.map { w.teams[it] }.filter { madeUp(w, it, emptySet()) }.sortedWith(compareByDescending<Team> { it.elo }.thenBy { it.id })) {
+                val k = waiting.indexOfFirst { fits(l, it.second.country) }
+                if (k < 0) break
+                val (to, e) = waiting.removeAt(k)
+                handOver(w, l, from, to, e)
+                to.dataNote = PastTeams.note(e) + ". It has played in ${l.name} since the league began in ${l.since}"
+                moved[from.id] = to.id
+            }
+        }
+        if (moved.isNotEmpty()) follow(w, moved)
     }
 
     /** One sale: the league place, the squad, the staff, the second team and the organisation's means. */

@@ -22,7 +22,7 @@ object BoxRetention {
         Kind("nations", "National teams", "Nations Cup and national team events", ALL),
         Kind("league", "Top-flight leagues", "splits and playoffs of the first divisions", ALL),
         Kind("other", "Other professional events", "second divisions, academy leagues, qualifiers, regional finals and your own competitions", ALL),
-        Kind("development", "Amateur and university circuits", "Community Cups, amateur finals and University Leagues", ALL),
+        Kind("development", "Amateur and university circuits", "Community Cups, the national open cups you play in, amateur finals and University Leagues", ALL),
         Kind("mine", "Your teams and followed teams", "their games are kept at least this long, whatever the event", ALL),
     )
     /** 2D replays: the existing default keeps them about two seasons. */

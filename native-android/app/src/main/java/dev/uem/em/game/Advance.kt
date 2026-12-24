@@ -12,7 +12,9 @@ import dev.uem.em.model.CareerEntry
 import dev.uem.em.model.CompStats
 import dev.uem.em.model.Fixture
 import dev.uem.em.model.News
+import dev.uem.em.model.Player
 import dev.uem.em.model.SeasonLine
+import dev.uem.em.model.Team
 import dev.uem.em.model.TeamSeason
 import dev.uem.em.model.World
 import dev.uem.em.sim.Lineups
@@ -663,6 +665,8 @@ object Advance {
         // The most promising amateurs of each game become full players (scouts, academies and national teams can see them).
         parts("amateur showcase") { dev.uem.em.mgmt.Amateur.showcaseParts(w) }
         step("academies founded") { dev.uem.em.mgmt.Academies.aiFound(w) }
+        // National and regional leagues that came with a later version join an older career, once.
+        parts("new leagues") { dev.uem.em.gen.WorldGen.joinLeagues(w) }
         parts("rosters") { fillParts(w) }
         // Academies left short by contracts ending refill from the solo queue ladders (young players only).
         val scouting by lazy { dev.uem.em.mgmt.Academies.scoutPass(w, rng, perDay = 8) }
@@ -684,6 +688,8 @@ object Advance {
         // Clubs over their import limit as the season begins (new limits, promotions) get the season to get within it.
         step("import review") { dev.uem.em.mgmt.Imports.review(w) }
         step("preview") {
+            // A club of yours that came down to the amateur leagues plays on with the players who stay, on agreements.
+            for (id in w.orgs.getOrNull(w.userOrg)?.teams.orEmpty()) w.teams[id].let { if (dev.uem.em.mgmt.AmateurJobs.runs(w, it)) dev.uem.em.mgmt.AmateurJobs.agreements(w, it) }
             if (!w.sacked) dev.uem.em.mgmt.Career.setupBoard(w)
             dev.uem.em.mgmt.Extras.seasonPreview(w)
             w.news.add(News(w.day, "Season ${w.season} begins", "The ${w.season} calendar is out: three splits, First Stand, MSI and Worlds."))
@@ -698,6 +704,25 @@ object Advance {
 
     /** Teams short of players sign the best available free agents of their title (stage-1 market). */
     fun fillRosters(w: World) = fillParts(w).runAll()
+
+    /**
+     * The free agent a club takes for a position nobody on its roster plays: the best one, or one hardly weaker whose skills complete
+     * the players it has (see LineupFit.worth). [pool] is the game's free agents, the best first.
+     */
+    private fun completing(w: World, team: Team, role: String, pool: List<Player>, fits: (Player) -> Boolean): Player? {
+        val best = ArrayList<Player>()
+        for (p in pool) {
+            if (best.size >= 6 || (best.isNotEmpty() && p.ca < best[0].ca - 2.5)) break
+            if (p.roles[0] == role && fits(p)) best.add(p)
+        }
+        if (best.size < 2) return best.firstOrNull()
+        val t = Catalogue.get(team.titleId)
+        val left = team.roster.mapNotNull { w.players.getOrNull(it) }.sortedByDescending { it.ca }.toMutableList()
+        val lineup = t.lineupRoles.map { r -> left.firstOrNull { it.roles[0] == r.id }?.also { left.remove(it) }?.id ?: -1 }
+        val fit = dev.uem.em.sim.LineupFit.of(w, team, lineup) ?: return best[0]
+        val slot = lineup.indices.firstOrNull { lineup[it] < 0 && t.lineupRoles[it].id == role } ?: return best[0]
+        return best.maxByOrNull { it.ca + fit.worth(it, slot) }
+    }
 
     /** [fillRosters] in parts (see [Pace]): team by team. */
     private fun fillParts(w: World): Sequence<Unit> = sequence {
@@ -721,7 +746,7 @@ object Advance {
                 if (need != null && dev.uem.em.mgmt.Academies.aiPromote(w, team)) continue
                 // Only players the league's import limit allows (the whole roster counts).
                 val fits = dev.uem.em.mgmt.Imports.fitter(w, team)
-                val pick = if (need != null) pool.firstOrNull { it.roles[0] == need && fits(it) } ?: pool.firstOrNull { it.roles.getOrNull(1) == need && fits(it) } ?: pool.firstOrNull { fits(it) } ?: break
+                val pick = if (need != null) completing(w, team, need, pool, fits) ?: pool.firstOrNull { it.roles.getOrNull(1) == need && fits(it) } ?: pool.firstOrNull { fits(it) } ?: break
                 else {
                     val depth = t.lineup.minByOrNull { r -> team.roster.count { w.players[it].roles[0] == r } * 100 + (team.lineup.getOrNull(t.lineup.indexOf(r))?.let { w.players.getOrNull(it)?.ca } ?: 0.0) } ?: t.lineup[0]
                     val starter = team.lineup.getOrNull(t.lineup.indexOf(depth))?.let { w.players.getOrNull(it) }

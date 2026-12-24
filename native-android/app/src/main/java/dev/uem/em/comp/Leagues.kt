@@ -321,7 +321,7 @@ object Leagues {
                 c.predecessors.add(weak.id)
                 w.leagues.add(c)
                 for (team in clubs(w, weak)) Season.moveTeam(w, team, c)
-                for (l2 in w.leagues.filter { it.upperId == weak.id }) { if (l2.academy) { for (tid in l2.teamIds) w.teams[tid].leagueId = -1; l2.teamIds.clear(); l2.until = season - 1 } else l2.upperId = host.id }
+                for (l2 in w.leagues.filter { it.upperId == weak.id }) { if (l2.academy) { for (tid in l2.teamIds.toList()) if (w.teams[tid].parentId < 0) Season.moveTeam(w, w.teams[tid], c) else w.teams[tid].leagueId = -1; l2.teamIds.clear(); l2.until = season - 1 } else l2.upperId = host.id }
                 weak.until = season - 1; weak.successors.add(c.id)
                 // Its places go to the best-ranked leagues with room (the events keep their size).
                 for (key in Formats.KEYS) {

@@ -132,7 +132,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.leaderboards(vm: Game
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
                     Column(Modifier.weight(1f)) { TeamChip(w, team.id, vm, 18.dp) }
-                    Muted(w.leagues[team.leagueId].short + "  ", 10)
+                    Muted((w.leagues.getOrNull(team.leagueId)?.short ?: "") + "  ", 10)
                     Num("${team.elo.toInt()}")
                 }
             }

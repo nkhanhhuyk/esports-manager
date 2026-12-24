@@ -4,6 +4,13 @@ Last shipped builds as of **24 Dec 2026** (code at `39f13cd`: Codex's work of 18
 messages of 22 and 23 Dec done; four APKs of the two editions built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
 that were actually run; nothing has been run on a phone by an agent.
 
+## Batch of 24 Dec 2026 (owner's requests): in progress
+
+Done and tested, not yet built: the phone's long pauses (`5458b15`), running an amateur club, the leagues of 23 Dec joining
+running careers, lineup fit, AI clubs signing for synergy, national open cups, about 45 clubs' true home countries. Next: the
+second message of 24 Dec (amateur competition pages, past teams' logos, contract and window dates, OP tier, scrims).
+`docs/TASK_BOARD.md` (first two tables), `docs/SESSIONS/2026-12-24-claude-code.md`.
+
 ## Batch of 23 Dec 2026 (owner's requests, second build, sent on 24 Dec): finished
 
 Teams of the past in the amateur leagues and in the places of made-up clubs, positions as a soft lock, varied scrims,

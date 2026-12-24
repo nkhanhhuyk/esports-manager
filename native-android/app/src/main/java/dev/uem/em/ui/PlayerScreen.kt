@@ -163,7 +163,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 0 -> {
                     if (p.visaUntil > w.day) Card { Text("Waiting for a work visa: can play from ${dev.uem.em.core.Dates.format(p.visaUntil)}", color = Ui.gold, fontSize = 12.sp) }
                     if (arena) ScoutingChart(p, t.isMoba) { tab = PLAYER_TABS.indexOf("Attributes") }
-                    PlayerOverview(vm, w, p, t, know); AmbitionsCard(w, p, know); PlayerDevelopmentCard(vm, w, p); SoloQueueCard(vm, w, p); CircuitEvidenceCard(w, p)
+                    PlayerOverview(vm, w, p, t, know); LineupFitCard(w, p); AmbitionsCard(w, p, know); PlayerDevelopmentCard(vm, w, p); SoloQueueCard(vm, w, p); CircuitEvidenceCard(w, p)
                 }
                 1 -> { SpecialitiesCard(w, p, t); PlayerAttributes(p, t) }
                 2 -> PlayerProficiency(w, p, t)
@@ -818,7 +818,7 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
     if (p.teamId >= 0 && w.teams[p.teamId].trophies.isNotEmpty()) Card("${w.teams[p.teamId].name} trophy cabinet") {
         for (tr in w.teams[p.teamId].trophies.reversed().take(12)) {
             if (tr.compId in w.comps.indices) CompLink(w,tr.compId,label="🏆 ${tr.name}",color=Ui.gold,size=12.sp)
-            else Text("🏆 ${tr.name}", color = Ui.gold, fontSize = 12.sp)
+            else trophyScreen(w, tr).let { to -> Text("🏆 ${tr.name}", color = Ui.gold, fontSize = 12.sp, modifier = if (to != null) Modifier.clickable { vm.go(to) } else Modifier) }
         }
     }
 }

@@ -133,6 +133,16 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 | News, messages, social posts, help sentences | `ui/LinkWordsTest`; `ui/LinkWordsProbe` and `scripts/qa/text_lint.py` on a played career (below) |
 | Memory | `HistoryPagingTest`, `HeapProbeTest`, `HeapSoakTest`, `CompactTest` |
 
+### Amateur clubs, open cups and lineup fit
+
+- `AmateurJobTest`: taking a club over, a season as champion with promotion, a season at the bottom with relegation. Its probes play a
+  career and print it month by month: `UEM_JOB='lol:SK Telecom T1'` (or `UEM_JOB_FIRST=KE` for a country's best club),
+  `UEM_JOB_DAYS`, `UEM_JOB_BOOST=92,92,25` (how good your players are, season by season), `UEM_JOB_SAVE=<folder>` with
+  `UEM_JOB_SAVE_AT=<month>`; `UEM_JOB_MONEY=1` compares the budgets of clubs in many countries.
+- `MoreLeaguesTest`: leagues joining a running career; `UEM_MORE=<folder with slot1>` and `UEM_MORE_DAYS` do it with a saved one.
+- `OpenCupTest` (`UEM_CUPS=1` prints every cup of a December), `ui.OpenCupPagesTest`, `ui.AmateurClubPagesTest`.
+- `LineupFitTest`, `SynergyTest`; `UEM_FIT=<folder with slot1>` and `UEM_FIT_DAYS` measure the gaps in every top-league lineup of a career.
+
 ### Careers from an older version
 
 The owner moves careers from one build to the next with Export and Import, so every build that changes the model, the

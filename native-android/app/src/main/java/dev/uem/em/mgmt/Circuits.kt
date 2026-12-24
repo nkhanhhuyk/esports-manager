@@ -274,12 +274,22 @@ object Circuits {
     private val CONTINENTS = listOf("Africa", "Asia", "Europe", "North America", "South America", "Oceania")
     private val CONT_SHORT = mapOf("Africa" to "AF", "Asia" to "AS", "Europe" to "EU", "North America" to "NA", "South America" to "SA", "Oceania" to "OC")
 
+    /**
+     * The clubs of a continent's Amateur Circuit: the [COMMUNITY] best community clubs of each country no league covers, and any
+     * club of yours (the other clubs of your league are full teams too while you run one, see [Amateur.goLive]).
+     */
+    internal fun continentClubs(w: World, titleId: String, cont: String): List<Team> {
+        val open = uncovered(w, titleId).mapTo(HashSet()) { it.code }
+        return w.teams.filter { it.titleId == titleId && it.active && it.kind == COUNTRY }.groupBy { Amateur.home(w, it) }.filter { GameData.continentOf(it.key) == cont }
+            .flatMap { (cc, l) -> val (mine, others) = l.sortedByDescending { it.elo }.partition { w.isUserTeam(it.id) }; mine + (if (cc in open) others.take(maxOf(0, COMMUNITY - mine.size)) else emptyList()) }
+    }
+
     /** Each continent's Amateur Circuit for every game with community clubs there: groups of four (best of one), then a best-of-three bracket. */
     private fun planContinental(w: World, season: Int, from: Int) {
         for ((ti, id) in w.titles.withIndex()) {
             val t = Catalogue.get(id)
             for ((ci, cont) in CONTINENTS.withIndex()) {
-                val n = w.teams.count { it.titleId == id && it.active && it.kind == COUNTRY && GameData.continentOf(Amateur.home(w, it)) == cont }
+                val n = continentClubs(w, id, cont).size
                 if (n < 4) continue
                 val start = Dates.day(season, 7, 6) + (ti + ci) % 4
                 if (start < from) continue
@@ -368,13 +378,24 @@ object Circuits {
             team.roster.add(p.id); taken.add(p.id)
             p.career.add(CareerEntry(w.season, w.day, team.id, team.kind))
         }
-        // A roster grown past a starting five and two substitutes lets its weakest doubled-up player go.
-        while (team.roster.size > t.teamSize + 2) {
+        // A roster grown past a starting five and two substitutes lets its weakest doubled-up player go (yours is your business).
+        while (team.roster.size > t.teamSize + 2 && !w.isUserTeam(team.id)) {
             val counts = team.roster.groupingBy { w.players[it].roles.firstOrNull() }.eachCount()
             val drop = team.roster.filter { (counts[w.players[it].roles.firstOrNull()] ?: 0) > 1 }.minByOrNull { w.players[it].ca } ?: break
             team.roster.remove(drop); dropRegistrations(w, team, drop)
         }
         team.lineup = Lineups.auto(w, team)
+    }
+
+    /** An amateur club of yours that cannot field a lineup: its people find somebody for every open position. The players who joined. */
+    internal fun help(w: World, team: Team): List<Player> {
+        val before = team.roster.toHashSet()
+        val rng = Rng.derive(w.seed, "circuit-help", team.id, w.day)
+        val ctx = GenCtx(w, rng)
+        for (p in w.players) ctx.handles.add(p.handle.lowercase())
+        fill(w, ctx, team, rng)
+        AmateurJobs.agreements(w, team)
+        return team.roster.filter { it !in before }.map { w.players[it] }
     }
 
     /** Extra potential of a newcomer to amateur play: most have little; one in 25 is a real talent. */
@@ -434,6 +455,13 @@ object Circuits {
                 if (day(11, 3) >= from) event(w, t, season, l, "$base Amateur Championship $season", "$base Am Champ", AMATEUR, "amateurpts:${t.id}:L${l.id}:8", "amateur",
                     listOf(stage("Groups", StageType.GROUPS, day(11, 3), 3, listOf(2, 3, 4), groups = 2, advance = 2, daysBetween = 1), stage("Final Four", StageType.SINGLE_ELIM, day(11, 3) + 7, 3, listOf(2, 3, 4), daysBetween = 1)),
                     15_000.0, 12, "${t.id}:L${l.id}:amchamp")
+                // A top league with nothing below it: the champion plays its last club for the place (see [above]).
+                val last = if (above(w, l) == null && dev.uem.em.comp.Formats.proRel(w, l) != false) w.comps.lastOrNull { it.season == season && it.leagueId == l.id && it.tier == CompTier.LEAGUE } else null
+                if (last != null && Dates.day(season, 11, 16) >= from) w.comps.lastOrNull { it.season == season && it.defKey == "${t.id}:L${l.id}:amchamp" }?.let { ch ->
+                    val pc = Season.mk(w, t, season, "${l.name} Promotion Series $season", "${l.short} PRO", CompTier.CHALLENGER, null, listOf("bottom:${last.id}:1", "top:${ch.id}:1"),
+                        listOf(stage("Promotion Series", StageType.SINGLE_ELIM, Dates.day(season, 11, 16), t.formats.third.n, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)), t.prizeScale * 60_000, 20, emptyList(), key = "${t.id}:L${l.id}:promo")
+                    pc.promoLeague = l.id; pc.realName = true
+                }
                 if (day(2, 4) >= from) {
                     val ul = event(w, t, season, l, "$base University League $season", "$base Uni", COLLEGIATE, "kind:${t.id}:L${l.id}:$COLLEGIATE", "enrolled;age<=25;amateur",
                         listOf(Stage("Season", StageType.RR, day(2, 4), 3, listOf(3), advance = 4, daysBetween = 7), stage("Finals", StageType.SINGLE_ELIM, day(5, 5), 3, listOf(3), daysBetween = 7)), 10_000.0, 10, "${t.id}:L${l.id}:uni")
@@ -470,6 +498,8 @@ object Circuits {
         val pts = HashMap<Int, Double>()
         for (c in w.comps) {
             if (c.season != season || c.titleId != titleId || c.circuit != AMATEUR || !c.done || c.defKey.endsWith("amchamp")) continue
+            // (The leagues and finals an amateur club of yours plays for real are not the region's cups.)
+            if (!c.defKey.substringAfterLast(':').startsWith("cup")) continue
             c.placements.forEachIndexed { i, tid -> pts.merge(tid, listOf(100.0, 70.0, 45.0, 45.0, 20.0, 20.0, 20.0, 20.0).getOrElse(i) { 5.0 }, Double::plus) }
         }
         return pts
@@ -493,6 +523,9 @@ object Circuits {
         val parts = GameData.expand(region)
         return live.firstOrNull { it.region == region } ?: live.firstOrNull { region in GameData.expand(it.region) } ?: live.firstOrNull { l -> GameData.expand(l.region).any { it in parts } }
     }
+
+    /** The top league whose amateur circuit a club of this team's region plays in, or null. */
+    fun circuitOf(w: World, team: Team): dev.uem.em.model.League? = ownerLeague(w, team.titleId, team.region)
 
     /** A league's development clubs of every kind (community clubs, universities, Game Changers in older careers). */
     fun clubsOf(w: World, titleId: String, league: dev.uem.em.model.League): List<Team> = listOf(AMATEUR, COLLEGIATE, GC).flatMap { teamsOf(w, titleId, league, it) }
@@ -541,6 +574,8 @@ object Circuits {
         var dirty = false
         for (team in w.teams) {
             if (!team.active || team.kind.isEmpty()) continue
+            // (Players registered with an amateur club you run have an agreement with it: a club that has just come down, an older career.)
+            if (AmateurJobs.runs(w, team) && team.roster.any { w.players[it].teamId < 0 }) AmateurJobs.agreements(w, team)
             val gone = team.roster.filter { pid -> val p = w.players[pid]; p.retired || (p.teamId >= 0 && p.teamId != team.id) || (team.kind == COLLEGIATE && (p.enrolled.isBlank() || Dates.ageAt(p.birth, w.day) > 25)) }
             if (gone.isNotEmpty()) {
                 team.roster.removeAll(gone.toSet())
@@ -550,7 +585,8 @@ object Circuits {
         }
         // Clubs left short or without a position (a player signed by a professional team, graduated, too old) refill
         // the same day, position for position; there is no transfer window for development clubs.
-        fun needs(team: Team) = team.roster.size < Catalogue.get(team.titleId).teamSize || Catalogue.get(team.titleId).lineup.any { r -> team.roster.none { w.players[it].roles.firstOrNull() == r } }
+        // (An amateur club you run signs its own players, see AmateurJobs; one that cannot field a lineup gets help, see Market.coverUserRosters.)
+        fun needs(team: Team) = !AmateurJobs.runs(w, team) && (team.roster.size < Catalogue.get(team.titleId).teamSize || Catalogue.get(team.titleId).lineup.any { r -> team.roster.none { w.players[it].roles.firstOrNull() == r } })
         val monday = Dates.dow(w.day) == 1
         if (!dirty && !monday && w.teams.none { it.active && it.kind.isNotEmpty() && needs(it) }) return
         val rng = Rng.derive(w.seed, "circuit-fill", w.day)
@@ -592,28 +628,83 @@ object Circuits {
         }
     }
 
+    // ------------------------------------------------------------------ the way up
+
+    /** Places for independent clubs in a league of second teams (LCK CL): amateur champions, and a club the top league's promotion series sent down. */
+    const val GUESTS = 2
+
     /**
-     * Season end: each regional Amateur Championship winner joins the region's independent lower league
-     * (the lowest-placed independent team of that league drops to amateur status); university graduates
-     * leave college; struggling amateur clubs fold and new ones form.
+     * The second leagues of independent clubs under a top league. A top league's own Challengers division ([dev.uem.em.model.League.lowerId])
+     * counts when there is no other (since 24 Dec 2026: before, nobody went up there from the amateur circuit).
+     */
+    fun lowers(w: World, upper: dev.uem.em.model.League): List<dev.uem.em.model.League> {
+        val all = w.leagues.filter { it.upperId == upper.id && it.tier == 2 && !it.academy && it.until == 0 }
+        return all.filter { it.id != upper.lowerId }.ifEmpty { all }
+    }
+
+    /**
+     * The league the winner of a top league's Amateur Championship joins ([champ]: which one of several): a second league of
+     * independent clubs, else the division of the top league's second teams as an independent club ([GUESTS]). Null when the top
+     * league has nothing below it: the champion plays its last club for the place ([plan], "Promotion Series").
+     */
+    fun above(w: World, upper: dev.uem.em.model.League, champ: Team? = null): dev.uem.em.model.League? {
+        val lowers = lowers(w, upper)
+        if (lowers.isEmpty()) return Academies.academyLeague(w, upper)
+        if (champ == null) return lowers.first()
+        // Several lower leagues under one top league (LCP: LJL, PCS, VCS): the champion goes up into its own region's.
+        val cc = Naturalise.clubCountry(w, champ) ?: w.orgs[champ.orgId].country
+        return lowers.firstOrNull { it.isHome(cc) } ?: dev.uem.em.comp.Season.lowerFor(lowers.filter { GameData.regionOf(cc) in GameData.expand(it.region) }, cc, GameData.regionOf(cc))
+            ?: lowers.firstOrNull { inRegion(champ, it) } ?: lowers.first()
+    }
+
+    /** The lowest independent club of a second league's last split, or null. (Yours too, since 24 Dec 2026: an amateur club can be run and win its way back.) */
+    private fun lowest(w: World, l: dev.uem.em.model.League): Team? =
+        w.comps.lastOrNull { it.season == w.season && it.leagueId == l.id && it.done }?.placements?.lastOrNull { w.teams[it].parentId < 0 && w.teams[it].kind.isEmpty() && w.teams[it].leagueId == l.id }?.let { w.teams[it] }
+
+    /** An amateur club goes up to a second league; its last independent club makes room (a league of second teams has [GUESTS] places to fill first). */
+    private fun goUp(w: World, champ: Team, to: dev.uem.em.model.League, c: Competition): Boolean {
+        val down = if (to.academy && to.teamIds.count { w.teams[it].parentId < 0 } < GUESTS) null else lowest(w, to) ?: return false
+        promote(w, champ, to, "promoted from the amateur circuit (${c.name})")
+        down?.let { relegate(w, it, to) }
+        c.entries.add(dev.uem.em.model.QualEntry(champ.id, "promotion:${to.id}", c.id, 0, "promoted to ${to.short}", down?.let { "${it.short} relegated to the amateur circuit" } ?: "an independent club among the second teams", "promoted", w.day))
+        w.news.add(News(w.day, "${champ.name} promoted to ${to.short}", "${champ.name} won ${c.name} and join ${to.name}" + (down?.let { "; ${it.name} drop to the amateur circuit." }
+            ?: ", as an independent club among the second teams."), listOfNotNull(champ.id, down?.id)))
+        return true
+    }
+
+    /** The second league nearest to a country no league of the game covers: on its continent (as leagues go), else the strongest. */
+    fun nearest(w: World, titleId: String, country: String): dev.uem.em.model.League? {
+        val macro = GameData.regions[GameData.regionOf(country)]?.macro
+        return w.leagues.filter { it.titleId == titleId && it.tier == 2 && !it.academy && it.until == 0 && it.teamIds.count { id -> w.teams[id].parentId < 0 } >= 4 }
+            .maxWithOrNull(compareBy({ l -> GameData.expand(l.region).any { GameData.regions[it]?.macro == macro } }, { dev.uem.em.comp.Season.leagueStrength(it) }))
+    }
+
+    /** A promotion series against a top league's last club was won by an amateur club ([dev.uem.em.comp.Season.applyPromotions]). */
+    internal fun toTop(w: World, champ: Team, upper: dev.uem.em.model.League, how: String) = promote(w, champ, upper, "promoted from the amateur circuit ($how)")
+    /** ... and the club that lost it has no second league to go to. */
+    internal fun toAmateur(w: World, down: Team, from: dev.uem.em.model.League) = relegate(w, down, from)
+
+    /**
+     * Season end. The way up from the amateur leagues:
+     * * each top league's Amateur Championship winner joins the league below it ([above]); the lowest-placed independent
+     *   club there drops to the amateur circuit;
+     * * the World Amateur Finals winner, when no league of the game covers its country, joins the second league nearest to it
+     *   ([nearest]).
+     * University graduates leave college; struggling amateur clubs fold and new ones form.
      */
     fun seasonEnd(w: World) {
         val rng = Rng.derive(w.seed, "circuit-season", w.season)
         for (c in w.comps) {
             if (c.season != w.season || c.circuit != AMATEUR || !c.defKey.endsWith("amchamp") || !c.done) continue
             val champ = w.teams.getOrNull(c.placements.firstOrNull() ?: -1) ?: continue
+            if (champ.kind != AMATEUR) continue
             val upper = w.leagues.firstOrNull { it.id.toString() == c.defKey.split(':').getOrNull(1)?.removePrefix("L") } ?: continue
-            // Several lower leagues under one top league (LCP: LJL, PCS, VCS): the champion goes up into its own region's.
-            val lowers = w.leagues.filter { it.upperId == upper.id && it.tier == 2 && upper.lowerId != it.id && !it.academy && it.until == 0 }
-            val cc = Naturalise.clubCountry(w, champ) ?: w.orgs[champ.orgId].country
-            val lower = lowers.firstOrNull { it.isHome(cc) } ?: dev.uem.em.comp.Season.lowerFor(lowers.filter { GameData.regionOf(cc) in GameData.expand(it.region) }, cc, GameData.regionOf(cc))
-                ?: lowers.firstOrNull { inRegion(champ, it) } ?: lowers.firstOrNull() ?: continue
-            val last = w.comps.lastOrNull { it.season == w.season && it.leagueId == lower.id && it.done }?.placements?.lastOrNull { w.teams[it].parentId < 0 && w.teams[it].kind.isEmpty() && !w.isUserTeam(it) && w.teams[it].leagueId == lower.id } ?: continue
-            val down = w.teams[last]
-            promote(w, champ, lower, "promoted from the amateur circuit (${c.name})")
-            relegate(w, down, lower)
-            c.entries.add(dev.uem.em.model.QualEntry(champ.id, "promotion:${lower.id}", c.id, 0, "promoted to ${lower.short}", "${down.short} relegated to the amateur circuit", "promoted", w.day))
-            w.news.add(News(w.day, "${champ.name} promoted to ${lower.short}", "${champ.name} won ${c.name} and join ${lower.name}; ${down.name} drop to the amateur circuit.", listOf(champ.id, down.id)))
+            goUp(w, champ, above(w, upper, champ) ?: continue, c)
+        }
+        for (c in w.comps) {
+            if (c.season != w.season || !c.defKey.endsWith(":amworld") || !c.done) continue
+            val champ = w.teams.getOrNull(c.placements.firstOrNull() ?: -1)?.takeIf { it.active && it.kind == COUNTRY && circuitOf(w, it) == null } ?: continue
+            goUp(w, champ, nearest(w, c.titleId, Amateur.home(w, champ)) ?: continue, c)
         }
         for (p in w.players) if (p.enrolled.isNotBlank() && Dates.ageAt(p.birth, w.day) >= 24 && rng.chance(0.5)) p.enrolled = ""
         // Amateur clubs out of money fold; another club of their region takes the place.
@@ -621,7 +712,7 @@ object Circuits {
         val waiting = HashMap<String, MutableList<Pair<Team, PastTeams.Entry>>>()
         fun past(id: String) = waiting.getOrPut(id) { PastTeams.waiting(w, id).toMutableList() }
         for (team in w.teams.toList()) {
-            if (!team.active || team.kind != AMATEUR) continue
+            if (!team.active || team.kind != AMATEUR || w.isUserTeam(team.id)) continue
             val org = w.orgs[team.orgId]
             if (org.balance >= 0 && !(team.elo < 1050 && rng.chance(0.15))) continue
             fold(w, team)
@@ -666,6 +757,8 @@ object Circuits {
         champ.leagueId = lower.id; lower.teamIds.add(champ.id)
         champ.dataNote = PastTeams.find(champ)?.let { "${PastTeams.note(it)}. ${note.replaceFirstChar { x -> x.uppercase() }}" } ?: if (champ.real) note.replaceFirstChar { x -> x.uppercase() } else "Fictional club $note"
         for (pid in champ.roster) { val p = w.players[pid]; if (p.teamId < 0) { p.teamId = champ.id; p.contractEnd = w.season + 2; p.salary = Economy.expectedSalary(p, region = champ.region) * 0.4; Holds.onJoin(w, p, champ); Contracts.record(w, p, "signed (promoted club)"); p.career.add(CareerEntry(w.season + 1, w.day, champ.id, "signed (promoted club)")) } }
+        AmateurJobs.backing(w, champ, lower)
+        Career.moved(w, champ, true, lower.short)
     }
 
     /** A lower-league club drops to the amateur circuit: its players' contracts end. */
@@ -673,6 +766,8 @@ object Circuits {
         lower.teamIds.remove(down.id); down.leagueId = -1; down.kind = AMATEUR
         down.dataNote = "Relegated to the amateur circuit (${lower.short} ${w.season})"
         for (pid in down.roster.toList()) { val p = w.players[pid]; if (p.teamId == down.id) { Contracts.ended(w, p, down.id, "released (club relegated)"); p.teamId = -1; p.contractEnd = 0; p.career.add(CareerEntry(w.season + 1, w.day, -1, "released (club relegated)")) } }
+        AmateurJobs.wentDown(w, down, lower)
+        Career.moved(w, down, false, "the amateur leagues")
     }
 
     /**
@@ -691,7 +786,7 @@ object Circuits {
             while (l.teamIds.size < want && guard++ < 6) {
                 val p = pts.getOrPut(l.titleId) { amateurPoints(w, w.season, l.titleId) }
                 val size = Catalogue.get(l.titleId).teamSize
-                val pick = w.teams.filter { it.active && it.titleId == l.titleId && it.kind == AMATEUR && it.parentId < 0 && !w.isUserTeam(it.id) && inRegion(it, l) && it.roster.count { pid -> !w.players[pid].retired } >= size }
+                val pick = w.teams.filter { it.active && it.titleId == l.titleId && it.kind == AMATEUR && it.parentId < 0 && inRegion(it, l) && it.roster.count { pid -> !w.players[pid].retired } >= size }
                     .maxWithOrNull(compareBy<Team>({ p[it.id] ?: 0.0 }, { it.elo })) ?: Amateur.riser(w, l) ?: break
                 promote(w, pick, l, "promoted from the amateur circuit (a free place in ${l.short}, ${w.season})")
                 w.news.add(News(w.day, "${pick.name} promoted to ${l.short}", "${pick.name} take a free place in ${l.name} (a club left the league at the end of the season).", listOf(pick.id)))

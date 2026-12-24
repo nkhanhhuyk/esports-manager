@@ -335,8 +335,9 @@ fun SpectatorPickScreen(vm: GameVm, w: World) {
 @Composable
 fun PickOrgScreen(vm: GameVm, w: World) {
     if (vm.pickingSpectator) { SpectatorPickScreen(vm, w); return }
+    if (vm.pickingAmateur) { AmateurPickScreen(vm, w); return }
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>("lol") }
-    var role by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("coach-gm") }
+    val role = vm.pickRole
     val orgs = remember(title) {
         w.orgs.filter { o -> o.teams.any { w.teams[it].active && (title == null || w.teams[it].titleId == title) } }
             // Clubs in a professional league first: teams of the past are real too, but they play amateur leagues now.
@@ -348,7 +349,7 @@ fun PickOrgScreen(vm: GameVm, w: World) {
             Text("Choose your job", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
         }
         val ids = dev.uem.em.mgmt.Roles.IDS
-        Tabs(listOf("Coach & GM", "Head coach", "General manager", "Sporting director", "Owner", "Commissioner"), ids.indexOf(role)) { role = ids[it] }
+        Tabs(listOf("Coach & GM", "Head coach", "General manager", "Sporting director", "Owner", "Commissioner"), ids.indexOf(role)) { vm.pickRole = ids[it] }
         Column(Modifier.padding(horizontal = 18.dp)) {
             Text(dev.uem.em.mgmt.Roles.LABEL[role]!!, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Muted(dev.uem.em.mgmt.Roles.DESC[role]!! + if (!dev.uem.em.mgmt.Roles.hasBoard(role)) "" else " The board judges your results.", 12)
@@ -365,6 +366,16 @@ fun PickOrgScreen(vm: GameVm, w: World) {
                     Text("No club to manage: follow any teams, watch any match live on the 2D map, browse the whole world.", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
                 }
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color.White)
+            }
+            Gap(8)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ui.card2).clickable { vm.chooseAmateur() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(Icons.Rounded.Person, Ui.accent, 40.dp)
+                HGap(12)
+                Column(Modifier.weight(1f)) {
+                    Text("Amateur clubs", color = Ui.text, fontWeight = FontWeight.Bold)
+                    Text("Start at the bottom: a team of the past (SK Telecom T1, Moscow Five) or a club of your home town, and climb to the world championship.", color = Ui.muted, fontSize = 12.sp)
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ui.muted)
             }
         }
         Gap(4)
@@ -654,7 +665,7 @@ fun HomeScreen(vm: GameVm, w: World) {
                 }
             }
             // Current league standings.
-            val comp = w.comps.lastOrNull { it.leagueId == team.leagueId && it.status == 1 } ?: w.comps.lastOrNull { it.leagueId == team.leagueId && it.done && it.season == w.season }
+            val comp = if (team.leagueId < 0) dev.uem.em.mgmt.AmateurJobs.event(w, team) else w.comps.lastOrNull { it.leagueId == team.leagueId && it.status == 1 } ?: w.comps.lastOrNull { it.leagueId == team.leagueId && it.done && it.season == w.season }
             val stage = comp?.stages?.firstOrNull { it.type == StageType.RR || it.type == StageType.DRR }
             if (comp != null && stage != null && stage.standings.isNotEmpty()) {
                 Gap(10)

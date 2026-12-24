@@ -177,7 +177,8 @@ object Season {
     fun homeLower(w: World, upper: League, team: dev.uem.em.model.Team): League? {
         // The club's own country: an organisation with teams on several continents has one country on its record.
         val cc = dev.uem.em.mgmt.Naturalise.clubCountry(w, team) ?: w.orgs[team.orgId].country
-        return lowerFor(w.leagues.filter { it.upperId == upper.id && it.tier == 2 && !it.academy && it.until == 0 }, cc, GameData.regionOf(cc))
+        // (A top league with only its clubs' second teams below it: the club plays among them, see Circuits.GUESTS.)
+        return lowerFor(w.leagues.filter { it.upperId == upper.id && it.tier == 2 && !it.academy && it.until == 0 }, cc, GameData.regionOf(cc)) ?: dev.uem.em.mgmt.Academies.academyLeague(w, upper)
     }
 
     /** Of [lowers], the league of [country]; else one of [region] (a league of the whole region before another country's own); else the strongest. */
@@ -219,8 +220,10 @@ object Season {
                 if (directDown != null && directUp != null) {
                     homeLower(w, upper, w.teams[directDown])?.let { to ->
                         moveTeam(w, w.teams[directDown], to)
+                        dev.uem.em.mgmt.Career.moved(w, w.teams[directDown], false, to.short)
                         w.news.add(dev.uem.em.model.News(w.day, "${w.teams[directDown].name} relegated to ${to.short}", "${w.teams[directDown].name} finished last in ${upper.name} and go down directly.", listOf(directDown)))
                         moveTeam(w, w.teams[directUp], upper)
+                        dev.uem.em.mgmt.Career.moved(w, w.teams[directUp], true, upper.short)
                         w.news.add(dev.uem.em.model.News(w.day, "${w.teams[directUp].name} promoted to ${upper.short}", "${w.teams[directUp].name} won ${pn.short} and go up directly.", listOf(directUp)))
                     }
                 }
@@ -228,14 +231,22 @@ object Season {
             if (up.size != down.size) continue
             for (tid in down) {
                 val team = w.teams[tid]
-                val to = homeLower(w, upper, team) ?: continue
+                val to = homeLower(w, upper, team)
+                if (to == null) {
+                    // Nothing below the league: the club plays the amateur circuit.
+                    dev.uem.em.mgmt.Circuits.toAmateur(w, team, upper)
+                    w.news.add(dev.uem.em.model.News(w.day, "${team.name} lose their place in ${upper.short}", "${team.name} lost ${c.name} and play the amateur circuit next season.", listOf(tid)))
+                    continue
+                }
                 moveTeam(w, team, to)
+                dev.uem.em.mgmt.Career.moved(w, team, false, to.short)
                 w.news.add(dev.uem.em.model.News(w.day, "${team.name} relegated to ${to.short}", "${team.name} finished outside the top $slots of ${c.name} and play ${to.name} next season.", listOf(tid)))
             }
             for (tid in up) {
                 val team = w.teams[tid]
                 val from = w.leagues.getOrNull(team.leagueId)
-                moveTeam(w, team, upper)
+                // (An amateur champion that beat the league's last club signs its players to contracts.)
+                if (team.kind.isNotEmpty()) dev.uem.em.mgmt.Circuits.toTop(w, team, upper, c.name) else { moveTeam(w, team, upper); dev.uem.em.mgmt.Career.moved(w, team, true, upper.short) }
                 w.news.add(dev.uem.em.model.News(w.day, "${team.name} promoted to ${upper.short}", "${team.name}${from?.let { " (${it.short})" } ?: ""} earned a place in ${upper.name} through ${c.name}.", listOf(tid)))
             }
         }
@@ -258,6 +269,24 @@ object Season {
             if (c.name.startsWith(EWC)) { c.host = "Riyadh, SA"; c.hostNote = "The Esports World Cup is held in Riyadh."; continue }
             Hosts.choose(w, c)
         }
+    }
+
+    /**
+     * A top league without a promotion tournament (its second division is its own, or its clubs' second teams') defends one place a
+     * year since 24 Dec 2026: its last club plays the best independent club of that division, best of five. A division of second
+     * teams has one only after an amateur champion went up to it ([dev.uem.em.mgmt.Circuits.above]). Not in a league that a rule
+     * change closed.
+     */
+    private fun challenge(w: World, t: TitleDef, season: Int, upper: League, splits: Map<Int, List<Competition>>, D: (Int, Int) -> Int) {
+        if (Formats.proRel(w, upper) == false) return
+        val division = w.leagues.getOrNull(upper.lowerId)?.takeIf { it.until == 0 && it.upperId == upper.id && !it.academy } ?: dev.uem.em.mgmt.Academies.academyLeague(w, upper) ?: return
+        if (division.teamIds.none { id -> w.teams[id].let { it.active && it.parentId < 0 } }) return
+        val last = splits[upper.id]?.lastOrNull() ?: return
+        val low = splits[division.id]?.lastOrNull() ?: return
+        val c = mk(w, t, season, "${upper.name} Promotion Series $season", "${upper.short} PRO", CompTier.CHALLENGER, null, listOf("bottom:${last.id}:1", "promo:${low.id}:1"),
+            listOf(stage("Promotion Series", StageType.SINGLE_ELIM, D(10, 13), t.formats.third.n, listOf(1, 2, 3), daysBetween = 1)), t.prizeScale * 60_000, 20, emptyList())
+        c.promoLeague = upper.id
+        c.realName = true
     }
 
     /** From this many lower leagues on, a league's promotion places go through its [regionalMasters]. */
@@ -340,6 +369,7 @@ object Season {
                 // Independent lower leagues only (not an academy league; the upper league's own Challengers division only when
                 // a major patch opened the league up — see Formats.proRel). A franchised league has none.
                 val lowers = Formats.promotionLowers(w, upper)
+                if (lowers.isEmpty()) challenge(w, t, season, upper, splitComps, ::D)
                 if (lowers.isEmpty() || upper.teamIds.size < 6) continue
                 val last = splitComps[upper.id]?.lastOrNull() ?: continue
                 val fmt = w.formats[titleId]?.promo?.get(upper.id) ?: "rr"
@@ -864,7 +894,7 @@ object Season {
 
 /** Stage scheduling, brackets and progression. */
 object Stages {
-    private fun addFixture(w: World, c: Competition, stageIdx: Int, day: Int, a: Int, b: Int, bestOf: Int, round: Int = 0, group: Int = 0, nodeId: String = ""): Fixture {
+    internal fun addFixture(w: World, c: Competition, stageIdx: Int, day: Int, a: Int, b: Int, bestOf: Int, round: Int = 0, group: Int = 0, nodeId: String = ""): Fixture {
         val f = Fixture(w.fixtures.size, c.id, stageIdx, c.titleId, day, a, b, bestOf, round, group, nodeId)
         w.fixtures.add(f)
         w.schedule.getOrPut(day) { ArrayList() }.add(f.id)
@@ -998,7 +1028,8 @@ object Stages {
         return slot.map { order[it] }
     }
 
-    private fun seeding(size: Int): List<Int> {
+    /** The seeds of a bracket in the order of its first round's matches (1 and the last, …). */
+    internal fun seeding(size: Int): List<Int> {
         var order = listOf(1, 2)
         while (order.size < size) {
             val n = order.size * 2
@@ -1030,13 +1061,14 @@ object Stages {
         return Formats.direct(places) >= 5
     }
 
-    private fun singleElim(n: Int, bestOf: Int, finalBo: Int, classify: Boolean = false): MutableList<BracketNode> {
+    /** [opening]: best of how many the first round is. */
+    private fun singleElim(n: Int, bestOf: Int, finalBo: Int, classify: Boolean = false, opening: Int = bestOf): MutableList<BracketNode> {
         val size = maxOf(2, 2.0.pow(ceil(ln(maxOf(2, n).toDouble()) / ln(2.0))).toInt())
         val rounds = (ln(size.toDouble()) / ln(2.0)).toInt()
         val seeds = seeding(size)
         fun label(r: Int): String = when (size / 2.0.pow(r).toInt()) { 2 -> "Grand Final"; 4 -> "Semifinal"; 8 -> "Quarterfinal"; else -> "Round of ${size / 2.0.pow(r).toInt()}" }
         val nodes = ArrayList<BracketNode>()
-        for (i in 0 until size / 2) nodes.add(BracketNode("r0m$i", 0, label(0), "s${seeds[2 * i]}", "s${seeds[2 * i + 1]}", size / 2 + 1, rounds == 1, if (rounds == 1) finalBo else bestOf))
+        for (i in 0 until size / 2) nodes.add(BracketNode("r0m$i", 0, label(0), "s${seeds[2 * i]}", "s${seeds[2 * i + 1]}", size / 2 + 1, rounds == 1, if (rounds == 1) finalBo else opening))
         for (r in 1 until rounds) {
             val count = size / 2.0.pow(r + 1).toInt()
             for (i in 0 until count) {
@@ -1211,7 +1243,8 @@ object Stages {
                 }
             }
             StageType.SWISS -> swissRound(w, c, si)
-            StageType.SINGLE_ELIM -> { stage.bracket = if (stage.variant == "gauntlet") gauntlet(teamIds.size, stage.bestOf, fin) else singleElim(teamIds.size, stage.bestOf, fin, classify = teamIds.size >= 8 && needsClassification(w, c)); progressBracket(w, c, si) }
+            StageType.SINGLE_ELIM -> { stage.bracket = if (stage.variant == "gauntlet") gauntlet(teamIds.size, stage.bestOf, fin) else singleElim(teamIds.size, stage.bestOf, fin, classify = teamIds.size >= 8 && needsClassification(w, c),
+                opening = if (stage.variant == dev.uem.em.mgmt.OpenCups.SHAPE) 1 else stage.bestOf); progressBracket(w, c, si) }
             StageType.DOUBLE_ELIM -> { stage.bracket = doubleElim(teamIds.size, stage.bestOf, fin, classify = teamIds.size > 4 && needsClassification(w, c)); progressBracket(w, c, si) }
         }
     }
@@ -1513,18 +1546,24 @@ object Progress {
                     val full = dev.uem.em.mgmt.Circuits.teamsOf(w, p[1], league, kind).filter { tm -> tm.roster.count { dev.uem.em.mgmt.Circuits.eligible(w, c, w.players[it]) == null && !w.players[it].retired } >= Catalogue.get(tm.titleId).teamSize }
                     val pts = if (p[0] == "amateurpts") dev.uem.em.mgmt.Circuits.amateurPoints(w, c.season, p[1]) else emptyMap()
                     if (p[0] == "amateurpts" && w.comps.any { it.season == c.season && it.titleId == p[1] && it.circuit == "amateur" && it.startDay < c.startDay && !it.done && it.entrants.firstOrNull()?.split(':')?.getOrNull(2) == p[2] }) return null
-                    val order = full.sortedWith(compareByDescending<Team> { pts[it.id] ?: 0.0 }.thenByDescending { it.elo })
+                    val ranked = full.sortedWith(compareByDescending<Team> { pts[it.id] ?: 0.0 }.thenByDescending { it.elo })
                     val cap = if (p[0] == "kind") Int.MAX_VALUE else p[3].toInt()
+                    // (A club of yours always gets in: the last of the others makes room.)
+                    val order = if (ranked.size <= cap) ranked else ranked.filter { w.isUserTeam(it.id) }.let { mine -> ranked.filter { it in mine || it in ranked.filter { x -> x !in mine }.take(cap - mine.size) } }
                     order.take(cap).forEach { tm -> add(tm.id, rule, when (p[0]) { "amateurpts" -> "amateur points"; "kind" -> "${kind} team of the region"; else -> "amateur club of the region" },
                         note = if (p[0] == "amateurpts") "${(pts[tm.id] ?: 0.0).toInt()} points" else "") }
                 }
                 // A continent's Amateur Circuit: the community clubs of its countries that no league of the game covers.
                 "country" -> {
                     val size = Catalogue.get(p[1]).teamSize
-                    w.teams.filter { it.titleId == p[1] && it.active && it.kind == dev.uem.em.mgmt.Circuits.COUNTRY && GameData.continentOf(dev.uem.em.mgmt.Amateur.home(w, it)) == p[2] &&
-                        it.roster.count { pid -> dev.uem.em.mgmt.Circuits.eligible(w, c, w.players[pid]) == null && !w.players[pid].retired } >= size }
+                    dev.uem.em.mgmt.Circuits.continentClubs(w, p[1], p[2]).filter { it.roster.count { pid -> dev.uem.em.mgmt.Circuits.eligible(w, c, w.players[pid]) == null && !w.players[pid].retired } >= size }
                         .sortedByDescending { it.elo }.forEach { add(it.id, rule, "community club of ${GameData.countries[dev.uem.em.mgmt.Amateur.home(w, it)]?.name ?: "its country"}") }
                 }
+                // A division of a national amateur league you run a club in, and your continent's finals (see mgmt.Amateur).
+                "amleague" -> for (id in dev.uem.em.mgmt.Amateur.field(w, p[1], p[2])) if (id >= 0) add(id, rule, "club of the division")
+                "amfinals" -> for ((id, how) in dev.uem.em.mgmt.Amateur.finalists(w, p[1], c.season, p[2])) add(id, rule, how)
+                // A country's open cup that a club of yours plays in: the clubs of its draw by seed (see mgmt.OpenCups).
+                "opencup" -> for ((id, how) in dev.uem.em.mgmt.OpenCups.field(w, p[1], p[2], c.season)) add(id, rule, how)
                 // The World Amateur Finals: the six Continental Amateur Finals' winners and runners-up (see mgmt.Amateur).
                 "amworld" -> {
                     val ids = dev.uem.em.mgmt.Amateur.worldEntrants(w, p[1], c.season) ?: return null
@@ -1716,6 +1755,7 @@ object Progress {
     fun onFixtureDone(w: World, f: Fixture) {
         val c = w.comps[f.compId]
         Stages.apply(w, c, f)
+        if (c.circuit.isNotEmpty()) { dev.uem.em.mgmt.Amateur.onSeries(w, c, f); dev.uem.em.mgmt.OpenCups.onSeries(w, c, f) }
         val stage = c.stages[f.stageIdx]
         if (stage.status != 1) return
         if (!Stages.stageDone(w, c, f.stageIdx)) return
@@ -1803,6 +1843,7 @@ object Progress {
         dev.uem.em.mgmt.Extras.onCompetitionFinished(w, c)
         dev.uem.em.mgmt.Supporters.onCompetitionFinished(w, c)
         dev.uem.em.mgmt.ChampionshipSkins.launch(w, c)
+        if (c.circuit.isNotEmpty()) { dev.uem.em.mgmt.Amateur.onFinished(w, c); dev.uem.em.mgmt.OpenCups.onFinished(w, c) }
         Season.afterFinish(w, c)
         // The event's player stats are final: packed into arrays (a long career keeps thousands of them in memory).
         c.packStats()

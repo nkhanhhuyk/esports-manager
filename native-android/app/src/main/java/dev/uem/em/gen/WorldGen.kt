@@ -103,6 +103,10 @@ object WorldGen {
         /** Curated ratings (assets/ratings.json): team strength and star players, the same in every save. */
         val teamRating = HashMap<String, Double>()
         val playerRating = HashMap<String, DoubleArray>()
+        /** A running career ([joinLeagues]): listed players it does not take (they are in it already, or too old by now). */
+        var leaveOut: (String, String) -> Boolean = { _, _ -> false }
+        /** ... and organisations it has already: their name, supporters and money are the career's. */
+        var firstOrg = 0
     }
 
     private fun loadRatings(b: Build) {
@@ -138,7 +142,7 @@ object WorldGen {
         p.rep = clamp((p.ca - 50) * 2 + 8, 1.0, 99.0).roundToInt().toDouble()
     }
 
-    fun create(src: DataSource, seed: String, name: String, startDay: Int = Dates.today(), titles: List<String> = Catalogue.IDS, fictional: Boolean = false, regional: Boolean = true, past: Boolean = true): World {
+    fun create(src: DataSource, seed: String, name: String, startDay: Int = Dates.today(), titles: List<String> = Catalogue.IDS, fictional: Boolean = false, regional: Boolean = true, past: Boolean = true, national: Boolean = true): World {
         Catalogue.init(src)
         GameData.init(src)
         val y = Dates.year(startDay)
@@ -152,6 +156,8 @@ object WorldGen {
         // first team, whose strength must be the same in every career.
         world.softLanes = 1
         world.firstSeason = season
+        world.moreLeagues = if (national && regional) 1 else 0
+        world.clubHomes = 1
         Catalogue.applyCustom(world)
         val ctx = GenCtx(world, Rng.of("$seed|world"))
         val b = Build(ctx, src)
@@ -161,6 +167,8 @@ object WorldGen {
         val rosters = Json.parseToJsonElement(src.read("rosters.json")).jsonObject
         val wild = Json.parseToJsonElement(src.read("wildrift.json")).jsonObject
         val snapLeagues = (rosters["leagues"]!!.jsonArray + wild["leagues"]!!.jsonArray).map { it.jsonObject }
+            // (Tests: [national] = false makes a career as versions before 22 Dec 2026 did, without the leagues [joinLeagues] brings.)
+            .filter { national || (it["tier"]?.jsonPrimitive?.intOrNull ?: 1) < 2 || it.str("league_id") in EARLY }
         val wrTeams = wild["teams"]!!.jsonArray.map { it.jsonObject }
         // Special additions (special.json): teams added at the player's request, labelled on their team page.
         val special = runCatching { Json.parseToJsonElement(src.read("special.json")).jsonObject["teams"]!!.jsonArray.map { it.jsonObject } }.getOrDefault(emptyList())
@@ -214,6 +222,183 @@ object WorldGen {
         dev.uem.em.mgmt.Standard.start(world)
         world.rebuildSchedule()
         return world
+    }
+
+    // ------------------------------------------------------------------ leagues for a running career
+
+    private var source: DataSource? = null
+    fun open(src: DataSource) { source = src }
+
+    /** Second-tier leagues that careers had before the national and regional ones came (22 Dec 2026). */
+    private val EARLY = setOf("lol-ljl", "lol-pcs", "lol-vcs")
+    /** Listed players older than this when their league joins have stopped playing. */
+    private const val STOPPED = 29
+
+    /**
+     * The national and regional professional leagues that new careers start with (22 Dec 2026) join a career from an older
+     * version, once, when a season changes (the owner, 24 Dec 2026; [World.moreLeagues]):
+     *
+     * * the real ones of the roster data (France's LFL, Challengers Brazil, Counter-Strike's Nordic league ...) with their real
+     *   clubs. A club the career knows from before plays again under its own record; a second team of a club that is there
+     *   (Karmine Corp Blue) moves over with its players; a club that plays elsewhere stays there. The players the data lists come
+     *   with their club unless they are in the career already or have stopped by now; free agents fill the gaps;
+     * * a league for each part of the world whose clubs had none, as in a new career, with teams of the past first.
+     *
+     * A league that the career has or had (a merged one, too) does not come again, nor does one for a country whose own scene
+     * turned professional meanwhile. In parts (see [dev.uem.em.core.Pace]).
+     */
+    fun joinLeagues(w: World): Sequence<Unit> = sequence {
+        if (w.moreLeagues >= 1) return@sequence
+        w.moreLeagues = 1
+        val src = source ?: return@sequence
+        val pace = dev.uem.em.core.Pace()
+        loadFacts(src)
+        val b = Build(GenCtx(w, Rng.derive(w.seed, "more-leagues", w.season)), src)
+        loadRatings(b)
+        val firstPlayer = w.players.size; val firstTeam = w.teams.size; val firstLeague = w.leagues.size
+        for (p in w.players) b.ctx.handles.add(p.handle.lowercase())
+        b.firstOrg = w.orgs.size
+        for (o in w.orgs) { b.ctx.orgNames.add(o.name); b.ctx.orgWords.add(GameData.clubWord(o.name)); b.nameRank[o.id] = -1; if (o.real) b.realOrgs.putIfAbsent(orgKey(o.name), o) }
+        for (t in w.teams) b.ctx.orgWords.add(GameData.clubWord(t.name))
+        for (id in Catalogue.IDS) for (e in PastTeams.of(id)) b.ctx.orgWords.add(GameData.clubWord(e.name))
+        yield(Unit); pace.go()
+        // Everyone the career has under that name, and whoever would be too old by now.
+        val there = w.players.mapTo(HashSet()) { "${it.titleId}|${norm(it.handle)}" }
+        b.leaveOut = { titleId, handle ->
+            val key = "$titleId|${norm(handle)}"
+            val f = facts[key]
+            val born = f?.birthYear ?: f?.birth?.take(4)?.toIntOrNull()
+            key in there || (born != null && w.season - born > STOPPED)
+        }
+        val told = LinkedHashMap<String, MutableList<String>>(); val yours = ArrayList<String>()
+        val clubs = ArrayList<Team>()
+        val snap = if (w.fictional) null else Json.parseToJsonElement(src.read("rosters.json")).jsonObject
+        yield(Unit); pace.go()
+        for (id in w.titles) {
+            val t = Catalogue.get(id); val pop = Catalogue.POPULARITY[id]!!
+            val lines = told.getOrPut(id) { ArrayList() }
+            if (snap != null) {
+                val mine = snap["teams"]!!.jsonArray.map { it.jsonObject }.filter { it.str("title_id") == id }
+                val groups = realGroups(id, snap["leagues"]!!.jsonArray.map { it.jsonObject }, mine)
+                for (g in groups) {
+                    if (g.tier != 2 || w.leagues.any { l -> l.titleId == id && (l.name.equals(g.name, true) || (l.short.equals(g.short, true) && l.region == g.region)) }) continue
+                    val lands = g.country.split(' ').filter { it.isNotEmpty() }
+                    if (lands.isNotEmpty() && w.leagues.any { l -> l.titleId == id && l.until == 0 && lands.any { l.isHome(it) } }) continue
+                    // Its top league: the data's, or the one that covers its region now.
+                    val named = groups.firstOrNull { it.lid == g.upper }
+                    val parts = GameData.expand(g.region).ifEmpty { listOf(g.region) }
+                    val upper = w.leagues.filter { it.titleId == id && it.tier == 1 && it.until == 0 && !it.academy }.let { tops ->
+                        tops.firstOrNull { l -> named != null && (l.name.equals(named.name, true) || l.short.equals(named.short, true)) }
+                            ?: tops.firstOrNull { l -> parts.any { it == l.region || it in GameData.expand(l.region) } } } ?: continue
+                    // Its clubs, as far as they can come: (data, the career's record or second team, or null for a new one).
+                    val can = g.teams.mapNotNull { st -> comes(b, id, st) }
+                    if (can.size < 2) continue
+                    val league = League(w.leagues.size, id, g.region, 2, g.name, g.short, real = g.real, realSrc = g.src, upperId = upper.id, since = w.season, country = g.country)
+                    w.leagues.add(league)
+                    val leagueMean = 57 + 19 * (sceneStrength(t, g.region, popStrength(pop, g.region)) / 100)
+                    val spread = Spread(g.teams.map { signal(it) })
+                    for ((st, team) in can) {
+                        if (pace.due()) { yield(Unit); pace.go() }
+                        if (team != null && team.parentId >= 0 && team.active) {
+                            // The second team of a club that is there: it moves over with its players and gets its real name.
+                            Season.moveTeam(w, team, league)
+                            team.name = st.str("name")!!; st.str("short")?.takeIf { it.isNotBlank() && it.length <= 6 }?.let { team.short = it }
+                            team.region = league.region
+                            if (w.isUserTeam(team.id)) yours.add("${team.name}, your second team, plays in ${league.name}.")
+                        } else teamMean(b, id, st, 2, leagueMean, spread).let { mean -> clubs.add(createRealTeam(b, st, league, mean, team).also { it.elo = (1500 + (mean - 65) * 18).roundToInt().toDouble() }) }
+                    }
+                    while (league.teamIds.size < 6) {
+                        if (pace.due()) { yield(Unit); pace.go() }
+                        val team = createClub(b, id, parts[league.teamIds.size % parts.size], league)
+                        populate(b, team, leagueMean - 3 + b.rng.normal(0.0, 2.0), g.region, 0.1)
+                        team.dataNote = "Fictional team added to complete a real league (generated players)"
+                        clubs.add(team)
+                    }
+                    lines.add("${league.name} (${dev.uem.em.core.counted(league.teamIds.size, "club")}, below ${upper.short})")
+                }
+            }
+            // Parts of the world without a league: generated clubs, whose places teams of the past take over.
+            val before = w.leagues.size
+            regionalLeagues(b, id)
+            val made = w.leagues.subList(before, w.leagues.size).toList()
+            for (l in made) {
+                l.since = w.season
+                for (tid in l.teamIds) clubs.add(w.teams[tid])
+                if (l.tier == 1) dev.uem.em.comp.Formats.joins(w, l)
+                yield(Unit); pace.go()
+            }
+            if (made.isNotEmpty()) dev.uem.em.mgmt.PastPlaces.fill(w, made)
+            for (l in made) lines.add("${l.name} (${dev.uem.em.core.counted(l.teamIds.size, "club")}${w.leagues.getOrNull(l.upperId)?.let { ", below ${it.short}" } ?: ", with places at the international events"})")
+        }
+        if (w.leagues.size == firstLeague) return@sequence
+        // The LEC is franchised, as in a new career: the leagues below it play for EMEA Masters.
+        w.leagues.firstOrNull { it.titleId == "lol" && it.real && it.short == "LEC" && it.until == 0 }?.let { lec ->
+            val tf = dev.uem.em.comp.Formats.of(w, "lol")
+            if (tf.proRel[lec.id] == null && w.leagues.any { it.upperId == lec.id && it.id >= firstLeague }) tf.proRel[lec.id] = false
+        }
+        // What a new career's set-up does for its clubs: wages, contracts from now on, a staff, a second team.
+        for (i in firstPlayer until w.players.size) {
+            val p = w.players[i]; val team = w.teams.getOrNull(p.teamId) ?: continue
+            p.salary = dev.uem.em.mgmt.Economy.expectedSalary(p, region = team.region) * b.rng.float(0.85, 1.15)
+            p.joinedDay = w.day
+            for (k in p.career.indices) if (p.career[k].type == "start") p.career[k] = CareerEntry(w.season, w.day, team.id, "signed")
+            dev.uem.em.mgmt.Holds.onJoin(w, p, team); dev.uem.em.mgmt.Contracts.record(w, p, "signed")
+            if (pace.due()) { yield(Unit); pace.go() }
+        }
+        for (id in w.titles) w.poolTarget[id] = (w.poolTarget[id] ?: 0) + (firstPlayer until w.players.size).count { w.players[it].titleId == id }
+        val rng = Rng.derive(w.seed, "more-leagues-staff", w.season)
+        for (team in clubs) {
+            if (pace.due()) { yield(Unit); pace.go() }
+            if (!team.active) continue // (a made-up club whose place a team of the past has)
+            settle(w, team, rng)
+        }
+        for (l in w.leagues.subList(firstLeague, w.leagues.size)) for (tid in l.teamIds) w.teams[tid].let { if (it !in clubs && it.active && it.parentId < 0) settle(w, it, rng) }
+        tell(w, told, yours, firstLeague)
+    }
+
+    /** A club of a league that just joined: lineup, rating, staff and a second team, as every club of a new career has. */
+    private fun settle(w: World, team: Team, rng: Rng) {
+        team.lineup = Lineups.auto(w, team)
+        if (team.roster.size >= Catalogue.get(team.titleId).teamSize) team.elo = (1500 + (Lineups.strength(w, team) - 65) * 18).roundToInt().toDouble()
+        dev.uem.em.mgmt.Staffing.fill(w, team, rng, pool = ArrayList())
+        if (team.parentId < 0 && dev.uem.em.mgmt.Academies.of(w, team) == null) dev.uem.em.mgmt.Academies.found(w, team, false, rng, joinLeague = false, realStaff = false).team?.let { it.scrims = 1 }
+    }
+
+    /** Whether a club of the data can join a running career's league: with the record or the second team it becomes, or as a new team. */
+    private fun comes(b: Build, titleId: String, st: JsonObject): Pair<JsonObject, Team?>? {
+        val w = b.world
+        val name = norm(st.str("name")!!)
+        val parentName = st.str("academy_of")
+        if (parentName != null) {
+            val parent = w.teams.firstOrNull { it.titleId == titleId && it.parentId < 0 && it.active && it.kind.isEmpty() && it.nationalOf.isEmpty() && it.name.equals(parentName, ignoreCase = true) } ?: return null
+            // (Without a second team it stays out: a club founds one of its own when it wants to.)
+            return dev.uem.em.mgmt.Academies.of(w, parent)?.let { st to it }
+        }
+        // (Which games your organisation plays is for you to decide.)
+        if (w.userOrg >= 0 && b.realOrgs[orgKey(st.str("org")?.ifBlank { null } ?: st.str("name")!!)]?.id == w.userOrg) return null
+        val known = w.teams.filter { it.titleId == titleId && it.nationalOf.isEmpty() && it.squadFor < 0 && norm(it.name) == name }
+        if (known.any { it.active }) return null
+        val record = known.maxByOrNull { it.roster.size }
+        if (record != null && (record.orgId == w.userOrg || record.parentId >= 0)) return null
+        return st to record
+    }
+
+    /** One message and one news item a game: which leagues are new. */
+    private fun tell(w: World, told: Map<String, List<String>>, yours: List<String>, first: Int) {
+        val lines = ArrayList<String>()
+        for ((id, ls) in told) {
+            if (ls.isEmpty()) continue
+            val t = Catalogue.get(id)
+            val new = w.leagues.subList(first, w.leagues.size).filter { it.titleId == id }
+            w.news.add(dev.uem.em.model.News(w.day, "${dev.uem.em.core.counted(ls.size, "new professional league")} in ${t.short}", "From ${w.season}, ${t.name} is played professionally in more countries and regions:\n" + ls.joinToString("\n"),
+                new.mapNotNull { l -> l.teamIds.maxByOrNull { w.teams[it].elo } }.take(8)))
+            dev.uem.em.comp.Formats.of(w, id).log.add(dev.uem.em.model.FormatChange(w.season - 1, w.day, "leagues", "", "${dev.uem.em.core.counted(ls.size, "national or regional league", "national and regional leagues")} ${if (ls.size == 1) "joins" else "join"}",
+                ls.joinToString("; "), new.map { it.id }, new.map { it.id }, "$id-${w.season}-leagues", w.season, "effective"))
+            lines.add("${t.short}: ${ls.joinToString(", ")}")
+        }
+        if (w.userOrg >= 0 && lines.isNotEmpty()) w.inbox.add(dev.uem.em.model.Message(w.day, "Director", "New professional leagues from ${w.season}",
+            "National and regional leagues that new careers start with have joined yours. Their clubs bring players you can scout and sign, and their best can win a place in the league above.\n\n" +
+                (if (yours.isEmpty()) "" else yours.joinToString(" ") + "\n\n") + lines.joinToString("\n") + "\n\nEvents shows them under each game."))
     }
 
     private fun loadFacts(src: DataSource) {
@@ -697,12 +882,11 @@ object WorldGen {
         return 0.5
     }
 
-    /** Real leagues and teams of one title; returns the regions they cover. */
-    private fun buildRealTitle(b: Build, titleId: String, snapLeagues: List<JsonObject>, mine: List<JsonObject>): Set<String> {
-        val t = Catalogue.get(titleId)
-        val pop = Catalogue.POPULARITY[titleId]!!
-        val covered = HashSet<String>()
-        class Group(val region: String, val name: String, val short: String, val src: String, val teams: List<JsonObject>, val real: Boolean, val lid: String = "", val tier: Int = 1, val upper: String? = null, val country: String = "")
+    /** A league of the roster data with its teams. */
+    private class Group(val region: String, val name: String, val short: String, val src: String, val teams: List<JsonObject>, val real: Boolean, val lid: String = "", val tier: Int = 1, val upper: String? = null, val country: String = "")
+
+    /** The leagues of one title in the roster data. */
+    private fun realGroups(titleId: String, snapLeagues: List<JsonObject>, mine: List<JsonObject>): List<Group> {
         val groups = ArrayList<Group>()
         if (titleId == "dota2") {
             val by = LinkedHashMap<String, MutableList<JsonObject>>()
@@ -724,6 +908,30 @@ object WorldGen {
                     l["tier"]?.jsonPrimitive?.intOrNull ?: 1, l.str("upper"), (l.str("country") ?: "").split(' ').mapNotNull { valid(it) }.joinToString(" ")))
             }
         }
+        return groups
+    }
+
+    /** How the teams of one league compare in the data ([signal]). */
+    private class Spread(sigs: List<Double>) {
+        val mean = sigs.average()
+        val sd = sqrt(sigs.sumOf { (it - mean) * (it - mean) } / sigs.size).let { if (it == 0.0) 1.0 else it }
+    }
+
+    /** A real team's strength: curated, or (CS2) the Valve Regional Standings points, or the snapshot signal; never random per save. */
+    private fun teamMean(b: Build, titleId: String, st: JsonObject, tier: Int, leagueMean: Double, of: Spread): Double {
+        val z = (signal(st) - of.mean) / of.sd
+        val curated = b.teamRating["$titleId|${st.str("name")!!.lowercase()}"]
+        val vrs = st["vrs_points"]?.jsonPrimitive?.doubleOrNull
+        return curated ?: vrs?.let { clamp(66 + (it - 1000) * 0.021, 60.0, 88.0) }
+            ?: (leagueMean + (if (tier == 2) -5 else 0) + clamp(z, -2.2, 2.2) * 1.8 + Rng.of("realteam|$titleId|${norm(st.str("name")!!)}").normal(0.0, 0.8))
+    }
+
+    /** Real leagues and teams of one title; returns the regions they cover. */
+    private fun buildRealTitle(b: Build, titleId: String, snapLeagues: List<JsonObject>, mine: List<JsonObject>): Set<String> {
+        val t = Catalogue.get(titleId)
+        val pop = Catalogue.POPULARITY[titleId]!!
+        val covered = HashSet<String>()
+        val groups = realGroups(titleId, snapLeagues, mine)
         // Leagues of the snapshot by id (a second-tier league names its upper league: LJL, PCS, VCS under the LCP).
         val made = HashMap<String, League>()
         for (g in groups.sortedBy { it.tier }) {
@@ -731,9 +939,7 @@ object WorldGen {
             val strength = sceneStrength(t, g.region, popStrength(pop, g.region))
             val leagueMean = 57 + 19 * (strength / 100)
             val ordered = g.teams.sortedByDescending { signal(it) }
-            val sigs = ordered.map { signal(it) }
-            val mean = sigs.average()
-            val sd = sqrt(sigs.sumOf { (it - mean) * (it - mean) } / sigs.size).let { if (it == 0.0) 1.0 else it }
+            val spread = Spread(ordered.map { signal(it) })
             val cut = if (ordered.size > 16 && g.tier == 1) 12 else ordered.size
             val tiers = mutableListOf(g.tier to ordered.take(cut))
             if (cut < ordered.size) tiers.add(2 to ordered.drop(cut))
@@ -747,15 +953,7 @@ object WorldGen {
                 if (!own) upper?.lowerId = league.id
                 if (tier == g.tier) made[g.lid] = league
                 b.world.leagues.add(league)
-                for (st in list) {
-                    val z = (signal(st) - mean) / sd
-                    // Curated strength, or (CS2) the Valve Regional Standings points, or the snapshot signal; never random per save.
-                    val curated = b.teamRating["$titleId|${st.str("name")!!.lowercase()}"]
-                    val vrs = st["vrs_points"]?.jsonPrimitive?.doubleOrNull
-                    val teamMean = curated ?: vrs?.let { clamp(66 + (it - 1000) * 0.021, 60.0, 88.0) }
-                        ?: (leagueMean + (if (tier == 2) -5 else 0) + clamp(z, -2.2, 2.2) * 1.8 + Rng.of("realteam|$titleId|${norm(st.str("name")!!)}").normal(0.0, 0.8))
-                    createRealTeam(b, st, league, teamMean)
-                }
+                for (st in list) createRealTeam(b, st, league, teamMean(b, titleId, st, tier, leagueMean, spread))
                 while (league.teamIds.size < 6) {
                     val members = GameData.expand(g.region)
                     val team = createClub(b, titleId, members[league.teamIds.size % members.size], league)
@@ -771,7 +969,8 @@ object WorldGen {
     private val NAME_RANK = mapOf("valorant" to 0, "dota2" to 1, "lol" to 2, "mlbb" to 3, "cs2" to 4)
     private fun isCaps(s: String) = s == s.uppercase() && Regex("[A-Z]{3}").containsMatchIn(s)
 
-    private fun createRealTeam(b: Build, st: JsonObject, league: League, teamMean: Double) {
+    /** [into]: the record a running career has of the club (it played before, or never found a league), else a new team is made. */
+    private fun createRealTeam(b: Build, st: JsonObject, league: League, teamMean: Double, into: Team? = null): Team {
         val titleId = st.str("title_id")!!
         val t = Catalogue.get(titleId)
         val roster = st["roster"]!!.jsonArray.map { it.jsonObject }
@@ -783,17 +982,21 @@ object WorldGen {
         // The club's home, set by hand in the snapshot (Counter-Strike), counts wherever its league is: Mongolia's clubs play in Asia's.
         val home = valid(st.str("home_country"))
         val orgCountry = valid(st.str("country")) ?: home ?: countryCode(st.str("country_name")) ?: (if (top != null && top.value >= 3) top.key else null)
+        // (A team whose data say nothing about its region is at home where all its known players come from: Team Resilience in China.)
+        val alone = if (st.str("region") == null && nats.size >= 2) nats.distinct().singleOrNull() else null
         val orgName = st.str("org")?.ifBlank { null } ?: st.str("name")!!
         val key = orgKey(orgName)
         // The academy of a real team (a second team of the same organisation in a lower league).
         val parent = st.str("academy_of")?.let { pn -> b.world.teams.firstOrNull { it.titleId == titleId && it.parentId < 0 && it.name.equals(pn, ignoreCase = true) } }
-        var org = parent?.let { b.world.orgs[it.orgId] } ?: b.realOrgs[key]
+        var org = into?.let { b.world.orgs[it.orgId] } ?: parent?.let { b.world.orgs[it.orgId] } ?: b.realOrgs[key]
         // An organisation's other club in the same game (ONIC PH beside ONIC) is an organisation of its own, named after that club.
-        val other = parent == null && org != null && org.teams.any { b.world.teams[it].titleId == titleId }
+        val other = into == null && parent == null && org != null && org.teams.any { b.world.teams[it].titleId == titleId }
         if (other) org = null
         val name = cleanOrg(if (other) st.str("name")!! else orgName)
+        // Where the organisation is based, when it is known (see ClubHomes); else what the data say, or the league's region.
+        val based = if (other) null else ClubHomes.org(key)
         if (org == null) {
-            val country = orgCountry ?: GameData.pickCountry(Rng.of("realorg|$titleId|${norm(name)}"), league.region)
+            val country = based ?: orgCountry ?: alone ?: ClubHomes.league(st.str("league_id")) ?: GameData.pickCountry(Rng.of("realorg|$titleId|${norm(name)}"), league.region)
             org = createOrg(b, GameData.countries[country]?.region ?: GameData.expand(league.region)[0], real = true)
             org.name = name
             org.short = shortOf(name, st.str("short"))
@@ -808,23 +1011,33 @@ object WorldGen {
                 org.name = name
             }
         }
-        val team = createTeam(b, org, titleId, league.region, league, st.str("name")!!, st.str("short") ?: st.str("name")!!)
+        val team = into?.also { it.name = st.str("name")!!; it.short = (st.str("short") ?: it.name).take(6); it.region = league.region; it.leagueId = league.id; it.active = true; it.kind = ""; league.teamIds.add(it.id) }
+            ?: createTeam(b, org, titleId, league.region, league, st.str("name")!!, st.str("short") ?: st.str("name")!!)
         // The club's own country (an organisation can field teams in several regions): the data's or its players', when
         // in the league's region; otherwise worked out from the organisation and the region (Naturalise.clubCountry).
         val leagueRegions = GameData.expand(league.region)
-        team.country = home ?: listOfNotNull(orgCountry, top?.takeIf { it.value >= 3 }?.key).firstOrNull { it in GameData.countries && (leagueRegions.isEmpty() || GameData.regionOf(it) in leagueRegions) } ?: ""
+        fun here(cc: String) = cc in GameData.countries && (leagueRegions.isEmpty() || GameData.regionOf(cc) in leagueRegions)
+        val its = if (based == null) null else ClubHomes.club(titleId, key, leagueRegions)
+        team.country = home ?: valid(st.str("country"))?.takeIf { here(it) } ?: its ?: listOfNotNull(orgCountry, top?.takeIf { it.value >= 3 }?.key).firstOrNull { here(it) } ?: alone ?: ""
         team.real = true
         team.realSrc = st.str("source_url") ?: ""
         if (parent != null) {
             team.parentId = parent.id
             // A club is at home where its second team plays the country's own league (Vitality.Bee in France's LFL, G2 NORD
             // in Germany's Prime League); the second team is based with it (Naturalise.clubCountry).
-            league.country.substringBefore(' ').takeIf { it in GameData.countries }?.let { parent.country = it }
+            if (its == null) league.country.substringBefore(' ').takeIf { it in GameData.countries }?.let { parent.country = it }
             team.country = ""
         }
+        val fans = org.fans
         org.rep = maxOf(org.rep, clamp(42 + (teamMean - 64) * 3 + b.rng.normal(0.0, 4.0), 15.0, 95.0)).roundToInt().toDouble()
         org.fans = (org.rep.pow(2.2) * 40 * GameData.economy(org.region) + b.rng.int(1000, 20000))
         org.prestige = (org.rep * 0.5).roundToInt().toDouble()
+        if (org.id < b.firstOrg) {
+            // An organisation a running career knows: its supporters stay, and one that had closed opens again with money to start.
+            org.fans = maxOf(org.fans.takeIf { org.teams.none { x -> x != team.id && b.world.teams[x].active } } ?: 0.0, fans)
+            if (org.closedSeason > 0 || org.balance < 200_000) org.balance = maxOf(org.balance, org.rep * 30000 * GameData.economy(org.region) + b.rng.int(200_000, 1_500_000))
+            org.closedSeason = 0; org.distress = 0
+        }
         val usable = players.take(t.teamSize + 2 + 4)
         val known = usable.map { o -> o.str("role")?.takeIf { r -> t.roles.any { it.id == r } } ?: knownRole(titleId, o.str("handle")) }
         val missing = t.lineup.filter { r -> known.withIndex().none { (i, k) -> k == r && usable[i].str("starter") != "false" } }.toMutableList()
@@ -832,6 +1045,7 @@ object WorldGen {
         val firstOfRole = HashSet<Int>()
         run { val seen = HashSet<String>(); known.forEachIndexed { i, k -> if (k != null && seen.add(k)) firstOfRole.add(i) } }
         usable.forEachIndexed { i, sp ->
+            if (b.leaveOut(titleId, sp.str("handle")!!)) return@forEachIndexed
             val est = ArrayList<String>()
             // Positions worked out from recent pro matches (agents played, lanes and farm) rather than listed by the source.
             if (sp.str("role_source")?.startsWith("estimate") == true) est.add("role (from recent matches)")
@@ -869,6 +1083,7 @@ object WorldGen {
         st.str("special")?.let { team.dataNote = it }
         st["org_rep"]?.jsonPrimitive?.doubleOrNull?.let { r -> org.rep = maxOf(org.rep, r); org.fans = (org.rep.pow(2.2) * 40 * GameData.economy(org.region) + 20000); org.prestige = (org.rep * 0.5).roundToInt().toDouble() }
         team.coach = clamp(Rng.of("realcoach|$titleId|${norm(team.name)}").normal(55 + (teamMean - 64) * 1.2, 7.0), 30.0, 92.0)
+        return team
     }
 
     /** The day a team's roster was collected ("22 Dec 2026"). */
@@ -923,7 +1138,7 @@ object WorldGen {
             val club = placed ?: PastTeams.clubOf(titleId, name)
             val fresh = org == null
             if (org == null) {
-                val country = GameData.pickCountry(b.rng, region)
+                val country = GameData.pickCountry(b.rng, region).let { ClubHomes.org(key) ?: it }
                 org = createOrg(b, GameData.countries[country]?.region ?: GameData.expand(region).firstOrNull() ?: "NA", real = true)
                 org.name = cleanOrg(name)
                 org.short = shortOf(name, ht.str("short"))

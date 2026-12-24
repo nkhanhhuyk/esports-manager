@@ -87,6 +87,9 @@ sealed class Screen {
     data object Circuits : Screen()
     /** A country's national amateur league in one game (see mgmt.Amateur). */
     data class Amateur(val titleId: String, val country: String) : Screen()
+    /** Every country's open cup in a game, and one country's (see mgmt.OpenCups). */
+    data class OpenCups(val titleId: String) : Screen()
+    data class OpenCup(val titleId: String, val country: String) : Screen()
     /** Prepare for Match (one of your fixtures). */
     data class Prepare(val fixtureId: Int) : Screen()
     /** Find any player, team, organisation, competition, character or screen. */
@@ -381,6 +384,53 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             busy = null
             touch()
             tab(Screen.PickOrg)
+        }
+    }
+
+    /** The role chosen for a new career. */
+    var pickRole by mutableStateOf("coach-gm")
+    /** Choosing an amateur club (a new career's club chooser, or the job offers after a dismissal). */
+    var pickingAmateur by mutableStateOf(false)
+
+    /** Opens the list of amateur clubs. A career that has not been played yet gets its national amateur leagues now, not on its first day. */
+    fun chooseAmateur() {
+        val w = world ?: return
+        if (busy != null) return
+        if (sim != null) { toast = "Stop the simulation first"; return }
+        if (w.amateurNat >= 2) { pickingAmateur = true; return }
+        busy = Busy("Setting up the amateur leagues…", 0, 0)
+        viewModelScope.launch {
+            try { withContext(Dispatchers.Default) { dev.uem.em.mgmt.PastPlaces.open(w) } }
+            finally { busy = null; pickingAmateur = true; edit() }
+        }
+    }
+
+    /** You run an amateur club from today (see mgmt.AmateurJobs): in a new career, after a dismissal, or leaving your club for it. */
+    fun runAmateur(scene: Int, club: Int) {
+        val w = world ?: return
+        if (busy != null) return
+        if (sim != null) { toast = "Stop the simulation first"; return }
+        val new = w.userOrg < 0 && !w.spectator
+        busy = Busy("Meeting the players…", 0, 0)
+        viewModelScope.launch {
+            var done = false
+            try {
+                done = withContext(Dispatchers.Default) {
+                    val team = dev.uem.em.mgmt.AmateurJobs.prepare(w, scene, club) ?: return@withContext false
+                    if (new) w.role = pickRole
+                    w.spectator = false
+                    dev.uem.em.mgmt.Career.takeJob(w, team.orgId)
+                    true
+                }
+            } finally {
+                busy = null
+                keptReports.clear()
+                edit()
+            }
+            if (!done) { toast = "This club cannot be taken over"; return@launch }
+            pickingAmateur = false
+            tab(Screen.Home)
+            save(silent = true)
         }
     }
 

@@ -37,6 +37,9 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(mine ?: w.titles.first()) }
     var server by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var unsigned by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    // The unsigned players of the live ladder in the order of what they would change in your lineup (see LineupFitUi).
+    var fitting by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(false) }
+    val lineup = lineupsOf(w, title).firstOrNull()
     // Two views: the live ladder (now), and the weekly history (a season, then one of its weeks: stored snapshots,
     // nothing is simulated again).
     var history by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -53,9 +56,13 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
         else snap.ids.indices.map { i -> Ladder(w.players[snap.ids[i]], snap.mmr[i].toDouble(), snap.games[i], snap.wins[i], snap.delta[i].toDouble(), snap.teams[i], snap.server(i), false) }
     }
     val servers = remember(rows) { rows.groupingBy { it.server }.eachCount().entries.sortedByDescending { it.value }.map { it.key } }
-    val list = remember(rows, server, unsigned) {
+    val byFit = fitting && !history && lineup != null
+    val book = if (byFit) fitBook(vm, w, lineup, "ladder-$title") { SoloQueue.ladder(w, title, null).asSequence().filter { it.teamId < 0 } } else null
+    val list = remember(rows, server, unsigned, byFit, book) {
         val bySrv = if (server == null) rows else rows.filter { it.server == server }
-        bySrv.withIndex().filter { !unsigned || it.value.team < 0 }.take(150)
+        val placed = bySrv.withIndex()
+        if (byFit) placed.filter { (book?.get(it.value.p.id)?.synergy ?: 0.0) > 0 }.sortedByDescending { book!![it.value.p.id]!!.synergy }.take(150)
+        else placed.filter { !unsigned || it.value.team < 0 }.take(150)
     }
     Workspace(vm, "Ladder filters", "Ranked players", listOf(Screen.Players, Screen.Rankings), .38f, summary = {
         item {
@@ -73,11 +80,12 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
                 else Muted(if (season == w.season) "  No week played yet this season: the first weekly ladder is kept on the first Monday." else "  No weekly ladders were kept for $season (older save).", 10)
             } else Note("  The ladder now: ratings, this season's games and the change since last week.", 10)
             Tabs(listOf("All servers") + servers.take(12).map { GameData.regionShort(it) }, if (server == null) 0 else servers.indexOf(server) + 1) { server = if (it == 0) null else servers[it - 1] }
-            Tabs(listOf("Everyone", "Unsigned only"), if (unsigned) 1 else 0) { unsigned = it == 1 }
+            Tabs(listOf("Everyone", "Unsigned only") + (if (lineup != null && !history) listOf("Unsigned for your lineup") else emptyList()), if (byFit) 2 else if (unsigned) 1 else 0) { unsigned = it == 1; fitting = it == 2 }
+            if (byFit) Note("  Unsigned players, first those who would lift your lineup synergy most in their position. A player's page tells you what else would change.", 10)
         }
     }) {
-        items(list, key = { it.value.p.id }) { (place, r) -> LadderRow(vm, w, r, place + 1) }
-        if (list.isEmpty()) item { Card { Note(if (history) "Nobody on this ladder that week." else "Nobody on this ladder yet: ratings appear after the first week of play.") } }
+        items(list, key = { it.value.p.id }) { (place, r) -> LadderRow(vm, w, r, place + 1, book?.get(r.p.id)) }
+        if (list.isEmpty()) item { Card { Note(if (byFit && book == null) "Reading the ladder…" else if (byFit) "No unsigned player on this ladder would lift your lineup." else if (history) "Nobody on this ladder that week." else "Nobody on this ladder yet: ratings appear after the first week of play.") } }
         item { Gap(16) }
     }
 }
@@ -86,7 +94,7 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
 private class Ladder(val p: Player, val mmr: Double, val games: Int, val wins: Int, val delta: Double, val team: Int, val server: String, val live: Boolean)
 
 @Composable
-private fun LadderRow(vm: GameVm, w: World, r: Ladder, place: Int) {
+private fun LadderRow(vm: GameVm, w: World, r: Ladder, place: Int, fit: dev.uem.em.sim.LineupFit.Change? = null) {
     val p = r.p
     val t = Catalogue.get(p.titleId)
     Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -97,6 +105,8 @@ private fun LadderRow(vm: GameVm, w: World, r: Ladder, place: Int) {
             val team = w.teams.getOrNull(r.team)
             Text(listOfNotNull(team?.short ?: if (p.amateur) "amateur · unsigned" else "unsigned", t.role(p.mainRole).short, "age ${Dates.ageAt(p.birth, w.day)}", GameData.countries[p.nat]?.name).joinToString(" · "),
                 color = if (team == null) Ui.gold else Ui.muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (fit != null) Text("Synergy ${dev.uem.em.sim.LineupFit.percent(fit.synergy)} · team ${gainText(fit.strength)}" + (fit.covers?.let { " · brings ${it.lowercase()}" } ?: ""),
+                color = fitColor(fit.synergy), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(SoloQueue.rank(p.titleId, r.mmr, place), color = Ui.text, fontSize = 11.sp, maxLines = 1)

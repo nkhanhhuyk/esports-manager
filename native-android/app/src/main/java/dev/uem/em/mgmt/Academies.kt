@@ -53,7 +53,8 @@ object Academies {
             if (!al.academy && al.tier < 2) continue
             for (tid in al.teamIds.toList()) {
                 val a = w.teams[tid]
-                if (!al.academy && a.parentId < 0) continue
+                // (An independent club stays: in a second league of its own, or as a guest among the second teams, see [Circuits.GUESTS].)
+                if (a.parentId < 0) continue
                 val parent = w.teams.getOrNull(a.parentId)
                 val away = if (al.academy) parent?.leagueId != al.upperId else parent?.leagueId == al.id || (al.upperId >= 0 && parent?.leagueId != al.upperId)
                 if (parent == null || !a.active || away) { al.teamIds.remove(tid); if (a.leagueId == al.id) a.leagueId = -1 }
@@ -67,7 +68,9 @@ object Academies {
                 // Too few for a league of their own: they join the league's Challengers division when it has one.
                 if (acads.size < 3) return@run w.leagues.getOrNull(upper.lowerId)?.takeIf { it.tier == 2 && it.upperId == upper.id }
                 val names = ACADEMY_NAMES["${upper.titleId}|${upper.region}"]?.takeIf { !w.fictional } ?: ("${upper.short} Academy League" to "${upper.short} AL")
-                dev.uem.em.model.League(w.leagues.size, upper.titleId, upper.region, 2, names.first, names.second, upperId = upper.id, academy = true).also { w.leagues.add(it) }
+                dev.uem.em.model.League(w.leagues.size, upper.titleId, upper.region, 2, names.first, names.second, upperId = upper.id, academy = true,
+                    // (0: there since the career began.)
+                    since = if (w.comps.isEmpty()) 0 else w.season).also { w.leagues.add(it) }
             } ?: continue
             for (a in acads) { a.leagueId = al.id; if (a.id !in al.teamIds) al.teamIds.add(a.id) }
         }

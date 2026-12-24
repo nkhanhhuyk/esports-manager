@@ -299,30 +299,49 @@ private fun SquadContracts(vm: GameVm, w: World, team: Team) {
 
 // ----------------------------------------------------------------------------------------- market
 
+/** Columns of the players' table the page sorts by itself: ability, and right after it what a player would change in your lineup. */
+private const val ABILITY_COL = 4
+private const val SYNERGY_COL = 5
+private const val GAIN_COL = 6
+
 private val MARKET_TABS = listOf("Free agents", "Transfer list", "Shortlist", "Player search", "Offers", "Transfer history")
 
 /** The market page last open (players or staff), kept while the app runs. */
-object MarketMode { var mode = 0 }
+object MarketMode {
+    var mode = 0
+    /** A page that sends you to the market names the game it is about, and whether its list starts with the players who would lift your lineup. */
+    internal var title: String? = null
+    internal var byFit = false
+    internal fun open(titleId: String, fit: Boolean) { mode = 0; title = titleId; byFit = fit }
+}
 
 @Composable
 fun MarketScreen(vm: GameVm, w: World) {
     val teams = userTeams(w)
-    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(teams.firstOrNull()?.titleId ?: "lol") }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(MarketMode.title?.takeIf { it in w.titles } ?: teams.firstOrNull()?.titleId ?: "lol") }
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.tab.coerceAtMost(MARKET_TABS.size - 1)) }
     var role by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var q by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     var maxAge by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val t = Catalogue.get(title)
     val ages = listOf(99, 19, 21, 23, 26)
-    val list = remember(title, tab, role, q, maxAge, vm.version) {
+    fun onTab(p: Player) = when (tab) { 0 -> p.teamId < 0; 1 -> p.listed && !w.isUserTeam(p.teamId); 2 -> p.id in w.shortlist; else -> !w.isUserTeam(p.teamId) }
+    // The table is made anew for a page that asked for the lineup's order (then the wish is spent).
+    val table = rememberTableState(if (MarketMode.byFit) SYNERGY_COL else ABILITY_COL)
+    androidx.compose.runtime.LaunchedEffect(Unit) { MarketMode.title = null; MarketMode.byFit = false }
+    // What each of them would change in your lineup (the whole list, not only the players shown).
+    val lineups = lineupsOf(w, title)
+    var lineupPick by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
+    val lineup = lineups.getOrNull(lineupPick) ?: lineups.firstOrNull()
+    val book = if (tab < 4) fitBook(vm, w, lineup, "market-$title-$tab") { w.players.asSequence().filter { !it.retired && it.titleId == title && onTab(it) } } else null
+    val byFit = if (lineup == null) null else when (table.sort) { SYNERGY_COL -> { c: dev.uem.em.sim.LineupFit.Change -> c.synergy }; GAIN_COL -> { c: dev.uem.em.sim.LineupFit.Change -> c.strength }; else -> null }
+    val list = remember(title, tab, role, q, maxAge, vm.version, book, table.sort == SYNERGY_COL, table.sort == GAIN_COL) {
         w.players.asSequence().filter { p ->
             !p.retired && (tab == 2 || p.titleId == title) && (role == null || p.mainRole == role) && (q.isBlank() || p.handle.contains(q, true) || "${p.first} ${p.last}".contains(q, true)) &&
-                Dates.ageAt(p.birth, w.day) <= ages[maxAge] &&
-                when (tab) { 0 -> p.teamId < 0; 1 -> p.listed && !w.isUserTeam(p.teamId); 2 -> p.id in w.shortlist; else -> !w.isUserTeam(p.teamId) }
-        }.sortedByDescending { it.ca }.take(300).toList()
+                Dates.ageAt(p.birth, w.day) <= ages[maxAge] && onTab(p)
+        }.sortedByDescending { p -> if (byFit == null || book == null) p.ca else book[p.id]?.let(byFit) ?: -1000.0 }.take(300).toList()
     }
     val pendingIn = w.offers.count { it.status == "pending" && w.isUserTeam(it.toTeam) && !w.isUserTeam(it.fromTeam) }
-    val table = rememberTableState(4)
     val historyTable = rememberTableState(0)
     val history = if (tab == 5) report(vm, w, title) {
         w.transfers.asReversed().asSequence().filter { it.gameAtMove(w) == title }.take(300).toList()
@@ -360,7 +379,10 @@ fun MarketScreen(vm: GameVm, w: World) {
         }
         item { Tabs(Catalogue.IDS.map { Catalogue.get(it).short }, Catalogue.IDS.indexOf(title)) { title = Catalogue.IDS[it]; role = null } }
         item { Tabs(MARKET_TABS.mapIndexed { i, l -> when (i) { 2 -> "$l (${w.shortlist.size})"; 4 -> "$l ($pendingIn)"; else -> l } }, tab) { tab = it } }
-        if (arena && tab < 4) item { ScoutBench(vm, w, list) }
+        if (lineup != null && tab < 4) item(key = "lineup-fit") {
+            LineupNeeds(vm, w, lineups, lineup, book, byFit != null, { lineupPick = it }) { table.sort = if (byFit != null) ABILITY_COL else SYNERGY_COL; table.desc = true }
+        }
+        if (arena && tab < 4) item { ScoutBench(vm, w, list, book) }
     }) results@{
         if (mode == 1) {
             staffMarket(vm, w, title, staffTable, staffRole, staffStatus, staffQ, { staffRole = it }, { staffStatus = it }, { staffQ = it })
@@ -386,7 +408,8 @@ fun MarketScreen(vm: GameVm, w: World) {
                     SCol("Age", 34.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
                     SCol("Club", 56.dp, false) { p -> Muted(p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "free", 11, listOf(p.teamId)) },
                     SCol("CA", 38.dp, key = { it.ca }) { p -> Ovr(p.ca) },
-                    SCol("PA", 54.dp, key = { it.pa }) { p -> Num(dev.uem.em.mgmt.Extras.potentialText(w, p), Ui.muted) },
+                ) + (if (lineup != null) fitColumns(book) else emptyList()) + listOf(
+                    SCol<Player>("PA", 54.dp, key = { it.pa }) { p -> Num(dev.uem.em.mgmt.Extras.potentialText(w, p), Ui.muted) },
                     SCol("Value", 64.dp, key = { Economy.marketValue(w, it) }) { p -> Num(formatMoney(Economy.marketValue(w, p))) },
                     SCol("Salary", 64.dp, key = { it.salary }) { p -> Num(if (p.teamId >= 0) formatMoney(p.salary) else "—", Ui.muted) },
                     SCol("Until", 42.dp, key = { it.contractEnd.toDouble() }) { p -> Num(if (p.teamId >= 0) "${p.contractEnd}" else "—", Ui.muted) },
@@ -603,11 +626,13 @@ private fun ContractDialog(w: World, p: Player, team: Team, title: String, after
     var perfShare by remember { mutableDoubleStateOf(0.0) }
     var clauseOn by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var clauseX by remember { mutableDoubleStateOf(2.5) }
-    val salary = (ask * factor / 1000).roundToInt() * 1000.0
+    // (An amateur club's allowances are counted in hundreds.)
+    val step = if (ask < 10_000) 100.0 else 1000.0
+    val salary = maxOf(step, (ask * factor / step).roundToInt() * step)
     val value = Clauses.valueSigned(w, p, team, years)
     val terms = Clauses.Terms(
-        signing = (salary * signShare / 500).roundToInt() * 500.0,
-        perf = (salary * perfShare / 500).roundToInt() * 500.0,
+        signing = (salary * signShare / (step / 2)).roundToInt() * step / 2,
+        perf = (salary * perfShare / (step / 2)).roundToInt() * step / 2,
         buyout = if (clauseOn) (value * clauseX / 10000).roundToInt().coerceAtLeast(1) * 10000.0 else 0.0,
     )
     val worth = salary + Clauses.extraPerSeason(salary, years, terms, if (afterTransfer) 0.0 else salary * Clauses.USUAL_SIGNING)
@@ -872,6 +897,11 @@ fun BoardScreen(vm: GameVm, w: World) {
                                 val pos = st?.let { s2 -> dev.uem.em.comp.Stages.sortStandings(w, s2.standings).indexOfFirst { it.teamId == o.teamId } + 1 }
                                 if (pos != null && pos > 0) "now ${dev.uem.em.core.ordinal(pos)} in ${comp.short} (target: top ${o.target})" else "target: top ${o.target}"
                             }
+                            "amleague" -> {
+                                val st = w.teams.getOrNull(o.teamId)?.let { dev.uem.em.mgmt.AmateurJobs.event(w, it) }?.stages?.firstOrNull()?.takeIf { it.standings.any { r -> r.w + r.l > 0 } }
+                                val pos = st?.let { s2 -> dev.uem.em.comp.Stages.sortStandings(w, s2.standings).indexOfFirst { it.teamId == o.teamId } + 1 } ?: 0
+                                if (pos > 0) "now ${dev.uem.em.core.ordinal(pos)} of ${st!!.standings.size} (target: top ${o.target})" else "target: top ${o.target} (the league runs from February to June)"
+                            }
                             "balance" -> "balance ${formatMoney(w.orgs[w.userOrg].balance)} (floor ${formatMoney(o.target.toDouble())})"
                             "worlds" -> "Worlds qualification decided by the last split's playoffs (and circuit points for a third place)"
                             else -> ""
@@ -894,9 +924,17 @@ fun BoardScreen(vm: GameVm, w: World) {
 
 @Composable
 fun JobOffersScreen(vm: GameVm, w: World) {
+    if (vm.pickingAmateur) { AmateurPickScreen(vm, w); return }
     val offers = Career.jobOffers(w)
     Workspace(vm, "Next job", "Offers", listOf(), .38f, summary = {
-        item { Card("You have been dismissed") { Note("These organisations would hire you:") } }
+        item { Card("You have been dismissed") { Note(if (offers.isEmpty()) "No professional organisation would hire you at the moment. Any amateur club would:" else "These organisations would hire you:") } }
+        item {
+            Card("Amateur clubs") {
+                Note("Or start again at the bottom: run any country's amateur club, and climb back to a professional league.")
+                Gap(6)
+                PrimaryButton("Choose an amateur club") { vm.chooseAmateur() }
+            }
+        }
     }) {
         items(offers) { oid ->
             val o = w.orgs[oid]

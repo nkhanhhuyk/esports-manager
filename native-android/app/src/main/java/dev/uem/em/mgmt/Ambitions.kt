@@ -146,7 +146,7 @@ object Ambitions {
         val here = p.teamId == team.id
         val parts = DoubleArray(KEYS.size)
         parts[0] = clamp((team.elo - 1350.0) / 5.0, 0.0, 100.0) * (if (tier >= 3) 0.6 else 1.0)
-        val exp = Economy.expectedSalary(p, team.titleId, team.region).coerceAtLeast(1.0)
+        val exp = (if (AmateurJobs.runs(w, team)) AmateurJobs.pay(p, team) else Economy.expectedSalary(p, team.titleId, team.region)).coerceAtLeast(1.0)
         parts[1] = clamp((salary / exp - 0.75) / 0.55 * 100, 0.0, 100.0)
         val years = tenureYears(w, p, team.orgId)
         parts[2] = when {

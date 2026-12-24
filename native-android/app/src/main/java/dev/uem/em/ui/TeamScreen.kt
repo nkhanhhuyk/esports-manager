@@ -88,6 +88,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 ).joinToString(" · "), 12)
                 if (scene != null) Text(dev.uem.em.mgmt.Amateur.name(w, scene) + if (am != null && am.divisions > 1) " · Division ${am.division + 1}" else "", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable { vm.go(Screen.Amateur(team.titleId, scene.country)) }.padding(vertical = 2.dp))
+                CupLine(vm, w, team)
                 // (Careers from before 23 Dec 2026 kept "5 player(s) listed".)
                 if (team.dataNote.isNotBlank()) LinkedText(team.dataNote.replace("player(s)", "players"), color = if (team.dataNote.startsWith("Fictional") || team.dataNote.startsWith("Special") || team.dataNote.contains("historical") || team.dataNote.startsWith("Academy") || team.dataNote.startsWith("Real academy")) Ui.gold else Ui.muted, size = 11.sp)
                 if (team.active && team.kind.isEmpty() && team.nationalOf.isEmpty()) Muted("Organisation strategy: ${dev.uem.em.mgmt.Ambitions.STRATEGY_LABEL[dev.uem.em.mgmt.Ambitions.strategy(w, team)]}", 11)
@@ -98,6 +99,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
             var editing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             FlowRow(Modifier.padding(horizontal = 12.dp)) {
                 FollowButton(vm, w, team)
+                RunClubPill(vm, w, team, am)
                 Pill("Edit") { editing = true }
                 if (team.nationalOf.isEmpty() && Pics.team(team) == null) Pill("Crest") { vm.go(Screen.Crest(org.id)) }
                 if (w.isUserTeam(id)) Pill("Squad & tactics") { vm.tab(Screen.Squad) }
@@ -202,7 +204,7 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
         KV("Scrims per week", "${team.scrims}")
         KV("Training", "${team.focus} · intensity ${team.intensity}")
     }
-    LineupSynergy(w, team)
+    LineupSynergy(vm, w, team)
 }
 
 /**
@@ -210,29 +212,36 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
  * the cover is worth in matches.
  */
 @Composable
-private fun LineupSynergy(w: World, team: Team) {
+private fun LineupSynergy(vm: GameVm, w: World, team: Team) {
     val t = Catalogue.get(team.titleId)
     val lineup = team.lineup.takeIf { it.size == t.lineupRoles.size && it.all { id -> id >= 0 } } ?: return
     val syn = remember(team.id, lineup.toList(), w.day) { dev.uem.em.sim.Composites.ofLineup(w, t, lineup) } ?: return
-    val (score, factor, cover) = syn
+    val (_, factor, cover) = syn
     val pct = (factor - 1) * 100
     Card("Lineup synergy") {
         KV("In matches", (if (pct >= 0.05) "+" else "") + "%.1f%%".format(pct), color = if (pct >= 0.05) Ui.win else if (pct <= -0.05) Ui.loss else Ui.text)
-        KV("Cover score", "%.1f".format(score))
+        // The league's lineups compared, off the main thread.
+        val league = w.leagues.getOrNull(team.leagueId)?.takeIf { team.active && team.id in it.teamIds }
+        val rank = if (league == null) null else report(vm, w, "synergy-rank-${team.id}") {
+            val all = league.teamIds.mapNotNull { id -> dev.uem.em.sim.Composites.ofLineup(w, t, w.teams[id].lineup)?.let { id to it.first } }.sortedByDescending { it.second }
+            all.indexOfFirst { it.first == team.id } + 1 to all.size
+        }
+        if (league != null && rank != null && rank.first > 0 && rank.second > 1) KV("In the ${league.short}", "${dev.uem.em.core.ordinal(rank.first)} of ${rank.second}")
         Gap(4)
         for (c in cover) {
             val pid = lineup.getOrNull(c.leader) ?: -1
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(c.skill, color = Ui.text, fontSize = 13.sp, modifier = Modifier.width(132.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Box(Modifier.weight(1f)) {
-                    if (c.stand < 0 || pid < 0) Text("Nobody stands out", color = Ui.loss, fontSize = 13.sp)
+                    if (c.stand < -dev.uem.em.sim.Composites.HOLE || pid < 0) Text("Nobody stands out", color = Ui.loss, fontSize = 13.sp)
                     else PlayerLink(w, pid, size = 13.sp)
                 }
                 Num((if (c.stand >= 0) "+" else "") + "%.1f".format(c.stand), if (c.stand >= 0) Ui.win else Ui.loss)
             }
         }
         Gap(4)
-        Note("Every skill wants someone in the lineup who stands out at it, measured against players of the same position and the lineup's own level: specialists who cover each other lift the whole team (up to +3%), a skill nobody covers holds it back (down to −3%). Five stars with the same strengths gain nothing extra for being stars.", 11)
+        if (w.isUserTeam(team.id) && dev.uem.em.mgmt.Roles.can(w, "transfers")) CardLink("Players who would lift it") { MarketMode.open(team.titleId, true); vm.go(Screen.Market) }
+        Note("Every skill wants someone in the lineup who stands out at it: better at it than at the rest of their game and than the lineup's level, measured against players of the same position. The number compares the best of them with what the game's league lineups usually have. Specialists who cover each other lift the whole team (up to +3%), a skill nobody stands out at holds it back (down to -3%); stars with the same strengths gain nothing.")
     }
 }
 
@@ -400,7 +409,8 @@ private fun LazyListScope.teamHistory(vm: GameVm, w: World, team: Team, b: ClubS
     val cups = team.trophies.reversed()
     if (team.active || cups.isNotEmpty()) longCard("h-trophies", "Trophies", cups.size, { it }, head = if (cups.isEmpty()) ({ Note("No trophies yet.") }) else null) { i ->
         val tr = cups[i]
-        Row(Modifier.fillMaxWidth().clickable(enabled = tr.compId >= 0 && tr.compId < w.comps.size) { vm.go(Screen.Comp(tr.compId)) }.padding(vertical = 3.dp)) {
+        val to = trophyScreen(w, tr)
+        Row(Modifier.fillMaxWidth().clickable(enabled = to != null) { to?.let { vm.go(it) } }.padding(vertical = 3.dp)) {
             Text("🏆 ", fontSize = 13.sp); Text("${tr.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp)); Text(tr.name, color = Ui.gold, fontSize = 13.sp)
         }
     }
@@ -461,6 +471,10 @@ private fun KinCard(vm: GameVm, w: World, team: Team) {
 
 @Composable
 private fun TeamOrg(vm: GameVm, w: World, team: Team) = OrgDetails(vm, w, team.orgId, team.id)
+
+/** Where a trophy was won: its competition, or a country's open cup that was kept as a bracket. */
+internal fun trophyScreen(w: World, tr: dev.uem.em.model.Trophy): Screen? =
+    if (tr.compId in w.comps.indices) Screen.Comp(tr.compId) else dev.uem.em.mgmt.OpenCups.sceneOf(w, tr)?.let { Screen.OpenCup(it.titleId, it.country) }
 
 /** An organisation's page: all its teams across the games, supporters, trophies. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -533,7 +547,7 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
     }
     val trophies = org.teams.flatMap { tid -> w.teams[tid].trophies.map { tid to it } }.sortedByDescending { it.second.season }
     if (trophies.isNotEmpty()) Card("Organisation trophy cabinet (${trophies.size})") {
-        for ((tid, tr) in trophies.take(30)) Row(Modifier.fillMaxWidth().clickable { if (tr.compId in w.comps.indices) vm.go(Screen.Comp(tr.compId)) else vm.go(Screen.Team(tid)) }.padding(vertical = 2.dp)) { TitleTag(w.teams[tid].titleId); Text("${tr.season} · ${tr.name}", color = Ui.gold, fontSize = 12.sp) }
+        for ((tid, tr) in trophies.take(30)) Row(Modifier.fillMaxWidth().clickable { vm.go(trophyScreen(w, tr) ?: Screen.Team(tid)) }.padding(vertical = 2.dp)) { TitleTag(w.teams[tid].titleId); Text("${tr.season} · ${tr.name}", color = Ui.gold, fontSize = 12.sp) }
     }
 }
 

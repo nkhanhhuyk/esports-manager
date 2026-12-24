@@ -1,5 +1,27 @@
 # Handover
 
+## 24 Dec 2026 · Claude Code
+
+Same branch. The performance work (`5458b15`) and the five features of the owner's first message of 24 Dec are done and tested
+(`TASK_BOARD.md`, 24 Dec table; [session report](SESSIONS/2026-12-24-claude-code.md)); the owner's second message of that day
+(`TASK_BOARD.md`, first table) comes next. No APK has been built from these commits yet.
+
+**What to know about the new code:**
+
+- **A user's amateur club** (`mgmt/AmateurJobs.kt`): `w.am*` holds every amateur club as packed columns (`AmScene`, `AmClub`);
+  only the division with a user's club is a real competition (`Amateur.live`, `field`, `onFinished`). `AmateurJobs.runs(w, team)`
+  is the question "is this team an amateur club of the user" (no window, agreements instead of contracts). A new
+  career starts with `w.amScenes` empty: `PastPlaces.open(w)` or the first day fills it.
+- **Leagues joining an older career** (`WorldGen.joinLeagues`, step "new leagues" of the season change, `World.moreLeagues`).
+- **Lineup fit** (`sim/LineupFit.kt`): `LineupFit.of(w, team)` once, then `gain(p)` for each candidate; it is cheap enough for a list of
+  thousands off the main thread. AI clubs use the same numbers in `Market.aiTeamMarket`.
+- **Open cups** (`mgmt/OpenCups.kt`): brackets and scores in `AmScene.cups`; a cup with a user's club is a competition
+  (`CupEdition.comp`). A map's odds come from the engines (`POINT`, measured by `CupOddsProbe`): measure again after changing
+  a match engine.
+- **Homes** (`gen/ClubHomes.kt`): every real organisation or club whose data has no country needs a line there (`HomeProbe`
+  lists those that are drawn at random).
+- **`Career.moved`** tells the board about a promotion or relegation; new ways between leagues must call it.
+
 ## 23 Dec 2026 · Claude Code
 
 Branch `claude/ultimate-esports-manager-et6ogw`. Codex's `codex/next-features` (143 commits) is merged (`085c0ef`), and
@@ -115,21 +137,16 @@ when the owner asks. Codex built NF1–NF123 (`FEATURE_IDEAS.md`) except NF57 (r
 (organisation headquarters), which the owner excluded; press conferences and promises are deferred, and player agents,
 relationships and languages are out of scope. Most useful first:
 
-1. **Run a team of the past from the amateur leagues**: choose an amateur club (SK Telecom T1, Moscow Five, a club of your
-   home town) as your job, sign its prospects, win its country's amateur league and climb to a professional league and the
-   world championship (a team of the past that starts in a professional league can already be chosen in a new career; the
-   amateur ones can only be followed and scouted).
-2. **New leagues in running careers**: the national and regional leagues of 23 Dec join a career that is already going,
-   once, at its next season change (today only new careers have them; a running one gets new leagues only when amateur
-   scenes turn professional).
-3. **Lineup-fit transfer search**: sort the transfer list and scouting results by how much a player would lift your
-   lineup synergy (the composite skill nobody in your five covers).
-4. **AI clubs sign for synergy**: rival clubs fill the composite skills their lineups lack instead of only buying the
-   highest rating, so rosters look built and synergy matters across the league.
-5. **National open cups**: a knockout cup in each country where amateur clubs meet its professional clubs, with upsets
-   and prize money that help a scene turn professional.
-
-Also open: live international draws (First Stand, MSI and Worlds pot by pot, with the seeding rules explained).
+1. **Coach a national team**: a federation offers you its job beside your club; you name the squad, choose its style and take it through
+   the qualifiers to the Nations Cup (today every squad is named for you).
+2. **Live international draws**: First Stand, MSI and Worlds drawn pot by pot on a draw page, with the seeding rules explained and
+   your likely opponents before each ball.
+3. **Draft practice**: a mock draft against your analyst or against the next opponent's habits, with the win chance after
+   every pick and a word on what they would have done.
+4. **Predictions**: call the bracket of each world championship before it starts, and be scored against the fans, the
+   experts and your own staff, year after year.
+5. **Amateur open trials**: an amateur club holds a trial weekend; local prospects show up, play a scrim and the best can be signed on
+   the spot.
 
 ## 22 Dec 2026 · OpenAI Codex → Claude Code
 

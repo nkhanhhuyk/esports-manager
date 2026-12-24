@@ -42,8 +42,28 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 * Season end (`game/Advance.kt` `rollover`): histories, promotions, awards, reviews, swings in ability, prestige,
   prize money, contracts ending, retirements, staff carousel, youth intake, roster filling, next season's plan.
 
+## Amateur scenes, circuits and open cups
+
+* Every country (or group of small countries) has an amateur league in every game (`mgmt/Amateur.kt`): divisions of up to
+  ten clubs, two up and two down, a best of three every Monday from February to June. The clubs are teams of the past first
+  (`gen/PastTeams.kt`), then invented ones; their players are packed prospects that become full players when somebody signs or meets them.
+  Champions and runners-up go to the continental finals in July, the best of those to the World Amateur Finals in August.
+* Clubs also enter the national circuit (`mgmt/Circuits.kt`: Community Cups, the Amateur Championship, the promotion series). The
+  amateur champion takes the place of the lowest independent club of the league below the top one.
+* A scene with enough fans, money, clubs and prestige turns professional; a failing professional league becomes amateur again
+  (`Amateur.reform`).
+* **Your own amateur club** (`mgmt/AmateurJobs.kt`): its division is played for real. Agreements last a season, are paid with an allowance
+  and can be signed at any time; professional players who are far too good for the level refuse.
+* **National open cups** (`mgmt/OpenCups.kt`), 1 to 21 December: one knockout cup per country with professional clubs. A third
+  of the places belong to amateur clubs; the first round is a single map, the final a best of five. Prize money goes to clubs
+  and scenes; an amateur club that beats a professional one gives its scene popularity.
+
 ## Matches
 
+* **Lineup synergy** (`sim/Composites.kt`): attributes are combined into phase skills (laning, teamfighting, objective control,
+  late-game macro…; entry, utility, clutch… in shooters). A skill is covered when one player stands out in it against the
+  lineup's level. Covered skills lift a team and gaps hold it back by up to 3 % in every match. `sim/LineupFit.kt` says what a
+  signing would change; AI clubs look for it too.
 * **Drafts** (`sim/Draft.kt`): ban / pick phases per game (sequential pick-ban, Fearless variants), side and order
   choices. AI picks weigh each player's list of characters (patch strength, comfort, style, the patch's role
   metas), the patch's power picks, counters, synergy, composition, denying the opponent's comfort picks, and what

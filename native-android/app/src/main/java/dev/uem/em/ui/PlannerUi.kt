@@ -60,6 +60,7 @@ internal fun PlannerScreen(vm: GameVm, w: World) {
                             if (p.teamId >= 0) TeamLink(w, p.teamId, maxLines = 2) else Muted("Free agent")
                             KV("Ability", dev.uem.em.sim.Scale.text(p.ca, 1))
                             KV("Chemistry", "%.1f".format(option.chemistry))
+                            option.synergy?.let { KV("Synergy", dev.uem.em.sim.LineupFit.percent(it), color = fitColor(it)) }
                             KV("Imports", "${option.imports} / " + if (option.cap < 0) "∞" else option.cap.toString())
                             KV("Current end", if (p.teamId >= 0) p.contractEnd.toString() else "—")
                             KV("Release", if (p.buyout > 0) formatMoney(p.buyout) else "—")

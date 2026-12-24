@@ -181,6 +181,8 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         is Screen.Prepare -> PrepareScreen(vm, w, s.fixtureId)
                         Screen.Circuits -> CircuitsScreen(vm, w)
                         is Screen.Amateur -> AmateurScreen(vm, w, s.titleId, s.country)
+                        is Screen.OpenCups -> OpenCupsScreen(vm, w, s.titleId)
+                        is Screen.OpenCup -> OpenCupScreen(vm, w, s.titleId, s.country)
                         is Screen.Replay -> ReplayScreen(vm, w, s.fixtureId, s.game)
                         Screen.Search -> SearchScreen(vm, w)
                         Screen.Business -> BusinessScreen(vm, w)
@@ -348,6 +350,8 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     is Screen.Prepare -> "Prepare for match"
     Screen.Circuits -> "Development circuits"
     is Screen.Amateur -> (dev.uem.em.data.GameData.countries[s.country]?.name ?: s.country) + " · " + dev.uem.em.titles.Catalogue.get(s.titleId).short + " amateur league"
+    is Screen.OpenCups -> dev.uem.em.titles.Catalogue.get(s.titleId).short + " open cups"
+    is Screen.OpenCup -> w.amScenes.getOrNull(dev.uem.em.mgmt.Amateur.scene(w, s.titleId, s.country))?.let { dev.uem.em.mgmt.OpenCups.name(w, it) } ?: "Open cup"
     is Screen.Replay -> "Replay"
     Screen.Search -> "Search"
     Screen.Business -> "Business"
@@ -377,6 +381,7 @@ internal fun barTitle(w: World, s: Screen, letters: Int): String {
             return if ("${c.season}" in c.short) c.short else "${c.short} ${c.season}"
         }
         is Screen.Team -> return w.teams.getOrNull(s.id)?.short ?: full
+        is Screen.OpenCup -> return if (inTwoLines(full, letters)) full else "${s.country} " + dev.uem.em.titles.Catalogue.get(s.titleId).short + " Cup"
         is Screen.Amateur -> return full.removeSuffix(" amateur league").let { if (inTwoLines(it, letters)) it else "${s.country} · " + dev.uem.em.titles.Catalogue.get(s.titleId).short }
         else -> return full
     }

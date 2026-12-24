@@ -64,6 +64,23 @@ object Formats {
         return fair(IntArray(tier1.size) { i -> (tf.seeds["$key:${tier1[i].id}"] ?: def[i]).coerceIn(0, tier1[i].teamIds.size) }, tier1, key)
     }
 
+    /**
+     * A new top league: one place at each international to start with, from the league with the most places when it has more
+     * than one (the event keeps its size); from then on the two-year coefficient decides.
+     */
+    fun joins(w: World, league: League) {
+        val tf = of(w, league.titleId)
+        for (key in KEYS) {
+            // Among the leagues with the most places, the lowest-ranked gives one.
+            val donor = tf.rank.reversed().mapNotNull { w.leagues.getOrNull(it) }.filter { it.until == 0 && it.tier == 1 && it.id != league.id }
+                .maxByOrNull { tf.seeds["$key:${it.id}"] ?: 0 }
+            val have = donor?.let { tf.seeds["$key:${it.id}"] } ?: 0
+            if (donor != null && have > 1) tf.seeds["$key:${donor.id}"] = have - 1
+            tf.seeds["$key:${league.id}"] = 1
+        }
+        tf.rank = tf.rank + league.id
+    }
+
     /** Most seeds a league can hold at an event (world championship: half its clubs, one more for a play-in seed). */
     fun cap(key: String, l: League): Int = when (key) { "fs" -> 2; "msi" -> minOf(3, maxOf(1, l.teamIds.size / 3)); else -> minOf(6, maxOf(1, l.teamIds.size / 2 + 1)) }
 
@@ -448,7 +465,7 @@ object Formats {
         when (s.type) {
             StageType.SWISS -> "${s.name} ($bo, ${s.swissWins} wins to advance)"
             StageType.GROUPS -> "${s.name} (${if (s.groups <= 1) "one group" else "${s.groups} groups"}, $bo, top ${s.advance}${if (s.groups > 1) " of each" else ""})"
-            StageType.SINGLE_ELIM -> "${s.name} (single elimination, $bo)"
+            StageType.SINGLE_ELIM -> "${s.name} (single elimination, ${if (s.variant == dev.uem.em.mgmt.OpenCups.SHAPE) "first round Bo1, then " else ""}$bo)"
             StageType.DOUBLE_ELIM -> "${s.name} (double elimination, $bo)"
             StageType.RR -> "${s.name} (round robin, $bo)"
             StageType.DRR -> "${s.name} (double round robin, $bo)"

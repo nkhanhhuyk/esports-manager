@@ -209,6 +209,10 @@ class World(
     /** The first box-score page written by a version that notes which pages hold a 2D replay (0: none yet), and the pages that do. */
     var replaySince: Int = 0,
     val replayPages: MutableList<Int> = ArrayList(),
+    /** The national and regional leagues of 22 Dec 2026 are in this career (1; see gen.WorldGen.joinLeagues). */
+    var moreLeagues: Int = 0,
+    /** Its real organisations are based where they are in reality (1; see gen.ClubHomes). */
+    var clubHomes: Int = 0,
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -849,7 +853,10 @@ class Stage(
     var swissRound: Int = 0,
     var status: Int = 0,
     @Serializable(with = IntListSerializer::class) var placements: MutableList<Int> = IntList(),
-    /** A knockout's shape: "" a bracket, "gauntlet" a ladder (the lowest seeds play first, the winner climbs to the top seed). */
+    /**
+     * A knockout's shape: "" a bracket, "gauntlet" a ladder (the lowest seeds play first, the winner climbs to the top seed),
+     * "cup" a bracket whose first round is a single map (national open cups).
+     */
     var variant: String = "",
     /** The stage's MVP, kept when the stage ends (-1 none; -2 not kept: stages that ended before it was kept). */
     var mvp: Int = -2,

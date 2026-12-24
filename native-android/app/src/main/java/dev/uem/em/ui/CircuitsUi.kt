@@ -70,9 +70,14 @@ fun CircuitsScreen(vm: GameVm, w: World) {
     }) {
         items(regions) { l ->
             val clubs = Circuits.clubsOf(w, titleId, l)
-            val lower = w.leagues.firstOrNull { it.upperId == l.id && it.tier == 2 && l.lowerId != it.id && !it.academy && it.until == 0 }
+            val up = Circuits.above(w, l)
             Card("${l.short} region") {
-                Muted(if (lower != null) "Amateur Championship winner moves up to ${lower.name}; its lowest independent team drops to the amateur circuit." else "No independent lower league here: amateur clubs move up through open qualifiers where the game has them.", 11)
+                Muted(when {
+                    up == null && dev.uem.em.comp.Formats.proRel(w, l) == false -> "${l.short} is closed: amateur clubs move up through open qualifiers where the game has them."
+                    up == null -> "There is no league below ${l.short}: the Amateur Championship winner plays its last club for the place."
+                    up.academy -> "The Amateur Championship winner joins ${up.name} as an independent club among the second teams (up to ${Circuits.GUESTS}); the best of them plays ${l.short}'s last club for its place."
+                    else -> "The Amateur Championship winner moves up to ${up.name}; its lowest independent team drops to the amateur circuit."
+                }, 11)
                 Text("Events ${w.season}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                 for (c in events[l.id].orEmpty()) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

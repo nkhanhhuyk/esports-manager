@@ -11,7 +11,9 @@ object WindowPlan {
     enum class Choice { KEEP, PROMOTE, SIGN }
     data class Option(val player: Int, val wage: Double, val fee: Double, val bonus: Double,
         val tax: Double, val chemistry: Double, val imports: Int, val cap: Int,
-        val cash: Double, val shortfall: Int?, val warnings: List<String>)
+        val cash: Double, val shortfall: Int?, val warnings: List<String>,
+        /** The lineup's synergy with this player in the position, in percent of its play (null: not worked out yet). */
+        val synergy: Double? = null)
     data class Plan(val months: Int, val options: List<List<Option>>)
 
     fun read(w: World, team: Team, slot: Int): Plan {
@@ -69,7 +71,8 @@ object WindowPlan {
                         } }) add(t.lineupRoles[i].short + " uncovered next season")
                 }
             }
-            return Option(p.id, wage, fee, bonus, tax, Chemistry.lineup(w, team, lineup), imports, cap, cash, shortfall, warnings)
+            return Option(p.id, wage, fee, bonus, tax, Chemistry.lineup(w, team, lineup), imports, cap, cash, shortfall, warnings,
+                dev.uem.em.sim.Composites.ofLineup(w, t, lineup)?.let { (it.second - 1) * 100 })
         }
         return Plan(months, listOf(
             listOfNotNull(w.players.getOrNull(starters[slot])?.let { preview(it, Choice.KEEP) }),

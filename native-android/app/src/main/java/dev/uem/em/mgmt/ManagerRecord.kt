@@ -11,8 +11,10 @@ object ManagerRecord {
     fun win(w: World,f: Fixture) {
         if (!w.isUserTeam(f.winner) || w.sacked || w.spectator) return
         val t=w.teams[f.winner]
-        if (t.kind.isNotEmpty() || t.nationalOf.isNotEmpty()) return
-        val points=if (f.nodeId.isEmpty()) 1 else 2
+        // (An amateur club you run counts too, play-offs no more than any series.)
+        val amateur=AmateurJobs.amateur(t)
+        if ((t.kind.isNotEmpty() && !amateur) || t.nationalOf.isNotEmpty()) return
+        val points=if (f.nodeId.isEmpty() || amateur) 1 else 2
         gain(w,"Game · ${t.titleId}",points)
         gain(w,"Region · ${t.region}",points)
         if (f.winnerOdds in 1..350) gain(w,"Specialty · upsets",3)
@@ -49,7 +51,7 @@ object ManagerRecord {
         fun credit(team:Int,day:Int,action:(Total)->Unit) {
             if (club>=0 && team!=club) return
             val t=w.teams.getOrNull(team) ?: return
-            if (t.nationalOf.isNotEmpty() || t.kind.isNotEmpty()) return
+            if (t.nationalOf.isNotEmpty() || (t.kind.isNotEmpty() && !AmateurJobs.amateur(t))) return
             val jobs=periods[t.orgId] ?: return
             val active=jobs.filter { it.from<=day && (it.until<0 || it.until>=day) }
             val person=active.firstOrNull { it.id<0 } ?: active.maxByOrNull { it.from } ?: return

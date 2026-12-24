@@ -95,7 +95,8 @@ object Economy {
     fun divisionValue(w: World, team: Team): Double {
         if (!team.active) return 0.0
         val t = Catalogue.get(team.titleId)
-        return t.baseSalary * (t.teamSize + 2) * GameData.economy(team.region) * (0.4 + 0.6 * pop(team.titleId, team.region) / 100)
+        // (An amateur club is worth a small part of a professional team to sponsors and media.)
+        return t.baseSalary * (t.teamSize + 2) * GameData.economy(team.region) * (0.4 + 0.6 * pop(team.titleId, team.region) / 100) * (if (AmateurJobs.amateur(team)) AmateurJobs.SHARE else 1.0)
     }
 
     /** Wages of contracted players (development clubs' unsigned players are not paid) and staff. */
@@ -138,7 +139,7 @@ object Economy {
             for (pid in team.roster) salaries += w.players[pid].salary / 12 * (if (w.players[pid].loanFrom >= 0) 0.5 else 1.0)
             salaries += loanWages(w)[tid]?.let { it / 12 * 0.5 } ?: 0.0
             for (sid in team.staffIds) staff += w.staff[sid].salary / 12
-            ops += v * 0.06 / 12 + 1500 * (0.4 + GameData.economy(team.region))
+            ops += v * 0.06 / 12 + (if (AmateurJobs.amateur(team)) 150 else 1500) * (0.4 + GameData.economy(team.region))
         }
         val sponsor = org.sponsors.filter { it.untilSeason >= w.season }.sumOf { it.perMonth }
         val merch = Supporters.merchandise(org, econ) * Commerce.merchFactor(org) *
@@ -146,6 +147,8 @@ object Economy {
         val streaming = Commerce.streaming(w, org)
         val facilities = org.facilities.sumOf { Math.pow(it.toDouble(), 1.5) * 350 } * (0.4 + econ)
         val rev = linkedMapOf("Sponsorship" to sponsor, "Media" to media, "Merchandise" to merch, "Streaming" to streaming)
+        // An amateur club lives on its members as well, small scenes most of all.
+        org.teams.count { w.teams[it].active && AmateurJobs.amateur(w.teams[it]) }.let { if (it > 0) rev["Membership fees"] = it * AmateurJobs.DUES }
         val exp = linkedMapOf("Player salaries" to salaries, "Staff salaries" to staff, "Facilities" to facilities, "Operations" to ops, "Merchandise operations" to Commerce.merchCost(org))
         // Content creators and the venue (see Business).
         if (org.creators.isNotEmpty()) { rev["Content creators"] = Business.creatorRevenue(org); exp["Content creators"] = Business.creatorCost(org) }
@@ -166,6 +169,9 @@ object Economy {
         Business.monthTick(w, Rng.derive(w.seed, "business", mk))
         for (org in w.orgs) {
             if (org.teams.none { w.teams[it].active && w.teams[it].nationalOf.isEmpty() }) continue
+            // Amateur organisations live on their supporters, as the clubs of the national leagues do (before 24 Dec 2026 they
+            // earned the media money of a professional team).
+            if (org.id != w.userOrg && dev.uem.em.gen.PastTeams.small(w, org)) { org.balance += AmateurJobs.month(org, Rng.derive(w.seed, "am-finance", mk, org.id)); continue }
             renewSponsors(w, org, rng)
             val b = monthly(w, org)
             val user = org.id == w.userOrg

@@ -52,6 +52,7 @@ object RuleBook {
         }
         val extra = buildList {
             if (st.advance > 0 && (st.type == StageType.GROUPS || st.type == StageType.SWISS || st.type == StageType.RR || st.type == StageType.DRR)) add("top ${st.advance} advance")
+            if (st.variant == dev.uem.em.mgmt.OpenCups.SHAPE) add("first round Bo1")
             val fin = st.bracket.firstOrNull { it.isFinal }?.bestOf
             if (fin != null && fin != st.bestOf) add("final Bo$fin")
         }
