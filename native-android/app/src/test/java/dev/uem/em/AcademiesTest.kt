@@ -232,8 +232,12 @@ class AcademiesTest {
         academy.roster.remove(out.id); other.roster.add(out.id); out.teamId = other.id; out.loanFrom = academy.id; out.loanUntil = w.season
         guest.loanFrom = other.id; guest.loanUntil = w.season
         assertTrue("staff to begin with", dev.uem.em.mgmt.Staffing.members(w, academy).isNotEmpty())
+        val coach = dev.uem.em.mgmt.Staffing.members(w, club).first { it.role == "head-coach" }
+        assertTrue("a professional club's staff", dev.uem.em.mgmt.Staffing.members(w, club).size > 1)
         dev.uem.em.mgmt.Circuits.toAmateur(w, club, league)
         assertEquals("amateur", club.kind)
+        assertEquals("only the head coach stays with an amateur club", listOf(coach.id), dev.uem.em.mgmt.Staffing.members(w, club).map { it.id })
+        assertEquals("nobody there is paid a salary", 0.0, dev.uem.em.mgmt.Economy.wages(w, club), 0.0)
         assertTrue("the academy is closed", !academy.active && academy.leagueId == -1 && academy.roster.isEmpty() && Academies.of(w, club) == null)
         assertTrue("nobody is employed there", w.players.none { it.teamId == academy.id } && w.staff.none { it.teamId == academy.id })
         assertTrue("its league plays without it", w.leagues.none { academy.id in it.teamIds })

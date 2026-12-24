@@ -92,7 +92,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                     Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         PlayerPic(p, 20.dp); HGap(6)
                         Text(p.handle, color = Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Muted("fatigue %.0f · form %+.1f · role %.0f%s%s".format(r.fatigue, r.form, r.roleKnow, if (t.characters.isNotEmpty()) " · ${r.pool} comfort picks" else "", if (r.injured) " · INJURED" else ""), 10)
+                        Muted("fatigue %.0f · form %s · role %.0f%s%s".format(r.fatigue, dev.uem.em.core.plusMinus(r.form), r.roleKnow, if (t.characters.isNotEmpty()) " · ${r.pool} comfort picks" else "", if (r.injured) " · INJURED" else ""), 10)
                     }
                 }
                 val warn = ready.filter { it.injured || it.fatigue > 60 }

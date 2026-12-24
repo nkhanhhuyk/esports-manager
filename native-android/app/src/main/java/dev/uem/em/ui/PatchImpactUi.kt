@@ -38,7 +38,7 @@ internal fun PatchImpactCard(vm: GameVm, w: World, teams: List<Team>) {
             if (rows.isEmpty()) Instructions("No signature picks affected.")
             for (change in rows.take(if (expanded) rows.size else 3)) {
                 PlayerLink(w, change.player, label = w.players[change.player].handle + " · " +
-                    change.name + "  %+.1f".format(change.delta), maxLines = 3,
+                    change.name + "  " + dev.uem.em.core.plusMinus(change.delta), maxLines = 3,
                     color = if (change.delta > 0) Ui.win else Ui.loss)
             }
         }

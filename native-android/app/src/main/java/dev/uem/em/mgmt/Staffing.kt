@@ -360,6 +360,12 @@ object Staffing {
         if (s.role == "head-coach" && (s.real || s.rep >= 55) && why != "contract ended") w.news.add(News(w.day, "${team.name} part ways with ${s.name()}", "${s.name()} leaves ${team.name} (${why})."))
     }
 
+    /** An amateur club has a head coach and nobody else on the staff ([plan]): the others leave. */
+    fun trim(w: World, team: Team, why: String) {
+        var coach = false
+        for (s in members(w, team)) if (s.role == "head-coach" && !coach) coach = true else release(w, s, why, severance = false)
+    }
+
     /** What releasing a staff member costs: half of the contract's remaining pay (this season counts half; nothing once it is over). */
     fun severance(w: World, s: Staff): Double = s.salary * (max(0, s.contractEnd - w.season) + (if (dev.uem.em.comp.Season.over(w)) 0.0 else 0.5)) * 0.5
 
@@ -804,6 +810,8 @@ object Staffing {
                 s.retired = true; s.retiredSeason = w.season
             }
         }
+        // (In older careers a club that had dropped to the amateur leagues went on employing a professional club's whole staff.)
+        for (team in w.teams) if (team.active && team.kind.isNotEmpty() && team.staffIds.size > 1 && team.nationalOf.isEmpty() && !w.isUserTeam(team.id)) trim(w, team, "club relegated")
         // Contracts ending: AI clubs keep staff they rate and who want to stay; the user's leave unless renewed.
         for (s in w.staff) if (!s.retired && s.teamId >= 0 && s.contractEnd < w.season) {
             val team = w.teams[s.teamId]

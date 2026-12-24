@@ -59,7 +59,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
     val org = w.orgs[team.orgId]
     var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(UiDefaults.tab) }
     val staff = team.staffIds.map { w.staff[it] }
-    val playerPay = team.roster.sumOf { w.players[it].salary }
+    val playerPay = dev.uem.em.mgmt.Economy.wages(w, team)
     val staffPay = staff.sumOf { it.salary }
     // A club of an amateur league: [light] ones have no full team (their players are the game's amateur prospects).
     val scene = remember(id, w.day, vm.version / 20) { dev.uem.em.mgmt.Amateur.leagueOf(w, team) }
@@ -114,7 +114,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
         item {
             if (light) { if (am != null) AmateurTiles(w, am) }
             else if (empty) Tiles(listOf(
-                Tile("Squad", "—", "named ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before an event"),
+                Tile("Squad", "—", if (team.nationalOf.startsWith("*")) "named before an event" else "named ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before an event"),
                 Tile("Elo", "${team.elo.toInt()}", "from its matches"),
                 Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${it.season}" }),
             ))
@@ -124,7 +124,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Chemistry", "%.0f".format(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup)), "cohesion %.0f".format(team.chemistry), color = Rate.color(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup))),
                 dev.uem.em.mgmt.Morale.team(w, team).let { m -> Tile("Team morale", "%.0f".format(m), dev.uem.em.mgmt.Morale.label(m), color = Rate.color(m)) },
                 Tile("Meta adaptation", "%.0f".format(team.metaAdapt), color = Rate.color(team.metaAdapt)),
-                if (national) null else Tile("Payroll", formatMoney(playerPay), dev.uem.em.mgmt.SalaryCap.current(w, team)?.takeIf { it.cap != dev.uem.em.mgmt.SalaryCap.NONE }?.let { r -> "${if (r.cap == dev.uem.em.mgmt.SalaryCap.HARD) "hard" else "soft"} cap ${formatMoney(r.capAmount)}" } ?: "${team.roster.size} players",
+                if (national) null else Tile("Payroll", formatMoney(playerPay), dev.uem.em.mgmt.SalaryCap.current(w, team)?.takeIf { it.cap != dev.uem.em.mgmt.SalaryCap.NONE }?.let { r -> "${if (r.cap == dev.uem.em.mgmt.SalaryCap.HARD) "hard" else "soft"} cap ${formatMoney(r.capAmount)}" } ?: if (playerPay <= 0 && team.roster.isNotEmpty()) "no contracts" else dev.uem.em.core.counted(team.roster.size, "player"),
                     color = dev.uem.em.mgmt.SalaryCap.current(w, team)?.takeIf { it.cap != dev.uem.em.mgmt.SalaryCap.NONE && dev.uem.em.mgmt.SalaryCap.payroll(w, team) > it.taxLine }?.let { Ui.loss } ?: Ui.text),
                 if (national) null else Tile("Staff cost", formatMoney(staffPay), "${staff.size} staff"),
                 Tile("Style", team.style.ifBlank { "balanced" }, "aggression ${team.aggression.toInt()}"),
@@ -178,7 +178,7 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
     val roster = team.roster.map { w.players[it] }
     fun slot(p: Player) = team.lineup.indexOf(p.id)
     val ip = inputOf(t)
-    Card("Roster (${roster.size}) — ${t.teamSize} starters", right = { Note("tap a column to sort", 10) }) {
+    Card("Roster (${roster.size}) — ${dev.uem.em.core.counted(roster.count { slot(it) >= 0 }, "starter")}", right = { Note("tap a column to sort", 10) }) {
         SortTable(roster, listOf(
             SCol("Pos", 46.dp, false, { p -> slot(p).let { if (it < 0) 99.0 else it.toDouble() } }) { p -> val s = slot(p); if (s >= 0) Text(t.lineupRoles[s].short, color = Ui.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp) else Muted("sub", 11) },
             SCol("Player", 140.dp, false) { p ->
@@ -374,6 +374,8 @@ private class ClubStory(
     val rivals: List<Pair<Int, Double>>,
     /** Series won and lost against each opponent. */
     val record: Map<Int, IntArray>,
+    /** The same by season, for the seasons without a league (a university's, an academy's without a place). */
+    val seasons: Map<Int, IntArray>,
     /** The season's events the club finished among the first four, the biggest first. */
     val best: Map<Int, List<dev.uem.em.model.Competition>>,
     /** The real club's titles and lost finals before the save, and the real players by handle. */
@@ -409,12 +411,17 @@ private fun rememberStory(vm: GameVm, w: World, team: Team): ClubStory {
     return remember(vm.version, team.id) {
         // One pass over the series and one over the events, not one for each rival and each season.
         val record = HashMap<Int, IntArray>()
-        for (f in w.fixtures) if (f.done && (f.a == team.id || f.b == team.id)) record.getOrPut(if (f.a == team.id) f.b else f.a) { IntArray(2) }[if (f.winner == team.id) 0 else 1]++
+        val seasons = HashMap<Int, IntArray>()
+        for (f in w.fixtures) if (f.done && (f.a == team.id || f.b == team.id)) {
+            val side = if (f.winner == team.id) 0 else 1
+            record.getOrPut(if (f.a == team.id) f.b else f.a) { IntArray(2) }[side]++
+            w.comps.getOrNull(f.compId)?.let { seasons.getOrPut(it.season) { IntArray(2) }[side]++ }
+        }
         val best = w.comps.filter { it.done && it.placements.indexOf(team.id) in 0..3 }.groupBy { it.season }.mapValues { (_, l) -> l.sortedByDescending { it.tier.ordinal } }
         // (Players of an amateur club have no contract with it: they are on its roster only.)
         val homes = dev.uem.em.mgmt.Amateur.homes(w, team.titleId)
         val alumni = w.players.filter { p -> p.teamId != team.id && homes[p.id]?.team != team.id && p.stats.anyLine { _, _, te -> te == team.id } }.sortedByDescending { p -> p.stats.gamesWhere { _, _, te -> te == team.id } }.take(12)
-        ClubStory(dev.uem.em.mgmt.Deals.rivalsOf(w, team.id), record, best, past, byHandle, before, alumni, homes)
+        ClubStory(dev.uem.em.mgmt.Deals.rivalsOf(w, team.id), record, seasons, best, past, byHandle, before, alumni, homes)
     }
 }
 
@@ -443,7 +450,8 @@ private fun LazyListScope.teamHistory(vm: GameVm, w: World, team: Team, b: ClubS
                 when (c) {
                     0 -> Num("${h.season}")
                     1 -> LinkedText(w.leagues.getOrNull(h.leagueId)?.short ?: "—", Ui.text, 12.sp, maxLines = 1)
-                    2 -> Num("${h.w}-${h.l}")
+                    // (Without a league nothing was counted at the season's end: every series of the year.)
+                    2 -> Num(if (h.leagueId >= 0 || h.compId >= 0) "${h.w}-${h.l}" else b.seasons[h.season]?.let { "${it[0]}-${it[1]}" } ?: "—")
                     3 -> Num(if (h.position > 0) "#${h.position}" else "—", bold = true)
                     4 -> Num("${h.elo.toInt()}", Ui.muted)
                     else -> {
@@ -646,7 +654,7 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
         val mEff = (dev.uem.em.mgmt.Morale.teamFactor(lm) / dev.uem.em.mgmt.Morale.teamFactor(65.0) - 1) * 100
         val cEff = (dev.uem.em.mgmt.Morale.chemFactor(chem) / dev.uem.em.mgmt.Morale.chemFactor(60.0) - 1) * 100
         val aEff = (dev.uem.em.mgmt.Morale.chemAll(chem) - 1) * 100
-        KV("In matches (vs a typical team)", "%+.1f%% everything from morale · chemistry %+.1f%% everything and %+.1f%% team play".format(mEff, aEff, cEff), if (mEff + aEff + cEff >= 0) Ui.win else Ui.loss)
+        KV("In matches (vs a typical team)", "%s%% everything from morale · chemistry %s%% everything and %s%% team play".format(dev.uem.em.core.plusMinus(mEff), dev.uem.em.core.plusMinus(aEff), dev.uem.em.core.plusMinus(cEff)), if (mEff + aEff + cEff >= 0) Ui.win else Ui.loss)
         Note("Results, playing time, the staff's man management, the dressing room's mood, chemistry, contracts and pay move morale every week. Each player's own morale also changes their individual performance.", 11)
         val byMood = team.roster.map { w.players[it] }.filter { !it.retired }.sortedBy { it.morale }
         if (byMood.isNotEmpty()) {
@@ -891,27 +899,30 @@ private fun TeamTransfers(vm: GameVm, w: World, team: Team) {
 /** Between events: the squad the selectors would name today, each position's first and second choice. */
 @Composable
 private fun TodaysSquad(vm: GameVm, w: World, team: Team) {
-    val likely = report(vm, w, "nat-today|${team.id}") { dev.uem.em.mgmt.Nations.today(w, team.titleId, team.nationalOf) } ?: return
+    // (A league's or continent's selection names its best by this season's form, a nation by its selectors' marks.)
+    val stars = team.nationalOf.startsWith("*")
+    val likely = report(vm, w, "nat-today|${team.id}") { if (stars) dev.uem.em.comp.AllStars.today(w, team) else dev.uem.em.mgmt.Nations.today(w, team.titleId, team.nationalOf) } ?: return
+    if (likely.isEmpty()) return
     val t = Catalogue.get(team.titleId)
     Gap(4)
     Text("If the squad were named today", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     for (x in likely) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(t.role(x.role).short, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(44.dp))
         val p = w.players.getOrNull(x.starter)
-        if (p == null) Note("an amateur would be called up", 11)
+        if (p == null) Note(if (stars) "nobody fit to play" else "an amateur would be called up", 11)
         else {
             Column(Modifier.weight(1f)) {
                 PlayerChip(p, vm, 20.dp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val club = w.teams.getOrNull(p.teamId)
                     if (club != null) TeamLink(w, club.id, label = club.short, color = Ui.muted, size = 10.sp) else Muted(if (p.amateur) "amateur" else "without a club", 10)
-                    w.players.getOrNull(x.bench)?.let { Muted(" · then ", 10); PlayerLink(w, it.id, color = Ui.accent, size = 10.sp) }
+                    w.players.getOrNull(x.bench)?.let { Muted(if (stars) " · and " else " · then ", 10); PlayerLink(w, it.id, color = Ui.accent, size = 10.sp) }
                 }
             }
             Ovr(p.ca)
         }
     }
-    Note("By today's form and ability. Who is injured or at another event is left out.", 10)
+    Note(if (stars) "By this season's form. Who is injured or at another event is left out." else "By today's form and ability. Who is injured or at another event is left out.", 10)
     Gap(4)
 }
 
@@ -927,12 +938,14 @@ private fun NationalSquads(vm: GameVm, w: World, team: Team) {
     var yi by androidx.compose.runtime.saveable.rememberSaveable(team.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     val year = years.getOrNull(yi) ?: years.firstOrNull()
     val picks = remember(team.id, year, w.squads.size, w.squadArchive.size) { year?.let { dev.uem.em.model.SquadArchive.of(w, team.id, it).reversed() }.orEmpty() }
+    // (A league's or continent's selection has no selectors' reasons to show: its best by this season's form play.)
+    val stars = team.nationalOf.startsWith("*")
     Card("Squad selections") {
-        if (team.roster.isEmpty()) Muted("No squad between events: the selectors name one ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before each event this nation plays, and it steps down when the event ends.", 12)
+        if (team.roster.isEmpty()) Muted("No squad between events: ${if (stars) "it is named shortly before an event" else "the selectors name one ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before each event this nation plays"}, and it steps down when the event ends.", 12)
         if (years.isEmpty()) Note("No squad named yet.", 12)
         if (team.roster.isEmpty()) TodaysSquad(vm, w, team)
         if (years.size > 1) Select("Year", years.map { "$it" }, years.indexOf(year)) { yi = it }
-        if (year != null && picks.isEmpty()) Muted("The selections of $year were not recorded (until 22 Dec 2026 only the stronger nations' squads for continental qualifiers were kept). The squads that played that year are below.", 11)
+        if (year != null && picks.isEmpty() && !stars) Muted("The selections of $year were not recorded (until 22 Dec 2026 only the stronger nations' squads for continental qualifiers were kept). The squads that played that year are below.", 11)
         for ((i, sp) in picks.withIndex()) {
             val t = Catalogue.get(sp.titleId)
             LinkedText("${Dates.format(sp.day)} · ${w.comps.getOrNull(sp.compId)?.name ?: "an event"}", if (i == 0) Ui.text else Ui.muted, 13.sp, FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))

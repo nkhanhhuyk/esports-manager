@@ -112,6 +112,9 @@ class AllStarTest {
         if (conts.size != 2) bad.add("two continents for the fallback: $conts")
         else {
             val squad = AllStars.rivalContinent(w, "lol", conts[0], -1)
+            // The page between events: who would be named today is who is named.
+            val today = AllStars.today(w, squad)
+            assertEquals(squad.roster.take(today.size).toSet(), today.map { it.starter }.toSet())
             out.appendLine("continent fallback: ${conts.joinToString { dev.uem.em.data.GameData.macroName(it) }} → ${squad.name} ${squad.roster.map { w.players[it].handle }}")
             if (squad.roster.size != Catalogue.get("lol").teamSize + 1) bad.add("continent squad: ${squad.roster.size} players")
             dev.uem.em.mgmt.Nations.stepDown(w, squad, -1)
@@ -119,5 +122,20 @@ class AllStarTest {
         println(out)
         assertTrue(bad.joinToString(), bad.isEmpty())
         assertTrue("events for several games", events >= 3)
+    }
+
+    /** 24 Dec 2026: between events a league's selection page said "an amateur would be called up" at every position. */
+    @Test
+    fun theSelectionPageNamesTodaysBest() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "all-star-page", "A", Dates.day(2026, 11, 21), titles = listOf("valorant"))
+        val league = w.leagues.first { it.tier == 1 && it.teamIds.size >= 8 }
+        val team = AllStars.team(w, league)
+        assertTrue(team.roster.isEmpty())
+        val today = AllStars.today(w, team)
+        assertEquals(Catalogue.get("valorant").lineup, today.map { it.role })
+        assertTrue("two at each position", today.all { it.starter >= 0 && it.bench >= 0 && it.starter != it.bench })
+        val named = AllStars.select(w, league, -1)
+        assertEquals(named.roster.toSet(), today.flatMap { listOf(it.starter, it.bench) }.toSet())
     }
 }

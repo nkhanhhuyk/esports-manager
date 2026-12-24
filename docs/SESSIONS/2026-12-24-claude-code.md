@@ -98,6 +98,12 @@ Then a second look at everything (pictures of every page in December, counts ove
 | A page of an amateur season or cup said "coach comms not allowed" whatever the game's rule was that year | the rule of the time, from the patch notes (`PatchState.comms`) |
 | "MATCH TOMORROW" pushed the date out of the top bar on every page with a back button | `BarDate` in `ui/App.kt`: the date has priority, the label is shortened or left out |
 | T1 played a support as top laner in February 2028 with a much better top laner in the academy: the support had been called up in July, the regular came back, nobody decided and the call-up went on | an undecided call-up ends after 14 days (`Academies.callUpsDaily`, `SubsTest`) |
+| Page of a league's all-star or Rivalry Cup team between events: "an amateur would be called up" at all five positions (it looked for players of a nation called "*1") | `AllStars.today`: the choice an event would make today |
+| A club relegated to the amateur leagues: "Payroll $440K" (the salaries of contracts that had ended) and 16 staff on $150K | `Economy.wages` counts contracts; `Staffing.trim`: rival clubs keep the head coach, as yours already did; older careers at the next New Year |
+| "Form -0.0", "+0 a game" | `core.signedAs`: what rounds to nothing has no sign |
+| "Roster (4) — 5 starters" | the number of starters there are |
+| History of a university, an amateur club or an academy without a league: "2027 · 0-0" whatever it had played | every series of the year is counted (`ClubStory.seasons`) |
+| An all-star team's page: "The selections of 2027 were not recorded (until 22 Dec 2026 …)", a sentence about nations | left out; it says when such a squad is named |
 | A sponsor called "Zentra Crypto-free"; "Keep the balance above -$226K" for a club at -$452K; "a amateur team" | "Zentra Fintech"; "Halve the debt: a balance above …"; the text for amateur clubs |
 
 One slip: the check of the badge links also loaded four pictures that `images.json` already named, two each from the picture hosts of Fandom and

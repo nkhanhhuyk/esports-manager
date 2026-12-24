@@ -90,7 +90,7 @@ private fun Broken(list: List<TierList.Entry>, icon: @Composable (TierList.Entry
             Text(TierList.OP, color = Color.Black, fontWeight = FontWeight.Black, fontSize = 18.sp)
         }
         Column(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 6.dp).align(Alignment.CenterVertically)) {
-            if (list.isEmpty()) Muted("Nobody is overpowered here on this patch.", 12)
+            if (list.isEmpty()) Muted("None here on this patch.", 12)
             for (e in list) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 icon(e)
                 HGap(8)
@@ -265,7 +265,7 @@ private fun CharSheetBody(w: World, id: String) {
     }
     Gap(8)
     val meta = patch.charMeta[id] ?: 0.0
-    KV("Current patch", "%+.1f meta".format(meta), if (meta >= 0) Ui.win else Ui.loss)
+    KV("Current patch", "${dev.uem.em.core.plusMinus(meta)} meta", if (meta >= 0) Ui.win else Ui.loss)
     // Its own positions first, then those this patch or the role metas opened to it; the rest are out of reach for now.
     val lanes = remember(id, patch) { TierList.lanes(w, t) }
     val (there, not) = t.lineupRoles.distinctBy { it.id }.partition { lanes.plays(c, it) }
@@ -299,7 +299,7 @@ private fun CharSheetBody(w: World, id: String) {
             for ((cid, v) in list) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(60.dp)) {
                 CharPic(cid, t.charIndex[cid]?.name ?: cid, 36.dp, round = true)
                 Text(t.charIndex[cid]?.name ?: cid, color = Ui.text, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("%+.0f".format(v * 100), color = color, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(dev.uem.em.core.plusMinus(v * 100, 0), color = color, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

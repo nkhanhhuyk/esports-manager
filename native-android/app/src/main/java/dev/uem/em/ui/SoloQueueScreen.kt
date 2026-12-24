@@ -141,7 +141,7 @@ private fun LadderHistory(vm: GameVm,w: World,p: Player) {
         PlayerLink(w,duel.pro)
         val pick=t.charIndex[duel.pick]?.name.orEmpty()
         Muted(listOf(dev.uem.em.core.Dates.format(duel.day),pick,if (duel.win) "Won" else "Lost",
-            "Opponent rating %+.0f".format(duel.gap.toDouble())).filter { it.isNotBlank() }.joinToString(" · "))
+            "Opponent rating ${dev.uem.em.core.plusMinus(duel.gap.toDouble(), 0)}").filter { it.isNotBlank() }.joinToString(" · "))
     }
 }
 

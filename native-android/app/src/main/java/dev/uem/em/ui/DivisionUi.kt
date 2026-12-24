@@ -24,7 +24,7 @@ internal fun DivisionBids(vm:GameVm,w:World,o:Org,title:String) {
             TeamLink(w,t.id)
             val price=Divisions.reserve(w,t)
             KV("Minimum",formatMoney(price))
-            KV("Annual player wages",formatMoney(t.roster.sumOf { w.players[it].salary }))
+            KV("Annual player wages",formatMoney(dev.uem.em.mgmt.Economy.wages(w, t)))
             var level by rememberSaveable(t.id) { mutableIntStateOf(0) }
             val levels=listOf(1.0,1.25,1.5,2.0)
             Select("Bid",levels.map { formatMoney(price*it) },level) { level=it }

@@ -288,7 +288,7 @@ private fun SquadContracts(vm: GameVm, w: World, team: Team) {
             SCol("Listed", 46.dp, key = { if (it.listed) 1.0 else 0.0 }) { p -> Num(if (p.listed) "yes" else "", Ui.gold) },
         ), initialSort = 1, onRow = { vm.go(Screen.Player(it.id)) })
         Gap(4)
-        KV("Player payroll", formatMoney(roster.sumOf { it.salary }) + " / season")
+        KV("Player payroll", formatMoney(Economy.wages(w, team)) + " / season")
         // The league's salary cap and luxury tax this season (see the league's Rule changes tab).
         dev.uem.em.mgmt.SalaryCap.status(w, team)?.let { Muted(it, 11) }
         w.capTax["${w.season - 1}:${team.id}"]?.let { v -> Muted(if (v > 0) "Luxury tax paid for ${w.season - 1}: ${formatMoney(v)}" else "Share of the league's luxury tax for ${w.season - 1}: ${formatMoney(-v)}", 11) }
@@ -374,7 +374,7 @@ fun MarketScreen(vm: GameVm, w: World) {
             Tiles(listOfNotNull(
                 Tile("Window", if (open) "Open" else "Closed", Market.windowLabel(w,myTeam), if (open) Ui.win else Ui.muted),
                 Tile("Balance", formatMoney(w.orgs.getOrNull(w.userOrg)?.balance ?: 0.0)),
-                myTeam?.let { Tile("Squad", "${it.roster.size}", "payroll ${formatMoney(it.roster.sumOf { id -> w.players[id].salary })}") },
+                myTeam?.let { Tile("Squad", "${it.roster.size}", "payroll ${formatMoney(Economy.wages(w, it))}") },
                 Tile("Offers", "$pendingIn", "for your players"),
             ), perRow = 4)
         }
@@ -809,7 +809,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
             Card("Divisions") {
                 for (tid in org.teams) {
                     val tm = w.teams[tid]
-                    val pay = tm.roster.sumOf { w.players[it].salary }
+                    val pay = Economy.wages(w, tm)
                     val st = tm.staffIds.sumOf { w.staff[it].salary }
                     Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(tid)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         TitleTag(tm.titleId)
@@ -1086,8 +1086,8 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
                 when {
                     what != null && '@' in o -> if (what.respawn < dev.uem.em.mgmt.Patches.ONCE) KV("${what.name}: respawn", "%.1f min".format(what.respawn * v))
                     what != null -> KV("${what.name}: reward", "×%.2f".format(v))
-                    o == "defender" -> KV("Defenders’ edge", "%+.1f %%".format(v * 100))
-                    o == "fullbuy" -> KV("Cost of a full buy", "%+.0f %%".format((v - 1) * 100))
+                    o == "defender" -> KV("Defenders’ edge", "${dev.uem.em.core.plusMinus(v * 100)} %")
+                    o == "fullbuy" -> KV("Cost of a full buy", "${dev.uem.em.core.plusMinus((v - 1) * 100, 0)} %")
                     else -> KV(o, "×%.2f".format(v))
                 }
             }

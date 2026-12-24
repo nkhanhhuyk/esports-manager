@@ -129,7 +129,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
                 SCol("Str", 44.dp, key = { strengthOf(w, it) }) { tm -> Ovr(strengthOf(w, tm), 1) },
                 SCol("Elo", 46.dp, key = { it.elo }) { tm -> Num("${tm.elo.toInt()}") },
                 SCol("Trophies", 58.dp, key = { it.trophies.size.toDouble() }) { tm -> Num("${tm.trophies.size}", Ui.gold) },
-                SCol("Payroll", 70.dp, key = { tm -> tm.roster.sumOf { w.players[it].salary } }) { tm -> Num(formatMoney(tm.roster.sumOf { w.players[it].salary }), Ui.muted) },
+                SCol("Payroll", 70.dp, key = { tm -> dev.uem.em.mgmt.Economy.wages(w, tm) }) { tm -> Num(formatMoney(dev.uem.em.mgmt.Economy.wages(w, tm)), Ui.muted) },
             ), key = { it.id }, onRow = { vm.go(Screen.Team(it.id)) }, highlight = { w.isUserTeam(it.id) })
         }
     }

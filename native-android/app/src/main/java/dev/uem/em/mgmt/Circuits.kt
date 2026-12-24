@@ -786,12 +786,13 @@ object Circuits {
         Career.moved(w, champ, true, lower.short)
     }
 
-    /** A lower-league club drops to the amateur circuit: its players' contracts end. */
+    /** A lower-league club drops to the amateur circuit: its players' contracts end, and the staff of a professional club leave with them. */
     private fun relegate(w: World, down: Team, lower: dev.uem.em.model.League) {
         lower.teamIds.remove(down.id); down.leagueId = -1; down.kind = AMATEUR
         down.dataNote = "Relegated to the amateur circuit (${lower.short} ${w.season})"
         if (!w.isUserTeam(down.id)) Academies.of(w, down)?.let { Academies.close(w, it, "released (club relegated)") }
-        for (pid in down.roster.toList()) { val p = w.players[pid]; if (p.teamId == down.id) { Contracts.ended(w, p, down.id, "released (club relegated)"); p.teamId = -1; p.contractEnd = 0; p.career.add(CareerEntry(w.season + 1, w.day, -1, "released (club relegated)")) } }
+        for (pid in down.roster.toList()) { val p = w.players[pid]; if (p.teamId == down.id) { Contracts.ended(w, p, down.id, "released (club relegated)"); p.teamId = -1; p.contractEnd = 0; p.salary = 0.0; p.career.add(CareerEntry(w.season + 1, w.day, -1, "released (club relegated)")) } }
+        if (!w.isUserTeam(down.id)) Staffing.trim(w, down, "club relegated")
         AmateurJobs.wentDown(w, down, lower)
         Career.moved(w, down, false, "the amateur leagues")
     }

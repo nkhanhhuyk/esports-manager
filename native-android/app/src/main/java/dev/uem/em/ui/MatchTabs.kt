@@ -103,7 +103,7 @@ private fun PicksDetail(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRe
                 dev.uem.em.sim.Draft.evaluate(t, patch, chars, sorted(t, enemy).mapNotNull { t.charIndex[it.charId] }, lines.map { w.players[it.playerId] }, w.teams[teams[side]].style)
             }
             SideHead(w, f, t, g, side, side == order[0])
-            Muted("Draft score %+.2f · counters %+.2f".format(ev.total, ev.counter), 11)
+            Muted("Draft score ${dev.uem.em.core.plusMinus(ev.total, 2)} · counters ${dev.uem.em.core.plusMinus(ev.counter, 2)}", 11)
             Table(listOf(Col("Player", 130.dp, false), Col(t.charLabel, 110.dp, false), Col("Class", 80.dp, false), Col("Comfort", 54.dp), Col("Meta", 46.dp), Col("K/D/A", 66.dp), Col("Rtg", 44.dp)), lines.size,
                 onRow = { vm.go(Screen.Player(lines[it].playerId)) }) { r, c ->
                 val l = lines[r]

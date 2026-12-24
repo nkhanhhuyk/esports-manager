@@ -157,7 +157,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Potential (scouted)", if (w.userOrg >= 0) Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa), "knowledge $know%"),
                 Tile("Market value", formatMoney(Economy.marketValue(w, p))),
                 Tile("Salary", if (p.teamId >= 0) formatMoney(p.salary) else if (plays != null) "None" else "Free agent", if (p.teamId >= 0) "until 31 Dec ${p.contractEnd}" else if (plays != null) "free to sign" else null),
-                Tile("Form / Morale", "%+.1f / %.0f".format(p.form, p.morale), "fatigue %.0f".format(p.fatigue)),
+                Tile("Form / Morale", "%s / %.0f".format(dev.uem.em.core.plusMinus(p.form), p.morale), "fatigue %.0f".format(p.fatigue)),
                 Tile("${w.season} season", if (sgp > 0) "%.2f".format(seasonLines.sumOf { it.ratingSum } / sgp) else "—", "${count(sgp, "game")}, ${count(seasonLines.sumOf { it.mvps }, "MVP")}"),
                 Tile("Legacy", "%.0f".format(lg.total), count(honours.size, "honour")),
                 Tile("Career", count(p.stats.sumOf { it.gp }, "game"), "${count(p.stats.map { it.season }.distinct().size, "season")} · ${count(p.stats.sumOf { it.mvps }, "MVP")}"),
@@ -344,7 +344,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
                         Text(c?.name ?: cid, color = Ui.text, fontSize = 13.sp)
                         Muted(c?.cls ?: "", 10)
                     }
-                    Text("meta %+.1f".format(meta), color = if (meta >= 0) Ui.win else Ui.loss, fontSize = 11.sp, modifier = Modifier.width(70.dp))
+                    Text("meta ${dev.uem.em.core.plusMinus(meta)}", color = if (meta >= 0) Ui.win else Ui.loss, fontSize = 11.sp, modifier = Modifier.width(70.dp))
                     Column(Modifier.width(32.dp), horizontalAlignment = Alignment.End) { Rating(v) }
                 }
             }
@@ -726,7 +726,7 @@ private fun PlayerDevelopment(w: World, p: Player, know: Int) {
     }
     // What drives development this month (the fourteen factors of mgmt.Growth).
     val outlook = remember(p.id, w.day) { dev.uem.em.mgmt.Growth.outlook(w, p) }
-    Card("What drives development now", right = { Text("%+.2f".format(outlook.score), color = if (outlook.score >= 0) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, fontSize = 13.sp) }) {
+    Card("What drives development now", right = { Text(dev.uem.em.core.plusMinus(outlook.score, 2), color = if (outlook.score >= 0) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, fontSize = 13.sp) }) {
         Note("Each month the outlook speeds up or slows growth, slows or hastens decline after the peak, and raises or lowers potential (young players most). Older players' potential closes in on their ability.", 11)
         Gap(4)
         for (f in outlook.factors) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -749,7 +749,7 @@ private fun PlayerDevelopment(w: World, p: Player, know: Int) {
         KV("Decline from", if (know >= 70) "around ${p.dev.declineAge}" else "?")
         KV("Potential", if (w.userOrg >= 0) Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa))
         KV("Room to grow", if (know >= 80) "%.1f".format(dev.uem.em.sim.Scale.delta(p.ca, maxOf(p.ca, p.pa))) else "?")
-        if (p.swingSeason > 0) KV("Last off-season", "%+.1f current ability after %d%s".format(dev.uem.em.sim.Scale.delta(p.ca - p.swing, p.ca), p.swingSeason, when (p.swingKind) { "breakout" -> " (breakout)"; "slump" -> " (slump)"; "surge" -> " (dramatic rise)"; "collapse" -> " (collapse)"; else -> "" }))
+        if (p.swingSeason > 0) KV("Last off-season", "%s current ability after %d%s".format(dev.uem.em.core.plusMinus(dev.uem.em.sim.Scale.delta(p.ca - p.swing, p.ca)), p.swingSeason, when (p.swingKind) { "breakout" -> " (breakout)"; "slump" -> " (slump)"; "surge" -> " (dramatic rise)"; "collapse" -> " (collapse)"; else -> "" }))
         for (i in Attrs.group(AttrGroup.Development)) KV(Attrs.ALL[i].name) { Ovr(p.attrs[i]) }
     }
 }

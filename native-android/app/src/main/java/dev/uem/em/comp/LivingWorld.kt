@@ -235,16 +235,9 @@ object AllStars {
         val team = team(w, league)
         team.dataNote = "All-star squad of ${league.name}: its two best players at each position (this season's form), named before each all-star event; not a club."
         val t = Catalogue.get(league.titleId)
-        val pool = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }
-            .filter { it.titleId == team.titleId && dev.uem.em.sim.Subs.canPlay(w, null, team, it) }
+        val pool = leaguePool(w, league, team)
         val score = pool.associateWith { dev.uem.em.mgmt.Extras.selectionScore(w, it) }
-        val picked = ArrayList<dev.uem.em.model.Player>()
-        // Two per position: players whose main position it is first, then those who play it as their second.
-        for (role in t.lineup) {
-            val mains = pool.filter { it !in picked && it.roles.firstOrNull() == role }.sortedByDescending { score[it] }
-            val seconds = pool.filter { it !in picked && it.roles.firstOrNull() != role && it.roles.getOrNull(1) == role }.sortedByDescending { score[it] }
-            picked.addAll((mains + seconds).take(PER_ROLE))
-        }
+        val picked = byRole(t, pool, score).flatten().toMutableList()
         // A league short of players at a position fills the squad with its best others.
         val want = t.lineup.size * PER_ROLE
         if (picked.size < want) picked.addAll(pool.filter { it !in picked }.sortedByDescending { score[it] }.take(want - picked.size))
@@ -256,6 +249,38 @@ object AllStars {
         team.lineup = dev.uem.em.sim.Lineups.auto(w, team)
         team.lineupSig = 0
         return team
+    }
+
+    /** A league's players a selection can name. */
+    private fun leaguePool(w: World, league: dev.uem.em.model.League, team: dev.uem.em.model.Team) = league.teamIds.flatMap { w.teams[it].roster }.distinct().map { w.players[it] }
+        .filter { it.titleId == team.titleId && dev.uem.em.sim.Subs.canPlay(w, null, team, it) }
+
+    /** Two per position: players whose main position it is first, then those who play it as their second. */
+    private fun byRole(t: dev.uem.em.titles.TitleDef, pool: List<dev.uem.em.model.Player>, score: Map<dev.uem.em.model.Player, Double>): List<List<dev.uem.em.model.Player>> {
+        val picked = HashSet<Int>()
+        return t.lineup.map { role ->
+            val mains = pool.filter { it.id !in picked && it.roles.firstOrNull() == role }.sortedByDescending { score[it] }
+            val seconds = pool.filter { it.id !in picked && it.roles.firstOrNull() != role && it.roles.getOrNull(1) == role }.sortedByDescending { score[it] }
+            (mains + seconds).take(PER_ROLE).onEach { picked.add(it.id) }
+        }
+    }
+
+    /** Who would be named today, position by position (a selection's page between events): both all-stars, or a Rivalry Cup squad's player of the position. */
+    fun today(w: World, team: dev.uem.em.model.Team): List<dev.uem.em.mgmt.Nations.Likely> {
+        val t = Catalogue.get(team.titleId); val code = team.nationalOf
+        val league = w.leagues.getOrNull(code.removePrefix("*").removePrefix("R").toIntOrNull() ?: -1)
+        val pool = when {
+            code.startsWith("*C") -> continentPool(w, team.titleId, code.drop(2)).flatMap { it.roster }.distinct().map { w.players[it] }.filter { it.titleId == team.titleId && dev.uem.em.sim.Subs.canPlay(w, null, team, it) }
+            league != null -> leaguePool(w, league, team)
+            else -> emptyList()
+        }
+        if (pool.isEmpty()) return emptyList()
+        val all = !code.startsWith("*C") && !code.startsWith("*R")
+        if (!all) {
+            val named = pickStartersAndSub(w, t, pool).toMutableList()
+            return t.lineup.map { r -> dev.uem.em.mgmt.Nations.Likely(r, (named.firstOrNull { it.roles.firstOrNull() == r } ?: named.firstOrNull { it.roles.getOrNull(1) == r })?.also { named.remove(it) }?.id ?: -1, -1) }
+        }
+        return byRole(t, pool, pool.associateWith { dev.uem.em.mgmt.Extras.selectionScore(w, it) }).mapIndexed { i, l -> dev.uem.em.mgmt.Nations.Likely(t.lineup[i], l.firstOrNull()?.id ?: -1, l.getOrNull(1)?.id ?: -1) }
     }
 
     // ------------------------------------------------------------------ Rivalry Cup squads

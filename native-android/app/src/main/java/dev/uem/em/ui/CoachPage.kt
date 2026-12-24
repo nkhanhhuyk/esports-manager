@@ -164,7 +164,7 @@ internal fun CoachRecord(vm: GameVm, w: World, s: Staff, book: CoachBook?, filte
         KV("Titles", "${book.titles}" + (if (book.finals > 0) " · ${dev.uem.em.core.counted(book.finals, "time", "times")} in the top two" else ""), if (book.titles > 0) Ui.gold else Ui.text)
         if (book.rated >= 5) {
             val d = book.ratedWon - book.expected
-            KV("Against expectation", "%+.1f series".format(d).replace('-', '−'), if (d >= 1) Ui.win else if (d <= -1) Ui.loss else Ui.text)
+            KV("Against expectation", "${dev.uem.em.core.plusMinus(d)} series".replace('-', '−'), if (d >= 1) Ui.win else if (d <= -1) Ui.loss else Ui.text)
             KV("Against the odds", "${dev.uem.em.core.counted(book.upsets, "upset won", "upsets won")} · ${book.slips} lost as clear favourites")
         }
         if (book.deciders.series > 0) KV("Series that went the distance", "${wl(book.deciders)} · ${pct(book.deciders)} won")
@@ -314,8 +314,8 @@ internal fun CoachStyle(vm: GameVm, w: World, s: Staff, book: CoachBook?, filter
     }
     book.growth?.let { g ->
         Card("Player development") {
-            KV("Their players, a season", "%+.1f".format(g.own).replace('-', '−'), if (g.own > g.field) Ui.win else Ui.text)
-            KV("Players of the same age", "%+.1f".format(g.field).replace('-', '−'))
+            KV("Their players, a season", dev.uem.em.core.plusMinus(g.own).replace('-', '−'), if (g.own > g.field) Ui.win else Ui.text)
+            KV("Players of the same age", dev.uem.em.core.plusMinus(g.field).replace('-', '−'))
             Note("Change in ability from one season's end to the next, over ${dev.uem.em.core.counted(g.n, "player season")} at their clubs.", 11)
         }
     }

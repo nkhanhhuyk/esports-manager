@@ -161,7 +161,7 @@ internal fun TeamEarlyCard(vm: GameVm, w: World, team: dev.uem.em.model.Team, t:
         if (all > 0) KV("Objective control", "%.0f%% of the neutral objectives taken".format(100 * sum(Early.T_OBJ) / all))
         for ((slot, games, m) in listOf(Triple(Early.GD_A, Early.G_A, mk[0]), Triple(Early.GD_B, Early.G_B, mk[1]))) {
             val g = sum(games)
-            if (g > 0) { val v = sum(slot) / g * n; KV("Gold difference at $m min", "%+.0f a game".format(v), if (v > 0) Ui.win else if (v < 0) Ui.loss else Ui.text) }
+            if (g > 0) { val v = sum(slot) / g * n; KV("Gold difference at $m min", "${dev.uem.em.core.plusMinus(v, 0)} a game", if (v > 0) Ui.win else if (v < 0) Ui.loss else Ui.text) }
         }
         Gap(4)
         val shown = rows.filter { Early.at(it.second, t, Early.G_A) > 0 }.sortedBy { t.lineup.indexOf(it.first.roles.firstOrNull() ?: "").let { i -> if (i < 0) 9 else i } }
@@ -171,7 +171,7 @@ internal fun TeamEarlyCard(vm: GameVm, w: World, team: dev.uem.em.model.Team, t:
             Table(listOf(Col("Player", 120.dp, false), Col("GP", 34.dp), Col("GD@${mk[0]}", 58.dp), Col("CSD@${mk[0]}", 56.dp), Col("XPD@${mk[0]}", 56.dp), Col("GD@${mk[1]}", 58.dp), Col("FB%", 44.dp)), shown.size,
                 onRow = { vm.go(Screen.Player(shown[it].first.id)) }) { r, c ->
                 val (p, a) = shown[r]
-                @Composable fun cell(v: Double?, f: String) = if (v == null) Num("—", Ui.muted) else Num(f.format(v), if (v > 0.05) Ui.win else if (v < -0.05) Ui.loss else Ui.muted)
+                @Composable fun cell(v: Double?, f: String) = if (v == null) Num("—", Ui.muted) else Num(dev.uem.em.core.signedAs(f, v), if (v > 0.05) Ui.win else if (v < -0.05) Ui.loss else Ui.muted)
                 when (c) {
                     0 -> PlayerLink(w, p.id, size = 12.sp)
                     1 -> Num("%.0f".format(Early.at(a, t, Early.G_E)))
@@ -212,7 +212,7 @@ internal fun EarlyComparison(w: World, t: TitleDef, teams: List<dev.uem.em.mgmt.
                         c == 4 -> Num("${lane.ahead}/${lane.n}", if (lane.ahead * 2 > lane.n) Ui.win else Ui.text)
                         else -> {
                             val value = (if (c == 2) lane.gold else lane.cs) / lane.n
-                            Num((if (c == 2) "%+.0f" else "%+.1f").format(value),
+                            Num(dev.uem.em.core.plusMinus(value, if (c == 2) 0 else 1),
                                 if (value > 0) Ui.win else if (value < 0) Ui.loss else Ui.muted)
                         }
                     }

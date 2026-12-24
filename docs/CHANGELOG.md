@@ -60,7 +60,10 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   every trophy (it stopped at 30).
 - **Tidier team pages**: tiles of one height in even rows, a national team without a squad says when it is named instead of showing a
   strength and wages of nobody, cup results read from the club's own side, and called-up players keep their label. The home page
-  shows your clubs' open cups during the winter break, and the market says who can sign before 1 January.
+  shows your clubs' open cups during the winter break, and the market says who can sign before 1 January. An all-star or select team
+  says who would be named today (it said "an amateur would be called up" at every position). A club that drops to the amateur
+  leagues pays its head coach and nobody else: its page went on showing the old payroll, and rival clubs kept a professional staff.
+  A university's history shows its record of the year (it said 0-0).
 - **An amateur club's page lists its matches** in every season it played, each with its box score (tab "Schedule & Results"; clubs
   without a full team had no such tab).
 - **Your schedule knows the cup match from the draw on**, and a cup that has only been drawn says "starts 10 Dec" instead of

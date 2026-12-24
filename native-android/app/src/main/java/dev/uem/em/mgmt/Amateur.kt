@@ -1512,7 +1512,7 @@ object Amateur {
             if (other != null && s.clubs.none { it.teamId == tid } && home(w, team) != s.country) { Season.moveTeam(w, team, other); continue }
             l.teamIds.remove(tid); team.leagueId = -1; team.kind = Circuits.COUNTRY
             team.dataNote = (PastTeams.find(team)?.let { PastTeams.note(it) + ". " } ?: "") + "Amateur club again since ${w.season} (${l.name} folded)"
-            for (pid in team.roster.toList()) { val p = w.players[pid]; if (p.teamId == team.id) { Contracts.ended(w, p, team.id, "released (league turned amateur)"); p.teamId = -1; p.contractEnd = 0; p.amateur = true; p.career.add(CareerEntry(w.season, w.day, -1, "released (league turned amateur)")) } }
+            for (pid in team.roster.toList()) { val p = w.players[pid]; if (p.teamId == team.id) { Contracts.ended(w, p, team.id, "released (league turned amateur)"); p.teamId = -1; p.contractEnd = 0; p.salary = 0.0; p.amateur = true; p.career.add(CareerEntry(w.season, w.day, -1, "released (league turned amateur)")) } }
             AmateurJobs.wentDown(w, team, l)
         }
         // (The clubs enter their country's amateur league when the season's divisions are drawn, see enroll.)

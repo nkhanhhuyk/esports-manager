@@ -57,7 +57,7 @@ internal fun earlyGroups(t: TitleDef): List<Pair<String, List<StatCol>>> {
     val mk = dev.uem.em.sim.Early.marks(t.id)
     fun e(s: DoubleArray, slot: Int) = dev.uem.em.sim.Early.at(s, t, slot)
     fun avg(label: String, slot: Int, games: Int, scale: Double = 1.0, fmt: String = "%+.0f") =
-        StatCol(label, { _, _, _, _, s, _ -> e(s, games).takeIf { it > 0 }?.let { e(s, slot) / it / scale } }, { fmt.format(it) })
+        StatCol(label, { _, _, _, _, s, _ -> e(s, games).takeIf { it > 0 }?.let { e(s, slot) / it / scale } }, { dev.uem.em.core.signedAs(fmt, it) })
     fun pct(label: String, part: (DoubleArray, (String) -> Int) -> Double, whole: Int) =
         StatCol(label, { _, _, _, _, s, idx -> e(s, whole).takeIf { it > 0 }?.let { 100 * part(s, idx) / it } }, { "%.0f".format(it) })
     val ge = StatCol("GP", { _, _, _, _, s, _ -> e(s, dev.uem.em.sim.Early.G_E).takeIf { it > 0 } }, { "%.0f".format(it) })

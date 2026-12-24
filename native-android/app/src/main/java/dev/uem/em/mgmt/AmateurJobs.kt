@@ -82,7 +82,7 @@ object AmateurJobs {
         org.balance = org.balance.coerceIn(15_000.0 * (0.4 + econ), max(60_000.0, org.fans * 12) * (0.4 + econ))
         for (i in org.facilities.indices) org.facilities[i] = minOf(org.facilities[i], if (i == 0) 1 else 0)
         org.merchLevel = 0
-        for (s in Staffing.members(w, team)) if (s.role != "head-coach") Staffing.release(w, s, "released", severance = false)
+        Staffing.trim(w, team, "released")
         if (Staffing.members(w, team).isEmpty()) Staffing.fill(w, team, Rng.derive(w.seed, "am-job", team.id, w.season), real = PastTeams.find(team) == null)
         return team
     }
@@ -166,7 +166,7 @@ object AmateurJobs {
         if (team.kind == Circuits.COUNTRY && Circuits.circuitOf(w, team) != null) team.kind = Circuits.AMATEUR
         val gone = team.roster.map { w.players[it] }.filter { it.teamId < 0 && !it.retired && it.ca >= LEAVES }.sortedByDescending { it.ca }
         for (p in gone) { team.roster.remove(p.id); p.amateur = false }
-        for (s in Staffing.members(w, team)) if (s.role != "head-coach") Staffing.release(w, s, "released", severance = false)
+        Staffing.trim(w, team, "released")
         val org = w.orgs[team.orgId]
         val alone = PastTeams.small(w, org)
         if (alone) { for (i in org.facilities.indices) org.facilities[i] = minOf(org.facilities[i], if (i == 0) 1 else 0); org.merchLevel = 0 }

@@ -200,7 +200,10 @@ fun formatMoney(x: Double): String {
 }
 
 /** "+1.2", "-0.4"; what rounds to nothing is "0.0", not "-0.0". */
-fun plusMinus(v: Double, digits: Int = 1): String = "%+.${digits}f".format(v).let { s -> if (s.any { it in '1'..'9' }) s else s.drop(1) }
+fun plusMinus(v: Double, digits: Int = 1): String = signedAs("%+.${digits}f", v)
+
+/** [v] in a format with a sign; what rounds to nothing has none ("0.0", not "-0.0"). */
+fun signedAs(format: String, v: Double): String = format.format(v).let { s -> if (s.any { it in '1'..'9' }) s else s.replace("-", "").replace("+", "") }
 
 /** "1 season", "2 seasons". */
 fun counted(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
