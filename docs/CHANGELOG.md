@@ -74,7 +74,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   former ones. A national team's staff tab shows the coaches named with its last squad.
 - **League photos appear much faster**: each one was a file of about 400 KB, so a team page loaded several megabytes before it was complete.
   The app now asks for a small copy (about 10 KB) and takes the original only if that fails. All pictures together are a few hundred
-  MB for the offline download instead of a few GB.
+  MB for the offline download instead of a few GB. The download takes about a quarter of an hour: the free picture service blocks a phone
+  for an hour when it asks for more than 2,500 new pictures in ten minutes, so the app spaces them and says when some are left.
 - **205 League players had a dark silhouette for a photo** (some of them an invisible one). They have a drawn face now, like everybody without
   a photo. Five teams wore the League of Legends site's own icon: two have their real badge now, three a crest of the game.
 - **A photo or logo that could not be loaded** (no signal for a moment, a busy server) is asked for again after 3, 12 and 40 seconds. It

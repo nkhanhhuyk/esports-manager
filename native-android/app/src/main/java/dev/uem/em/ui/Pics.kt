@@ -100,6 +100,7 @@ object Pics {
 
     /** A copy of a picture in its own shape, no larger than a phone shows it (never enlarged). */
     fun proxied(url: String) = "https://wsrv.nl/?url=${URLEncoder.encode(url, "UTF-8")}&w=384&h=256&fit=inside&we&output=webp"
+    fun isProxy(url: String) = url.startsWith("https://wsrv.nl/")
     fun display(url: String) = if (PROXIED.any { url.startsWith("https://$it/") }) proxied(url) else url
     /** The address to ask when [display]'s does not answer. */
     fun other(url: String) = if (display(url) == url) proxied(url) else url

@@ -258,7 +258,7 @@ fun StartScreen(vm: GameVm) {
             val stored = remember(vm.busy) { PictureStore.count() to PictureStore.bytes() }
             SectionLabel("Settings")
             Card("Pictures") {
-                Note("Download every picture the game knows — characters, weapons, team and league logos, player photos, all country flags and your database-editor links — into the app for good. They show without internet. A full download takes a few hundred MB.", 11)
+                Note("Download every picture the game knows — characters, weapons, team and league logos, player photos, all country flags and your database-editor links — into the app for good. They show without internet. A full download can take a few hundred MB and a quarter of an hour.", 11)
                 Gap(4)
                 Muted("Stored now: ${stored.first} pictures (${stored.second / (1024 * 1024)} MB)", 11)
                 Gap(8)

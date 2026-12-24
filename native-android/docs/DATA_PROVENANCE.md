@@ -303,7 +303,9 @@ scripts skip them now (`STAND_IN`). These players get a drawn face, the teams an
 
 **How the app loads the pictures.** From the owners' servers, except three hosts that go through the public image proxy wsrv.nl as small
 copies (384 × 256 pixels at most, WebP): owcdn.net (refuses pictures shown elsewhere), media.valorant-api.com and LoL Esports (files of
-about 400 KB). When one address does not answer, the other is asked (`ui/Pics.kt`).
+about 400 KB). When one address does not answer, the other is asked (`ui/Pics.kt`). The proxy blocks a phone for an hour after 2,500
+pictures in ten minutes that it did not have at hand ([its FAQ](https://wsrv.nl/faq/), read on 24 Dec 2026), and a full download asks it
+for about 2,560: `ui/PictureStore.kt` spaces them (one every 0.28 seconds) and leaves the rest for later when the proxy asks for a break.
 
 **Photos of past players (26 Nov 2026, `scripts/data/past_pictures.py`).** 758 photo links were added
 for players without one:

@@ -580,7 +580,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             busy = Busy("Downloading pictures…", 0, urls.size)
             val (ok, fail) = withContext(Dispatchers.IO) { PictureStore.download(urls, { d, n -> busy = Busy("Downloading pictures… (stored for good)", d, n) }, cancel) }
             busy = null
-            toast = "Pictures stored on the phone: ${PictureStore.count()} (${PictureStore.bytes() / (1024 * 1024)} MB). New now: $ok" + if (fail > 0) "; $fail could not be downloaded (host refused or unreachable)" else ""
+            toast = "Pictures stored on the phone: ${PictureStore.count()} (${PictureStore.bytes() / (1024 * 1024)} MB). New now: $ok" + if (fail == 0) "" else if (PictureStore.paused) "; $fail are left: the picture service asks for a break, try again in an hour" else "; $fail could not be downloaded (host refused or unreachable)"
         }
     }
 
@@ -683,7 +683,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val (ok, fail) = withContext(Dispatchers.IO) { PictureStore.download(urls, { d, n -> busy = Busy("Downloading pictures… (stored for good)", d, n) }, cancel) }
             busy = null
-            toast = "Pictures saved for offline use: $ok new" + if (fail > 0) " ($fail hosts refused or were unreachable; the game's own art is shown instead)" else ""
+            toast = "Pictures saved for offline use: $ok new" + if (fail == 0) "" else if (PictureStore.paused) " ($fail are left: the picture service asks for a break, try again in an hour)" else " ($fail could not be downloaded; the game's own art is shown instead)"
         }
     }
 

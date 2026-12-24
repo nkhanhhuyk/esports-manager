@@ -261,7 +261,8 @@ class AmateurPagesTest {
         rule.waitUntil(30_000) { shown("Former players (in the save)") }
         rule.waitForIdle()
         assertTrue("${left.handle} left", shown(left.handle))
-        assertEquals("called former players of ${am.name}", emptyList<String>(), stays.map { it.handle }.filter { shown(it) })
+        // (In the Arena layout the five starters stand above every tab, so their names are on the page: the list's own lines are counted.)
+        assertEquals("former players of ${am.name}, with ${stays.size} on its roster", 1, nodes("games · now ", sub = true).size)
         UiDefaults.tab = 0
     }
 

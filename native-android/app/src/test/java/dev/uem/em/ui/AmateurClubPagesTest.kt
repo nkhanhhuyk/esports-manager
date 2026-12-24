@@ -67,7 +67,8 @@ class AmateurClubPagesTest {
         wait("Run SK Telecom T1?")
         assertTrue("the way up", shown("Amateur Championship in November", sub = true))
         tap("Run the club")
-        rule.waitUntil(60_000) { w.userOrg >= 0 && vm.busy == null && vm.screen == Screen.Home }
+        // (The condition looks at the screen first: only that lets the work it waits for finish.)
+        rule.waitUntil(60_000) { shown("SK Telecom T1", sub = true) && w.userOrg >= 0 && vm.busy == null && vm.screen == Screen.Home }
         rule.waitForIdle()
         val team = w.teams.single { it.titleId == "lol" && it.name == "SK Telecom T1" }
         assertTrue(w.isUserTeam(team.id)); assertTrue(AmateurJobs.runs(w, team))
