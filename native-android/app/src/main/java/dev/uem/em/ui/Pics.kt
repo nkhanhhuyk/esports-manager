@@ -38,8 +38,9 @@ import java.text.Normalizer
 
 /**
  * Picture links from the shared snapshot (src/data/real/images.json): loaded from the owners'
- * servers when online; hotlink-protected hosts go through the wsrv.nl image proxy; a picture that
- * fails is retried once through the proxy, then the game's own badge is shown.
+ * servers when online; hotlink-protected hosts and hosts with very large files go through the wsrv.nl
+ * image proxy; a picture that fails is asked for at its other address (the proxy, or the owner's own
+ * server), then the game's own badge is shown.
  */
 object Pics {
     private var chars: Map<String, String> = emptyMap()
@@ -47,8 +48,11 @@ object Pics {
     private var teams: Map<String, String> = emptyMap()
     private var leagues: Map<String, String> = emptyMap()
     private var weapons: Map<String, String> = emptyMap()
-    /** Hotlink-protected hosts, and hosts whose pictures are very large (Valorant agent icons are ~450 KB). */
-    private val PROXIED = setOf("owcdn.net", "media.valorant-api.com")
+    /**
+     * Hotlink-protected hosts, and hosts whose pictures are very large: Valorant's agent icons have ~450 KB, League's player photos ~400 KB
+     * and a few badges 3 MB (a team page's photos took many seconds to come in; a small copy has 9 KB).
+     */
+    private val PROXIED = setOf("owcdn.net", "media.valorant-api.com", "static.lolesports.com", "lolstatic-a.akamaihd.net")
 
     /** Online pictures on/off (off: the game's own badges only). */
     @Volatile var online = true
@@ -94,8 +98,11 @@ object Pics {
         return out.toList()
     }
 
-    fun proxied(url: String) = "https://wsrv.nl/?url=${URLEncoder.encode(url, "UTF-8")}&w=128&h=128&fit=contain&output=webp"
-    fun display(url: String) = if (PROXIED.any { url.contains(it) }) proxied(url) else url
+    /** A copy of a picture in its own shape, no larger than a phone shows it (never enlarged). */
+    fun proxied(url: String) = "https://wsrv.nl/?url=${URLEncoder.encode(url, "UTF-8")}&w=384&h=256&fit=inside&we&output=webp"
+    fun display(url: String) = if (PROXIED.any { url.startsWith("https://$it/") }) proxied(url) else url
+    /** The address to ask when [display]'s does not answer. */
+    fun other(url: String) = if (display(url) == url) proxied(url) else url
 }
 
 /** Pauses before a picture that could not be loaded is asked for again, for as long as it is on the screen. */
@@ -115,7 +122,13 @@ fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, c
     var attempt by remember(url) { mutableStateOf(0) }
     // A picture that failed is asked for again after a while. (It used to stay away until its list was left and opened again.)
     var rounds by remember(url) { mutableStateOf(0) }
-    val failed: (coil.compose.AsyncImagePainter.State.Error) -> Unit = { if (attempt > 0 && pictureGone(it.result.throwable)) rounds = AGAIN_MS.size; attempt++ }
+    // (Both addresses must say that it does not exist: a protected host turns everybody away at its own one, also while the proxy is only busy.)
+    var gone by remember(url) { mutableStateOf(false) }
+    val failed: (coil.compose.AsyncImagePainter.State.Error) -> Unit = {
+        val no = pictureGone(it.result.throwable)
+        if (attempt == 0) gone = no else if (gone && no) rounds = AGAIN_MS.size
+        attempt++
+    }
     if (attempt > 1 && url != null && Pics.online && rounds < AGAIN_MS.size) androidx.compose.runtime.LaunchedEffect(url, rounds) { kotlinx.coroutines.delay(AGAIN_MS[rounds]); rounds++; attempt = 0 }
     // Until the picture is in, the game's own drawn one shows in its place (and stays if the picture never comes).
     var loaded by remember(url) { mutableStateOf(false) }
@@ -124,23 +137,22 @@ fun Pic(url: String?, label: String, size: Dp = 28.dp, round: Boolean = false, c
     val scale = if (logo) ContentScale.Fit else ContentScale.Crop
     // (A plate leaves the logo a little room.)
     val inside = if (ground == LogoGround.PLATE) Modifier.size(size).padding(size * 0.06f) else Modifier.size(size)
-    val stored = remember(url) { PictureStore.local(url) }
+    var stored by remember(url) { mutableStateOf(PictureStore.local(url)) }
     @Composable fun own() {
         if (fallback != null) fallback() else Initials(label, size)
     }
     @Composable fun wait() { if (loading != null && rounds == 0) loading() else own() }
     // One image for accessibility and tests: a placeholder's initials are part of the picture.
     Box(Modifier.size(size).clip(shape).background(ground?.takeIf { loaded } ?: color).clearAndSetSemantics { contentDescription = label; role = androidx.compose.ui.semantics.Role.Image }, contentAlignment = Alignment.Center) {
-        if (stored != null && attempt == 0) {
-            // Downloaded for good (Settings → Pictures): shown with or without internet.
+        if (stored != null) {
+            // Downloaded for good (Settings → Pictures): shown with or without internet. (A file that is no picture: from the internet.)
             if (!loaded) wait()
-            AsyncImage(model = stored, contentDescription = label, contentScale = scale, modifier = inside, colorFilter = filter, onSuccess = seen, onError = { attempt = 1 })
+            AsyncImage(model = stored, contentDescription = label, contentScale = scale, modifier = inside, colorFilter = filter, onSuccess = seen, onError = { stored = null })
         } else if (url == null || attempt > 1 || !Pics.online) {
             own()
         } else {
             // First try: the usual address (the proxy for hotlink-protected or very large pictures); second: the other one.
-            val first = Pics.display(url)
-            val shown = if (attempt == 0) first else if (first == url) Pics.proxied(url) else url
+            val shown = if (attempt == 0) Pics.display(url) else Pics.other(url)
             if (!loaded) wait()
             AsyncImage(model = shown, contentDescription = label, contentScale = scale, modifier = inside, colorFilter = filter, onSuccess = seen, onError = failed)
         }

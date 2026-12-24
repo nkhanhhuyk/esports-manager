@@ -15,6 +15,8 @@ It reads pages that were saved into <cache> before (one request at a time, at le
   ensi/<game>_<slug>.html https://ensigame.com/teams/<game>/<slug>
   d2-teams.json           Valve: https://www.dota2.com/webapi/IDOTA2Teams/GetSingleTeamInfo/v001?team_id=<id>  {id: [name, tag, country, created, logo, -]}
   kpl/teams.json          Tencent's match lists of the KPL: {team id: [[name, icon, [years]], ...]}
+  (no file)               https://github.com/lootmarket/esport-team-logos: "a singular resource of team logos for active, and retired esports teams";
+                          read as a clone on 24 Dec 2026, each picture looked at by eye before its link was put into LOOT below
   checked.json            what "check" found: {link: {"code": .., "size": ..}}
 The LoL Esports team list is the one scripts/data/rosters_lol_tier2.py keeps in its own cache.
 
@@ -71,8 +73,6 @@ NOT_THEIRS = {norm(n) for n in ('InFamouS Esport', 'Maze', 'Enclave', 'Hyperion 
 SEASON = {'MAD Lions': 'mad-lions-2021.png', 'DAMWON Gaming': 'damwon-gaming-2018.png', 'NASR eSports Turkey': 'nasr-esports-turkey-2021.png', 'Sandbox Gaming': 'sandbox-gaming-2019.png',
           'Team Dynamics': 'team-dynamics-2019.png', 'mousesports': 'mousesports-2019.png', 'Team AURORA': 'team-aurora-2017.png', 'Wildcard Gaming': 'wildcard-gaming-2021.png',
           'Dominus Esports': 'dominus-esports-2019.png', 'DragonX': 'DRX-2020.png', 'eXtatus': 'extatus-2019.png', 'QLASH Forge': 'qlash-2019.png'}
-# Pictures of several megabytes.
-HUGE = ('TLG_LOGO1.png', 'GentleHeartsGaming.png')
 
 
 def lol(listing):
@@ -85,7 +85,7 @@ def lol(listing):
     use = collections.Counter(t['image'] for t in listed if t['image'])  # (one picture on many teams is a stand-in)
     riot = collections.defaultdict(list)
     for t in listed:
-        if t['image'] and 'tbd' not in t['image'].lower() and 'LOLESPORTSICON' not in t['image'] and use[t['image']] <= 3 and not t['image'].endswith(HUGE):
+        if t['image'] and not re.search('tbd|placeholder', t['image'].lower()) and 'LOLESPORTSICON' not in t['image'] and use[t['image']] <= 3:
             riot[norm(t['name'])].append(t)
     for e in past['lol']:
         name, record = e[0], e[6] if len(e) > 6 and isinstance(e[6], str) else ''
@@ -164,7 +164,7 @@ SAME = {
             'DWG KIA Challengers': 'lol|dwgkia', 'Fredit BRION Challengers': 'lol|freditbrion', 'Beşiktaş Oyun Hizmetleri': 'lol|besiktasesports', 'KaBuM! Orange': 'lol|kabumesports', 'Ozone Rampage': 'lol|rampage',
             'DetonatioN RabbitFive': 'lol|detonationfocusme', 'Dire Cubs': 'lol|direwolves', 'Wayi Spider China': 'lol|wayispider', 'UCAM Tokiers': 'lol|ucamesportsclub', 'UCAM Penguins': 'lol|ucamesportsclub',
             'Wizards e-Sports Club': 'lol|wizards', 'Hong Kong Attitude Mage': 'lol|hongkongattitude', 'Avant Garde Ascension': 'lol|avantgaming', 'Machi 17': 'lol|machiesports', 'MachiX': 'lol|machiesports',
-            'Renegades: Banditos': 'lol|renegades', 'Arctic Gaming Mexico': 'lol|arcticgaming', 'Vici Potential Gaming': 'lol|vicigaming'},
+            'Renegades: Banditos': 'lol|renegades', 'Leviatan Esports': 'lol|leviatan', 'Sharks Esports Team': 'cs2|sharks', 'DreamMax Esports': 'mlbb|dreammax', 'Arctic Gaming Mexico': 'lol|arcticgaming', 'Vici Potential Gaming': 'lol|vicigaming'},
     'mlbb': {'RSG SG': 'lol|resurgence', 'RSG MY': 'lol|resurgence', 'RSG PH': 'lol|resurgence', 'Resurgence': 'lol|resurgence', 'EVOS Legends': 'mlbb|evos', 'EVOS SG': 'mlbb|evos', 'EVOS GLORY': 'mlbb|evos',
              'Geek Fam MY': 'mlbb|geekfam', 'RRQ O2': 'mlbb|rrqhoshi', 'RRQ Akira': 'mlbb|rrqhoshi', 'Omega Esports': 'wildrift|omegaesports', 'Nexplay Esports': 'wildrift|nexplayesports', 'RED Canids': 'valorant|redcanids',
              'Malvinas Gaming': 'lol|malvinasgaming', 'Impunity KH': 'lol|impunity', 'Impunity SG': 'lol|impunity', 'LIQUID AURA': 'mlbb|teamliquidid', 'Liquid Echo': 'mlbb|teamliquidid'},
@@ -177,7 +177,55 @@ SAME_VLR = {('lol', 'Fenerbahçe Esports'): 5310, ('mlbb', 'Bren Esports'): 6389
 SAME_ENSI = {'Execration': 'dota-2_execration-xctn', 'Cignal Ultra': 'dota-2_cignal-ultra', 'Blacklist International': 'dota-2_blacklist-international-blkintl', 'DreamMax': 'lol_dreammax-esport-dme', 'Vivo Keyd': 'lol_vivo-keyd-stars-vks'}
 
 
+# ---------------------------------------------------------------- the public collection lootmarket/esport-team-logos on GitHub (its website serves the pictures)
+# past team: <game folder>/<team folder>. Names found in another game's folder are the same organisation (same country, same years); a name
+# that several teams had is left out (Maze, Nexus Gaming, Enclave, LIT, Infamous, ...).
+LOOT_URL = 'https://lootmarket.github.io/esport-team-logos/%s/%s/%s-logo.png'
+LL, ML, HK, WR = 'league-of-legends', 'mobile-legends-bang-bang', 'honor-of-kings', 'league-of-legends-wild-rift'
+LOOT = {
+    'lol': {**{n: f'{LL}/{f}' for n, f in {
+        'Vorax': 'vorax', 'Brion Blade': 'brion-blade', 'hyFresh Blade': 'hyfresh-blade', 'Joy Dream': 'joy-dream', 'Last Kings': 'last-kings', 'Prodigy Esports': 'prodigy-esports',
+        'Victory Song Gaming': 'victory-song-gaming', 'Winners': 'winners', 'ESC Shane': 'esc-shane', 'ESports Connected': 'esc-shane', 'Moss Seven Club': 'moss-seven-club', 'No Team': 'no-team',
+        'Oh My Dream': 'oh-my-dream', 'OZ Gaming': 'oz-gaming', 'Pampas': 'pampas', 'Percent Esports': 'percent-esports', 'SinoDragon Gaming': 'sinodragon-gaming', 'Sky Gaming': 'sky-gaming',
+        'Szata Maga': 'szata-maga', 'Tainted Minds': 'tainted-minds', 'Triumphant Song Gaming': 'triumphant-song-gaming', 'WarKidZ E-Sports': 'warkidz-e-sports', 'Aethra Esports': 'aethra-esports',
+        'Asura': 'asura', 'Dead Rabbits Club': 'dead-rabbits-club', 'Demise': 'demise', 'Diablo Chairs': 'diablo-chairs', 'Greek Regenesis': 'greek-regenesis', 'Howling eSports': 'howling-esports',
+        'Hybrid Esports': 'hybrid-esports', 'Just Toys Havoks': 'just-toys-havoks', 'Komil and Friends': 'komil-and-friends', 'Legend Dragon': 'legend-dragon', 'Neronity': 'neronity',
+        'RIFT Esports': 'rift-esports', 'RunAway': 'runaway', 'Team Regicide': 'team-regicide', 'Tropa XV': 'tropa-xv', 'V Gaming Adonis': 'v-gaming-adonis', 'X7 Esports': 'x7-esports',
+        'Young Glory': 'young-glory', 'Undead Gaming': 'undead', 'Cruzeiro eSports': 'cruzeiro', 'Nocturns Gaming': 'nocturns', 'PÊEK Gaming': 'peek', 'Raizen E-Sports': 'raizen',
+        'WanZhen Esports Club': 'wanzhen', 'OverPower Esports': 'overpower', 'Bencheados': 'bancheados', 'Friends Forever Gaming': 'friends-forever-qtv-gaming', 'Future Perfect': 'future-perfect-blue',
+        'Team Dignitas EU': 'dignitas',
+        # (The sister teams of Shadow Corporation wore its badge.)
+        **{f'Shadow {x}': 'shadow-battlica' for x in ('Battlica', 'EK', 'Corp', 'Anyche', 'Cool', 'Dawn', 'Deeplol', 'LCPMM')}}.items()},
+        'Absolute Legends': 'csgo/absolute-legends', 'Absolute Legends NA': 'csgo/absolute-legends', 'Absolute Legends SG': 'csgo/absolute-legends', 'g3nerationX': 'csgo/g3nerationx',
+        'Team Immunity': 'csgo/team-immunity', 'Athletico Esports': 'csgo/athletico-esports', 'Big Gods': 'csgo/big-gods', 'CAG OSAKA': 'rainbow-6/cag-osaka', 'Cream Esports': 'rainbow-6/cream-esports',
+        'Gamers2': 'csgo/gamers2', 'JAYOB e-Sports': 'hots/jayob-e-sports', 'Melty eSport Club': 'csgo/melty-esport-club', 'Mindfreak eSports': 'csgo/mindfreak', 'Naguara Team': 'free-fire/naguara-team',
+        'No Tenemos Nada': 'csgo/no-tenemos-nada', 'Noble Esports': 'csgo/noble-esports', 'Playing Ducks': 'csgo/playing-ducks', 'Polar Ace': 'csgo/polar-ace', 'Quantic Gaming': 'csgo/quantic-gaming',
+        'Redemption eSports Porto Alegre': 'csgo/redemption-esports-porto-alegre', 'Team DeftFox': 'csgo/deftfox', 'Team Forge': 'csgo/team-forge', '2Kill Gaming': 'csgo/2kill-gaming', '3DMAX': 'csgo/3dmax',
+        '3sUP Enterprises': 'csgo/3sup-enterprises', '4Kings': 'csgo/4kings', 'Ad Finem': 'dota-2/ad-finem', 'Astral Authority': 'hots/astral-authority', 'Baskonia eSports': 'csgo/baskonia-esports',
+        'BuzzKill': 'csgo/buzzkill-esports', 'COGnitive Gaming': 'hots/cognitive-gaming', 'Denial eSports': 'csgo/denial-esports', 'Divine Vendetta': 'csgo/divine-vendetta', 'Epsilon Esports': 'csgo/epsilon-esports',
+        'ESC Gaming': 'csgo/esc-gaming', 'Exalty': 'csgo/exalty', 'Fact Revolution': 'csgo/fact-revolution', 'Fire Dragoon Esports': 'csgo/fire-dragoon-e-sports', 'Force Of Nature': 'csgo/force-of-nature',
+        'Fraternitas': 'csgo/fraternitas', 'G-Pride': 'dota-2/g-pride', 'GameTV': 'csgo/gametv', 'GF-Gaming': 'csgo/gf-gaming', 'Hawks': 'csgo/hawks', 'Imaginary Gaming': 'csgo/imaginary-gaming',
+        'Kraken E-Sports': 'csgo/kraken', 'Majestic Lions': 'csgo/majestic-lions', 'myRevenge': 'hots/myrevenge', 'RCTIC eSports': 'csgo/rctic-esports', 'Seven Wars e-Sports': 'csgo/seven-wars-e-sports',
+        'Stand Point Gaming': 'call-of-duty-mobile/stand-point', 'TCM Gaming': 'csgo/tcm-gaming', 'Team ALTERNATE': 'hots/team-alternate', 'Team CC': 'overwatch/team-cc', 'Team Exile5': 'csgo/team-exile5',
+        'Team Infused': 'csgo/team-infused', 'Team Innova': 'csgo/team-innova', 'Team Lioncast': 'csgo/team-lioncast', 'UTM Esports': 'csgo/utm-esports', 'Valencia CF eSports': 'arena-of-valor/valencia-cf',
+        'w7m esports': 'csgo/w7m-esports', 'Western Wolves': 'csgo/western-wolves'},
+    'mlbb': {**{n: f'{ML}/{f}' for n, f in {
+        'ECHO': 'echo', 'Burmese Ghouls': 'burmese-ghouls', 'NIP Flash': 'nip-flash', 'SeeYouSoon': 'see-you-soon', 'Nexplay EVOS': 'nexplay-evos', 'AURA Fire': 'aura-fire', 'Aura PH': 'aura-fire',
+        'The Valley': 'the-valley', 'Burn x Flash': 'burn-x-flash', 'ALMGHTY': 'almghty', 'GX Squad': 'gx-squad', 'Occupy Thrones': 'occupy-thrones', 'Minana Evos': 'minana-evos', 'BIGETRON ALPHA': 'bigetron-alpha',
+        'Bigetron Player Kill': 'bigetron-era', 'Team HAQ': 'haq', 'Orange Esports': 'orange', 'Falcon Esports': 'falcon', 'Rebellion Esports': 'rebellion', 'Unique Deus Vult': 'deus-vult',
+        'S11 Gaming Argentina': 's11-argentina'}.items()}, 'Team NXL': 'csgo/team-nxl', 'Louvre Esports': 'valorant/louvre', 'Kingsmen': 'valorant/kingsmen'},
+    'hok': {'QGhappy': f'{HK}/qghappy', 'TS': f'{HK}/ts-gaming', 'YTG': f'{HK}/ytg-gaming', 'Fire Leopard': f'{HK}/fire'},
+    'wildrift': {'Rix.GG': f'{WR}/rix.gg', 'Buriram United Esports': f'{WR}/buriram-united', 'Omegha Esports': f'{WR}/omegha'},
+    'dota2': {'Astralis': 'dota-2/astralis', 'Team Kinguin': 'dota-2/team-kinguin', 'Wind and Rain': 'dota-2/wind-and-rain', 'Longinus': 'dota-2/longiunus'},
+    'valorant': {'KOI': 'valorant/koi'},
+    'cs2': {'Team EnVyUs': 'csgo/team-envyus', 'SK Gaming': 'csgo/sk-gaming', 'Galorys': 'csgo/galorys', 'KZG': 'csgo/kzg'},
+}
+
+
 def write(listing):
+    # (Clubs that wore the LoL Esports site's own icon for want of a badge.)
+    for k in [k for k, v in teams.items() if 'LOLESPORTSICON' in v]:
+        del teams[k]
     lol(listing)
     names, pic = vlr()
     rosters = json.load(open(os.path.join(REAL, 'rosters.json'), encoding='utf-8'))
@@ -207,9 +255,15 @@ def write(listing):
     for g, l in SAME.items():
         for n, key in l.items():
             put(g, n, teams.get(key) or new.get(key))
+    for g, l in LOOT.items():
+        for n, where in l.items():
+            folder, slug = where.split('/')
+            put(g, n, LOOT_URL % (folder, slug, slug))
     teams.update(new)
-    images['sources']['pastteams'] = "Past teams' logos (and current clubs that had none): gol.gg and LoL Esports (LoL), vlr.gg (VALORANT), Valve (Dota 2), KPL and MPL Philippines (HoK, MLBB), ensigame.com; the same organisation's logo of another game where it played several"
-    json.dump(images, open(os.path.join(REAL, 'images.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    images['sources']['pastteams'] = "Past teams' logos (and current clubs that had none): gol.gg and LoL Esports (LoL), vlr.gg (VALORANT), Valve (Dota 2), KPL and MPL Philippines (HoK, MLBB), ensigame.com, the public collection lootmarket/esport-team-logos; the same organisation's logo of another game where it played several"
+    with open(os.path.join(REAL, 'images.json.new'), 'w', encoding='utf-8') as f:
+        json.dump(images, f, ensure_ascii=False, separators=(',', ':'))
+    os.replace(os.path.join(REAL, 'images.json.new'), os.path.join(REAL, 'images.json'))
     print('added', len(new), dict(collections.Counter(k.split('|')[0] for k in new)))
     for g, l in past.items():
         without = [e[0] for e in l if f'{g}|{norm(e[0])}' not in teams and not (len(e) > 6 and isinstance(e[6], str) and f'{g}|{norm(e[6])}' in teams)]

@@ -15,9 +15,10 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - **Amateur competitions have real pages.** Every national amateur league, continental final and the World Amateur Finals opens like a
   professional competition, for every year: table, all results, box scores with map by map lines, statistics, best players, All-Pro teams
   and MVPs, champions by year. Their players and clubs have pages too. The matches are played again on demand from the season's stored
-  scores and line-ups, so a save hardly grows.
-- **Real badges for past teams**: 934 of 1,747 (it was 196), League of Legends 605, VALORANT 121, Counter-Strike 74, Dota 2 69, Wild Rift 27,
-  Mobile Legends 27, Honor of Kings 11, and about 50 current clubs that had none. They load like all other logos and are part of
+  scores and line-ups, so a save hardly grows. In a career that is already running, the seasons played before this build show their
+  table and scores that fit it; who played was not recorded then, so they have no box scores.
+- **Real badges for past teams**: 1,093 of 1,747 (it was 196), League of Legends 726, VALORANT 122, Counter-Strike 76, Dota 2 73, Mobile
+  Legends 51, Wild Rift 30, Honor of Kings 15, and about 50 current clubs that had none. They load like all other logos and are part of
   Settings → Pictures. Dark logos stand on a light plate, wide ones are no longer cut off.
 - **The season follows the calendar year.** Competitions still end in November, but nobody joins or leaves a club before New Year:
   contracts end on 31 December, everything moves on 1 January. Transfer windows: 1 January to the day before the league's first match,
@@ -71,6 +72,11 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - **Nations are links**: a flag or country on a player's, coach's or club's page opens the national team.
 - **An amateur's page names the club they play for** (it only said "Free agent"), and an amateur club no longer lists its own players as
   former ones. A national team's staff tab shows the coaches named with its last squad.
+- **League photos appear much faster**: each one was a file of about 400 KB, so a team page loaded several megabytes before it was complete.
+  The app now asks for a small copy (about 10 KB) and takes the original only if that fails. All pictures together are a few hundred
+  MB for the offline download instead of a few GB.
+- **205 League players had a dark silhouette for a photo** (some of them an invisible one). They have a drawn face now, like everybody without
+  a photo. Five teams wore the League of Legends site's own icon: two have their real badge now, three a crest of the game.
 - **A photo or logo that could not be loaded** (no signal for a moment, a busy server) is asked for again after 3, 12 and 40 seconds. It
   stayed away until the list was opened again, or until the player's page had loaded it.
 - **Player pictures** in amateur lists are there at once and stay the same on the player's page; an amateur roster looks like a

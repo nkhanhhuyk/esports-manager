@@ -55,7 +55,7 @@ object PictureStore {
 
     /**
      * Download every link not stored yet (8 at a time; 2 from each small site, beside the others). Returns (downloaded now, failed).
-     * The picture's original link is the key; hotlink-protected hosts are fetched through the image proxy.
+     * The picture's original link is the key; hotlink-protected hosts and very large pictures are fetched through the image proxy.
      */
     fun download(urls: Collection<String>, progress: (done: Int, total: Int) -> Unit, cancelled: AtomicBoolean): Pair<Int, Int> {
         val d = dir ?: return 0 to 0
@@ -69,7 +69,7 @@ object PictureStore {
                 (small.entries.firstOrNull { url.startsWith("https://${it.key}/") }?.value ?: pool).submit {
                     if (cancelled.get()) return@submit
                     val target = File(d, key(url))
-                    val okNow = fetch(Pics.display(url), target) || (Pics.display(url) == url && fetch(Pics.proxied(url), target))
+                    val okNow = fetch(Pics.display(url), target) || fetch(Pics.other(url), target)
                     if (okNow) ok.incrementAndGet() else fail.incrementAndGet()
                     val n = done.incrementAndGet()
                     if (n % 10 == 0 || n == todo.size) progress(n, todo.size)

@@ -32,7 +32,9 @@ the second message (amateur pages, badges of past teams, team pages, contracts a
   changes the box scores of past amateur matches, never their results (the stored result wins). Screens of such a world go through
   `ui/BookUi.kt` (`BookPages.resolve`); its people have numbers of their own, so never look one up in the career's `w.players`.
 - **Badges** (`Pics.teamLink`, `ui/LogoGround.kt`): dark badges get a light plate, worked out once per picture. Sites with few connections have
-  their own pool in `ui/PictureStore.kt`.
+  their own pool in `ui/PictureStore.kt`. League of Legends pictures and the hotlink-protected ones are loaded as small copies through wsrv.nl
+  (`Pics.display`), their own address is the second try (`Pics.other`). A stand-in (a silhouette, a site's own icon) is no picture: the
+  scripts leave them out and `PastLogosTest` fails if one comes back.
 - **OP heroes** (`mgmt/Overpowered.kt`): how many a patch has is drawn first, then who; `PatchRec.spread` keeps the strength of the field, and the
   tier list, drafts and the next patch's nerfs read the same list.
 - **Lineups follow the roster** (`Extras.lineupToday`, `Lineups.squad`, `Team.squadSig`): once a day every club compares who is on its roster and

@@ -20,7 +20,7 @@ class PastLogosTest {
         TestData.init(); Pics.init(TestData.source)
         val w = WorldGen.create(TestData.source, "pastlogos", "L", Dates.day(2026, 11, 21))
         dev.uem.em.mgmt.PastPlaces.open(w)
-        val least = mapOf("lol" to 600, "valorant" to 118, "cs2" to 72, "dota2" to 66, "mlbb" to 26, "wildrift" to 26, "hok" to 11)
+        val least = mapOf("lol" to 725, "valorant" to 120, "cs2" to 75, "dota2" to 72, "mlbb" to 50, "wildrift" to 30, "hok" to 15)
         val all = Pics.everything(w).toSet()
         for ((id, n) in least) {
             val past = PastTeams.of(id)
@@ -38,5 +38,20 @@ class PastLogosTest {
             assertNotNull(old, a); assertNotNull(now, b); assertNotEquals("$old and $now", a, b)
         }
         assertEquals("one organisation, one badge", Pics.teamLink("lol", "SK Telecom T1"), Pics.teamLink("lol", "SK Telecom T1 1"))
+    }
+
+    /**
+     * LoL Esports gives players without a photo a dark silhouette under many names, and some teams its own icon for a badge: 205 players had
+     * one as their "photo" until 24 Dec 2026, one kind of it invisible. Whoever has no photo gets a face drawn by the game.
+     */
+    @Test fun nobodyHasAStandInForAPicture() {
+        TestData.init(); Pics.init(TestData.source)
+        // (Two dozen files do not say so in their name: a list the picture scripts read, too.)
+        val listed = java.io.File("../../scripts/data/stand_ins.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && it[0] != '#' }
+        assertTrue("${listed.size} files", listed.size > 20)
+        val standIn = Regex((listOf("placeholder|silhouette|silhueta|[/_]download\\.png|NoPlayer|darkimage|_Dammy\\.|NeutralPortrait|/sil\\.png|LOLESPORTSICON") + listed.map { Regex.escape(it) }).joinToString("|"), RegexOption.IGNORE_CASE)
+        val all = Pics.everything(null)
+        assertTrue("${all.size} links", all.size > 4_000)
+        assertEquals(emptyList<String>(), all.filter { standIn.containsMatchIn(it) })
     }
 }

@@ -1,0 +1,26 @@
+# Files of LoL Esports that are a dark silhouette instead of a player's photo and do not say so in their name
+# (found on 24 Dec 2026 by comparing the pictures). The picture scripts and PastLogosTest leave them out.
+esports-assets/production/player/alps-e9naahd2.png
+esports-assets/production/player/biob-76a7d4fj.png
+esports-assets/production/player/color-fyxezou8.png
+esports-assets/production/player/coyote-2t4cyjqt.png
+esports-assets/production/player/decay-dqavrdgt.png
+esports-assets/production/player/dia1-ajffcbr.png
+esports-assets/production/player/div-kid-4qhet6lx.png
+esports-assets/production/player/epic-gavu4acd.png
+esports-assets/production/player/mias-5uxvfqg0.png
+esports-assets/production/player/moonblack-aiakh6up.png
+esports-assets/production/player/seb-67x3wo5b.png
+esports-assets/production/player/sorn-bbws3n2j.png
+esports-assets/production/player/spooky-4xgfy2jv.png
+esports-assets/production/player/wuji-27yynarl.png
+esports-assets/production/player/yuros-8uqflq42.png
+players/1587644280364_download.png
+players/1598009311349_czekolad-51vwzmjl.png
+players/1657021260851_image.png
+players/1657021334939_image.png
+players/1657284931118_image.png
+players/1657285087302_image.png
+players/1718065606141_base.png
+players/pobrane1.png
+players/pobrane2.png

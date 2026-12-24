@@ -88,6 +88,11 @@ def parts(s):
     return {norm(x) for x in re.split(r"[^\w]+", unicodedata.normalize("NFKD", s or "").lower()) if len(norm(x)) >= 2}
 
 
+# LoL Esports gives players without a photo a dark silhouette under many names. They have no picture (the game draws them a face).
+STAND_IN = re.compile("|".join([r"placeholder|silhouette|silhueta|[/_]download\.png|NoPlayer|darkimage|_Dammy\.|NeutralPortrait"] +
+                               [re.escape(l.strip()) for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stand_ins.txt"), encoding="utf-8") if l.strip() and l[0] != "#"]), re.I)
+
+
 def same_name(a, b):
     pa, pb = parts(a), parts(b)
     return bool(pa and pb and len(pa & pb) >= min(2, len(pa), len(pb)))
@@ -188,7 +193,7 @@ def main():
             k = "lol|" + norm(pl.get("summonerName"))
             p = missing.get(k)
             img = pl.get("image") or ""
-            if p is None or not img or re.search(r"default|silhouette", img, re.I): continue
+            if p is None or not img or re.search(r"default", img, re.I) or STAND_IN.search(img): continue
             if tkey(t.get("name")) not in p["teams"] and tkey(t.get("code")) not in p["teams"]: continue
             have[k] = img
             added["lolesports"] += 1
@@ -278,7 +283,9 @@ def main():
                 missing.pop(k, None)
 
     images["sources"]["pastplayers"] = "Past players: Wikidata / Wikimedia Commons (P18 photos), LoL Esports gateway, vlr.gg player pages, MPL PH photo storage, bo3.gg API"
-    for k, v in list(have.items()): have[k] = re.sub(r"^http://", "https://", v)
+    for k, v in list(have.items()):
+        if STAND_IN.search(v): del have[k]
+        else: have[k] = re.sub(r"^http://", "https://", v)
     json.dump(images, open(os.path.join(REAL, "images.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     left = defaultdict(int)
     for k in missing: left[k.split("|")[0]] += 1

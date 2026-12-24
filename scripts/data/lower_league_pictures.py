@@ -23,6 +23,11 @@ def norm(s):
     return re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKD', str(s or '').lower()))
 
 
+# LoL Esports gives players without a photo a dark silhouette under many names. They have no picture (the game draws them a face).
+STAND_IN = re.compile('|'.join([r'placeholder|silhouette|silhueta|[/_]download\.png|NoPlayer|darkimage|_Dammy\.|NeutralPortrait'] +
+                               [re.escape(l.strip()) for l in open(os.path.join(ROOT, 'scripts/data/stand_ins.txt'), encoding='utf-8') if l.strip() and l[0] != '#']), re.I)
+
+
 def https(u):
     u = 'https:' + u if u.startswith('//') else u
     return re.sub(r'^http://', 'https://', u)
@@ -35,7 +40,7 @@ added = {'teams': 0, 'players': 0, 'leagues': 0, 'replaced': 0}
 
 def put(group, key, url, own=False):
     """[own]: the player's own photo from their club's page. It replaces a link found by the handle alone (a namesake's)."""
-    if not url or not key.split('|')[1] or re.search(r'default|/vlr/tmp|/img/base', url, re.I):
+    if not url or not key.split('|')[1] or re.search(r'default|/vlr/tmp|/img/base', url, re.I) or STAND_IN.search(url):
         return
     if key not in images[group]:
         added[group] += 1
