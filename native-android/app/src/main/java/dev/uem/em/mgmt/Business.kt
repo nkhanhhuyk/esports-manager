@@ -78,6 +78,7 @@ object Business {
     fun maxCreators(org: Org) = 2 + org.venue
 
     fun sign(w: World, org: Org, o: CreatorOffer, seasons: Int): String {
+        if (org.creators.any { it.name == o.name }) return "${o.name} is already signed"
         if (org.creators.size >= maxCreators(org)) return "No room: ${maxCreators(org)} creators at most with your venue"
         org.creators.add(CreatorDeal(o.name, o.platform, o.followers, o.fee, w.season + seasons - 1, o.titleId, o.style, w.day))
         Supporters.add(w, org, 1, o.followers * 0.006); Supporters.add(w, org, 3, o.followers * 0.004)

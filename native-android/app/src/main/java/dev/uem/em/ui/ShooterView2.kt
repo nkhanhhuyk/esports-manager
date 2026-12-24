@@ -227,7 +227,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
             LiveHooks.onTimeout?.let { call ->
                 val left = LiveHooks.timeoutsLeft
                 val next = (round?.n?.takeIf { it >= 0 } ?: ri) + 1
-                TextButton(enabled = left > 0 && time < dur && next < rounds.size, onClick = { playing = false; call(next, Ti) }) {
+                TextButton(enabled = left > 0 && time < dur && next < rounds.size && next !in LiveHooks.timeouts, onClick = { playing = false; call(next, Ti) }) {
                     Text("Tactical timeout ($left left)", color = if (left > 0) Ui.gold else Ui.muted, fontSize = 12.sp)
                 }
             }

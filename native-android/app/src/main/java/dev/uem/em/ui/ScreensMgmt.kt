@@ -544,6 +544,8 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             afterTransfer = dialog == "terms",
             onCancel = { dialog = null },
         ) { money, years, terms ->
+            // A second tap made before the dialog closed: the same offer again would extend the new contract at once.
+            if (dialog == null) return@ContractDialog
             val r = when (dialog) {
                 "terms" -> Market.completeTransfer(w, accepted!!, money, years, terms)
                 else -> Market.offerContract(w, p.id, myTeam.id, money, years, terms)

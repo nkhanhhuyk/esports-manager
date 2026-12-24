@@ -67,6 +67,8 @@ object LiveDefaults {
 fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
     @Suppress("UNUSED_EXPRESSION") live.rev
     val s = live.series
+    // The viewers show stored replays as well, where there is nothing to call.
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { LiveHooks.clear() } }
     // Spectating: the veto and draft play out one step at a time.
     var auto by remember(live) { mutableStateOf(LiveDefaults.autoplay) }
     LaunchedEffect(live, live.stage, auto, live.rev) {
@@ -109,7 +111,7 @@ fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
                 // Your MOBA games: coach calls from the viewer.
                 LiveHooks.onCall = if (live.me >= 0 && s.t.isMoba) { c, sec -> live.callMoba(c, sec) } else null
                 LiveHooks.calls = live.myCalls.toList(); LiveHooks.callsLeft = live.callsPerGame - live.myCalls.size
-                LiveHooks.timeoutsLeft = live.timeoutsLeft()
+                LiveHooks.timeoutsLeft = live.timeoutsLeft(); LiveHooks.timeouts = live.myTimeouts.toSet()
                 LiveHooks.seriesGames = live.series.games.toList()
                 val done: @Composable () -> Unit = { LaunchedEffect(g) { revealed = true }; WatchDone(live) }
                 if (g != null) { if (s.t.isMoba) MobaViewer(w, s.f, g, done) else TacticalViewer(w, s.f, g, done) }
@@ -117,6 +119,18 @@ fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
             else -> ResultView(vm, w, live)
         }
     }
+}
+
+/** Back in a live match: the series waits on Home, but not everything on the screen is kept. */
+@Composable
+internal fun LeaveLive(live: LiveMatch, stay: () -> Unit, leave: () -> Unit) {
+    val after = when (live.stage) {
+        "veto" -> "You can resume the series from Home; the map veto starts again."
+        "draft" -> "You can resume the series from Home; the draft of this game starts again."
+        else -> "You can resume the series from Home. The game on screen counts as played."
+    }
+    androidx.compose.material3.AlertDialog(onDismissRequest = stay, title = { Text("Leave this match?") }, text = { Text(after) },
+        confirmButton = { TextButton(onClick = leave) { Text("Leave", color = Ui.loss) } }, dismissButton = { TextButton(onClick = stay) { Text("Stay", color = Ui.accent) } })
 }
 
 @Composable
@@ -142,6 +156,7 @@ private fun VetoView(live: LiveMatch) {
 @Composable
 private fun DraftView(live: LiveMatch) {
     val d = live.draft ?: return
+    val setup = live.setup
     val s = live.series
     val t = s.t
     val cur = d.current()
@@ -197,7 +212,7 @@ private fun DraftView(live: LiveMatch) {
             }, color = if (myTurn) Ui.accent else Ui.muted, fontWeight = FontWeight.Bold)
             Row {
                 if (!d.done && d.sequential && !live.spectator) TextButton(onClick = { live.autoDraft() }) { Text("Coach finishes the draft", color = Ui.accent) }
-                if (d.done || !d.sequential) Button(onClick = { live.startGame() }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Start game ${s.gi + 1}") }
+                if (d.done || !d.sequential) Button(onClick = { live.startGame(setup) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Start game ${s.gi + 1}") }
             }
         }
         // Draft assistant: what the analysts would ban or pick now, and why (tap to take it).
@@ -262,7 +277,7 @@ internal fun WatchDone(live: LiveMatch) {
                 color = Ui.gold, weight = FontWeight.Bold, maxLines = 3, modifier = Modifier.weight(1f))
             else Text("${s.teams[g.winner].name} win game ${s.gi}", color = Ui.gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (canSub) TextButton(onClick = { subs = true }) { Text("Substitutions", color = Ui.accent) }
-            Button(onClick = { live.afterGame() }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text(if (s.done) "Result" else "Next game") }
+            Button(onClick = { live.afterGame(g) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text(if (s.done) "Result" else "Next game") }
         }
         LiveDepthButton(s, live.me)
         // Changes made for the next game (yours), shown until it starts.
@@ -360,10 +375,18 @@ private fun ResultView(vm: GameVm, w: World, live: LiveMatch) {
 object LiveHooks {
     @Volatile var onTimeout: ((beforeRound: Int, atSeconds: Int) -> Unit)? = null
     @Volatile var timeoutsLeft: Int = 0
+    /** Rounds of this map before which you have already called one. */
+    @Volatile var timeouts: Set<Int> = emptySet()
     /** Coach calls in a live MOBA game (null: not your game). */
     @Volatile var onCall: ((call: String, atSeconds: Int) -> Unit)? = null
     @Volatile var calls: List<Pair<Int, String>> = emptyList()
     @Volatile var callsLeft: Int = 0
     /** Games of the series being watched live (for the broadcast series bar). */
     @Volatile var seriesGames: List<dev.uem.em.model.GameRecord>? = null
+
+    fun clear() {
+        onTimeout = null; timeoutsLeft = 0; timeouts = emptySet()
+        onCall = null; calls = emptyList(); callsLeft = 0
+        seriesGames = null
+    }
 }

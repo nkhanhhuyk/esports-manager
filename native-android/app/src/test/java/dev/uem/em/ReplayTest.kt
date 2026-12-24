@@ -151,7 +151,8 @@ class ReplayTest {
     @Test
     fun interruptedLiveSeriesResumesToTheSameResult() {
         val w = world()
-        for (title in listOf("lol", "valorant")) {
+        // Counter-Strike has no draft: its next map starts as soon as the series is opened again.
+        for (title in listOf("lol", "valorant", "cs2")) {
             val f = next(w, title) { it.bestOf >= 3 }
             dev.uem.em.mgmt.Prep.lock(w, f)
             val lu = lineups(w, f)
@@ -166,6 +167,16 @@ class ReplayTest {
             // The calendar continues: the coaches finish the series from the saved state.
             val resumed = SeriesSim.run(w, f, lu, resume = saved)
             assertEquals("$title: resumed series differs", signature(whole), signature(resumed))
+            // And opened again on the live screen, as after a tap on Resume.
+            val again = LiveMatch(w, f.id, spectatorWanted = true)
+            assertTrue("$title: goes on from the saved game", again.resumed && again.series.games.isNotEmpty())
+            guard = 0
+            while (again.stage != "result" && guard++ < 500) when (again.stage) {
+                "veto", "draft" -> if (!again.aiTick()) again.startGame()
+                "watch" -> again.afterGame()
+            }
+            assertTrue(f.done)
+            assertEquals("$title: resumed on the screen", whole.wins.toList(), listOf(f.scoreA, f.scoreB))
         }
     }
 

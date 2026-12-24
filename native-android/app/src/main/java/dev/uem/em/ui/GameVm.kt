@@ -999,7 +999,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
      */
     fun startLive(fixtureId: Int, spectate: Boolean = false) {
         val w = world ?: return
-        if (busy != null || needsReload()) return
+        // (One already open: the second of two hurried taps. Opening it again would go on to the next map at once.)
+        if (busy != null || live != null || needsReload()) return
         if (sim != null) { toast = "Stop the simulation first"; return }
         val pending = w.live
         if (pending != null && pending.fixtureId != fixtureId && !w.fixtures[pending.fixtureId].done) {
@@ -1009,7 +1010,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         }
         if (fixtureId !in w.watched) { w.watched.add(fixtureId); while (w.watched.size > 200) w.watched.removeAt(0) }
         // Without control of tactics the head coach drafts and plays; you watch.
-        live = LiveMatch(w, fixtureId, spectate || !dev.uem.em.mgmt.Roles.can(w, "tactics")) { unsaved = true; save(silent = true) }
+        // (A save of the last game that is still being written when the result is entered is simply made again: no "Save failed".)
+        live = LiveMatch(w, fixtureId, spectate || !dev.uem.em.mgmt.Roles.can(w, "tactics")) { unsaved = true; save(silent = true, auto = true) }
     }
 
     /**

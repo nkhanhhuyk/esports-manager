@@ -129,7 +129,7 @@ ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon testDebugUnitTest --tests de
 | Nations, naturalisation | `NationsTest`, `ClubCountryTest`, `ImportRulesTest` |
 | Saves, model fields | `SaveTest`, `SaveFormatTest`, `MigrationTest`, `OldSaveFixtureTest`, `SaveRecoveryTest`, `CompactTest`; a career of the last build delivered with `OldCareerProbe` (below) |
 | Season loop, competitions | `SeasonTest`, `FormatsTest`, `QualificationTest`, `IntegrityTest`, `SimLoopTest` (ui) |
-| Screens | `ui/ScreenshotTest`, `ui/LinkAuditTest` (`UEM_LINKS=1`), `ui/LaunchTest`; anything a page keeps with `remember`: `ui/OpenPageTest` (days are played while each page and tab is open; it must show what it shows when it is opened again) |
+| Screens | `ui/ScreenshotTest`, `ui/LinkAuditTest` (`UEM_LINKS=1`), `ui/LaunchTest`; anything a page keeps with `remember`: `ui/OpenPageTest` (days are played while each page and tab is open; it must show what it shows when it is opened again); buttons, fields and dialogs of any page: `ui/TapAroundTest` (taps, scrolls and types all over the app; make it long with `UEM_TAPS`); a button whose work takes a moment (live matches): `ui/LiveTapsTest` (a second tap made before the page is drawn again must do nothing) |
 | News, messages, social posts, help sentences | `ui/LinkWordsTest`; `ui/LinkWordsProbe` and `scripts/qa/text_lint.py` on a played career (below) |
 | Memory | `HistoryPagingTest`, `HeapProbeTest`, `HeapSoakTest`, `CompactTest` |
 
@@ -161,6 +161,10 @@ python3 -I ../scripts/qa/text_lint.py app/build/page-texts.txt
 # How long each page takes to open, to redraw while the game simulates and to scroll (the longest frame), the slowest
 # first, with the functions the time goes to: app/build/redraw.txt. UEM_REDRAW_TABS=1 measures every tab as well.
 UEM_REDRAW=<folder of a save "slot1"> UEM_REDRAW_TABS=1 ./gradlew testDebugUnitTest --tests '*RedrawProbe'
+# Somebody exploring the app: 5,000 taps, scrolls and typed words, first on what was tapped least. Whatever crashes, stops
+# a simulation or leaves the career damaged fails the test, with the steps that led to it. Another seed walks another way;
+# run several, in Arena too (testArenaDebugUnitTest). Nothing goes to the internet.
+UEM_TAPS=5000 UEM_TAPS_SEED=7 UEM_TAPS_SAVE=<folder of a save "slot1"> ./gradlew testDebugUnitTest --tests '*TapAroundTest'
 ```
 
 ### Measuring career memory

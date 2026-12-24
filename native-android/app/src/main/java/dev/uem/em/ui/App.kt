@@ -92,7 +92,14 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
     val activity = androidx.compose.ui.platform.LocalContext.current as? dev.uem.em.MainActivity
     LaunchedEffect(want.dark) { activity?.edgeToEdge(want.dark) }
     MaterialTheme(colorScheme = Ui.scheme, typography = Ui.typography, shapes = Ui.shapes) {
-        BackHandler { if (!vm.back()) exit() }
+        // Back in a live match asks first: it used to close the app in the middle of it.
+        var leaving by remember(vm.live) { mutableStateOf(false) }
+        BackHandler {
+            val live = vm.live
+            if (live == null || !busy0(vm)) { if (!vm.back()) exit() }
+            else if (live.stage == "result") vm.endLive() else leaving = true
+        }
+        if (leaving) vm.live?.let { LeaveLive(it, { leaving = false }) { vm.endLive() } }
         Box(Modifier.fillMaxSize().background(Ui.bg)) {
             val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
             // Saved state of pages closed with Back (or replaced from the bottom bar) is let go.

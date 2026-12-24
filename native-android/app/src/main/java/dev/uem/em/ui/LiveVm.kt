@@ -41,6 +41,12 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
     var draft: DraftSession? = null
     var game: GameRecord? = null
     var rev by mutableIntStateOf(0)
+    // (Above the block below: a series without a draft that goes on from a saved state starts its next map there at once.)
+    /** Rounds before which you called a tactical timeout in the current map (shooters, your matches). */
+    val myTimeouts = ArrayList<Int>()
+    /** Your coach calls in the MOBA game being watched: (second, call). */
+    val myCalls = ArrayList<Pair<Int, String>>()
+    val callsPerGame = 3
     /** Set when this series continues from a saved state. */
     val resumed: Boolean
 
@@ -101,7 +107,8 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
     }
 
     fun vetoAct(map: String) {
-        if (spectator) return
+        // (A second tap on the last map: the veto is over and the first map played; it must not play the next one.)
+        if (spectator || stage != "veto") return
         veto?.act(map)
         runAiVeto()
     }
@@ -141,9 +148,6 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
         bump()
     }
 
-    /** Rounds before which you called a tactical timeout in the current map (shooters, your matches). */
-    val myTimeouts = ArrayList<Int>()
-
     /** Your team's timeouts are yours to call in a live map; the other coach calls his own. */
     private fun timeoutPlan(): dev.uem.em.sim.TimeoutPlan? = if (series.t.isMoba || me < 0) null
         else dev.uem.em.sim.TimeoutPlan(series.timeoutsAllowed, BooleanArray(2) { it != me }, myTimeouts.map { me to it }, doubleArrayOf(series.coachQ(0), series.coachQ(1)))
@@ -159,7 +163,7 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
      * again from there (every earlier round stays exactly as it was) and the view keeps its place.
      */
     fun callTimeout(beforeRound: Int, atSeconds: Int) {
-        if (me < 0 || stage != "watch" || series.t.isMoba || timeoutsLeft() <= 0) return
+        if (me < 0 || stage != "watch" || series.t.isMoba || timeoutsLeft() <= 0 || beforeRound in myTimeouts) return
         val s = setup ?: return
         val d = draft ?: return
         myTimeouts.add(beforeRound)
@@ -170,10 +174,6 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
         bump()
     }
 
-    /** Your coach calls in the MOBA game being watched: (second, call). */
-    val myCalls = ArrayList<Pair<Int, String>>()
-    val callsPerGame = 3
-
     /**
      * A coach call in a live MOBA game (play safe, force a fight, objectives, split-push, go for the end):
      * the game is played again from this second with the call in effect — everything before stays as it was —
@@ -181,6 +181,8 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
      */
     fun callMoba(call: String, atSeconds: Int) {
         if (me < 0 || stage != "watch" || !series.t.isMoba || myCalls.size >= callsPerGame) return
+        // The same call again at once (a double tap) changes nothing and would only use up another one.
+        if (myCalls.any { it.second == call && atSeconds - it.first in 0..5 }) return
         val s = setup ?: return
         val d = draft ?: return
         myCalls.add(atSeconds to call)
@@ -191,9 +193,14 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
         bump()
     }
 
-    fun startGame() {
+    /**
+     * Play the game whose draft is complete. [drafted] is the game the tapped button was shown for: playing one keeps
+     * the app busy for a moment, and a second tap made meanwhile must not play another game that nobody sees.
+     */
+    fun startGame(drafted: LiveSeries.Setup? = setup) {
         val s = setup ?: return
         val d = draft ?: return
+        if (stage != "draft" || drafted !== s) return
         myTimeouts.clear()
         myCalls.clear()
         game = series.play(s, d.runAll(), record = true, timeouts = timeoutPlan())
@@ -202,7 +209,9 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
         bump()
     }
 
-    fun afterGame() {
+    /** On to the next game or the result; [watched] is the game the tapped button was shown for (see [startGame]). */
+    fun afterGame(watched: GameRecord? = game) {
+        if (stage != "watch" || watched !== game) return
         if (series.done) finish() else nextGame()
     }
 

@@ -49,6 +49,13 @@ skin rules, less memory); a second set of four APKs follows.
   Something that goes through all players takes `vm.step(n)` instead (every nth refresh while days are played, each
   refresh otherwise). Leave `kotlin.incremental=false` in `gradle.properties`: when only the changed files are compiled,
   the Compose compiler lets table cells skip their redraw, and an open page keeps old numbers.
+  `ui.TapAroundTest` taps, scrolls and types all over the app; before a build, let it walk some thousand steps through a
+  played career in both editions (`UEM_TAPS`, `UEM_TAPS_SAVE`; `docs/BUILD_AND_TEST.md`).
+- **Live matches** (`ui/LiveVm.kt`): `LiveMatch` starts the next map in its own start-up block when a game has no draft
+  (Counter-Strike, resumed), so what `startGame` uses is declared above that block. A button whose work takes a moment
+  passes the thing it was shown for (`startGame(setup)`, `afterGame(game)`) or checks the stage (`vetoAct`,
+  `GameVm.startLive`): a second tap made meanwhile arrives before the page is drawn again and must do nothing.
+  `ui.LiveTapsTest`, `ReplayTest`.
 - **Scrims** (`mgmt/Scrims.kt`): a block's picks come from what the player is good at, the patch, the next opponents and
   marked tests (`ScrimBlock.tests`); nobody repeats a pick in a block. `ScrimVarietyTest` prints picks a position, the
   favourite's share and the share of tests: at least 12, at most 25 %, 10–35 %.
