@@ -206,6 +206,9 @@ class World(
     var softLanes: Int = 0,
     /** Real teams of the past have the made-up clubs' league places (1; see mgmt.PastPlaces.ensure). */
     var pastPlaces: Int = 0,
+    /** The first box-score page written by a version that notes which pages hold a 2D replay (0: none yet), and the pages that do. */
+    var replaySince: Int = 0,
+    val replayPages: MutableList<Int> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -216,6 +219,14 @@ class World(
     /** Fixture ids by day (rebuilt after loading; not saved). */
     @kotlinx.serialization.Transient
     var schedule: HashMap<Int, MutableList<Int>> = HashMap()
+
+    /** The day the old match plans were last cleared out (see mgmt.Prep.lock; not saved). */
+    @kotlinx.serialization.Transient
+    var prepsKept: Int = -1
+
+    /** The national teams by game and nation (not saved). */
+    @kotlinx.serialization.Transient
+    val nationalTeams = NationalTeams()
 
     /** Players out on loan by the club they belong to (built when needed; dropped when a loan starts or ends; not saved). */
     @kotlinx.serialization.Transient
@@ -1228,3 +1239,14 @@ class CustomMap(
 /** A change to a shooter's competitive map pool, announced with a patch and in force from [effective]. */
 @Serializable
 class MapPoolChange(val titleId: String, val season: Int, val day: Int, val version: String, val added: String, val removed: String, val effective: Int, var applied: Boolean = false)
+
+/** A world's national teams by game and nation: teams are only ever added to a world, and a nation's team keeps its nation and game. */
+class NationalTeams {
+    private val at = HashMap<String, Team>()
+    private var seen = 0
+
+    @Synchronized fun of(teams: List<Team>, titleId: String, nat: String): Team? {
+        while (seen < teams.size) { val t = teams[seen++]; if (t.nationalOf.isNotEmpty()) at.putIfAbsent(t.titleId + "|" + t.nationalOf, t) }
+        return at["$titleId|$nat"]
+    }
+}

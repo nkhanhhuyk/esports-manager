@@ -3,7 +3,9 @@ package dev.uem.em.game
 import dev.uem.em.comp.Progress
 import dev.uem.em.comp.Season
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
 import dev.uem.em.core.clamp
+import dev.uem.em.core.runAll
 import dev.uem.em.model.Attrs
 import dev.uem.em.model.AttrGroup
 import dev.uem.em.model.CareerEntry
@@ -212,38 +214,50 @@ object Advance {
          */
         fun startSteps(): Sequence<Step> = sequence {
             yield(Step({ dev.uem.em.mgmt.ManagerHistory.note(w); w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
-            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w); dev.uem.em.mgmt.Circuits.ensureCountries(w); dev.uem.em.mgmt.Circuits.daily(w); dev.uem.em.mgmt.PastPlaces.ensure(w); dev.uem.em.mgmt.Amateur.ensure(w); dev.uem.em.mgmt.Amateur.daily(w) } } }, name = "circuits"))
+            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w) } } }, name = "circuits"))
+            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensureCountries(w) } } }, name = "circuits"))
+            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.daily(w); dev.uem.em.mgmt.PastPlaces.ensure(w); dev.uem.em.mgmt.Amateur.ensure(w) } } }, name = "circuits"))
+            yield(Step.inParts("amateur leagues") { counted(dev.uem.em.mgmt.Amateur.dailyParts(w)) { timing[0] += it; startTiming[1] += it } })
             yield(Step({ timed(0) { startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) } } }, name = "ecosystem"))
             for (s in dev.uem.em.mgmt.Nations.dailySteps(w)) {
                 val c = s.compute
                 yield(Step({ timed(0) { startSub(3) { s.work() } } }, if (c == null) null else ({ timed(0) { startSub(3) { c() } } }), s.name))
             }
             // Nobody is due twice today (settled the evening before; again here for a save made by an older version).
-            yield(Step({ timed(0) { startSub(4) { Progress.startDue(w, d); dev.uem.em.comp.Clashes.settle(w, d) } } }, name = "events starting"))
+            yield(Step.inParts("events starting") { counted(Progress.startParts(w, d)) { timing[0] += it; startTiming[4] += it } })
+            yield(Step({ timed(0) { startSub(4) { dev.uem.em.comp.Clashes.settle(w, d) } } }, name = "fixture clashes"))
             yield(Step({ timed(0) { startSub(5) { dev.uem.em.mgmt.Patches.daily(w) } } }, name = "patches"))
             yield(Step({ timed(0) { startSub(5) { dev.uem.em.sim.Composites.refresh(w) } } }, name = "lineup synergy"))
         }
 
         /** The next series to play today (brackets can schedule follow-ups the same day), or null when the day's play is over. */
-        fun nextBatch(): Batch? {
-            val t0 = System.nanoTime()
-            try {
-                if (guard++ >= 8) return null
-                val ids = (w.schedule[d] ?: return null).filter { !w.fixtures[it].done }
-                if (ids.isEmpty()) return null
+        fun nextBatch(): Batch? { var b: Batch? = null; for (x in batchParts()) if (x != null) b = x; return b }
+
+        /**
+         * [nextBatch] in parts of a few milliseconds: null after each part, the batch at the end (or nothing at all when the
+         * day's play is over). On a day with hundreds of series the lineups took a phone most of a second; the app lets
+         * frames and taps in between the parts.
+         */
+        fun batchParts(): Sequence<Batch?> = sequence {
+            var t0 = System.nanoTime()
+            if (guard++ < 8) {
+                val ids = w.schedule[d].orEmpty().filter { !w.fixtures[it].done }
+                if (ids.isEmpty()) return@sequence
                 val fixtures = ids.map { w.fixtures[it] }
                 // Lineups are settled first (this writes to teams), then series run in parallel read-only.
                 // Academies after the main teams (a main team may call an academy player up for the day).
                 fun prio(f: Fixture): Int { val a = w.teams[f.a]; val b = w.teams[f.b]; return when { a.kind.isNotEmpty() || b.kind.isNotEmpty() || w.comps[f.compId].circuit.isNotBlank() -> 2; a.nationalOf.isNotEmpty() || b.nationalOf.isNotEmpty() || a.parentId >= 0 || b.parentId >= 0 -> 1; else -> 0 } }
                 val lineups = HashMap<Int, Array<List<Int>>>()
                 val notes = HashMap<Int, List<String>>()
+                val others = dev.uem.em.sim.Subs.Amateurs(w)
                 for (f in fixtures.sortedBy { prio(it) }) {
+                    if (System.nanoTime() - t0 > Pace.PART_NS) { timing[1] += System.nanoTime() - t0; yield(null); t0 = System.nanoTime() }
                     val c = w.comps[f.compId]
                     val n = ArrayList<String>()
                     // Nobody out of position while someone who plays it is free: a roster player, else a stand-in for the day.
-                    val la = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.a], withoutBusy(w, w.teams[f.a], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.a], dev.uem.em.mgmt.Playbooks.lineup(w,f,w.teams[f.a],Lineups.ensure(w, w.teams[f.a]).toList())), busy), busy, 0).let { n.addAll(it.second); it.first }
+                    val la = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.a], withoutBusy(w, w.teams[f.a], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.a], dev.uem.em.mgmt.Playbooks.lineup(w,f,w.teams[f.a],Lineups.ensure(w, w.teams[f.a]).toList())), busy), busy, 0, others).let { n.addAll(it.second); it.first }
                     busy.addAll(la.filter { it >= 0 })
-                    val lb = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.b], withoutBusy(w, w.teams[f.b], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.b], dev.uem.em.mgmt.Playbooks.lineup(w,f,w.teams[f.b],Lineups.ensure(w, w.teams[f.b]).toList())), busy), busy, 1).let { n.addAll(it.second); it.first }
+                    val lb = dev.uem.em.sim.Subs.standIns(w, c, w.teams[f.b], withoutBusy(w, w.teams[f.b], dev.uem.em.mgmt.Supporters.lineupFor(w, c, w.teams[f.b], dev.uem.em.mgmt.Playbooks.lineup(w,f,w.teams[f.b],Lineups.ensure(w, w.teams[f.b]).toList())), busy), busy, 1, others).let { n.addAll(it.second); it.first }
                     busy.addAll(lb.filter { it >= 0 })
                     lineups[f.id] = arrayOf(la, lb)
                     notes[f.id] = n
@@ -276,17 +290,24 @@ object Advance {
                     val rs = resume?.takeIf { it.fixtureId == f.id }
                     Callable { SeriesSim.run(w, f, lu, record = rec, resume = rs, quick = q, bench = bn, notes = nt) }
                 }
-                return Batch(calls, resume)
-            } finally { timing[1] += System.nanoTime() - t0 }
+                timing[1] += System.nanoTime() - t0
+                yield(Batch(calls, resume))
+            }
         }
 
-        fun applyBatch(b: Batch, outcomes: List<SeriesOutcome>) {
-            val t0 = System.nanoTime()
+        fun applyBatch(b: Batch, outcomes: List<SeriesOutcome>) { for (x in applyParts(b, outcomes)) Unit }
+
+        /** [applyBatch] in parts of a few milliseconds (see [batchParts]): the results in their order, a pause wherever the caller takes one. */
+        fun applyParts(b: Batch, outcomes: List<SeriesOutcome>): Sequence<Unit> = sequence {
+            var t0 = System.nanoTime()
             // All of them were rated with the calibration as it is now (see StatBook.calibrate).
             val used = dev.uem.em.sim.StatBook.Used(w)
             val perTitle = HashMap<String, Int>()
             for (o in outcomes) perTitle.merge(o.fixture.titleId, 1, Int::plus)
-            for (o in outcomes) apply(w, o, used, perTitle[o.fixture.titleId] ?: 1)
+            for (o in outcomes) {
+                if (System.nanoTime() - t0 > Pace.PART_NS) { timing[1] += System.nanoTime() - t0; yield(Unit); t0 = System.nanoTime() }
+                apply(w, o, used, perTitle[o.fixture.titleId] ?: 1)
+            }
             if (b.resume != null) w.live = null
             timing[1] += System.nanoTime() - t0
         }
@@ -294,9 +315,24 @@ object Advance {
         /**
          * One step of the end of the day. `work` changes the world (the app's main thread); `compute`, when there is
          * one, only reads it and runs first, on any thread (the app: the simulation threads, so the screens keep
-         * responding while it runs).
+         * responding while it runs). A long step has its work in [parts] too (see core.Pace): the app goes through them
+         * with a pause after each; [work] does them in a row.
          */
-        class Step(val work: () -> Unit, val compute: (() -> Unit)? = null, val name: String = "")
+        class Step(val work: () -> Unit, val compute: (() -> Unit)? = null, val name: String = "", val parts: (() -> Sequence<Unit>)? = null) {
+            companion object {
+                fun inParts(name: String, parts: () -> Sequence<Unit>) = Step({ parts().runAll() }, null, name, parts)
+            }
+        }
+
+        /** [parts], with the time each takes handed to [add] (profiling). */
+        private fun counted(parts: Sequence<Unit>, add: (Long) -> Unit): Sequence<Unit> = sequence {
+            val all = parts.iterator()
+            while (true) {
+                val t = System.nanoTime(); val more = all.hasNext(); add(System.nanoTime() - t)
+                if (!more) break
+                yield(all.next())
+            }
+        }
 
         /**
          * The end of the day as separate steps (daily, then each monthly and weekly part, the market, the season's
@@ -326,16 +362,16 @@ object Advance {
             if (Dates.dom(d) == 1) {
                 for (part in dev.uem.em.mgmt.Development.monthlySteps(w)) step("development") { timed(3) { sub(0) { part() } } }
                 step("economy") { timed(3) { sub(1) { dev.uem.em.mgmt.Economy.monthTick(w) } } }
-                step("staff") { timed(3) {
-                    sub(2) { dev.uem.em.mgmt.Staffing.monthly(w) }
-                    if (Dates.month(d) == 9) { dev.uem.em.mgmt.Market.contractReminders(w); dev.uem.em.mgmt.Staffing.reminders(w) }
-                } }
+                out.add(Step.inParts("staff") { counted(dev.uem.em.mgmt.Staffing.monthlyParts(w)) { timing[3] += it; subTiming[2] += it } })
+                if (Dates.month(d) == 9) step("staff") { timed(3) { dev.uem.em.mgmt.Market.contractReminders(w); dev.uem.em.mgmt.Staffing.reminders(w) } }
                 step("deals") { timed(3) { sub(3) { dev.uem.em.mgmt.Deals.monthly(w); dev.uem.em.mgmt.Imports.monthly(w) } } }
                 step("supporters") { timed(3) { sub(4) { dev.uem.em.mgmt.Supporters.monthly(w) } } }
                 step("amateur ladders") { timed(3) { sub(5) { dev.uem.em.mgmt.SoloQueue.monthlyAmateurs(w) } } }
             }
             if (Dates.dow(d) == 1) {
-                step("box score paging") { timed(3) { sub(6) { BoxStore.pageOut(w) } } }
+                var page: BoxStore.NewPage? = null
+                out.add(Step(work = { timed(3) { sub(6) { page?.let { BoxStore.settle(w, it) } } } },
+                    compute = { timed(3) { sub(6) { page = BoxStore.writePage(w) } } }, name = "box score paging"))
                 step("weekly development") { timed(3) { sub(7) { dev.uem.em.mgmt.Development.weekly(w); dev.uem.em.mgmt.Peaks.weekly(w) } } }
                 step("mentoring") { timed(3) { sub(8) { dev.uem.em.mgmt.Mentoring.weekly(w) } } }
                 step("ambitions") { timed(3) { sub(9) { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.weekly(w); dev.uem.em.mgmt.Imports.review(w) } } }
@@ -347,10 +383,12 @@ object Advance {
                 step("scrims") { timed(3) { sub(12) { dev.uem.em.mgmt.Deals.scrimLoads(w); week = dev.uem.em.mgmt.Scrims.plan(w) } } }
                 out.add(Step(work = { timed(3) { sub(12) { week?.let { dev.uem.em.mgmt.Scrims.apply(w, it) } } } },
                     compute = { timed(3) { sub(12) { week?.let { dev.uem.em.mgmt.Scrims.play(w, it) } } } }, name = "scrims (results)"))
-                step("solo queue") { timed(3) { sub(13) { dev.uem.em.mgmt.SoloQueue.weekly(w); Caches.week(w) } } }
+                out.add(Step.inParts("solo queue") { counted(dev.uem.em.mgmt.SoloQueue.weeklyParts(w)) { timing[3] += it; subTiming[13] += it } })
+                step("solo queue") { timed(3) { sub(13) { Caches.week(w) } } }
                 step("commerce") { timed(3) { sub(14) { dev.uem.em.mgmt.Commerce.weekly(w) } } }
             }
-            step("market") { timed(4) { dev.uem.em.mgmt.Market.daily(w); dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) } }
+            out.add(Step.inParts("market") { counted(dev.uem.em.mgmt.Market.dailyParts(w)) { timing[4] += it } })
+            step("market") { timed(4) { dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) } }
             if (Dates.dow(d) == 1) {
                 var alerts=emptyList<dev.uem.em.mgmt.DirectoryWatch.Update>()
                 if (w.directoryWatches.any { it.alerts }) out.add(Step(
@@ -362,7 +400,11 @@ object Advance {
             // Tomorrow's series are all drawn now: no team plays two of them.
             step("fixture clashes") { timed(5) { dev.uem.em.comp.Clashes.settle(w, d + 1) } }
             // The season's end, in its own steps (the steps above never change the season).
-            if (d == Season.endDay(w.season)) for (s in rolloverSteps(w)) step("season end: ${s.name}") { timed(5) { s.work() } }
+            if (d == Season.endDay(w.season)) for (s in rolloverSteps(w)) {
+                val c = s.compute; val ps = s.parts
+                out.add(if (ps != null) Step.inParts("season end: ${s.name}") { counted(ps()) { timing[5] += it } }
+                    else Step({ timed(5) { s.work() } }, if (c == null) null else ({ timed(5) { c() } }), "season end: ${s.name}"))
+            }
             return out
         }
 
@@ -532,6 +574,7 @@ object Advance {
     fun rolloverSteps(w: World): List<DayRun.Step> {
         val out = ArrayList<DayRun.Step>()
         fun step(name: String, f: () -> Unit) = out.add(DayRun.Step(f, name = name))
+        fun parts(name: String, f: () -> Sequence<Unit>) = out.add(DayRun.Step.inParts(name, f))
         lateinit var rng: dev.uem.em.core.Rng
         lateinit var seats: Map<Int, Int>
         step("coaching trees") { dev.uem.em.mgmt.CoachingTree.teach(w) }
@@ -557,9 +600,9 @@ object Advance {
         step("promotions") { Season.applyPromotions(w) }
         step("circuits") { dev.uem.em.mgmt.Circuits.seasonEnd(w) }
         // National amateur leagues: prospects grow, clubs fold or are founded, scenes move towards turning professional (or back).
-        step("amateur leagues") { dev.uem.em.mgmt.Amateur.seasonEnd(w) }
+        parts("amateur leagues") { dev.uem.em.mgmt.Amateur.seasonEndParts(w) }
         step("residency") { dev.uem.em.mgmt.Extras.residency(w) }
-        step("awards") { dev.uem.em.mgmt.Career.awards(w) }
+        parts("awards") { dev.uem.em.mgmt.Career.awardParts(w) }
         step("season review") { dev.uem.em.mgmt.Extras.seasonReview(w) }
         step("board") { dev.uem.em.mgmt.Career.seasonEnd(w) }
         // Expensive rosters that failed may be blown up (by each organisation's strategy).
@@ -598,7 +641,9 @@ object Advance {
             dev.uem.em.mgmt.SalaryCap.plan(w, w.season)
         }
         // Old box scores and 2D replays the settings no longer keep (Settings → Save old box scores).
-        step("box scores") { runCatching { BoxRetention.apply(w) } }
+        var old: BoxRetention.Plan? = null
+        out.add(DayRun.Step(work = { old?.let { BoxRetention.settle(w, it) } },
+            compute = { old = runCatching { BoxRetention.plan(w).also { BoxRetention.edit(w, it) } }.getOrNull() }, name = "box scores"))
         // Map pool changes announced by last season's major patches come into force.
         step("map pools") { dev.uem.em.mgmt.MapPools.rollover(w); dev.uem.em.mgmt.MapPools.prune(w) }
         step("solo queue") { dev.uem.em.mgmt.SoloQueue.rollover(w) }
@@ -614,11 +659,11 @@ object Advance {
         step("coaching moves") { dev.uem.em.mgmt.Staffing.coachingMoves(w, rng) }
         chunks("staff hiring", { w.teams.size }, 80) { dev.uem.em.mgmt.Staffing.fillClubs(w, rng, it) }
         step("staff pool") { dev.uem.em.mgmt.Staffing.pool(w, rng) }
-        step("youth intake") { dev.uem.em.mgmt.Career.youthIntake(w) }
+        parts("youth intake") { dev.uem.em.mgmt.Career.youthParts(w) }
         // The most promising amateurs of each game become full players (scouts, academies and national teams can see them).
-        step("amateur showcase") { dev.uem.em.mgmt.Amateur.showcase(w) }
+        parts("amateur showcase") { dev.uem.em.mgmt.Amateur.showcaseParts(w) }
         step("academies founded") { dev.uem.em.mgmt.Academies.aiFound(w) }
-        step("rosters") { fillRosters(w) }
+        parts("rosters") { fillParts(w) }
         // Academies left short by contracts ending refill from the solo queue ladders (young players only).
         val scouting by lazy { dev.uem.em.mgmt.Academies.scoutPass(w, rng, perDay = 8) }
         chunks("academy scouting", { w.teams.size }, 80) { scouting(it) }
@@ -652,9 +697,15 @@ object Advance {
     }
 
     /** Teams short of players sign the best available free agents of their title (stage-1 market). */
-    fun fillRosters(w: World) {
+    fun fillRosters(w: World) = fillParts(w).runAll()
+
+    /** [fillRosters] in parts (see [Pace]): team by team. */
+    private fun fillParts(w: World): Sequence<Unit> = sequence {
+        val pace = Pace()
         val free = w.players.filter { !it.retired && it.teamId < 0 }.groupBy { it.titleId }.mapValues { (_, v) -> v.sortedByDescending { it.ca }.toMutableList() }
-        for (team in w.teams) {
+        for (i in w.teams.indices) {
+            val team = w.teams[i]
+            if (pace.due()) { yield(Unit); pace.go() }
             // Academies are not filled from the free agents (players whose contracts just ended): they sign young
             // players off the solo queue ladders (Academies.scoutDaily).
             if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty() || team.parentId >= 0) continue

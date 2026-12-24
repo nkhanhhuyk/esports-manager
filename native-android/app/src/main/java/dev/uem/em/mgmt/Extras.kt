@@ -123,7 +123,7 @@ object Extras {
 
     /** A nation's team in a game (created once; one organisation per nation for all games). */
     fun nationalTeam(w: World, titleId: String, nat: String): Team {
-        w.teams.firstOrNull { it.nationalOf == nat && it.titleId == titleId }?.let { return it }
+        w.nationalTeams.of(w.teams, titleId, nat)?.let { return it }
         val country = GameData.countries[nat]
         val org = w.orgs.firstOrNull { o -> o.teams.isNotEmpty() && o.teams.all { w.teams[it].nationalOf == nat } }
             ?: Org(w.orgs.size, "${country?.name ?: nat} national team", nat, nat, country?.region ?: "NA", rep = 40.0 + (country?.let { maxOf(it.moba, it.shooter) } ?: 20) * 0.3).also { w.orgs.add(it) }
@@ -179,7 +179,9 @@ object Extras {
         val all = w.players.filter { it.titleId == titleId && !it.retired }
         val byNat = all.groupBy { it.nat }
         val dual = Nations.byOtherNats(all)
-        return nationsOf(continent).sortedByDescending { nationalTeam(w, titleId, it).elo }.map { nat -> nationalTeam(w, titleId, nat).let { tm -> if (compId >= 0 && tm.squadFor == compId) tm else callUp(w, tm, byNat[nat].orEmpty() + dual[nat].orEmpty(), byNat, compId) } }.sortedByDescending { it.elo }.map { it.id }
+        // Each nation's team looked up once (a search through all teams), not in every comparison of the sort.
+        return nationsOf(continent).map { it to nationalTeam(w, titleId, it) }.sortedByDescending { it.second.elo }
+            .map { (nat, tm) -> if (compId >= 0 && tm.squadFor == compId) tm else callUp(w, tm, byNat[nat].orEmpty() + dual[nat].orEmpty(), byNat, compId) }.sortedByDescending { it.elo }.map { it.id }
     }
 
     /** Seasons at clubs of a country (counted over a career: see [Naturalise]) that earn its nationality. */
@@ -259,7 +261,9 @@ object Extras {
     /** National teams step down when their event ends (empty until the selectors name the next squad). */
     fun onCompetitionFinished(w: World, c: dev.uem.em.model.Competition) {
         showcase(w, c)
-        for (tid in c.teamIds) if (w.teams[tid].nationalOf.isNotEmpty()) Nations.stepDown(w, w.teams[tid], c.id)
+        if (c.teamIds.none { w.teams[it].nationalOf.isNotEmpty() }) return
+        val record = Nations.eventRecord(w, c.id)
+        for (tid in c.teamIds) if (w.teams[tid].nationalOf.isNotEmpty()) Nations.stepDown(w, w.teams[tid], c.id, record)
     }
 
     // ------------------------------------------------------------------ difficulty

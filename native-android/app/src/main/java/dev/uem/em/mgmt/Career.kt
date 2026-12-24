@@ -1,10 +1,12 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.formatMoney
 import dev.uem.em.core.ordinal
+import dev.uem.em.core.runAll
 import dev.uem.em.data.GameData
 import dev.uem.em.gen.GenCtx
 import dev.uem.em.gen.PlayerGen
@@ -118,8 +120,13 @@ object Career {
     }
 
     /** Season awards per title: MVP, Rookie of the Year and the All-Pro team (by position). */
-    fun awards(w: World) {
+    fun awards(w: World) = awardParts(w).runAll()
+
+    /** [awards] in parts (see [Pace]): game by game. */
+    fun awardParts(w: World): Sequence<Unit> = sequence {
+        val pace = Pace()
         for (id in w.titles) {
+            if (pace.due()) { yield(Unit); pace.go() }
             val t = Catalogue.get(id)
             // Senior awards count the games of top leagues' clubs and of national teams: second divisions, whose best
             // clubs win most of their games, have their own awards (each league's splits and Player of the Year), and so
@@ -216,7 +223,11 @@ object Career {
     }
 
     /** Youth intake (end of season): prospects in every title; the user's academy reports the best. */
-    fun youthIntake(w: World) {
+    fun youthIntake(w: World) = youthParts(w).runAll()
+
+    /** [youthIntake] in parts (see [Pace]): game by game. */
+    fun youthParts(w: World): Sequence<Unit> = sequence {
+        val pace = Pace()
         val rng = Rng.derive(w.seed, "youth", w.season)
         val ctx = GenCtx(w, rng)
         for (p in w.players) ctx.handles.add(p.handle.lowercase())
@@ -225,6 +236,7 @@ object Career {
         val found = ArrayList<String>()
         val all = ArrayList<dev.uem.em.model.Player>()
         for (id in w.titles) {
+            if (pace.due()) { yield(Unit); pace.go() }
             val t = Catalogue.get(id)
             val pop = Catalogue.POPULARITY[id]!!
             val regs = w.leagues.filter { it.titleId == id && it.until == 0 }.flatMap { GameData.expand(it.region) }.ifEmpty { listOf("NA") }
@@ -241,6 +253,7 @@ object Career {
             }
             all.addAll(made)
         }
+        if (pace.due()) { yield(Unit); pace.go() }
         Academies.intake(w, all)
         for (id in w.titles) {
             val t = Catalogue.get(id)

@@ -145,7 +145,8 @@ object Prep {
             plan.locked = true; plan.lockedDay = w.day
         }
         // Old plans are dropped (the match records keep their results): other teams' after two weeks, yours after half a year.
-        if (w.preps.size > 3000) w.preps.removeAll { it.locked && it.lockedDay < w.day - (if (w.isUserTeam(it.teamId)) 180 else 14) }
+        // Once a day is enough (no more of them grow old that day), not again for each of its matches.
+        if (w.preps.size > 3000 && w.prepsKept != w.day) { w.prepsKept = w.day; w.preps.removeAll { it.locked && it.lockedDay < w.day - (if (w.isUserTeam(it.teamId)) 180 else 14) } }
     }
 
     /** What a plan changes in the series (read by the draft and veto). */

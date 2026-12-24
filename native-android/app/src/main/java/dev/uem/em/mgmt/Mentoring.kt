@@ -63,11 +63,33 @@ object Mentoring {
 
     private fun orgOfPlayer(w: World, p: Player) = w.teams.getOrNull(p.teamId)?.orgId ?: -1
 
+    private val TEACHERS = setOf("head-coach", "assistant-coach", "psychologist", "analyst")
+
+    /**
+     * Who mentors whom today and each organisation's teachers, for the weekly look over every club: finding them anew for
+     * each player went through every relationship and all staff thousands of times (most of a second on a phone late in a season).
+     */
+    private class Book(w: World) {
+        private val mentees = HashSet<Int>(); private val loads = HashMap<Long, Int>()
+        private var nextId = (w.mentorships.maxOfOrNull { it.id } ?: -1) + 1
+        private val teachers = w.staff.filter { !it.retired && it.orgId >= 0 && it.role in TEACHERS }.groupBy { it.orgId }
+        init { for (m in w.mentorships) if (m.active) add(m) }
+        private fun key(id: Int, staff: Boolean) = id.toLong() * 2 + (if (staff) 1 else 0)
+        fun add(m: Mentorship) { mentees.add(m.menteeId); loads.merge(key(m.mentorId, m.staffMentor), 1, Int::plus) }
+        fun has(menteeId: Int) = menteeId in mentees
+        fun load(mentorId: Int, staff: Boolean) = loads[key(mentorId, staff)] ?: 0
+        fun teachers(org: Int): List<Staff> = teachers[org].orEmpty()
+        fun id() = nextId++
+    }
+
     /** Why a mentor cannot take this mentee (null: possible). */
-    fun cannot(w: World, mentee: Player, mentorPlayer: Player?, mentorStaff: Staff?, goal: Goal): String? {
+    fun cannot(w: World, mentee: Player, mentorPlayer: Player?, mentorStaff: Staff?, goal: Goal): String? = cannot(w, mentee, mentorPlayer, mentorStaff, goal, null)
+
+    private fun cannot(w: World, mentee: Player, mentorPlayer: Player?, mentorStaff: Staff?, goal: Goal, book: Book?): String? {
         val org = orgOfPlayer(w, mentee)
+        fun load(w: World, id: Int, staff: Boolean) = book?.load(id, staff) ?: Mentoring.load(w, id, staff)
         if (org < 0) return "${mentee.handle} is not under contract with an organisation"
-        if (of(w, mentee.id) != null) return "${mentee.handle} already has a mentor"
+        if (book?.has(mentee.id) ?: (of(w, mentee.id) != null)) return "${mentee.handle} already has a mentor"
         if (mentorPlayer != null) {
             if (mentorPlayer.id == mentee.id) return "a player cannot mentor themselves"
             if (orgOfPlayer(w, mentorPlayer) != org) return "${mentorPlayer.handle} plays for another organisation"
@@ -84,25 +106,30 @@ object Mentoring {
     }
 
     /** Candidate mentors for a mentee and goal, best teachers first (players and staff of the organisation). */
-    fun candidates(w: World, mentee: Player, goal: Goal): List<Pair<String, Int>> {
+    fun candidates(w: World, mentee: Player, goal: Goal): List<Pair<String, Int>> = candidates(w, mentee, goal, null)
+
+    private fun candidates(w: World, mentee: Player, goal: Goal, book: Book?): List<Pair<String, Int>> {
         val org = orgOfPlayer(w, mentee)
         if (org < 0) return emptyList()
-        val players = w.orgs[org].teams.flatMap { w.teams[it].roster }.map { w.players[it] }.filter { !it.retired && cannot(w, mentee, it, null, goal) == null }
+        val players = w.orgs[org].teams.flatMap { w.teams[it].roster }.map { w.players[it] }.filter { !it.retired && cannot(w, mentee, it, null, goal, book) == null }
             .sortedByDescending { teaching(it) }.map { "p" to it.id }
-        val staff = w.staff.filter { it.orgId == org && !it.retired && it.role in setOf("head-coach", "assistant-coach", "psychologist", "analyst") && cannot(w, mentee, null, it, goal) == null }
+        val staff = (book?.teachers(org) ?: w.staff.filter { it.orgId == org && !it.retired && it.role in TEACHERS }).filter { cannot(w, mentee, null, it, goal, book) == null }
             .sortedByDescending { teaching(it) }.map { "s" to it.id }
         return (players + staff).take(10)
     }
 
-    fun start(w: World, mentee: Player, mentorId: Int, staff: Boolean, goalId: String): String? {
+    fun start(w: World, mentee: Player, mentorId: Int, staff: Boolean, goalId: String): String? = start(w, mentee, mentorId, staff, goalId, null)
+
+    private fun start(w: World, mentee: Player, mentorId: Int, staff: Boolean, goalId: String, book: Book?): String? {
         val g = goal(goalId)
-        val why = cannot(w, mentee, if (staff) null else w.players[mentorId], if (staff) w.staff[mentorId] else null, g)
+        val why = cannot(w, mentee, if (staff) null else w.players[mentorId], if (staff) w.staff[mentorId] else null, g, book)
         if (why != null) return why
-        val m = Mentorship((w.mentorships.maxOfOrNull { it.id } ?: -1) + 1, mentorId, staff, mentee.id, g.id, w.day, w.day + WEEKS * 7)
+        val m = Mentorship(book?.id() ?: ((w.mentorships.maxOfOrNull { it.id } ?: -1) + 1), mentorId, staff, mentee.id, g.id, w.day, w.day + WEEKS * 7)
         val compat = compatibility(w, m)
         m.relation = clamp(45 + compat * 20, 20.0, 80.0)
         m.log.add("${Dates.short(w.day)}: started (${g.label}); first impression ${if (compat > 0.3) "good" else if (compat < -0.3) "uneasy" else "neutral"}")
         w.mentorships.add(m)
+        book?.add(m)
         return null
     }
 
@@ -198,14 +225,15 @@ object Mentoring {
     /** AI organisations (and delegated user teams): young players with room to grow get a suitable mentor. */
     private fun aiMentoring(w: World) {
         val rng = Rng.derive(w.seed, "ai-mentors", w.day)
+        val book = Book(w)
         for (team in w.teams) {
             if (!team.active || team.kind.isNotEmpty() || team.nationalOf.isNotEmpty()) continue
             if (w.isUserTeam(team.id) && !Roles.delegated(w, "development")) continue
             if (rng.chance(0.5)) continue
-            val young = team.roster.map { w.players[it] }.filter { !it.retired && Dates.ageAt(it.birth, w.day) <= 21 && it.pa - it.ca >= 6 && of(w, it.id) == null }.maxByOrNull { it.pa - it.ca } ?: continue
+            val young = team.roster.map { w.players[it] }.filter { !it.retired && Dates.ageAt(it.birth, w.day) <= 21 && it.pa - it.ca >= 6 && !book.has(it.id) }.maxByOrNull { it.pa - it.ca } ?: continue
             val g = GOALS.minByOrNull { gg -> gg.attrs.sumOf { young.attrs[Attrs.idx(it)] } / gg.attrs.size } ?: continue
-            val c = candidates(w, young, g).firstOrNull() ?: continue
-            start(w, young, c.second, c.first == "s", g.id)
+            val c = candidates(w, young, g, book).firstOrNull() ?: continue
+            start(w, young, c.second, c.first == "s", g.id, book)
         }
     }
 

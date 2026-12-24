@@ -73,7 +73,7 @@ object Subs {
      * ([dev.uem.em.mgmt.Academies.signCover]): its day's stand-in covers a short absence only.
      * Returns the lineup and the notes (reasons "call-up", "promoted", "signed", "stand-in").
      */
-    fun standIns(w: World, c: Competition?, team: Team, lineup: List<Int>, busy: Set<Int>, side: Int = 0): Pair<List<Int>, List<String>> {
+    fun standIns(w: World, c: Competition?, team: Team, lineup: List<Int>, busy: Set<Int>, side: Int = 0, amateurs: Amateurs = Amateurs(w)): Pair<List<Int>, List<String>> {
         val t = Catalogue.get(team.titleId)
         if (lineup.size != t.lineupRoles.size) return lineup to emptyList()
         // Your own lineup, when you pick it yourself, is yours.
@@ -169,7 +169,7 @@ object Subs {
                 }
             }
             // 4. Nobody in the academy: an unsigned player stands in for the day, from around the team when anyone there can.
-            val fa = (if (nat.isNotEmpty()) freeAgents().maxByOrNull { eff(it) } else standInFor(w, team, freeAgents(), ::eff)) ?: continue
+            val fa = (if (nat.isNotEmpty()) freeAgents().maxByOrNull { eff(it) } else standInFor(w, team, freeAgents(), amateurs, ::eff)) ?: continue
             if (cur != null && Ratings.effectiveness(fa, t, role) < curEff - 5) continue
             val absent = absentP?.id ?: -1
             out[i] = fa.id
@@ -201,9 +201,8 @@ object Subs {
      * amateur side of a country), else of its region (by a nationality, or their last club), else the best anywhere.
      * Players of another amateur side are theirs and are left alone.
      */
-    internal fun standInFor(w: World, team: Team, pool: Sequence<Player>, eff: (Player) -> Double): Player? {
-        val amateurs = w.teams.asSequence().filter { it.kind.isNotEmpty() && it.active && it.id != team.id }.flatMap { it.roster }.toHashSet()
-        val free = pool.filter { it.id !in amateurs }.toList()
+    internal fun standInFor(w: World, team: Team, pool: Sequence<Player>, amateurs: Amateurs = Amateurs(w), eff: (Player) -> Double): Player? {
+        val free = pool.filter { !amateurs.elsewhere(it.id, team.id) }.toList()
         if (free.isEmpty()) return null
         val regs = dev.uem.em.data.GameData.expand(team.region).toHashSet()
         val country = if (team.kind == dev.uem.em.mgmt.Circuits.COUNTRY) dev.uem.em.mgmt.Amateur.home(w, team) else ""
@@ -214,6 +213,14 @@ object Subs {
         }
         if (country.isNotEmpty()) free.filter { country in it.nats() }.maxByOrNull(eff)?.let { return it }
         return free.filter(::around).maxByOrNull(eff) ?: free.maxByOrNull(eff)
+    }
+
+    /** Who plays for which amateur side, gathered once for a day's lineups (their rosters do not change while those are settled). */
+    class Amateurs(private val w: World) {
+        private val sides: Map<Int, List<Int>> by lazy {
+            HashMap<Int, ArrayList<Int>>().also { m -> for (t in w.teams) if (t.active && t.kind.isNotEmpty()) for (id in t.roster) m.getOrPut(id) { ArrayList(1) }.add(t.id) }
+        }
+        fun elsewhere(playerId: Int, teamId: Int) = sides[playerId]?.any { it != teamId } == true
     }
 
     /** A free agent's salary for an emergency contract (as AI clubs pay free agents). */

@@ -1,9 +1,11 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.formatMoney
+import dev.uem.em.core.runAll
 import dev.uem.em.data.DataSource
 import dev.uem.em.data.GameData
 import dev.uem.em.model.CompTier
@@ -566,6 +568,9 @@ object Staffing {
     fun mainTeam(w: World, orgId: Int): Int = w.orgs.getOrNull(orgId)?.teams?.filter { w.teams[it].active && w.teams[it].parentId < 0 && w.teams[it].nationalOf.isEmpty() }
         ?.maxByOrNull { w.teams[it].elo } ?: -1
 
+    /** Everybody without a club, in the order of the world's list: shared by many clubs that hire one after another (see [fill]). */
+    private fun unattached(w: World): MutableList<Staff> = w.staff.filterTo(ArrayList()) { it.teamId < 0 && !it.retired }
+
     /** Fill a team's empty roles (from the free pool first; new people when nobody suitable is free). [real]: may real people take the job? */
     fun fill(w: World, team: Team, rng: Rng, pool: MutableList<Staff>? = null, news: Boolean = false, real: Boolean = true): Int {
         var n = 0
@@ -708,21 +713,30 @@ object Staffing {
     // --------------------------------------------------------------------------------- the year
 
     /** Monthly: AI clubs fill vacancies; struggling clubs may sack the head coach; clubs approach the user's staff. */
-    fun monthly(w: World) {
+    fun monthly(w: World) = monthlyParts(w).runAll()
+
+    /** [monthly] in parts (see [Pace]): club by club. */
+    fun monthlyParts(w: World): Sequence<Unit> = sequence {
+        val pace = Pace()
         val rng = Rng.derive(w.seed, "staff-month", w.day)
         // Results of the last two months per team.
         val won = IntArray(w.teams.size); val lost = IntArray(w.teams.size)
         for (f in w.fixtures) if (f.done && f.day > w.day - 60 && f.a >= 0 && f.b >= 0) { if (f.winner == f.a) { won[f.a]++; lost[f.b]++ } else { won[f.b]++; lost[f.a]++ } }
-        for (team in w.teams) {
+        val free = unattached(w)
+        for (i in w.teams.indices) {
+            val team = w.teams[i]
             if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty()) continue
+            if (pace.due()) { yield(Unit); pace.go() }
             var hc = members(w, team).firstOrNull { it.role == "head-coach" }
             val g = won[team.id] + lost[team.id]
             if (hc != null && g >= 6 && won[team.id] < g * 0.3 && w.day - hc.joinedDay > 120 && team.elo >= 1520 && rng.chance(0.2)) {
                 release(w, hc, SACKED)
                 hc.rep = (hc.rep - 4).coerceAtLeast(1.0)
+                val sacked = hc
+                free.binarySearchBy(sacked.id) { it.id }.let { k -> if (k < 0) free.add(-k - 1, sacked) }
                 hc = null
             }
-            if (Dates.month(w.day) % 3 == 1 || hc == null) fill(w, team, rng, news = true)
+            if (Dates.month(w.day) % 3 == 1 || hc == null) fill(w, team, rng, pool = free, news = true)
         }
         // A bigger club without a head coach (or with a weaker one) asks for the user's.
         if (w.userOrg >= 0) for (tid in w.orgs[w.userOrg].teams) {
@@ -823,10 +837,11 @@ object Staffing {
     }
 
     internal fun fillClubs(w: World, rng: Rng, indices: IntRange) {
+        val free = unattached(w)
         for (i in indices) {
             val team = w.teams[i]
             // An amateur club that is a real team of the past keeps to generated people, on the staff as on the roster.
-            if (team.active && !w.isUserTeam(team.id)) fill(w, team, rng, real = team.kind.isEmpty() || dev.uem.em.gen.PastTeams.find(team) == null)
+            if (team.active && !w.isUserTeam(team.id)) fill(w, team, rng, pool = free, real = team.kind.isEmpty() || dev.uem.em.gen.PastTeams.find(team) == null)
         }
     }
 

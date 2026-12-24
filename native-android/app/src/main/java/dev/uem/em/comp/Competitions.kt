@@ -1,6 +1,8 @@
 package dev.uem.em.comp
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
+import dev.uem.em.core.runAll
 import dev.uem.em.data.GameData
 import dev.uem.em.model.BracketNode
 import dev.uem.em.model.CompTier
@@ -936,35 +938,52 @@ object Stages {
         val tier = IntArray(n) { p -> seen.merge(groupOf(order[p]), 1, Int::plus)!! - 1 }
         val free = (0 until n).groupBy { tier[it] }.toSortedMap().values.drop(1).map { it.toIntArray() }.filter { it.size > 1 }
         if (free.isEmpty()) return order
-        val slot = order.toIntArray()
+        // Each place of the seed order holds a team, named by its place in [order]; the teams' groups as small numbers.
+        val slot = IntArray(n) { it }
+        val ids = HashMap<Int, Int>()
+        val g = IntArray(n) { p -> ids.getOrPut(groupOf(order[p])) { ids.size } }
+        // What two teams of one group cost at two places.
+        val clash = Array(n) { p -> LongArray(n) { q -> (if (half[p] == half[q]) 1_000L else 0L) + (if (size >= 8 && quarter[p] == quarter[q]) 100L else 0L) } }
+        for ((x, y) in pairs) { clash[x][y] += 1_000_000L; clash[y][x] += 1_000_000L }
         fun cost(): Long {
             var c = 0L
-            for ((x, y) in pairs) if (groupOf(slot[x]) == groupOf(slot[y])) c += 1_000_000
-            for (p in 0 until n) for (q in p + 1 until n) if (groupOf(slot[p]) == groupOf(slot[q])) {
-                if (half[p] == half[q]) c += 1_000
-                if (size >= 8 && quarter[p] == quarter[q]) c += 100
+            for (p in 0 until n) {
+                c += kotlin.math.abs(p - slot[p])
+                for (q in p + 1 until n) if (g[slot[p]] == g[slot[q]]) c += clash[p][q]
             }
-            for (p in 0 until n) c += kotlin.math.abs(p - orig.getValue(slot[p]))
             return c
         }
         var best = cost()
         var bestSlot = slot.copyOf()
-        fun visit() { val c = cost(); if (c < best) { best = c; bestSlot = slot.copyOf() } }
-        fun permute(pos: IntArray, k: Int, done: () -> Unit) {
-            if (k == pos.size) { done(); return }
+        // The places in the order they are filled: those that never change, then each tier's.
+        val settled = ArrayList<Int>().also { l -> val moving = free.flatMap { it.asList() }.toSet(); for (p in 0 until n) if (p !in moving) l.add(p) }.toIntArray().copyOf(n)
+        var held = n - free.sumOf { it.size }
+        /** What the team at place [p] adds to the places settled so far. */
+        fun adds(p: Int): Long {
+            var c = kotlin.math.abs(p - slot[p]).toLong()
+            for (i in 0 until held) { val q = settled[i]; if (g[slot[q]] == g[slot[p]]) c += clash[p][q] }
+            return c
+        }
+        var base = 0L
+        run { val all = held; held = 0; while (held < all) { base += adds(settled[held]); held++ } }
+        // Every arrangement in turn; one that already costs as much as the best so far cannot become better.
+        fun arrange(ti: Int, k: Int, soFar: Long) {
+            if (ti == free.size) { if (soFar < best) { best = soFar; bestSlot = slot.copyOf() }; return }
+            val pos = free[ti]
+            if (k == pos.size) { arrange(ti + 1, 0, soFar); return }
             for (i in k until pos.size) {
                 var t = slot[pos[k]]; slot[pos[k]] = slot[pos[i]]; slot[pos[i]] = t
-                permute(pos, k + 1, done)
+                val c = soFar + adds(pos[k])
+                if (c < best) { settled[held++] = pos[k]; arrange(ti, k + 1, c); held-- }
                 t = slot[pos[k]]; slot[pos[k]] = slot[pos[i]]; slot[pos[i]] = t
             }
         }
-        fun all(ti: Int) { if (ti == free.size) visit() else permute(free[ti], 0) { all(ti + 1) } }
         // Every arrangement when there are few (up to 8 teams in a tier, 100,000 arrangements in all; counted without
         // overflowing), else swaps within a tier while they lower the cost: a big knockout drawn from many groups takes
         // milliseconds instead of an exhaustive search that never ends.
         var combos = 1L
         for (t in free) { if (t.size > 8) { combos = Long.MAX_VALUE; break }; for (k in 2..t.size) combos *= k; if (combos > 100_000L) break }
-        if (combos <= 100_000L) { all(0); return bestSlot.toList() }
+        if (combos <= 100_000L) { arrange(0, 0, base); return bestSlot.map { order[it] } }
         var pass = 0
         var improved = true
         while (improved && pass++ < 60) {
@@ -976,7 +995,7 @@ object Stages {
                 if (c < best) { best = c; improved = true } else { x = slot[a]; slot[a] = slot[b]; slot[b] = x }
             }
         }
-        return slot.toList()
+        return slot.map { order[it] }
     }
 
     private fun seeding(size: Int): List<Int> {
@@ -1643,9 +1662,15 @@ object Progress {
         return out
     }
 
-    fun startDue(w: World, day: Int) {
-        for (c in w.comps) {
+    fun startDue(w: World, day: Int) = startParts(w, day).runAll()
+
+    /** [startDue] in parts (see [Pace]): the events one after another, a pause wherever a part has taken its share. */
+    fun startParts(w: World, day: Int): Sequence<Unit> = sequence {
+        val pace = Pace()
+        for (i in w.comps.indices) {
+            val c = w.comps[i]
             if (c.status != 0 || c.startDay > day + 3) continue
+            if (pace.due()) { yield(Unit); pace.go() }
             val entries = entrants(w, c) ?: continue
             // The ledger is written once, when the edition starts (declined invitations recorded earlier stay).
             c.entries.addAll(entries)

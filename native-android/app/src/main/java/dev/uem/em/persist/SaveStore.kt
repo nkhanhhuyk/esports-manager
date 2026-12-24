@@ -43,6 +43,8 @@ class SaveStore(private val root: File) {
         const val FORMAT_VERSION = 3
         /** Start of a box-score page written record by record (after gzip); older pages are one protobuf list. */
         val PAGE_MAGIC = "UEMPAGE2".toByteArray()
+        /** Series in a part of a page that one thread writes. */
+        private const val PAGE_PART = 48
         /** Which career a box-score folder belongs to (its world seed). */
         const val OWNER = "owner.txt"
         /** Free memory a save may use on all its threads; below it, see saveThreads. */
@@ -91,22 +93,38 @@ class SaveStore(private val root: File) {
     fun pages() = object : BoxStore.PageStore {
         override fun write(saveName: String, page: Int, records: List<MatchRecord>) {
             // Written to a temporary file and renamed, so a page is never half-written. Record by record: encoding a
-            // whole week of box scores into one array first ran a late-career phone out of memory.
+            // whole week of box scores into one array first ran a late-career phone out of memory. A busy week is
+            // cut in parts that the simulation threads encode and compress side by side; one after the other in the
+            // file they are one gzip stream, as before.
             val dir = pagesDir(saveName)
             val f = File(dir, "$page.bin")
             val tmp = File(dir, "$page.tmp")
-            writeDurably(tmp) { out ->
-                val gz = GZIPOutputStream(out, 1 shl 16)
-                val dos = java.io.DataOutputStream(gz)
-                dos.write(PAGE_MAGIC)
-                dos.writeInt(records.size)
-                for (r in records) {
-                    val b = ProtoBuf.encodeToByteArray(MatchRecord.serializer(), r)
-                    dos.writeInt(b.size); dos.write(b)
-                }
-                dos.flush(); gz.finish()
-            }
+            val parts = records.chunked(maxOf(PAGE_PART, records.size / 8 + 1))
+            val packed = if (parts.size < 2) null else dev.uem.em.game.Advance.parallel(parts.mapIndexed { i, part ->
+                java.util.concurrent.Callable { java.io.ByteArrayOutputStream(1 shl 16).also { o -> writePart(o, if (i == 0) records.size else -1, part) } } })
+            writeDurably(tmp) { out -> if (packed == null) writePart(out, records.size, records) else for (p in packed) p.writeTo(out) }
             move(tmp, f)
+        }
+
+        override fun edit(saveName: String, page: Int, keep: (MatchRecord) -> Boolean, change: (MatchRecord) -> Int): BoxStore.Edited? {
+            val dir = pagesDir(saveName)
+            val file = File(dir, "$page.bin")
+            if (!file.exists()) return null
+            // One record in memory at a time, so twice through the page: does anything change (mostly not), then the new one.
+            var left = 0; var removed = 0; var games = 0
+            eachRecord(file) { r -> if (keep(r)) { left++; games += change(r) } else removed++ }
+            if (removed == 0 && games == 0) return BoxStore.Edited(left, 0, 0)
+            if (left == 0) delete(saveName, page) else {
+                val tmp = File(dir, "$page.tmp")
+                writeDurably(tmp) { out ->
+                    val gz = GZIPOutputStream(out, 1 shl 16); val dos = java.io.DataOutputStream(gz)
+                    dos.write(PAGE_MAGIC); dos.writeInt(left)
+                    eachRecord(file) { r -> if (keep(r)) { change(r); writeRecord(dos, r) } }
+                    dos.flush(); gz.finish()
+                }
+                move(tmp, file)
+            }
+            return BoxStore.Edited(left, removed, games)
         }
 
         override fun read(saveName: String, page: Int): List<MatchRecord>? {
@@ -120,8 +138,24 @@ class SaveStore(private val root: File) {
         override fun bytes(saveName: String): Long = pagesDir(saveName).walkTopDown().filter { it.isFile }.sumOf { it.length() }
     }
 
+    private fun writeRecord(dos: java.io.DataOutputStream, r: MatchRecord) {
+        val b = ProtoBuf.encodeToByteArray(MatchRecord.serializer(), r)
+        dos.writeInt(b.size); dos.write(b)
+    }
+
+    /** Part of a page as a gzip member of its own; the first one starts with the page's number of records ([count], else -1). */
+    private fun writePart(out: java.io.OutputStream, count: Int, records: List<MatchRecord>) {
+        val gz = GZIPOutputStream(out, 1 shl 16)
+        val dos = java.io.DataOutputStream(gz)
+        if (count >= 0) { dos.write(PAGE_MAGIC); dos.writeInt(count) }
+        for (r in records) writeRecord(dos, r)
+        dos.flush(); gz.finish()
+    }
+
     /** A box-score page: record by record (since format 3) or, written by older versions, one protobuf list. */
-    private fun readPage(f: File): List<MatchRecord> = java.io.BufferedInputStream(GZIPInputStream(f.inputStream().buffered(1 shl 16), 1 shl 16), 1 shl 16).use { inp ->
+    private fun readPage(f: File): List<MatchRecord> = ArrayList<MatchRecord>().also { out -> eachRecord(f) { out.add(it) } }
+
+    private fun eachRecord(f: File, take: (MatchRecord) -> Unit): Unit = java.io.BufferedInputStream(GZIPInputStream(f.inputStream().buffered(1 shl 16), 1 shl 16), 1 shl 16).use { inp ->
         inp.mark(PAGE_MAGIC.size + 1)
         val head = ByteArray(PAGE_MAGIC.size)
         var n = 0
@@ -130,15 +164,15 @@ class SaveStore(private val root: File) {
             val dis = java.io.DataInputStream(inp)
             val count = dis.readInt()
             if (count < 0 || count > 1_000_000) throw java.io.IOException("damaged box-score page ${f.name}")
-            List(count) {
+            repeat(count) {
                 val len = dis.readInt()
                 if (len < 0 || len > (1 shl 28)) throw java.io.IOException("damaged box-score page ${f.name}")
                 val b = ByteArray(len); dis.readFully(b)
-                ProtoBuf.decodeFromByteArray(MatchRecord.serializer(), b)
+                take(ProtoBuf.decodeFromByteArray(MatchRecord.serializer(), b))
             }
         } else {
             inp.reset()
-            ProtoBuf.decodeFromByteArray(ListSerializer(MatchRecord.serializer()), inp.readBytes())
+            for (r in ProtoBuf.decodeFromByteArray(ListSerializer(MatchRecord.serializer()), inp.readBytes())) take(r)
         }
     }
 

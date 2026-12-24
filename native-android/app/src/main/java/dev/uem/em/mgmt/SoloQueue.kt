@@ -1,8 +1,10 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
+import dev.uem.em.core.runAll
 import dev.uem.em.data.GameData
 import dev.uem.em.gen.GenCtx
 import dev.uem.em.gen.PlayerGen
@@ -83,10 +85,27 @@ object SoloQueue {
     }
 
     /** Weekly: everyone queues; ratings move toward skill and effort; practice and fatigue follow. */
-    fun weekly(w: World) {
+    fun weekly(w: World) = weeklyParts(w).runAll()
+
+    /** [weekly] in parts (see [Pace]): some thousands of players at a time, then the ladders game by game. */
+    fun weeklyParts(w: World): Sequence<Unit> = sequence {
         val busyTeams = HashSet<Int>()
         for (f in w.fixtures) if (f.day in w.day - 3..w.day + 7) { busyTeams.add(f.a); busyTeams.add(f.b) }
-        for (p in w.players) {
+        // Everyone's week is their own (their own draws, only their own numbers change): the simulation threads share it
+        // out while this one waits, four blocks and then a pause.
+        val n = w.players.size
+        for (first in 0 until n step 4 * BLOCK) {
+            dev.uem.em.game.Advance.parallel((first until minOf(n, first + 4 * BLOCK) step BLOCK).map { from -> java.util.concurrent.Callable { week(w, from until minOf(n, from + BLOCK), busyTeams) } })
+            yield(Unit)
+        }
+        yieldAll(snapshotParts(w))
+    }
+
+    private const val BLOCK = 1500
+
+    private fun week(w: World, ids: IntRange, busyTeams: Set<Int>) {
+        for (i in ids) {
+            val p = w.players[i]
             if (p.amateur && p.teamId >= 0) p.amateur = false // signed: a professional now
             if (p.retired || (p.teamId < 0 && !p.amateur && p.ca < 45)) continue
             if (p.soloMmr <= 0.0) place(w, p)
@@ -121,7 +140,6 @@ object SoloQueue {
             p.soloDelta = p.soloMmr - before
             if (p.soloMmr > p.soloPeak) p.soloPeak = p.soloMmr
         }
-        snapshot(w)
     }
 
     /** The week of the season a day falls in: week 1 = the season's first seven days (a season can have a 53rd). */
@@ -131,11 +149,15 @@ object SoloQueue {
      * This week's ladders, kept for history: each game's 60 best and every server's top 10, with rating, games,
      * wins, the week's change, server and team at the time. Seasons before the last one keep their top 30.
      */
-    fun snapshot(w: World) {
+    fun snapshot(w: World) = snapshotParts(w).runAll()
+
+    private fun snapshotParts(w: World): Sequence<Unit> = sequence {
+        val pace = Pace()
         val week = weekOf(w, w.day)
         val newWeek = w.soloWeeks.none { it.season == w.season && it.week == week }
         w.soloWeeks.removeAll { it.season == w.season && it.week == week }
         for (id in w.titles) {
+            if (pace.due()) { yield(Unit); pace.go() }
             val all = ladder(w, id, null)
             if (newWeek) {
                 Unsigned.weekly(w,all)

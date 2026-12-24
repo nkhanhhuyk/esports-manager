@@ -822,28 +822,22 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     // simulation threads.
                     val r = Advance.DayRun(w)
                     val steps = if (dev.uem.em.PerfLog.on) dev.uem.em.PerfLog.MainSteps() else null
-                    for (st in r.startSteps()) {
+                    suspend fun run(st: Advance.DayRun.Step) {
+                        st.parts?.let { p -> inParts(st.name, p(), steps); return }
                         st.compute?.let { c -> withContext(Dispatchers.Default) { c() } }
-                        val start = if (steps != null) System.nanoTime() else 0L
+                        val start = System.nanoTime()
                         st.work()
                         steps?.record(st.name, System.nanoTime() - start)
                         yield()
                     }
+                    for (st in r.startSteps()) run(st)
+                    // The lineups and the results of a day with hundreds of series come in parts of a few milliseconds.
                     while (true) {
-                        val b = r.nextBatch() ?: break
+                        val b = inParts("lineups", r.batchParts(), steps) ?: break
                         val out = withContext(Dispatchers.Default) { Advance.sims(b) }
-                        val start = if (steps != null) System.nanoTime() else 0L
-                        r.applyBatch(b, out)
-                        steps?.record("match results", System.nanoTime() - start)
-                        yield()
+                        inParts("match results", r.applyParts(b, out), steps)
                     }
-                    for (st in r.finishSteps()) {
-                        st.compute?.let { c -> withContext(Dispatchers.Default) { c() } }
-                        val start = if (steps != null) System.nanoTime() else 0L
-                        st.work()
-                        steps?.record(st.name, System.nanoTime() - start)
-                        yield()
-                    }
+                    for (st in r.finishSteps()) run(st)
                     // Close to the memory limit (late in a long career's season), the speed caches make room first.
                     withContext(Dispatchers.Default) { dev.uem.em.game.Caches.relieve(w) }
                     done++
@@ -905,6 +899,20 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             if (reason != null) toast = reason
             else if (stops != null && done == days) toast = "One year passed without a selected event"
             after(done, forUser)
+        }
+    }
+
+    /** Goes through [parts] on this (the main) thread with a pause after each, so frames and taps get in; the last one's value. */
+    private suspend fun <T> inParts(name: String, parts: Sequence<T>, steps: dev.uem.em.PerfLog.MainSteps?): T? {
+        val all = parts.iterator()
+        var last: T? = null
+        while (true) {
+            val start = System.nanoTime()
+            val more = all.hasNext()
+            if (more) last = all.next()
+            steps?.record(name, System.nanoTime() - start)
+            if (!more) return last
+            yield()
         }
     }
 

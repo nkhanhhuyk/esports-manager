@@ -34,6 +34,9 @@ class PerfLogTest {
         val steps = PerfLog.MainSteps()
         steps.record("season end: staff", 129_500_000)
         steps.record("daily", 1_000_000)
+        steps.record("market", 12_000_000); steps.record("market", 12_500_000)
+        // With it goes the day's whole time on the main thread and what took most of it.
+        assertEquals("step 129500000 season end: staff | main 155 ms: season end: staff 129; market 24", steps.note())
         val old = PerfLog.Row(t = 0.5, kind = "day", dayMs = 800)
         val timed = PerfLog.Row(t = 1.0, kind = "day", date = "2028-11-22", dayMs = 600, note = steps.note())
         val s = PerfLog.Summary.of(sequenceOf(PerfLog.HEADER, old.csv(), timed.csv()))

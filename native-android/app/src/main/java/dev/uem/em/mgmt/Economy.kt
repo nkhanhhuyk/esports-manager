@@ -33,18 +33,32 @@ object Economy {
         return if (members.isEmpty()) 40.0 else members.map { p[it] ?: 30 }.average()
     }
 
-    fun refCA(titleId: String, region: String): Double {
-        val t = Catalogue.get(titleId)
-        val cs = GameData.expand(region).flatMap { r -> GameData.countries.values.filter { it.region == r } }
-        val scene = if (cs.isEmpty()) 40.0 else cs.sumOf { (if (t.isMoba) it.moba else it.shooter).toDouble() } / cs.size
-        return 57 + 19 * ((0.6 * pop(titleId, region) + 0.4 * scene) / 100)
+    fun refCA(titleId: String, region: String): Double = scene(titleId, region).refCA
+
+    /**
+     * A game's scene in a region: its popularity, the economy and the rating a normal salary goes with. They come from
+     * fixed data only; working them out for every salary went through all countries each time (every player, every week).
+     */
+    private class Scene(val pop: Double, val economy: Double, val refCA: Double)
+    private val scenes = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.ConcurrentHashMap<String, Scene>>()
+
+    private fun scene(titleId: String, region: String): Scene {
+        val of = scenes[titleId] ?: scenes.getOrPut(titleId) { java.util.concurrent.ConcurrentHashMap() }
+        return of[region] ?: run {
+            val t = Catalogue.get(titleId)
+            val cs = GameData.expand(region).flatMap { r -> GameData.countries.values.filter { it.region == r } }
+            val scene = if (cs.isEmpty()) 40.0 else cs.sumOf { (if (t.isMoba) it.moba else it.shooter).toDouble() } / cs.size
+            val pop = pop(titleId, region)
+            Scene(pop, GameData.economy(region), 57 + 19 * ((0.6 * pop + 0.4 * scene) / 100)).also { of[region] = it }
+        }
     }
 
     fun expectedSalary(p: Player, titleId: String = p.titleId, region: String): Double {
         val t = Catalogue.get(titleId)
-        val econ = GameData.economy(region)
-        val caF = exp((p.ca - refCA(titleId, region) - 1) / 12)
-        val raw = t.baseSalary * (0.4 + 0.6 * pop(titleId, region) / 100) * econ * caF * (0.9 + p.rep / 100 * 0.25) * (0.9 + p.pers[4] / 100.0 * 0.25)
+        val s = scene(titleId, region)
+        val econ = s.economy
+        val caF = exp((p.ca - s.refCA - 1) / 12)
+        val raw = t.baseSalary * (0.4 + 0.6 * s.pop / 100) * econ * caF * (0.9 + p.rep / 100 * 0.25) * (0.9 + p.pers[4] / 100.0 * 0.25)
         return (max(4000 * econ + 2000, raw) / 500).roundToInt() * 500.0
     }
 

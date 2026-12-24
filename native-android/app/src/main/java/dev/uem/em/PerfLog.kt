@@ -129,10 +129,20 @@ object PerfLog {
     class MainSteps {
         private var slowest = 0L
         private var phase = ""
+        private var sum = 0L
+        private val each = HashMap<String, Long>()
         fun record(label: String, elapsedNs: Long) {
             if (elapsedNs > slowest) { phase = label; slowest = elapsedNs }
+            sum += elapsedNs
+            each[label] = (each[label] ?: 0L) + elapsedNs
         }
-        fun note() = if (phase.isEmpty()) "" else "step $slowest $phase"
+        /** The longest stretch without a pause, the day's whole time on the main thread and what took most of it (from 10 ms). */
+        fun note(): String {
+            if (phase.isEmpty()) return ""
+            val most = each.entries.filter { it.value >= 10_000_000 }.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key }).take(5)
+            return "step $slowest $phase" + MORE + "main ${sum / 1_000_000} ms" + (if (most.isEmpty()) "" else ": " + most.joinToString("; ") { "${it.key} ${it.value / 1_000_000}" })
+        }
+        companion object { internal const val MORE = " | " }
     }
 
     /** A frame drawn (frame-metrics thread): its total time in nanoseconds. */
@@ -395,7 +405,7 @@ object PerfLog {
                             val ns = fields.getOrNull(1)?.toLongOrNull() ?: 0
                             if (fields.size == 3 && ns > s.longestNs) {
                                 s.longestNs = ns
-                                s.longest = "${fields[2]} on ${r.date}"
+                                s.longest = "${fields[2].substringBefore(MainSteps.MORE)} on ${r.date}"
                             }
                         }
                         s.dayMs.add(r.dayMs)

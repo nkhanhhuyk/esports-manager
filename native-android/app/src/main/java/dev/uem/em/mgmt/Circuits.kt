@@ -361,8 +361,8 @@ object Circuits {
         for (role in t.lineup) {
             if (team.roster.any { w.players[it].roles.firstOrNull() == role }) continue
             val home = Amateur.home(w, team)
-            val pool = if (team.kind == AMATEUR) w.players.filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && GameData.regionOf(it.nat) in regs && it.ca < 64 && it.enrolled.isBlank() && it.circuits.isBlank() && !(past && it.real) }
-                else if (team.kind == COUNTRY) w.players.filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && it.nat == home && it.ca < 64 && it.enrolled.isBlank() && it.circuits.isBlank() && !(past && it.real) }
+            val pool = if (team.kind == AMATEUR) ctx.playersAt(t.id, role).filter { it.teamId < 0 && !it.retired && it.id !in taken && GameData.regionOf(it.nat) in regs && it.ca < 64 && it.enrolled.isBlank() && it.circuits.isBlank() && !(past && it.real) }
+                else if (team.kind == COUNTRY) ctx.playersAt(t.id, role).filter { it.teamId < 0 && !it.retired && it.id !in taken && it.nat == home && it.ca < 64 && it.enrolled.isBlank() && it.circuits.isBlank() && !(past && it.real) }
                 else emptyList()
             val p = pool.maxByOrNull { it.ca + (if (it.amateur) 4 else 0) + rng.next() * 6 } ?: newcomer(w, ctx, team, role, rng, if (team.kind == COUNTRY || past) home else null)
             team.roster.add(p.id); taken.add(p.id)
@@ -568,7 +568,7 @@ object Circuits {
                 val past = PastTeams.find(team) != null
                 val weakest = team.roster.map { w.players[it] }.minByOrNull { it.ca } ?: continue
                 val role = weakest.roles.firstOrNull() ?: continue
-                val better = w.players.asSequence().filter { it.titleId == team.titleId && it.teamId < 0 && !it.retired && it.id !in taken && it.roles.firstOrNull() == role && GameData.regionOf(it.nat) in regs && it.ca < 64 && it.ca >= weakest.ca + 6 && it.enrolled.isBlank() && it.circuits.isBlank() && !(past && it.real) }.maxByOrNull { it.ca } ?: continue
+                val better = ctx.playersAt(team.titleId, role).asSequence().filter { it.teamId < 0 && !it.retired && it.id !in taken && GameData.regionOf(it.nat) in regs && it.ca < 64 && it.ca >= weakest.ca + 6 && it.enrolled.isBlank() && it.circuits.isBlank() && !(past && it.real) }.maxByOrNull { it.ca } ?: continue
                 team.roster.remove(weakest.id); dropRegistrations(w, team, weakest.id)
                 team.roster.add(better.id); taken.add(better.id)
                 better.career.add(CareerEntry(w.season, w.day, team.id, team.kind))

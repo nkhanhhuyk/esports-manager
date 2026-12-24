@@ -23,6 +23,26 @@ class GenCtx(val world: World, val rng: Rng) {
     val orgNames = HashSet<String>()
     /** What the clubs of this world are known by (GameData.clubWord), the real ones' first: no generated club repeats one. */
     val orgWords = HashSet<String>()
+
+    private val positions = Positions(world)
+
+    /** See [Positions.at]. */
+    fun playersAt(titleId: String, role: String): List<Player> = positions.at(titleId, role)
+}
+
+/**
+ * A world's players by game and first position, for filling many rosters or going through many clubs' wishes at a time (nobody's
+ * game or first position changes meanwhile): a search through everyone for each seat is what makes such a day long.
+ */
+class Positions(private val world: World) {
+    private val lists = HashMap<String, ArrayList<Player>>()
+    private var indexed = 0
+
+    /** The game's players whose first position this is, in the order of the world's list, newcomers included. */
+    fun at(titleId: String, role: String): List<Player> {
+        while (indexed < world.players.size) { val p = world.players[indexed++]; lists.getOrPut(p.titleId + "|" + p.roles.firstOrNull()) { ArrayList() }.add(p) }
+        return lists["$titleId|$role"].orEmpty()
+    }
 }
 
 /** Player generation, ported from the web version (attributes tuned to a target current ability). */

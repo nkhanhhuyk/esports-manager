@@ -2,8 +2,10 @@ package dev.uem.em.mgmt
 
 import dev.uem.em.comp.Season
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
+import dev.uem.em.core.runAll
 import dev.uem.em.data.Cities
 import dev.uem.em.data.GameData
 import dev.uem.em.gen.GenCtx
@@ -500,12 +502,16 @@ object Amateur {
     fun worldDay(season: Int) = Dates.day(season, 8, 20)
 
     /** One round each Monday from February to June; the tables close on 1 July; the continental finals on 8 July. */
-    fun daily(w: World) {
-        if (w.amScenes.isEmpty()) return
+    fun daily(w: World) = dailyParts(w).runAll()
+
+    /** [daily] in parts (see [Pace]): the countries' leagues one after another. */
+    fun dailyParts(w: World): Sequence<Unit> = sequence {
+        if (w.amScenes.isEmpty()) return@sequence
+        val pace = Pace()
         val (from, to) = leagueDays(w.season)
-        if (w.day in from..to && Dates.dow(w.day) == 1) for (si in w.amScenes.indices) round(w, si)
-        if (w.day == to + 1) for (si in w.amScenes.indices) close(w, si)
-        if (w.day == finalsDay(w.season)) for (id in w.titles) continental(w, id, w.season)
+        if (w.day in from..to && Dates.dow(w.day) == 1) for (si in w.amScenes.indices) { if (pace.due()) { yield(Unit); pace.go() }; round(w, si) }
+        if (w.day == to + 1) for (si in w.amScenes.indices) { if (pace.due()) { yield(Unit); pace.go() }; close(w, si) }
+        if (w.day == finalsDay(w.season)) for (id in w.titles) { if (pace.due()) { yield(Unit); pace.go() }; continental(w, id, w.season) }
         // Full players who signed elsewhere or stopped playing leave their amateur club's roster.
         if (Dates.dow(w.day) == 0) sync(w)
     }
@@ -834,8 +840,13 @@ object Amateur {
     }
 
     /** At the start of a season, each game's most promising amateurs (young with high potential, or already good) become full players. */
-    fun showcase(w: World) {
+    fun showcase(w: World) = showcaseParts(w).runAll()
+
+    /** [showcase] in parts (see [Pace]): game by game. */
+    fun showcaseParts(w: World): Sequence<Unit> = sequence {
+        val pace = Pace()
         for (id in w.titles) {
+            if (pace.due()) { yield(Unit); pace.go() }
             val pool = pool(w, id)
             val idx = (0 until pool.size).filter { pool.pid[it] == -1 }
                 .sortedByDescending { i -> val age = Dates.ageAt(pool.birth[i], w.day); maxOf(pool.ca[i].toDouble(), pool.pa[i] - maxOf(0, age - 18) * 2.0) }.take(20)
@@ -887,11 +898,16 @@ object Amateur {
      * founded where the scene grows; each scene's score and its run above or below the thresholds are updated. (The new
      * season's divisions are drawn later, see [enroll].)
      */
-    fun seasonEnd(w: World) {
-        if (w.amScenes.isEmpty()) return
+    fun seasonEnd(w: World) = seasonEndParts(w).runAll()
+
+    /** [seasonEnd] in parts (see [Pace]): the prospects some thousands at a time, then scene by scene. */
+    fun seasonEndParts(w: World): Sequence<Unit> = sequence {
+        if (w.amScenes.isEmpty()) return@sequence
+        val pace = Pace()
         settle(w)
         val rng = Rng.derive(w.seed, "am-season", w.season)
         for (pool in w.prospects) for (i in 0 until pool.size) {
+            if (i and 1023 == 0 && pace.due()) { yield(Unit); pace.go() }
             if (pool.pid[i] != -1) continue
             val age = Dates.ageAt(pool.birth[i], w.day)
             var ca = pool.ca[i].toDouble(); var pa = pool.pa[i].toDouble()
@@ -915,8 +931,12 @@ object Amateur {
         val free = HashMap<String, MutableList<Int>>()
         for (pool in w.prospects) for (i in 0 until pool.size) if (pool.pid[i] == -1 && pool.club[i] < 0) free.getOrPut("${pool.titleId}|${pool.scene[i]}") { ArrayList() }.add(i)
         val taken = HashMap<String, HashSet<String>>()
-        for ((si, s) in w.amScenes.withIndex()) {
-            if (s.status != AmScene.AMATEUR) { s.score = score(w, s); review(w, si); continue }
+        // No scene turns professional or amateur meanwhile: a game's bar stays where it is.
+        val bars = w.titles.associateWith { proScore(w, it) }
+        for (si in w.amScenes.indices) {
+            val s = w.amScenes[si]
+            if (pace.due()) { yield(Unit); pace.go() }
+            if (s.status != AmScene.AMATEUR) { s.score = score(w, s); review(w, si, bars.getValue(s.titleId)); continue }
             val t = Catalogue.get(s.titleId)
             val pool = pool(w, s.titleId)
             val spare = free["${s.titleId}|$si"]
@@ -981,8 +1001,9 @@ object Amateur {
             }
             s.prestige *= 0.8
             s.score = score(w, s)
-            review(w, si)
+            review(w, si, bars.getValue(s.titleId))
         }
+        if (pace.due()) { yield(Unit); pace.go() }
         compact(w)
     }
 
@@ -1047,10 +1068,10 @@ object Amateur {
     }
 
     /** The run above (no professional league) or below (with one) the thresholds; a change takes effect next season. */
-    private fun review(w: World, si: Int) {
+    private fun review(w: World, si: Int, bar: Double) {
         val s = w.amScenes[si]
         if (s.leagueId < 0) {
-            s.streak = if (s.score >= proScore(w, s.titleId) && canTurnPro(w, s)) s.streak + 1 else 0
+            s.streak = if (s.score >= bar && canTurnPro(w, s)) s.streak + 1 else 0
         } else {
             val l = proLeague(w, s)
             s.streak = if (s.score < AMATEUR_SCORE && l != null && l.teamIds.none { w.isUserTeam(it) }) s.streak + 1 else 0

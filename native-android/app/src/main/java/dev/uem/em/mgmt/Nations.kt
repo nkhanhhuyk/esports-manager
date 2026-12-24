@@ -408,6 +408,14 @@ object Nations {
     class Pass(private val w: World) {
         private val tallies = HashMap<String, HashMap<Int, IntArray>>()
         private var titles: Staffing.Titles? = null
+        private val staff = HashMap<String, Map<String, List<Staff>>>()
+        private val teams = ArrayList<Team>()
+        private var seen = 0
+        /** A game's working staff by nationality, in the order of the world's list (nobody joins, leaves or retires during a pass, but for the coaches made here for a nation without one: each is only ever that nation's). */
+        @Synchronized fun staff(titleId: String, nat: String): List<Staff> =
+            staff.getOrPut(titleId) { w.staff.filter { !it.retired && it.titleId == titleId }.groupBy { it.nat } }[nat].orEmpty()
+        /** The world's national teams (a nation's first event adds its team). */
+        @Synchronized fun national(): List<Team> { while (seen < w.teams.size) { val t = w.teams[seen++]; if (t.nationalOf.isNotEmpty()) teams.add(t) }; return teams }
         @Synchronized fun tally(titleId: String): HashMap<Int, IntArray> = tallies.getOrPut(titleId) { seriesTally(w, titleId) }
         @Synchronized fun titles(): Staffing.Titles = titles ?: Staffing.titles(w).also { titles = it }
     }
@@ -434,10 +442,10 @@ object Nations {
         }
         val out = ArrayList<Pair<Staff, String>>()
         // One national job at a time: coaches already named by another nation for an upcoming or current event are out.
-        val busy = w.teams.filter { it.nationalOf.isNotEmpty() && it.id != team.id && it.squadFor >= 0 }.flatMap { it.staffIds }.toSet()
-        val hcs = w.staff.filter { !it.retired && it.titleId == team.titleId && it.role == "head-coach" && it.id !in busy }
+        val busy = (pass?.national() ?: w.teams.filter { it.nationalOf.isNotEmpty() }).filter { it.id != team.id && it.squadFor >= 0 }.flatMap { it.staffIds }.toSet()
+        val own = pass?.staff(team.titleId, nat) ?: w.staff.filter { !it.retired && it.titleId == team.titleId && it.nat == nat }
         // The nation's own head coaches; else a national-team coach of the country (created once, kept between events).
-        val hc = hcs.filter { it.nat == nat }.maxByOrNull { coachScore(it) }
+        val hc = own.filter { it.role == "head-coach" && it.id !in busy }.maxByOrNull { coachScore(it) }
             ?: "national:$nat:${team.titleId}".let { key -> w.staff.firstOrNull { it.realSrc == key && !it.retired } }
             ?: run {
                 val country = GameData.countries[nat]
@@ -454,7 +462,7 @@ object Nations {
             ).joinToString(" · ")
             out.add(hc to note)
         }
-        w.staff.filter { !it.retired && it.titleId == team.titleId && it.nat == nat && it.role in setOf("analyst", "strategic-coach") && it.id != hc.id && it.id !in busy }.maxByOrNull { it.quality + it.rep * 0.2 }
+        own.filter { it.role in setOf("analyst", "strategic-coach") && it.id != hc.id && it.id !in busy }.maxByOrNull { it.quality + it.rep * 0.2 }
             ?.let { a -> out.add(a to "${Staffing.label(a).lowercase()}${w.teams.getOrNull(a.teamId)?.let { " at ${it.name}" } ?: ""} · ability ${a.quality.roundToInt()}") }
         team.staffIds.clear()
         team.staffIds.addAll(out.map { it.first.id })
@@ -497,12 +505,11 @@ object Nations {
     }
 
     /** The event is over: the squad steps down (kept in the history) and the team is empty until the next one. */
-    fun stepDown(w: World, team: Team, compId: Int) {
+    fun stepDown(w: World, team: Team, compId: Int, record: Map<Int, IntArray> = eventRecord(w, compId)) {
         if (team.roster.isNotEmpty() && compId >= 0) {
             val c = w.comps[compId]
             val place = c.placements.indexOf(team.id).let { if (it >= 0) it + 1 else 0 }
-            var wn = 0; var ls = 0
-            for (f in w.fixtures) if (f.compId == compId && f.done && (f.a == team.id || f.b == team.id)) { if (f.winner == team.id) wn++ else ls++ }
+            val (wn, ls) = record[team.id] ?: IntArray(2)
             team.history.add(TeamSeason(c.season, -1, place, wn, ls, team.elo, team.roster.toIntArray(), compId))
         }
         team.roster.clear()
@@ -511,6 +518,13 @@ object Nations {
         team.squadFor = -1
         team.active = false
         Staffing.epoch++
+    }
+
+    /** An event's series won and lost, by team (one pass through the fixtures for all of its teams). */
+    internal fun eventRecord(w: World, compId: Int): Map<Int, IntArray> {
+        val out = HashMap<Int, IntArray>()
+        if (compId >= 0) for (f in w.fixtures) if (f.compId == compId && f.done) for (t in intArrayOf(f.a, f.b)) out.getOrPut(t) { IntArray(2) }[if (f.winner == t) 0 else 1]++
+        return out
     }
 
     // --------------------------------------------------------------------------------- the window

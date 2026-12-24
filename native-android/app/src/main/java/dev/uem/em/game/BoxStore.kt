@@ -14,9 +14,25 @@ object BoxStore {
         fun read(saveName: String, page: Int): List<MatchRecord>?
         /** Remove a page that no longer holds any box score. */
         fun delete(saveName: String, page: Int) = write(saveName, page, emptyList())
+        /**
+         * Go through a page record by record: those [keep] refuses go, [change] may change one in place and says in how
+         * many games it did. The page is written again only when something changed. Null: no such page.
+         */
+        fun edit(saveName: String, page: Int, keep: (MatchRecord) -> Boolean, change: (MatchRecord) -> Int): Edited? {
+            val list = read(saveName, page) ?: return null
+            val left = list.filter(keep); val n = left.sumOf(change)
+            if (n > 0 || left.size < list.size) { if (left.isEmpty()) delete(saveName, page) else write(saveName, page, left) }
+            return Edited(left.size, list.size - left.size, n)
+        }
         /** Bytes of all pages of a save (0 when unknown). */
         fun bytes(saveName: String): Long = 0
     }
+
+    /** What [PageStore.edit] did: records left and removed, games changed. */
+    class Edited(val left: Int, val removed: Int, val games: Int)
+
+    /** Take the 2D replays off a series' games: how many had one. */
+    fun bare(r: MatchRecord): Int { var n = 0; for (g in r.games) if (g.replay != null) { g.replay = null; n++ }; return n }
 
     @Volatile var store: PageStore? = null
     private val recent = ConcurrentHashMap<Int, MatchRecord>()
@@ -42,40 +58,41 @@ object BoxStore {
     }
 
     /** Weekly: records older than two days go to a new page (when a page store is attached). */
-    fun pageOut(w: World) {
-        val s = store ?: return
+    fun pageOut(w: World) { writePage(w)?.let { settle(w, it) } }
+
+    /** A page that is written but not yet part of the career. */
+    class NewPage(val number: Int, val records: List<MatchRecord>, val replays: Boolean)
+
+    /**
+     * The first half of [pageOut], for any thread while the world stands still: encodes, compresses and writes the
+     * page (in a busy week over a second on a phone). Nothing refers to the file before [settle].
+     */
+    fun writePage(w: World): NewPage? {
+        val s = store ?: return null
         val old = recent.values.filter { it.day <= w.day - 2 }.sortedBy { it.fixtureId }
-        if (old.isEmpty()) return
-        val page = ++w.boxPage
+        if (old.isEmpty()) return null
+        val page = w.boxPage + 1
         s.write(w.pagesName(), page, old)
-        for (r in old) {
-            w.fixtures[r.fixtureId].page = page
+        return NewPage(page, old, old.any { r -> r.games.any { it.replay != null } })
+    }
+
+    /** The second half, on the thread that changes the world: the fixtures point to the page and its records leave the memory. */
+    fun settle(w: World, p: NewPage) {
+        w.boxPage = p.number
+        if (w.replaySince == 0) w.replaySince = p.number
+        if (p.replays) w.replayPages.add(p.number)
+        for (r in p.records) {
+            w.fixtures[r.fixtureId].page = p.number
             recent.remove(r.fixtureId)
         }
     }
 
+    /** Can this page hold a 2D replay? Pages written since 24 Dec 2026 say so; older ones have to be looked through. */
+    fun mayHoldReplay(w: World, page: Int) = page > w.replayPrunedPage && (w.replaySince == 0 || page < w.replaySince || page in w.replayPages)
+
     /** Records not yet paged (saved with the world so nothing is lost). */
     fun unpaged(): List<MatchRecord> = recent.values.sortedBy { it.fixtureId }
     fun restore(records: List<MatchRecord>) { for (r in records) recent[r.fixtureId] = r }
-
-    /** Strip 2D replays from pages whose matches are all older than `beforeDay` (box scores stay). */
-    fun pruneReplays(w: World, beforeDay: Int) {
-        val s = store ?: return
-        var page = w.replayPrunedPage + 1
-        while (page <= w.boxPage) {
-            val list = s.read(w.pagesName(), page)
-            if (list != null) {
-                if (list.any { it.day >= beforeDay }) return
-                if (list.any { r -> r.games.any { it.replay != null } }) {
-                    for (r in list) for (g in r.games) g.replay = null
-                    s.write(w.pagesName(), page, list)
-                    forget(page)
-                }
-            }
-            w.replayPrunedPage = page
-            page++
-        }
-    }
 
     /** Remove the 2D replays of one series (its box score stays), wherever its record is: in memory or in a page. */
     fun stripReplays(w: World, fixtureId: Int) {
@@ -97,19 +114,18 @@ object BoxStore {
      */
     fun stripAllReplays(w: World, progress: (Int, Int) -> Unit = { _, _ -> }): Int {
         var n = 0
-        for (r in recent.values) for (g in r.games) if (g.replay != null) { g.replay = null; n++ }
+        for (r in recent.values) n += bare(r)
         val s = store ?: return n
         for (page in 1..w.boxPage) {
             if (page % 20 == 0) progress(page, w.boxPage)
-            val list = s.read(w.pagesName(), page) ?: continue
-            var changed = 0
-            for (r in list) for (g in r.games) if (g.replay != null) { g.replay = null; changed++ }
-            if (changed == 0) continue
-            s.write(w.pagesName(), page, list)
+            if (!mayHoldReplay(w, page)) continue
+            val games = s.edit(w.pagesName(), page, { true }, ::bare)?.games ?: 0
+            if (games == 0) continue
             forget(page)
-            n += changed
+            n += games
         }
         w.replayPrunedPage = maxOf(w.replayPrunedPage, w.boxPage)
+        w.replayPages.clear()
         return n
     }
 

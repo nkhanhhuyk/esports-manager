@@ -1,9 +1,11 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.formatMoney
+import dev.uem.em.core.runAll
 import dev.uem.em.model.CareerEntry
 import dev.uem.em.model.Message
 import dev.uem.em.model.News
@@ -363,7 +365,11 @@ object Market {
         return w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && fits(it) }.maxByOrNull { it.ca }
     }
 
-    fun daily(w: World) {
+    fun daily(w: World) = dailyParts(w).runAll()
+
+    /** [daily] in parts (see [Pace]): the offers, the clubs one after another, the academies' scouts; a pause wherever a part has taken its share. */
+    fun dailyParts(w: World): Sequence<Unit> = sequence {
+        val pace = Pace()
         val rng = Rng.derive(w.seed, "market", w.day)
         for (o in w.offers) {
             if(o.kind=="bid" && o.status=="accepted" && w.day>o.expiresDay+5) o.status="withdrawn"
@@ -407,7 +413,11 @@ object Market {
             for (a in w.teams) if (a.active && a.parentId in index.indices && index[a.parentId] == null)
                 index[a.parentId] = a
         }
-        for (team in w.teams) {
+        // Everyone by position, once a day: each club that looks for a player went through all of them twice.
+        val at = dev.uem.em.gen.Positions(w)
+        for (i in w.teams.indices) {
+            val team = w.teams[i]
+            if (pace.due()) { yield(Unit); pace.go() }
             // Development clubs (amateur, university, Game Changers) do not sign contracts: their rosters refill from unsigned players.
             if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty()) continue
             // Academies (second teams) have no transfer window and sign only young players, off the solo queue
@@ -429,15 +439,18 @@ object Market {
             val browse = if (window) Ambitions.marketChance(w, team) else 0.0
             if (!short && !missing && !rng.chance(browse)) continue
             if (missing && Academies.aiPromote(w, team)) continue
-            aiTeamMarket(w, team, rng, short || missing)
+            aiTeamMarket(w, team, rng, short || missing, at)
         }
+        if (pace.due()) { yield(Unit); pace.go() }
         if(globalWindow) BidRace.challenge(w)
         BidRace.resolve(w) { bid ->
             val buyer = w.teams[bid.fromTeam]
             transfer(w, w.players[bid.playerId], buyer, bid.fee, bid.salary, bid.years, packageId=bid.packageId)
             if (buyer.roster.size > Catalogue.get(buyer.titleId).teamSize + 3) releaseWorst(w, buyer)
         }
-        Academies.scoutDaily(w, rng)
+        // (Academies.scoutDaily, a team at a time.)
+        val scouts = Academies.scoutPass(w, rng, perDay = 2)
+        for (i in w.teams.indices) { if (pace.due()) { yield(Unit); pace.go() }; scouts(i..i) }
         coverUserRosters(w)
         Clauses.daily(w)
         if (globalWindow && w.userOrg >= 0 && rng.chance(0.06)) aiBidForUserPlayer(w, rng)
@@ -463,7 +476,8 @@ object Market {
         }
     }
 
-    fun aiTeamMarket(w: World, team: Team, rng: Rng, short: Boolean) {
+    /** [at]: everyone by position, when many clubs look one after another. */
+    fun aiTeamMarket(w: World, team: Team, rng: Rng, short: Boolean, at: dev.uem.em.gen.Positions? = null) {
         val t = Catalogue.get(team.titleId)
         val org = w.orgs[team.orgId]
         val lineup = team.lineup.ifEmpty { Lineups.auto(w, team) }
@@ -488,7 +502,8 @@ object Market {
         val academy = Academies.isAcademy(team)
         // Only players the league's import limit allows (the whole roster counts, substitutes included).
         val fits = Imports.fitter(w, team)
-        val fa = w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && it.mainRole == role && (!academy || dev.uem.em.core.Dates.ageAt(it.birth, w.day) <= 21) && fits(it) }
+        val people = at?.at(team.titleId, role) ?: w.players
+        val fa = people.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && it.mainRole == role && (!academy || dev.uem.em.core.Dates.ageAt(it.birth, w.day) <= 21) && fits(it) }
             .filter { judge(it) > weakCa + (if (short) -15.0 else 3.5) }.sortedByDescending { judge(it) }.take(5).toList()
         // A full roster signs only when somebody can make room (see releasable).
         if (!short && fa.isNotEmpty() && team.roster.size >= t.teamSize + 3 && releasable(w, team) == null) return
@@ -525,7 +540,7 @@ object Market {
         fun tempted(p: Player) = Ambitions.weight(w, p, "money") >= 20 || Ambitions.weight(w, p, "growth") >= 15 || Ambitions.weight(w, p, "playtime") >= 15
         // Second divisions and academies included (their best players move up); a listed player even from a
         // stronger club; nobody who joined his club only recently.
-        val targets = w.players.asSequence().filter { p -> p.teamId >= 0 && p.loanFrom < 0 && fits(p) && w.teams[p.teamId].orgId != team.orgId && w.teams[p.teamId].kind.isEmpty() && w.teams[p.teamId].nationalOf.isEmpty() &&
+        val targets = people.asSequence().filter { p -> p.teamId >= 0 && p.loanFrom < 0 && fits(p) && w.teams[p.teamId].orgId != team.orgId && w.teams[p.teamId].kind.isEmpty() && w.teams[p.teamId].nationalOf.isEmpty() &&
                 !(w.isUserTeam(team.id) && w.isUserTeam(p.teamId)) && p.titleId == team.titleId && p.mainRole == role && settled(w, p) &&
                 !(dominant && !p.listed) &&
                 (w.teams[p.teamId].elo < myElo + 40 || p.listed || (tempted(p) && dominance(w.teams[p.teamId]) >= 2)) }
