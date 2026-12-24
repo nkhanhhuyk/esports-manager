@@ -69,8 +69,11 @@ object MobaEngine {
      * one core in a hundred was above it, and the best LoL farmer had 14.8 a minute over 36 minutes (22 Dec 2026).
      */
     val CS_PACE = mapOf("lol" to 11.0f, "dota2" to 11.0f, "mlbb" to 4.2f, "hok" to 3.8f, "wildrift" to 4.4f)
-    /** The share of last hits kept by a hero farming at [pace] creeps a minute (1 up to the game's [CS_PACE], half at 1.35 times it). */
-    fun farmReach(pace: Double, limit: Float): Float = if (pace <= limit) 1f else (1.0 / (1.0 + ((pace / limit - 1.0) / 0.35))).toFloat()
+    /**
+     * The share of last hits kept by a hero farming at [pace] creeps a minute: 1 up to the game's [CS_PACE], half at 1.2 times it, a
+     * quarter at 1.35 times it (a top laner alone on the map had 800 creeps in 53 minutes, 15.2 a minute; no professional comes near that).
+     */
+    fun farmReach(pace: Double, limit: Float): Float = if (pace <= limit) 1f else ((pace / limit - 1.0) / 0.2).let { (1.0 / (1.0 + it * it)).toFloat() }
     /** Spread of a team's form on the day and of its minute-to-minute sharpness around it (see MobaSim.dayForm). */
     @JvmField var DAY_FORM = System.getenv("UEM_DAY_FORM")?.toDoubleOrNull() ?: 0.035
     @JvmField var MINUTE_FORM = System.getenv("UEM_MINUTE_FORM")?.toDoubleOrNull() ?: 0.02
@@ -2435,7 +2438,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
                 val gold = gpmPerSec() * 60f * 0.55f / 1.6f * (if (c.kind == "buff") 1.3f else 1f) * (if (t.id == "dota2") 0.9f else 1f)
                 addGold(h, gold)
                 MobaEngine.farmAcc?.let { a -> a[side * 16 + (if (c.team == side || c.team < 0) 3 else 4)] += 1.0 }
-                stat(h, CS, (if (t.id == "lol" || t.id == "dota2") 4.0 else 1.0) * csShow)
+                stat(h, CS, (if (t.id == "lol" || t.id == "dota2") 4.0 else 1.0) * csShow * (if (now < 300) 1f else MobaEngine.farmReach(lineOf[h.gi]!![CS] * 60.0 / now, csPace)))
                 addXp(h, if (c.kind == "buff") 0.75 else 0.55)
                 if (c.kind == "buff") { h.asUntil = nowF + 90f; h.asPct = 0.1f }
                 if (rec != null && t.id == "mlbb") ev(Ev(now,"camp",side,h.pc.p.id,x=if(c.team==1-side) 1 else 0))

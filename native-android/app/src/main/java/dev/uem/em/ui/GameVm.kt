@@ -11,6 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.uem.em.comp.Season
 import dev.uem.em.core.Dates
+import dev.uem.em.core.runAll
 import dev.uem.em.data.DataSource
 import dev.uem.em.data.GameData
 import dev.uem.em.game.Advance
@@ -23,7 +24,6 @@ import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.model.World
 import dev.uem.em.persist.SaveStore
-import dev.uem.em.sim.Lineups
 import dev.uem.em.titles.Catalogue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -357,10 +357,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     fun edit() {
         // Your coaches look at a lineup again right after you changed its roster (the other clubs' do at the end of the day).
         val w = world
-        if (w != null && sim == null && busy == null) for (id in w.orgs.getOrNull(w.userOrg)?.teams.orEmpty()) {
-            val t = w.teams[id]
-            if (t.active && !t.manualLineup && t.lineupSig == 0 && t.roster.isNotEmpty()) Lineups.ensure(w, t)
-        }
+        if (w != null && sim == null && busy == null) for (id in w.orgs.getOrNull(w.userOrg)?.teams.orEmpty()) dev.uem.em.mgmt.Extras.lineupToday(w, w.teams[id])
         unsaved = true; version++
     }
     fun saves() = store.list()
@@ -735,6 +732,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                             // Between two seasons the real teams of the past take their places now, not on the next day played.
                             dev.uem.em.mgmt.PastPlaces.open(lw)
                             if (lw.userOrg >= 0 && lw.board == null) dev.uem.em.mgmt.Career.setupBoard(lw)
+                            // (A career from before the coaches looked every day: once.)
+                            dev.uem.em.mgmt.Extras.lineupParts(lw).runAll()
                             Links.prepare(lw)
                         }
                     }

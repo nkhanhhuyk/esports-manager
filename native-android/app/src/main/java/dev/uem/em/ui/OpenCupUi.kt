@@ -64,6 +64,21 @@ internal object CupView {
         return Detail(OpenCups.name(w, s), Amateur.name(w, s), s.cups.reversed().map { edition(w, s, it, true) })
     }
 
+    /**
+     * The next cup match of a team that the calendar does not have: your own cup's come onto it when the cup starts, those of the
+     * other clubs never do (only their results are kept, see [OpenCups]).
+     */
+    class Drawn(val titleId: String, val country: String, val cup: String, val round: String, val m: OpenCups.Match, val a: Side?, val b: Side?)
+    fun drawn(w: World, teams: Collection<Int>): List<Drawn> = if (w.day < OpenCups.drawDay(Dates.year(w.day))) emptyList() else teams.mapNotNull { id ->
+        val team = w.teams.getOrNull(id)?.takeIf { it.nationalOf.isEmpty() } ?: return@mapNotNull null
+        val s = w.amScenes.getOrNull(Amateur.scene(w, team.titleId, Amateur.home(w, team))) ?: return@mapNotNull null
+        val e = OpenCups.now(w, s)?.takeIf { it.comp < 0 || w.comps.getOrNull(it.comp)?.status == 0 } ?: return@mapNotNull null
+        val me = e.seeds.firstOrNull { if (it >= 0) it == id else OpenCups.team(w, s, it)?.id == id } ?: return@mapNotNull null
+        val m = OpenCups.matches(e).firstOrNull { (it.a == me || it.b == me) && !it.played && !it.bye } ?: return@mapNotNull null
+        fun side(x: Int?) = x?.let { Side(it, OpenCups.name(w, s, it), s.country) }
+        Drawn(s.titleId, s.country, OpenCups.name(w, s), OpenCups.roundName(m, OpenCups.size(e)), m, side(m.a), side(m.b))
+    }.distinctBy { listOf(it.titleId, it.country, it.m.round, it.m.a, it.m.b) }.sortedBy { it.m.day }
+
     /** What a club's page says of the last cup: its name and how far the club has come, or null. */
     class Line(val country: String, val name: String, val text: String, val other: Side?)
     fun line(w: World, team: Team): Line? {
@@ -256,6 +271,17 @@ internal fun CupLine(vm: GameVm, w: World, team: Team) {
         line.other?.let { CupSide(vm, w, team.titleId, it, strong = false, faded = false) }
     }
 }
+
+/** A match of a drawn cup on the schedule: it opens the cup. */
+@Composable
+internal fun DrawnRow(vm: GameVm, w: World, x: CupView.Drawn) =
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card2, RoundedCornerShape(8.dp)).clickable { vm.go(Screen.OpenCup(x.titleId, x.country)) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(66.dp)) { Muted(Dates.short(x.m.day), 11); Muted(x.round, 9); Muted("Bo${x.m.bestOf}", 9) }
+        Column(Modifier.weight(1f)) {
+            for (s in listOf(x.a, x.b)) if (s != null) CupSide(vm, w, x.titleId, s, strong = false, faded = false, size = 13) else Muted("TBD")
+            Text(x.cup, color = Ui.accent, fontSize = 11.sp)
+        }
+    }
 
 /** The cups your clubs play in, white on the home page's card for the weeks after the season: each line opens its cup. */
 @Composable

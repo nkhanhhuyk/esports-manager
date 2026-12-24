@@ -56,12 +56,14 @@ fun ScheduleScreen(vm: GameVm, w: World) {
     }
     // (The teams stay the same from day to day: without the version the lists would stand still while days are played.)
     val upcoming = remember(vm.version, ids) { Follow.upcoming(w, 80) { it in ids } }
+    // A cup's draw is known on 1 December, days before its matches come onto the calendar (those of other clubs than yours never do).
+    val drawn = remember(vm.version, ids, scope) { if (scope == 2) emptyList() else CupView.drawn(w, ids) }
     val recent = remember(vm.version, ids) { w.fixtures.filter { it.done && (it.a in ids || it.b in ids) }.sortedByDescending { it.day }.take(40) }
     var monthOffset by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     Workspace(vm, "Calendar", "Fixtures and results", listOf(Screen.Watch, Screen.Comps), .44f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted("${upcoming.size} upcoming · ${recent.size} recent", 12)
+                Muted("${upcoming.size + drawn.size} upcoming · ${recent.size} recent", 12)
             }
         }
         item { Tabs(listOf("My teams", "Followed", "All teams of a game"), scope) { scope = it } }
@@ -90,7 +92,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
                             if (idx in 0 until days) {
                                 Text("${idx + 1}", color = Ui.text, fontSize = 11.sp)
                                 val fx = matchDays[day]
-                                Text(if (fx == null) " " else fx.joinToString("") { f -> if (!f.done) "•" else if (f.winner in ids) "W" else "L" }.take(3), color = if (fx?.all { it.done } == true) Ui.gold else Ui.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(if (fx == null) (if (drawn.any { it.m.day == day }) "•" else " ") else fx.joinToString("") { f -> if (!f.done) "•" else if (f.winner in ids) "W" else "L" }.take(3), color = if (fx?.all { it.done } == true) Ui.gold else Ui.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             } else Text(" ", fontSize = 11.sp)
                         }
                     }
@@ -98,9 +100,12 @@ fun ScheduleScreen(vm: GameVm, w: World) {
             }
         }
     }) {
-        if (upcoming.isEmpty()) item { Card { Note("Nothing scheduled yet: competitions add their matches as they start.") } }
-        for ((day, list) in upcoming.groupBy { it.day }) {
+        if (upcoming.isEmpty() && drawn.isEmpty()) item { Card { Note("Nothing scheduled yet: competitions add their matches as they start.") } }
+        val byDay = upcoming.groupBy { it.day }
+        for (day in (byDay.keys + drawn.map { it.m.day }).sorted()) {
+            val list = byDay[day].orEmpty()
             item(key = "ud$day") { Text(when (day - w.day) { 0 -> "Today"; 1 -> "Tomorrow"; else -> Dates.format(day, true) }, color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 8.dp)) }
+            for (x in drawn) if (x.m.day == day) item(key = "cup-${x.titleId}-${x.country}-${x.m.a}-${x.m.b}") { DrawnRow(vm, w, x) }
             items(list, key = { "u${it.id}" }) { FixtureRow(vm, w, it) }
         }
         item { Text("Recent results", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp)) }

@@ -102,9 +102,17 @@ object Lineups {
     /** What a substitute must add to the lineup's strength, synergy included, to start ahead of a player of the same position. */
     private const val BENCH_GAIN = 0.1
 
+    /** Who is on the roster and can play today, as one number: when it is another than at the last look, the coach looks again (see mgmt.Extras.lineupToday). */
+    fun squad(w: World, team: Team): Int {
+        var x = 17
+        for (id in team.roster) x = (x * 31 + id) * 2 + (if (available(w, w.players[id])) 1 else 0)
+        return if (x == 0) 1 else x
+    }
+
     /** Keep the lineup unless it is broken or the coach's automatic choice could have changed. */
     fun ensure(w: World, team: Team): List<Int> {
         val t = Catalogue.get(team.titleId)
+        team.squadSig = squad(w, team)
         val valid = team.lineup.size == t.teamSize && team.lineup.all { it >= 0 && it in team.roster && available(w, w.players[it]) }
         var sig = 17
         for (id in team.roster) {

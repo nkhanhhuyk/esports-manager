@@ -100,9 +100,19 @@ class OpenCupPagesTest {
         tab("About")
         wait("Nobody has won the cup yet."); link(Amateur.name(w, s)); link("LoL open cups")
 
+        // Days before the calendar has the match, the schedule knows it from the draw; the cup only starts then.
+        val t1Match = OpenCups.matches(e).first { it.a == t1.id || it.b == t1.id }
+        assertTrue("the calendar does not have it yet", w.fixtures.none { it.compId == e.comp })
+        rule.runOnIdle { vm.go(Screen.Schedule) }
+        wait("Round of 16"); link("T1"); link(OpenCups.name(w, s, (if (t1Match.a == t1.id) t1Match.b else t1Match.a)!!))
+        assertTrue("a match is scheduled", !shown("Nothing scheduled yet", sub = true) && shown("1 upcoming", sub = true) && shown(Dates.short(t1Match.day)))
+        rule.runOnIdle { vm.go(Screen.OpenCup("lol", "KR", 2026)) }
+        wait("starts ${Dates.short(t1Match.day)}", sub = true)
+        assertTrue("not in progress before its first day", !shown("in progress", sub = true))
+
         // The line on a club's page.
         rule.runOnIdle { vm.go(Screen.Team(t1.id)) }
-        wait("KeSPA Cup 2026"); link("KeSPA Cup 2026")
+        wait("KeSPA Cup 2026: "); link("KeSPA Cup 2026: ")
 
         // A cup's end: the winners, their line-up and the trophy.
         rule.runOnIdle { until(OpenCups.finalDay(2026)); vm.touch(); vm.go(Screen.OpenCup("lol", "KR")) }

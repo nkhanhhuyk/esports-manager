@@ -188,9 +188,10 @@ class ContractClausesTest {
         println("AI terms: performance bonus $perf / 400, release clause $clause / 400")
         assertTrue(perf in 110..210 && clause in 70..170)
         assertTrue(terms.all { it.perf <= (50_000.0 + 400) * 0.1 + 500 && it.signing > 0 })
-        // A window with cheap clauses on a third of the contracted players: AI clubs pay some of them.
+        // A window with cheap clauses in most contracts: AI clubs pay some of them. (On a third of them it was luck: a quiet window of
+        // 14 transfers had none, two others with 34 and 36 had 3 and 6.)
         val rng = dev.uem.em.core.Rng.of("clauses-d-set")
-        for (p in w.players) if (p.teamId >= 0 && p.titleId == "lol" && !p.retired && rng.chance(0.35)) {
+        for (p in w.players) if (p.teamId >= 0 && p.titleId == "lol" && !p.retired && rng.chance(0.9)) {
             p.buyout = (Economy.marketValue(w, p) * rng.float(0.9, 1.5) / 10000).roundToInt().coerceAtLeast(1) * 10000.0
             p.lockUntil = 0
         }

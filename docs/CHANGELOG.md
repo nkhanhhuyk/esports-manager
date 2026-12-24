@@ -36,7 +36,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   instead of leaving after three weeks.
 - **Every club page shows the lineup of today**: coaches looked at a lineup again only before the next match. Until then a page could
   show an empty place, or a support as the mid laner ahead of the mid signed for it, and the club weaker than it is (161 of 376
-  League of Legends clubs in one July). Now they do it on the day a roster changes or a player is fit again; yours at once.
+  League of Legends clubs in one July). Now they do it on the day a roster changes or a player is fit again; yours at once. The roster
+  itself is compared, so loans, trades and an amateur club's new players count too, and an older career is right as soon as it is opened.
 - **The date stays readable in the top bar** when a match is due: on pages with a back button "MATCH TOMORROW" pushed it out. The
   label gets shorter where there is no room, and at last the date itself turns gold.
 - **A call-up from the academy ends by itself**: when the regular is back and you do not decide within two weeks, the player goes back
@@ -44,9 +45,17 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - **An amateur club you run** gets what professional clubs get: notes on how the last defeat against an opponent came about, and a
   valuation every season.
 - **A new career starts with an empty transfer list**: the second teams filled on its first day no longer count as about 1,000 moves.
+- **1 January is shorter**: the calendar, the contracts and the university clubs' new students are worked through in small parts:
+  they were the day's three longest pauses (0.24, 0.21 and 0.18 s on the test machine; a phone takes two to three times as long).
+- **Nothing cut off in match lists**: "Group A · roun" is "Group A, round 3" on two lines, and an organisation's trophy cabinet can show
+  every trophy (it stopped at 30).
 - **Tidier team pages**: tiles of one height in even rows, a national team without a squad says when it is named instead of showing a
   strength and wages of nobody, cup results read from the club's own side, and called-up players keep their label. The home page
   shows your clubs' open cups during the winter break, and the market says who can sign before 1 January.
+- **An amateur club's page lists its matches** in every season it played, each with its box score (tab "Schedule & Results"; clubs
+  without a full team had no such tab).
+- **Your schedule knows the cup match from the draw on**, and a cup that has only been drawn says "starts 10 Dec" instead of
+  "in progress". In January, a club's page shows last season's matches until the new season has begun (the list was empty).
 - **Nations are links**: a flag or country on a player's, coach's or club's page opens the national team.
 - **An amateur's page names the club they play for** (it only said "Free agent"), and an amateur club no longer lists its own players as
   former ones. A national team's staff tab shows the coaches named with its last squad.
@@ -70,6 +79,12 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - **Synergy counts for what it says**: a lineup is measured against what lineups usually have, about one real gap each.
 - **Real clubs have their true home**: about 45 had a random country (Fnatic, G2, NAVI, Vitality, the Arabian League's clubs).
   Running careers are corrected once.
+- **Clubs that only share a name are separate organisations**: Dota 2's Team Nemesis and Counter-Strike's Nemesis, Brazil's Legacy and
+  Australia's Legacy Esports, two Echos, two Rebels, two Fox Gamings and others had one page together. Existing careers are corrected
+  once (your own organisation stays as it is). In new careers the Dota 2 teams Team Resilience (China) and Team Nemesis (Philippines)
+  play in the leagues of their own region instead of Europe's.
+- **No more 800 creeps in a game**: a laner alone on the map in a very long game could reach 15 a minute; far above the best
+  professional rate, last hits now get much rarer.
 - **No more long freezes** (from the owner's performance log of 24 Dec): the season's end re-read every stored box score on the
   screen's own thread (9.5 seconds on the Find N5), and Mondays held the screen for up to 1.2 seconds. Long days now run in small
   parts that let the screen draw; the longest is 0.19 s on the build machine, where it was over a second. The spring months

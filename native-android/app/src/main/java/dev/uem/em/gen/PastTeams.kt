@@ -153,7 +153,7 @@ object PastTeams {
         var added = 0
         fun norm(s: String) = Careers.norm(s)
         val orgByName = HashMap<String, Org>(); val orgsByKey = HashMap<String, MutableList<Org>>()
-        fun know(o: Org) { orgByName.putIfAbsent(norm(o.name), o); orgsByKey.getOrPut(WorldGen.orgKey(o.name)) { ArrayList(1) }.add(o) }
+        fun know(o: Org) { if (o.teams.any { WorldGen.namesake(w.teams[it].titleId, w.teams[it].name) }) return; orgByName.putIfAbsent(norm(o.name), o); orgsByKey.getOrPut(WorldGen.orgKey(o.name)) { ArrayList(1) }.add(o) }
         for (o in w.orgs) know(o)
         // Records that turn out to be another name of a club: the players who left them left the club.
         val moved = HashMap<Int, Int>()
@@ -204,13 +204,15 @@ object PastTeams {
                 val rng = Rng.of("past|$id|${norm(e.record)}")
                 // One organisation for a club's teams in several games: the same name, or the same club from the same country.
                 fun free(o: Org) = o.teams.none { w.teams[it].titleId == id && w.teams[it].kind != ALIAS } && !(o.id == w.userOrg)
-                val org = orgByName[norm(name)]?.takeIf { free(it) } ?: orgsByKey[WorldGen.orgKey(name)]?.firstOrNull { it.country == e.country && it.real && free(it) } ?: run {
+                val org = if (WorldGen.namesake(id, name)) null else orgByName[norm(name)]?.takeIf { free(it) } ?: orgsByKey[WorldGen.orgKey(name)]?.firstOrNull { it.country == e.country && it.real && free(it) }
+                val its = org ?: run {
                     val own = if (norm(name) in orgByName) "$name ${t.short}" else name
-                    Org(w.orgs.size, own, e.short, e.country, region, rep = clamp(12 + e.fame * 0.25 + rng.normal(0.0, 4.0), 6.0, 45.0).roundToInt().toDouble(),
+                    val based = ClubHomes.org(WorldGen.orgKey(id, name)) ?: e.country
+                    Org(w.orgs.size, own, e.short, based, GameData.regionOf(based), rep = clamp(12 + e.fame * 0.25 + rng.normal(0.0, 4.0), 6.0, 45.0).roundToInt().toDouble(),
                         fans = fans(e, rng), balance = rng.float(8_000.0, 30_000.0)).also { o -> o.real = true; w.orgs.add(o); know(o) }
                 }
-                val team = Team(w.teams.size, org.id, id, name, e.short, region, style = rng.pick(t.styles), elo = 1450.0, real = true, active = false, country = e.country, dataNote = note(e))
-                w.teams.add(team); org.teams.add(team.id)
+                val team = Team(w.teams.size, its.id, id, name, e.short, region, style = rng.pick(t.styles), elo = 1450.0, real = true, active = false, country = e.country, dataNote = note(e))
+                w.teams.add(team); its.teams.add(team.id)
                 here[norm(name)] = team
                 added++
             }

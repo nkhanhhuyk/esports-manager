@@ -98,7 +98,8 @@ class PacingTest {
             BoxStore.clear()
             val w = WorldGen.create(TestData.source, "pacing-det", "P", Dates.day(2026, 11, 21))
             Advance.heat = heat
-            try { Advance.run(w, 45) } finally { Advance.heat = 0 }
+            // (Into the first week of matches: leagues and qualifiers start on 7 January, after the transfer window.)
+            try { Advance.run(w, 52) } finally { Advance.heat = 0 }
             return w.fixtures.filter { it.done }.joinToString("|") { "${it.id}:${it.winner}:${it.scoreA}-${it.scoreB}:${it.mvp}" }
         }
         val cool = run(0); val hot = run(3)

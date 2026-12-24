@@ -2,6 +2,7 @@ package dev.uem.em.mgmt
 
 import dev.uem.em.comp.Season
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.runAll
@@ -573,14 +574,20 @@ object Circuits {
     }
 
     /** Each day: signed or retired players leave development rosters, which refill from the region's unsigned players. */
-    fun daily(w: World) {
+    fun daily(w: World) = dailyParts(w).runAll()
+
+    /** [daily] in parts (see [Pace]), club by club: on 2 January every university club replaces its graduates. */
+    fun dailyParts(w: World): Sequence<Unit> = sequence {
+        val pace = Pace()
         windDownGameChangers(w)
         cancelEnded(w)
         // The season is over: rosters stay as they were until New Year (students graduate then, nobody is replaced).
         val rest = Season.over(w)
         var dirty = false
-        for (team in w.teams) {
+        for (i in w.teams.indices) {
+            val team = w.teams[i]
             if (!team.active || team.kind.isEmpty()) continue
+            if (pace.due()) { yield(Unit); pace.go() }
             // (Players registered with an amateur club you run have an agreement with it: a club that has just come down, an older career.)
             if (AmateurJobs.runs(w, team) && team.roster.any { w.players[it].teamId < 0 }) AmateurJobs.agreements(w, team)
             val gone = team.roster.filter { pid -> val p = w.players[pid]; p.retired || (p.teamId >= 0 && p.teamId != team.id) || (!rest && team.kind == COLLEGIATE && (p.enrolled.isBlank() || Dates.ageAt(p.birth, w.day) > 25)) }
@@ -595,18 +602,23 @@ object Circuits {
         // (An amateur club you run signs its own players, see AmateurJobs; one that cannot field a lineup gets help, see Market.coverUserRosters.)
         fun needs(team: Team) = !AmateurJobs.runs(w, team) && (team.roster.size < Catalogue.get(team.titleId).teamSize || Catalogue.get(team.titleId).lineup.any { r -> team.roster.none { w.players[it].roles.firstOrNull() == r } })
         val monday = Dates.dow(w.day) == 1
-        if (!dirty && !monday && w.teams.none { it.active && it.kind.isNotEmpty() && needs(it) }) return
+        if (!dirty && !monday && w.teams.none { it.active && it.kind.isNotEmpty() && needs(it) }) return@sequence
         val rng = Rng.derive(w.seed, "circuit-fill", w.day)
         val ctx = GenCtx(w, rng)
-        for (team in w.teams) if (team.active && team.kind.isNotEmpty() && needs(team)) {
+        for (i in w.teams.indices) {
+            val team = w.teams[i]
+            if (!team.active || team.kind.isEmpty() || !needs(team)) continue
+            if (pace.due()) { yield(Unit); pace.go() }
             if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
             fill(w, ctx, team, rng)
         }
         // Amateur clubs sign whenever they like: now and then a clearly better unsigned player of the region takes the place of their weakest at that position.
         if (monday && !rest) {
             val taken = w.teams.filter { it.kind.isNotEmpty() && it.active }.flatMap { it.roster }.toHashSet()
-            for (team in w.teams) {
+            for (i in w.teams.indices) {
+                val team = w.teams[i]
                 if (!team.active || team.kind != AMATEUR || w.isUserTeam(team.id) || !rng.chance(0.2)) continue
+                if (pace.due()) { yield(Unit); pace.go() }
                 val regs = GameData.expand(team.region).toSet()
                 val past = PastTeams.find(team) != null
                 val weakest = team.roster.map { w.players[it] }.minByOrNull { it.ca } ?: continue

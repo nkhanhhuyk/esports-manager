@@ -29,7 +29,9 @@ class ReplacementsTest {
         leaving.teamId = pro.id; pro.roster.add(leaving.id); leaving.career.add(CareerEntry(w.season, w.day, pro.id, "signed"))
         Advance.run(w, 1)
         assertTrue("left the club", leaving.id !in club.roster)
-        assertTrue("the club has a ${role} again", club.roster.any { w.players[it].roles.first() == role })
+        // (Somebody came for the position; an academy may have signed that player the same evening, and the next one comes tomorrow.)
+        assertTrue("the club has a ${role} again", club.roster.any { w.players[it].roles.first() == role } ||
+            w.players.any { p -> p.id != leaving.id && p.roles.first() == role && p.career.any { it.teamId == club.id && it.day == w.day } })
         // An academy's starter is called up to the senior team (an academy has no window either).
         val academy = w.teams.first { it.active && it.parentId >= 0 && !w.isUserTeam(it.id) && it.titleId == "lol" && Market.missingRoles(w, it).isEmpty() }
         val parent = w.teams[academy.parentId]

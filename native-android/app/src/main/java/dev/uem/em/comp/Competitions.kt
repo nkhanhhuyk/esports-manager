@@ -272,9 +272,12 @@ object Season {
         t.active && t.parentId < 0 && (t.leagueId == src.leagueId || (src.leagueId < 0 && w.leagues.getOrNull(t.leagueId)?.upperId == upperId))
     }
 
-    fun plan(w: World, season: Int) {
+    fun plan(w: World, season: Int) = planParts(w, season).runAll()
+
+    /** [plan] in parts (see [Pace]): one game after another, then the host cities. */
+    fun planParts(w: World, season: Int): Sequence<Unit> = sequence {
         val first = w.comps.size
-        planTitles(w, season)
+        w.titles.forEachIndexed { ti, titleId -> planTitle(w, season, ti, titleId); yield(Unit) }
         // Host cities for this season's international events (earliest first, so no city hosts two at once).
         for (c in w.comps.drop(first).sortedBy { it.startDay }) {
             if ((c.tier != CompTier.INTERNATIONAL && c.tier != CompTier.WORLDS) || isEncQualifier(c) || c.defKey.isEmpty()) continue
@@ -347,172 +350,171 @@ object Season {
         return list
     }
 
-    private fun planTitles(w: World, season: Int) {
-        w.titles.forEachIndexed { ti, titleId ->
-            val t = Catalogue.get(titleId)
-            val off = ti % 3
-            fun D(m: Int, d: Int) = Dates.day(season, m, d) + off
-            // Reforms announced for this season take effect first (a new format, leagues expanded, merged or split).
-            if (Formats.applies(titleId)) Formats.applyPending(w, titleId, season)
-            // Every world championship opens with a play-in / wildcard by default (once per save; then only reviews change it).
-            Formats.defaultWorldPlayIn(w, titleId, season)
-            val tier1 = w.leagues.filter { it.titleId == titleId && it.tier == 1 && it.until == 0 }.sortedByDescending { leagueStrength(it) }
-            // International places follow the leagues' two-year coefficient (every game; see Coefficients).
-            if (Formats.applies(titleId)) Coefficients.reseat(w, titleId, season, tier1)
-            else { Coefficients.record(w, titleId, season - 2); Coefficients.record(w, titleId, season - 1) }
-            val tier2 = w.leagues.filter { it.titleId == titleId && it.tier == 2 && it.until == 0 }
-            if (titleId == "valorant" && Rulesets.vctOpen(season) && tier1.isNotEmpty()) {
-                // The national and regional leagues below the VCT play their splits too; their clubs enter the open qualifiers.
-                for (l in tier2) planSplits(w, t, season, l, ::D, CHALLENGERS_SPLITS)
-                planVctOpen(w, t, season, tier1, ::D)
-                rivalryCup(w, t, season, tier1, ::D)
-                allStarEvent(w, t, season, tier1, ::D)
-                nationsCup(w, t, season, ti)
-                return@forEachIndexed
-            }
-            val splitComps = HashMap<Int, MutableList<Competition>>()
-            for (l in tier1 + tier2) splitComps[l.id] = planSplits(w, t, season, l, ::D)
-            if (tier1.isEmpty()) return@forEachIndexed
-            // Promotion tournaments: a tier-1 league with its own lower leagues (LCP: LJL, PCS, VCS) puts its
-            // last two teams against the lower leagues' champions (the strongest lower league sends two); the
-            // top two play the tier-1 league next season. Midweek in October, after the last splits.
-            for (upper in tier1) {
-                val masters = regionalMasters(w, t, season, upper, splitComps, ::D)
-                // Independent lower leagues only (not an academy league; the upper league's own Challengers division only when
-                // a major patch opened the league up — see Formats.proRel). A franchised league has none.
-                val lowers = Formats.promotionLowers(w, upper)
-                if (lowers.isEmpty()) challenge(w, t, season, upper, splitComps, ::D)
-                if (lowers.isEmpty() || upper.teamIds.size < 6) continue
-                val last = splitComps[upper.id]?.lastOrNull() ?: continue
-                val fmt = w.formats[titleId]?.promo?.get(upper.id) ?: "rr"
-                val playoff = fmt == "playoff"
-                val survival = fmt == "survival"
-                // Playoffs: the bottom two against the lower leagues' best two, cross-seeded (9th vs the best, 10th vs the second);
-                // the two semi-final winners take the places (the final decides nothing but the title).
-                // Survival series: the last place goes down and the best lower team comes up directly; the second-last plays
-                // the lower leagues' second-best in one series for the last place.
-                val lowSplit = splitComps[lowers[0].id]!!.last().id
-                // Many lower leagues: their best two are those of their Masters, whatever the promotion's format (later in the month).
-                val viaMasters = masters != null && lowers.size >= MANY_LOWERS
-                val from = if (viaMasters) masters!!.id else lowSplit
-                val day = if (viaMasters) D(10, 29) else D(10, 13)
-                val rules = when {
-                    survival -> listOf("bottomnth:${last.id}:2", "promonth:$from:2")
-                    viaMasters -> listOf("bottom:${last.id}:2", "promo:$from:2")
-                    playoff -> listOf("bottom:${last.id}:2") + (if (lowers.size == 1) listOf("promo:$lowSplit:2") else lowers.take(2).map { "promo:${splitComps[it.id]!!.last().id}:1" })
-                    else -> listOf("bottom:${last.id}:2") + lowers.mapIndexed { i, l -> "promo:${splitComps[l.id]!!.last().id}:${if (i == 0) 2 else 1}" }
-                }
-                val pc = mk(w, t, season, when { survival -> "${upper.name} Survival Series $season"; playoff -> "${upper.name} Promotion Playoffs $season"; else -> "${upper.name} Promotion $season" }, "${upper.short} PRO", CompTier.CHALLENGER, null, rules,
-                    listOf(when {
-                        survival -> stage("Survival Series", StageType.SINGLE_ELIM, day, t.formats.third.n, listOf(1, 2, 3), daysBetween = 1)
-                        playoff -> stage("Promotion Playoffs", StageType.SINGLE_ELIM, day, t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
-                        else -> stage("Promotion", StageType.RR, day, t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
-                    }), t.prizeScale * 60_000, 20, emptyList())
-                pc.promoLeague = upper.id
-                pc.realName = true
-            }
-            val real = REAL_EVENTS[titleId]
-            fun name(k: String, generic: String, short: String): Triple<String, String, Boolean> =
-                real?.get(k)?.let { Triple("${it.first} $season", it.second, true) } ?: Triple("${t.short} $generic $season", "${t.short} $short", false)
-            // LoL, MLBB, HoK, Wild Rift: internationals with formats that evolve at major patches (comp.Formats).
-            if (Formats.applies(titleId) && tier1.size >= 2) {
-                planEvolving(w, t, season, tier1, splitComps, ::name, ::D)
-                nationsCup(w, t, season, ti)
-                return@forEachIndexed
-            }
-            // The calendar's places, then shared out again on the coefficient (same total; a league may have none at First Stand).
-            fun topOf(split: Int, two: (Int) -> Boolean): List<String> {
-                val def = IntArray(tier1.size) { if (two(it)) 2 else 1 }
-                val key = if (split == 1) "fs" else "msi"
-                val s = Coefficients.seats(w, titleId, key, tier1, season, def.sum(), 1) { if (key == "fs") 2 else 3 } ?: def
-                return tier1.mapIndexedNotNull { i, l -> if (s[i] > 0) "top:${splitComps[l.id]!![split - 1].id}:${s[i]}" else null }
-            }
-            fun count(rules: List<String>) = rules.sumOf { it.split(':')[2].toInt() }
-            val lol = titleId == "lol"
-            val fsE = (if (lol) topOf(1) { i -> tier1[i].short in setOf("LCK", "LPL") } else topOf(1) { i -> tier1.size <= 3 || i < 2 }).take(8)
-            val fsN = name("fs", "First Stand", "FST")
-            val fs = mk(w, t, season, fsN.first, fsN.second, CompTier.INTERNATIONAL, null, fsE, international(t, minOf(8, count(fsE)), D(3, 6)), t.prizeScale * 250_000, 60, FS_POINTS, key = "$titleId:fs")
-            fs.realName = fsN.third
-            Fearless.assign(w, t, fs)
-            val msiN = name("msi", "Mid-Season Invitational", "MSI")
-            // Counter-Strike Majors: Valve-style regional-standings invitations plus open qualifiers per region.
-            val cs = titleId == "cs2"
-            val csInvites = mapOf(0 to 6, 1 to 3, 2 to 3)
-            // Invitations per region, at most two apart (the strongest regions a little more).
-            fun csEntrants(): List<String> { val total = tier1.indices.sumOf { csInvites[it] ?: 2 }
-                val inv = Coefficients.seats(w, titleId, "msi", tier1, season, total, 1) { total } ?: Formats.fairSplit(total, tier1.size)
-                return tier1.mapIndexed { i, l -> "invite:cs2:L${l.id}:${inv[i]}" } }
-            val msiE = when {
-                cs -> csEntrants()
-                lol -> topOf(2) { i -> tier1[i].short != "CBLOL" }
-                else -> topOf(2) { i -> tier1.size <= 2 || i < 2 || tier1.size <= 4 }
-            }
-            val n = if (cs) 16 else count(msiE)
-            val msiStages = if (n > 8) listOf(stage("Play-In Groups", StageType.GROUPS, D(6, 26), t.formats.first.n, listOf(0, 1, 2, 3, 4, 5, 6), groups = 2, advance = 4), stage("Bracket Stage", StageType.DOUBLE_ELIM, D(6, 26) + 6, t.formats.second.n))
-            else listOf(stage("Bracket Stage", StageType.DOUBLE_ELIM, D(6, 26), t.formats.second.n))
-            val msi = mk(w, t, season, msiN.first, msiN.second, CompTier.INTERNATIONAL, null, msiE, if (cs) international(t, 16, D(6, 26)) else msiStages, t.prizeScale * 400_000, 70, MSI_POINTS, key = "$titleId:msi")
-            msi.realName = msiN.third
-            if (cs) openQualifiers(w, t, season, msi, tier1, csInvites)
-            // Esports World Cup (after the mid-season event): its top four and the strongest other teams; club championship across all games.
-            ewcFor(w, t, season, msi, D(7, 14))
-            val target = maxOf(4, minOf(16, tier1.size * 4 / 4 * 4))
-            // LoL: two of the 16 places are extra seeds for the regions of the First Stand winner and of the MSI winner.
-            val wTotal = if (lol && target >= 8) target - 2 else target
-            val slots = Coefficients.seats(w, titleId, "worlds", tier1, season, wTotal, 1) { 4 } ?: allocate(tier1.map { leagueStrength(it) }, wTotal, 4)
-            val dota = titleId == "dota2"
-            // The world championship's shape (main-event size, play-in / wild card on by default) — reviewed by the organiser, see Formats.simpleWorld.
-            val ws = if ((cs || dota) && tier1.isNotEmpty()) Formats.simpleWorld(w, titleId, season, 4, if (cs) 1 else 2) else null
-            val worldPi = ws?.playIn == true
-            val piAdv = if (worldPi) ws!!.adv else 0
-            // CS2: invitations per region for the main event's size, at most two apart; each open qualifier sends one team
-            // (the first one two when there is no play-in).
-            val csOqMain = if (worldPi) tier1.size else tier1.size + 1
-            val csTotal = if (cs) maxOf(tier1.size, ws!!.main - csOqMain - piAdv) else 0
-            val csInv = if (cs) Coefficients.seats(w, titleId, "worlds", tier1, season, csTotal, 1) { csTotal } ?: Formats.fairSplit(csTotal, tier1.size) else IntArray(0)
-            val dotaInv = if (dota) maxOf(2, ws!!.main - 2 * tier1.size - piAdv) else 0
-            val wE = when {
-                cs -> tier1.mapIndexed { i, l -> "invite:cs2:L${l.id}:${csInv[i]}" }
-                // The International: invitations on results, then two places from each region's qualifier.
-                dota -> listOf("invite:dota2:all:$dotaInv")
-                // The regions of the First Stand winner and of the MSI winner get an extra place each (nobody qualifies by winning).
-                lol && target >= 8 -> tier1.mapIndexed { i, l -> "circuit:${l.id}:${minOf(slots[i], l.teamIds.size)}" } + "winregion:${fs.id}" + "winregion:${msi.id}"
-                else -> tier1.mapIndexed { i, l -> "circuit:${l.id}:${minOf(slots[i], l.teamIds.size)}" }
-            }
-            val wN = name("worlds", "World Championship", "Worlds")
-            val worldsN = when { cs -> csInv.sum() + csOqMain + piAdv; dota -> dotaInv + 2 * tier1.size + piAdv; lol && target >= 8 -> target; else -> count(wE) }
-            val worlds = mk(w, t, season, wN.first, wN.second, CompTier.WORLDS, null, wE, international(t, worldsN, D(9, 24)), t.prizeScale * 1_000_000, 100, emptyList(), key = "$titleId:worlds")
-            worlds.realName = wN.third
-            if (cs) {
-                openQualifiers(w, t, season, worlds, tier1, csInvites)
-                // Play-in: the first open qualifier sends one team straight in instead of two; each open qualifier's next team
-                // (the first one's next two) plays the play-in, whose winner takes the last place at the Major.
-                if (worldPi) {
-                    val oqs = worlds.entrants.filter { it.startsWith("qual:") }
-                    if (oqs.isNotEmpty()) {
-                        val first = oqs[0].split(':')
-                        worlds.entrants = worlds.entrants.map { if (it == oqs[0]) "qual:${first[1]}:1" else it }
-                        val per = spreadOver(ws!!.teams, oqs.size)
-                        val rules = oqs.mapIndexedNotNull { i, r -> if (per[i] <= 0) null else "top:${r.split(':')[1]}:${per[i]}:1" }
-                        worldPlayIn(w, t, season, worlds, rules, per.sum(), ws.adv)
-                    }
-                }
-            }
-            if (dota) {
-                val rqs = tier1.map { regionalQualifier(w, t, season, worlds, it) }
-                // Two places a region, shared out again on the coefficient (one to three each).
-                val direct = Coefficients.seats(w, titleId, "worlds", tier1, season, 2 * tier1.size, 1) { 3 } ?: IntArray(tier1.size) { 2 }
-                worlds.entrants = worlds.entrants + rqs.mapIndexedNotNull { i, q -> if (direct[i] > 0) "qual:${q.id}:${direct[i]}" else null }
-                // Wild card: every regional qualifier's next team after its direct places (and the strongest region's
-                // next one too until there are enough teams); the direct places go straight to TI.
-                if (worldPi) {
-                    val per = spreadOver(ws!!.teams, rqs.size)
-                    worldPlayIn(w, t, season, worlds, rqs.mapIndexedNotNull { i, q -> if (per[i] <= 0) null else "top:${q.id}:${per[i]}:${direct[i]}" }, per.sum(), ws.adv)
-                }
-            }
+    /** One game's competitions of a season ([ti]: its place among the career's games, which shifts its days a little). */
+    private fun planTitle(w: World, season: Int, ti: Int, titleId: String) {
+        val t = Catalogue.get(titleId)
+        val off = ti % 3
+        fun D(m: Int, d: Int) = Dates.day(season, m, d) + off
+        // Reforms announced for this season take effect first (a new format, leagues expanded, merged or split).
+        if (Formats.applies(titleId)) Formats.applyPending(w, titleId, season)
+        // Every world championship opens with a play-in / wildcard by default (once per save; then only reviews change it).
+        Formats.defaultWorldPlayIn(w, titleId, season)
+        val tier1 = w.leagues.filter { it.titleId == titleId && it.tier == 1 && it.until == 0 }.sortedByDescending { leagueStrength(it) }
+        // International places follow the leagues' two-year coefficient (every game; see Coefficients).
+        if (Formats.applies(titleId)) Coefficients.reseat(w, titleId, season, tier1)
+        else { Coefficients.record(w, titleId, season - 2); Coefficients.record(w, titleId, season - 1) }
+        val tier2 = w.leagues.filter { it.titleId == titleId && it.tier == 2 && it.until == 0 }
+        if (titleId == "valorant" && Rulesets.vctOpen(season) && tier1.isNotEmpty()) {
+            // The national and regional leagues below the VCT play their splits too; their clubs enter the open qualifiers.
+            for (l in tier2) planSplits(w, t, season, l, ::D, CHALLENGERS_SPLITS)
+            planVctOpen(w, t, season, tier1, ::D)
             rivalryCup(w, t, season, tier1, ::D)
             allStarEvent(w, t, season, tier1, ::D)
             nationsCup(w, t, season, ti)
+            return
         }
+        val splitComps = HashMap<Int, MutableList<Competition>>()
+        for (l in tier1 + tier2) splitComps[l.id] = planSplits(w, t, season, l, ::D)
+        if (tier1.isEmpty()) return
+        // Promotion tournaments: a tier-1 league with its own lower leagues (LCP: LJL, PCS, VCS) puts its
+        // last two teams against the lower leagues' champions (the strongest lower league sends two); the
+        // top two play the tier-1 league next season. Midweek in October, after the last splits.
+        for (upper in tier1) {
+            val masters = regionalMasters(w, t, season, upper, splitComps, ::D)
+            // Independent lower leagues only (not an academy league; the upper league's own Challengers division only when
+            // a major patch opened the league up — see Formats.proRel). A franchised league has none.
+            val lowers = Formats.promotionLowers(w, upper)
+            if (lowers.isEmpty()) challenge(w, t, season, upper, splitComps, ::D)
+            if (lowers.isEmpty() || upper.teamIds.size < 6) continue
+            val last = splitComps[upper.id]?.lastOrNull() ?: continue
+            val fmt = w.formats[titleId]?.promo?.get(upper.id) ?: "rr"
+            val playoff = fmt == "playoff"
+            val survival = fmt == "survival"
+            // Playoffs: the bottom two against the lower leagues' best two, cross-seeded (9th vs the best, 10th vs the second);
+            // the two semi-final winners take the places (the final decides nothing but the title).
+            // Survival series: the last place goes down and the best lower team comes up directly; the second-last plays
+            // the lower leagues' second-best in one series for the last place.
+            val lowSplit = splitComps[lowers[0].id]!!.last().id
+            // Many lower leagues: their best two are those of their Masters, whatever the promotion's format (later in the month).
+            val viaMasters = masters != null && lowers.size >= MANY_LOWERS
+            val from = if (viaMasters) masters!!.id else lowSplit
+            val day = if (viaMasters) D(10, 29) else D(10, 13)
+            val rules = when {
+                survival -> listOf("bottomnth:${last.id}:2", "promonth:$from:2")
+                viaMasters -> listOf("bottom:${last.id}:2", "promo:$from:2")
+                playoff -> listOf("bottom:${last.id}:2") + (if (lowers.size == 1) listOf("promo:$lowSplit:2") else lowers.take(2).map { "promo:${splitComps[it.id]!!.last().id}:1" })
+                else -> listOf("bottom:${last.id}:2") + lowers.mapIndexed { i, l -> "promo:${splitComps[l.id]!!.last().id}:${if (i == 0) 2 else 1}" }
+            }
+            val pc = mk(w, t, season, when { survival -> "${upper.name} Survival Series $season"; playoff -> "${upper.name} Promotion Playoffs $season"; else -> "${upper.name} Promotion $season" }, "${upper.short} PRO", CompTier.CHALLENGER, null, rules,
+                listOf(when {
+                    survival -> stage("Survival Series", StageType.SINGLE_ELIM, day, t.formats.third.n, listOf(1, 2, 3), daysBetween = 1)
+                    playoff -> stage("Promotion Playoffs", StageType.SINGLE_ELIM, day, t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
+                    else -> stage("Promotion", StageType.RR, day, t.formats.second.n, listOf(1, 2, 3), daysBetween = 1)
+                }), t.prizeScale * 60_000, 20, emptyList())
+            pc.promoLeague = upper.id
+            pc.realName = true
+        }
+        val real = REAL_EVENTS[titleId]
+        fun name(k: String, generic: String, short: String): Triple<String, String, Boolean> =
+            real?.get(k)?.let { Triple("${it.first} $season", it.second, true) } ?: Triple("${t.short} $generic $season", "${t.short} $short", false)
+        // LoL, MLBB, HoK, Wild Rift: internationals with formats that evolve at major patches (comp.Formats).
+        if (Formats.applies(titleId) && tier1.size >= 2) {
+            planEvolving(w, t, season, tier1, splitComps, ::name, ::D)
+            nationsCup(w, t, season, ti)
+            return
+        }
+        // The calendar's places, then shared out again on the coefficient (same total; a league may have none at First Stand).
+        fun topOf(split: Int, two: (Int) -> Boolean): List<String> {
+            val def = IntArray(tier1.size) { if (two(it)) 2 else 1 }
+            val key = if (split == 1) "fs" else "msi"
+            val s = Coefficients.seats(w, titleId, key, tier1, season, def.sum(), 1) { if (key == "fs") 2 else 3 } ?: def
+            return tier1.mapIndexedNotNull { i, l -> if (s[i] > 0) "top:${splitComps[l.id]!![split - 1].id}:${s[i]}" else null }
+        }
+        fun count(rules: List<String>) = rules.sumOf { it.split(':')[2].toInt() }
+        val lol = titleId == "lol"
+        val fsE = (if (lol) topOf(1) { i -> tier1[i].short in setOf("LCK", "LPL") } else topOf(1) { i -> tier1.size <= 3 || i < 2 }).take(8)
+        val fsN = name("fs", "First Stand", "FST")
+        val fs = mk(w, t, season, fsN.first, fsN.second, CompTier.INTERNATIONAL, null, fsE, international(t, minOf(8, count(fsE)), D(3, 6)), t.prizeScale * 250_000, 60, FS_POINTS, key = "$titleId:fs")
+        fs.realName = fsN.third
+        Fearless.assign(w, t, fs)
+        val msiN = name("msi", "Mid-Season Invitational", "MSI")
+        // Counter-Strike Majors: Valve-style regional-standings invitations plus open qualifiers per region.
+        val cs = titleId == "cs2"
+        val csInvites = mapOf(0 to 6, 1 to 3, 2 to 3)
+        // Invitations per region, at most two apart (the strongest regions a little more).
+        fun csEntrants(): List<String> { val total = tier1.indices.sumOf { csInvites[it] ?: 2 }
+            val inv = Coefficients.seats(w, titleId, "msi", tier1, season, total, 1) { total } ?: Formats.fairSplit(total, tier1.size)
+            return tier1.mapIndexed { i, l -> "invite:cs2:L${l.id}:${inv[i]}" } }
+        val msiE = when {
+            cs -> csEntrants()
+            lol -> topOf(2) { i -> tier1[i].short != "CBLOL" }
+            else -> topOf(2) { i -> tier1.size <= 2 || i < 2 || tier1.size <= 4 }
+        }
+        val n = if (cs) 16 else count(msiE)
+        val msiStages = if (n > 8) listOf(stage("Play-In Groups", StageType.GROUPS, D(6, 26), t.formats.first.n, listOf(0, 1, 2, 3, 4, 5, 6), groups = 2, advance = 4), stage("Bracket Stage", StageType.DOUBLE_ELIM, D(6, 26) + 6, t.formats.second.n))
+        else listOf(stage("Bracket Stage", StageType.DOUBLE_ELIM, D(6, 26), t.formats.second.n))
+        val msi = mk(w, t, season, msiN.first, msiN.second, CompTier.INTERNATIONAL, null, msiE, if (cs) international(t, 16, D(6, 26)) else msiStages, t.prizeScale * 400_000, 70, MSI_POINTS, key = "$titleId:msi")
+        msi.realName = msiN.third
+        if (cs) openQualifiers(w, t, season, msi, tier1, csInvites)
+        // Esports World Cup (after the mid-season event): its top four and the strongest other teams; club championship across all games.
+        ewcFor(w, t, season, msi, D(7, 14))
+        val target = maxOf(4, minOf(16, tier1.size * 4 / 4 * 4))
+        // LoL: two of the 16 places are extra seeds for the regions of the First Stand winner and of the MSI winner.
+        val wTotal = if (lol && target >= 8) target - 2 else target
+        val slots = Coefficients.seats(w, titleId, "worlds", tier1, season, wTotal, 1) { 4 } ?: allocate(tier1.map { leagueStrength(it) }, wTotal, 4)
+        val dota = titleId == "dota2"
+        // The world championship's shape (main-event size, play-in / wild card on by default) — reviewed by the organiser, see Formats.simpleWorld.
+        val ws = if ((cs || dota) && tier1.isNotEmpty()) Formats.simpleWorld(w, titleId, season, 4, if (cs) 1 else 2) else null
+        val worldPi = ws?.playIn == true
+        val piAdv = if (worldPi) ws!!.adv else 0
+        // CS2: invitations per region for the main event's size, at most two apart; each open qualifier sends one team
+        // (the first one two when there is no play-in).
+        val csOqMain = if (worldPi) tier1.size else tier1.size + 1
+        val csTotal = if (cs) maxOf(tier1.size, ws!!.main - csOqMain - piAdv) else 0
+        val csInv = if (cs) Coefficients.seats(w, titleId, "worlds", tier1, season, csTotal, 1) { csTotal } ?: Formats.fairSplit(csTotal, tier1.size) else IntArray(0)
+        val dotaInv = if (dota) maxOf(2, ws!!.main - 2 * tier1.size - piAdv) else 0
+        val wE = when {
+            cs -> tier1.mapIndexed { i, l -> "invite:cs2:L${l.id}:${csInv[i]}" }
+            // The International: invitations on results, then two places from each region's qualifier.
+            dota -> listOf("invite:dota2:all:$dotaInv")
+            // The regions of the First Stand winner and of the MSI winner get an extra place each (nobody qualifies by winning).
+            lol && target >= 8 -> tier1.mapIndexed { i, l -> "circuit:${l.id}:${minOf(slots[i], l.teamIds.size)}" } + "winregion:${fs.id}" + "winregion:${msi.id}"
+            else -> tier1.mapIndexed { i, l -> "circuit:${l.id}:${minOf(slots[i], l.teamIds.size)}" }
+        }
+        val wN = name("worlds", "World Championship", "Worlds")
+        val worldsN = when { cs -> csInv.sum() + csOqMain + piAdv; dota -> dotaInv + 2 * tier1.size + piAdv; lol && target >= 8 -> target; else -> count(wE) }
+        val worlds = mk(w, t, season, wN.first, wN.second, CompTier.WORLDS, null, wE, international(t, worldsN, D(9, 24)), t.prizeScale * 1_000_000, 100, emptyList(), key = "$titleId:worlds")
+        worlds.realName = wN.third
+        if (cs) {
+            openQualifiers(w, t, season, worlds, tier1, csInvites)
+            // Play-in: the first open qualifier sends one team straight in instead of two; each open qualifier's next team
+            // (the first one's next two) plays the play-in, whose winner takes the last place at the Major.
+            if (worldPi) {
+                val oqs = worlds.entrants.filter { it.startsWith("qual:") }
+                if (oqs.isNotEmpty()) {
+                    val first = oqs[0].split(':')
+                    worlds.entrants = worlds.entrants.map { if (it == oqs[0]) "qual:${first[1]}:1" else it }
+                    val per = spreadOver(ws!!.teams, oqs.size)
+                    val rules = oqs.mapIndexedNotNull { i, r -> if (per[i] <= 0) null else "top:${r.split(':')[1]}:${per[i]}:1" }
+                    worldPlayIn(w, t, season, worlds, rules, per.sum(), ws.adv)
+                }
+            }
+        }
+        if (dota) {
+            val rqs = tier1.map { regionalQualifier(w, t, season, worlds, it) }
+            // Two places a region, shared out again on the coefficient (one to three each).
+            val direct = Coefficients.seats(w, titleId, "worlds", tier1, season, 2 * tier1.size, 1) { 3 } ?: IntArray(tier1.size) { 2 }
+            worlds.entrants = worlds.entrants + rqs.mapIndexedNotNull { i, q -> if (direct[i] > 0) "qual:${q.id}:${direct[i]}" else null }
+            // Wild card: every regional qualifier's next team after its direct places (and the strongest region's
+            // next one too until there are enough teams); the direct places go straight to TI.
+            if (worldPi) {
+                val per = spreadOver(ws!!.teams, rqs.size)
+                worldPlayIn(w, t, season, worlds, rqs.mapIndexedNotNull { i, q -> if (per[i] <= 0) null else "top:${q.id}:${per[i]}:${direct[i]}" }, per.sum(), ws.adv)
+            }
+        }
+        rivalryCup(w, t, season, tier1, ::D)
+        allStarEvent(w, t, season, tier1, ::D)
+        nationsCup(w, t, season, ti)
     }
 
     /**

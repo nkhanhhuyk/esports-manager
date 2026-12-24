@@ -222,7 +222,8 @@ object Advance {
             yield(Step({ timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
             yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w) } } }, name = "circuits"))
             yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensureCountries(w) } } }, name = "circuits"))
-            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.daily(w); dev.uem.em.mgmt.PastPlaces.ensure(w); dev.uem.em.mgmt.Amateur.ensure(w) } } }, name = "circuits"))
+            yield(Step.inParts("circuits") { counted(dev.uem.em.mgmt.Circuits.dailyParts(w)) { timing[0] += it; startTiming[1] += it } })
+            yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.PastPlaces.ensure(w); dev.uem.em.mgmt.Amateur.ensure(w) } } }, name = "circuits"))
             yield(Step.inParts("amateur leagues") { counted(dev.uem.em.mgmt.Amateur.dailyParts(w)) { timing[0] += it; startTiming[1] += it } })
             yield(Step({ timed(0) { startSub(2) { dev.uem.em.comp.Ecosystem.daily(w) } } }, name = "ecosystem"))
             for (s in dev.uem.em.mgmt.Nations.dailySteps(w)) {
@@ -679,7 +680,7 @@ object Advance {
         step("solo queue") { dev.uem.em.mgmt.SoloQueue.rollover(w) }
         step("loans and pre-contracts") { dev.uem.em.mgmt.Deals.returnLoans(w); dev.uem.em.mgmt.Deals.executePreContracts(w) }
         step("division sales") { dev.uem.em.mgmt.Divisions.settle(w) }
-        step("contracts") { dev.uem.em.mgmt.Market.seasonEnd(w, rng) }
+        parts("contracts") { dev.uem.em.mgmt.Market.seasonEndParts(w, rng) }
         // Clubs whose season of grace is over and still over their import limit lose the extra imports.
         step("import limits") { dev.uem.em.mgmt.Imports.enforce(w) }
         step("retirements") { dev.uem.em.mgmt.CareerChoices.winter(w, rng) }
@@ -711,8 +712,12 @@ object Advance {
         step("lower leagues") { dev.uem.em.mgmt.Circuits.rebalance(w, seats) }
         // Amateur scenes that turn professional (or back) do so before the calendar is drawn.
         step("amateur reforms") { dev.uem.em.mgmt.Amateur.reform(w) }
-        step("calendar") { Season.plan(w, w.season) }
-        step("league rules") { dev.uem.em.mgmt.SalaryCap.plan(w, w.season); dev.uem.em.mgmt.Circuits.plan(w, w.season); dev.uem.em.mgmt.Amateur.enroll(w); for (id in w.titles) dev.uem.em.mgmt.Amateur.plan(w, id, w.season); dev.uem.em.comp.CustomComps.rollover(w) }
+        parts("calendar") { Season.planParts(w, w.season) }
+        step("league rules") { dev.uem.em.mgmt.SalaryCap.plan(w, w.season) }
+        step("circuit calendar") { dev.uem.em.mgmt.Circuits.plan(w, w.season) }
+        step("amateur enrolment") { dev.uem.em.mgmt.Amateur.enroll(w) }
+        for (id in w.titles) step("amateur calendar") { dev.uem.em.mgmt.Amateur.plan(w, id, w.season) }
+        step("custom competitions") { dev.uem.em.comp.CustomComps.rollover(w) }
         // Clubs over their import limit as the season begins (new limits, promotions) get the season to get within it.
         step("import review") { dev.uem.em.mgmt.Imports.review(w) }
         step("preview") {

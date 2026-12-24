@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -136,25 +137,52 @@ private class Shown(val book: Book?, val none: Boolean)
 /** One book is worked out at a time: a second page that wants the same one finds it made. */
 private val making = Mutex()
 
-/** The table and results at once, the box scores, statistics and awards a moment later. While the career simulates, what was there stays. */
+/** The table and results at once, the box scores, statistics and awards a moment later (unless only the results are asked for: [play]). While the career simulates, what was there stays. */
 @Composable
-private fun rememberBook(vm: GameVm, w: World, key: BookKey): Shown {
+private fun rememberBook(vm: GameVm, w: World, key: BookKey, play: Boolean = true): Shown {
     val running = vm.sim != null || vm.busy != null
     var book by remember(w, key) { mutableStateOf(AmateurBooks.kept(w, key)) }
     var none by remember(w, key) { mutableStateOf(false) }
     LaunchedEffect(w, key, vm.version, running) {
         if (running) return@LaunchedEffect
         making.withLock {
-            AmateurBooks.kept(w, key)?.let { book = it; if (it.played || it.nameless) return@withLock }
+            AmateurBooks.kept(w, key)?.let { book = it; if (!play || it.played || it.nameless) return@withLock }
             val stamp = AmateurBooks.stamp(w, key)
             // (A list: a report that finds nothing is an answer, none at all means that a simulation began.)
             val src = (vm.readReport(w) { listOfNotNull(AmateurBooks.source(w, key)) } ?: return@withLock).firstOrNull()
             if (src == null) { none = true; return@withLock }
             if (book?.played != true) book = withContext(Dispatchers.Default) { AmateurBooks.open(src).also { AmateurBooks.keep(w, key, it, stamp) } }
-            if (src.known) book = withContext(Dispatchers.Default) { AmateurBooks.play(src).also { AmateurBooks.keep(w, key, it, stamp) } }
+            if (src.known && play) book = withContext(Dispatchers.Default) { AmateurBooks.play(src).also { AmateurBooks.keep(w, key, it, stamp) } }
         }
     }
     return Shown(book, none)
+}
+
+/**
+ * A club's own matches in its amateur league by year, in the order they are played: each opens its box score. (A season a club of
+ * yours was in is a real competition: its matches are among the team's other ones.)
+ */
+@Composable
+internal fun ClubMatches(vm: GameVm, w: World, team: Team, page: AmateurView.Page) {
+    val years = remember(w, vm.version, team.id, page) {
+        val real = w.comps.filter { it.defKey == "${team.titleId}:am:${page.country}" && team.id in it.teamIds }.map { it.season }
+        // (Its own record first: the division it is in now can be next season's.)
+        (page.seasons.map { it.season to it.division } + if (page.plays && page.round > 0) listOf(w.season to page.division) else emptyList())
+            .distinctBy { it.first }.filter { it.first !in real }.sortedByDescending { it.first }
+    }
+    if (years.isEmpty()) return
+    var year by rememberSaveable(team.id) { mutableStateOf(years[0].first) }
+    val (season, division) = years.firstOrNull { it.first == year } ?: years[0]
+    val x = rememberBook(vm, w, BookKey(team.titleId, page.country, season, division), play = false)
+    val book = x.book
+    val me = remember(book) { book?.sides?.entries?.firstOrNull { it.value.scene == page.scene && it.value.club == page.club }?.key }
+    Card("Amateur league matches", right = { Select("", years.map { "${it.first}" }, years.indexOfFirst { it.first == season }) { year = years[it].first } }) {
+        if (book == null || me == null) Note(if (x.none || book != null) "Nothing is known of this season's matches." else if (vm.sim != null || vm.busy != null) "The matches open when the simulation pauses." else "Opening the season…")
+        else {
+            BookPages.open = book
+            CompositionLocalProvider(LocalBook provides book) { SeriesList(vm, book.world, me, remember(book, me) { book.world.fixtures.filter { it.a == me || it.b == me }.sortedBy { it.day } }) }
+        }
+    }
 }
 
 /** A page on a season's book: [page] shows it, with the links and pictures of its clubs and people leading to the career's. */

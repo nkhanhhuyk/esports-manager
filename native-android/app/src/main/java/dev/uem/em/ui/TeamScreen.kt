@@ -48,7 +48,7 @@ import dev.uem.em.model.anyLine
 import dev.uem.em.model.gamesWhere
 
 /** The tabs of an amateur club without a full team: roster, staff, history, past rosters, transfers, organisation. */
-private val LIGHT_TABS = listOf(0, 3, 5, 6, 7, 8)
+private val LIGHT_TABS = listOf(0, 1, 3, 5, 6, 7, 8)
 private val TEAM_TABS = listOf("Roster", "Schedule & Results", "Statistics", "Staff", "Training & scrims", "History", "Past rosters", "Transfer history", "Organisation", "Registration", "Development")
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -83,7 +83,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 }
                 Muted(listOfNotNull(
                     team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (scene != null || team.nationalOf.isNotEmpty()) null else when (whereabouts(w, team)) { "amateur" -> "amateur circuit club"; "university" -> "university team"; else -> if (team.active) "no league" else "no league place now" },
-                    if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countries[team.nationalOf]?.name ?: team.nationalOf}" else null,
+                    if (team.nationalOf.startsWith("*")) "a league's or region's selection" else if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countries[team.nationalOf]?.name ?: team.nationalOf}" else null,
                     if (team.real) "real team" else null,
                 ).joinToString(" · "), 12)
                 if (scene != null) Text(dev.uem.em.mgmt.Amateur.name(w, scene) + if (am != null && am.divisions > 1) " · Division ${am.division + 1}" else "", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
@@ -154,7 +154,13 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 }
             } else when (tab) {
                 0 -> { if (team.nationalOf.isNotEmpty()) NationalSquads(vm, w, team); if (team.nationalOf.isEmpty() || team.roster.isNotEmpty()) { TeamRoster(vm, w, team, t); TeamChemistryCard(vm, w, team) } }
-                1 -> { if (am != null && am.plays) AmateurTable(vm, w, team.titleId, am); TeamSchedule(vm, w, team) }
+                1 -> {
+                    val plays = am != null && am.plays
+                    if (am != null && plays) { AmateurTable(vm, w, team.titleId, am); ClubMatches(vm, w, team, am) }
+                    TeamSchedule(vm, w, team, plays || light)
+                    // (Its years in the amateur league, for a club that has moved up.)
+                    if (am != null && !plays) ClubMatches(vm, w, team, am)
+                }
                 2 -> TeamStats(vm, w, team, t)
                 3 -> TeamStaff(vm, w, team)
                 7 -> TeamTransfers(vm, w, team)
@@ -254,35 +260,44 @@ private fun LineupSynergy(vm: GameVm, w: World, team: Team) {
     }
 }
 
+/** A team's series by season. An [amateur] club's league matches have their own list ([ClubMatches]): here are its cups and circuits, if it played any. */
 @Composable
-private fun TeamSchedule(vm: GameVm, w: World, team: Team) {
-    var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
-    val seasons = remember(vm.version, team.id) { w.comps.filter { team.id in it.teamIds }.map { it.season }.distinct().sortedDescending().ifEmpty { listOf(w.season) } }
+private fun TeamSchedule(vm: GameVm, w: World, team: Team, amateur: Boolean = false) {
+    var picked by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
+    val seasons = remember(vm.version, team.id) { w.comps.filter { team.id in it.teamIds }.map { it.season }.distinct().sortedDescending() }.ifEmpty { if (amateur) return; listOf(w.season) }
+    // (Until the new season's first event has its teams, in January, the last season is shown.)
+    val season = if (picked in seasons) picked else seasons.first()
     val all = remember(vm.version, team.id, season) { w.fixtures.filter { (it.a == team.id || it.b == team.id) && w.comps[it.compId].season == season }.sortedBy { it.day } }
     // One competition at a time when the season is long.
     val comps = listOf(-1) + all.map { it.compId }.distinct()
     var ci by androidx.compose.runtime.saveable.rememberSaveable(team.id, season) { androidx.compose.runtime.mutableStateOf(0) }
     val fx = all.filter { ci == 0 || it.compId == comps[ci.coerceIn(0, comps.size - 1)] }
-    val done = fx.filter { it.done }
-    val sw = done.count { it.winner == team.id }
-    val gw = done.sumOf { if (it.a == team.id) it.scoreA else it.scoreB }
-    val gl = done.sumOf { if (it.a == team.id) it.scoreB else it.scoreA }
-    Card("Fixtures", right = { Select("", seasons.map { "$it" }, seasons.indexOf(season).coerceAtLeast(0)) { season = seasons[it] } }) {
+    Card(if (amateur) "Other events" else "Fixtures", right = { Select("", seasons.map { "$it" }, seasons.indexOf(season)) { picked = seasons[it] } }) {
         if (comps.size > 2) Select("Competition", comps.map { if (it < 0) "All competitions" else w.comps[it].short }, ci.coerceIn(0, comps.size - 1)) { ci = it }
-        Muted("Series ${sw}-${done.size - sw} · games $gw-$gl · ${fx.size - done.size} to play", 12)
-        Gap(4)
-        if (fx.isEmpty()) Note("No fixtures this season.")
-        for (f in fx) {
-            val opp = if (f.a == team.id) f.b else f.a
-            val won = f.winner == team.id
-            Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.width(62.dp)) { Text(Dates.short(f.day), color = Ui.text, fontSize = 12.sp); Muted(w.comps[f.compId].short, 9) }
-                Column(Modifier.weight(1f)) { if (opp >= 0) TeamChip(w, opp, vm, 18.dp) else Muted("TBD") }
-                if (f.done) {
-                    Text(if (won) "W" else "L", color = if (won) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, modifier = Modifier.width(18.dp))
-                    Text(if (f.a == team.id) "${f.scoreA}-${f.scoreB}" else "${f.scoreB}-${f.scoreA}", color = Ui.text, fontSize = 13.sp)
-                } else Muted("Bo${f.bestOf}", 12)
-            }
+        SeriesList(vm, w, team.id, fx)
+    }
+}
+
+/** The series [fx] of the team [me], one a line: the day, the opponent and the result; a line opens the match. */
+@Composable
+internal fun SeriesList(vm: GameVm, w: World, me: Int, fx: List<dev.uem.em.model.Fixture>) {
+    val done = fx.filter { it.done }
+    val sw = done.count { it.winner == me }
+    val gw = done.sumOf { if (it.a == me) it.scoreA else it.scoreB }
+    val gl = done.sumOf { if (it.a == me) it.scoreB else it.scoreA }
+    Muted("Series ${sw}-${done.size - sw} · games $gw-$gl · ${fx.size - done.size} to play", 12)
+    Gap(4)
+    if (fx.isEmpty()) Note("No fixtures this season.")
+    for (f in fx) {
+        val opp = if (f.a == me) f.b else f.a
+        val won = f.winner == me
+        Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.width(62.dp)) { Text(Dates.short(f.day), color = Ui.text, fontSize = 12.sp); Muted(w.comps[f.compId].short, 9) }
+            Column(Modifier.weight(1f)) { if (opp >= 0) TeamChip(w, opp, vm, 18.dp) else Muted("TBD") }
+            if (f.done) {
+                Text(if (won) "W" else "L", color = if (won) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, modifier = Modifier.width(18.dp))
+                Text(if (f.a == me) "${f.scoreA}-${f.scoreB}" else "${f.scoreB}-${f.scoreA}", color = Ui.text, fontSize = 13.sp)
+            } else Muted("Bo${f.bestOf}", 12)
         }
     }
 }
@@ -586,7 +601,9 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
     }
     val trophies = org.teams.flatMap { tid -> w.teams[tid].trophies.map { tid to it } }.sortedByDescending { it.second.season }
     if (trophies.isNotEmpty()) Card("Organisation trophy cabinet (${trophies.size})") {
-        for ((tid, tr) in trophies.take(30)) Row(Modifier.fillMaxWidth().clickable { vm.go(trophyScreen(w, tr) ?: Screen.Team(tid)) }.padding(vertical = 2.dp)) { TitleTag(w.teams[tid].titleId); Text("${tr.season} · ${tr.name}", color = Ui.gold, fontSize = 12.sp) }
+        var shown by androidx.compose.runtime.saveable.rememberSaveable(org.id) { androidx.compose.runtime.mutableStateOf(30) }
+        for ((tid, tr) in trophies.take(shown)) Row(Modifier.fillMaxWidth().clickable { vm.go(trophyScreen(w, tr) ?: Screen.Team(tid)) }.padding(vertical = 2.dp)) { TitleTag(w.teams[tid].titleId); Text("${tr.season} · ${tr.name}", color = Ui.gold, fontSize = 12.sp) }
+        if (trophies.size > shown) CardLink("Show all ${trophies.size}") { shown = trophies.size }
     }
 }
 

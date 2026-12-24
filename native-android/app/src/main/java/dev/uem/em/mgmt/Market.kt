@@ -691,9 +691,14 @@ object Market {
     }
 
     /** New Year: contracts that ended on 31 December are renewed or the players leave; AI clubs refill. */
-    fun seasonEnd(w: World, rng: Rng) {
+    fun seasonEnd(w: World, rng: Rng) = seasonEndParts(w, rng).runAll()
+
+    /** [seasonEnd] in parts (see [Pace]), player by player. */
+    fun seasonEndParts(w: World, rng: Rng): Sequence<Unit> = sequence {
+        val pace = Pace()
         // The best first: a club over a stricter import limit renews its best imports while there is room.
         for (p in w.players.filter { !it.retired && it.teamId >= 0 && it.contractEnd < w.season }.sortedByDescending { it.ca }) {
+            if (pace.due()) { yield(Unit); pace.go() }
             val team = w.teams[p.teamId]
             if (w.isUserTeam(team.id)) {
                 // The user's expiring players leave unless renewed (inbox warned them in September and December).

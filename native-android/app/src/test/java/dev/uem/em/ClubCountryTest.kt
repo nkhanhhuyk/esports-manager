@@ -3,6 +3,7 @@ package dev.uem.em
 import dev.uem.em.core.Dates
 import dev.uem.em.data.GameData
 import dev.uem.em.game.BoxStore
+import dev.uem.em.gen.ClubHomes
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Extras
 import dev.uem.em.mgmt.Naturalise
@@ -43,7 +44,7 @@ class ClubCountryTest {
     @Test
     fun everyClubCountsItsOwnRegionsCountry() {
         val w = world()
-        var clubs = 0; var orgElsewhere = 0
+        var clubs = 0; var orgElsewhere = 0; var homesKnown = 0
         for (t in w.teams) {
             if (!t.active || t.nationalOf.isNotEmpty() || t.leagueId < 0) continue
             val c = Naturalise.clubCountry(w, t)
@@ -56,12 +57,15 @@ class ClubCountryTest {
             // (A home set by hand in the roster snapshot counts wherever the league is: Mongolia's The MongolZ play in Asia's.)
             if (t.real && "${t.titleId}|${t.name}" in homes) { assertEquals("${t.name} (${t.titleId})", homes["${t.titleId}|${t.name}"], c); continue }
             // (A league can name its home countries itself: Counter-Strike's East Asia League is Mongolia's as well.)
+            // (So does the known home of a real organisation: Taiwan's Flash Wolves play Wild Rift in the league of mainland South-East Asia.)
+            val known = if (t.real) ClubHomes.club(t.titleId, WorldGen.orgKey(w.orgs[t.orgId].name), GameData.expand(w.leagues[t.leagueId].region)) else null
+            if (c != null && c == known && GameData.regionOf(c) !in regs) { homesKnown++; continue }
             val home = c != null && w.leagues[t.leagueId].isHome(c)
             clubs++
             assertTrue("${t.name} (${t.titleId}): $c is not in ${regs.joinToString()}", c != null && (home || GameData.regionOf(c) in regs))
             if (!home && GameData.regionOf(w.orgs[t.orgId].country) !in regs) orgElsewhere++
         }
-        println("clubs $clubs, of which $orgElsewhere belong to an organisation based in another region")
+        println("clubs $clubs, of which $orgElsewhere belong to an organisation based in another region; $homesKnown more are at home outside their league's region")
         assertTrue("no club of an organisation based elsewhere: the test proves nothing", orgElsewhere > 0)
     }
 

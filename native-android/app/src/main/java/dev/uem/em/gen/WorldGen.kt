@@ -60,6 +60,11 @@ object WorldGen {
         "SEA" to Triple("APS-MYSG.PH.ID.TH.VN.OCE.SA", "Dota 2 Southeast Asia League", "D2 SEA"),
         "AM" to Triple(AMER, "Dota 2 Americas League", "D2 AM"),
     )
+    /**
+     * Dota 2's data estimate a team's region from the servers of its last matches, which says "Europe" of whoever has just played there.
+     * These are at home elsewhere: they play in the league of their own part of the world.
+     */
+    private val DOTA_ABROAD = mapOf("Team Resilience" to "CN", "Team Nemesis" to "PH")
     private val CS2_NAME = mapOf("cs2-vrs-europe" to ("CS2 Europe League" to "CS EU"), "cs2-vrs-americas" to ("CS2 Americas League" to "CS AM"), "cs2-vrs-asia" to ("CS2 Asia-Pacific League" to "CS AP"))
     private val ORG_ALIAS = mapOf("navi" to "natusvincere", "rrqhoshi" to "rrq", "rexregumqeon" to "rrq", "teamliquidph" to "liquid", "teamliquidid" to "liquid")
     private val ORG_NOISE = Regex("\\b(team|esports?|e-sports|gaming|club|pro|by vit|alienware|kia|movistar|beijing|shenzhen|suzhou|xi'an|shanghai|hangzhou|chengdu|wuhan|guangzhou|ph|id|indonesia|philippines)\\b")
@@ -68,6 +73,20 @@ object WorldGen {
         val k = Normalizer.normalize(name.lowercase(), Normalizer.Form.NFKD).replace(Regex("\\p{M}"), "").replace(ORG_NOISE, " ").replace(Regex("[^a-z0-9]"), "")
         return ORG_ALIAS[k] ?: k.ifEmpty { name.lowercase() }
     }
+
+    /**
+     * Clubs of one game that only share their name with a club of another: Dota 2's Team Nemesis (South-East Asia) and Counter-Strike's
+     * Nemesis (Russia), Counter-Strike's Legacy (Brazil) and Australia's Legacy Esports, its Echo (Italy) and the Philippines' ECHO, its
+     * Rebels (Poland) and Spain's Rebels Gaming, a BARCA of Brazil and Barcelona's, Japan's VeLocitY and India's Velocity Gaming, a Fox
+     * Gaming in Tunisia and one in Chile. They are organisations of their own (one page showed both as one club).
+     */
+    private val NAMESAKES = setOf("dota2|nemesis", "cs2|legacy", "cs2|echo", "cs2|rebels", "cs2|barca", "lol|velocity", "valorant|fox")
+
+    /** Whether the club of this name in this game has nothing to do with its namesakes in the others. */
+    fun namesake(titleId: String, name: String): Boolean = "$titleId|${orgKey(name)}" in NAMESAKES
+
+    /** The key of the organisation behind a club of one game. */
+    fun orgKey(titleId: String, name: String): String = orgKey(name).let { if ("$titleId|$it" in NAMESAKES) "$it.$titleId" else it }
 
     private fun cleanOrg(s: String) = s.replace(Regex("^(Beijing|Shenzhen|Suzhou|Xi'an|Shanghai|Hangzhou|Chengdu|Wuhan|Guangzhou|Chongqing|Shaanxi)\\s+", RegexOption.IGNORE_CASE), "").trim()
     private fun shortOf(name: String, fallback: String?) = (fallback?.ifBlank { null } ?: name).replace(Regex("\\s+"), "").take(6).uppercase()
@@ -100,6 +119,8 @@ object WorldGen {
         val placed = HashMap<String, String>()
         /** Real teams the snapshot listed fewer than a full lineup for (filled from real free agents). */
         val short = ArrayList<Team>()
+        /** Real teams that wait for the league of their own region ([DOTA_ABROAD]). */
+        val abroad = ArrayList<JsonObject>()
         /** Curated ratings (assets/ratings.json): team strength and star players, the same in every save. */
         val teamRating = HashMap<String, Double>()
         val playerRating = HashMap<String, DoubleArray>()
@@ -188,12 +209,16 @@ object WorldGen {
             var regions = planLeagueRegions(pop)
             val mine = if (fictional) emptyList() else snapTeams.filter { it.str("title_id") == id }
             if (mine.isNotEmpty()) {
-                val covered = buildRealTitle(b, id, snapLeagues, mine)
+                if (id == "dota2") b.abroad.addAll(mine.filter { it.str("name") in DOTA_ABROAD })
+                val covered = buildRealTitle(b, id, snapLeagues, mine - b.abroad.toSet())
                 regions = regions.filter { lr -> GameData.expand(lr.first).none { it in covered } }.take(2)
             }
             regions.forEachIndexed { idx, (region, strength0) -> fictionalLeague(b, id, region, strength0, idx == 0 || (fictional && idx == 1)) }
             // (Tests: [regional] = false leaves the parts of the world without a league as they were before 22 Dec 2026.)
             if (regional) regionalLeagues(b, id)
+            // (Nobody is left out when their part of the world has no league: the game's first one takes them.)
+            for (st in b.abroad) world.leagues.first { it.titleId == id }.let { l -> createRealTeam(b, st, l, b.teamRating["$id|${st.str("name")!!.lowercase()}"] ?: 70.0) }
+            b.abroad.clear()
             if (t.characters.isEmpty() && !t.isMoba) Unit
         }
         if (!fictional) addHistory(b, wrTeams.filter { it.str("league_id") == null }, extraTeams, extraPlayers)
@@ -571,10 +596,10 @@ object WorldGen {
         val list = b.past[titleId]
         val e = list?.firstOrNull { dev.uem.em.mgmt.PastPlaces.fits(league, it.country) } ?: return createTeam(b, made, titleId, league.region, league).also { it.dataNote = fictionalNote(titleId) }
         list.remove(e)
-        val key = orgKey(e.name)
+        val key = orgKey(titleId, e.name)
         val known = b.realOrgs[key]?.takeIf { o -> (norm(o.name) == norm(e.name) || o.country == e.country) && o.teams.none { w.teams[it].titleId == titleId } }
         val org = if (known != null) known.also { w.orgs.removeAt(w.orgs.lastIndex) } else made.also { o ->
-            o.name = e.name; o.short = e.short; o.country = e.country; o.region = GameData.regionOf(e.country); o.real = true
+            o.name = e.name; o.short = e.short; o.country = ClubHomes.org(key) ?: e.country; o.region = GameData.regionOf(o.country); o.real = true
             // Its supporters are at home in its own region, not in the one the made-up club was planned for.
             o.fans += o.rep.pow(2.2) * 40 * (GameData.economy(o.region) - GameData.economy(orgRegion))
             b.realOrgs.putIfAbsent(key, o)
@@ -656,7 +681,11 @@ object WorldGen {
         val single = GameData.regions.containsKey(region)
         val importRate = if (single) 0.08 else 0.15
         val members = GameData.expand(region)
-        repeat(8) {
+        // The real teams of this part of the world whose data place them in another take the first places.
+        val home = b.abroad.filter { GameData.regionOf(DOTA_ABROAD[it.str("name")] ?: "") in members }
+        for (st in home) createRealTeam(b, st, league, b.teamRating["$titleId|${st.str("name")!!.lowercase()}"] ?: mean)
+        b.abroad.removeAll(home.toSet())
+        repeat(8 - home.size) {
             val orgRegion = b.rng.weighted(members) { (pop[it] ?: 10) + 5.0 }
             val team = createClub(b, titleId, orgRegion, league)
             populate(b, team, mean + b.rng.normal(0.0, 2.4) + (b.world.orgs[team.orgId].rep - 40) * 0.04, region, importRate)
@@ -988,7 +1017,7 @@ object WorldGen {
         // (A team whose data say nothing about its region is at home where all its known players come from: Team Resilience in China.)
         val alone = if (st.str("region") == null && nats.size >= 2) nats.distinct().singleOrNull() else null
         val orgName = st.str("org")?.ifBlank { null } ?: st.str("name")!!
-        val key = orgKey(orgName)
+        val key = orgKey(titleId, orgName)
         // The academy of a real team (a second team of the same organisation in a lower league).
         val parent = st.str("academy_of")?.let { pn -> b.world.teams.firstOrNull { it.titleId == titleId && it.parentId < 0 && it.name.equals(pn, ignoreCase = true) } }
         var org = into?.let { b.world.orgs[it.orgId] } ?: parent?.let { b.world.orgs[it.orgId] } ?: b.realOrgs[key]
@@ -1134,9 +1163,9 @@ object WorldGen {
             if (titleId !in titles || (placed == null && "$titleId|${name.lowercase()}" in liveTeamNames) || "$titleId|${name.lowercase()}" in skipTeams) continue
             val r = ht.str("region")
             val region = if (r != null) HIST_REGION[r] ?: r else if (titleId == "cs2" || titleId == "dota2") EMEA else "NA"
-            val key = orgKey(name)
+            val key = orgKey(titleId, name)
             // A club that left the game but still has a second team there (FURIA Academy) stays one organisation.
-            var org = b.realOrgs[key]?.takeIf { o -> o.teams.none { w.teams[it].titleId == titleId && orgKey(w.teams[it].name) == key } }
+            var org = b.realOrgs[key]?.takeIf { o -> o.teams.none { w.teams[it].titleId == titleId && orgKey(titleId, w.teams[it].name) == key } }
             // Another name of a club, a second team, a national or a women's team (see PastTeams): no team of its own.
             val club = placed ?: PastTeams.clubOf(titleId, name)
             val fresh = org == null

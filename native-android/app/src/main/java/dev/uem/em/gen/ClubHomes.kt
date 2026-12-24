@@ -2,6 +2,7 @@ package dev.uem.em.gen
 
 import dev.uem.em.data.GameData
 import dev.uem.em.mgmt.Naturalise
+import dev.uem.em.model.Org
 import dev.uem.em.model.World
 
 /**
@@ -11,16 +12,16 @@ import dev.uem.em.model.World
  * decides whose open cup the club plays in (see mgmt.OpenCups).
  */
 object ClubHomes {
-    /** By the organisation's key ([WorldGen.orgKey]). */
+    /** By the organisation's key ([WorldGen.orgKey]; "nemesis.dota2" is a club that only shares its name with another game's). */
     private val HOMES: Map<String, String> = (
         "natusvincere UA, liquid NL, aurora RS, falcons SA, twistedminds SA, geekfam MY, secret GB, fnatic GB, g2 DE, vitality FR, karminecorp FR, koi ES, " +
         "giantx ES, sk DE, heretics ES, shifters CH, gentlemates FR, losratones GB, gamerlegion DE, heroic NO, ninjasinpyjamas SE, spirit RU, yandex RU, " +
-        "lyon MX, shopifyrebellion CA, leviatan AR, estral MX, groundzero AU, flashwolves TW, ahq TW, wip FR, ramboot ES, qlashspain ES, " +
+        "lyon MX, shopifyrebellion CA, leviatan AR, estral MX, groundzero AU, flashwolves TW, ahq TW, nemesis.dota2 PH, legacy.cs2 BR, resilience CN, rrq ID, godsent SE, malvinas AR, wip FR, ramboot ES, qlashspain ES, " +
         "anubis EG, baam EG, pyramidiv EG, onemore EG, 3blgalaxy EG, gngamazigh MA, jskgamefy TN"
         ).split(", ").associate { it.substringBefore(' ') to it.substringAfter(' ') }
 
     /** An organisation's club that is at home elsewhere in one game. */
-    private val GAMES = mapOf("lol|liquid" to "US", "cs2|liquid" to "US", "cs2|aurora" to "TR", "wildrift|secret" to "PH", "valorant|secret" to "PH", "valorant|shopifyrebellion" to "US",
+    private val GAMES = mapOf("lol|liquid" to "US", "cs2|liquid" to "US", "cs2|aurora" to "TR", "wildrift|secret" to "PH", "wildrift|rrq" to "PH", "dota2|nemesis.dota2" to "PH", "dota2|resilience" to "CN", "valorant|secret" to "PH", "valorant|shopifyrebellion" to "US",
         "lol|leviatan" to "AR", "lol|estral" to "MX", "lol|groundzero" to "AU")
 
     /** The home of most clubs of a league whose region's biggest country has a league of its own (Türkiye's TCL beside the Arabian League). */
@@ -44,15 +45,45 @@ object ClubHomes {
         return home.takeIf { lands.any { c -> c.code == home || (c.weight > 0 && c.continent == GameData.continentOf(home)) } }
     }
 
+    /**
+     * Clubs that only share their name with another game's were one organisation with it ([WorldGen.namesake]). Each gets one of its own,
+     * with the part of the supporters and the money that its teams stand for (a team that no longer plays counts little). Not in yours.
+     */
+    private fun apart(w: World) {
+        for (t in w.teams) {
+            if (!t.real || t.parentId >= 0 || t.nationalOf.isNotEmpty() || !WorldGen.namesake(t.titleId, t.name)) continue
+            val o = w.orgs.getOrNull(t.orgId) ?: continue
+            val its = o.teams.filter { it == t.id || w.teams[it].parentId == t.id }
+            if (o.id == w.userOrg || its.size == o.teams.size) continue
+            fun weight(l: List<Int>) = l.sumOf { if (w.teams[it].active) 1.0 else 0.1 }
+            val part = weight(its) / weight(o.teams)
+            // The old one may have been called after this club: it takes the name of the one that stays.
+            val stays = o.teams.map { w.teams[it] }.filter { it.id !in its && it.parentId < 0 }.maxWithOrNull(compareBy({ it.active }, { it.elo }))
+            if (stays != null && o.name.equals(t.name, ignoreCase = true) && w.orgs.none { it !== o && it.name.equals(stays.name, ignoreCase = true) }) { o.name = stays.name; o.short = stays.short }
+            val name = if (w.orgs.none { it.name.equals(t.name, ignoreCase = true) }) t.name else "${t.name} ${dev.uem.em.titles.Catalogue.get(t.titleId).short}"
+            val home = t.country.ifEmpty { o.country }
+            val own = Org(w.orgs.size, name, t.short, home, GameData.regionOf(home), rep = o.rep, fans = o.fans * part, balance = o.balance * part, prestige = o.prestige, real = true,
+                facilities = o.facilities.copyOf(), strategy = o.strategy)
+            o.fans -= own.fans; o.balance -= own.balance
+            w.orgs.add(own)
+            for (id in its) {
+                val x = w.teams[id]
+                o.teams.remove(id); own.teams.add(id); x.orgId = own.id
+                for (s in x.staffIds) w.staff.getOrNull(s)?.orgId = own.id
+            }
+        }
+    }
+
     /** Once for a career from before 24 Dec 2026: its real organisations and their clubs get their homes. */
     fun correct(w: World) {
         if (w.clubHomes > 0) return
         w.clubHomes = 1
         if (w.fictional) return
+        apart(w)
         val seen = HashSet<String>()
         for (o in w.orgs) {
             if (!o.real) continue
-            val key = WorldGen.orgKey(o.name)
+            val key = o.teams.map { w.teams[it] }.firstOrNull { it.real && it.parentId < 0 && WorldGen.namesake(it.titleId, it.name) }?.let { WorldGen.orgKey(it.titleId, it.name) } ?: WorldGen.orgKey(o.name)
             // (The first organisation of a name is the one meant: Team Liquid, not Team Liquid PH.)
             val home = HOMES[key]?.takeIf { seen.add(key) } ?: continue
             if (o.country != home) { o.country = home; GameData.countries[home]?.region?.let { o.region = it } }

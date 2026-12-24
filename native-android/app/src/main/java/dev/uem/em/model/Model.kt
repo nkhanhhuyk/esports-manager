@@ -524,6 +524,8 @@ class Team(
     var affiliate: Int = -1,
     var partnerUntil: Int = 0,
     var academyPlan: dev.uem.em.mgmt.AcademyPlan? = null,
+    /** Who was on the roster and could play when the coach last looked at the lineup, as one number (see [dev.uem.em.sim.Lineups.squad]; 0: not yet). */
+    var squadSig: Int = 0,
 )
 
 /** One scrim block against a partner: games won and lost, and (for teams you follow) the picks of every game. */

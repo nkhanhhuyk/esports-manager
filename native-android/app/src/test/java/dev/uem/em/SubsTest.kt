@@ -142,6 +142,17 @@ class SubsTest {
         assertFalse("injured", hurt.id in team.lineup)
         w.day += 3; Extras.lineupParts(w).runAll()
         assertEquals(right, team.lineup.toList())
+        // A roster that changed without anybody saying so (a loan, a trade, an amateur club's new player) is noticed the same day, once.
+        assertFalse("nothing has changed", Extras.lineupToday(w, team))
+        team.roster.remove(hurt.id)
+        assertTrue("a player less", Extras.lineupToday(w, team))
+        assertFalse("gone", hurt.id in team.lineup); assertTrue("somebody plays there", team.lineup.all { it in team.roster })
+        team.roster.add(hurt.id)
+        assertTrue("a player more", Extras.lineupToday(w, team))
+        assertEquals(right, team.lineup.toList())
+        // Your own choice stays.
+        team.manualLineup = true; team.roster.remove(hurt.id)
+        assertFalse("chosen by hand", Extras.lineupToday(w, team))
     }
 
     @Test

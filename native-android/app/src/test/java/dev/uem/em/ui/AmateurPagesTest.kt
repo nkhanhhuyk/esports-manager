@@ -223,6 +223,23 @@ class AmateurPagesTest {
         assertTrue("one coach more", w.staff.size <= staff + 1)
         assertTrue("the coach's page is open", vm.screen.let { it is Screen.Staff && w.staff[it.id].name() == coach && w.staff[it.id].teamId == club.past })
 
+        // The club's own matches of the season, each with its box score.
+        rule.runOnIdle { vm.back() }
+        rule.waitUntil(30_000) { shown(coach) }
+        tab("Schedule & Results")
+        rule.waitUntil(30_000) { shown("Amateur league matches") && !shown("Opening the season…") }
+        val own = AmateurBooks.kept(w, BookKey("lol", "KR", season))!!.world
+        val me = own.teams.single { it.name == club.name }.id
+        val mine = own.fixtures.filter { it.a == me || it.b == me }
+        assertEquals("everybody twice", (first.size - 1) * 2, mine.size)
+        assertTrue("won and lost", shown("Series ${mine.count { it.winner == me }}-${mine.count { it.winner != me }} · ", sub = true))
+        for (x in mine.take(3)) { val opponent = own.teams[if (x.a == me) x.b else x.a]; assertTrue("${opponent.name} is a link", (nodes(opponent.name) + nodes(opponent.short)).any { tappable(it) }) }
+        assertTrue("no empty list of other matches", !shown("No fixtures this season."))
+        rule.onAllNodes(hasText(Dates.short(mine.minOf { it.day })), useUnmergedTree = true)[0].performClick()
+        rule.waitForIdle()
+        assertTrue("the match's page", vm.screen.let { it is Screen.AmateurMatch && it.id in mine.map { x -> x.id } })
+        rule.waitUntil(60_000) { shown("Box score") }
+
         // A team of the past: what it won is on its page, and what it became.
         val skt = w.teams.single { it.titleId == "lol" && it.name == "SK Telecom T1" }
         UiDefaults.tab = 5

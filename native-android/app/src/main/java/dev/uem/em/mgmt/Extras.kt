@@ -56,20 +56,24 @@ object Extras {
     }
 
     /**
-     * Daily: a club's coach picks the lineup again when the roster changed, when a player is fit (or allowed) to play again, and
-     * once a week while a place is empty. It used to wait for the club's next match: until then the club's page showed places
-     * empty or somebody out of position ahead of the player signed for it, and the club weaker than it is.
+     * Daily: a club's coach picks the lineup again when the roster has changed, when a player is injured or fit (or allowed) to
+     * play again, and once a week while a place is empty. It used to wait for the club's next match: until then the club's page
+     * showed places empty or somebody out of position ahead of the player signed for it, and the club weaker than it is.
      */
     fun lineupParts(w: World): Sequence<Unit> = sequence {
-        val weekly = Dates.dow(w.day) == 0
         val pace = Pace()
-        for (i in w.teams.indices) {
-            val t = w.teams[i]
-            if (!t.active || t.manualLineup || t.nationalOf.isNotEmpty() || t.roster.isEmpty()) continue
-            if (t.lineupSig != 0 && !(weekly && t.lineup.any { it < 0 }) && t.roster.none { id -> w.players[id].let { it.injuryUntil == w.day || it.visaUntil == w.day } }) continue
-            Lineups.ensure(w, t)
-            if (pace.due()) { yield(Unit); pace.go() }
-        }
+        for (i in w.teams.indices) if ((lineupToday(w, w.teams[i]) || i and 255 == 255) && pace.due()) { yield(Unit); pace.go() }
+    }
+
+    /**
+     * One club's part of it, true when the coach looked. The roster itself is compared with the one they last saw, so no signing, loan,
+     * trade, call-up or refill of an amateur club can be forgotten. A lineup you choose yourself stays.
+     */
+    fun lineupToday(w: World, t: Team): Boolean {
+        if (!t.active || t.manualLineup || t.nationalOf.isNotEmpty() || t.roster.isEmpty()) return false
+        if (t.lineupSig != 0 && t.squadSig == Lineups.squad(w, t) && !(Dates.dow(w.day) == 0 && t.lineup.any { it < 0 })) return false
+        Lineups.ensure(w, t)
+        return true
     }
 
     // ------------------------------------------------------------------ scouting
