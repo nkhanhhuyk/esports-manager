@@ -185,6 +185,11 @@ career on and prints a fingerprint of its players, teams, organisations, staff, 
 (`UEM_SAME=<folder with slot1>`, `UEM_SAME_DAYS=98`). Run it in a checkout of the old commit (copy the test file there) and
 in the new code: the lines must be the same.
 
+`StepTimesProbe` measures what each step of a day costs on the main thread, as the app runs it (work on other threads and
+pauses left out): `UEM_STEPS=<days>` with `UEM_STEPS_NAME=<name>` plays a new career, `UEM_STEPS_SAVE=<folder>` with
+`UEM_STEPS_SLOT=slot1` a copy of a saved one; `UEM_STEPS_KEEP=<folder>` and `UEM_STEPS_AT=100,260` keep saves on the way. The
+table goes to `app/build/steps-<name>.txt`. Measure on a quiet machine, old code and new code one after the other.
+
 HistoryPagingTest checks fallback when storage is low, exact save bytes and edits using synthetic 10, 25, 50 and 100 season histories. It does not measure the cost of simulating those careers.
 
 ## The web version (not developed any more)

@@ -1,5 +1,20 @@
 # Task board
 
+## Owner's requests · 24 Dec 2026 (Claude Code)
+
+"okay continue checking and fixing bugs and then start on the new features u suggested", with the performance log of the
+owner's Find N5 (298 days of a new career in the Arena edition).
+
+| Task | Priority | Agent | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| QE1 Use the performance log: no long freezes at the season's end, on Mondays and with match results | P1 | Claude Code | done, in the next build | 5458b15; `core/Pace.kt`; StepTimesProbe, SameWorldProbe (four careers identical), 37 affected test classes |
+| QE2 Another round of looking for bugs | P1 | Claude Code | in progress | |
+| QF1 Run an amateur club (a team of the past or a club of your home town) and climb to a professional league | P1 | Claude Code | in progress | `mgmt/AmateurJobs.kt` |
+| QF2 The leagues of 23 Dec join a running career at its next season change | P1 | Claude Code | todo | |
+| QF3 Transfer list and scouting sorted by lineup fit | P1 | Claude Code | todo | |
+| QF4 AI clubs sign for synergy | P1 | Claude Code | todo | |
+| QF5 National open cups: amateur clubs meet professional ones | P1 | Claude Code | todo | |
+
 ## Owner's requests · 23 Dec 2026 (Claude Code)
 
 Three messages with twelve screenshots (Worlds History, the Events page of 2030, a University League without teams, tier
@@ -76,7 +91,7 @@ were measured (PC5) and left as they are: `KNOWN_ISSUES.md` → League dynasties
 | Archived reports and replays | P1 | OpenAI Codex | done | a551775, MatchPageTest, ReplayTest and BoxRetentionTest |
 | All-Star and Rivalry Cup selection | P1 | OpenAI Codex | done | 0dc9cf8, AllStarTest |
 | Integration and signed builds | P1 | Claude Code | done | 085c0ef; interim builds of 79d4e1d and the builds of 23 Dec (`CHANGELOG.md`) |
-| Checks on a phone | P1 | the owner | todo | an Arena performance log from the Find N5 (Settings → Performance log) |
+| Checks on a phone | P1 | the owner | done | performance log of 24 Dec 2026 from the Find N5; see QE1 above |
 
 Original full suite at 0dc9cf8 passed 371, skipped 28 and failed 0. Arena at 708357b (same game code) passed 112 targeted checks plus 2 AllStarTest cases with no skips or failures. Both link audits found zero untappable names and zero squeezed labels. [Report](SESSIONS/2026-12-21-codex.md).
 

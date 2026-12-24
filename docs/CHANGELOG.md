@@ -10,6 +10,14 @@ of 16 Dec also the Arena edition: `esports-manager-arena.apk` and `esports-manag
 `dev.uem.em.arena`. The builds up to 17 Dec 2026 are signed with the first key, the builds from 22 Dec 2026 with a
 new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tested on a phone by an agent.
 
+## Next build (in progress)
+
+- **No more long freezes** (from the owner's performance log of 24 Dec): the season's end re-read every stored box score on the
+  screen's own thread (9.5 seconds on the Find N5), and Mondays held the screen for up to 1.2 seconds. Long days now run in small
+  parts that let the screen draw; the longest is 0.19 s on the build machine, where it was over a second. The spring months
+  take 40 % less work on the main thread. Careers play on exactly as before (compared day by day on four careers). The
+  performance log names every step that held the screen.
+
 ## Build: 24 Dec 2026 (commit `39f13cd`): teams of the past, varied scrims, blind pick, coach pages, new skin rules
 
 Four APKs sent in the chat, signed with the same key as the build of 23 Dec; they install over it and over the interim

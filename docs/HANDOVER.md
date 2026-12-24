@@ -90,8 +90,22 @@ amateur scenes, the engine fixes, the coefficients and the awards.
 Export save… in the old apps, uninstalling both, installing the new APKs and Import a save. A session without
 `~/.android/debug.keystore` asks the owner to attach the file (`BUILD_AND_TEST.md` → Signing). Never commit it.
 
-**Open:** an Arena Settings → Performance log from the owner's Find N5 on the new build (Codex's request); dynasties and
-memory growth in long careers (`KNOWN_ISSUES.md`).
+**Performance log of 24 Dec** (the owner's Find N5, the second build of 23 Dec, a new career played 298 days in 256 s): no heat, no
+memory trouble, but the season's end held the screen for 9.5 s in one step and Mondays for up to 1.2 s. Since `5458b15`:
+
+- A step of the day (`game/Advance.kt`, `Step`) that takes long runs as a **sequence of parts** (`core/Pace.kt`): inside a loop,
+  `if (pace.due()) { yield(Unit); pace.go() }` lets the screen draw. Loop over `w.teams` and `w.comps` by index there: a
+  list iterator does not survive a pause in which something was added. A change of this kind must not change a career:
+  compare with `SameWorldProbe` (`BUILD_AND_TEST.md`).
+- `StepTimesProbe` plays a career and lists what each step costs on the main thread. After the change the longest single
+  part is 0.19 s at the season's end and 0.13 s in spring on this machine (before: over a second); a phone takes two to three
+  times as long.
+- Box scores are read and written off the main thread, and the world knows which weekly pages may still hold a 2D replay
+  (`World.replayPages`), so the season's end no longer reads all of them.
+- The performance log now names every step that held the screen on a slow day.
+
+**Open:** dynasties and memory growth in long careers (`KNOWN_ISSUES.md`); a performance log of the next build would show
+what the phone still feels.
 
 ## Suggested next features
 
