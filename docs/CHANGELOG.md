@@ -10,6 +10,131 @@ of 16 Dec also the Arena edition: `esports-manager-arena.apk` and `esports-manag
 `dev.uem.em.arena`. The builds up to 17 Dec 2026 are signed with the first key, the builds from 22 Dec 2026 with a
 new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tested on a phone by an agent.
 
+## Build: 24 Dec 2026 (commit `39f13cd`): teams of the past, varied scrims, blind pick, coach pages, new skin rules
+
+Four APKs sent in the chat, signed with the same key as the build of 23 Dec; they install over it and over the interim
+build of 22 Dec. Version 0.2.0-native, code 2:
+
+* `esports-manager-native.apk` (release, 10.1 MB) and `esports-manager-native-debug.apk` (24.0 MB): `dev.uem.em`.
+* `esports-manager-arena.apk` (release, 9.9 MB) and `esports-manager-arena-debug.apk` (23.1 MB): `dev.uem.em.arena`.
+
+Tests: Tests: all 269 test classes (476 tests) pass. 254 of them ran on this commit (one screen test ran out of its 30 seconds while
+four test processes shared the machine and passed twice when run again), the 15 longest season simulations on `2847930`, whose
+code differs only in the live-match screens, a guard against signing a creator twice and one step in the creation of a new
+career. The Arena edition's 38 screen-test classes, the timing tests, a career of 400 days with 448 MB of memory (at most
+167 MB needed, at most 418 MB in use right after a day), careers of the builds of 17 and 22 Dec and of the first build
+of 23 Dec played on for 400 days, and the link check of a career in all seven games passed. Nothing was run on a phone.
+Details: `docs/SESSIONS/2026-12-23-claude-code.md`.
+
+23 Dec 2026 · what the owner asked for:
+
+- **Teams of the past play again.** 1,747 real teams that disbanded, sold their place or changed their name start in the
+  amateur leagues of their home countries before any made-up club: League of Legends 1,324, VALORANT 128, Counter-Strike
+  83, Dota 2 82, Mobile Legends 72, Wild Rift 30, Honor of Kings 28. A team and what it became are two teams (SKT T1 beside T1, Samsung Galaxy
+  beside Gen.G) that name each other on their pages. Their players and staff are generated. Countries with many clubs play
+  in divisions of up to ten clubs, two up and two down each season; when a scene turns professional its eight leading
+  clubs go up. 500 names of the data stay out: second teams, spellings and sponsor names of a club that is there already,
+  women's and national teams. Teams without a logo in the data show a generated crest. New careers start with them. A
+  career that is already running gets them too: at once if it has no amateur leagues yet, else between two seasons. The
+  best known of them start in the first division, made-up clubs play below them, and last season's champion keeps its place.
+- **They take the made-up clubs' places in professional leagues, too.** Where a professional league had clubs that never
+  existed, a real team of the past from that part of the world plays there instead: in a new career 59 of Dota 2's 100
+  league places, 31 of Mobile Legends' 77, 26 of Wild Rift's 73, 22 of Honor of Kings' 74, 21 each in League of Legends and
+  VALORANT, 5 in Counter-Strike. In a running career the made-up clubs hand their places over once, between two seasons
+  (best at the season change on 22 November): players, staff, second team and finances stay with the place, the old club
+  keeps its page, trophies and results, and the news lists every hand-over. Your own club and clubs you follow are left
+  alone (after "Follow all" they sell as well, and you follow the new ones). In a new career a club of today can have an old
+  team again: T1 its Wild Rift team of 2022, behind its League and VALORANT teams. Made-up clubs remain where no real team is known (Honor of Kings outside China and Korea, parts of Mobile Legends).
+- **Every hero stands in every position's tier list**, most of them in the new tier **Unplayable**. A hero's own positions
+  stay on its page, but they no longer lock it: a patch or a new role meta can open another position for a while (about
+  five are open at a time in each game) and close it again, and the patch notes and the hero's sheet say so. Teams pick
+  what is playable: measured over 960 picks a game, 8.6 % of the picks in Mobile Legends, 10 % in Honor of Kings, 6 % in
+  League of Legends, 4 % in Wild Rift and 0.8 % in Dota 2 (whose heroes already fit several positions) were off their
+  usual position, 0.3 % in VALORANT. A hero in a position it cannot play is up to 16 % weaker; you can still pick it.
+- **Scrims try things out.** The favourite was picked in three of four scrim games and a position saw six or seven
+  different champions in 36 games; now it is one game in five and about 17 champions (VALORANT: 7 agents instead of 4).
+  Nobody plays a champion twice in a block, coaches prepare the next opponents and the strong picks of the patch, and
+  about a quarter of the picks are tests: something outside the player's usual pool or a new playing style. Tests have a
+  gold frame, and a table shows what each position practised. Results are as close as in
+  official games now (top teams won 31 of 36 practice games). A week of scrims takes no longer to simulate.
+- **Blind pick is a draft rule** in all five MOBAs: no bans, both teams choose without seeing the other's picks, and the
+  same champion can play on both sides. Choose it as the draft rule of a custom competition, or for a kind of event in
+  Tier lists → Draft rules (events that have started keep their rule). A big patch can bring it in, too, like Fearless.
+- **The amateur page opens at once and scrolls without jumping.** Its table of 243 countries was one block that was built
+  in full before anything showed, and lost its content while you scrolled. Now only the rows on screen are drawn, national
+  leagues and cups have a tab each, and pages load while the game saves. The other long tables got the same treatment:
+  Statistics, the player statistics of a competition, World rankings (whose "Show all" built hundreds of clubs at once), the
+  Teams directory, World (countries, global rankings, organisations), the GOAT lists, the Halls of Fame, retired players,
+  transfer history and the ledger. They show every row now instead of the first 150 or 300 and keep your sorting.
+- **Home, the schedule, team pages and Development circuits no longer read every series of the save each time they are
+  drawn.** Development circuits stood still for half a second in a career of six seasons, and Home did more work for every
+  club you follow. "Following" on Home lists the dozen clubs that play next, with a link to all their matches. A club's
+  History, Past rosters and Training & scrims tabs were one block each, too; they show their first cards at once now, and
+  Past rosters lists every real year instead of the last six.
+- **Championship skins are never the same twice**: no two players of a champion choose one hero, and nobody takes a hero
+  they already have a skin for while another they play is free. kt Rolster's two Smolder skins of 2034 become two
+  different ones; the better player keeps theirs.
+- **MVP skins follow the same rules**: the final's MVP skin is none of the champions' skins; the event's MVP may share one
+  only when they play for another team. A hero a player already has a skin for is their last choice here, too. Skins a
+  career already has are corrected when it is opened: a Worlds MVP among the champions who had a teammate's hero (Shanks
+  with Tarzan's Ekko at Worlds 2028) gets another one, and the names and sales stay.
+- **Coach pages like player pages.** Every job shows its years. New tabs: Career (jobs before and during the save), Record
+  (win rate by season, by club, by kind of event and series length, best and worst runs, opponents), Style of play (what
+  their teams draft and how they play, from the statistics of their matches), Ratings by year, Honours, and Playing career for
+  former players. Win rates count the series of this save. Ratings of earlier seasons are worked out from
+  the changes since ("≈", off by less than one point on average); from now on every season's are recorded.
+- **Less memory.** The game's big tables (hero abilities, rosters of the past) stay packed until a page needs an entry, and
+  players' attributes take half the room: a career with all seven games needs 181 MB instead of 219 MB after two seasons
+  and 238 MB instead of 290 MB after six (18 % less). Nothing of a career's history is deleted.
+
+Found while testing:
+
+- **Squad → Tactics and Squad → Training show all their settings again.** Since 21 November the playstyle and aggression
+  settings lay under the champion pools, and the training focus, intensity, scrims a week and solo queue practice under
+  the players' table: your own team's settings could be neither seen nor changed there. The page check now also fails when
+  texts lie over each other, and found one more: "Club at a glance" on Home was printed over its first row of tiles.
+- **An unfinished Counter-Strike series can be resumed.** "Resume" closed the app: without a draft the next map starts as
+  soon as the series opens, before the live match was ready for it. Another live match could not be started either until
+  the day had been played. The builds before this one have the fault; there, simulate the day and the coaches finish it.
+- **Back in a live match asks before it leaves.** From a match started on Home it closed the whole app. "Leave" goes back to
+  the page you came from, and the series waits on Home.
+- **A hurried second tap in a live match does no harm.** Playing a game keeps the app busy for a moment; a second tap on
+  "Start game", "Next game", "Resume" or the last map of the veto made meanwhile could play a game nobody saw or pass
+  over a map. The same tactical timeout or coach call twice at once counts once now, and a double tap on a contract offer
+  no longer extends the new contract.
+- The buttons for tactical timeouts and coach calls no longer show up in old replays after a match you coached live.
+- Rosters and statistics of earlier seasons show the position a player had in that game: someone who had moved to another
+  game since stood there as a top laner.
+- **Play-ins and qualifiers are no titles**: Score's page counted "LCK 2026 Season Play-In" as one. They stay in the list of
+  honours, but not among a player's, a coach's or a club's titles.
+- **Positions of the past are right**: rosters before the save showed Score as a bot laner at kt Rolster, Perkz as a second
+  mid laner in G2's 2019 team and Uzi as a jungler in 2018, and named no position for about 420 players. Corrected in the
+  data, so it holds for careers that are already running.
+- With clubs level on points at the end of an amateur season, the wrong one could go up.
+- A club's Past rosters tab, left open while days are played, counts the season's latest games as soon as they stop; it
+  could stay a few games behind. A new check plays days with every page and tab open and compares it with the same page
+  opened again. For this to hold, every build compiles all files again (`kotlin.incremental=false`): when only the changed
+  files are compiled, tables on an open page can keep old numbers.
+- Mobile Legends, Honor of Kings and Dota 2 have heroes in the draft rules, not champions; "1 day(s)" and its like are gone.
+- Long event names fit the top bar: "League of Legends World Championship 2028" ended in "…" there and is now shortened to
+  "LoL World Championship 2028"; the page's heading keeps the whole name.
+- World rankings has a club's points beside its name (they were off the screen on a phone), and "Most trophies" in the
+  records counts titles of top leagues and internationals, not amateur, academy and second-division cups.
+  Community cups count a fifth in the ranking: clubs that had won a few of them stood above clubs of the LPL. A followed
+  team's last result on Home gives its own score first ("L 1-3", not "L 3-1").
+- Home names as a team's next event, and on its road, only events the team can still reach: T1's VALORANT team was told of
+  VCT China's open qualifier, and an event whose places had gone to others still said "Can qualify".
+- History → Champions by season showed an empty card in a career's first weeks, when only lower competitions were over.
+- **A new professional scene has its community cups and University League from its first season.** They were planned but
+  called off, because the new league had no community clubs or universities until a year later.
+- Made-up players are no longer called like a word the game itself uses ("Live", "Plan"), which made sentences link to them.
+- **Saudi clubs counted as South Asian** (both are "SA" in the data) when leagues were filled and seeds given out; Namibia
+  and North America shared "NA" the same way.
+- More names can be tapped: headlines of the news, teams in a player's season tables, event names over the seed tables,
+  legends of the rating charts, former clubs in records under the name they had then, club tags such as "DK" or "HLE" in
+  the coach rankings, on staff, prospect and match pages. And fewer words open a player by
+  mistake: "Score", "Drop", "MVP" and other ordinary words are words again.
+
 ## Build: 23 Dec 2026 (commit `4d0d7a0`): the impossible scores fixed, more professional leagues, amateur leagues, new rating scale, two editions
 
 Four APKs sent in the chat, signed with the same key as the interim build (certificate SHA-256 `67:4C:13:9A:…:EC:C1`, checked

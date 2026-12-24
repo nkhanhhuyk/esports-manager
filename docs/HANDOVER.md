@@ -4,9 +4,10 @@
 
 Branch `claude/ultimate-esports-manager-et6ogw`. Codex's `codex/next-features` (143 commits) is merged (`085c0ef`), and
 both of the owner's messages of 22 Dec are done (`TASK_BOARD.md`, first table; [session report](SESSIONS/2026-12-22-claude-code.md)).
-Four APKs were built from `4d0d7a0` and sent (`CHANGELOG.md`). The rest of the owner's requests of 23 Dec is being built
-(`TASK_BOARD.md`, 23 Dec table: past teams in the amateur leagues, every hero in every position's tier list, coach pages,
-skin rules, less memory); a second set of four APKs follows.
+The owner's messages of 23 Dec are done as well (`TASK_BOARD.md`, 23 Dec table; [session
+report](SESSIONS/2026-12-23-claude-code.md)). Two sets of four APKs were sent: on 23 Dec from `4d0d7a0` and on 24 Dec, with past teams
+in the amateur leagues and in made-up clubs' places, every hero in every position's tier list, varied scrims, blind pick,
+coach pages, skin rules, faster long tables and less memory, from `39f13cd` (`CHANGELOG.md`).
 
 **What changed most, for whoever works on the code next:**
 

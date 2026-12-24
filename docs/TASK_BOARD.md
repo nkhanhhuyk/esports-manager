@@ -8,21 +8,21 @@ lists, LYON's and kt Rolster's championship skins, FlyQuest's past rosters, coac
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
 | QB1 Champions with their rosters and coaches by year, also after the save started, for every league and event | P1 | Claude Code | done | d054b19; ui.ChampionsHistoryTest |
-| QB2 The amateur scene starts with the real teams of the past (1,747 of them); generated clubs only fill the rest | P1 | Claude Code | in progress | `gen/PastTeams.kt`, `src/data/real/pastTeams.json`; PastTeamsTest, AmateurTest, CountryCircuitTest, ui.AmateurPagesTest |
+| QB2 The amateur scene starts with the real teams of the past (1,747 of them); generated clubs only fill the rest | P1 | Claude Code | done | 39f13cd; `gen/PastTeams.kt`, `src/data/real/pastTeams.json`; PastTeamsTest, AmateurTest, CountryCircuitTest, ui.AmateurPagesTest |
 | QB3 Events page: a team opens the league's split, not the club | P1 | Claude Code | done | d054b19; ui.ChampionsHistoryTest |
 | QB4 Merged leagues leave the Events page of later years, their university leagues run again; one in every top league | P1 | Claude Code | done | d054b19; CircuitTest, EcosystemEvolutionTest |
-| QB5 Every hero in every position's tier list, tier "Unplayable", positions as a soft lock opened and closed by patches | P1 | Claude Code | in progress | `titles/LaneFit.kt`; LaneFitTest, ui.LaneTierPageTest, DraftVarietyTest |
-| QB6 Less memory: big tables stay packed, attributes in half the room | P1 | Claude Code | in progress | `data/JsonShelf.kt`, `model/Compact.kt`; CompactTest, HeapSoakTest |
+| QB5 Every hero in every position's tier list, tier "Unplayable", positions as a soft lock opened and closed by patches | P1 | Claude Code | done | 39f13cd; `titles/LaneFit.kt`; LaneFitTest, ui.LaneTierPageTest, DraftVarietyTest |
+| QB6 Less memory: big tables stay packed, attributes in half the room | P1 | Claude Code | done | 39f13cd; `data/JsonShelf.kt`, `model/Compact.kt`; CompactTest, HeapSoakTest |
 | QB7 Championship skins by position; MVP skins for the final's and the event's MVP | P1 | Claude Code | done | d054b19; ChampionshipSkinsTest |
 | QB8 A real player loses their photo after a change of game (Massu) | P1 | Claude Code | done | 2ada661; HomeGameTest |
-| QB9 Links in the ledger and past rosters | P2 | Claude Code | in progress | d054b19; ui.LinkAuditTest |
-| QC1 Coach page with tabs: years of every job, win rates by season and club, style of play, ratings by year, honours, playing career | P1 | Claude Code | in progress | `mgmt/CoachBook.kt`, `ui/CoachPage.kt`; ui.CoachPageTest |
-| QC2 No two players of a champion share a skin; MVP skins are apart from them; nobody repeats a hero they already have. Skins a career already has are corrected when it is opened (the owner's picture of 23 Dec: Worlds 2028, the champions' MVP with a teammate's Ekko) | P1 | Claude Code | in progress | `mgmt/ChampionshipSkins.kt` (`backfill`); ChampionshipSkinsTest |
-| QD1 The amateur page opens at once and scrolls without lag or jumps; the same for every other long table | P1 | Claude Code | in progress | `ui/LongCard.kt`, `ui/AmateurUi.kt`; ui.AmateurPagesTest, ui.LinkAuditTest (cards taller than the screen), ui.PageListsTest |
-| QD2 Scrims: many champions, marked tests, no repeats in a block | P1 | Claude Code | in progress | `mgmt/Scrims.kt`, `ui/ScrimsUi.kt`; ScrimVarietyTest |
-| QD3 Real teams of the past hold the professional places that made-up clubs had, in new and running careers | P1 | Claude Code | in progress | `mgmt/PastPlaces.kt`, `scripts/data/past_teams_mobile.py`; PastPlacesTest, PastTeamsTest |
-| QD4 Blind pick as a draft rule of the MOBAs | P1 | Claude Code | in progress | `comp/Fearless.kt`, `sim/Draft.kt`; BlindPickTest |
-| QD5 Squad → Tactics and Training show all their settings again (they lay under other cards since 21 Nov; found while testing) | P0 | Claude Code | in progress | `ui/ScrimsUi.kt` (`Locked`), `ui/ScreensMgmt.kt`, `ui/ScreensMain.kt`; ui.LinkAuditTest (texts over each other) |
+| QB9 Links in the ledger and past rosters | P2 | Claude Code | done | 39f13cd; d054b19; ui.LinkAuditTest |
+| QC1 Coach page with tabs: years of every job, win rates by season and club, style of play, ratings by year, honours, playing career | P1 | Claude Code | done | 39f13cd; `mgmt/CoachBook.kt`, `ui/CoachPage.kt`; ui.CoachPageTest |
+| QC2 No two players of a champion share a skin; MVP skins are apart from them; nobody repeats a hero they already have. Skins a career already has are corrected when it is opened (the owner's picture of 23 Dec: Worlds 2028, the champions' MVP with a teammate's Ekko) | P1 | Claude Code | done | 39f13cd; `mgmt/ChampionshipSkins.kt` (`backfill`); ChampionshipSkinsTest |
+| QD1 The amateur page opens at once and scrolls without lag or jumps; the same for every other long table | P1 | Claude Code | done | 39f13cd; `ui/LongCard.kt`, `ui/AmateurUi.kt`; ui.AmateurPagesTest, ui.LinkAuditTest (cards taller than the screen), ui.PageListsTest |
+| QD2 Scrims: many champions, marked tests, no repeats in a block | P1 | Claude Code | done | 39f13cd; `mgmt/Scrims.kt`, `ui/ScrimsUi.kt`; ScrimVarietyTest |
+| QD3 Real teams of the past hold the professional places that made-up clubs had, in new and running careers | P1 | Claude Code | done | 39f13cd; `mgmt/PastPlaces.kt`, `scripts/data/past_teams_mobile.py`; PastPlacesTest, PastTeamsTest |
+| QD4 Blind pick as a draft rule of the MOBAs | P1 | Claude Code | done | 39f13cd; `comp/Fearless.kt`, `sim/Draft.kt`; BlindPickTest |
+| QD5 Squad → Tactics and Training show all their settings again (they lay under other cards since 21 Nov; found while testing) | P0 | Claude Code | done | 39f13cd; `ui/ScrimsUi.kt` (`Locked`), `ui/ScreensMgmt.kt`, `ui/ScreensMain.kt`; ui.LinkAuditTest (texts over each other) |
 
 ## Owner's requests · 22 Dec 2026 (Claude Code)
 

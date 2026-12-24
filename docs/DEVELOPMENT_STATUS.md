@@ -1,8 +1,16 @@
 # Development status
 
-Last shipped builds as of **23 Dec 2026** (code at `4d0d7a0`: Codex's work of 18–22 Dec merged, both messages of the
-owner of 22 Dec done; four APKs of the two editions built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
+Last shipped builds as of **24 Dec 2026** (code at `39f13cd`: Codex's work of 18–22 Dec merged, the owner's
+messages of 22 and 23 Dec done; four APKs of the two editions built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
 that were actually run; nothing has been run on a phone by an agent.
+
+## Batch of 23 Dec 2026 (owner's requests, second build, sent on 24 Dec): finished
+
+Teams of the past in the amateur leagues and in the places of made-up clubs, positions as a soft lock, varied scrims,
+blind pick, coach pages, skin rules, long tables drawn row by row, 18 % less memory; the squad's tactics and training
+settings back in reach:
+`docs/TASK_BOARD.md` (23 Dec table), `docs/SESSIONS/2026-12-23-claude-code.md` (measurements and test runs),
+`docs/CHANGELOG.md` (for the player).
 
 ## Batch of 22–23 Dec 2026 (owner's requests): finished
 
