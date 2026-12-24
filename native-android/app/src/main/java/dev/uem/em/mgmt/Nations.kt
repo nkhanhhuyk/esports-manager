@@ -269,6 +269,16 @@ object Nations {
             t.lineup.map { r -> m[r]?.firstOrNull()?.let { sc(it) } ?: byNat[nat].orEmpty().filter { it.roles.getOrNull(1) == r }.maxOfOrNull { sc(it) - 3.0 } ?: 35.0 }.average()
         }
 
+        /** For each place of the lineup the player the selectors rate highest, and once a position their second choice. */
+        fun squad(nat: String): List<Likely> {
+            val seen = HashMap<String, Int>()
+            return t.lineup.map { r ->
+                val k = seen.merge(r, 1, Int::plus)!! - 1
+                val of = byRole(nat)[r].orEmpty()
+                Likely(r, of.getOrNull(k)?.id ?: -1, if (k == 0) of.getOrNull(t.lineup.count { it == r })?.id ?: -1 else -1)
+            }
+        }
+
         fun seat(p: Player, nat: String): Int = when (byRole(nat)[p.mainRole].orEmpty().indexOf(p)) { 0 -> 0; 1 -> 1; else -> 2 }
 
         /** Titles the national team won in the game (at most five count) and the size of the country's scene. */
@@ -313,6 +323,13 @@ object Nations {
         if (out.isEmpty()) out.add(if (best.nat == p.nat) "the country of birth" else "a close call")
         return out
     }
+
+    /** A place in a squad named today: who would start and who would be on the bench (-1: nobody plays there professionally). */
+    class Likely(val role: String, val starter: Int, val bench: Int)
+
+    /** Who a nation's selectors would name today, by the same marks as before an event (its team's page between events). */
+    fun today(w: World, titleId: String, nat: String): List<Likely> =
+        Outlook(w, titleId, w.players.filter { it.titleId == titleId && !it.retired && nat in it.nats() }).squad(nat)
 
     /** How a player's nations compare for them now (the Eligibility tab): best first. */
     fun outlook(w: World, p: Player): List<Pref> {

@@ -39,8 +39,15 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 * Formats change over the years through rule reviews (`comp/LivingWorld.kt`, Rule changes tab): sizes, play-ins,
   playoff formats, Bo lengths, salary caps, import limits, expansion, mergers.
 * Qualification ledger (`comp/Ecosystem.kt`, `comp/Race.kt`): who qualifies for what and why.
-* Season end (`game/Advance.kt` `rollover`): histories, promotions, awards, reviews, swings in ability, prestige,
-  prize money, contracts ending, retirements, staff carousel, youth intake, roster filling, next season's plan.
+* **The year** (`comp/Competitions.kt` `Season`, `comp/RegionalCalendar.kt`): a season is a calendar year. Its competitions end on
+  22 November (`Season.endDay`): histories, awards, reviews, prize money, the board's verdict. Rosters, staff and contracts stay as they
+  are until 31 December, the day contracts end. On 1 January (`Season.newYear`, `game/Advance.kt` `newYearSteps`) the year turns:
+  contracts end, agreed moves happen, promotions, retirements, the staff carousel, swings in ability, youth intake, roster filling
+  and the new season's plan. The first season of a career is frozen until 1 January 2028, as before.
+* **Transfer windows**: 1 January to the day before the first match of split 1 in that region and game (7 to 14 January), and
+  1 to 30 June. A player in the last year of a contract can agree terms with another club from 1 September, and after the season's end
+  everybody without a club can; they join on 1 January (`mgmt/Deals.kt`, `Player.preTerms`). A club whose lineup is short can sign a free
+  agent on any day.
 
 ## Amateur scenes, circuits and open cups
 
@@ -50,13 +57,20 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
   Champions and runners-up go to the continental finals in July, the best of those to the World Amateur Finals in August.
 * Clubs also enter the national circuit (`mgmt/Circuits.kt`: Community Cups, the Amateur Championship, the promotion series). The
   amateur champion takes the place of the lowest independent club of the league below the top one.
+* **Every amateur competition has pages like a professional one** for every year (`mgmt/AmateurBooks.kt`, `mgmt/Yearbooks.kt`,
+  `ui/BookUi.kt`): table, results with box scores, statistics, best players, awards, champions. A season is stored as its scores and
+  line-ups in packed columns (`model/Yearbook.kt`); the matches are played again on demand from those, always with the stored
+  result. A country's league is a double round robin without playoffs (large countries: divisions of up to ten); continental and world
+  finals have groups and a bracket. Years that ended before this was stored show what is known: the table, the champion and the final.
 * A scene with enough fans, money, clubs and prestige turns professional; a failing professional league becomes amateur again
   (`Amateur.reform`).
 * **Your own amateur club** (`mgmt/AmateurJobs.kt`): its division is played for real. Agreements last a season, are paid with an allowance
   and can be signed at any time; professional players who are far too good for the level refuse.
 * **National open cups** (`mgmt/OpenCups.kt`), 1 to 21 December: one knockout cup per country with professional clubs. A third
   of the places belong to amateur clubs; the first round is a single map, the final a best of five. Prize money goes to clubs
-  and scenes; an amateur club that beats a professional one gives its scene popularity.
+  and scenes; an amateur club that beats a professional one gives its scene popularity. Every cup of every year opens as a full
+  competition page (bracket, box scores, statistics, places, awards), rebuilt like an amateur season; its "About" tab has the
+  upsets and the past winners.
 
 ## Matches
 
@@ -72,6 +86,10 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 * **Patches** (`mgmt/Patches.kt`, `titles/RoleMeta.kt`): minor / medium / major with written notes; buffs and
   nerfs change characters' strength; the notes announce role metas (e.g. "mage APC meta", "support roam meta")
   that the drafts and tier lists follow; major patches change items, maps, Fearless rules and formats.
+* **OP heroes** (`mgmt/Overpowered.kt`): the tier above S. A hero is overpowered when a patch leaves them far ahead of the rest of
+  their position's list: none on about a third of the patches, usually one or two, on about one patch in twenty four or more, seldom in
+  every position. Teams ban or pick them first. A bigger patch nerfs nine in ten of them (about 40 % of those a little), and about two in five
+  new ones become the centre of the patch's role meta.
 * **Engines**: positional MOBA engine on the real maps (`sim/MobaEngine.kt`: waves, structures, jungle,
   objectives, vision, abilities, death timers by level and time), shooter round engines (`sim/TacticalEngine.kt`,
   `ShooterRound.kt`: map graphs, line of sight, utility, economy), and the quick model (`sim/QuickSim.kt`) for
@@ -111,6 +129,10 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 * **Board and job** (`mgmt/Career.kt`): objectives, confidence, dismissal, job offers, career modes.
 * **World life**: news, inbox, social media (`mgmt/Social*.kt`), solo queue ladders (`SoloQueue.kt`), scrims
   (`Scrims.kt`), rankings (`Rankings.kt`), ambitions and roster blow-ups (`Ambitions.kt`).
+* **Scrims** (`mgmt/Scrims.kt`, Mondays): blocks of three games against clubs of about the same strength; a partner of the last weeks is
+  taken again only when nobody else is near, and not the next opponent (about 30 different partners in 72 blocks). A club plays
+  its own strategy in about 45 % of the games and tests the others: first those it has not tried on the patch, then those that did well. A
+  test that keeps winning becomes the team's strategy.
 * **History** (`mgmt/HistoryBook.kt`, `Legacy.kt`, `PastRosters.kt`): champions, awards, records, past rosters,
   GOAT rankings and Hall of Fame for players and coaches (real careers before the save count too), with a Filter
   (`mgmt/LegacyFilter.kt`): League (only that league's own competitions: splits, playoffs, regional finals),
@@ -220,7 +242,7 @@ The existing city bid system uses national audience trends. Attendance is fixed 
 
 ### NF66 Stagger transfer openings and regional competition starts
 
-Three groups open on 23–25 November and 25–27 May, by game and region. Shared deadlines apply to cross-border bids. Regional standings list dates. Domestic starts and qualifiers vary within existing formats. Original passed all seven NF61–65 and save regression tests.
+Transfer windows open everywhere on 1 January and 1 June; the first closes the day before the region's first league match, the second on 30 June (until 24 Dec 2026 three groups opened on 23–25 November and 25–27 May). A bid needs both clubs' windows open. Regional standings list dates. Domestic starts and qualifiers vary within existing formats. Original passed all seven NF61–65 and save regression tests.
 
 ### NF67 Track evolving club rivalries in match preparation and history
 

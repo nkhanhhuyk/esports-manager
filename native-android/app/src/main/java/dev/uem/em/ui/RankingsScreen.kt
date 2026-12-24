@@ -64,8 +64,9 @@ fun RankingsScreen(vm: GameVm, w: World) {
             tab == 1 -> longTable("nations", "Countries & territories · ${titleId?.let { Catalogue.get(it).name } ?: "all games"}", table, shown.orEmpty() as List<Place<Rankings.NationRow>>, listOf(
                 placeColumn(),
                 SCol("Country / territory", 170.dp, false) { (_, r) ->
-                    Text("${flag(r.nat)} ${GameData.countries[r.nat]?.name ?: r.nat}", color = Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = if (r.teamId >= 0) Modifier.clickable { vm.go(Screen.Team(r.teamId)) } else Modifier)
+                    if (r.teamId >= 0) TeamLink(w, r.teamId, label = "${flag(r.nat)} ${GameData.countries[r.nat]?.name ?: r.nat}")
+                    else if (titleId != null) NationLink(titleId, r.nat)
+                    else Text("${flag(r.nat)} ${GameData.countries[r.nat]?.name ?: r.nat}", color = Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 SCol("Points", 60.dp, key = { it.row.points }) { (_, r) -> Num("%,.0f".format(r.points), bold = true) },
                 SCol("National", 64.dp, key = { it.row.national }) { (_, r) -> Num("%,.0f".format(r.national), Ui.muted) },

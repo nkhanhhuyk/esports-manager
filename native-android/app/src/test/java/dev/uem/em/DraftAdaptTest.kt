@@ -125,16 +125,19 @@ class DraftAdaptTest {
     fun bansFollowTheOpponentAcrossMatches() {
         val w = MobaBalanceTest.world()
         val sb = StringBuilder()
+        val more = ArrayList<Double>() // per game: how many more of a hundred best recent characters are banned with memory
         for (id in listOf("mlbb", "lol", "dota2")) {
             val t = Catalogue.get(id)
             val patch = Patch.of(w, t)
             val teams = w.teams.filter { it.titleId == id && it.active && it.leagueId >= 0 && it.parentId < 0 }.sortedByDescending { it.elo }.take(10)
             val lus = teams.map { tm -> dev.uem.em.sim.Lineups.auto(w, tm).filter { it >= 0 }.map { w.players[it] } }
             val res = IntArray(4).let { arrayOf(it, IntArray(4)) }
+            // (The patch's overpowered characters are banned whoever the opponent is: not counted.)
+            val op = dev.uem.em.mgmt.Overpowered.of(w, t).keys
             for ((mode, on) in listOf(0 to false, 1 to true)) {
                 val shown = teams.map { Tallies() }
                 val lastBans = HashMap<Int, Set<String>>()
-                for (round in 0 until 8) for (i in teams.indices) for (j in teams.indices) {
+                for (round in 0 until 20) for (i in teams.indices) for (j in teams.indices) {
                     if (i >= j || lus[i].size < t.lineupRoles.size || lus[j].size < t.lineupRoles.size) continue
                     val lu = arrayOf(lus[i], lus[j])
                     val styles = arrayOf(teams[i].style, teams[j].style)
@@ -145,9 +148,9 @@ class DraftAdaptTest {
                         val mine = bansOf(d, s).toSet()
                         lastBans[ti]?.let { prev -> res[mode][0] += mine.count { it in prev }; res[mode][1] += mine.size }
                         lastBans[ti] = mine
-                        // The opponent's best recent character (most wins in its memory): banned?
+                        // The opponent's best recent character (most wins in its memory, none of the patch's overpowered ones): banned?
                         val opp = if (s == 0) j else i
-                        shown[opp].shown().entries.filter { it.value.w >= 1f }.maxWithOrNull(compareBy({ it.value.w }, { it.key }))?.let { top ->
+                        shown[opp].shown().entries.filter { it.value.w >= 1f && it.key !in op }.maxWithOrNull(compareBy({ it.value.w }, { it.key }))?.let { top ->
                             if (top.key !in d.picks[1 - s] || top.key in mine) { res[mode][3]++; if (top.key in mine) res[mode][2]++ }
                         }
                     }
@@ -158,12 +161,16 @@ class DraftAdaptTest {
             val line = "$id league: a team's bans repeated from its last match ${pct(res[1][0], res[1][1])}% (no memory ${pct(res[0][0], res[0][1])}%), " +
                 "opponent's best recent character banned ${pct(res[1][2], res[1][3])}% (${pct(res[0][2], res[0][3])}%)"
             println(line); sb.appendLine(line)
-            // 5 points: about two standard errors over the 700-odd bans measured (the effect measured 6-9 points in every world).
-            assertTrue("$id: bans follow the opponent: $line", pct(res[1][2], res[1][3]) >= pct(res[0][2], res[0][3]) + 5)
+            // Measured 5-19 points for League over 14 worlds, about 10 on average, before and after the overpowered
+            // characters came (24 Dec 2026); 20 rounds give 2.5 points of standard error for one game, 1.5 for the three
+            // together. So: more in every game, and clearly more over the three.
+            more.add(res[1][2] * 100.0 / maxOf(1, res[1][3]) - res[0][2] * 100.0 / maxOf(1, res[0][3]))
+            assertTrue("$id: bans follow the opponent: $line", more.last() >= 1.0)
             // Memory may repeat a ban now and then (an opponent winning with a strong character again): 1-2 points more
             // repeats in every world measured. Not a stale ban list: at most 3 points more than without memory.
             assertTrue("$id: bans vary from match to match: $line", pct(res[1][0], res[1][1]) <= pct(res[0][0], res[0][1]) + 3)
         }
+        assertTrue("bans follow the opponent, all three games: $more", more.average() >= 5.0)
         java.io.File("build/draft-adapt-league.txt").writeText(sb.toString())
     }
 

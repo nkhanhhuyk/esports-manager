@@ -13,7 +13,10 @@ import dev.uem.em.sim.Lineups
 import dev.uem.em.sim.Patch
 import dev.uem.em.titles.Catalogue
 import dev.uem.em.titles.TitleDef
+import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.sqrt
 
 /**
  * Scrims: every week each team plays its scrim blocks (Team.scrims, 0 to 6) against partners of its
@@ -22,11 +25,18 @@ import kotlin.math.exp
  * results build a record per character (or map) for the current
  * patch, so a team works out what works for it. That record moves its real drafts toward what
  * worked (and away from what failed), players get practice on what they played, and both sides
- * see what the other likes to pick. Teams also test strategies (styles) and AI teams switch to the one their
- * scrims favour. A new patch halves the old record.
+ * see what the other likes to pick. About half the games try another strategy (style) than the team's own, every one of
+ * the game's in turn ([styles]), and AI teams switch to the one their scrims favour. A new patch halves the old record.
+ *
+ * Partners change from week to week ([pairs]): a team looks for clubs near its level that it has not practised with
+ * lately, and not for the one it meets in a match that week.
  */
 object Scrims {
+    /** The blocks a team remembers (it looks for partners who are not among them), and those your and followed teams keep, with their picks. */
     private const val KEEP = 12
+    private const val KEEP_OWN = 30
+    /** The most blocks a team plays in a week. */
+    private const val MOST = 6
 
     /** Scrim partners on the same servers: the macro region of a team's league region. */
     private fun server(team: Team): String = GameData.expand(team.region).firstOrNull()?.let { GameData.regions[it]?.macro } ?: team.region
@@ -39,12 +49,29 @@ object Scrims {
      */
     fun weekly(w: World) { val wk = plan(w); play(w, wk); apply(w, wk) }
 
-    /** A week of scrims: the blocks drawn ([plan], changes the world), played ([play], reads it only), applied ([apply]). */
-    class Week internal constructor(internal val plans: List<Plan>) { internal var results: List<Result> = emptyList() }
+    /**
+     * A week of scrims: the blocks booked and the teams that look for partners ([plan], changes the world), paired and
+     * played ([play], reads it only), applied ([apply]).
+     */
+    class Week internal constructor(internal var plans: List<Plan>, private val looking: List<Looking>) {
+        internal var results: List<Result> = emptyList()
+        private var paired = false
+        /** The teams that look for partners are paired, each game and server on its own (reads the world only). */
+        internal fun pair(w: World) {
+            if (paired) return
+            paired = true
+            if (looking.isEmpty()) return
+            val soon = soon(w)
+            plans = plans + dev.uem.em.game.Advance.parallel(looking.map { l -> java.util.concurrent.Callable { pairs(w, l, soon) } }).flatten()
+        }
+    }
+    /** The teams of a game that look for scrim partners this week. */
+    internal class Looking(val t: TitleDef, val patch: Patch, val teams: List<Team>)
 
-    /** The week's pairings (and each team's patch record rolled over). */
+    /** The week's booked blocks and the teams looking for partners (and each team's patch record rolled over). */
     fun plan(w: World): Week {
         val plans = ArrayList<Plan>()
+        val looking = ArrayList<Looking>()
         Affiliates.weekly(w)
         for (id in w.titles) {
             val t = Catalogue.get(id)
@@ -67,26 +94,95 @@ object Scrims {
                 plans.add(Plan(t,patch,visitor,host,7))
             }
             if (teams.size < 2) continue
-            val rng = Rng.derive(w.seed, "scrims", id, w.day)
             for (tm in teams) rollPatch(tm, patch.n)
-            for ((_, pool) in teams.groupBy { server(it) }) {
-                val rounds = pool.maxOf { it.scrims.coerceIn(0, 6) }
-                for (k in 0 until rounds) {
-                    // Random keys drawn once per team (a comparator must not change between comparisons).
-                    val want = pool.filter { it.scrims > k }.map { it to it.elo + rng.normal(0.0, 70.0) }.sortedBy { it.second }.map { it.first }.toMutableList()
-                    while (want.size >= 2) {
-                        val a = want.removeAt(0)
-                        val b = want.removeAt(rng.int(0, minOf(2, want.size - 1)))
-                        plans.add(Plan(t, patch, a, b, k))
+            looking.add(Looking(t, patch, teams))
+        }
+        return Week(plans, looking)
+    }
+
+    /** The clubs that meet in a match within the week: they do not show each other anything now. */
+    private fun soon(w: World): HashSet<Long> {
+        val out = HashSet<Long>()
+        for (d in w.day..w.day + 7) for (id in w.schedule[d].orEmpty()) {
+            val f = w.fixtures[id]
+            if (!f.done && f.a >= 0 && f.b >= 0) out.add(key(f.a, f.b))
+        }
+        return out
+    }
+    private fun key(a: Int, b: Int) = minOf(a, b).toLong() * 10_000_000L + maxOf(a, b)
+
+    /** Servers near enough to each other: a small scene looks for partners there too. */
+    private val NEAR = mapOf("APS" to "APN", "APN" to "APS", "AMER" to "EMEA", "EMEA" to "AMER")
+    private const val SMALL = 24
+    /** How many teams of about its level a team thinks of for a block. */
+    private const val REACH = 18
+
+    /**
+     * Who practises with whom this week. Teams used to be paired with one of the next three of their server by strength, so
+     * the best clubs met the same few all year (the owner, 24 Dec 2026: "have more scrim partners instead of the same few").
+     * Now each looks at the [REACH] nearest free teams of its level and takes the most welcome one: near in strength, not
+     * among its latest partners, not its opponent of the coming days. A team that plays more blocks than the others finds
+     * partners who play one more than they planned.
+     */
+    private fun pairs(w: World, look: Looking, soon: Set<Long>): List<Plan> {
+        val out = ArrayList<Plan>()
+        val rng = Rng.derive(w.seed, "scrims", look.t.id, w.day)
+        val servers = look.teams.groupByTo(LinkedHashMap()) { server(it) }
+        // A small scene joins its neighbour's servers.
+        for (s in servers.keys.toList()) {
+            val mine = servers[s] ?: continue
+            if (mine.size >= SMALL) continue
+            val near = servers[NEAR[s]] ?: continue
+            near.addAll(mine); servers.remove(s)
+        }
+        for (pool in servers.values) {
+            if (pool.size < 2) continue
+            val row = pool.sortedBy { it.elo }
+            val n = row.size
+            val met = Array(n) { i -> row[i].scrimLog.let { l -> IntArray(l.size + 2 * MOST) { k -> if (k < l.size) l[k].opp else -1 } } }
+            val logged = IntArray(n) { row[it].scrimLog.size }
+            val blocks = IntArray(n)
+            // How little a team wants to meet a partner again: the longer ago (and the fewer times), the less it minds.
+            fun again(i: Int, j: Int): Double {
+                val id = row[j].id; val l = met[i]; val end = logged[i]
+                var c = 0.0
+                for (k in 0 until end) if (l[k] == id) c += if (k >= end - blocks[i]) 3.0 else 0.5 + 1.5 * (k + 1) / end
+                return c
+            }
+            for (k in 0 until row.maxOf { it.scrims.coerceIn(0, MOST) }) {
+                val busy = BooleanArray(n)
+                val order = (0 until n).filterTo(ArrayList()) { row[it].scrims > k }
+                rng.shuffle(order)
+                for (i in order) {
+                    if (busy[i] || blocks[i] >= MOST) continue
+                    busy[i] = true
+                    val a = row[i]
+                    var best = -1; var bv = -1e9
+                    var lo = i - 1; var hi = i + 1; var seen = 0
+                    while (seen < REACH && (lo >= 0 || hi < n)) {
+                        val j = if (hi >= n || lo >= 0 && a.elo - row[lo].elo <= row[hi].elo - a.elo) lo-- else hi++
+                        val b = row[j]
+                        // (Another club's extra block: one more a week than it planned, and it would rather not.)
+                        val extra = b.scrims <= k
+                        if (busy[j] || blocks[j] >= minOf(MOST, b.scrims + 1)) continue
+                        seen++
+                        val v = rng.next() - abs(a.elo - b.elo) / 160 - again(i, j) - again(j, i) - (if (extra) 0.8 else 0.0) -
+                            (if (a.orgId == b.orgId) 0.7 else 0.0) - (if (key(a.id, b.id) in soon) 1.5 else 0.0)
+                        if (v > bv) { bv = v; best = j }
                     }
+                    if (best < 0) continue
+                    busy[best] = true
+                    for ((x, y) in listOf(i to best, best to i)) { met[x][logged[x]++] = row[y].id; blocks[x]++ }
+                    out.add(Plan(look.t, look.patch, a, row[best], k))
                 }
             }
         }
-        return Week(plans)
+        return out
     }
 
     /** Every block played on the simulation threads; reads the world, changes nothing (any thread). */
     fun play(w: World, week: Week) {
+        week.pair(w)
         if (week.plans.isEmpty()) return
         val strength = java.util.concurrent.ConcurrentHashMap<Int, Double>()
         // Each game's most wanted characters of the patch, sorted once a week.
@@ -107,7 +203,8 @@ object Scrims {
     internal class Game(val a: Side, val b: Side, val map: String, val styleA: String, val styleB: String, val aWins: Boolean)
     /** What one side played, in lineup order, and the slots whose pick was a test (their numbers in a row). */
     internal class Side(val chars: List<String>, val tests: String)
-    internal class Result(val plan: Plan, val games: List<Game>)
+    /** A block's games, and the strategy each side called its own when it played them (one of an earlier block can have changed it since). */
+    internal class Result(val plan: Plan, val games: List<Game>, val ownA: String, val ownB: String)
 
     /**
      * The gap in strength with which a side wins 73 % of practice games: that of the game's official ones, or a little
@@ -130,9 +227,10 @@ object Scrims {
         val width = width(t)
         // What each side played earlier in the block (nobody plays a character twice, as in a Fearless series).
         val hadA = HashSet<String>(); val hadB = HashSet<String>()
+        // Scrims are where strategies are tried: each side's for every game of the block.
+        val triesA = styles(t, pl.patch, a, rng, pl.round, games); val triesB = styles(t, pl.patch, b, rng, pl.round, games)
         repeat(games) { g ->
-            // Scrims are where strategies are tried: now and then a side plays another style than its usual one.
-            val stA = if (pl.booking?.goal == Practice.goals[2]) book?.style ?: a.style else tryStyle(t, a, rng, g); val stB = tryStyle(t, b, rng, g)
+            val stA = if (pl.booking?.goal == Practice.goals[2]) book?.style ?: a.style else triesA[g]; val stB = triesB[g]
             // Some of the patch's most wanted characters are banned in practice too.
             val bans = strongest.filterTo(HashSet()) { rng.chance(BANNED) }
             val focus = if (pl.booking?.goal == Practice.goals[1]) book?.board?.priority else null
@@ -148,7 +246,7 @@ object Scrims {
             val d = power(w, t, pl.patch, a, ca.chars, map, sa, stA, lineup) - power(w, t, pl.patch, b, cb.chars, map, sb, stB)
             out.add(Game(ca, cb, map, stA, stB, rng.chance(1.0 / (1.0 + exp(-d / width)))))
         }
-        return Result(pl, out)
+        return Result(pl, out, a.style, b.style)
     }
 
     private fun apply(w: World, r: Result) {
@@ -174,7 +272,7 @@ object Scrims {
             r.plan.booking?.let { Study.rehearse(a,it,g.a.chars,g.styleA) }
             if (keep) {
                 pa.add(g.a.chars.joinToString(",")); pb.add(g.b.chars.joinToString(",")); if (g.map.isNotEmpty()) maps.add(g.map)
-                ta.add(g.a.tests); tb.add(g.b.tests); sa.add(if (g.styleA == a.style) "" else g.styleA); sb.add(if (g.styleB == b.style) "" else g.styleB)
+                ta.add(g.a.tests); tb.add(g.b.tests); sa.add(if (g.styleA == r.ownA) "" else g.styleA); sb.add(if (g.styleB == r.ownB) "" else g.styleB)
             }
         }
         r.plan.booking?.let { session ->
@@ -185,27 +283,82 @@ object Scrims {
         val rs = res.toString()
         a.scrimLog.add(ScrimBlock(w.day, b.id, wa, wb, pa, pb, maps, rs, ta, sa))
         b.scrimLog.add(ScrimBlock(w.day, a.id, wb, wa, pb, pa, maps, rs.map { if (it == 'W') 'L' else 'W' }.joinToString(""), tb, sb))
-        while (a.scrimLog.size > KEEP) a.scrimLog.removeAt(0)
-        while (b.scrimLog.size > KEEP) b.scrimLog.removeAt(0)
+        for (tm in listOf(a, b)) {
+            val most = if (w.isUserTeam(tm.id) || tm.id in w.followed) KEEP_OWN else KEEP
+            while (tm.scrimLog.size > most) tm.scrimLog.removeAt(0)
+        }
         // AI teams settle on the strategy their scrims say works best on this patch (yours stays as you set it).
-        for (tm in listOf(a, b)) if (!w.isUserTeam(tm.id)) bestStyle(r.plan.t, tm)?.let { tm.style = it }
+        for (tm in listOf(a, b)) if (!w.isUserTeam(tm.id)) bestStyle(r.plan.t, r.plan.patch, tm)?.let { tm.style = it }
     }
 
-    /** The strategy a side plays in a scrim game: usually its own, sometimes one it is testing (more often early in a patch). */
-    private fun tryStyle(t: TitleDef, team: Team, rng: Rng, game: Int): String {
-        if (t.styles.size < 2) return team.style
-        val tried = team.scrimStats.let { s -> (0 until s.size).count { s.keyAt(it).startsWith("style:") } }
-        val p = if (tried < 3) 0.35 else 0.18
-        return if (game > 0 && rng.chance(p)) rng.pick(t.styles.filter { it != team.style }.ifEmpty { t.styles }) else team.style
-    }
+    /** How often each game of a block tries another strategy than the team's own; every game early in a patch, at least so often. */
+    private val TRY = doubleArrayOf(0.2, 0.7, 0.6)
+    private const val TRY_NEW = 0.5
+    /** Games on a patch until a team has an idea of it (about a week and a half of three blocks). */
+    private const val SETTLED = 14f
 
-    /** A style clearly better than the current one in scrims on this patch (enough games), or null. */
-    private fun bestStyle(t: TitleDef, team: Team): String? {
+    /**
+     * The strategies a side plays in the [games] games of its [round]th block of the week. A team used to play its own nearly
+     * always, so its record read 25–6 for one and 1–0 for another (the owner, 24 Dec 2026: "scrims should test more strategies
+     * instead of testing the same one over and over again"). Now about half the games try another one: every block different
+     * ones, in the order [interest] puts them, so that a week of three blocks goes through all of them.
+     */
+    private fun styles(t: TitleDef, patch: Patch, team: Team, rng: Rng, round: Int, games: Int): List<String> {
+        val others = t.styles.filter { it != team.style }
+        if (others.isEmpty()) return List(games) { team.style }
         val s = team.scrimStats
-        val best = (0 until s.size).filter { s.keyAt(it).startsWith("style:") && s.gamesAt(it) >= 8f }.maxByOrNull { bonusOf(s.gamesAt(it), s.winsAt(it)) } ?: return null
-        val name = s.keyAt(best).removePrefix("style:")
-        return if (name != team.style && name in t.styles && bonusOf(s.gamesAt(best), s.winsAt(best)) > bonusOf(s, "style:${team.style}") + 0.12) name else null
+        var played = 0f
+        for (st in t.styles) played += s.games("style:$st")
+        // (The keys are drawn once: a comparator must not change between comparisons.)
+        val order = others.map { it to interest(patch, s, it, played) + rng.next() * 0.1 }.sortedByDescending { it.second }.map { it.first }
+        var next = round * (games - 1)
+        val out = ArrayList<String>(games)
+        repeat(games) { g ->
+            val p = TRY[minOf(g, TRY.size - 1)].let { if (played < SETTLED) maxOf(it, TRY_NEW) else it }
+            out.add(if (rng.chance(p)) order[next++ % order.size] else team.style)
+        }
+        return out
     }
+
+    /** How much a team would like to test a strategy: hardly tried ones, ones that went well, ones the patch made strong. */
+    private fun interest(patch: Patch, s: Tallies, style: String, played: Float): Double =
+        CURIOUS_STYLE * sqrt(ln(played + 2.0) / (s.games("style:$style") + 1.0)) + bonusOf(s, "style:$style") * 1.5 + ((patch.styles[style] ?: 1.0) - 1) * 0.6
+    private const val CURIOUS_STYLE = 0.5
+
+    /** The strategies a team is going to test next, the most interesting first (its own left out). */
+    fun next(w: World, team: Team): List<String> {
+        val t = Catalogue.get(team.titleId); val patch = Patch.of(w, t)
+        val s = if (team.scrimPatch == patch.n) team.scrimStats else Tallies()
+        var played = 0f
+        for (st in t.styles) played += s.games("style:$st")
+        return t.styles.filter { it != team.style }.sortedByDescending { interest(patch, s, it, played) }
+    }
+
+    /**
+     * A strategy clearly better than the current one in scrims on this patch, or null: both tried often enough, the difference
+     * more than luck, and what the patch says counts too. (With every strategy tested now, the old rule, eight games and a
+     * little better, would have had clubs change on luck alone.)
+     */
+    private fun bestStyle(t: TitleDef, patch: Patch, team: Team): String? {
+        val s = team.scrimStats
+        val own = s.games("style:${team.style}")
+        // (A team without a strategy of its own takes the first good one.)
+        if (own < ENOUGH && team.style in t.styles) return null
+        var best: String? = null; var bv = -1e9
+        for (st in t.styles) {
+            val n = s.games("style:$st")
+            if (st == team.style || n < ENOUGH) continue
+            val v = bonusOf(s, "style:$st") + ((patch.styles[st] ?: 1.0) - 1) * 0.3
+            if (v > bv) { bv = v; best = st }
+        }
+        val name = best ?: return null
+        if (bv <= bonusOf(s, "style:${team.style}") + ((patch.styles[team.style] ?: 1.0) - 1) * 0.3 + 0.16) return null
+        if (own == 0f) return name
+        val n = s.games("style:$name"); val a = s.wins("style:$name") / n; val b = s.wins("style:${team.style}") / own
+        val p = (s.wins("style:$name") + s.wins("style:${team.style}") + 1) / (n + own + 2.0)
+        return if (a - b >= 1.2 * sqrt(p * (1 - p) * (1 / n + 1 / own))) name else null
+    }
+    private const val ENOUGH = 8f
 
     /** Draft weight of a character (or map) from a team's scrims on this patch: -0.5 (failed) .. +0.5 (works), by how sure it is. */
     fun bonusOf(st: ScrimStat?): Double = if (st == null) 0.0 else bonusOf(st.g.toFloat(), st.w.toFloat())
@@ -285,9 +438,9 @@ object Scrims {
                     (if (t.id == "valorant" && map.isNotEmpty()) dev.uem.em.titles.MapMeta.fit(map, c.id) else 0.0)
                 // How it did against what the team usually wins.
                 fun worth(c: dev.uem.em.titles.CharDef): Double { val n = stats.games(c.id); return if (n == 0f) 0.0 else ((stats.wins(c.id) + 2 * usual) / (n + 2) - usual) * n / (n + 4) }
-                val open = kotlin.math.ln(2.0 + played)
+                val open = ln(2.0 + played)
                 all.withIndex().filter { it.value.id !in used }.maxByOrNull { (k, c) ->
-                    (all.size - k) / all.size.toDouble() * LIKED + worth(c) * 2.0 + CURIOUS * kotlin.math.sqrt(open / (1.0 + stats.games(c.id))) + suits(c) + rng.next() * 0.25
+                    (all.size - k) / all.size.toDouble() * LIKED + worth(c) * 2.0 + CURIOUS * sqrt(open / (1.0 + stats.games(c.id))) + suits(c) + rng.next() * 0.25
                 }?.value ?: test(t, patch, lanes, i, style, stats, used, rng)
             } ?: return@forEachIndexed
             if (trial != null) tests.append(out.size)

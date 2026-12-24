@@ -177,12 +177,13 @@ object Advance {
     class Batch(val calls: List<Callable<SeriesOutcome>>, val resume: dev.uem.em.model.LiveState?)
 
     /**
-     * What makes the next day longer than most, if anything: the season's end, or national squads being named. The app
+     * What makes the next day longer than most, if anything: the season's end, New Year, or national squads being named. The app
      * shows it on the simulation bar while that day runs (in steps, like every other day, so you can keep browsing).
      * Null for an ordinary day.
      */
     fun heavyDay(w: World): String? = when {
-        w.day + 1 == Season.endDay(w.season) -> "Closing season ${w.season} (awards, contracts, promotions)…"
+        w.day + 1 == Season.endDay(w.season) -> "Closing season ${w.season} (awards, the board's review)…"
+        w.day + 1 == Season.newYear(w.season) -> "Season ${w.season + 1} begins (contracts, transfers, calendar)…"
         dev.uem.em.mgmt.Nations.selectionDue(w, w.day + 1) -> "National teams are naming their squads…"
         else -> null
     }
@@ -210,12 +211,15 @@ object Advance {
         fun start() { for (st in startSteps()) { st.compute?.invoke(); st.work() } }
 
         /**
-         * The start of the day (the date moves on, then call-ups, circuits, ecosystem, nations, events, patches) as steps,
-         * like [finishSteps]. National squads are named in a step per nation ([dev.uem.em.mgmt.Nations.dailySteps]);
+         * The start of the day (the date moves on, on 1 January the season changes, then call-ups, circuits, ecosystem, nations,
+         * events, patches) as steps, like [finishSteps]. National squads are named in a step per nation ([dev.uem.em.mgmt.Nations.dailySteps]);
          * steps are made as the sequence is read, each after the one before has run.
          */
         fun startSteps(): Sequence<Step> = sequence {
-            yield(Step({ dev.uem.em.mgmt.ManagerHistory.note(w); w.day++; d = w.day; timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
+            yield(Step({ dev.uem.em.mgmt.ManagerHistory.note(w); w.day++; d = w.day }, name = "a new day"))
+            // New Year: contracts ended the evening before, and the next season begins. The day then goes on as the new season's first.
+            if (d == Season.newYear(w.season)) for (s in newYearSteps(w)) yield(turning("new year", s))
+            yield(Step({ timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
             yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensure(w) } } }, name = "circuits"))
             yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.ensureCountries(w) } } }, name = "circuits"))
             yield(Step({ timed(0) { startSub(1) { dev.uem.em.mgmt.Circuits.daily(w); dev.uem.em.mgmt.PastPlaces.ensure(w); dev.uem.em.mgmt.Amateur.ensure(w) } } }, name = "circuits"))
@@ -365,7 +369,7 @@ object Advance {
                 for (part in dev.uem.em.mgmt.Development.monthlySteps(w)) step("development") { timed(3) { sub(0) { part() } } }
                 step("economy") { timed(3) { sub(1) { dev.uem.em.mgmt.Economy.monthTick(w) } } }
                 out.add(Step.inParts("staff") { counted(dev.uem.em.mgmt.Staffing.monthlyParts(w)) { timing[3] += it; subTiming[2] += it } })
-                if (Dates.month(d) == 9) step("staff") { timed(3) { dev.uem.em.mgmt.Market.contractReminders(w); dev.uem.em.mgmt.Staffing.reminders(w) } }
+                if ((Dates.month(d) == 9 || Dates.month(d) == 12) && Dates.year(d) == w.season) step("staff") { timed(3) { dev.uem.em.mgmt.Market.contractReminders(w); dev.uem.em.mgmt.Staffing.reminders(w) } }
                 step("deals") { timed(3) { sub(3) { dev.uem.em.mgmt.Deals.monthly(w); dev.uem.em.mgmt.Imports.monthly(w) } } }
                 step("supporters") { timed(3) { sub(4) { dev.uem.em.mgmt.Supporters.monthly(w) } } }
                 step("amateur ladders") { timed(3) { sub(5) { dev.uem.em.mgmt.SoloQueue.monthlyAmateurs(w) } } }
@@ -390,7 +394,7 @@ object Advance {
                 step("commerce") { timed(3) { sub(14) { dev.uem.em.mgmt.Commerce.weekly(w) } } }
             }
             out.add(Step.inParts("market") { counted(dev.uem.em.mgmt.Market.dailyParts(w)) { timing[4] += it } })
-            step("market") { timed(4) { dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w) } }
+            step("market") { timed(4) { dev.uem.em.mgmt.Roles.daily(w); dev.uem.em.mgmt.Mentoring.trials(w); dev.uem.em.mgmt.Extras.fillPlaces(w) } }
             if (Dates.dow(d) == 1) {
                 var alerts=emptyList<dev.uem.em.mgmt.DirectoryWatch.Update>()
                 if (w.directoryWatches.any { it.alerts }) out.add(Step(
@@ -401,13 +405,16 @@ object Advance {
             }
             // Tomorrow's series are all drawn now: no team plays two of them.
             step("fixture clashes") { timed(5) { dev.uem.em.comp.Clashes.settle(w, d + 1) } }
-            // The season's end, in its own steps (the steps above never change the season).
-            if (d == Season.endDay(w.season)) for (s in rolloverSteps(w)) {
-                val c = s.compute; val ps = s.parts
-                out.add(if (ps != null) Step.inParts("season end: ${s.name}") { counted(ps()) { timing[5] += it } }
-                    else Step({ timed(5) { s.work() } }, if (c == null) null else ({ timed(5) { c() } }), "season end: ${s.name}"))
-            }
+            // The season's end, in its own steps. The season itself changes on 1 January (see [startSteps]).
+            if (d == Season.endDay(w.season)) for (s in seasonEndSteps(w)) out.add(turning("season end", s))
             return out
+        }
+
+        /** A step of the season's end or of New Year, named and timed as such. */
+        private fun turning(label: String, s: Step): Step {
+            val c = s.compute; val ps = s.parts
+            return if (ps != null) Step.inParts("$label: ${s.name}") { counted(ps()) { timing[5] += it } }
+                else Step({ timed(5) { s.work() } }, if (c == null) null else ({ timed(5) { c() } }), "$label: ${s.name}")
         }
 
         fun finish() { for (st in finishSteps()) { st.compute?.invoke(); st.work() } }
@@ -568,12 +575,28 @@ object Advance {
     }
 
     /**
-     * End of season (history, contracts, roster upkeep, next season's calendar) as steps in their order: the app runs
-     * them between frames like the rest of a day, so the season closes while every screen stays usable (it used to be
-     * one block of a few seconds on a phone, behind a page that blocked the game). Run in a row they do what the one
-     * block did; the shared draws ([rng]) and the leagues' sizes are taken in the first step.
+     * 22 November, the competitions are over: the season's awards, its review and the board's verdict. Nobody joins or leaves a
+     * club until New Year ([newYearSteps]), so every page still shows the rosters that played the season.
      */
-    fun rolloverSteps(w: World): List<DayRun.Step> {
+    fun seasonEndSteps(w: World): List<DayRun.Step> {
+        val out = ArrayList<DayRun.Step>()
+        fun step(name: String, f: () -> Unit) = out.add(DayRun.Step(f, name = name))
+        out.add(DayRun.Step.inParts("awards") { dev.uem.em.mgmt.Career.awardParts(w) })
+        step("season review") {
+            dev.uem.em.mgmt.Extras.seasonReview(w)
+            w.news.add(News(w.day, "The ${w.season} season is over", "The rosters stay as they are until the year ends. Contracts end on 31 December; on 1 January the ${w.season + 1} season and the transfer window begin."))
+        }
+        step("board") { dev.uem.em.mgmt.Career.seasonEnd(w) }
+        return out
+    }
+
+    /**
+     * 1 January, the next season begins (history, promotions, contracts, roster upkeep, the calendar), as steps in their order:
+     * the app runs them between frames like the rest of a day, so every screen stays usable (it used to be one block of a few
+     * seconds on a phone, behind a page that blocked the game). Run in a row they do what the one block did; the shared draws
+     * ([rng]) and the leagues' sizes are taken in the first step. (Until 24 Dec 2026 all of this happened on 22 November.)
+     */
+    fun newYearSteps(w: World): List<DayRun.Step> {
         val out = ArrayList<DayRun.Step>()
         fun step(name: String, f: () -> Unit) = out.add(DayRun.Step(f, name = name))
         fun parts(name: String, f: () -> Sequence<Unit>) = out.add(DayRun.Step.inParts(name, f))
@@ -600,13 +623,13 @@ object Advance {
         // The luxury tax of the season (before clubs move between leagues).
         step("luxury tax") { dev.uem.em.mgmt.SalaryCap.seasonEnd(w) }
         step("promotions") { Season.applyPromotions(w) }
-        step("circuits") { dev.uem.em.mgmt.Circuits.seasonEnd(w) }
+        parts("circuits") { dev.uem.em.mgmt.Circuits.seasonEndParts(w) }
         // National amateur leagues: prospects grow, clubs fold or are founded, scenes move towards turning professional (or back).
+        parts("amateur seasons on file") { dev.uem.em.mgmt.Yearbooks.closeParts(w) }
         parts("amateur leagues") { dev.uem.em.mgmt.Amateur.seasonEndParts(w) }
         step("residency") { dev.uem.em.mgmt.Extras.residency(w) }
-        parts("awards") { dev.uem.em.mgmt.Career.awardParts(w) }
-        step("season review") { dev.uem.em.mgmt.Extras.seasonReview(w) }
-        step("board") { dev.uem.em.mgmt.Career.seasonEnd(w) }
+        // A relegation may cost you the job even after the board's review.
+        step("board") { dev.uem.em.mgmt.Career.verdict(w) }
         // Expensive rosters that failed may be blown up (by each organisation's strategy).
         step("ambitions") { dev.uem.em.mgmt.Ambitions.ensure(w); dev.uem.em.mgmt.Ambitions.seasonReview(w, rng) }
         // The season's last peak (club rosters), before the off-season swing.
@@ -637,6 +660,7 @@ object Advance {
         step("prize money") { dev.uem.em.comp.Prizes.rollover(w); dev.uem.em.mgmt.Audience.rollover(w) }
         step("new season") {
             w.season++
+            if (w.yearStart == 0) w.yearStart = w.season
             // The new season's ratings after the swing: its first peak.
             dev.uem.em.mgmt.Peaks.weekly(w)
             // Each league's salary cap and rules for the new season (renewals below already follow them).
@@ -692,7 +716,7 @@ object Advance {
             for (id in w.orgs.getOrNull(w.userOrg)?.teams.orEmpty()) w.teams[id].let { if (dev.uem.em.mgmt.AmateurJobs.runs(w, it)) dev.uem.em.mgmt.AmateurJobs.agreements(w, it) }
             if (!w.sacked) dev.uem.em.mgmt.Career.setupBoard(w)
             dev.uem.em.mgmt.Extras.seasonPreview(w)
-            w.news.add(News(w.day, "Season ${w.season} begins", "The ${w.season} calendar is out: three splits, First Stand, MSI and Worlds."))
+            w.news.add(News(w.day, "Season ${w.season} begins", "The ${w.season} calendar is out: three splits, First Stand, MSI and Worlds. The transfer window is open until the day before each league's first match."))
         }
         step("schedule") { w.rebuildSchedule() }
         // Events, news, solo queue weeks and national squads from two seasons ago are packed from now on; players' lines of the season

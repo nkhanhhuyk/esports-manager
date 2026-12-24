@@ -7,8 +7,10 @@ that were actually run; nothing has been run on a phone by an agent.
 ## Batch of 24 Dec 2026 (owner's requests): in progress
 
 Done and tested, not yet built: the phone's long pauses (`5458b15`), running an amateur club, the leagues of 23 Dec joining
-running careers, lineup fit, AI clubs signing for synergy, national open cups, about 45 clubs' true home countries. Next: the
-second message of 24 Dec (amateur competition pages, past teams' logos, contract and window dates, OP tier, scrims).
+running careers, lineup fit, AI clubs signing for synergy, national open cups, about 45 clubs' true home countries. Done from the
+second message of 24 Dec: amateur competition pages with box scores, awards and past years, 934 of the 1,747 past teams' real
+badges, contracts and windows by the calendar year, the OP tier, varied scrims, links to national teams, tidier team pages. Next:
+a round of checks (robot taps, link audit, long and older careers, balance), the complete test runs and the four APKs.
 `docs/TASK_BOARD.md` (first two tables), `docs/SESSIONS/2026-12-24-claude-code.md`.
 
 ## Batch of 23 Dec 2026 (owner's requests, second build, sent on 24 Dec): finished

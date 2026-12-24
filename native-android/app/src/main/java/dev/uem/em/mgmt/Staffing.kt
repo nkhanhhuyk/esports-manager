@@ -323,7 +323,7 @@ object Staffing {
         s.teamId = team.id
         s.orgId = team.orgId
         s.salary = salary
-        s.contractEnd = w.season + years - 1
+        s.contractEnd = Market.firstSeason(w) + years - 1
         s.joinedDay = w.day
         s.retired = false
         if (def(role).titleBound) s.titleId = team.titleId
@@ -351,8 +351,7 @@ object Staffing {
     fun release(w: World, s: Staff, why: String, severance: Boolean = true) {
         val team = w.teams.getOrNull(s.teamId) ?: return
         if (severance) {
-            val remaining = max(0, s.contractEnd - w.season) + 0.5
-            Economy.ledger(w, w.orgs[team.orgId], "severance", -s.salary * remaining * 0.5, "Released ${s.name()}")
+            Economy.ledger(w, w.orgs[team.orgId], "severance", -severance(w, s), "Released ${s.name()}")
         }
         team.staffIds.remove(s.id)
         spellEnd(w, s, why)
@@ -360,6 +359,9 @@ object Staffing {
         epoch++
         if (s.role == "head-coach" && (s.real || s.rep >= 55) && why != "contract ended") w.news.add(News(w.day, "${team.name} part ways with ${s.name()}", "${s.name()} leaves ${team.name} (${why})."))
     }
+
+    /** What releasing a staff member costs: half of the contract's remaining pay (this season counts half; nothing once it is over). */
+    fun severance(w: World, s: Staff): Double = s.salary * (max(0, s.contractEnd - w.season) + (if (dev.uem.em.comp.Season.over(w)) 0.0 else 0.5)) * 0.5
 
     class Reply(val ok: Boolean, val text: String)
 
@@ -461,7 +463,7 @@ object Staffing {
         if (amb(w, s, "role") >= 30 && rank(s.role) < 5 && s.quality >= 64) return Reply(false, "${s.name()} wants to take the next step (a head coach job or a bigger role) and will not extend.")
         if (salary < ask * 0.92) return Reply(false, "${s.name()} wants about ${formatMoney(ask)} per season to extend.")
         s.salary = salary
-        s.contractEnd = w.season + years - 1
+        s.contractEnd = Market.firstSeason(w) + years - 1
         epoch++
         return Reply(true, "${s.name()} extends until the end of ${s.contractEnd}.")
     }
@@ -712,11 +714,15 @@ object Staffing {
 
     // --------------------------------------------------------------------------------- the year
 
-    /** Monthly: AI clubs fill vacancies; struggling clubs may sack the head coach; clubs approach the user's staff. */
+    /**
+     * Monthly: AI clubs fill vacancies; struggling clubs may sack the head coach; clubs approach the user's staff.
+     * Not in December: the season is over and everybody stays where they are until New Year (comp.Season.over).
+     */
     fun monthly(w: World) = monthlyParts(w).runAll()
 
     /** [monthly] in parts (see [Pace]): club by club. */
     fun monthlyParts(w: World): Sequence<Unit> = sequence {
+        if (dev.uem.em.comp.Season.over(w)) return@sequence
         val pace = Pace()
         val rng = Rng.derive(w.seed, "staff-month", w.day)
         // Results of the last two months per team.
@@ -845,11 +851,11 @@ object Staffing {
         }
     }
 
-    /** September: the user's staff whose contracts end this season. */
+    /** September and December: the user's staff whose contracts end this season. */
     fun reminders(w: World) {
         if (w.userOrg < 0) return
         for (tid in w.orgs[w.userOrg].teams) for (s in members(w, w.teams[tid])) if (s.contractEnd == w.season)
-            w.inbox.add(Message(w.day, "Contracts", "${s.name()}'s contract ends this season", "${s.name()} (${label(s).lowercase()}) leaves when the season ends unless you extend the contract from their page."))
+            w.inbox.add(Message(w.day, "Contracts", "${s.name()}'s contract ends on 31 December", "${s.name()} (${label(s).lowercase()}) leaves on 1 January unless you extend the contract from their page."))
     }
 
     // --------------------------------------------------------------------------------- legacy

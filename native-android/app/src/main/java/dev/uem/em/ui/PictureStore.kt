@@ -16,6 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 object PictureStore {
     @Volatile var dir: File? = null
+    /** Small sites that hold many logos: at most two pictures at a time from each. */
+    private val FEW = listOf("gol.gg", "ensigame.com", "res.edata.qq.com")
     private const val UA = "EsportsManagerOfflineSnapshot/1.0 (personal non-commercial game; offline data snapshot)"
 
     private fun key(url: String): String = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }.take(32)
@@ -52,8 +54,8 @@ object PictureStore {
     }
 
     /**
-     * Download every link not stored yet (8 at a time). Returns (downloaded now, failed). The
-     * picture's original link is the key; hotlink-protected hosts are fetched through the image proxy.
+     * Download every link not stored yet (8 at a time; 2 from each small site, beside the others). Returns (downloaded now, failed).
+     * The picture's original link is the key; hotlink-protected hosts are fetched through the image proxy.
      */
     fun download(urls: Collection<String>, progress: (done: Int, total: Int) -> Unit, cancelled: AtomicBoolean): Pair<Int, Int> {
         val d = dir ?: return 0 to 0
@@ -61,9 +63,10 @@ object PictureStore {
         val todo = urls.distinct().filter { local(it) == null }
         val ok = AtomicInteger(); val fail = AtomicInteger(); val done = AtomicInteger()
         val pool = Executors.newFixedThreadPool(8)
+        val small = FEW.associateWith { Executors.newFixedThreadPool(2) }
         try {
             val futures = todo.map { url ->
-                pool.submit {
+                (small.entries.firstOrNull { url.startsWith("https://${it.key}/") }?.value ?: pool).submit {
                     if (cancelled.get()) return@submit
                     val target = File(d, key(url))
                     val okNow = fetch(Pics.display(url), target) || (Pics.display(url) == url && fetch(Pics.proxied(url), target))
@@ -73,7 +76,7 @@ object PictureStore {
                 }
             }
             for (f in futures) runCatching { f.get() }
-        } finally { pool.shutdownNow() }
+        } finally { pool.shutdownNow(); small.values.forEach { it.shutdownNow() } }
         return ok.get() to fail.get()
     }
 }

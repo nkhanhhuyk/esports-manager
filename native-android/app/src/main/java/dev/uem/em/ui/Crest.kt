@@ -124,8 +124,8 @@ class Crest(
             val kit = TeamColors.of(org)
             val c1 = color(kit[0]); val c2 = color(kit[1])
             val first = org.teams.firstOrNull { w.teams[it].active } ?: org.teams.firstOrNull()
-            return if (first != null) w.teams[first].let { t -> default(t.orgId * 17 + t.name.hashCode(), t.name, t.short, c1, c2) }
-            else default(org.id * 17 + org.name.hashCode(), org.name, org.short, c1, c2)
+            return if (first != null) w.teams[first].let { t -> default(org.look * 17 + t.name.hashCode(), t.name, t.short, c1, c2) }
+            else default(org.look * 17 + org.name.hashCode(), org.name, org.short, c1, c2)
         }
 
         /** The crest you made for [org], or null. */

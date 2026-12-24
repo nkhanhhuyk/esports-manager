@@ -94,7 +94,7 @@ fun TeamsScreen(vm: GameVm, w: World) {
             // Leagues that run now; the ones that merged, split up or closed are listed after them.
             val (live, ended) = w.leagues.filter { title == null || it.titleId == title }.partition { it.until == 0 }
             for (l in live.sortedWith(compareBy({ it.titleId }, { it.tier }))) item(key = "l${l.id}") {
-                Card(l.name, onTitle = { w.comps.lastOrNull { it.leagueId == l.id }?.let { vm.go(Screen.Comp(it.id)) } }, right = { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { w.comps.lastOrNull { it.leagueId == l.id }?.let { vm.go(Screen.Comp(it.id)) } }) { TitleTag(l.titleId); w.comps.lastOrNull { it.leagueId == l.id }?.let { CompPic(w, it, 22.dp) } ?: Pic(Pics.league(l), l.short, 22.dp) } }) {
+                Card(l.name, onTitle = { w.comps.lastOrNull { it.leagueId == l.id }?.let { vm.go(Screen.Comp(it.id)) } }, right = { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { w.comps.lastOrNull { it.leagueId == l.id }?.let { vm.go(Screen.Comp(it.id)) } }) { TitleTag(l.titleId); w.comps.lastOrNull { it.leagueId == l.id }?.let { CompPic(w, it, 22.dp) } ?: Pic(Pics.league(l), l.short, 22.dp, logo = true) } }) {
                     Muted("${GameData.regionName(l.region)} · tier ${l.tier} · ${l.teamIds.size} teams${if (l.real) " · real league" else ""}", 11)
                     for (tid in l.teamIds.sortedByDescending { w.teams[it].elo }) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { TeamChip(w, tid, vm) }
@@ -487,7 +487,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                         val org = w.orgs[o]
                         Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Org(o)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${i + 1}", color = if (i == 0) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(24.dp))
-                            Pic(org.teams.firstNotNullOfOrNull { Pics.team(w.teams[it]) }, org.short, 20.dp); HGap(6)
+                            OrgPic(w, org, 20.dp); HGap(6)
                             Column(Modifier.weight(1f)) { Text(org.name, color = if (o == w.userOrg) Ui.gold else Ui.text, fontSize = 13.sp); Muted("${a[0]} Worlds · ${count(a[1], "international")} · ${count(a[2], "league")}", 10) }
                             Text("$total", color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
@@ -609,7 +609,7 @@ fun WorldScreen(vm: GameVm, w: World) {
             }
             else -> longTable("orgs", "Organisations (${orgs.size})", orgTable, orgs, listOf(
                 SCol<dev.uem.em.model.Org>("Organisation", 140.dp, false) { o ->
-                    Row(verticalAlignment = Alignment.CenterVertically) { Pic(o.teams.firstNotNullOfOrNull { Pics.team(w.teams[it]) }, o.short, 18.dp); HGap(4); Text(o.name, color = if (o.id == w.userOrg) Ui.gold else Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { OrgPic(w, o, 18.dp); HGap(4); Text(o.name, color = if (o.id == w.userOrg) Ui.gold else Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 },
                 SCol("Country", 56.dp, false) { o -> Text(flag(o.country).ifEmpty { o.country }, fontSize = 13.sp) },
                 SCol("Divisions", 80.dp, false) { o -> Row { for (tid in o.teams.filter { w.teams[it].active }) TitleTag(w.teams[tid].titleId) } },

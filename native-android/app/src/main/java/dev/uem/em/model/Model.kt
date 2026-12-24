@@ -213,6 +213,10 @@ class World(
     var moreLeagues: Int = 0,
     /** Its real organisations are based where they are in reality (1; see gen.ClubHomes). */
     var clubHomes: Int = 0,
+    /** The first season that began on 1 January (0: none yet; the seasons before it began on 22 November, see comp.Season.turn). */
+    var yearStart: Int = 0,
+    /** The games start with a few overpowered characters at most (1: careers since 24 Dec 2026; see mgmt.PatchState). */
+    var metaRule: Int = 0,
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -223,6 +227,17 @@ class World(
     /** Fixture ids by day (rebuilt after loading; not saved). */
     @kotlinx.serialization.Transient
     var schedule: HashMap<Int, MutableList<Int>> = HashMap()
+
+    /** The amateur season this small world was rebuilt for (null: a career; see mgmt.AmateurBooks; never saved). */
+    @kotlinx.serialization.Transient
+    var book: dev.uem.em.mgmt.Book? = null
+
+    /** The seed the games' patches follow: a rebuilt season is played on its career's. */
+    val gameSeed: String get() = book?.gameSeed ?: seed
+
+    /** The leagues' first match days this season, for the winter window (see comp.RegionalCalendar; not saved). */
+    @kotlinx.serialization.Transient
+    var openings: dev.uem.em.comp.RegionalCalendar.Days? = null
 
     /** The day the old match plans were last cleared out (see mgmt.Prep.lock; not saved). */
     @kotlinx.serialization.Transient
@@ -295,7 +310,7 @@ class Player(
     /** On loan: the parent team and the season the loan ends. */
     var loanFrom: Int = -1,
     var loanUntil: Int = 0,
-    /** Pre-contract: joins this team when the season ends. */
+    /** Pre-contract: joins this team on 1 January (see mgmt.Deals; its length and clauses in [preTerms]). */
     var preContractTeam: Int = -1,
     var preContractSalary: Double = 0.0,
     /** Solo queue: ladder rating (0 = not placed yet), this season's games / wins, season peak, last week's change. */
@@ -333,7 +348,8 @@ class Player(
     var soloA: Double = 0.0,
     /** Academy team this player was called up from for the main team's matches (-1: not called up). */
     var callUpFrom: Int = -1,
-    /** The main-team player they cover: when that player is available again, they go back to the academy (-1: until sent back). */
+    /** The main-team player they cover: when that player is available again, they go back to the academy (-1: until sent back; below -1, in
+     *  your club: minus the day they go back unless you decide otherwise). */
     var callUpFor: Int = -1,
     /** First day the player may be sold or traded to another club (see [dev.uem.em.mgmt.Holds]); 0: free to move. */
     var lockUntil: Int = 0,
@@ -377,9 +393,15 @@ class Player(
     var followers: Int = 0,
     @ProtoPacked var riverDuels:IntArray=IntArray(0),
     @ProtoPacked var utilityTotals:IntArray=IntArray(0),
+    /** The length and the clauses agreed with [preContractTeam] (null: two seasons and the usual signing bonus). */
+    var preTerms: PreTerms? = null,
+    /** The number they had as a prospect of an amateur league (0: none; see mgmt.Amateur.materialize): their face follows from it, before and after. */
+    var amSeed: Long = 0,
 ) {
     // Rebuilt from the save's own season lines on first use. Never shared across careers.
     @kotlinx.serialization.Transient internal var milestoneTotals: IntArray? = null
+    /** The number their drawn pictures follow from. */
+    val look: Int get() = if (amSeed != 0L) ((amSeed ushr 1) % 1_900_000L).toInt() else id
     val retired get() = retiredSeason != 0
     /** Every nationality, up to five (the first is the main one). A player may play for any of these nations (no cap-tying). */
     fun nats(): List<String> = buildList { add(nat); if (nat2.isNotEmpty()) add(nat2); if (natMore.isNotEmpty()) natMore.split(',').forEach { if (it.isNotBlank()) add(it.trim()) } }.distinct().take(MAX_NATS)
@@ -396,6 +418,10 @@ class Player(
     @kotlinx.serialization.Transient @JvmField var prefCache: Any? = null
     fun name() = if (first.isBlank() && last.isBlank()) handle else "$first \"$handle\" $last".trim()
 }
+
+/** What a pre-contract says besides the club and the salary (see mgmt.Deals.preContract). */
+@Serializable
+class PreTerms(val years: Int, val signing: Double = 0.0, val perf: Double = 0.0, val buyout: Double = 0.0)
 
 /** A contract (or a departure: salary 0, [type] "released" / "contract ended") as it was signed. */
 @Serializable
@@ -579,7 +605,12 @@ class Org(
     var reactionDay: Int = 0,
     val budgets: MutableList<dev.uem.em.mgmt.Budget> = ArrayList(),
     val valuations: MutableList<dev.uem.em.mgmt.Valuation> = ArrayList(),
-)
+    /** What its drawn crest and colours follow from (0: its own number): an amateur club looks the same before and after it gets a record. */
+    var mark: Int = 0,
+) {
+    /** The number its pictures are drawn from. */
+    val look: Int get() = if (mark != 0) mark else id
+}
 
 /** A content creator signed to an organisation: audience, monthly fee, until the end of a season. */
 @Serializable
@@ -1100,6 +1131,10 @@ class PatchRec(
     var usage: String = "",
     /** Positions this patch opened to characters of other positions, or closed again: "character@role" to the shift of the fit (see titles.LaneFit). */
     val laneDelta: Map<String, Double> = emptyMap(),
+    /** How far apart this patch leaves the characters (0: a patch from before 24 Dec 2026, drawn from the seed; see mgmt.PatchState.spread). */
+    val spread: Double = 0.0,
+    /** The games played on this patch, written with [usage], which only has the most played characters (0: not counted yet). */
+    var games: Int = 0,
 )
 
 @Serializable

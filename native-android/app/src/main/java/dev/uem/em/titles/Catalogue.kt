@@ -75,7 +75,30 @@ object Catalogue {
         private set
     val IDS = listOf("mlbb", "wildrift", "hok", "lol", "dota2", "valorant", "cs2")
 
-    fun get(id: String): TitleDef = BY_ID[id] ?: error("Unknown title $id")
+    fun get(id: String): TitleDef {
+        if (asItWas > 0) then.get()?.let { if (it.id == id) return it }
+        return BY_ID[id] ?: error("Unknown title $id")
+    }
+
+    // A game as it was at another time, for one thread (see mgmt.AmateurBooks); how many threads look back just now.
+    private val then = ThreadLocal<TitleDef?>()
+    @Volatile private var asItWas = 0
+
+    /** Runs [work] with [t] as its game ([at]): everything this thread asks about the game meanwhile gets that one. */
+    fun <R> within(t: TitleDef, work: () -> R): R {
+        val before = then.get()
+        synchronized(this) { asItWas++ }
+        then.set(t)
+        try { return work() } finally { then.set(before); synchronized(this) { asItWas-- } }
+    }
+
+    /** A game with the characters and the map pool of another day (the same rules, positions and statistics). */
+    fun at(t: TitleDef, characters: List<CharDef>, maps: List<MapDef>): TitleDef =
+        TitleDef(t.id, t.name, t.short, t.engine, t.inputMkb, t.teamSize, t.minAge, t.roles, t.lineup, t.charLabel, t.charClasses, characters, maps, t.draft, t.formats, t.styles, t.specRelevance,
+            t.weaponClasses, t.phaseWeights, t.moba, t.tactical, t.stats, t.baseSalary, t.prizeScale).also { it.allMaps = t.allMaps }
+
+    /** The characters that came with the game (no patch released them). */
+    fun original(titleId: String): List<CharDef> = base[titleId] ?: BY_ID.getValue(titleId).characters
 
     @Volatile private var loaded = false
 

@@ -27,7 +27,7 @@ import dev.uem.em.titles.Catalogue
 import kotlin.math.exp
 
 /**
- * National open cups (24 Dec 2026): in December, between the season change and the first split, every country with professional
+ * National open cups (24 Dec 2026): in December, between the season's end and New Year, every country with professional
  * and amateur clubs in a game plays a knockout for all of them (8, 16 or 32 places). The best clubs of its amateur league get at
  * least a quarter of the places; the favourites are kept apart and the others are drawn against them. The first round is a
  * single map, which is where amateurs knock professionals out; then best of three, the final best of five.
@@ -38,6 +38,9 @@ import kotlin.math.exp
  * About two hundred cups are played every season, so they are kept as a bracket with results ([CupEdition], in the country's
  * [AmScene]). The cup your own club plays in is a real competition ([CupEdition.comp]) with fixtures, matches and statistics;
  * its amateur clubs become full teams. Its results are copied into the same bracket.
+ *
+ * An edition is known by its calendar year ([CupEdition.season]): the season that has just ended. (Only in a career's first
+ * weeks is it the year before the first season.)
  */
 object OpenCups {
     /** The circuit of a cup that is played as a competition: open to professional and amateur clubs. */
@@ -47,7 +50,7 @@ object OpenCups {
     private const val KEY = ":opencup:"
     /** Days between two rounds. */
     private const val GAP = 3
-    private const val PRESTIGE = 14
+    internal const val PRESTIGE = 14
     /** What a win of an amateur club over a professional one, a final and a cup add to the prestige of its country's scene. */
     private const val FELLED = 0.4
     private const val FINAL = 1.0
@@ -62,10 +65,15 @@ object OpenCups {
     /** Real national cups of the winter, by game and country. */
     private val REAL = mapOf("lol|KR" to "KeSPA Cup", "lol|CN" to "Demacia Cup")
 
-    fun drawDay(season: Int) = Dates.day(season - 1, 12, 1)
+    fun drawDay(year: Int) = Dates.day(year, 12, 1)
 
     /** Every cup ends on the Sunday between 15 and 21 December. */
-    fun finalDay(season: Int): Int { var d = Dates.day(season - 1, 12, 15); while (Dates.dow(d) != 0) d++; return d }
+    fun finalDay(year: Int): Int { var d = Dates.day(year, 12, 15); while (Dates.dow(d) != 0) d++; return d }
+
+    /** The year of the last draw so far (played or not: a career may be younger). */
+    fun lastYear(w: World): Int = Dates.year(w.day).let { if (w.day >= drawDay(it)) it else it - 1 }
+    /** The day of the next draw. */
+    fun nextDraw(w: World): Int = Dates.year(w.day).let { drawDay(if (w.day <= drawDay(it)) it else it + 1) }
 
     fun name(w: World, s: AmScene): String = REAL["${s.titleId}|${s.country}"]?.takeIf { !w.fictional }
         ?: "${GameData.countries[s.country]?.name ?: s.country} ${Catalogue.get(s.titleId).short} Open Cup"
@@ -78,7 +86,19 @@ object OpenCups {
     /** Places in a bracket of [n] clubs. */
     private fun places(n: Int): Int { var s = 8; while (s < n) s *= 2; return s }
     private fun rounds(places: Int) = Integer.numberOfTrailingZeros(places)
-    private fun day(season: Int, places: Int, round: Int) = finalDay(season) - GAP * (rounds(places) - 1 - round)
+    private fun day(year: Int, places: Int, round: Int) = finalDay(year) - GAP * (rounds(places) - 1 - round)
+    /** The day of a cup's first round. */
+    fun first(e: CupEdition) = day(e.season, size(e), 0)
+
+    internal fun defKey(s: AmScene) = "${s.titleId}$KEY${s.country}"
+    internal fun entrants(s: AmScene) = "opencup:${s.titleId}:${s.country}"
+    internal fun knockout(e: CupEdition) = Stage("Knockout", StageType.SINGLE_ELIM, first(e), 3, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = GAP, variant = SHAPE)
+    /** What makes a competition one of these cups: open to all, the first round one map, the final best of five. */
+    internal fun rules(c: Competition, clubs: Int) { c.circuit = CIRCUIT; c.rules = "open-cup-preset"; c.finalBo = 5; c.plannedTeams = clubs }
+    /** How a club got its place. */
+    internal fun how(w: World, s: AmScene, side: Int) = if (side >= 0) "professional club of the country" else "best of the ${Amateur.name(w, s)}"
+    /** A cup's short name. */
+    internal fun short(w: World, s: AmScene) = if ("${s.titleId}|${s.country}" in REAL && !w.fictional) name(w, s) else "${s.country} ${Catalogue.get(s.titleId).short} Cup"
 
     /**
      * One match of a bracket: round from 0, both clubs (null: not known yet) and the maps they won. [bye]: the first club goes
@@ -134,8 +154,8 @@ object OpenCups {
         return out.toList()
     }
 
-    /** This season's cup of a country, from its draw on. */
-    fun now(w: World, s: AmScene): CupEdition? = s.cups.lastOrNull()?.takeIf { it.season == w.season }
+    /** The last cup of a country, from its draw to the next one's. */
+    fun now(w: World, s: AmScene): CupEdition? = s.cups.lastOrNull()?.takeIf { it.season == lastYear(w) }
 
     /** The team page of a club in the bracket: a professional team, or an amateur club's full team or team record (null: it has none yet). */
     fun team(w: World, s: AmScene, side: Int): Team? =
@@ -158,29 +178,29 @@ object OpenCups {
     private fun pros(w: World): Map<String, List<Team>> =
         w.teams.filter { it.active && it.kind.isEmpty() && it.parentId < 0 && it.nationalOf.isEmpty() && it.leagueId >= 0 }.groupBy { "${it.titleId}|${Amateur.home(w, it)}" }
 
-    /** The amateur league's clubs by last season's tables, then by strength. */
-    private fun clubs(w: World, s: AmScene): List<Int> {
+    /** The amateur league's clubs by the year's tables, then by strength. */
+    private fun clubs(w: World, s: AmScene, year: Int): List<Int> {
         val size = Catalogue.get(s.titleId).lineup.size
         class Row(val ci: Int, val div: Int, val place: Int, val strength: Double)
         return Amateur.active(s).filter { ci -> s.clubs[ci].let { c -> (w.teams.getOrNull(c.teamId)?.roster?.size ?: c.roster.size) >= size } }.map { ci ->
             val c = s.clubs[ci]
             // (A club without a season there, new or come down from a professional league, stands among its division's best.)
-            val last = c.seasons.lastOrNull()?.takeIf { it.season == w.season - 1 }
+            val last = c.seasons.lastOrNull()?.takeIf { it.season == year }
             Row(ci, last?.division ?: c.div, last?.place ?: 3, Amateur.strength(w, s, ci))
         }.sortedWith(compareBy<Row> { it.div }.thenBy { it.place }.thenByDescending { it.strength }).map { it.ci }
     }
 
-    private fun draw(w: World, si: Int, pros: List<Team>) {
+    private fun draw(w: World, si: Int, year: Int, pros: List<Team>) {
         val s = w.amScenes[si]
         val t = Catalogue.get(s.titleId)
         val ready = pros.filter { tm -> tm.roster.count { !w.players[it].retired } >= t.lineup.size }.sortedWith(compareByDescending<Team> { it.elo }.thenBy { it.id })
-        val clubs = clubs(w, s)
+        val clubs = clubs(w, s, year)
         val (np, na) = shape(ready.size, clubs.size) ?: return
         // (A club of yours always gets in: the last of the others makes room.)
         fun <T> best(all: List<T>, n: Int, mine: (T) -> Boolean): List<T> = all.take(n).let { top -> all.drop(n).firstOrNull(mine)?.let { top.dropLast(1) + it } ?: top }
         val field = best(ready.map { it.id }, np) { w.isUserTeam(it) } + best(clubs, na) { ci -> s.clubs[ci].teamId.let { it >= 0 && w.isUserTeam(it) } }.map { -1 - it }
         val n = places(field.size); val half = n / 2
-        val rng = Rng.derive(w.seed, "open-cup", si, w.season)
+        val rng = Rng.derive(w.seed, "open-cup", si, year)
         // The first half of the field is kept apart by its rank (first and second in different halves, third and fourth by lot, …), the others are drawn.
         val top = field.take(half).toMutableList()
         var at = 2
@@ -188,7 +208,7 @@ object OpenCups {
         val c = GameData.countries[s.country]
         val economy = GameData.regions[c?.region ?: ""]?.economy ?: 0.3
         val prize = maxOf(3_000.0, (10_000.0 + 6_000.0 * np) * economy * clamp(dev.uem.em.comp.Prizes.pop(w, s.titleId), 0.5, 2.0))
-        val e = CupEdition(w.season, (top + shuffled(rng, field.drop(half))).toIntArray(), IntArray(n), (prize / 1000).toInt() * 1000.0)
+        val e = CupEdition(year, (top + shuffled(rng, field.drop(half))).toIntArray(), IntArray(n), (prize / 1000).toInt() * 1000.0)
         s.cups.add(e)
         val mine = field.firstOrNull { x -> team(w, s, x)?.let { w.isUserTeam(it.id) } == true } ?: return
         real(w, si, e, mine)
@@ -196,16 +216,14 @@ object OpenCups {
 
     private fun <T> shuffled(rng: Rng, list: List<T>): List<T> = list.map { it to rng.next() }.sortedBy { it.second }.map { it.first }
 
-    /** The cup of a club of yours: a competition with the same bracket and days. */
+    /** The cup of a club of yours: a competition of the season the world is in, with the same bracket and days. */
     private fun real(w: World, si: Int, e: CupEdition, mine: Int) {
         val s = w.amScenes[si]
         val t = Catalogue.get(s.titleId)
         val n = size(e)
         val name = name(w, s)
-        val c = Season.mk(w, t, e.season, "$name ${e.season}", if ("${s.titleId}|${s.country}" in REAL && !w.fictional) name else "${s.country} ${t.short} Cup", CompTier.CHALLENGER, null,
-            listOf("opencup:${s.titleId}:${s.country}"), listOf(Stage("Knockout", StageType.SINGLE_ELIM, day(e.season, n, 0), 3, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = GAP, variant = SHAPE)),
-            e.prize, PRESTIGE, emptyList(), key = "${s.titleId}$KEY${s.country}")
-        c.circuit = CIRCUIT; c.rules = "open-cup-preset"; c.finalBo = 5; c.plannedTeams = e.seeds.size; c.prizePool = e.prize
+        val c = Season.mk(w, t, w.season, "$name ${e.season}", short(w, s), CompTier.CHALLENGER, null, listOf(entrants(s)), listOf(knockout(e)), e.prize, PRESTIGE, emptyList(), key = defKey(s))
+        rules(c, e.seeds.size); c.prizePool = e.prize
         e.comp = c.id
         val m = matches(e).first { it.round == 0 && (it.a == mine || it.b == mine) }
         val other = if (m.a == mine) m.b else m.a
@@ -221,18 +239,22 @@ object OpenCups {
 
     /** The draws on 1 December (a career opened later: up to the 6th), then the rounds. In parts (see [Pace]), one country after another. */
     fun dailyParts(w: World): Sequence<Unit> = sequence {
-        if (w.amScenes.isEmpty() || w.day < drawDay(w.season) || w.day > finalDay(w.season) + 21) return@sequence
+        val year = lastYear(w)
+        if (w.amScenes.isEmpty() || w.day > finalDay(year) + 21) return@sequence
         val pace = Pace()
-        if (w.day <= drawDay(w.season) + 5) {
+        if (w.day <= drawDay(year) + 5) {
             var pros: Map<String, List<Team>>? = null
             for ((si, s) in w.amScenes.withIndex()) {
                 if (s.status != AmScene.AMATEUR || now(w, s) != null) continue
                 if (pace.due()) { yield(Unit); pace.go() }
                 val by = pros ?: pros(w).also { pros = it }
-                by["${s.titleId}|${s.country}"]?.let { draw(w, si, it) }
+                by["${s.titleId}|${s.country}"]?.let { draw(w, si, year, it) }
             }
-            missing(w)
+            if (w.day == drawDay(year)) missing(w)
         }
+        // Who plays is on file before a cup's first match, for its box scores (see [AmateurBooks]).
+        val begin = w.amScenes.indices.filter { si -> now(w, w.amScenes[si])?.let { it.comp < 0 && it.five.isEmpty() && it.scores.all { x -> x == 0 } && first(it) <= w.day } == true }
+        for ((id, list) in begin.groupBy { w.amScenes[it].titleId }) { if (pace.due()) { yield(Unit); pace.go() }; Yearbooks.cupsBegin(w, id, list.toSet()) }
         val upsets = HashMap<String, Upset>()
         val ended = ArrayList<Int>()
         for ((si, s) in w.amScenes.withIndex()) {
@@ -253,7 +275,6 @@ object OpenCups {
 
     /** A club of yours that could not field a line-up on the day of the draw stays out, and you are told why (once). */
     private fun missing(w: World) {
-        if (w.day != drawDay(w.season)) return
         for (tid in w.orgs.getOrNull(w.userOrg)?.teams.orEmpty()) {
             val team = w.teams[tid]
             if (!team.active || team.parentId >= 0 || team.nationalOf.isNotEmpty()) continue
@@ -358,11 +379,11 @@ object OpenCups {
     // ------------------------------------------------------------------ the cup you play in
 
     /** The clubs of a cup that is played as a competition, as full teams in the order of their seeds; one that is gone is replaced by the next amateur club. */
-    internal fun field(w: World, titleId: String, country: String, season: Int): List<Pair<Int, String>> {
+    internal fun field(w: World, titleId: String, country: String, compId: Int): List<Pair<Int, String>> {
         val si = Amateur.scene(w, titleId, country)
         val s = w.amScenes.getOrNull(si) ?: return emptyList()
-        val e = s.cups.lastOrNull { it.season == season } ?: return emptyList()
-        val next = clubs(w, s).map { -1 - it }.filter { it !in e.seeds }.toMutableList()
+        val e = s.cups.lastOrNull { it.comp == compId } ?: return emptyList()
+        val next = clubs(w, s, e.season).map { -1 - it }.filter { it !in e.seeds }.toMutableList()
         fun full(x: Int): Team? = (if (x >= 0) w.teams.getOrNull(x) else Amateur.clubTeam(w, si, -1 - x))?.takeIf { it.active }
         val out = ArrayList<Pair<Int, String>>(); val seeds = ArrayList<Int>()
         for (seed in e.seeds) {
@@ -371,7 +392,7 @@ object OpenCups {
             while (tm == null && next.isNotEmpty()) { x = next.removeAt(0); tm = full(x) }
             if (tm == null || x in seeds) continue
             seeds.add(x)
-            out.add(tm.id to (if (x >= 0) "professional club of the country" else "best of the ${Amateur.name(w, s)}"))
+            out.add(tm.id to how(w, s, x))
         }
         e.seeds = seeds.toIntArray()
         return out
@@ -382,6 +403,9 @@ object OpenCups {
         val si = Amateur.scene(w, c.titleId, c.defKey.substringAfterLast(':'))
         return w.amScenes.getOrNull(si)?.cups?.lastOrNull { it.comp == c.id }?.let { si to it }
     }
+
+    /** The calendar year of a cup that is played as a competition (null: not a cup). In a career's first weeks it is the year before the season. */
+    internal fun yearOf(w: World, c: Competition): Int? = editionOf(w, c)?.second?.season
 
     /** A series of the cup you play in: into the bracket. */
     internal fun onSeries(w: World, c: Competition, f: Fixture) {

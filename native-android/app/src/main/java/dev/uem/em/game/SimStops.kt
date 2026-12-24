@@ -1,7 +1,7 @@
 package dev.uem.em.game
 
+import dev.uem.em.comp.RegionalCalendar
 import dev.uem.em.comp.Season
-import dev.uem.em.mgmt.BidRace
 import dev.uem.em.mgmt.Market
 import dev.uem.em.model.World
 
@@ -58,13 +58,13 @@ internal class SimStops(private val w: World, private val selected: Set<StopEven
             StopEvent.BID in selected && bids().any { (id, status) ->
                 initial[id] != status && status != "withdrawn"
             } -> "Transfer update · Check Market"
-            StopEvent.CONTRACT in selected && Season.endDay(w.season) - w.day in 1..30 &&
+            StopEvent.CONTRACT in selected && Season.newYear(w.season) - w.day in 1..30 &&
                 starters().any { it.contractEnd == w.season && it.loanFrom < 0 } -> "Starter contract ending · Check Squad"
             streak?.broken()==true -> "New club record win streak"
             StopEvent.MAJOR in selected && importantTomorrow() -> "Important match tomorrow"
             StopEvent.MATCH in selected && Advance.userPlaysOn(w,w.day+1) -> "Match tomorrow"
             StopEvent.OPEN in selected && opening -> "Transfer window open"
-            StopEvent.CLOSE in selected && now.isNotEmpty() && BidRace.closes(w.day) == w.day -> "Transfer deadline today"
+            StopEvent.CLOSE in selected && now.any { (if (it < 0) RegionalCalendar.lastDay(w) else RegionalCalendar.closes(w, w.teams[it])) == w.day } -> "Transfer deadline today"
             else -> null
         }
     }

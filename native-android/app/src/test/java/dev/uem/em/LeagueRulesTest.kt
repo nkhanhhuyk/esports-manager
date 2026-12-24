@@ -53,7 +53,7 @@ class LeagueRulesTest {
         assertEquals("under it", null, SalaryCap.blocks(w, team, 500.0))
         w.userOrg = team.orgId
         val firstSeason = w.firstSeason; w.firstSeason = 0
-        w.day = Dates.day(w.season, 12, 1)
+        w.day = Dates.day(w.season, 1, 2)
         val reply = Market.offerContract(w, fa.id, team.id, 60_000.0, 1)
         assertTrue("the offer is refused: ${reply.text}", !reply.ok && reply.text.contains("hard salary cap"))
         w.userOrg = -1; w.firstSeason = firstSeason

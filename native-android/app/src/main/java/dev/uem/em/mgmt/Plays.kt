@@ -33,9 +33,13 @@ object Plays {
         val won get() = flags and WON != 0
     }
 
+    /** The amateur leagues, continental finals and World Amateur Finals: their own scene's main events. */
+    fun amateur(c: Competition): Boolean = c.entrants.any { it.startsWith("amleague:") || it.startsWith("amfinals:") || it.startsWith("amworld:") }
+
     /** Editions that give a play award: league splits (not academy leagues) and every main event but qualifiers and exhibitions. */
     fun tracked(w: World, c: Competition): Boolean {
         if (c.leagueId >= 0 && c.split > 0) return w.leagues.getOrNull(c.leagueId)?.academy != true
+        if (amateur(c) || c.circuit == OpenCups.CIRCUIT) return true
         if (c.tier == CompTier.CHALLENGER || c.defKey.endsWith(":playin")) return false
         return c.entrants.none { it.startsWith("allstar") || it.startsWith("rivalstar") || it.startsWith("rivalcont") }
     }

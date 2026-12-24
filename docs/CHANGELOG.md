@@ -12,6 +12,42 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+- **Amateur competitions have real pages.** Every national amateur league, continental final and the World Amateur Finals opens like a
+  professional competition, for every year: table, all results, box scores with map by map lines, statistics, best players, All-Pro teams
+  and MVPs, champions by year. Their players and clubs have pages too. The matches are played again on demand from the season's stored
+  scores and line-ups, so a save hardly grows.
+- **Real badges for past teams**: 934 of 1,747 (it was 196), League of Legends 605, VALORANT 121, Counter-Strike 74, Dota 2 69, Wild Rift 27,
+  Mobile Legends 27, Honor of Kings 11, and about 50 current clubs that had none. They load like all other logos and are part of
+  Settings → Pictures. Dark logos stand on a light plate, wide ones are no longer cut off.
+- **The season follows the calendar year.** Competitions still end in November, but nobody joins or leaves a club before New Year:
+  contracts end on 31 December, everything moves on 1 January. Transfer windows: 1 January to the day before the league's first match,
+  and all of June. Terms for the new year can be agreed before.
+- **OP heroes**: a tier above S for the few pick-or-ban heroes of a patch. About a third of the patches have none, most have one or two,
+  a rare one has four or more. They often become the heart of the meta, and nine in ten are nerfed in the next bigger patch.
+- **Scrims test more**: a club plays its own strategy in about 45 % of the games (it was 78 %) and tries every other one on a patch; about 30
+  different partners in half a year (it was 19), and not the next opponent.
+- **The patch page names the overpowered heroes** with how often they were picked or banned (and says why half of all games is
+  nearly the most a hero can reach under Fearless rules), writes objective changes as what they are (respawn times in minutes,
+  rewards), and a strategy's strength as "10 % stronger than usual" (it said "+1.1").
+- **League's best KDAs belong to mids and bot carries**: in some careers junglers and top laners took 15 of the first 20 places,
+  because junglers died as rarely as the carries. They now die a little more, mid and bot carry a little less, as in pro seasons.
+- **Deals signed in December start with the new season**: a sponsor or content creator for one season stays through the next year
+  instead of leaving after three weeks.
+- **No empty places after the season**: a club whose injured player was fit again kept the place open until its next match, so it
+  looked far too weak all December. It is filled the day the player is back.
+- **The date stays readable in the top bar** when a match is due: on pages with a back button "MATCH TOMORROW" pushed it out. The
+  label gets shorter where there is no room, and at last the date itself turns gold.
+- **A call-up from the academy ends by itself**: when the regular is back and you do not decide within two weeks, the player goes back
+  to the academy (unless the coach has them in the lineup). They used to stay for good, and a support ended up as the top laner.
+- **An amateur club you run** gets what professional clubs get: notes on how the last defeat against an opponent came about, and a
+  valuation every season.
+- **A new career starts with an empty transfer list**: the second teams filled on its first day no longer count as about 1,000 moves.
+- **Tidier team pages**: tiles of one height in even rows, a national team without a squad says when it is named instead of showing a
+  strength and wages of nobody, cup results read from the club's own side, and called-up players keep their label. The home page
+  shows your clubs' open cups during the winter break, and the market says who can sign before 1 January.
+- **Nations are links**: a flag or country on a player's, coach's or club's page opens the national team.
+- **Player pictures** in amateur lists are there at once and stay the same on the player's page; an amateur roster looks like a
+  professional one, and the amateur club page's button, headings and empty cards are put right.
 - **Run an amateur club.** A new career (and the job offers) has "Amateur clubs": SK Telecom T1, Moscow Five or a club of your
   home town. Its league is played for real every Monday from February to June, players join on agreements at any time of the year, and
   the way up goes through the country's league, the Amateur Championship and a promotion series to the top league and the
@@ -22,8 +58,9 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   lineup's synergy, and say which missing skill they bring. A player's page shows it for your team.
 - **Rival clubs sign for synergy**: they look for the skill nobody in their lineup covers, and the news says so.
 - **National open cups** in December: every country with professional clubs has a knockout cup where its amateur clubs meet them
-  (KeSPA Cup, Demacia Cup, 220 more), with a page, a bracket, past winners, prize money and upsets. If a club of yours takes part, you play
-  it like any other event.
+  (KeSPA Cup, Demacia Cup, 220 more), with prize money, upsets and past winners. If a club of yours takes part, you play it like any
+  other event. Every cup has the page of any other competition for each year: bracket, matches with box scores, statistics, places,
+  MVP and All-Pro teams.
 - **Synergy counts for what it says**: a lineup is measured against what lineups usually have, about one real gap each.
 - **Real clubs have their true home**: about 45 had a random country (Fnatic, G2, NAVI, Vitality, the Arabian League's clubs).
   Running careers are corrected once.

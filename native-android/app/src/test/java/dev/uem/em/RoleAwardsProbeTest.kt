@@ -358,7 +358,7 @@ class RoleAwardsProbeTest {
                 val tl = dev.uem.em.mgmt.TierList.characters(w, t, null)
                 val sa = tl.filter { it.first == "S" || it.first == "A" }.flatMap { it.second }
                 out.appendLine("    tier list (all positions): S+A %d characters, mean place on the patch %.2f; S %s".format(sa.size, sa.map { m.pct[it.id] ?: 0.5 }.average(),
-                    tl.first().second.take(6).joinToString { "${it.name} %.2f".format(m.pct[it.id] ?: 0.5) }))
+                    tl.first { it.first == "S" }.second.take(6).joinToString { "${it.name} %.2f".format(m.pct[it.id] ?: 0.5) }))
                 tierAcc[id]?.let { a -> out.appendLine("    tier list (all positions), sampled monthly: S+A mean place on the patch %.2f (%d months)".format(a[0] / a[1], a[1].toInt())) }
                 out.appendLine("    tier lists by position, sampled monthly (S+A that fit the role meta, against the pool; S+A mean place): " + t.lineup.joinToString(" | ") { role ->
                     tierPos["$id|$role"]?.let { v -> "%s %.0f%% (pool %.0f%%; %.2f)".format(t.role(role).short, 100 * v[0] / v[2], 100 * v[1] / v[2], v[3] / v[2]) } ?: "${t.role(role).short} -" })

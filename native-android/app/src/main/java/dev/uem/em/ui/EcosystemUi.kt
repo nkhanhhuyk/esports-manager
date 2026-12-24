@@ -128,7 +128,8 @@ private fun Ledger(vm: GameVm, w: World, entries: List<dev.uem.em.model.QualEntr
             .thenByDescending { g -> (w.leagues.getOrNull(g.key)?.teamIds?.takeIf { it.isNotEmpty() } ?: g.value.map { it.value.teamId }).map { w.teams[it].elo }.average() })
     for ((lid, list) in groups) {
         val ins = list.count { it.value.status == "in" }
-        val label = w.leagues.getOrNull(lid)?.short ?: GameData.regionName(w.teams[list.first().value.teamId].region)
+        // (Clubs without a league: their region, unless they come from several, as the national champions of the amateur finals do.)
+        val label = w.leagues.getOrNull(lid)?.short ?: list.map { w.teams[it.value.teamId].region }.distinct().let { if (it.size == 1) GameData.regionName(it[0]) else "All regions" }
         LinkedText("$label · $ins place${if (ins == 1) "" else "s"}", color = Ui.accent, size = 11.sp, weight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
         var seed = 0
         for ((_, e) in list.sortedBy { it.index }) Row(Modifier.padding(vertical = 2.dp).clickable { vm.go(Screen.Team(e.teamId)) }, verticalAlignment = Alignment.CenterVertically) {

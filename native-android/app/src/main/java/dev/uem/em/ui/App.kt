@@ -180,9 +180,12 @@ fun AppRoot(vm: GameVm, exit: () -> Unit) {
                         is Screen.NewsArticle -> NewsScreen(vm, w, s.index)
                         is Screen.Prepare -> PrepareScreen(vm, w, s.fixtureId)
                         Screen.Circuits -> CircuitsScreen(vm, w)
-                        is Screen.Amateur -> AmateurScreen(vm, w, s.titleId, s.country)
-                        is Screen.OpenCups -> OpenCupsScreen(vm, w, s.titleId)
-                        is Screen.OpenCup -> OpenCupScreen(vm, w, s.titleId, s.country)
+                        is Screen.Amateur -> AmateurScreen(vm, w, s)
+                        is Screen.AmateurFinals -> AmateurFinalsScreen(vm, w, s)
+                        is Screen.AmateurMatch -> AmateurMatchScreen(vm, w, s)
+                        is Screen.AmateurPlayer -> AmateurPlayerScreen(vm, w, s)
+                        is Screen.OpenCups -> OpenCupsScreen(vm, w, s.titleId, s.year)
+                        is Screen.OpenCup -> OpenCupScreen(vm, w, s)
                         is Screen.Replay -> ReplayScreen(vm, w, s.fixtureId, s.game)
                         Screen.Search -> SearchScreen(vm, w)
                         Screen.Business -> BusinessScreen(vm, w)
@@ -326,6 +329,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
         if (c.leagueId >= 0 && c.split > 0) (leagueYearName(c).takeIf { it.length <= 38 } ?: "${w.leagues[c.leagueId].short} ${c.season}") + " S${c.split}" else c.name.replace(" — ${t.name}", " · ${t.short}")
     } ?: "Event"
     is Screen.Team -> w.teams.getOrNull(s.id)?.name ?: "Team"
+    is Screen.Nation -> dev.uem.em.data.GameData.countries[s.code]?.name ?: s.code
     is Screen.Org -> w.orgs.getOrNull(s.id)?.name ?: "Organisation"
     is Screen.Player -> w.players.getOrNull(s.id)?.handle ?: "Player"
     is Screen.Staff -> w.staff.getOrNull(s.id)?.name() ?: "Staff"
@@ -350,6 +354,9 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     is Screen.Prepare -> "Prepare for match"
     Screen.Circuits -> "Development circuits"
     is Screen.Amateur -> (dev.uem.em.data.GameData.countries[s.country]?.name ?: s.country) + " · " + dev.uem.em.titles.Catalogue.get(s.titleId).short + " amateur league"
+    is Screen.AmateurFinals -> dev.uem.em.titles.Catalogue.get(s.titleId).short + " " + s.continent + " Amateur Finals"
+    is Screen.AmateurMatch -> BookPages.title(w, s) ?: if (s.division == dev.uem.em.mgmt.BookKey.CUP) "Cup match" else "Amateur match"
+    is Screen.AmateurPlayer -> BookPages.title(w, s) ?: "Amateur player"
     is Screen.OpenCups -> dev.uem.em.titles.Catalogue.get(s.titleId).short + " open cups"
     is Screen.OpenCup -> w.amScenes.getOrNull(dev.uem.em.mgmt.Amateur.scene(w, s.titleId, s.country))?.let { dev.uem.em.mgmt.OpenCups.name(w, it) } ?: "Open cup"
     is Screen.Replay -> "Replay"
@@ -397,6 +404,44 @@ internal fun inTwoLines(text: String, letters: Int): Boolean {
     return lines <= 2
 }
 
+/**
+ * The date under the title with what the day brings: a match that is due, or progress that is not saved yet. The date is never cut off:
+ * where the bar is too narrow for both (a back button, a small phone) the label gets shorter, and at last it is the date's colour.
+ */
+@Composable
+private fun BarDate(vm: GameVm, w: World, compact: Boolean) {
+    val due = dev.uem.em.game.Advance.userFixtureDue(w)
+    val labels = when {
+        due == null -> if (vm.unsaved) listOf("unsaved") else emptyList()
+        due.day <= w.day -> listOf("MATCH DAY", "TODAY")
+        else -> listOf("MATCH TOMORROW", "TOMORROW")
+    }
+    val plain = Dates.format(w.day)
+    val dates = listOf(Dates.format(w.day, !compact), plain, plain.substringBeforeLast(' '))
+    val base = androidx.compose.material3.LocalTextStyle.current
+    val dateStyle = base.merge(androidx.compose.ui.text.TextStyle(fontSize = 11.sp))
+    val labelStyle = base.merge(androidx.compose.ui.text.TextStyle(fontSize = if (due != null) 9.sp else 10.sp, fontWeight = if (due != null) FontWeight.Bold else null, letterSpacing = if (due != null) 0.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified))
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        fun wide(s: String, style: androidx.compose.ui.text.TextStyle) = measure.measure(s, style, maxLines = 1).size.width
+        val room = constraints.maxWidth
+        val (gap, frame) = with(density) { 6.dp.roundToPx() to (if (due != null) 10.dp else 9.dp).roundToPx() }
+        // The whole date with the longest label that has room beside it; the date without its weekday before no label at all.
+        val pair = dates.take(2).firstNotNullOfOrNull { d -> labels.firstOrNull { wide(d, dateStyle) + gap + frame + wide(it, labelStyle) <= room }?.let { d to it } }
+        val date = pair?.first ?: dates.firstOrNull { wide(it, dateStyle) <= room } ?: dates.last()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(date, color = if (pair == null && labels.isNotEmpty()) Ui.gold else Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            pair?.second?.let { label ->
+                Spacer(Modifier.width(6.dp))
+                if (due == null) Box(Modifier.padding(end = 3.dp).size(6.dp).background(Ui.gold, CircleShape))
+                Text(label, style = labelStyle, color = Ui.gold, maxLines = 1,
+                    modifier = if (due != null) Modifier.background(Ui.goldSoft, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp) else Modifier)
+            }
+        }
+    }
+}
+
 @Composable
 private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: WindowInsetsSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal, compact: Boolean = false) {
     val deep = vm.stack.size > 1
@@ -417,20 +462,7 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                     is Screen.Match, is Screen.Road -> LinkedText(screenTitle(w, s), weight = FontWeight.Bold, size = 16.sp, maxLines = 1)
                     else -> FitText(barTitle(w, s, letters), Ui.text, 16.sp, min = 10.sp, weight = FontWeight.Bold, lines = 2)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(Dates.format(w.day, !compact), color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    val due = dev.uem.em.game.Advance.userFixtureDue(w)
-                    if (due != null) {
-                        Spacer(Modifier.width(6.dp))
-                        val whenDue = if (due.day <= w.day) "MATCH DAY" else if (compact) "TOMORROW" else "MATCH TOMORROW"
-                        Text(whenDue, color = Ui.gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, maxLines = 1,
-                            modifier = Modifier.background(Ui.goldSoft, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
-                    } else if (vm.unsaved) {
-                        Spacer(Modifier.width(6.dp))
-                        Box(Modifier.size(6.dp).background(Ui.gold, CircleShape))
-                        Text(" unsaved", color = Ui.gold, fontSize = 10.sp, maxLines = 1)
-                    }
-                }
+                BarDate(vm, w, compact)
             }
             if (vm.sim != null) Button(
                 onClick = { vm.stop() }, colors = ButtonDefaults.buttonColors(containerColor = Ui.red, contentColor = Color.White),
@@ -471,7 +503,7 @@ internal fun SimMenu(vm: GameVm, w: World) {
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Ui.card2) {
                     Text("SIMULATE", color = Ui.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     DropdownMenuItem(text = { Text("Sim until…") }, enabled = vm.sim == null, onClick = { menu = false; pickingStops = true })
-                    for ((label, span) in listOf("1 day" to GameVm.Span.DAY, "1 week" to GameVm.Span.WEEK, "1 month" to GameVm.Span.MONTH, "To World Championships" to GameVm.Span.WORLDS, "To end of season" to GameVm.Span.SEASON_END)) {
+                    for ((label, span) in listOf("1 day" to GameVm.Span.DAY, "1 week" to GameVm.Span.WEEK, "1 month" to GameVm.Span.MONTH, "To World Championships" to GameVm.Span.WORLDS, vm.seasonEndLabel(w) to GameVm.Span.SEASON_END)) {
                         DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; vm.advance(span) })
                     }
                     DropdownMenuItem(text = { Text("To a date…") }, onClick = { menu = false; pickDate = true })
@@ -535,7 +567,7 @@ fun SimDateDialog(vm: GameVm, w: World, close: () -> Unit) {
 /** Confirmation before simulating several seasons (top bar menu and sidebar). */
 @Composable
 fun YearsDialog(vm: GameVm, w: World, span: GameVm.Span, close: () -> Unit) {
-    val last = w.season + span.years - 1
+    val last = vm.lastSeason(w, span)
     AlertDialog(onDismissRequest = close, containerColor = Ui.card2,
         confirmButton = { TextButton(onClick = { close(); vm.advance(span) }) { Text("Simulate", color = Ui.accent) } },
         dismissButton = { TextButton(onClick = close) { Text("Cancel", color = Ui.muted) } },

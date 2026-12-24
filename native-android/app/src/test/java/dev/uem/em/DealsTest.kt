@@ -45,7 +45,7 @@ class DealsTest {
         val t1 = w.teams.first { it.titleId == "lol" && it.name == "T1" }
         w.userOrg = t1.orgId
         Career.setupBoard(w)
-        Advance.run(w, 3) // into the off-season window
+        Advance.run(w, Dates.day(2027, 1, 2) - w.day) // into the winter window
         // First season: rosters stay as they started.
         val fa0 = w.players.filter { it.teamId < 0 && it.titleId == "lol" && !it.retired }.maxBy { it.ca }
         assertTrue(!dev.uem.em.mgmt.Market.offerContract(w, fa0.id, t1.id, dev.uem.em.mgmt.Market.asking(w, t1, fa0) * 1.5, 2).ok)
@@ -65,11 +65,11 @@ class DealsTest {
         val theirs = w.players.filter { it.titleId == "lol" && it.teamId >= 0 && it.teamId != t1.id && it.mainRole == mine.mainRole && it.loanFrom < 0 }.minBy { kotlin.math.abs(Economy.marketValue(w, it) - Economy.marketValue(w, mine)) }
         val tr = Deals.trade(w, mine.id, theirs.id, Economy.marketValue(w, theirs) * 0.3)
         println("trade: ${tr.text}")
-        Advance.run(w, 300) // to September
+        Advance.run(w, 260) // to September
         val expiring = w.players.firstOrNull { it.titleId == "lol" && it.teamId >= 0 && !w.isUserTeam(it.teamId) && it.contractEnd == w.season && it.loanFrom < 0 }
         val pre = expiring?.let { Deals.preContract(w, it.id, t1.id, dev.uem.em.mgmt.Market.asking(w, t1, it) * 1.2) }
         println("pre-contract (${Dates.format(w.day)}): ${pre?.text}")
-        Advance.run(w, 100)
+        Advance.run(w, dev.uem.em.comp.Season.newYear(w.season) - w.day + 1)
         println("after rollover: loaned player team ${w.teams[w.players[young.id].teamId].name} loanFrom ${w.players[young.id].loanFrom}; pre-contract player team ${expiring?.let { w.teams.getOrNull(w.players[it.id].teamId)?.name }}")
         println("T1 rivals: ${Deals.rivalsOf(w, t1.id).map { w.teams[it.first].name + " " + it.second.toInt() }}")
         assertTrue(loan.ok)

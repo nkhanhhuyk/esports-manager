@@ -473,8 +473,9 @@ object Academies {
     /**
      * Each day, before the matches, for called-up players whose regular is available again: an AI club keeps
      * the player in the main team when they played well and are close to the regular (or better), else sends
-     * them back; your club decides (an inbox note; the player stays until you keep or send them back). A
-     * call-up whose team or academy changed ends (the player stays where they are).
+     * them back; your club decides (an inbox note). Without a decision the player goes back after [DECIDE] days,
+     * unless the coach has them in the lineup. A call-up whose team or academy changed ends (the player stays
+     * where they are).
      */
     fun callUpsDaily(w: World) {
         for (p in w.players) {
@@ -482,6 +483,15 @@ object Academies {
             val academy = w.teams.getOrNull(p.callUpFrom)
             val team = w.teams.getOrNull(p.teamId)
             if (academy == null || !academy.active || team == null || academy.parentId != team.id || p.retired) { p.callUpFrom = -1; p.callUpFor = -1; continue }
+            // Your club was asked and has not decided ([callUpFor] is then minus the day it ends).
+            if (p.callUpFor < -1 && w.day >= -p.callUpFor) {
+                if (p.id in team.lineup) p.callUpFor = -1
+                else {
+                    w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "${p.handle} is back in the academy", "Nobody is missing at ${p.handle}'s position any more, so they play for ${academy.name} again. You can call them up or promote them from their page."))
+                    sendBack(w, p)
+                }
+                continue
+            }
             val cover = w.players.getOrNull(p.callUpFor) ?: continue
             when {
                 // The covered player left: AI teams keep the call-up for good; yours stays called up until you decide.
@@ -490,18 +500,21 @@ object Academies {
                     w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "${p.handle} stays called up", "${cover.handle} has left ${team.name}, so ${p.handle} stays with the main team until you keep them full-time or send them back (their page)."))
                 }
                 Lineups.available(w, cover) -> if (w.isUserTeam(team.id)) {
-                    p.callUpFor = -1
+                    p.callUpFor = -(w.day + DECIDE)
                     val line = p.stats.ofSeason(w.season).lastOrNull { it.teamId == team.id }
                     w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "${cover.handle} is back: keep ${p.handle}?",
                         "${cover.handle} is available again. ${p.handle} played ${line?.gp ?: 0} game${if (line?.gp == 1) "" else "s"} for ${team.name}" +
                             (if (line != null && line.gp > 0) " (average rating %.2f)".format(line.ratingSum / line.gp) else "") +
-                            ". Keep them in the main team or send them back to ${academy.name} from their page."))
+                            ". Keep them in the main team or send them back to ${academy.name} from their page; without a decision they go back on ${dev.uem.em.core.Dates.format(w.day + DECIDE)}."))
                 } else if (keepsCallUp(w, p, cover, team) && keep(w, p).ok) {
                     w.news.add(dev.uem.em.model.News(w.day, "${team.name} keep ${p.handle}", "${p.handle} stays with ${team.name} after covering for ${cover.handle}.", listOf(team.id)))
                 } else sendBack(w, p)
             }
         }
     }
+
+    /** Days your club has to decide about a called-up player whose regular is back. */
+    private const val DECIDE = 14
 
     /** An AI club keeps a called-up player who played well and is close to the regular, or better. */
     private fun keepsCallUp(w: World, p: Player, regular: Player, team: Team): Boolean {

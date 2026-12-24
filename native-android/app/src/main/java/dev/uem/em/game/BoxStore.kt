@@ -26,7 +26,18 @@ object BoxStore {
         }
         /** Bytes of all pages of a save (0 when unknown). */
         fun bytes(saveName: String): Long = 0
+        /** A file of the save beside its pages (an amateur season, see mgmt.Yearbooks), compressed; false: this store keeps none. */
+        fun putFile(saveName: String, name: String, bytes: ByteArray): Boolean = false
+        fun file(saveName: String, name: String): ByteArray? = null
+        fun hasFile(saveName: String, name: String): Boolean = false
     }
+
+    // Files of careers without a store that keeps them (tests, a career that was never saved).
+    private val loose = ConcurrentHashMap<String, ByteArray>()
+
+    fun putFile(folder: String, name: String, bytes: ByteArray) { if (store?.putFile(folder, name, bytes) != true) loose["$folder/$name"] = bytes else loose.remove("$folder/$name") }
+    fun file(folder: String, name: String): ByteArray? = loose["$folder/$name"] ?: store?.file(folder, name)
+    fun hasFile(folder: String, name: String): Boolean = loose.containsKey("$folder/$name") || store?.hasFile(folder, name) == true
 
     /** What [PageStore.edit] did: records left and removed, games changed. */
     class Edited(val left: Int, val removed: Int, val games: Int)
@@ -45,6 +56,8 @@ object BoxStore {
 
     fun clear() {
         recent.clear()
+        loose.clear()
+        dev.uem.em.mgmt.Yearbooks.trim(); dev.uem.em.mgmt.AmateurBooks.trim()
         trimPages()
     }
 
@@ -138,6 +151,7 @@ object BoxStore {
     fun get(w: World, fixtureId: Int): MatchRecord? = lookup(w, fixtureId, true)
 
     private fun lookup(w: World, fixtureId: Int, allowRead: Boolean): MatchRecord? {
+        w.book?.let { return it.records[fixtureId] }
         val f = w.fixtures.getOrNull(fixtureId)
         if (f == null || f.page < 0) return recent[fixtureId]
         val page = f.page

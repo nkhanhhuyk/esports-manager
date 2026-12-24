@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.comp.Season
 import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.model.Message
@@ -75,9 +76,11 @@ object Roles {
             if (!handles(w, "lineups") && team.manualLineup) { team.manualLineup = false; team.lineupSig = 0 }
             if (!handles(w, "signings")) {
                 val t = Catalogue.get(team.titleId)
+                // (Nobody joins between the season's end and New Year, unless a lineup is short.)
+                if (Season.over(w) && team.roster.size >= t.teamSize) continue
                 val short = team.roster.size < t.teamSize + 1 || Market.missingRoles(w, team).isNotEmpty()
                 val academy = Academies.isAcademy(team)
-                if ((short && (!Market.frozen(w) || academy)) || ((Market.inWindow(w,team) || (academy && !Market.frozen(w))) && rng.chance(if (Market.inWindow(w,team)) 1.0 / 30 else 1.0 / 120))) Market.aiTeamMarket(w, team, rng, short)
+                if ((short && (!Market.frozen(w) || academy)) || ((Market.inWindow(w,team) || (academy && !Market.frozen(w))) && rng.chance(if (Market.inWindow(w,team)) Market.rush(w,team) / 30 else 1.0 / 120))) Market.aiTeamMarket(w, team, rng, short)
             }
         }
         if (!handles(w, "sales")) for (o in w.offers.toList()) {

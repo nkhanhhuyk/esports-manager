@@ -189,7 +189,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
         }
         item {
             Card("2D matches") {
-                Instructions("No 2D replays are kept, to save storage and memory: matches are simulated exactly as before (the same engines; Simulation detail above chooses which use the full ones), but only their box scores, drafts and statistics are stored. To see a match on the 2D engine, watch it live (Watch, or a fixture's Watch live); its replay goes when you leave the result screen. Replays saved before this change go when this season ends (Save old box scores below), or now:", 11)
+                Instructions("No 2D replays are kept, to save storage and memory: matches are simulated exactly as before (the same engines; Simulation detail above chooses which use the full ones), but only their box scores, drafts and statistics are stored. To see a match on the 2D engine, watch it live (Watch, or a fixture's Watch live); its replay goes when you leave the result screen. Replays saved before this change go on 1 January (Save old box scores below), or now:", 11)
                 TextButton(onClick = { vm.deleteAllReplays() }) { Text("Delete all stored 2D replays now", color = Ui.accent) }
                 if (w.userOrg < 0) {
                     Gap(6)
@@ -249,7 +249,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
 fun FollowButton(vm: GameVm, w: World, team: Team) {
     if (w.isUserTeam(team.id)) return
     val on = team.id in w.followed
-    TextButton(onClick = { if (on) w.followed.remove(team.id) else w.followed.add(team.id); vm.edit() }) { Text(if (on) "★ Following" else "☆ Follow", color = if (on) Ui.gold else Ui.accent) }
+    Pill(if (on) "★ Following" else "☆ Follow", if (on) Ui.gold else Ui.card2, if (on) androidx.compose.ui.graphics.Color.Black else Ui.text) { if (on) w.followed.remove(team.id) else w.followed.add(team.id); vm.edit() }
 }
 
 /** Scouting line on a player's page. */
@@ -405,7 +405,7 @@ internal fun BoxScoreSettings(vm: GameVm, w: World) {
     Card("Save old box scores") {
         Instructions("Per-game box scores (and the 2D replays of matches you watched) are kept on the phone beside the save, in weekly files" +
             (if (bytes >= 0) " (now %.1f MB)".format(bytes / 1_048_576.0) else "") +
-            ". Results, tables, statistics, awards and history always stay; only the per-game pages of older matches go. Applied when each season ends, or now. Deleting cannot be undone.", 11)
+            ". Results, tables, statistics, awards and history always stay; only the per-game pages of older matches go. Applied each New Year, or now. Deleting cannot be undone.", 11)
         Gap(6)
         for (k in kinds) {
             val v = dev.uem.em.game.BoxRetention.keep(w, k.key)

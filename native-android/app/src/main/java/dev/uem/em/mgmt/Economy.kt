@@ -202,7 +202,7 @@ object Economy {
         while (org.sponsors.size < target) {
             val per = (value / target * rng.float(0.8, 1.2) / 100).roundToInt() * 100.0
             val name = "${rng.pick(COMPANY_A)} ${rng.pick(COMPANY_B)}"
-            org.sponsors.add(Sponsor(name, per, w.season + rng.int(0, 2)))
+            org.sponsors.add(Sponsor(name, per, Market.firstSeason(w) + rng.int(0, 2)))
             if (org.id == w.userOrg) w.inbox.add(Message(w.day, "Commercial", "New sponsor: $name", "$name signs a deal worth ${dev.uem.em.core.formatMoney(per)} per month until the end of ${org.sponsors.last().untilSeason}."))
         }
     }

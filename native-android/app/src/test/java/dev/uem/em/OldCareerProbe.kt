@@ -20,7 +20,7 @@ import java.io.File
  * Opt-in: a career saved by an older version, in this one (the owner moves careers over with Export and Import).
  *
  * 1. In a checkout of the older commit, `UEM_OLD_MAKE=<folder>` makes a T1 career with every game and saves it after each
- *    of `UEM_OLD_MAKE_DAYS` (200,287,380: June, September, and December after the season change) as `<folder>/d<day>`,
+ *    of `UEM_OLD_MAKE_DAYS` (200,287,380: June, September, and December, between the season's end and New Year) as `<folder>/d<day>`,
  *    with a `facts.txt` beside it. (Commits before this file existed: copy it there and leave out step 2's method.)
  * 2. Here, `UEM_OLD_SAVE=<folder>/d<day>` (a save called slot1) is copied, loaded as the app does, compared with its facts,
  *    played on for `UEM_OLD_DAYS` (400) days, saved and loaded again. Nothing recorded before the move may change, every

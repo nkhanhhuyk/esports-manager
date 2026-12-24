@@ -63,10 +63,10 @@ class SaveBindingTest {
         val bBefore = digest(fileB)
         val bDay = b.day
 
-        // Career A, open in the app (its file is the default "career"), played up to two days before its season's end
-        // first (a career started in November is already in the next season).
+        // Career A, open in the app (its file is the default "career"), played up to two days before New Year first
+        // (a career started in November is already in the next season).
         val a = WorldGen.create(vm.src, "binding-a", "A", Dates.day(2026, 11, 20), titles = listOf("lol"))
-        Advance.run(a, Season.endDay(a.season) - 2 - a.day)
+        Advance.run(a, Season.newYear(a.season) - 2 - a.day)
         a.userOrg = a.teams.first { it.titleId == "lol" && it.leagueId >= 0 && it.parentId < 0 }.orgId
         BoxStore.clear()
         val start = a.day
@@ -75,14 +75,14 @@ class SaveBindingTest {
         val saves = java.util.Collections.synchronizedList(ArrayList<Triple<String, Int, Int>>())
         vm.savedForTest = { slot, season, day -> saves.add(Triple(slot, season, day)) }
 
-        // A month from two days before the season's end: saved at the season's end and when it stops, only.
+        // A month from two days before New Year: saved when the season changes and when it stops, only.
         val season0 = a.season
         sc.onActivity { vm.advance(GameVm.Span.MONTH) }
         runUntil(600_000) { vm.sim == null && vm.busy == null }
         assertEquals("a month later", start + 30, a.day)
         assertTrue("the run crossed into the next season (${a.season})", a.season == season0 + 1)
         println("saves during the month: $saves")
-        assertEquals("two saves: the season's end and the run's end ($saves)", 2, saves.size)
+        assertEquals("two saves: the season's change and the run's end ($saves)", 2, saves.size)
         assertTrue("every save went into career A's file", saves.all { it.first == "career" })
         assertEquals("the first save as the new season began", season0 + 1, saves[0].second)
         assertTrue("the first save at the season's change (day ${Dates.format(saves[0].third)})", saves[0].third < start + 30)

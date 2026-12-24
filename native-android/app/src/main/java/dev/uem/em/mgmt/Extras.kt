@@ -54,6 +54,19 @@ object Extras {
         }
     }
 
+    /**
+     * Daily: a club with an empty place in its lineup fills it the day a player is fit (or allowed) to play again, and
+     * looks again once a week. The lineup used to wait for the club's next match: after the season its page showed the
+     * place empty, and the club far too weak, until the new year.
+     */
+    fun fillPlaces(w: World) {
+        val all = Dates.dow(w.day) == 0
+        for (t in w.teams) {
+            if (!t.active || t.manualLineup || t.nationalOf.isNotEmpty() || t.roster.isEmpty() || t.lineup.none { it < 0 }) continue
+            if (all || t.roster.any { id -> w.players[id].let { it.injuryUntil == w.day || it.visaUntil == w.day } }) Lineups.ensure(w, t)
+        }
+    }
+
     // ------------------------------------------------------------------ scouting
 
     /** The user's scouting: the best scout's judgement (the general manager's helps). */

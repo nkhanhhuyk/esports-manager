@@ -173,8 +173,8 @@ private fun SquadTactics(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.
     Card("Team preferences (pre-match)") {
         Muted("Playstyle")
         Row(Modifier.fillMaxWidth()) { Tabs(t.styles, t.styles.indexOf(team.style).coerceAtLeast(0)) { team.style = t.styles[it]; vm.edit() } }
-        val styleMeta = dev.uem.em.sim.Patch.of(w, t).styles[team.style] ?: 0.0
-        Muted("Current patch rates ${team.style} at %+.1f.".format(styleMeta), 11)
+        val styleMeta = (((dev.uem.em.sim.Patch.of(w, t).styles[team.style] ?: 1.0) - 1) * 100).roundToInt()
+        Muted(if (styleMeta == 0) "On this patch ${team.style} strategies are as strong as usual." else "On this patch ${team.style} strategies are ${kotlin.math.abs(styleMeta)} % ${if (styleMeta > 0) "stronger" else "weaker"} than usual.", 11)
         Gap(4)
         Muted("Aggression ${team.aggression.roundToInt()} — higher fights more often: more kills and objectives, more risk", 12)
         Slider(value = team.aggression.toFloat(), onValueChange = { team.aggression = it.toDouble(); vm.edit() }, valueRange = 10f..90f)
@@ -363,7 +363,8 @@ fun MarketScreen(vm: GameVm, w: World) {
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Muted(Market.windowLabel(w,teams.firstOrNull { it.titleId==title }) + " · buyer’s window applies. Outside it, only short rosters may sign free agents.", 12)
+                Muted(if (dev.uem.em.comp.Season.over(w)) "The season is over: agree terms now with free agents, and with players whose contracts end on 31 December. They join on 1 January."
+                    else Market.windowLabel(w,teams.firstOrNull { it.titleId==title }) + " · buyer’s window applies. Outside it, only short rosters may sign free agents.", 12)
                 Pill("Scout the solo queue ladders (unsigned talent)") { vm.go(Screen.SoloQ) }
             }
         }
@@ -501,7 +502,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
         }
         if(p.loanPrice>0) Muted("Loan option · ${formatMoney(p.loanPrice)}")
         if (own) {
-            Muted("Contract: ${formatMoney(p.salary)} per season until ${p.contractEnd} · value ${formatMoney(Economy.marketValue(w, p))}${if (p.listed) " · transfer listed" else ""}")
+            Muted("Contract: ${formatMoney(p.salary)} per season until 31 December ${p.contractEnd} · value ${formatMoney(Economy.marketValue(w, p))}${if (p.listed) " · transfer listed" else ""}")
             Clauses.describe(p) { formatMoney(it) }.takeIf { it.isNotEmpty() }?.let { Muted(it.replaceFirstChar { c -> c.uppercase() }, 11) }
             Row {
                 if (canC) Btn("Renew") { dialog = "renew" }
@@ -512,13 +513,18 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
                 Ghost("Loan with option · ${formatMoney(Economy.marketValue(w,p)*1.1)}") {
                     vm.toast=dev.uem.em.mgmt.Deals.loanOut(w,p.id,true).text; vm.edit()
                 }
-            if (canT && Dates.ageAt(p.birth, w.day) <= 22) Ghost("Loan out until season end") { vm.toast = dev.uem.em.mgmt.Deals.loanOut(w, p.id).text; vm.edit() }
+            if (canT && Dates.ageAt(p.birth, w.day) <= 22) Ghost("Loan out until 31 December") { vm.toast = dev.uem.em.mgmt.Deals.loanOut(w, p.id).text; vm.edit() }
             val other = if (Academies.isAcademy(myTeam)) Academies.parent(w, myTeam) else Academies.of(w, myTeam)
             val squad = canT || Roles.can(w, "tactics")
             if (p.callUpFrom >= 0) {
                 // Called up from the academy: back when the player they cover returns, unless kept.
                 val cover = w.players.getOrNull(p.callUpFor)
-                Muted("Called up from ${w.teams.getOrNull(p.callUpFrom)?.name ?: "the academy"}${if (cover != null) " while ${cover.handle} is out: back to the academy when ${cover.handle} is available again" else ""}.", 11)
+                val until = when {
+                    cover != null -> " while ${cover.handle} is out: back to the academy when ${cover.handle} is available again"
+                    p.callUpFor < -1 -> ": back to the academy on ${Dates.format(-p.callUpFor)} unless you keep them"
+                    else -> ""
+                }
+                Muted("Called up from ${w.teams.getOrNull(p.callUpFrom)?.name ?: "the academy"}$until.", 11)
                 if (squad) Row {
                     Ghost("Keep full-time") { vm.toast = Academies.keep(w, p).text; vm.edit() }
                     Ghost("Send back to the academy") { vm.toast = Academies.sendBack(w, p).text; vm.edit() }
@@ -539,6 +545,8 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             Muted(Roles.denyReason(w, "transfers"), 12)
         } else if (p.teamId < 0) {
             Muted("Free agent · asks about ${formatMoney(Market.asking(w, myTeam, p))} per season from ${myTeam.name}")
+            if (p.preContractTeam >= 0) Muted("Joins ${w.teams[p.preContractTeam].name} on 1 January ${w.season + 1}.", clubs = listOf(p.preContractTeam))
+            else if (dev.uem.em.comp.Season.over(w)) Muted("The ${w.season} season is over: who signs now joins on 1 January.")
             // Your academy signs young players off the solo queue ladder (a youth deal at a low wage).
             val acad = ofTitle.firstOrNull { Academies.isAcademy(it) && it.active }
             Row {
@@ -550,27 +558,30 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             Muted(dev.uem.em.mgmt.TransferTerms.labels[accepted.packageId])
             Btn("Agree terms") { dialog = "terms" }
         } else {
-            Muted("${w.teams[p.teamId].name} · value ${formatMoney(Economy.marketValue(w, p))} · ${Market.windowLabel(w)}${if (p.loanFrom >= 0) " · on loan from ${w.teams[p.loanFrom].short}" else ""}", clubs = listOf(p.loanFrom))
+            Muted("${w.teams[p.teamId].name} · value ${formatMoney(Economy.marketValue(w, p))} · ${Market.windowLabel(w, myTeam)}${if (p.loanFrom >= 0) " · on loan from ${w.teams[p.loanFrom].short}" else ""}", clubs = listOf(p.loanFrom))
             Clauses.describe(p) { formatMoney(it) }.takeIf { it.isNotEmpty() }?.let { Muted(it.replaceFirstChar { c -> c.uppercase() }, 11) }
             Select("Seller rights",dev.uem.em.mgmt.TransferTerms.labels,packageId) { packageId=it }
             Row {
                 Btn("Make a bid") { dialog = "bid" }
                 Ghost("Propose trade") { dialog = "trade" }
-                if (p.contractEnd == w.season && Dates.month(w.day) >= 9) Ghost("Pre-contract") { dialog = "pre" }
+                if (dev.uem.em.mgmt.Deals.mayAgree(w, p)) Ghost("Pre-contract") { dialog = "pre" }
             }
             if (p.buyout > 0 && p.loanFrom < 0) Ghost("Pay release clause (${formatMoney(p.buyout)})", Ui.gold) { dialog = "clause" }
         }
     }
     when (dialog) {
-        "sign", "renew", "terms" -> ContractDialog(w, p, myTeam,
-            title = if (dialog == "terms") "Personal terms: ${p.handle}" else if (dialog == "renew") "Extend ${p.handle}" else "Sign ${p.handle}",
+        "sign", "renew", "terms", "pre" -> ContractDialog(w, p, myTeam,
+            title = when (dialog) { "terms" -> "Personal terms: ${p.handle}"; "renew" -> "Extend ${p.handle}"; "pre" -> "Pre-contract: ${p.handle}"; else -> "Sign ${p.handle}" },
             afterTransfer = dialog == "terms",
+            // A pre-contract begins on 1 January; so does whoever signs once the season is over.
+            first = if (dialog == "pre") w.season + 1 else Market.firstSeason(w), dearer = if (dialog == "pre") 1.05 else 1.0,
             onCancel = { dialog = null },
         ) { money, years, terms ->
             // A second tap made before the dialog closed: the same offer again would extend the new contract at once.
             if (dialog == null) return@ContractDialog
             val r = when (dialog) {
                 "terms" -> Market.completeTransfer(w, accepted!!, money, years, terms)
+                "pre" -> dev.uem.em.mgmt.Deals.preContract(w, p.id, myTeam.id, money, years, terms).let { Market.Reply(it.ok, it.text) }
                 else -> Market.offerContract(w, p.id, myTeam.id, money, years, terms)
             }
             vm.toast = r.text
@@ -579,11 +590,6 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
         }
         "bid" -> MoneyDialog("Bid for ${p.handle}", "Transfer fee", Economy.marketValue(w, p), false, { dialog = null }) { money, _ ->
             vm.toast = Market.bid(w, p.id, myTeam.id, money, packageId).text
-            dialog = null
-            vm.edit()
-        }
-        "pre" -> MoneyDialog("Pre-contract: ${p.handle}", "Salary from next season", Market.asking(w, myTeam, p) * 1.05, false, { dialog = null }) { money, _ ->
-            vm.toast = dev.uem.em.mgmt.Deals.preContract(w, p.id, myTeam.id, money).text
             dialog = null
             vm.edit()
         }
@@ -607,7 +613,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
             text = { Text("${formatMoney(p.buyout)} to ${w.teams.getOrNull(p.teamId)?.name ?: "their club"}, who cannot refuse. ${p.handle} must still agree personal terms; the fee is paid when they sign.") },
             confirmButton = { Ghost("Pay the clause", Ui.gold) { vm.toast = Market.payClause(w, p.id, myTeam.id).text; dialog = null; vm.edit() } }, dismissButton = { Ghost("Cancel") { dialog = null } })
         "release" -> AlertDialog(onDismissRequest = { dialog = null }, title = { Text("Release ${p.handle}?") },
-            text = { Text("You pay half of the remaining contract (${formatMoney(p.salary * (maxOf(0, p.contractEnd - w.season) + 0.5) * 0.5)}).") },
+            text = { Text("You pay half of the remaining contract (${formatMoney(Market.releaseCost(w, p))}).") },
             confirmButton = { Ghost("Release", Ui.loss) { vm.toast = Market.release(w, p.id).text; dialog = null; vm.edit() } }, dismissButton = { Ghost("Cancel") { dialog = null } })
     }
 }
@@ -615,11 +621,12 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
 /**
  * A contract offer with its clauses (mgmt.Clauses): salary, length, signing bonus, performance bonus and an optional
  * release clause, with what the package is worth to the player against what they ask. [afterTransfer]: personal terms
- * after an agreed fee (the player expects no signing bonus then).
+ * after an agreed fee (the player expects no signing bonus then). [first]: the season it counts from; [dearer]: how much more
+ * than usual the player asks.
  */
 @Composable
-private fun ContractDialog(w: World, p: Player, team: Team, title: String, afterTransfer: Boolean, onCancel: () -> Unit, onOk: (Double, Int, Clauses.Terms) -> Unit) {
-    val ask = Market.asking(w, team, p)
+private fun ContractDialog(w: World, p: Player, team: Team, title: String, afterTransfer: Boolean, first: Int, dearer: Double, onCancel: () -> Unit, onOk: (Double, Int, Clauses.Terms) -> Unit) {
+    val ask = Market.asking(w, team, p) * dearer
     var factor by remember { mutableDoubleStateOf(1.0) }
     var years by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(2) }
     var signShare by remember { mutableDoubleStateOf(if (afterTransfer) 0.0 else Clauses.USUAL_SIGNING) }
@@ -641,7 +648,7 @@ private fun ContractDialog(w: World, p: Player, team: Team, title: String, after
         Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
             Text("Salary per season: ${formatMoney(salary)}", color = Ui.text)
             Slider(value = factor.toFloat(), onValueChange = { factor = it.toDouble() }, valueRange = 0.6f..1.8f)
-            Text("Length: $years season${if (years > 1) "s" else ""}", color = Ui.text)
+            Text("Length: $years season${if (years > 1) "s" else ""}, until 31 December ${first + years - 1}", color = Ui.text)
             Slider(value = years.toFloat(), onValueChange = { years = it.roundToInt() }, valueRange = 1f..4f, steps = 2)
             Text("Signing bonus (paid now): ${if (terms.signing > 0) formatMoney(terms.signing) else "none"}", color = Ui.text)
             Slider(value = signShare.toFloat(), onValueChange = { signShare = it.toDouble() }, valueRange = 0f..1f)
@@ -771,7 +778,9 @@ fun FinancesScreen(vm: GameVm, w: World) {
         }
         item {
             Card("Balance history") {
-                val pts = org.months.map { (it.month.toFloat()) to (it.balance / 1000).toFloat() } + ((org.months.lastOrNull()?.month?.plus(1) ?: 0).toFloat() to (org.balance / 1000).toFloat())
+                // (The months' ends, then today.)
+                val now = Dates.year(w.day) * 12 + Dates.month(w.day) + (Dates.dom(w.day) - 1) / 31f
+                val pts = org.months.map { (it.month.toFloat()) to (it.balance / 1000).toFloat() } + (maxOf(now, (org.months.lastOrNull()?.month ?: 0) + 0.1f) to (org.balance / 1000).toFloat())
                 val mn = pts.minOf { it.second }
                 val mx = pts.maxOf { it.second }
                 val pad = ((mx - mn) * 0.15f).coerceAtLeast(kotlin.math.abs(mx) * 0.05f + 1f)
@@ -788,7 +797,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
                 val startMonth = Dates.month(w.day)
                 for (i in 1..12) {
                     val m = (startMonth - 1 + i) % 12 + 1
-                    val seasonOf = w.season + (startMonth - 1 + i) / 12
+                    val seasonOf = Dates.year(w.day) + (startMonth - 1 + i) / 12
                     bal += Economy.forecastNet(w, org, net, i)
                     if (bal < 0 && shortfall == null) shortfall = i
                     if (i % 3 == 0 || (shortfall == i)) KV("Month $m/${seasonOf}", formatMoney(bal), if (bal >= 0) Ui.text else Ui.loss)
@@ -996,7 +1005,7 @@ private fun PatchNotesCard(vm: GameVm, w: World, t: dev.uem.em.titles.TitleDef, 
     val comps = w.comps.filter { c -> c.titleId == t.id && c.customId < 0 && c.status != 0 && c.startDay < until && dev.uem.em.mgmt.Rankings.endDay(w, c) >= p.day && c.teamIds.isNotEmpty() }
         .sortedByDescending { it.tier.ordinal * 100000 + it.prestige }.take(8)
     Card("${p.version} · ${p.kind} patch", right = { Muted(Dates.format(p.day)) }) {
-        for (n in p.notes) LinkedText("• $n", size = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
+        for (n in p.notes) LinkedText("• ${dev.uem.em.mgmt.Patches.tidy(n)}", size = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
         if (comps.isNotEmpty()) {
             Gap(4)
             Muted("Played on this patch (${Dates.short(p.day)} – ${next?.let { Dates.short(it.day) } ?: "now"}):", 11)
@@ -1013,8 +1022,26 @@ private fun PatchNotesCard(vm: GameVm, w: World, t: dev.uem.em.titles.TitleDef, 
 private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.uem.em.model.PatchRec?, label: String) {
     val live = rec == null || rec === w.patches.lastOrNull { it.titleId == t.id }
     val patch = if (live) dev.uem.em.sim.Patch.of(w, t) else dev.uem.em.mgmt.PatchState.patchAt(w, t, k)
+    val at = remember(t.id, k, rec) { if (live) null else dev.uem.em.mgmt.TierList.view(w, t, rec) }
+    val op = remember(t.id, k, rec, patch) { dev.uem.em.mgmt.Overpowered.of(w, t, at) }
     Card(label) {
         if (t.characters.isNotEmpty()) {
+            // Pick or ban: often nobody, now and then several.
+            Muted("Overpowered", 11)
+            if (op.isEmpty()) Muted("Nobody on this patch.", 12)
+            for ((id, hero) in op) Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                val name = t.charIndex[id]?.name ?: id
+                CharPic(id, name, 28.dp, round = true); HGap(6)
+                Text(name, color = OP_COLOR, fontSize = 13.sp, fontWeight = FontWeight.Bold); HGap(6)
+                Muted(hero.text(), 11)
+            }
+            // (Half of all games looks little for a pick-or-ban hero; under Fearless rules it is not.)
+            if (op.values.any { it.presence in 0.0..0.8 && !it.free }) {
+                val year = rec?.let { dev.uem.em.mgmt.PatchState.seasonOf(it) } ?: w.season
+                val gone = remember(t.id, year) { w.comps.any { it.titleId == t.id && it.season == year && it.status > 0 && dev.uem.em.comp.Fearless.locksPicks(dev.uem.em.comp.Fearless.modeOf(it)) } }
+                if (gone) Note("Fearless drafts: a team cannot pick a ${t.charLabel.lowercase()} twice in a series, so even one that is always taken is missing from many later games.", 10)
+            }
+            Gap(4)
             val sorted = t.characters.sortedByDescending { patch.charMeta[it.id] ?: 0.0 }
             for ((lbl, group) in listOf("Strongest" to sorted.take(10), "Weakest" to sorted.takeLast(6).reversed())) {
                 Muted(lbl, 11)
@@ -1029,7 +1056,7 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
             }
         }
         // Characters played away from their own positions on it: a patch or a role meta opened the position to them.
-        val lanes = remember(t.id, k, rec, patch) { dev.uem.em.mgmt.TierList.lanes(w, t, if (live) null else dev.uem.em.mgmt.TierList.view(w, t, rec)) }
+        val lanes = remember(t.id, k, rec, patch) { dev.uem.em.mgmt.TierList.lanes(w, t, at) }
         val away = t.lineupRoles.filter { it.id != "flex" }.distinctBy { it.id }.map { role -> role to lanes.guests(role).filter { (lanes.guest(it, role)?.fit ?: 1.0) < 1.0 } }.filter { it.second.isNotEmpty() }
         if (away.isNotEmpty()) {
             Muted("Playable off-role", 11)
@@ -1048,12 +1075,22 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
             Muted("Playstyles", 11)
             for ((st, v) in patch.styles.entries.sortedByDescending { it.value }) Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(st, color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(100.dp))
-                Text(dev.uem.em.core.plusMinus(v), color = if (v >= 0) Ui.win else Ui.loss, fontSize = 12.sp)
+                val pct = ((v - 1) * 100).roundToInt()
+                Text(if (pct == 0) "as usual" else "%+d %%".format(pct), color = if (pct > 0) Ui.win else if (pct < 0) Ui.loss else Ui.muted, fontSize = 12.sp)
             }
         }
         if (patch.obj.isNotEmpty()) {
-            Muted("Objectives", 11)
-            for ((o, v) in patch.obj) KV(t.moba?.objectives?.firstOrNull { it.id == o }?.name ?: o, "×%.2f".format(v))
+            Muted(if (t.isMoba) "Objectives" else "Round rules", 11)
+            for ((o, v) in patch.obj) {
+                val what = t.moba?.objectives?.firstOrNull { it.id == o.substringBefore('@') }
+                when {
+                    what != null && '@' in o -> if (what.respawn < dev.uem.em.mgmt.Patches.ONCE) KV("${what.name}: respawn", "%.1f min".format(what.respawn * v))
+                    what != null -> KV("${what.name}: reward", "×%.2f".format(v))
+                    o == "defender" -> KV("Defenders’ edge", "%+.1f %%".format(v * 100))
+                    o == "fullbuy" -> KV("Cost of a full buy", "%+.0f %%".format((v - 1) * 100))
+                    else -> KV(o, "×%.2f".format(v))
+                }
+            }
         }
         // Role metas: what each position does on this patch (the match engine plays them).
         val metas = if (live) dev.uem.em.titles.RoleMeta.current(w, t.id) else rec?.roleMetas?.split(',')?.filter { it.isNotBlank() }.orEmpty()

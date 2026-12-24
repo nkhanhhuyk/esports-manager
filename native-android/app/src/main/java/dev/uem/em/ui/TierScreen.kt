@@ -1,14 +1,18 @@
 package dev.uem.em.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,7 +48,9 @@ import dev.uem.em.model.World
 import dev.uem.em.sim.Patch
 import dev.uem.em.titles.Catalogue
 
-private val TIER_COLORS = mapOf("S" to Color(0xFFFF7F7F), "A" to Color(0xFFFFBF7F), "B" to Color(0xFFFFDF7F), "C" to Color(0xFFBFFF7F), "D" to Color(0xFF7FBFFF),
+/** The overpowered, wherever they are named. */
+internal val OP_COLOR = Color(0xFFE879F9)
+private val TIER_COLORS = mapOf(TierList.OP to OP_COLOR, "S" to Color(0xFFFF7F7F), "A" to Color(0xFFFFBF7F), "B" to Color(0xFFFFDF7F), "C" to Color(0xFFBFFF7F), "D" to Color(0xFF7FBFFF),
     TierList.UNPLAYABLE to Color(0xFF9AA3B5))
 
 /** A weapon icon (official picture or a generated emblem); tap for its sheet. */
@@ -59,7 +65,7 @@ fun WeaponPic(id: String, name: String, category: String, size: androidx.compose
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TierRows(rows: List<Pair<String, List<TierList.Entry>>>, icon: @Composable (TierList.Entry) -> Unit) {
-    for ((tier, list) in rows) if (tier == TierList.UNPLAYABLE) Unplayable(list) else Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Ui.card2, RoundedCornerShape(8.dp))) {
+    for ((tier, list) in rows) if (tier == TierList.UNPLAYABLE) Unplayable(list) else if (tier == TierList.OP) Broken(list, icon) else Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Ui.card2, RoundedCornerShape(8.dp))) {
         Box(Modifier.width(40.dp).heightIn(min = 64.dp).background(TIER_COLORS[tier]!!, RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp)), contentAlignment = Alignment.Center) {
             Text(tier, color = Color.Black, fontWeight = FontWeight.Black, fontSize = 22.sp)
         }
@@ -70,6 +76,31 @@ private fun TierRows(rows: List<Pair<String, List<TierList.Entry>>>, icon: @Comp
                 Text(e.name, color = if (e.away) Ui.gold else Ui.text, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 if (e.away) Text("off-role", color = Ui.gold, fontSize = 8.sp, maxLines = 1)
                 if (e.note.isNotEmpty()) Text(e.note, color = Ui.muted, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+/** The tier above S: the pick-or-ban characters of the patch, few or none, each with what the drafts make of it. */
+@Composable
+private fun Broken(list: List<TierList.Entry>, icon: @Composable (TierList.Entry) -> Unit) {
+    val color = TIER_COLORS[TierList.OP]!!
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(IntrinsicSize.Min).background(color.copy(alpha = 0.14f), RoundedCornerShape(8.dp)).border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(8.dp))) {
+        Box(Modifier.width(40.dp).fillMaxHeight().heightIn(min = if (list.isEmpty()) 34.dp else 64.dp).background(color, RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp)), contentAlignment = Alignment.Center) {
+            Text(TierList.OP, color = Color.Black, fontWeight = FontWeight.Black, fontSize = 18.sp)
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 6.dp).align(Alignment.CenterVertically)) {
+            if (list.isEmpty()) Muted("Nobody is overpowered here on this patch.", 12)
+            for (e in list) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                icon(e)
+                HGap(8)
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(e.name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (e.away) { HGap(6); Text("off-role", color = Ui.gold, fontSize = 10.sp, maxLines = 1) }
+                    }
+                    Muted(e.note.ifEmpty { "Too strong on paper: few games on this patch yet." }.replaceFirstChar { it.uppercase() }, 11)
+                }
             }
         }
     }

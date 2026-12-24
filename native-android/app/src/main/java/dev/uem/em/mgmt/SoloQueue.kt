@@ -143,7 +143,7 @@ object SoloQueue {
     }
 
     /** The week of the season a day falls in: week 1 = the season's first seven days (a season can have a 53rd). */
-    fun weekOf(w: World, day: Int): Int = maxOf(1, (day - dev.uem.em.comp.Season.endDay(w.season - 1)) / 7 + 1)
+    fun weekOf(w: World, day: Int): Int = maxOf(1, (day - dev.uem.em.comp.Season.turn(w, w.season)) / 7 + 1)
 
     /**
      * This week's ladders, kept for history: each game's 60 best and every server's top 10, with rating, games,

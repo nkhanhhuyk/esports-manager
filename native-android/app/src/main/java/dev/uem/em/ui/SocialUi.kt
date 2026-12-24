@@ -78,7 +78,7 @@ fun SocialScreen(vm: GameVm, w: World) {
     }) {
         if (feed == null) item { EmptyNote("Reading posts when simulation is idle…") }
         else if (shown.isEmpty() && tones[selectedTone] == "Deadline day") item {
-            EmptyNote("Follow live bids on the last two days of a window and completed moves on 12 January and 20 June.")
+            EmptyNote("Follow live bids on the last two days of a window, and the moves completed on its last day: the day before a league's first match in January, and 30 June.")
         }
         else if (shown.isEmpty() && tones[selectedTone] == "Rumours") item {
             EmptyNote(if (dev.uem.em.mgmt.Market.inWindow(w)) "No current rumours for these teams." else "Transfer talk returns when the market opens.")

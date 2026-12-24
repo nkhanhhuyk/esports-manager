@@ -17,7 +17,7 @@ class SeatProbeTest {
         val w = WorldGen.create(TestData.source, "qa-regress", "Harness regress", Dates.day(2026, 11, 21))
         w.simDetail = "fast"
         val s = w.season
-        Advance.run(w, Season.endDay(s) - w.day - 1)
+        Advance.run(w, Season.newYear(s) - w.day - 1)
         val before = w.leagues.associate { it.id to it.teamIds.toList() }
         val pcs = w.leagues.first { it.short == "PCS" && it.titleId == "lol" }
         for (l in w.leagues.filter { it.titleId == "lol" && it.upperId == pcs.upperId }) println("lower ${l.short} region=${l.region} expand=${dev.uem.em.data.GameData.expand(l.region)}")

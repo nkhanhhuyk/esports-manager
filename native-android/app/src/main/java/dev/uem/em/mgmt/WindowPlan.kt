@@ -23,7 +23,7 @@ object WindowPlan {
         val academy = Academies.of(w, team)
         val accounts = Economy.monthly(w, org)
         val months = (1..12).count { Dates.day(Dates.year(w.day) + (Dates.month(w.day) - 1 + it) / 12,
-            (Dates.month(w.day) - 1 + it) % 12 + 1, 1) <= Season.endDay(w.season) }
+            (Dates.month(w.day) - 1 + it) % 12 + 1, 1) < Season.newYear(w.season) }
         val starters = List(t.teamSize) { team.lineup.getOrNull(it) ?: -1 }
         fun pool(ids: List<Int>) = ids.distinct().mapNotNull { w.players.getOrNull(it) }
             .filter { !it.retired && it.titleId == t.id && role in it.roles }.sortedByDescending { it.ca }

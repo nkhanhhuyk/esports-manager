@@ -197,6 +197,8 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     private val dayForm = DoubleArray(2) { si -> 1 + Rng.derive(w.seed, f.id, "day", si).normal(0.0, TeamContexts.DAY_FORM_SD) }
     /** Fast simulation: games that keep no replay use the quick model. */
     var quick = false
+    /** Who won each game (series team), when the result is known already (quick model only; see mgmt.AmateurBooks). */
+    var known: IntArray? = null
     /** The games the quick model played (by identity; see [SeriesOutcome.quick]). */
     private val quickGames = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<GameRecord, Boolean>())
 
@@ -234,7 +236,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
             // Map-side order: the blue team is simulated as side 0.
             val order = if (s.blue == 0) intArrayOf(0, 1) else intArrayOf(1, 0)
             val sideCtx = order.mapIndexed { si, sx -> TeamCtx(ctx[sx].team, si, ctx[sx].players, ctx[sx].phase, ctx[sx].overall, ctx[sx].aggression, calls[sx]) }
-            val out = if (quick && rec == null) QuickSim.moba(t, sideCtx, arrayOf(evals[order[0]], evals[order[1]]), grng, w)
+            val out = if (quick && rec == null) QuickSim.moba(t, sideCtx, arrayOf(evals[order[0]], evals[order[1]]), grng, w, known?.getOrNull(gi)?.let { order.indexOf(it) } ?: -1)
                 else MobaEngine.simulate(t, sideCtx, arrayOf(evals[order[0]], evals[order[1]]), grng, patch, rec,
                 MobaEngine.Opts(coachComms, doubleArrayOf(coachQ(order[0]), coachQ(order[1])), w, mobaCalls.map { (sec, team, call) -> Triple(sec, order.indexOf(team), call) }))
             winnerSeries = order[out.winner]
@@ -251,7 +253,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
                 early = Early.mapSides(out.early, order),duels=out.duels)
         } else {
             val firstAttack = if (grng.chance(0.5)) 0 else 1
-            val out = if (quick && rec == null) QuickSim.shooter(t, ctx.toList(), evals, firstAttack, grng, w)
+            val out = if (quick && rec == null) QuickSim.shooter(t, ctx.toList(), evals, firstAttack, grng, w, known?.getOrNull(gi) ?: -1)
                 else TacticalEngine.simulate(t, ctx.toList(), evals, firstAttack, grng, patch, rec, s.mapId, timeouts ?: TimeoutPlan(timeoutsAllowed, booleanArrayOf(true, true), emptyList(), doubleArrayOf(coachQ(0), coachQ(1))), world = w)
             winnerSeries = out.winner
             g = GameRecord(winnerSeries, out.duration, s.mapId, firstAttack, IntArray(0), emptyList(), draft.picks[0] + draft.picks[1], out.score, out.book.lines, econ = out.econ, grenade=out.grenade)

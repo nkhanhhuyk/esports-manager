@@ -570,7 +570,7 @@ object StaffYearly {
             for (sp in s.spells) if (sp.to >= 0 && sp.why == Staffing.SACKED && season(sp.to) == at) rep += 4.0
             // ... and through the change of season it began with: the growth, and what the last one's titles were worth.
             at--
-            val turn = Dates.day(at, 11, 22)
+            val turn = dev.uem.em.comp.Season.turn(w, at + 1)
             val job = s.spells.lastOrNull { it.from < turn && (it.to < 0 || it.to >= turn) }
             val role = job?.role ?: s.spells.lastOrNull { it.from < turn }?.role ?: s.role
             val grown = Staffing.growth(Dates.ageAt(s.birth, turn))

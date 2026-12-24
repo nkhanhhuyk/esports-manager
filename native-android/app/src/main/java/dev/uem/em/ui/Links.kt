@@ -2,6 +2,7 @@ package dev.uem.em.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.data.Words
 import dev.uem.em.gen.PastTeams
@@ -66,6 +68,9 @@ object Links {
     private val CHAR_AFTER = Regex("^(?:: (?:buffed|nerfed|reworked|adjusted)| in \\d+ of | \\d+ times| \\d+[–-]\\d+| ×\\d| going \\d+[–-]\\d+| keeps showing| nerf| buff)")
     /** Lee "Faker" Sang-hyeok: the words of a real name before and after the quoted in-game name (other people can be called "Lee"). */
     private val QUOTED = Regex("((?:\\p{Lu}[\\p{L}.'’-]*\\s){1,3})\"[^\"\\n]{1,24}\"((?:\\s\\p{Lu}[\\p{L}'’-]*){1,3}(?=$|[\\s]*[,;()·–|])|\\s\\p{Lu}[\\p{L}'’-]*)?")
+    /** What a patch brings to a game ("New agent: Naedek (Duelist) — C: Dash; Q: Flare"): the words made up for it are nobody's name. */
+    private val BROUGHT = Regex("(?m)^(?:• )?New (?:champion|hero|agent|item|spell|weapon|map|objective|keystone|core talent|arcana|facet|elemental drake)\\b.*$")
+
     private fun aroundHandles(text: String): List<IntRange> = QUOTED.findAll(text).flatMap { m -> listOfNotNull(m.groups[1]?.range, m.groups[2]?.range) }.toList()
 
     private fun ofCharacter(text: String, a: Int, b: Int) =
@@ -184,7 +189,7 @@ object Links {
     fun prepare(w: World) { index = build(w) }
 
     /** Someone or something was renamed, or the career is closed: the names are read again when a page needs them. */
-    fun forget() { index = null; clubs.clear() }
+    fun forget() { index = null; booked = null; clubs.clear() }
 
     /** The real clubs of a game by name and by short name, letters and digits only. */
     private class Clubs(val world: Int) { var size = 0; val names = HashMap<String, Int>(); val shorts = HashMap<String, Int>() }
@@ -205,6 +210,13 @@ object Links {
         return c.names[n] ?: c.shorts[n] ?: -1
     }
 
+    /** The clubs (by name and tag) and players of a rebuilt amateur season. */
+    private fun names(b: dev.uem.em.mgmt.Book): List<Pair<String, Target>> = booked?.takeIf { it.first === b }?.second ?: run {
+        val all = b.world.teams.flatMap { listOf(it.name to T(it.id), it.short to T(it.id)) } + b.world.players.map { it.handle to P(it.id) }
+        all.filter { it.first.length >= 2 }.distinctBy { it.first }.sortedByDescending { it.first.length }.also { booked = b to it }
+    }
+    @Volatile private var booked: Pair<dev.uem.em.mgmt.Book, List<Pair<String, Target>>>? = null
+
     private fun startsPlayer(idx: Index, text: String, at: Int): Boolean {
         var j = at
         while (j < text.length && !text[j].isWhitespace()) j++
@@ -215,15 +227,17 @@ object Links {
      * Spans of the text that name something: start, end, target. A [help] sentence names no one: only competitions count there.
      * [clubs] and [people]: whose tags and in-game names the text holds ("Head coach, DK"); they open exactly those. On its own a
      * text opens a tag only when one club of all games has it and it is longer than two letters, and the best known of namesakes.
+     * [book]: the text is on the page of a rebuilt amateur season: its own clubs and players come first.
      */
-    fun find(w: World, text: String, help: Boolean = false, clubs: List<Int> = emptyList(), people: List<Int> = emptyList()): List<Triple<Int, Int, Target>> {
+    fun find(w: World, text: String, help: Boolean = false, clubs: List<Int> = emptyList(), people: List<Int> = emptyList(), book: dev.uem.em.mgmt.Book? = null): List<Triple<Int, Int, Target>> {
         if (text.length < 2) return emptyList()
         val idx = indexFor(w)
         val out = ArrayList<Triple<Int, Int, Target>>()
         var i = 0
         val n = text.length
         val around = if ('"' in text) aroundHandles(text) else null
-        val given: List<Pair<String, Target>> = if (clubs.isEmpty() && people.isEmpty()) emptyList() else
+        val brought = if ("New " in text) BROUGHT.findAll(text).map { it.range }.toList() else emptyList()
+        val given: List<Pair<String, Target>> = if (book != null) (if (help) emptyList() else names(book)) else if (clubs.isEmpty() && people.isEmpty()) emptyList() else
             (clubs.mapNotNull { w.teams.getOrNull(it) }.map { it.short to T(it.id) } + people.mapNotNull { w.players.getOrNull(it) }.map { it.handle to P(it.id) })
                 .filter { it.first.isNotEmpty() }.sortedByDescending { it.first.length }
         while (i < n) {
@@ -244,7 +258,7 @@ object Links {
             }
             var matched = false
             if (cands != null) for ((name, t) in cands) {
-                if (!text.startsWith(name, i) || (help && t !is C && t !is A && t !is N && t !== Plain)) continue
+                if (!text.startsWith(name, i) || ((help || brought.any { i in it }) && t !is C && t !is A && t !is N && t !== Plain)) continue
                 val end = i + name.length
                 if (end < n && text[end].isLetterOrDigit()) continue
                 if (t is P && name.lowercase() in Words.characters && ofCharacter(text, i, end)) break
@@ -272,8 +286,10 @@ private val LINK_STYLE = TextLinkStyles(SpanStyle(color = LINK_COLOR))
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun PlayerNames(w: World, ids: List<Int>, label: String = "", tail: String = "", color: Color = Ui.muted, size: TextUnit = 11.sp, extra: (Int) -> String = { "" }) {
-    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth()) {
+fun PlayerNames(w: World, ids: List<Int>, label: String = "", tail: String = "", color: Color = Ui.muted, size: TextUnit = 11.sp, beside: Boolean = false, extra: (Int) -> String = { "" }) {
+    // ([beside]: the value of a KV row, at its right end; the label keeps its place.)
+    androidx.compose.foundation.layout.FlowRow(if (beside) Modifier.widthIn(max = 230.dp) else Modifier.fillMaxWidth(),
+        horizontalArrangement = if (beside) androidx.compose.foundation.layout.Arrangement.End else androidx.compose.foundation.layout.Arrangement.Start) {
         if (label.isNotEmpty()) LinkedText(label, color, size)
         ids.forEachIndexed { j, pid ->
             PlayerLink(w, pid, color = LINK_COLOR, size = size)
@@ -290,7 +306,8 @@ fun PlayerNames(w: World, ids: List<Int>, label: String = "", tail: String = "",
 fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, weight: FontWeight? = null, maxLines: Int = Int.MAX_VALUE, align: TextAlign? = null, modifier: Modifier = Modifier, help: Boolean = false, clubs: List<Int> = emptyList(), people: List<Int> = emptyList()) {
     val w = Sheets.world
     val go = Links.go
-    val spans = remember(text, w, clubs, people) { if (w == null || go == null) emptyList() else Links.find(w, text, help, clubs, people) }
+    val book = LocalBook.current
+    val spans = remember(text, w, clubs, people, book) { if (w == null || go == null) emptyList() else Links.find(w, text, help, clubs, people, book) }
     if (spans.isEmpty()) { Text(text, color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = modifier); return }
     val linkStyle = if (arena) TextLinkStyles(SpanStyle(color = Ui.accent2)) else LINK_STYLE
     val s: AnnotatedString = buildAnnotatedString {
@@ -331,6 +348,13 @@ fun PlayerLink(w: World, id: Int, label: String? = null, color: Color = Ui.text,
 fun TeamLink(w: World, id: Int, short: Boolean = false, label: String? = null, color: Color = Ui.text, size: TextUnit = 13.sp, weight: FontWeight? = null, maxLines: Int = 1, modifier: Modifier = Modifier) {
     val t = w.teams.getOrNull(id)
     LinkName(label ?: (if (short) t?.short else t?.name) ?: "TBD", if (t != null) Screen.Team(id) else null, color, size, weight, maxLines, modifier)
+}
+
+/** A nation by its flag and name: opens its national team in the game ([titleId]) the page is about. */
+@Composable
+internal fun NationLink(titleId: String, code: String, label: String? = null, color: Color = Ui.text, size: TextUnit = 13.sp, weight: FontWeight? = null, modifier: Modifier = Modifier) {
+    val c = dev.uem.em.data.GameData.countries[code]
+    LinkName(label ?: "${flag(code)} ${c?.name ?: code}", if (c != null && code !in dev.uem.em.mgmt.Extras.UNINHABITED) Screen.Nation(titleId, code) else null, color, size, weight, 1, modifier)
 }
 
 @Composable

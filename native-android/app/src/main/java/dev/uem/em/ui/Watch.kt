@@ -162,6 +162,12 @@ fun SpectatorHome(vm: GameVm, w: World) {
             }
         }
         item { QuickActions(vm, w, spectator = true) }
+        if (dev.uem.em.comp.Season.over(w)) item {
+            Card("The ${w.season} season is over") {
+                Muted(offSeasonText(w))
+                Pill("Go to 1 January") { vm.advance(GameVm.Span.SEASON_END) }
+            }
+        }
         item { DashboardPanel(vm,w) }
         if (widget(w,"guide")) item { TipCard(vm, w) }
         if (widget(w,"figures")) item {

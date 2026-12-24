@@ -104,9 +104,9 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 // The original nationality before the name; the ones gained later after it, in the order they came.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val ns = p.nats()
-                    if (ns.isNotEmpty()) Text("${flag(ns[0])} ", fontSize = 18.sp)
+                    if (ns.isNotEmpty()) NationLink(p.titleId, ns[0], "${flag(ns[0])} ", size = 18.sp)
                     if(arena) PlayerLink(w,p.id,size=24.sp,weight=FontWeight.Black,modifier=Modifier.weight(1f,fill=false)) else Text(p.handle, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (ns.size > 1) Text(" " + ns.drop(1).joinToString("") { flag(it) }, fontSize = 18.sp, maxLines = 1, softWrap = false)
+                    if (ns.size > 1) { HGap(4); for (n in ns.drop(1)) NationLink(p.titleId, n, flag(n), size = 18.sp) }
                 }
                 OwnName(realName(p), 13)
                 FlowRow(verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
@@ -117,14 +117,18 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 if (p.teamId >= 0) TeamChip(w, p.teamId, vm, 18.dp) else Muted(if (p.retired) p.path?.chapter?.takeIf { it.isNotEmpty() } ?: "Retired ${p.retiredSeason}" else "Free agent")
                 // A retired player who moved into staff work.
                 w.staff.firstOrNull { it.playerId == p.id }?.let { s -> Text("Now: ${dev.uem.em.mgmt.Staffing.label(s).lowercase()}${w.teams.getOrNull(s.teamId)?.let { " at ${it.name}" } ?: " (free agent)"} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Staff(s.id)) }) }
-                Muted("Age ${Dates.ageAt(p.birth, w.day)} (born ${Dates.format(p.birth)}) · ${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}", 12)
+                // (Each nationality opens its national team.)
+                FlowRow {
+                    Muted("Age ${Dates.ageAt(p.birth, w.day)} (born ${Dates.format(p.birth)}) · ", 12)
+                    p.nats().forEachIndexed { i, n -> if (i > 0) Muted(" / ", 12); NationLink(p.titleId, n, GameData.countries[n]?.name ?: n, Ui.accent, 12.sp) }
+                }
                 if (p.resCountry.isNotEmpty() && p.resCountry !in p.nats() && p.nats().size < dev.uem.em.model.MAX_NATS && p.resYears in 1 until dev.uem.em.mgmt.Extras.NATURALISE_YEARS)
                     Muted("${p.resYears} of ${dev.uem.em.mgmt.Extras.NATURALISE_YEARS} seasons in ${GameData.countries[p.resCountry]?.name ?: p.resCountry} toward naturalisation${if (p.resYears < 3) " (a local player after 3)" else ""}", 11)
-                if (p.nats().size > 1) Muted("May play for ${p.nats().size} national teams: ${p.nats().joinToString(", ") { GameData.countries[it]?.name ?: it }} (no cap-tying)", 11)
+                if (p.nats().size > 1) Muted("May play for any of ${p.nats().size} national teams (no cap-tying)", 11)
                 val notes = buildList {
                     if (p.injuryUntil > w.day) add("Injured (${p.injury}) until ${Dates.format(p.injuryUntil)}")
-                    if (p.loanFrom >= 0) add("On loan from ${w.teams[p.loanFrom].name} until the end of ${p.loanUntil}")
-                    if (p.preContractTeam >= 0) add("Pre-contract: joins ${w.teams[p.preContractTeam].name} next season")
+                    if (p.loanFrom >= 0) add("On loan from ${w.teams[p.loanFrom].name} until 31 December ${p.loanUntil}")
+                    if (p.preContractTeam >= 0) add("Pre-contract: joins ${w.teams[p.preContractTeam].name} on 1 January ${w.season + 1}")
                     if (p.listed) add("Transfer listed")
                     if (p.unhappy > 60) add("Unhappy at the club")
                 }
@@ -148,7 +152,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 Tile("Current ability", dev.uem.em.sim.Scale.text(p.ca, 1), OvrStyle.band(p.ca), OvrStyle.color(p.ca)),
                 Tile("Potential (scouted)", if (w.userOrg >= 0) Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa), "knowledge $know%"),
                 Tile("Market value", formatMoney(Economy.marketValue(w, p))),
-                Tile("Salary", if (p.teamId >= 0) formatMoney(p.salary) else "Free agent", if (p.teamId >= 0) "until end of ${p.contractEnd}" else null),
+                Tile("Salary", if (p.teamId >= 0) formatMoney(p.salary) else "Free agent", if (p.teamId >= 0) "until 31 Dec ${p.contractEnd}" else null),
                 Tile("Form / Morale", "%+.1f / %.0f".format(p.form, p.morale), "fatigue %.0f".format(p.fatigue)),
                 Tile("${w.season} season", if (sgp > 0) "%.2f".format(seasonLines.sumOf { it.ratingSum } / sgp) else "—", "${count(sgp, "game")}, ${count(seasonLines.sumOf { it.mvps }, "MVP")}"),
                 Tile("Legacy", "%.0f".format(lg.total), count(honours.size, "honour")),
@@ -590,19 +594,20 @@ private fun PlayerContract(vm: GameVm, w: World, p: Player, own: Boolean) {
         if (p.teamId < 0) Muted("Free agent.") else {
             KV("Club") { TeamChip(w, p.teamId, vm, 16.dp) }
             KV("Salary", formatMoney(p.salary) + " / season")
-            KV("Expires", "end of ${p.contractEnd}")
+            KV("Expires", "31 December ${p.contractEnd}")
             KV("Seasons left", "${maxOf(0, p.contractEnd - w.season)}")
             KV("Market value", formatMoney(Economy.marketValue(w, p)))
             KV("Expected salary (market)", formatMoney(Economy.expectedSalary(p, p.titleId, w.teams[p.teamId].region)))
-            if (own) KV("Release cost", formatMoney(p.salary * (maxOf(0, p.contractEnd - w.season) + 0.5) * 0.5), Ui.loss)
+            if (own) KV("Release cost", formatMoney(Market.releaseCost(w, p)), Ui.loss)
             // Clauses (mgmt.Clauses): any club may pay the release clause in a window; the bonus is paid per trophy or award.
             KV("Release clause", if (p.buyout > 0) formatMoney(p.buyout) else "none", if (p.buyout > 0) Ui.gold else Ui.muted)
             if (p.perfBonus > 0) KV("Performance bonus", formatMoney(p.perfBonus) + " per trophy or award")
             if (p.loanFrom >= 0) KV("On loan from") { TeamChip(w, p.loanFrom, vm, 16.dp) }
-            if (p.loanFrom >= 0) KV("Loan ends", "end of ${p.loanUntil}")
-            if (p.preContractTeam >= 0) KV("Pre-contract", "${w.teams[p.preContractTeam].name}, ${formatMoney(p.preContractSalary)} from next season")
+            if (p.loanFrom >= 0) KV("Loan ends", "31 December ${p.loanUntil}")
+            if (p.preContractTeam >= 0) { KV("Pre-contract") { TeamChip(w, p.preContractTeam, vm, 16.dp) }; KV("From 1 January ${w.season + 1}", formatMoney(p.preContractSalary) + (p.preTerms?.let { ", until 31 December ${w.season + it.years}" } ?: "")) }
             KV("Transfer listed", if (p.listed) "Yes" else "No")
-            KV("Transfer window", Market.windowLabel(w))
+            // (The buyer's window counts: your club's in this game, or this club's for its own business.)
+            KV("Transfer window", Market.windowLabel(w, w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it] }?.firstOrNull { it.active && it.titleId == p.titleId } ?: w.teams[p.teamId]))
         }
     }
     PlayerActions(vm, w, p)
@@ -909,7 +914,12 @@ private fun PlayerEligibility(w: World, p: Player) {
     fun name(cc: String) = dev.uem.em.mgmt.Naturalise.countryName(cc)
     val need = dev.uem.em.mgmt.Naturalise.SEASONS
     Card("Nationalities") {
-        for (n in nats) KV("${flag(n)} ${name(n)}", dev.uem.em.mgmt.Naturalise.how(p, n) + (counts[n]?.takeIf { it > 0 }?.let { " · $it season${if (it == 1) "" else "s"} at clubs there" } ?: ""))
+        // (A nation opens its national team.)
+        for (n in nats) Row(Modifier.fillMaxWidth().opens(Screen.Nation(p.titleId, n)).padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${flag(n)} ${name(n)}", color = Ui.accent, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp))
+            Text(dev.uem.em.mgmt.Naturalise.how(p, n) + (counts[n]?.takeIf { it > 0 }?.let { " · $it season${if (it == 1) "" else "s"} at clubs there" } ?: ""), color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 3, modifier = Modifier.weight(1.4f))
+        }
         Muted("Up to ${dev.uem.em.model.MAX_NATS} nationalities. Each one makes the player local in the leagues of its region (not an import) and eligible for its national team.", 11)
     }
     val club = w.teams.getOrNull(p.teamId)?.takeIf { it.nationalOf.isEmpty() }
@@ -919,7 +929,7 @@ private fun PlayerEligibility(w: World, p: Player) {
         if (progress.isEmpty()) Note("No seasons counted toward another nationality yet.")
         for ((cc, n) in progress) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
-                Text("${flag(cc)} ${name(cc)}", color = Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(132.dp))
+                NationLink(p.titleId, cc, color = Ui.accent, size = 12.sp, modifier = Modifier.width(132.dp))
                 Bar(n.toDouble(), need.toDouble(), color = if (n >= need - 1) Ui.gold else Ui.accent, modifier = Modifier.weight(1f))
                 Text(" $n / $need", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(48.dp))
             }
@@ -953,21 +963,21 @@ private fun PlayerEligibility(w: World, p: Player) {
         Table(listOf(Col("Nation", 128.dp, false), Col("Place", 86.dp, false), Col("Squad", 50.dp), Col("Standing", 64.dp)), outlook.size, highlight = { it == 0 }) { r, c ->
             val o = outlook[r]
             when (c) {
-                0 -> Text("${flag(o.nat)} ${name(o.nat)}", color = Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                0 -> NationLink(p.titleId, o.nat, color = Ui.accent)
                 1 -> Text(when (o.seat) { 0 -> "Starter"; 1 -> "Substitute"; else -> "Left out" }, color = when (o.seat) { 0 -> Ui.win; 1 -> Ui.text; else -> Ui.muted }, fontSize = 13.sp)
                 2 -> Num(dev.uem.em.sim.Scale.text(o.strength))
                 else -> Num("%.1f".format(o.standing))
             }
         }
-        Muted("Today's choice: ${name(outlook[0].nat)}. Squad: the strength of the squad the nation would name (each position's best); standing: its titles in ${Catalogue.get(p.titleId).short} and the size of its scene.", 11)
+        Muted("Today's choice: ${name(outlook[0].nat)}. Tap a nation for its team. Squad: the strength of the squad the nation would name (each position's best); standing: its titles in ${Catalogue.get(p.titleId).short} and the size of its scene.", 11)
     }
     val caps = remember(p.id, w.day) { runCatching { dev.uem.em.mgmt.Nations.represented(w, p) }.getOrDefault(emptyList()) }
     Card("National team appearances") {
         if (caps.isEmpty()) Note("Not called up yet.")
         for ((season, compId, team) in caps.take(30)) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
             Text("$season", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
-            TeamLink(w, team.id, label = "${flag(team.nationalOf)} ${team.name}", modifier = Modifier.width(140.dp))
-            CompLink(w, compId, modifier = Modifier.weight(1f))
+            TeamLink(w, team.id, label = "${flag(team.nationalOf)} ${team.name}".trim(), modifier = Modifier.width(126.dp))
+            CompLink(w, compId, size = 12.sp, maxLines = 2, modifier = Modifier.weight(1f))
         }
         if (caps.size > 30) Muted("and ${caps.size - 30} earlier events", 11)
     }

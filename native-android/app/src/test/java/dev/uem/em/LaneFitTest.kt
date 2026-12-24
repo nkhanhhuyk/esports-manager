@@ -58,16 +58,16 @@ class LaneFitTest {
                 val all = rows.flatMap { it.second }
                 assertEquals("$id ${role.name}: every hero once", t.characters.size, all.map { it.id }.distinct().size)
                 assertEquals("$id ${role.name}: nobody twice", t.characters.size, all.size)
-                assertEquals("$id ${role.name}: the usual tiers first", TierList.TIERS, rows.map { it.first }.take(5))
+                assertEquals("$id ${role.name}: the usual tiers first", listOf(TierList.OP) + TierList.TIERS, rows.map { it.first }.take(6))
                 val out0 = rows.firstOrNull { it.first == TierList.UNPLAYABLE }?.second.orEmpty()
-                assertEquals("$id ${role.name}: a tier for the rest", role.id != "flex", rows.size == 6)
+                assertEquals("$id ${role.name}: a tier for the rest", role.id != "flex", rows.size == 7)
                 assertTrue("$id ${role.name}: heroes at home are playable", out0.none { t.charIndex.getValue(it.id).fits(role) })
-                val away = rows.take(5).flatMap { it.second }.filter { it.away }
-                assertTrue("$id ${role.name}: guests are marked", rows.take(5).flatMap { it.second }.all { it.away == !t.charIndex.getValue(it.id).fits(role) })
+                val away = rows.take(6).flatMap { it.second }.filter { it.away }
+                assertTrue("$id ${role.name}: guests are marked", rows.take(6).flatMap { it.second }.all { it.away == !t.charIndex.getValue(it.id).fits(role) })
                 out.appendLine("$id ${role.name}: ${all.size - out0.size} playable (${away.size} off-role: ${away.joinToString { "${it.name} ${rows.first { r -> it in r.second }.first}" }}), ${out0.size} unplayable")
             }
             // By class and overall: as before, without the new tier.
-            assertEquals(5, TierList.characters(w, t, null).size)
+            assertEquals(6, TierList.characters(w, t, null).size)
         }
         println(out); File("build/lane-lists.txt").writeText(out.toString())
     }

@@ -48,7 +48,10 @@ object MobaEngine {
         // its mid a little less (its KDA sat below the Clash lane's).
         "hok" to floatArrayOf(1.18f, 0.97f, 0.8f, 0.64f, 0.95f),
         // LoL's supports a little less again once kills spread over the team (they sat on the 7+ death cap).
-        "lol" to floatArrayOf(1.26f, 1.08f, 0.84f, 0.66f, 0.72f),
+        // Its junglers a little more, mid and bot carry a little less (24 Dec 2026): over ten worlds the junglers' KDA (2.7-3.4)
+        // was as good as the carries' (2.9-3.5), and in four of them junglers and top laners took 13 to 15 of the first 20 places; in pro
+        // seasons the bot carry (about 4.5) and mid (4.0) stand above the jungler (3.5).
+        "lol" to floatArrayOf(1.26f, 1.15f, 0.8f, 0.61f, 0.72f),
         "wildrift" to floatArrayOf(1.3f, 1.04f, 0.82f, 0.66f, 0.74f),
         "dota2" to floatArrayOf(0.88f, 0.86f, 0.96f, 1.04f, 1.08f),
     )

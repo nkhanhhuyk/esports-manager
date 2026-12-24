@@ -7,19 +7,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SimStopsTest {
-    @Test fun laterDivisionOpeningAndFinishedFixture() {
-        val w = World("seed", "Club", Dates.day(2028, 5, 24), 2028, listOf("lol", "mlbb"))
+    @Test fun openingAndFinishedFixture() {
+        val w = World("seed", "Club", Dates.day(2028, 5, 30), 2028, listOf("lol", "mlbb"))
         w.userOrg = 0
         w.orgs.add(Org(0, "Club", "C", "KR", "KR", teams = mutableListOf(0, 1)))
         w.teams.add(Team(0, 0, "lol", "A", "A", "KR"))
         w.teams.add(Team(1, 0, "mlbb", "B", "B", "KR"))
         w.teams.add(Team(2, 1, "lol", "Other", "O", "KR"))
         val watch = SimStops(w, setOf(StopEvent.OPEN))
-        repeat(2) {
-            w.day++
-            assertEquals("Transfer window open", watch.reason())
-            assertNull(watch.reason())
-        }
+        // Every league's summer window opens on 1 June: one stop.
+        w.day++
+        assertNull(watch.reason())
+        w.day++
+        assertEquals("Transfer window open", watch.reason())
+        assertNull(watch.reason())
         val f = Fixture(0, 0, 0, "lol", w.day + 1, 0, 2, 3)
         w.fixtures.add(f)
         w.rebuildSchedule()
@@ -30,7 +31,7 @@ class SimStopsTest {
     }
 
     @Test fun watchUserEventsAndRealWindows() {
-        val w=World("test","Test",Dates.day(2028,5,24),2028,listOf("lol"))
+        val w=World("test","Test",Dates.day(2028,5,31),2028,listOf("lol"))
         w.userOrg=0
         w.orgs.add(Org(0,"A","A","KR","KR",teams=mutableListOf(0)))
         w.teams.add(Team(0,0,"lol","A","A","KR"))
@@ -51,13 +52,16 @@ class SimStopsTest {
         assertTrue(watch.reason()!!.contains("Transfer update"))
         val next=SimStops(w,setOf(StopEvent.BID,StopEvent.CLOSE))
         assertNull(next.reason())
-        w.day=Dates.day(2028,6,20)
+        w.day=Dates.day(2028,6,30)
         assertEquals("Transfer deadline today",next.reason())
         w.firstSeason=w.season
         assertNull(next.reason())
         w.teams[0].lineup.add(0)
         p.contractEnd=2028
+        // Contracts end on 31 December.
         w.day=Dates.day(2028,11,1)
+        assertNull(SimStops(w,setOf(StopEvent.CONTRACT)).reason())
+        w.day=Dates.day(2028,12,3)
         assertTrue(SimStops(w,setOf(StopEvent.CONTRACT)).reason()!!.contains("contract"))
     }
 }

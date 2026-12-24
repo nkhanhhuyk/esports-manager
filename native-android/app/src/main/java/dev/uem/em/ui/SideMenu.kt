@@ -136,7 +136,7 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                 item("1 week", Icons.Rounded.DateRange) { close(); vm.advance(GameVm.Span.WEEK) }
                 item("1 month", Icons.Rounded.DateRange) { close(); vm.advance(GameVm.Span.MONTH) }
                 item("To the World Championships", Icons.Rounded.Star, vm.daysToWorlds(w)?.let { count(it, "day") } ?: "under way or finished this season") { close(); vm.advance(GameVm.Span.WORLDS) }
-                item("To the end of the season", Icons.Rounded.Done) { close(); vm.advance(GameVm.Span.SEASON_END) }
+                item(vm.seasonEndLabel(w), Icons.Rounded.Done) { close(); vm.advance(GameVm.Span.SEASON_END) }
                 item("2 / 5 / 10 seasons", Icons.Rounded.Refresh, "your staff run the club meanwhile") { close(); years = GameVm.Span.YEARS_2 }
                 head("MY CLUB")
                 if (w.userOrg >= 0) {
@@ -191,7 +191,7 @@ private fun YearsPicker(vm: GameVm, w: World, close: () -> Unit) {
                 for (o in listOf(GameVm.Span.YEARS_2, GameVm.Span.YEARS_5, GameVm.Span.YEARS_10)) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Ui.card3).clickable { span = o }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${o.years} seasons", color = Ui.text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Muted("to the end of ${w.season + o.years - 1}", 12)
+                        Muted("to the end of ${vm.lastSeason(w, o)}", 12)
                     }
                 }
             }

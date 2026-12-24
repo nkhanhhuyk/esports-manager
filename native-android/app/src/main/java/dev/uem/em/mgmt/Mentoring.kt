@@ -335,6 +335,8 @@ object Mentoring {
             if (pl.trialTeam < 0 || pl.trialUntil != w.day) continue
             val p = w.players[pl.playerId]
             val team = w.teams[pl.trialTeam]
+            // (Nobody joins a club between the season's end and New Year.)
+            if (dev.uem.em.comp.Season.over(w) && !w.isUserTeam(team.id)) { pl.trialUntil = dev.uem.em.comp.Season.newYear(w.season); continue }
             if (w.isUserTeam(team.id)) {
                 w.inbox.add(Message(w.day, "Development", "Trial ended: ${p.handle}", "${p.handle}'s trial at ${team.name} is over. Sign them from the Market (an academy contract costs little) or let them go."))
             } else {

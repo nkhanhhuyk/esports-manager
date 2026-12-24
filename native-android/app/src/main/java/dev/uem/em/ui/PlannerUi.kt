@@ -28,9 +28,9 @@ internal fun PlannerScreen(vm: GameVm, w: World) {
                 Tabs(teams.map { Catalogue.get(it.titleId).short }, index) { index = it }
                 TeamLink(w, team.id, color = Ui.accent, weight = FontWeight.Bold)
                 Tabs(t.lineupRoles.map { it.short }, slot) { slot = it }
-                Muted(Market.windowLabel(w))
+                Muted(Market.windowLabel(w, team))
                 Note("Preview only. Each column changes one starter. Displaced players stay on payroll. Expiring deals assume renewal at the asking wage. Signing uses the release price or estimated market value, subject to the window and player agreement.")
-                Muted("Cash after ${plan?.months ?: 0} monthly forecasts includes expiring sponsors, signing costs and extra luxury tax. Assumes no other roster moves or prizes.")
+                Muted((if ((plan?.months ?: 0) > 0) "Cash after ${dev.uem.em.core.counted(plan!!.months, "monthly forecast")} includes expiring sponsors," else "Cash at the end of the year includes") + " signing costs and extra luxury tax. Assumes no other roster moves or prizes.")
                 CardLink("Edit shortlist in Market") { vm.go(Screen.Market) }
             }
         }

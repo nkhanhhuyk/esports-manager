@@ -18,7 +18,7 @@ object Brands {
     fun offer(w: World,org: Org,index: Int): Sponsor {
         val name = listOf("Northwind Gear","Polaris Wear","Meridian Arena")[index]
         val fee = (Commerce.value(w,org)*listOf(.65,.5,.85)[index]).coerceAtLeast(1000.0)
-        return Sponsor(name,fee,w.season+1,industry=categories[index],exclusive=true)
+        return Sponsor(name,fee,Market.firstSeason(w)+1,industry=categories[index],exclusive=true)
     }
 
     fun sign(w: World,org: Org,index: Int): Boolean {

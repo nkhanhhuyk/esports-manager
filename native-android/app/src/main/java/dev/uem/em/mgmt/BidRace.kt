@@ -1,16 +1,11 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.comp.RegionalCalendar
 import dev.uem.em.core.Dates
 import dev.uem.em.model.*
 
 /** Reuse offers so a race survives saving mid-window. */
 object BidRace {
-    fun closes(day: Int): Int {
-        val month = Dates.month(day)
-        return Dates.day(Dates.year(day) + if (month >= 11) 1 else 0,
-            if (month in 5..6) 6 else 1, if (month in 5..6) 20 else 12)
-    }
-
     fun active(o: Offer) = o.status == "pending" || o.status == "accepted"
 
     fun eligible(w: World, o: Offer, salary: Double): Boolean {
@@ -27,7 +22,7 @@ object BidRace {
         val existing = w.offers.filter { it.playerId == p.id && active(it) && it.toTeam == p.teamId }
         if (existing.any { it.fromTeam == buyer.id }) return
         val deadline = existing.firstOrNull { it.kind == "race" }?.expiresDay
-            ?: minOf(closes(w.day), w.day + if (p.listed) 2 else 3)
+            ?: maxOf(w.day, minOf(RegionalCalendar.closes(w, buyer), w.day + if (p.listed) 2 else 3))
         w.offers.add(Offer(Market.newOfferId(w), w.day, p.id, buyer.id, p.teamId, "race", fee, salary, years, expiresDay = deadline))
         if (existing.any { w.isUserTeam(it.fromTeam) })
             w.inbox.add(Message(w.day, buyer.name, "Rival bid for ${p.handle}",
@@ -45,7 +40,6 @@ object BidRace {
 
     /** A listed or in-demand starter can attract a second club when a buyer goes public. */
     fun challenge(w:World) {
-        if(w.day>=closes(w.day)) return
         val newBids=w.offers.filter { it.day==w.day-1 && it.kind=="bid" && it.status=="accepted" && w.isUserTeam(it.fromTeam) }
         for(o in newBids) {
             val p=w.players[o.playerId]
@@ -53,7 +47,7 @@ object BidRace {
                 (!p.listed && p.rep<65) || w.offers.any { it.kind=="race" && it.playerId==p.id && active(it) }) continue
             val fee=o.fee*1.05
             if(fee>Economy.marketValue(w,p)*1.35) continue
-            val contenders=w.teams.filter { t -> t.active && Market.inWindow(w,t) && t.titleId==p.titleId && t.kind.isEmpty() &&
+            val contenders=w.teams.filter { t -> t.active && t.titleId==p.titleId && Market.inWindow(w,t) && w.day<RegionalCalendar.closes(w,t) && t.kind.isEmpty() &&
                 t.nationalOf.isEmpty() && t.parentId<0 && !w.isUserTeam(t.id) && t.orgId!=w.teams[p.teamId].orgId &&
                 t.roster.size<Deals.maxRoster(t.titleId) && Market.wouldStart(w,t,p) &&
                 w.orgs[t.orgId].balance*Ambitions.budgetShare(w,t)>=fee && Imports.room(w,t,p) }

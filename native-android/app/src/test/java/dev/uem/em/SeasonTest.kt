@@ -17,10 +17,10 @@ class SeasonTest {
         val w = WorldGen.create(TestData.source, "season", "Season", Dates.day(2026, 11, 21))
         val s0 = w.season
         val t0 = System.currentTimeMillis()
-        Advance.run(w, 400)
+        Advance.run(w, 410) // to 5 January, a few days into the next season
         val ms = System.currentTimeMillis() - t0
         val prev = w.comps.filter { it.season == s0 }
-        println("400 days in $ms ms: season $s0 comps ${prev.size}, done ${prev.count { it.done }}, series ${w.fixtures.count { it.done }}, now ${Dates.format(w.day)} season ${w.season}")
+        println("410 days in $ms ms: season $s0 comps ${prev.size}, done ${prev.count { it.done }}, series ${w.fixtures.count { it.done }}, now ${Dates.format(w.day)} season ${w.season}")
         for (c in prev.filter { it.tier == CompTier.WORLDS || it.tier == CompTier.INTERNATIONAL }) println("  ${c.name}: ${c.placements.take(2).joinToString(" > ") { w.teams[it].name }} (${c.teamIds.size} teams, mvp ${c.mvp.takeIf { it >= 0 }?.let { w.players[it].handle }})")
         val stuck = prev.filter { !it.done }
         for (c in stuck) println("  NOT DONE: ${c.name} status ${c.status} stage ${c.current} startDay ${Dates.format(c.startDay)} entrants ${c.entrants}")

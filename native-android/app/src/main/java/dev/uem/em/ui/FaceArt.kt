@@ -91,13 +91,13 @@ object FaceArt {
         return Looks.pick(seed, Looks.mix(nat, pool))
     }
 
-    /** A player's seed: real players by game and handle, others by id and birthday. */
-    fun seed(p: Player): Long = if (p.real) FaceGen.seed("real", p.titleId, p.handle.lowercase()) else FaceGen.seed("player", p.id, p.birth)
+    /** A player's seed: real players by game and handle, who came from the amateur pool by their number there (the same face before they were ever scouted), others by id and birthday. */
+    fun seed(p: Player): Long = if (p.real) FaceGen.seed("real", p.titleId, p.handle.lowercase()) else if (p.amSeed != 0L) FaceGen.seed("amateur", p.amSeed) else FaceGen.seed("player", p.id, p.birth)
 
     fun seed(s: Staff): Long = if (s.real) FaceGen.seed("real-staff", s.titleId, s.name().lowercase()) else FaceGen.seed("staff", s.id, s.birth)
 
     /** Who a player's face belongs to: their id (their own build), seed and look profile. */
-    fun identity(p: Player): FaceGen.Identity = seed(p).let { FaceGen.Identity(p.id, false, it, profile(it, p.nat, if (p.nameGen) "" else p.first, if (p.nameGen) "" else p.last)) }
+    fun identity(p: Player): FaceGen.Identity = seed(p).let { FaceGen.Identity(if (p.amSeed != 0L && !p.real) p.look else p.id, false, it, profile(it, p.nat, if (p.nameGen) "" else p.first, if (p.nameGen) "" else p.last)) }
 
     /** A name the game made for a real person (mgmt.RealNames) says nothing about their looks: the country decides, as before. */
     fun identity(s: Staff): FaceGen.Identity = seed(s).let { FaceGen.Identity(s.id, true, it, profile(it, s.nat, if (s.nameGen) "" else s.first, if (s.nameGen) "" else s.last)) }
@@ -212,11 +212,11 @@ fun FaceImage(face: FaceConfig, size: Dp, crop: RectF = FaceArt.HEAD, modifier: 
 /** A player's face (the editor's or their own), kept while they, their club, age and editor face stay the same. */
 @Composable
 fun rememberPlayerFace(p: Player): FaceConfig {
-    val w = Sheets.world
+    val w = LocalBook.current?.world?.takeIf { p.id >= dev.uem.em.mgmt.AmateurBooks.PLAYERS } ?: Sheets.world
     val org = FaceArt.orgOf(w, p.teamId, p.retired)
     val age = w?.let { Dates.ageAt(p.birth, it.day) } ?: 25
     val edited = w?.faces?.get(FaceArt.playerKey(p))
-    return remember(p.id, p.handle, p.real, p.nat, p.first, p.last, p.birth, org?.id, org?.name, org?.colors, age, edited) { FaceArt.player(w, p) }
+    return remember(p.id, p.amSeed, p.handle, p.real, p.nat, p.first, p.last, p.birth, org?.id, org?.name, org?.colors, age, edited) { FaceArt.player(w, p) }
 }
 
 @Composable

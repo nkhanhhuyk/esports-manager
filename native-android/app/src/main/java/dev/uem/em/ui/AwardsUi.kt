@@ -44,7 +44,7 @@ internal fun SplitAwardsTab(vm: GameVm, w: World, c: Competition) {
     val t = Catalogue.get(c.titleId)
     val lg = w.leagues.getOrNull(c.leagueId)
     if (lg?.academy == true) { Card("Awards") { Note("Academy leagues give their awards at the end of the season: the MVP, the Rookie of the Season and the Team of the Season (see the History tab).") }; return }
-    val list = remember(c.id, vm.version) { SplitAwards.of(w, c) }
+    val list = remember(w, c.id, vm.version) { SplitAwards.of(w, c) }
     if (list.isEmpty()) {
         Card("Split ${c.split} awards") {
             Note(if (c.done) "No awards for this split: it ended before the game gave split awards." else "Given when the split ends: the All-Pro teams (first, second and third team by position), the Rookie of the Split, the Most Improved Player and the Coach of the Split.")
@@ -83,15 +83,19 @@ internal fun SplitAwardsTab(vm: GameVm, w: World, c: Competition) {
 @Composable
 internal fun EventAwardsTab(vm: GameVm, w: World, c: Competition) {
     val t = Catalogue.get(c.titleId)
-    val list = remember(c.id, vm.version) { w.awards.filter { it.compId == c.id && SplitAwards.isEventTeam(it.name) } }
-    val stageMvps = remember(c.id, vm.version) { if (c.stages.size >= 2) c.stages.indices.mapNotNull { si -> dev.uem.em.comp.Progress.stageMvp(w, c, si).takeIf { it >= 0 }?.let { si to it } } else emptyList() }
+    val list = remember(w, c.id, vm.version) { w.awards.filter { it.compId == c.id && SplitAwards.isEventTeam(it.name) } }
+    val stageMvps = remember(w, c.id, vm.version) { if (c.stages.size >= 2) c.stages.indices.mapNotNull { si -> dev.uem.em.comp.Progress.stageMvp(w, c, si).takeIf { it >= 0 }?.let { si to it } } else emptyList() }
+    // Awards of one player: an amateur event's Rising Star.
+    val single = remember(w, c.id, vm.version) { w.awards.filter { it.compId == c.id && it.name.endsWith(SplitAwards.RISING) } }
     val play = dev.uem.em.mgmt.Plays.of(c)
+    if (w.book?.played == false && list.isEmpty()) { Card("Awards") { Note(bookWait(w.book!!)) }; return }
     Card("Awards", right = { Muted("${c.season}", 11) }) {
         if (c.mvp >= 0) KV(if (c.stages.size >= 2) "Competition MVP" else "MVP") { AwardWinner(w, c.mvp, teamInComp(w, c, c.mvp), Ui.gold) }
         for ((si, pid) in stageMvps) KV("${c.stages[si].name} MVP") { AwardWinner(w, pid, c.stageStat(si, pid)?.teamId ?: teamInComp(w, c, pid)) }
         finalsMvp(w, c).takeIf { it >= 0 }?.let { fm -> KV("Finals MVP") { AwardWinner(w, fm, teamInComp(w, c, fm)) } }
         if (play != null) KV(if (c.done) "Play of the event" else "Play of the event so far") { AwardWinner(w, play.playerId, play.teamId) }
         play?.let { LinkedText(dev.uem.em.mgmt.Plays.text(w, c, it), Ui.muted, 11.sp) }
+        for (a in single) KV(a.name.removePrefix("${c.short} ")) { AwardWinner(w, a.playerId, a.teamId) }
         if (c.mvp < 0 && play == null) Muted(if (c.done) "No awards were recorded for this edition." else if (dev.uem.em.mgmt.Plays.tracked(w, c)) "Given when the event ends: the MVP, the All-Pro teams and the play of the event." else "Given when the event ends: the MVP.", 11)
     }
     if (list.isNotEmpty()) Card("All-Pro teams") {

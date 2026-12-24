@@ -49,7 +49,17 @@ class AmScene(
     var liveDiv: Int = 0,
     /** The country's open cups, oldest first; this season's is the last one from its draw on (see mgmt.OpenCups). */
     val cups: MutableList<CupEdition> = ArrayList(),
+    /**
+     * Clubs whose line-up changed during this season, two numbers each: the club and the round from which. Their new line-ups follow one
+     * another in [came], a player for each position (the line-ups the season began with are in its file, see mgmt.Yearbooks).
+     */
+    @ProtoPacked var changes: IntArray = IntArray(0),
+    var came: YearSquad? = null,
 ) {
+    /** What decided each club's line-up a week ago (see mgmt.Yearbooks.watch; not saved). */
+    @kotlinx.serialization.Transient
+    internal var seen: IntArray? = null
+
     companion object { const val AMATEUR = 0; const val PRO = 1 }
 }
 

@@ -163,7 +163,7 @@ object Release {
     }
 
     /** Release a new character; returns the patch note. */
-    fun character(w: World, t: TitleDef, rng: Rng, delta: MutableMap<String, Double>): String? {
+    fun character(w: World, t: TitleDef, rng: Rng, delta: MutableMap<String, Double>, strength: Double = 0.0): String? {
         if (t.characters.isEmpty()) return null
         var nm = name(rng)
         while (t.characters.any { it.name.equals(nm, true) }) nm = name(rng)
@@ -174,7 +174,9 @@ object Release {
         val c = CustomChar(t.id, id, nm, cls, listOf(cls), lanes, w.season, if (t.isMoba) rng.pick(EPITHET) else "", intArrayOf(rng.int(3, 9), rng.int(3, 9), rng.int(3, 9), rng.int(3, 9)), skillSet(cls, rng, t.isMoba), day = w.day)
         w.customChars.add(c)
         Catalogue.applyCustom(w)
-        delta[id] = rng.float(1.5, 3.5) // new releases launch strong
+        // New releases launch strong ([strength]: too strong, see Overpowered), whatever place the game's draw gave them.
+        val from = PatchState.raw(w, t)[id] ?: 0.0
+        delta[id] = rng.float(1.5, 3.5).let { if (strength > 0) strength - from * PatchState.KEPT else if ((from * PatchState.KEPT + it) > 5.0) 5.0 - from * PatchState.KEPT else it }
         val label = if (t.isMoba) t.charLabel.lowercase() else "agent"
         return "New $label: $nm${if (c.epithet.isNotEmpty()) ", ${c.epithet}" else ""} ($cls${if (lanes.isNotEmpty()) ", " + lanes.joinToString("/") { l -> t.role(l).name } else ""}) — ${c.skills.joinToString("; ") { it.split('|').let { p -> "${p[0]}: ${p[1]}" } }}"
     }
@@ -209,6 +211,8 @@ object Release {
  * season's results (pick / ban presence and win rate) and, for weapons, the weapons' stats.
  */
 object TierList {
+    /** Above S: the few overpowered characters of a patch, often none (see [Overpowered]). */
+    const val OP = "OP"
     val TIERS = listOf("S", "A", "B", "C", "D")
     /**
      * The tier under D in the lists by position: every character that nobody should play there on this patch. The lists
@@ -233,14 +237,16 @@ object TierList {
      */
     class View(val patch: Patch, val use: Map<String, IntArray>, val k: Int, val season: Int, val day: Int,
                /** The role metas in force on that patch (RoleMeta groups, comma-separated; empty for old records). */
-               val roleMetas: String = "")
+               val roleMetas: String = "",
+               /** The games played on it (0: not counted, patches from before 24 Dec 2026). */
+               val games: Int = 0)
 
     /** The view for a game's patch record (null for the current patch: the live tier list). */
     fun view(w: World, t: TitleDef, rec: dev.uem.em.model.PatchRec?): View? {
         val mine = w.patches.filter { it.titleId == t.id }
         if (rec == null || rec === mine.lastOrNull()) return null
         val k = mine.indexOf(rec) + 1
-        return View(dev.uem.em.mgmt.PatchState.patchAt(w, t, k), dev.uem.em.mgmt.PatchState.usage(w, rec, t.id), k, dev.uem.em.mgmt.PatchState.seasonOf(rec), rec.day, rec.roleMetas)
+        return View(dev.uem.em.mgmt.PatchState.patchAt(w, t, k), dev.uem.em.mgmt.PatchState.usage(w, rec, t.id), k, dev.uem.em.mgmt.PatchState.seasonOf(rec), rec.day, rec.roleMetas, rec.games)
     }
 
     /**
@@ -360,7 +366,12 @@ object TierList {
         val live = if (at == null) liveUse(w, t) else null
         val metas = if (!t.isMoba) null else if (at != null) at.roleMetas.split(',').filter { it.isNotBlank() }.takeIf { it.size == 7 } else dev.uem.em.titles.RoleMeta.current(w, t.id)
         fun entry(c: CharDef, fit: Double) = charScore(w, t, patch, c, mapId, at, role, live, metas, fit).let { (s, n) -> Entry(c.id, c.name, s, n, role != null && !c.fits(role)) }
-        val rows = tiers(pool.map { entry(it, if (role == null || lanes == null) 1.0 else lanes.of(it, role)) })
+        // The overpowered ones stand above the rest; in the list of a position only those that are played there.
+        val op = Overpowered.of(w, t, at)
+        val use = if (op.isEmpty()) emptyMap() else at?.use ?: dev.uem.em.mgmt.PatchState.usage(w, null, t.id)
+        val (stars, others) = pool.partition { c -> c.id in op && (role == null || role.id == "flex" || Overpowered.inRole(c, role, use)) }
+        val rows = listOf(OP to stars.sortedByDescending { op.getValue(it.id).strength }.map { c -> entry(c, 1.0).let { e -> Entry(e.id, e.name, e.score, op.getValue(c.id).text(), e.away) } }) +
+            tiers(others.map { entry(it, if (role == null || lanes == null) 1.0 else lanes.of(it, role)) })
         if (role == null || lanes == null || rest.isEmpty()) return rows
         // The nearest to being playable first: the next patch may well bring one of them up.
         val out = rest.map { c -> val f = lanes.of(c, role); Entry(c.id, c.name, f * 10, usageNote(usageIn(w, c, role, false, at, live))) }.sortedWith(compareByDescending<Entry> { it.score }.thenBy { it.name })
@@ -388,12 +399,15 @@ object TierList {
         val map = mapId?.let { geo(t, it) }
         val openness = map?.let { m -> m.links.map { (m.nodes[it.from].pos - m.nodes[it.to].pos).getDistance() }.average() } ?: 0.12
         val list = Release.weaponsOf(w, t.id).filter { (cats == null || it.category in cats) && (category == null || it.category == category) }
-        return tiers(list.map { wp ->
+        val op = Overpowered.guns(w, t, at)
+        fun entry(wp: GameInfo.Weapon): Entry {
             var s = weaponScore(w, t, wp, at)
             if (cats != null) s += (cats.size - cats.indexOf(wp.category)) * 0.8
             if (map != null) s += (openness - 0.12) * 20 * when (wp.category) { "Sniper" -> 1.0; "Rifle" -> 0.5; "SMG" -> -0.6; "Shotgun" -> -1.0; else -> 0.0 }
-            Entry(wp.id, wp.name, s, "${wp.category} · ${if (t.id == "cs2") "$" else ""}${wp.cost}")
-        })
+            return Entry(wp.id, wp.name, s, "${wp.category} · ${if (t.id == "cs2") "$" else ""}${wp.cost}")
+        }
+        val (stars, others) = list.partition { it.id in op }
+        return listOf(OP to stars.map { entry(it) }.sortedByDescending { it.score }) + tiers(others.map { entry(it) })
     }
 
     /** CS2 loadouts per role: a primary, a pistol and the role's utility. */
@@ -407,6 +421,8 @@ object TierList {
             val cost = p.cost + pi.cost + 1000
             out.add(Entry("${p.id}+${pi.id}", "${p.name} + ${pi.name}", weaponScore(w, t, p, at) + weaponScore(w, t, pi, at) * 0.3 - (if (cost > 6000) 1.0 else 0.0), "$$cost with $util"))
         }
-        return tiers(out.sortedByDescending { it.score }.distinctBy { it.name.substringBefore(" +") }.take(24))
+        val op = Overpowered.guns(w, t, at)
+        val (stars, others) = out.sortedByDescending { it.score }.distinctBy { it.name.substringBefore(" +") }.take(24).partition { it.id.substringBefore('+') in op }
+        return listOf(OP to stars) + tiers(others)
     }
 }

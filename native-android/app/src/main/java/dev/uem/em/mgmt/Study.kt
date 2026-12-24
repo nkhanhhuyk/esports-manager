@@ -34,7 +34,7 @@ object Study {
                 val style = Prep.effective(w,f,side)?.style?.ifEmpty { team.style } ?: team.style
                 if (style == team.surpriseStyle) team.surpriseStyle = ""
             }
-            if (team.kind.isNotEmpty() || team.nationalOf.isNotEmpty()) continue
+            if ((team.kind.isNotEmpty() && !AmateurJobs.runs(w, team)) || team.nationalOf.isNotEmpty()) continue
             val losses = games.filter { it.winner != side }
             if (losses.isEmpty()) continue
             val best = losses.asSequence().flatMap { it.lines.asSequence() }

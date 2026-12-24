@@ -31,7 +31,7 @@ class ContractClausesTest {
         TestData.init()
         val w = WorldGen.create(TestData.source, seed, "Clauses", Dates.day(2026, 11, 21), titles = listOf("lol"))
         w.firstSeason = 0 // the market as in a later season (the first season's rosters are frozen)
-        w.day = Dates.day(2026, 11, 25) // in the off-season transfer window
+        w.day = Dates.day(2027, 1, 2) // in the winter transfer window
         return w
     }
 
@@ -195,14 +195,14 @@ class ContractClausesTest {
             p.lockUntil = 0
         }
         val news0 = w.news.size
-        Advance.run(w, 30)
+        Advance.run(w, 14)
         val triggered = w.news.drop(news0).filter { it.title.contains("release clause") }
-        println("release clauses paid in 30 window days: ${triggered.size}; ${triggered.take(5).joinToString { it.title }}")
+        println("release clauses paid in the winter window: ${triggered.size}; ${triggered.take(5).joinToString { it.title }}")
         println("user inbox: ${w.inbox.filter { it.subject.startsWith("Release clause") }.joinToString { it.subject }}")
         assertTrue("AI clubs paid no release clause", triggered.isNotEmpty())
         // Every clause paid went to the selling club as a transfer fee equal to the clause.
         val bonusLines = w.orgs.sumOf { o -> o.ledger.count { it.kind == "bonus" } }
-        println("bonus ledger lines after 30 days: $bonusLines")
+        println("bonus ledger lines after 14 days: $bonusLines")
     }
 
     @Test

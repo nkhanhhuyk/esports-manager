@@ -93,7 +93,8 @@ object QuickSim {
         return out.toIntArray()
     }
 
-    fun moba(t: TitleDef, teams: List<TeamCtx>, comp: Array<CompEval>, rng: Rng, world: dev.uem.em.model.World? = null): GameOutcome {
+    /** [won]: the side that won the game, when that is known already (see mgmt.AmateurBooks); -1: the game decides. */
+    fun moba(t: TitleDef, teams: List<TeamCtx>, comp: Array<CompEval>, rng: Rng, world: dev.uem.em.model.World? = null, won: Int = -1): GameOutcome {
         val cfg = t.moba!!
         val book = StatBook(teams, t)
         fun idx(k: String) = book.idx(k)
@@ -101,7 +102,7 @@ object QuickSim {
         val HEAL = idx("heal"); val VISION = idx("vision"); val OBJ = idx("obj"); val TOWERS = idx("towers"); val DN = idx("dn")
         val diff = ((teams[0].overall - teams[1].overall) + (comp[0].total - comp[1].total) * 8) * slope(t.id) + rng.normal(0.0, 3.5)
         val p0 = logistic(diff / 5.0)
-        val winner = if (rng.chance(p0)) 0 else 1
+        val winner = (if (rng.chance(p0)) 0 else 1).let { if (won >= 0) won else it }
         val dominance = abs(p0 - 0.5) * 2
         // Game length and kills as the full engines play them (QuickTables), a lopsided game a little shorter.
         val tab = QuickTables.T[t.id]
@@ -272,13 +273,23 @@ object QuickSim {
         return GameOutcome(winner, dur, kills, book, objs = objTakes, early = early)
     }
 
-    fun shooter(t: TitleDef, teams: List<TeamCtx>, comp: Array<CompEval>, firstAttack: Int, rng: Rng, world: dev.uem.em.model.World? = null): GameOutcome {
+    /** A game that side [won] is known to have won: played again with a little more for that side each time until it does. */
+    fun shooter(t: TitleDef, teams: List<TeamCtx>, comp: Array<CompEval>, firstAttack: Int, rng: Rng, world: dev.uem.em.model.World? = null, won: Int = -1): GameOutcome {
+        var more = 0.0
+        while (true) {
+            val g = shooter(t, teams, comp, firstAttack, rng, world, if (won < 0) null else DoubleArray(2) { if (it == won) more else -more })
+            if (won < 0 || g.winner == won) return g
+            more += 1.5
+        }
+    }
+
+    private fun shooter(t: TitleDef, teams: List<TeamCtx>, comp: Array<CompEval>, firstAttack: Int, rng: Rng, world: dev.uem.em.model.World?, extra: DoubleArray?): GameOutcome {
         val cfg = t.tactical!!
         val book = StatBook(teams, t)
         fun idx(k: String) = book.idx(k)
         val K = idx("k"); val D = idx("d"); val A = idx("a"); val DMG = idx("dmg"); val FK = idx("fk"); val FD = idx("fd"); val CLUTCH = idx("clutch")
         val PLANT = idx("plant"); val DEFUSE = idx("defuse"); val KAST = idx("kast"); val HS = idx("hs"); val MK = idx("mk"); val UTIL = idx("util")
-        val str = DoubleArray(2) { teams[it].overall + comp[it].total * 6 + rng.normal(0.0, 2.0) }
+        val str = DoubleArray(2) { teams[it].overall + comp[it].total * 6 + rng.normal(0.0, 2.0) + (extra?.get(it) ?: 0.0) }
         val aim = Phase.AIM.ordinal; val entry = Phase.ENTRY.ordinal; val ut = Phase.UTILITY.ordinal
         val score = IntArray(2)
         var attack = firstAttack

@@ -6,6 +6,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.sp
 import dev.uem.em.mgmt.ChampionshipMemory
 import dev.uem.em.model.Competition
+import dev.uem.em.model.StageType
 import dev.uem.em.model.World
 
 @Composable
@@ -27,7 +28,7 @@ internal fun ChampionshipMemoryCard(vm: GameVm,w: World,c: Competition) {
             else Note("The deciding lineup is unavailable in the retained box scores.")
             if (f.mvp in w.players.indices) MemoryMvp(w,"Finals MVP",f.mvp,teamInComp(w,c,f.mvp))
             Pill("Open final") { vm.go(Screen.Match(f.id)) }
-        } else Note("No deciding final recorded.")
+        } else Note(if (c.stages.none { it.type == StageType.SINGLE_ELIM || it.type == StageType.DOUBLE_ELIM }) "The table decided the title: no final was played." else "No deciding final recorded.")
         if (memory.participants.isNotEmpty() && memory.participants.toSet() != memory.lineup.toSet())
             PlayerNames(w,memory.participants,label="Played for the winners · ",color=Ui.text)
         if (c.mvp in w.players.indices) MemoryMvp(w,"Tournament MVP",c.mvp,teamInComp(w,c,c.mvp))

@@ -33,11 +33,11 @@ internal class CompPast(val years: List<Pair<Int, List<Competition>>>, val real:
 
 @Composable
 internal fun rememberPast(vm: GameVm, w: World, c: Competition): CompPast {
-    val years = remember(c.id, vm.version) { compFamily(w, c).groupBy { it.season }.toList() }
-    val real = remember(c.id) { if (w.fictional) emptyList() else HistoryBook.forComp(c, w.leagues.getOrNull(c.leagueId)?.short) }
-    val people = remember(c.id) { if (real.isEmpty()) emptyMap() else HistoryBook.people(w, c.titleId) }
+    val years = remember(w, c.id, vm.version) { compFamily(w, c).groupBy { dev.uem.em.mgmt.OpenCups.yearOf(w, it) ?: it.season }.toList().sortedByDescending { it.first } }
+    val real = remember(w, c.id) { if (w.fictional || w.book != null) emptyList() else HistoryBook.forComp(c, w.leagues.getOrNull(c.leagueId)?.short) }
+    val people = remember(w, c.id) { if (real.isEmpty()) emptyMap() else HistoryBook.people(w, c.titleId) }
     // The clubs of the records that are teams here too (also those without a league place now): their logo and page.
-    val teams = remember(c.id) {
+    val teams = remember(w, c.id) {
         if (real.isEmpty()) emptyMap() else {
             val names = real.flatMapTo(HashSet()) { listOf(HistoryBook.norm(it.winner), HistoryBook.norm(it.runnerUp)) }
             dev.uem.em.gen.PastTeams.byRecord(w, c.titleId, HistoryBook::norm).filterKeys { it in names }
@@ -67,7 +67,7 @@ internal fun LazyListScope.compHistory(vm: GameVm, w: World, c: Competition, pas
 private fun YearCard(vm: GameVm, w: World, c: Competition, year: Int, editions: List<Competition>) {
     Card("$year") {
         // The league's Player of the Year (over every split of the year).
-        val poty = remember(c.id, year, vm.version) { if (c.leagueId < 0) null else w.awards.firstOrNull { a -> a.season == year && a.compId >= 0 && a.name.endsWith("Player of the Year") && w.comps.getOrNull(a.compId)?.leagueId == c.leagueId } }
+        val poty = remember(w, c.id, year, vm.version) { if (c.leagueId < 0) null else w.awards.firstOrNull { a -> a.season == year && a.compId >= 0 && a.name.endsWith("Player of the Year") && w.comps.getOrNull(a.compId)?.leagueId == c.leagueId } }
         w.players.getOrNull(poty?.playerId ?: -1)?.let { p -> Mvp(vm, w, "Player of the Year ", p, poty!!.teamId) }
         for ((i, e) in editions.withIndex()) {
             if (i > 0) Gap(10)

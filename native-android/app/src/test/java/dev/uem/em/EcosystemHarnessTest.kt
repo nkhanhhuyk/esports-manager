@@ -95,9 +95,9 @@ class EcosystemHarnessTest {
             val seatsAt = w.leagues.filter { it.until == 0 }.associate { it.id to it.teamIds.toSet() }
             val proRelAt = w.leagues.filter { it.until == 0 && it.tier == 1 }.associate { it.id to Formats.hasProRel(w, it) }
             var midDone = false
-            val end = Season.endDay(s)
+            val end = Season.endDay(s); val turn = Season.newYear(s)
             while (w.season == s) {
-                val step = if (w.day >= end - 8) 1 else 7
+                val step = if (w.day in end - 8..end + 1 || w.day >= turn - 8) 1 else 7
                 Advance.run(w, step)
                 if (w.season != s) break
                 // Editions freeze their format when they start.
@@ -111,7 +111,7 @@ class EcosystemHarnessTest {
                     midDone = true; reload("inside a running international")
                 }
                 if (!announcedReload && w.formats.values.any { tf -> tf.pending.any { it.status == "announced" } }) { announcedReload = true; if (!quick) reload("after a reform was announced") }
-                if (!quick && idx == 11 && w.day == end - 1) reload("season end")
+                if (!quick && idx == 11 && (w.day == end - 1 || w.day == turn - 1)) reload(if (w.day < end) "season end" else "New Year's Eve")
                 if (Dates.dom(w.day) <= step) {
                     val r = Invariants.world(w)
                     for (v in r.violations) fail("${Dates.format(w.day)} $v")
@@ -131,6 +131,7 @@ class EcosystemHarnessTest {
             // Finished editions never change afterwards (a later reform, a reload or a re-simulation).
             for ((id, sig) in history) if (signatureOf(w, w.comps[id]) != sig) fail("finished edition ${w.comps[id].name} (${w.comps[id].season}) changed")
             // Seats: conserved across the boundary unless a league reform or a pro/rel change applied this season.
+            var seriesWon = 0
             val reforms = w.formats.values.flatMap { tf -> tf.log.filter { (if (it.effective > 0) it.effective else it.season + 1) == s + 1 } }
             for ((lid, before) in seatsAt) {
                 val l = w.leagues[lid]
@@ -141,7 +142,11 @@ class EcosystemHarnessTest {
                 val departed = before - now; val arrived = now - before
                 val folded = departed.isNotEmpty() && departed.all { !w.teams[it].active } && arrived.isEmpty()
                 if (before.size != now.size && !reformed && !folded) fail("${l.short} (${l.titleId}) went from ${before.size} to ${now.size} clubs with no reform (out ${departed.map { w.teams[it].short }}, in ${arrived.map { w.teams[it].short }})")
-                if (l.tier == 1 && proRelAt[lid] == false && before != now && !reformed && !folded &&
+                // (A league with nothing below it plays its region's amateur champion for its last place, see mgmt.Circuits: the
+                // winner of that series comes in for the club it beat, and nobody else.)
+                val won = comps.any { it.promoLeague == lid && it.done && it.teamIds.size == 2 && arrived == setOf(it.placements.firstOrNull()) && departed == it.teamIds.toSet() - arrived }
+                if (won && l.tier == 1 && proRelAt[lid] == false) seriesWon++
+                if (l.tier == 1 && proRelAt[lid] == false && !won && before != now && !reformed && !folded &&
                     reforms.none { it.kind == "prorel" && w.leagues[lid].titleId == l.titleId }) fail("franchised ${l.short} changed members without a reform: out ${(before - now).map { w.teams[it].short }}, in ${(now - before).map { w.teams[it].short }}")
             }
             // Balance: upsets (winner below the loser on Elo at the start of the season), champions.
@@ -166,7 +171,7 @@ class EcosystemHarnessTest {
             val mem = (rt.totalMemory() - rt.freeMemory()) / 1_048_576
             val kinds = r.counts.filterKeys { it.startsWith("kind: ") }.entries.sortedByDescending { it.value }.joinToString(", ") { "${it.key.removePrefix("kind: ")} ${it.value}" }
             out.appendLine("season $s: ${r.counts["competitions"]} events ($kinds); ${r.counts["series played"]} series, ${r.counts["games"]} games, ${r.counts["swiss rounds"] ?: 0} Swiss rounds, " +
-                "${w.transfers.count { it.season == s }} transfers, ${reforms.size} reform(s) for next season, warnings ${r.warnings.size}, heap $mem MB, ${(System.currentTimeMillis() - ts) / 1000}s")
+                "${w.transfers.count { it.season == s }} transfers, ${reforms.size} reform(s) for next season, $seriesWon top-league place(s) won by amateur champions, warnings ${r.warnings.size}, heap $mem MB, ${(System.currentTimeMillis() - ts) / 1000}s")
             for (x in r.warnings.take(3)) out.appendLine("  note: $x")
             println("progress ${run.seed}: season $s done, ${(System.currentTimeMillis() - t0) / 1000}s, heap $mem MB, failures ${failures.size}"); System.out.flush()
             File("build/harness-${run.seed}-partial.txt").writeText(out.toString())

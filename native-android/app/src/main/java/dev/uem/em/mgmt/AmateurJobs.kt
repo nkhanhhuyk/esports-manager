@@ -31,7 +31,7 @@ import kotlin.math.roundToInt
  *   day, in a career's first season too; the players of other amateur clubs from July to January ([between]).
  * * **The money** is an amateur club's ([SHARE] of what a professional division earns): results bring supporters, sponsors
  *   and prize money.
- * * **The way up**: see [Circuits.seasonEnd].
+ * * **The way up**: see [Circuits.seasonEndParts].
  */
 object AmateurJobs {
     /** What an amateur club's team is worth to sponsors and media, next to a professional team of its region. */
@@ -120,7 +120,7 @@ object AmateurJobs {
             // Not everybody's ends in the same year.
             val years = (if (age <= 18) 3 else 2) - (if (Rng.derive(w.seed, "am-agree", p.id, w.season).chance(0.35)) 1 else 0)
             p.teamId = team.id
-            p.salary = max(200.0, (asked.getValue(p) * share / 100).roundToInt() * 100.0); p.contractEnd = w.season + years - 1
+            p.salary = max(200.0, (asked.getValue(p) * share / 100).roundToInt() * 100.0); p.contractEnd = Market.firstSeason(w) + years - 1
             Holds.onJoin(w, p, team)
             Contracts.record(w, p, "amateur agreement", Clauses.Terms.NONE)
         }

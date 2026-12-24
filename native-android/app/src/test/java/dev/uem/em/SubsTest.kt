@@ -197,7 +197,19 @@ class SubsTest {
         Academies.callUpsDaily(w)
         assertEquals("still in the main team", team.id, mine.teamId)
         assertTrue(mine.callUpFrom >= 0)
-        if (covers) assertTrue(w.inbox.any { it.subject == "${filled.handle} is back: keep ${mine.handle}?" })
+        if (covers) {
+            assertTrue(w.inbox.any { it.subject == "${filled.handle} is back: keep ${mine.handle}?" })
+            // Nobody decides: back in the academy two weeks later, unless the coach has them in the lineup.
+            val asked = w.day; val academy = mine.callUpFrom
+            team.lineup = Lineups.auto(w, team)
+            val starts = mine.id in team.lineup
+            w.day = asked + 13; Academies.callUpsDaily(w)
+            assertEquals("two weeks to decide", team.id, mine.teamId)
+            w.day = asked + 14; Academies.callUpsDaily(w)
+            assertEquals("after two weeks (a starter: $starts)", if (starts) team.id else academy, mine.teamId)
+            w.day = asked
+            if (mine.callUpFrom < 0) assertTrue(Academies.callUp(w, mine, team, -1, false).ok)
+        }
         assertTrue(Academies.keep(w, mine).ok)
         assertEquals(-1, mine.callUpFrom)
         Academies.callUpsDaily(w)

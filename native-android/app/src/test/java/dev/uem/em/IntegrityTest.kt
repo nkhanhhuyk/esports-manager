@@ -66,9 +66,11 @@ class IntegrityTest {
             val prizes = org.ledger.filter { it.kind == "prize" }.groupBy { it.note }
             for ((note, lines) in prizes) assertEquals("${org.name}: prize paid twice for $note", 1, lines.size)
         }
-        // 4. The season ends once.
+        // 4. The season changes once, at New Year.
         val seasonsBefore = w.teams.first().history.size
         Advance.run(w, 3)
+        assertEquals("the season is over, but not changed", season, w.season)
+        Advance.run(w, Season.newYear(season) - w.day + 2)
         assertEquals(season + 1, w.season)
         assertEquals(seasonsBefore + 1, w.teams.first().history.size)
         // One season line per team and season (national teams also keep one line per event they played: compId >= 0).
@@ -125,7 +127,7 @@ class IntegrityTest {
         for (i in 1..seasons) {
             val t0 = System.currentTimeMillis()
             val s = w.season
-            Advance.run(w, Season.endDay(s) - w.day + 1)
+            Advance.run(w, Season.newYear(s) - w.day + 1)
             val ms = System.currentTimeMillis() - t0
             assertEquals(s + 1, w.season)
             store.save("soak", w)

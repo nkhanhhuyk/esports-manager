@@ -361,16 +361,29 @@ object RoleMeta {
 
     /**
      * A patch moves the meta: one or two groups change (one in a medium patch, sometimes none in a
-     * minor one). Returns the patch-note lines.
+     * minor one). [stars]: the patch's overpowered characters, which the meta often forms around: their position is
+     * played the way that suits them. Returns the patch-note lines.
      */
-    fun shift(w: World, t: TitleDef, kind: String, rng: Rng): List<String> {
+    fun shift(w: World, t: TitleDef, kind: String, rng: Rng, stars: List<CharDef> = emptyList(), starRng: Rng = rng): List<String> {
         if (!t.isMoba || DEFAULTS[t.id] == null) return emptyList()
         val n = when (kind) { "major" -> rng.int(1, 2); "medium" -> if (rng.chance(0.55)) 1 else 0; else -> if (rng.chance(0.12)) 1 else 0 }
-        if (n == 0) return emptyList()
         val now = current(w, t.id).toMutableList()
         val out = ArrayList<String>()
+        val theirs = HashSet<String>()
+        for (c in stars) {
+            if (theirs.size >= 2 || !starRng.chance(if (kind == "minor") 0.3 else 0.65)) continue
+            val at = pos((t.lineupRoles.firstOrNull { it.id != "flex" && c.fits(it) } ?: continue).id)
+            val g = when (at) { TOP -> "top"; JUNGLE -> "jungle"; MID -> "mid"; BOT -> "bot"; else -> "support" }
+            val i = GROUPS.indexOf(g)
+            fun pull(id: String) = if (at == BOT) botBias(id, c, t.id) else posBias(id, at, c)
+            val best = OPTIONS.filter { it.group == g }.maxByOrNull { pull(it.id) } ?: continue
+            if (g in theirs || best.id == now[i] || pull(best.id) < 0.1 || pull(best.id) < pull(now[i]) + 0.05) continue
+            out.add("Meta — ${label(t.id, best.id)} (was ${label(t.id, now[i]).replaceFirstChar { it.lowercase() }}), built around ${c.name}: ${best.desc}")
+            now[i] = best.id; theirs.add(g)
+        }
+        if (n == 0) { if (out.isNotEmpty()) w.roleMetas[t.id] = now.joinToString(","); return out }
         // The carry group changes least often: most metas keep the bot-side carry.
-        val groups = rng.sample(GROUPS.filter { it != "carry" || rng.chance(0.35) }, n)
+        val groups = rng.sample(GROUPS.filter { (it != "carry" || rng.chance(0.35)) && it !in theirs }, n)
         for (g in groups) {
             val i = GROUPS.indexOf(g)
             val opts = OPTIONS.filter { it.group == g && it.id != now[i] }

@@ -23,11 +23,13 @@ object Commerce {
     val MERCH_LABEL = listOf("Basic", "Standard", "Premium", "Global")
     private val MERCH_SALES = doubleArrayOf(0.7, 1.0, 1.35, 1.7)
     private val MERCH_COST = doubleArrayOf(0.0, 4000.0, 15000.0, 40000.0)
-    private val INDUSTRIES = listOf("Energy drinks", "Telecom", "Banking", "Automotive", "Mobile phones", "Cloud", "Food delivery", "Apparel", "PC hardware", "Peripherals", "Airline", "Insurance", "Gaming chairs", "Crypto-free fintech", "Snacks")
+    private val INDUSTRIES = listOf("Energy drinks", "Telecom", "Banking", "Automotive", "Mobile phones", "Cloud", "Food delivery", "Apparel", "PC hardware", "Peripherals", "Airline", "Insurance", "Gaming chairs", "Fintech", "Snacks")
+    /** (In careers from before 25 Dec 2026.) */
+    private val OLD_INDUSTRIES = listOf("Crypto-free fintech")
     private val A = listOf("Nexa", "Volta", "Orion", "Helix", "Kairo", "Vanta", "Lumen", "Strata", "Quanta", "Zentra", "Arcus", "Polaris", "Meridian", "Atlas", "Cobalt", "Vertex", "Northwind", "Pinnacle", "Summit", "Bluewave")
 
     /** Every sponsor name the game can make (sentences read them as names of companies, see data/Words). */
-    fun companies(): List<String> = A.flatMap { a -> (INDUSTRIES.map { it.substringBefore(' ').replaceFirstChar { c -> c.uppercase() } } + INDUSTRIES + Economy.COMPANY_B).distinct().map { "$a $it" } }
+    fun companies(): List<String> = (INDUSTRIES + OLD_INDUSTRIES).let { all -> A.flatMap { a -> (all.map { it.substringBefore(' ').replaceFirstChar { c -> c.uppercase() } } + all + Economy.COMPANY_B).distinct().map { "$a $it" } } }
 
     /** A sponsor's monthly value for this organisation (reputation, divisions, fans). */
     fun value(w: World, org: Org): Double = org.teams.sumOf { Economy.divisionValue(w, w.teams[it]) } * 0.065 * (0.5 + org.rep / 100) / 3 * Staffing.sponsorFactor(w, org.id)
@@ -66,9 +68,10 @@ object Commerce {
         if(o.rivalOrg>=0 && (w.day>o.expires || o.perMonth>o.rivalPrice*1.18)) {
             decline(w,id); return "The sponsor took the competing proposal."
         }
-        org.sponsors.add(Sponsor(o.name, o.perMonth, w.season + o.seasons - 1, o.bonus, o.industry))
+        val until = Market.firstSeason(w) + o.seasons - 1
+        org.sponsors.add(Sponsor(o.name, o.perMonth, until, o.bonus, o.industry))
         w.sponsorOffers.remove(o)
-        return "${o.name} signed: ${formatMoney(o.perMonth)} per month until the end of ${w.season + o.seasons - 1}"
+        return "${o.name} signed: ${formatMoney(o.perMonth)} per month until the end of $until"
     }
 
     fun decline(w: World, id: Int) { w.sponsorOffers.firstOrNull { it.id==id }?.let { ClubProjects.awardRival(w,it); w.sponsorOffers.remove(it) } }

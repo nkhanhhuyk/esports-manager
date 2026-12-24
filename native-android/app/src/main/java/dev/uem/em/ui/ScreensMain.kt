@@ -418,6 +418,11 @@ internal fun whenText(w: World, day: Int): String {
 }
 
 /** Big next-match card: both teams, when, and what to do (play live, prepare, simulate). */
+/** What the weeks between the season's end and New Year are for. */
+internal fun offSeasonText(w: World): String =
+    "Every roster stays as it is until the year ends. Contracts end on 31 December. On 1 January the ${w.season + 1} season and the transfer window begin" +
+        (if (w.day < dev.uem.em.mgmt.OpenCups.finalDay(Dates.year(w.day))) "; the national open cups are played in December." else ".")
+
 @Composable
 private fun NextMatchHero(vm: GameVm, w: World) {
     val f = nextUserFixture(w)
@@ -426,6 +431,15 @@ private fun NextMatchHero(vm: GameVm, w: World) {
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(if (arena) Ui.shape else RoundedCornerShape(20.dp)).background(if (due) Ui.heroGold else Ui.hero).arenaLines()
             .border(1.dp, Color.White.copy(alpha = 0.08f), if (arena) Ui.shape else RoundedCornerShape(20.dp)).padding(if (arena) 12.dp else 16.dp),
     ) {
+        if (f == null && dev.uem.em.comp.Season.over(w)) {
+            Text("THE ${w.season} SEASON IS OVER", color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Gap(4)
+            Text(offSeasonText(w), color = Color.White, fontSize = 13.sp)
+            MyCups(vm, w)
+            Gap(10)
+            PrimaryButton("Go to 1 January", Icons.Rounded.PlayArrow, container = if (arena) sea else Color.White, content = Color(0xFF111827)) { vm.advance(GameVm.Span.SEASON_END) }
+            return@Column
+        }
         if (f == null) {
             Text("NO MATCH SCHEDULED", color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Gap(4)
@@ -541,7 +555,7 @@ internal fun QuickActions(vm: GameVm, w: World, spectator: Boolean = false) {
 private fun ClubHeader(vm: GameVm, w: World, org: dev.uem.em.model.Org, teams: List<Team>) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         // The club's crest opens the organisation page.
-        Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Org(org.id)) }) { if (arena && teams.isNotEmpty()) TeamPic(teams.first(), 46.dp) else Pic(teams.firstNotNullOfOrNull { Pics.team(it) }, org.short, 48.dp) }
+        Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Org(org.id)) }) { if (teams.isNotEmpty()) TeamPic(if (arena) teams.first() else teams.firstOrNull { Pics.team(it) != null } ?: teams.first(), 46.dp) else Pic(teams.firstNotNullOfOrNull { Pics.team(it) }, org.short, 48.dp) }
         HGap(12)
         Column(Modifier.weight(1f)) {
             Text(org.name, color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { vm.go(Screen.Org(org.id)) })
@@ -594,7 +608,7 @@ fun HomeScreen(vm: GameVm, w: World) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Road(tm.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     TeamPic(tm, 24.dp); HGap(10)
                     Column(Modifier.weight(1f)) {
-                        Text(road?.comp?.name ?: "No upcoming event in reach", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(road?.comp?.name ?: if (dev.uem.em.comp.Season.over(w)) "The events of ${w.season + 1} open on 1 January" else "No upcoming event in reach", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Muted(road?.let { "${it.status}: ${it.detail.lineSequence().first()}" } ?: tm.name, 11)
                     }
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ui.muted)
@@ -644,7 +658,8 @@ fun HomeScreen(vm: GameVm, w: World) {
                 }
             } else {
                 val next = roads[team.id].orEmpty().firstOrNull { it.comp.status == 0 && it.good != false }?.comp
-                Muted(if (next != null) "No match scheduled · next event: ${next.name} (${Dates.short(next.startDay)})" else "No match scheduled.")
+                val cup = if (next == null && dev.uem.em.comp.Season.over(w)) CupView.line(w, team) else null
+                Muted(if (next != null) "No match scheduled · next event: ${next.name} (${Dates.short(next.startDay)})" else if (cup != null) "${cup.name}: ${cup.text}${cup.other?.name ?: ""}" else "No match scheduled.")
             }
             if (recent.isNotEmpty()) {
                 Gap(10)

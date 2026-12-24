@@ -164,7 +164,7 @@ internal fun StudioMetrics(tiles: List<Tile>, perRow: Int) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=5.dp).clip(Ui.shape).background(Ui.card)) {
         val n = (maxWidth / 130.dp).toInt().coerceIn(1, if (perRow>0) perRow else 5)
         Column {
-            for ((index,group) in tiles.chunked(n).withIndex()) {
+            for ((index,group) in evenRows(tiles,n).withIndex()) {
                 if (index > 0) HorizontalDivider(color=Ui.line)
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     for ((i,t) in group.withIndex()) {

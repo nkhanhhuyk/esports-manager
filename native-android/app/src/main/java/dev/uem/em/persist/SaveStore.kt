@@ -136,6 +136,20 @@ class SaveStore(private val root: File) {
         override fun delete(saveName: String, page: Int) { File(pagesDir(saveName), "$page.bin").delete() }
 
         override fun bytes(saveName: String): Long = pagesDir(saveName).walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+        override fun putFile(saveName: String, name: String, bytes: ByteArray): Boolean {
+            val f = File(pagesDir(saveName), name)
+            f.parentFile?.mkdirs()
+            val tmp = File(f.parentFile, "${f.name}.tmp")
+            writeDurably(tmp) { out -> GZIPOutputStream(out, 1 shl 16).run { write(bytes); finish() } }
+            move(tmp, f)
+            return true
+        }
+
+        override fun file(saveName: String, name: String): ByteArray? =
+            File(pagesDir(saveName), name).takeIf { it.isFile }?.let { f -> runCatching { java.util.zip.GZIPInputStream(f.inputStream(), 1 shl 16).use { it.readBytes() } }.getOrNull() }
+
+        override fun hasFile(saveName: String, name: String): Boolean = File(pagesDir(saveName), name).isFile
     }
 
     private fun writeRecord(dos: java.io.DataOutputStream, r: MatchRecord) {

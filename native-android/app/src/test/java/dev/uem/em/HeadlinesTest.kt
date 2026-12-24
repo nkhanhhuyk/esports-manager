@@ -7,7 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HeadlinesTest {
-    private val w=World("test","Test",Dates.day(2028,6,20),2028,listOf("lol"))
+    private val w=World("test","Test",Dates.day(2028,6,30),2028,listOf("lol"))
     init {
         repeat(2) { w.teams.add(Team(it,it,"lol","Club$it","C$it","KR")) }
         w.followed.add(1)

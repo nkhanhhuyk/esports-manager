@@ -17,7 +17,7 @@ object Planning {
         "Players" -> team.roster.sumOf { w.players[it].takeIf { p -> p.teamId==team.id }?.salary ?: 0.0 }
         "Staff" -> team.staffIds.sumOf { w.staff[it].salary }
         else -> w.missions.filter { it.title==team.titleId && it.org==team.orgId &&
-            it.due-Missions.days[Missions.costs.indexOf(it.cost).coerceAtLeast(0)]>dev.uem.em.comp.Season.endDay(w.season-1) }.sumOf { it.cost }.toDouble()
+            dev.uem.em.comp.Season.holds(w,w.season,it.due-Missions.days[Missions.costs.indexOf(it.cost).coerceAtLeast(0)]) }.sumOf { it.cost }.toDouble()
     }
 
     /** Allocations are planning targets. Existing employment contracts are always paid. */
@@ -32,7 +32,7 @@ object Planning {
     fun capture(w: World) {
         for (org in w.orgs) {
             if (org.valuations.lastOrNull()?.season==w.season) continue
-            val teams=org.teams.map { w.teams[it] }.filter { it.active && it.nationalOf.isEmpty() && it.kind.isEmpty() }
+            val teams=org.teams.map { w.teams[it] }.filter { it.active && it.nationalOf.isEmpty() && (it.kind.isEmpty() || AmateurJobs.runs(w, it)) }
             if (teams.isEmpty()) continue
             val values=teams.map { team ->
                 Economy.divisionValue(w,team) * (.5+org.rep/100) * (team.elo/1500).coerceIn(.5,1.8) *

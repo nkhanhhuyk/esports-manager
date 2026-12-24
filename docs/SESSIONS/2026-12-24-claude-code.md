@@ -31,6 +31,7 @@ Checked: four careers play on identically with the old and the new code (`SameWo
 | Lineup fit | sorting and a "fit" column in the transfer list, scouting, shortlists, planner; a card on the player's page | `LineupFitTest` |
 | AI clubs sign for synergy | the value of a signing includes what it does for the lineup; news name the skill | gaps per top-league lineup on 1 May of the next season 1.12 → 0.86 on the same career |
 | National open cups | a cup in each country with professional clubs, 1–21 December; page, bracket, past winners, news, prize money | `OpenCupTest`: 219 cups in a December, 52 won matches of amateur clubs against professional ones in about 1,000; `ui.OpenCupPagesTest` |
+| … and their pages by year (added in the evening) | the page of any other competition: bracket, box scores, statistics, places, awards | `AmateurBooksTest.aNationalCupOpensAsItWasPlayed`: seven cups of all sizes at the draw, half-way, at the end and a year later; pictures of the KeSPA Cup, the Demacia Cup and France's |
 
 Found on the way: the synergy formula of 22 Dec saw three or four gaps in almost every lineup (now measured against what lineups
 usually have); a roster could hold a player twice after a call-up; about 45 real clubs had a random home country
@@ -40,3 +41,40 @@ be relegated to the amateur circuit.
 
 The clubs' countries were looked up on loltv.gg, ensigame.com, rdy.gg, ggscore.com and gosugamers.net (search results; no
 Liquipedia, Fandom, Leaguepedia or Wikimedia page).
+
+## The owner's second message of 24 December
+
+Nine screenshots and a list of wishes; the full text's tasks are QG1–QG8 in `docs/TASK_BOARD.md`.
+
+| Wish | What was built | Checked with |
+| --- | --- | --- |
+| Results, tables, box scores and awards of amateur competitions, year by year | a competition page for every national league (each division), continental final and the world final: table or bracket, every match with its box score, statistics, placements, champions by year, awards and All-Pro teams; players and clubs of those matches have pages | `AmateurBooksTest`, `ui.AmateurPagesTest`; a career played to July 2027 and looked at page by page (243 leagues, 90 matches in a league of ten, 121 in Asia's finals) |
+| Format of the amateur competitions ("maybe no playoffs and just a league? idk u decide") | a league: home and away, best of three, every Monday from February to June, no playoffs; the champions meet in continental finals with groups and a bracket (the final best of five), the best of them in the world final in August | `AmateurTest`, `AmateurBooksTest` |
+| Logos of the past teams, downloadable | 934 of 1,747 (it was 196) | `PastLogosTest`, `ui.LogoGroundTest`; every new link answered |
+| Team pages, pictures of players, nations | amateur club pages like professional ones; a club's own score in cup lines; a national team without a squad shows no ratings and pay; faces there from the first list on; flags and countries are links | `ui.NationLinksTest`, `ui.AmateurClubPagesTest`, pictures of the pages |
+| Contracts end on 31 December, first window from 1 January to the day before split 1, second window 1–30 June | the season change split into its November and January halves; terms for the new year; windows per region | `SeasonTurnTest`, `RegionalCalendarTest`, `EcosystemHarnessTest`; as many moves as before (winter 1,566 → 1,572) |
+| An OP tier | `mgmt/Overpowered.kt` | `OpTierTest`: over 90 patches a game none on 25–45 %, four or more on 2–7 %, 0.9 to 1.3 on average; nerfed in about nine of ten of the next bigger patches |
+| Scrims: more strategies, more partners | `mgmt/Scrims.kt` | `ScrimVarietyTest`: own strategy in 41–45 % of the games (it was 78 %), 30 partners in 72 blocks (it was 19) |
+
+Found and fixed on the way: a rebuilt league listed every match twice; a cup defeat was written with the winner's score first; the KeSPA Cup of
+December 2026 stood under 2027 in the trophy cabinet; the heading "Indonesia · 45 places" above the champions of 45 countries.
+
+Then a second look at everything (pictures of every page in December, counts over played careers, the tests that cover the changed parts):
+
+| Found | Put right |
+| --- | --- |
+| "Picked or banned in 1xx %" of an overpowered hero: archived patches count games from the 40 most played characters only, and in VALORANT both teams may play the same agent | the most seen character's count is the least number of games; where both teams may play a character it says "played by 84 % of the teams" |
+| Wild Rift had 1.8 overpowered heroes a patch in a played career: those that stayed came on top of the new ones | they count among the few; 0.8–1.2 on average in every game |
+| 992 of a new career's "1,108 moves" were second teams being filled on its first day | the list starts empty (`gen/WorldGen.create`) |
+| A one-season sponsor or content creator signed in December left on 1 January, as the old season counted as the first | `Market.firstSeason` for every deal that counts in seasons |
+| Hanwha Life at strength 45 in December: an injured starter's place stayed empty until the next match | `Extras.fillPlaces`, every day |
+| League junglers and top laners took 13 to 15 of the first 20 places by KDA in four of ten worlds, old code too | `MobaEngine.DEATH_CAL`: junglers 1.08 → 1.15, mid 0.84 → 0.80, bot 0.66 → 0.61; the quick model's death shares measured again |
+| A patch's strategy values, multipliers around 1, were shown as "+1.1" | "10 % stronger than usual" |
+| `DraftAdaptTest` failed for League: over eight rounds the effect of a club's memory on its bans (about 10 points) has a standard error of 4 | 20 rounds, more bans in each game and at least 5 points over the three together |
+| A page of an amateur season or cup said "coach comms not allowed" whatever the game's rule was that year | the rule of the time, from the patch notes (`PatchState.comms`) |
+| "MATCH TOMORROW" pushed the date out of the top bar on every page with a back button | `BarDate` in `ui/App.kt`: the date has priority, the label is shortened or left out |
+| T1 played a support as top laner in February 2028 with a much better top laner in the academy: the support had been called up in July, the regular came back, nobody decided and the call-up went on | an undecided call-up ends after 14 days (`Academies.callUpsDaily`, `SubsTest`) |
+| A sponsor called "Zentra Crypto-free"; "Keep the balance above -$226K" for a club at -$452K; "a amateur team" | "Zentra Fintech"; "Halve the debt: a balance above …"; the text for amateur clubs |
+
+One slip: the check of the badge links also loaded four pictures that `images.json` already named, two each from the picture hosts of Fandom and
+bo3.gg, which are not to be asked. The script now leaves those hosts out (`NOT_ASKED`).

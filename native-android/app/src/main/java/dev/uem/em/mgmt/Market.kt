@@ -1,5 +1,7 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.comp.RegionalCalendar
+import dev.uem.em.comp.Season
 import dev.uem.em.core.Dates
 import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
@@ -20,31 +22,36 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Transfer market (ported in spirit from the web version's transfers and negotiations):
- * windows (off-season 23 Nov – 12 Jan, mid-season 25 May – 20 Jun), free-agent signings any time,
- * club bids for contracted players then personal terms, releases, renewals, AI clubs improving
- * their rosters and bidding for the user's players (answered from the inbox).
+ * Transfer market (ported in spirit from the web version's transfers and negotiations): windows (from 1 January to the day
+ * before the league's split 1, and June: see comp.RegionalCalendar), free agents for short rosters at any time, club bids for
+ * contracted players then personal terms, releases, renewals, AI clubs improving their rosters and bidding for the user's
+ * players (answered from the inbox). Contracts end on 31 December: until then a finished season's rosters stay as they were
+ * (comp.Season.over), and whoever signs in those weeks joins on 1 January (Deals.preContract).
  */
 object Market {
     /** The first season keeps every roster as the real snapshot had it: no window, no AI signings. */
     fun frozen(w: World) = w.firstSeason > 0 && w.season == w.firstSeason
-    const val FROZEN_TEXT = "No transfers in the first season: every roster stays as it started (an emergency signing is allowed only when a team cannot field a lineup). The first window opens after the season."
+    const val FROZEN_TEXT = "No transfers in the first season: every roster stays as it started (an emergency signing is allowed only when a team cannot field a lineup). The first window opens on 1 January, when the second season begins."
 
-    fun inWindow(w: World): Boolean {
-        if (frozen(w)) return false
-        val m = Dates.month(w.day)
-        val d = Dates.dom(w.day)
-        return (m == 11 && d >= 23) || m == 12 || (m == 1 && d <= 12) || (m == 5 && d >= 25) || (m == 6 && d <= 20)
+    fun inWindow(w: World): Boolean = !frozen(w) && RegionalCalendar.open(w)
+    fun inWindow(w: World, t: Team): Boolean = !frozen(w) && RegionalCalendar.open(w, t)
+
+    /** Whether the transfer window is open and until when, or when the next one opens. */
+    fun windowLabel(w: World, t: Team? = null): String = when {
+        frozen(w) -> "No transfers before 1 Jan ${w.season + 1}"
+        t != null && inWindow(w, t) -> "Open until ${Dates.short(RegionalCalendar.closes(w, t))}"
+        t == null && inWindow(w) -> if (Dates.month(w.day) == 1) "Open until the day before split 1" else "Open until 30 Jun"
+        Dates.month(w.day) < 6 -> "Opens on 1 Jun"
+        else -> "Opens on 1 Jan"
     }
 
-    fun inWindow(w:World,t:Team) = inWindow(w) && dev.uem.em.comp.RegionalCalendar.starts(t,w.day)
+    /** The first season a contract signed today counts for: the next one once this season is over. */
+    fun firstSeason(w: World) = if (Season.over(w)) w.season + 1 else w.season
 
-    fun windowLabel(w:World,t:Team?=null):String = when {
-        frozen(w) -> "No transfers in the first season"
-        t!=null -> dev.uem.em.comp.RegionalCalendar.dates(t.titleId,t.region)
-        inWindow(w) -> "Window dates vary by league"
-        else -> "Opens 25–27 May and 23–25 Nov"
-    }
+    /** Days the winter window used to last (23 November to 12 January, until 24 Dec 2026). */
+    private const val WINTER = 50.0
+    /** The winter window now lasts one or two weeks: AI clubs are as much busier in it, so about as many moves are made. */
+    fun rush(w: World, team: Team): Double = if (Dates.month(w.day) != 1) 1.0 else WINTER / (RegionalCalendar.closes(w, team) - Dates.day(w.season, 1, 1) + 1)
 
     /** Would this player start for the team (at his main position)? */
     fun wouldStart(w: World, team: Team, p: Player): Boolean {
@@ -86,12 +93,17 @@ object Market {
         if (p.teamId >= 0 && p.teamId != teamId) return Reply(false, "${p.handle} is under contract with ${w.teams[p.teamId].name}: make a bid to their club first.")
         if (p.titleId != team.titleId) return Reply(false, "${p.handle} plays ${Catalogue.get(p.titleId).short}.")
         val renewal = p.teamId == teamId
-        if (!renewal && team.roster.size >= Deals.maxRoster(team.titleId)) return Reply(false, "${team.name} already have ${team.roster.size} players (maximum ${Deals.maxRoster(team.titleId)}).")
+        if (p.preContractTeam >= 0) return Reply(false, "${p.handle} has agreed to join ${w.teams[p.preContractTeam].name} on 1 January.")
+        if (renewal && p.contractEnd >= w.season && firstSeason(w) + years - 1 <= w.season) return Reply(false, "That contract would end on 31 December ${w.season} as well: offer at least two seasons.")
+        // Between the season's end and New Year nobody changes clubs: terms are agreed now, the player joins on 1 January.
+        val later = !renewal && !AmateurJobs.runs(w, team) && Season.over(w) && team.roster.count { !w.players[it].retired } >= Catalogue.get(team.titleId).teamSize
+        if (later) Deals.full(w, team)?.let { return Reply(false, it) }
+        if (!renewal && !later && team.roster.size >= Deals.maxRoster(team.titleId)) return Reply(false, "${team.name} already have ${team.roster.size} players (maximum ${Deals.maxRoster(team.titleId)}).")
         // Amateur clubs have no transfer window: unsigned players join on any day, in the first season too.
         val amateur = AmateurJobs.runs(w, team)
         if (!renewal && amateur) AmateurJobs.blocks(w, p)?.let { return Reply(false, it) }
-        if (!renewal && !amateur && frozen(w) && team.roster.count { !w.players[it].retired } >= Catalogue.get(team.titleId).teamSize) return Reply(false, FROZEN_TEXT)
-        if (!renewal && !amateur && !inWindow(w,team) && team.roster.size >= Catalogue.get(team.titleId).teamSize + 2) return Reply(false, "Outside a transfer window you can only sign free agents when your roster is short.")
+        if (!renewal && !amateur && !later && frozen(w) && team.roster.count { !w.players[it].retired } >= Catalogue.get(team.titleId).teamSize) return Reply(false, FROZEN_TEXT)
+        if (!renewal && !amateur && !later && !inWindow(w,team) && team.roster.size >= Catalogue.get(team.titleId).teamSize + 2) return Reply(false, "Outside a transfer window you can only sign free agents when your roster is short.")
         if (!renewal && org.balance < salary * 0.25) return Reply(false, "Not enough money for the signing.")
         if (terms.signing > org.balance) return Reply(false, "Not enough money for a ${formatMoney(terms.signing)} signing bonus.")
         SalaryCap.blocks(w, team, salary, if (renewal) p.salary else 0.0)?.let { return Reply(false, it) }
@@ -103,6 +115,10 @@ object Market {
         val ratio = Clauses.ratio(w, p, team, salary, years, ask, terms)
         val accept = ratio >= 1.0 || (ratio >= 0.85 && rng.chance((ratio - 0.85) / 0.15 * 0.8))
         if (!accept) return Reply(false, "${p.handle} turns the offer down (asking about ${formatMoney(ask)} per season).")
+        if (later) {
+            Deals.agree(p, team, salary, years, terms)
+            return Reply(true, "${p.handle} agrees terms with ${team.name} until the end of ${w.season + years} and joins on 1 January.")
+        }
         sign(w, p, team, salary, years, 0.0, if (renewal) "renewed" else "signed", terms)
         return Reply(true, if (renewal) "${p.handle} extends until the end of ${p.contractEnd}." else "${p.handle} joins ${team.name} until the end of ${p.contractEnd}.")
     }
@@ -195,11 +211,14 @@ object Market {
     fun release(w: World, playerId: Int): Reply {
         val p = w.players[playerId]
         val team = w.teams.getOrNull(p.teamId) ?: return Reply(false, "Not on a team.")
-        val remaining = max(0, p.contractEnd - w.season) + 0.5
-        Economy.ledger(w, w.orgs[team.orgId], "release", -p.salary * remaining * 0.5, "Released ${p.handle}")
+        val cost = releaseCost(w, p)
+        Economy.ledger(w, w.orgs[team.orgId], "release", -cost, "Released ${p.handle}")
         leave(w, p, "released")
-        return Reply(true, "${p.handle} is released (paid ${formatMoney(p.salary * remaining * 0.5)}).")
+        return Reply(true, "${p.handle} is released (paid ${formatMoney(cost)}).")
     }
+
+    /** What releasing a player costs: half of the contract's remaining pay (of this season half on average; nothing once it is over). */
+    fun releaseCost(w: World, p: Player): Double = p.salary * (max(0, p.contractEnd - w.season) + (if (Season.over(w)) 0.0 else 0.5)) * 0.5
 
     /** User answers an AI bid for one of his players. */
     fun answerBid(w: World, o: Offer, accept: Boolean): Reply {
@@ -266,7 +285,7 @@ object Market {
             w.transfers.add(Transfer(w.day, w.season, p.id, fromTeam, team.id, fee, type))
         }
         p.salary = salary
-        p.contractEnd = w.season + years - 1
+        p.contractEnd = firstSeason(w) + years - 1
         p.unhappy = 0.0
         p.wantsOutDay = 0
         p.listed = false
@@ -421,15 +440,18 @@ object Market {
         // Ratings change together after monthly development. Check for ready
         // internal promotions that day as well as on the club's weekly turn.
         val growthDay = Dates.dom(w.day) == 1
+        // The season is over: every club's roster stays as it is until New Year (yours can still sign for a full lineup).
+        val rest = Season.over(w)
         // Build once per day in team order, matching Academies.of without a
         // separate scan of the whole world for each reviewing club.
-        val academies = if (frozen(w)) null else arrayOfNulls<Team>(w.teams.size).also { index ->
+        val academies = if (frozen(w) || rest) null else arrayOfNulls<Team>(w.teams.size).also { index ->
             for (a in w.teams) if (a.active && a.parentId in index.indices && index[a.parentId] == null)
                 index[a.parentId] = a
         }
         // Everyone by position, once a day: each club that looks for a player went through all of them twice.
         val at = dev.uem.em.gen.Positions(w)
-        for (i in w.teams.indices) {
+        val winter = globalWindow && Dates.month(w.day) == 1
+        if (!rest) for (i in w.teams.indices) {
             val team = w.teams[i]
             if (pace.due()) { yield(Unit); pace.go() }
             // Development clubs (amateur, university, Game Changers) do not sign contracts: their rosters refill from unsigned players.
@@ -442,18 +464,21 @@ object Market {
             if (frozen(w) && team.roster.count { !w.players[it].retired && w.players[it].injuryUntil <= w.day } >= t.teamSize) continue
             val missing = hasMissingRole(w, team)
             val short = team.roster.count { !w.players[it].retired } < t.teamSize + 1
-            val window = globalWindow && dev.uem.em.comp.RegionalCalendar.starts(team,w.day)
+            val window = globalWindow && RegionalCalendar.open(w, team)
             val academy = academies?.get(team.id)
-            val weekly = (w.day + team.id) % 7 == 0
+            // (Each club goes through its academy once a week; every other day in the short winter window.)
+            val weekly = (w.day + team.id) % (if (winter && window) 2 else 7) == 0
             if (academy != null && (weekly || growthDay)) {
                 // Only the regular window review lists players for other clubs.
                 val internalOnly = !window || !weekly
                 Academies.review(w, team, academy, if (internalOnly) 3.0 else 2.5, midSeason = internalOnly)
             }
-            val browse = if (window) Ambitions.marketChance(w, team) else 0.0
+            var browse = if (window) Ambitions.marketChance(w, team) * rush(w, team) else 0.0
             if (!short && !missing && !rng.chance(browse)) continue
             if (missing && Academies.aiPromote(w, team)) continue
             aiTeamMarket(w, team, rng, short || missing, at)
+            // (A club that rebuilds in the winter window looks more than once a day.)
+            while (--browse > 0) if (rng.chance(browse)) aiTeamMarket(w, team, rng, hasMissingRole(w, team), at)
         }
         if (pace.due()) { yield(Unit); pace.go() }
         if(globalWindow) BidRace.challenge(w)
@@ -464,10 +489,10 @@ object Market {
         }
         // (Academies.scoutDaily, a team at a time.)
         val scouts = Academies.scoutPass(w, rng, perDay = 2)
-        for (i in w.teams.indices) { if (pace.due()) { yield(Unit); pace.go() }; scouts(i..i) }
+        if (!rest) for (i in w.teams.indices) { if (pace.due()) { yield(Unit); pace.go() }; scouts(i..i) }
         coverUserRosters(w)
         Clauses.daily(w)
-        if (globalWindow && w.userOrg >= 0 && rng.chance(0.06)) aiBidForUserPlayer(w, rng)
+        if (globalWindow && w.userOrg >= 0 && rng.chance(if (winter) 0.35 else 0.06)) aiBidForUserPlayer(w, rng)
     }
 
     /** The user's coach covers an unplayable roster with emergency signings (daily, and when contracts end at the season's end). */
@@ -660,17 +685,18 @@ object Market {
         val fee = (value * rng.float(0.8, 1.3) / 1000).roundToInt() * 1000.0
         val seller = w.teams[p.teamId]
         val oid = newOfferId(w)
-        w.offers.add(Offer(oid, w.day, p.id, buyer.id, seller.id, "bid", fee, 0.0, 2, expiresDay = w.day + 5))
-        w.inbox.add(Message(w.day, buyer.name, "Offer for ${p.handle}", "${buyer.name} offer ${formatMoney(fee)} for ${p.handle} (value about ${formatMoney(value)}). Answer within 5 days.", offerId = oid))
+        val until = minOf(w.day + 5, RegionalCalendar.closes(w, buyer))
+        w.offers.add(Offer(oid, w.day, p.id, buyer.id, seller.id, "bid", fee, 0.0, 2, expiresDay = until))
+        w.inbox.add(Message(w.day, buyer.name, "Offer for ${p.handle}", "${buyer.name} offer ${formatMoney(fee)} for ${p.handle} (value about ${formatMoney(value)}). Answer by ${Dates.short(until)}.", offerId = oid))
     }
 
-    /** End of season: expiring contracts are renewed or players leave; AI clubs refill. */
+    /** New Year: contracts that ended on 31 December are renewed or the players leave; AI clubs refill. */
     fun seasonEnd(w: World, rng: Rng) {
         // The best first: a club over a stricter import limit renews its best imports while there is room.
         for (p in w.players.filter { !it.retired && it.teamId >= 0 && it.contractEnd < w.season }.sortedByDescending { it.ca }) {
             val team = w.teams[p.teamId]
             if (w.isUserTeam(team.id)) {
-                // The user's expiring players leave unless renewed (inbox warned them in September).
+                // The user's expiring players leave unless renewed (inbox warned them in September and December).
                 leave(w, p, "contract ended")
                 continue
             }
@@ -686,11 +712,11 @@ object Market {
         // Staff contracts are handled with the rest of the staff year (Staffing.seasonEnd).
     }
 
-    /** September: warn the user about expiring contracts. */
+    /** September and December: warn the user about expiring contracts. */
     fun contractReminders(w: World) {
         for (team in w.teams) if (team.active && w.isUserTeam(team.id)) for (pid in team.roster) {
             val p = w.players[pid]
-            if (p.contractEnd == w.season) w.inbox.add(Message(w.day, "Contracts", "${p.handle}'s contract ends this season", "Offer ${p.handle} an extension from their page, or they leave as a free agent when the season ends."))
+            if (p.contractEnd == w.season && p.loanFrom < 0) w.inbox.add(Message(w.day, "Contracts", "${p.handle}'s contract ends on 31 December", "Offer ${p.handle} an extension from their page, or they leave as a free agent on 1 January."))
         }
     }
 }

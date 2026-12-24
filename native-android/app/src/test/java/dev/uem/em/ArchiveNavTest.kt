@@ -110,8 +110,8 @@ class ArchiveNavTest {
         assertTrue(recs1[1].roleMetas.isNotBlank())
         val past = TierList.view(w, t, recs1[0])!!
         assertTrue("the current patch is the live view", TierList.view(w, t, recs1[1]) == null)
-        val pastTop = TierList.characters(w, t, null, at = past).first().second.map { it.id }
-        val liveTop = TierList.characters(w, t, null).first().second.map { it.id }
+        val pastTop = TierList.characters(w, t, null, at = past).first { it.first == "S" }.second.map { it.id }
+        val liveTop = TierList.characters(w, t, null).first { it.first == "S" }.second.map { it.id }
         out.appendLine("S tier on ${recs1[0].version}: $pastTop · now (${recs1[1].version}): $liveTop")
 
         // Solo queue: weekly ladders kept as they were (the ladder runs on Mondays).

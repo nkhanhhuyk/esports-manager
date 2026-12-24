@@ -58,6 +58,8 @@ sealed class Screen {
     /** A news story (index in World.news). */
     data class NewsArticle(val index: Int) : Screen()
     data class Team(val id: Int) : Screen()
+    /** A country's national team in a game, whether or not it has played yet: opens as its team's page (see [GameVm.go]). */
+    data class Nation(val titleId: String, val code: String) : Screen()
     data class Org(val id: Int) : Screen()
     data class Player(val id: Int) : Screen()
     data class Staff(val id: Int) : Screen()
@@ -85,11 +87,17 @@ sealed class Screen {
     /** A team's road through its game's competitions (qualification routes and status). */
     data class Road(val teamId: Int) : Screen()
     data object Circuits : Screen()
-    /** A country's national amateur league in one game (see mgmt.Amateur). */
-    data class Amateur(val titleId: String, val country: String) : Screen()
-    /** Every country's open cup in a game, and one country's (see mgmt.OpenCups). */
-    data class OpenCups(val titleId: String) : Screen()
-    data class OpenCup(val titleId: String, val country: String) : Screen()
+    /** A country's national amateur league in one game (see mgmt.Amateur): a season (-1: the latest) and a division of it. */
+    data class Amateur(val titleId: String, val country: String, val season: Int = -1, val division: Int = 0) : Screen()
+    /** A continent's Amateur Finals of a season (-1: the latest). */
+    data class AmateurFinals(val titleId: String, val continent: String, val season: Int = -1) : Screen()
+    /** A match of an amateur season, and a player of one who has no page of their own any more ([division] -1: the finals of the continent [place]; see mgmt.AmateurBooks). */
+    data class AmateurMatch(val titleId: String, val place: String, val season: Int, val division: Int, val id: Int) : Screen()
+    data class AmateurPlayer(val titleId: String, val place: String, val season: Int, val division: Int, val id: Int) : Screen()
+    /** Every country's open cup in a game ([year]: the December they were played in; -1: the last ones), and one country's (see mgmt.OpenCups). */
+    data class OpenCups(val titleId: String, val year: Int = -1) : Screen()
+    /** A country's open cup in the December of [season] (-1: its last one). */
+    data class OpenCup(val titleId: String, val country: String, val season: Int = -1) : Screen()
     /** Prepare for Match (one of your fixtures). */
     data class Prepare(val fixtureId: Int) : Screen()
     /** Find any player, team, organisation, competition, character or screen. */
@@ -206,7 +214,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
 
     // Whatever changes the world waits for a running report first ([alone]). Do not start a scan in a running sim.
     internal suspend fun <T : Any> readReport(w: World, read: () -> T): T? = reportLock.withLock {
-        if (world !== w || sim != null || busy != null) null else withContext(Dispatchers.Default) { read() }
+        // (An amateur season on file is a world of its own beside the career's, and it does not change once it is played.)
+        if ((world !== w && w.book == null) || sim != null || busy != null) null else withContext(Dispatchers.Default) { read() }
     }
 
     /** What pages read lately (see [report] and [steadyReport]): a card that scrolls back into view has its content at once. */
@@ -320,11 +329,25 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** Pages closed (their saved state can go). */
     val closedPages = mutableStateListOf<Long>()
 
-    /** Opens a page. The page already on screen is not opened again (its own name in the header or a card). */
-    fun go(s: Screen) { if (stack.lastOrNull() == s) return; stack.add(s); stackIds.add(++pageSeq) }
+    /** Opens a page. The page already on screen is not opened again (its own name in the header or a card). A name on a rebuilt amateur season's page opens the career's club or player (see [BookPages]). */
+    fun go(to: Screen) { val s = resolve(to) ?: return; if (stack.lastOrNull() == s) return; stack.add(s); stackIds.add(++pageSeq) }
     fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.size - 1); stackIds.removeLastOrNull()?.let { closedPages.add(it) }; true } else false
     /** Switch the page in place (a league's year or split): Back still returns to the page before it. */
-    fun replace(s: Screen) { if (stack.isEmpty()) { go(s); return }; stack[stack.size - 1] = s; stackIds.removeLastOrNull()?.let { closedPages.add(it) }; stackIds.add(++pageSeq) }
+    fun replace(to: Screen) { val s = resolve(to) ?: return; if (stack.isEmpty()) { go(s); return }; stack[stack.size - 1] = s; stackIds.removeLastOrNull()?.let { closedPages.add(it) }; stackIds.add(++pageSeq) }
+    /** The page a link stands for: a nation's is its national team's, a name on an amateur season's page the career's own (see [BookPages]). */
+    private fun resolve(to: Screen): Screen? = if (to is Screen.Nation) nation(to) else BookPages.resolve(this, to)
+
+    /** A national team exists from its first event on; who asks for its page earlier gets it then. */
+    private fun nation(s: Screen.Nation): Screen? {
+        val w = world ?: return null
+        w.nationalTeams.of(w.teams, s.titleId, s.code)?.let { return Screen.Team(it.id) }
+        if (s.code !in dev.uem.em.data.GameData.countries || s.code in dev.uem.em.mgmt.Extras.UNINHABITED) return null
+        if (sim != null || busy != null) { toast = "National teams open when the simulation pauses"; return null }
+        val team = dev.uem.em.mgmt.Extras.nationalTeam(w, s.titleId, s.code)
+        edit()
+        return Screen.Team(team.id)
+    }
+
     /** The bottom bar and side menu: a fresh page (and stack), at the top. */
     fun tab(s: Screen) { closedPages.addAll(stackIds); stackIds.clear(); stack.clear(); stack.add(s); stackIds.add(++pageSeq); if (s == Screen.Start) forgetSession() }
     fun touch() { version++ }
@@ -981,9 +1004,9 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         when {
             span == Span.INFINITE -> { runSim("Simulating until you stop", null, autopilot = true); return }
             span.years > 0 -> {
-                val endDay = Season.endDay(w.season + span.years - 1)
+                val endDay = Season.endDay(lastSeason(w, span))
                 runSim("Simulating ${count(span.years, "season")}", maxOf(1, endDay - w.day), autopilot = true, endDay = endDay) { _, _ ->
-                    toast = if (cancel.get()) "Stopped in season ${w.season}" else "Simulated to the end of season ${w.season - 1} — welcome to ${w.season}"
+                    toast = if (cancel.get()) "Stopped in season ${w.season}" else "The ${w.season} season is over. ${w.season + 1} begins on 1 January."
                 }
                 return
             }
@@ -993,7 +1016,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             Span.WEEK -> 7
             Span.MONTH -> 30
             Span.NEXT_MATCH -> 60
-            Span.SEASON_END -> maxOf(1, Season.endDay(w.season) - w.day)
+            // To the last day of the competitions, with every roster as it played; from there to New Year, when the next season begins.
+            Span.SEASON_END -> maxOf(1, (if (Season.over(w)) Season.newYear(w.season) else Season.endDay(w.season)) - w.day)
             Span.WORLDS -> daysToWorlds(w) ?: run { toast = "This season's World Championships are under way or finished"; return }
             else -> 1
         }
@@ -1001,6 +1025,12 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             if (forUser) toast = "Match day: your team plays tomorrow"
         }
     }
+
+    /** The last season of a run over several: this one is the first, unless it is over already. */
+    fun lastSeason(w: World, span: Span): Int = w.season + span.years - (if (Season.over(w)) 0 else 1)
+
+    /** What [Span.SEASON_END] is called today. */
+    fun seasonEndLabel(w: World): String = if (Season.over(w)) "To 1 January (season ${w.season + 1})" else "To the end of the season"
 
     /** Simulate to a date picked on the calendar (the day before it starts, so you see that day's matches). */
     fun advanceTo(day: Int) {

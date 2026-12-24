@@ -332,7 +332,7 @@ object Ambitions {
      * The roster is listed for sale and the club rebuilds through the next window.
      */
     fun seasonReview(w: World, rng: Rng) {
-        val windowEnd = Dates.day(w.season + 1, 1, 12)
+        val windowEnd = Dates.day(w.season + 1, 1, 14)
         for (league in w.leagues) {
             if (league.tier != 1) continue
             val teams = league.teamIds.map { w.teams[it] }.filter { it.active && !w.isUserTeam(it.id) && it.kind.isEmpty() }

@@ -107,6 +107,14 @@ internal fun ClubDesk(vm: GameVm, w: World, teams: List<Team>,
 private fun MatchTicket(vm:GameVm,w:World) {
     val f=nextUserFixture(w)
     Column(Modifier.padding(horizontal=10.dp).fillMaxWidth().clip(Ui.shape).stadium().padding(14.dp)) {
+        if (f==null && dev.uem.em.comp.Season.over(w)) {
+            Kicker("Season ${w.season}",tint=sea)
+            Text("The season is over",color=Color.White,fontSize=24.sp,fontWeight=FontWeight.Black)
+            Text(offSeasonText(w),color=Color.White,fontSize=13.sp)
+            Gap()
+            PrimaryButton("Go to 1 January",Icons.Rounded.PlayArrow,container=sea,content=ink){vm.advance(GameVm.Span.SEASON_END)}
+            return@Column
+        }
         if (f==null) {
             Kicker("Next fixture",tint=sea)
             Text("Waiting for the draw",color=Color.White,fontSize=24.sp,fontWeight=FontWeight.Black)

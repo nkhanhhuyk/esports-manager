@@ -39,6 +39,8 @@ class LinkWordsTest {
         assertEquals("a position, then a name", listOf("Smoky"), words("All-Pro 1st Team: LRK Smoky"))
         assertEquals("the club", Links.T(club.id).screen, named("Finals: LRK, then the rest").singleOrNull()?.second?.screen)
         assertEquals("a coach's page", Screen.Staff(coach.id), named("Head coach ${coach.name()} stays.").singleOrNull()?.second?.screen)
+        assertEquals("a new agent's abilities are nobody", emptyList<String>(), words("• New agent: Naedek (Duelist) — C: Dash; Q: Smoky; E: Beat Wall; X: Overdrive"))
+        assertEquals("the line after it", listOf("Smoky"), words("New item — Smoky Blade (Attack, 3000 gold): +40 damage.\nSmoky signs a new contract."))
         assertEquals("help sentences name no one", emptyList<String>(), words("Beat the best and play with Smoky.", help = true))
     }
 

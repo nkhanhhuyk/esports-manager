@@ -63,7 +63,7 @@ class LaneTierPageTest {
             rule.onAllNodes(SemanticsMatcher("the tab ${role.name}") { it.config.getOrNull(SemanticsProperties.TestTag) == "tab:${role.name}" }, useUnmergedTree = true)[0].performScrollTo().performClick()
             rule.waitForIdle()
             val rows = TierList.characters(w, t, role)
-            val out = rows.first { it.first == TierList.UNPLAYABLE }.second; val away = rows.take(5).flatMap { it.second }.filter { it.away }
+            val out = rows.first { it.first == TierList.UNPLAYABLE }.second; val away = rows.take(6).flatMap { it.second }.filter { it.away }
             waitFor("the ${out.size} heroes nobody should play as ${role.name}") { l -> TierList.UNPLAYABLE in l && "${out.size}" in l && l.count { it == "off-role" } == away.size }
             val names = texts().toSet()
             assertEquals("${role.name}: every hero is on the page", emptyList<String>(), t.characters.map { it.name }.filter { it !in names })

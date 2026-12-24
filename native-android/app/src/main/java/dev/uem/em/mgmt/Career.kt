@@ -31,7 +31,9 @@ object Career {
         if (!Roles.hasBoard(w)) { w.board = null; return }
         val org = w.orgs[w.userOrg]
         val objectives = ArrayList<BoardObjective>()
-        for (tid in org.teams) {
+        // (A job taken between the season's end and New Year: the objectives come with the new season.)
+        val rest = dev.uem.em.comp.Season.over(w)
+        if (!rest) for (tid in org.teams) {
             val team = w.teams[tid]
             if (AmateurJobs.runs(w, team)) AmateurJobs.objective(w, team)?.let { objectives.add(it) }
             if (!team.active || team.leagueId < 0) continue
@@ -45,12 +47,13 @@ object Career {
         // (An amateur club counts its money in thousands.)
         val step = if (org.balance < 200_000) 1000 else 10000
         val floor = (org.balance * 0.5 / step).roundToInt() * step
-        objectives.add(BoardObjective("Keep the balance above ${formatMoney(floor.toDouble())}", "balance", -1, floor))
+        objectives.add(BoardObjective("${if (org.balance < 0) "Halve the debt: a balance" else "Keep the balance"} above ${formatMoney(floor.toDouble())}", "balance", -1, floor))
         val prev = w.board
         // (The verdict on the season just finished stays readable: its last notes go along.)
         w.board = Board(w.season, prev?.confidence?.let { clamp(it * 0.5 + 30, 30.0, 80.0) } ?: 60.0, objectives, ArrayList(prev?.notes.orEmpty().takeLast(10)),
-            contractEnd = prev?.contractEnd?.takeIf { it >= w.season } ?: (w.season + 1))
-        w.inbox.add(Message(w.day, "Board", "Objectives for ${w.season}", objectives.joinToString("\n") { "• ${it.text}" }))
+            contractEnd = prev?.contractEnd?.takeIf { it >= w.season } ?: (Market.firstSeason(w) + 1))
+        w.inbox.add(if (rest) Message(w.day, "Board", "Welcome to ${org.name}", "The ${w.season} season is over. The board sets your objectives for ${w.season + 1} on 1 January, when the transfer window opens. Until then: ${objectives.joinToString { it.text.replaceFirstChar { c -> c.lowercase() } }}.")
+            else Message(w.day, "Board", "Objectives for ${w.season}", objectives.joinToString("\n") { "• ${it.text}" }))
     }
 
     private fun conf(w: World, delta: Double, note: String) {
@@ -87,7 +90,7 @@ object Career {
         }
     }
 
-    /** Your club changes divisions at the season's end (before the board's review): promotion speaks for you, relegation against you. */
+    /** Your club changes divisions as the new season begins: promotion speaks for you, relegation against you (see [verdict]). */
     fun moved(w: World, team: dev.uem.em.model.Team, up: Boolean, to: String) {
         if (w.isUserTeam(team.id) && team.parentId < 0) conf(w, if (up) 15.0 else -15.0, "${team.short}: ${if (up) "promoted" else "relegated"} to $to")
     }
@@ -101,7 +104,7 @@ object Career {
             val met = when (o.kind) {
                 "league" -> {
                     val team = w.teams[o.teamId]
-                    // (A club that changed divisions this very day is judged by the league it played in.)
+                    // (A club is judged by the league it played in, wherever it plays next.)
                     val mine = w.comps.filter { it.season == w.season && it.leagueId >= 0 && it.promoLeague < 0 && it.done && o.teamId in it.placements }
                     val last = mine.lastOrNull { it.leagueId == team.leagueId } ?: mine.lastOrNull()
                     val pos = last?.placements?.indexOf(o.teamId)?.plus(1) ?: 99
@@ -114,14 +117,20 @@ object Career {
             o.status = if (met) "met" else "missed"
             conf(w, if (met) 8.0 else -12.0, "${o.text}: ${o.status}")
         }
-        if (b.confidence < 20) {
-            w.sacked = true
-            ManagerHistory.note(w)
-            w.inbox.add(Message(w.day, "Board", "You have been dismissed", "The board has lost confidence (${b.confidence.roundToInt()}/100). Other organisations have approached you: see the job offers."))
-        } else if (b.contractEnd <= w.season) {
+        if (!verdict(w) && b.contractEnd <= w.season) {
             b.contractEnd = w.season + 2
             w.inbox.add(Message(w.day, "Board", "Contract renewed", "The board renews your contract until the end of ${b.contractEnd}."))
         }
+    }
+
+    /** Below 20 the manager is dismissed: at the season's end, and once more when clubs change divisions on 1 January. */
+    fun verdict(w: World): Boolean {
+        val b = w.board ?: return false
+        if (w.userOrg < 0 || w.sacked || b.confidence >= 20) return w.sacked
+        w.sacked = true
+        ManagerHistory.note(w)
+        w.inbox.add(Message(w.day, "Board", "You have been dismissed", "The board has lost confidence (${b.confidence.roundToInt()}/100). Other organisations have approached you: see the job offers."))
+        return true
     }
 
     fun jobOffers(w: World): List<Int> {

@@ -38,9 +38,9 @@ class OpenCupTest {
             w.simDetail = "fast"
             w.userOrg = w.teams.first { it.titleId == "lol" && it.name == "T1" }.orgId; w.spectator = false
             Career.setupBoard(w)
-            while (w.day < OpenCups.drawDay(2027) - 1) Advance.day(w)
+            while (w.day < OpenCups.drawDay(2026) - 1) Advance.day(w)
             for ((si, s) in w.amScenes.withIndex()) drawn["$si"] = s.prestige
-            while (w.day <= OpenCups.finalDay(2027) + 1) Advance.day(w)
+            while (w.day <= OpenCups.finalDay(2026) + 1) Advance.day(w)
             w.also { kept = it }
         }
     }
@@ -126,7 +126,7 @@ class OpenCupTest {
         val e = s.cups.single()
         assertEquals("KeSPA Cup", OpenCups.name(w, s))
         val c = w.comps[e.comp]
-        assertEquals("KeSPA Cup 2027", c.name); assertTrue(c.done); assertEquals(16, c.teamIds.size)
+        assertEquals("KeSPA Cup 2026", c.name); assertTrue(c.done); assertEquals(16, c.teamIds.size)
         assertTrue("T1 play in it", c.teamIds.any { w.isUserTeam(it) })
         assertTrue("you hear of the draw", w.inbox.any { it.subject == "KeSPA Cup: the draw" })
         // The same results on both pages.
@@ -152,14 +152,14 @@ class OpenCupTest {
         val (s, e) = cups(w).filter { (_, e) -> e.comp < 0 && OpenCups.winner(e)!! >= 0 }.maxByOrNull { it.second.prize }!!
         val champ = w.teams[OpenCups.winner(e)!!]
         val tr = champ.trophies.single { it.compId < 0 }
-        assertEquals("${OpenCups.name(w, s)} 2027", tr.name)
+        assertEquals("${OpenCups.name(w, s)} 2026", tr.name)
         assertEquals(s, OpenCups.sceneOf(w, tr))
         // Everybody has a share of the money.
         val paid = e.seeds.filter { it >= 0 }.sumOf { id -> w.orgs[w.teams[id].orgId].ledger.filter { it.kind == "prize" && it.note == tr.name }.sumOf { it.amount } }
         assertTrue("${tr.name}: $paid of ${e.prize} to the professional clubs", paid > e.prize * 0.5 && paid <= e.prize + 5)
         val r = Invariants.world(w).also { x -> Invariants.season(w, w.season, r = x) }
         assertTrue("${r.violations.take(3)}", r.violations.isEmpty())
-        // The cup is played once: the next one waits for the next season.
+        // The cup is played once: the next one waits for the next December.
         assertEquals(1, s.cups.size); assertNotNull(OpenCups.now(w, s))
     }
 
@@ -170,7 +170,7 @@ class OpenCupTest {
         val w = WorldGen.create(TestData.source, "cups", "C", Dates.day(2026, 11, 21))
         w.simDetail = "fast"
         val slow = ArrayList<String>()
-        while (w.day <= OpenCups.finalDay(2027)) {
+        while (w.day <= OpenCups.finalDay(2026)) {
             val from = System.nanoTime(); OpenCups.daily(w); val ms = (System.nanoTime() - from) / 1_000_000
             if (ms > 5) slow.add("${Dates.short(w.day)} $ms ms")
             Advance.day(w)

@@ -11,7 +11,9 @@ import dev.uem.em.model.*
 internal fun RaceFeed(vm: GameVm,w: World) {
     if (!Market.inWindow(w)) return
     var show by rememberSaveable { mutableStateOf(false) }
-    val close = BidRace.closes(w.day)
+    // Your clubs' own closing day (the last league's when you have none).
+    val close = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it] }?.filter { it.active && it.nationalOf.isEmpty() && Market.inWindow(w, it) }?.minOfOrNull { dev.uem.em.comp.RegionalCalendar.closes(w, it) }
+        ?: dev.uem.em.comp.RegionalCalendar.lastDay(w)
     Card(if (close == w.day) "Deadline day" else "Window closes ${Dates.short(close)}") {
         Pill(if (show) "Hide live feed" else "Live bids") { show = !show }
         if (!show) return@Card

@@ -45,11 +45,14 @@ object SplitAwards {
     /** A competition's All-Pro team award (not a league split's). */
     fun isEventTeam(name: String) = eventTeam(name) >= 0
 
+    /** An amateur event's best regular of 18 or under (from 24 Dec 2026). */
+    const val RISING = "Rising Star"
+
     /** Which of an event's All-Pro teams an award is for (0 the first team, 1 the second, 2 the third), or -1. */
     fun eventTeam(name: String): Int = if (name.contains(EVENT_TEAM_OLD)) 0 else EVENT_TEAMS.indexOfFirst { name.contains(it) }
 
     /** Awards listed with their competition rather than in season lists: the split awards and the events' All-Pro teams. */
-    fun isListedWithComp(name: String) = isSplitAward(name) || isEventTeam(name)
+    fun isListedWithComp(name: String) = isSplitAward(name) || isEventTeam(name) || name.endsWith(RISING)
 
     /** Legacy points (GOAT / Hall of Fame): small, as a league gives three splits a year. Null: not a split award. */
     fun pts(name: String): Double? = when {
@@ -60,6 +63,7 @@ object SplitAwards {
         name.endsWith(IMPROVED) -> 0.4
         name.endsWith(COACH) -> 1.0
         name.endsWith(PLAY) -> 0.3
+        name.endsWith(RISING) -> 0.1
         else -> when (eventTeam(name)) { 0 -> 0.8; 1 -> 0.4; 2 -> 0.25; else -> null }
     }
 
@@ -174,7 +178,16 @@ object SplitAwards {
         }
         if (first.isEmpty()) return
         val play = Plays.of(c)?.let { Plays.text(w, c, it) }
-        w.news.add(News(w.day, "${c.name}: the All-Pro teams", "First Team: ${first.joinToString(", ")}" + (play?.let { "\nPlay of the event: $it" } ?: "") + "\nThe second and third teams are on the event's Awards tab.", c.placements.take(4)))
+        // The amateur scene's own award: the best young player of the event.
+        val rising = if (Plays.amateur(c)) field.young(w) else null
+        if (rising != null) {
+            val p = w.players[rising]; val tid = field.regs[rising]?.teamId ?: p.teamId
+            w.awards.add(Award(c.season, c.titleId, "${c.short} $RISING", rising, tid, c.id))
+            p.awards.add("${c.season} ${c.short} $RISING")
+            p.rep = clamp(p.rep + 0.8, 1.0, 99.0)
+            if (w.isUserTeam(tid)) mine.add("${p.handle}: $RISING")
+        }
+        w.news.add(News(w.day, "${c.name}: the All-Pro teams", "First Team: ${first.joinToString(", ")}" + (play?.let { "\nPlay of the event: $it" } ?: "") + (rising?.let { "\n$RISING: ${named(w, it, field.regs[it]?.teamId)}" } ?: "") + "\nThe second and third teams are on the event's Awards tab.", c.placements.take(4)))
         if (mine.isNotEmpty()) w.inbox.add(Message(w.day, c.short, "${c.name} All-Pro honours", mine.joinToString("\n") { "• $it" }))
     }
 
@@ -188,6 +201,8 @@ object SplitAwards {
         private fun bonus(tid: Int) = when (place[tid] ?: 99) { 0 -> 0.08; 1 -> 0.05; 2, 3 -> 0.03; else -> 0.0 }
         private fun score(pid: Int) = regs[pid]!!.let { it.r / it.gp + bonus(it.teamId) }
         fun best(w: World, role: String): List<Int> = regs.keys.filter { w.players.getOrNull(it)?.mainRole == role }.sortedByDescending { score(it) }
+        /** The best of those who were 18 or under when it ended. */
+        fun young(w: World): Int? = regs.keys.filter { id -> w.players.getOrNull(id)?.let { Dates.ageAt(it.birth, w.day) <= 18 } == true }.maxByOrNull { score(it) }
     }
 
     /**

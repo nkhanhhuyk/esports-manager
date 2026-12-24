@@ -44,5 +44,10 @@ class PlayerStoriesTest {
         assertTrue(tribute.text.contains("10 games"))
         assertTrue(tribute.text.contains("7 wins"))
         assertEquals(listOf(0),tribute.players)
+        // Since seasons begin on 1 January: from that day on.
+        w.yearStart=2029
+        assertTrue(Headlines.posts(w,null,emptySet()).none { it.title == "Retirement tribute" })
+        w.day=Dates.day(2029,1,1)
+        assertEquals(listOf(0),Headlines.posts(w,null,emptySet()).first { it.title == "Retirement tribute" }.players)
     }
 }

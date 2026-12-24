@@ -133,7 +133,7 @@ private fun LadderHistory(vm: GameVm,w: World,p: Player) {
     val t=dev.uem.em.titles.Catalogue.get(p.titleId)
     val pool=p.profChar.entries.sortedByDescending { it.value }.mapNotNull { t.charIndex[it.key]?.name }.take(5)
     if (pool.isNotEmpty()) KV("Current comfort pool",pool.joinToString(" · "))
-    val duels=p.path?.duels.orEmpty().filter { it.day>dev.uem.em.comp.Season.endDay(season-1) && it.day<=dev.uem.em.comp.Season.endDay(season) }
+    val duels=p.path?.duels.orEmpty().filter { dev.uem.em.comp.Season.holds(w,season,it.day) }
     if (duels.isEmpty()) return
     Note("Individual challenges against professionals · separate from ranked totals")
     KV("Results","${duels.count { it.win }} wins from ${duels.size}")

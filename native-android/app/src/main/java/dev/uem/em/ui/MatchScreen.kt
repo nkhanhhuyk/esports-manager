@@ -124,6 +124,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
     }) {
         if (!f.done) item { MatchPreview(vm, w, f, t) }
         else if (page.notice != null) item { Card { Instructions(page.notice) } }
+        else if (rec == null && w.book != null) item { Card { Note(bookWait(w.book!!)) } }
         else if (rec == null) item { Card { Muted(if (f.page == dev.uem.em.game.BoxRetention.DELETED) "This match's box score was removed by your settings (Settings → Save old box scores). The result and the statistics stay."
             else "Box scores are not available for this match (they are kept for every match from now on; very old weekly pages may have been trimmed).") } }
         else {
@@ -154,8 +155,9 @@ private fun MatchPreview(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
     val pa = 1 / (1 + 10.0.pow((tb.elo - ta.elo) / 400))
     val mine = w.isUserTeam(f.a) || w.isUserTeam(f.b)
     Card("Preview") {
-        WatchButton(vm, w, f)
-        Note(if (mine) "Your match: you make the veto / draft calls, then each game plays on the 2D map." else "Watch it live: both coaches draft (shown step by step), then each game plays on the 2D map. Watching does not change the result.", 11)
+        // (A match of an amateur league that is only a table: nobody can watch it live or prepare for it.)
+        if (w.book == null) WatchButton(vm, w, f)
+        if (w.book == null) Note(if (mine) "Your match: you make the veto / draft calls, then each game plays on the 2D map." else "Watch it live: both coaches draft (shown step by step), then each game plays on the 2D map. Watching does not change the result.", 11)
         Gap(6)
         Text("Win chance (Elo)", color = Ui.muted, fontSize = 12.sp)
         Row(Modifier.fillMaxWidth().height(16.dp).padding(vertical = 3.dp)) {
@@ -164,8 +166,8 @@ private fun MatchPreview(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
         }
         Row { Text("${ta.short} ${(pa * 100).toInt()}%", color = Ui.blue, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("${(100 - pa * 100).toInt()}% ${tb.short}", color = Ui.red, fontSize = 12.sp) }
         Gap(6)
-        val h2h = remember(vm.version, f.id) { w.fixtures.filter { it.done && ((it.a == f.a && it.b == f.b) || (it.a == f.b && it.b == f.a)) } }
-        val form = remember(vm.version, f.id) { listOf(f.a, f.b).associateWith { lastResults(w, it, f.day).reversed() } }
+        val h2h = remember(w, vm.version, f.id) { w.fixtures.filter { it.done && ((it.a == f.a && it.b == f.b) || (it.a == f.b && it.b == f.a)) } }
+        val form = remember(w, vm.version, f.id) { listOf(f.a, f.b).associateWith { lastResults(w, it, f.day).reversed() } }
         KV("Head to head", if (h2h.isEmpty()) "first meeting" else "${ta.short} ${h2h.count { it.winner == f.a }} – ${h2h.count { it.winner == f.b }} ${tb.short}")
         for (tid in listOf(f.a, f.b)) KV("Form ${w.teams[tid].short}") {
             Row { for (r in form[tid].orEmpty()) Text(if (r.winner == tid) "W" else "L", color = if (r.winner == tid) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp)) }
@@ -176,7 +178,7 @@ private fun MatchPreview(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
             TextButton(onClick = { vm.go(Screen.Prepare(f.id)) }) { Text("Prepare for match" + (pp?.let { " · ${dev.uem.em.mgmt.Prep.LABEL[it.emphasis]}${if (it.locked) " (locked)" else ""}" } ?: " · no plan yet"), color = Ui.accent) }
         }
     }
-    ScoutingCard(vm, w, f, t)
+    if (w.book == null) ScoutingCard(vm, w, f, t)
     Card("Expected lineups") {
         Row {
             for (tm in listOf(ta, tb)) Column(Modifier.weight(1f).padding(end = 6.dp)) {

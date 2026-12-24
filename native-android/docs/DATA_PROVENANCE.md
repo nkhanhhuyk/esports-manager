@@ -230,7 +230,7 @@ names are those of careers.json, pastRosters.json, honours.json and history.json
 **The three mobile games by hand** (`scripts/data/past_teams_mobile.py`, 23 Dec 2026): those records name almost no former
 team of Honor of Kings, Mobile Legends and Wild Rift, so 119 more come from public articles; the script lists them with
 their sources. Only names, tags, home countries and the years the articles show, and a fame estimated from the titles they
-name; no players, no logos (generated crests). Honor of Kings: the former clubs of China's King Pro League 2016–2024 and the
+name; no players (their logos were added on 24 Dec 2026, see the table). Honor of Kings: the former clubs of China's King Pro League 2016–2024 and the
 Korean league of 2018. Wild Rift: China's league 2022–2023 and the teams of Icons 2022. Mobile Legends: former clubs of the
 Indonesian, Philippine, Malaysian and Singaporean leagues and teams of the M2 to M4 World Championships. "Past" means that the
 articles know them up to that year; one or the other may still play somewhere. Nobody was found who lists former Honor of
@@ -242,7 +242,29 @@ Kings teams of other regions.
 | Home country | known for the team, or the flag most of its known players share; set by hand, name by name |
 | Fame 0–100 | its honours and how many of its players the records know; decides who plays in a country's first division |
 | Rosters by year on the team page | the past rosters and title rosters above, matched by exact name only, so no roster of a current team changes |
-| Logo | from the logo snapshot where it has one (LoL 84, Counter-Strike 63, Dota 2 46, Wild Rift 3); else a generated crest |
+| Logo | the club's own badge as a link, for 934 of the 1,747 past teams (see "Badges of the past teams" below); else a generated crest |
+
+**Badges of the past teams** (`scripts/data/past_team_logos.py`, 24 Dec 2026): 787 links were added to `images.json`, about 50 of them for
+current clubs that had none; no link that was there changed. A badge is taken when the site's team has the same name, or
+another spelling, a former name or a sister club written down in the script. Of several gol.gg pages with one name the page of the
+team's own years is taken; clubs that turned out to be another team of the same name are left out by hand, and the pages of ensigame.com were
+looked through one by one. A club that wore different badges over the years shows one of them. Only links are kept; the app shows the pictures from these sites, or saves them on the
+phone with Settings → Pictures. All new links answered on 24 Dec 2026.
+
+| Game | Past teams with a badge | Where the new links come from |
+|---|---|---|
+| League of Legends | 605 of 1,324 | gol.gg (team pages of seasons 3 to 16), LoL Esports (its public team list), ensigame.com |
+| VALORANT | 121 of 128 | vlr.gg (event pages 2020–2026), ensigame.com |
+| Counter-Strike | 74 of 83 | ensigame.com |
+| Dota 2 | 69 of 82 | Valve's own team records (dota2.com), ensigame.com |
+| Mobile Legends | 27 of 72 | MPL Philippines' site, ensigame.com, the same club's badge in another game |
+| Wild Rift | 27 of 30 | LoL Esports, the same club's badge in another game |
+| Honor of Kings | 11 of 28 | Tencent's KPL match lists |
+
+The other 813 keep a generated crest. Most are tiny clubs that only Leaguepedia, Liquipedia or Fandom list, which ask for no
+automated access; others are known to sites that refuse it (escharts, tips.gg, bo3.gg) or whose robots.txt excludes such readers (loltv.gg,
+OpenDota). None of these was read for the badges. While the links were checked, four pictures that `images.json` already named were loaded once
+from Fandom's and bo3.gg's picture hosts by mistake; the script's `check` now leaves those hosts out.
 
 A team and what it became are two teams (the owner's decision): SK Telecom T1 beside T1, Samsung Galaxy beside Gen.G. 500
 further names of the records are listed under `out` with the club they belong to and do not play: second teams and

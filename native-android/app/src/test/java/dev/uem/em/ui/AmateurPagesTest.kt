@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
@@ -18,6 +19,8 @@ import dev.uem.em.core.Dates
 import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Amateur
+import dev.uem.em.mgmt.AmateurBooks
+import dev.uem.em.mgmt.BookKey
 import dev.uem.em.mgmt.Circuits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -34,6 +37,9 @@ import org.robolectric.annotation.GraphicsMode
  * the season's Continental Amateur Finals and the World Amateur Finals; a league's page has its divisions and its champions
  * with the line-ups that won, a club's page its prospects and coach, and tapping a prospect scouts them (a full player with
  * a page). Teams and competitions are links. Since 23 Dec 2026 the real teams of the past play here, with their real titles.
+ *
+ * 24 Dec 2026: "do like the other leagues and competitions with a proper competition page and i can look through each year and see
+ * the results and what happened and all that. and also the box scores of matches also. also all the awards."
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -43,6 +49,23 @@ class AmateurPagesTest {
 
     private fun nodes(text: String, sub: Boolean = false) = rule.onAllNodes(hasText(text, substring = sub), useUnmergedTree = true).fetchSemanticsNodes()
     private fun shown(text: String, sub: Boolean = false) = nodes(text, sub).isNotEmpty()
+
+    private fun tap(text: String) { rule.onAllNodes(hasText(text), useUnmergedTree = true)[0].performClick(); rule.waitForIdle() }
+    /** A tab of the competition's page: the row scrolls sideways, the last ones are out of sight at first. */
+    private fun tab(name: String) {
+        rule.onAllNodes(SemanticsMatcher("the tab $name") { it.config.getOrNull(SemanticsProperties.TestTag) == "tab:$name" }, useUnmergedTree = true)[0].performScrollTo().performClick()
+        rule.waitForIdle()
+    }
+    /** The season's box scores are worked out: the page has everything. */
+    private fun opened(w: dev.uem.em.model.World, key: BookKey) {
+        // (The page is looked at first each time: that is what lets its own work go on in a test.)
+        try { rule.waitUntil(60_000) { !shown("being worked out", sub = true) && AmateurBooks.kept(w, key)?.played == true } } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            // (What the page says instead.)
+            throw AssertionError("$key did not open: kept ${AmateurBooks.kept(w, key)?.played}, the page: ${texts().take(60)}", e)
+        }
+        rule.waitForIdle()
+    }
+    private fun texts() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
 
     /** The page's list (its rows come and go while it scrolls). */
     private val list get() = rule.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
@@ -104,23 +127,57 @@ class AmateurPagesTest {
         list.performScrollToNode(hasText(league))
         assertTrue("$league listed on the board", shown(league))
         rule.runOnIdle { vm.go(Screen.Amateur("lol", country)) }
-        rule.waitUntil(30_000) { shown("Table $season", sub = true) }
-        rule.waitForIdle()
-        assertTrue("$league: the page's title", shown(league))
-        assertTrue("$league: champions", shown("CHAMPIONS"))
-        // The champion with the line-up that won, every name a link.
+        opened(w, BookKey("lol", country, season))
+        assertTrue("$league: the page's title", shown("$league $season"))
+        // The champion, and the table with every club's results.
         val champ = s.clubs[Amateur.champion(w, s, season)]
         assertTrue("champion ${champ.name} is a link", nodes(champ.name).any { tappable(it) })
+        for (ci in Amateur.active(s)) assertTrue("${s.clubs[ci].name} is in the table", nodes(s.clubs[ci].name).any { tappable(it) })
+        // The champion's line-up, every name a link: on the History tab, and the awards the season gave.
         val five = Amateur.winners(w, s, 0)
         assertEquals("the winning line-up", 5, five.size)
-        for (x in five) assertTrue("${x.handle} of the champions is a link", nodes(x.handle).any { tappable(it) })
+        tab("History")
+        for (x in five) assertTrue("${x.handle} of the champions is a link; the page: ${texts().take(60)}", nodes(x.handle).any { tappable(it) })
+        tab("Awards")
+        assertTrue("the MVP; the page: ${texts().take(80)}", shown("MVP"))
+        assertTrue("three All-Pro teams; the page: ${texts().take(120)}", shown("All-Pro teams") && shown("3RD TEAM"))
+        assertTrue("the play of the event", shown("Play of the event"))
+        // What the season says of the country's scene: its score, how it turns professional.
+        tab("Scene")
+        assertTrue("the scene score", shown("Scene score"))
+        // A match with its box score; its players lead to the career's.
+        tab("Matches")
+        val book = AmateurBooks.kept(w, BookKey("lol", country, season))!!.world
+        val f = book.fixtures.first { it.done }
+        rule.runOnIdle { vm.go(Screen.Match(f.id)) }
+        assertEquals("the match's page", Screen.AmateurMatch("lol", country, season, 0, f.id), vm.screen)
+        rule.waitUntil(60_000) { shown("Box score") }
+        rule.waitForIdle()
+        assertTrue("the draft", shown("Draft"))
+        val star = book.players[f.mvp]
+        assertTrue("the series MVP ${star.handle} is a link", nodes(star.handle).any { tappable(it) })
+        rule.runOnIdle { vm.go(Screen.Player(star.id)) }
+        rule.waitForIdle()
+        assertTrue("their page in the career", vm.screen.let { it is Screen.Player && w.players[it.id].handle == star.handle })
+        rule.runOnIdle { vm.back(); vm.go(Screen.Team(f.a)) }
+        rule.waitForIdle()
+        assertTrue("the club's page in the career", vm.screen.let { it is Screen.Team && w.teams[it.id].name == book.teams[f.a].name })
+        rule.runOnIdle { vm.back(); vm.back() }
+        rule.waitForIdle()
+
+        // The continental finals: groups and bracket.
+        val cont = dev.uem.em.data.GameData.continentOf(country)
+        rule.runOnIdle { UiDefaults.keepTab = 0; vm.go(Screen.AmateurFinals("lol", cont, season)) }
+        opened(w, BookKey("lol", cont, season, -1))
+        assertTrue("the finals' title", shown("LoL $cont Amateur Finals $season"))
+        assertTrue("the champions of the continent", nodes(champ.name).any { tappable(it) } || nodes(champ.short).any { tappable(it) })
 
         // The biggest scene of the past plays in divisions; a club's name opens its page.
         val kr = w.amScenes[Amateur.scene(w, "lol", "KR")]
         assertTrue("Korea plays in divisions", Amateur.divisions(kr) > 1)
-        rule.runOnIdle { vm.go(Screen.Amateur("lol", "KR")) }
-        rule.waitUntil(30_000) { shown(Amateur.name(w, kr)) && shown("Division 1") }
-        rule.waitForIdle()
+        rule.runOnIdle { UiDefaults.keepTab = 0; vm.go(Screen.Amateur("lol", "KR")) }
+        opened(w, BookKey("lol", "KR", season))
+        assertTrue("its divisions", shown("Division 1"))
         val order = Amateur.standings(w, kr)
         val first = order.filter { kr.clubs[it].div == 0 }
         for (ci in first) assertTrue("${kr.clubs[ci].name} is in the first division's table and a link", nodes(kr.clubs[ci].name).any { tappable(it) })
@@ -226,7 +283,7 @@ class AmateurPagesTest {
         val here = leagues.first { shown(it) }
         val place = at()
         rule.runOnIdle { vm.go(Screen.Amateur("lol", "FR")) }
-        rule.waitUntil(30_000) { shown("CHAMPIONS") }
+        rule.waitUntil(30_000) { shown("Standings") }
         rule.runOnIdle { vm.touch(); vm.back() }
         rule.waitForIdle()
         assertTrue("$here is still on screen", shown(here))

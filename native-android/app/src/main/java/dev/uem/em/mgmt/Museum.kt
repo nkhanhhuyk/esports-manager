@@ -81,8 +81,7 @@ internal fun CareerBook.museum(): List<Entry> = buildList {
     for (m in w.transfers.filter { it.season==year && it.fee>0 && (include(it.fromTeam)||include(it.toTeam)) &&
         w.teams.getOrNull(it.toTeam)?.titleId==title }.sortedByDescending { it.fee }.take(10))
         add(Entry("Transfer · ${Dates.format(m.day)}",formatMoney(m.fee),listOf(m.playerId),listOf(m.fromTeam,m.toTeam).filter { it>=0 }))
-    for (patch in w.patches.filter { it.titleId==title && it.day>dev.uem.em.comp.Season.endDay(year-1) &&
-        it.day<=dev.uem.em.comp.Season.endDay(year) }.sortedByDescending { it.charDelta.size+it.styleDelta.size }.take(5))
+    for (patch in w.patches.filter { it.titleId==title && dev.uem.em.comp.Season.holds(w,year,it.day) }.sortedByDescending { it.charDelta.size+it.styleDelta.size }.take(5))
         add(Entry("Patch ${patch.version} · ${patch.kind}","${patch.charDelta.size} character changes · ${patch.styleDelta.size} style changes · ${patch.roleMetas}"))
     addAll(rosters().take(8))
 }

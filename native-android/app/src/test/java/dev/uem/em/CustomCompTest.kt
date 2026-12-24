@@ -67,7 +67,7 @@ class CustomCompTest {
         // Recurring: next season gets a new edition, the old one keeps its result.
         val rec = mk(40, "lol", "se", 4, 20).also { it.recurring = true; it.startMonth = 6; w.customComps.add(it) }
         assertNull(CustomComps.publish(w, rec))
-        Advance.run(w, dev.uem.em.comp.Season.endDay(w.season) - w.day + 2)
+        Advance.run(w, dev.uem.em.comp.Season.newYear(w.season) - w.day + 1)
         assertEquals(2, rec.editions.size)
         val first = w.comps[rec.editions[0]]
         assertTrue(first.done && first.placements.isNotEmpty())

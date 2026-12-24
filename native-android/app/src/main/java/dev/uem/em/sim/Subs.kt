@@ -82,6 +82,7 @@ object Subs {
         val notes = ArrayList<String>()
         val user = w.isUserTeam(team.id)
         val club = team.nationalOf.isEmpty() && team.kind.isEmpty() && team.parentId < 0
+        val rest = dev.uem.em.comp.Season.over(w)
         for (i in out.indices) {
             val role = t.lineupRoles[i]
             // An injured or unavailable player in the lineup (a short roster's last resort) counts as an empty seat, and so
@@ -108,8 +109,9 @@ object Subs {
                 plays(it, role.id) && Lineups.available(w, it) && Dates.ageAt(it.birth, w.day) >= t.minAge && (nat.isEmpty() || nat in it.nats()) &&
                 (c == null || dev.uem.em.mgmt.Circuits.eligible(w, c, it) == null) && importsOk(w, team, out, i, it) }
             fun eff(p: Player) = Ratings.effectiveness(p, t, role) - 4 * tier(p, role.id)
-            // 3. An AI club's choice for a long absence or a position nobody plays: sign cover, or promote its prospect.
-            if (club && !user && long) {
+            // 3. An AI club's choice for a long absence or a position nobody plays: sign cover, or promote its prospect
+            // (not once the season is over: its rosters stay together until New Year, see comp.Season.over).
+            if (club && !user && long && !rest) {
                 val org = w.orgs[team.orgId]
                 // A free agent who can play today (no visa wait) and whom the club can pay.
                 val fa = freeAgents().filter { !dev.uem.em.mgmt.Imports.isImport(w, it, team) }
@@ -161,7 +163,7 @@ object Subs {
                         dev.uem.em.mgmt.Circuits.eligible(w, c, it) == null && importsOk(w, team, out, i, it) }
                     .minWithOrNull(compareBy<Player>({ tier(it, role.id) }, { -Ratings.effectiveness(it, t, role) }))
                 if (own != null && reg != null) { reg.players.add(own.id); out[i] = own.id; continue }
-                val signed = if (longGap(w, c, team, role.id, out, i)) dev.uem.em.mgmt.Academies.signCover(w, team, role.id, c) { it.id !in busy && it.id !in out && importsOk(w, team, out, i, it) } else null
+                val signed = if (!rest && longGap(w, c, team, role.id, out, i)) dev.uem.em.mgmt.Academies.signCover(w, team, role.id, c) { it.id !in busy && it.id !in out && importsOk(w, team, out, i, it) } else null
                 if (signed != null) {
                     out[i] = signed.id
                     notes.add("$side|$i|${absentP?.id ?: -1}|${signed.id}|signed")

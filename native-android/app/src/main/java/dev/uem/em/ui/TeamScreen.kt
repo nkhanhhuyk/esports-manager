@@ -82,7 +82,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                     Text(" · ${GameData.regionName(team.region)}", color = Ui.muted, fontSize = 12.sp)
                 }
                 Muted(listOfNotNull(
-                    team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (scene != null) null else when (whereabouts(w, team)) { "amateur" -> "amateur circuit club"; "university" -> "university team"; else -> if (team.active) "no league" else "no league place now" },
+                    team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (scene != null || team.nationalOf.isNotEmpty()) null else when (whereabouts(w, team)) { "amateur" -> "amateur circuit club"; "university" -> "university team"; else -> if (team.active) "no league" else "no league place now" },
                     if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countries[team.nationalOf]?.name ?: team.nationalOf}" else null,
                     if (team.real) "real team" else null,
                 ).joinToString(" · "), 12)
@@ -108,18 +108,25 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
             }
             if (editing) EditTeamDialog(vm, w, team) { editing = false }
         }
-        if(arena && !light) item { StartingFive(w,team) }
+        // Between events a national team has no squad: nothing to rate, nobody to pay (its page shows today's best squad instead).
+        val national = team.nationalOf.isNotEmpty(); val empty = national && team.roster.isEmpty()
+        if(arena && !light && !empty) item { StartingFive(w,team) }
         item {
             if (light) { if (am != null) AmateurTiles(w, am) }
-            else Tiles(listOf(
+            else if (empty) Tiles(listOf(
+                Tile("Squad", "—", "named ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before an event"),
+                Tile("Elo", "${team.elo.toInt()}", "from its matches"),
+                Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${it.season}" }),
+            ))
+            else Tiles(listOfNotNull(
                 Tile("Strength", dev.uem.em.sim.Scale.text(Lineups.strength(w, team), 1), color = OvrStyle.color(Lineups.strength(w, team))),
                 Tile("Elo", "${team.elo.toInt()}", if (!team.active) "not ranked" else "rank ${w.teams.filter { it.titleId == team.titleId && it.active }.sortedByDescending { it.elo }.indexOf(team) + 1} in ${t.short}"),
                 Tile("Chemistry", "%.0f".format(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup)), "cohesion %.0f".format(team.chemistry), color = Rate.color(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup))),
                 dev.uem.em.mgmt.Morale.team(w, team).let { m -> Tile("Team morale", "%.0f".format(m), dev.uem.em.mgmt.Morale.label(m), color = Rate.color(m)) },
                 Tile("Meta adaptation", "%.0f".format(team.metaAdapt), color = Rate.color(team.metaAdapt)),
-                Tile("Payroll", formatMoney(playerPay), dev.uem.em.mgmt.SalaryCap.current(w, team)?.takeIf { it.cap != dev.uem.em.mgmt.SalaryCap.NONE }?.let { r -> "${if (r.cap == dev.uem.em.mgmt.SalaryCap.HARD) "hard" else "soft"} cap ${formatMoney(r.capAmount)}" } ?: "${team.roster.size} players",
+                if (national) null else Tile("Payroll", formatMoney(playerPay), dev.uem.em.mgmt.SalaryCap.current(w, team)?.takeIf { it.cap != dev.uem.em.mgmt.SalaryCap.NONE }?.let { r -> "${if (r.cap == dev.uem.em.mgmt.SalaryCap.HARD) "hard" else "soft"} cap ${formatMoney(r.capAmount)}" } ?: "${team.roster.size} players",
                     color = dev.uem.em.mgmt.SalaryCap.current(w, team)?.takeIf { it.cap != dev.uem.em.mgmt.SalaryCap.NONE && dev.uem.em.mgmt.SalaryCap.payroll(w, team) > it.taxLine }?.let { Ui.loss } ?: Ui.text),
-                Tile("Staff cost", formatMoney(staffPay), "${staff.size} staff"),
+                if (national) null else Tile("Staff cost", formatMoney(staffPay), "${staff.size} staff"),
                 Tile("Style", team.style.ifBlank { "balanced" }, "aggression ${team.aggression.toInt()}"),
                 Tile("Coaching", "%.0f".format(Economy.coachQuality(w, team)), "training ${team.focus}"),
                 Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${it.season}" }),
@@ -146,7 +153,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                     Note("An amateur club has no other staff.", 11)
                 }
             } else when (tab) {
-                0 -> { if (team.nationalOf.isNotEmpty()) NationalSquads(vm, w, team); TeamRoster(vm, w, team, t); TeamChemistryCard(vm, w, team) }
+                0 -> { if (team.nationalOf.isNotEmpty()) NationalSquads(vm, w, team); if (team.nationalOf.isEmpty() || team.roster.isNotEmpty()) { TeamRoster(vm, w, team, t); TeamChemistryCard(vm, w, team) } }
                 1 -> { if (am != null && am.plays) AmateurTable(vm, w, team.titleId, am); TeamSchedule(vm, w, team) }
                 2 -> TeamStats(vm, w, team, t)
                 3 -> TeamStaff(vm, w, team)
@@ -197,12 +204,14 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
         KV("Average age", if (roster.isEmpty()) "—" else "%.1f".format(avgAge))
         KV("Nationalities", roster.map { it.nat }.distinct().joinToString(" ") { flag(it).ifEmpty { it } })
         KV("Starting five average CA", team.lineup.filter { it >= 0 }.map { w.players[it].ca }.average().takeIf { !it.isNaN() }?.let { dev.uem.em.sim.Scale.text(it, 1) } ?: "—")
-        KV("Bench", "${roster.count { it.id !in team.lineup }} players")
-        roster.filter { it.callUpFrom >= 0 }.takeIf { it.isNotEmpty() }?.let { up -> KV("Called up from the academy") { PlayerNames(w, up.map { it.id }, color = Ui.text, size = 13.sp) { pid -> w.players.getOrNull(w.players[pid].callUpFor)?.let { " (for ${it.handle})" } ?: "" } } }
+        KV("Bench", dev.uem.em.core.counted(roster.count { it.id !in team.lineup }, "player"))
+        roster.filter { it.callUpFrom >= 0 }.takeIf { it.isNotEmpty() }?.let { up -> KV("Called up from the academy") { PlayerNames(w, up.map { it.id }, color = Ui.text, size = 13.sp, beside = true) { pid -> w.players.getOrNull(w.players[pid].callUpFor)?.let { " (for ${it.handle})" } ?: "" } } }
         KV("Injured", "${roster.count { it.injuryUntil > w.day }}")
-        KV("Contracts ending this season", "${roster.count { it.contractEnd <= w.season }}")
-        KV("Scrims per week", "${team.scrims}")
-        KV("Training", "${team.focus} · intensity ${team.intensity}")
+        if (team.nationalOf.isEmpty()) {
+            KV("Contracts ending this season", "${roster.count { it.contractEnd <= w.season }}")
+            KV("Scrims per week", "${team.scrims}")
+            KV("Training", "${team.focus} · intensity ${team.intensity}")
+        }
     }
     LineupSynergy(vm, w, team)
 }
@@ -474,14 +483,14 @@ private fun TeamOrg(vm: GameVm, w: World, team: Team) = OrgDetails(vm, w, team.o
 
 /** Where a trophy was won: its competition, or a country's open cup that was kept as a bracket. */
 internal fun trophyScreen(w: World, tr: dev.uem.em.model.Trophy): Screen? =
-    if (tr.compId in w.comps.indices) Screen.Comp(tr.compId) else dev.uem.em.mgmt.OpenCups.sceneOf(w, tr)?.let { Screen.OpenCup(it.titleId, it.country) }
+    if (tr.compId in w.comps.indices) Screen.Comp(tr.compId) else dev.uem.em.mgmt.OpenCups.sceneOf(w, tr)?.let { Screen.OpenCup(it.titleId, it.country, tr.season) }
 
 /** An organisation's page: all its teams across the games, supporters, trophies. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OrgScreen(vm: GameVm, w: World, id: Int) {
     val org = w.orgs[id]
-    Workspace(vm, "Organisation", "Divisions", listOf(Screen.Teams), .40f, summary = {
+    Workspace(vm, "Organisation", "Club details", listOf(Screen.Teams), .40f, summary = {
         item {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val first = org.teams.firstOrNull { w.teams[it].active } ?: org.teams.firstOrNull()
@@ -489,7 +498,7 @@ fun OrgScreen(vm: GameVm, w: World, id: Int) {
                     val kit = TeamColors.of(org)
                     val c1 = GenArt.parse(kit[0]); val c2 = GenArt.parse(kit[1])
                     val mine = Crest.saved(w, id)
-                    val own: @Composable () -> Unit = { if (mine != null) CrestLogo(mine, 60.dp, org.name) else GenTeamLogo(id * 17 + org.name.hashCode(), 60.dp, org.name, org.short, c1, c2) }
+                    val own: @Composable () -> Unit = { if (mine != null) CrestLogo(mine, 60.dp, org.name) else GenTeamLogo(org.look * 17 + org.name.hashCode(), 60.dp, org.name, org.short, c1, c2) }
                     if (mine == null) ArtPool.logo(org)?.let { OrgEmblem(it, 60.dp, c1, c2, own) } ?: own() else own()
                 }
                 HGap(12)
@@ -511,7 +520,10 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
     val org = w.orgs[orgId]
     val mine = orgId == w.userOrg
     Card(org.name, right = { if (currentTeam >= 0) Pill("Organisation page") { vm.go(Screen.Org(orgId)) } }) {
-        KV("Country", "${flag(org.country)} ${GameData.countries[org.country]?.name ?: org.country}")
+        // (The country opens its national team in the game of the team, or of the organisation's first one.)
+        val game = (w.teams.getOrNull(currentTeam) ?: org.teams.firstOrNull { w.teams[it].active }?.let { w.teams[it] })?.titleId
+        if (game != null) KV("Country") { NationLink(game, org.country, color = Ui.accent, weight = FontWeight.SemiBold) }
+        else KV("Country", "${flag(org.country)} ${GameData.countries[org.country]?.name ?: org.country}")
         KV("Region", GameData.regionName(org.region))
         KV("Reputation") { Rating(org.rep) }
         KV("Fans", "%,.0f".format(org.fans))
@@ -832,6 +844,33 @@ private fun TeamTransfers(vm: GameVm, w: World, team: Team) {
     }
 }
 
+/** Between events: the squad the selectors would name today, each position's first and second choice. */
+@Composable
+private fun TodaysSquad(vm: GameVm, w: World, team: Team) {
+    val likely = report(vm, w, "nat-today|${team.id}") { dev.uem.em.mgmt.Nations.today(w, team.titleId, team.nationalOf) } ?: return
+    val t = Catalogue.get(team.titleId)
+    Gap(4)
+    Text("If the squad were named today", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    for (x in likely) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(t.role(x.role).short, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(44.dp))
+        val p = w.players.getOrNull(x.starter)
+        if (p == null) Note("an amateur would be called up", 11)
+        else {
+            Column(Modifier.weight(1f)) {
+                PlayerChip(p, vm, 20.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val club = w.teams.getOrNull(p.teamId)
+                    if (club != null) TeamLink(w, club.id, label = club.short, color = Ui.muted, size = 10.sp) else Muted(if (p.amateur) "amateur" else "without a club", 10)
+                    w.players.getOrNull(x.bench)?.let { Muted(" · then ", 10); PlayerLink(w, it.id, color = Ui.accent, size = 10.sp) }
+                }
+            }
+            Ovr(p.ca)
+        }
+    }
+    Note("By today's form and ability. Who is injured or at another event is left out.", 10)
+    Gap(4)
+}
+
 /** A national team: the current squad's announcement (or when the next one is named) and earlier squads, with the selectors' reasons. */
 @Composable
 private fun NationalSquads(vm: GameVm, w: World, team: Team) {
@@ -847,6 +886,7 @@ private fun NationalSquads(vm: GameVm, w: World, team: Team) {
     Card("Squad selections") {
         if (team.roster.isEmpty()) Muted("No squad between events: the selectors name one ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before each event this nation plays, and it steps down when the event ends.", 12)
         if (years.isEmpty()) Note("No squad named yet.", 12)
+        if (team.roster.isEmpty()) TodaysSquad(vm, w, team)
         if (years.size > 1) Select("Year", years.map { "$it" }, years.indexOf(year)) { yi = it }
         if (year != null && picks.isEmpty()) Muted("The selections of $year were not recorded (until 22 Dec 2026 only the stronger nations' squads for continental qualifiers were kept). The squads that played that year are below.", 11)
         for ((i, sp) in picks.withIndex()) {

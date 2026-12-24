@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.comp.RegionalCalendar
 import dev.uem.em.core.Dates
 import dev.uem.em.core.counted
 import dev.uem.em.core.formatMoney
@@ -64,32 +65,33 @@ internal object Headlines {
             if (n.title == WEEK) publish("week-${n.day}-${n.teamIds.firstOrNull()}",n.day,n.title,n.body,n.teamIds)
         }
 
-        // The window closes at the end of 12 January or 20 June. Keep confirmed deals after it shuts.
+        // The window closes on a league's own day in January and on 30 June. Keep confirmed deals after it shuts.
         if (!Market.frozen(w)) {
-            val close = BidRace.closes(w.day)
-            if (Market.inWindow(w) && close-w.day in 0..1) {
+            fun closes(club: Int, day: Int = w.day) = w.teams.getOrNull(club)?.let { RegionalCalendar.closes(w, it, day) } ?: -1
+            if (Market.inWindow(w)) {
                 val offers = w.offers.filter { BidRace.active(it) && it.kind in listOf("bid","race") &&
                     w.players.getOrNull(it.playerId)?.teamId == it.toTeam && it.fromTeam in w.teams.indices &&
-                    it.toTeam in w.teams.indices && (title == null || w.teams[it.toTeam].titleId == title) &&
+                    it.toTeam in w.teams.indices && closes(it.fromTeam)-w.day in 0..1 && (title == null || w.teams[it.toTeam].titleId == title) &&
                     (teams.isEmpty() || it.toTeam in teams || it.fromTeam in teams) }
                 if (offers.isEmpty()) {
                     val focus = teams.ifEmpty { (w.orgs.getOrNull(w.userOrg)?.teams.orEmpty() + w.followed).toSet() }
                     val clubs = focus.mapNotNull { w.teams.getOrNull(it) }.ifEmpty { w.teams.filter { it.active && it.parentId < 0 } }
-                    for (club in clubs.distinctBy { it.titleId }) {
+                    for (club in clubs.filter { closes(it.id)-w.day in 0..1 }.distinctBy { it.titleId }) {
+                        val close = closes(club.id)
                         publish("window-${club.id}",w.day,if (close==w.day) "Deadline day" else "Deadline tomorrow",
                             "The window closes on ${Dates.short(close)}. No public bids to report.",listOf(club.id),tone="deadline")
                     }
                 }
                 for (o in offers.sortedByDescending { it.fee }.take(8)) {
                     val stage = if (o.status == "accepted") "Fee agreed. Personal terms still to settle." else "Bid pending."
-                    publish("bid-${o.id}",w.day,if (close==w.day) "Deadline day" else "Deadline tomorrow",
+                    publish("bid-${o.id}",w.day,if (closes(o.fromTeam)==w.day) "Deadline day" else "Deadline tomorrow",
                         "$stage Offer · ${formatMoney(o.fee)}",listOf(o.toTeam,o.fromTeam),listOf(o.playerId),"deadline")
                 }
             }
             for ((i,tr) in w.transfers.asReversed().withIndex()) {
                 if (tr.day < since) break
                 if (tr.toTeam < 0 || tr.fromTeam == tr.toTeam || tr.kind in listOf("release","retire")) continue
-                if (tr.day != BidRace.closes(tr.day)) continue
+                if (tr.day != closes(tr.toTeam, tr.day)) continue
                 val clubs = listOf(tr.toTeam,tr.fromTeam).filter { it in w.teams.indices }
                 publish("deal-${w.transfers.lastIndex-i}",tr.day,"Deadline day · Confirmed",
                     if (tr.fee > 0) "Deal completed for ${formatMoney(tr.fee)}." else "Move completed with no fee.",
@@ -125,7 +127,7 @@ internal object Headlines {
                 }
             }
         }
-        val winter=dev.uem.em.comp.Season.endDay(w.season-1)
+        val winter=dev.uem.em.comp.Season.turn(w,w.season)
         if (winter in since..w.day) for (p in w.players) {
             if (p.retiredSeason != w.season || title != null && title != p.titleId ||
                 p.path?.chapter !in listOf("Staff","Retired","Streaming")) continue

@@ -231,7 +231,7 @@ object Imports {
      * The last season of a grace that begins today: a season with transfer windows to use. This season while its winter
      * window is open or still ahead, else the next (a new world's first season has no transfers: the next).
      */
-    fun graceEnd(w: World): Int = if (!Market.frozen(w) && w.day <= Dates.day(w.season, 1, 12)) w.season else w.season + 1
+    fun graceEnd(w: World): Int = if (!Market.frozen(w) && w.day < Dates.day(w.season, 1, 5)) w.season else w.season + 1
 
     /** The limit a club in a grace season has to meet when it ends (the one it was given for, or a looser one since). */
     private fun target(w: World, team: Team): Int {
@@ -318,7 +318,7 @@ object Imports {
         val onLoan = loansOut(w, team).count { id -> w.players[id].let { !it.retired && it.loanFrom == team.id && isImport(w, it, team) } }
         w.inbox.add(Message(w.day, lg, "Over the import limit: until the end of $until to fix it",
             "$lg allows ${imports(cap)} on a roster, substitutes included, and ${team.name} have $n" +
-                (if (onLoan > 0) " ($onLoan out on loan: they come back when the season ends). " else ". ") +
+                (if (onLoan > 0) " ($onLoan out on loan: they come back on 1 January). " else ". ") +
                 "You have until the end of the $until season to get within the limit. Until then all $n can play, but no import can be signed or renewed. " +
                 "Imports whose contracts end by then leave anyway. Any import still over the limit when ${until + 1} begins is released by the league, the substitutes first and then the weakest, with their contracts paid off. " +
                 if (o == null || o.released.isEmpty()) "As things stand, contracts ending bring the roster within the limit." else "As things stand, ${names(o.released)} would be released."))
@@ -337,8 +337,8 @@ object Imports {
             if ((month != 6 && month != 9) || o.released.isEmpty()) continue
             val lg = leagueOf(w, team)?.short ?: "The league"
             val how = when {
-                Market.inWindow(w) -> "The transfer window is open until 20 June: sell them, or release them from their pages."
-                o.until > w.season || Dates.month(w.day) < 5 -> "Sell them in the next transfer window, or release them from their pages."
+                Market.inWindow(w) -> "The transfer window is open until 30 June: sell them, or release them from their pages."
+                o.until > w.season || Dates.month(w.day) < 6 -> "Sell them in the next transfer window, or release them from their pages."
                 else -> "No transfer window opens before then: release them from their pages, or the league will."
             }
             w.inbox.add(Message(w.day, lg, "Import limit: ${o.released.size} still too many",

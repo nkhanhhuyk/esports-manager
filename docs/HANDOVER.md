@@ -2,9 +2,9 @@
 
 ## 24 Dec 2026 · Claude Code
 
-Same branch. The performance work (`5458b15`) and the five features of the owner's first message of 24 Dec are done and tested
-(`TASK_BOARD.md`, 24 Dec table; [session report](SESSIONS/2026-12-24-claude-code.md)); the owner's second message of that day
-(`TASK_BOARD.md`, first table) comes next. No APK has been built from these commits yet.
+Same branch. The performance work (`5458b15`), the five features of the owner's first message of 24 Dec (`9ca73b5`) and the wishes of
+the second message (amateur pages, badges of past teams, team pages, contracts and windows, OP heroes, scrims) are done; see
+`TASK_BOARD.md` (QG table) and the [session report](SESSIONS/2026-12-24-claude-code.md).
 
 **What to know about the new code:**
 
@@ -16,11 +16,26 @@ Same branch. The performance work (`5458b15`) and the five features of the owner
 - **Lineup fit** (`sim/LineupFit.kt`): `LineupFit.of(w, team)` once, then `gain(p)` for each candidate; it is cheap enough for a list of
   thousands off the main thread. AI clubs use the same numbers in `Market.aiTeamMarket`.
 - **Open cups** (`mgmt/OpenCups.kt`): brackets and scores in `AmScene.cups`; a cup with a user's club is a competition
-  (`CupEdition.comp`). A map's odds come from the engines (`POINT`, measured by `CupOddsProbe`): measure again after changing
+  (`CupEdition.comp`), every other one opens as a book (`BookKey.CUP`) from the line-ups of its first day, which
+  `Yearbooks.cupsBegin` writes to `amateur/<game>-cups-<year>.yb` before the first match. A map's odds come from the engines (`POINT`, measured by `CupOddsProbe`): measure again after changing
   a match engine.
 - **Homes** (`gen/ClubHomes.kt`): every real organisation or club whose data has no country needs a line there (`HomeProbe`
   lists those that are drawn at random).
 - **`Career.moved`** tells the board about a promotion or relegation; new ways between leagues must call it.
+- **The season's two ends** (`game/Advance.kt`): `seasonEndSteps` on `Season.endDay` (22 Nov: awards, review, board) and `newYearSteps` on
+  1 January (contracts, moves, retirements, new season). `Season.over(w)` is true between them; `w.season` changes on 1 January only. Whoever
+  leaves or joins a club uses `Deals` (terms for 1 January) or a window (`RegionalCalendar`: `winterEnds` is the day before the league's
+  first match; June). Careers saved before the change, between 22 Nov and 31 Dec, already carry the next season's number: `World.yearStart`.
+- **Amateur seasons** (`mgmt/AmateurBooks.kt`, `mgmt/Yearbooks.kt`): nothing of an amateur match is stored except its result. A page plays the
+  season again in a small world of its own (`World.book`), from the season's file (`amateur/<game>-<year>.yb` beside the box-score pages:
+  line-ups written before the first round, closed on 8 July). The same input must give the same matches: a change to a match engine
+  changes the box scores of past amateur matches, never their results (the stored result wins). Screens of such a world go through
+  `ui/BookUi.kt` (`BookPages.resolve`); its people have numbers of their own, so never look one up in the career's `w.players`.
+- **Badges** (`Pics.teamLink`, `ui/LogoGround.kt`): dark badges get a light plate, worked out once per picture. Sites with few connections have
+  their own pool in `ui/PictureStore.kt`.
+- **OP heroes** (`mgmt/Overpowered.kt`): how many a patch has is drawn first, then who; `PatchRec.spread` keeps the strength of the field, and the
+  tier list, drafts and the next patch's nerfs read the same list.
+- **Scrim plans** (`mgmt/Scrims.kt`): what to try and against whom is planned per block from what the club has already tested on the patch.
 
 ## 23 Dec 2026 · Claude Code
 

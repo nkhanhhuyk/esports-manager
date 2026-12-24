@@ -158,6 +158,7 @@ object WorldGen {
         world.firstSeason = season
         world.moreLeagues = if (national && regional) 1 else 0
         world.clubHomes = 1
+        world.metaRule = 1
         Catalogue.applyCustom(world)
         val ctx = GenCtx(world, Rng.of("$seed|world"))
         val b = Build(ctx, src)
@@ -220,6 +221,8 @@ object WorldGen {
         Season.plan(world, season)
         // The level this world's ratings are held to (see mgmt.Standard).
         dev.uem.em.mgmt.Standard.start(world)
+        // (The players the second teams start with are rosters, not moves: a thousand of them hid a first season's real ones.)
+        world.transfers.clear()
         world.rebuildSchedule()
         return world
     }

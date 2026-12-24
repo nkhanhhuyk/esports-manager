@@ -85,7 +85,7 @@ class Patch(val charMeta: Map<String, Double>, val styles: Map<String, Double>, 
                     for ((k, v) in p.styleDelta) styles[k] = clamp((styles[k] ?: 1.0) + v, 0.7, 1.3)
                     for ((k, v) in p.objMods) obj[k] = if (k == "defender") (obj[k] ?: 0.0) + v else clamp((obj[k] ?: 1.0) * v, 0.5, 2.0)
                 }
-                Patch(dev.uem.em.mgmt.PatchState.metaOf(w, t), styles, obj, w.seed, n, dev.uem.em.mgmt.PatchState.lanesAt(w, t))
+                Patch(dev.uem.em.mgmt.PatchState.metaOf(w, t), styles, obj, w.gameSeed, n, dev.uem.em.mgmt.PatchState.lanesAt(w, t))
             }
         }
     }

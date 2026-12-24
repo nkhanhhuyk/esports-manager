@@ -86,14 +86,18 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                 androidx.compose.foundation.layout.Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).then(if (FaceArt.editable(w, s)) Modifier.clickable { vm.go(Screen.Face(FaceArt.staffKey(s))) } else Modifier)) { StaffPic(s, if(arena) 96.dp else 76.dp) }
             }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    flag(s.nat).takeIf { it.isNotEmpty() }?.let { Text("$it ", fontSize = 18.sp) }
+                    flag(s.nat).takeIf { it.isNotEmpty() }?.let { NationLink(s.titleId, s.nat, "$it ", size = 18.sp) }
                     if(arena) Text(s.name(),color=Ui.text,fontWeight=FontWeight.Black,fontSize=23.sp,modifier=Modifier.clickable { vm.go(Screen.Staff(s.id)) }) else Text(s.name(), color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (s.handle.isNotEmpty() && s.fullName().isNotEmpty()) OwnName(s.fullName(), 13)
                 FlowRow { TitleTag(s.titleId); Text(Staffing.label(s), color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
                 Gap(2)
                 if (team != null) TeamChip(w, team.id, vm, 18.dp) else Muted(if (s.retired) "Retired ${s.retiredSeason}" else "Free agent", 12)
-                Muted("Age ${Staffing.age(w, s)} · ${GameData.countries[s.nat]?.name ?: s.nat} · reputation ${s.rep.roundToInt()}" + (if (s.real) " · real person" else ""), 12)
+                FlowRow {
+                    Muted("Age ${Staffing.age(w, s)} · ", 12)
+                    NationLink(s.titleId, s.nat, GameData.countries[s.nat]?.name ?: s.nat, Ui.accent, 12.sp)
+                    Muted(" · reputation ${s.rep.roundToInt()}" + (if (s.real) " · real person" else ""), 12)
+                }
                 if (s.playerId >= 0) w.players.getOrNull(s.playerId)?.let { p -> Text("Former player: ${p.handle} ›", color = Ui.accent, fontSize = 12.sp, modifier = Modifier.clickable { vm.go(Screen.Player(p.id)) }) }
             }
             FlowRow(Modifier.padding(horizontal = 12.dp)) {
@@ -111,7 +115,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
             Tiles(listOfNotNull(
                 Tile("Ability", "%.0f".format(s.quality), "${Rate.band(s.quality)} ${Staffing.label(s).lowercase()}", Rate.color(s.quality)),
                 Tile("Reputation", "%.0f".format(s.rep)),
-                if (s.teamId >= 0) Tile("Salary", formatMoney(s.salary), "until end of ${s.contractEnd}") else Tile("Asks about", formatMoney(Staffing.demand(w, s, w.orgs.getOrNull(w.userOrg)?.region ?: "NA")), "per season"),
+                if (s.teamId >= 0) Tile("Salary", formatMoney(s.salary), "until 31 Dec ${s.contractEnd}") else Tile("Asks about", formatMoney(Staffing.demand(w, s, w.orgs.getOrNull(w.userOrg)?.region ?: "NA")), "per season"),
                 if (coach) Tile("Series won", book?.total?.let { if (it.series > 0) "${it.rate.roundToInt()}%" else "—" } ?: "…", book?.total?.let { "${it.w}–${it.l}" + (if (headOnly) " as head coach" else " in the save") } ?: "",
                     book?.total?.takeIf { it.series > 0 }?.let { if (it.rate >= 55) Ui.win else if (it.rate <= 45) Ui.loss else Ui.text } ?: Ui.text) else null,
                 Tile("Titles", hs?.let { l -> "${l.count { it.trophy }}" } ?: "…", hs?.firstOrNull { it.trophy }?.let { "last: ${it.season}" } ?: if (hs == null) "" else "none yet", Ui.gold),
@@ -182,7 +186,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
         confirmButton = { TextButton(onClick = { Staffing.release(w, s, "released"); confirmRelease = false; vm.toast = "${s.name()} released"; vm.edit() }) { Text("Release", color = Ui.loss) } },
         dismissButton = { TextButton(onClick = { confirmRelease = false }) { Text("Keep") } },
         title = { Text("Release ${s.name()}?") },
-        text = { Text("Severance: ${formatMoney(s.salary * ((s.contractEnd - w.season).coerceAtLeast(0) + 0.5) * 0.5)} (half of the remaining contract).", color = Ui.text) })
+        text = { Text("Severance: ${formatMoney(Staffing.severance(w, s))} (half of the remaining contract).", color = Ui.text) })
 }
 
 @Composable
@@ -249,7 +253,7 @@ private fun RenewDialog(vm: GameVm, w: World, s: Staff, team: Team, close: () ->
         dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
         text = {
             Column {
-                Muted("Current: ${formatMoney(s.salary)} until ${s.contractEnd}. Asks about ${formatMoney(ask)}.", 12)
+                Muted("Current: ${formatMoney(s.salary)} until 31 December ${s.contractEnd}. Asks about ${formatMoney(ask)}.", 12)
                 MoneyField("Salary per season", wage) { wage = it }
                 Select("Years", listOf("1", "2", "3"), years - 1) { years = it + 1 }
             }

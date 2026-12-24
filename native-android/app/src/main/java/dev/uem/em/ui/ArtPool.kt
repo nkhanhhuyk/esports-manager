@@ -194,7 +194,7 @@ object ArtPool {
         val own = files(dir).filter { it.startsWith(g) }
         val (d, list) = if (own.isNotEmpty()) dir to own else "face/europe" to files("face/europe").filter { it.startsWith(g) }
         if (list.isEmpty()) return null
-        val x = GenArt.mix(p.id, 5)
+        val x = GenArt.mix(p.look, 5)
         return Face(path(d, list[x % list.size]), (x / list.size) % 2 == 1)
     }
 
@@ -209,7 +209,7 @@ object ArtPool {
         for (wd in words.asReversed()) if (wd in all) return path("logo", wd)
         val generic = all.filter { it.startsWith("emblem-") }.ifEmpty { all }
         // Consecutive organisations (a league's clubs are made together) take different emblems.
-        return path("logo", generic[(org.id * 37 % generic.size + generic.size) % generic.size])
+        return path("logo", generic[(org.look * 37 % generic.size + generic.size) % generic.size])
     }
 
     /**

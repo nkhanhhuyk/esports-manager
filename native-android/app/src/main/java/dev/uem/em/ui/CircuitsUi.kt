@@ -63,7 +63,9 @@ fun CircuitsScreen(vm: GameVm, w: World) {
             if (mine.isNotEmpty()) Card("Your eligibility") {
                 for (tm in mine) Muted("${tm.name}: " + when (tm.kind) {
                     "" -> "a professional team — not eligible for amateur or university events (contracted players). It can enter open qualifiers where the ruleset has them; sign circuit players from the Market or develop them in the academy."
-                    else -> "a ${tm.kind} team — enters its circuit's events; its champion can move up (see below)."
+                    Circuits.AMATEUR, Circuits.COUNTRY -> "an amateur club: its country's amateur league from February to June, the region's Community Cups and the Amateur Championship, whose champion can move up (see below)."
+                    Circuits.COLLEGIATE -> "a university team: enters the university events of its region."
+                    else -> "enters its circuit's events, whose champion can move up (see below)."
                 }, 11)
             }
         }

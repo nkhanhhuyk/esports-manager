@@ -510,7 +510,7 @@ class CompactTest {
         val s0 = w.season
         // Six seasons of news (1,300 a season) and of weekly ladders (two games, 52 weeks, 80 on each ladder).
         for (s in s0 until s0 + 6) {
-            val d0 = dev.uem.em.comp.Season.endDay(s - 1) + 1
+            val d0 = dev.uem.em.comp.Season.turn(w, s) + 1
             for (k in 0 until 1300) w.news.add(dev.uem.em.model.News(d0 + k * 360 / 1300, "Story $s-$k", "Body of $s-$k: " + "x".repeat(k % 200), listOf(k % 7, k % 11)))
             for (t in listOf("lol", "valorant")) for (wk in 1..52) {
                 val n = 80

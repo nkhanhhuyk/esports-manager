@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -163,22 +164,30 @@ fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layo
         return@BoxWithConstraints
     }
     val n = if (perRow > 0) perRow else if (maxWidth >= 840.dp) minOf(6, tiles.size.coerceAtLeast(1)) else if (maxWidth >= 600.dp) 4 else 3
-    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), maxItemsInEachRow = n) {
-        for (t in tiles) Column(
-            if (arena) Modifier.weight(1f).padding(3.dp).background(Ui.card, Ui.shape)
-                .padding(horizontal = 10.dp, vertical = 10.dp)
-            else Modifier.weight(1f).padding(4.dp).background(Ui.card, RoundedCornerShape(14.dp)).border(1.dp, Ui.line.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
-        ) {
-            FitText(t.label.uppercase(), Ui.muted, 9.sp, min = 6.5.sp, weight = FontWeight.Bold, lines = if (arena) 2 else 1, spacing = 0.4.sp)
-            FitText(t.value, t.color, 18.sp, weight = if (arena) FontWeight.Black else FontWeight.Bold, lines = if (arena) 2 else 1,
-                decoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,
-                modifier = Modifier.padding(top = 2.dp).then(if (t.go != null) Modifier.clickable { Links.go?.invoke(t.go) } else Modifier))
-            if (t.sub != null) {
-                if (t.subGo != null) Text(t.sub, color = Ui.text, fontSize = 10.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { Links.go?.invoke(t.subGo) })
-                else LinkedText(t.sub, color = Ui.muted, size = 10.sp, maxLines = 3)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        for (row in evenRows(tiles, n)) Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+            for (t in row) Column(
+                Modifier.weight(1f).fillMaxHeight().padding(4.dp).background(Ui.card, RoundedCornerShape(14.dp)).border(1.dp, Ui.line.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                FitText(t.label.uppercase(), Ui.muted, 9.sp, min = 6.5.sp, weight = FontWeight.Bold, spacing = 0.4.sp)
+                FitText(t.value, t.color, 18.sp, weight = FontWeight.Bold,
+                    decoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,
+                    modifier = Modifier.padding(top = 2.dp).then(if (t.go != null) Modifier.clickable { Links.go?.invoke(t.go) } else Modifier))
+                if (t.sub != null) {
+                    if (t.subGo != null) Text(t.sub, color = Ui.text, fontSize = 10.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { Links.go?.invoke(t.subGo) })
+                    else LinkedText(t.sub, color = Ui.muted, size = 10.sp, maxLines = 3)
+                }
             }
         }
     }
+}
+
+/** [all] in rows of at most [n], as even as they come (ten in threes: 3, 3, 2 and 2), so nothing stands alone in the last row. */
+internal fun <T> evenRows(all: List<T>, n: Int): List<List<T>> {
+    if (all.isEmpty()) return emptyList()
+    val rows = (all.size + n - 1) / n
+    var at = 0
+    return List(rows) { r -> all.subList(at, at + all.size / rows + (if (r < all.size % rows) 1 else 0)).also { at += it.size } }
 }
 
 @Composable

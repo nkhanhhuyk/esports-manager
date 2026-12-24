@@ -49,8 +49,8 @@ object Counters {
         val u2 = (mix(h).ushr(11).toDouble() / (1L shl 53))
         return (kotlin.math.sqrt(-2.0 * kotlin.math.ln(u1)) * kotlin.math.cos(2 * Math.PI * u2)).toFloat()
     }
-    /** Per game: the table for the current character list (rebuilt when a patch adds characters). */
-    private val tables = ConcurrentHashMap<String, Table>()
+    /** Per game: the table for the current character list (rebuilt when a patch adds characters), and for the lists of the seasons somebody looks back at. */
+    private val tables = ConcurrentHashMap<String, List<Table>>()
 
     /** One patch's matchups for a character [table]: all pairs, m[a * n + b] = how well a plays into b (−1..1), and the lookups on them. */
     private class Held(val patch: Patch, val table: Table, val m: FloatArray, val view: View)
@@ -126,7 +126,7 @@ object Counters {
 
     private fun table(t: TitleDef): Table {
         val current = t.characters
-        tables[t.id]?.let { if (it.chars === current) return it }
+        tables[t.id]?.firstOrNull { it.chars === current }?.let { return it }
         return run {
             val chars = current
             val raws = chars.map { raw(t, it) }
@@ -143,7 +143,7 @@ object Counters {
                 val power = (p[5] * 1f + p[0] * 0.8f + p[4] * 0.6f + p[2] * 0.4f + p[9] * 0.5f + p[6] * 0.5f) / 3.8f
                 Profile(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], power)
             }
-            Table(chars, chars.map { it.id }, chars.withIndex().associate { it.value.id to it.index }, profiles).also { tables[t.id] = it }
+            Table(chars, chars.map { it.id }, chars.withIndex().associate { it.value.id to it.index }, profiles).also { made -> tables.compute(t.id) { _, l -> listOf(made) + l.orEmpty().filter { it.chars !== current }.take(1) } }
         }
     }
 

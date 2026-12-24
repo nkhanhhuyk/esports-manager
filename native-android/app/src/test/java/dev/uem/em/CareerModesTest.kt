@@ -63,8 +63,8 @@ class CareerModesTest {
         assertTrue(Academies.aiPromote(w, gen))
         assertTrue(gen.roster.any { w.players[it].roles[0] == "jungle" })
         assertEquals(before - 1, acG.roster.size)
-        // A season with academies: Challengers leagues play, intake fills academies.
-        Advance.run(w, 370)
+        // A season with academies: Challengers leagues play, intake fills academies (to 5 January 2028).
+        Advance.run(w, 410)
         val cl = w.comps.filter { it.season == 2027 && it.leagueId == w.leagues.first { l -> l.short == "LCK CL" }.id }
         assertTrue(cl.isNotEmpty() && cl.all { it.done })
         assertTrue(w.teams.filter { it.parentId >= 0 && it.active }.all { it.roster.size >= Catalogue.get(it.titleId).teamSize })
@@ -127,9 +127,9 @@ class CareerModesTest {
         Career.setupBoard(w)
         w.autopilot = true
         val t0 = System.currentTimeMillis()
-        Advance.run(w, dev.uem.em.comp.Season.endDay(w.season + 1) - w.day)
+        Advance.run(w, dev.uem.em.comp.Season.newYear(w.season + 1) - w.day)
         assertEquals(2029, w.season)
-        // Contracts end on the day the season changes; the staff sign for a position left empty the day after.
+        // Contracts end as the season changes; the staff sign for a position left empty the day after.
         Advance.run(w, 1)
         w.autopilot = false
         println("two seasons (2 games) in ${System.currentTimeMillis() - t0} ms; now ${w.season}")

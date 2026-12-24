@@ -37,7 +37,7 @@ object Season {
     private val SPLITS = listOf(Split(1, 1, 9, listOf(5, 6, 0), 6), Split(2, 3, 27, listOf(5, 6), 9), Split(3, 7, 24, listOf(4, 5, 6, 0), 5))
     /**
      * The leagues below the VCT (Challengers) play between the VCT's own events since its open format (2027: qualifiers on
-     * 2 Jan, 22 Mar and 27 Jul, the territories' events on 16 Jan, 5 Apr and 6 Aug): their clubs can enter every open
+     * 8 Jan, 22 Mar and 27 Jul, the territories' events on 16 Jan, 5 Apr and 6 Aug): their clubs can enter every open
      * qualifier, and one that comes through never has two matches at once.
      */
     private val CHALLENGERS_SPLITS = listOf(Split(1, 2, 6, listOf(5, 6, 0), 4), Split(2, 4, 27, listOf(5, 6, 0), 5), Split(3, 8, 28, listOf(5, 6, 0), 4))
@@ -48,7 +48,19 @@ object Season {
     private val MSI_POINTS = listOf(100, 80, 60, 60, 40, 40, 40, 40, 20, 20, 20, 20, 10, 10, 10, 10)
 
     fun splitWeight(split: Int) = when (split) { 3 -> 1.5; 2 -> 1.25; else -> 1.0 }
+    /** The last day of the competitions: awards, the season's review and the board's verdict. The rosters stay as they are until the year ends. */
     fun endDay(season: Int) = Dates.day(season, 11, 22)
+    /** The 1 January after a season: contracts ended the day before, the next season begins with every move, and the winter window opens. */
+    fun newYear(season: Int) = Dates.day(season + 1, 1, 1)
+    /** The season's competitions are over and the next season has not begun (22 November to 31 December). */
+    fun over(w: World) = w.day >= endDay(w.season)
+    /** The day the world changed to a season: 1 January (22 November of the year before until 24 Dec 2026's version). Its moves carry this date. */
+    fun turn(w: World, season: Int) = if (w.yearStart in 1..season) Dates.day(season, 1, 1) else endDay(season - 1)
+    /** Does a day belong to a season? (A season that used to begin on 22 November began in the evening: the day's matches were the old one's.) */
+    fun holds(w: World, season: Int, day: Int): Boolean {
+        fun first(s: Int) = turn(w, s) + (if (w.yearStart in 1..s) 0 else 1)
+        return day >= first(season) && day < first(season + 1)
+    }
 
     val REAL_EVENTS: Map<String, Map<String, Pair<String, String>>> = mapOf(
         "lol" to mapOf("fs" to ("First Stand" to "FST"), "msi" to ("Mid-Season Invitational" to "MSI"), "worlds" to ("League of Legends World Championship" to "Worlds")),
@@ -841,7 +853,8 @@ object Season {
      */
     private fun planVctOpen(w: World, t: TitleDef, season: Int, territories: List<League>, D: (Int, Int) -> Int) {
         val named = season == 2027
-        val stagesDef = listOf(Triple("Kickoff", D(1, 2), D(1, 16)), Triple("Cup 1", D(3, 22), D(4, 5)), Triple("Cup 2", D(7, 27), D(8, 6)))
+        // (The first qualifier is a week into the year: clubs build their rosters from 1 January on.)
+        val stagesDef = listOf(Triple("Kickoff", D(1, 8), D(1, 16)), Triple("Cup 1", D(3, 22), D(4, 5)), Triple("Cup 2", D(7, 27), D(8, 6)))
         val events = HashMap<Int, MutableList<Competition>>()
         for ((si, def) in stagesDef.withIndex()) {
             val (label, oqDay, evDay) = def
@@ -1252,7 +1265,10 @@ object Stages {
     private val elimTypes = setOf(StageType.SINGLE_ELIM, StageType.DOUBLE_ELIM)
 
     fun sortStandings(w: World, rows: List<Standing>): List<Standing> = rows.sortedWith(
-        compareByDescending<Standing> { it.w }.thenByDescending { it.gw - it.gl }.thenByDescending { it.gw }.thenBy { it.l }.thenByDescending { w.teams[it.teamId].elo }.thenBy { it.teamId },
+        // (A rebuilt amateur season: clubs level on all of it stand as they did in the career's own table; where the maps had to be worked out,
+        // the career's table comes before them.)
+        compareByDescending<Standing> { it.w }.thenBy { r -> w.book?.let { if (it.fitted > 0) it.place[r.teamId] else null } ?: 0 }.thenByDescending { it.gw - it.gl }.thenByDescending { it.gw }.thenBy { it.l }.thenBy { r -> w.book?.place?.get(r.teamId) ?: 0 }
+            .thenByDescending { w.teams[it.teamId].elo }.thenBy { it.teamId },
     )
 
     fun apply(w: World, c: Competition, f: Fixture) {
@@ -1563,7 +1579,7 @@ object Progress {
                 "amleague" -> for (id in dev.uem.em.mgmt.Amateur.field(w, p[1], p[2])) if (id >= 0) add(id, rule, "club of the division")
                 "amfinals" -> for ((id, how) in dev.uem.em.mgmt.Amateur.finalists(w, p[1], c.season, p[2])) add(id, rule, how)
                 // A country's open cup that a club of yours plays in: the clubs of its draw by seed (see mgmt.OpenCups).
-                "opencup" -> for ((id, how) in dev.uem.em.mgmt.OpenCups.field(w, p[1], p[2], c.season)) add(id, rule, how)
+                "opencup" -> for ((id, how) in dev.uem.em.mgmt.OpenCups.field(w, p[1], p[2], c.id)) add(id, rule, how)
                 // The World Amateur Finals: the six Continental Amateur Finals' winners and runners-up (see mgmt.Amateur).
                 "amworld" -> {
                     val ids = dev.uem.em.mgmt.Amateur.worldEntrants(w, p[1], c.season) ?: return null
@@ -1706,8 +1722,11 @@ object Progress {
     /** [startDue] in parts (see [Pace]): the events one after another, a pause wherever a part has taken its share. */
     fun startParts(w: World, day: Int): Sequence<Unit> = sequence {
         val pace = Pace()
+        val january = Dates.month(day) == 1
         for (i in w.comps.indices) {
             val c = w.comps[i]
+            // The winter window is open until the day before the first match: the lists made three days earlier are made again.
+            if (january && c.status == 1 && c.current == 0 && c.startDay <= day && c.stages.firstOrNull()?.fixtureIds?.minOfOrNull { w.fixtures[it].day } == day) dev.uem.em.mgmt.Supporters.register(w, c)
             if (c.status != 0 || c.startDay > day + 3) continue
             if (pace.due()) { yield(Unit); pace.go() }
             val entries = entrants(w, c) ?: continue
@@ -1828,7 +1847,7 @@ object Progress {
         c.status = 2
         dev.uem.em.mgmt.Expectations.review(w,c)
         order.firstOrNull()?.let { champ ->
-            w.teams[champ].trophies.add(Trophy(c.season, c.id, c.name))
+            w.teams[champ].trophies.add(Trophy(dev.uem.em.mgmt.OpenCups.yearOf(w, c) ?: c.season, c.id, c.name))
             dev.uem.em.mgmt.Milestones.crowned(w, c, champ)
             // Performance bonuses in the champions' contracts (qualifiers and other challenger events do not count).
             if (c.tier != CompTier.CHALLENGER) dev.uem.em.mgmt.Clauses.onTrophy(w, w.teams[champ], c.name)

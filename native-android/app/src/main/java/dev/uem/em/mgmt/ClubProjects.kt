@@ -59,7 +59,7 @@ object ClubProjects {
         val rival=sponsorRival(w,o) ?: return
         if (Brands.blocked(w,rival,o.industry)) return
         if(rival.id==w.userOrg || rival.sponsors.any { it.name==o.name && it.untilSeason>=w.season }) return
-        rival.sponsors.add(Sponsor(o.name,o.rivalPrice,w.season+o.seasons-1,o.bonus,o.industry))
+        rival.sponsors.add(Sponsor(o.name,o.rivalPrice,Market.firstSeason(w)+o.seasons-1,o.bonus,o.industry))
         w.news.add(News(w.day,"Sponsorship signed","${rival.name} secured ${o.name} for ${formatMoney(o.rivalPrice)} per month.",rival.teams.toList()))
     }
 

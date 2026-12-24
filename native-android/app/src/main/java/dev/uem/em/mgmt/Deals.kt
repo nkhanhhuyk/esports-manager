@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.comp.Season
 import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
@@ -8,6 +9,9 @@ import dev.uem.em.model.CareerEntry
 import dev.uem.em.model.Fixture
 import dev.uem.em.model.Message
 import dev.uem.em.model.News
+import dev.uem.em.model.Player
+import dev.uem.em.model.PreTerms
+import dev.uem.em.model.Team
 import dev.uem.em.model.Transfer
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
@@ -26,6 +30,7 @@ object Deals {
     /** Loan a young bench player to a club in a lower league (or without a league place) until season end. */
     fun loanOut(w: World, playerId: Int, withOption: Boolean = false): Market.Reply {
         if (Market.frozen(w)) return Market.Reply(false, Market.FROZEN_TEXT)
+        if (Season.over(w)) return Market.Reply(false, "The season is over: players can go out on loan again from 1 January.")
         val p = w.players[playerId]
         val from = w.teams.getOrNull(p.teamId) ?: return Market.Reply(false, "Not on a team.")
         if (p.loanFrom>=0 || p.retired) return Market.Reply(false,"Not available for loan.")
@@ -48,7 +53,7 @@ object Deals {
         return Market.Reply(true, "${p.handle} joins ${dest.name} on loan until the end of ${w.season} (wages split 50/50).")
     }
 
-    /** Season end: loaned players return home. */
+    /** New Year: loaned players return home. */
     fun returnLoans(w: World) {
         for (p in w.players) {
             if (p.loanFrom < 0 || p.loanUntil >= w.season) continue
@@ -114,22 +119,43 @@ object Deals {
 
     // ------------------------------------------------------------------ pre-contracts
 
-    /** A player in his last contract year agrees to join next season (from September). */
-    fun preContract(w: World, playerId: Int, teamId: Int, salary: Double): Market.Reply {
+    /**
+     * A player in the last year of their contract (from September), or a free agent once the season is over, agrees to join on
+     * 1 January for [years] seasons with the clauses of [terms].
+     */
+    fun preContract(w: World, playerId: Int, teamId: Int, salary: Double, years: Int = 2, terms: Clauses.Terms = Clauses.Terms.usual(salary)): Market.Reply {
         val p = w.players[playerId]
         val team = w.teams[teamId]
         if (p.titleId != team.titleId || !team.active || p.retired || p.loanFrom >= 0 || p.teamId == team.id ||
             p.preContractTeam >= 0 || !salary.isFinite() || salary <= 0)
             return Market.Reply(false, "This pre-contract is unavailable.")
         if (p.teamId < 0) return Market.Reply(false, "${p.handle} is a free agent: offer a contract instead.")
-        if (p.contractEnd != w.season || Dates.month(w.day) < 9) return Market.Reply(false, "Pre-contracts are possible from September with players whose contract ends this season.")
+        if (!mayAgree(w, p)) return Market.Reply(false, "Pre-contracts are possible from September with players whose contract ends this season.")
+        full(w, team)?.let { return Market.Reply(false, it) }
         val ask = Market.asking(w, team, p) * 1.05
-        if (salary < ask) return Market.Reply(false, "${p.handle} wants about ${formatMoney(ask)} to commit now.")
+        if (Clauses.ratio(w, p, team, salary, years, ask, terms) < 1.0) return Market.Reply(false, "${p.handle} wants about ${formatMoney(ask)} to commit now.")
         SalaryCap.blocks(w, team, salary)?.let { return Market.Reply(false, it) }
         Imports.blocks(w, team, p)?.let { return Market.Reply(false, it) }
-        p.preContractTeam = teamId
+        agree(p, team, salary, years, terms)
+        return Market.Reply(true, "${p.handle} agrees to join ${team.name} on 1 January, until the end of ${w.season + years}.")
+    }
+
+    /** Whether a player under contract may agree terms with another club now: from 1 September of the contract's last year. */
+    fun mayAgree(w: World, p: Player): Boolean = p.teamId >= 0 && p.preContractTeam < 0 && p.contractEnd == w.season && w.day >= Dates.day(w.season, 9, 1)
+
+    internal fun agree(p: Player, team: Team, salary: Double, years: Int, terms: Clauses.Terms) {
+        p.preContractTeam = team.id
         p.preContractSalary = salary
-        return Market.Reply(true, "${p.handle} agrees to join ${team.name} when the season ends.")
+        p.preTerms = PreTerms(years, terms.signing, terms.perf, terms.buyout)
+    }
+
+    /** Why a club has no place on next season's roster for another player who joins on 1 January, or null. */
+    internal fun full(w: World, team: Team): String? {
+        val stay = team.roster.count { id -> w.players[id].let { p -> !p.retired && p.contractEnd > w.season && p.loanFrom < 0 } }
+        val back = w.players.count { it.loanFrom == team.id && it.contractEnd > w.season }
+        val coming = w.players.filter { it.preContractTeam == team.id }
+        return if (stay + back + coming.size < maxRoster(team.titleId)) null
+            else "${team.name} already have ${stay + back + coming.size} players for ${w.season + 1} (maximum ${maxRoster(team.titleId)}" + (if (coming.isEmpty()) ")." else ", ${coming.joinToString { it.handle }} among them).")
     }
 
     fun executePreContracts(w: World) {
@@ -147,17 +173,21 @@ object Deals {
                 if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, "Player affairs", "Pre-contract void: ${p.handle}", "${p.handle} cannot join: $why"))
                 p.preContractTeam = -1
                 p.preContractSalary = 0.0
+                p.preTerms = null
                 continue
             }
+            val terms = p.preTerms
             w.teams.getOrNull(p.teamId)?.let { it.roster.remove(p.id); it.lineup.replaceAll { x -> if (x == p.id) -1 else x } }
             p.teamId = team.id
             dev.uem.em.mgmt.Imports.onJoin(w, p, team)
             team.roster.add(p.id)
             p.salary = p.preContractSalary
             p.preContractSalary = 0.0
-            p.contractEnd = w.season + 1
+            p.contractEnd = w.season + (terms?.years ?: 2) - 1
             Holds.onJoin(w, p, team)
-            Contracts.record(w, p, "pre-contract")
+            Contracts.record(w, p, "pre-contract", terms?.let { Clauses.Terms(it.signing, it.perf, it.buyout) })
+            if (terms != null && terms.signing > 0) Economy.ledger(w, w.orgs[team.orgId], "signing", -terms.signing, "Signing bonus: ${p.handle}")
+            p.preTerms = null
             p.career.add(CareerEntry(w.season, w.day, team.id, "pre-contract"))
             w.transfers.add(Transfer(w.day, w.season, p.id, -1, team.id, 0.0, "pre-contract"))
             w.news.add(News(w.day, "${p.handle} joins ${team.name}", "${p.handle} arrives on a pre-contract."))

@@ -489,7 +489,7 @@ class DraftSession(
                 val z = metaZ[c.id] ?: 0.0
                 val banPhase = (picks[0].size + picks[1].size).toDouble() / maxOf(1, lineups[0].size + lineups[1].size)
                 val op = maxOf(((meta(c) - 4.5) / 2.5).coerceAtLeast(0.0), Draft.META_BAN * (z.coerceAtMost(2.5) - 0.8).coerceAtLeast(0.0) * (1.0 - 0.5 * banPhase))
-                if (meta(c) >= 4.5) why.add("overpowered this patch (%+.1f)".format(meta(c))) else if (z >= 1.2) why.add("one of the patch's strongest (%+.1f)".format(meta(c)))
+                if (meta(c) >= dev.uem.em.mgmt.Overpowered.LINE) why.add("overpowered this patch (%+.1f)".format(meta(c))) else if (z >= 1.2 || meta(c) >= 4.5) why.add("one of the patch's strongest (%+.1f)".format(meta(c)))
                 var target = 0.0; var who = ""
                 for (i in enemySlots) if (c in prefs[enemy][i].take(5)) { val v = comfortOf[enemy][i](c) / 100 * (0.6 + lineups[enemy][i].ca / 200); if (v > target) { target = v; who = lineups[enemy][i].handle } }
                 if (target > 0.3) why.add("$who's comfort pick")

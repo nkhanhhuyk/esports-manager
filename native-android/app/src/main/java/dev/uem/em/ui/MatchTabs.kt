@@ -91,14 +91,14 @@ private fun SideHead(w: World, f: Fixture, t: TitleDef, g: GameRecord, side: Int
 @Composable
 private fun PicksDetail(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecord, order: IntArray) {
     val k = w.patches.count { it.titleId == t.id && it.day <= f.day }
-    val patch = remember(f.id, k) { dev.uem.em.mgmt.PatchState.patchAt(w, t, k) }
+    val patch = remember(w, f.id, k) { dev.uem.em.mgmt.PatchState.patchAt(w, t, k) }
     val teams = intArrayOf(f.a, f.b)
     Card("Picks in detail") {
         Note("Comfort: the player's mastery of the pick (0–100). Meta: its strength on the patch of the day (−10 to +10). Draft score: the whole composition (meta, styles, coverage, counters, comfort, synergy).", 10)
         for (side in order) {
             val lines = sorted(t, g.lines.filter { it.team == side })
             val enemy = g.lines.filter { it.team != side }
-            val ev = remember(f.id, g.hashCode(), side) {
+            val ev = remember(w, f.id, g.hashCode(), side) {
                 val chars = lines.mapNotNull { t.charIndex[it.charId] }
                 dev.uem.em.sim.Draft.evaluate(t, patch, chars, sorted(t, enemy).mapNotNull { t.charIndex[it.charId] }, lines.map { w.players[it.playerId] }, w.teams[teams[side]].style)
             }

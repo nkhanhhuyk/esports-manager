@@ -28,8 +28,8 @@ class MgmtTest {
         val r1 = Market.offerContract(w, fa.id, t1.id, ask * 1.05, 2)
         println("sign ${fa.handle} (CA ${"%.1f".format(fa.ca)}) ask ${formatMoney(ask)}: ${r1.text}")
         val t0 = System.currentTimeMillis()
-        Advance.run(w, 400)
-        println("400 days with management in ${System.currentTimeMillis() - t0} ms; parts (start+patch, matches, daily, weekly/monthly, market, rollover) ms: ${Advance.timing.map { it / 1_000_000 }}")
+        Advance.run(w, 410) // to 5 January, a few days into the next season
+        println("410 days with management in ${System.currentTimeMillis() - t0} ms; parts (start+patch, matches, daily, weekly/monthly, market, rollover) ms: ${Advance.timing.map { it / 1_000_000 }}")
         println("T1 org balance ${formatMoney(bal0)} -> ${formatMoney(org.balance)}; months ${org.months.size}; sponsors ${org.sponsors.size}; ledger ${org.ledger.size}")
         println("staff ${w.staff.size} (T1: ${t1.staffIds.map { w.staff[it].role + " " + w.staff[it].quality.toInt() }})")
         println("transfers ${w.transfers.size} (fees ${w.transfers.count { it.fee > 0 }}), offers ${w.offers.size}, inbox ${w.inbox.size}")

@@ -34,7 +34,7 @@ class WorldIsolationTest {
         val a = fingerprint(WorldGen.create(TestData.source, "isolation", "I", day))
         // Play a different world for a season and a bit (progression, patches, new characters).
         val other = WorldGen.create(TestData.source, "other", "O", day)
-        Advance.run(other, 400)
+        Advance.run(other, 410)
         val b = fingerprint(WorldGen.create(TestData.source, "isolation", "I", day))
         assertEquals("the same seed must give the same world after another world was played", a, b)
     }
