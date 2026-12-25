@@ -53,7 +53,7 @@ internal fun LineupNeeds(vm: GameVm, w: World, teams: List<Team>, team: Team, bo
         KV("Compared with") { TeamLink(w, team.id, color = Ui.accent, weight = FontWeight.SemiBold) }
         if (book == null) { Instructions(if (vm.sim != null || vm.busy != null) "Updates after the simulation." else "Reading your lineup…"); return@Card }
         val fit = book.fit
-        if (fit == null) { Instructions("Lineup synergy is worked out from the first of the month on."); return@Card }
+        if (fit == null) { Instructions("Lineup synergy is worked out when the next day is played."); return@Card }
         KV("Lineup synergy now", LineupFit.percent(fit.synergy), color = fitColor(fit.synergy))
         KV("Nobody stands out at", if (fit.gaps.isEmpty()) "every skill is covered" else fit.gaps.joinToString(" · "), color = if (fit.gaps.isEmpty()) Ui.win else Ui.loss)
         Gap(4)

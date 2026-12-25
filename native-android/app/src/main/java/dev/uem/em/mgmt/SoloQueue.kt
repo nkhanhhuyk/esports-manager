@@ -63,8 +63,12 @@ object SoloQueue {
     /** Where a player's rating settles with his skill and effort. */
     fun target(w: World, p: Player, hours: Double): Double {
         val effort = clamp(hours / 12.0, 0.2, 1.4)
-        return TOP + (soloSkill(w, p) - 70) * 42 - (1.2 - effort) * 160
+        val at = TOP + (soloSkill(w, p) - 70) * 42 - (1.2 - effort) * 160
+        // The very best come close to the ladder's end and never sit on it together: the last points are the hardest.
+        return if (at > HIGH) HIGH + (END - HIGH) * (1 - kotlin.math.exp((HIGH - at) / (END - HIGH))) else at
     }
+    private const val HIGH = 3300.0
+    private const val END = 3600.0
 
     private fun place(w: World, p: Player) {
         val rng = Rng.derive(w.seed, "soloplace", p.id)
@@ -136,7 +140,7 @@ object SoloQueue {
                     p.attrVersion++
                 }
             }
-            p.soloMmr = p.soloMmr.coerceIn(100.0, 3600.0)
+            p.soloMmr = p.soloMmr.coerceIn(100.0, END)
             p.soloDelta = p.soloMmr - before
             if (p.soloMmr > p.soloPeak) p.soloPeak = p.soloMmr
         }

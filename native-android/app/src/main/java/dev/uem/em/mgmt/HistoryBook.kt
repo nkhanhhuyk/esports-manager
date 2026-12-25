@@ -150,6 +150,13 @@ object HistoryBook {
         }.sortedWith(compareByDescending<Event> { it.year }.thenByDescending { it.name })
     }
 
+    /** Real editions of a country's open cup that has a real name ("KeSPA Cup", "Demacia Cup"), newest first. */
+    fun forCup(titleId: String, name: String): List<Event> = events.filter { it.titleId == titleId && it.tier == "cup" && it.league == name && it.winner.isNotBlank() && !it.qualifier }
+        .sortedByDescending { playedIn(it) }
+
+    /** The year an event was played in: a cup of December counts for the next season in the records ("KeSPA Cup 2025", season 2026). */
+    fun playedIn(e: Event): Int = if ("${e.year - 1}" in e.name && "${e.year}" !in e.name) e.year - 1 else e.year
+
     /** A club's earlier names in the records (renamed and merged organisations). */
     private val TEAM_ALIAS = mapOf("t1" to listOf("sktelecomt1", "skt1"), "geng" to listOf("samsunggalaxy", "samsungwhite", "samsungblue", "ksv"), "dpluskia" to listOf("damwongaming", "dwgkia", "damwon"),
         "drx" to listOf("kingzonedragonx", "dragonx"), "beijingjdgesports" to listOf("jdgaming"), "kiwoomdrx" to listOf("drx", "kingzonedragonx", "dragonx"))
@@ -183,7 +190,7 @@ object HistoryBook {
             return teamMatch(keys, x) || PastTeams.clubOf(titleId, x)?.let { it.isNotEmpty() && norm(it) in keys } == true
         }
         return events.filter { it.titleId == titleId && !it.qualifier }.flatMap { e -> listOfNotNull(if (match(e.winner)) e to true else null, if (e.runnerUp.isNotBlank() && match(e.runnerUp)) e to false else null) }
-            .sortedWith(compareByDescending<Pair<Event, Boolean>> { it.first.year }.thenBy { tierRank(it.first.tier) })
+            .sortedWith(compareByDescending<Pair<Event, Boolean>> { playedIn(it.first) }.thenBy { tierRank(it.first.tier) })
     }
 
     /** The recorded event of this name in this game and year (coaches' real titles name their events), or null. */

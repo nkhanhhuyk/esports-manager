@@ -398,7 +398,8 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
             val stageTiles = stageMvps.map { (si, pid) -> mvpTile("${c.stages[si].name} MVP", pid, c.stageStat(si, pid)?.teamId ?: -1) }
             Tiles(listOfNotNull(
                 Tile("Prize pool", formatMoney(c.prizePool)),
-                Tile("Teams", "${c.teamIds.size}", entrantSummary(c)),
+                if (c.teamIds.isNotEmpty()) Tile("Teams", "${c.teamIds.size}", entrantSummary(c))
+                else teamsExpected(w, c).let { (n, last) -> Tile("Teams", n?.toString() ?: "—", (if (last) "last edition · " else "") + entrantSummary(c)) },
                 Tile("Format", c.stages.joinToString(" / ") { "Bo${it.bestOf}" }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it) }),
                 if (champ != null) Tile("Champion", w.teams[champ].short, w.teams[champ].name, Ui.gold, Screen.Team(champ)) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(w, c.status, c.startDay)),
                 if (c.mvp >= 0) mvpTile(if (c.stages.size >= 2 || playIn != null) "Competition MVP" else "MVP", c.mvp, teamInComp(w, c, c.mvp)) else null,
@@ -540,7 +541,7 @@ private fun StandingsFull(vm: GameVm, w: World, c: Competition, st: Stage, rows:
             3 -> Num("${row.l}")
             4 -> Num("${row.gw}-${row.gl}", Ui.muted)
             5 -> Num("%+d".format(row.gw - row.gl), if (row.gw >= row.gl) Ui.win else Ui.loss)
-            6 -> Num("${100 * row.w / maxOf(1, row.w + row.l)}%")
+            6 -> Num("${dev.uem.em.core.percent(row.w, row.w + row.l)}%")
             else -> Row { for (f in form(row.teamId)) Text(if (f.winner == row.teamId) "W" else "L", color = if (f.winner == row.teamId) Ui.win else Ui.loss, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 3.dp)) }
         }
     }
@@ -697,7 +698,7 @@ private fun Placements(vm: GameVm, w: World, c: Competition) {
             Note("Prize money by placing (paid when the competition ends):", 12)
             if (c.tier != dev.uem.em.model.CompTier.CUSTOM && c.prizePool > 0) Muted("The pool moves with the game's popularity, the event's reputation and its local market: " + dev.uem.em.comp.Prizes.explain(w, c), 10)
             Note("Every team is paid; the gaps between places are kept small.", 10)
-            val n = c.teamIds.size.takeIf { it > 0 } ?: c.entrants.sumOf { r -> r.split(':').getOrNull(2)?.toIntOrNull()?.takeIf { it in 1..32 } ?: 1 }.coerceIn(2, 32)
+            val n = c.teamIds.size.takeIf { it > 0 } ?: teamsExpected(w, c).first ?: c.entrants.sumOf { r -> r.split(':').getOrNull(2)?.toIntOrNull()?.takeIf { it in 1..32 } ?: 1 }.coerceIn(2, 32)
             Economy.prizeShares(n).forEachIndexed { i, sh -> KV(ordinal(i + 1), "${formatMoney(c.prizePool * sh)}${c.circuitPoints.getOrNull(i)?.takeIf { it > 0 }?.let { " · $it pts" } ?: ""}") }
             return@Card
         }
@@ -759,6 +760,15 @@ internal fun compFamily(w: World, c: dev.uem.em.model.Competition): List<dev.uem
 
 /** The MVP of a competition's final (the final series' MVP), or -1. */
 /** How a competition's teams got in, in a few words ("league teams, best of the rest"), each way once. */
+/** How many teams an event will have whose field is not drawn yet, or else how many its last edition had (true). */
+internal fun teamsExpected(w: World, c: dev.uem.em.model.Competition): Pair<Int?, Boolean> {
+    val rule = c.entrants.singleOrNull().orEmpty()
+    if (rule.startsWith("amworld:")) return dev.uem.em.mgmt.Amateur.CONTINENTS.size * 2 to false
+    if (rule.startsWith("league:")) w.leagues.getOrNull(rule.split(':')[1].toIntOrNull() ?: -1)?.let { l -> return l.teamIds.count { w.teams[it].active } to false }
+    val last = if (c.defKey.isEmpty()) null else w.comps.filter { it.defKey == c.defKey && it.season < c.season && it.teamIds.isNotEmpty() }.maxByOrNull { it.season }
+    return last?.teamIds?.size to (last != null)
+}
+
 internal fun entrantSummary(c: dev.uem.em.model.Competition): String = c.entrants.map { if (it.startsWith("kind:")) "kind:" + it.substringAfterLast(':') else it.substringBefore(':') }.distinct().joinToString {
     when (it) {
         "kind:collegiate" -> "the region's universities"; "kind:gc" -> "the region's Game Changers teams"

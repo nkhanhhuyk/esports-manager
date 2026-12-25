@@ -108,6 +108,20 @@ Then a second look at everything (pictures of every page in December, counts ove
 | History of a university, an amateur club or an academy without a league: "2027 · 0-0" whatever it had played | every series of the year is counted (`ClubStory.seasons`) |
 | An all-star team's page: "The selections of 2027 were not recorded (until 22 Dec 2026 …)", a sentence about nations | left out; it says when such a squad is named |
 | A sponsor called "Zentra Crypto-free"; "Keep the balance above -$226K" for a club at -$452K; "a amateur team" | "Zentra Fintech"; "Halve the debt: a balance above …"; the text for amateur clubs |
+| Amateur clubs that lost players to professional clubs during the year played with four until December (3 to 16 of 1,400 a game) | `Amateur.refill` each Sunday (AmateurBooksTest) |
+| First blood of a quickly simulated game: 8 to 25 % exactly at 1:00, Dota 2 at about seven minutes on average (professional games: median 1:49, https://teamsmurf.com/dota-2-first-blood-stats/) | `sim/Early.kt`: a time drawn from the game's kills (EarlyStatsTest); the engine's own late first blood in Dota 2 is in `KNOWN_ISSUES.md` |
+| 39 "Season expectations" and some fifteen "host city" stories on one day | one entry each (`Headlines.fold`, ExpectationsTest) |
+| New York was host city of "VALORANT Champions Austin" | `Hosts.namesake` (EcosystemEvolutionTest) |
+| The KeSPA Cup's page said "First edition of this cup in the save" and named none of its ten real winners; an empty card for the cups before the career | `HistoryBook.forCup`, `ui/CompHistoryUi.kt` (OpenCupPagesTest) |
+| "At the club since 11 Sep 2026" for a player who came in November 2020; a coach called head coach for four years who was so in two of them; December cups under the next year | `realSince`, `PastLife.role`, `HistoryBook.playedIn` (CoachPageTest, HistoryTest) |
+| The market of a new career showed no line-up synergy until the first of the next month | `Composites.refresh` in `GameVm.newGame` |
+| 1,192 moves of 1 January carried the season before: academies of relegated clubs were closed before the season number changed | `Circuits.endAcademy` (SeasonTurnTest) |
+| A phone set to German, Indonesian or Arabic: "7,8" and "1.250" beside English words, Arabic pages mirrored | `App.englishNumbers`, `AppRoot` (PhoneLanguageTest) |
+| Win rates cut off instead of rounded, "$1K, $1K, $966", "Teams 0" for an event to come, "MOUZ vs F…", two callouts on top of each other, "confidence 40+" that no rule knew, results in the board's reactions without links | `core.percent`, `formatMoney`, `teamsExpected`, `LinkedTitle`, `MapLayout`, `BoardNote` |
+| "First objective (Lord)" in a Mobile Legends match whose first Turtle had gone to the other team; a first blood at 16:55 of 21 minutes with ten kills | `Early.quick`: the kind that is there first, not before its spawn; `latestBlood` (EarlyStatsTest; the winner's shares measured over 600 games a title against the full engine) |
+| Names of heroes, agents and maps that are also a player's or club's opened their pages in eleven places; "SUP" on the coach's page a club | plain text there, `Links.asPosition` (LinkWordsTest) |
+| "Choose your organisation" cut game labels off and said "development (academy)" several times; "Last loss to this opponent: Sett"; "1712K" fans; an empty line in the head of a club without a league; "str 22.0" for a side whose players are not known | `ui/ScreensMain.kt`, `ui/PlaybookUi.kt`, `ui/BusinessUi.kt`, `ui/TeamScreen.kt`, `ui/MatchScreen.kt` |
+| Three long tests asked for the wrong thing: PrepTest took an amateur club for T1's first opponent (its first match is a December cup now), LiveDepthTest compared a team fight that was still going on at the coach's call, HeadlinesTest's feed | the tests |
 
 One slip: the check of the badge links also loaded four pictures that `images.json` already named, two each from the picture hosts of Fandom and
 bo3.gg, which are not to be asked. The script now leaves those hosts out (`NOT_ASKED`).

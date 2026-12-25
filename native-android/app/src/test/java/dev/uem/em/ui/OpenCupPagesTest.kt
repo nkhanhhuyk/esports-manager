@@ -20,6 +20,7 @@ import dev.uem.em.mgmt.Amateur
 import dev.uem.em.mgmt.AmateurBooks
 import dev.uem.em.mgmt.BookKey
 import dev.uem.em.mgmt.Career
+import dev.uem.em.mgmt.HistoryBook
 import dev.uem.em.mgmt.OpenCups
 import dev.uem.em.model.World
 import org.junit.Assert.assertEquals
@@ -103,7 +104,12 @@ class OpenCupPagesTest {
         val first = OpenCups.matches(e).first { !it.bye }
         wait(OpenCups.name(w, s, first.a!!)); assertTrue("the first round", shown("Round of 16"))
         tab("About")
-        wait("Nobody has won the cup yet."); link(Amateur.name(w, s)); link("LoL open cups")
+        wait("Nobody has won the cup in this save yet."); link(Amateur.name(w, s)); link("LoL open cups")
+        // The real cups before the save, each under the year it was played in (the records count a December's for the next season).
+        wait("Before the save (real history)".uppercase()); wait("KeSPA Cup 2025"); link("T1"); link("Faker")
+        val real = HistoryBook.forCup("lol", "KeSPA Cup")
+        assertEquals(listOf(2025, 2024), real.filter { it.name == "KeSPA Cup 2025" || it.name == "KeSPA Cup 2024" }.map { HistoryBook.playedIn(it) })
+        assertTrue("the year of its card", shown("2025")); assertTrue(HistoryBook.forCup("lol", "Demacia Cup").size > 10)
 
         // Days before the calendar has the match, the schedule knows it from the draw; the cup only starts then.
         val t1Match = OpenCups.matches(e).first { it.a == t1.id || it.b == t1.id }

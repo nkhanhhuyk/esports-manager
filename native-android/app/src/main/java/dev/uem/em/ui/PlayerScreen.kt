@@ -127,7 +127,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                     p.nats().forEachIndexed { i, n -> if (i > 0) Muted(" / ", 12); NationLink(p.titleId, n, GameData.countries[n]?.name ?: n, Ui.accent, 12.sp) }
                 }
                 if (p.resCountry.isNotEmpty() && p.resCountry !in p.nats() && p.nats().size < dev.uem.em.model.MAX_NATS && p.resYears in 1 until dev.uem.em.mgmt.Extras.NATURALISE_YEARS)
-                    Muted("${p.resYears} of ${dev.uem.em.mgmt.Extras.NATURALISE_YEARS} seasons in ${GameData.countries[p.resCountry]?.name ?: p.resCountry} toward naturalisation${if (p.resYears < 3) " (a local player after 3)" else ""}", 11)
+                    Muted("${p.resYears} of ${dev.uem.em.mgmt.Extras.NATURALISE_YEARS} seasons in ${GameData.countryInText(p.resCountry)} toward naturalisation${if (p.resYears < 3) " (a local player after 3)" else ""}", 11)
                 if (p.nats().size > 1) Muted("May play for any of ${p.nats().size} national teams (no cap-tying)", 11)
                 val notes = buildList {
                     if (p.injuryUntil > w.day) add("Injured (${p.injury}) until ${Dates.format(p.injuryUntil)}")
@@ -205,7 +205,7 @@ private fun PlayerOverview(vm: GameVm, w: World, p: Player, t: TitleDef, know: I
         KV("Fatigue", "%.0f".format(p.fatigue), if (p.fatigue > 60) Ui.loss else Ui.text)
         KV("Unhappiness", "%.0f".format(p.unhappy), if (p.unhappy > 50) Ui.loss else Ui.text)
         KV("Transfer listed", if (p.listed) "Yes" else "No")
-        if (p.teamId >= 0 && p.joinedDay > 0) KV("At the club since", Dates.format(p.joinedDay))
+        if (p.teamId >= 0 && p.joinedDay > 0) KV("At the club since", remember(p.id, p.career.size, p.teamId) { realSince(w, p) } ?: Dates.format(p.joinedDay))
     }
     ProvenanceCard(w, p)
     PlayerActions(vm, w, p)
@@ -325,12 +325,12 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
         Card("${t.charLabel} proficiency") {
             if (t.id=="valorant") {
                 val id=dev.uem.em.sim.MatchCalls.signature(p.profChar)
-                KV("Agent specialist",id?.let { t.charIndex[it]?.name } ?: "Highest mastery needs 85")
+                NoNames { KV("Agent specialist",id?.let { t.charIndex[it]?.name } ?: "Highest mastery needs 85") }
                 Note("Playing the agent assigned for the map gives 50% extra mastery growth.")
             }
             if (t.id=="lol") {
                 val signature=dev.uem.em.sim.MatchCalls.signature(p.profChar)
-                KV("Signature pick",signature?.let { t.charIndex[it]?.name } ?: "Highest mastery needs 85")
+                NoNames { KV("Signature pick",signature?.let { t.charIndex[it]?.name } ?: "Highest mastery needs 85") }
                 Note("Match experience, practice and solo queue build mastery. Prioritise signatures in match calls.")
             }
             if (chars.isEmpty()) Note("No comfort picks yet.")
@@ -866,9 +866,16 @@ private fun ProvenanceCard(w: World, p: Player) {
 }
 
 
+/** When a real player came to the club they began the save at ("Nov 2020", the records' month), as long as they have not moved since; null where nobody knows. */
+internal fun realSince(w: World, p: Player): String? {
+    if (!p.real || p.teamId < 0 || p.career.any { it.type != "start" && it.type != "renewed" }) return null
+    val stay = dev.uem.em.mgmt.Careers.of(dev.uem.em.mgmt.GameChanges.home(p), p.handle).lastOrNull { it.since != null } ?: return null
+    return stay.since.takeIf { Links.club(w, p.titleId, stay.team) == p.teamId }
+}
+
 /** Real team spells before the save, newest first; a team in this world opens its page. [extra] is shown under a spell (what a coach won there). */
 @Composable
-fun CareerSpells(vm: GameVm, w: World, titleId: String, spells: List<dev.uem.em.mgmt.Careers.Spell>, extra: (@Composable (dev.uem.em.mgmt.Careers.Spell) -> Unit)? = null) {
+fun CareerSpells(vm: GameVm, w: World, titleId: String, spells: List<dev.uem.em.mgmt.Careers.Spell>, label: (dev.uem.em.mgmt.Careers.Spell) -> String? = { null }, extra: (@Composable (dev.uem.em.mgmt.Careers.Spell) -> Unit)? = null) {
     val t = Catalogue.get(titleId)
     // A stay that was still going on is told up to the start of the save: from there on the save's own career goes on.
     val until = if (w.firstSeason > 0) "${w.firstSeason - 1}-11" else ""
@@ -879,7 +886,7 @@ fun CareerSpells(vm: GameVm, w: World, titleId: String, spells: List<dev.uem.em.
             Column(Modifier.weight(1f)) {
                 if (team != null) Text(sp.team, color = Ui.accent, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 else LinkedText(sp.team, size = 13.sp, maxLines = 1) // a former name: the club it became, when the world has it
-                val role = when {
+                val role = label(sp) ?: when {
                     sp.role.isEmpty() -> ""
                     sp.isStaff -> dev.uem.em.mgmt.Staffing.roleLabel(if (sp.role == "coach") "assistant-coach" else if (sp.role == "positional-coach") "position-coach" else if (sp.role == "manager") "team-manager" else sp.role, titleId).let { if (sp.role == "coach") "Coach" else it }
                     sp.role == "sub" -> "Substitute"

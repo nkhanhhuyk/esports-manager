@@ -119,6 +119,18 @@ class FeaturesTest {
         val lad = SoloQueue.ladder(fast, "lol", null)
         assertTrue(lad.size > 50)
         assertTrue(lad.first().soloMmr > lad.last().soloMmr)
+        // The best come close to the ladder's end, but no two sit on it together.
+        for (id in fast.titles) {
+            val top = SoloQueue.ladder(fast, id, null).take(20).map { it.soloMmr }
+            assertEquals("$id: ${top.take(8)}", top.size, top.distinct().size)
+            assertTrue("$id: ${top.first()}", top.first() < 3600.0)
+        }
+        // A better player's rating settles higher, all the way up.
+        val star = lad.first(); val n = dev.uem.em.model.Attrs.COUNT; val was = List(n) { star.attrs[it] }
+        val levels = listOf(70, 80, 90, 99).map { v -> for (i in 0 until n) star.attrs[i] = v.toDouble(); star.attrVersion++; SoloQueue.target(fast, star, 16.0) }
+        assertTrue("$levels", levels.zipWithNext().all { (a, b) -> b > a + 5 } && levels.last() < 3600.0)
+        for (i in 0 until n) star.attrs[i] = was[i]
+        star.attrVersion++
     }
 
     @Test

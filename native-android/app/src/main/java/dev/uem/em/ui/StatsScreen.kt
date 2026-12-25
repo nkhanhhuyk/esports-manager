@@ -33,6 +33,7 @@ import dev.uem.em.model.Player
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import dev.uem.em.model.forEachHead
 import dev.uem.em.model.linesWhere
 import dev.uem.em.model.anyLine
@@ -113,7 +114,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.leaderboards(vm: Game
     longTable("leaders", "Leaderboards · ${t.short} ${b.season ?: w.season}", b.table, b.shown, listOf<SCol<Agg>>(
         SCol("Player", 130.dp, false) { r -> Column { PlayerChip(r.p, vm, 18.dp); Row { TeamLink(w, r.teamId, short = true, size = 10.sp, color = Ui.muted); Text(" · ${t.role(r.p.roles[0]).short}", color = Ui.muted, fontSize = 10.sp) } } },
         SCol("GP", 34.dp, key = { it.gp.toDouble() }) { Num("${it.gp}") },
-        SCol("Win%", 44.dp, key = { it.wins.toDouble() / it.gp }) { Num("${100 * it.wins / it.gp}") },
+        SCol("Win%", 44.dp, key = { it.wins.toDouble() / it.gp }) { Num("${dev.uem.em.core.percent(it.wins, it.gp)}") },
         SCol("Rating", 50.dp, key = { it.rating }) { Num("%.2f".format(it.rating), bold = true) },
     ) + (if (k != null && d != null && a != null) listOf(SCol<Agg>("KDA", 44.dp, key = { (it.s[k] + it.s[a]) / maxOf(1.0, it.s[d]) }) { Num("%.2f".format((it.s[k] + it.s[a]) / maxOf(1.0, it.s[d]))) }) else emptyList()) +
         t.stats.mapIndexed { i, st -> SCol<Agg>(st.label + "/g", 56.dp, key = { it.s[i] / it.gp }) { r -> Num(if (r.s[i] / r.gp >= 1000) "%.1fk".format(r.s[i] / r.gp / 1000) else "%.1f".format(r.s[i] / r.gp)) } } +
@@ -187,7 +188,7 @@ private fun Records(vm: GameVm, w: World, title: String) {
             Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(w.players[pid], vm, 18.dp); if (tids.isNotEmpty()) Muted("  " + tids.take(3).joinToString(", ") { w.teams[it].short }, 10, tids) }
         }) { "${it.second}" }
         RecordList("Best season rating (top leagues, min. 20 games)", data[3] as List<Pair<Player, dev.uem.em.model.SeasonLine>>, { (p, l) -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(p, vm, 18.dp); Muted("  ${l.season} · ${w.teams.getOrNull(l.teamId)?.short ?: ""}", 10, listOf(l.teamId)) } }) { "%.2f".format(it.second.ratingSum / it.second.gp) }
-        RecordList("Most games (since the save began)", data[4] as List<Triple<Player, Int, Int>>, { PlayerChip(it.first, vm, 18.dp) }) { "${it.second} (${100 * it.third / maxOf(1, it.second)}% won)" }
+        RecordList("Most games (since the save began)", data[4] as List<Triple<Player, Int, Int>>, { PlayerChip(it.first, vm, 18.dp) }) { "${it.second} (${dev.uem.em.core.percent(it.third, it.second)}% won)" }
         RecordList("Biggest transfer fees", data[5] as List<dev.uem.em.model.Transfer>, { x -> Row(verticalAlignment = Alignment.CenterVertically) { PlayerChip(w.players[x.playerId], vm, 18.dp); Muted("  ${x.season} · ${w.teams.getOrNull(x.fromTeam)?.short ?: "—"} → ${w.teams.getOrNull(x.toTeam)?.short ?: "—"}", 10, listOf(x.fromTeam, x.toTeam)) } }) { formatMoney(it.fee) }
         RecordList("Greatest legacies", data[6] as List<Pair<Player, Double>>, { PlayerChip(it.first, vm, 18.dp) }) { "%.0f".format(it.second) }
     }
@@ -212,7 +213,7 @@ private fun HeadToHead(vm: GameVm, w: World, title: String) {
         Tiles(listOf(
             Tile("Series", "$aw – ${fx.size - aw}", "${ta.short} vs ${tb.short}"),
             Tile(if (Catalogue.get(title).isMoba) "Games" else "Maps", "$ga – $gb"),
-            Tile("Elo", "${ta.elo.toInt()} / ${tb.elo.toInt()}", "win chance ${(100 / (1 + 10.0.pow((tb.elo - ta.elo) / 400))).toInt()}%"),
+            Tile("Elo", "${ta.elo.toInt()} / ${tb.elo.toInt()}", "win chance ${(100 / (1 + 10.0.pow((tb.elo - ta.elo) / 400))).roundToInt()}%"),
         ))
         if (fx.isEmpty()) Note("They have not met since the save began.")
         for (f in fx) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -242,7 +243,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(22.dp))
                     Column(Modifier.weight(1f)) { TeamChip(w, tm.id, vm, 18.dp) }
-                    Text("${(100 * 10.0.pow(tm.elo / 400) / sum).toInt()}%", color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("${(100 * 10.0.pow(tm.elo / 400) / sum).roundToInt()}%", color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
             Note("Share of title chances among the top eight by Elo.", 10)

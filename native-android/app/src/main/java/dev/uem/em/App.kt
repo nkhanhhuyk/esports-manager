@@ -18,12 +18,19 @@ class App : Application(), ImageLoaderFactory, androidx.lifecycle.ViewModelStore
     override fun onCreate() {
         super.onCreate()
         instance = this
+        englishNumbers()
         // Keep the last crash on the phone (shown at the next launch) before Android closes the app.
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             dev.uem.em.ui.CrashLog.write(e, "thread ${t.name}")
             previous?.uncaughtException(t, e)
         }
+    }
+
+    /** Android sets the phone's language again at every change of a setting (dark mode, a turned phone, the language itself). */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        englishNumbers()
     }
 
     /**
@@ -53,5 +60,13 @@ class App : Application(), ImageLoaderFactory, androidx.lifecycle.ViewModelStore
     companion object {
         lateinit var instance: App
             private set
+
+        /**
+         * The game speaks English, so its numbers do as well, whatever the phone's language is: "7.8" and "1,250" beside
+         * English words, never "7,8" and "1.250" (or Arabic digits), on the screen as in exported files.
+         */
+        internal fun englishNumbers() {
+            if (java.util.Locale.getDefault() != java.util.Locale.ENGLISH) java.util.Locale.setDefault(java.util.Locale.ENGLISH)
+        }
     }
 }

@@ -94,10 +94,10 @@ fun FaceEditorScreen(vm: GameVm, w: World, key: String) {
                 for ((feature, label) in PARTS) PartRow(label, feature, face[feature]?.id) { id -> change { f -> (f.parts[feature] ?: FacePart(id).also { f.parts[feature] = it }).id = id } }
             }
             Card("Colours and build") {
-                Muted("Skin", 12)
+                Instructions("Skin", 12)
                 Swatches(SKINS, face["body"]?.color) { c -> change { f -> f.parts["body"]?.color = c } }
                 Gap(4)
-                Muted("Hair colour", 12)
+                Instructions("Hair colour", 12)
                 Swatches(HAIRS, face["hair"]?.color) { c -> change { f -> f.parts["hair"]?.color = c } }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Build", color = Ui.text, fontSize = 13.sp, modifier = Modifier.width(92.dp))

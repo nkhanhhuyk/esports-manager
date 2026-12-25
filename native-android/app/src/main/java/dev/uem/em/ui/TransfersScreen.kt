@@ -163,7 +163,7 @@ private fun TransferRow(vm: GameVm, w: World, x: Transfer, showTitle: Boolean) {
             flag(p.nat).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); Spacer(Modifier.width(3.dp)) }
             Column(Modifier.weight(1f)) { PlayerChip(p, vm, 20.dp) }
             if (showTitle) { TitleTag(game); Spacer(Modifier.width(6.dp)) }
-            Muted(roles.firstOrNull()?.let { t.role(it).short } ?: "", 11)
+            Instructions(roles.firstOrNull()?.let { t.role(it).short } ?: "", 11)
         }
         Row(Modifier.padding(start = 48.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.weight(1f)) {

@@ -126,7 +126,7 @@ object Career {
     /** Below 20 the manager is dismissed: at the season's end, and once more when clubs change divisions on 1 January. */
     fun verdict(w: World): Boolean {
         val b = w.board ?: return false
-        if (w.userOrg < 0 || w.sacked || b.confidence >= 20) return w.sacked
+        if (w.userOrg < 0 || w.sacked || b.confidence.roundToInt() >= 20) return w.sacked // (the number the board page shows)
         w.sacked = true
         ManagerHistory.note(w)
         w.inbox.add(Message(w.day, "Board", "You have been dismissed", "The board has lost confidence (${b.confidence.roundToInt()}/100). Other organisations have approached you: see the job offers."))

@@ -210,7 +210,7 @@ internal fun LazyListScope.amateurBoard(vm: GameVm, w: World, title: String, sea
     if (data.scenes.isEmpty()) { item(key = "am-none") { Card { Note("The national amateur leagues start on the next day of the calendar.") } }; return }
     item(key = "am-finals") {
         Card("Continental Amateur Finals $season") {
-            Muted("Every national amateur champion plays its continent's finals on ${Dates.short(Amateur.finalsDay(season))}; the winners and runners-up go to the World Amateur Finals.", 11)
+            Muted("Every national amateur champion plays its continent's finals, which end on ${Dates.short(Amateur.finalsDay(season))}; the winners and runners-up go to the World Amateur Finals.", 11)
             Gap(4)
             for (f in data.finals) Row(Modifier.fillMaxWidth().then(if (f.comp >= 0 || f.winner != null) Modifier.clickable { vm.go(Screen.AmateurFinals(title, f.continent, season)) } else Modifier).padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(f.continent, color = if (f.comp >= 0 || f.winner != null) Ui.accent else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(104.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)

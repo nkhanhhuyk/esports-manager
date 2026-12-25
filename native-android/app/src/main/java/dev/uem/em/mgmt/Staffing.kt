@@ -903,7 +903,7 @@ object Staffing {
             val pts = HistoryBook.points(if (qualifier) "cup" else f.getOrElse(3) { "league" }, f.getOrNull(4)?.toDoubleOrNull() ?: 1.0, won) * (if (head) 1.0 else 0.4) * (if (s.realSrc == "compiled") 2.0 else 1.0)
             out.add(Legacy.Honour(y, s.titleId, event + (if (!won) " (runner-up)" else if (qualifier) " (winner)" else "") + (if (!head) " (coaching staff)" else ""), -1, -1, pts, won && !qualifier, f.getOrElse(2) { "" }, past = true))
         }
-        return out.sortedWith(compareByDescending<Legacy.Honour> { it.season }.thenByDescending { it.pts })
+        return out.sortedWith(compareByDescending<Legacy.Honour> { it.year }.thenByDescending { it.pts })
     }
 
     private fun trophyPts(tier: CompTier, prestige: Int) = when (tier) {

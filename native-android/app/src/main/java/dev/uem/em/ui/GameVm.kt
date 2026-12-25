@@ -387,6 +387,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     // Your database edits apply to every new real-world game (matched by name).
                     if (!fictional && dbFile.exists()) runCatching { dev.uem.em.mgmt.Database.import(nw, dev.uem.em.data.Xlsx.read(dbFile.inputStream()), byKey = true) }.onSuccess { dbReport = it }
                     Links.prepare(nw)
+                    // What the leagues' lineups usually have: the market shows a lineup's synergy from the first day (a day's work renews it).
+                    dev.uem.em.sim.Composites.refresh(nw)
                 }
             }
             // A new file: never overwrite an existing save with the same name. Its box scores (and archived seasons)

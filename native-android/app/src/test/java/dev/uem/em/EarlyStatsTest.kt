@@ -51,8 +51,10 @@ class EarlyStatsTest {
         }
     }
 
+    private fun spawn(w: World, t: TitleDef, code: Int) = QuickSim.spawnOf(t, dev.uem.em.titles.Neutrals.of(w, t.id), code)
+
     /** The early numbers of one engine outcome agree with its box score (sides, not series teams). */
-    private fun check(t: TitleDef, o: GameOutcome, what: String, problems: MutableList<String>) {
+    private fun check(w: World, t: TitleDef, o: GameOutcome, what: String, problems: MutableList<String>) {
         val e = o.early; val lines = o.book.lines
         if (e.size != Early.HEAD + Early.PER * lines.size || e[0] != Early.VERSION) { problems += "$what: early numbers missing or the wrong size (${e.size})"; return }
         val mk = Early.marks(t.id)
@@ -77,12 +79,20 @@ class EarlyStatsTest {
             e[Early.H_FBK].takeIf { it >= 0 }?.let { if (lines[it].team != fb) problems += "$what: first-blood killer not on the first-blood team" }
             e[Early.H_FBV].takeIf { it >= 0 }?.let { if (lines[it].team == fb) problems += "$what: first-blood victim on the first-blood team" }
             if (e[Early.H_FBT] !in 0..o.duration) problems += "$what: first blood at ${e[Early.H_FBT]} s of ${o.duration}"
+            // (Ten kills in the last four minutes of twenty: no.)
+            if (o.book.quick && e[Early.H_FBT] > Early.latestBlood(o.duration, kills.toInt()) + 1) problems += "$what: first blood only at ${e[Early.H_FBT]} s of ${o.duration}, with ${kills.toInt()} kills"
         }
         val tw = t.statIndex["towers"]
         val ft = e[Early.H_FT]
         if (ft in 0..1 && tw != null && lines.filter { it.team == ft }.sumOf { it.s[tw] } < 1) problems += "$what: first tower for a team without a tower"
         val fo = e[Early.H_FO]
         if (fo in 0..1 && (e[Early.H_FOC] * 2 + fo) !in o.objs.toList()) problems += "$what: first objective ${e[Early.H_FOC]} not among the team's objectives"
+        // Nothing falls before it is there, and a Turtle comes before a Lord.
+        if (fo in 0..1) {
+            val from = spawn(w, t, e[Early.H_FOC])
+            if (from == null || e[Early.H_FOT] !in (from * 60).toInt()..o.duration) problems += "$what: first objective ${e[Early.H_FOC]} at ${e[Early.H_FOT]} s, there from minute $from (${o.duration} s played)"
+            if (o.book.quick && from != o.objs.filter { it / 2 < 1000 }.mapNotNull { spawn(w, t, it / 2) }.minOrNull()) problems += "$what: a later kind of objective came first"
+        }
     }
 
     @Test
@@ -95,7 +105,7 @@ class EarlyStatsTest {
             val t = Catalogue.get(id)
             for ((qi, quick) in listOf(false, true).withIndex()) {
                 for ((gi, o) in games(w, t, if (quick) 12 else 4, quick, "check").withIndex()) {
-                    check(t, o, "${t.short} ${if (quick) "quick" else "full"} game $gi", problems)
+                    check(w, t, o, "${t.short} ${if (quick) "quick" else "full"} game $gi", problems)
                     // The winner's team gold at the second mark: usually ahead.
                     val e = o.early
                     if (e.size >= Early.HEAD + Early.PER * o.book.lines.size && o.duration >= Early.marks(id)[1] * 60) {
@@ -113,6 +123,24 @@ class EarlyStatsTest {
         val e = IntArray(Early.HEAD) { -1 }.also { it[0] = Early.VERSION; it[Early.H_FB] = 0; it[Early.H_FT] = 1; it[Early.H_FO] = -1 }
         val mapped = Early.mapSides(e, intArrayOf(1, 0))
         assertEquals(1, mapped[Early.H_FB]); assertEquals(0, mapped[Early.H_FT]); assertEquals(-1, mapped[Early.H_FO])
+    }
+
+    /**
+     * When first blood comes in quick games: at any time, near what the game's matches have. (Until 25 Dec 2026 a quarter of the Mobile Legends
+     * games had it at exactly 1:00, and Dota 2's came at 7:03 on average; professional matches have it at 2:07.)
+     */
+    @Test
+    fun firstBloodComesAtAnyTime() {
+        val w = MobaBalanceTest.world()
+        for ((id, usual) in mapOf("lol" to 250.0..390.0, "dota2" to 100.0..180.0, "mlbb" to 80.0..135.0, "hok" to 140.0..220.0, "wildrift" to 180.0..280.0)) {
+            if (id !in w.titles) continue
+            val out = games(w, Catalogue.get(id), 300, true, "firsts").filter { it.early.size > Early.H_FBT && it.early[Early.H_FB] >= 0 }
+            val at = out.map { it.early[Early.H_FBT] }
+            val most = at.groupingBy { it }.eachCount().maxBy { it.value }
+            assertTrue("$id: ${most.key} s in ${most.value} of ${at.size} games", most.value <= at.size / 25)
+            assertTrue("$id: first blood at ${at.average().toInt()} s on average", at.average() in usual)
+            assertTrue("$id: ${at.min()} s", at.min() >= 10 && out.all { it.early[Early.H_FBT] <= it.duration })
+        }
     }
 
     @Test
@@ -194,7 +222,9 @@ class EarlyStatsTest {
                     // What each team had at the end: kills, towers, objectives (the quick model gives a first only to a team that had one).
                     val had = Array(3) { IntArray(2) }
                     for (l in o.book.lines) { if (ki >= 0) had[0][l.team] += l.s[ki].toInt(); if (tw >= 0) had[1][l.team] += l.s[tw].toInt() }
-                    for (c in o.objs) if (c / 2 < 1000) had[2][c % 2]++
+                    // (An objective: of the kind that is there first of all that were taken.)
+                    val from = o.objs.filter { it / 2 < 1000 }.mapNotNull { spawn(w, t, it / 2) }.minOrNull()
+                    for (c in o.objs) if (c / 2 < 1000 && from != null && spawn(w, t, c / 2) == from) had[2][c % 2]++
                     for ((k, h) in listOf(Early.H_FB, Early.H_FT, Early.H_FO).withIndex()) if (e[h] >= 0) {
                         firsts[k][1]++; if (e[h] == o.winner) firsts[k][0]++
                         if (had[k][0] > 0 && had[k][1] > 0) { both[k][1]++; if (e[h] == o.winner) both[k][0]++ }

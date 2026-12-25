@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.counted
 import dev.uem.em.model.*
 import dev.uem.em.mgmt.CareerBook.Entry
 
@@ -55,7 +56,7 @@ object ClubRivals {
                     w.teams[teams.first].region==w.teams[teams.second].region -> "Regional rivals"
                     else -> "Competitive rivals"
                 }
-                Entry("$name · ${r.points}", "${r.first}–${r.second} · ${r.finals} finals · ${r.upsets} upsets · ${r.transfers} paid moves",
+                Entry("$name · ${r.points}", "${r.first}–${r.second} · ${counted(r.finals, "final")} · ${counted(r.upsets, "upset")} · ${counted(r.transfers, "paid move")}",
                     teams=teams.toList(),fixture=r.fixture)
             }
     }

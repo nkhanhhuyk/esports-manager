@@ -33,7 +33,7 @@ internal fun MapCalls(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?,locke
             if (id!=null && id in w.players.indices) PlayerLink(w,id) else Muted("Coach")
         }
         if (locked) {
-            calls[agent]?.let { Muted(t.charIndex[it]?.name ?: it) }
+            calls[agent]?.let { Instructions(t.charIndex[it]?.name ?: it) }
             continue
         }
         if (selectedId!=null) Pill("Use regular starter") { save(key,null) }

@@ -280,7 +280,7 @@ private fun CharSheetBody(w: World, id: String) {
     }
     if (not.isNotEmpty()) Muted("Unplayable on this patch: " + not.joinToString { it.name }, 11)
     val u = w.charStats["${w.season}|$id"]
-    if (u != null) KV("This season", "${count(u[0], "game")} · ${if (u[0] > 0) "${100 * u[1] / u[0]}% wins" else "—"} · ${count(u[2], "ban")}")
+    if (u != null) KV("This season", "${count(u[0], "game")} · ${if (u[0] > 0) "${dev.uem.em.core.percent(u[1], u[0])}% wins" else "—"} · ${count(u[2], "ban")}")
     val info = GameInfo.char(id)
     val stats = info?.stats ?: custom?.let { cc -> listOf("Difficulty" to "${cc.kit.getOrElse(0) { 5 }} / 10", "Offense" to "${cc.kit.getOrElse(1) { 5 }} / 10", "Durability" to "${cc.kit.getOrElse(2) { 5 }} / 10", "Control" to "${cc.kit.getOrElse(3) { 5 }} / 10") } ?: emptyList()
     if (stats.isNotEmpty()) {

@@ -47,13 +47,18 @@ class PrepTest {
         var f: Fixture? = null
         var guard = 0
         while (guard++ < 200) {
-            f = w.fixtures.filter { !it.done && (it.a == team.id || it.b == team.id) && it.a >= 0 && it.b >= 0 && it.day > w.day }.minByOrNull { it.day }
+            // (A match against a professional club: an amateur one, met in the national open cup, has no analysts' week to plan.)
+            f = w.fixtures.filter { !it.done && (it.a == team.id || it.b == team.id) && it.a >= 0 && it.b >= 0 && it.day > w.day && w.teams[if (it.a == team.id) it.b else it.a].kind.isEmpty() }.minByOrNull { it.day }
             if (f != null) break
             Advance.run(w, 1)
         }
         assertNotNull("T1 has an upcoming match", f); f!!
         val side = if (f.a == team.id) 0 else 1
         val oppId = if (side == 0) f.b else f.a
+        out.appendLine("${w.comps[f.compId].name}, ${Dates.format(f.day)}: ${w.teams[f.a].name} v ${w.teams[f.b].name}")
+        val amateur = w.fixtures.filter { (it.a == team.id || it.b == team.id) && it.a >= 0 && it.b >= 0 && w.teams[if (it.a == team.id) it.b else it.a].kind.isNotEmpty() }
+        for (g in amateur) out.appendLine("before it, ${w.comps[g.compId].name}, ${Dates.format(g.day)}: ${w.teams[g.a].name} v ${w.teams[g.b].name}")
+        for (g in amateur) assertNull("no coach's plan of an amateur club", Prep.planFor(w, g.id, if (g.a == team.id) g.b else g.a))
 
         // The report is evidence with labels and a confidence, never hidden ratings.
         val report = Prep.opponentReport(w, f, team.id)

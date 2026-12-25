@@ -81,11 +81,12 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                     OrgLink(w, org.id, color = Ui.accent, size = 12.sp)
                     Text(" · ${GameData.regionName(team.region)}", color = Ui.muted, fontSize = 12.sp)
                 }
-                Muted(listOfNotNull(
+                val kind = listOfNotNull(
                     team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (scene != null || team.nationalOf.isNotEmpty()) null else when (whereabouts(w, team)) { "amateur" -> "amateur circuit club"; "university" -> "university team"; else -> if (team.active) "no league" else "no league place now" },
-                    if (team.nationalOf.startsWith("*")) "a league's or region's selection" else if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countries[team.nationalOf]?.name ?: team.nationalOf}" else null,
+                    if (team.nationalOf.startsWith("*")) "a league's or region's selection" else if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countryInText(team.nationalOf)}" else null,
                     if (team.real) "real team" else null,
-                ).joinToString(" · "), 12)
+                ).joinToString(" · ")
+                if (kind.isNotEmpty()) Muted(kind, 12)
                 if (scene != null) Text(dev.uem.em.mgmt.Amateur.name(w, scene) + if (am != null && am.divisions > 1) " · Division ${am.division + 1}" else "", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable { vm.go(Screen.Amateur(team.titleId, scene.country)) }.padding(vertical = 2.dp))
                 CupLine(vm, w, team)
@@ -187,7 +188,7 @@ private fun TeamRoster(vm: GameVm, w: World, team: Team, t: TitleDef) {
                     PlayerChip(p, vm, 20.dp)
                 }
             },
-            SCol("Role", 44.dp, false) { p -> Muted(t.role(p.roles[0]).short, 12) },
+            SCol("Role", 44.dp, false) { p -> Instructions(t.role(p.roles[0]).short, 12) },
             SCol("Age", 36.dp, key = { p -> Dates.ageAt(p.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
             SCol("E (pos)", 52.dp, key = { p -> Ratings.effectiveness(p, t, if (slot(p) >= 0) t.lineupRoles[slot(p)] else t.role(p.roles[0])) }) { p ->
                 Ovr(Ratings.effectiveness(p, t, if (slot(p) >= 0) t.lineupRoles[slot(p)] else t.role(p.roles[0])), 1)
@@ -323,7 +324,7 @@ private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
         else SortTable(lines, listOf<SCol<Pair<Player, dev.uem.em.model.SeasonLine>>>(
             SCol("Player", 120.dp, false) { (p, _) -> PlayerChip(p, vm, 18.dp) },
             SCol("GP", 34.dp, key = { it.second.gp.toDouble() }) { Num("${it.second.gp}") },
-            SCol("Win%", 44.dp, key = { it.second.w.toDouble() / maxOf(1, it.second.gp) }) { Num("${100 * it.second.w / maxOf(1, it.second.gp)}%") },
+            SCol("Win%", 44.dp, key = { it.second.w.toDouble() / maxOf(1, it.second.gp) }) { Num("${dev.uem.em.core.percent(it.second.w, it.second.gp)}%") },
             SCol("Rating", 50.dp, key = { it.second.ratingSum / maxOf(1, it.second.gp) }) { Num("%.2f".format(it.second.ratingSum / maxOf(1, it.second.gp)), bold = true) },
             SCol("KDA", 44.dp, key = { (it.second.s[k] + it.second.s[a]) / maxOf(1.0, it.second.s[d]) }) { Num("%.2f".format((it.second.s[k] + it.second.s[a]) / maxOf(1.0, it.second.s[d]))) },
         ) + t.stats.mapIndexed { i, st -> SCol<Pair<Player, dev.uem.em.model.SeasonLine>>(st.label + "/g", 56.dp, key = { it.second.s.getOrElse(i) { 0.0 } / maxOf(1, it.second.gp) }) { Num("%.1f".format(it.second.s.getOrElse(i) { 0.0 } / maxOf(1, it.second.gp))) } } +
@@ -479,7 +480,7 @@ private fun LazyListScope.teamHistory(vm: GameVm, w: World, team: Team, b: ClubS
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (won) "🏆 " else "🥈 ", fontSize = 13.sp)
-                Text("${e.year}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
+                Text("${dev.uem.em.mgmt.HistoryBook.playedIn(e)}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
                 LinkedText(e.name, if (won) Ui.gold else Ui.text, 13.sp, modifier = Modifier.weight(1f))
             }
             val roster = if (won) e.winners else e.runners

@@ -60,7 +60,7 @@ class Crest(
 
     companion object {
         const val LETTERS = "LETTERS"
-        val SHAPES = listOf("Shield", "Hexagon", "Round", "Rounded square", "Diamond", "Badge", "Pennant", "Octagon")
+        val SHAPES = listOf("Shield", "Hexagon", "Round", "Square", "Diamond", "Badge", "Pennant", "Octagon")
         val DIVISIONS = listOf("Plain", "Halves, side by side", "Halves, top and bottom", "Diagonal", "Diagonal, other way", "Quarters", "Top band", "Chevron")
         val PATTERNS = listOf("None", "Diagonal stripes", "Stripes", "Bars", "Checks", "Dots", "Rays", "Waves")
         val BORDERS = listOf("None", "Thin", "Normal", "Thick", "Double")

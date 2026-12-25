@@ -816,14 +816,24 @@ object Amateur {
     internal fun champions(w: World, s: AmScene, ci: Int): LongArray {
         val size = Catalogue.get(s.titleId).lineup.size
         val team = w.teams.getOrNull(s.clubs[ci].teamId)
-        if (team != null) return five(team, size)
+        if (team != null) return five(w, team, size)
         val pool = pool(w, s.titleId)
         val five = lineup(w, s, ci)
         return LongArray(size) { k -> five[k].let { i -> if (i < 0) 0L else if (pool.pid[i] >= 0) -pool.pid[i] - 1L else pool.seed[i] } }
     }
 
     /** A full team's line-up in the same form. */
-    internal fun five(team: Team, size: Int) = LongArray(size) { k -> team.lineup.getOrElse(k) { -1 }.let { if (it >= 0) -it - 1L else 0L } }
+    internal fun five(w: World, team: Team, size: Int) = complete(w, team, size).let { five -> LongArray(size) { k -> if (five[k] >= 0) -five[k] - 1L else 0L } }
+
+    /** A full team's line-up where a league is played as a table: somebody else of the roster takes an empty place (an injury), the position's own players first. */
+    internal fun complete(w: World, team: Team, size: Int): List<Int> {
+        val five = MutableList(size) { k -> team.lineup.getOrElse(k) { -1 } }
+        if (five.all { it >= 0 }) return five
+        val roles = Catalogue.get(team.titleId).lineup
+        val rest = team.roster.filterTo(ArrayList()) { it !in five }
+        for (k in five.indices) if (five[k] < 0) (rest.firstOrNull { w.players[it].roles.firstOrNull() == roles[k] } ?: rest.firstOrNull())?.let { five[k] = it; rest.remove(it) }
+        return five
+    }
 
     /** A season's champion of an amateur scene (after 1 July; [place] 1: the runner-up), or -1. */
     fun champion(w: World, s: AmScene, season: Int, place: Int = 0): Int {
@@ -1049,7 +1059,7 @@ object Amateur {
         org.mark = mark(s.titleId, si, ci)
         w.orgs.add(org)
         val team = Team(w.teams.size, org.id, t.id, club.name, club.short, c.region, style = rng.pick(t.styles), elo = 1450.0, active = false, country = c.code,
-            dataNote = "Fictional amateur club of ${c.name}: plays the ${name(w, s)} (unsigned players)")
+            dataNote = "Fictional amateur club of ${GameData.countryInText(c.code)}: plays the ${name(w, s)} (unsigned players)")
         w.teams.add(team); org.teams.add(team.id)
         club.past = team.id
         return team
@@ -1181,7 +1191,7 @@ object Amateur {
     /** Everyone registered with a development club that is a full team (community, amateur, university, Game Changers). */
     private fun registered(w: World): Set<Int> = w.teams.filter { it.active && it.kind.isNotEmpty() && it.nationalOf.isEmpty() }.flatMapTo(HashSet()) { it.roster }
 
-    /** Full players who signed for a club, joined another development club or retired leave their amateur club's roster. */
+    /** Full players who signed for a club, joined another development club or retired leave their amateur club's roster, and clubs left without a line-up find others. */
     private fun sync(w: World) {
         val elsewhere = registered(w)
         for (pool in w.prospects) for (i in 0 until pool.size) {
@@ -1192,6 +1202,35 @@ object Amateur {
                 val s = w.amScenes[pool.scene[i]]
                 s.clubs.getOrNull(pool.club[i])?.let { c -> c.roster = c.roster.filter { it != i }.toIntArray() }
                 pool.club[i] = -1
+            }
+        }
+        refill(w)
+    }
+
+    /**
+     * During the year a club with fewer players than a line-up has positions signs others: the missing positions first, a prospect
+     * between clubs before a newcomer. (At the season's end all go back to six.)
+     */
+    private fun refill(w: World) {
+        for (id in w.titles) {
+            val size = Catalogue.get(id).lineup.size
+            val short = ArrayList<Pair<Int, Int>>()
+            for ((si, s) in w.amScenes.withIndex()) if (s.titleId == id && s.status == AmScene.AMATEUR)
+                for ((ci, c) in s.clubs.withIndex()) if (c.folded == 0 && c.teamId < 0 && c.roster.size < size) short.add(si to ci)
+            if (short.isEmpty()) continue
+            val pool = pool(w, id)
+            val scenes = short.mapTo(HashSet()) { it.first }
+            val free = (0 until pool.size).filter { pool.pid[it] == -1 && pool.club[it] < 0 && pool.scene[it] in scenes }.toMutableList()
+            for ((si, ci) in short) {
+                val s = w.amScenes[si]; val club = s.clubs[ci]
+                val rng = Rng.derive(w.seed, "am-refill", id, si, ci, w.day)
+                while (club.roster.size < size) {
+                    val role = (0 until size).firstOrNull { r -> club.roster.none { pool.role[it] == r } } ?: rng.int(0, size - 1)
+                    val spare = free.filter { pool.scene[it] == si && pool.role[it] == role }.maxByOrNull { pool.ca[it] }?.also { free.remove(it) }
+                    val new = spare ?: newProspect(w, s, si, ci, role, pool, rng, rng.int(16, 21))
+                    pool.club[new] = ci
+                    club.roster = club.roster + new
+                }
             }
         }
     }
@@ -1319,7 +1358,7 @@ object Amateur {
             val cap = clubsFor(w, t, s.country)
             if (active(s).size < cap && rng.chance(0.35)) {
                 val ci = newClub(w, s, si, t, pool, rng, w.season + 1, start = false, taken.getOrPut(s.titleId) { names(w, s.titleId) })
-                w.news.add(News(w.day, "${s.clubs[ci].name} join the ${name(w, s)}", "A new club for ${w.season + 1}: the ${t.short} scene in ${GameData.countries[s.country]?.name} keeps growing."))
+                w.news.add(News(w.day, "${s.clubs[ci].name} join the ${name(w, s)}", "A new club for ${w.season + 1}: the ${t.short} scene in ${GameData.countryInText(s.country)} keeps growing."))
             }
             s.prestige *= 0.8
             s.score = score(w, s)
@@ -1521,6 +1560,6 @@ object Amateur {
         s.status = AmScene.AMATEUR; s.leagueId = -1; s.since = w.season
         tf.log.add(FormatChange(w.season - 1, w.day, "amateur", "", "${l.short} becomes amateur", "Popularity, money and results no longer carry a professional league (scene score ${"%.0f".format(s.score)}): its clubs play the ${name(w, s)} again.",
             listOf(l.id), emptyList(), "${s.titleId}-${w.season}-amateur-${l.id}", w.season, "effective"))
-        w.news.add(News(w.day, "${l.name} is amateur again", "From ${w.season}, the ${t.short} clubs of ${GameData.countries[s.country]?.name} play the amateur league again; players' contracts end. The league's professional seasons stay in its history."))
+        w.news.add(News(w.day, "${l.name} is amateur again", "From ${w.season}, the ${t.short} clubs of ${GameData.countryInText(s.country)} play the amateur league again; players' contracts end. The league's professional seasons stay in its history."))
     }
 }

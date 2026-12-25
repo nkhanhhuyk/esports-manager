@@ -92,6 +92,7 @@ import dev.uem.em.sim.Lineups
 import dev.uem.em.titles.Catalogue
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.roundToInt
 
 /** Primary action button (filled accent). */
 @Composable
@@ -391,12 +392,13 @@ fun PickOrgScreen(vm: GameVm, w: World) {
                         Column(Modifier.weight(1f)) {
                             Text(o.name, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Gap(2)
-                            Row(Modifier.horizontalScroll(rememberScrollState())) { for (t in teams.distinctBy { it.titleId }) TitleTag(t.titleId) }
+                            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                            androidx.compose.foundation.layout.FlowRow { for (t in teams.distinctBy { it.titleId }) TitleTag(t.titleId) }
                             Gap(2)
-                            Muted(teams.joinToString(" · ") { t ->
-                                when { t.leagueId >= 0 -> w.leagues[t.leagueId].short; t.kind == "amateur" -> "amateur club"; t.kind == "collegiate" -> "university team"; else -> "development" } +
-                                    if (t.parentId >= 0) " (academy)" else ""
-                            }, 11)
+                            val main = teams.filter { it.parentId < 0 }
+                            Muted((main.map { t ->
+                                when { t.leagueId >= 0 -> w.leagues[t.leagueId].short; t.kind == "amateur" -> "amateur club"; t.kind == "collegiate" -> "university team"; else -> "no league" }
+                            } + listOfNotNull((teams.size - main.size).takeIf { it > 0 }?.let { count(it, "second team") })).joinToString(" · "), 11)
                             Muted("Reputation ${o.rep.toInt()} · balance ${formatMoney(o.balance)}", 11)
                         }
                         HGap(8)
@@ -596,7 +598,7 @@ fun HomeScreen(vm: GameVm, w: World) {
             },
             Tile("Trophies", "${teams.sumOf { it.trophies.size }}", "prestige ${org.prestige.toInt()}", Ui.gold),
             Tile("Unread inbox", "$unread", if (pending > 0) "${count(pending, "offer")} for your players" else null, if (unread > 0) Ui.accent else Ui.text),
-            if (b != null) Tile("Board confidence", "${b.confidence.toInt()}/100", if (b.contractEnd > 0) "your contract: end of ${b.contractEnd}" else null, Rate.color(b.confidence)) else null,
+            if (b != null) Tile("Board confidence", "${b.confidence.roundToInt()}/100", if (b.contractEnd > 0) "your contract: end of ${b.contractEnd}" else null, Rate.color(b.confidence)) else null,
         ))
     }
     @Composable fun roadBlock() {
@@ -699,7 +701,7 @@ fun HomeScreen(vm: GameVm, w: World) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Confidence", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(84.dp))
                 Bar(b.confidence, color = Rate.color(b.confidence), modifier = Modifier.weight(1f), h = 8.dp)
-                Text(" ${b.confidence.toInt()}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(" ${b.confidence.roundToInt()}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             Gap(6)
             for (o in b.objectives) Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -724,11 +726,9 @@ fun HomeScreen(vm: GameVm, w: World) {
     @Composable fun newsBlock() {
         Card("News") {
             // Tap a story to read it.
-            val total = dev.uem.em.model.NewsArchive.count(w)
-            val news = (total - 1 downTo maxOf(0, total - 8)).toList()
-            news.forEachIndexed { i, ix ->
-                val n = dev.uem.em.model.NewsArchive.at(w, ix) ?: return@forEachIndexed
-                NewsItem(vm, w, ix, n)
+            val news = dev.uem.em.mgmt.Headlines.latest(w, 8)
+            news.forEachIndexed { i, item ->
+                NewsItem(vm, w, item.index, item.news, more = item.more)
                 if (i < news.size - 1) Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(0.5.dp).background(Ui.line))
             }
             if (w.news.isEmpty()) EmptyNote("Nothing yet.")

@@ -14,7 +14,7 @@
         android:largeHeap="true"
         android:appCategory="game"
         android:isGame="true"
-        android:supportsRtl="true"
+        android:supportsRtl="false"
         android:resizeableActivity="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <!-- Any screen shape (phones, the cover and inner screens of foldables, tablets), both orientations. -->

@@ -94,6 +94,44 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   coach", Dota 2's side "Dire" or the job "Scout" (now "Talent scout") opened the pages of people and clubs with those names. All fixed
   sentences of the app were read against the names of a new career, and a test repeats that with every change. The Rift Herald "spawns once, at 15:00, and leaves at 19:54" (it said "respawns every 99:00"), and respawn times are those of the
   current patch. A map's sites are listed A, B, C.
+- **Amateur clubs always field a full line-up**: one that loses players to professional clubs during the year signs others within a week. It
+  played on with four until December (3 to 16 clubs of 1,400 a game).
+- **First blood comes at believable times.** In matches nobody watched, one game in ten (a quarter in Mobile Legends) had it at exactly 1:00,
+  and in Dota 2 it came after seven minutes on average; professional matches have it after about two, and now these do, earlier the more
+  kills a game has, and never so late that all of them would have to come at the very end.
+- **The first objective is the one that comes first.** The same matches named any objective of the game: a Lord or a Baron could be the "first
+  objective" minutes before it appears on the map, after the other team's Turtle or drake. Now it is the kind that is there first, never before
+  its time, and the winner has it as often as in matches played in full.
+- **Season previews no longer bury the news.** When the splits begin, dozens of leagues publish their "Season expectations" on the same day.
+  Home shows them as one entry, your own league's ("and 38 other leagues"); the social feed has your leagues' and each game's leading one.
+- **The top of the solo queue ladder is no tie**: the best four players of a game shared the ladder's last point (1215 LP). The last points are
+  the hardest now, and a better player stands higher.
+- **The KeSPA Cup and the Demacia Cup show their real winners** from before the save on their page: ten Korean and fifteen Chinese editions
+  with the finalists, the line-ups and the MVP where the records name one. A career that began after the cups of its first December no
+  longer has an empty card "2026 · none played".
+- **Events named after a city are played there**: New York "won the bid" to host VALORANT Champions Austin 2027. Seoul, Valencia and Austin
+  are set, also for such an event still to come in a running career. The host cities of a season (some fifteen on one day) are one entry of
+  the news, your own game's biggest event first.
+- **Real careers read right**: "At the club since" gives the month a real player came (T1's Keria: Nov 2020, it was a random day); a coach
+  who was in charge only for a time is "Coaching staff, head coach in 2023 and 2026"; a cup of December stands among the titles of the year
+  it was played in.
+- **A new career's market shows line-up synergy from its first day**; it was empty until the next first of the month.
+- **Phones in other languages** show the game as it is: numbers stay English beside the English words ("7.8", "1,250"; a German phone wrote "7,8"
+  and "1.250"), and an Arabic or Hebrew phone no longer mirrors the pages, which put the "2" of a "2 – 1" beside the loser.
+- **Win rates are rounded**, not cut off (14 of 18 is 78 %, it said 77), and small sums keep a decimal: the prizes of an amateur league were
+  "$1K, $1K, $966", now "$1.4K, $1.2K, $966".
+- **An event that has not begun** shows how many teams it will have (or had last time) instead of "Teams 0", and the prize of every place.
+- **Match titles are never cut off** ("MOUZ vs F…" beside the Continue button takes a second line or a smaller size), and callout names on a map
+  no longer lie on top of each other.
+- **The board's page**: the events and clubs of its reactions open their pages, and it says how your contract is really renewed (two more
+  seasons unless you are dismissed; it named a confidence of 40 that nobody asked for).
+- **More small corrections**: "the Philippines" and other countries with their article inside sentences, "Heroes played" on an amateur's page,
+  "1 final" and "1 club pays"; the positions "SUP" and "DRG" in tables opened clubs with those tags, and the names of heroes and maps the pages of players and clubs called so
+  ("Anubis", "Map 1 — Summit"); fans are "1.71M" (it said "1712K"); the board's confidence differed by one between Home and its page; players released when their club dropped out on 1 January were booked under the season before.
+- **Choose your organisation** lists every game of an organisation with its leagues and the number of its second teams (labels were cut off, and
+  "development (academy)" stood there several times).
+- **The history of an amateur league** links to each year's own page; the MVP of a year you have not opened yet is named there.
+- **The playbook's reminder** says who was "strongest against you last time" (it said "Last loss to this opponent: Sett", as if Sett were the opponent).
 - **Honours show the year a cup was played in**: the KeSPA Cup of December 2025 stood under 2026. The page of all open cups shows the
   season you opened, also before its draw.
 - **205 League players had a dark silhouette for a photo** (some of them an invisible one). They have a drawn face now, like everybody without
@@ -130,7 +168,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   professional rate, last hits now get much rarer.
 - **No more long freezes** (from the owner's performance log of 24 Dec): the season's end re-read every stored box score on the
   screen's own thread (9.5 seconds on the Find N5), and Mondays held the screen for up to 1.2 seconds. Long days now run in small
-  parts that let the screen draw; the longest is 0.19 s on the build machine, where it was over a second. The spring months
+  parts that let the screen draw; the longest is 0.08 s on the build machine, where it was over a second. The spring months
   take 40 % less work on the main thread. Careers play on exactly as before (compared day by day on four careers). The
   performance log names every step that held the screen.
 

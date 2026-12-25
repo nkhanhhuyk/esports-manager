@@ -1,5 +1,6 @@
 package dev.uem.em
 
+import dev.uem.em.comp.Hosts
 import dev.uem.em.comp.Formats
 import dev.uem.em.comp.Leagues
 import dev.uem.em.comp.OrgRankings
@@ -34,6 +35,17 @@ class EcosystemEvolutionTest {
         val count = HashMap<Int, Int>()
         for (l in w.leagues) for (tid in l.teamIds) count.merge(tid, 1, Int::plus)
         for ((tid, n) in count) { assertEquals("${w.teams[tid].name} in $n leagues", 1, n); assertTrue(w.leagues[w.teams[tid].leagueId].teamIds.contains(tid)) }
+    }
+
+    /** Events named after their city are played there (nobody "wins the bid" for Champions Austin); a career in which another city had it is put right. */
+    @Test
+    fun eventsNamedAfterACityArePlayedThere() {
+        TestData.init(); BoxStore.clear()
+        val w = WorldGen.create(TestData.source, "cities", "E", Dates.day(2026, 11, 21), titles = listOf("valorant"))
+        val named = w.comps.filter { it.season == 2027 && Hosts.namesake(it) != null } // (Champions with its play-in)
+        assertEquals(listOf("Seoul, KR", "Valencia, ES", "Austin, US"), named.sortedBy { it.startDay }.map { it.host }.distinct())
+        assertTrue(w.news.none { n -> named.any { n.title.startsWith(it.name + Hosts.HOST_CITY) } })
+        named.last { it.status == 0 }.let { c -> c.host = "New York, US"; Hosts.correct(w); assertEquals("Austin, US", c.host) }
     }
 
     @Test

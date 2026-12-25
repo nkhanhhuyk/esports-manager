@@ -8,6 +8,7 @@ import dev.uem.em.sim.Patch
 import dev.uem.em.titles.CharDef
 import dev.uem.em.titles.RoleDef
 import dev.uem.em.titles.TitleDef
+import kotlin.math.roundToInt
 
 /**
  * The overpowered characters of a patch: the tier above S (the owner, 24 Dec 2026: "on top of S can u add an op tier. and in that tier shld
@@ -37,8 +38,8 @@ object Overpowered {
      */
     class Hero(val id: String, val strength: Double, val presence: Double, val bans: Double, val free: Boolean = false) {
         /** "picked or banned in 96% of games, banned in 61%", "played by 74% of the teams". */
-        fun text(): String = if (presence < 0) "" else if (free) "played by ${(presence * 100).toInt()}% of the teams"
-            else "picked or banned in ${(presence * 100).toInt()}% of games" + (if (bans >= 0.01) ", banned in ${(bans * 100).toInt()}%" else "")
+        fun text(): String = if (presence < 0) "" else if (free) "played by ${(presence * 100).roundToInt()}% of the teams"
+            else "picked or banned in ${(presence * 100).roundToInt()}% of games" + (if (bans >= 0.01) ", banned in ${(bans * 100).roundToInt()}%" else "")
     }
 
     /** The overpowered characters now, or on the past patch [at], the strongest first. */

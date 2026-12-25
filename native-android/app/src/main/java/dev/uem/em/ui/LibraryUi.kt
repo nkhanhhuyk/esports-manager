@@ -234,8 +234,7 @@ private fun hasData(w: World, kind: String, titleId: String) = when (kind) {
  * tree or slot, every spell, every neutral objective — each with its picture and name, per game.
  */
 @Composable
-fun LibraryScreen(vm: GameVm, w: World, kind: String, initialTitle: String? = null) =
-    androidx.compose.runtime.CompositionLocalProvider(LocalPlain provides true) { LibraryPage(vm, w, kind, initialTitle) }
+fun LibraryScreen(vm: GameVm, w: World, kind: String, initialTitle: String? = null) = NoNames { LibraryPage(vm, w, kind, initialTitle) }
 
 @Composable
 private fun LibraryPage(vm: GameVm, w: World, kind: String, initialTitle: String?) {

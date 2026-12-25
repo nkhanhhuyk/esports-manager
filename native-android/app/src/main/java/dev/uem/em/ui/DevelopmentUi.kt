@@ -41,7 +41,7 @@ fun PlayerDevelopmentCard(vm: GameVm, w: World, p: Player) {
             val g = Mentoring.goal(m.goal)
             KV("Mentor", "${Mentoring.mentorName(w, m)}${if (m.staffMentor) " (staff)" else ""}")
             KV("Goal", "${g.label} (${g.attrs.joinToString(", ")})")
-            KV("Sessions", "${m.sessions} held · ${m.missed} missed (attendance ${if (m.sessions + m.missed > 0) 100 * m.sessions / (m.sessions + m.missed) else 0}%)")
+            KV("Sessions", "${m.sessions} held · ${m.missed} missed (attendance ${dev.uem.em.core.percent(m.sessions, m.sessions + m.missed)}%)")
             KV("Measured change", "+%.1f attribute points on the goal (cap %.0f)".format(m.gained, Mentoring.CAP_PER_ATTR * g.attrs.size))
             KV("Relationship", Mentoring.relationText(m.relation))
             KV("Next review", Dates.format(m.reviewDay))

@@ -260,7 +260,7 @@ object Circuits {
         w.orgs.add(org)
         val team = Team(w.teams.size, org.id, t.id, name, short, c.region, style = rng.pick(t.styles), aggression = rng.float(35.0, 70.0), chemistry = 45.0,
             elo = 1500.0 - rng.float(300.0, 460.0), metaAdapt = 50.0, coach = rng.float(20.0, 40.0), real = false,
-            dataNote = "Fictional community club of ${c.name}: no ${t.short} league covers the country, so it plays the ${c.continent} Amateur Circuit (unsigned players)", kind = COUNTRY)
+            dataNote = "Fictional community club of ${GameData.countryInText(c.code)}: no ${t.short} league covers the country, so it plays the ${c.continent} Amateur Circuit (unsigned players)", kind = COUNTRY)
         w.teams.add(team); org.teams.add(team.id)
         val pop = (if (t.isMoba) c.moba else c.shooter).coerceIn(5, 90)
         for (role in t.lineup) {
@@ -763,12 +763,15 @@ object Circuits {
 
     /** A development club stops playing: its players and staff are free. A team of the past is a record again and can come back. */
     private fun fold(w: World, team: Team) {
-        Academies.of(w, team)?.let { Academies.close(w, it) }
+        endAcademy(w, team)
         team.active = false
         team.roster.clear(); team.lineup = Lineups.auto(w, team)
         for (s in Staffing.members(w, team)) Staffing.release(w, s, "club folded", severance = false)
         if (PastTeams.find(team) != null) team.kind = ""
     }
+
+    /** The academy of a club that is no professional one any more. At the turn of the year it goes a moment later, with the new season's other moves ([Academies.giveUp]). */
+    private fun endAcademy(w: World, team: Team) { if (!dev.uem.em.comp.Season.over(w)) Academies.of(w, team)?.let { Academies.close(w, it, "released (club relegated)") } }
 
     /** A club of the league's region: the same region, one of its sub-regions, or a multi-region circuit that covers it (APN-PCS.JP.VN covers PCS). */
     private fun inRegion(t: Team, l: dev.uem.em.model.League) = t.region == l.region || t.region in dev.uem.em.data.GameData.expand(l.region) || l.region in dev.uem.em.data.GameData.expand(t.region)
@@ -790,7 +793,7 @@ object Circuits {
     private fun relegate(w: World, down: Team, lower: dev.uem.em.model.League) {
         lower.teamIds.remove(down.id); down.leagueId = -1; down.kind = AMATEUR
         down.dataNote = "Relegated to the amateur circuit (${lower.short} ${w.season})"
-        if (!w.isUserTeam(down.id)) Academies.of(w, down)?.let { Academies.close(w, it, "released (club relegated)") }
+        if (!w.isUserTeam(down.id)) endAcademy(w, down)
         for (pid in down.roster.toList()) { val p = w.players[pid]; if (p.teamId == down.id) { Contracts.ended(w, p, down.id, "released (club relegated)"); p.teamId = -1; p.contractEnd = 0; p.salary = 0.0; p.career.add(CareerEntry(w.season + 1, w.day, -1, "released (club relegated)")) } }
         if (!w.isUserTeam(down.id)) Staffing.trim(w, down, "club relegated")
         AmateurJobs.wentDown(w, down, lower)

@@ -278,12 +278,10 @@ object Season {
     fun planParts(w: World, season: Int): Sequence<Unit> = sequence {
         val first = w.comps.size
         w.titles.forEachIndexed { ti, titleId -> planTitle(w, season, ti, titleId); yield(Unit) }
-        // Host cities for this season's international events (earliest first, so no city hosts two at once).
-        for (c in w.comps.drop(first).sortedBy { it.startDay }) {
-            if ((c.tier != CompTier.INTERNATIONAL && c.tier != CompTier.WORLDS) || isEncQualifier(c) || c.defKey.isEmpty()) continue
-            if (c.name.startsWith(EWC)) { c.host = "Riyadh, SA"; c.hostNote = "The Esports World Cup is held in Riyadh."; continue }
-            Hosts.choose(w, c)
-        }
+        // Host cities for this season's international events: first those that are known, then the bids (earliest event first, so no city hosts two at once).
+        val events = w.comps.drop(first).filter { c -> (c.tier == CompTier.INTERNATIONAL || c.tier == CompTier.WORLDS) && !isEncQualifier(c) && c.defKey.isNotEmpty() }.sortedBy { it.startDay }
+        for (c in events) if (c.name.startsWith(EWC)) { c.host = "Riyadh, SA"; c.hostNote = "The Esports World Cup is held in Riyadh." } else Hosts.announced(c)
+        for (c in events) Hosts.choose(w, c)
     }
 
     /**
@@ -862,12 +860,12 @@ object Season {
             val (label, oqDay, evDay) = def
             for (l in territories) {
                 val base = l.short.removePrefix("VCT ").trim()
-                val oq = mk(w, t, season, "VCT $base $label Open Qualifier $season", "$base ${label.replace(" ", "")} OQ", CompTier.CHALLENGER, null,
+                val oq = mk(w, t, season, "VCT $base $label Open Qualifier $season", "$base $label OQ", CompTier.CHALLENGER, null,
                     listOf("open:${t.id}:L${l.id}:16"), listOf(stage("Open Qualifier", StageType.SINGLE_ELIM, oqDay, t.formats.second.n, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)),
                     t.prizeScale * 25_000, 15, emptyList(), key = "${t.id}:L${l.id}:${label.lowercase().replace(" ", "")}:oq")
                 oq.realName = true
                 val n = l.teamIds.size + 2
-                val ev = mk(w, t, season, "VCT $base $label $season", "$base ${label.replace(" ", "")}", CompTier.LEAGUE, l,
+                val ev = mk(w, t, season, "VCT $base $label $season", "$base $label", CompTier.LEAGUE, l,
                     listOf("league:${l.id}", "top:${oq.id}:2"), international(t, n, evDay), t.prizeScale * 1_000_000 * 0.08 * (0.4 + leagueStrength(l) / 100),
                     (25 + leagueStrength(l) * 0.3).toInt(), SPLIT_POINTS, si + 1)
                 ev.realName = true
@@ -1575,7 +1573,7 @@ object Progress {
                 "country" -> {
                     val size = Catalogue.get(p[1]).teamSize
                     dev.uem.em.mgmt.Circuits.continentClubs(w, p[1], p[2]).filter { it.roster.count { pid -> dev.uem.em.mgmt.Circuits.eligible(w, c, w.players[pid]) == null && !w.players[pid].retired } >= size }
-                        .sortedByDescending { it.elo }.forEach { add(it.id, rule, "community club of ${GameData.countries[dev.uem.em.mgmt.Amateur.home(w, it)]?.name ?: "its country"}") }
+                        .sortedByDescending { it.elo }.forEach { add(it.id, rule, "community club of ${GameData.countryInText(dev.uem.em.mgmt.Amateur.home(w, it), "its country")}") }
                 }
                 // A division of a national amateur league you run a club in, and your continent's finals (see mgmt.Amateur).
                 "amleague" -> for (id in dev.uem.em.mgmt.Amateur.field(w, p[1], p[2])) if (id >= 0) add(id, rule, "club of the division")

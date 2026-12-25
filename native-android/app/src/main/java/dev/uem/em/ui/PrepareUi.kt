@@ -105,7 +105,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
             val rec = scouting.second
             Card("Staff recommendation") {
                 KV("Plan", Prep.LABEL[rec.first.emphasis] ?: rec.first.emphasis)
-                if (rec.first.map.isNotBlank()) KV("Map", t.mapName(rec.first.map))
+                if (rec.first.map.isNotBlank()) NoNames { KV("Map", t.mapName(rec.first.map)) }
                 Muted(rec.second, 11)
                 if (!locked) TextButton(onClick = {
                     Prep.edit(w, f.id, teamId)?.let { p -> p.emphasis = rec.first.emphasis; p.map = rec.first.map; p.style = ""; p.by = "staff recommendation"; p.note = rec.first.note }
@@ -119,7 +119,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                 val share = Prep.expectedEffect(w, team, cur.emphasis)
                 KV("Emphasis", Prep.LABEL[cur.emphasis] ?: cur.emphasis)
                 if (t.isMoba) KV("Composition identity", cur.style.ifBlank { "the team's usual (${team.style.ifBlank { "balanced" }})" })
-                if (!t.isMoba && cur.emphasis == "map") KV("Map", t.mapName(cur.map))
+                if (!t.isMoba && cur.emphasis == "map") NoNames { KV("Map", t.mapName(cur.map)) }
                 KV("Deliverable this week", "%.0f%% (analysts and coaches%s)".format(share * 100, if (share < 1) "; other prepared matches this week share their time" else ""))
                 Muted(Prep.explain(cur.emphasis), 10)
                 if (!locked) {

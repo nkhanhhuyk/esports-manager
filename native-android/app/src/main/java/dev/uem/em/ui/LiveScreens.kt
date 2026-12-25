@@ -199,7 +199,10 @@ private fun DraftView(live: LiveMatch) {
                 val intel = remember(s.gi) { s.intel() }
                 for (side in 0..1) {
                     val won = intel.won[side].entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).take(4)
-                    if (won.isNotEmpty()) Muted("${s.teams[side].short} won with " + won.joinToString { "${t.charIndex[it.key]?.name ?: it.key}${if (it.value > 1) " ×${it.value}" else ""}" }, 10)
+                    if (won.isNotEmpty()) Row {
+                        TeamLink(s.w, s.teams[side].id, short = true, color = LINK_COLOR, size = 10.sp)
+                        Instructions(" won with " + won.joinToString { "${t.charIndex[it.key]?.name ?: it.key}${if (it.value > 1) " ×${it.value}" else ""}" }, 10)
+                    }
                 }
             }
             Gap(4)

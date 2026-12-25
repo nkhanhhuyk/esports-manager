@@ -184,7 +184,8 @@ internal fun OpenCupScreen(vm: GameVm, w: World, s: Screen.OpenCup) {
     val data = steadyReport(vm, w, "cup|${s.titleId}|${s.country}") { listOfNotNull(CupView.detail(w, s.titleId, s.country)) }?.firstOrNull()
     if (data == null) { DetailPage(summary = { item { Card { Note("The cup refreshes when the simulation pauses.") } } }) {}; return }
     val e = data.editions.firstOrNull { it.season == s.season } ?: data.editions.firstOrNull()
-    val about: LazyListScope.() -> Unit = { aboutCup(vm, w, s.titleId, s.country, data, e) }
+    val real = rememberCupPast(w, s.titleId, data.name)
+    val about: LazyListScope.() -> Unit = { aboutCup(vm, w, s.titleId, s.country, data, e, real) }
     if (e == null) { DetailPage(summary = about) {}; return }
     val head = BookHead(data.editions.map { it.season }, e.season, "", emptyList(), 0, { y, _ -> vm.replace(Screen.OpenCup(s.titleId, s.country, y)) }, about, "About")
     // (The competition gets its clubs a few days before the first round: until then the draw is shown as in every other cup.)
@@ -193,7 +194,7 @@ internal fun OpenCupScreen(vm: GameVm, w: World, s: Screen.OpenCup) {
 }
 
 /** What a cup is and where it stands, the upsets of the year that is shown, and the past winners with their line-ups. */
-private fun LazyListScope.aboutCup(vm: GameVm, w: World, titleId: String, country: String, data: CupView.Detail, e: CupView.Edition?) {
+private fun LazyListScope.aboutCup(vm: GameVm, w: World, titleId: String, country: String, data: CupView.Detail, e: CupView.Edition?, real: CompPast) {
     item {
         Card(data.name) {
             KV("Game", Catalogue.get(titleId).name)
@@ -224,7 +225,7 @@ private fun LazyListScope.aboutCup(vm: GameVm, w: World, titleId: String, countr
     }
     val past = data.editions.filter { it.winner != null }
     if (!arena) item { SectionLabel("Past winners") }
-    if (past.isEmpty()) item { Card { Note("Nobody has won the cup yet.", 12) } }
+    if (past.isEmpty()) item { Card { Note(if (real.real.isEmpty()) "Nobody has won the cup yet." else "Nobody has won the cup in this save yet.", 12) } }
     items(past, key = { "cup-${it.season}" }) { x ->
         Card("${x.season}", right = { x.games.getOrNull(x.games.size - 2)?.m?.let { Muted("${maxOf(it.wonA, it.wonB)}–${minOf(it.wonA, it.wonB)}", 12) } }) {
             x.winner?.let { CupSide(vm, w, titleId, it, strong = true, faded = false, size = 14) }
@@ -232,6 +233,7 @@ private fun LazyListScope.aboutCup(vm: GameVm, w: World, titleId: String, countr
             if (x.five.isNotEmpty()) FiveLine(vm, w, titleId, x.five)
         }
     }
+    realHistory(vm, w, real)
 }
 
 /** The way to a game's open cups on the events page: the season's, played in its December, and in a career's first season the ones it began with. */
@@ -245,6 +247,8 @@ internal fun OpenCupsRow(vm: GameVm, w: World, titleId: String, season: Int) = C
 private fun CupsOf(vm: GameVm, w: World, titleId: String, season: Int) {
     val data = steadyReport(vm, w, "cups|$titleId|$season") { CupView.board(w, titleId, season) }
     val rows = data?.rows.orEmpty()
+    // A career that began after the finals of its first December has none of that year.
+    if (rows.isEmpty() && season < w.firstSeason) return
     val next = rows.mapNotNull { it.edition.next }.minByOrNull { it.m.day }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card, RoundedCornerShape(10.dp)).clickable { vm.go(Screen.OpenCups(titleId, season)) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("🏆", fontSize = 20.sp)

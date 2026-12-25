@@ -63,6 +63,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,6 +86,12 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun AppRoot(vm: GameVm, exit: () -> Unit) {
+    // English on every phone, so from left to right on every phone: mirrored, the "2" of a "2 – 1" would stand beside the loser.
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Root(vm, exit) }
+}
+
+@Composable
+private fun Root(vm: GameVm, exit: () -> Unit) {
     // Theme: dark, light or the phone's setting; the status / navigation bar icons follow it.
     val sysDark = androidx.compose.foundation.isSystemInDarkTheme()
     val want = if (vm.themeMode == "light" || (vm.themeMode == "system" && !sysDark)) Ui.LIGHT else Ui.DARK
@@ -459,7 +466,7 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                 when (val s = vm.screen) {
                     is Screen.Player, is Screen.Team, is Screen.Comp, is Screen.Org, is Screen.Staff ->
                         FitText(barTitle(w, s, letters), Ui.text, 16.sp, Modifier.clickable { vm.go(s) }, min = 10.sp, weight = FontWeight.Bold, lines = 2)
-                    is Screen.Match, is Screen.Road -> LinkedText(screenTitle(w, s), weight = FontWeight.Bold, size = 16.sp, maxLines = 1,
+                    is Screen.Match, is Screen.Road -> LinkedTitle(screenTitle(w, s), 16.sp, FontWeight.Bold,
                         clubs = (s as? Screen.Match)?.let { w.fixtures.getOrNull(it.id) }?.let { listOf(it.a, it.b) }.orEmpty())
                     else -> FitText(barTitle(w, s, letters), Ui.text, 16.sp, min = 10.sp, weight = FontWeight.Bold, lines = 2)
                 }

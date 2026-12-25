@@ -509,7 +509,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
                         HGap(6)
                         Column(Modifier.weight(1f)) {
                             BroadcastPlayer(w, p.id, p.handle, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Muted("${t.role(l.roleId).short} · ${t.charIndex[l.charId]?.name ?: "—"} · ${status(l)}", 10)
+                            Instructions("${t.role(l.roleId).short} · ${t.charIndex[l.charId]?.name ?: "—"} · ${status(l)}", 10)
                         }
                         Text("${level(l)}", color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(26.dp), textAlign = TextAlign.Center)
                         Text("${kNow[l.playerId] ?: 0}/${dNow[l.playerId] ?: 0}/${assists(l)}", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(58.dp), textAlign = TextAlign.Center)
@@ -769,7 +769,7 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
                         HGap(6)
                         Column(Modifier.weight(1f)) {
                             BroadcastPlayer(w, p.id, p.handle, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Muted(listOfNotNull(t.role(l.roleId).short, t.charIndex[l.charId]?.name).joinToString(" · "), 10)
+                            Instructions(listOfNotNull(t.role(l.roleId).short, t.charIndex[l.charId]?.name).joinToString(" · "), 10)
                         }
                         Text("${kMap[l.playerId] ?: 0}/${dMap[l.playerId] ?: 0}/${aMap[l.playerId] ?: 0}", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
                         Text(if (dead) "dead" else "${(hpOf(l.playerId) * 100).toInt()} hp", color = if (dead) Ui.loss else Ui.win, fontSize = 11.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.End)

@@ -56,7 +56,7 @@ object Legacy {
         val start = firstSeason(w)
         for (h in HistoryBook.of(w, p)) if (h.year < start)
             out.add(Honour(h.year, h.titleId, h.label, -1, -1, h.pts, h.trophy, h.team, past = true))
-        return out.sortedWith(compareByDescending<Honour> { it.season }.thenByDescending { it.pts })
+        return out.sortedWith(compareByDescending<Honour> { it.year }.thenByDescending { it.pts })
     }
 
     fun of(w: World, p: Player, honours: List<Honour>): Score {

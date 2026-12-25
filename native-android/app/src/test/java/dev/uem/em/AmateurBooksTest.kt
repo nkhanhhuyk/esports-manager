@@ -14,6 +14,7 @@ import dev.uem.em.mgmt.Circuits
 import dev.uem.em.mgmt.OpenCups
 import dev.uem.em.mgmt.SplitAwards
 import dev.uem.em.mgmt.Yearbooks
+import dev.uem.em.model.AmScene
 import dev.uem.em.model.StageType
 import dev.uem.em.model.World
 import dev.uem.em.persist.SaveStore
@@ -331,6 +332,43 @@ class AmateurBooksTest {
                 for ((k, key) in keys.withIndex()) assertEquals("$key", was[k], print(book(v.first, key)))
             }
         } finally { BoxStore.store = null; BoxStore.clear() }
+    }
+
+    /** A club that loses players during the year (to professional clubs) signs others; nobody plays with four. */
+    @Test
+    fun aClubShortOfPlayersFindsOthers() {
+        val w = world("lol", seed = "am-refill")
+        val (first, _) = Amateur.leagueDays(w.season)
+        play(w, w.day, first + 13)
+        val pool = Amateur.pool(w, "lol")
+        val short = w.amScenes.indices.filter { w.amScenes[it].let { s -> s.status == AmScene.AMATEUR && Amateur.active(s).isNotEmpty() } }
+            .map { si -> si to Amateur.active(w.amScenes[si]).first { ci -> w.amScenes[si].clubs[ci].let { it.teamId < 0 && it.roster.size == 6 } } }.take(2)
+        fun club(k: Int) = w.amScenes[short[k].first].clubs[short[k].second]
+        // Three stop playing at the first club; two of the second one's are between clubs.
+        for (i in club(0).roster.take(3)) { pool.club[i] = -1; pool.pid[i] = -2 }
+        club(0).roster = club(0).roster.drop(3).toIntArray()
+        val free = club(1).roster.take(2)
+        for (i in free) pool.club[i] = -1
+        club(1).roster = club(1).roster.drop(2).toIntArray()
+        val before = pool.size
+        play(w, first + 14, first + 21)
+        for (k in 0..1) {
+            val (si, ci) = short[k]
+            assertEquals("a line-up", 5, club(k).roster.size)
+            assertEquals("somebody in every position", club(k).roster.toSet(), Amateur.lineup(w, w.amScenes[si], ci).toSet())
+            assertTrue("their club", club(k).roster.all { pool.club[it] == ci && pool.scene[it] == si })
+        }
+        assertTrue("newcomers: ${pool.size - before}", pool.size - before in 2..3)
+        assertTrue("those between clubs first", free.any { it in club(1).roster })
+
+        // A full team in a league played as a table: the bench fills an empty place.
+        val team = w.teams.first { it.titleId == "lol" && it.active && it.roster.size >= 6 && it.lineup.size == 5 && it.lineup.all { p -> p >= 0 } }
+        val five = team.lineup.toList()
+        assertEquals(five, Amateur.complete(w, team, 5))
+        team.lineup = five.toMutableList().also { it[2] = -1 }
+        val filled = Amateur.complete(w, team, 5)
+        assertTrue("five players", filled.toSet().size == 5 && filled.all { it in team.roster })
+        assertEquals("the others stay", five.filterIndexed { k, _ -> k != 2 }, filled.filterIndexed { k, _ -> k != 2 })
     }
 
     /** Winners for a table whose results nobody kept: any set of results a season could have had is found again. */

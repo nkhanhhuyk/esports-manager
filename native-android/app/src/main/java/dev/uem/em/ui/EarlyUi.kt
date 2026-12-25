@@ -96,7 +96,7 @@ internal fun EarlyGameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Gam
                 @Composable fun diffCell(d: Int?, k: Boolean = false, lvl: Boolean = false) = if (d == null) Num("—", Ui.muted)
                     else Num(if (lvl) dev.uem.em.core.plusMinus(d / 10.0) else signed(d, k), if (d > 0) Ui.win else if (d < 0) Ui.loss else Ui.muted, bold = true)
                 when (c) {
-                    0 -> Row(verticalAlignment = Alignment.CenterVertically) { Muted(t.role(l.roleId).short + " ", 10); PlayerLink(w, l.playerId, size = 12.sp) }
+                    0 -> Row(verticalAlignment = Alignment.CenterVertically) { Instructions(t.role(l.roleId).short + " ", 10); PlayerLink(w, l.playerId, size = 12.sp) }
                     1 -> Num(if (mine(0) < 0) "—" else big(mine(0)))
                     2 -> Num(if (mine(1) < 0) "—" else "${mine(1)}")
                     3 -> Num(if (mine(2) < 0) "—" else "%.1f".format(mine(2) / 10.0))

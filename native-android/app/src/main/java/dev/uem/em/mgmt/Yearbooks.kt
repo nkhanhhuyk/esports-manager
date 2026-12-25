@@ -70,7 +70,7 @@ object Yearbooks {
             val n = Catalogue.get(s.titleId).lineup.size
             val club = s.clubs[ci]
             val team = w.teams.getOrNull(club.teamId)
-            if (team != null) { for (r in 0 until n) player(w, team.lineup.getOrElse(r) { -1 }, 0L); return }
+            if (team != null) { for (id in Amateur.complete(w, team, n)) player(w, id, 0L); return }
             val pool = Amateur.pool(w, s.titleId)
             for (i in Amateur.lineup(w, s, ci)) {
                 if (i < 0) player(w, -1, 0L)
@@ -128,7 +128,7 @@ object Yearbooks {
         val c = s.clubs[ci]
         var h = 7
         val team = w.teams.getOrNull(c.teamId)
-        if (team != null) for (p in team.lineup) h = h * 31 + p else for (i in c.roster) h = h * 31 + i
+        if (team != null) for (p in Amateur.complete(w, team, Catalogue.get(s.titleId).lineup.size)) h = h * 31 + p else for (i in c.roster) h = h * 31 + i
         return h
     }
 

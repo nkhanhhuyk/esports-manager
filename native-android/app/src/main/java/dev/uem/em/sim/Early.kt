@@ -4,7 +4,11 @@ import dev.uem.em.core.Rng
 import dev.uem.em.model.GameRecord
 import dev.uem.em.model.Line
 import dev.uem.em.titles.TitleDef
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Early-game and objective numbers of a MOBA game: every player's gold, creep score and level at two marks (10 and 15
@@ -124,20 +128,40 @@ object Early {
               val fbAt: Double, val fbSd: Double, val ftAt: Double, val ftSd: Double, val foAt: Double, val foSd: Double)
 
     val TABS: Map<String, Tab> = mapOf(
-        "lol" to Tab(0.56, 0.63, 0.65, 0.027, 0.102, 0.032, 0.094, 0.84, 0.87, 1.29, 1.32, 8.0, 10.6, 310.0, 208.0, 778.0, 184.0, 520.0, 147.0),
-        "dota2" to Tab(0.59, 0.73, 0.73, 0.057, 0.124, 0.090, 0.133, 0.95, 0.95, 1.54, 1.38, 9.7, 12.8, 423.0, 280.0, 1037.0, 252.0, 986.0, 46.0),
-        "mlbb" to Tab(0.61, 0.74, 0.61, 0.098, 0.165, 0.234, 0.218, 0.84, 0.88, 1.35, 1.02, 7.7, 11.6, 101.0, 80.0, 459.0, 111.0, 270.0, 78.0),
-        "hok" to Tab(0.63, 0.76, 0.70, 0.102, 0.174, 0.226, 0.215, 0.81, 0.88, 1.39, 1.08, 7.2, 11.1, 177.0, 91.0, 394.0, 58.0, 319.0, 44.0),
-        "wildrift" to Tab(0.50, 0.67, 0.61, 0.022, 0.124, 0.121, 0.189, 0.79, 0.84, 1.46, 1.19, 6.3, 9.3, 224.0, 135.0, 533.0, 73.0, 434.0, 74.0),
+        "lol" to Tab(0.56, 0.63, 0.43, 0.027, 0.102, 0.032, 0.094, 0.84, 0.87, 1.29, 1.32, 8.0, 10.6, 310.0, 208.0, 778.0, 184.0, 520.0, 147.0),
+        // (First blood: not the full engine's 423 ± 280 but that of professional matches, mean 2:07, a quarter by 0:44, three quarters by 3:08.)
+        "dota2" to Tab(0.59, 0.73, 0.53, 0.057, 0.124, 0.090, 0.133, 0.95, 0.95, 1.54, 1.38, 9.7, 12.8, 135.0, 110.0, 1037.0, 252.0, 986.0, 46.0),
+        "mlbb" to Tab(0.61, 0.74, 0.48, 0.098, 0.165, 0.234, 0.218, 0.84, 0.88, 1.35, 1.02, 7.7, 11.6, 101.0, 80.0, 459.0, 111.0, 270.0, 78.0),
+        "hok" to Tab(0.63, 0.76, 0.61, 0.102, 0.174, 0.226, 0.215, 0.81, 0.88, 1.39, 1.08, 7.2, 11.1, 177.0, 91.0, 394.0, 58.0, 319.0, 44.0),
+        "wildrift" to Tab(0.50, 0.67, 0.45, 0.022, 0.124, 0.121, 0.189, 0.79, 0.84, 1.46, 1.19, 6.3, 9.3, 224.0, 135.0, 533.0, 73.0, 434.0, 74.0),
     )
+
+    /** Kills a minute in a usual quick game, both teams together (measured on the box scores of a career), and the earliest a first blood comes (s). */
+    private val USUAL_KILLS = mapOf("lol" to 0.85, "dota2" to 1.33, "mlbb" to 1.49, "hok" to 1.24, "wildrift" to 1.25)
+    private val EARLIEST = mapOf("lol" to 60.0, "dota2" to 12.0, "mlbb" to 35.0, "hok" to 35.0, "wildrift" to 40.0)
+
+    /** The latest first blood (s) of a game with so many kills: one in two hundred would come later (three kills of four fall in the second half). */
+    internal fun latestBlood(dur: Int, kills: Int): Double = dur * sqrt(1 - 0.005.pow(1.0 / kills.coerceAtLeast(1)))
+
+    /**
+     * When a first came (s): most often a little before the mean, now and then much later (a log-normal with this mean and spread). One draw.
+     * What would fall before [earliest] or after [latest] is mirrored there: no minute comes up again and again.
+     */
+    private fun whenFirst(mean: Double, sd: Double, earliest: Double, latest: Double, rng: Rng): Int {
+        val v = ln(1 + (sd / mean) * (sd / mean))
+        val at = exp(ln(mean) - v / 2 + sqrt(v) * rng.normal(0.0, 1.0))
+        val inside = if (at < earliest) 2 * earliest - at else if (at > latest) latest * latest / at else at
+        return inside.coerceIn(minOf(earliest, latest), latest).roundToInt()
+    }
 
     /**
      * Early numbers for a game the quick model played (no minute-by-minute play to read them from), consistent with
      * its box score: each player's gold and creep score at the marks from their game's own rates (income grows through
      * a game), the winner usually ahead by about as much as on the full engines, the firsts mostly the winner's.
-     * [objs] are the quick model's objectives (code × 2 + side), [lines] the box score in side order.
+     * [objs] are the quick model's objectives (code × 2 + side), [spawn] the minute from which one can be taken (by its code;
+     * null: it does not count as one), [lines] the box score in side order.
      */
-    fun quick(t: TitleDef, lines: List<Line>, winner: Int, dur: Int, objs: IntArray, killW: (Line) -> Double, deathW: (Line) -> Double, rng: Rng): IntArray {
+    fun quick(t: TitleDef, lines: List<Line>, winner: Int, dur: Int, objs: IntArray, spawn: (Int) -> Double?, killW: (Line) -> Double, deathW: (Line) -> Double, rng: Rng): IntArray {
         val tab = TABS[t.id] ?: return IntArray(0)
         val mk = marks(t.id)
         val out = IntArray(HEAD + PER * lines.size) { -1 }
@@ -184,17 +208,24 @@ object Early {
             out[H_FB] = fbTeam
             out[H_FBK] = weighted(lines, rng) { if (it.team == fbTeam) killW(it) else 0.0 }
             out[H_FBV] = weighted(lines, rng) { if (it.team != fbTeam) deathW(it) else 0.0 }
-            out[H_FBT] = rng.normal(tab.fbAt, tab.fbSd).coerceIn(60.0, dur * 0.8).roundToInt()
+            // Earlier in a game with more kills than usual, and never so late that all of them would have to come at the very end.
+            val pace = USUAL_KILLS.getValue(t.id) * dur / 60 / (kills[0] + kills[1])
+            out[H_FBT] = whenFirst(tab.fbAt * pace.pow(0.6).coerceIn(0.6, 1.6), tab.fbSd * pace.pow(0.6).coerceIn(0.6, 1.6), EARLIEST.getValue(t.id), latestBlood(dur, kills[0] + kills[1]), rng)
         }
         val towers = IntArray(2); if (tw >= 0) for (l in lines) towers[l.team] += l.s[tw].roundToInt()
         val ftTeam = pick(winner, tab.pFt, towers[winner] > 0, towers[1 - winner] > 0, rng)
-        if (ftTeam >= 0) { out[H_FT] = ftTeam; out[H_FTT] = rng.normal(tab.ftAt, tab.ftSd).coerceIn(120.0, dur * 0.9).roundToInt() }
-        // First objective: of a team that took one, the earliest kind it took.
-        val by = arrayOf(objs.filter { it % 2 == 0 && it / 2 < 1000 }, objs.filter { it % 2 == 1 && it / 2 < 1000 })
-        val foTeam = pick(winner, tab.pFo, by[winner].isNotEmpty(), by[1 - winner].isNotEmpty(), rng)
-        if (foTeam >= 0) {
-            out[H_FO] = foTeam; out[H_FOC] = by[foTeam].first() / 2
-            out[H_FOT] = rng.normal(tab.foAt, tab.foSd).coerceIn(60.0, dur * 0.8).roundToInt()
+        if (ftTeam >= 0) { out[H_FT] = ftTeam; out[H_FTT] = whenFirst(tab.ftAt, tab.ftSd, 120.0, dur * 0.9, rng) }
+        // First objective: of the kinds the teams took, the one that is there first (a Turtle before a Lord); mostly the winner's when both took it.
+        val takes = objs.filter { it / 2 < 1000 }.mapNotNull { x -> spawn(x / 2)?.let { x to it } }
+        val from = takes.minOfOrNull { it.second }
+        if (from != null) {
+            val first = takes.filter { it.second == from }.map { it.first }
+            val foTeam = pick(winner, tab.pFo, first.any { it % 2 == winner }, first.any { it % 2 != winner }, rng)
+            out[H_FO] = foTeam; out[H_FOC] = first.first { it % 2 == foTeam } / 2
+            // (Nobody took the usual first kind: as much later as the next one appears.)
+            val usual = t.moba?.objectives?.filter { it.kind != "xp" }?.minOfOrNull { it.spawn } ?: from
+            val earliest = minOf(from * 60 + 10, dur.toDouble())
+            out[H_FOT] = whenFirst(tab.foAt + (from - usual) * 60, tab.foSd, earliest, maxOf(earliest, dur * 0.8), rng)
         }
         return out
     }

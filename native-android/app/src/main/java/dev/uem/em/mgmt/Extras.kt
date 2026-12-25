@@ -242,11 +242,11 @@ object Extras {
             // The club's own country, not its organisation's (one organisation can field teams in several regions).
             val c = Naturalise.clubCountry(w, team) ?: continue
             if (Naturalise.season(w, p, c)) {
-                val country = GameData.countries[c]?.name ?: c
+                val country = GameData.countryInText(c)
                 val n = Naturalise.seasonsIn(p, c)
                 if (w.isUserTeam(team.id) || team.id in w.followed || p.rep >= 50) w.news.add(News(w.day, "${p.handle} naturalised in $country",
                     "After $n seasons at clubs in $country, ${p.handle} becomes a national of $country too (${p.nats().joinToString(" / ") { GameData.countries[it]?.name ?: it }}): no longer an import in its leagues, and eligible for its national team.", listOf(team.id)))
-                if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, "Player affairs", "${p.handle} naturalised in $country", "${p.handle} now holds $country nationality after $n seasons there and no longer counts as an import in leagues of that region."))
+                if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, "Player affairs", "${p.handle} naturalised in $country", "${p.handle} now holds the nationality of $country after $n seasons there and no longer counts as an import in leagues of that region."))
             }
         }
     }

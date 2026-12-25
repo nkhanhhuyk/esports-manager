@@ -225,9 +225,9 @@ object Ecosystem {
             "winregion" -> "An extra place for the region of ${comp(p[1])}'s winner"
             "ids" -> "Invited teams"
             "amateur" -> "The ${p[3]} strongest amateur clubs of ${league(p[2])?.name ?: "the region"}'s region"
-            "amleague" -> "The clubs of a division of ${GameData.countries[p[2]]?.name ?: "the country"}'s amateur league"
+            "amleague" -> "The clubs of a division of the national amateur league" + (GameData.countries[p[2]]?.let { " (${it.name})" } ?: "")
             "amfinals" -> "The champions of ${p[2]}'s national amateur leagues"
-            "opencup" -> "The professional clubs of ${GameData.countries[p[2]]?.name ?: "the country"} and the best clubs of its amateur league (at least a quarter of the places)"
+            "opencup" -> "The professional clubs of ${GameData.countryInText(p[2], "the country")} and the best clubs of its amateur league (at least a quarter of the places)"
             "amworld" -> "The winners and runners-up of the six Continental Amateur Finals (national amateur league champions)"
             "amateurpts" -> "The ${p[3]} best amateur clubs of ${league(p[2])?.name ?: "the region"}'s region on Community Cup points"
             "kind" -> "Every ${when (p[3]) { "collegiate" -> "university team"; "gc" -> "Game Changers team"; else -> "development team" }} of ${league(p[2])?.name ?: "the region"}'s region"

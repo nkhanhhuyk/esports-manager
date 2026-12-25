@@ -48,6 +48,15 @@ the second message (amateur pages, badges of past teams, team pages, contracts a
   brings the same one back. On 1 January academies sign their new players after promotions, reforms and refilled leagues ("academy scouting").
 - **Playing time** (`Growth.ctx`): the season's games of a club, as `SeasonLine.gp` counts them, not its series.
 - **Scrim plans** (`mgmt/Scrims.kt`): what to try and against whom is planned per block from what the club has already tested on the patch.
+- **Amateur squads** (`Amateur.sync`, `refill`): each Sunday a club replaces the prospects who signed elsewhere, so a line-up is never short.
+- **The news page folds stories** (`mgmt/Headlines.kt`: `kind`, `fold`): a day's season previews are one entry, a season's host cities another. A new
+  story that many leagues write on one day belongs there.
+- **Cities in event names** (`Hosts.namesake`, `ANNOUNCED`): such an event is played there; `Hosts.correct` puts running careers right.
+- **Years of December events** (`HistoryBook.playedIn`): the records count a December cup for the next season; pages show the year it was played in.
+- **English on every phone** (`App.englishNumbers`, `AppRoot`): numbers and layout direction do not follow the phone's language. Percentages go
+  through `core.percent`, titles with links through `LinkedTitle`.
+- **Relegation on 1 January** runs before the season number changes: whatever is booked with a season there (`Circuits.endAcademy`) has to wait for
+  the steps after it (`Academies.giveUp`).
 
 ## 23 Dec 2026 · Claude Code
 
@@ -80,6 +89,8 @@ coach pages, skin rules, faster long tables and less memory, from `39f13cd` (`CH
   heroes, maps, places, items, sponsors and positions are listed there and stay plain, and no generated player gets such
   a name. Fixed help sentences use `Note(…)`, not `Muted(…)`. `UEM_WORDS=<save folder>` runs `ui.LinkWordsProbe`, which
   lists every word of a career's news, messages and posts that opens a player's page: run it after adding sentences.
+  A hero's, agent's, map's or position's name standing alone (a table's cell, a value) is `Text` or `Instructions(…)`,
+  never `Muted(…)` or a plain `KV` value: somebody may be called the same (`LinkWordsTest`, `Links.asPosition`).
 - **Past teams** (`gen/PastTeams.kt`, `src/data/real/pastTeams.json`): 1,747 real teams that disbanded, sold their place
   or changed their name are the first clubs of the amateur scenes (`Circuits.ensureCountries`, `Amateur.enroll`), each in
   its home country, with generated players and staff only. An amateur club that is one of them carries `AmClub.past`. Big

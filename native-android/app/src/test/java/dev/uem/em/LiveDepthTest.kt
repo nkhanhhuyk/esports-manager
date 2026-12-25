@@ -39,8 +39,10 @@ class LiveDepthTest {
         val at = base.duration / 2
         series.undoLast()
         val called = series.play(s, d, record = true, mobaCalls = listOf(Triple(at, 0, "end")))
-        val e0 = ReplayCodec.events(base.replay!!, t, w).filter { it.t < at - 1 }.map { "${it.t}|${it.kind}|${it.a}|${it.b}" }
-        val e1 = ReplayCodec.events(called.replay!!, t, w).filter { it.t < at - 1 }.map { "${it.t}|${it.kind}|${it.a}|${it.b}" }
+        // (A team fight stands at the second it began, with its score at the end: one that was still going on at the call may end differently.)
+        fun before(replay: dev.uem.em.model.Replay) = ReplayCodec.events(replay, t, w).filter { it.t < at - 1 && (it.kind != "fight" || it.t + it.m + 6 < at - 1) }.map { "${it.t}|${it.kind}|${it.a}|${it.b}" }
+        val e0 = before(base.replay!!); val e1 = before(called.replay!!)
+        assertTrue("a game has a past at half time", e0.size > 20)
         assertEquals("everything before the call is unchanged", e0, e1)
         val after0 = ReplayCodec.events(base.replay!!, t, w).count { it.t >= at }; val after1 = ReplayCodec.events(called.replay!!, t, w).count { it.t >= at }
         println("events after the call: $after0 → $after1, duration ${base.duration} → ${called.duration}, winner ${base.winner} → ${called.winner}")

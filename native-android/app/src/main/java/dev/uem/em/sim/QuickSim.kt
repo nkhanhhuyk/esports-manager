@@ -93,6 +93,13 @@ object QuickSim {
         return out.toIntArray()
     }
 
+    /** The minute from which an objective of [GameRecord.objs] can be taken, by its code (without the side); null for the experience runes, which are no first objective in the full engine either. */
+    internal fun spawnOf(t: TitleDef, kinds: List<dev.uem.em.titles.NeutralDef>, code: Int): Double? {
+        val all = t.moba?.objectives ?: return null
+        val o = if (code >= 500) all.getOrNull(code - 500) else kinds.getOrNull(code - 1)?.let { k -> all.firstOrNull { it.id == k.objId } }
+        return o?.takeIf { it.kind != "xp" }?.spawn
+    }
+
     /** [won]: the side that won the game, when that is known already (see mgmt.AmateurBooks); -1: the game decides. */
     fun moba(t: TitleDef, teams: List<TeamCtx>, comp: Array<CompEval>, rng: Rng, world: dev.uem.em.model.World? = null, won: Int = -1): GameOutcome {
         val cfg = t.moba!!
@@ -268,7 +275,8 @@ object QuickSim {
         }
         // Early-game numbers consistent with this box score (its own random stream: the game itself is unchanged).
         val byPid = HashMap<Int, PlayerCtx>(); for (tc in teams) for (pc in tc.players) byPid[pc.p.id] = pc
-        val early = Early.quick(t, book.lines, winner, dur, objTakes, { l -> byPid[l.playerId]?.let { killW(it) } ?: 0.0 }, { l -> byPid[l.playerId]?.let { deathW(it) } ?: 0.0 },
+        val kinds = dev.uem.em.titles.Neutrals.of(world, t.id)
+        val early = Early.quick(t, book.lines, winner, dur, objTakes, { spawnOf(t, kinds, it) }, { l -> byPid[l.playerId]?.let { killW(it) } ?: 0.0 }, { l -> byPid[l.playerId]?.let { deathW(it) } ?: 0.0 },
             Rng.derive("qearly", t.id, dur, winner, teams[0].players.firstOrNull()?.p?.id ?: 0))
         return GameOutcome(winner, dur, kills, book, objs = objTakes, early = early)
     }

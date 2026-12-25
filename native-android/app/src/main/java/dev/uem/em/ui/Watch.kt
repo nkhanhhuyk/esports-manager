@@ -226,8 +226,7 @@ fun SpectatorHome(vm: GameVm, w: World) {
         }
         item {
             Card("News") {
-                val total = dev.uem.em.model.NewsArchive.count(w)
-                for (ix in total - 1 downTo maxOf(0, total - 8)) { val n = dev.uem.em.model.NewsArchive.at(w, ix) ?: continue; NewsItem(vm, w, ix, n, preview = false); Gap(6) }
+                for (item in dev.uem.em.mgmt.Headlines.latest(w, 8)) { NewsItem(vm, w, item.index, item.news, preview = false, more = item.more); Gap(6) }
             }
         }
     }

@@ -304,7 +304,7 @@ internal fun AmateurPlayerScreen(vm: GameVm, w: World, s: Screen.AmateurPlayer) 
             fun avg(k: String) = t.statIndex[k]?.let { cs.v.getOrElse(it) { 0.0 } / cs.gp }
             Tiles(listOfNotNull(
                 Tile("Games", "${cs.gp}", "${cs.w} won"),
-                Tile("Win rate", "${100 * cs.w / cs.gp}%"),
+                Tile("Win rate", "${dev.uem.em.core.percent(cs.w, cs.gp)}%"),
                 Tile("Rating", "%.2f".format(cs.r / cs.gp)),
                 avg("k")?.let { k -> Tile("K / D / A", "%.1f / %.1f / %.1f".format(k, avg("d") ?: 0.0, avg("a") ?: 0.0), "per game") },
                 Tile("Series MVP", "${cs.m}"),
@@ -314,7 +314,7 @@ internal fun AmateurPlayerScreen(vm: GameVm, w: World, s: Screen.AmateurPlayer) 
         item { Card("Season") { Row(verticalAlignment = Alignment.CenterVertically) { CompLink(bw, c.id, color = Ui.accent, weight = FontWeight.SemiBold) } } }
         val heroes = games.filter { it.second.charId.isNotEmpty() }.groupBy { it.second.charId }.entries.sortedByDescending { it.value.size }
         if (heroes.isNotEmpty()) item {
-            Card("${t.charLabel}s played") {
+            Card("${t.charsLabel} played") {
                 Table(listOf(Col("Name", 150.dp, false), Col("Games", 56.dp), Col("Won", 48.dp), Col("Rating", 60.dp)), heroes.size) { r, col ->
                     val (id, l) = heroes[r]
                     when (col) {

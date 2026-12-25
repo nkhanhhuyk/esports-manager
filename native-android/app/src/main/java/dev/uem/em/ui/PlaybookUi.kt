@@ -36,7 +36,7 @@ internal fun RotationCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: Pr
         Note("One substitution rule for this series. The substitute must be on the match bench. A poor game means a rating below 0.80.")
         plan?.change?.let { rule ->
             val target = t.charIndex[rule.target]?.name ?: if (rule.target.isBlank()) "" else t.mapName(rule.target)
-            KV(t.lineupRoles[rule.slot].name,rule.trigger + " " + target)
+            NoNames { KV(t.lineupRoles[rule.slot].name,rule.trigger + " " + target) }
             PlayerLink(w,rule.player)
             Pill("Clear rule") { plan.change=null; vm.edit() }
         }
@@ -81,19 +81,20 @@ internal fun PlaybookCard(vm: GameVm, w: World, f: Fixture, team: Team, plan: Pr
     Card("Tactical playbooks") {
         Note("Save starters, emphasis, style and draft priorities together. Loading applies to this series only.")
         if (team.surprisePick.isNotEmpty()) t.charIndex[team.surprisePick]?.let {
-            KV("Private pick",it.name)
+            NoNames { KV("Private pick",it.name) }
         }
         if (team.surpriseStyle.isNotEmpty()) KV("Private style",team.surpriseStyle)
         if (team.surprisePick.isNotEmpty() || team.surpriseStyle.isNotEmpty())
             Note("A rehearsed surprise helps in game one. Showing it in competition ends the advantage.")
         Study.previous(w,team,if (team.id==f.a) f.b else f.a)?.let { read ->
-            KV("Last loss to this opponent",t.charIndex[read.pick]?.name ?: t.mapName(read.map))
+            val pick=t.charIndex[read.pick]?.name
+            NoNames { KV(if (pick!=null) "Strongest against you last time" else "Map of your last defeat","${pick ?: t.mapName(read.map)} · ${dev.uem.em.core.Dates.short(read.day)}") }
         }
         Pill(if (open) "Close playbooks" else "Show playbooks") { open = !open }
         if (!open) return@Card
         Tabs((1..3).map { "Plan $it" },slot) { slot=it; status="" }
         if (book != null) {
-            Muted(listOf(Prep.LABEL[book.emphasis] ?: book.emphasis,book.style, t.mapName(book.map)).filter { it.isNotBlank() }.joinToString(" · "))
+            Instructions(listOf(Prep.LABEL[book.emphasis] ?: book.emphasis,book.style, t.mapName(book.map)).filter { it.isNotBlank() }.joinToString(" · "))
             PlayerNames(w,book.starters)
         } else Muted("Empty slot")
         if (!locked) {

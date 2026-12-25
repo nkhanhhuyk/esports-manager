@@ -28,12 +28,35 @@ object Hosts {
         City("São Paulo", "BR", 16, 0.8, 0.5, 0.9), City("Santiago", "CL", 10, 0.75, 0.45, 0.7), City("Sydney", "AU", 12, 0.9, 0.85, 0.7),
     )
 
+    /** Towns of events announced under their name ("VALORANT Masters Valencia"); they do not bid for others. */
+    private val ANNOUNCED = listOf(City("Valencia", "ES", 12, 0.85, 0.6, 0.8), City("Austin", "US", 14, 0.9, 0.75, 0.8))
+
+    /** Every city an event can be played in. */
+    val ALL = CITIES + ANNOUNCED
+
+    /** The city an international event carries in its name: it is played there, nobody bids for it. */
+    fun namesake(c: Competition): City? =
+        if (c.defKey.isEmpty() || c.tier != CompTier.INTERNATIONAL && c.tier != CompTier.WORLDS) null else ALL.firstOrNull { " ${it.name} " in " ${c.name} " }
+
+    /** Sets the host of an event named after its city. */
+    fun announced(c: Competition) {
+        val city = namesake(c) ?: return
+        c.host = "${city.name}, ${city.country}"
+        c.hostNote = "${city.name} was announced as the host together with the event."
+    }
+
+    /** Careers from versions before 25 Dec 2026: such an event still to come had gone to another city's bid. */
+    fun correct(w: World) { for (c in w.comps) if (c.status == 0 && c.host.isNotEmpty()) namesake(c)?.let { if (c.host != "${it.name}, ${it.country}") announced(c) } }
+
+    /** A story's title: "VALORANT Champions 2028: host city Tokyo". */
+    const val HOST_CITY = ": host city "
+
     private fun continent(cc: String) = GameData.continentOf(cc).ifEmpty { "Asia" }
 
     /** Apply the journey once at opening. Keep the crowd size with the historical event. */
     fun arrive(w:World,c:Competition) {
         if (c.attendance>0 || c.teamIds.isEmpty()) return
-        val city=CITIES.firstOrNull { "${it.name}, ${it.country}"==c.host } ?: return
+        val city=ALL.firstOrNull { "${it.name}, ${it.country}"==c.host } ?: return
         val interest=dev.uem.em.mgmt.Audience.index(w,c.titleId,city.country)
         val capacity=city.capacity*1000
         c.attendance=(capacity*(.35+.005*c.prestige+.2*(interest-1)+.15*city.appeal)).roundToInt().coerceIn(1,capacity)
@@ -94,7 +117,7 @@ object Hosts {
         c.host = "${win.first.name}, ${win.first.country}"
         c.hostNote = "Bids: " + bids.joinToString { "${it.first.name} (${(it.second * 100).roundToInt()})" } + ". Scored on infrastructure 25%, audience 20%, " +
             (if (policy == "champion") "the last champion's home 20%" else "continental rotation 20%") + ", venue 15%, appeal 15%, cost −10%" + (if (policy == "fixed") " (the city chosen now becomes the permanent home)" else "") + "."
-        if (c.tier == CompTier.WORLDS || c.prestige >= 60) w.news.add(News(w.day, "${c.name}: host city ${win.first.name}", "${win.first.name} wins the bid to host ${c.name}${if (bids.size > 1) " ahead of ${bids.drop(1).joinToString { it.first.name }}" else ""}."))
+        if (c.tier == CompTier.WORLDS || c.prestige >= 60) w.news.add(News(w.day, "${c.name}$HOST_CITY${win.first.name}", "${win.first.name} wins the bid to host ${c.name}${if (bids.size > 1) " ahead of ${bids.drop(1).joinToString { it.first.name }}" else ""}."))
     }
 }
 

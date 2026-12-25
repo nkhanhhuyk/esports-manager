@@ -345,7 +345,7 @@ object OpenCups {
         val order = placings(e)
         val champ = order.first()
         val title = "${name(w, s)} ${e.season}"
-        e.five = if (champ >= 0) Amateur.five(w.teams[champ], t.lineup.size) else Amateur.champions(w, s, -1 - champ)
+        e.five = if (champ >= 0) Amateur.five(w, w.teams[champ], t.lineup.size) else Amateur.champions(w, s, -1 - champ)
         if (e.comp < 0) {
             val shares = Economy.prizeShares(order.size)
             for ((i, x) in order.withIndex()) {

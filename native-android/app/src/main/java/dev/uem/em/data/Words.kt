@@ -116,7 +116,7 @@ object Words {
             "Scout the", "Scroll across", "Seven games", "Special routes", "Upset of", "Wild Card", "Winner first", "Combo Execution", "Flick Aim", "Peek Mechanics", "Infinite (until", "SSG 08",
             "the third's element", "hands the", "The hands"))
         for (cc in GameData.countries.keys) out.addAll(Cities.of(cc))
-        dev.uem.em.comp.Hosts.CITIES.forEach { out.add(it.name) }
+        dev.uem.em.comp.Hosts.ALL.forEach { out.add(it.name) }
         out.addAll(dev.uem.em.mgmt.Commerce.companies()); out.addAll(dev.uem.em.mgmt.Brands.COMPANIES)
         GameData.countries.values.forEach { out.add(it.name) }
         out.filterTo(HashSet()) { ' ' in it }
@@ -132,7 +132,7 @@ object Words {
     val cities: Set<String> by lazy {
         val out = HashSet<String>()
         for (cc in GameData.countries.keys) out.addAll(Cities.of(cc))
-        dev.uem.em.comp.Hosts.CITIES.forEach { out.add(it.name) }
+        dev.uem.em.comp.Hosts.ALL.forEach { out.add(it.name) }
         out
     }
 

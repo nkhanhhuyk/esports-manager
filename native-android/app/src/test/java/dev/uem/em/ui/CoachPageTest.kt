@@ -304,6 +304,20 @@ class CoachPageTest {
         assertTrue("played for kt", shown("kt rolster", sub = true) || shown("KT Rolster", sub = true))
         assertTrue("in 2012", shown("2012", sub = true))
 
+        // A coach whose records have them beside the head coach in some years and in charge in others.
+        val tom = w.staff.first { it.real && it.handle == "Tom" && it.titleId == "lol" }
+        rule.runOnIdle { vm.go(Screen.Staff(tom.id)) }
+        rule.waitForIdle()
+        tab("Career"); waitFor("Coaching staff, head coach in 2023 and 2026")
+
+        // The profile of a real player who has not moved gives the month they really came to the club.
+        val stays = w.players.filter { it.real && it.titleId == "lol" && !it.retired && realSince(w, it) != null }
+        assertTrue("${stays.size} real players with a known month", stays.size > 40)
+        val still = stays.maxBy { it.ca }
+        rule.runOnIdle { vm.go(Screen.Player(still.id)) }
+        rule.waitForIdle()
+        tab("Overview"); waitFor("At the club since"); waitFor(realSince(w, still)!!)
+
         // A former player of this world: their games, clubs and ratings as a player.
         fun games(id: Int) = w.players[id].stats.sumOf { it.gp }
         val ex = w.staff.firstOrNull { it.playerId >= 0 && games(it.playerId) > 20 } ?: run {

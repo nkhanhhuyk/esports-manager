@@ -271,8 +271,8 @@ object SalaryCap {
             }
             r.taxCollected = total
             val names = payers.sortedByDescending { it.second }.joinToString { "${it.first.name} ${formatMoney(it.second)}" }
-            w.news.add(News(w.day, "${lg.short} luxury tax: ${payers.size} club${if (payers.size > 1) "s" else ""} pay ${formatMoney(total)}", "Over the ${formatMoney(r.taxLine)} line in $season: $names." +
-                (if (under.isNotEmpty()) " The ${under.size} clubs under it get ${formatMoney(total / under.size)} each." else ""), payers.map { it.first.id }))
+            w.news.add(News(w.day, "${lg.short} luxury tax: ${payers.size} club${if (payers.size > 1) "s" else ""} pay${if (payers.size > 1) "" else "s"} ${formatMoney(total)}", "Over the ${formatMoney(r.taxLine)} line in $season: $names." +
+                (if (under.isNotEmpty()) if (under.size == 1) " The one club under it gets that money." else " The ${under.size} clubs under it get ${formatMoney(total / under.size)} each." else ""), payers.map { it.first.id }))
         }
     }
 }

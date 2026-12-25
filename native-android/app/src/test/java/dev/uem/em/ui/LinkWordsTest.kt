@@ -26,7 +26,7 @@ class LinkWordsTest {
         val free = w.players.filter { !it.real && it.teamId >= 0 }.take(names.size)
         free.forEachIndexed { i, p -> p.handle = names[i] }
         val coach = w.staff.first { it.teamId >= 0 && it.handle.isEmpty() && it.first.isNotBlank() && it.last.isNotBlank() }
-        // A club whose short name is also a position's ("LRK" is the lurker).
+        // A club whose short name is also a position's ("LRK" is the lurker). (Anubis is a map, and a real club goes by that name.)
         val club = w.teams.first { it.active && it.titleId == "cs2" }.also { it.short = "LRK" }
         fun named(text: String, help: Boolean = false) = Links.find(w, text, help).map { (a, b, t) -> text.substring(a, b) to t }
         fun words(text: String, help: Boolean = false) = named(text, help).map { it.first }
@@ -35,10 +35,18 @@ class LinkWordsTest {
         assertEquals(listOf("Smoky"), words("Smoky: 13/0/6 on Viktor against them, game 1 of the final, won"))
         assertEquals(emptyList<String>(), words("38 kills, 2 clutches (Mirage) · Viktor: nerfed, cooldowns lengthened"))
         assertEquals(listOf("Viktor"), words("Viktor signs a new contract."))
+        assertEquals("the map", emptyList<String>(), words("26 kills, 3 clutches, 4 multi-kills (Anubis) against them, won"))
+        assertEquals("a map's title", emptyList<String>(), words("Map 1 — Anubis"))
+        assertEquals("the club", listOf("Anubis"), words("Anubis win the final."))
         assertEquals(emptyList<String>(), words("Minor patch Wild Rift 27.1, played in Ho Chi Minh City, shown by Atlas Apparel."))
         assertEquals("a position, then a name", listOf("Smoky"), words("All-Pro 1st Team: LRK Smoky"))
         assertEquals("a position behind a game or a club", emptyList<String>(), words("CS2 · LRK · 24 years old"))
+        assertEquals("a position beside its game", emptyList<String>(), words("CS2 LRK · 24 years old"))
+        assertEquals("a position before a rating", emptyList<String>(), words("  LRK · rating 1.32 over 3 games · 51/37/28"))
+        for (s in listOf("LRK", "LRK · age 24 · 38 games in 3 events", "  LRK · 61.2 · $240K", "plays LRK usually")) assertEquals("a position by itself", emptyList<String>(), words(s))
+        assertEquals("the club, handed over", listOf(0), Links.find(w, "LRK · Masters I", clubs = listOf(club.id)).map { it.first })
         assertEquals("the club", Links.T(club.id).screen, named("Finals: LRK, then the rest").singleOrNull()?.second?.screen)
+        assertEquals("the club", Links.T(club.id).screen, named("LRK beat the rest 2–0").singleOrNull()?.second?.screen)
         assertEquals("a coach's page", Screen.Staff(coach.id), named("Head coach ${coach.name()} stays.").singleOrNull()?.second?.screen)
         assertEquals("a new agent's abilities are nobody", emptyList<String>(), words("• New agent: Naedek (Duelist) — C: Dash; Q: Smoky; E: Beat Wall; X: Overdrive"))
         assertEquals("the line after it", listOf("Smoky"), words("New item — Smoky Blade (Attack, 3000 gold): +40 damage.\nSmoky signs a new contract."))

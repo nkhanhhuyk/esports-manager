@@ -90,7 +90,7 @@ private fun DeskHeader(vm: GameVm,w: World,openMenu: () -> Unit,wide: Boolean,sh
                             TeamLink(w,f.b,short=true,size=17.sp,weight=FontWeight.Black)
                         }
                     }
-                    is Screen.Road -> LinkedText(screenTitle(w,s),Ui.text,18.sp,FontWeight.Black,maxLines=1)
+                    is Screen.Road -> LinkedTitle(screenTitle(w,s),18.sp,FontWeight.Black)
                     else -> FitText(barTitle(w,s,letters),Ui.text,18.sp,min=10.sp,weight=FontWeight.Black,lines=2)
                 }
                 if (!wide) Text(Dates.format(w.day) + if (vm.unsaved) " •" else "",color=if(vm.unsaved) Ui.gold else Ui.muted,fontSize=11.sp,maxLines=1)

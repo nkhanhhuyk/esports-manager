@@ -53,6 +53,32 @@ import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 import kotlin.math.roundToInt
 
+private val BOARD_NOTE = Regex("(.+?: )(.+?): (\\d+\\w+) in (.+?) (\\([+-]\\d+\\))")
+
+/** "19 Jul: T1: 8th in EWC LoL (+0)": the club and the very event of that result open their pages. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun BoardNote(w: World, note: String, mine: List<Team>) {
+    val found = remember(note, w.day) {
+        BOARD_NOTE.matchEntire(note)?.let { m ->
+            val (_, team, place, event) = m.destructured
+            // (One tag for all games of a club: the team is the one that played there.)
+            mine.filter { it.short == team }.firstNotNullOfOrNull { t ->
+                w.comps.lastOrNull { it.done && it.short == event && it.titleId == t.titleId && dev.uem.em.core.ordinal(it.placements.indexOf(t.id) + 1) == place }?.let { Triple(m, t, it) }
+            }
+        }
+    }
+    if (found == null) { LinkedText(note, size = 12.sp, clubs = mine.map { it.id }); return }
+    val (m, t, c) = found
+    androidx.compose.foundation.layout.FlowRow {
+        Text(m.groupValues[1], color = Ui.text, fontSize = 12.sp)
+        TeamLink(w, t.id, short = true, color = LINK_COLOR, size = 12.sp)
+        Text(": ${m.groupValues[3]} in ", color = Ui.text, fontSize = 12.sp)
+        CompLink(w, c.id, c.short, color = LINK_COLOR, size = 12.sp)
+        Text(" ${m.groupValues[5]}", color = Ui.text, fontSize = 12.sp)
+    }
+}
+
 private fun userTeams(w: World) = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it] }?.filter { it.active } ?: emptyList()
 
 @Composable
@@ -189,7 +215,7 @@ private fun SquadTactics(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.
                 val role = t.lineupRoles[i]
                 val pool = t.characters.filter { lanes.plays(it, role) }.sortedByDescending { (p.profChar[it.id] ?: 0.0) * 0.6 + (patch.charMeta[it.id] ?: 0.0) * 4 }.take(5)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                    Column(Modifier.width(70.dp)) { PlayerLink(w, pid, size = 12.sp); Muted(role.short, 10) }
+                    Column(Modifier.width(70.dp)) { PlayerLink(w, pid, size = 12.sp); Instructions(role.short, 10) }
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         for (c in pool) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(48.dp)) {
                             CharPic(c.id, c.name, 32.dp, round = true)
@@ -259,7 +285,7 @@ private fun SquadProgress(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles
         val ip = inputOf(t)
         SortTable(roster, listOf(
             SCol("Player", 120.dp, false) { p -> PlayerChip(p, vm, 18.dp) },
-            SCol("Role", 40.dp, false) { p -> Muted(t.role(p.mainRole).short, 11) },
+            SCol("Role", 40.dp, false) { p -> Instructions(t.role(p.mainRole).short, 11) },
             SCol("Age", 36.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
             SCol("CA", 40.dp, key = { it.ca }) { p -> Ovr(p.ca) },
             SCol("PA", 54.dp, key = { it.pa }) { p -> Num(dev.uem.em.mgmt.Extras.potentialText(w, p), Ui.muted) },
@@ -405,7 +431,7 @@ fun MarketScreen(vm: GameVm, w: World) {
         }
         lazySortTable(table, list, listOf(
                     SCol<Player>("Player", 130.dp, false) { p -> Row(verticalAlignment = Alignment.CenterVertically) { natFlags(p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(p, vm, 20.dp) } },
-                    SCol("Role", 40.dp, false) { p -> Muted(Catalogue.get(p.titleId).role(p.mainRole).short, 11) },
+                    SCol("Role", 40.dp, false) { p -> Instructions(Catalogue.get(p.titleId).role(p.mainRole).short, 11) },
                     SCol("Age", 34.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
                     SCol("Club", 56.dp, false) { p -> Muted(p.teamId.takeIf { it >= 0 }?.let { w.teams[it].short } ?: "free", 11, listOf(p.teamId)) },
                     SCol("CA", 38.dp, key = { it.ca }) { p -> Ovr(p.ca) },
@@ -824,7 +850,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
             Card("Supporters") {
                 dev.uem.em.mgmt.Supporters.ensure(org)
                 Text("${(org.fans / 1000).roundToInt()}K fans", color = Ui.text, fontWeight = FontWeight.Bold)
-                dev.uem.em.mgmt.Supporters.SEGMENTS.forEachIndexed { i, n -> Muted("$n: ${(org.fanSeg[i] / 1000).roundToInt()}K", 13) }
+                dev.uem.em.mgmt.Supporters.SEGMENTS.forEachIndexed { i, n -> Muted("$n: ${formatMoney(org.fanSeg[i]).removePrefix("$")}", 13) }
                 Note("Core fans buy merchandise; casual fans follow results; local fans follow the league; international fans follow internationals.", 11)
             }
         }
@@ -879,16 +905,17 @@ fun BoardScreen(vm: GameVm, w: World) {
         item {
             Card("Board confidence") {
                 if (b == null) { Note("No board yet."); return@Card }
+                val shown = b.confidence.roundToInt() // 49.6 reads "50" and is judged as 50
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${b.confidence.roundToInt()}", color = if (b.confidence >= 50) Ui.win else if (b.confidence >= 25) Ui.gold else Ui.loss, fontWeight = FontWeight.Black, fontSize = 30.sp)
+                    Text("$shown", color = if (shown >= 50) Ui.win else if (shown >= 25) Ui.gold else Ui.loss, fontWeight = FontWeight.Black, fontSize = 30.sp)
                     Text(" / 100", color = Ui.muted, fontSize = 14.sp)
                     HGap(12)
-                    Bar(b.confidence, color = if (b.confidence >= 50) Ui.win else if (b.confidence >= 25) Ui.gold else Ui.loss, modifier = Modifier.weight(1f), h = 10.dp)
+                    Bar(b.confidence, color = if (shown >= 50) Ui.win else if (shown >= 25) Ui.gold else Ui.loss, modifier = Modifier.weight(1f), h = 10.dp)
                 }
                 Gap(4)
-                Text(when { b.confidence >= 70 -> "The board is delighted with your work."; b.confidence >= 50 -> "The board is satisfied."; b.confidence >= 35 -> "The board expects improvement."; b.confidence >= 20 -> "Your job is under threat."; else -> "The board is ready to dismiss you." }, color = Ui.text, fontSize = 13.sp)
+                Text(when { shown >= 70 -> "The board is delighted with your work."; shown >= 50 -> "The board is satisfied."; shown >= 35 -> "The board expects improvement."; shown >= 20 -> "Your job is under threat."; else -> "The board is ready to dismiss you." }, color = Ui.text, fontSize = 13.sp)
                 KV("Your contract", "until the end of ${b.contractEnd}")
-                KV("Renewal", "offered at confidence 40+ when the contract ends")
+                KV("Renewal", "two more seasons when it ends, unless the board dismisses you")
                 KV("Dismissal", "below 20 at the end of a season")
                 KV("Difficulty", w.difficulty)
             }
@@ -926,7 +953,13 @@ fun BoardScreen(vm: GameVm, w: World) {
                     }
                 }
             }
-            item { Card("Board reactions") { for (n in b.notes.asReversed()) Row(Modifier.padding(vertical = 2.dp)) { Text("• ", color = Ui.muted); LinkedText(n, size = 12.sp) }; if (b.notes.isEmpty()) Muted("None yet.") } }
+            item {
+                Card("Board reactions") {
+                    val mine = remember(w.day, w.userOrg) { w.orgs.getOrNull(w.userOrg)?.teams.orEmpty().map { w.teams[it] } }
+                    for (n in b.notes.asReversed()) Row(Modifier.padding(vertical = 2.dp)) { Text("• ", color = Ui.muted); BoardNote(w, n, mine) }
+                    if (b.notes.isEmpty()) Muted("None yet.")
+                }
+            }
         }
     }
 }
@@ -1069,7 +1102,7 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
         val use = dev.uem.em.mgmt.PatchState.usage(w, rec, t.id).entries.filter { ':' !in it.key && '|' !in it.key && '@' !in it.key && it.value[0] > 0 }.sortedByDescending { it.value[0] }.take(8)
         if (use.isNotEmpty()) {
             Note(if (live) "Most played so far on this patch" else "Most played on this patch", 11)
-            for ((id, u) in use) KV(t.charIndex[id]?.name ?: id, "${count(u[0], "game")} · ${100 * u[1] / maxOf(1, u[0])}% wins${if (u[2] > 0) " · ${count(u[2], "ban")}" else ""}")
+            for ((id, u) in use) KV(t.charIndex[id]?.name ?: id, "${count(u[0], "game")} · ${dev.uem.em.core.percent(u[1], u[0])}% wins${if (u[2] > 0) " · ${count(u[2], "ban")}" else ""}")
         } else if (!live && rec != null && rec.usage.isEmpty()) Note("Picks on this patch were not recorded (older save).", 10)
         if (patch.styles.isNotEmpty()) {
             Muted("Playstyles", 11)

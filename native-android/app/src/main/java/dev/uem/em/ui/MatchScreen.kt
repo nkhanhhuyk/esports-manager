@@ -90,14 +90,17 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
                                 val tm = w.teams[tid]
                                 TeamPic(tm, 48.dp)
                                 Text(tm.name, color = if (f.done && f.winner == tid) Ui.gold else if (w.isUserTeam(tid)) Ui.accent else Ui.text, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2)
-                                Muted("str ${dev.uem.em.sim.Scale.text(Lineups.strength(w, tm), 1)} · Elo ${tm.elo.toInt()}", 10)
+                                // (Of a side in an old amateur season only the name is known, not who played.)
+                                Muted((if (tm.roster.isEmpty()) "" else "str ${dev.uem.em.sim.Scale.text(Lineups.strength(w, tm), 1)} · ") + "Elo ${tm.elo.toInt()}", 10)
                             } else Muted("TBD")
                         }
                     }
                 }
                 if (f.mvp >= 0) {
                     Gap(8)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    // (The numbers go to a line of their own where they do not fit beside the name.)
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
                         Text("Series MVP  ", color = Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         PlayerChip(w.players[f.mvp], vm, 22.dp)
                         // The MVP's team, and their series numbers: average rating and K/D/A over the games played.
@@ -107,7 +110,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
                         if (mine.isNotEmpty()) {
                             val ki = t.statIndex["k"]; val di = t.statIndex["d"]; val ai = t.statIndex["a"]
                             val kda = if (ki != null && di != null && ai != null) " · %d/%d/%d".format(mine.sumOf { it.s[ki] }.toInt(), mine.sumOf { it.s[di] }.toInt(), mine.sumOf { it.s[ai] }.toInt()) else ""
-                            Muted("  ${t.role(mine[0].roleId).short} · rating %.2f over %d game%s$kda".format(mine.sumOf { it.rating } / mine.size, mine.size, if (mine.size == 1) "" else "s"), 11)
+                            Muted(" ${t.role(mine[0].roleId).short} · rating %.2f over %d game%s$kda".format(mine.sumOf { it.rating } / mine.size, mine.size, if (mine.size == 1) "" else "s"), 11)
                         }
                     }
                 }
@@ -377,10 +380,10 @@ internal fun FullBoxScore(vm: GameVm, w: World, t: TitleDef, lines: List<Line>, 
                 else { PlayerPic(w.players[l.playerId], 24.dp, round = true); HGap(4) }
                 Column {
                     Text(w.players[l.playerId].handle + if (l.playerId == mvp) " ★" else "", color = if (l.playerId == mvp) Ui.gold else Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    t.charIndex[l.charId]?.let { Muted(it.name, 10) }
+                    t.charIndex[l.charId]?.let { Instructions(it.name, 10) }
                 }
             }
-            c == 1 -> Muted(t.role(l.roleId).short, 11)
+            c == 1 -> Instructions(t.role(l.roleId).short, 11)
             c < 2 + statIdx.size -> {
                 val v = l.s.getOrElse(statIdx[c - 2]) { 0.0 }
                 val key = t.stats[statIdx[c - 2]].key

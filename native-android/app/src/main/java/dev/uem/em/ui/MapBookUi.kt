@@ -148,10 +148,19 @@ fun MapLayout(t: TitleDef, m: Maps.Shooter, modifier: Modifier, callouts: Boolea
                 nc.drawText(if (cs) "CT spawn" else "${sides.second} spawn", m.nodes[m.def].pos.x * W, m.nodes[m.def].pos.y * W + W * 0.045f, small2)
                 if (callouts) {
                     small2.textSize = W * 0.022f
+                    val line = small2.textSize
+                    // Two callouts side by side ("Market", "Pizza"): the second name goes under its spot, or a line further away.
+                    val taken = ArrayList<android.graphics.RectF>()
                     for ((i, nd) in m.nodes.withIndex()) {
                         if (nd.kind != "area" || i == m.atk || i == m.def) continue
                         val label = if (nd.sup.length <= 1) "${nd.sup} ${nd.name}" else nd.name
-                        nc.drawText(label, nd.pos.x * W, nd.pos.y * W - W * 0.012f, small2)
+                        val half = small2.measureText(label) / 2 + W * 0.004f
+                        val x = (nd.pos.x * W).coerceIn(minOf(half, W / 2), maxOf(W - half, W / 2))
+                        val spots = floatArrayOf(-W * 0.012f, W * 0.012f + line * 0.8f, -W * 0.012f - line, W * 0.012f + line * 1.8f)
+                            .map { dy -> val y = nd.pos.y * W + dy; y to android.graphics.RectF(x - half, y - line * 0.85f, x + half, y + line * 0.2f) }
+                        val (y, box) = spots.firstOrNull { (_, r) -> taken.none { android.graphics.RectF.intersects(it, r) } } ?: spots[0]
+                        taken.add(box)
+                        nc.drawText(label, x, y, small2)
                     }
                 }
             }

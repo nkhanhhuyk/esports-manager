@@ -80,15 +80,21 @@ internal class PastLife(w: World, s: Staff) {
         HistoryBook.legend(s.titleId, s.handle)?.honours.orEmpty().filter { it.year in from..to }
     }
     /** The coach's own honours at a club of the real career ("year|event|team|tier|prestige|won|head coach"). */
-    fun won(s: Staff, sp: Careers.Spell): List<String> {
+    private fun at(s: Staff, sp: Careers.Spell): List<List<String>> {
         val club = HistoryBook.norm(sp.team)
         val from = sp.from.take(4).toIntOrNull() ?: return emptyList()
         val to = sp.to.take(4).toIntOrNull() ?: 9999
-        return s.past.mapNotNull { e ->
-            val f = e.split('|')
-            val y = f[0].toIntOrNull() ?: return@mapNotNull null
-            if (y !in from..to || HistoryBook.norm(f.getOrElse(2) { "" }) != club || f.getOrNull(5) != "1") null else f.getOrElse(1) { "" }.takeUnless { HistoryBook.qualifier(it) }
-        }
+        return s.past.map { it.split('|') }.filter { f -> (f[0].toIntOrNull() ?: 0) in from..to && HistoryBook.norm(f.getOrElse(2) { "" }) == club }
+    }
+    fun won(s: Staff, sp: Careers.Spell): List<String> = at(s, sp).filter { it.getOrNull(5) == "1" }.mapNotNull { f -> f.getOrElse(1) { "" }.takeUnless { HistoryBook.qualifier(it) } }
+
+    /** A stay as head coach at last, some of whose events they had in another place on the bench: "Coaching staff, head coach in 2023 and 2026". Null: as the stay says. */
+    fun role(s: Staff, sp: Careers.Spell): String? {
+        if (sp.role != "head-coach") return null
+        val (head, other) = at(s, sp).partition { it.getOrNull(6) == "1" }
+        if (other.isEmpty()) return null
+        val years = head.map { it[0] }.distinct().sorted()
+        return "Coaching staff" + if (years.isEmpty()) "" else ", head coach in " + years.joinToString(", ").let { t -> if (years.size == 1) t else t.substringBeforeLast(", ") + " and " + years.last() }
     }
 }
 
@@ -110,7 +116,7 @@ internal fun CoachCareer(vm: GameVm, w: World, s: Staff, past: PastLife, book: C
         }
     }
     if (past.jobs.isNotEmpty()) Card("Career before the save") {
-        CareerSpells(vm, w, s.titleId, past.jobs) { sp -> past.won(s, sp).let { if (it.isNotEmpty()) LinkedText("🏆 " + it.joinToString(", "), color = Ui.gold, size = 11.sp) } }
+        CareerSpells(vm, w, s.titleId, past.jobs, { past.role(s, it) }) { sp -> past.won(s, sp).let { if (it.isNotEmpty()) LinkedText("🏆 " + it.joinToString(", "), color = Ui.gold, size = 11.sp) } }
     }
     val pupils = steadyReport(vm, w, "pupils-${s.id}") { w.staff.filter { it.mentorId == s.id } }.orEmpty()
     if (s.mentorId >= 0 || pupils.isNotEmpty()) Card("Coaching tree") {
@@ -326,7 +332,7 @@ internal fun CoachStyle(vm: GameVm, w: World, s: Staff, book: CoachBook?, filter
             val m = rows[r]; val p = w.players[m.id]
             when (c) {
                 0 -> PlayerLink(w, m.id, size = 12.sp)
-                1 -> Muted(t.roles.firstOrNull { it.id == p.roles.firstOrNull() }?.short ?: "—", 11)
+                1 -> Instructions(t.roles.firstOrNull { it.id == p.roles.firstOrNull() }?.short ?: "—", 11)
                 2 -> Num("${m.gp}")
                 3 -> Num("${(100.0 * m.w / maxOf(1, m.gp)).roundToInt()}%")
                 4 -> Num("%.2f".format(m.r / maxOf(1, m.gp)), bold = true)
@@ -369,12 +375,12 @@ private fun SeasonDrafts(vm: GameVm, w: World, s: Staff, book: CoachBook) {
                 val h = rows[r]; val name = t.charIndex[h.id]?.name ?: h.id
                 when (c) {
                     0 -> Row(verticalAlignment = Alignment.CenterVertically) { CharPic(h.id, name, 20.dp, true); HGap(6); Text(name, color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false) }
-                    1 -> Muted(h.roles.maxByOrNull { it.value }?.key?.let { id -> t.roles.firstOrNull { it.id == id }?.short } ?: "—", 11)
+                    1 -> Instructions(h.roles.maxByOrNull { it.value }?.key?.let { id -> t.roles.firstOrNull { it.id == id }?.short } ?: "—", 11)
                     2 -> Num("${h.gp}")
                     else -> Num("${(100.0 * h.w / maxOf(1, h.gp)).roundToInt()}%", rateColor(100.0 * h.w / maxOf(1, h.gp)), bold = true)
                 }
             }
-            if (d.bans.isNotEmpty()) { Gap(4); Muted("Banned most: " + d.bans.take(6).joinToString(", ") { (id, n) -> "${t.charIndex[id]?.name ?: id} $n" }, 11) }
+            if (d.bans.isNotEmpty()) { Gap(4); Instructions("Banned most: " + d.bans.take(6).joinToString(", ") { (id, n) -> "${t.charIndex[id]?.name ?: id} $n" }, 11) }
         }
     }
 }

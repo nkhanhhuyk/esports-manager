@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        App.englishNumbers()
         edgeToEdge(dark = true)
         vm.beforeSim = { askNotifications() }
         setContent { AppRoot(vm) { finish() } }

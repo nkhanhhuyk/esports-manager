@@ -64,12 +64,15 @@ object Links {
     }
 
     /** A character or a map is meant where a player could have its name: "on Viktor", "(Mirage)", "Kayn: nerfed", "back to Ashe 2 times". */
-    private val CHAR_BEFORE = Regex("(?:\\(|\\b(?:on|back to|their|nerfed|buffed|banned|ban|pick|picked|how|playing|Hero|Agent|hero|agent)[: ] ?|\\b[CQEXR]: )$")
+    private val CHAR_BEFORE = Regex("(?:\\(|\\bMap \\d+ — |\\b(?:on|back to|their|nerfed|buffed|banned|ban|pick|picked|how|playing|Hero|Agent|hero|agent)[: ] ?|\\b[CQEXR]: )$")
     private val CHAR_AFTER = Regex("^(?:: (?:buffed|nerfed|reworked|adjusted)| in \\d+ of | \\d+ times| \\d+[–-]\\d+| ×\\d| going \\d+[–-]\\d+| keeps showing| nerf| buff)")
     /** Lee "Faker" Sang-hyeok: the words of a real name before and after the quoted in-game name (other people can be called "Lee"). */
     private val QUOTED = Regex("((?:\\p{Lu}[\\p{L}.'’-]*\\s){1,3})\"[^\"\\n]{1,24}\"((?:\\s\\p{Lu}[\\p{L}'’-]*){1,3}(?=$|[\\s]*[,;()·–|])|\\s\\p{Lu}[\\p{L}'’-]*)?")
     /** What a patch brings to a game ("New agent: Naedek (Duelist) — C: Dash; Q: Flare"): the words made up for it are nobody's name. */
     private val BROUGHT = Regex("(?m)^(?:• )?New (?:champion|hero|agent|item|spell|weapon|map|objective|keystone|core talent|arcana|facet|elemental drake)\\b.*$")
+
+    /** The games' short names, which stand before a position ("CS2 SUP"). */
+    private val GAMES = dev.uem.em.titles.Catalogue.IDS.map { dev.uem.em.titles.Catalogue.get(it).short }
 
     private fun aroundHandles(text: String): List<IntRange> = QUOTED.findAll(text).flatMap { m -> listOfNotNull(m.groups[1]?.range, m.groups[2]?.range) }.toList()
 
@@ -224,6 +227,14 @@ object Links {
     }
 
     /**
+     * Whether a club's tag that is also a position's stands for the position: "SEN yosemite" in a list of positions is the sentinel, "LoL · SUP · T1" and "CS2 SUP · MOUZ"
+     * the support; so it is alone in a table's cell, at the head of a line ("SUP · rating 1.32") and in "plays SUP usually". (A club meant there is handed over, see [find].)
+     */
+    private fun asPosition(idx: Index, text: String, i: Int, end: Int): Boolean =
+        text.startsWith(" ", end) && startsPlayer(idx, text, end + 1) || text.startsWith("· ", i - 2) || i > 3 && GAMES.any { text.startsWith("$it ", i - it.length - 1) } ||
+            text.startsWith("plays ", i - 6) || (0 until i).all { text[it].isWhitespace() } && (text.startsWith(" · ", end) || (end until text.length).all { text[it].isWhitespace() })
+
+    /**
      * Spans of the text that name something: start, end, target. A [help] sentence names no one: only competitions count there.
      * [clubs] and [people]: whose tags and in-game names the text holds ("Head coach, DK"); they open exactly those. On its own a
      * text opens a tag only when one club of all games has it and it is longer than two letters, and the best known of namesakes.
@@ -263,10 +274,9 @@ object Links {
                 if (!text.startsWith(name, i) || ((help || brought.any { i in it }) && t !is C && t !is A && t !is N && t !== Plain)) continue
                 val end = i + name.length
                 if (end < n && text[end].isLetterOrDigit()) continue
-                if (t is P && name.lowercase() in Words.characters && ofCharacter(text, i, end)) break
+                if ((t is P || t is S || name != name.uppercase()) && name.lowercase() in Words.characters && ofCharacter(text, i, end)) break
                 if (t is P && name in Words.cities && (i > 0 || end < n)) break
-                // "SEN yosemite" in a list of positions is the sentinel, not the club; so is "LoL · SUP · T1" the support.
-                if (t is T && name.lowercase() in Words.positions && (end + 1 < n && text[end] == ' ' && startsPlayer(idx, text, end + 1) || text.startsWith("· ", i - 2))) break
+                if (t is T && name.lowercase() in Words.positions && asPosition(idx, text, i, end)) break
                 if (t !== Plain) out.add(Triple(i, end, t))
                 i = end; matched = true; break
             }
@@ -312,8 +322,13 @@ fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, wei
     val plain = LocalPlain.current
     val spans = remember(text, w, clubs, people, book, leagues, plain) { if (w == null || go == null || plain) emptyList() else Links.find(w, text, help, clubs, people, book, leagues) }
     if (spans.isEmpty()) { Text(text, color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = modifier); return }
+    Text(linked(text, spans), color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = modifier)
+}
+
+@Composable
+private fun linked(text: String, spans: List<Triple<Int, Int, Links.Target>>): AnnotatedString {
     val linkStyle = if (arena) TextLinkStyles(SpanStyle(color = Ui.accent2)) else LINK_STYLE
-    val s: AnnotatedString = buildAnnotatedString {
+    return buildAnnotatedString {
         var at = 0
         for ((a, b, t) in spans) {
             if (a > at) append(text.substring(at, a))
@@ -322,11 +337,25 @@ fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, wei
         }
         if (at < text.length) append(text.substring(at))
     }
-    Text(s, color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = modifier)
+}
+
+/** A page's title whose names are links; like a [FitText] it takes a second line or a smaller size, and is not cut off ("MOUZ vs F…"). */
+@Composable
+internal fun LinkedTitle(text: String, size: TextUnit, weight: FontWeight, clubs: List<Int> = emptyList()) {
+    val w = Sheets.world
+    val go = Links.go
+    val spans = remember(text, w, clubs, go == null) { if (w == null || go == null) emptyList() else Links.find(w, text, false, clubs) }
+    androidx.compose.foundation.text.BasicText(linked(text, spans),
+        style = androidx.compose.ui.text.TextStyle(color = Ui.text, fontSize = size, fontWeight = weight, lineHeight = TextUnit(1.15f, androidx.compose.ui.unit.TextUnitType.Em)),
+        overflow = TextOverflow.Ellipsis, maxLines = 2, autoSize = remember(size) { WholeWords(10.sp, size) })
 }
 
 /** Pages about the game itself (items, runes, spells, objectives): their words name nobody, although a player is called "Magic" or "Flash". */
 internal val LocalPlain = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** Rows that name nobody: a rank ("Divine"), a kind of character ("Fighter"), the labels of an editor ("Skin"). */
+@Composable
+internal fun NoNames(content: @Composable () -> Unit) = androidx.compose.runtime.CompositionLocalProvider(LocalPlain provides true, content = content)
 
 @Composable
 internal fun LinkName(label: String, screen: Screen?, color: Color, size: TextUnit, weight: FontWeight?, maxLines: Int, modifier: Modifier) {

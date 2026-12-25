@@ -110,7 +110,7 @@ private fun LadderRow(vm: GameVm, w: World, r: Ladder, place: Int, fit: dev.uem.
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(SoloQueue.rank(p.titleId, r.mmr, place), color = Ui.text, fontSize = 11.sp, maxLines = 1)
-            val wr = if (r.games > 0) " · ${100 * r.wins / r.games}%" else ""
+            val wr = if (r.games > 0) " · ${dev.uem.em.core.percent(r.wins, r.games)}%" else ""
             val kda = if (r.live) SoloQueue.kdaText(p, short = true).let { if (it.isEmpty()) "" else " · $it" } else ""
             Text("${count(r.games, "game")}$wr$kda ${if (r.delta >= 1) "▲" else if (r.delta <= -1) "▼" else ""}", color = if (r.delta >= 1) Ui.win else if (r.delta <= -1) Ui.loss else Ui.muted, fontSize = 10.sp)
         }
@@ -132,7 +132,7 @@ private fun LadderHistory(vm: GameVm,w: World,p: Player) {
     if (best!=null) Muted(if (best.first==0) "Outside the retained weekly lists." else "Best retained server rank #${best.first} · week ${best.second}")
     val t=dev.uem.em.titles.Catalogue.get(p.titleId)
     val pool=p.profChar.entries.sortedByDescending { it.value }.mapNotNull { t.charIndex[it.key]?.name }.take(5)
-    if (pool.isNotEmpty()) KV("Current comfort pool",pool.joinToString(" · "))
+    if (pool.isNotEmpty()) NoNames { KV("Current comfort pool",pool.joinToString(" · ")) }
     val duels=p.path?.duels.orEmpty().filter { dev.uem.em.comp.Season.holds(w,season,it.day) }
     if (duels.isEmpty()) return
     Note("Individual challenges against professionals · separate from ranked totals")
@@ -140,7 +140,7 @@ private fun LadderHistory(vm: GameVm,w: World,p: Player) {
     for (duel in duels.sortedByDescending { if(it.win) it.gap else Int.MIN_VALUE }.take(5)) {
         PlayerLink(w,duel.pro)
         val pick=t.charIndex[duel.pick]?.name.orEmpty()
-        Muted(listOf(dev.uem.em.core.Dates.format(duel.day),pick,if (duel.win) "Won" else "Lost",
+        Instructions(listOf(dev.uem.em.core.Dates.format(duel.day),pick,if (duel.win) "Won" else "Lost",
             "Opponent rating ${dev.uem.em.core.plusMinus(duel.gap.toDouble(), 0)}").filter { it.isNotBlank() }.joinToString(" · "))
     }
 }
@@ -160,9 +160,11 @@ fun SoloQueueCard(vm: GameVm, w: World, p: Player) {
                 for (club in star.offers) TeamLink(w,club)
             }
         }
+        NoNames {
         KV("Rank", SoloQueue.rank(p.titleId, p.soloMmr, place))
         KV("Server", "${GameData.regionName(server)} · #$place")
-        KV("This season", "${count(p.soloGames, "game")} · ${if (p.soloGames > 0) "${100 * p.soloWins / p.soloGames}% wins" else "—"} · peak ${SoloQueue.rank(p.titleId, p.soloPeak)}")
+        KV("This season", "${count(p.soloGames, "game")} · ${if (p.soloGames > 0) "${dev.uem.em.core.percent(p.soloWins, p.soloGames)}% wins" else "—"} · peak ${SoloQueue.rank(p.titleId, p.soloPeak)}")
+        }
         SoloQueue.kdaText(p).takeIf { it.isNotEmpty() }?.let { KV("K / D / A per game", it) }
         KV("Last week", dev.uem.em.core.plusMinus(p.soloDelta, 0), if (p.soloDelta >= 0) Ui.win else Ui.loss)
         KV("Queue habits", when { p.soloGrind > 0.4 -> "grinds a lot"; p.soloGrind < -0.4 -> "rarely queues"; else -> "regular" })
@@ -171,7 +173,7 @@ fun SoloQueueCard(vm: GameVm, w: World, p: Player) {
         if (p.amateur) Text("Amateur: has never played professionally.", color = Ui.gold, fontSize = 11.sp)
         if (p.soloHistory.isNotEmpty()) {
             Gap(4)
-            for (h in p.soloHistory.takeLast(5).reversed()) { val x = h.split('|'); if (x.size >= 5) Muted("Season ${x[0]}: ${SoloQueue.rank(p.titleId, x[1].toDouble())} · ${count(x[2].toInt(), "game")} · ${if (x[2].toInt() > 0) 100 * x[3].toInt() / x[2].toInt() else 0}% · peak ${SoloQueue.rank(p.titleId, x[4].toDouble())}" +
+            for (h in p.soloHistory.takeLast(5).reversed()) { val x = h.split('|'); if (x.size >= 5) Instructions("Season ${x[0]}: ${SoloQueue.rank(p.titleId, x[1].toDouble())} · ${count(x[2].toInt(), "game")} · ${dev.uem.em.core.percent(x[3].toInt(), x[2].toInt())}% · peak ${SoloQueue.rank(p.titleId, x[4].toDouble())}" +
                 (if (x.size >= 8 && x[2].toInt() > 0 && x[6].toInt() + x[5].toInt() > 0) " · KDA %.2f".format((x[5].toDouble() + x[7].toDouble()) / maxOf(1.0, x[6].toDouble())) else ""), 10) }
         }
     }

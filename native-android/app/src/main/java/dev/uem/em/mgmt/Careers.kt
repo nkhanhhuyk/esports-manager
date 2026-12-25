@@ -17,7 +17,6 @@ object Careers {
     class Spell(val team: String, val from: String, val to: String, val role: String, val source: String) {
         /** "Feb 2013 – Nov 2013", "2018 – 2020", "Dec 2019 – now"; with [until] ("2026-11") a stay without an end goes up to that month. */
         fun period(until: String = ""): String {
-            fun d(s: String) = if (s.length >= 7) MONTHS.getOrElse(s.substring(5, 7).toInt() - 1) { "" } + " " + s.substring(0, 4) else s
             val a = d(from)
             val b = if (to.isNotEmpty()) d(to) else if (source != "wiki") "" else if (until.isEmpty()) "now" else if (from < until) d(until) else ""
             return when {
@@ -26,7 +25,10 @@ object Careers {
                 else -> "$a – $b"
             }
         }
+        private fun d(s: String) = if (s.length >= 7) MONTHS.getOrElse(s.substring(5, 7).toInt() - 1) { "" } + " " + s.substring(0, 4) else s
         val exact get() = source == "wiki"
+        /** "Nov 2020": when this stay began, if it had not ended when the records were read. */
+        val since get() = if (exact && to.isEmpty() && !isStaff) d(from).ifEmpty { null } else null
         val isStaff get() = role in STAFF
     }
 

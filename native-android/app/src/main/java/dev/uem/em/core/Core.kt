@@ -191,10 +191,13 @@ fun round2(x: Double) = (x * 100).roundToInt() / 100.0
 fun formatMoney(x: Double): String {
     val sign = if (x < 0) "-" else ""
     val a = abs(x)
+    // The steps lie where the shorter form would round up to the next unit ("$1.00M", not "$1000K").
     return when {
-        a >= 1e9 -> "$sign$" + "%.2fB".format(a / 1e9)
-        a >= 1e6 -> "$sign$" + "%.2fM".format(a / 1e6)
-        a >= 1e3 -> "$sign$" + "%.0fK".format(a / 1e3)
+        a >= 999_995_000 -> "$sign$" + "%.2fB".format(a / 1e9)
+        a >= 999_500 -> "$sign$" + "%.2fM".format(a / 1e6)
+        a >= 9_950 -> "$sign$" + "%.0fK".format(a / 1e3)
+        // An amateur club's money: "$2.6K" and "$1.8K" are not both "$2K".
+        a >= 999.5 -> "$sign$" + "%.1f".format(a / 1e3).removeSuffix(".0") + "K"
         else -> "$sign$" + "%.0f".format(a)
     }
 }
@@ -217,6 +220,10 @@ fun signedAs(format: String, v: Double): String = format.format(v).let { s -> if
 
 /** "1 season", "2 seasons". */
 fun counted(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
+
+/** [part] of [whole] as a whole percentage, rounded; 100 only when nothing is missing and 0 only when there is nothing. */
+fun percent(part: Int, whole: Int): Int = if (whole <= 0) 0 else (100.0 * part / whole).roundToInt()
+    .coerceIn(if (part > 0) 1 else 0, if (part < whole) 99 else 100)
 
 fun ordinal(n: Int): String {
     val v = n % 100

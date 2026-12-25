@@ -38,7 +38,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
             val b = dev.uem.em.mgmt.Economy.monthly(w, org)
             Tiles(listOf(
                 Tile("Balance", formatMoney(org.balance), color = if (org.balance >= 0) Ui.text else Ui.loss),
-                Tile("Fans", "${(org.fans / 1000).roundToInt()}K", "reputation ${org.rep.roundToInt()}", Ui.accent),
+                Tile("Fans", formatMoney(org.fans).removePrefix("$"), "reputation ${org.rep.roundToInt()}", Ui.accent),
                 Tile("Commercial / month", formatMoney((b.revenue["Sponsorship"] ?: 0.0) + (b.revenue["Merchandise"] ?: 0.0) + (b.revenue["Streaming"] ?: 0.0) + (b.revenue["Content creators"] ?: 0.0) + (b.revenue["Venue (rentals, hospitality)"] ?: 0.0)), "sponsors, merch, streams, creators, venue", Ui.win),
                 Tile("Venue", Business.VENUES[org.venue].name, if (org.venue > 0) "upkeep ${formatMoney(Business.venueUpkeep(org))}/month" else "events in rented halls"),
                 Tile("Creators", "${org.creators.size}/${Business.maxCreators(org)}", formatMoney(Business.creatorCost(org)) + "/month"),

@@ -109,7 +109,7 @@ private fun PicksDetail(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRe
                 val l = lines[r]
                 val ch = t.charIndex[l.charId]
                 when (c) {
-                    0 -> Row(verticalAlignment = Alignment.CenterVertically) { Muted(t.role(l.roleId).short + " ", 10); PlayerLink(w, l.playerId, size = 12.sp) }
+                    0 -> Row(verticalAlignment = Alignment.CenterVertically) { Instructions(t.role(l.roleId).short + " ", 10); PlayerLink(w, l.playerId, size = 12.sp) }
                     1 -> Row(verticalAlignment = Alignment.CenterVertically) { CharPic(l.charId, ch?.name ?: l.charId, 20.dp, round = true); HGap(4); Text(ch?.name ?: "—", color = Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     2 -> Instructions(ch?.cls ?: "—", 11)
                     3 -> { val v = w.players[l.playerId].profChar[l.charId] ?: 0.0; Num("%.0f".format(v), if (v >= 70) Ui.win else if (v < 35) Ui.loss else Ui.text) }
@@ -141,7 +141,7 @@ private fun RatesCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameReco
             else listOf(Col("Player", 120.dp, false), Col("ADR", 46.dp), Col("KPR", 44.dp), Col("DPR", 44.dp), Col("APR", 44.dp), Col("FK", 36.dp), Col("HS %", 44.dp), Col("KAST", 48.dp), Col("Multi", 44.dp), Col("Clutch", 48.dp))
             Table(cols, lines.size, onRow = { vm.go(Screen.Player(lines[it].playerId)) }) { r, c ->
                 val l = lines[r]
-                if (c == 0) { Row(verticalAlignment = Alignment.CenterVertically) { Muted(t.role(l.roleId).short + " ", 10); PlayerLink(w, l.playerId, size = 12.sp) }; return@Table }
+                if (c == 0) { Row(verticalAlignment = Alignment.CenterVertically) { Instructions(t.role(l.roleId).short + " ", 10); PlayerLink(w, l.playerId, size = 12.sp) }; return@Table }
                 val v: String = if (t.isMoba) when (c) {
                     1 -> "%.0f%%".format((st(t, l, "k") + st(t, l, "a")) / tk * 100)
                     2 -> "%.2f".format(st(t, l, "k") / mins)

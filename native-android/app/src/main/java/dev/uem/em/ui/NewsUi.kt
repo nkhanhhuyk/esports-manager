@@ -40,14 +40,14 @@ internal fun ForecastTable(w: World, comp:Int, order:List<Int>, review:Boolean) 
 
 /** One news story in a list: its headline, a line of it and the date; tapping it opens the article. */
 @Composable
-fun NewsItem(vm: GameVm, w: World, index: Int, n: News, preview: Boolean = true) {
+fun NewsItem(vm: GameVm, w: World, index: Int, n: News, preview: Boolean = true, more: String = "") {
     Column(Modifier.fillMaxWidth().clickable { vm.go(Screen.NewsArticle(index)) }.padding(vertical = 2.dp)) {
         if (n.milestonePlayer >= 0) PlayerLink(w, n.milestonePlayer, color = Ui.accent, weight = FontWeight.Bold)
         if (n.forecastComp in w.comps.indices) CompLink(w,n.forecastComp,color=Ui.accent)
         if (n.title == dev.uem.em.mgmt.Headlines.WEEK) n.teamIds.firstOrNull()?.let { TeamLink(w,it,color=Ui.accent) }
         Text(n.title, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         if (preview && n.body.isNotBlank() && n.body != n.title) Text(n.body, color = Ui.muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Muted(Dates.format(n.day), 10)
+        Muted(Dates.format(n.day) + if (more.isEmpty()) "" else " · $more", 10)
     }
 }
 
@@ -81,10 +81,12 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
                 // The stories around it (newest first), and the latest ones.
                 val around = (maxOf(0, index - 12) until minOf(total, index + 13)).filter { it != index }.reversed()
                 val latest = (total - 1 downTo maxOf(0, total - 15)).filter { it != index && it !in around }
-                for ((k, i) in (around + latest).withIndex()) {
-                    val item = dev.uem.em.model.NewsArchive.at(w, i) ?: continue
-                    NewsItem(vm, w, i, item)
-                    if (k < around.size + latest.size - 1) Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(0.5.dp).background(Ui.line))
+                // A league's expectations: those of the other leagues one by one. Elsewhere a day's are one entry.
+                val list = if (dev.uem.em.mgmt.Headlines.kind(w, n) != null) (around + latest).mapNotNull { i -> dev.uem.em.model.NewsArchive.at(w, i)?.let { dev.uem.em.mgmt.Headlines.Item(i, it) } }
+                    else dev.uem.em.mgmt.Headlines.fold(w, (around + latest).asSequence(), around.size + latest.size)
+                for ((k, item) in list.withIndex()) {
+                    NewsItem(vm, w, item.index, item.news, more = item.more)
+                    if (k < list.size - 1) Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(0.5.dp).background(Ui.line))
                 }
             }
         }

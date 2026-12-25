@@ -35,12 +35,22 @@ internal class CompPast(val years: List<Pair<Int, List<Competition>>>, val real:
 internal fun rememberPast(vm: GameVm, w: World, c: Competition): CompPast {
     val years = remember(w, c.id, vm.version) { compFamily(w, c).groupBy { dev.uem.em.mgmt.OpenCups.yearOf(w, it) ?: it.season }.toList().sortedByDescending { it.first } }
     val real = remember(w, c.id) { if (w.fictional || w.book != null) emptyList() else HistoryBook.forComp(c, w.leagues.getOrNull(c.leagueId)?.short) }
-    val people = remember(w, c.id) { if (real.isEmpty()) emptyMap() else HistoryBook.people(w, c.titleId) }
+    return rememberReal(w, c.titleId, years, real)
+}
+
+/** A country's open cup with a real name (the KeSPA Cup): its editions before the save. */
+@Composable
+internal fun rememberCupPast(w: World, titleId: String, name: String): CompPast =
+    rememberReal(w, titleId, remember(titleId) { emptyList() }, remember(w, titleId, name) { if (w.fictional) emptyList() else HistoryBook.forCup(titleId, name) })
+
+@Composable
+private fun rememberReal(w: World, titleId: String, years: List<Pair<Int, List<Competition>>>, real: List<HistoryBook.Event>): CompPast {
+    val people = remember(w, real) { if (real.isEmpty()) emptyMap() else HistoryBook.people(w, titleId) }
     // The clubs of the records that are teams here too (also those without a league place now): their logo and page.
-    val teams = remember(w, c.id) {
+    val teams = remember(w, real) {
         if (real.isEmpty()) emptyMap() else {
             val names = real.flatMapTo(HashSet()) { listOf(HistoryBook.norm(it.winner), HistoryBook.norm(it.runnerUp)) }
-            dev.uem.em.gen.PastTeams.byRecord(w, c.titleId, HistoryBook::norm).filterKeys { it in names }
+            dev.uem.em.gen.PastTeams.byRecord(w, titleId, HistoryBook::norm).filterKeys { it in names }
         }
     }
     return remember(years, real, people, teams) { CompPast(years, real, people, teams) }
@@ -51,6 +61,11 @@ internal fun LazyListScope.compHistory(vm: GameVm, w: World, c: Competition, pas
     item(key = "past:save") { SectionLabel("Champions in the save") }
     if (past.years.isEmpty()) item(key = "past:none") { Card { Note("No finished edition yet.") } }
     items(past.years, key = { "past:${it.first}" }) { (year, editions) -> YearCard(vm, w, c, year, editions) }
+    realHistory(vm, w, past)
+}
+
+/** The real editions before the save. */
+internal fun LazyListScope.realHistory(vm: GameVm, w: World, past: CompPast) {
     if (past.real.isEmpty()) return
     item(key = "past:real") {
         Column {
@@ -90,7 +105,7 @@ private fun Edition(vm: GameVm, w: World, c: Competition, e: Competition) {
             mvp?.let { Mvp(vm, w, "MVP ", it, teamInComp(w, e, it.id)) }
             if (mvp != null && finals != null) HGap(12)
             finals?.let { Mvp(vm, w, "Finals MVP ", it, teamInComp(w, e, it.id)) }
-        }
+        } else if (LocalBook.current?.editions?.containsKey(e.id) == true) Text("The season's page ›", color = Ui.accent, fontSize = 11.sp)
         val squad = remember(e.id, w) { Champions.squad(w, e) }
         if (squad.all.isNotEmpty()) FlowRow(Modifier.padding(top = 2.dp)) {
             for (pid in squad.starters) Box(Modifier.padding(end = 8.dp)) { PlayerChip(w.players[pid], vm, 18.dp) }
@@ -104,7 +119,7 @@ private fun Edition(vm: GameVm, w: World, c: Competition, e: Competition) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RealCard(vm: GameVm, w: World, e: HistoryBook.Event, past: CompPast) {
-    Card("${e.year}", right = { OwnName(e.name, 11) }) {
+    Card("${HistoryBook.playedIn(e)}", right = { OwnName(e.name, 11) }) {
         Won(vm, w, past.teams[HistoryBook.norm(e.winner)] ?: -1, e.winner, past.teams[HistoryBook.norm(e.runnerUp)] ?: -1, e.runnerUp)
         if (e.finalsMvp.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
             Note("Finals MVP ", 11)

@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.comp.Hosts
 import dev.uem.em.comp.RegionalCalendar
 import dev.uem.em.core.Dates
 import dev.uem.em.core.counted
@@ -9,6 +10,53 @@ import dev.uem.em.model.*
 /** Reuse archived news and the existing social feed. No new save fields or simulation draws. */
 internal object Headlines {
     const val WEEK = "Weekly recap"
+
+    /** An entry of a news list: the story's number (see [NewsArchive]), the story, and how many others of its kind and day it stands for ([fold]). */
+    class Item(val index: Int, val news: News, val others: Int = 0) {
+        /** "and 12 other leagues". */
+        val more: String get() = if (others == 0) "" else "and " + counted(others, if (news.forecastComp >= 0) "other league" else "other event")
+    }
+
+    /** The newest [n] stories. */
+    fun latest(w: World, n: Int): List<Item> = fold(w, (NewsArchive.count(w) - 1 downTo 0).asSequence(), n)
+
+    /** What a story is one of many of: a day's expectations of the leagues, what became of them, or the host cities of a season's events. */
+    fun kind(w: World, x: News): String? = when { x.forecastComp in w.comps.indices -> x.title; Hosts.HOST_CITY in x.title -> Hosts.HOST_CITY; else -> null }
+
+    /**
+     * Up to [n] stories of [numbers]. The leagues open together, and a season's host cities are known on one day: such stories of a day
+     * ([kind]) are one entry, that of the reader's own league or game, or else of the leading event; its page lists the others.
+     */
+    fun fold(w: World, numbers: Sequence<Int>, n: Int): List<Item> {
+        val mine = readers(w)
+        val out = ArrayList<Item>()
+        for (i in numbers) {
+            val x = NewsArchive.at(w, i) ?: continue
+            val kind = kind(w, x)
+            if (kind != null) {
+                val k = out.indexOfFirst { it.news.day == x.day && kind(w, it.news) == kind }
+                if (k >= 0) { val o = out[k]; out[k] = if (interest(w, mine, x) > interest(w, mine, o.news)) Item(i, x, o.others + 1) else Item(o.index, o.news, o.others + 1); continue }
+            }
+            // (Full: only the rest of a day whose stories of a kind are being counted.)
+            if (out.size >= n) { if (out.none { it.news.day == x.day && kind(w, it.news) != null }) break else continue }
+            out.add(Item(i, x))
+        }
+        return out
+    }
+
+    /** The reader's teams: their clubs' and the followed ones. */
+    private fun readers(w: World) = (w.orgs.getOrNull(w.userOrg)?.teams.orEmpty() + w.followed).toSet()
+
+    /** How much one of these stories concerns the reader: their own league, their academy's (a host city: their first game, their others), then the event's standing. */
+    private fun interest(w: World, mine: Set<Int>, x: News): Double {
+        if (x.forecastComp < 0) {
+            val name = x.title.substringBefore(Hosts.HOST_CITY)
+            val c = w.comps.asReversed().firstOrNull { it.name == name } ?: return 0.0
+            val games = mine.mapNotNull { w.teams.getOrNull(it)?.titleId }
+            return (if (games.firstOrNull() == c.titleId) 1000.0 else if (c.titleId in games) 500.0 else 0.0) + c.prestige + (if (c.tier == CompTier.WORLDS) 50 else 0)
+        }
+        return (if (x.teamIds.any { it in mine && w.teams[it].parentId < 0 }) 1000.0 else if (x.teamIds.any { it in mine }) 500.0 else 0.0) + w.comps[x.forecastComp].prestige
+    }
 
     fun weekly(w: World): List<News> {
         val watched = (w.orgs.getOrNull(w.userOrg)?.teams.orEmpty() + w.followed).toSet()
@@ -57,9 +105,15 @@ internal object Headlines {
                     heading,copy,tone,club.titleId,clubs,players,20,4,IntArray(6),emptyList(),place="Around the league",forecastComp=forecastComp))
             }
         }
+        // Expectations: the reader's leagues, and of each game's others the leading one's.
+        val mine = readers(w); val told = HashSet<Int>()
+        w.news.asReversed().asSequence().takeWhile { it.day >= since }.filter { it.forecastComp in w.comps.indices }
+            .groupBy { "${it.day}|${it.title}|${w.comps[it.forecastComp].titleId}" }.values.forEach { day ->
+                day.filterTo(ArrayList()) { x -> x.teamIds.any { it in mine } }.ifEmpty { listOf(day.maxBy { interest(w, mine, it) }) }.forEach { told.add(it.forecastComp) }
+            }
         for (n in w.news.asReversed()) {
             if (n.day < since) break
-            if (n.forecastComp in w.comps.indices) {
+            if (n.forecastComp in told) {
                 publish("forecast-${n.forecastComp}-${n.title}",n.day,n.title,n.body,n.teamIds,forecastComp=n.forecastComp)
             }
             if (n.title == WEEK) publish("week-${n.day}-${n.teamIds.firstOrNull()}",n.day,n.title,n.body,n.teamIds)

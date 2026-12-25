@@ -88,6 +88,12 @@ object GameData {
 
     fun continentOf(code: String): String = countries[code]?.continent ?: ""
 
+    /** A country inside a sentence: "the Philippines", "Japan" ([other] when the code is no country's). */
+    fun countryInText(code: String, other: String = code): String = countries[code]?.name?.let { if (takesThe(it)) "the $it" else it } ?: other
+    private val WITH_THE = setOf("Netherlands", "Caribbean Netherlands", "Philippines", "Bahamas", "Gambia", "Comoros", "Maldives", "Seychelles", "Isle of Man",
+        "Republic of the Congo", "DR Congo", "British Indian Ocean Territory", "French Southern Territories")
+    private fun takesThe(name: String) = name in WITH_THE || name.startsWith("United ") || name.endsWith(" Republic") || (name.endsWith(" Islands") && !name.startsWith("Heard "))
+
     fun regionShort(id: String): String = regions[id]?.short ?: id.substringBefore('-')
     fun regionName(id: String): String = regions[id]?.name ?: macros[id.substringBefore('-')] ?: id
     fun economy(id: String): Double = expand(id).let { r -> if (r.isEmpty()) 0.5 else r.sumOf { regions[it]!!.economy } / r.size }

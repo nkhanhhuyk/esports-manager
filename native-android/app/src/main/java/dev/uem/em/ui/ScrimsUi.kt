@@ -140,7 +140,7 @@ internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, showTrai
         val own = styles.firstOrNull { it.key == "style:${team.style}" }?.value?.g ?: 0
         Card("Strategies tested (this patch)", right = { Muted("${styles.size} of ${t.styles.size}", 11) }) {
             Note("Scrims are where teams experiment: about half the games try another strategy, a different one every game of a block. AI teams switch to the one that works best.", 10)
-            if (games >= 6) Muted("Its own strategy in ${own * 100 / games}% of $games games." + Scrims.next(w, team).take(2).let { n -> if (n.isEmpty()) "" else " Next to test: ${n.joinToString(" and ")}." }, 10)
+            if (games >= 6) Muted("Its own strategy in ${dev.uem.em.core.percent(own, games)}% of $games games." + Scrims.next(w, team).take(2).let { n -> if (n.isEmpty()) "" else " Next to test: ${n.joinToString(" and ")}." }, 10)
             for ((k, st) in styles) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 val name = k.removePrefix("style:")
                 Text(name.ifBlank { "balanced" } + if (name == team.style) "  (current)" else "", color = if (name == team.style) Ui.accent else Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)

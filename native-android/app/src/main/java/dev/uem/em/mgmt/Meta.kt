@@ -282,7 +282,7 @@ object TierList {
         return intArrayOf(here?.get(0) ?: 0, here?.get(1) ?: 0, bans).takeIf { it[0] + it[2] >= (if (home) 3 else 1) }
     }
 
-    private fun usageNote(u: IntArray?) = if (u == null) "" else "${counted(u[0], "game")}, ${if (u[0] > 0) "${100 * u[1] / u[0]}% wins" else "—"}${if (u[2] > 0) ", ${counted(u[2], "ban")}" else ""}"
+    private fun usageNote(u: IntArray?) = if (u == null) "" else "${counted(u[0], "game")}, ${if (u[0] > 0) "${dev.uem.em.core.percent(u[1], u[0])}% wins" else "—"}${if (u[2] > 0) ", ${counted(u[2], "ban")}" else ""}"
 
     /**
      * A character's tier score: its patch strength, the strategies the patch favours that it is built for, how well it

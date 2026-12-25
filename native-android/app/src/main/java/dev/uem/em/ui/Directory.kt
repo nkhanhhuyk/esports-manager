@@ -231,7 +231,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
                     SCol("Player", 130.dp, false) { p -> Row(verticalAlignment = Alignment.CenterVertically) { natFlags(p).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp); HGap(3) }; PlayerChip(p, vm, 20.dp) } },
                     SCol("Age", 34.dp, key = { Dates.ageAt(it.birth, w.day).toDouble() }) { p -> Num("${Dates.ageAt(p.birth, w.day)}") },
                     SCol("Title", 52.dp, false) { p -> TitleTag(p.titleId) },
-                    SCol("Role", 40.dp, false) { p -> Muted(Catalogue.get(p.titleId).role(p.mainRole).short, 11) },
+                    SCol("Role", 40.dp, false) { p -> Instructions(Catalogue.get(p.titleId).role(p.mainRole).short, 11) },
                     SCol("Team", 56.dp, false) { p -> if (p.teamId>=0) TeamLink(w,p.teamId,short=true,size=11.sp) else Muted("FA",11) },
                     SCol("CA", 38.dp, key = { it.ca }) { p -> Ovr(p.ca) },
                     SCol("PA", 54.dp, key = { it.pa }) { p -> Num(if (w.userOrg >= 0) Extras.potentialText(w, p) else dev.uem.em.sim.Scale.text(p.pa), Ui.muted) },

@@ -497,7 +497,7 @@ object Nations {
             val role = roleOf[p.id] ?: p.mainRole
             val isBest = i < starters && bestByRole.putIfAbsent(role, p.id) == null
             why(w, p, t.role(role).name, p.id in second, i >= starters, isBest) +
-                (r.chose[p.id]?.let { ch -> " · chose ${Naturalise.countryName(ch.nat)} over ${ch.over.joinToString(" and ") { Naturalise.countryName(it) }} (${ch.reasons.joinToString(", ")})" } ?: "")
+                (r.chose[p.id]?.let { ch -> " · chose ${GameData.countryInText(ch.nat)} over ${ch.over.joinToString(" and ") { GameData.countryInText(it) }} (${ch.reasons.joinToString(", ")})" } ?: "")
         }
         // Squads worth announcing: the stronger nations of each event, yours and followed ones. Every squad is kept for
         // the national team's page (until 22 Dec 2026 the others were not recorded at all: the owner found Singapore's
@@ -641,8 +641,8 @@ object Nations {
                 val before = last[pid] ?: continue
                 if (before == ch.nat || (p.rep < 55 && !w.isUserTeam(p.teamId))) continue
                 val event = w.comps.getOrNull(compId)?.short ?: "the next event"
-                w.news.add(News(w.day, "${p.handle} switches to ${r.team.name}", "${p.handle} played for ${Naturalise.countryName(before)} last time and represents ${Naturalise.countryName(ch.nat)} at $event: ${ch.reasons.joinToString(", ")}.", listOf(r.team.id)))
-                if (w.isUserTeam(p.teamId)) w.inbox.add(Message(w.day, "${r.team.name} selectors", "${p.handle} represents ${Naturalise.countryName(ch.nat)}", "${p.handle} chose ${Naturalise.countryName(ch.nat)} over ${ch.over.joinToString(" and ") { Naturalise.countryName(it) }} for $event (${ch.reasons.joinToString(", ")})."))
+                w.news.add(News(w.day, "${p.handle} switches to ${r.team.name}", "${p.handle} played for ${GameData.countryInText(before)} last time and represents ${GameData.countryInText(ch.nat)} at $event: ${ch.reasons.joinToString(", ")}.", listOf(r.team.id)))
+                if (w.isUserTeam(p.teamId)) w.inbox.add(Message(w.day, "${r.team.name} selectors", "${p.handle} represents ${GameData.countryInText(ch.nat)}", "${p.handle} chose ${GameData.countryInText(ch.nat)} over ${ch.over.joinToString(" and ") { GameData.countryInText(it) }} for $event (${ch.reasons.joinToString(", ")})."))
             }
         }
     }
