@@ -96,7 +96,7 @@ object OpenCups {
     /** What makes a competition one of these cups: open to all, the first round one map, the final best of five. */
     internal fun rules(c: Competition, clubs: Int) { c.circuit = CIRCUIT; c.rules = "open-cup-preset"; c.finalBo = 5; c.plannedTeams = clubs }
     /** How a club got its place. */
-    internal fun how(w: World, s: AmScene, side: Int) = if (side >= 0) "professional club of the country" else "best of the ${Amateur.name(w, s)}"
+    internal fun how(s: AmScene, side: Int) = if (side >= 0) "professional club of the country" else "best of the ${Amateur.leagueName(s)}"
     /** A cup's short name. */
     internal fun short(w: World, s: AmScene) = if ("${s.titleId}|${s.country}" in REAL && !w.fictional) name(w, s) else "${s.country} ${Catalogue.get(s.titleId).short} Cup"
 
@@ -392,7 +392,7 @@ object OpenCups {
             while (tm == null && next.isNotEmpty()) { x = next.removeAt(0); tm = full(x) }
             if (tm == null || x in seeds) continue
             seeds.add(x)
-            out.add(tm.id to how(w, s, x))
+            out.add(tm.id to how(s, x))
         }
         e.seeds = seeds.toIntArray()
         return out

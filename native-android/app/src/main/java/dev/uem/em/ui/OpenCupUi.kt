@@ -61,7 +61,7 @@ internal object CupView {
 
     fun detail(w: World, titleId: String, country: String): Detail? {
         val s = w.amScenes.getOrNull(Amateur.scene(w, titleId, country)) ?: return null
-        return Detail(OpenCups.name(w, s), Amateur.name(w, s), s.cups.reversed().map { edition(w, s, it, true) })
+        return Detail(OpenCups.name(w, s), Amateur.leagueName(s), s.cups.reversed().map { edition(w, s, it, true) })
     }
 
     /**

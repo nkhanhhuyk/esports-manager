@@ -109,10 +109,20 @@ object Amateur {
 
     fun scene(w: World, titleId: String, country: String): Int = w.amScenes.indexOfFirst { it.titleId == titleId && it.country == country }
 
-    fun name(w: World, s: AmScene): String {
-        val c = GameData.countries[s.country]?.name ?: s.country
-        val t = Catalogue.get(s.titleId)
-        return if (s.status == AmScene.PRO) w.leagues.getOrNull(s.leagueId)?.name ?: "$c ${t.short} League" else "$c ${t.short} Amateur League"
+    /** What the names of a scene's competitions begin with: the country and the game. */
+    private fun head(s: AmScene) = "${GameData.countries[s.country]?.name ?: s.country} ${Catalogue.get(s.titleId).short}"
+
+    /** The league a scene plays now: the professional one it became, or its amateur league. */
+    fun name(w: World, s: AmScene): String = if (s.status == AmScene.PRO) w.leagues.getOrNull(s.leagueId)?.name ?: "${head(s)} League" else leagueName(s)
+
+    /** The country's amateur league, also when the scene is professional by now: the seasons it was played keep this name. */
+    fun leagueName(s: AmScene): String = "${head(s)} Amateur League"
+
+    /** The amateur scene a professional league grew out of and its last season before that (null: the league did not begin this way). */
+    fun before(w: World, l: League): Pair<AmScene, Int>? {
+        if (l.since <= 0 || l.country.isEmpty()) return null
+        val s = w.amScenes.getOrNull(scene(w, l.titleId, l.country)) ?: return null
+        return (0 until s.past.size / 5).map { s.past[it * 5] }.filter { it < l.since }.maxOrNull()?.let { s to it }
     }
 
     fun active(s: AmScene): List<Int> = s.clubs.indices.filter { s.clubs[it].folded == 0 }
@@ -1032,7 +1042,7 @@ object Amateur {
         p.handle = handle; c.handles.add(handle.lowercase())
         p.birth = ti.birth[i]
         p.pa = maxOf(p.ca, ti.pa[i].toDouble())
-        p.amateur = true; p.salary = 0.0; p.contractEnd = 0; p.realSrc = "generated amateur (${name(w, s)})"
+        p.amateur = true; p.salary = 0.0; p.contractEnd = 0; p.realSrc = "generated amateur (${leagueName(s)})"
         p.amSeed = ti.seed[i]
         ti.pid[i] = p.id
         for (k in s.winners.indices) if (s.winners[k] == ti.seed[i]) s.winners[k] = -p.id - 1L
@@ -1060,7 +1070,7 @@ object Amateur {
         org.mark = mark(s.titleId, si, ci)
         w.orgs.add(org)
         val team = Team(w.teams.size, org.id, t.id, club.name, club.short, c.region, style = rng.pick(t.styles), elo = 1450.0, active = false, country = c.code,
-            dataNote = "Fictional amateur club of ${GameData.countryInText(c.code)}: plays the ${name(w, s)} (unsigned players)")
+            dataNote = "Fictional amateur club of ${GameData.countryInText(c.code)} (unsigned players)")
         w.teams.add(team); org.teams.add(team.id)
         club.past = team.id
         return team

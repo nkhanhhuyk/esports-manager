@@ -263,6 +263,23 @@ class AmateurPagesTest {
         assertTrue("${left.handle} left", shown(left.handle))
         // (In the Arena layout the five starters stand above every tab, so their names are on the page: the list's own lines are counted.)
         assertEquals("former players of ${am.name}, with ${stays.size} on its roster", 1, nodes("games · now ", sub = true).size)
+
+        // A scene that turns professional: the History tab of its new league leads to the amateur seasons before it, under their own name.
+        val sg = w.amScenes[Amateur.scene(w, "lol", "SG")]
+        val pro = dev.uem.em.model.League(w.leagues.size, "lol", dev.uem.em.data.GameData.regionOf("SG"), 2, "Singapore LoL League", "SG LoL", since = season + 1, country = "SG")
+        val split = dev.uem.em.model.Competition(w.comps.size, "Singapore LoL League ${season + 1} Split 1", "SG LoL S1", "lol", season + 1, dev.uem.em.model.CompTier.CHALLENGER, pro.id, 1,
+            entrants = listOf("league:${pro.id}"), stages = ArrayList(), startDay = Dates.day(season + 1, 1, 20))
+        UiDefaults.tab = 0
+        rule.runOnIdle {
+            w.leagues.add(pro); w.comps.add(split)
+            sg.status = dev.uem.em.model.AmScene.PRO; sg.leagueId = pro.id; sg.since = season + 1
+            vm.touch(); vm.go(Screen.Comp(split.id))
+        }
+        tab("History")
+        rule.waitUntil(30_000) { shown("Before it turned professional") }
+        tap("Singapore LoL Amateur League")
+        assertEquals("the seasons before it", Screen.Amateur("lol", "SG", season), vm.screen)
+        rule.waitUntil(60_000) { shown("Singapore LoL Amateur League $season", sub = true) }
         UiDefaults.tab = 0
     }
 

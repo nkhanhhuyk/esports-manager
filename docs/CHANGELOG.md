@@ -12,6 +12,28 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+- **The search finds the amateur scene**: the national amateur leagues, the continents' amateur finals, the national cups (KeSPA Cup, Demacia
+  Cup, …) and every amateur club. They were only reached through Events → Amateur; a made-up club was found only after its page had been
+  opened once.
+- **An amateur league that turned professional keeps its past.** Its amateur seasons were listed under the professional league's name (in
+  Events → Amateur of an earlier year without their champion). They are the "… Amateur League" again, with champion, table and box scores,
+  and the search finds them.
+- A club's page no longer says "plays the … Amateur League" after the club has left it.
+- A league that grew out of a country's amateur scene has a way to its amateur seasons in its History tab.
+- Amateur clubs whose page nobody has opened yet show their own crest in the list of clubs you can run (it was a plain letter badge).
+- A player's composite skills (Laning phase, Teamfighting, …) follow match by match while the page stays open. They could stay a point behind
+  until the page was opened again, because comfort picks change them without touching an attribute. The same for the guns on a map's page
+  on the day of a patch.
+
+## Build: 25 Dec 2026 (commit `449fcc3`): amateur competition pages, real badges of past teams, the calendar year, OP heroes, run an amateur club
+
+Four APKs sent in the chat, signed with the same key as the builds of 23 and 24 Dec; they install over them. Version 0.2.0-native, code 2:
+
+* `esports-manager-native.apk` (release, 10.3 MB) and `esports-manager-native-debug.apk` (24.3 MB): `dev.uem.em`.
+* `esports-manager-arena.apk` (release, 10.2 MB) and `esports-manager-arena-debug.apk` (23.4 MB): `dev.uem.em.arena`.
+
+Tests: 266 of the 302 test classes ran on `eeb7aae` and passed, and so did 22 classes that cover the commits after it on `449fcc3`; the 36 longest and the Arena set were still running when the build was sent.
+
 - **Amateur competitions have real pages.** Every national amateur league, continental final and the World Amateur Finals opens like a
   professional competition, for every year: table, all results, box scores with map by map lines, statistics, best players, All-Pro teams
   and MVPs, champions by year. Their players and clubs have pages too. The matches are played again on demand from the season's stored
@@ -189,7 +211,7 @@ build of 22 Dec. Version 0.2.0-native, code 2:
 * `esports-manager-native.apk` (release, 10.1 MB) and `esports-manager-native-debug.apk` (24.0 MB): `dev.uem.em`.
 * `esports-manager-arena.apk` (release, 9.9 MB) and `esports-manager-arena-debug.apk` (23.1 MB): `dev.uem.em.arena`.
 
-Tests: Tests: all 269 test classes (476 tests) pass. 254 of them ran on this commit (one screen test ran out of its 30 seconds while
+Tests: all 269 test classes (476 tests) pass. 254 of them ran on this commit (one screen test ran out of its 30 seconds while
 four test processes shared the machine and passed twice when run again), the 15 longest season simulations on `2847930`, whose
 code differs only in the live-match screens, a guard against signing a creator twice and one step in the creation of a new
 career. The Arena edition's 38 screen-test classes, the timing tests, a career of 400 days with 448 MB of memory (at most

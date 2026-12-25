@@ -126,6 +126,9 @@ Then a second look at everything (pictures of every page in December, counts ove
 | A finished national league with a "leader (round 18)"; the MVP award of the cup of December 2026 under 2027; "Challenger…" in the news; "[wildrift-2028-L17]" in the reform archive | `Amateur.played`, `Legacy.yearOf`, more lines, texts without the codes |
 | A club renamed "100% Gaming" would have stopped pages: names stand in format strings, where "% G" asks for a number (found by reading; no real or generated name has the sign) | `core.typedName` where names are typed or imported (FeaturesTest) |
 | "1 messages", "1 plants", "1 entries", "1 rows updated" | `core.counted` |
+| The search did not know amateur leagues, continental amateur finals, national cups or made-up amateur clubs (they are in no list of the career) | `Search.amateurPages`, a group for the clubs without a record (SearchTest) |
+| The amateur seasons of a league that has turned professional were listed under the professional league's name, in Events → Amateur of an earlier year without their champion | `Amateur.leagueName`, `AmateurView.board`; the new league's History tab leads to them (AmateurBooksTest, AmateurPagesTest) |
+| A player's composite skills could stay a point behind while the page was open (OpenPageTest, Arena edition) | read anew each time: comfort picks change them without touching an attribute |
 | Three long tests asked for the wrong thing: PrepTest took an amateur club for T1's first opponent (its first match is a December cup now), LiveDepthTest compared a team fight that was still going on at the coach's call, HeadlinesTest's feed | the tests |
 
 One slip: the check of the badge links also loaded four pictures that `images.json` already named, two each from the picture hosts of Fandom and

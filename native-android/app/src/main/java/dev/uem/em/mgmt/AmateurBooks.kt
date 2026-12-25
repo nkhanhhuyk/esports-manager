@@ -304,7 +304,7 @@ object AmateurBooks {
             for (k in act.indices) fives.add(Five(k, 0, names.five(year.people, (at + k) * size, size, s.country)))
             for (j in 0 until year.changes.size / 2) { val k = year.changes[j * 2] - at; if (k in act.indices) fives.add(Five(k, year.changes[j * 2 + 1], names.five(year.people, (year.clubs.size + j) * size, size, s.country))) }
         }
-        val base = Amateur.name(w, s)
+        val base = Amateur.leagueName(s)
         val part = if (divs > 1) " · Division ${key.division + 1}" else ""
         return Source(key, w.seed, w.titles, t, "$base ${key.season}$part", "${s.country} Am" + (if (key.division > 0) " D${key.division + 1}" else ""), w.day, over,
             listOf(Stage("Season", StageType.DRR, monday, 3, listOf(1), daysBetween = 7)), if (key.division == 0) 8_000.0 else 3_000.0, 6, "${key.titleId}:am:${s.country}", "amleague:${key.titleId}:${s.country}",
@@ -337,7 +337,7 @@ object AmateurBooks {
         val (champion, second, _) = row(key.season) ?: return null
         val f = Yearbooks.finals(w, key.titleId, key.season, key.place)?.takeIf { own(it, champion, second) }
         val names = Names(w, key.titleId)
-        fun how(si: Int) = "champion of the ${Amateur.name(w, w.amScenes[si])}"
+        fun how(si: Int) = "champion of the ${Amateur.leagueName(w.amScenes[si])}"
         val end = Amateur.finalsDay(key.season)
         val clubs = ArrayList<Club>(); val fives = ArrayList<Five>(); val matches = ArrayList<Match>()
         var bracket = emptyList<Int>(); var groups = 0; var start = end; var knock = end
@@ -396,7 +396,7 @@ object AmateurBooks {
             Edition(x.season, "$name ${x.season}", side(order[0], 0, ""), order.getOrNull(1)?.let { side(it, 1, "") }, names.kept(x.five, s.country, OpenCups.finalDay(x.season)))
         }
         return Source(key, w.seed, w.titles, t, "$name ${e.season}", OpenCups.short(w, s), w.day, OpenCups.over(e), listOf(OpenCups.knockout(e)), e.prize, OpenCups.PRESTIGE,
-            OpenCups.defKey(s), OpenCups.entrants(s), "", e.seeds.mapIndexed { k, x -> side(x, k, OpenCups.how(w, s, x)) }, fives, matches, 0, e.seeds.indices.toList(), emptyList(), editions,
+            OpenCups.defKey(s), OpenCups.entrants(s), "", e.seeds.mapIndexed { k, x -> side(x, k, OpenCups.how(s, x)) }, fives, matches, 0, e.seeds.indices.toList(), emptyList(), editions,
             Fearless.rule(w, t, "league"))
     }
 

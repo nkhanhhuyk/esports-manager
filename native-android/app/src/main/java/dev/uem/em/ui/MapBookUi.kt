@@ -329,7 +329,7 @@ private fun Agents(vm: GameVm, w: World, t: TitleDef, m: Maps.Shooter, id: Strin
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Guns(w: World, t: TitleDef, id: String) {
-    val tiers = remember(id) { TierList.weapons(w, t, mapId = id) }
+    val tiers = remember(id, dev.uem.em.sim.Patch.of(w, t)) { TierList.weapons(w, t, mapId = id) }
     Card("Guns on this map") {
         Note("Open maps with long sightlines favour rifles and the AWP; tight corners favour SMGs and shotguns (tier list for this map, this patch).", 11)
         for ((tier, list) in tiers) if (list.isNotEmpty() && (tier == "S" || tier == "A" || tier == "D")) {

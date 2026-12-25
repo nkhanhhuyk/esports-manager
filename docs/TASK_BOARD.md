@@ -7,7 +7,7 @@ picture appeared only after a visit, Doran's nations, T1's scrims). "continue wh
 
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| QG1 Amateur leagues, finals and circuits with a full competition page for every year: results, box scores, statistics, awards | P1 | Claude Code | done, in the next build | `mgmt/AmateurBooks.kt`, `mgmt/Yearbooks.kt`, `ui/BookUi.kt`; AmateurBooksTest, ui.AmateurPagesTest |
+| QG1 Amateur leagues, finals and circuits with a full competition page for every year: results, box scores, statistics, awards | P1 | Claude Code | done, in the next build | `mgmt/AmateurBooks.kt`, `mgmt/Yearbooks.kt`, `ui/BookUi.kt`; AmateurBooksTest, ui.AmateurPagesTest; the search finds the leagues, finals, cups and clubs (`ui/SearchUi.kt`, ui.SearchTest) |
 | QG2 The real logos of all teams of the past, downloaded like the others | P1 | Claude Code | done as far as permitted sources go (1,093 of 1,747), in the next build | `scripts/data/past_team_logos.py`, `ui/LogoGround.kt`; PastLogosTest, ui.LogoGroundTest |
 | QG3 Team pages that look weird or wrong | P1 | Claude Code | done, in the next build | `ui/TeamScreen.kt`, `ui/AmateurUi.kt`; ui.AmateurClubPagesTest, ui.NationLinksTest |
 | QG4 Player pictures that appear only after the player's page was opened | P1 | Claude Code | done, in the next build | `prospectStandIn` in `ui/AmateurUi.kt`; ui.NationLinksTest |

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.uem.em.mgmt.Amateur
 import dev.uem.em.mgmt.Champions
 import dev.uem.em.mgmt.HistoryBook
 import dev.uem.em.model.Competition
@@ -61,7 +62,21 @@ internal fun LazyListScope.compHistory(vm: GameVm, w: World, c: Competition, pas
     item(key = "past:save") { SectionLabel("Champions in the save") }
     if (past.years.isEmpty()) item(key = "past:none") { Card { Note("No finished edition yet.") } }
     items(past.years, key = { "past:${it.first}" }) { (year, editions) -> YearCard(vm, w, c, year, editions) }
+    amateurYears(vm, w, c)
     realHistory(vm, w, past)
+}
+
+/** A league that grew out of a country's amateur scene: the way to its amateur seasons (they have pages of their own). */
+private fun LazyListScope.amateurYears(vm: GameVm, w: World, c: Competition) {
+    val league = if (w.book != null) null else w.leagues.getOrNull(c.leagueId)
+    val (scene, last) = league?.let { Amateur.before(w, it) } ?: return
+    item(key = "past:amateur") {
+        Card("Before it turned professional") {
+            Text(Amateur.leagueName(scene), color = Ui.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clickable { vm.go(Screen.Amateur(scene.titleId, scene.country, last)) }.padding(vertical = 4.dp))
+            Muted("Its amateur seasons up to $last: tables, results and champions.", 11)
+        }
+    }
 }
 
 /** The real editions before the save. */

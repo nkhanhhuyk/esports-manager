@@ -245,8 +245,9 @@ private fun PlayerOverview(vm: GameVm, w: World, p: Player, t: TitleDef, know: I
 private fun SpecialitiesCard(w: World, p: Player, t: TitleDef) {
     val roleId = p.roles.firstOrNull() ?: return
     val skills = dev.uem.em.sim.Composites.skills(t)
-    val mine = androidx.compose.runtime.remember(p.id, p.attrVersion, roleId) { dev.uem.em.sim.Composites.of(p, t, roleId) }
-    val peers = androidx.compose.runtime.remember(t.id, roleId, w.day / 7) { dev.uem.em.sim.Composites.peers(w, t, roleId) }
+    // (Read anew each time: they follow the comfort picks and the familiarity with the game too, which a match changes without touching an attribute.)
+    val mine = dev.uem.em.sim.Composites.of(p, t, roleId)
+    val peers = androidx.compose.runtime.remember(t.id, roleId, w.day) { dev.uem.em.sim.Composites.peers(w, t, roleId) }
     val (strong, weak) = dev.uem.em.sim.Composites.specialities(mine, peers, t)
     Card("Specialities", right = { Muted("as ${t.role(roleId).name}", 11) }) {
         Text(if (strong.isEmpty()) "No clear speciality: an all-rounder for the position" else strong.joinToString(" · "), color = if (strong.isEmpty()) Ui.muted else Ui.gold, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)

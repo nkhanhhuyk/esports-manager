@@ -169,7 +169,7 @@ object Links {
         }
         // The countries' amateur leagues, and their open cups once one was drawn (the edition you play in is a competition too).
         for (s in w.amScenes) {
-            if (s.status == dev.uem.em.model.AmScene.AMATEUR) put(dev.uem.em.mgmt.Amateur.name(w, s), A(s.titleId, s.country), 700.0)
+            if (s.status == dev.uem.em.model.AmScene.AMATEUR || s.past.isNotEmpty()) put(dev.uem.em.mgmt.Amateur.leagueName(s), A(s.titleId, s.country), 700.0)
             if (s.cups.isNotEmpty()) put(dev.uem.em.mgmt.OpenCups.name(w, s), N(s.titleId, s.country), 700.0)
         }
         // An organisation whose name is an ordinary word ("TOP") reads as the word ("BLG · TOP" is a position).

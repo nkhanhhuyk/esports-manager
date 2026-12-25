@@ -227,6 +227,17 @@ class AmateurBooksTest {
         }
         val fin = book(w, asia)
         assertEquals("the finalists of old finals", 2, fin.comp.placements.size)
+
+        // A league that has turned professional since: its amateur seasons keep their name, their champion and their page.
+        val sg = w.amScenes[Amateur.scene(w, "lol", "SG")]
+        sg.status = dev.uem.em.model.AmScene.PRO; sg.since = w.season; sg.leagueId = w.leagues.first { it.titleId == "lol" }.id
+        AmateurBooks.trim()
+        assertEquals("the scene's league now", w.leagues[sg.leagueId].name, Amateur.name(w, sg))
+        assertEquals("the page of its past", "Singapore LoL Amateur League", dev.uem.em.ui.AmateurView.detail(w, "lol", "SG").single().name)
+        assertTrue("a season of its past", book(w, BookKey("lol", "SG", season)).comp.name.startsWith("Singapore LoL Amateur League $season"))
+        fun row(year: Int) = dev.uem.em.ui.AmateurView.board(w, "lol", year).scenes.first { it.country == "SG" }
+        assertTrue("professional now", row(w.season).pro)
+        assertTrue("amateur in $season", row(season).let { !it.pro && it.name == "Singapore LoL Amateur League" && it.champion?.index == Amateur.champion(w, sg, season) })
         println(out)
         java.io.File("build/amateur-books.txt").writeText(out.toString())
     }

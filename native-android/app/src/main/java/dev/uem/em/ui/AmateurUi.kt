@@ -58,7 +58,9 @@ internal object AmateurView {
             val lead = if (season == w.season && s.status == AmScene.AMATEUR && s.round > 0) Amateur.standings(w, s).firstOrNull() else null
             // This season: the last champion until there is a leader. A season of the past: its own.
             val n = if (season >= w.season) s.past.size else (0 until s.past.size / 5).firstOrNull { s.past[it * 5] == season }?.let { it * 5 + 5 } ?: 0
-            Scene(s.country, GameData.continentOf(s.country), Amateur.name(w, s), s.status == AmScene.PRO, proComp(w, s), Amateur.active(s).size, Amateur.divisions(s), s.score,
+            // (A season of the past shows the league as it was then: a scene may have turned professional since.)
+            val then = season < w.season && n >= 5
+            Scene(s.country, GameData.continentOf(s.country), if (then) Amateur.leagueName(s) else Amateur.name(w, s), s.status == AmScene.PRO && !then, proComp(w, s), Amateur.active(s).size, Amateur.divisions(s), s.score,
                 side(s, lead), if (n >= 5) side(s, s.past[n - 4]) else null, if (n >= 5) s.past[n - 5] else 0, s.round, lead != null && Amateur.played(s))
         }
         fun side(v: String?): Side? {
@@ -97,7 +99,7 @@ internal object AmateurView {
         if (s.status == AmScene.AMATEUR && clubs.size >= 2) divs[w.season] = Amateur.divisions(s)
         val real = w.comps.filter { it.defKey == "$titleId:am:$country" && it.teamIds.isNotEmpty() }.groupBy { it.season }
         val own = if (s.leagueId >= 0) null else Amateur.ownLeague(w, s)
-        return listOf(Detail(Amateur.name(w, s), s.status, s.since, proComp(w, s), s.score, s.streak, s.prestige, clubs.size, Amateur.proScore(w, titleId),
+        return listOf(Detail(Amateur.leagueName(s), s.status, s.since, proComp(w, s), s.score, s.streak, s.prestige, clubs.size, Amateur.proScore(w, titleId),
             clubs.count { ci -> w.teams.getOrNull(s.clubs[ci].let { if (it.teamId >= 0) it.teamId else it.past })?.let { PastTeams.find(it) } != null },
             dev.uem.em.mgmt.OpenCups.name(w, s), divs.map { (y, n) -> Year(y, n, real[y].orEmpty().associate { divisionOf(s, it, w.season) to it.id }) },
             own?.short ?: "", own?.let { l -> w.comps.lastOrNull { it.leagueId == l.id }?.id } ?: -1))
@@ -121,7 +123,7 @@ internal object AmateurView {
             val (first, last, handle) = Amateur.person(w, pool, i)
             Prospect(i, pool.seed[i], first, last, handle, s.country, pool.birth[i], pool.pid[i].coerceAtLeast(-1), role(t.lineup.getOrNull(pool.role[i]) ?: t.lineup.first()), Dates.ageAt(pool.birth[i], w.day), Amateur.ca(w, pool, i), pool.pa[i].toDouble())
         }
-        return Page(si, ci, s.country, Amateur.name(w, s), plays, light, c.div, Amateur.divisions(s), if (plays) table(w, s).filter { it.division == c.div } else emptyList(), s.round, c.titles,
+        return Page(si, ci, s.country, Amateur.leagueName(s), plays, light, c.div, Amateur.divisions(s), if (plays) table(w, s).filter { it.division == c.div } else emptyList(), s.round, c.titles,
             c.fans, Amateur.strength(w, s, ci), if (light) Amateur.coach(w, si, ci) else "", c.coachId, players, c.seasons)
     }
 }
@@ -142,6 +144,16 @@ internal fun openClub(vm: GameVm, w: World, titleId: String, country: String, in
     val team = Amateur.clubRecord(w, si, index)
     if (w.teams.size > before) vm.edit()
     vm.go(Screen.Team(team.id))
+}
+
+/** An amateur club's crest: its team's or, as long as nobody has opened its page, the one the page will show (its looks follow from its place in the scene). */
+@Composable
+internal fun ClubPic(w: World, si: Int, ci: Int, size: androidx.compose.ui.unit.Dp) {
+    val s = w.amScenes.getOrNull(si) ?: return
+    val c = s.clubs.getOrNull(ci) ?: return
+    val team = w.teams.getOrNull(if (c.teamId >= 0) c.teamId else c.past)
+    if (team != null) TeamPic(team, size)
+    else MadeClubPic(remember(si, ci, c.name, c.short) { dev.uem.em.model.Org(-1, c.name, c.short, s.country, "").also { it.mark = Amateur.mark(s.titleId, si, ci) } }, size)
 }
 
 /** The club an unsigned player plays for: opens it. */

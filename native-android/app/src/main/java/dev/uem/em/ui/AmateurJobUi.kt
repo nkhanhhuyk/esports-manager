@@ -30,7 +30,7 @@ import dev.uem.em.titles.Catalogue
 /** The amateur clubs you can run in a game (see [AmateurJobs]), the best known teams of the past first. */
 internal object AmateurJobView {
     class Row(val scene: Int, val club: Int, val name: String, val short: String, val country: String, val division: Int, val divisions: Int, val strength: Double,
-              val years: String, val fame: Int, val past: Boolean, val teamId: Int)
+              val years: String, val fame: Int, val past: Boolean)
 
     fun rows(w: World, titleId: String): List<Row> {
         val out = ArrayList<Row>()
@@ -42,7 +42,7 @@ internal object AmateurJobView {
                 val c = s.clubs[ci]
                 val team = w.teams.getOrNull(if (c.teamId >= 0) c.teamId else c.past)
                 val e = team?.let { PastTeams.find(it) }
-                out.add(Row(si, ci, c.name, team?.short ?: e?.short ?: c.name.take(3).uppercase(), s.country, c.div, n, Amateur.strength(w, s, ci), e?.years ?: "", e?.fame ?: 0, e != null, team?.id ?: -1))
+                out.add(Row(si, ci, c.name, team?.short ?: e?.short ?: c.name.take(3).uppercase(), s.country, c.div, n, Amateur.strength(w, s, ci), e?.years ?: "", e?.fame ?: 0, e != null))
             }
         }
         return out.sortedWith(compareByDescending<Row> { it.past }.thenByDescending { it.fame }.thenByDescending { it.strength })
@@ -91,8 +91,7 @@ internal fun AmateurPickScreen(vm: GameVm, w: World) {
             items(rows.size, key = { "${rows[it].scene}.${rows[it].club}" }) { i ->
                 val r = rows[i]
                 Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val team = w.teams.getOrNull(r.teamId)
-                    if (team != null) TeamPic(team, 36.dp) else Pic(null, r.short, 36.dp)
+                    ClubPic(w, r.scene, r.club, 36.dp)
                     HGap(10)
                     Column(Modifier.weight(1f)) {
                         Text(r.name, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

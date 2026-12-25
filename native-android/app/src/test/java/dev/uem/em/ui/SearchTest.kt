@@ -31,6 +31,36 @@ import java.io.File
 class SearchTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
+    /** The amateur leagues, the continents' finals and the national cups are in no list of the career: the search did not know them (25 Dec 2026). */
+    @Test fun amateurCompetitionsAreFound() {
+        TestData.init(); Pics.init(TestData.source); Pics.online = false
+        val w = WorldGen.create(TestData.source, "search-am", "S", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        w.spectator = true
+        dev.uem.em.game.Advance.run(w, 14)      // (The cups are drawn on 1 December.)
+        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        vm.setWorldForTest(w)
+        val league = w.amScenes.first { it.status == dev.uem.em.model.AmScene.AMATEUR && it.country !in setOf("KR", "CN") && it.cups.isNotEmpty() }
+        val country = dev.uem.em.data.GameData.countries[league.country]!!.name
+        fun open(typed: String, name: String): Screen {
+            val hits = Search.find(vm, w, typed)
+            assertEquals("one key per hit for \"$typed\"", hits.size, hits.map { it.key }.distinct().size)
+            val hit = hits.firstOrNull { it.name == name } ?: error("\"$typed\" does not find $name: ${hits.take(8).map { it.name }}")
+            assertEquals("Competition", hit.kind)
+            hit.open(); return vm.screen
+        }
+        assertEquals(Screen.Amateur("lol", league.country), open(country, "$country LoL Amateur League"))
+        assertEquals(Screen.OpenCup("lol", league.country), open("$country lol open", "$country LoL Open Cup"))
+        assertEquals(Screen.OpenCup("lol", "KR"), open("kespa", "KeSPA Cup"))
+        assertEquals(Screen.AmateurFinals("lol", "Asia"), open("asia amateur", "LoL Asia Amateur Finals"))
+        assertEquals(Screen.OpenCups("lol"), open("open cups", "LoL open cups"))
+        // A made-up club of an amateur league has no team record before its page is opened: it was not found either.
+        val club = w.amScenes.flatMap { s -> s.clubs }.first { it.folded == 0 && it.teamId < 0 && it.past < 0 }
+        val hit = Search.find(vm, w, club.name).first { it.name == club.name && it.key.startsWith("amclub:") }
+        assertEquals("Team", hit.kind); hit.open()
+        assertEquals(club.name, w.teams[(vm.screen as Screen.Team).id].name)
+        assertTrue("found once, as a team, from then on", Search.find(vm, w, club.name).filter { it.name == club.name }.let { l -> l.none { it.key.startsWith("amclub:") && w.teams.any { t -> it.name == t.name && t.id == club.past } } && l.any { it.key == "team:${club.past}" } })
+    }
+
     @Test fun sameNamesAndDescriptionsDoNotCrash() {
         TestData.init(); Pics.init(TestData.source); Pics.online = false
         val w = WorldGen.create(TestData.source, "search", "S", Dates.day(2026, 11, 21))

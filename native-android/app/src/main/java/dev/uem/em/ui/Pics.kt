@@ -229,6 +229,17 @@ fun TeamPic(t: Team, size: Dp = 28.dp, round: Boolean = false) {
     Pic(Pics.team(t), t.short, size, round, fallback = { if (logo != null && crest == null) OrgEmblem(logo, size, c1, c2, own) else own() }, logo = t.nationalOf.isEmpty())
 }
 
+/** The logo of a made-up club that has no team record yet, as [TeamPic] shows it from then on: [org] stands in for its organisation. */
+@Composable
+internal fun MadeClubPic(org: dev.uem.em.model.Org, size: Dp) {
+    val kit = TeamColors.of(org)
+    val c1 = kit.getOrNull(0)?.let { GenArt.parse(it) }
+    val c2 = kit.getOrNull(1)?.let { GenArt.parse(it) }
+    val own: @Composable () -> Unit = { GenTeamLogo(org.look * 17 + org.name.hashCode(), size, org.name, org.short, c1, c2) }
+    val logo = remember(org.look, org.name) { ArtPool.logo(org) }
+    Pic(null, org.short, size, fallback = { if (logo != null) OrgEmblem(logo, size, c1, c2, own) else own() }, logo = true)
+}
+
 /** A fictional organisation's painted emblem in its two colours. */
 @Composable
 fun OrgEmblem(path: String, size: Dp, c1: Color?, c2: Color?, own: @Composable () -> Unit) {

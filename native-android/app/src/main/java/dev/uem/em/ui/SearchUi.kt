@@ -46,7 +46,9 @@ class Hit(val kind: String, val name: String, val detail: String, val score: Int
  * One group per kind: ids, a first and an optional second name each (the second scores [Group.bPenalty] less) and a
  * boost each. Made once per visit to the search page instead of once per letter typed.
  */
-class SearchIndex internal constructor(internal val groups: List<Group>, internal val chars: List<Pair<String, dev.uem.em.titles.CharDef>>) {
+class SearchIndex internal constructor(internal val groups: List<Group>, internal val chars: List<Pair<String, dev.uem.em.titles.CharDef>>, internal val pages: List<Page> = emptyList()) {
+    /** A competition of the amateur scene: it is in no list of the career (its page works it out), so it is found by its page. */
+    internal class Page(val name: String, val detail: String, val screen: Screen)
     internal class Group(val kind: Int, val ids: IntArray, val a: Array<String>, val b: Array<String>?, val bPenalty: Int, val boost: IntArray)
     @Volatile private var normalised = false
 
@@ -62,7 +64,7 @@ class SearchIndex internal constructor(internal val groups: List<Group>, interna
     /** A hit before it is drawn: its kind ([Search.KINDS]), the id (or the screen's or character's index) and its score. */
     class Found(val kind: Int, val id: Int, val score: Int)
 
-    /** The best [limit] matches for [raw], best first (ties in the order screens, players, staff, teams, organisations, competitions, characters). */
+    /** The best [limit] matches for [raw], best first (ties in the order screens, players, staff, teams, organisations, competitions, characters, amateur competitions). */
     fun rank(raw: String, limit: Int = 60): List<Found> {
         ready()
         val q = Search.norm(raw.trim())
@@ -90,7 +92,7 @@ object Search {
     private val MARKS = Regex("\\p{M}+")
     internal const val SEPS = " -_."
     /** The kinds of hits, in the order they are listed when scores are equal. */
-    val KINDS = listOf("Screen", "Player", "Staff", "Team", "Organisation", "Competition", "Character")
+    val KINDS = listOf("Screen", "Player", "Staff", "Team", "Organisation", "Competition", "Character", "Amateur competition", "Amateur club")
 
     /** Lower case without accents, so "faker" finds "Faker" and "jose" finds "José" (plain ASCII skips the decomposition). */
     fun norm(s: String): String {
@@ -115,7 +117,7 @@ object Search {
         Triple("Home", "home dashboard next match", Screen.Home), Triple("Squad, tactics, training, staff", "squad lineup tactics training staff contracts", Screen.Squad),
         Triple("Market (players and staff)", "market transfer free agents sign buy sell scout staff coach hire", Screen.Market), Triple("Inbox", "inbox messages mail offers", Screen.Inbox),
         Triple("Finances & facilities", "finances money budget facilities sponsors", Screen.Finances), Triple("Business", "business sponsors sponsorship creators streaming venue arena fan events merch", Screen.Business),
-        Triple("Board", "board objectives confidence job", Screen.Board), Triple("Events", "events competitions leagues standings brackets", Screen.Comps),
+        Triple("Board", "board objectives confidence job", Screen.Board), Triple("Events", "events competitions leagues standings brackets amateur cups", Screen.Comps),
         Triple("Match centre", "watch live match replays", Screen.Watch), Triple("Schedule", "schedule calendar fixtures", Screen.Schedule),
         Triple("Teams", "teams directory", Screen.Teams), Triple("Players", "players search compare", Screen.Players), Triple("Staff", "staff coaches analysts scouts directory", Screen.StaffDir), Triple("Transfers", "transfers transfer history moves signings free agents contract ended released loans", Screen.Transfers),Triple("Stats hub", "stats leaderboards records", Screen.Stats),
         Triple("Tier lists", "tier list meta champions heroes agents", Screen.Tiers), Triple("Patch notes", "patch notes meta balance", Screen.Patches),
@@ -163,7 +165,38 @@ object Search {
         }
         val chars = Catalogue.IDS.flatMap { id -> Catalogue.get(id).characters.map { id to it } }
         groups.add(SearchIndex.Group(6, IntArray(chars.size) { it }, Array(chars.size) { chars[it].second.name }, null, 0, IntArray(chars.size) { -4 }))
-        return SearchIndex(groups, chars)
+        val pages = amateurPages(w)
+        groups.add(SearchIndex.Group(7, IntArray(pages.size) { it }, Array(pages.size) { pages[it].name }, null, 0, IntArray(pages.size) { -3 }))
+        run {
+            // Clubs of the amateur leagues without a team record (made-up ones, until somebody opens their page).
+            val at = ArrayList<Int>(); val names = ArrayList<String>(); val shorts = ArrayList<String>()
+            for ((si, s) in w.amScenes.withIndex()) if (s.status == dev.uem.em.model.AmScene.AMATEUR) for ((ci, c) in s.clubs.withIndex())
+                if (c.folded == 0 && c.teamId < 0 && c.past < 0) { at.add(si * CLUBS + ci); names.add(c.name); shorts.add(c.short) }
+            groups.add(SearchIndex.Group(8, at.toIntArray(), names.toTypedArray(), shorts.toTypedArray(), 0, IntArray(at.size) { -2 }))
+        }
+        return SearchIndex(groups, chars, pages)
+    }
+    /** An amateur club as one number: its scene × this + its place among the scene's clubs. */
+    private const val CLUBS = 10_000
+
+    /** The national amateur leagues and cups and the continents' finals: your games first, then the biggest scenes (a word like "amateur" finds hundreds). */
+    private fun amateurPages(w: World): List<SearchIndex.Page> {
+        val mine = w.orgs.getOrNull(w.userOrg)?.teams.orEmpty().mapTo(HashSet()) { w.teams[it].titleId }
+        val scenes = w.amScenes.sortedWith(compareByDescending<dev.uem.em.model.AmScene> { it.titleId in mine }.thenByDescending { it.score })
+        val out = ArrayList<SearchIndex.Page>()
+        for (id in scenes.map { it.titleId }.distinct()) {
+            val t = Catalogue.get(id).short
+            out.add(SearchIndex.Page("$t open cups", "$t · every national cup", Screen.OpenCups(id)))
+            for (c in dev.uem.em.mgmt.Amateur.CONTINENTS) out.add(SearchIndex.Page("$t $c Amateur Finals", "$t · continental finals", Screen.AmateurFinals(id, c)))
+        }
+        for (s in scenes) {
+            val t = Catalogue.get(s.titleId).short
+            if (s.cups.isNotEmpty()) out.add(SearchIndex.Page(dev.uem.em.mgmt.OpenCups.name(w, s), "$t · national cup in December", Screen.OpenCup(s.titleId, s.country)))
+            val pro = s.status == dev.uem.em.model.AmScene.PRO
+            if (s.past.isNotEmpty() || !pro && s.clubs.any { it.folded == 0 })
+                out.add(SearchIndex.Page(dev.uem.em.mgmt.Amateur.leagueName(s), if (pro) "$t · professional since ${s.since}, its amateur seasons" else "$t · amateur league", Screen.Amateur(s.titleId, s.country)))
+        }
+        return out
     }
 
     /** The hits to draw for [found] (on the main thread: the detail lines read the world). One hit per key. */
@@ -192,6 +225,12 @@ object Search {
                 }
                 6 -> ix.chars.getOrNull(f.id)?.let { (tid, ch) ->
                     Hit("Character", ch.name, "${Catalogue.get(tid).short} · ${ch.cls}", f.score, { Sheets.openChar(ch.id) }, { CharPic(ch.id, ch.name, 30.dp, round = true, tap = false) }, key = "char:$tid:${ch.id}")
+                }
+                7 -> ix.pages.getOrNull(f.id)?.let { p -> Hit("Competition", p.name, p.detail, f.score, { vm.go(p.screen) }, key = "am:${f.id}") }
+                8 -> w.amScenes.getOrNull(f.id / CLUBS)?.let { s ->
+                    val at = f.id % CLUBS
+                    s.clubs.getOrNull(at)?.let { c -> Hit("Team", c.name, "${Catalogue.get(s.titleId).short} · ${dev.uem.em.data.GameData.countries[s.country]?.name ?: s.country} · amateur club", f.score,
+                        { openClub(vm, w, s.titleId, s.country, at) }, { ClubPic(w, f.id / CLUBS, at, 30.dp) }, key = "amclub:${f.id}") }
                 }
                 else -> null
             }
