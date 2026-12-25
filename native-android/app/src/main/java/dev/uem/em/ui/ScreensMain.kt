@@ -94,6 +94,9 @@ import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
 
+/** The day the rosters of the real leagues were read ("as_of" of `rosters.json`; RealDataTest compares the two). */
+internal const val ROSTERS_OF = "3 December 2026"
+
 /** Primary action button (filled accent). */
 @Composable
 fun PrimaryButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, container: Color = Ui.accent, content: Color = Color.White, onClick: () -> Unit) {
@@ -181,7 +184,7 @@ fun StartScreen(vm: GameVm) {
                 Gap()
                 Tabs(listOf("Real world", "Fictional world"), if (fictional) 1 else 0) { fictional = it == 1 }
                 Gap(6)
-                if (!fictional) Note("Real leagues, teams and players from the 20 November 2026 snapshot for LoL, Valorant, CS2, Dota 2 and MLBB, with academy teams in the LCK Challengers League and MDL. Wild Rift uses the last available roster snapshot (early 2021, marked historical). Honor of Kings teams and players are fictional: no current verified source could be used. Team and player pages show what is verified, estimated or generated.")
+                if (!fictional) Note("Real leagues, teams and players of LoL, Valorant, CS2, Dota 2 and MLBB as of $ROSTERS_OF, second leagues and academies included. Wild Rift has the last rosters that could be found (early 2021, marked historical). The professional teams and players of Honor of Kings are fictional: no current verified source could be used. Team and player pages show what is verified, estimated or generated.")
                 else Note("Every league, organisation, team, player and coach is generated, with generated crests and faces. The seven games, their characters, maps, patches and the competition calendar stay the same.")
                 Gap(10)
                 PrimaryButton("Generate world", Icons.Rounded.Add, Modifier.fillMaxWidth()) { vm.newGame(name, fictional) }

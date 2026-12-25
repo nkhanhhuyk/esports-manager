@@ -345,6 +345,14 @@ object NameBank {
         return null
     }
 
+    /** [name], with the first free number if it is [taken] (in lower case), but none that makes a word of the game: "Bo5" is a match of five. */
+    fun numbered(name: String, taken: (String) -> Boolean): String {
+        if (!taken(name.lowercase())) return name
+        var k = 2
+        while ("$name$k".lowercase().let { taken(it) || it in Words.reserved }) k++
+        return "$name$k"
+    }
+
     /** Another name in place of one that reads as a word of the game ([Words]): from a stream of its own, so the rest of the world stays. */
     private fun other(drawn: String, used: MutableSet<String>, flavour: String): String {
         val own = Rng.of("handle|$drawn|${used.size}")

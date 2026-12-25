@@ -1026,8 +1026,7 @@ object Amateur {
         val age = Dates.ageAt(ti.birth[i], w.day).coerceIn(14, 40)
         val p = PlayerGen.generate(c, ti.titleId, t.lineup[ti.role[i].coerceIn(0, t.lineup.size - 1)], s.country, age, ti.ca[i].toDouble())
         p.first = first; p.last = last
-        var handle = handle0; var k = 2
-        while (handle.lowercase() in c.handles && handle.lowercase() != p.handle.lowercase()) handle = "$handle0$k".also { k++ }
+        val handle = dev.uem.em.data.NameBank.numbered(handle0) { it in c.handles && it != p.handle.lowercase() }
         p.handle = handle; c.handles.add(handle.lowercase())
         p.birth = ti.birth[i]
         p.pa = maxOf(p.ca, ti.pa[i].toDouble())

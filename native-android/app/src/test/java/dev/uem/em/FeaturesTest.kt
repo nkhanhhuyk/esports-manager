@@ -163,6 +163,14 @@ class FeaturesTest {
 }
 
 class RealDataTest {
+    /** The start page names the day of the rosters in the app. */
+    @Test
+    fun theStartPageNamesTheDayOfTheRosters() {
+        TestData.init()
+        val (y, m, d) = Regex("\"as_of\"\\s*:\\s*\"(\\d+)-(\\d+)-(\\d+)\"").find(TestData.source.read("rosters.json"))!!.destructured
+        assertEquals("${d.toInt()} ${java.time.Month.of(m.toInt()).name.lowercase().replaceFirstChar { it.uppercase() }} $y", dev.uem.em.ui.ROSTERS_OF)
+    }
+
     @Test
     fun realRatingsSameInEverySaveAndNoGeneratedFillIns() {
         TestData.init(); BoxStore.clear()

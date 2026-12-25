@@ -53,6 +53,17 @@ class LinkWordsTest {
         assertEquals("help sentences name no one", emptyList<String>(), words("Beat the best and play with Smoky.", help = true))
     }
 
+    /** A name that is taken gets a number, but "Bo" does not become "Bo5", the length of a match; an older career's "Bo5" is no link in a text. */
+    @Test
+    fun aNumberMakesNoWord() {
+        TestData.init()
+        assertEquals("Bo", dev.uem.em.data.NameBank.numbered("Bo") { false })
+        assertEquals("Bo4", dev.uem.em.data.NameBank.numbered("Bo") { it == "bo" })
+        assertEquals("Bo6", dev.uem.em.data.NameBank.numbered("Bo") { it == "bo" || it == "bo4" })
+        assertEquals("Vector2", dev.uem.em.data.NameBank.numbered("Vector") { it == "vector" })
+        assertEquals(listOf("ZE", "Vector8"), listOf("Bo5", "Mid", "ZE", "Vector8", "game").filter { Links.tells(it) })
+    }
+
     /** The names are read once for a career; people who join it later are added, and a rename is read again. */
     @Test
     fun namesFollowTheWorld() {

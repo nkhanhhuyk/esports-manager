@@ -130,6 +130,9 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   ("Anubis", "Map 1 — Summit"); fans are "1.71M" (it said "1712K"); the board's confidence differed by one between Home and its page; players released when their club dropped out on 1 January were booked under the season before.
 - **Choose your organisation** lists every game of an organisation with its leagues and the number of its second teams (labels were cut off, and
   "development (academy)" stood there several times).
+- **The start page** names the day of the real rosters (3 December 2026; it still said 20 November).
+- **An amateur called "Bo5"** turned every "Bo5" (best of five) on their league's page into a link; a taken name no longer gets a number that
+  makes a word of the game.
 - **The history of an amateur league** links to each year's own page; the MVP of a year you have not opened yet is named there.
 - **The playbook's reminder** says who was "strongest against you last time" (it said "Last loss to this opponent: Sett", as if Sett were the opponent).
 - **Honours show the year a cup was played in**: the KeSPA Cup of December 2025 stood under 2026. The page of all open cups shows the
