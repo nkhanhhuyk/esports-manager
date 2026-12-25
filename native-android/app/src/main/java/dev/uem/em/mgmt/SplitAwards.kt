@@ -144,7 +144,7 @@ object SplitAwards {
         }
         if (lines.isEmpty()) return
         w.news.add(News(w.day, "${lg.short} ${c.season} Split ${c.split} awards", lines.joinToString("\n"), order.take(4)))
-        if (mine.isNotEmpty()) w.inbox.add(Message(w.day, "League", "${lg.short} Split ${c.split} awards", mine.joinToString("\n") { "• $it" }))
+        if (mine.isNotEmpty()) w.inbox.add(Message(w.day, "League", "${lg.short} ${c.season} Split ${c.split} awards", mine.joinToString("\n") { "• $it" }))
     }
 
     /**

@@ -318,7 +318,7 @@ private fun SeriesPlayers(vm: GameVm, w: World, f: Fixture, t: TitleDef, games: 
                         Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             if (l == null) Muted("—", 10) else {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (l.charId.isNotEmpty()) { CharPic(l.charId, t.charIndex[l.charId]?.name ?: l.charId, 16.dp, round = true); HGap(2) }
+                                    if (l.charId.isNotEmpty()) { CharPic(l.charId, t.charIndex[l.charId]?.name ?: l.charId, 16.dp, round = true); HGap(4) }
                                     Text("%.2f".format(l.rating), color = if (l.rating >= 1.2) Ui.win else if (l.rating < 0.85) Ui.loss else Ui.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Muted("%.0f/%.0f/%.0f".format(st(t, l, "k"), st(t, l, "d"), st(t, l, "a")), 9)

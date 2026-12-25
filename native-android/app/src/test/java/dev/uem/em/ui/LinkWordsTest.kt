@@ -4,6 +4,7 @@ import dev.uem.em.TestData
 import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.data.Words
+import dev.uem.em.game.Advance
 import dev.uem.em.gen.GenCtx
 import dev.uem.em.gen.PlayerGen
 import dev.uem.em.gen.WorldGen
@@ -70,6 +71,34 @@ class LinkWordsTest {
      * but only a club the player or coach is or was with (someone of another game may have the same name).
      */
     @Test
+    fun aSplitOpensItsOwnEditionAndAShortTagIsALeagueWhereTheWordsSaySo() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "linkleagues", "Leagues", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        Advance.run(w, 45)
+        Links.forget()
+        fun found(text: String) = Links.find(w, text).map { (x, y, t) -> text.substring(x, y) to t.screen }
+        fun splits(id: Int) = w.comps.filter { it.leagueId == id && it.split > 0 }
+        val short = w.leagues.first { it.short.length == 2 && splits(it.id).size > 1 }; val lck = w.leagues.first { it.short == "LCK" }
+        for (l in listOf(short, lck)) for (c in splits(l.id)) {
+            val said = "${l.short} ${c.season} Split ${c.split}"
+            assertEquals(listOf(said to Screen.Comp(c.id)), found("$said awards"))
+        }
+        val tag = short.short
+        for (text in listOf("The Old Boys relegated to $tag", "$tag playoffs: 4 → 6 teams", "over 39 games ($tag S1)", "$tag Split 2 awards"))
+            assertEquals(text, listOf(tag), found(text).filter { it.second is Screen.Comp }.map { it.first })
+        assertEquals("by itself it says nothing", emptyList<Any>(), found("$tag is a tag."))
+        // A list of positions: the support, not the club with that tag.
+        val clubs = w.teams.filter { it.active && it.leagueId == lck.id && it.parentId < 0 }
+        clubs[0].short = "SUP"; clubs[1].short = "ZQX"
+        val on = w.players.first { it.teamId == clubs[1].id }.also { it.handle = "ON" }
+        // Two clubs of the game with one tag: the one of the league.
+        val other = w.teams.first { it.active && it.leagueId >= 0 && it.leagueId != lck.id && it.parentId < 0 }
+        clubs[2].short = "QQV"; other.short = "QQV"
+        Links.forget()
+        assertEquals(listOf("ON" to Screen.Player(on.id), "ZQX" to Screen.Team(clubs[1].id), "QQV" to Screen.Team(clubs[2].id)), found("SUP ON (ZQX): 10/0/9 on Qiyana against QQV, game 1 of the final"))
+    }
+
+    @Test
     fun theTagBehindAPersonIsTheirClub() {
         TestData.init()
         val w = WorldGen.create(TestData.source, "linktags", "Tags", Dates.day(2026, 11, 21), titles = listOf("hok", "lol"))
@@ -98,6 +127,11 @@ class LinkWordsTest {
         assertEquals("the club they played", listOf("Vuldrax" to Screen.Player(second.id), "Z1" to Screen.Team(b.id), "ZQX" to Screen.Team(a.id)), found("Play of the Split: Vuldrax (Z1): 8/0/11 on Zilong against ZQX, game 2 of the final"))
         assertEquals("in another game", listOf("Quorbix" to Screen.Player(third.id), "ZQX" to Screen.Team(c.id)), found("Quorbix: 8/0/11 against ZQX, game 2 of the final"))
         assertEquals("nobody says which game", emptyList<Any>(), found("8/0/11 against ZQX, game 2 of the final"))
+        val kr = clubs("hok")[2]; val was = kr.short
+        kr.short = "KR"; Links.forget()
+        assertEquals("a national team plays national teams", listOf(one, "KR" to Screen.Team(korea.id), "KR" to Screen.Team(korea.id)), found("Zzyvaro (KR): 8/0/11 against KR, game 2 of the final"))
+        assertEquals("a club plays clubs", listOf("Vuldrax" to Screen.Player(second.id), "Z1" to Screen.Team(b.id), "KR" to Screen.Team(kr.id)), found("Vuldrax (Z1): 8/0/11 against KR, game 2 of the final"))
+        kr.short = was; Links.forget()
         assertEquals("a player against a player", listOf("Vuldrax" to Screen.Player(second.id), "ZQX" to Screen.Player(fourth.id)), found("Vuldrax 3/1/2 against ZQX 0/4/1."))
         // A name that is a word, a number or a better known player's: the club behind it tells who it is.
         for (name in listOf("Career", "13", "Jo")) {

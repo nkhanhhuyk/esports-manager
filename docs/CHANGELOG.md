@@ -43,6 +43,9 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   although the name alone is a hero, a word or a number; "ROM Buzz (GP)" opens the Buzz of that club, no longer a better known namesake in another
   game; after "Coach of the Split" the coach comes before the player they once were. The club, or the national team ("TOP Zeus (KR)"), opens as well,
   also by a short tag or one that clubs of several games share. "(BOOM)" and "against BOOM" are the club, not the player called BOOM.
+- **"VCT China 2027 Split 1 awards" opens that split**, no longer the league's latest one, and the leagues whose tag has two letters (RL, AL, CD)
+  are links in the news as well ("relegated to CD", "RL playoffs: 4 → 6 teams"). A support called ON is no longer read as the club SUP.
+- The clubs under "Teams in this story" stand apart: a badge touched the name of the club before it.
 - Names that were cut off with "…" are whole: long hero names under a picture (the draft, the bans, the tier lists, a player's picks:
   "Nunu & Willump", "Outworld Destroyer"), club names in the transfer list, the history and the national cups, the names of the long
   qualifiers in the list of all competitions, the prices of Counter-Strike loadouts and a venue's name in a tile. They are a little smaller

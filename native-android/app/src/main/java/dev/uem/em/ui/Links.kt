@@ -103,6 +103,9 @@ object Links {
          * known has it. With their club behind it ("Career (DK)") it does, see [byClub].
          */
         val hard = HashMap<String, MutableList<Target>>()
+
+        /** The leagues whose tag does not tell by itself, see [shortLeague]. */
+        val tags = HashMap<String, C>()
         private fun hard(name: String, who: Target) { hard.getOrPut(name) { ArrayList(1) }.add(who) }
 
         /** The name as it is listed, or null if a better known one has it (or it is no name to look for). */
@@ -186,6 +189,7 @@ object Links {
         for (l in w.leagues) {
             val c = comps[l.id]?.maxWithOrNull(compareBy({ it.season }, { if (it.status > 0) 1 else 0 }, { it.startDay })) ?: continue
             put(l.name, C(c.id), 900.0); if (l.short.length >= 3) put(l.short, C(c.id), 800.0)
+            if (l.short.length == 2 || idx.names[l.short]?.let { it !is C } == true) idx.tags[l.short] = C(c.id)
         }
         // The countries' amateur leagues, and their open cups once one was drawn (the edition you play in is a competition too).
         for (s in w.amScenes) {
@@ -247,7 +251,8 @@ object Links {
     private fun startsPlayer(idx: Index, text: String, at: Int): Boolean {
         var j = at
         while (j < text.length && !text[j].isWhitespace()) j++
-        return idx.byFirst[text.substring(at, j).trimEnd(',', '.', ';')]?.any { it.second is P } == true
+        val word = text.substring(at, j).trimEnd(',', '.', ';')
+        return idx.byFirst[word]?.any { it.second is P } == true || text.startsWith(" (", j) && idx.hard[word]?.any { it is P } == true
     }
 
     /**
@@ -315,8 +320,38 @@ object Links {
         } ?: return null
         val said = text.substring(i, j)
         val clubs = w.teams.filter { it.active && it.titleId == game && it.short == said }
-        return (if (clubs.isEmpty()) idx.nations["$game|$said"] else clubs.singleOrNull()?.id)?.let { Triple(i, j, T(it)) }
+        val nation = idx.nations["$game|$said"]
+        // The team named last tells: a national team plays national teams, and of two clubs with that tag it is the one of their league.
+        val last = (found.lastOrNull { it.third is T }?.third as? T)?.let { w.teams.getOrNull(it.id) }
+        val club = clubs.singleOrNull() ?: clubs.filter { last != null && last.leagueId >= 0 && it.leagueId == last.leagueId }.singleOrNull()
+        return (if (clubs.isEmpty() || nation != null && last?.nationalOf?.isNotEmpty() == true) nation else club?.id)?.let { Triple(i, j, T(it)) }
     }
+
+    /**
+     * A league's tag that is too short to tell by itself, or that a club has as well ("CD", "AL"), where the words around it tell: "relegated to CD",
+     * "RL playoffs: 4 → 6 teams", "over 39 games (RL S1, RL S2)", "RL 2028 Split 3 awards".
+     */
+    private fun shortLeague(w: World, idx: Index, text: String, i: Int): Triple<Int, Int, Target>? {
+        var j = i
+        while (j < text.length && text[j].isLetterOrDigit()) j++
+        if (j - i !in 2..6) return null
+        val league = idx.tags[text.substring(i, j)] ?: return null
+        val behind = text.startsWith(" playoffs", j) || text.startsWith(") earned a place", j) || SPLIT_BEHIND.matchesAt(text, j)
+        if (!behind && BEFORE_LEAGUE.none { text.startsWith(it, i - it.length) }) return null
+        val e = edition(w, league.id, text, j)
+        return if (e != null) Triple(i, e.second, C(e.first)) else Triple(i, j, league)
+    }
+
+    /** "LPL 2028 Split 3" is that very edition, not the league's latest: its competition and where the words end ([at]: behind the league's name). */
+    private fun edition(w: World, comp: Int, text: String, at: Int): Pair<Int, Int>? {
+        val m = EDITION.matchAt(text, at) ?: return null
+        val league = w.comps.getOrNull(comp)?.leagueId?.takeIf { it >= 0 } ?: return null
+        val year = m.groupValues[1].toInt(); val split = m.groupValues[2].toInt()
+        return w.comps.firstOrNull { it.leagueId == league && it.season == year && it.split == split }?.let { it.id to m.range.last + 1 }
+    }
+    private val EDITION = Regex(" (20\\d\\d) Split (\\d)\\b")
+    private val SPLIT_BEHIND = Regex(" (?:20\\d\\d )?S(?:plit )?\\d\\b")
+    private val BEFORE_LEAGUE = listOf("relegated to ", "promoted to ", " leave ")
 
     /** Whether the word at [i] ends the name of a made-up club that is no more ("Tema Sharks fold"): it is not the player called Sharks. */
     private fun endsClub(text: String, i: Int, name: String): Boolean {
@@ -357,7 +392,7 @@ object Links {
             if (inDate(text, i, j)) { i = j; continue }
             val known = given.firstOrNull { (name, _) -> text.startsWith(name, i) && (i + name.length == n || !text[i + name.length].isLetterOrDigit()) }
             if (known != null) { out.add(Triple(i, i + known.first.length, known.second)); i += known.first.length; clubBehind(known.second); continue }
-            val other = if (book == null) clubAgainst(w, idx, text, i, out) else null
+            val other = if (book == null) shortLeague(w, idx, text, i) ?: clubAgainst(w, idx, text, i, out) else null
             if (other != null) { out.add(other); i = other.second; continue }
             val person = if (book == null && !help) byClub(w, idx, text, i, j) else null
             if (person != null) { out.add(Triple(i, j, person.first)); out.add(person.second); i = person.second.second; continue }
@@ -370,7 +405,7 @@ object Links {
             var matched = false
             if (cands != null) for ((name, t) in cands) {
                 if (!text.startsWith(name, i) || ((help || brought.any { i in it }) && t !is C && t !is A && t !is N && t !== Plain)) continue
-                val end = i + name.length
+                var end = i + name.length
                 if (end < n && text[end].isLetterOrDigit()) continue
                 if ((t is P || t is S || name != name.uppercase()) && name.lowercase() in Words.characters && ofCharacter(text, i, end)) break
                 if (t is P && name in Words.cities && (i > 0 || end < n)) break
@@ -378,7 +413,9 @@ object Links {
                 // A club's tag in brackets or behind "against" is never the player called like it ("TOP MrNiboma (BOOM)").
                 if (t is P && (text.startsWith("(", i - 1) && text.startsWith(")", end) || against(text, i) == end) && w.teams.any { it.active && it.short == name }) break
                 if (t is P && endsClub(text, i, name)) break
-                if (t !== Plain) out.add(Triple(i, end, t))
+                val e = if (t is C && book == null) edition(w, t.id, text, end) else null
+                if (e != null) end = e.second
+                if (t !== Plain) out.add(Triple(i, end, if (e != null) C(e.first) else t))
                 i = end; matched = true
                 clubBehind(t)
                 break

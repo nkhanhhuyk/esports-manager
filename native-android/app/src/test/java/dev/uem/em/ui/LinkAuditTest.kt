@@ -169,6 +169,7 @@ class LinkAuditTest {
         val played = w.staff.firstOrNull { s -> s.titleId == title && s.real && s.role == "head-coach" && s.teamId >= 0 && dev.uem.em.mgmt.Careers.of(title, s.handle.ifEmpty { s.name() }).any { !it.isStaff } }
         val scene = w.amScenes.filter { it.titleId == title }.maxByOrNull { sc -> sc.clubs.count { it.past >= 0 } }
         val old = scene?.clubs?.firstOrNull { it.past >= 0 }?.let { w.teams[it.past] }
+        val awards = dev.uem.em.model.NewsArchive.let { a -> (a.count(w) - 1 downTo 0).firstOrNull { a.at(w, it)?.title?.endsWith(" awards") == true } } ?: 0
         val screens = listOf(
             "home" to Screen.Home, "regions" to Screen.Regions, "planner" to Screen.Planner,
             "prepare" to Screen.Prepare(w.fixtures.first { it.done && (it.a == t1.id || it.b == t1.id) }.id),
@@ -181,7 +182,7 @@ class LinkAuditTest {
             "road" to Screen.Road(t1.id), "business" to Screen.Business, "transfers" to Screen.Transfers,
             "compare-hub" to Screen.CompareHub, "amateur" to Screen.Amateur(title, nat.nationalOf),
             "patches" to Screen.Patches, "centre" to Screen.Centre, "watch" to Screen.Watch, "more" to Screen.More, "settings" to Screen.Settings,
-            "compare" to Screen.Compare(faker.id, t1.roster.first { it != faker.id }), "news" to Screen.NewsArticle(0), "maps" to Screen.MapBook(),
+            "compare" to Screen.Compare(faker.id, t1.roster.first { it != faker.id }), "news" to Screen.NewsArticle(0), "awards-news" to Screen.NewsArticle(awards), "maps" to Screen.MapBook(),
         ) + listOfNotNull(played?.let { "ex-player" to Screen.Staff(it.id) }, old?.let { "past-club" to Screen.Team(it.id) }, scene?.let { "past-league" to Screen.Amateur(title, it.country) }) + (if (save == null) emptyList() else {
             val y = w.season - 1
             listOf("open-cups" to Screen.OpenCups(title, y), "open-cup" to Screen.OpenCup(title, nat.nationalOf, y), "amateur-finals" to Screen.AmateurFinals(title, "Asia", y), "amateur-before" to Screen.Amateur(title, nat.nationalOf, y))
@@ -191,7 +192,7 @@ class LinkAuditTest {
         fun titleOf(page: String) = screens.firstOrNull { it.first == page }?.let { (it.second as? Screen.Comp)?.id }?.let { setOf(w.comps[it].name, w.comps[it].short) }.orEmpty()
         val self = mapOf(
             "comp" to setOf(comp.name, comp.short, w.leagues.getOrNull(comp.leagueId)?.name.orEmpty(), w.leagues.getOrNull(comp.leagueId)?.short.orEmpty()),
-            "team" to setOf(t1.name, t1.short), "org" to setOf(w.orgs[t1.orgId].name), "player" to setOf(faker.handle, faker.name()) + faker.name().split(' '), "staff" to setOf(coach.name(), coach.handle, coach.fullName()) + coach.name().split(' '),
+            "team" to setOf(t1.name, t1.short), "org" to setOf(w.orgs[t1.orgId].name), "player" to setOf(faker.handle, faker.name()) + faker.name().split(' '), "staff" to setOf(coach.name(), coach.handle, coach.fullName()) + coach.name().split(' ') + coach.fullName().split(' '),
             "ex-player" to played?.let { setOf(it.name(), it.handle, it.fullName()) + it.fullName().split(' ') }.orEmpty(), "past-club" to old?.let { setOf(it.name, it.short, w.orgs[it.orgId].name) }.orEmpty(),
             "national" to setOf(nat.name, nat.short), "academy" to setOf(academy.name, academy.short), "event" to titleOf("event"), "worlds" to titleOf("worlds"),
             "open-cup" to w.amScenes.firstOrNull { it.titleId == title && it.country == nat.nationalOf }?.let { dev.uem.em.mgmt.OpenCups.name(w, it) }.orEmpty().let { setOf(it, "$it ${w.season - 1}") },
@@ -214,12 +215,36 @@ class LinkAuditTest {
         val tall = LinkedHashMap<String, Int>()
         // Texts that end in "…" since there was no room for the rest: build/page-cut.txt, those with a name first.
         val cut = LinkedHashMap<String, MutableSet<String>>()
-        fun shortened(n: SemanticsNode): Boolean {
-            val got = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
-            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(got)
-            return got.any { r -> (0 until r.lineCount).any { r.isLineEllipsized(it) } }
-        }
+        fun layouts(n: SemanticsNode) = ArrayList<androidx.compose.ui.text.TextLayoutResult>().also { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it) }
+        fun shortened(n: SemanticsNode): Boolean = layouts(n).any { r -> (0 until r.lineCount).any { r.isLineEllipsized(it) } }
         val dp = rule.density.density
+        // A name and the next one, or its picture, side by side without a gap ("BILIBILI GAMING" and the badge of TOP ESPORTS, up to 25 Dec 2026).
+        val touching = LinkedHashMap<String, MutableSet<String>>()
+        fun touch(where: String, all: List<SemanticsNode>, pics: List<androidx.compose.ui.geometry.Rect>) {
+            class Thing(val at: androidx.compose.ui.geometry.Rect, val text: String)
+            val things = ArrayList<Thing>()
+            for (n in all) {
+                val b = n.boundsInRoot
+                if (b.width <= 0f || b.height <= 0f || pics.any { b.left >= it.left - 1 && b.right <= it.right + 1 && b.top >= it.top - 1 && b.bottom <= it.bottom + 1 }) continue
+                val o = n.positionInRoot
+                for (r in layouts(n)) for (l in 0 until r.lineCount) {
+                    val s = r.layoutInput.text.text.substring(r.getLineStart(l), r.getLineEnd(l))
+                    // (The layout handed out here is as wide as the text might have been: a line at the right end or in the middle is put into the text's own width.)
+                    val wide = r.getLineRight(l) - r.getLineLeft(l); val room = maxOf(0f, n.size.width - wide)
+                    val x = o.x + when (r.layoutInput.style.textAlign) { androidx.compose.ui.text.style.TextAlign.End -> room; androidx.compose.ui.text.style.TextAlign.Center -> room / 2; else -> 0f }
+                    val at = androidx.compose.ui.geometry.Rect(x, o.y + r.getLineTop(l), x + wide, o.y + r.getLineBottom(l))
+                    if (s.isNotBlank() && at.width > 0f && at.top >= b.top - 1 && at.bottom <= b.bottom + 1) things.add(Thing(at, s))
+                }
+            }
+            for (p in pics) if (p.width > 0f && p.height > 0f) things.add(Thing(p, ""))
+            for (p in things) for (q in things) {
+                if (p === q || q.at.left < p.at.right - 1f * dp || q.at.left > p.at.right + 2.5f * dp || p.text.isEmpty() && q.text.isEmpty()) continue
+                if (minOf(p.at.bottom, q.at.bottom) - maxOf(p.at.top, q.at.top) < 0.5f * minOf(p.at.height, q.at.height)) continue
+                // (Words and signs that belong together: "Age 33 · " and "South Korea", ", " between two names, "(" before one.)
+                if (p.text.isNotEmpty() && !p.text.last().isLetterOrDigit() || q.text.isNotEmpty() && !q.text.first().isLetterOrDigit()) continue
+                touching.getOrPut("\"${p.text.takeLast(30).ifEmpty { "(picture)" }}\" and \"${q.text.take(30).ifEmpty { "(picture)" }}\"") { LinkedHashSet() }.add(where + "@" + p.at.top.toInt())
+            }
+        }
         val tabM = SemanticsMatcher("tab") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tab:") == true }
         val scrollM = SemanticsMatcher("scrolls down") { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
         // The frames of this rule's test clock are drawn only when it moves: without that the page before stays on the
@@ -249,6 +274,7 @@ class LinkAuditTest {
                 val o = p.intersect(q)
                 if (o.width > 0f && o.height > 0f && o.width * o.height > 0.3f * minOf(p.width * p.height, q.width * q.height)) stacked.getOrPut("\"${a.take(40)}\" and \"${b.take(40)}\"") { LinkedHashSet() }.add(where + "@" + o.top.toInt())
             }
+            touch(where, all, pics)
             for (n in all) {
                 for (a in texts(n)) if (a.text.isNotBlank()) shown.putIfAbsent(a.text, where)
                 if (n.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tab:") == true) continue
@@ -325,6 +351,8 @@ class LinkAuditTest {
         for ((k, v) in squeezed) sb.appendLine("$k  — ${v.take(6).joinToString()}")
         sb.appendLine("${stacked.size} pairs of texts over each other")
         for ((k, v) in stacked.entries.take(60)) sb.appendLine("$k  — ${v.take(6).joinToString()}")
+        sb.appendLine("${touching.size} names and pictures without a gap between them")
+        for ((k, v) in touching.entries.take(80)) sb.appendLine("$k  — ${v.take(4).joinToString()}")
         val tail = if (game == null) "" else "-$game"
         File("build/link-audit$tail.txt").writeText(sb.toString())
         File("build/page-texts$tail.txt").writeText(shown.entries.joinToString("\n") { "${it.value}\t${it.key.replace('\n', '⏎').replace('\t', ' ')}" })
@@ -336,7 +364,7 @@ class LinkAuditTest {
         sb.appendLine("${withName.size} names cut off (…), ${other.size} other texts: build/page-cut$tail.txt")
         println(sb)
         org.junit.Assert.assertEquals("pages that did not open", emptyList<String>(), same)
-        if (save == null) assertTrue("names that cannot be tapped, squeezed labels or texts over each other:\n$sb", found.isEmpty() && squeezed.isEmpty() && stacked.isEmpty())
+        if (save == null) assertTrue("names that cannot be tapped, squeezed labels, texts over each other or names without a gap:\n$sb", found.isEmpty() && squeezed.isEmpty() && stacked.isEmpty() && touching.isEmpty())
         if (save == null) assertTrue("cards of $TALL phone screens or more in one piece, which make scrolling lag (longCard and longTable draw only what is on screen): $tall", tall.isEmpty())
     }
 }

@@ -2,6 +2,7 @@ package dev.uem.em.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,7 +72,9 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
                 } else if (n.teamIds.isNotEmpty()) {
                     Gap(10)
                     Note("Teams in this story", 11)
-                    androidx.compose.foundation.layout.FlowRow { for (tid in n.teamIds.distinct()) if (tid in w.teams.indices) TeamChip(w, tid, vm, 18.dp) }
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (tid in n.teamIds.distinct()) if (tid in w.teams.indices) TeamChip(w, tid, vm, 18.dp)
+                    }
                 }
             }
         }
