@@ -22,8 +22,9 @@ Claude Code's sessions. Then read `docs/HANDOVER.md` and `docs/TASK_BOARD.md`.
 
 * The repository is cloned at `/home/user/esports-manager`; the Android project is `native-android/`.
 * The Android SDK is at `/opt/android-sdk`: every Gradle command needs `ANDROID_HOME=/opt/android-sdk`.
-* There is no phone or emulator. Never claim a change was tested on a device; Robolectric screen tests and JVM
-  tests are what can be run (`docs/BUILD_AND_TEST.md`).
+* There is no phone. Never claim a change was tested on a real device; Robolectric screen tests and JVM tests are what
+  can be run (`docs/BUILD_AND_TEST.md`), and before a build goes out its release APK is opened on a virtual phone, which
+  works slowly here (the same file → Before a build goes out). Say exactly what was opened there and what was not.
 * The release and debug APKs are signed with `~/.android/debug.keystore` (certificate SHA-256 `67:4C:13:9A:…:5E:EC:C1`
   since 22 Dec 2026, see `AGENTS.md` §8). If a session lacks that file, ask the owner to attach the keystore they keep
   (never to paste it), install it with mode 600 and check the fingerprint before building.

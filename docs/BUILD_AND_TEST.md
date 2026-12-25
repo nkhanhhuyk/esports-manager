@@ -41,6 +41,27 @@ Complete compiles (23 Dec 2026): `gradle.properties` sets `kotlin.incremental=fa
 compiled again (about three minutes). Keep it: an incremental compile makes table cells keep old numbers on an open page,
 because the Compose compiler no longer sees that the model's classes change in place (`docs/HANDOVER.md`).
 
+### Before a build goes out
+
+Two builds of 25 Dec 2026 crashed at every start although every test passed: a test process has loaded the game data long before a test
+starts the app. Since then every build is also checked like this:
+
+1. `ui.ColdStartTest` (the app starts with classes nobody has used yet, and draws its first frame while the data is still being read).
+2. The release APK is opened on a virtual phone: title screen, a new career, one day. Google's emulator runs without hardware
+   acceleration in the cloud container, slowly (about 18 minutes to start, a new world takes several): packages `emulator`, `platform-tools`
+   and `system-images;android-30;aosp_atd;x86` in a folder of their own (not in the repository), then
+
+   ```
+   ANDROID_I_WANT_MY_TCG=yes emulator -avd <name> -no-window -no-audio -no-boot-anim -accel off -gpu swiftshader_indirect -no-snapshot -memory 3072 -cores 4
+   adb root; adb shell setprop pm.dexopt.install verify    # installs in half a minute instead of four
+   adb install -r release/esports-manager-native.apk
+   adb shell am start -n dev.uem.em/.MainActivity
+   adb shell uiautomator dump /data/local/tmp/ui.xml       # this image draws no pictures: read the screen as text, tap with "input tap"
+   adb logcat -d -s AndroidRuntime:E
+   ```
+
+   Install the build before it first and the new one over it: that is what the owner does.
+
 ### Signing
 
 Owner update, 16 Dec 2026. For the Codex batch, Claude Code builds and delivers both APKs from the pushed

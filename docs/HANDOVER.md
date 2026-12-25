@@ -4,10 +4,15 @@
 
 Same branch. The performance work (`5458b15`), the five features of the owner's first message of 24 Dec (`9ca73b5`) and the wishes of
 the second message (amateur pages, badges of past teams, team pages, contracts and windows, OP heroes, scrims) are done; see
-`TASK_BOARD.md` (QG table) and the [session report](SESSIONS/2026-12-24-claude-code.md). The four APKs sent on 25 Dec 2026 were built from
-`628b429`; nothing is half-finished.
+`TASK_BOARD.md` (QG table) and the [session report](SESSIONS/2026-12-24-claude-code.md). The builds of `449fcc3` and `628b429` sent on 25 Dec 2026
+crashed at every start; the four APKs of `2273f37` replaced them the same day.
 
 **What to know about the new code:**
+
+- **Nothing the first frame touches may read `GameData` or `Catalogue` in an initialiser.** `AppRoot` is drawn while `GameVm.init` still reads the
+  data on another thread, and an exception in an object's initialiser is an `Error` that no `catch (e: Exception)` sees. Use `by lazy`.
+  `ui.ColdStartTest` starts the app with classes nobody has used yet; run it, and open the release APK on the virtual phone
+  (`docs/BUILD_AND_TEST.md`), before a build goes out.
 
 - **A user's amateur club** (`mgmt/AmateurJobs.kt`): `w.am*` holds every amateur club as packed columns (`AmScene`, `AmClub`);
   only the division with a user's club is a real competition (`Amateur.live`, `field`, `onFinished`). `AmateurJobs.runs(w, team)`

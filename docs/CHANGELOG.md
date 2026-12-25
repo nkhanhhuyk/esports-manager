@@ -12,6 +12,19 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+The features the owner approved on 25 Dec (`docs/TASK_BOARD.md`, QH table).
+
+## Build: 25 Dec 2026, third (commit `2273f37`): the app opens again
+
+Four APKs sent in the chat; they replace the two builds of the day before them, which could not be opened. Same names, same key, they install
+over them and keep the careers. Version 0.2.0-native, code 2: `esports-manager-native.apk` (10.3 MB), `esports-manager-native-debug.apk`
+(24.3 MB), `esports-manager-arena.apk` (10.2 MB), `esports-manager-arena-debug.apk` (23.5 MB).
+
+Checked: the release APK was opened on a virtual phone (Android 11, Google's emulator in software mode, `docs/BUILD_AND_TEST.md`). The old
+APK closed at once with the owner's crash; the new one, installed over it, showed the title screen with all seven games, built a new world,
+took the Hanwha Life job and simulated a day, without a crash. The other three APKs hold the same fix (checked in their code) and were not
+opened there. Nothing was tried on a real phone. Against `628b429`, whose whole test suite passes, one start-up line and one text in Settings changed.
+
 - **The app opens again.** Both builds of 25 Dec crashed at every start on a phone, before the title screen: the object that links names in texts
   (`ui/Links.kt`) asked for the list of games as soon as the first screen was drawn, while the game data was still being read. The list is now made
   when a text needs it. No save was touched: the crash came before any career was opened. The start-up test had passed because an earlier test in the
@@ -20,6 +33,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   owner's server.
 
 ## Build: 25 Dec 2026, second (commit `628b429`): the search finds the amateur scene, a readable light theme, corrections
+
+**This build crashes at every start; the third build of the day replaces it.**
 
 Four APKs sent in the chat; they replace the first four of the day (same names, same key, they install over them). Version 0.2.0-native,
 code 2: `esports-manager-native.apk` (10.3 MB), `esports-manager-native-debug.apk` (24.3 MB), `esports-manager-arena.apk`
@@ -88,6 +103,8 @@ Tests: every one of the 256 test classes passes (the other 47 of the 303 are mea
   team are written "2nd", not "2.".
 
 ## Build: 25 Dec 2026 (commit `449fcc3`): amateur competition pages, real badges of past teams, the calendar year, OP heroes, run an amateur club
+
+**This build crashes at every start; the third build of the day replaces it.**
 
 Four APKs sent in the chat, signed with the same key as the builds of 23 and 24 Dec; they install over them. Version 0.2.0-native, code 2:
 

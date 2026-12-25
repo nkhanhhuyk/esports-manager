@@ -1,8 +1,8 @@
 # Development status
 
-Last shipped builds as of **25 Dec 2026** (code at `628b429`: the owner's two messages of 24 Dec done; four APKs of the two
-editions built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
-that were actually run; nothing has been run on a phone by an agent.
+Last shipped builds as of **25 Dec 2026** (code at `2273f37`: the owner's two messages of 24 Dec done and the start-up crash of the
+day's first two builds fixed; four APKs of the two editions built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
+that were actually run; nothing has been run on a real phone by an agent (the third build of 25 Dec was opened on a virtual one).
 
 ## Batch of 24 Dec 2026 (owner's requests): finished, sent on 25 Dec
 
