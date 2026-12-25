@@ -412,6 +412,11 @@ object Advance {
                 var stories = emptyList<News>()
                 out.add(Step({ w.news.addAll(stories) }, compute = { stories = dev.uem.em.mgmt.Headlines.weekly(w) }, name = "weekly recap"))
             }
+            // The first win, title or world championship of a club of yours that came up from the amateur leagues.
+            for (up in dev.uem.em.mgmt.Pioneers.due(w)) {
+                var seen: dev.uem.em.mgmt.Pioneers.View? = null
+                out.add(Step(work = { dev.uem.em.mgmt.Pioneers.note(w, up, seen) }, compute = { seen = dev.uem.em.mgmt.Pioneers.read(w, w.teams[up.teamId]) }, name = "club firsts"))
+            }
             // Tomorrow's series are all drawn now: no team plays two of them.
             step("fixture clashes") { timed(5) { dev.uem.em.comp.Clashes.settle(w, d + 1) } }
             // The season's end, in its own steps. The season itself changes on 1 January (see [startSteps]).

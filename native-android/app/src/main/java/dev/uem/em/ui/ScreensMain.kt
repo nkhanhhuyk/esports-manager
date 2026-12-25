@@ -694,7 +694,7 @@ fun HomeScreen(vm: GameVm, w: World) {
                     Text(comp.name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     CardLink("Event") { vm.go(Screen.Comp(comp.id)) }
                 }
-                val covered = dev.uem.em.mgmt.Spoilers.inComp(w, comp.id).size
+                val covered = dev.uem.em.mgmt.Spoilers.let { it.open(w, it.inComp(w, comp.id)).size }
                 if (covered > 0) Facts("The table waits: it would give ${dev.uem.em.core.counted(covered, "covered result")} away.")
                 else StandingsTable(vm, w, Stages.sortStandings(w, stage.standings))
             }
@@ -760,6 +760,7 @@ fun HomeScreen(vm: GameVm, w: World) {
         item(key = "pickem", span = panel) { PickemCard(vm, w, null) }
         for (team in teams) if (dev.uem.em.mgmt.AmateurJobs.runs(w, team)) item(key = "road-${team.id}", span = panel) { RoadHomeCard(vm, w, team) }
         for (team in teams) if (dev.uem.em.mgmt.FirstPro.open(w, team) != null) item(key = "first-${team.id}", span = panel) { FirstProCard(vm, w, team) }
+        for (team in teams) if (dev.uem.em.mgmt.Pioneers.fresh(w, team) != null) item(key = "pioneers-${team.id}", span = panel) { PioneerHomeCard(vm, w, team) }
         item(key = "custom", span = panel) { DashboardPanel(vm,w) }
         if (widget(w,"figures")) item(key = "tiles", span = panel) { Column { tilesBlock() } }
         if (widget(w,"impact")) item(key = "impact") { PatchImpactCard(vm, w, teams) }
@@ -789,6 +790,7 @@ fun MoreScreen(vm: GameVm, w: World) {
             MoreEntry("Finances", "Balance, income and expenses, sponsors, facilities", Icons.Rounded.Build, Screen.Finances, Ui.win),
             MoreEntry("Business", "Sponsor deals, content creators, your venue and fan events", Icons.Rounded.ShoppingCart, Screen.Business, Ui.gold),
             MoreEntry("Board", "Objectives and confidence", Icons.Rounded.Warning, Screen.Board, Ui.gold),
+            MoreEntry("Transfer planner", "Who is left on 1 January, your lineup then, and what a signing would change", Icons.Rounded.DateRange, Screen.Planner, Ui.accent),
             MoreEntry("Out on loan", "How much your loaned players play, month by month, and where else they could go", Icons.Rounded.Refresh, Screen.Loans(), Ui.win),
             MoreEntry("National team", "Coach a country beside your club: its squad, its style, its matches", Icons.Rounded.Place, Screen.National, Ui.accent2, nationalWaiting(w)),
             MoreEntry("Settings", "Difficulty, autosave, pictures, your name", Icons.Rounded.Settings, Screen.Settings, Ui.muted),

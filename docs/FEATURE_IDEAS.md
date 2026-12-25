@@ -127,6 +127,8 @@ Ideas only. Await owner selection before implementing any of them.
 
 ## Optional suggestions · 24 Dec 2026
 
+**Approved by the owner on 25 Dec 2026** ("okay add all your new features. i think codex also suggested some new features so add them too") and built by Claude Code the same day; how each works is in [GAME_MECHANICS.md](GAME_MECHANICS.md#the-features-of-25-dec-2026), the status in [TASK_BOARD.md](TASK_BOARD.md). The text below is the proposal as it was.
+
 Reviewed against Claude Code's `d5bf58b`. These are proposals for the seven current games. No feature in this section is approved or implemented by this review. Start with NF124–NF126 if the owner wants a short first batch. Keep the extra detail optional, allow the coach to handle routine choices and avoid interrupting Continue.
 
 | ID | Feature | What the manager gets |

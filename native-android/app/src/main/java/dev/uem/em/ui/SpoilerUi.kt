@@ -31,6 +31,13 @@ import dev.uem.em.titles.TitleDef
 
 private const val LISTED = 5
 
+/** Whether results of followed teams stay covered (Settings, Match centre). */
+@Composable
+internal fun SpoilerSetting(vm: GameVm, w: World) {
+    Tabs(listOf("Show their results", "Cover them until I have seen them"), w.spoilers.coerceIn(0, 1)) { w.spoilers = it; if (it == 0) w.covered.clear(); vm.edit() }
+    Instructions("Covered: a simulated match of a followed team shows no score in match lists, news and posts until you go through it game by game or ask for the result. Your own matches are always shown. Player statistics and rankings count every match at once.", 11)
+}
+
 /** The sign in place of a covered score. */
 @Composable
 internal fun CoveredMark(size: Int = 13) = Text("?", color = Ui.gold, fontSize = size.sp, fontWeight = FontWeight.Black)
@@ -76,7 +83,9 @@ private fun CoveredGame(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRe
 
 /** Covered series in a list, each a way to its page, with one button for all of them. */
 @Composable
-internal fun CoveredList(vm: GameVm, w: World, list: List<Fixture>, title: String, note: String = "") {
+internal fun CoveredList(vm: GameVm, w: World, all: List<Fixture>, title: String, note: String = "") {
+    // (A later round is not even counted before the one that led to it is seen.)
+    val list = Spoilers.open(w, all)
     if (list.isEmpty()) return
     Card(title) {
         for (f in list.take(LISTED)) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -100,7 +109,8 @@ internal fun CoveredHomeCard(vm: GameVm, w: World) { if (w.covered.isNotEmpty())
 /** In place of a table, a bracket or statistics that would give covered results of the event away. */
 @Composable
 internal fun CoveredEvent(vm: GameVm, w: World, c: Competition, list: List<Fixture>, open: () -> Unit) {
-    CoveredList(vm, w, list, "${counted(list.size, "result")} covered", "Tables, brackets, statistics and awards of ${c.short} would give ${if (list.size == 1) "it" else "them"} away.")
+    val n = Spoilers.open(w, list).size
+    CoveredList(vm, w, list, "${counted(n, "result")} covered", "Tables, brackets, statistics and awards of ${c.short} would give ${if (n == 1) "it" else "them"} away.")
     CardLink("Open this page anyway") { open() }
 }
 

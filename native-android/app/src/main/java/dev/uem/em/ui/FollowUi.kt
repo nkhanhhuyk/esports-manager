@@ -47,13 +47,13 @@ object Follow {
 
     /** Recent results (newest last) and upcoming fixtures of a team. */
     fun schedule(w: World, team: Int): Pair<List<Fixture>, List<Fixture>> =
-        lines(w, listOf(team), 4)[team]?.results.orEmpty().filter { it.day >= w.day - 120 }.reversed() to upcoming(w, 5, 45) { it == team }.filter { !dev.uem.em.mgmt.Spoilers.tells(w, it) }
+        lines(w, listOf(team), 4)[team]?.results.orEmpty().filter { it.day >= w.day - 120 }.reversed() to upcoming(w, 5, 45) { it == team }
 
     /** The next unplayed series in which one of the teams plays, soonest first (from the calendar, day by day). */
     fun upcoming(w: World, max: Int, days: Int = 400, team: (Int) -> Boolean): List<Fixture> {
         val out = ArrayList<Fixture>()
         for (d in w.day..w.day + days) {
-            for (id in w.schedule[d].orEmpty()) w.fixtures[id].let { if (!it.done && (team(it.a) || team(it.b))) out.add(it) }
+            for (id in w.schedule[d].orEmpty()) w.fixtures[id].let { if (!it.done && (team(it.a) || team(it.b)) && !dev.uem.em.mgmt.Spoilers.tells(w, it)) out.add(it) }
             if (out.size >= max) break
         }
         return out.take(max)

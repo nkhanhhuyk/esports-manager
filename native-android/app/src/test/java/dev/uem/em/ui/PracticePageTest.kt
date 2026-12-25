@@ -45,7 +45,7 @@ class PracticePageTest {
         val w = WorldGen.create(TestData.source, TestData.seed("practice-$titleId"), "P", Dates.day(2026, 11, 21), titles = listOf(titleId))
         w.simDetail = "fast"
         Career.takeJob(w, w.orgs.filter { o -> o.teams.any { w.teams[it].let { t -> t.active && t.leagueId >= 0 && t.parentId < 0 && t.kind.isEmpty() && t.nationalOf.isEmpty() } } }.maxByOrNull { it.rep }!!.id)
-        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        val vm = GameVm(ApplicationProvider.getApplicationContext()).also { PageShots.theme(it) }
         vm.setWorldForTest(w)
         return w to vm
     }

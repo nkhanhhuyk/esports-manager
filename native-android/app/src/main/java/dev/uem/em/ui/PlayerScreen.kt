@@ -87,7 +87,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
     val p = w.players[id]
     val t = Catalogue.get(p.titleId)
     var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(UiDefaults.tab) }
-    val honours = remember(id, vm.version, w.season) { Legacy.honours(w, p) }
+    val honours = remember(id, vm.version, w.season) { Legacy.honours(w, p).let { l -> if (w.covered.isEmpty()) l else l.filter { h -> w.comps.getOrNull(h.compId)?.let { dev.uem.em.mgmt.Spoilers.settled(w, it) } != false } } }
     val lg = Legacy.of(w, p, honours)
     val know = if (w.userOrg >= 0) Extras.knowledge(w, p) else 100
     val own = w.isUserTeam(p.teamId)
@@ -829,8 +829,9 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
         KV("Total", "%.1f".format(lg.total), Ui.gold)
         for ((tid, v) in lg.byTitle) KV(Catalogue.get(tid).name, "%.1f achievement pts".format(v))
     }
-    if (p.teamId >= 0 && w.teams[p.teamId].trophies.isNotEmpty()) Card("${w.teams[p.teamId].name} trophy cabinet") {
-        for (tr in w.teams[p.teamId].trophies.reversed().take(12)) {
+    val cabinet = if (p.teamId >= 0) dev.uem.em.mgmt.Spoilers.trophies(w, w.teams[p.teamId]) else emptyList()
+    if (cabinet.isNotEmpty()) Card("${w.teams[p.teamId].name} trophy cabinet") {
+        for (tr in cabinet.reversed().take(12)) {
             if (tr.compId in w.comps.indices) CompLink(w,tr.compId,label="🏆 ${tr.name}",color=Ui.gold,size=12.sp)
             else trophyScreen(w, tr).let { to -> Text("🏆 ${tr.name}", color = Ui.gold, fontSize = 12.sp, modifier = if (to != null) Modifier.clickable { vm.go(to) } else Modifier) }
         }

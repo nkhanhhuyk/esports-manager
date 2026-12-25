@@ -46,7 +46,7 @@ class NationalJobPageTest {
         Career.takeJob(w, w.orgs.filter { o -> o.teams.any { w.teams[it].let { t -> t.active && t.leagueId >= 0 && t.parentId < 0 && t.kind.isEmpty() && t.nationalOf.isEmpty() } } }.maxByOrNull { it.rep }!!.id)
         until(w, Dates.day(2027, 2, 3)) { w.nationalOffers.isNotEmpty() }
         assertTrue(w.nationalOffers.isNotEmpty())
-        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        val vm = GameVm(ApplicationProvider.getApplicationContext()).also { PageShots.theme(it) }
         vm.setWorldForTest(w)
         vm.tab(Screen.Home)
         rule.setContent { AppRoot(vm) {} }

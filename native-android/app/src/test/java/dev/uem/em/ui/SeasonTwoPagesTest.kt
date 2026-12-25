@@ -1,6 +1,8 @@
 package dev.uem.em.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -54,7 +56,9 @@ class SeasonTwoPagesTest {
 
     private fun nodes(text: String) = rule.onAllNodes(hasText(text, substring = true, ignoreCase = true), useUnmergedTree = true)
     private fun shown(text: String) = nodes(text).fetchSemanticsNodes().isNotEmpty()
-    private fun await(text: String) = rule.waitUntil(60_000) { rule.waitForIdle(); shown(text) }
+    private fun await(text: String) = try { rule.waitUntil(60_000) { rule.waitForIdle(); shown(text) } } catch (e: Throwable) { println("NOT SHOWN $text; the page says: ${page()}"); throw e }
+    /** The texts of the page as it stands. */
+    private fun page() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.joinToString(" | ") { it.text }.take(1500)
     /** A part further down a long page: it is only built when the page gets there. */
     private fun reach(text: String) = rule.waitUntil(60_000) { rule.waitForIdle(); shown(text) || runCatching { rule.onAllNodes(hasScrollToNodeAction()).let { l -> l[l.fetchSemanticsNodes().lastIndex] }.performScrollToNode(hasText(text, substring = true, ignoreCase = true)) }.isSuccess && shown(text) }
     private fun tap(text: String) { nodes(text)[0].performScrollTo().performClick(); rule.waitForIdle() }
@@ -68,9 +72,10 @@ class SeasonTwoPagesTest {
         w.simDetail = "fast"
         val team = w.teams.first { it.titleId == "lol" && it.active && it.parentId < 0 && w.leagues.getOrNull(it.leagueId)?.short == "LCK" && it.lineup.all { id -> id >= 0 } }
         Career.takeJob(w, team.orgId)
-        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        val vm = GameVm(ApplicationProvider.getApplicationContext()).also { PageShots.theme(it) }
         fun page(s: Screen) = rule.runOnIdle { vm.edit(); vm.go(s) }
-        fun to(day: Int) { page(Screen.Market); rule.waitForIdle(); while (w.day < day) Advance.day(w) }
+        // (The board keeps its manager, whatever the results.)
+        fun to(day: Int) { page(Screen.Market); rule.waitForIdle(); while (w.day < day) { Advance.day(w); w.board?.confidence = 90.0 } }
         vm.setWorldForTest(w); vm.go(Screen.Market); rule.setContent { AppRoot(vm) {} }
 
         // ---------------------------------------------------------------- scrims and stage
@@ -89,7 +94,8 @@ class SeasonTwoPagesTest {
             tap("Rehearse it"); rule.runOnIdle { assertTrue("booked", team.practice.any { it.day == o.day && it.opponent == o.partner } && Practice.booked(team, o.row.kind, o.row.key)) }
             rule.waitUntil(60_000) { rule.waitForIdle(); !shown("Worth a rehearsal: ${StageCheck.name(Catalogue.get("lol"), o.row.kind, o.row.key)}") }
             to(o.day + 1)
-            val b = team.scrimLog.lastOrNull { it.day == o.day }
+            // (The ordinary blocks of the day are in the log too.)
+            val b = team.scrimLog.lastOrNull { it.day == o.day && it.opp == o.partner }
             println("STAGE rehearsed: ${b?.let { "${it.picks} ${it.styles}" }} news ${w.news.lastOrNull { it.title == "Practice cancelled" && it.day == o.day }?.title}")
             if (w.news.none { it.title == "Practice cancelled" && it.day == o.day }) assertTrue("the block has it", b != null && b.opp == o.partner && (o.row.kind != StageCheck.PICK || b.picks.any { o.row.key in it.split(',') }) && (o.row.kind != StageCheck.STYLE || o.row.key in b.styles))
         }

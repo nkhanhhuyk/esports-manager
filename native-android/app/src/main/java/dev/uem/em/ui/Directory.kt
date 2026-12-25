@@ -402,7 +402,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
         when (tab) {
             0 -> {
                 // What a season's card lists; lower competitions alone made a card without a line in a career's first weeks.
-                val finished = w.comps.filter { (title == null || it.titleId == title) && it.done && it.placements.isNotEmpty() && it.tier != CompTier.CHALLENGER }
+                val finished = w.comps.filter { (title == null || it.titleId == title) && dev.uem.em.mgmt.Spoilers.settled(w, it) && it.placements.isNotEmpty() && it.tier != CompTier.CHALLENGER }
                 val seasons = finished.map { it.season }.distinct().sortedDescending()
                 if (seasons.isEmpty()) item { Card { Note("No finished competitions yet.") } }
                 // One season at a time, chosen in a Year dropdown (the owner, 22 Dec 2026: no scrolling to find a year);

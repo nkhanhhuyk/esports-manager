@@ -88,6 +88,10 @@ internal object CupView {
         val me = e.seeds.firstOrNull { if (it >= 0) it == team.id else OpenCups.team(w, s, it)?.id == team.id } ?: return null
         val mine = OpenCups.matches(e).filter { (it.a == me || it.b == me) }
         val m = mine.firstOrNull { !it.played && !it.bye } ?: mine.lastOrNull { !it.third || it.winner == me } ?: return null
+        // (How far a club you follow has come would tell results that are covered; a cup without a club of yours keeps them on its own page.)
+        if (w.spoilers == 1 && team.id in w.followed && !w.isMine(team.id) && Dates.year(w.day) == Dates.year(m.day) && mine.any { it.played } &&
+            (e.comp < 0 || dev.uem.em.mgmt.Spoilers.inComp(w, e.comp).any { it.a == team.id || it.b == team.id }))
+            return Line(s.country, "${OpenCups.name(w, s)} ${e.season}", if (e.comp < 0) "the results are on its page" else "a result you have not seen", null)
         val other = (if (m.a == me) m.b else m.a)?.let { Side(it, OpenCups.name(w, s, it), s.country) }
         val round = OpenCups.roundName(m, OpenCups.size(e))
         // (The club's own maps first: "out in the round of 16, 0–1 against …".)

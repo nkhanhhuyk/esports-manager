@@ -57,6 +57,8 @@ internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, showTrai
         }
     }
     val log = team.scrimLog.asReversed()
+    // (Above the results: what they add up to beside the official games.)
+    if (w.isUserTeam(team.id) || team.id in w.followed) item(key = "s-stage") { StageCheckCard(vm, w, team, locked) }
     longCard("s-log", "Scrim results", log.size, { log.size - it }, right = { if (log.isNotEmpty()) Muted("${log.sumOf { it.won }}–${log.sumOf { it.lost }} in games", 11) }, head = {
         if (log.isEmpty()) Note("No scrims yet: blocks are played every week (a few after the season starts).", 11)
         else {
@@ -67,9 +69,9 @@ internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, showTrai
             val once = t.isMoba && log.all { b -> t.lineup.indices.all { i -> b.picks.mapNotNull { g -> g.split(',').getOrNull(i)?.takeIf { it.isNotBlank() } }.let { it.toSet().size == it.size } } }
             if (used.isNotEmpty()) Muted("${count(used.toSet().size, "different pick")} in ${count(log.count { it.picks.isNotEmpty() }, "block")}" +
                 (if (once) "; nobody played one twice in a block" else "") + (if (tests > 0) ". Gold frame: a test, something outside the player's usual picks ($tests of ${used.size})." else "."), 10)
+            if (log.any { b -> b.styles.any { it.isNotEmpty() } }) Muted("A word in gold behind the picks: the strategy they tried that game instead of their usual one.", 10)
         }
     }) { i -> ScrimBlockRow(vm, w, t, log[i]) }
-    if (w.isUserTeam(team.id) || team.id in w.followed) item(key = "s-stage") { StageCheckCard(vm, w, team, locked) }
     if (t.characters.isNotEmpty() && log.any { it.picks.isNotEmpty() }) item(key = "s-positions") {
         Card("Practised by position") {
             Muted("What each position played in these blocks, the most practised first.", 10)
@@ -226,8 +228,8 @@ private fun ScrimBlockRow(vm: GameVm, w: World, t: dev.uem.em.titles.TitleDef, b
                 if (c.isNotBlank()) { Box(if ('0' + i in tried) Modifier.border(1.5.dp, Ui.gold, RoundedCornerShape(3.dp)) else Modifier) { CharPic(c, t.charIndex[c]?.name ?: c, 18.dp) }; HGap(1) }
             }
             if (b.oppPicks.getOrNull(g)?.isNotBlank() == true) { Text(" vs ", color = Ui.muted, fontSize = 9.sp); for (c in b.oppPicks[g].split(',')) if (c.isNotBlank()) { CharPic(c, t.charIndex[c]?.name ?: c, 18.dp); HGap(1) } }
-            // A strategy it tried instead of its usual one.
-            b.styles.getOrNull(g)?.takeIf { it.isNotEmpty() }?.let { Text("  tried $it", color = Ui.gold, fontSize = 10.sp, maxLines = 1, softWrap = false) }
+            // A strategy it tried instead of its usual one (the head of the card says so: "tried teamfight" did not fit beside ten pictures).
+            b.styles.getOrNull(g)?.takeIf { it.isNotEmpty() }?.let { Text("  $it", color = Ui.gold, fontSize = 10.sp, maxLines = 1, softWrap = false) }
         }
     }
 }

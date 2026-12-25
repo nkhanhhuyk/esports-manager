@@ -323,6 +323,7 @@ private fun SquadContracts(vm: GameVm, w: World, team: Team) {
         w.capTax["${w.season - 1}:${team.id}"]?.let { v -> Muted(if (v > 0) "Luxury tax paid for ${w.season - 1}: ${formatMoney(v)}" else "Share of the league's luxury tax for ${w.season - 1}: ${formatMoney(-v)}", 11) }
         KV("Contracts ending this season", "${roster.count { it.contractEnd <= w.season }}")
         Note("Market = what the player would expect on the open market. Renew from the player's page.", 10)
+        if (team.active && team.parentId < 0) CardLink("Your lineup on 1 January") { vm.go(Screen.Planner) }
     }
 }
 
@@ -754,6 +755,7 @@ fun InboxScreen(vm: GameVm, w: World) {
                     if (dev.uem.em.mgmt.OpenTrials.wrote(m)) w.openTrials.lastOrNull { it.day == m.day }?.let { x -> Ghost("See who came") { vm.go(Screen.OpenTrials(x.teamId)) } }
                     if (dev.uem.em.mgmt.Pickem.wrote(m)) Ghost("Pick'em") { vm.go(Screen.Pickem()) }
                     if (dev.uem.em.mgmt.LoanCheck.wrote(m)) Ghost("Month by month") { vm.go(Screen.Loans()) }
+                    dev.uem.em.mgmt.Pioneers.wrote(w, m)?.let { x -> Ghost("The squad that went up") { vm.go(Screen.Team(x.id, TEAM_HISTORY)) } }
                     if (dev.uem.em.mgmt.AmateurJobs.wroteUp(m)) w.wentUp.lastOrNull { it.day == m.day }?.let { x -> if (dev.uem.em.mgmt.FirstPro.open(w, w.teams[x.teamId]) != null) Ghost("Plan the first season") { vm.go(Screen.FirstPro(x.teamId)) } }
                     val o = Market.offerOf(w, m)
                     if (o != null) {

@@ -12,6 +12,7 @@ import dev.uem.em.model.CareerEntry
 import dev.uem.em.model.Org
 import dev.uem.em.model.Team
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Sentences link the people and clubs they name, not the ordinary words, heroes, maps and places that a player's name can also be. */
@@ -63,6 +64,13 @@ class LinkWordsTest {
         assertEquals("Bo4", dev.uem.em.data.NameBank.numbered("Bo") { it == "bo" })
         assertEquals("Bo6", dev.uem.em.data.NameBank.numbered("Bo") { it == "bo" || it == "bo4" })
         assertEquals("Vector2", dev.uem.em.data.NameBank.numbered("Vector") { it == "vector" })
+        // What an amateur makes of a name that is gone: always another one, recognisable, seldom with a number.
+        val rng = dev.uem.em.core.Rng.of("variants"); val taken = setOf("boom", "ivy", "myth90", "harmony")
+        val made = List(3_000) { i -> listOf("Boom", "ivy", "Myth90", "HARMONY")[i % 4].let { n -> n to dev.uem.em.data.NameBank.variant(rng, n) { it in taken } } }
+        println("NAMES that are gone: ${made.map { it.second }.distinct().take(60)}")
+        assertTrue(made.all { (n, h) -> h.lowercase() !in taken && h.contains(n, true) && h.length <= 14 && h.lowercase() !in dev.uem.em.data.Words.reserved })
+        assertTrue("${made.count { (n, h) -> h.last().isDigit() && !n.last().isDigit() }} of ${made.size} with a number", made.count { (n, h) -> h.last().isDigit() && !n.last().isDigit() } < made.size / 4)
+        assertEquals("a free name stays", "Boom", dev.uem.em.data.NameBank.variant(rng, "Boom") { false })
         assertEquals(listOf("ZE", "Vector8"), listOf("Bo5", "Mid", "ZE", "Vector8", "game").filter { Links.tells(it) })
     }
 

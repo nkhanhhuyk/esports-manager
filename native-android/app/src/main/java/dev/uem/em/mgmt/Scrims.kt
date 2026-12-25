@@ -246,7 +246,8 @@ object Scrims {
             val stA = if (pl.booking?.goal == Practice.goals[2]) book?.style ?: a.style else triesA[g]; val stB = triesB[g]
             // Some of the patch's most wanted characters are banned in practice too.
             val bans = strongest.filterTo(HashSet()) { rng.chance(BANNED) }
-            val focus = if (pl.booking?.goal == Practice.goals[1]) book?.board?.priority else null
+            // (A pick booked for a rehearsal is left open by the partner.)
+            val focus = (if (pl.booking?.goal == Practice.goals[1]) book?.board?.priority else null)?.also { bans.remove(it) }
             val map = if (pl.booking?.goal == Practice.goals[3]) book?.map.orEmpty() else if (!t.isMoba && t.maps.isNotEmpty()) rng.pick(t.maps).id else ""
             fun first() = picks(w, t, pl.patch, a, rng, g, stA, hadA, bans, map, lineup, focus)
             fun second(taken: Set<String>) = picks(w, t, pl.patch, b, rng, g, stB, hadB, taken, map)

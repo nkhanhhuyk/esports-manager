@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.sp
 import dev.uem.em.core.Dates
 import dev.uem.em.core.counted
 import dev.uem.em.core.formatMoney
-import dev.uem.em.core.signedAs
 import dev.uem.em.mgmt.AmateurJobs
 import dev.uem.em.mgmt.Extras
 import dev.uem.em.mgmt.Market
@@ -139,8 +138,8 @@ private fun Guest(vm: GameVm, w: World, team: Team, t: TitleDef, trial: OpenTria
         Row(verticalAlignment = Alignment.CenterVertically) { Facts("Ability "); Ovr(p.ca); Facts(" · potential ${Extras.potentialText(w, p)}") }
         if (best.isNotEmpty()) Facts("Best at ${best.joinToString(" and ") { it.lowercase() }}")
         if (starter != null && gain != null && !mine) Row(verticalAlignment = Alignment.CenterVertically) {
-            Facts(when { gain >= 0.5 -> "${signedAs("%.0f", gain)} on "; gain <= -0.5 -> "${signedAs("%.0f", gain)} next to "; else -> "As good as " })
-            PlayerLink(w, starter.id, size = 12.sp); Facts(" as a starter")
+            Facts(when { gain >= 0.5 -> "${"%.0f".format(gain)} stronger than "; gain <= -0.5 -> "${"%.0f".format(-gain)} weaker than "; else -> "As strong as " })
+            PlayerLink(w, starter.id, size = 12.sp); Facts(", your starter")
         }
         when {
             mine -> { Gap(4); Tag(if (g.signed) "Signed at the trial" else "In your squad", Ui.accentSoft, Ui.accent) }

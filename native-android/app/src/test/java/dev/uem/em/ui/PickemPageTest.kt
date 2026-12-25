@@ -44,7 +44,7 @@ class PickemPageTest {
         w.simDetail = "fast"
         Career.takeJob(w, w.orgs.filter { o -> o.teams.any { w.teams[it].let { t -> t.active && t.leagueId >= 0 && t.parentId < 0 && t.kind.isEmpty() && t.nationalOf.isEmpty() } } }.maxByOrNull { it.rep }!!.id)
         val c = w.comps.first { Pickem.championship(it) && it.season == 2027 }
-        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        val vm = GameVm(ApplicationProvider.getApplicationContext()).also { PageShots.theme(it) }
         vm.setWorldForTest(w)
         vm.go(Screen.Draw(c.id))
         rule.setContent { AppRoot(vm) {} }

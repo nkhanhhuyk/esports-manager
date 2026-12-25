@@ -139,8 +139,9 @@ fun CompsScreen(vm: GameVm, w: World) {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(series, key = { seriesKey(it.first()) }) { eds ->
                     val latest = eds.maxByOrNull { it.season * 1000 + it.startDay }!!
-                    val last = eds.filter { it.done && it.placements.isNotEmpty() }.maxByOrNull { it.season * 1000 + it.startDay }
-                    val most = eds.filter { it.done && it.placements.isNotEmpty() }.groupingBy { it.placements[0] }.eachCount().maxByOrNull { it.value }
+                    val over = eds.filter { it.placements.isNotEmpty() && dev.uem.em.mgmt.Spoilers.settled(w, it) }
+                    val last = over.maxByOrNull { it.season * 1000 + it.startDay }
+                    val most = over.groupingBy { it.placements[0] }.eachCount().maxByOrNull { it.value }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card, RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Comp(latest.id)) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         CompPic(w, latest, 32.dp)
                         HGap(10)
@@ -226,12 +227,12 @@ private fun LeagueRow(vm: GameVm, w: World, splits: List<Competition>) {
         }
         // Split champions, Split 1 on the left: a tap opens that split (the owner, 23 Dec 2026: "go directly to the split").
         for (s in splits) Column(Modifier.width(52.dp).clip(RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Comp(s.id)) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            val champ = s.placements.firstOrNull()?.takeIf { s.done }
+            val champ = s.placements.firstOrNull()?.takeIf { dev.uem.em.mgmt.Spoilers.settled(w, s) }
             Text("S${s.split}", color = Ui.muted, fontSize = 10.sp)
             if (champ != null) {
                 TeamPic(w.teams[champ], 22.dp)
                 Text(w.teams[champ].short, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else Text(if (s.status == 1) "live" else Dates.short(s.startDay), color = Ui.muted, fontSize = 10.sp)
+            } else if (s.done) CoveredMark(12) else Text(if (s.status == 1) "live" else Dates.short(s.startDay), color = Ui.muted, fontSize = 10.sp)
         }
     }
 }
@@ -251,7 +252,7 @@ private fun CompRow(vm: GameVm, w: World, c: Competition) {
             if (c.prizePool > 0) Muted("Prize pool ${formatMoney(c.prizePool)}${dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { " · " + dev.uem.em.comp.Fearless.LABEL[it] } ?: ""}", 11)
             if (mine != null) LinkedText("${w.teams[mine].short}: ${c.placements.indexOf(mine).takeIf { it >= 0 }?.let { ordinal(it + 1) } ?: if (c.done) "—" else "competing"}", color = Ui.accent, size = 11.sp, clubs = listOf(mine))
         }
-        if (c.done && c.placements.isNotEmpty()) Column(horizontalAlignment = Alignment.End) {
+        if (c.placements.isNotEmpty() && dev.uem.em.mgmt.Spoilers.settled(w, c)) Column(horizontalAlignment = Alignment.End) {
             Muted("Champion", 10)
             TeamPic(w.teams[c.placements[0]], 24.dp)
             Text(w.teams[c.placements[0]].short, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -455,7 +456,8 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
         // The draw of the opening stage: above the groups (or the first round) it led to.
         if ((shown == "Standings" || shown == "Matches") && st != null && st === sc.stages.first() && st.balls.isNotEmpty()) item { DrawCard(vm, w, sc) }
         if ((shown == "Standings" || shown == "Matches") && book == null && st != null && st.status == 1 && st === sc.stages.getOrNull(sc.current)) item { FinalDayCard(vm, w, sc) }
-        if (quiet && shown !in SAFE_TABS) { item(key = "waits") { Card { Note("This part waits until you have seen the results above.") } }; item { Gap(16) }; return@DetailPage }
+        // (The pools of a Swiss stage are its results.)
+        if (quiet && (shown !in SAFE_TABS || shown == "Matches" && st?.type == StageType.SWISS)) { item(key = "waits") { Card { Note("This part waits until you have seen the results above.") } }; item { Gap(16) }; return@DetailPage }
         when (shown) {
             "Standings" -> item { if (st != null) StageCard(vm, w, sc, st) }
             "Matches" -> if (st != null) stageMatches(vm, w, sc, refs.indexOf(ref), st) else item { Card { Note(if (book?.nameless == true) "Only the two finalists are known." else "No matches scheduled yet.") } }
@@ -656,14 +658,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.stageMatches(vm: Game
 fun FixtureRow(vm: GameVm, w: World, f: Fixture) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(if (w.isMine(f.a) || w.isMine(f.b)) Ui.card2 else Ui.card, RoundedCornerShape(8.dp))
-            .clickable { vm.go(Screen.Match(f.id)) }.padding(10.dp),
+            .clickable { if (!dev.uem.em.mgmt.Spoilers.tells(w, f)) vm.go(Screen.Match(f.id)) }.padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(66.dp)) { Muted(Dates.short(f.day), 11); Muted(fixtureLabel(w, f).let { it.substringAfter(" · ", it) }.replace(" · ", "\n"), 9); Muted("Bo${f.bestOf}", 9) }
         Column(Modifier.weight(1f)) {
-            val covered = dev.uem.em.mgmt.Spoilers.hidden(w, f.id)
+            val covered = dev.uem.em.mgmt.Spoilers.hidden(w, f.id); val told = dev.uem.em.mgmt.Spoilers.tells(w, f)
             for ((tid, sc) in listOf(f.a to f.scoreA, f.b to f.scoreB)) Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { if (tid >= 0) TeamChip(w, tid, vm, 18.dp, bold = !covered && f.winner == tid) else Muted("TBD") }
+                Column(Modifier.weight(1f)) { if (tid >= 0 && !told) TeamChip(w, tid, vm, 18.dp, bold = !covered && f.winner == tid) else Muted("TBD") }
                 if (covered) CoveredMark() else if (f.done) Num("$sc", if (f.winner == tid) Ui.win else Ui.muted, bold = f.winner == tid)
             }
         }

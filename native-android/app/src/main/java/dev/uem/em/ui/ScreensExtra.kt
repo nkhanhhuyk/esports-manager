@@ -67,7 +67,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
     val upcoming = remember(vm.version, ids) { Follow.upcoming(w, 80) { it in ids } }
     // A cup's draw is known on 1 December, days before its matches come onto the calendar (those of other clubs than yours never do).
     val drawn = remember(vm.version, ids, scope) { if (scope == 2) emptyList() else CupView.drawn(w, ids) }
-    val recent = remember(vm.version, ids) { w.fixtures.filter { it.done && (it.a in ids || it.b in ids) }.sortedByDescending { it.day }.take(40) }
+    val recent = remember(vm.version, ids) { w.fixtures.filter { it.done && (it.a in ids || it.b in ids) && !dev.uem.em.mgmt.Spoilers.tells(w, it) }.sortedByDescending { it.day }.take(40) }
     var monthOffset by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     Workspace(vm, "Calendar", "Fixtures and results", listOf(Screen.Watch, Screen.Comps), .44f, summary = {
         item {
@@ -87,7 +87,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
             while (m < 1) { m += 12; y-- }
             val first = Dates.day(y, m, 1)
             val days = (1..31).takeWhile { d -> d == 1 || Dates.month(first + d - 1) == m }.size
-            val matchDays = remember(vm.version, ids, first) { w.fixtures.filter { it.day in first until first + days && (it.a in ids || it.b in ids) }.groupBy { it.day } }
+            val matchDays = remember(vm.version, ids, first) { w.fixtures.filter { it.day in first until first + days && (it.a in ids || it.b in ids) && !dev.uem.em.mgmt.Spoilers.tells(w, it) }.groupBy { it.day } }
             Card("${listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[m - 1]} $y", right = {
                 Row { Pill("‹") { monthOffset-- }; Pill("Today") { monthOffset = 0 }; Pill("›") { monthOffset++ } }
             }) {
@@ -207,14 +207,16 @@ fun SettingsScreen(vm: GameVm, w: World) {
             Card("2D matches") {
                 Instructions("No 2D replays are kept, to save storage and memory: matches are simulated exactly as before (the same engines; Simulation detail above chooses which use the full ones), but only their box scores, drafts and statistics are stored. To see a match on the 2D engine, watch it live (Watch, or a fixture's Watch live); its replay goes when you leave the result screen. Replays saved before this change go on 1 January (Save old box scores below), or now:", 11)
                 TextButton(onClick = { vm.deleteAllReplays() }) { Text("Delete all stored 2D replays now", color = Ui.accent) }
+            }
+        }
+        item {
+            Card("Followed teams") {
                 if (w.userOrg < 0) {
-                    Gap(6)
                     Tabs(listOf("Stop before followed teams play", "Do not stop"), if (w.stopForFollowed) 0 else 1) { w.stopForFollowed = it == 0; vm.edit() }
-                    Gap(6)
-                    Tabs(listOf("Show their results", "Cover them until I have seen them"), w.spoilers.coerceIn(0, 1)) { w.spoilers = it; if (it == 0) w.covered.clear(); vm.edit() }
-                    Note("Covered: a simulated match of a followed team shows no score in match lists, news and posts until you go through it game by game or ask for the result. Player statistics and rankings still count it.", 11)
                     Instructions("Stopping lets you watch your followed teams' matches live.", 10)
+                    Gap(6)
                 }
+                SpoilerSetting(vm, w)
             }
         }
         item {

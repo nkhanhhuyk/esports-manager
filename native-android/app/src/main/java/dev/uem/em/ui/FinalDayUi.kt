@@ -30,6 +30,8 @@ import dev.uem.em.model.Fixture
 import dev.uem.em.model.World
 import kotlin.math.roundToInt
 
+/** The chance of something that is neither certain nor out of reach (it can have happened in every one of the runs, or in none). */
+private fun chance(p: Double) = pct(p.coerceIn(1e-6, 1 - 1e-6))
 private fun pct(p: Double) = (p * 100).roundToInt().let { if (it <= 0 && p > 0) "under 1%" else if (it >= 100 && p < 1) "over 99%" else "$it%" }
 
 /** The competition page, while the last matches of a table are left: the way to [FinalDayScreen]. */
@@ -118,7 +120,7 @@ private fun FocusCard(w: World, d: FinalDay.Desk, o: FinalDay.Outlook, teams: Li
                 FinalDay.Fate.IN -> (if (p.good) "certain" else "certain, sadly") to (if (p.good) Ui.win else Ui.loss)
                 FinalDay.Fate.OUT -> (if (p.good) "out of reach" else "safe from it") to (if (p.good) Ui.loss else Ui.win)
                 FinalDay.Fate.LEVEL -> "a tiebreak decides" to Ui.gold
-                FinalDay.Fate.OPEN -> pct(r.chances[k]) to Ui.text
+                FinalDay.Fate.OPEN -> chance(r.chances[k]) to Ui.text
             }
             KV(p.label, text, color)
         }
@@ -132,7 +134,7 @@ private fun FocusCard(w: World, d: FinalDay.Desk, o: FinalDay.Outlook, teams: Li
             val (win, loss) = if (f.a == focus) x to y else y to x
             Gap(4)
             Row(verticalAlignment = Alignment.CenterVertically) { Facts("Own match against "); TeamLink(w, if (f.a == focus) f.b else f.a, size = 12.sp, modifier = Modifier.weight(1f, fill = false)) }
-            Text("${p.label}: ${pct(win)} with a win, ${pct(loss)} with a loss", color = Ui.text, fontSize = 13.sp)
+            Text("${p.label}: " + if (pct(win) == pct(loss)) "${pct(win)} with a win or a loss" else "${pct(win)} with a win, ${pct(loss)} with a loss", color = Ui.text, fontSize = 13.sp)
         }
         val others = remember(o, focus, k) { FinalDay.matters(d, o, focus, k, given).take(3) }
         if (others.isNotEmpty()) SectionLabel("Other results that matter")
@@ -166,5 +168,5 @@ private fun verdict(d: FinalDay.Desk, r: FinalDay.Row): Pair<String, Color> {
     for ((k, p) in d.prizes.withIndex()) if (r.fates[k] == FinalDay.Fate.IN) return p.label to (if (p.good) Ui.win else Ui.loss)
     if (r.fates.any { it == FinalDay.Fate.LEVEL }) return "tiebreak" to Ui.gold
     val k = d.prizes.indices.filter { r.fates[it] == FinalDay.Fate.OPEN }.maxByOrNull { r.chances[it] } ?: return (if (d.prizes.any { it.good }) "out" else "safe") to Ui.muted
-    return (if (d.prizes[k].good) pct(r.chances[k]) else "down: ${pct(r.chances[k])}") to (if (d.prizes[k].good) Ui.text else Ui.loss)
+    return (if (d.prizes[k].good) chance(r.chances[k]) else "down: ${chance(r.chances[k])}") to (if (d.prizes[k].good) Ui.text else Ui.loss)
 }

@@ -53,10 +53,10 @@ object Deals {
         return Market.Reply(true, "${p.handle} joins ${dest.name} on loan until the end of ${w.season} (wages split 50/50).")
     }
 
-    /** Clubs that could take a player of [from] on loan: another league of the game, a free place, room for an import. */
+    /** Clubs that could take a player of [from] on loan: another league of the game (a second team without one plays no official match), a free place, room for an import. */
     internal fun borrowers(w: World, p: Player, from: Team): List<Team> {
         val league = w.leagues.getOrNull(from.leagueId)
-        return w.teams.filter { it.active && it.titleId == p.titleId && it.id != from.id && !w.isUserTeam(it.id) && it.nationalOf.isEmpty() && it.kind.isEmpty() && it.roster.size < maxRoster(it.titleId) && (league == null || it.leagueId != from.leagueId) && Imports.room(w, it, p) }
+        return w.teams.filter { it.active && it.titleId == p.titleId && it.leagueId >= 0 && it.id != from.id && !w.isUserTeam(it.id) && it.nationalOf.isEmpty() && it.kind.isEmpty() && it.roster.size < maxRoster(it.titleId) && (league == null || it.leagueId != from.leagueId) && Imports.room(w, it, p) }
     }
 
     /** New Year: loaned players return home. */

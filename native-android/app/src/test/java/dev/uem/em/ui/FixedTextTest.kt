@@ -44,7 +44,10 @@ class FixedTextTest {
             val nat = nations[i % nations.size]
             val (first, last) = NameBank.person(rng, nat) ?: continue
             used.clear()
-            GameData.makeHandle(rng, used, nat, first, last).lowercase().let { if (it.length >= 3 && it in said) formed.add(it) }
+            val h = GameData.makeHandle(rng, used, nat, first, last)
+            h.lowercase().let { if (it.length >= 3 && it in said) formed.add(it) }
+            // (And what an amateur of that name is called when it is taken.)
+            if (i % 3 == 0) NameBank.variant(rng, h) { it == h.lowercase() }.lowercase().let { if (it.length >= 3 && it in said) formed.add(it) }
         }
         println("words of the sentences that can be a name: ${formed.size}")
         assertTrue("names were drawn", used.isNotEmpty())

@@ -20,7 +20,13 @@ import dev.uem.em.mgmt.Deals
 import dev.uem.em.mgmt.FirstPro
 import dev.uem.em.mgmt.Market
 import dev.uem.em.mgmt.PastPlaces
+import dev.uem.em.mgmt.Pioneers
+import dev.uem.em.mgmt.Rankings
 import dev.uem.em.mgmt.RoadToPro
+import dev.uem.em.mgmt.WentUp
+import dev.uem.em.model.CompTier
+import dev.uem.em.model.Fixture
+import dev.uem.em.model.Team
 import dev.uem.em.model.World
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.protobuf.ProtoBuf
@@ -63,7 +69,7 @@ class WayUpPagesTest {
             p.attrs.fill(99.0); p.attrVersion++; p.ca = 97.0; p.pa = 98.0; p.injuryUntil = 0 }; team.elo = 2400.0 }
         strong()
 
-        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        val vm = GameVm(ApplicationProvider.getApplicationContext()).also { PageShots.theme(it) }
         fun page(s: Screen) = rule.runOnIdle { vm.edit(); vm.go(s) }
         vm.setWorldForTest(w); vm.go(Screen.Team(team.id, TEAM_ROAD))
         rule.setContent { AppRoot(vm) {} }
@@ -121,7 +127,49 @@ class WayUpPagesTest {
         for (x in new) if (x.from >= 0) { val o = w.offers.last { it.playerId == x.player && it.fromTeam == team.id }; if (o.status == "accepted" && Market.completeTransfer(w, o, x.wage, 2).ok) ok++ }
         println("FIRSTPRO signed $ok of ${new.size}, money ${money} → ${w.orgs[team.orgId].balance}")
         assertTrue("$ok of ${new.size} came", ok >= new.size - 1)
-        while (Dates.month(w.day) == 1) Advance.day(w)
+        while (Dates.month(w.day) == 1) { Advance.day(w); if (up.moments.isNotEmpty() && w.day == up.moments[0].day + 1) { page(Screen.Home); await("First win as professionals"); shot("pioneers-home"); page(Screen.Market); rule.waitForIdle() } }
         assertNull("the window is over", FirstPro.open(w, team))
+        firsts(w, team, up, vm)
+    }
+
+    /** From amateurs to Worlds (mgmt.Pioneers): the firsts of the club that went up, and those of a champion of 2027 as if it had. */
+    private fun firsts(w: World, team: Team, up: WentUp, vm: GameVm) {
+        fun page(s: Screen) = rule.runOnIdle { vm.edit(); vm.go(s) }
+        fun games(id: Int, from: Int) = w.fixtures.filter { it.done && (it.a == id || it.b == id) && it.day >= from && w.comps[it.compId].circuit.isEmpty() }.sortedWith(compareBy({ it.day }, { it.id }))
+        fun line(id: Int, f: Fixture): Set<Int> { val side = if (f.a == id) 0 else 1; return BoxStore.get(w, f.id)!!.games.flatMap { g -> g.lines.filter { it.team == side }.map { it.playerId } }.toSet() }
+        page(Screen.Market); rule.waitForIdle()
+        while (up.moments.isEmpty() && w.day < Dates.day(2028, 6, 1)) Advance.day(w)
+        val m = up.moments.single(); val f = games(team.id, Dates.day(2028, 1, 1)).first { it.winner == team.id }
+        println("FIRSTS ${team.name}: ${m.kind} ${Dates.format(m.day)} against ${w.teams[if (f.a == team.id) f.b else f.a].name}, ${m.played.size} of ${up.players.size} played")
+        assertEquals(Pioneers.WIN, m.kind); assertEquals(f.id, m.fixtureId); assertEquals(f.day, m.day); assertTrue(m.counted)
+        assertEquals(up.players.filter { it in line(team.id, f) }, m.played)
+        val mail = w.inbox.single { Pioneers.wrote(w, it) != null }; println("FIRSTS mail ${mail.subject}: ${mail.body}")
+        assertEquals(team, Pioneers.wrote(w, mail)); assertEquals(m.day, mail.day); assertEquals(m, Pioneers.fresh(w, team, 400))
+        page(Screen.Team(team.id, TEAM_HISTORY)); await("The squad that went up"); await("still to come"); shot("pioneers-club")
+
+        // A club that did win a top league and played at the world championship, read as if it had come up for 2027.
+        val star = w.teams.filter { x -> x.titleId == "lol" && games(x.id, Dates.day(2027, 1, 1)).any { w.comps[it.compId].tier == CompTier.WORLDS } && w.comps.any { it.season == 2027 && it.done && it.tier == CompTier.LEAGUE && it.placements.firstOrNull() == x.id && w.leagues[it.leagueId].let { l -> l.tier == 1 && !l.academy } } }.maxBy { it.elo }
+        val stranger = w.players.first { it.titleId == "lol" && it.teamId >= 0 && it.teamId != star.id }.id
+        val x = WentUp(star.id, 2027, Dates.day(2027, 1, 1), star.leagueId, 0.0, true, star.lineup.filter { it >= 0 } + stranger, counted = false)
+        w.wentUp.add(x); val v = Pioneers.read(w, star)!!; val all = games(star.id, x.day)
+        println("FIRSTS ${star.name}: " + v.moments.joinToString { "${it.kind} ${w.comps[it.compId].short} ${Dates.format(it.day)} ${it.played.size}/${x.players.size} lifted ${it.lifted.size}" })
+        assertEquals(Pioneers.KINDS, v.moments.map { it.kind }); assertEquals(Pioneers.Source.LINEUP, v.source)
+        val (win, title, worlds) = v.moments
+        assertEquals(all.first { it.winner == star.id }.id, win.fixtureId)
+        assertTrue(w.comps.none { it.season >= 2027 && it.done && it.tier == CompTier.LEAGUE && it.placements.firstOrNull() == star.id && w.leagues[it.leagueId].tier == 1 && Rankings.endDay(w, it) < Rankings.endDay(w, w.comps[title.compId]) })
+        val cup = all.filter { it.compId == title.compId }
+        assertEquals(cup.last().winner, star.id); assertEquals(line(star.id, cup.last()), title.lifted.toSet()); assertEquals(x.players.filter { id -> cup.any { id in line(star.id, it) } }, title.played)
+        assertEquals(all.first { w.comps[it.compId].tier == CompTier.WORLDS || w.comps[it.compId].defKey.endsWith(":worlds:playin") }.id, worlds.fixtureId)
+        assertTrue(v.moments.none { stranger in it.played || stranger in it.lifted })
+        page(Screen.Team(star.id, TEAM_HISTORY)); await("Lifted the trophy"); shot("pioneers-star")
+        // Clubs nobody runs have their way up on record too; somebody who never was an amateur club has none.
+        val others = w.teams.filter { it.titleId == "lol" && it.id != team.id && it.id != star.id && it.leagueId >= 0 }.mapNotNull { t -> Pioneers.read(w, t)?.let { t to it } }
+        println("FIRSTS others ${others.size}: " + others.take(5).map { (t, o) -> "${t.name} ${o.season} ${o.source} ${o.squad.size} ${o.moments.map { it.kind }}" })
+        w.wentUp.remove(x); assertNull(Pioneers.read(w, star))
+        // The box scores are gone: what was noted on the day stays, anything else is marked.
+        val disk = BoxStore.store; BoxStore.store = null; BoxStore.clear(); assertTrue(Pioneers.read(w, team)!!.moments.first().let { it.counted && it.played == m.played })
+        w.wentUp.add(x); println("FIRSTS ${star.name} without box scores: " + Pioneers.read(w, star)!!.moments.joinToString { "${it.kind} counted ${it.counted}, played ${it.played.size}, lifted ${it.lifted.size}" })
+        assertTrue(Pioneers.read(w, star)!!.moments.let { l -> l.size == 3 && !l[0].counted && !l[1].counted && l[1].lifted.isNotEmpty() })
+        BoxStore.store = disk
     }
 }

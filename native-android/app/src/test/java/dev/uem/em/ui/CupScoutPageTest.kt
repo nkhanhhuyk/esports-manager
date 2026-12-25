@@ -79,7 +79,7 @@ class CupScoutPageTest {
         val real = OpenCups.matches(cup).filter { it.played && !it.bye }
         assertTrue(real.isNotEmpty()); for (x in real) assertEquals(x.day, CupScout.fixture(w, own, cup, x)!!.day)
 
-        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        val vm = GameVm(ApplicationProvider.getApplicationContext()).also { PageShots.theme(it) }
         vm.setWorldForTest(w)
         vm.go(Screen.CupScout("lol", scene.country, e.season, i))
         rule.setContent { AppRoot(vm) {} }

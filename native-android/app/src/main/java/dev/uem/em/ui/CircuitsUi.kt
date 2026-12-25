@@ -86,7 +86,7 @@ fun CircuitsScreen(vm: GameVm, w: World) {
                         Text(c.name, color = Ui.accent, fontSize = 12.sp)
                         Muted("${Dates.short(c.startDay)} · ${Circuits.eligibilityText(c)}", 10)
                     }
-                    Muted(if (c.done) "won by ${c.placements.firstOrNull()?.let { w.teams[it].short } ?: "—"}" else if (c.status == 1) "in progress" else "upcoming", 10, c.placements.take(1))
+                    Muted(if (c.done && !dev.uem.em.mgmt.Spoilers.settled(w, c)) "covered" else if (c.done) "won by ${c.placements.firstOrNull()?.let { w.teams[it].short } ?: "—"}" else if (c.status == 1) "in progress" else "upcoming", 10, c.placements.take(1))
                 }
                 Text("Clubs (Community Cup points)", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                 for (tm in clubs.sortedWith(compareByDescending<dev.uem.em.model.Team> { pts[it.id] ?: 0.0 }.thenByDescending { it.elo })) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(tm.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {

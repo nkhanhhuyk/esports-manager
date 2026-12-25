@@ -188,7 +188,9 @@ class LinkAuditTest {
             "compare-hub" to Screen.CompareHub, "amateur" to Screen.Amateur(title, nat.nationalOf),
             "patches" to Screen.Patches, "centre" to Screen.Centre, "watch" to Screen.Watch, "more" to Screen.More, "settings" to Screen.Settings,
             "compare" to Screen.Compare(faker.id, t1.roster.first { it != faker.id }), "news" to Screen.NewsArticle(0), "awards-news" to Screen.NewsArticle(awards), "maps" to Screen.MapBook(),
-        ) + listOfNotNull(played?.let { "ex-player" to Screen.Staff(it.id) }, old?.let { "past-club" to Screen.Team(it.id) }, scene?.let { "past-league" to Screen.Amateur(title, it.country) }) + (if (save == null) emptyList() else {
+            "national-job" to Screen.National, "pickem" to Screen.Pickem(), "practice" to Screen.Practice(), "loans" to Screen.Loans(), "loan-club" to Screen.Loans(t1.roster.minBy { w.players[it].ca }),
+            "open-trials" to Screen.OpenTrials(t1.id), "first-season" to Screen.FirstPro(t1.id), "final-day" to Screen.FinalDay(comp.id, 0), "cup-scout" to Screen.CupScout(title, nat.nationalOf, w.season, 0), "team-history" to Screen.Team(t1.id, TEAM_HISTORY),
+        ) + listOfNotNull(w.comps.lastOrNull { x -> x.titleId == title && x.stages.any { it.balls.isNotEmpty() } }?.let { "draw" to Screen.Draw(it.id) }) + listOfNotNull(played?.let { "ex-player" to Screen.Staff(it.id) }, old?.let { "past-club" to Screen.Team(it.id) }, scene?.let { "past-league" to Screen.Amateur(title, it.country) }) + (if (save == null) emptyList() else {
             val y = w.season - 1
             listOf("open-cups" to Screen.OpenCups(title, y), "open-cup" to Screen.OpenCup(title, nat.nationalOf, y), "amateur-finals" to Screen.AmateurFinals(title, "Asia", y), "amateur-before" to Screen.Amateur(title, nat.nationalOf, y))
         }) + listOf("event" to dev.uem.em.model.CompTier.INTERNATIONAL, "worlds" to dev.uem.em.model.CompTier.WORLDS).mapNotNull { (page, tier) ->

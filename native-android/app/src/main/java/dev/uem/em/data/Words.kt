@@ -67,7 +67,12 @@ object Words {
             "poke pools pos poster posts pot pots prayer pts quarter ranks rather reach ready rely rests retain rip rise risk robins role roles room roster route row " +
             "runs safer saints saver saw says send shift shot show sits six skin slower soak some soon sort spot stat stats stay stop stops strain " +
             "strats sub such sure surer taken takes tanks tell tells term test them tiers toss tours tower traps tree used user vents wages wake " +
-            "walk walls want warm why wider wiki will wire yet"
+            "walk walls want warm why wider wiki will wire yet " +
+            // (What an amateur makes of a name that is taken: NameBank.variant, 25 Dec 2026.)
+            "allies arena been bite book break browser bytes carries claim comms cooler denies diaries does drama duo fair fees gain gonna " +
+            "hangs hear hint holder hour index knew lobby look manager merger metas parties penta person plants plus points poor pour " +
+            "prior rhinos roam rotate rotates safely salary series skill slows smaller sorry study sustain their times victory waits weak " +
+            "well with word zoom"
         ).split(' ').toHashSet()
 
     /** Teams of the past whose name in one word reads as an ordinary word or a place in a sentence, or is half of a made-up club's name ("Harbour Vipers"). */

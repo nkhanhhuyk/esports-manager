@@ -18,15 +18,11 @@ import kotlin.math.max
 /**
  * A club of yours that went up: into which league, with what money from it, and the players who played for the place (from
  * the box scores of the event that decided it; [counted] false: that event's box scores are gone, so the lineup of the day).
- * [amateur]: from the amateur leagues; else from the division below.
+ * [amateur]: from the amateur leagues; else from the division below. [moments]: its firsts so far (see [Pioneers]).
  */
 @Serializable
 class WentUp(val teamId: Int, val season: Int, val day: Int, val leagueId: Int, val grant: Double, val amateur: Boolean, val players: List<Int>, val compId: Int = -1, val counted: Boolean = true,
     val moments: MutableList<PioneerMoment> = ArrayList())
-
-/** A first of a club that came from the amateur leagues (idea NF135): who of the [WentUp] squad played in it. Kinds: "win", "title", "worlds". */
-@Serializable
-class PioneerMoment(val kind: String, val day: Int, val compId: Int, val fixtureId: Int, val played: List<Int>, val counted: Boolean = true)
 
 /**
  * The first season after going up (idea NF128, approved 25 Dec 2026): the squad that won the place beside a rebuild the club

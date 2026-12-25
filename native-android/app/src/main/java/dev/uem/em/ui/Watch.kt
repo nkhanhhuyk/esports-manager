@@ -65,14 +65,14 @@ private fun WatchRow(vm: GameVm, w: World, f: Fixture) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             Column(Modifier.weight(1f)) {
-                val covered = dev.uem.em.mgmt.Spoilers.hidden(w, f.id)
+                val covered = dev.uem.em.mgmt.Spoilers.hidden(w, f.id); val told = dev.uem.em.mgmt.Spoilers.tells(w, f)
                 for ((tid, sc) in listOf(f.a to f.scoreA, f.b to f.scoreB)) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { if (tid >= 0) TeamChip(w, tid, vm, 18.dp, bold = !covered && f.winner == tid) else Muted("TBD") }
+                    Column(Modifier.weight(1f)) { if (tid >= 0 && !told) TeamChip(w, tid, vm, 18.dp, bold = !covered && f.winner == tid) else Muted("TBD") }
                     if (covered) CoveredMark() else if (f.done) Num("$sc", if (f.winner == tid) Ui.win else Ui.muted, bold = f.winner == tid)
                 }
             }
             HGap(8)
-            if (!f.done) WatchButton(vm, w, f) else TextButton(onClick = { vm.go(Screen.Match(f.id)) }) { Text("Report & replay", color = Ui.accent, fontSize = 12.sp) }
+            if (dev.uem.em.mgmt.Spoilers.tells(w, f)) Muted("after a result\nyou have not seen", 10) else if (!f.done) WatchButton(vm, w, f) else TextButton(onClick = { vm.go(Screen.Match(f.id)) }) { Text("Report & replay", color = Ui.accent, fontSize = 12.sp) }
         }
     }
 }
@@ -97,6 +97,8 @@ fun WatchScreen(vm: GameVm, w: World) {
             }
         }
         item { ResumeLiveCard(vm, w) }
+        if (w.covered.isNotEmpty()) item(key = "covered") { CoveredHomeCard(vm, w) }
+        if (w.followed.isNotEmpty()) item(key = "cover") { Card("Results of followed teams") { SpoilerSetting(vm, w) } }
         item { Tabs(listOf("Today & tomorrow", "Next 10 days", "Watched"), tab) { tab = it } }
         item { Tabs(listOf("All") + Catalogue.IDS.map { Catalogue.get(it).short }, if (title == null) 0 else Catalogue.IDS.indexOf(title) + 1) { title = if (it == 0) null else Catalogue.IDS[it - 1] } }
     }) {
@@ -149,7 +151,7 @@ fun ReplayScreen(vm: GameVm, w: World, fixtureId: Int, game: Int) {
 @Composable
 fun SpectatorHome(vm: GameVm, w: World) {
     val followed = w.followed.mapNotNull { w.teams.getOrNull(it) }
-    val today = remember(vm.version) { (w.schedule[w.day].orEmpty() + w.schedule[w.day + 1].orEmpty()).map { w.fixtures[it] }.filter { !it.done && it.a >= 0 && it.b >= 0 }.sortedByDescending { weight(w, it) } }
+    val today = remember(vm.version) { (w.schedule[w.day].orEmpty() + w.schedule[w.day + 1].orEmpty()).map { w.fixtures[it] }.filter { !it.done && it.a >= 0 && it.b >= 0 && !dev.uem.em.mgmt.Spoilers.tells(w, it) }.sortedByDescending { weight(w, it) } }
     val lines = remember(vm.version, w.followed.size) { Follow.lines(w, w.followed) }
     Workspace(vm, "Following", "Live and upcoming", listOf(Screen.Watch, Screen.Schedule), .44f, summary = {
         item {
@@ -179,6 +181,7 @@ fun SpectatorHome(vm: GameVm, w: World) {
             ))
         }
         item { ResumeLiveCard(vm, w) }
+        if (w.covered.isNotEmpty()) item(key = "covered") { CoveredHomeCard(vm, w) }
     }) {
         if (today.isNotEmpty()) item {
             Card("Watch now", right = { CardLink("Match centre") { vm.go(Screen.Watch) } }) {
@@ -216,7 +219,7 @@ fun SpectatorHome(vm: GameVm, w: World) {
             }
         }
         item {
-            val big = w.comps.filter { it.done && it.season == w.season && it.tier != CompTier.CHALLENGER && it.placements.isNotEmpty() }.sortedByDescending { it.startDay }.take(8)
+            val big = w.comps.filter { dev.uem.em.mgmt.Spoilers.settled(w, it) && it.season == w.season && it.tier != CompTier.CHALLENGER && it.placements.isNotEmpty() }.sortedByDescending { it.startDay }.take(8)
             if (big.isNotEmpty()) Card("Latest champions") {
                 for (c in big) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     TitleTag(c.titleId)

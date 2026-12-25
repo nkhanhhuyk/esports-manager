@@ -264,6 +264,10 @@ object NameBank {
     private val NICK_END = listOf("y", "ie", "o", "s", "", "", "i")
     private val WORD_END = listOf("y", "o", "ie", "er", "ix", "os", "zz", "ka", "ito", "sy", "ex", "on")
     private val PREFIX = listOf("x", "i", "Mr", "Lil", "Big", "Its", "Not", "Just", "oh")
+    // (What is put before and behind a name somebody else has; "" doubles the last letter.)
+    private val TAKEN_START = listOf("x", "i", "i", "Mr", "Its", "oh", "Lil")
+    private val AFTER_VOWEL = listOf("x", "n", "z", "r", "s", "m", "k")
+    private val AFTER_CONSONANT = listOf("", "", "y", "i", "o", "er", "ix", "os", "a", "ie")
 
     private fun cap(s: String) = if (s.isEmpty()) s else s[0].uppercaseChar() + s.substring(1)
 
@@ -351,6 +355,28 @@ object NameBank {
         var k = 2
         while ("$name$k".lowercase().let { taken(it) || it in Words.reserved }) k++
         return "$name$k"
+    }
+
+    /**
+     * [name], or, when it is [taken] (in lower case), what a player makes of a name that is gone: "Boomz", "iBoom", "Boom7". About one newcomer of the
+     * amateur leagues in six is called like somebody the world already has. Never a word of the game; the first free number if nothing else is free.
+     */
+    fun variant(rng: Rng, name: String, taken: (String) -> Boolean): String {
+        if (!taken(name.lowercase())) return name
+        val last = name.last(); val loud = name.length > 1 && name.none { it.isLowerCase() }
+        repeat(40) {
+            val r = rng.next()
+            val h = when {
+                !last.isLetter() || r < 0.22 -> rng.pick(TAKEN_START) + cap(name)
+                r < 0.84 -> {
+                    val end = if (last.lowercaseChar() in "aeiouy") rng.pick(AFTER_VOWEL) else rng.pick(AFTER_CONSONANT).ifEmpty { if (name.length > 1 && name[name.length - 2].equals(last, true)) "y" else last.lowercase() }
+                    name + if (loud) end.uppercase() else end
+                }
+                else -> name + rng.int(1, 99)
+            }
+            if (h.length <= 14 && h.lowercase().let { !taken(it) && it !in Words.reserved }) return h
+        }
+        return numbered(name, taken)
     }
 
     /** Another name in place of one that reads as a word of the game ([Words]): from a stream of its own, so the rest of the world stays. */

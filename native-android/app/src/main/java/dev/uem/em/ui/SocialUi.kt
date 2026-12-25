@@ -197,10 +197,10 @@ private fun ChainSteps(w: World, c: dev.uem.em.mgmt.MoveChain.Chain) {
                 if (l.by < 0) Text("nobody for the position yet", color = Ui.text, fontSize = 12.sp)
                 else {
                     PlayerLink(w, l.by, size = 12.sp)
-                    val what = when (l.how) { "academy" -> " up from the academy"; "bench" -> " from the bench"; "loan" -> " on loan from "; else -> if (l.from >= 0) " from " else " as a free agent" }
+                    val what = when (l.how) { "academy" -> " up from the academy"; "bench" -> " up from the bench"; "loan" -> " on loan from "; else -> if (l.from >= 0) " from " else " as a free agent" }
                     Text(what, color = Ui.text, fontSize = 12.sp)
                     if (l.from >= 0 && l.how != "academy" && l.how != "bench") TeamLink(w, l.from, size = 12.sp, maxLines = 1)
-                    if (l.fee > 0) Text(", ${dev.uem.em.core.formatMoney(l.fee)}", color = Ui.text, fontSize = 12.sp)
+                    if (l.fee > 0) Text(" for ${dev.uem.em.core.formatMoney(l.fee)}", color = Ui.text, fontSize = 12.sp)
                 }
             }
         }

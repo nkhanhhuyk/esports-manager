@@ -34,7 +34,7 @@ internal class CompPast(val years: List<Pair<Int, List<Competition>>>, val real:
 
 @Composable
 internal fun rememberPast(vm: GameVm, w: World, c: Competition): CompPast {
-    val years = remember(w, c.id, vm.version) { compFamily(w, c).groupBy { dev.uem.em.mgmt.OpenCups.yearOf(w, it) ?: it.season }.toList().sortedByDescending { it.first } }
+    val years = remember(w, c.id, vm.version) { compFamily(w, c).filter { dev.uem.em.mgmt.Spoilers.settled(w, it) }.groupBy { dev.uem.em.mgmt.OpenCups.yearOf(w, it) ?: it.season }.toList().sortedByDescending { it.first } }
     val real = remember(w, c.id) { if (w.fictional || w.book != null) emptyList() else HistoryBook.forComp(c, w.leagues.getOrNull(c.leagueId)?.short) }
     return rememberReal(w, c.titleId, years, real)
 }

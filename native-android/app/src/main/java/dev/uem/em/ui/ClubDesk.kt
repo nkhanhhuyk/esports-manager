@@ -81,6 +81,7 @@ internal fun ClubDesk(vm: GameVm, w: World, teams: List<Team>,
         item("pickem") { PickemCard(vm,w,null) }
         for (team in teams) if (dev.uem.em.mgmt.AmateurJobs.runs(w,team)) item("road-${team.id}") { RoadHomeCard(vm,w,team) }
         for (team in teams) if (dev.uem.em.mgmt.FirstPro.open(w,team)!=null) item("first-${team.id}") { FirstProCard(vm,w,team) }
+        for (team in teams) if (dev.uem.em.mgmt.Pioneers.fresh(w,team)!=null) item("pioneers-${team.id}") { PioneerHomeCard(vm,w,team) }
         item("custom") { DashboardPanel(vm,w) }
         if (widget(w,"impact")) item("impact") { PatchImpactCard(vm, w, teams) }
     }

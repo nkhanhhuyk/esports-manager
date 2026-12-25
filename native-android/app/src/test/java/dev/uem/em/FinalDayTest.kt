@@ -77,6 +77,33 @@ class FinalDayTest {
         assertTrue("chances mean something: ${brier / n}", brier / n < 0.22)
     }
 
+    /** The last split: who is said to go down is who plays for the place in the autumn. */
+    @Test fun lastPlacesOfALeague() {
+        TestData.init(); BoxStore.clear(); BoxStore.store = null
+        val w = WorldGen.create(TestData.source, TestData.seed("final-down"), "F", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        w.simDetail = "fast"
+        class Said(val comp: Int, val prize: Int, val team: Int, val fate: FinalDay.Fate)
+        val desks = LinkedHashMap<Int, FinalDay.Desk>(); val said = ArrayList<Said>()
+        while (w.day < Dates.day(2027, 11, 20)) {
+            for (c in w.comps) if (c.status == 1 && c.leagueId >= 0) {
+                val d = FinalDay.read(w, c) ?: continue
+                if (d.prizes.all { it.good }) continue
+                desks.putIfAbsent(c.id, d)
+                for (r in FinalDay.outlook(w, d, emptyMap()).tables.flatten()) for ((k, p) in d.prizes.withIndex()) if (!p.good) said.add(Said(c.id, k, r.team, r.fates[k]))
+            }
+            Advance.day(w)
+        }
+        assertTrue("leagues with places down: ${desks.size}", desks.size >= 3)
+        var sure = 0
+        for ((id, d) in desks) for ((k, p) in d.prizes.withIndex()) if (!p.good) {
+            val down = p.pick(Stages.sortStandings(w, w.comps[id].stages[d.stage].standings).map { it.teamId })
+            println("FINALDAY down from ${w.comps[id].short}: ${p.label} ${down.map { w.teams[it].short }}")
+            if (p.comp >= 0) assertTrue("${w.comps[p.comp].name}: ${down.map { w.teams[it].name }} in ${w.comps[p.comp].teamIds.map { w.teams[it].name }}", w.comps[p.comp].teamIds.containsAll(down))
+            for (x in said) if (x.comp == id && x.prize == k && (x.fate == FinalDay.Fate.IN || x.fate == FinalDay.Fate.OUT)) { assertEquals("${w.teams[x.team].name}, ${p.label}", x.fate == FinalDay.Fate.IN, x.team in down); sure++ }
+        }
+        println("FINALDAY down: ${desks.size} leagues, certain $sure of ${said.size}"); assertTrue(sure > 20)
+    }
+
     /** Two teams level on everything: neither is called in or out, and both know with whom they are level. */
     @Test fun levelTeamsStayOpen() {
         TestData.init(); BoxStore.clear(); BoxStore.store = null

@@ -280,7 +280,7 @@ private fun SeasonView(vm: GameVm, w: World, title: String) {
             }
         }
     } else {
-        val comps = w.comps.filter { it.season == season && it.titleId == title && it.done && it.placements.isNotEmpty() }.sortedByDescending { it.tier.ordinal * 1000 + it.startDay / 1000 }
+        val comps = w.comps.filter { it.season == season && it.titleId == title && dev.uem.em.mgmt.Spoilers.settled(w, it) && it.placements.isNotEmpty() }.sortedByDescending { it.tier.ordinal * 1000 + it.startDay / 1000 }
         Card("Champions") {
             if (comps.isEmpty()) Note("No competition finished yet this season.")
             for (c in comps) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {

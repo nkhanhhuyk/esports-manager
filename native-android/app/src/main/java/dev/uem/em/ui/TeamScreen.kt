@@ -60,6 +60,7 @@ private val LIGHT_TABS = listOf(0, 1, 3, 5, 6, 7, 8)
 private val TEAM_TABS = listOf("Roster", "Schedule & Results", "Statistics", "Staff", "Training & scrims", "History", "Past rosters", "Transfer history", "Organisation", "Registration", "Development", "Road to pro")
 /** The tab of an amateur club's way up (see [RoadToProCard]). */
 internal const val TEAM_ROAD = 11
+internal const val TEAM_HISTORY = 5
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -123,11 +124,12 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
         val national = team.nationalOf.isNotEmpty(); val empty = national && team.roster.isEmpty()
         if(arena && !light && !empty) item { StartingFive(w,team) }
         item {
+            val won = dev.uem.em.mgmt.Spoilers.trophies(w, team)
             if (light) { if (am != null) AmateurTiles(w, am) }
             else if (empty) Tiles(listOf(
                 Tile("Squad", "—", if (team.nationalOf.startsWith("*")) "named before an event" else "named ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before an event"),
                 Tile("Elo", "${team.elo.toInt()}", "from its matches"),
-                Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${dev.uem.em.mgmt.Legacy.yearOf(it.name, it.season)}" }),
+                Tile("Trophies", "${won.size}", won.lastOrNull()?.let { "last: ${dev.uem.em.mgmt.Legacy.yearOf(it.name, it.season)}" }),
             ))
             else Tiles(listOfNotNull(
                 Tile("Strength", dev.uem.em.sim.Scale.text(Lineups.strength(w, team), 1), color = OvrStyle.color(Lineups.strength(w, team))),
@@ -140,13 +142,14 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
                 if (national) null else Tile("Staff cost", formatMoney(staffPay), "${staff.size} staff"),
                 Tile("Style", team.style.ifBlank { "balanced" }, "aggression ${team.aggression.roundToInt()}"),
                 Tile("Coaching", "%.0f".format(Economy.coachQuality(w, team)), "training ${team.focus}"),
-                Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${dev.uem.em.mgmt.Legacy.yearOf(it.name, it.season)}" }),
+                Tile("Trophies", "${won.size}", won.lastOrNull()?.let { "last: ${dev.uem.em.mgmt.Legacy.yearOf(it.name, it.season)}" }),
             ))
         }
     }) {
         item { Tabs(tabs.map { TEAM_TABS[it] }, tabs.indexOf(tab)) { tab = tabs[it] } }
         if (story != null) {
             if (am != null) item(key = "h-amateur") { AmateurSeasons(am) }
+            item(key = "h-pioneers") { PioneerCard(vm, w, team) }
             teamHistory(vm, w, team, story)
             item { Gap(16) }
         } else if (rosters != null) {
@@ -292,9 +295,10 @@ private fun TeamSchedule(vm: GameVm, w: World, team: Team, amateur: Boolean = fa
     }
 }
 
-/** The series [fx] of the team [me], one a line: the day, the opponent and the result; a line opens the match. */
+/** The series [all] of the team [me], one a line: the day, the opponent and the result; a line opens the match. A round reached by a covered result waits. */
 @Composable
-internal fun SeriesList(vm: GameVm, w: World, me: Int, fx: List<dev.uem.em.model.Fixture>) {
+internal fun SeriesList(vm: GameVm, w: World, me: Int, all: List<dev.uem.em.model.Fixture>) {
+    val fx = dev.uem.em.mgmt.Spoilers.open(w, all)
     val done = fx.filter { it.done && !dev.uem.em.mgmt.Spoilers.hidden(w, it.id) }
     val covered = fx.count { dev.uem.em.mgmt.Spoilers.hidden(w, it.id) }
     val sw = done.count { it.winner == me }
@@ -352,7 +356,7 @@ private fun TeamStats(vm: GameVm, w: World, team: Team, t: TitleDef) {
     val comps = remember(vm.version, team.id, season) { seriesByEvent(w, team.id, season) }
     if (comps.isNotEmpty()) Card("By competition") {
         for ((c, sw, played) in comps) {
-            val place = c.placements.indexOf(team.id).takeIf { it >= 0 }?.let { "#${it + 1}" } ?: if (c.done) "—" else c.stages.getOrNull(c.current)?.name ?: "upcoming"
+            val place = if (c.done && !dev.uem.em.mgmt.Spoilers.settled(w, c)) "?" else c.placements.indexOf(team.id).takeIf { it >= 0 }?.let { "#${it + 1}" } ?: if (c.done) "—" else c.stages.getOrNull(c.current)?.name ?: "upcoming"
             Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(c.name, color = if (c.tier == CompTier.WORLDS) Ui.gold else Ui.text, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Muted("$sw-${played - sw}  ", 12)
@@ -433,7 +437,7 @@ private fun rememberStory(vm: GameVm, w: World, team: Team): ClubStory {
             record.getOrPut(if (f.a == team.id) f.b else f.a) { IntArray(2) }[side]++
             w.comps.getOrNull(f.compId)?.let { seasons.getOrPut(it.season) { IntArray(2) }[side]++ }
         }
-        val best = w.comps.filter { it.done && it.placements.indexOf(team.id) in 0..3 }.groupBy { it.season }.mapValues { (_, l) -> l.sortedByDescending { it.tier.ordinal } }
+        val best = w.comps.filter { it.done && it.placements.indexOf(team.id) in 0..3 && dev.uem.em.mgmt.Spoilers.settled(w, it) }.groupBy { it.season }.mapValues { (_, l) -> l.sortedByDescending { it.tier.ordinal } }
         // (Players of an amateur club have no contract with it: they are on its roster only.)
         val homes = dev.uem.em.mgmt.Amateur.homes(w, team.titleId)
         val alumni = w.players.filter { p -> p.teamId != team.id && homes[p.id]?.team != team.id && p.stats.anyLine { _, _, te -> te == team.id } }.sortedByDescending { p -> p.stats.gamesWhere { _, _, te -> te == team.id } }.take(12)
@@ -479,7 +483,7 @@ private fun LazyListScope.teamHistory(vm: GameVm, w: World, team: Team, b: ClubS
             }
         }
     }
-    val cups = team.trophies.reversed()
+    val cups = dev.uem.em.mgmt.Spoilers.trophies(w, team).reversed()
     if (team.active || cups.isNotEmpty()) longCard("h-trophies", "Trophies", cups.size, { it }, head = if (cups.isEmpty()) ({ Note("No trophies yet.") }) else null) { i ->
         val tr = cups[i]
         val to = trophyScreen(w, tr)
@@ -628,7 +632,7 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
             Text("%,.0f".format(org.fanSeg[i]), color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(70.dp).padding(start = 6.dp))
         }
     }
-    val trophies = org.teams.flatMap { tid -> w.teams[tid].trophies.map { tid to it } }.sortedByDescending { dev.uem.em.mgmt.Legacy.yearOf(it.second.name, it.second.season) }
+    val trophies = org.teams.flatMap { tid -> dev.uem.em.mgmt.Spoilers.trophies(w, w.teams[tid]).map { tid to it } }.sortedByDescending { dev.uem.em.mgmt.Legacy.yearOf(it.second.name, it.second.season) }
     if (trophies.isNotEmpty()) Card("Organisation trophy cabinet (${trophies.size})") {
         var shown by androidx.compose.runtime.saveable.rememberSaveable(org.id) { androidx.compose.runtime.mutableStateOf(30) }
         for ((tid, tr) in trophies.take(shown)) Row(Modifier.fillMaxWidth().clickable { vm.go(trophyScreen(w, tr) ?: Screen.Team(tid)) }.padding(vertical = 2.dp)) { TitleTag(w.teams[tid].titleId); Text("${dev.uem.em.mgmt.Legacy.yearOf(tr.name, tr.season)} · ${tr.name}", color = Ui.gold, fontSize = 12.sp) }
