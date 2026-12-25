@@ -4,7 +4,8 @@
 
 Same branch. The performance work (`5458b15`), the five features of the owner's first message of 24 Dec (`9ca73b5`) and the wishes of
 the second message (amateur pages, badges of past teams, team pages, contracts and windows, OP heroes, scrims) are done; see
-`TASK_BOARD.md` (QG table) and the [session report](SESSIONS/2026-12-24-claude-code.md).
+`TASK_BOARD.md` (QG table) and the [session report](SESSIONS/2026-12-24-claude-code.md). The four APKs sent on 25 Dec 2026 were built from
+`628b429`; nothing is half-finished.
 
 **What to know about the new code:**
 

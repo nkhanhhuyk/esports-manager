@@ -1,17 +1,17 @@
 # Development status
 
-Last shipped builds as of **24 Dec 2026** (code at `39f13cd`: Codex's work of 18–22 Dec merged, the owner's
-messages of 22 and 23 Dec done; four APKs of the two editions built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
+Last shipped builds as of **25 Dec 2026** (code at `628b429`: the owner's two messages of 24 Dec done; four APKs of the two
+editions built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
 that were actually run; nothing has been run on a phone by an agent.
 
-## Batch of 24 Dec 2026 (owner's requests): in progress
+## Batch of 24 Dec 2026 (owner's requests): finished, sent on 25 Dec
 
-Done and tested, not yet built: the phone's long pauses (`5458b15`), running an amateur club, the leagues of 23 Dec joining
-running careers, lineup fit, AI clubs signing for synergy, national open cups, about 45 clubs' true home countries. Done from the
-second message of 24 Dec: amateur competition pages with box scores, awards and past years, 934 of the 1,747 past teams' real
-badges, contracts and windows by the calendar year, the OP tier, varied scrims, links to national teams, tidier team pages. Next:
-a round of checks (robot taps, link audit, long and older careers, balance), the complete test runs and the four APKs.
-`docs/TASK_BOARD.md` (first two tables), `docs/SESSIONS/2026-12-24-claude-code.md`.
+First message: the phone's long pauses (`5458b15`), running an amateur club, the leagues of 23 Dec joining running careers, lineup
+fit, AI clubs signing for synergy, national open cups, about 45 clubs' true home countries. Second message: amateur competition
+pages with box scores, awards and past years, 1,093 of the 1,747 past teams' real badges, contracts and windows by the calendar
+year, the OP tier, varied scrims, links to national teams, tidier team pages, photos that load by themselves. Then a long round of
+checks: every page of all seven games, words and hero names that opened somebody's page, numbers of quick games, older careers.
+`docs/TASK_BOARD.md` (first two tables), `docs/SESSIONS/2026-12-24-claude-code.md` (what was found, measurements and test runs).
 
 ## Batch of 23 Dec 2026 (owner's requests, second build, sent on 24 Dec): finished
 

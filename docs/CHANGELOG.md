@@ -12,6 +12,17 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+- Settings names the public picture service (wsrv.nl) that large pictures come through as small copies; it said that every picture loads from its
+  owner's server.
+
+## Build: 25 Dec 2026, second (commit `628b429`): the search finds the amateur scene, a readable light theme, corrections
+
+Four APKs sent in the chat; they replace the first four of the day (same names, same key, they install over them). Version 0.2.0-native,
+code 2: `esports-manager-native.apk` (10.3 MB), `esports-manager-native-debug.apk` (24.3 MB), `esports-manager-arena.apk`
+(10.2 MB), `esports-manager-arena-debug.apk` (23.5 MB).
+
+Tests: every one of the 256 test classes passes (the other 47 of the 303 are measuring tools that only run on request). 266 of the then 302 ran on `eeb7aae`, 25 on `449fcc3`, 32 of the 36 longest on `5d0fb6e`: two of those failed, `NationsTest` with a real fault (a player who waited for a visa was left out of the national line-up) and `ui.TapAroundTest` with a walk that stood still; both are fixed and pass. On the final commit `628b429` itself ran again: all page tests, the 168 quicker classes, the Arena classes and eight of the longest (SaveTest, CountryCircuitTest, SeasonTest, IntegrityTest, MgmtTest, SeasonTurnTest, LeagueRulesTest, SubsTest). The full link check of all pages finds no name that cannot be tapped, in a new career and in one of January 2029. None of this ran on a phone (`docs/SESSIONS/2026-12-24-claude-code.md` → Tests run).
+
 - **The search finds the amateur scene**: the national amateur leagues, the continents' amateur finals, the national cups (KeSPA Cup, Demacia
   Cup, …) and every amateur club. They were only reached through Events → Amateur; a made-up club was found only after its page had been
   opened once.

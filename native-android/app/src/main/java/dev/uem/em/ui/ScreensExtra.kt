@@ -242,7 +242,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
         item {
             Card("Pictures") {
                 Tabs(listOf("Online pictures on", "Off (badges only)"), if (Pics.online) 0 else 1) { Pics.online = it == 0; vm.setPicturesOnline(it == 0); vm.touch() }
-                Instructions("Pictures load from their owners' servers; without a connection the game shows its own badges.")
+                Instructions("Pictures load from their owners' servers, large ones as small copies through the public picture service wsrv.nl. Without a connection the game shows its own badges.")
             }
         }
         item {

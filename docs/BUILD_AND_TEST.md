@@ -33,6 +33,10 @@ collection and never finishes (`jstat -gcutil <pid>` shows the old generation at
 invocation and give the daemon more room: `./gradlew -Pkotlin.daemon.jvmargs=-Xmx5g assembleRelease`, then
 `assembleDebug`, `assembleArena`, `assembleArenaDebug`.
 
+A debug APK can come out some megabytes larger than the last one although its contents have the same size: Gradle updated the old
+file in place and left gaps (25 Dec 2026: 28.5 instead of 24.3 MB). It works, and `./gradlew :app:packageDebug --rerun
+:app:packageArenaDebug --rerun` packs it afresh.
+
 Complete compiles (23 Dec 2026): `gradle.properties` sets `kotlin.incremental=false`, so a changed file means that all are
 compiled again (about three minutes). Keep it: an incremental compile makes table cells keep old numbers on an open page,
 because the Compose compiler no longer sees that the model's classes change in place (`docs/HANDOVER.md`).

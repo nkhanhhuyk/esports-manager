@@ -152,3 +152,32 @@ Then a second look at everything (pictures of every page in December, counts ove
 
 One slip: the check of the badge links also loaded four pictures that `images.json` already named, two each from the picture hosts of Fandom and
 bo3.gg, which are not to be asked. The script now leaves those hosts out (`NOT_ASKED`).
+
+## Tests run (actual results)
+
+| Run | Code | Result |
+| --- | --- | --- |
+| 266 classes (all but the 36 longest; 47 of the then 302 are measuring tools that end at once unless their `UEM_…` switch is set), four at a time | `eeb7aae` | 266 passed |
+| 22 classes that cover the commits after it (scrims, amateur pages, cups, names, links, search, lists) | `449fcc3` | 22 passed |
+| The three longest: MentorTest, QualificationTest, CareerModesTest | `449fcc3` | 3 passed |
+| 32 of the other 33 long ones (among them AllStarTest, FormatsTest, CircuitTest, ProgressionTest, SimTest, ui.SaveBindingTest) | `5d0fb6e` | 30 passed; NationsTest (a real fault) and ui.TapAroundTest (the walk stood still) failed, both fixed in `8cfa432` |
+| 28 classes: RuleBookCountTest and those that cover the changes since (features, academies, amateur pages, cups, lists, names, line-ups) | the code before `8cfa432` | 28 passed |
+| All page tests and nine classes of names, academies, amateurs, cups and line-ups | `8cfa432` | 52 passed; ui.NextFeaturesTest failed because two other classes had run before it in the same process and left the box scores of their career, fixed in `ca9154f` |
+| ui.ScreenshotWideTest, ui.ChampionsHistoryTest and ui.NextFeaturesTest in one process, in the order that had failed | `ca9154f` | 16 tests passed |
+| Links in all 61,446 texts of the career of January 2029 (news, messages, posts) | `ca9154f` | 6,321 clubs and national teams behind names open, 236 people are told by their club only, nobody is reached through a club's tag |
+| All page tests on a complete compile | `628b429` | 47 passed |
+| NationsTest (four tests; the new one fails on the code before), ui.FixedTextTest (3 million drawn names), ui.HeroNamesTest (new) | `8cfa432` | 3 passed |
+| ui.LinkAuditTest with `UEM_LINKS=1` in a career of 17 Jan 2029: the pages of League, VALORANT, Mobile Legends, Counter-Strike and Dota 2 | the code of `ca9154f` and `034f8f2` | 0 names that cannot be tapped (Counter-Strike: a weapon and Dota 2: a word of a table that are also somebody's name), 0 squeezed labels, 0 texts over each other |
+| The same with `UEM_LINKS_CONTRAST=1`: League in Original and Arena, dark and light theme; VALORANT in the light Arena, Counter-Strike in the light Original | `736bb04` | 0 names that cannot be tapped, 0 squeezed, overlapping or cut-off texts, 0 texts below 3 : 1 (528 with the old colours when that run was stopped); Counter-Strike: the weapon "Wasp" is also a player's name |
+| Classes of names, links, amateurs and past teams (12) | the code before `ca9154f` | 12 passed |
+| The 168 quicker classes that are not page tests, on a complete compile | `628b429` | 168 passed (340 tests) |
+| Eight of the longest (SaveTest, CountryCircuitTest, SeasonTest, IntegrityTest, MgmtTest, SeasonTurnTest, LeagueRulesTest, SubsTest) | `628b429` | 8 passed |
+| ui.TapAroundTest on the career saved on 24 Nov 2027: 400 taps on 24 kinds of page, 294 kinds of buttons | the code before `8cfa432` | no fault |
+| Classes compiled as the Arena edition | `449fcc3`, `5d0fb6e`, `628b429` | 47 classes on the first two, 40 on the last: all passed |
+| HeapSoakTest: a new career with all seven games, 440 days, heap of 448 MB | `449fcc3` | passed; at most 201 MB live (right after New Year 2028), 419 MB in use after a day, caches dropped 0 times |
+| `OldCareerProbe`: a career of 8 Aug 2027 made with an earlier build, played on for 170 days (to 25 Jan 2028) | `0abcde8` | 8,855 more series; recorded results changed 0, unfinished events 0, integrity faults 0 |
+| `OldCareerProbe`: a career saved with the build of 24 Dec (`39f13cd`) on 24 Nov 2027, two days after that build changed the season, played on for 420 days (to 17 Jan 2029) | `5d0fb6e` | 30,695 more series; recorded results changed 0, unfinished events 0, integrity faults 0; the season changed on 1 Jan 2029; on 10 Jan 2028 none of the 1,012 clubs had a position open |
+| The same with a career of the build of 22 Dec, saved on 6 Dec 2027, 80 days | `5d0fb6e` | 4,592 more series; changed 0, unfinished 0, integrity faults 0 |
+| Four APKs, both builds: certificate, package, version, debuggable flag, every compiled class complete (`classcells.py`: 0 that may skip) | `449fcc3`, `628b429` | as they should be |
+
+Nothing was run on a phone.

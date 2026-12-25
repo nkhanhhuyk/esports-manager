@@ -7,14 +7,14 @@ picture appeared only after a visit, Doran's nations, T1's scrims). "continue wh
 
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| QG1 Amateur leagues, finals and circuits with a full competition page for every year: results, box scores, statistics, awards | P1 | Claude Code | done, in the next build | `mgmt/AmateurBooks.kt`, `mgmt/Yearbooks.kt`, `ui/BookUi.kt`; AmateurBooksTest, ui.AmateurPagesTest; the search finds the leagues, finals, cups and clubs (`ui/SearchUi.kt`, ui.SearchTest) |
-| QG2 The real logos of all teams of the past, downloaded like the others | P1 | Claude Code | done as far as permitted sources go (1,093 of 1,747), in the next build | `scripts/data/past_team_logos.py`, `ui/LogoGround.kt`; PastLogosTest, ui.LogoGroundTest |
-| QG3 Team pages that look weird or wrong | P1 | Claude Code | done, in the next build | `ui/TeamScreen.kt`, `ui/AmateurUi.kt`; ui.AmateurClubPagesTest, ui.NationLinksTest |
-| QG4 Player pictures that appear only after the player's page was opened | P1 | Claude Code | done, in the next build | `prospectStandIn` in `ui/AmateurUi.kt`; ui.NationLinksTest |
-| QG5 The nations on a player's page open the national team | P1 | Claude Code | done, in the next build | `NationLink` in `ui/Links.kt`; ui.NationLinksTest |
-| QG6 Contracts end on 31 December; windows 1 January to the day before split 1 and 1 to 30 June; nobody joins or leaves before 1 January | P1 | Claude Code | done, in the next build | `Season` in `comp/Competitions.kt`, `comp/RegionalCalendar.kt`, `game/Advance.kt`; SeasonTurnTest, RegionalCalendarTest, SeasonTest |
-| QG7 An OP tier above S: very few pick-or-ban heroes, often the heart of the meta, usually nerfed in a bigger patch | P1 | Claude Code | done, in the next build | `mgmt/Overpowered.kt`; OpTierTest |
-| QG8 Scrims test more strategies and have more partners | P1 | Claude Code | done, in the next build | `mgmt/Scrims.kt`, `ui/ScrimsUi.kt`; ScrimVarietyTest |
+| QG1 Amateur leagues, finals and circuits with a full competition page for every year: results, box scores, statistics, awards | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `mgmt/AmateurBooks.kt`, `mgmt/Yearbooks.kt`, `ui/BookUi.kt`; AmateurBooksTest, ui.AmateurPagesTest; the search finds the leagues, finals, cups and clubs (`ui/SearchUi.kt`, ui.SearchTest) |
+| QG2 The real logos of all teams of the past, downloaded like the others | P1 | Claude Code | done as far as permitted sources go (1,093 of 1,747), build of 25 Dec (`628b429`) | `scripts/data/past_team_logos.py`, `ui/LogoGround.kt`; PastLogosTest, ui.LogoGroundTest |
+| QG3 Team pages that look weird or wrong | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `ui/TeamScreen.kt`, `ui/AmateurUi.kt`; ui.AmateurClubPagesTest, ui.NationLinksTest |
+| QG4 Player pictures that appear only after the player's page was opened | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `prospectStandIn` in `ui/AmateurUi.kt`; ui.NationLinksTest |
+| QG5 The nations on a player's page open the national team | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `NationLink` in `ui/Links.kt`; ui.NationLinksTest |
+| QG6 Contracts end on 31 December; windows 1 January to the day before split 1 and 1 to 30 June; nobody joins or leaves before 1 January | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `Season` in `comp/Competitions.kt`, `comp/RegionalCalendar.kt`, `game/Advance.kt`; SeasonTurnTest, RegionalCalendarTest, SeasonTest |
+| QG7 An OP tier above S: very few pick-or-ban heroes, often the heart of the meta, usually nerfed in a bigger patch | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `mgmt/Overpowered.kt`; OpTierTest |
+| QG8 Scrims test more strategies and have more partners | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `mgmt/Scrims.kt`, `ui/ScrimsUi.kt`; ScrimVarietyTest |
 
 ## Owner's requests · 24 Dec 2026 (Claude Code)
 
@@ -23,15 +23,15 @@ owner's Find N5 (298 days of a new career in the Arena edition).
 
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| QE1 Use the performance log: no long freezes at the season's end, on Mondays and with match results | P1 | Claude Code | done, in the next build | 5458b15; `core/Pace.kt`; StepTimesProbe, SameWorldProbe (four careers identical), 37 affected test classes |
-| QE2 Another round of looking for bugs | P1 | Claude Code | in progress | |
-| QF1 Run an amateur club (a team of the past or a club of your home town) and climb to a professional league | P1 | Claude Code | done, in the next build | `mgmt/AmateurJobs.kt`, `ui/AmateurJobUi.kt`; AmateurJobTest, ui.AmateurClubPagesTest; four careers of three seasons without a fault |
-| QF2 The leagues of 23 Dec join a running career at its next season change | P1 | Claude Code | done, in the next build | `WorldGen.joinLeagues`; MoreLeaguesTest (a career of 22 Dec: 57 → 122 leagues) |
-| QF3 Transfer list and scouting sorted by lineup fit | P1 | Claude Code | done, in the next build | `sim/LineupFit.kt`, `ui/LineupFitUi.kt`; LineupFitTest |
-| QF4 AI clubs sign for synergy | P1 | Claude Code | done, in the next build | `mgmt/Market.kt` `aiTeamMarket`; LineupFitTest; gaps per top-league lineup 1.12 → 0.86 after a season |
-| QF5 National open cups: amateur clubs meet professional ones; a full page for every cup and year | P1 | Claude Code | done, in the next build | `mgmt/OpenCups.kt`, `ui/OpenCupUi.kt`, `mgmt/AmateurBooks.kt`; OpenCupTest, AmateurBooksTest, ui.OpenCupPagesTest |
-| QE3 About 45 real clubs had a wrong home country (Fnatic, G2, NAVI, Vitality, the whole Arabian League …), found through the cups | P1 | Claude Code | done, in the next build | `gen/ClubHomes.kt`; corrected once in running careers |
-| QE4 The board reacts to promotion and relegation and judges results by what it expected when the season began | P2 | Claude Code | done, in the next build | `mgmt/Career.kt`; AmateurJobTest |
+| QE1 Use the performance log: no long freezes at the season's end, on Mondays and with match results | P1 | Claude Code | done, build of 25 Dec (`628b429`) | 5458b15; `core/Pace.kt`; StepTimesProbe, SameWorldProbe (four careers identical), 37 affected test classes |
+| QE2 Another round of looking for bugs | P1 | Claude Code | done, build of 25 Dec (`628b429`) | the long table in `docs/SESSIONS/2026-12-24-claude-code.md`; permanent guards: `ui.FixedTextTest`, `ui.LinkWordsTest`, `ui.PhoneLanguageTest`, `ui.HeroNamesTest`, `PastLogosTest` |
+| QF1 Run an amateur club (a team of the past or a club of your home town) and climb to a professional league | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `mgmt/AmateurJobs.kt`, `ui/AmateurJobUi.kt`; AmateurJobTest, ui.AmateurClubPagesTest; four careers of three seasons without a fault |
+| QF2 The leagues of 23 Dec join a running career at its next season change | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `WorldGen.joinLeagues`; MoreLeaguesTest (a career of 22 Dec: 57 → 122 leagues) |
+| QF3 Transfer list and scouting sorted by lineup fit | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `sim/LineupFit.kt`, `ui/LineupFitUi.kt`; LineupFitTest |
+| QF4 AI clubs sign for synergy | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `mgmt/Market.kt` `aiTeamMarket`; LineupFitTest; gaps per top-league lineup 1.12 → 0.86 after a season |
+| QF5 National open cups: amateur clubs meet professional ones; a full page for every cup and year | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `mgmt/OpenCups.kt`, `ui/OpenCupUi.kt`, `mgmt/AmateurBooks.kt`; OpenCupTest, AmateurBooksTest, ui.OpenCupPagesTest |
+| QE3 About 45 real clubs had a wrong home country (Fnatic, G2, NAVI, Vitality, the whole Arabian League …), found through the cups | P1 | Claude Code | done, build of 25 Dec (`628b429`) | `gen/ClubHomes.kt`; corrected once in running careers |
+| QE4 The board reacts to promotion and relegation and judges results by what it expected when the season began | P2 | Claude Code | done, build of 25 Dec (`628b429`) | `mgmt/Career.kt`; AmateurJobTest |
 
 ## Owner's requests · 23 Dec 2026 (Claude Code)
 
