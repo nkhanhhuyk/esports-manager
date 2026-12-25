@@ -124,3 +124,28 @@ Ideas only. Await owner selection before implementing any of them.
 | NF121 | Resume card | When reopening a career, see the next match, deadlines and last three decisions together. |
 | NF122 | Undo lineup edit | Restore the previous starting five with one tap before kickoff if the players are still eligible. |
 | NF123 | Accessible match colours | Choose high-contrast team colours and distinguish sides by shape on the live map. |
+
+## Optional suggestions · 24 Dec 2026
+
+Reviewed against Claude Code's `d5bf58b`. These are proposals for the seven current games. No feature in this section is approved or implemented by this review. Start with NF124–NF126 if the owner wants a short first batch. Keep the extra detail optional, allow the coach to handle routine choices and avoid interrupting Continue.
+
+| ID | Feature | What the manager gets |
+| --- | --- | --- |
+| NF124 | My lineup on 1 January | Switch between today's squad and the whole projected squad after agreed moves, expiries and loan returns. Try several changes together. Highlight vacancies, imports, wage cost and missing skills. Keep guesses separate from signed deals. A preview never makes a bid. |
+| NF125 | Scout the cup upset | After an amateur side beats a pro club, open the result to see two standout amateurs, their direct opponents and who fits your squad. Compare with other available performances, then watch or shortlist a player with one tap. Flag a one-map sample. |
+| NF126 | Road to pro | Keep the promotion route from the takeover dialog on the club page throughout the career. Show the next required finish, remaining matches and likely destination. Update it when leagues change. Distinguish earning promotion on the field from the national scene turning pro. |
+| NF127 | Final-day scenarios | Tap the remaining decisive fixtures and enter hypothetical scores. See who qualifies, goes down or needs a tiebreak. Explain which other result matters to your club. Leave unresolved ties open and never alter the schedule. |
+| NF128 | First pro season | When promoted, compare keeping the players who won promotion with a suggested affordable rebuild. Account for the league grant, continuing agreements and pro salaries. Let the manager keep a favourite starter and recalculate the rest. |
+| NF129 | Scrims versus stage | Put practice and official results for the same pick, map or strategy side by side on the current patch. Show sample sizes and opponent strength. Offer to rehearse one promising option in the next block. |
+| NF130 | Map veto rehearsal | In CS2 and VALORANT, try a first ban and see the opponent's likely reply and possible decider. Compare two routes before committing. Show uncertainty when there is little recent map history. |
+| NF131 | Fearless draft rehearsal | In eligible MOBA series, temporarily spend a pick in game one and show which positions could run out of comfortable choices by the deciding game. Suggest a different opener and respect the event's exact lock rules. |
+| NF132 | Loan check-in | A single monthly card shows games started, games available, positions played and progress for every player out on loan. Flag players repeatedly benched before the next window so the manager can plan a better destination. |
+| NF133 | Transfer chain stories | Follow a major move with a linked social post showing how each club filled the vacancy, including academy promotions. Use completed moves and distinguish a likely replacement from a documented one. |
+| NF134 | Spoiler-free matchday | Hide a followed series' result in news, social posts and match lists until the manager watches the retained replay or reveals the score. If the replay is unavailable, offer a score reveal and any retained report. |
+| NF135 | From amateurs to Worlds | Pin the squad that won promotion. At the club's first pro win, first top-flight title and first world championship appearance, show which of that group played and who lifted the trophy. Use recorded appearances and mark gaps in older careers. |
+
+### Where to start
+
+- **NF124** extends `WindowPlan` and `LineupFit` beyond one replacement. Resolve arrivals and departures together using the calendar and existing deal rules.
+- **NF125** connects `OpenCupUi` to scouting. Read archived match details on demand through `BookPages`. Only enable career actions after resolving a real career identity. Never use a reconstructed player's local index as a career ID.
+- **NF126** builds on `AmateurJobView.wayUp`, `Circuits` and the national scene score. Use the current league rules so a new league joining an old career changes the route.

@@ -1,5 +1,9 @@
 # Task board
 
+## Feature suggestions · 24 Dec 2026 · OpenAI Codex
+
+[NF124–NF135](FEATURE_IDEAS.md#optional-suggestions--24-dec-2026) are ideas awaiting owner selection. The proposed first three are a 1 January lineup preview, scouting from cup upsets and a live promotion tracker. Reviewed Claude Code's `d5bf58b`. Documentation only. No changes to the game or build required.
+
 ## Owner's requests · 24 Dec 2026, second message (Claude Code)
 
 Nine screenshots (South Korea's and Singapore's LoL amateur leagues, the Events page, SK Telecom T1's page, a player whose
