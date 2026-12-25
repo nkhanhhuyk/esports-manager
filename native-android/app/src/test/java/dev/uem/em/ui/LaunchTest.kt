@@ -44,15 +44,13 @@ class LaunchTest {
     @Test @Config(sdk = [35], qualifiers = "w411dp-h891dp-port-xxhdpi")
     fun slowStartUp() {
         dev.uem.em.titles.Catalogue.unloadForTest()
-        GameVm.holdInit = true
+        val seen = dataAfterTheFirstFrames()
         try {
             val sc = ActivityScenario.launch(MainActivity::class.java)
-            repeat(10) { ShadowLooper.idleMainLooper(); Thread.sleep(30) }
-            sc.onActivity { a -> assertTrue("still loading", !MainActivity.gameVm(a.application).ready) }
-            GameVm.holdInit = false
             var guard = 0; var ready = false
             while (!ready && guard++ < 400) { ShadowLooper.idleMainLooper(); Thread.sleep(50); sc.onActivity { a -> ready = dev.uem.em.MainActivity.gameVm(a.application).ready } }
             assertTrue("data loaded, title screen shown", ready)
+            assertTrue("frames were drawn while the data was loading", seen.get())
             repeat(10) { ShadowLooper.idleMainLooper(); Thread.sleep(30) }
             sc.onActivity { a -> assertTrue(!a.isFinishing) }
             assertTrue(dev.uem.em.titles.Catalogue.get("lol").id == "lol")
