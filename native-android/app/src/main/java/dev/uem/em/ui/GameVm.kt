@@ -263,7 +263,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         BoxStore.store = store.pages()
         viewModelScope.launch(Dispatchers.Default) {
             try {
-                if (initDelayMs > 0) kotlinx.coroutines.delay(initDelayMs)
+                while (holdInit) kotlinx.coroutines.delay(20)
                 GameData.init(src)
                 Catalogue.init(src)
                 Pics.init(src)
@@ -1139,8 +1139,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         const val AUTOSAVE_GAP_MS = 15_000L
         /** How often screens redraw while a simulation runs (the banner with the date updates every day). */
         const val REFRESH_NS = 1_000_000_000L
-        /** Tests only: pretend the game data takes this long to load (a slow phone). */
-        @Volatile var initDelayMs = 0L
+        /** Tests only: the game data is not read while this is set (the first frames of a start on a slow phone). */
+        @Volatile var holdInit = false
     }
 
     /** Tests only: show an already built world (the game data is loaded by the test). */

@@ -71,8 +71,8 @@ object Links {
     /** What a patch brings to a game ("New agent: Naedek (Duelist) — C: Dash; Q: Flare"): the words made up for it are nobody's name. */
     private val BROUGHT = Regex("(?m)^(?:• )?New (?:champion|hero|agent|item|spell|weapon|map|objective|keystone|core talent|arcana|facet|elemental drake)\\b.*$")
 
-    /** The games' short names, which stand before a position ("CS2 SUP"). */
-    private val GAMES = dev.uem.em.titles.Catalogue.IDS.map { dev.uem.em.titles.Catalogue.get(it).short }
+    /** The games' short names, which stand before a position ("CS2 SUP"). Asked for when a text needs them: the first screen touches this object before the games are loaded. */
+    private val GAMES by lazy { dev.uem.em.titles.Catalogue.IDS.map { dev.uem.em.titles.Catalogue.get(it).short } }
 
     private fun aroundHandles(text: String): List<IntRange> = QUOTED.findAll(text).flatMap { m -> listOfNotNull(m.groups[1]?.range, m.groups[2]?.range) }.toList()
 

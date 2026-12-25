@@ -12,6 +12,10 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+- **The app opens again.** Both builds of 25 Dec crashed at every start on a phone, before the title screen: the object that links names in texts
+  (`ui/Links.kt`) asked for the list of games as soon as the first screen was drawn, while the game data was still being read. The list is now made
+  when a text needs it. No save was touched: the crash came before any career was opened. The start-up test had passed because an earlier test in the
+  same process had already loaded the data; `ui.ColdStartTest` starts the app with classes nobody has used yet and fails on the old code.
 - Settings names the public picture service (wsrv.nl) that large pictures come through as small copies; it said that every picture loads from its
   owner's server.
 
