@@ -475,14 +475,14 @@ internal fun AiPicturesCard(vm: GameVm, w: World) {
                 "2. Settings → Billing: add a card and buy a little credit (5 dollars draws hundreds of low-quality pictures).\n" +
                 "3. Image models may ask you to verify your organisation once: Settings → Organization → General → Verify (an ID check).\n" +
                 "4. API keys → Create new secret key → copy it (it starts with sk- and is shown only once).\n" +
-                "5. Paste it above, tap Save key and model, keep Low quality, and draw.\n" +
+                "5. Paste it below, tap Save key and model, keep Low quality, and draw.\n" +
                 "Tip: Settings → Limits sets a monthly spending cap. Model: gpt-image-1 (default) or gpt-image-1-mini (cheaper)."
             else
                 "1. On a browser, go to aistudio.google.com and sign in with a Google account.\n" +
                 "2. Get API key → Create API key (this makes a Google Cloud project for it).\n" +
                 "3. Image generation needs billing on that project: next to the key, Set up billing (a Google Cloud billing account with a card); the free tier may not draw images.\n" +
                 "4. Copy the key (it starts with AIza).\n" +
-                "5. Paste it above, tap Save key and model, and draw.\n" +
+                "5. Paste it below, tap Save key and model, and draw.\n" +
                 "Tip: in Google Cloud → Billing → Budgets & alerts, set a budget. Model: gemini-2.5-flash-image (default).", 11)
             androidx.compose.material3.OutlinedTextField(key, { key = it }, label = { Text("API key") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
@@ -502,7 +502,9 @@ internal fun AiPicturesCard(vm: GameVm, w: World) {
             val per = AiArt.costPer(vm.aiProvider, model, vm.aiQuality)
             Instructions("$missing without a picture of their own · about \$${"%.3f".format(per)} each" + (if (missing > 0) " (all: about \$${"%.2f".format(per * missing)})" else ""), 11)
             Row {
-                for (n in listOf(10, 50, 500)) if (missing > 0) TextButton(onClick = { vm.setAi(key = key, model = model); vm.generateAiArt(n) }, enabled = key.isNotBlank()) { Text(if (n >= missing) "Draw all ($missing)" else "Draw $n", color = Ui.accent) }
+                // (The first number that covers all of them is the last button.)
+                val steps = listOf(10, 50, 500)
+                for ((i, n) in steps.withIndex()) if (missing > (if (i == 0) 0 else steps[i - 1])) TextButton(onClick = { vm.setAi(key = key, model = model); vm.generateAiArt(n) }, enabled = key.isNotBlank()) { Text(if (n >= missing) "Draw all ($missing)" else "Draw $n", color = Ui.accent) }
             }
         }
         if (stored.first > 0) {

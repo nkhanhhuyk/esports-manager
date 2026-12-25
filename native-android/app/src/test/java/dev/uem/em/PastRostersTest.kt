@@ -1,6 +1,9 @@
 package dev.uem.em
 
+import dev.uem.em.core.Dates
 import dev.uem.em.mgmt.PastRosters
+import dev.uem.em.model.Transfer
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -11,6 +14,17 @@ class PastRostersTest {
         assertTrue("$team $year missing", y != null)
         val got = y!!.players.map { it.handle.lowercase() }.toSet()
         for (h in handles) assertTrue("$team $year: $h not in $got", h.lowercase() in got)
+    }
+
+    /** Who left a club: contracts that ended at New Year and moves before the first match are not "during the season". */
+    @Test
+    fun leavingAtNewYearIsBeforeTheSeason() {
+        fun out(month: Int, day: Int, id: Int) = Transfer(Dates.day(2028, month, day), 2028, id, 7, -1, 0.0, "free")
+        val moves = listOf(out(1, 1, 1), out(1, 6, 2), out(1, 20, 3), out(6, 12, 4), out(1, 1, 5), out(9, 3, 5), out(1, 1, 6))
+        // 3 played before going in January, 5 left at New Year, came back and left again, 6 came back and stayed.
+        val (before, during) = PastRosters.left(moves, listOf(6, 9), mapOf(3 to 4, 4 to 20, 5 to 8), 2028)
+        assertEquals(listOf(1, 2), before)
+        assertEquals(listOf(3, 4, 5), during)
     }
 
     @Test

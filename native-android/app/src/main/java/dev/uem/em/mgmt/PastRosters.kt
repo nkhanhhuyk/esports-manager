@@ -1,8 +1,10 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.core.Dates
 import dev.uem.em.data.DataSource
 import dev.uem.em.data.JsonShelf
 import dev.uem.em.gen.PastTeams
+import dev.uem.em.model.Transfer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -148,6 +150,16 @@ object PastRosters {
             }
         }
         return byYear.entries.map { (y, v) -> Year(y, v.first, v.second, listOf(teamName)) }.sortedByDescending { it.year }
+    }
+
+    /**
+     * Who left a club in a season of the career: before it began (contracts that ended at New Year, moves of the winter window) and during
+     * it. [stay]: on the roster now, or at the season's end; [games]: how many each player played for the club that season.
+     */
+    fun left(out: List<Transfer>, stay: Collection<Int>, games: Map<Int, Int>, season: Int): Pair<List<Int>, List<Int>> {
+        val (before, during) = out.filter { it.playerId !in stay }.partition { it.day <= Dates.day(season, 2, 15) && (games[it.playerId] ?: 0) == 0 }
+        val late = during.map { it.playerId }.distinct()
+        return before.map { it.playerId }.distinct().filter { it !in late } to late
     }
 
     fun sourceName(i: Int): String { teams(); return sources.getOrElse(i) { "" } }

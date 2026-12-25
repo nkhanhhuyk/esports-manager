@@ -81,6 +81,12 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - **A season played again from an older save keeps its own story**: the saves of a career share their files, so after going back and
   playing a season differently, the later save would have shown the other version's amateur results. A season's page now checks its
   file against the career's own records first; if they differ it shows the career's table, with scores that fit it.
+- **Past rosters tell New Year's departures from the season's**: players whose contracts ended on 31 December stand under "Left before
+  the season", not under "Left during the season".
+- **An amateur league says when it cannot turn professional**: South Korea's page counted "seasons at 58+ · 0 of 2" although the LCK
+  already is the country's league. It names that league now.
+- **Small corrections**: a player whose contract ended is a "free agent" in the transfer history, not "released"; the development tab
+  no longer rounds a player's age up; Settings → AI pictures shows "Draw all" once and points to the key field in the right direction.
 - **205 League players had a dark silhouette for a photo** (some of them an invisible one). They have a drawn face now, like everybody without
   a photo. Five teams wore the League of Legends site's own icon: two have their real badge now, three a crest of the game.
 - **A photo or logo that could not be loaded** (no signal for a moment, a busy server) is asked for again after 3, 12 and 40 seconds. It

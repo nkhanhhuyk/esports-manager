@@ -743,10 +743,11 @@ private fun rememberRosters(vm: GameVm, w: World, team: Team): RosterBook {
 /** The roster of every season: the current one, then each season's roster at its end (and who left during it), then the real years before the save. */
 private fun LazyListScope.pastRosters(vm: GameVm, w: World, team: Team, t: TitleDef, b: RosterBook) {
     val nat = team.nationalOf
-    fun roster(title: String, ids: List<Int>, sub: String?, left: List<Int>, season: Int) = item(key = "r-$season") { SeasonRoster(vm, w, team, t, b, title, ids, sub, left, season) }
+    fun roster(title: String, ids: List<Int>, sub: String?, stay: Collection<Int>, season: Int) =
+        item(key = "r-$season") { SeasonRoster(vm, w, team, t, b, title, ids, sub, dev.uem.em.mgmt.PastRosters.left(b.out[season].orEmpty(), stay, b.played[season].orEmpty(), season), season) }
     // A national (all-star, select) team's season: its events and placings ("ENC #2 · NC #5").
     fun eventsLine(s: Int) = dev.uem.em.mgmt.NationalRosters.events(team, s).joinToString(" · ") { h -> (w.comps.getOrNull(h.compId)?.short ?: "event") + if (h.position > 0) " #${h.position}" else "" }.ifBlank { null }
-    if (nat.isEmpty()) { if (team.active || team.roster.isNotEmpty()) roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, b.out[w.season].orEmpty().map { it.playerId }.distinct().filter { it !in team.roster }, w.season) }
+    if (nat.isEmpty()) { if (team.active || team.roster.isNotEmpty()) roster("Season ${w.season} (current)", team.roster.toList(), team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].short }, team.roster, w.season) }
     else roster("Season ${w.season} (current)", (team.roster.toList() + b.calls[w.season]?.keys.orEmpty()).distinct(), eventsLine(w.season), emptyList(), w.season)
     // Earlier seasons: the end-of-season snapshot, or (older saves) the players who played for the team that season.
     // National teams: everyone called up that season.
@@ -756,8 +757,7 @@ private fun LazyListScope.pastRosters(vm: GameVm, w: World, team: Team, t: Title
         val h = team.history.lastOrNull { it.season == s }
         if (nat.isNotEmpty()) { roster("Season $s", b.calls[s]?.keys?.toList().orEmpty(), eventsLine(s), emptyList(), s); continue }
         val ids = h?.roster?.toList()?.takeIf { it.isNotEmpty() } ?: b.played[s].orEmpty().filter { it.value > 0 }.keys.toList()
-        val left = b.out[s].orEmpty().map { it.playerId }.distinct().filter { it !in ids }
-        roster("Season $s", ids, h?.let { hh -> listOfNotNull(w.leagues.getOrNull(hh.leagueId)?.short, if (hh.position > 0) "#${hh.position}" else null).joinToString(" · ").ifBlank { null } }, left, s)
+        roster("Season $s", ids, h?.let { hh -> listOfNotNull(w.leagues.getOrNull(hh.leagueId)?.short, if (hh.position > 0) "#${hh.position}" else null).joinToString(" · ").ifBlank { null } }, ids, s)
     }
     if (b.years.isEmpty()) return
     item(key = "y-head") {
@@ -775,7 +775,7 @@ private fun LazyListScope.pastRosters(vm: GameVm, w: World, team: Team, t: Title
 
 /** One season's roster of a team. */
 @Composable
-private fun SeasonRoster(vm: GameVm, w: World, team: Team, t: TitleDef, b: RosterBook, title: String, ids0: List<Int>, sub: String?, leftDuring: List<Int>, season: Int) {
+private fun SeasonRoster(vm: GameVm, w: World, team: Team, t: TitleDef, b: RosterBook, title: String, ids0: List<Int>, sub: String?, left: Pair<List<Int>, List<Int>>, season: Int) {
     // National teams: only players of the nationality; day stand-ins from older versions are listed apart. All-star
     // and select squads ("*…") have no nationality.
     val nat = team.nationalOf
@@ -809,7 +809,8 @@ private fun SeasonRoster(vm: GameVm, w: World, team: Team, t: TitleDef, b: Roste
                 }
             }
         }
-        if (leftDuring.isNotEmpty()) { Gap(4); PlayerNames(w, leftDuring, "Left during the season: ") }
+        if (left.first.isNotEmpty()) { Gap(4); PlayerNames(w, left.first, "Left before the season: ") }
+        if (left.second.isNotEmpty()) { Gap(4); PlayerNames(w, left.second, "Left during the season: ") }
         if (old.isNotEmpty()) { Gap(4); PlayerNames(w, old, "Day stand-ins from an older version (not of this nationality; no longer possible): ") { " ${flag(w.players[it].nat)}" } }
     }
 }
@@ -878,7 +879,7 @@ private fun TeamTransfers(vm: GameVm, w: World, team: Team) {
                     PlayerLink(w, p.id, weight = FontWeight.SemiBold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Muted(if (incoming) "from " else "to ", 11)
-                        if (other >= 0) TeamLink(w, other, size = 11.sp, color = Ui.accent) else Muted(when (tr.kind) { "promoted", "demoted" -> "academy"; "youth" -> "youth intake"; else -> "free agency" }, 11)
+                        if (other >= 0) TeamLink(w, other, size = 11.sp, color = Ui.accent) else Muted(when (tr.kind) { "promoted", "demoted" -> "academy"; "youth" -> "youth intake"; "retired" -> "retirement"; else -> "free agency" }, 11)
                         Muted(" · ${tr.kind} · ${Dates.format(tr.day)}", 11)
                     }
                 }

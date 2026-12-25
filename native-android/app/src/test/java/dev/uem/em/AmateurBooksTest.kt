@@ -112,6 +112,9 @@ class AmateurBooksTest {
         // In the middle of the season: the rounds so far, the rest of the schedule.
         play(w, Dates.day(season, 2, 1), Dates.day(season, 4, 13))
         val si = Amateur.scene(w, "lol", "KR"); val kr = w.amScenes[si]
+        // Korea has the LCK already, so its amateur league has nothing to turn into; Singapore could get a league of its own.
+        assertEquals("LCK", Amateur.ownLeague(w, kr)?.short)
+        assertNull(Amateur.ownLeague(w, w.amScenes[Amateur.scene(w, "lol", "SG")]))
         val half = book(w, BookKey("lol", "KR", season))
         val clubs = half.comp.teamIds.size
         assertTrue("rounds played", kr.round in 5 until Amateur.rounds(clubs))

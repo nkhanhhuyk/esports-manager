@@ -27,6 +27,7 @@ import dev.uem.em.gen.WorldGen
 import dev.uem.em.model.World
 import dev.uem.em.persist.SaveStore
 import kotlinx.coroutines.test.StandardTestDispatcher
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -59,6 +60,15 @@ import java.util.concurrent.TimeUnit
 class TapAroundTest {
     @OptIn(ExperimentalTestApi::class)
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effectContext = StandardTestDispatcher())
+
+    /** How long a page may take to rest, for every test of this JVM. (Espresso comes with the test library but is not offered by name.) */
+    private fun patience(seconds: Long) {
+        Class.forName("androidx.test.espresso.IdlingPolicies").getMethod("setMasterPolicyTimeout", Long::class.javaPrimitiveType, TimeUnit::class.java).invoke(null, seconds, TimeUnit.SECONDS)
+    }
+
+    /** The usual minute again: the tests that follow in this JVM would fail on a busy machine. */
+    @After
+    fun usualPatience() = patience(60)
 
     private val steps = System.getenv("UEM_TAPS")?.toIntOrNull() ?: 90
     private var seed = System.getenv("UEM_TAPS_SEED")?.toLongOrNull() ?: 1L
@@ -172,8 +182,7 @@ class TapAroundTest {
         fun label(n: SemanticsNode): String = (n.config.getOrNull(SemanticsProperties.TestTag)?.let { "$it " } ?: "") +
             (n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" | ") { it.text } ?: "") +
             (n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" | ", " (", ")") ?: "")
-        // (Espresso comes with the test library but is not offered to the tests by name.)
-        Class.forName("androidx.test.espresso.IdlingPolicies").getMethod("setMasterPolicyTimeout", Long::class.javaPrimitiveType, TimeUnit::class.java).invoke(null, 4L, TimeUnit.SECONDS)
+        patience(4)
         var dialogs = 0; var matches = 0
         // Names of players, clubs, staff and events count as one kind of thing each page has, not as thousands of buttons.
         val names = HashSet<String>(first.players.size * 3)

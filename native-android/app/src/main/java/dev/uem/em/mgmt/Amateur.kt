@@ -1400,18 +1400,20 @@ object Amateur {
         }
     }
 
+    private fun canTurnPro(w: World, s: AmScene): Boolean = active(s).size >= 6 && s.country in GameData.countries && ownLeague(w, s) == null
+
     /**
-     * A country that is most of a league's region already has its professional scene (Korea and the LCK, the United
-     * States and the LCS): only the other countries of a region can get a national league of their own.
+     * The professional league a country already has as its own, which leaves its amateur league nothing to turn: one with the country's name
+     * (France and the LFL), or its region's when the country is most of that region (Korea and the LCK, the United States and the LCS).
+     * Only the other countries of a region can get a national league from their amateurs.
      */
-    private fun canTurnPro(w: World, s: AmScene): Boolean {
-        if (active(s).size < 6) return false
-        val c = GameData.countries[s.country] ?: return false
-        // A country with a professional league of its own (France and the LFL) has nothing left to turn.
-        if (w.leagues.any { it.titleId == s.titleId && it.until == 0 && it.country == s.country }) return false
+    fun ownLeague(w: World, s: AmScene): League? {
+        val c = GameData.countries[s.country] ?: return null
+        val open = w.leagues.filter { it.titleId == s.titleId && it.until == 0 }
+        open.filter { it.country == s.country }.minByOrNull { it.tier + if (it.academy) 100 else 0 }?.let { return it }
         val mates = GameData.countries.values.filter { it.region == c.region && it.code !in UNINHABITED }
         val dominant = mates.size <= 1 || c.weight * 2 >= mates.sumOf { it.weight }
-        return !dominant || w.leagues.none { l -> l.titleId == s.titleId && l.until == 0 && !l.academy && l.region == c.region }
+        return if (dominant) open.filter { !it.academy && it.region == c.region }.minByOrNull { it.tier } else null
     }
 
     /**

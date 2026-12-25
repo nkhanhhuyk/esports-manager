@@ -60,7 +60,7 @@ object Growth {
         val f = ArrayList<Factor>(14)
         val age = Dates.ageFloat(p.birth, w.day)
         val team = w.teams.getOrNull(p.teamId)
-        f.add(Factor("Age", when { age < 19 -> 1.0; age < 21.5 -> 0.6; age < 23.5 -> 0.2; age < 26.5 -> 0.0; age < 28.5 -> -0.4; else -> -0.8 }, 0.8, "%.0f years old".format(age)))
+        f.add(Factor("Age", when { age < 19 -> 1.0; age < 21.5 -> 0.6; age < 23.5 -> 0.2; age < 26.5 -> 0.0; age < 28.5 -> -0.4; else -> -0.8 }, 0.8, "${age.toInt()} years old"))
         var gp = 0; var rsum = 0.0
         for (l in p.stats.ofSeason(w.season)) { gp += l.gp; rsum += l.ratingSum }
         val tg = team?.let { ctx.teamGames.getOrElse(it.id) { 0 } } ?: 0

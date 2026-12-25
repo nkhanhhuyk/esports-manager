@@ -768,7 +768,7 @@ private fun PlayerHistory(vm: GameVm, w: World, p: Player) {
             Tag(x.kind)
             Column(Modifier.weight(1f)) {
                 if (x.fromTeam >= 0) TeamChip(w, x.fromTeam, vm, 14.dp) else Muted("—")
-                Row(verticalAlignment = Alignment.CenterVertically) { Muted("→ ", 12); if (x.toTeam >= 0) TeamChip(w, x.toTeam, vm, 14.dp) else Muted("released") }
+                Row(verticalAlignment = Alignment.CenterVertically) { Muted("→ ", 12); if (x.toTeam >= 0) TeamChip(w, x.toTeam, vm, 14.dp) else Muted(if (x.kind == "retired") "retired" else "free agent") }
             }
             if (x.fee > 0) Text(formatMoney(x.fee), color = Ui.gold, fontSize = 12.sp)
         }

@@ -41,7 +41,7 @@ internal object AmateurView {
     /** A season that has a page: its divisions, and those that were played for real (your own club was in them) with their competition. */
     class Year(val season: Int, val divisions: Int, val real: Map<Int, Int>)
     class Detail(val name: String, val status: Int, val since: Int, val leagueComp: Int, val score: Double, val streak: Int, val prestige: Double,
-                 val clubs: Int, val proScore: Double, val pastTeams: Int, val cup: String, val years: List<Year>)
+                 val clubs: Int, val proScore: Double, val pastTeams: Int, val cup: String, val years: List<Year>, val own: String, val ownComp: Int)
     /** An amateur club on its team page. [light]: it has no full team, its players are the game's amateur prospects. */
     class Page(val scene: Int, val club: Int, val country: String, val league: String, val plays: Boolean, val light: Boolean, val division: Int, val divisions: Int,
                val table: List<Club>, val round: Int, val titles: Int, val fans: Double, val strength: Double, val coach: String, val coachId: Int,
@@ -96,9 +96,11 @@ internal object AmateurView {
         for (c in s.clubs) for (x in c.seasons) divs.merge(x.season, x.division + 1, ::maxOf)
         if (s.status == AmScene.AMATEUR && clubs.size >= 2) divs[w.season] = Amateur.divisions(s)
         val real = w.comps.filter { it.defKey == "$titleId:am:$country" && it.teamIds.isNotEmpty() }.groupBy { it.season }
+        val own = if (s.leagueId >= 0) null else Amateur.ownLeague(w, s)
         return listOf(Detail(Amateur.name(w, s), s.status, s.since, proComp(w, s), s.score, s.streak, s.prestige, clubs.size, Amateur.proScore(w, titleId),
             clubs.count { ci -> w.teams.getOrNull(s.clubs[ci].let { if (it.teamId >= 0) it.teamId else it.past })?.let { PastTeams.find(it) } != null },
-            dev.uem.em.mgmt.OpenCups.name(w, s), divs.map { (y, n) -> Year(y, n, real[y].orEmpty().associate { divisionOf(s, it, w.season) to it.id }) }))
+            dev.uem.em.mgmt.OpenCups.name(w, s), divs.map { (y, n) -> Year(y, n, real[y].orEmpty().associate { divisionOf(s, it, w.season) to it.id }) },
+            own?.short ?: "", own?.let { l -> w.comps.lastOrNull { it.leagueId == l.id }?.id } ?: -1))
     }
 
     /** The division a real competition of a scene was (from the season its clubs have on record; the running one from the scene). */
@@ -394,15 +396,17 @@ internal fun LazyListScope.sceneCard(vm: GameVm, w: World, titleId: String, coun
             else -> "Amateur"
         })
         KV("Clubs", "${data.clubs}" + if (data.pastTeams > 0) " · ${count(data.pastTeams, "real team")} of the past" else "")
-        if (data.leagueComp >= 0) KV("Professional league") { CompLink(w, data.leagueComp, color = Ui.accent, weight = FontWeight.SemiBold) }
+        val league = if (data.leagueComp >= 0) data.leagueComp else data.ownComp
+        if (league >= 0) KV("Professional league") { CompLink(w, league, color = Ui.accent, weight = FontWeight.SemiBold) }
         KV("Scene score", "%.0f / 100".format(data.score))
-        KV(if (data.leagueComp >= 0) "Seasons under ${Amateur.AMATEUR_SCORE.toInt()}" else "Seasons at ${data.proScore.toInt()}+", "${data.streak} of 2")
+        if (data.own.isEmpty()) KV(if (data.leagueComp >= 0) "Seasons under ${Amateur.AMATEUR_SCORE.toInt()}" else "Seasons at ${data.proScore.toInt()}+", "${data.streak} of 2")
         KV("Amateur prestige", "%.1f".format(data.prestige))
         KV("Open cup") { Text(data.cup, color = Ui.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { vm.go(Screen.OpenCup(titleId, country)) }) }
         Note("One round each Monday from February to June. Between divisions two clubs go up and two go down each season; the champion (of Division 1) plays the continental finals in July.", 11)
         Note("The score weighs the game's popularity in the country with this season's audience (30%), the economy (18%), the country's size (18%), " +
-            "results at the continental and world amateur finals and wins over professional clubs in the open cup (14%), its biggest clubs' fans (12%) and money (8%). Two seasons in a row at ${data.proScore.toInt()} or more " +
-            "with six clubs or more turn the scene professional: its eight leading clubs sign their players and leave the amateur competitions, and the others keep playing " +
-            "this league when there are five or more. A league that turned professional this way and stays under ${Amateur.AMATEUR_SCORE.toInt()} for two seasons becomes amateur again.", 11)
+            "results at the continental and world amateur finals and wins over professional clubs in the open cup (14%), its biggest clubs' fans (12%) and money (8%). " +
+            if (data.own.isNotEmpty()) "The country already has its professional league, the ${data.own}, so this one stays amateur."
+            else "Two seasons in a row at ${data.proScore.toInt()} or more with six clubs or more turn the scene professional: its eight leading clubs sign their players and leave the amateur " +
+                "competitions, and the others keep playing this league when there are five or more. A league that turned professional this way and stays under ${Amateur.AMATEUR_SCORE.toInt()} for two seasons becomes amateur again.", 11)
     }
 }
