@@ -279,7 +279,7 @@ object Mentoring {
         for (p in pool) {
             val ri = t.lineup.indexOf(p.roles[0])
             val starter = team.lineup.getOrNull(ri)?.takeIf { it >= 0 }?.let { w.players[it] } ?: continue
-            if (p.ca >= starter.ca - 2 && gamesPlayed(w, p, 60) < 3) out.add("${p.handle} (${t.role(p.roles[0]).short}, ${stage(w, p)}) is as good as ${starter.handle} (%.0f vs %.0f) but has played %d games in 60 days".format(p.ca, starter.ca, gamesPlayed(w, p, 60)))
+            if (p.ca >= starter.ca - 2 && gamesPlayed(w, p, 60) < 3) out.add("${p.handle} (${t.role(p.roles[0]).short}, ${stage(w, p)}) is as good as ${starter.handle} (%.0f vs %.0f) but has played %s in 60 days".format(p.ca, starter.ca, dev.uem.em.core.counted(gamesPlayed(w, p, 60), "game")))
         }
         return out
     }

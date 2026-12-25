@@ -309,7 +309,7 @@ fun ShooterAnalysisCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRe
         Gap(4)
         for (l in g.lines.sortedBy { it.team }) Muted("${w.players[l.playerId].handle} (${names[l.team]}): opening ${fk[l.playerId] ?: 0}–${fd[l.playerId] ?: 0}", 11)
         val sites = Maps.shooter(g.mapId)?.sites ?: emptyList()
-        if (sites.isNotEmpty()) { Gap(4); for ((i, s) in sites.withIndex()) { val pl = rows.filter { it.site == i }; if (pl.isNotEmpty()) Muted("Site ${s.id}: ${pl.size} plants, ${pl.count { it.winner == it.atk }} converted", 11) } }
+        if (sites.isNotEmpty()) { Gap(4); for ((i, s) in sites.withIndex()) { val pl = rows.filter { it.site == i }; if (pl.isNotEmpty()) Muted("Site ${s.id}: ${dev.uem.em.core.counted(pl.size, "plant")}, ${pl.count { it.winner == it.atk }} converted", 11) } }
     }
     Card("Why the map went this way") {
         val win = g.winner

@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
  */
 object Database {
     class Report(var updated: Int = 0, var created: Int = 0, val errors: ArrayList<String> = ArrayList(), val notes: ArrayList<String> = ArrayList()) {
-        fun text() = "$updated rows updated, $created created" + (if (errors.isEmpty()) "" else ", ${errors.size} problems") + "."
+        fun text() = "${dev.uem.em.core.counted(updated, "row")} updated, $created created" + (if (errors.isEmpty()) "" else ", ${dev.uem.em.core.counted(errors.size, "problem")}") + "."
     }
 
     private val ATTR_COLS = Attrs.ALL.map { it.name }
@@ -109,6 +109,9 @@ object Database {
         }
     }
 
+    /** The columns with names in them. */
+    private val NAMES = setOf("name", "short", "handle", "first name", "last name", "team", "teams (new)", "organisation")
+
     /**
      * Apply a workbook (sheet name → rows) to a world. `byKey`: match rows by "match key" (a new
      * game) instead of id (this save).
@@ -121,7 +124,7 @@ object Database {
             val kind = kindOf(name, rows[0]) ?: continue
             val col = header.withIndex().associate { it.value to it.index }
             for ((ri, row) in rows.drop(1).withIndex()) {
-                fun cell(k: String): String = col[k]?.let { row.getOrNull(it) }?.trim() ?: ""
+                fun cell(k: String): String = (col[k]?.let { row.getOrNull(it) }?.trim() ?: "").let { if (k in NAMES) dev.uem.em.core.typedName(it) else it }
                 if (row.all { it.isBlank() }) continue
                 val where = "$name row ${ri + 2}"
                 try {

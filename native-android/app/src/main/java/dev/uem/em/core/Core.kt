@@ -218,6 +218,12 @@ fun aOrAn(what: String): String {
 /** [v] in a format with a sign; what rounds to nothing has none ("0.0", not "-0.0"). */
 fun signedAs(format: String, v: Double): String = format.format(v).let { s -> if (s.any { it in '1'..'9' }) s else s.replace("-", "").replace("+", "") }
 
+/**
+ * A name somebody typed (a club, a player, a competition, a manager). Many texts put names into format strings, where the "%"
+ * of a "100% Gaming" would ask for a number and stop the page: it becomes the wide "％", which means nothing there.
+ */
+fun typedName(s: String): String = s.replace('%', '％')
+
 /** "1 season", "2 seasons". */
 fun counted(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
 

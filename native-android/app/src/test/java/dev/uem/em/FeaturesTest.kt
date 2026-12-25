@@ -44,7 +44,7 @@ class FeaturesTest {
         val teams = book["Teams"]!!.map { it.toMutableList() }.toMutableList()
         val th = teams[0].map { it.lowercase() }
         val tr = teams.indexOfFirst { it.getOrNull(0) == team.id.toString() }
-        teams[tr][th.indexOf("name")] = "Renamed Team"
+        teams[tr][th.indexOf("name")] = "100% Renamed Team"
         val rep = Database.import(w, mapOf("Players" to players, "Teams" to teams))
         val p = w.players[pid]
         assertEquals("EditedHandle", p.handle)
@@ -56,7 +56,8 @@ class FeaturesTest {
         assertEquals("Newcomer", nw.handle)
         assertEquals(team.id, nw.teamId)
         assertTrue(nw.id in team.roster)
-        assertEquals("Renamed Team", team.name)
+        assertEquals("a percent sign in a name would break the texts it is put into", "100％ Renamed Team", team.name)
+        assertEquals("100％ Renamed Team · 64.0", "${team.name} · %.1f".format(64.0))
         assertTrue("bad nationality reported: ${rep.errors}", rep.errors.any { it.contains("ZZ") })
         // New game: matched by key (game|original handle), so the edit carries over.
         val w2 = WorldGen.create(TestData.source, "db2", "DB2", Dates.day(2026, 11, 21))

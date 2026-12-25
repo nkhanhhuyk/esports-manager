@@ -254,7 +254,7 @@ fun SettingsScreen(vm: GameVm, w: World) {
         item {
             Card("Manager") {
                 var name by remember { mutableStateOf(w.managerName) }
-                OutlinedTextField(name, { name = it.take(30); w.managerName = name }, label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = dev.uem.em.core.typedName(it.take(30)); w.managerName = name }, label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -290,7 +290,7 @@ fun EditPlayerDialog(vm: GameVm, w: World, p: Player, onClose: () -> Unit) {
     var pa by remember { mutableFloatStateOf(p.pa.toFloat()) }
     AlertDialog(onDismissRequest = onClose, title = { Text("Edit ${p.handle}") }, text = {
         Column {
-            OutlinedTextField(handle, { handle = it.take(16) }, label = { Text("Handle") }, singleLine = true)
+            OutlinedTextField(handle, { handle = dev.uem.em.core.typedName(it.take(16)) }, label = { Text("Handle") }, singleLine = true)
             OutlinedTextField(nat, { nat = it.uppercase().take(2) }, label = { Text("Nationality (code)") }, singleLine = true)
             Tabs(t.lineupRoles.map { it.short }, role) { role = it }
             Text("Current ability ${dev.uem.em.sim.Scale.text(ca.toDouble())}", color = Ui.text)
@@ -329,8 +329,8 @@ fun EditTeamDialog(vm: GameVm, w: World, team: Team, onClose: () -> Unit) {
     var short by remember { mutableStateOf(team.short) }
     AlertDialog(onDismissRequest = onClose, title = { Text("Edit ${team.name}") }, text = {
         Column {
-            OutlinedTextField(name, { name = it.take(30) }, label = { Text("Name") }, singleLine = true)
-            OutlinedTextField(short, { short = it.uppercase().take(6) }, label = { Text("Short name") }, singleLine = true)
+            OutlinedTextField(name, { name = dev.uem.em.core.typedName(it.take(30)) }, label = { Text("Name") }, singleLine = true)
+            OutlinedTextField(short, { short = dev.uem.em.core.typedName(it.uppercase().take(6)) }, label = { Text("Short name") }, singleLine = true)
         }
     }, confirmButton = { TextButton(onClick = { team.name = name.ifBlank { team.name }; team.short = short.ifBlank { team.short }
         dev.uem.em.mgmt.Amateur.clubOf(w, team)?.let { (si, ci) -> w.amScenes[si].clubs[ci].let { it.name = team.name; it.short = team.short } }; Links.forget(); vm.edit(); onClose() }) { Text("Save", color = Ui.accent) } },

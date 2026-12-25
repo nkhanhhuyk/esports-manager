@@ -71,8 +71,8 @@ fun CompEditorScreen(vm: GameVm, w: World) {
     Workspace(vm, "Competition format", "Invitations and review", listOf(Screen.Comps), .49f, summary = {
         item {
             Card(if (c.published) "Edit ${c.name} (published)" else "New competition (draft)", right = { TextButton(onClick = { editing = -1 }) { Text("Done", color = Ui.accent) } }) {
-                OutlinedTextField(c.name, { c.name = it.take(40); changed() }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(c.short, { c.short = it.take(8); changed() }, label = { Text("Short name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(c.name, { c.name = dev.uem.em.core.typedName(it.take(40)); changed() }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(c.short, { c.short = dev.uem.em.core.typedName(it.take(8)); changed() }, label = { Text("Short name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (!c.published) { Muted("Game", 11); Tabs(w.titles.map { Catalogue.get(it).short }, w.titles.indexOf(c.titleId).coerceAtLeast(0)) { c.titleId = w.titles[it]; c.teams.clear(); c.sources.clear(); changed() } }
                 Muted("Format", 11)
                 Tabs(CustomComps.FORMATS.map { CustomComps.FORMAT_LABEL[it]!! }, CustomComps.FORMATS.indexOf(c.format)) { c.format = CustomComps.FORMATS[it]; changed() }

@@ -135,6 +135,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - **A national amateur league that is over** names its champion in the list of leagues (it said "leader … (round 18)"), an award or trophy of
   a December cup stands under the year it was won in, long competition names are no longer cut off in the news and among a player's national
   team appearances, and rule changes are written without their internal codes ("[wildrift-2028-L17]").
+- **A name with a percent sign** ("100% Gaming", typed in the editor or imported from a sheet) could stop every page that says a number about
+  the club, player or competition: it is stored with a wide "％" now, which looks the same and breaks nothing.
 - **An amateur called "Bo5"** turned every "Bo5" (best of five) on their league's page into a link; a taken name no longer gets a number that
   makes a word of the game.
 - **The history of an amateur league** links to each year's own page; the MVP of a year you have not opened yet is named there.

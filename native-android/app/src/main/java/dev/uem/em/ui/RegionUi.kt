@@ -114,7 +114,7 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
                 league(row)
                 KV("Coefficient", "%.1f (${w.season - 2}: %s, ${w.season - 1}: %s) · ${w.season} so far %.1f".format(row.coef, row.prev?.let { "%.1f".format(it) } ?: "–", row.last?.let { "%.1f".format(it) } ?: "–", row.live))
                 KV("Transfers",dev.uem.em.comp.RegionalCalendar.dates(w,w.leagues[row.league]))
-                KV("International results", row.results?.let { "%.1f%% · %d entries".format(it.first * 100, it.second) } ?: "No entries")
+                KV("International results", row.results?.let { "%.1f%% · %s".format(it.first * 100, dev.uem.em.core.counted(it.second, "entry", "entries")) } ?: "No entries")
                 KV("Strength", "%.1f / 100".format(row.strength * 100))
                 KV("Prestige", "%.1f / 100".format(row.prestige * 100))
                 for ((i, event) in data.events.withIndex()) if (event >= 0) {

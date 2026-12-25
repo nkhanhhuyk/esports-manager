@@ -724,7 +724,7 @@ fun InboxScreen(vm: GameVm, w: World) {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Muted("${all.count { !it.read }} unread · ${all.size} messages", 12)
+                    Muted("${all.count { !it.read }} unread · ${dev.uem.em.core.counted(all.size, "message")}", 12)
                 }
                 Pill("Mark all read") { w.inbox.forEach { it.read = true }; vm.edit() }
             }

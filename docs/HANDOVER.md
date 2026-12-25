@@ -57,6 +57,8 @@ the second message (amateur pages, badges of past teams, team pages, contracts a
 - **Years of December events** (`HistoryBook.playedIn`): the records count a December cup for the next season; pages show the year it was played in.
 - **English on every phone** (`App.englishNumbers`, `AppRoot`): numbers and layout direction do not follow the phone's language. Percentages go
   through `core.percent`, titles with links through `LinkedTitle`.
+- **Names people type** go through `core.typedName` (a "%" in a name breaks every format string the name is put into): new text fields for
+  names have to use it too.
 - **Relegation on 1 January** runs before the season number changes: whatever is booked with a season there (`Circuits.endAcademy`) has to wait for
   the steps after it (`Academies.giveUp`).
 
