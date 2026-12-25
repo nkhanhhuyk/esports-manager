@@ -38,13 +38,16 @@ class ScreenshotWideTest {
 
     companion object {
         private var world: World? = null
-        // (Made again when another test class of the same process has emptied the box scores since: its matches would have none.)
-        fun world(): World = world?.takeIf { w -> w.fixtures.firstOrNull { it.done && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) }?.let { BoxStore.get(w, it.id) } != null } ?: run {
+        private var sample: dev.uem.em.model.MatchRecord? = null
+        // (Made again when another test class of the same process has emptied the box scores since, or filled in those of its own career: the
+        // numbers of the matches are the same, the players are not.)
+        fun world(): World = world?.takeIf { w -> sample?.let { BoxStore.get(w, it.fixtureId) === it } == true } ?: run {
             TestData.init(); Pics.init(TestData.source); Pics.online = false; Maps.init(TestData.source); BoxStore.clear()
             val w = WorldGen.create(TestData.source, "wide", "Wide", Dates.day(2026, 11, 21))
             w.userOrg = w.teams.first { it.titleId == "lol" && it.name == "T1" }.orgId
             dev.uem.em.mgmt.Career.setupBoard(w)
             Advance.run(w, 75)
+            sample = w.fixtures.first { it.done && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) }.let { BoxStore.get(w, it.id) }
             world = w; w
         }
     }

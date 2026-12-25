@@ -238,7 +238,7 @@ private fun LineupSynergy(vm: GameVm, w: World, team: Team) {
     val (_, factor, cover) = syn
     val pct = (factor - 1) * 100
     Card("Lineup synergy") {
-        KV("In matches", (if (pct >= 0.05) "+" else "") + "%.1f%%".format(pct), color = if (pct >= 0.05) Ui.win else if (pct <= -0.05) Ui.loss else Ui.text)
+        KV("In matches", dev.uem.em.sim.LineupFit.percent(pct), color = if (pct >= 0.05) Ui.win else if (pct <= -0.05) Ui.loss else Ui.text)
         // The league's lineups compared, off the main thread.
         val league = w.leagues.getOrNull(team.leagueId)?.takeIf { team.active && team.id in it.teamIds }
         val rank = if (league == null) null else report(vm, w, "synergy-rank-${team.id}") {
@@ -255,7 +255,7 @@ private fun LineupSynergy(vm: GameVm, w: World, team: Team) {
                     if (c.stand < -dev.uem.em.sim.Composites.HOLE || pid < 0) Text("Nobody stands out", color = Ui.loss, fontSize = 13.sp)
                     else PlayerLink(w, pid, size = 13.sp)
                 }
-                Num((if (c.stand >= 0) "+" else "") + "%.1f".format(c.stand), if (c.stand >= 0) Ui.win else Ui.loss)
+                Num(dev.uem.em.core.plusMinus(c.stand), if (c.stand >= 0.05) Ui.win else if (c.stand <= -0.05) Ui.loss else Ui.muted)
             }
         }
         Gap(4)

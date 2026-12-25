@@ -89,10 +89,21 @@ object Links {
         val names = HashMap<String, Target>()
         val weight = HashMap<String, Double>()
         val byFirst = HashMap<String, MutableList<Pair<String, Target>>>()
+        /** The national teams by game and country ("lol|KR"). */
+        val nations = HashMap<String, Int>()
+
+        fun nation(t: Team) { if (t.nationalOf.isNotEmpty()) nations.putIfAbsent(t.titleId + "|" + t.nationalOf, t.id) }
 
         fun fits(w: World) = world == System.identityHashCode(w) && players <= w.players.size && teams <= w.teams.size && orgs <= w.orgs.size && others == sizes(w) &&
             (teams until w.teams.size).all { aside(w.teams[it]) } && (orgs until w.orgs.size).all { i -> w.orgs[i].teams.let { l -> l.isNotEmpty() && l.all { aside(w.teams[it]) } } }
         private fun sizes(w: World) = listOf(w.comps.size, w.staff.size)
+
+        /**
+         * Players and coaches whom their name alone does not tell: it is an ordinary word, a number or very short, or someone or something better
+         * known has it. With their club behind it ("Career (DK)") it does, see [byClub].
+         */
+        val hard = HashMap<String, MutableList<Target>>()
+        private fun hard(name: String, who: Target) { hard.getOrPut(name) { ArrayList(1) }.add(who) }
 
         /** The name as it is listed, or null if a better known one has it (or it is no name to look for). */
         fun put(name: String, t: Target, wt: Double): String? {
@@ -100,15 +111,24 @@ object Links {
             if (n.length < 2 || n.all { it.isDigit() }) return null
             val prev = weight[n]
             if (prev != null && wt <= prev) return null
+            names[n]?.let { if (it is P || it is S) hard(n, it) }
             names[n] = t; weight[n] = wt
             return n
         }
 
         /** Active and real (or famous) players' in-game names; one that several have goes to the best known of them. */
         fun put(p: Player): String? {
-            if (p.handle.length < 3 || !tells(p)) return null
             if (p.retired && !p.real && p.awards.isEmpty()) return null
-            return put(p.handle, P(p.id), p.ca + (if (p.retired) -40.0 else 0.0) + (if (p.real) 10.0 else 0.0))
+            val n = if (p.handle.length < 3 || !tells(p)) null else put(p.handle, P(p.id), p.ca + (if (p.retired) -40.0 else 0.0) + (if (p.real) 10.0 else 0.0))
+            if (n == null) hard(p.handle, P(p.id))
+            return n
+        }
+
+        /** A coach known by an in-game name (a player of the same name comes first). */
+        fun put(s: dev.uem.em.model.Staff) {
+            if (s.handle.isEmpty()) return
+            val told = s.handle.length >= 3 && s.handle !in Words.LOWER && !Words.common(s.handle) && (s.real || !Words.own(s.handle))
+            if (!told || put(s.handle, S(s.id), if (s.teamId >= 0) 20.0 else 1.0) == null) hard(s.handle, S(s.id))
         }
 
         /** A club without a full team (a team of the past in an amateur league, or an amateur club whose page was opened). */
@@ -132,7 +152,7 @@ object Links {
         /** The players and amateur clubs that came into the world since: while the game simulates, the screens redraw every second. */
         fun grow(w: World) {
             while (players < w.players.size) list(put(w.players[players++]))
-            while (teams < w.teams.size) list(put(w.teams[teams++]))
+            while (teams < w.teams.size) w.teams[teams++].let { nation(it); list(put(it)) }
             while (orgs < w.orgs.size) list(w.orgs[orgs++].let { o -> if (o.name.isBlank() || Words.spoken(o.name)) null else put(w, o) })
         }
     }
@@ -143,15 +163,15 @@ object Links {
         fun put(name: String, t: Target, wt: Double) { idx.put(name, t, wt) }
         for (p in w.players) idx.put(p)
         idx.players = w.players.size
-        // Staff by full name; a coach known by an in-game name also by that (a player of the same name comes first).
+        // Staff by full name; a coach known by an in-game name also by that.
         for (s in w.staff) if (!s.retired || s.real) {
             if (' ' in s.name()) put(s.name(), S(s.id), 600.0)
-            if (s.handle.length >= 3 && s.handle !in Words.LOWER && !Words.common(s.handle) && (s.real || !Words.own(s.handle))) put(s.handle, S(s.id), if (s.teamId >= 0) 20.0 else 1.0)
+            idx.put(s)
         }
         for (p in Words.phrases) put(p, Plain, 0.5)
         // Competitions (unique names), organisations, teams (a name shared by an organisation's teams in several games opens the organisation).
         for (c in w.comps) put(c.name, C(c.id), 1000.0 + c.season)
-        for (t in w.teams) idx.put(t)
+        for (t in w.teams) { idx.nation(t); idx.put(t) }
         val teamsByName = w.teams.filter { it.active || it.trophies.isNotEmpty() }.groupBy { it.name }
         for ((name, ts) in teamsByName) {
             if (Words.unclear(name)) continue
@@ -239,6 +259,74 @@ object Links {
             text.startsWith("plays ", i - 6) || (0 until i).all { text[it].isWhitespace() } && (text.startsWith(" · ", end) || (end until text.length).all { text[it].isWhitespace() })
 
     /**
+     * The club in brackets behind the name of a player or coach ("Faker (T1)", "Perkz (G2 Esports)", "TOP Zeus (KR)" for a national team): one they are
+     * or were with, so that a namesake of another game leads nobody to a wrong club. By itself such a tag can be too short to tell, or clubs of
+     * several games share it.
+     */
+    private fun clubAfter(w: World, idx: Index, text: String, end: Int, who: Target): Triple<Int, Int, Target>? {
+        if (!text.startsWith(" (", end)) return null
+        val a = end + 2; val b = text.indexOf(')', a)
+        if (b - a !in 1..40) return null
+        val said = text.substring(a, b)
+        fun named(id: Int) = id.takeIf { w.teams.getOrNull(it)?.let { t -> t.short == said || t.name == said } == true }
+        val club = when (who) {
+            is P -> w.players.getOrNull(who.id)?.let { p ->
+                named(p.teamId) ?: (if (said in p.nats()) idx.nations[p.titleId + "|" + said] else null) ?: p.career.asReversed().firstNotNullOfOrNull { named(it.teamId) }
+            }
+            is S -> w.staff.getOrNull(who.id)?.let { s -> named(s.teamId) ?: s.spells.asReversed().firstNotNullOfOrNull { named(it.teamId) } }
+            else -> null
+        } ?: return null
+        return Triple(a, b, T(club))
+    }
+
+    /**
+     * The person at [i]..[end] and their club, where only the club behind the name tells who it is: "SUP Career (DK)", "ROM Buzz (GP)" with a better
+     * known Buzz in another game, "Coach of the Split: Score (kt Rolster)", who once played there. Null: the name does.
+     */
+    private fun byClub(w: World, idx: Index, text: String, i: Int, end: Int): Pair<Target, Triple<Int, Int, Target>>? {
+        if (!text.startsWith(" (", end)) return null
+        val name = text.substring(i, end)
+        val others = idx.hard[name] ?: return null
+        val known = idx.names[name]?.takeIf { it is P || it is S }
+        val coach = text.startsWith("Coach of the Split: ", i - 20) || text.startsWith("oach ", i - 5)
+        val best = (others + listOfNotNull(known)).mapNotNull { who -> clubAfter(w, idx, text, end, who)?.let { who to it } }.maxWithOrNull(compareBy(
+            { (it.first is S) == coach },
+            { (who, club) -> (club.third as T).id == (if (who is S) w.staff[who.id].teamId else w.players[(who as P).id].teamId) },
+            { it.first === known }, { (who, _) -> if (who is P) w.players[who.id].ca else 50.0 }))
+        return best?.takeIf { it.first !== known }
+    }
+
+    /** Where the club's tag ends that stands at [i] in "9/0/11 on Swain against KBG, game 1 of the final", or -1. (A player there has numbers behind them.) */
+    private fun against(text: String, i: Int): Int {
+        if (!text.startsWith("against ", i - 8)) return -1
+        var j = i
+        while (j < text.length && text[j].isLetterOrDigit()) j++
+        return if (j > i && (j == text.length || text[j] in ",.;)")) j else -1
+    }
+
+    /** The club of that tag, in the game of the person named last ([found]). */
+    private fun clubAgainst(w: World, idx: Index, text: String, i: Int, found: List<Triple<Int, Int, Target>>): Triple<Int, Int, Target>? {
+        val j = against(text, i)
+        if (j < 0) return null
+        val game = when (val who = found.lastOrNull { it.third is P || it.third is S }?.third) {
+            is P -> w.players.getOrNull(who.id)?.titleId
+            is S -> w.staff.getOrNull(who.id)?.titleId
+            else -> null
+        } ?: return null
+        val said = text.substring(i, j)
+        val clubs = w.teams.filter { it.active && it.titleId == game && it.short == said }
+        return (if (clubs.isEmpty()) idx.nations["$game|$said"] else clubs.singleOrNull()?.id)?.let { Triple(i, j, T(it)) }
+    }
+
+    /** Whether the word at [i] ends the name of a made-up club that is no more ("Tema Sharks fold"): it is not the player called Sharks. */
+    private fun endsClub(text: String, i: Int, name: String): Boolean {
+        if (name !in dev.uem.em.mgmt.Amateur.WORDS || i < 2 || text[i - 1] != ' ') return false
+        var a = i - 1
+        while (a > 0 && text[a - 1].isLetter()) a--
+        return text[a].isUpperCase() && (a until i - 1).any { text[it].isLowerCase() }
+    }
+
+    /**
      * Spans of the text that name something: start, end, target. A [help] sentence names no one: only competitions count there.
      * [clubs] and [people]: whose tags and in-game names the text holds ("Head coach, DK"); they open exactly those. On its own a
      * text opens a tag only when one club of all games has it and it is longer than two letters, and the best known of namesakes.
@@ -257,6 +345,8 @@ object Links {
             (clubs.mapNotNull { w.teams.getOrNull(it) }.map { it.short to T(it.id) } + people.mapNotNull { w.players.getOrNull(it) }.map { it.handle to P(it.id) } +
                 leagues.mapNotNull { l -> w.leagues.getOrNull(l)?.let { x -> w.comps.lastOrNull { it.leagueId == l }?.let { x.short to C(it.id) } } })
                 .filter { it.first.isNotEmpty() }.sortedByDescending { it.first.length }
+        // (A club that was handed over is found by itself.)
+        fun clubBehind(who: Target) { if (book == null && given.none { text.startsWith(it.first + ")", i + 2) }) clubAfter(w, idx, text, i, who)?.let { out.add(it); i = it.second } }
         while (i < n) {
             // The real name around an in-game name: only the in-game name is a link.
             if (around != null) { val skip = around.firstOrNull { i in it }; if (skip != null) { i = skip.last + 1; continue } }
@@ -266,7 +356,11 @@ object Links {
             while (j < n && !text[j].isWhitespace()) j++
             if (inDate(text, i, j)) { i = j; continue }
             val known = given.firstOrNull { (name, _) -> text.startsWith(name, i) && (i + name.length == n || !text[i + name.length].isLetterOrDigit()) }
-            if (known != null) { out.add(Triple(i, i + known.first.length, known.second)); i += known.first.length; continue }
+            if (known != null) { out.add(Triple(i, i + known.first.length, known.second)); i += known.first.length; clubBehind(known.second); continue }
+            val other = if (book == null) clubAgainst(w, idx, text, i, out) else null
+            if (other != null) { out.add(other); i = other.second; continue }
+            val person = if (book == null && !help) byClub(w, idx, text, i, j) else null
+            if (person != null) { out.add(Triple(i, j, person.first)); out.add(person.second); i = person.second.second; continue }
             var word = text.substring(i, j)
             var cands = idx.byFirst[word]
             if (cands == null) {
@@ -281,8 +375,13 @@ object Links {
                 if ((t is P || t is S || name != name.uppercase()) && name.lowercase() in Words.characters && ofCharacter(text, i, end)) break
                 if (t is P && name in Words.cities && (i > 0 || end < n)) break
                 if (t is T && name.lowercase() in Words.positions && asPosition(idx, text, i, end)) break
+                // A club's tag in brackets or behind "against" is never the player called like it ("TOP MrNiboma (BOOM)").
+                if (t is P && (text.startsWith("(", i - 1) && text.startsWith(")", end) || against(text, i) == end) && w.teams.any { it.active && it.short == name }) break
+                if (t is P && endsClub(text, i, name)) break
                 if (t !== Plain) out.add(Triple(i, end, t))
-                i = end; matched = true; break
+                i = end; matched = true
+                clubBehind(t)
+                break
             }
             if (!matched) i = j
         }

@@ -7,6 +7,7 @@ import dev.uem.em.data.Words
 import dev.uem.em.gen.GenCtx
 import dev.uem.em.gen.PlayerGen
 import dev.uem.em.gen.WorldGen
+import dev.uem.em.model.CareerEntry
 import dev.uem.em.model.Org
 import dev.uem.em.model.Team
 import org.junit.Assert.assertEquals
@@ -62,6 +63,64 @@ class LinkWordsTest {
         assertEquals("Bo6", dev.uem.em.data.NameBank.numbered("Bo") { it == "bo" || it == "bo4" })
         assertEquals("Vector2", dev.uem.em.data.NameBank.numbered("Vector") { it == "vector" })
         assertEquals(listOf("ZE", "Vector8"), listOf("Bo5", "Mid", "ZE", "Vector8", "game").filter { Links.tells(it) })
+    }
+
+    /**
+     * "MrNiboma (BOOM)": the tag in brackets is the club, also when a player is called like it, when it is short and when clubs of two games share it;
+     * but only a club the player or coach is or was with (someone of another game may have the same name).
+     */
+    @Test
+    fun theTagBehindAPersonIsTheirClub() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "linktags", "Tags", Dates.day(2026, 11, 21), titles = listOf("hok", "lol"))
+        fun clubs(game: String) = w.teams.filter { it.active && it.titleId == game && it.leagueId >= 0 && it.parentId < 0 }
+        val (a, b) = clubs("hok"); val c = clubs("lol").first()
+        a.short = "ZQX"; c.short = "ZQX"; b.short = "Z1"
+        fun of(club: Team, handle: String) = w.players.first { it.teamId == club.id }.also { it.handle = handle }
+        val first = of(a, "Zzyvaro"); val second = of(b, "Vuldrax"); val third = of(c, "Quorbix")
+        val fourth = w.players.first { it.teamId == b.id && it.id != second.id }.also { it.handle = "ZQX" }
+        first.career.clear(); third.career.clear(); first.nat = "KR"
+        val coach = w.staff.first { it.teamId == c.id }.also { it.handle = "Naldurim" }
+        val korea = Team(w.teams.size, a.orgId, "hok", "South Korea", "KR", "KR", active = false, country = "KR", nationalOf = "KR").also { w.teams.add(it) }
+        Links.forget()
+        fun found(text: String) = Links.find(w, text).map { (x, y, t) -> text.substring(x, y) to t.screen }
+        val one = "Zzyvaro" to Screen.Player(first.id)
+        assertEquals("each game's own club", listOf(one, "ZQX" to Screen.Team(a.id), "Quorbix" to Screen.Player(third.id), "ZQX" to Screen.Team(c.id)), found("All-Pro 1st Team: Zzyvaro (ZQX), Quorbix (ZQX)"))
+        assertEquals("a short tag", listOf("Vuldrax" to Screen.Player(second.id), "Z1" to Screen.Team(b.id)), found("Player of the Split: Vuldrax (Z1)"))
+        assertEquals("a coach's club", listOf("Naldurim" to Screen.Staff(coach.id), "ZQX" to Screen.Team(c.id)), found("Coach of the Split: Naldurim (ZQX)"))
+        assertEquals("a national team", listOf(one, "KR" to Screen.Team(korea.id)), found("First Team: TOP Zzyvaro (KR)"))
+        assertEquals("the player called like a club", listOf("ZQX" to Screen.Player(fourth.id)), found("ZQX signs a new contract."))
+        assertEquals("a tag behind a name that is no link", emptyList<Any>(), found("Rookie of the Split: jo (ZQX)"))
+        assertEquals("a club they never played for", listOf(one), found("Zzyvaro (Z1): 9/0/11"))
+        first.career.add(CareerEntry(2026, 0, b.id, "join"))
+        assertEquals("a former club", listOf(one, "Z1" to Screen.Team(b.id)), found("Zzyvaro (Z1): 9/0/11"))
+        // The other side of a match has only its tag: the club of that game. Two players compared have their numbers behind them.
+        assertEquals("the club they played", listOf("Vuldrax" to Screen.Player(second.id), "Z1" to Screen.Team(b.id), "ZQX" to Screen.Team(a.id)), found("Play of the Split: Vuldrax (Z1): 8/0/11 on Zilong against ZQX, game 2 of the final"))
+        assertEquals("in another game", listOf("Quorbix" to Screen.Player(third.id), "ZQX" to Screen.Team(c.id)), found("Quorbix: 8/0/11 against ZQX, game 2 of the final"))
+        assertEquals("nobody says which game", emptyList<Any>(), found("8/0/11 against ZQX, game 2 of the final"))
+        assertEquals("a player against a player", listOf("Vuldrax" to Screen.Player(second.id), "ZQX" to Screen.Player(fourth.id)), found("Vuldrax 3/1/2 against ZQX 0/4/1."))
+        // A name that is a word, a number or a better known player's: the club behind it tells who it is.
+        for (name in listOf("Career", "13", "Jo")) {
+            fourth.handle = name; Links.forget()
+            assertEquals(name, listOf(name to Screen.Player(fourth.id), "Z1" to Screen.Team(b.id)), found("SUP $name (Z1), then the rest"))
+            assertEquals("$name alone", emptyList<Any>(), found("$name is one for the scouts."))
+        }
+        third.ca = 99.0; fourth.ca = 40.0; fourth.handle = "Quorbix"; Links.forget()
+        assertEquals("the namesake", listOf("Quorbix" to Screen.Player(fourth.id), "Z1" to Screen.Team(b.id)), found("ROM Quorbix (Z1)"))
+        assertEquals("the better known one", listOf("Quorbix" to Screen.Player(third.id), "ZQX" to Screen.Team(c.id)), found("ADC Quorbix (ZQX)"))
+        assertEquals("the better known one", listOf("Quorbix" to Screen.Player(third.id)), found("Quorbix signs a new contract."))
+        // A coach who played there under the same name, a word or not.
+        for (name in listOf("Naldurim", "Career")) {
+            coach.handle = name; fourth.handle = name; fourth.career.add(CareerEntry(2026, 0, c.id, "join")); Links.forget()
+            assertEquals("the coach", listOf(name to Screen.Staff(coach.id), "ZQX" to Screen.Team(c.id)), found("Coach of the Split: $name (ZQX)"))
+            assertEquals("the player", listOf(name to Screen.Player(fourth.id), "Z1" to Screen.Team(b.id)), found("SUP $name (Z1)"))
+        }
+        // The end of a folded club's name is not the player called like it.
+        fourth.handle = "Sharks"; Links.forget()
+        assertEquals("a club that is no more", emptyList<Any>(), found("Tema Sharks fold"))
+        assertEquals("the player", listOf("Sharks" to Screen.Player(fourth.id)), found("SEN Sharks, then the rest"))
+        assertEquals("the player", listOf("Sharks" to Screen.Player(fourth.id)), found("In: Sharks; out: none."))
+        for (s in listOf("Zzyvaro (24)", "Zzyvaro (MID)", "Zzyvaro (US)", "Zzyvaro (out for a week)", "Zzyvaro (")) assertEquals(s, listOf(one), found(s))
     }
 
     /** The names are read once for a career; people who join it later are added, and a rename is read again. */

@@ -39,10 +39,15 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - **A page's own words no longer open the page of a generated player who is called like one of them** ("Role metas" on the patch page opened a
   player called Role). 251 words that a made-up in-game name can be (club, play, roster, over, will, …) are never read as a name, and nobody
   new gets one. Real players keep their names and links.
+- **In news, messages and posts the club behind a name tells who it is.** "ADC Viper (BLG)", "SUP Career (DK)" and "AWP 910 (THEM)" open the player
+  although the name alone is a hero, a word or a number; "ROM Buzz (GP)" opens the Buzz of that club, no longer a better known namesake in another
+  game; after "Coach of the Split" the coach comes before the player they once were. The club, or the national team ("TOP Zeus (KR)"), opens as well,
+  also by a short tag or one that clubs of several games share. "(BOOM)" and "against BOOM" are the club, not the player called BOOM.
 - Names that were cut off with "…" are whole: long hero names under a picture (the draft, the bans, the tier lists, a player's picks:
   "Nunu & Willump", "Outworld Destroyer"), club names in the transfer list, the history and the national cups, the names of the long
   qualifiers in the list of all competitions, the prices of Counter-Strike loadouts and a venue's name in a tile. They are a little smaller
   or go on a second line. The lines of small captions stand closer together.
+- The composite skills on a team's page no longer say "-0.0", and one player of old rosters is spelled right (krol9ash).
 - An organisation's page lists its teams game by game, the first team before its academy, and names each of its games once.
 - The most played heroes on the patch page have their picture and open their page. A national open cup of a hero game says "a single game" for
   its first round, not "a single map".

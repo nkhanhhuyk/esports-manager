@@ -95,6 +95,8 @@ coach pages, skin rules, faster long tables and less memory, from `39f13cd` (`CH
   lists every word of a career's news, messages and posts that opens a player's page: run it after adding sentences.
   A hero's, agent's, map's or position's name standing alone (a table's cell, a value) is `Text` or `Instructions(…)`,
   never `Muted(…)` or a plain `KV` value: somebody may be called the same (`LinkWordsTest`, `Links.asPosition`).
+  A name with its club behind it in brackets ("Viper (BLG)", "Perkz (G2 Esports)", "Zeus (KR)") is told by the club, whatever the name is
+  (`Links.byClub`, `clubAfter`): write people in texts that way.
 - **Past teams** (`gen/PastTeams.kt`, `src/data/real/pastTeams.json`): 1,747 real teams that disbanded, sold their place
   or changed their name are the first clubs of the amateur scenes (`Circuits.ensureCountries`, `Amateur.enroll`), each in
   its home country, with generated players and staff only. An amateur club that is one of them carries `AmClub.past`. Big

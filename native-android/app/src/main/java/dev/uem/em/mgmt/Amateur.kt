@@ -75,7 +75,8 @@ object Amateur {
     private val KNOWN = setOf("dresden monarchs", "rostock griffins", "leipzig lions", "aarhus tigers", "tampere saints", "budapest wolves", "dublin rebels", "oxford saints", "prague lions",
         "zurich lions", "wrocław panthers", "kandy falcons", "galle titans", "lahore lions", "lahore eagles", "faisalabad wolves", "multan tigers", "peshawar panthers", "pokhara rhinos",
         "boise hawks", "spokane empire", "el paso rhinos", "fresno falcons", "accra lions")
-    private val WORDS = listOf("Phoenix", "Titans", "Wolves", "Falcons", "Dragons", "Vipers", "Storm", "Eclipse", "Nova", "Apex", "Zenith", "Rogues",
+    /** The second word of a made-up amateur club ("Tema Sharks"). */
+    internal val WORDS = listOf("Phoenix", "Titans", "Wolves", "Falcons", "Dragons", "Vipers", "Storm", "Eclipse", "Nova", "Apex", "Zenith", "Rogues",
         "Valor", "Spectres", "Raptors", "Comets", "Pulse", "Vortex", "Legion", "Knights", "Lions", "Tigers", "Panthers", "Hawks", "Owls", "Ravens",
         "Sharks", "Cobras", "Rhinos", "Bulls", "Stags", "Foxes", "Bears", "Eagles", "Griffins", "Krakens", "Hydras", "Golems", "Wardens", "Rangers",
         "Pioneers", "Voyagers", "Nomads", "Outlaws", "Rebels", "Saints", "Monarchs", "Dynasty", "Empire", "Republic", "Union", "Alliance",
