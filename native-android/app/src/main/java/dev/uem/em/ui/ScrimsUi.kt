@@ -51,7 +51,7 @@ internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, showTrai
             KV("Coaching quality", "%.0f".format(Economy.coachQuality(w, team)))
             if (roster.isNotEmpty()) {
                 KV("Average fatigue", "%.0f".format(roster.map { it.fatigue }.average()), if (roster.map { it.fatigue }.average() > 50) Ui.loss else Ui.text)
-                KV("Chemistry") { Rating(team.chemistry) }
+                KV("Cohesion") { Rating(team.chemistry) }
                 KV("Meta adaptation") { Rating(team.metaAdapt) }
             }
         }

@@ -105,7 +105,7 @@ fun SquadScreen(vm: GameVm, w: World) {
         item {
             Tiles(listOf(
                 Tile("Strength", dev.uem.em.sim.Scale.text(dev.uem.em.sim.Lineups.strength(w, team), 1), color = OvrStyle.color(dev.uem.em.sim.Lineups.strength(w, team))),
-                Tile("Chemistry", "%.0f".format(team.chemistry), color = Rate.color(team.chemistry)),
+                dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup).let { Tile("Chemistry", "%.0f".format(it), "cohesion %.0f".format(team.chemistry), color = Rate.color(it)) },
                 Tile("Meta adaptation", "%.0f".format(team.metaAdapt), color = Rate.color(team.metaAdapt)),
             ))
         }
@@ -271,7 +271,7 @@ private fun SquadTraining(vm: GameVm, w: World, team: Team) {
             KV("Average fatigue", "%.0f".format(roster.map { it.fatigue }.average()), if (roster.map { it.fatigue }.average() > 50) Ui.loss else Ui.text)
             KV("Average morale") { Rating(roster.map { it.morale }.average()) }
         }
-        KV("Chemistry") { Rating(team.chemistry) }
+        KV("Cohesion") { Rating(team.chemistry) }
         KV("Meta adaptation") { Rating(team.metaAdapt) }
         KV("Injured", "${roster.count { it.injuryUntil > w.day }}")
     }

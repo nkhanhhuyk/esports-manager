@@ -24,6 +24,9 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - A player's composite skills (Laning phase, Teamfighting, …) follow match by match while the page stays open. They could stay a point behind
   until the page was opened again, because comfort picks change them without touching an attribute. The same for the guns on a map's page
   on the day of a patch.
+- “Chemistry” is one number everywhere: the squad page and the comparison of teams showed the drilled cohesion under that name (99 for a
+  lineup whose chemistry the team page gave as 92). They now show the lineup's chemistry, the number matches use; what scrims and a settled
+  roster build is called cohesion on the training, scrim and growth pages.
 
 ## Build: 25 Dec 2026 (commit `449fcc3`): amateur competition pages, real badges of past teams, the calendar year, OP heroes, run an amateur club
 

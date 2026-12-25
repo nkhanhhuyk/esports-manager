@@ -61,7 +61,7 @@ internal object Comparisons {
                     "Role" to Staffing.def(it.role).label,"Quality" to it.quality.toInt().toString(),
                     "Reputation" to it.rep.toInt().toString(),"Salary" to formatMoney(it.salary),"Spells" to it.spells.size.toString()) }
                 2 -> w.teams[id].let { listOf("Game" to game(it.titleId),"Region" to it.region,
-                    "Elo" to it.elo.toInt().toString(),"Roster" to it.roster.size.toString(),"Chemistry" to it.chemistry.toInt().toString(),
+                    "Elo" to it.elo.toInt().toString(),"Roster" to it.roster.size.toString(),"Chemistry" to "%.0f".format(dev.uem.em.mgmt.Chemistry.lineup(w, it, it.lineup)),
                     "Aggression" to it.aggression.toInt().toString(),"Meta adaptation" to it.metaAdapt.toInt().toString()) }
                 3 -> w.leagues[id].let { listOf("Game" to game(it.titleId),"Region" to it.region,
                     "Tier" to it.tier.toString(),"Teams" to it.teamIds.size.toString(),"Strength" to "%.1f".format(Season.leagueStrength(it)),
