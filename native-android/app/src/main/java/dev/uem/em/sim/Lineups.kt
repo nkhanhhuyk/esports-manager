@@ -8,7 +8,8 @@ import dev.uem.em.titles.Catalogue
 
 /** Lineup selection: greedy maximum-effectiveness assignment of available players to positions. */
 object Lineups {
-    fun available(w: World, p: Player) = !p.retired && p.injuryUntil <= w.day && p.visaUntil <= w.day
+    /** Whether [p] can play today. A work visa is for the country of a player's club: for their nation ([team] a national team) they play while it is under way. */
+    fun available(w: World, p: Player, team: Team? = null) = !p.retired && p.injuryUntil <= w.day && (p.visaUntil <= w.day || team?.nationalOf?.isNotEmpty() == true)
 
     /**
      * The coach's lineup: every position goes to a player whose main position it is, else one who lists
@@ -19,7 +20,7 @@ object Lineups {
      */
     fun auto(w: World, team: Team): MutableList<Int> {
         val t = Catalogue.get(team.titleId)
-        var players = team.roster.map { w.players[it] }.filter { available(w, it) && Dates.ageAt(it.birth, w.day) >= t.minAge }
+        var players = team.roster.map { w.players[it] }.filter { available(w, it, team) && Dates.ageAt(it.birth, w.day) >= t.minAge }
         if (players.size < t.teamSize) players = team.roster.map { w.players[it] }.filter { !it.retired }
         val roles = t.lineupRoles
         class Pair(val p: Player, val ri: Int, val e: Double, val tier: Int)
@@ -105,7 +106,7 @@ object Lineups {
     /** Who is on the roster and can play today, as one number: when it is another than at the last look, the coach looks again (see mgmt.Extras.lineupToday). */
     fun squad(w: World, team: Team): Int {
         var x = 17
-        for (id in team.roster) x = (x * 31 + id) * 2 + (if (available(w, w.players[id])) 1 else 0)
+        for (id in team.roster) x = (x * 31 + id) * 2 + (if (available(w, w.players[id], team)) 1 else 0)
         return if (x == 0) 1 else x
     }
 
@@ -113,13 +114,13 @@ object Lineups {
     fun ensure(w: World, team: Team): List<Int> {
         val t = Catalogue.get(team.titleId)
         team.squadSig = squad(w, team)
-        val valid = team.lineup.size == t.teamSize && team.lineup.all { it >= 0 && it in team.roster && available(w, w.players[it]) }
+        val valid = team.lineup.size == t.teamSize && team.lineup.all { it >= 0 && it in team.roster && available(w, w.players[it], team) }
         var sig = 17
         for (id in team.roster) {
             val p = w.players[id]
             sig = sig * 31 + id
             sig = sig * 31 + p.attrVersion
-            sig = sig * 31 + (if (available(w, p)) 0 else 1)
+            sig = sig * 31 + (if (available(w, p, team)) 0 else 1)
             sig = sig * 31 + (p.fatigue / 25).toInt()
         }
         if (team.manualLineup && valid) return team.lineup

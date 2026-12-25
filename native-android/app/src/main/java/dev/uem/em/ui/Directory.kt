@@ -45,6 +45,7 @@ import dev.uem.em.titles.Catalogue
 import dev.uem.em.model.ofSeason
 import dev.uem.em.model.anyLine
 import dev.uem.em.model.totalGames
+import kotlin.math.roundToInt
 
 private val ALL_TITLES get() = listOf("All") + Catalogue.IDS.map { Catalogue.get(it).short }
 private fun titleAt(i: Int) = if (i == 0) null else Catalogue.IDS[i - 1]
@@ -238,7 +239,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
                     SCol("Value", 64.dp, key = { Economy.marketValue(w, it) }) { p -> Num(formatMoney(Economy.marketValue(w, p))) },
                     SCol("Salary", 64.dp, key = { it.salary }) { p -> Num(if (p.teamId >= 0) formatMoney(p.salary) else "—", Ui.muted) },
                     SCol("Until", 42.dp, key = { it.contractEnd.toDouble() }) { p -> Num(if (p.teamId >= 0) "${p.contractEnd}" else "FA", Ui.muted) },
-                    SCol("Fame", 42.dp, key = { it.rep }) { p -> Num("${p.rep.toInt()}", Ui.muted) },
+                    SCol("Fame", 42.dp, key = { it.rep }) { p -> Num("${p.rep.roundToInt()}", Ui.muted) },
                     SCol("Season", 56.dp, key = { p -> p.stats.ofSeason(w.season).let { l -> if (l.sumOf { it.gp } > 0) l.sumOf { it.ratingSum } / l.sumOf { it.gp } else null } }) { p ->
                         val l = p.stats.ofSeason(w.season)
                         Num(if (l.sumOf { it.gp } > 0) "%.2f".format(l.sumOf { it.ratingSum } / l.sumOf { it.gp }) else "—")
@@ -281,7 +282,7 @@ fun CompareScreen(vm: GameVm, w: World, a: Int, b: Int) {
                 row("Potential") { if (w.userOrg >= 0) Extras.potentialText(w, it) else dev.uem.em.sim.Scale.text(it.pa) }
                 row("Value") { formatMoney(Economy.marketValue(w, it)) }
                 row("Salary") { if (it.teamId >= 0) formatMoney(it.salary) else "—" }
-                row("Fame") { "${it.rep.toInt()}" }
+                row("Fame") { "${it.rep.roundToInt()}" }
                 row("Career games") { "${it.stats.sumOf { s -> s.gp }}" }
                 row("Career rating") { p -> p.stats.sumOf { it.gp }.let { g -> if (g > 0) "%.2f".format(p.stats.sumOf { it.ratingSum } / g) else "—" } }
                 row("Legacy") { "%.0f".format(Legacy.of(w, it).total) }
@@ -612,7 +613,7 @@ fun WorldScreen(vm: GameVm, w: World) {
                     Row(verticalAlignment = Alignment.CenterVertically) { OrgPic(w, o, 18.dp); HGap(4); Text(o.name, color = if (o.id == w.userOrg) Ui.gold else Ui.text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 },
                 SCol("Country", 56.dp, false) { o -> Text(flag(o.country).ifEmpty { o.country }, fontSize = 13.sp) },
-                SCol("Divisions", 80.dp, false) { o -> Row { for (tid in o.teams.filter { w.teams[it].active }) TitleTag(w.teams[tid].titleId) } },
+                SCol("Divisions", 80.dp, false) { o -> Row { for (game in gamesOf(w, o)) TitleTag(game) } },
                 SCol("Rep", 40.dp, key = { it.rep }) { o -> Rating(o.rep) },
                 SCol("Fans", 64.dp, key = { it.fans }) { o -> Num("%,.0f".format(o.fans), Ui.muted) },
                 SCol("Trophies", 56.dp, key = { o -> o.teams.sumOf { w.teams[it].trophies.size }.toDouble() }) { o -> Num("${o.teams.sumOf { w.teams[it].trophies.size }}", Ui.gold) },

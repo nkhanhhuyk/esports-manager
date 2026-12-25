@@ -4,6 +4,7 @@ import dev.uem.em.core.Dates
 import dev.uem.em.core.counted
 import dev.uem.em.mgmt.CareerBook.Entry
 import dev.uem.em.model.*
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -149,7 +150,7 @@ internal fun CareerBook.archive(topic:String):List<Entry> = when(topic) {
         }
     }
     "Second careers" -> w.staff.filter { it.titleId==title && it.playerId>=0 && include(it.teamId) }.map {
-        Entry(Staffing.label(it), "Staff ability ${it.quality.toInt()} · ${ClubProjects.schools[ClubProjects.school(it)]}",
+        Entry(Staffing.label(it), "Staff ability ${it.quality.roundToInt()} · ${ClubProjects.schools[ClubProjects.school(it)]}",
             listOf(it.playerId),listOf(it.teamId),staff=it.id)
     }
     "Manager legacy" -> ManagerHistory.legacy(w,title)

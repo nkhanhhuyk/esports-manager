@@ -67,6 +67,8 @@ class LinkAuditTest {
         dev.uem.em.model.Attrs.ALL.forEach { other.add(it.name) }
         for (id in w.titles) dev.uem.em.titles.Catalogue.get(id).allMaps.forEach { other.add(it.name) }
         other.addAll(listOf("Career", "Elite", "Core", "Focus", "Legacy", "Tactical", "Mental", "Touch", "Echo", "VS", "CA", "WW", "ban", "Summit", "Abyss"))
+        // Labels of a competition's page and of its past.
+        other.addAll(listOf("MVP", "Winner"))
         // The highest tier of the tier lists, also a club's short name.
         other.add("OP")
         // An instruction's first word that a generated handle can also be (the Arena home tip: "Tap the play arrow…"), and
@@ -180,7 +182,10 @@ class LinkAuditTest {
             "compare-hub" to Screen.CompareHub, "amateur" to Screen.Amateur(title, nat.nationalOf),
             "patches" to Screen.Patches, "centre" to Screen.Centre, "watch" to Screen.Watch, "more" to Screen.More, "settings" to Screen.Settings,
             "compare" to Screen.Compare(faker.id, t1.roster.first { it != faker.id }), "news" to Screen.NewsArticle(0), "maps" to Screen.MapBook(),
-        ) + listOfNotNull(played?.let { "ex-player" to Screen.Staff(it.id) }, old?.let { "past-club" to Screen.Team(it.id) }, scene?.let { "past-league" to Screen.Amateur(title, it.country) }) + listOf("event" to dev.uem.em.model.CompTier.INTERNATIONAL, "worlds" to dev.uem.em.model.CompTier.WORLDS).mapNotNull { (page, tier) ->
+        ) + listOfNotNull(played?.let { "ex-player" to Screen.Staff(it.id) }, old?.let { "past-club" to Screen.Team(it.id) }, scene?.let { "past-league" to Screen.Amateur(title, it.country) }) + (if (save == null) emptyList() else {
+            val y = w.season - 1
+            listOf("open-cups" to Screen.OpenCups(title, y), "open-cup" to Screen.OpenCup(title, nat.nationalOf, y), "amateur-finals" to Screen.AmateurFinals(title, "Asia", y), "amateur-before" to Screen.Amateur(title, nat.nationalOf, y))
+        }) + listOf("event" to dev.uem.em.model.CompTier.INTERNATIONAL, "worlds" to dev.uem.em.model.CompTier.WORLDS).mapNotNull { (page, tier) ->
             w.comps.lastOrNull { it.done && it.titleId == title && it.tier == tier }?.let { page to Screen.Comp(it.id) }
         }
         fun titleOf(page: String) = screens.firstOrNull { it.first == page }?.let { (it.second as? Screen.Comp)?.id }?.let { setOf(w.comps[it].name, w.comps[it].short) }.orEmpty()
@@ -189,6 +194,7 @@ class LinkAuditTest {
             "team" to setOf(t1.name, t1.short), "org" to setOf(w.orgs[t1.orgId].name), "player" to setOf(faker.handle, faker.name()) + faker.name().split(' '), "staff" to setOf(coach.name(), coach.handle, coach.fullName()) + coach.name().split(' '),
             "ex-player" to played?.let { setOf(it.name(), it.handle, it.fullName()) + it.fullName().split(' ') }.orEmpty(), "past-club" to old?.let { setOf(it.name, it.short, w.orgs[it.orgId].name) }.orEmpty(),
             "national" to setOf(nat.name, nat.short), "academy" to setOf(academy.name, academy.short), "event" to titleOf("event"), "worlds" to titleOf("worlds"),
+            "open-cup" to w.amScenes.firstOrNull { it.titleId == title && it.country == nat.nationalOf }?.let { dev.uem.em.mgmt.OpenCups.name(w, it) }.orEmpty().let { setOf(it, "$it ${w.season - 1}") },
         )
         vm.tab(Screen.Home)
         rule.setContent { AppRoot(vm) {} }
@@ -206,6 +212,13 @@ class LinkAuditTest {
         val stacked = LinkedHashMap<String, MutableSet<String>>()
         // Pages with a list item of several phone screens' height, and how many screens it is.
         val tall = LinkedHashMap<String, Int>()
+        // Texts that end in "…" since there was no room for the rest: build/page-cut.txt, those with a name first.
+        val cut = LinkedHashMap<String, MutableSet<String>>()
+        fun shortened(n: SemanticsNode): Boolean {
+            val got = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(got)
+            return got.any { r -> (0 until r.lineCount).any { r.isLineEllipsized(it) } }
+        }
         val dp = rule.density.density
         val tabM = SemanticsMatcher("tab") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tab:") == true }
         val scrollM = SemanticsMatcher("scrolls down") { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
@@ -242,6 +255,7 @@ class LinkAuditTest {
                 val b = n.boundsInRoot
                 if (pics.any { b.left >= it.left - 1 && b.right <= it.right + 1 && b.top >= it.top - 1 && b.bottom <= it.bottom + 1 }) continue
                 if (n.boundsInRoot.height <= 0f) continue
+                if (shortened(n)) cut.getOrPut(texts(n).joinToString(" ") { it.text }.take(110)) { LinkedHashSet() }.add(where)
                 for (a in texts(n)) if (a.text.trim().length >= 3 && b.width < 24 * dp && b.height > 48 * dp)
                     squeezed.getOrPut("\"${a.text.take(30)}\" ${(b.width / dp).toInt()}×${(b.height / dp).toInt()} dp") { LinkedHashSet() }.add(where + "@" + b.top.toInt())
                 for (a in texts(n)) for (l in a.getLinkAnnotations(0, a.length)) if (l.end - l.start < a.length || a.length <= 12)
@@ -316,6 +330,10 @@ class LinkAuditTest {
         File("build/page-texts$tail.txt").writeText(shown.entries.joinToString("\n") { "${it.value}\t${it.key.replace('\n', '⏎').replace('\t', ' ')}" })
         File("build/page-links$tail.txt").writeText(linked.entries.joinToString("\n") { (k, v) -> "$k\t${v.size}\t" + v.entries.take(3).joinToString("  |  ") { "${it.value}: ${it.key.replace('\n', '⏎').take(90)}" } })
         File("build/page-tall$tail.txt").writeText(tall.entries.sortedByDescending { it.value }.joinToString("\n") { "${it.value} phone screens\t${it.key}" })
+        val known = names.keys + names0 + labels
+        val (withName, other) = cut.entries.partition { (k, _) -> clean(k) in known || Links.find(w, k).isNotEmpty() }
+        File("build/page-cut$tail.txt").writeText((withName + listOf(null) + other).joinToString("\n") { if (it == null) "---" else "${it.value.take(4).joinToString()}\t${it.key.replace('\n', '⏎')}" })
+        sb.appendLine("${withName.size} names cut off (…), ${other.size} other texts: build/page-cut$tail.txt")
         println(sb)
         org.junit.Assert.assertEquals("pages that did not open", emptyList<String>(), same)
         if (save == null) assertTrue("names that cannot be tapped, squeezed labels or texts over each other:\n$sb", found.isEmpty() && squeezed.isEmpty() && stacked.isEmpty())

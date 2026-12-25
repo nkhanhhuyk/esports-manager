@@ -28,6 +28,7 @@ import dev.uem.em.data.GameData
 import dev.uem.em.mgmt.Rankings
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
+import kotlin.math.roundToInt
 
 private val RANK_TABS = listOf("Clubs", "Countries & territories", "Organisations")
 
@@ -110,7 +111,7 @@ fun RankingsScreen(vm: GameVm, w: World) {
         if (!all && more > TOP) item(key = "more") { Row(Modifier.padding(horizontal = 12.dp)) { CardLink("Show all $more") { all = true } } }
         item {
             Card("How the points work") {
-                Note("Each finished competition gives prestige × 10 points to the winner, 70 % to the runner-up, 50 % to 3rd–4th, 30 % to 5th–8th, 15 % to 9th–16th and 5 % to the rest. Prestige: World Championship 100, Esports World Cup 80, Nations Cup 75, mid-season event 70, First Stand 60, top leagues 25–55 per split, Nations Cup qualifiers 30, second divisions 12. Amateur and university events count a fifth of their points.", 11)
+                Note("Each finished competition gives prestige × 10 points to the winner, 70% to the runner-up, 50% to 3rd–4th, 30% to 5th–8th, 15% to 9th–16th and 5% to the rest. Prestige: World Championship 100, Esports World Cup 80, Nations Cup 75, mid-season event 70, First Stand 60, top leagues 25–55 per split, Nations Cup qualifiers 30, second divisions 12. Amateur and university events count a fifth of their points.", 11)
                 Note("Clubs: the last 12 months, results older than six months at half value. Countries and territories: two years, the older year at half value.", 11)
             }
         }
@@ -147,7 +148,7 @@ private fun LazyListScope.achievementTable(vm: GameVm, w: World, rows: List<OrgR
             Text("${i + 1}", color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
             Column(Modifier.weight(1f)) {
                 Text(w.orgs[r.orgId].name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Muted(r.byTitle.entries.sortedByDescending { it.value }.joinToString(" · ") { "${Catalogue.get(it.key).short} ${it.value.toInt()}" }.ifEmpty { count(r.titles.size, "game") } +
+                Muted(r.byTitle.entries.sortedByDescending { it.value }.joinToString(" · ") { "${Catalogue.get(it.key).short} ${it.value.roundToInt()}" }.ifEmpty { count(r.titles.size, "game") } +
                     (if (r.best.isNotEmpty()) " · best: " + r.best.joinToString { w.comps[it].short } else ""), 10)
             }
             Text("${(when (mode.value) { 1 -> r.perTitle; 2 -> r.development; else -> r.total }).toInt()}", color = Ui.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)

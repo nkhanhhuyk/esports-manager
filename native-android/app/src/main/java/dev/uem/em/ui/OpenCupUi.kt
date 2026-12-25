@@ -111,15 +111,20 @@ private fun CupSide(vm: GameVm, w: World, titleId: String, side: CupView.Side, s
         if (side.amateur) Text(" A", color = Ui.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
     }
 
+/** "beat" and the club that lost: one piece, so that it goes on the next line whole. */
+@Composable
+private fun Beaten(vm: GameVm, w: World, titleId: String, side: CupView.Side, faded: Boolean, size: Int = 12) =
+    Row(verticalAlignment = Alignment.CenterVertically) { Muted("  beat ", 11); CupSide(vm, w, titleId, side, strong = false, faded = faded, size = size) }
+
 /** Where a cup stands, in a line: the next round, or who won. */
 @Composable
 private fun CupState(vm: GameVm, w: World, titleId: String, e: CupView.Edition) {
     val win = e.winner
     if (win == null) { Muted(e.next?.let { "${it.round} on ${Dates.short(it.m.day)}" } ?: "starts soon", 11); return }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("🏆 ", fontSize = 11.sp)
-        CupSide(vm, w, titleId, win, strong = true, faded = false, Modifier.weight(1f, fill = false))
-        e.second?.let { Muted("  beat ", 11); CupSide(vm, w, titleId, it, strong = false, faded = true, Modifier.weight(1f, fill = false), 11) }
+    // (Two long names go on two lines, each of them whole.)
+    FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) { Text("🏆 ", fontSize = 11.sp); CupSide(vm, w, titleId, win, strong = true, faded = false) }
+        e.second?.let { Beaten(vm, w, titleId, it, faded = true, 11) }
     }
 }
 
@@ -138,7 +143,7 @@ internal fun OpenCupsScreen(vm: GameVm, w: World, titleId: String, year: Int = -
                 if (data != null && seasons.size > 1) Select("Season", seasons.map { "$it" }, seasons.indexOf(season)) { picked = seasons[it] }
                 if (data != null && data.rows.isNotEmpty()) { KV("Cups", "${data.rows.size} countries"); KV("Final day", Dates.format(OpenCups.finalDay(season))) }
                 KV("Next draw", Dates.format(OpenCups.nextDraw(w)))
-                Note("Each December, a country's professional clubs and the best clubs of its amateur league play one knockout. The first round is a single map, so favourites can fall; later rounds are best of three and the final best of five. " +
+                Note("Each December, a country's professional clubs and the best clubs of its amateur league play one knockout. The first round is a single ${if (t.isMoba) "game" else "map"}, so favourites can fall; later rounds are best of three and the final best of five. " +
                     "An amateur club that beats a professional one wins supporters and prestige for its country's scene, which helps the scene turn professional.", 11)
             }
         }
@@ -146,10 +151,9 @@ internal fun OpenCupsScreen(vm: GameVm, w: World, titleId: String, year: Int = -
             val (row, g) = upsets[i]
             val win = if (g.m.wonA > g.m.wonB) g.a else g.b; val out = if (win === g.a) g.b else g.a
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (win != null) CupSide(vm, w, titleId, win, strong = true, faded = false, Modifier.weight(1f, fill = false))
-                    Muted("  beat ", 11)
-                    if (out != null) CupSide(vm, w, titleId, out, strong = false, faded = false, Modifier.weight(1f, fill = false))
+                FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+                    if (win != null) CupSide(vm, w, titleId, win, strong = true, faded = false)
+                    if (out != null) Beaten(vm, w, titleId, out, faded = false)
                 }
                 Text("${flag(row.country)} ${row.name} · ${g.round} · ${maxOf(g.m.wonA, g.m.wonB)}–${minOf(g.m.wonA, g.m.wonB)}", color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable { vm.go(Screen.OpenCup(titleId, row.country, row.edition.season)) })
@@ -206,18 +210,17 @@ private fun LazyListScope.aboutCup(vm: GameVm, w: World, titleId: String, countr
                 KV(if (e.winner == null) "Next" else "Winner") { CupState(vm, w, titleId, e) }
             }
             if (e == null || (e === data.editions.firstOrNull() && e.winner != null)) KV("Next draw", Dates.format(OpenCups.nextDraw(w)))
-            Note("Played in December. The country's favourites are kept apart and the others are drawn against them. The first round is a single map, later rounds are best of three and the final is best of five. " +
+            Note("Played in December. The country's favourites are kept apart and the others are drawn against them. The first round is a single ${if (Catalogue.get(titleId).isMoba) "game" else "map"}, later rounds are best of three and the final is best of five. " +
                 "Everybody who takes part gets a share of the prize money.", 11)
         }
     }
     val upsets = e?.upsets.orEmpty()
     if (upsets.isNotEmpty()) item {
         Card("Cup upsets ${e!!.season}") {
-            for (g in upsets) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (g in upsets) FlowRow(Modifier.fillMaxWidth().padding(vertical = 3.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 val won = if (g.m.wonA > g.m.wonB) g.a else g.b; val out = if (won === g.a) g.b else g.a
-                if (won != null) CupSide(vm, w, titleId, won, strong = true, faded = false, Modifier.weight(1f, fill = false))
-                Muted("  beat ", 11)
-                if (out != null) CupSide(vm, w, titleId, out, strong = false, faded = false, Modifier.weight(1f, fill = false))
+                if (won != null) CupSide(vm, w, titleId, won, strong = true, faded = false)
+                if (out != null) Beaten(vm, w, titleId, out, faded = false)
                 Muted("  ${maxOf(g.m.wonA, g.m.wonB)}–${minOf(g.m.wonA, g.m.wonB)}", 11)
             }
             Note("An amateur club (A) that beats a professional one wins supporters, and prestige for the country's scene.", 11)

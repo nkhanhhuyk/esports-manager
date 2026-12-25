@@ -106,7 +106,7 @@ object Links {
 
         /** Active and real (or famous) players' in-game names; one that several have goes to the best known of them. */
         fun put(p: Player): String? {
-            if (p.handle.length < 3 || !tells(p.handle)) return null
+            if (p.handle.length < 3 || !tells(p)) return null
             if (p.retired && !p.real && p.awards.isEmpty()) return null
             return put(p.handle, P(p.id), p.ca + (if (p.retired) -40.0 else 0.0) + (if (p.real) 10.0 else 0.0))
         }
@@ -146,7 +146,7 @@ object Links {
         // Staff by full name; a coach known by an in-game name also by that (a player of the same name comes first).
         for (s in w.staff) if (!s.retired || s.real) {
             if (' ' in s.name()) put(s.name(), S(s.id), 600.0)
-            if (s.handle.length >= 3 && s.handle !in Words.LOWER && !Words.common(s.handle)) put(s.handle, S(s.id), if (s.teamId >= 0) 20.0 else 1.0)
+            if (s.handle.length >= 3 && s.handle !in Words.LOWER && !Words.common(s.handle) && (s.real || !Words.own(s.handle))) put(s.handle, S(s.id), if (s.teamId >= 0) 20.0 else 1.0)
         }
         for (p in Words.phrases) put(p, Plain, 0.5)
         // Competitions (unique names), organisations, teams (a name shared by an organisation's teams in several games opens the organisation).
@@ -215,10 +215,11 @@ object Links {
 
     /** Whether an in-game name can be told from the words of a sentence ("Bo5" and "Mid" cannot). */
     internal fun tells(handle: String) = handle !in Words.LOWER && !Words.common(handle) && handle.lowercase() !in Words.positions
+    private fun tells(p: Player) = tells(p.handle) && (p.real || !Words.own(p.handle))
 
     /** The clubs (by name and tag) and players of a rebuilt amateur season. */
     private fun names(b: dev.uem.em.mgmt.Book): List<Pair<String, Target>> = booked?.takeIf { it.first === b }?.second ?: run {
-        val all = b.world.teams.flatMap { listOf(it.name to T(it.id), it.short to T(it.id)) } + b.world.players.filter { tells(it.handle) }.map { it.handle to P(it.id) }
+        val all = b.world.teams.flatMap { listOf(it.name to T(it.id), it.short to T(it.id)) } + b.world.players.filter { tells(it) }.map { it.handle to P(it.id) }
         all.filter { it.first.length >= 2 }.distinctBy { it.first }.sortedByDescending { it.first.length }.also { booked = b to it }
     }
     @Volatile private var booked: Pair<dev.uem.em.mgmt.Book, List<Pair<String, Target>>>? = null

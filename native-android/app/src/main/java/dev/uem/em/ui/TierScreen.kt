@@ -73,9 +73,9 @@ private fun TierRows(rows: List<Pair<String, List<TierList.Entry>>>, icon: @Comp
             if (list.isEmpty()) Muted("—", 12)
             for (e in list) Column(Modifier.width(62.dp).padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 icon(e)
-                Text(e.name, color = if (e.away) Ui.gold else Ui.text, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                NameUnder(e.name, if (e.away) Ui.gold else Ui.text, 9.sp, 58.dp)
                 if (e.away) Text("off-role", color = Ui.gold, fontSize = 8.sp, maxLines = 1)
-                if (e.note.isNotEmpty()) Text(e.note, color = Ui.muted, fontSize = 8.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (e.note.isNotEmpty()) Text(e.note, color = Ui.muted, fontSize = 8.sp, lineHeight = 10.sp, maxLines = 4, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         }
     }
@@ -118,8 +118,8 @@ private fun Unplayable(list: List<TierList.Entry>) {
         FlowRow(Modifier.fillMaxWidth().padding(6.dp)) {
             for (e in list) Column(Modifier.width(48.dp).padding(horizontal = 1.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.alpha(0.6f)) { CharPic(e.id, e.name, 32.dp, round = true) }
-                Text(e.name, color = Ui.muted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                if (e.note.isNotEmpty()) Text(e.note, color = Ui.muted, fontSize = 7.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                NameUnder(e.name, Ui.muted, 8.sp, 46.dp)
+                if (e.note.isNotEmpty()) Text(e.note, color = Ui.muted, fontSize = 7.sp, lineHeight = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         }
     }
@@ -200,7 +200,7 @@ fun TierScreen(vm: GameVm, w: World) {
             Card {
                 val isWeapon = views[view].startsWith("Guns") || (title == "cs2" && views[view] == "Overall")
                 val isLoadout = views[view] == "Loadouts by role"
-                if (rows.any { it.first == TierList.UNPLAYABLE }) Note("Every ${t.charLabel.lowercase()} of the game. \"Off-role\" ones are not usual here: a patch or the role meta made them playable for now. Playing an unplayable one costs the player up to 16 % of their level.", 11)
+                if (rows.any { it.first == TierList.UNPLAYABLE }) Note("Every ${t.charLabel.lowercase()} of the game. \"Off-role\" ones are not usual here: a patch or the role meta made them playable for now. Playing an unplayable one costs the player up to 16% of their level.", 11)
                 TierRows(rows) { e ->
                     when {
                         isLoadout -> Row { val ids = e.id.split('+'); for (id in ids.take(2)) { val wp = Release.weaponsOf(w, title).firstOrNull { it.id == id }; if (wp != null) WeaponPic(wp.id, wp.name, wp.category, 26.dp) } }
@@ -298,7 +298,7 @@ private fun CharSheetBody(w: World, id: String) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
             for ((cid, v) in list) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(60.dp)) {
                 CharPic(cid, t.charIndex[cid]?.name ?: cid, 36.dp, round = true)
-                Text(t.charIndex[cid]?.name ?: cid, color = Ui.text, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                NameUnder(t.charIndex[cid]?.name ?: cid, Ui.text, 9.sp, 58.dp)
                 Text(dev.uem.em.core.plusMinus(v * 100, 0), color = color, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }

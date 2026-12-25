@@ -27,6 +27,25 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - “Chemistry” is one number everywhere: the squad page and the comparison of teams showed the drilled cohesion under that name (99 for a
   lineup whose chemistry the team page gave as 92). They now show the lineup's chemistry, the number matches use; what scrims and a settled
   roster build is called cohesion on the training, scrim and growth pages.
+- A number is rounded the same way on every page: reputation, prestige, a coach's quality, aggression, comfort on a hero or map and the
+  chemistry of a pair were cut off on some pages and rounded on others (reputation 98 on Home, 99 on the club's page).
+- An amateur season that was under way when the app was updated: the champions' card names who played for them as soon as the box scores
+  are worked out (it kept what it had read a moment earlier until the page was opened again). While a season is still being worked out the
+  card no longer says that the deciding line-up is unavailable.
+- A knockout whose rounds are of different lengths says so: "Bo1–5" for a national open cup (its first round is a single game, its final
+  best of five), "Bo3–5" where only the final is longer. The page said "Bo3".
+- A player who waits for a work visa at a new club abroad plays for their country meanwhile. They were named in the national squad and left
+  out of its lineup, so somebody else played out of position (Belarus in April 2027: a bot laner at support).
+- **A page's own words no longer open the page of a generated player who is called like one of them** ("Role metas" on the patch page opened a
+  player called Role). 251 words that a made-up in-game name can be (club, play, roster, over, will, …) are never read as a name, and nobody
+  new gets one. Real players keep their names and links.
+- Names that were cut off with "…" are whole: long hero names under a picture (the draft, the bans, the tier lists, a player's picks:
+  "Nunu & Willump", "Outworld Destroyer"), club names in the transfer list, the history and the national cups, the names of the long
+  qualifiers in the list of all competitions, the prices of Counter-Strike loadouts and a venue's name in a tile. They are a little smaller
+  or go on a second line. The lines of small captions stand closer together.
+- An organisation's page lists its teams game by game, the first team before its academy, and names each of its games once.
+- The most played heroes on the patch page have their picture and open their page. A national open cup of a hero game says "a single game" for
+  its first round, not "a single map".
 
 ## Build: 25 Dec 2026 (commit `449fcc3`): amateur competition pages, real badges of past teams, the calendar year, OP heroes, run an amateur club
 

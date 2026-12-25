@@ -211,7 +211,9 @@ fun TeamChip(w: World, teamId: Int, vm: GameVm, size: Dp = 22.dp, bold: Boolean 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Team(teamId)) }) {
         TeamPic(t, size)
         Spacer(Modifier.width(7.dp))
-        Text(t.name, color = if (w.isUserTeam(teamId)) Ui.gold else Ui.text, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val color = if (w.isUserTeam(teamId)) Ui.gold else Ui.text; val weight = if (bold) FontWeight.Bold else FontWeight.Medium
+        if (t.name.length < 18) Text(t.name, color = color, fontWeight = weight, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        else FitText(t.name, color, 14.sp, min = 9.sp, weight = weight)
     }
 }
 

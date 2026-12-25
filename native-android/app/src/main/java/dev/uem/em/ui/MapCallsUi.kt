@@ -7,6 +7,7 @@ import dev.uem.em.mgmt.Prep
 import dev.uem.em.model.*
 import dev.uem.em.sim.Subs
 import dev.uem.em.titles.Catalogue
+import kotlin.math.roundToInt
 
 @Composable
 internal fun MapCalls(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?,locked:Boolean) {
@@ -50,7 +51,7 @@ internal fun MapCalls(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?,locke
         val choices=t.characters.filter { c -> (role.id=="flex" || lanes.plays(c,role)) &&
             t.lineup.indices.none { j -> j!=i && calls["agent/$map/$j"]==c.id } }.sortedBy { it.name }
         val p=id?.let { w.players.getOrNull(it) }
-        val labels=listOf("Coach")+choices.map { it.name+" · "+(p?.profChar?.get(it.id)?.toInt()?.toString() ?: "—")+if (role.id!="flex" && !it.fits(role)) " · off-role" else "" }
+        val labels=listOf("Coach")+choices.map { it.name+" · "+(p?.profChar?.get(it.id)?.roundToInt()?.toString() ?: "—")+if (role.id!="flex" && !it.fits(role)) " · off-role" else "" }
         Select("Agent · mastery",labels,1+choices.indexOfFirst { it.id==calls[agent] }) { save(agent,choices.getOrNull(it-1)?.id) }
     }
 }

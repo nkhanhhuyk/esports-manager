@@ -8,6 +8,7 @@ import dev.uem.em.mgmt.Extras
 import dev.uem.em.mgmt.Nations
 import dev.uem.em.mgmt.Social
 import dev.uem.em.mgmt.Staffing
+import dev.uem.em.sim.Lineups
 import dev.uem.em.titles.Catalogue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,6 +21,30 @@ import org.junit.Test
  * put a player out of position when someone plays it.
  */
 class NationsTest {
+    /**
+     * A work visa is for the country of a player's club: who waits for one plays for their nation meanwhile. (In April 2027 Belarus put a
+     * bot laner at support: its support had just joined a club abroad, was named in the squad and left out of the lineup.)
+     */
+    @Test
+    fun aVisaForTheClubKeepsNobodyFromTheirNation() {
+        TestData.init()
+        val w = dev.uem.em.model.World("visa", "Visa", 9_900, 2027, listOf("lol"))
+        val roles = Catalogue.get("lol").lineup
+        fun player(id: Int, role: String, second: String) = dev.uem.em.model.Player(id, "A", "B", "p$id", Dates.day(2005, 1, 1), "BY", "lol", listOf(role, second), dev.uem.em.model.Skills(86).also { it.fill(60.0) }, DoubleArray(3))
+        for ((i, r) in roles.withIndex()) w.players.add(player(i, r, roles[(i + 1) % roles.size]))
+        w.players.add(player(5, "bot", "top"))
+        w.day = Dates.day(2027, 4, 2)
+        val support = w.players[roles.indexOf("support")]
+        support.visaUntil = w.day + 9
+        val club = dev.uem.em.model.Team(0, 0, "lol", "Club", "C", "HK").also { it.roster.addAll(0..5) }
+        val nation = dev.uem.em.model.Team(1, 1, "lol", "Belarus", "BLR", "EU").also { it.roster.addAll(0..5); it.nationalOf = "BY" }
+        w.teams.add(club); w.teams.add(nation)
+        assertTrue("not for the club yet", support.id !in Lineups.auto(w, club))
+        assertEquals("everybody at their own position for the nation", roles, Lineups.auto(w, nation).map { w.players[it].roles[0] })
+        support.injuryUntil = w.day + 3
+        assertTrue("an injury keeps them out of both", support.id !in Lineups.auto(w, nation))
+    }
+
     @Test
     fun squadsNamedBeforeTheEventAndEmptyAfter() {
         TestData.init(); BoxStore.clear()

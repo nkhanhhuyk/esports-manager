@@ -108,7 +108,8 @@ coach pages, skin rules, faster long tables and less memory, from `39f13cd` (`CH
 - **Long lists**: a page's list draws only the items on screen, so a card with more than about thirty rows must not be one
   item. `longCard` (rows) and `longTable` (a table that sorts) in `ui/LongCard.kt` make each row an item. A page that works
   something out reads it with `report(vm, w, …)`: the result is kept while you scroll and leave the page, and is read
-  beside a running save. `ui.LinkAuditTest` lists cards of three phone screens or more and fails on them. What a page keeps
+  beside a running save. It counts only for the `World` it was read from: an amateur season's page changes its world
+  once the box scores are worked out. `ui.LinkAuditTest` lists cards of three phone screens or more and fails on them. What a page keeps
   with `remember` needs `vm.version` among its keys unless it can never change: the world's lists and maps are changed in
   place, so a list or map as the key looks the same a week later. `ui.OpenPageTest` plays days with each page open.
   Something that goes through all players takes `vm.step(n)` instead (every nth refresh while days are played, each

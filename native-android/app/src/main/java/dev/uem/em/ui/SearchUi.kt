@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Normalizer
@@ -219,7 +220,7 @@ object Search {
                     Hit("Team", t.name, listOfNotNull(Catalogue.get(t.titleId).short, whereabouts(w, t).takeIf { it != "—" }).joinToString(" · "),
                         f.score, { vm.go(Screen.Team(t.id)) }, { TeamPic(t, 30.dp) }, key = "team:${t.id}")
                 }
-                4 -> w.orgs.getOrNull(f.id)?.let { o -> Hit("Organisation", o.name, "${count(o.teams.size, "team")} · reputation ${o.rep.toInt()}", f.score, { vm.go(Screen.Org(o.id)) }, key = "org:${o.id}") }
+                4 -> w.orgs.getOrNull(f.id)?.let { o -> Hit("Organisation", o.name, "${count(o.teams.size, "team")} · reputation ${o.rep.roundToInt()}", f.score, { vm.go(Screen.Org(o.id)) }, key = "org:${o.id}") }
                 5 -> w.comps.getOrNull(f.id)?.let { c ->
                     Hit("Competition", c.name, "${Catalogue.get(c.titleId).short} · ${dev.uem.em.mgmt.Legacy.yearOf(c.name, c.season)}${if (c.done) " · finished" else if (c.status == 1) " · in progress" else ""}", f.score, { vm.go(Screen.Comp(c.id)) }, key = "comp:${c.id}")
                 }

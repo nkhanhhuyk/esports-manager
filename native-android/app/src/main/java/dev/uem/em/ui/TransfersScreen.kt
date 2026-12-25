@@ -167,10 +167,13 @@ private fun TransferRow(vm: GameVm, w: World, x: Transfer, showTitle: Boolean) {
         }
         Row(Modifier.padding(start = 48.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (x.fromTeam >= 0) Column(Modifier.weight(1f, fill = false)) { TeamChip(w, x.fromTeam, vm, 16.dp) } else Text("Free agent", color = Ui.muted, fontSize = 13.sp)
-                    Text("  →  ", color = Ui.muted, fontSize = 13.sp)
-                    if (x.toTeam >= 0) Column(Modifier.weight(1f, fill = false)) { TeamChip(w, x.toTeam, vm, 16.dp) } else Text("Free agency", color = Ui.loss, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                // (Two long names go on two lines, each of them whole.)
+                FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+                    if (x.fromTeam >= 0) TeamChip(w, x.fromTeam, vm, 16.dp) else Text("Free agent", color = Ui.muted, fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("  →  ", color = Ui.muted, fontSize = 13.sp)
+                        if (x.toTeam >= 0) TeamChip(w, x.toTeam, vm, 16.dp) else Text("Free agency", color = Ui.loss, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
                 Muted(transferKindLabel(x), 11)
             }

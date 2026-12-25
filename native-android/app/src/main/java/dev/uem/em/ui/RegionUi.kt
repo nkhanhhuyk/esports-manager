@@ -25,7 +25,7 @@ internal fun <T : Any> report(vm: GameVm, w: World, id: Any, read: () -> T): T? 
 /** [report] that keeps its last result on screen while a newer one is read or a simulation runs. [id] names it in the whole app. */
 @Composable
 internal fun <T : Any> steadyReport(vm: GameVm, w: World, id: String, read: () -> T): T? {
-    val last = remember(w, id) { arrayOf(vm.keptReport(id)?.value) }
+    val last = remember(w, id) { arrayOf(vm.keptReport(id, w)?.value) }
     val fresh = readKept(vm, w, id, id, true, read)
     if (fresh != null) last[0] = fresh
     @Suppress("UNCHECKED_CAST")
@@ -38,9 +38,9 @@ private fun <T : Any> readKept(vm: GameVm, w: World, id: Any, place: Any, steady
     val version = vm.version
     return key(w, id, version, running) {
         @Suppress("UNCHECKED_CAST")
-        val before = remember { if (running) null else vm.keptReport(place)?.takeIf { it.version == version }?.value as T? }
+        val before = remember { if (running) null else vm.keptReport(place, w)?.takeIf { it.version == version }?.value as T? }
         produceState(before) {
-            if (!running && before == null) value = vm.readReport(w, read)?.also { if (vm.version == version) vm.keepReport(place, version, steady, it) }
+            if (!running && before == null) value = vm.readReport(w, read)?.also { if (vm.version == version) vm.keepReport(place, version, steady, it, w) }
         }.value
     }
 }

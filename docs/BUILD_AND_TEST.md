@@ -164,7 +164,8 @@ A new world has few awards, past seasons and moved players, so some faults only 
 # Every page and tab of a saved career (T1's; with UEM_LINKS_TITLE=cs2 the best Counter-Strike club's): names that are no
 # links, labels without width and texts over each other (parts stacked in a Box or a grid item) go to
 # app/build/link-audit.txt, all texts to app/build/page-texts.txt (…-cs2.txt), cards of three phone screens or more to
-# app/build/page-tall.txt (they belong in longCard/longTable). Without a save the test fails on any of them.
+# app/build/page-tall.txt (they belong in longCard/longTable). Without a save the test fails on any of them. Texts that end in
+# "…" are listed in app/build/page-cut.txt, those with a name first: a name should be whole (FitText, NameUnder or a FlowRow).
 UEM_LINKS=1 UEM_LINKS_SAVE=<folder of a save "slot1"> ./gradlew testDebugUnitTest --tests '*LinkAuditTest'
 # Broken sentences in those texts, or in app/build/career-texts.txt (news, messages, posts; written by LinkWordsProbe).
 python3 -I ../scripts/qa/text_lint.py app/build/page-texts.txt

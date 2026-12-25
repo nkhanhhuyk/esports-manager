@@ -158,7 +158,7 @@ object Supporters {
             if (pid < 0 || pid in reg.players) continue
             // A registered substitute who plays the position (main, then second); one out of position only as a last resort.
             val role = t.lineupRoles[i]
-            val subs = reg.players.filter { it in team.roster && it !in out && dev.uem.em.sim.Lineups.available(w, w.players[it]) && Circuits.eligible(w, c, w.players[it]) == null }
+            val subs = reg.players.filter { it in team.roster && it !in out && dev.uem.em.sim.Lineups.available(w, w.players[it], team) && Circuits.eligible(w, c, w.players[it]) == null }
                 .sortedWith(compareBy<Int>({ dev.uem.em.sim.Subs.tier(w.players[it], role.id) }, { -dev.uem.em.sim.Ratings.effectiveness(w.players[it], t, role) }))
             val inPos = subs.firstOrNull { dev.uem.em.sim.Subs.plays(w.players[it], role.id) }
             val sub = inPos ?: subs.firstOrNull()

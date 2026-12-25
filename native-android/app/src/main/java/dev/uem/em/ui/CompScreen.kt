@@ -65,6 +65,12 @@ private fun kindOf(c: Competition): List<String> = if (c.circuit == dev.uem.em.m
     else listOf(if (dev.uem.em.mgmt.Plays.amateur(c)) "Amateur" else tierLabel(c.tier), if (c.region.isNotEmpty()) GameData.regionName(c.region) else "international")
 private fun stageType(t: StageType) = when (t) { StageType.RR -> "round robin"; StageType.DRR -> "double round robin"; StageType.GROUPS -> "groups"; StageType.SWISS -> "Swiss"; StageType.SINGLE_ELIM -> "single elimination"; StageType.DOUBLE_ELIM -> "double elimination" }
 private fun stageType(s: Stage) = if (s.variant == "gauntlet") "gauntlet" else stageType(s.type)
+/** How long a stage's matches are: "Bo3", or "Bo1–5" when the rounds of a knockout differ (a cup's first round, a longer final). */
+internal fun lengths(s: Stage): String {
+    val short = s.bracket.minOfOrNull { it.bestOf } ?: s.bestOf
+    val long = s.bracket.maxOfOrNull { it.bestOf } ?: s.bestOf
+    return if (short == long) "Bo$short" else "Bo$short–$long"
+}
 /** [from]: the day it starts. (The teams of a competition are known a few days before its first match, those of a cup from the draw on.) */
 private fun statusLabel(w: World, s: Int, from: Int) = when { s == 0 -> "upcoming"; s == 1 && w.day < from -> "starts ${Dates.short(from)}"; s == 1 -> "in progress"; else -> "finished" }
 
@@ -139,7 +145,7 @@ fun CompsScreen(vm: GameVm, w: World) {
                         CompPic(w, latest, 32.dp)
                         HGap(10)
                         Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(latest.titleId); Text(seriesName(latest), color = if (latest.tier == CompTier.WORLDS) Ui.gold else Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            Row(verticalAlignment = Alignment.CenterVertically) { TitleTag(latest.titleId); Text(seriesName(latest), color = if (latest.tier == CompTier.WORLDS) Ui.gold else Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis) }
                             Muted("${kindOf(latest).distinctBy { it.lowercase() }.joinToString(" · ")} · ${eds.size} edition${if (eds.size > 1) "s" else ""} · now ${latest.season}: ${statusLabel(w, latest.status, latest.startDay)}", 11)
                             if (most != null) Muted("Most titles: ${w.teams[most.key].short} (${most.value})", 11, listOf(most.key))
                         }
@@ -400,7 +406,7 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
                 Tile("Prize pool", formatMoney(c.prizePool)),
                 if (c.teamIds.isNotEmpty()) Tile("Teams", "${c.teamIds.size}", entrantSummary(c))
                 else teamsExpected(w, c).let { (n, last) -> Tile("Teams", n?.toString() ?: "—", (if (last) "last edition · " else "") + entrantSummary(c)) },
-                Tile("Format", c.stages.joinToString(" / ") { "Bo${it.bestOf}" }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it) }),
+                Tile("Format", c.stages.joinToString(" / ") { lengths(it) }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it) }),
                 if (champ != null) Tile("Champion", w.teams[champ].short, w.teams[champ].name, Ui.gold, Screen.Team(champ)) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(w, c.status, c.startDay)),
                 if (c.mvp >= 0) mvpTile(if (c.stages.size >= 2 || playIn != null) "Competition MVP" else "MVP", c.mvp, teamInComp(w, c, c.mvp)) else null,
             ) + listOfNotNull(
@@ -508,7 +514,7 @@ private fun CircuitPointsTab(vm: GameVm, w: World, c: Competition) {
 
 @Composable
 private fun StageCard(vm: GameVm, w: World, c: Competition, st: Stage) {
-    Card(st.name, right = { Muted("${stageType(st)} · Bo${st.bestOf} · ${statusLabel(w, st.status, st.startDay)}", 11) }) {
+    Card(st.name, right = { Muted("${stageType(st)} · ${lengths(st)} · ${statusLabel(w, st.status, st.startDay)}", 11) }) {
         if (st.status == 0 && st.standings.isEmpty() && st.bracket.all { it.teamA < 0 && it.teamB < 0 }) {
             if (c.neverPlayed) Muted("Not played.") else Muted("Starts ${Dates.format(st.startDay)}. Entrants: ${entrantSummary(c)}.")
             return@Card

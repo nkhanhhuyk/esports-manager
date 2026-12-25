@@ -1,6 +1,9 @@
 package dev.uem.em.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -20,8 +23,10 @@ import dev.uem.em.game.BoxStore
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Amateur
 import dev.uem.em.mgmt.AmateurBooks
+import dev.uem.em.mgmt.Book
 import dev.uem.em.mgmt.BookKey
 import dev.uem.em.mgmt.Circuits
+import dev.uem.em.model.World
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -171,6 +176,8 @@ class AmateurPagesTest {
         opened(w, BookKey("lol", cont, season, -1))
         assertTrue("the finals' title", shown("LoL $cont Amateur Finals $season"))
         assertTrue("the champions of the continent", nodes(champ.name).any { tappable(it) } || nodes(champ.short).any { tappable(it) })
+        // (The champions' card, with who played the deciding game: it is read once before the box scores are worked out.)
+        rule.waitUntil(30_000) { shown("Deciding game", sub = true) && shown("Finals MVP", sub = true) }
 
         // The biggest scene of the past plays in divisions; a club's name opens its page.
         val kr = w.amScenes[Amateur.scene(w, "lol", "KR")]
@@ -281,6 +288,25 @@ class AmateurPagesTest {
         assertEquals("the seasons before it", Screen.Amateur("lol", "SG", season), vm.screen)
         rule.waitUntil(60_000) { shown("Singapore LoL Amateur League $season", sub = true) }
         UiDefaults.tab = 0
+    }
+
+    /**
+     * An amateur season's page is on a world of its own, and on another with the same numbers once the box scores are worked out. What a
+     * card had read of the first stayed its answer when a note kept its place above it (a season under way when the app was updated).
+     */
+    @Test fun whatACardReadBelongsToItsSeason() {
+        TestData.init()
+        fun season(name: String) = World(name, name, 100, 2028, listOf("lol")).also { it.book = Book(BookKey("lol", "SG", 2028), name) }
+        val draft = season("draft"); val played = season("played")
+        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        vm.setWorldForTest(World("career", "Career", 100, 2028, listOf("lol")))
+        var page by mutableStateOf(draft)
+        var said: String? = null
+        rule.setContent { val w = page; said = report(vm, w, "memory-0") { w.seed } }
+        // (Looked at each time: that is what lets a page's own work go on in a test.)
+        rule.waitUntil(20_000) { rule.waitForIdle(); said == "draft" }
+        rule.runOnIdle { page = played }
+        rule.waitUntil(20_000) { rule.waitForIdle(); said == "played" }
     }
 
     /**

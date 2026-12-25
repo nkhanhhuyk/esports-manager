@@ -2,6 +2,9 @@ package dev.uem.em.ui
 
 import dev.uem.em.TestData
 import dev.uem.em.core.Dates
+import dev.uem.em.core.Rng
+import dev.uem.em.data.GameData
+import dev.uem.em.data.NameBank
 import dev.uem.em.gen.WorldGen
 import dev.uem.em.titles.Catalogue
 import org.junit.Assert.assertEquals
@@ -23,18 +26,52 @@ class FixedTextTest {
 
     @Test
     fun sentencesOfTheAppNameNobody() {
-        TestData.init()
-        val w = WorldGen.create(TestData.source, "fixedtexts", "Fixed", Dates.day(2026, 12, 25), titles = Catalogue.IDS)
+        val w = world(); val texts = sentences()
+        assertTrue("the app's sentences: ${texts.size}", texts.size > 5000)
+        assertEquals("words of the app that open somebody's page", "", wrong(w, texts).joinToString("\n"))
+    }
+
+    /**
+     * The same for the names that players of any career can get: every word of these sentences that the name generator forms (a career of
+     * January 2029 had a player called Role, and "Role metas" opened their page).
+     */
+    @Test
+    fun norAnyNameThatCanBeGenerated() {
+        val w = world(); val texts = sentences()
+        val said = texts.keys.flatMapTo(HashSet()) { s -> Regex("\\p{L}{3,}").findAll(s).map { it.value.lowercase() } }
+        val rng = Rng.of("names"); val nations = GameData.countries.keys.toList(); val formed = LinkedHashSet<String>(); val used = HashSet<String>()
+        for (i in 0 until (System.getenv("UEM_NAME_DRAWS")?.toInt() ?: 3_000_000)) {
+            val nat = nations[i % nations.size]
+            val (first, last) = NameBank.person(rng, nat) ?: continue
+            used.clear()
+            GameData.makeHandle(rng, used, nat, first, last).lowercase().let { if (it.length >= 3 && it in said) formed.add(it) }
+        }
+        println("words of the sentences that can be a name: ${formed.size}")
+        assertTrue("names were drawn", used.isNotEmpty())
+        // Somebody of each of these names, written with a capital, without and in capitals.
+        val some = w.players.filter { !it.real }.iterator()
+        for (n in formed) for (x in listOf(n, n.replaceFirstChar { it.uppercase() }, n.uppercase())) some.next().handle = x
         Links.forget()
+        assertEquals("words of the app that would open the page of a player of that name", "", wrong(w, texts).joinToString("\n"))
+    }
+
+    private fun world() = TestData.init().let { WorldGen.create(TestData.source, "fixedtexts", "Fixed", Dates.day(2026, 12, 25), titles = Catalogue.IDS) }.also { Links.forget() }
+
+    private val ALONE = Regex("\\b(?:Muted|Note|LinkedText|Card)\\(\"(\\p{L}{3,})\"")
+
+    private fun sentences(): Map<String, String> {
         val texts = LinkedHashMap<String, String>()
         File("src/main/java").walkTopDown().filter { it.extension == "kt" && it.name !in lists }.sortedBy { it.name }.forEach { f ->
-            for (s in strings(f.readText())) if (' ' in s.trim() && s.count { it.isLetter() } > 3) texts.putIfAbsent(s, f.name)
+            val code = f.readText()
+            for (s in strings(code)) if (' ' in s.trim() && s.count { it.isLetter() } > 3) texts.putIfAbsent(s, f.name)
+            // One word alone: a label or the title of a card.
+            for (m in ALONE.findAll(code)) texts.putIfAbsent(m.groupValues[1], f.name)
         }
-        assertTrue("the app's sentences: ${texts.size}", texts.size > 5000)
-        val wrong = texts.flatMap { (s, f) ->
-            Links.find(w, s).filter { it.third is Links.P || it.third is Links.S || it.third is Links.T || it.third is Links.O }.map { s.substring(it.first, it.second) }.filter { it !in meant }.map { "$it in $f: ${s.take(90)}" }
-        }
-        assertEquals("words of the app that open somebody's page", "", wrong.joinToString("\n"))
+        return texts
+    }
+
+    private fun wrong(w: dev.uem.em.model.World, texts: Map<String, String>) = texts.flatMap { (s, f) ->
+        Links.find(w, s).filter { it.third is Links.P || it.third is Links.S || it.third is Links.T || it.third is Links.O }.map { s.substring(it.first, it.second) }.filter { it !in meant }.map { "$it in $f: ${s.take(90)}" }
     }
 
     /** The text literals of a source file; what a template fills in is a number here. */

@@ -46,7 +46,7 @@ fun NewsItem(vm: GameVm, w: World, index: Int, n: News, preview: Boolean = true,
         if (n.forecastComp in w.comps.indices) CompLink(w,n.forecastComp,color=Ui.accent,maxLines=3)
         if (n.title == dev.uem.em.mgmt.Headlines.WEEK) n.teamIds.firstOrNull()?.let { TeamLink(w,it,color=Ui.accent) }
         Text(n.title, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        if (preview && n.body.isNotBlank() && n.body != n.title) Text(n.body, color = Ui.muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (preview && n.body.isNotBlank() && n.body != n.title) Text(n.body, color = Ui.muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Muted(Dates.format(n.day) + if (more.isEmpty()) "" else " · $more", 10)
     }
 }

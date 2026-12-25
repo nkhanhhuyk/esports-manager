@@ -6,6 +6,7 @@ import dev.uem.em.model.*
 import dev.uem.em.mgmt.Prep
 import dev.uem.em.sim.MatchCalls
 import dev.uem.em.titles.Catalogue
+import kotlin.math.roundToInt
 
 @Composable
 internal fun MatchCallsCard(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?,locked:Boolean) {
@@ -38,7 +39,7 @@ internal fun MatchCallsCard(vm:GameVm,w:World,f:Fixture,team:Team,plan:PrepPlan?
                 val p=w.players.getOrNull(pid) ?: continue
                 val top=ids.sortedByDescending { p.profMap[it] ?: 40.0 }.take(3)
                 PlayerLink(w,pid)
-                Muted(top.joinToString(" · ") { t.mapName(it)+" "+(p.profMap[it]?.toInt() ?: 40) })
+                Muted(top.joinToString(" · ") { t.mapName(it)+" "+(p.profMap[it]?.roundToInt() ?: 40) })
             }
         }
         if (team.titleId=="valorant") MapCalls(vm,w,f,team,plan,locked)

@@ -285,7 +285,7 @@ internal fun DraftCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
                 for (b in g.bans) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(44.dp).alpha(0.75f)) {
                     Box { CharPic(b, t.charIndex[b]?.name ?: b, 32.dp); Text("✕", color = Ui.loss, fontWeight = FontWeight.Black, fontSize = 14.sp, modifier = Modifier.align(Alignment.Center)) }
-                    Text(t.charIndex[b]?.name ?: b, color = Ui.muted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    NameUnder(t.charIndex[b]?.name ?: b, Ui.muted, 8.sp, 44.dp)
                 }
             }
         }
@@ -299,7 +299,7 @@ internal fun DraftCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
                 for (l in g.lines.filter { it.team == side }.sortedBy { t.lineup.indexOf(it.roleId).let { i -> if (i < 0) 9 else i } }) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp).clickable { vm.go(Screen.Player(l.playerId)) }) {
                         CharPic(l.charId, t.charIndex[l.charId]?.name ?: l.charId, 44.dp, round = true)
-                        Text(t.charIndex[l.charId]?.name ?: "—", color = Ui.text, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        NameUnder(t.charIndex[l.charId]?.name ?: "—", Ui.text, 10.sp, 62.dp)
                         Text(w.players[l.playerId].handle, color = Ui.muted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -479,7 +479,7 @@ private fun DraftRecap(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
                 Column {
                     Text(t.charIndex[cid]?.name ?: cid, color = if (ban) Ui.muted else Ui.text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (ban) "ban · ${w.teams[teams[team]].short}" else (w.players.getOrNull(pid)?.handle ?: w.teams[teams[team]].short), color = if (left) Ui.blue else Ui.red, fontSize = 9.sp, maxLines = 1)
-                    if (why.isNotEmpty()) Text("↻ " + why.joinToString(" · "), color = Ui.gold, fontSize = 9.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (why.isNotEmpty()) Text("↻ " + why.joinToString(" · "), color = Ui.gold, fontSize = 9.sp, lineHeight = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (left) { cell(Modifier.weight(1f)); Box(Modifier.weight(1f)) }
@@ -512,7 +512,7 @@ private fun ScoutingCard(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 3.dp)) {
                 for ((cid, n) in list) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(54.dp)) {
                     CharPic(cid, t.charIndex[cid]?.name ?: cid, 30.dp, round = true)
-                    Text(t.charIndex[cid]?.name ?: cid, color = Ui.text, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    NameUnder(t.charIndex[cid]?.name ?: cid, Ui.text, 9.sp, 52.dp)
                     Text("×$n", color = Ui.muted, fontSize = 9.sp)
                 }
             }

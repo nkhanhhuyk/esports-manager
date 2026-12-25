@@ -242,7 +242,7 @@ private fun DraftView(live: LiveMatch) {
                 val away = there && role >= 0 && !c.fits(t.lineupRoles[role])
                 Column(Modifier.padding(3.dp).alpha(if (!ok && myTurn) 0.3f else if (there) 1f else 0.6f).clickable(enabled = ok) { live.draftAct(c.id, role) }, horizontalAlignment = Alignment.CenterHorizontally) {
                     CharPic(c.id, c.name, 48.dp, tap = false)
-                    Text(c.name, color = if (away) Ui.gold else Ui.text, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    NameUnder(c.name, if (away) Ui.gold else Ui.text, 10.sp, 62.dp)
                     val m = s.patch.charMeta[c.id] ?: 0.0
                     Text((if (m >= 0) "▲%.1f".format(m) else "▼%.1f".format(-m)) + if (away) " off-role" else "", color = if (m >= 0) Ui.win else Ui.loss, fontSize = 9.sp, maxLines = 1)
                 }
@@ -250,7 +250,7 @@ private fun DraftView(live: LiveMatch) {
             LazyVerticalGrid(columns = GridCells.Adaptive(68.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
                 items(chars, key = { it.id }) { c -> choice(c, true) }
                 if (rest.isNotEmpty()) {
-                    item(key = "unplayable", span = { GridItemSpan(maxLineSpan) }) { Note("Unplayable as ${t.lineupRoles[role].name} on this patch: whoever plays one of these anyway plays up to 16 % worse.", 11) }
+                    item(key = "unplayable", span = { GridItemSpan(maxLineSpan) }) { Note("Unplayable as ${t.lineupRoles[role].name} on this patch: whoever plays one of these anyway plays up to 16% worse.", 11) }
                     items(rest, key = { it.id }) { c -> choice(c, false) }
                 }
             }

@@ -265,6 +265,7 @@ class TapAroundTest {
 
         var n = 0; var done = 0; var alive = true
         val watched = HashMap<String, Int>()
+        var here = ""; var stay = 0
         while (n++ < steps && alive) {
             val w = vm.world ?: first
             if (vm.live != null) try { match() } catch (e: Throwable) { note("live match", e); if (vm.live != null) vm.endLive() }
@@ -279,7 +280,9 @@ class TapAroundTest {
             vm.toast?.let { t -> toasts.merge(t, 1, Int::plus); if (Regex("stopped:|failed|Could not|exception", RegexOption.IGNORE_CASE).containsMatchIn(t) && "downloaded" !in t) note("message: $t", null) }
             val page = if (w.sacked) "JobOffers" else vm.screen.javaClass.simpleName
             pages.merge(page, 1, Int::plus)
-            val roll = rng.nextInt(100)
+            // (A page full of switches can hold a walk that chooses at random for its whole length: after a dozen steps it goes elsewhere.)
+            stay = if (page == here) stay + 1 else 0; here = page
+            val roll = if (stay >= 12) 10 else rng.nextInt(100)
             try {
                 if (n % 5 == 0) paint()
                 if (n % 40 == 0) { ShadowLooper.idleMainLooper(4, TimeUnit.SECONDS); draw(1) } // (the automatic save after a change)

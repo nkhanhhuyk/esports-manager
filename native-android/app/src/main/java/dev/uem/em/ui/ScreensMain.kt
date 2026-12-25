@@ -402,7 +402,7 @@ fun PickOrgScreen(vm: GameVm, w: World) {
                             Muted((main.map { t ->
                                 when { t.leagueId >= 0 -> w.leagues[t.leagueId].short; t.kind == "amateur" -> "amateur club"; t.kind == "collegiate" -> "university team"; else -> "no league" }
                             } + listOfNotNull((teams.size - main.size).takeIf { it > 0 }?.let { count(it, "second team") })).joinToString(" · "), 11)
-                            Muted("Reputation ${o.rep.toInt()} · balance ${formatMoney(o.balance)}", 11)
+                            Muted("Reputation ${o.rep.roundToInt()} · balance ${formatMoney(o.balance)}", 11)
                         }
                         HGap(8)
                         PrimaryButton("Manage") { vm.chooseOrg(o.id, role) }
@@ -595,11 +595,11 @@ fun HomeScreen(vm: GameVm, w: World) {
         SectionLabel("Club at a glance")
         Tiles(listOfNotNull(
             Tile("Balance", formatMoney(org.balance), "${if (net >= 0) "+" else ""}${formatMoney(net)} / month", if (org.balance >= 0) Ui.text else Ui.loss),
-            Tile("Reputation", "${org.rep.toInt()}", "%,.0f fans".format(org.fans), Rate.color(org.rep)),
+            Tile("Reputation", "${org.rep.roundToInt()}", "%,.0f fans".format(org.fans), Rate.color(org.rep)),
             teams.partition { it.parentId < 0 }.let { (first, second) ->
                 Tile("Divisions", "${first.size}", first.map { Catalogue.get(it.titleId).short }.distinct().joinToString() + if (second.isNotEmpty()) " + ${count(second.size, "second team")}" else "")
             },
-            Tile("Trophies", "${teams.sumOf { it.trophies.size }}", "prestige ${org.prestige.toInt()}", Ui.gold),
+            Tile("Trophies", "${teams.sumOf { it.trophies.size }}", "prestige ${org.prestige.roundToInt()}", Ui.gold),
             Tile("Unread inbox", "$unread", if (pending > 0) "${count(pending, "offer")} for your players" else null, if (unread > 0) Ui.accent else Ui.text),
             if (b != null) Tile("Board confidence", "${b.confidence.roundToInt()}/100", if (b.contractEnd > 0) "your contract: end of ${b.contractEnd}" else null, Rate.color(b.confidence)) else null,
         ))

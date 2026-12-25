@@ -13,6 +13,7 @@ import dev.uem.em.core.formatMoney
 import dev.uem.em.mgmt.Staffing
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
+import kotlin.math.roundToInt
 
 internal object Comparisons {
     val kinds=listOf("Players","Staff","Teams","Leagues","Organisations")
@@ -55,19 +56,19 @@ internal object Comparisons {
         val selected=listOf(a,b).filter { it>=0 }.distinct().map { id ->
             val stats=when(kind) {
                 0 -> w.players[id].let { listOf("Game" to game(it.titleId),"Age" to age(it.birth),
-                    "Role" to role(it.titleId,it.mainRole),"Ability" to dev.uem.em.sim.Scale.text(it.ca),"Reputation" to it.rep.toInt().toString(),
+                    "Role" to role(it.titleId,it.mainRole),"Ability" to dev.uem.em.sim.Scale.text(it.ca),"Reputation" to it.rep.roundToInt().toString(),
                     "Salary" to formatMoney(it.salary),"Games" to it.stats.sumOf { line -> line.gp }.toString()) }
                 1 -> w.staff[id].let { listOf("Game" to game(it.titleId),"Age" to age(it.birth),
-                    "Role" to Staffing.def(it.role).label,"Quality" to it.quality.toInt().toString(),
-                    "Reputation" to it.rep.toInt().toString(),"Salary" to formatMoney(it.salary),"Spells" to it.spells.size.toString()) }
+                    "Role" to Staffing.def(it.role).label,"Quality" to it.quality.roundToInt().toString(),
+                    "Reputation" to it.rep.roundToInt().toString(),"Salary" to formatMoney(it.salary),"Spells" to it.spells.size.toString()) }
                 2 -> w.teams[id].let { listOf("Game" to game(it.titleId),"Region" to it.region,
                     "Elo" to it.elo.toInt().toString(),"Roster" to it.roster.size.toString(),"Chemistry" to "%.0f".format(dev.uem.em.mgmt.Chemistry.lineup(w, it, it.lineup)),
-                    "Aggression" to it.aggression.toInt().toString(),"Meta adaptation" to it.metaAdapt.toInt().toString()) }
+                    "Aggression" to it.aggression.roundToInt().toString(),"Meta adaptation" to it.metaAdapt.roundToInt().toString()) }
                 3 -> w.leagues[id].let { listOf("Game" to game(it.titleId),"Region" to it.region,
                     "Tier" to it.tier.toString(),"Teams" to it.teamIds.size.toString(),"Strength" to "%.1f".format(Season.leagueStrength(it)),
                     "Mean Elo" to if (it.teamIds.isEmpty()) "—" else it.teamIds.map { tid -> w.teams[tid].elo }.average().toInt().toString()) }
                 else -> w.orgs[id].let { listOf("Country" to it.country,"Region" to it.region,
-                    "Reputation" to it.rep.toInt().toString(),"Prestige" to it.prestige.toInt().toString(),
+                    "Reputation" to it.rep.roundToInt().toString(),"Prestige" to it.prestige.roundToInt().toString(),
                     "Divisions" to it.teams.size.toString(),"Fans" to it.fans.toLong().toString(),"Cash" to formatMoney(it.balance)) }
             }
             RowData(id,stats)

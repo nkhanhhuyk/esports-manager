@@ -200,7 +200,7 @@ private fun SquadTactics(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.
         Muted("Playstyle")
         Row(Modifier.fillMaxWidth()) { Tabs(t.styles, t.styles.indexOf(team.style).coerceAtLeast(0)) { team.style = t.styles[it]; vm.edit() } }
         val styleMeta = (((dev.uem.em.sim.Patch.of(w, t).styles[team.style] ?: 1.0) - 1) * 100).roundToInt()
-        Muted(if (styleMeta == 0) "On this patch ${team.style} strategies are as strong as usual." else "On this patch ${team.style} strategies are ${kotlin.math.abs(styleMeta)} % ${if (styleMeta > 0) "stronger" else "weaker"} than usual.", 11)
+        Muted(if (styleMeta == 0) "On this patch ${team.style} strategies are as strong as usual." else "On this patch ${team.style} strategies are ${kotlin.math.abs(styleMeta)}% ${if (styleMeta > 0) "stronger" else "weaker"} than usual.", 11)
         Gap(4)
         Muted("Aggression ${team.aggression.roundToInt()} — higher fights more often: more kills and objectives, more risk", 12)
         Slider(value = team.aggression.toFloat(), onValueChange = { team.aggression = it.toDouble(); vm.edit() }, valueRange = 10f..90f)
@@ -219,7 +219,7 @@ private fun SquadTactics(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         for (c in pool) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(48.dp)) {
                             CharPic(c.id, c.name, 32.dp, round = true)
-                            Text("${(p.profChar[c.id] ?: 0.0).toInt()}", color = Rate.color(p.profChar[c.id] ?: 0.0), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("${(p.profChar[c.id] ?: 0.0).roundToInt()}", color = Rate.color(p.profChar[c.id] ?: 0.0), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -893,7 +893,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
             SCol<dev.uem.em.model.LedgerLine>("Date", 64.dp, false, key = { it.day.toDouble() }) { l -> Muted(Dates.short(l.day), 11) },
             SCol("Type", 70.dp, false) { l -> Muted(l.kind, 11) },
             SCol("Amount", 76.dp, key = { it.amount }) { l -> Num(formatMoney(l.amount), if (l.amount >= 0) Ui.win else Ui.loss) },
-            SCol("Note", 200.dp, false) { l -> Text(l.note, color = Ui.text, fontSize = 11.sp, maxLines = 2) },
+            SCol("Note", 200.dp, false) { l -> Text(l.note, color = Ui.text, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2) },
         ), key = { "${it.day}|${it.kind}|${it.amount}|${it.note}" })
     }
 }
@@ -1102,7 +1102,16 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
         val use = dev.uem.em.mgmt.PatchState.usage(w, rec, t.id).entries.filter { ':' !in it.key && '|' !in it.key && '@' !in it.key && it.value[0] > 0 }.sortedByDescending { it.value[0] }.take(8)
         if (use.isNotEmpty()) {
             Note(if (live) "Most played so far on this patch" else "Most played on this patch", 11)
-            for ((id, u) in use) KV(t.charIndex[id]?.name ?: id, "${count(u[0], "game")} · ${dev.uem.em.core.percent(u[1], u[0])}% wins${if (u[2] > 0) " · ${count(u[2], "ban")}" else ""}")
+            for ((id, u) in use) {
+                val said = "${count(u[0], "game")} · ${dev.uem.em.core.percent(u[1], u[0])}% wins${if (u[2] > 0) " · ${count(u[2], "ban")}" else ""}"
+                val hero = t.charIndex[id]
+                if (hero == null) KV(id, said)
+                else Row(Modifier.fillMaxWidth().clickable { Sheets.openChar(id) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CharPic(id, hero.name, 24.dp, round = true, tap = false); HGap(8)
+                    Text(hero.name, color = Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(said, color = Ui.muted, fontSize = 12.sp)
+                }
+            }
         } else if (!live && rec != null && rec.usage.isEmpty()) Note("Picks on this patch were not recorded (older save).", 10)
         if (patch.styles.isNotEmpty()) {
             Muted("Playstyles", 11)
@@ -1119,8 +1128,8 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
                 when {
                     what != null && '@' in o -> if (what.respawn < dev.uem.em.mgmt.Patches.ONCE) KV("${what.name}: respawn", "%.1f min".format(what.respawn * v))
                     what != null -> KV("${what.name}: reward", "×%.2f".format(v))
-                    o == "defender" -> KV("Defenders’ edge", "${dev.uem.em.core.plusMinus(v * 100)} %")
-                    o == "fullbuy" -> KV("Cost of a full buy", "${dev.uem.em.core.plusMinus((v - 1) * 100, 0)} %")
+                    o == "defender" -> KV("Defenders’ edge", "${dev.uem.em.core.plusMinus(v * 100)}%")
+                    o == "fullbuy" -> KV("Cost of a full buy", "${dev.uem.em.core.plusMinus((v - 1) * 100, 0)}%")
                     else -> KV(o, "×%.2f".format(v))
                 }
             }

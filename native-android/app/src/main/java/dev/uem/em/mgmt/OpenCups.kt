@@ -228,7 +228,7 @@ object OpenCups {
         val m = matches(e).first { it.round == 0 && (it.a == mine || it.b == mine) }
         val other = if (m.a == mine) m.b else m.a
         val first = if (other == null) "go through the first round without a match and start on ${Dates.format(day(e.season, n, 1))}."
-            else "play ${name(w, s, other)}${if (other < 0 && mine >= 0) " of the amateur league" else ""} on ${Dates.format(m.day)}: a single map, and the loser is out."
+            else "play ${name(w, s, other)}${if (other < 0 && mine >= 0) " of the amateur league" else ""} on ${Dates.format(m.day)}: a single ${if (t.isMoba) "game" else "map"}, and the loser is out."
         w.inbox.add(Message(w.day, "League office", "$name: the draw", "${name(w, s, mine)} $first ${counted(e.seeds.count { it >= 0 }, "professional club")} and " +
             "${counted(e.seeds.count { it < 0 }, "amateur club")} take part. Later rounds are best of three, the final on ${Dates.format(finalDay(e.season))} is best of five. Prize money: ${formatMoney(e.prize)}."))
     }

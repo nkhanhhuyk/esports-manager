@@ -434,7 +434,7 @@ object Advance {
             if (out[i] !in busy) continue
             val role = t.lineupRoles.getOrNull(i) ?: continue
             // Someone who plays the position (main, then second) first; only then anyone else on the roster.
-            out[i] = team.roster.filter { it !in busy && it !in out && Lineups.available(w, w.players[it]) }
+            out[i] = team.roster.filter { it !in busy && it !in out && Lineups.available(w, w.players[it], team) }
                 .minWithOrNull(compareBy<Int>({ posTier(w.players[it], role.id) }, { -dev.uem.em.sim.Ratings.effectiveness(w.players[it], t, role) }))
                 ?: standIn(w, team, role, busy, out) ?: -1
         }

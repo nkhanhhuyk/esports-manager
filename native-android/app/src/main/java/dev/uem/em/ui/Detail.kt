@@ -117,12 +117,29 @@ fun Bar(v: Double, max: Double = 100.0, color: Color = Ui.accent, modifier: Modi
 @Composable
 fun FitText(text: String, color: Color, max: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier, min: androidx.compose.ui.unit.TextUnit = 10.sp,
             weight: FontWeight? = null, decoration: androidx.compose.ui.text.style.TextDecoration? = null, lines: Int = 1, spacing: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified) =
-    androidx.compose.foundation.text.BasicText(
-        text, modifier,
-        style = androidx.compose.ui.text.TextStyle(color = color, fontSize = max, fontWeight = weight, textDecoration = decoration, letterSpacing = spacing, lineHeight = androidx.compose.ui.unit.TextUnit(1.15f, androidx.compose.ui.unit.TextUnitType.Em)),
-        overflow = TextOverflow.Ellipsis, maxLines = lines,
-        autoSize = remember(min, max) { WholeWords(min, max) },
-    )
+    Fitted(text, modifier, androidx.compose.ui.text.TextStyle(color = color, fontWeight = weight, textDecoration = decoration, letterSpacing = spacing), max, min, lines)
+
+/** (A text field of its own for each text and number of lines: one that is given another text keeps the lines of the text before.) */
+@Composable
+private fun Fitted(text: String, modifier: Modifier, style: androidx.compose.ui.text.TextStyle, max: androidx.compose.ui.unit.TextUnit, min: androidx.compose.ui.unit.TextUnit, lines: Int) =
+    androidx.compose.runtime.key(text, lines) {
+        androidx.compose.foundation.text.BasicText(
+            text, modifier,
+            style = style.copy(fontSize = max, lineHeight = androidx.compose.ui.unit.TextUnit(1.15f, androidx.compose.ui.unit.TextUnitType.Em)),
+            overflow = TextOverflow.Ellipsis, maxLines = lines,
+            autoSize = remember(min, max) { WholeWords(min, max) },
+        )
+    }
+
+/** The name under a picture in a column of [width]: whole, a little smaller or on two lines where it is long ("Nunu & Willump", "Outworld Destroyer"). */
+@Composable
+fun NameUnder(text: String, color: Color, size: androidx.compose.ui.unit.TextUnit, width: Dp) {
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    if (text.length * size.value * scale * 0.6f <= width.value) Text(text, color = color, fontSize = size, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+    else Box(Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.Center) {
+        Fitted(text, Modifier, androidx.compose.ui.text.TextStyle(color = color, textAlign = TextAlign.Center), size, 7.sp, if (' ' !in text || text.length * 4f * scale <= width.value) 1 else 2)
+    }
+}
 
 /** [FitText]'s size: the largest step from [max] down to [min] at which the text fits its lines with no word broken. */
 internal class WholeWords(val min: androidx.compose.ui.unit.TextUnit, val max: androidx.compose.ui.unit.TextUnit) : androidx.compose.foundation.text.TextAutoSize {
@@ -154,6 +171,9 @@ internal class WholeWords(val min: androidx.compose.ui.unit.TextUnit, val max: a
 /** A headline tile; [go] opens the page of the team or player named in the value, [subGo] the one named under it. */
 class Tile(val label: String, val value: String, val sub: String? = null, val color: Color = Ui.text, val go: Screen? = null, val subGo: Screen? = null)
 
+/** A value of several words that is too long for one line of a tile stands on two ("Studio & content house"). */
+internal val Tile.lines get() = if (value.length > 14 && ' ' in value) 2 else 1
+
 /** Headline numbers in tiles (the web version's stat strip). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -170,11 +190,11 @@ fun Tiles(tiles: List<Tile>, perRow: Int = 0) = androidx.compose.foundation.layo
                 Modifier.weight(1f).fillMaxHeight().padding(4.dp).background(Ui.card, RoundedCornerShape(14.dp)).border(1.dp, Ui.line.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
             ) {
                 FitText(t.label.uppercase(), Ui.muted, 9.sp, min = 6.5.sp, weight = FontWeight.Bold, spacing = 0.4.sp)
-                FitText(t.value, t.color, 18.sp, weight = FontWeight.Bold,
+                FitText(t.value, t.color, 18.sp, weight = FontWeight.Bold, lines = t.lines,
                     decoration = if (t.go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null,
                     modifier = Modifier.padding(top = 2.dp).then(if (t.go != null) Modifier.clickable { Links.go?.invoke(t.go) } else Modifier))
                 if (t.sub != null) {
-                    if (t.subGo != null) Text(t.sub, color = Ui.text, fontSize = 10.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { Links.go?.invoke(t.subGo) })
+                    if (t.subGo != null) Text(t.sub, color = Ui.text, fontSize = 10.sp, lineHeight = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { Links.go?.invoke(t.subGo) })
                     else LinkedText(t.sub, color = Ui.muted, size = 10.sp, maxLines = 3)
                 }
             }

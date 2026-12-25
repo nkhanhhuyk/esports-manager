@@ -21,7 +21,7 @@ object Leadership {
         var high = -1.0
         for (id in lineup) {
             val p = w.players.getOrNull(id) ?: continue
-            if (!Lineups.available(w,p)) continue
+            if (!Lineups.available(w, p, team)) continue
             if (id == chosen) return p
             val rating = skill(p,captain)
             if (rating > high) { best=p; high=rating }

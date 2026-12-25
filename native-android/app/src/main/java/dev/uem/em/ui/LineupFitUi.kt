@@ -43,7 +43,7 @@ internal fun gainText(v: Double): String = "%+.1f".format(v).let { if (it == "-0
 internal fun fitColumns(book: FitBook?): List<SCol<Player>> = listOf(
     SCol("Synergy", 60.dp, key = { book?.get(it.id)?.synergy }) { p -> book?.get(p.id).let { c -> Num(c?.let { LineupFit.percent(it.synergy) } ?: "—", c?.let { fitColor(it.synergy) } ?: Ui.muted) } },
     SCol("Team", 46.dp, key = { book?.get(it.id)?.strength }) { p -> book?.get(p.id).let { c -> Num(c?.let { gainText(it.strength) } ?: "—", c?.let { fitColor(it.strength) } ?: Ui.muted) } },
-    SCol("Brings", 104.dp, false) { p -> Text(book?.get(p.id)?.covers ?: "", color = Ui.gold, fontSize = 11.sp, maxLines = 2) },
+    SCol("Brings", 104.dp, false) { p -> Text(book?.get(p.id)?.covers ?: "", color = Ui.gold, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2) },
 )
 
 /** The market's card about your lineup: what it lacks, and the way to the players who would complete it. */

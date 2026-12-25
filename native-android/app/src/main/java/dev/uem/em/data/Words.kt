@@ -51,6 +51,25 @@ object Words {
             "true try turkish tweet ultimate val vision vivid void wage wait wall warrior waters wave were whale white power hok lol mlbb dota posting going"
         ).split(' ').toHashSet()
 
+    /**
+     * The other words of the app's sentences that the generator of in-game names can form ("Role metas", "a club of their own"; the test
+     * ui/FixedTextTest draws millions of names to find them). Nobody new gets one, and a text does not mean the generated player of an older
+     * career who has one. Real players keep theirs.
+     */
+    private val OWN: Set<String> = (
+        "add adds adr age agree ally ammo api apps area atoms avg bags bank base beats began begin better bias bids bigger blow bonus boots " +
+            "buyer buys byes calls caps care case casts cell cents chaos chill class club code cover cpu cut cuts danger dates days deeper devs " +
+            "diff dmg dot dpr drag drags drakes duos each earn east ego egos elim enc entry eras face fades fall falls farm faster feels fill " +
+            "fills find flat fps fresher full fully ganks gap gaps gate gives gone gooo got grand grey grow guess hair halls hawks heals here " +
+            "hire hit holds honor host hosts hub hurts icons ideas into items july junior kandy kast keys kinds know kpr lag lanes latin life " +
+            "lines lions lists logos looks lords loser loses lower lowers mages main majors margin means mega meh memes micro mind moba modes " +
+            "monday mpl msc much nah name net never nine note noted notes obj okay order over pain pair pairs paper paso paths pays plans play " +
+            "poke pools pos poster posts prayer pts quarter ranks rather ready rely rests retain rip rise risk robins role roles room roster row " +
+            "runs safer saints saver saw says send shift shot show six skin slower soak some soon sort spot stat stats stay stop stops strain " +
+            "strats sub such sure surer taken takes tanks tell tells term test them tiers toss tours tower traps tree used user vents wages wake " +
+            "walk walls want warm why wider wiki will wire yet"
+        ).split(' ').toHashSet()
+
     /** Teams of the past whose name in one word reads as an ordinary word or a place in a sentence, or is half of a made-up club's name ("Harbour Vipers"). */
     private val ORDINARY: Set<String> = (
         "absolute absolved adverse aegis affirmation alliance anarchy apogee architect barrage bombers bonkers busan cheetahs chungbuk color complexity daejeon " +
@@ -128,6 +147,12 @@ object Words {
         return low in COMMON && (name == low || name == name.uppercase() || name.drop(1) == low.drop(1))
     }
 
+    /** Whether a generated player's name is one of the app's own words ([OWN]), written the way a word is. */
+    fun own(name: String): Boolean {
+        val low = name.lowercase()
+        return low in OWN && (name == low || name == name.uppercase() || name.drop(1) == low.drop(1))
+    }
+
     /** Towns by name: a player called like one is meant only where the name stands alone ("Masters Toronto 2025"). */
     val cities: Set<String> by lazy {
         val out = HashSet<String>()
@@ -138,7 +163,7 @@ object Words {
 
     /** In-game names no generated player gets (lower case, without spaces). */
     val reserved: Set<String> by lazy {
-        val out = HashSet(COMMON); out.addAll(LOWER); out.addAll(characters); out.addAll(positions)
+        val out = HashSet(COMMON); out.addAll(LOWER); out.addAll(OWN); out.addAll(characters); out.addAll(positions)
         for (id in Catalogue.IDS) Catalogue.get(id).let { t ->
             out.add(t.id); out.add(t.short.lowercase())
             t.characters.forEach { c -> out.add(c.name.lowercase().filter { it.isLetterOrDigit() }) }

@@ -104,7 +104,7 @@ private fun LadderRow(vm: GameVm, w: World, r: Ladder, place: Int, fit: dev.uem.
             Text(p.handle, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val team = w.teams.getOrNull(r.team)
             Text(listOfNotNull(team?.short ?: if (p.amateur) "amateur · unsigned" else "unsigned", t.role(p.mainRole).short, "age ${Dates.ageAt(p.birth, w.day)}", GameData.countries[p.nat]?.name).joinToString(" · "),
-                color = if (team == null) Ui.gold else Ui.muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                color = if (team == null) Ui.gold else Ui.muted, fontSize = 10.sp, lineHeight = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (fit != null) Text("Synergy ${dev.uem.em.sim.LineupFit.percent(fit.synergy)} · team ${gainText(fit.strength)}" + (fit.covers?.let { " · brings ${it.lowercase()}" } ?: ""),
                 color = fitColor(fit.synergy), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

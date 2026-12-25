@@ -169,7 +169,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
         item {
             when (tab) {
                 0 -> {
-                    if (p.visaUntil > w.day) Card { Text("Waiting for a work visa: can play from ${dev.uem.em.core.Dates.format(p.visaUntil)}", color = Ui.gold, fontSize = 12.sp) }
+                    if (p.visaUntil > w.day) Card { Text("Waiting for a work visa: can play for the club from ${dev.uem.em.core.Dates.format(p.visaUntil)} (national team matches do not need it)", color = Ui.gold, fontSize = 12.sp) }
                     if (arena) ScoutingChart(p, t.isMoba) { tab = PLAYER_TABS.indexOf("Attributes") }
                     PlayerOverview(vm, w, p, t, know); LineupFitCard(w, p); AmbitionsCard(w, p, know); PlayerDevelopmentCard(vm, w, p); SoloQueueCard(vm, w, p); CircuitEvidenceCard(w, p)
                 }
@@ -313,7 +313,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
             val role = t.roles[r]
             when (c) {
                 0 -> Text(role.name, color = Ui.text, fontSize = 13.sp, maxLines = 1)
-                1 -> Text(role.fclass.joinToString(", "), color = Ui.muted, fontSize = 11.sp, maxLines = 2)
+                1 -> Text(role.fclass.joinToString(", "), color = Ui.muted, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2)
                 2 -> Rating(p.profRole["${t.id}:${role.id}"] ?: 0.0)
                 else -> Ovr(Ratings.effectiveness(p, t, role), 1)
             }

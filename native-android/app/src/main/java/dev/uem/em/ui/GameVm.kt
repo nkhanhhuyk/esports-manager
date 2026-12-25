@@ -220,15 +220,19 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     }
 
     /** What pages read lately (see [report] and [steadyReport]): a card that scrolls back into view has its content at once. */
-    internal class KeptReport(val version: Int, val steady: Boolean, val value: Any)
+    internal class KeptReport(val version: Int, val steady: Boolean, val value: Any, from: World) {
+        private val from = java.lang.ref.WeakReference(from)
+        /** Read from this very world: an amateur season's page has one of its own, and another once its box scores are worked out. */
+        fun of(w: World) = from.get() === w
+    }
     private val keptReports = object : LinkedHashMap<Any, KeptReport>(32, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, KeptReport>?) = size > 24
     }
-    internal fun keptReport(id: Any): KeptReport? = keptReports[id]
-    internal fun keepReport(id: Any, version: Int, steady: Boolean, value: Any) {
+    internal fun keptReport(id: Any, w: World): KeptReport? = keptReports[id]?.takeIf { it.of(w) }
+    internal fun keepReport(id: Any, version: Int, steady: Boolean, value: Any, w: World) {
         // Only steady reports outlive the version of the world they were read from.
         keptReports.values.removeAll { !it.steady && it.version != version }
-        keptReports[id] = KeptReport(version, steady, value)
+        keptReports[id] = KeptReport(version, steady, value, w)
     }
     private var simJob: Job? = null
     private var lastAutosaveDay = 0

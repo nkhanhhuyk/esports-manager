@@ -31,7 +31,7 @@ object Subs {
     /** Whether a player may play this competition for this team today (registration, eligibility, age, availability). */
     fun canPlay(w: World, c: Competition?, team: Team, p: Player): Boolean {
         val t = Catalogue.get(team.titleId)
-        if (!Lineups.available(w, p) || Dates.ageAt(p.birth, w.day) < t.minAge) return false
+        if (!Lineups.available(w, p, team) || Dates.ageAt(p.birth, w.day) < t.minAge) return false
         if (c == null) return true
         val reg = c.registrations[team.id]
         if (reg != null && p.id !in reg.players) return false
@@ -87,7 +87,7 @@ object Subs {
             val role = t.lineupRoles[i]
             // An injured or unavailable player in the lineup (a short roster's last resort) counts as an empty seat, and so
             // does one too young to play the game's competitions yet (a 15-year-old academy prospect once started league matches).
-            val cur = out[i].takeIf { it >= 0 }?.let { w.players[it] }?.takeIf { Lineups.available(w, it) && Dates.ageAt(it.birth, w.day) >= t.minAge }
+            val cur = out[i].takeIf { it >= 0 }?.let { w.players[it] }?.takeIf { Lineups.available(w, it, team) && Dates.ageAt(it.birth, w.day) >= t.minAge }
             if (cur != null && plays(cur, role.id)) continue
             val curEff = cur?.let { Ratings.effectiveness(it, t, role) } ?: 0.0
             // 1. Somebody on the roster who plays it (the lineup may have come from a registration or busy swap).
@@ -96,7 +96,7 @@ object Subs {
                 .minWithOrNull(compareBy<Player>({ tier(it, role.id) }, { -Ratings.effectiveness(it, t, role) }))
             if (fromRoster != null) { out[i] = fromRoster.id; continue }
             // The regular who would normally play here (injured, on a break, waiting for a visa), and for how long.
-            val absentP = team.roster.map { w.players[it] }.filter { it.roles.firstOrNull() == role.id && !Lineups.available(w, it) }.minByOrNull { maxOf(it.injuryUntil, it.visaUntil) }
+            val absentP = team.roster.map { w.players[it] }.filter { it.roles.firstOrNull() == role.id && !Lineups.available(w, it, team) }.minByOrNull { maxOf(it.injuryUntil, it.visaUntil) }
             val back = absentP?.let { maxOf(it.injuryUntil, it.visaUntil) }
             val long = absentP == null || back!! - w.day > LONG_ABSENCE
             val academy = if (club) dev.uem.em.mgmt.Academies.of(w, team) else null

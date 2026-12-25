@@ -325,7 +325,7 @@ class Player(
     var amateur: Boolean = false,
     /** Past seasons on the ladder: "season|final rating|games|wins|peak". */
     @Serializable(with = SoloHistorySerializer::class) var soloHistory: MutableList<String> = SoloHistory(),
-    /** An import waiting for a work visa cannot play until this day. */
+    /** An import waiting for a work visa cannot play for the club until this day (for a national team, yes). */
     var visaUntil: Int = 0,
     /** Second nationality (from the data, or earned after three straight seasons at clubs of one country). */
     var nat2: String = "",

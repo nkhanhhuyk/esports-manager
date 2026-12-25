@@ -46,6 +46,7 @@ import dev.uem.em.model.linesWhere
 import dev.uem.em.model.forEachHead
 import dev.uem.em.model.anyLine
 import dev.uem.em.model.gamesWhere
+import kotlin.math.roundToInt
 
 /** "…: plays the Singapore LoL Amateur League (unsigned players)" in the note of a club: true on the day its page was made. */
 private val LEAGUE_OF_THE_DAY = Regex(": plays the [^()]* \\(")
@@ -130,7 +131,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 if (national) null else Tile("Payroll", formatMoney(playerPay), dev.uem.em.mgmt.SalaryCap.current(w, team)?.takeIf { it.cap != dev.uem.em.mgmt.SalaryCap.NONE }?.let { r -> "${if (r.cap == dev.uem.em.mgmt.SalaryCap.HARD) "hard" else "soft"} cap ${formatMoney(r.capAmount)}" } ?: if (playerPay <= 0 && team.roster.isNotEmpty()) "no contracts" else dev.uem.em.core.counted(team.roster.size, "player"),
                     color = dev.uem.em.mgmt.SalaryCap.current(w, team)?.takeIf { it.cap != dev.uem.em.mgmt.SalaryCap.NONE && dev.uem.em.mgmt.SalaryCap.payroll(w, team) > it.taxLine }?.let { Ui.loss } ?: Ui.text),
                 if (national) null else Tile("Staff cost", formatMoney(staffPay), "${staff.size} staff"),
-                Tile("Style", team.style.ifBlank { "balanced" }, "aggression ${team.aggression.toInt()}"),
+                Tile("Style", team.style.ifBlank { "balanced" }, "aggression ${team.aggression.roundToInt()}"),
                 Tile("Coaching", "%.0f".format(Economy.coachQuality(w, team)), "training ${team.focus}"),
                 Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${dev.uem.em.mgmt.Legacy.yearOf(it.name, it.season)}" }),
             ))
@@ -558,7 +559,7 @@ fun OrgScreen(vm: GameVm, w: World, id: Int) {
                 Column(Modifier.weight(1f)) {
                     Text(org.name, color = if (id == w.userOrg) Ui.gold else Ui.text, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                     Muted("${flag(org.country)} ${GameData.countries[org.country]?.name ?: org.country} · ${GameData.regionName(org.region)} · ${org.teams.count { w.teams[it].active }} active teams", 12)
-                    FlowRow { for (tid in org.teams) if (w.teams[tid].active) TitleTag(w.teams[tid].titleId) }
+                    FlowRow { for (game in gamesOf(w, org)) TitleTag(game) }
                 }
             }
             if (Crest.editable(org, w)) FlowRow(Modifier.padding(horizontal = 12.dp)) { Pill("Crest") { vm.go(Screen.Crest(id)) } }
@@ -567,6 +568,9 @@ fun OrgScreen(vm: GameVm, w: World, id: Int) {
         item { OrgDetails(vm, w, id, -1); Gap(16) }
     }
 }
+
+/** The games an organisation has an active team in, each once. */
+internal fun gamesOf(w: World, org: dev.uem.em.model.Org): List<String> = org.teams.map { w.teams[it] }.filter { it.active }.map { it.titleId }.distinct()
 
 @Composable
 fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
@@ -586,7 +590,9 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
         KV("Data", if (org.real) "Real organisation" else "Generated")
     }
     Card("Divisions") {
-        for (tid in org.teams) {
+        // Game by game, each club's first team before its academy; the teams without a league place last.
+        val games = org.teams.map { w.teams[it].titleId }.distinct()
+        for (tid in org.teams.sortedWith(compareBy({ !w.teams[it].active }, { games.indexOf(w.teams[it].titleId) }, { w.teams[it].parentId >= 0 }))) {
             val x = w.teams[tid]
             if (x.kind == dev.uem.em.gen.PastTeams.ALIAS) continue
             val amateur = !x.active && dev.uem.em.mgmt.Amateur.placeOf(w, x) != null
@@ -673,7 +679,7 @@ private fun TeamChemistryCard(vm: GameVm, w: World, team: Team) {
         Muted("Time together, a shared language, personalities and settled duos build chemistry; scrims and a settled roster build cohesion (%.0f). Better chemistry means better teamfights, rotations and trades.".format(team.chemistry), 11)
         @Composable fun line(pr: dev.uem.em.mgmt.Chemistry.Pair) = Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             PlayerLink(w, pr.a, size = 12.sp); Text(" & ", color = Ui.muted, fontSize = 12.sp); PlayerLink(w, pr.b, size = 12.sp)
-            Text("  ${pr.value.toInt()}", color = Rate.color(pr.value), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("  ${pr.value.roundToInt()}", color = Rate.color(pr.value), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text("  " + pr.reasons.joinToString(", "), color = Ui.muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         if (pairs.isNotEmpty()) {
@@ -919,7 +925,7 @@ private fun TodaysSquad(vm: GameVm, w: World, team: Team) {
                 PlayerChip(p, vm, 20.dp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val club = w.teams.getOrNull(p.teamId)
-                    if (club != null) TeamLink(w, club.id, label = club.short, color = Ui.muted, size = 10.sp) else Muted(if (p.amateur) "amateur" else "without a club", 10)
+                    if (club != null) TeamLink(w, club.id, label = club.short, color = Ui.accent, size = 10.sp) else Muted(if (p.amateur) "amateur" else "without a club", 10)
                     w.players.getOrNull(x.bench)?.let { Muted(if (stars) " · and " else " · then ", 10); PlayerLink(w, it.id, color = Ui.accent, size = 10.sp) }
                 }
             }

@@ -25,7 +25,8 @@ internal fun ChampionshipMemoryCard(vm: GameVm,w: World,c: Competition) {
             val runner = if (first) f.b else f.a
             TeamLink(w,runner,label="Final · $score vs ${w.teams[runner].name}",color=Ui.accent)
             if (memory.lineup.isNotEmpty()) PlayerNames(w,memory.lineup,label="Deciding game · ",color=Ui.text)
-            else Note("The deciding lineup is unavailable in the retained box scores.")
+            // (An amateur season's page says itself that its line-ups are being worked out, or that they were not kept.)
+            else if (LocalBook.current == null) Note("The box score of the deciding game is no longer on file: its line-up cannot be shown.")
             if (f.mvp in w.players.indices) MemoryMvp(w,"Finals MVP",f.mvp,teamInComp(w,c,f.mvp))
             Pill("Open final") { vm.go(Screen.Match(f.id)) }
         } else Note(if (c.stages.none { it.type == StageType.SINGLE_ELIM || it.type == StageType.DOUBLE_ELIM }) "The table decided the title: no final was played." else "No deciding final recorded.")
