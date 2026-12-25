@@ -307,7 +307,7 @@ internal object SocialTalk {
         val stage = w.comps[c.f.compId].stages.getOrNull(c.f.stageIdx)
         val rows = stage?.standings?.sortedByDescending { it.w * 2 - it.l }
         val pos = rows?.indexOfFirst { it.teamId == c.win.id } ?: -1
-        if (rows != null && pos >= 0 && rows.size >= 6) out.add(Angle(1, if (pos < 3) "Calling it now: ${c.win.short} finish top two. Screenshot this." else "${c.win.short} are ${pos + 1}th and climbing. Playoffs are realistic.", 0.9))
+        if (rows != null && pos >= 0 && rows.size >= 6) out.add(Angle(1, if (pos < 3) "Calling it now: ${c.win.short} finish top two. Screenshot this." else "${c.win.short} are ${dev.uem.em.core.ordinal(pos + 1)} and climbing. Playoffs are realistic.", 0.9))
         val worst = tot.values.filter { it.team != c.winIdx }.minByOrNull { it.r / it.g }
         if (worst != null) {
             val sub = c.lose.roster.mapNotNull { pl(it) }.firstOrNull { it.id !in tot.keys && it.roles.firstOrNull() == worst.role && !it.retired }
