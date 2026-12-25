@@ -24,7 +24,7 @@ internal fun CareerBook.succession(): List<CareerBook.Entry> = buildList {
             val signing=targets.filter { role in it.roles && it.teamId!=team.id && it.teamId!=academy?.id && Imports.room(w,team,it) }.maxByOrNull { it.ca }
             val note=if(p==null) "No starter" else "Age $age · contract ${p.contractEnd} · age ${age+3} in three years"
             add(CareerBook.Entry("${t.role(role).short} · $priority",note+
-                "\n${backups.size} internal candidates after starter"+
+                "\n${dev.uem.em.core.counted(backups.size, "internal candidate")} after starter"+
                 if(signing!=null) " · shortlist last, value ${formatMoney(Economy.marketValue(w,signing))}" else "",
                 listOfNotNull(p?.id)+backups.map { it.id }+listOfNotNull(signing?.id),listOf(team.id)))
         }

@@ -168,7 +168,7 @@ object Imports {
         if (others < cap) return null
         val lg = leagueOf(w, team)?.short ?: "The league"
         val grace = if (inGrace(w, team)) " ${team.name} have until the end of ${team.importGrace} to get within the limit." else ""
-        return if (p.teamId == team.id) "$lg now allows $cap import${if (cap == 1) "" else "s"} on a roster and ${team.name} have $others others: ${p.handle} (an import) cannot be given a new contract.$grace"
+        return if (p.teamId == team.id) "$lg now allows $cap import${if (cap == 1) "" else "s"} on a roster and ${team.name} have ${dev.uem.em.core.counted(others, "other")}: ${p.handle} (an import) cannot be given a new contract.$grace"
         else "$lg allows $cap import${if (cap == 1) "" else "s"} on a roster, substitutes included: ${team.name} already have $others. ${p.handle} would be an import there.$grace"
     }
 

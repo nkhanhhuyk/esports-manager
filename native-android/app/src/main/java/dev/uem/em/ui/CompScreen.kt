@@ -303,7 +303,7 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
                 // Match rules of this competition (coach comms, timeouts, import limit).
                 val rules = buildList {
                     if (t.isMoba) add("coach comms " + when (c.coachComms) { 1 -> "allowed"; 0 -> "not allowed"; else -> if (t.id in w.coachCommsTitles) "allowed (game rule)" else "not allowed (game rule)" })
-                    else add("${c.timeouts.takeIf { it >= 0 } ?: dev.uem.em.sim.TacticalEngine.defaultTimeouts(t.id)} tactical timeouts per map")
+                    else add("${count(c.timeouts.takeIf { it >= 0 } ?: dev.uem.em.sim.TacticalEngine.defaultTimeouts(t.id), "tactical timeout")} per map")
                     c.leagueId.takeIf { it >= 0 }?.let { lid -> w.teams.firstOrNull { it.leagueId == lid }?.let { add(dev.uem.em.mgmt.Imports.ruleText(w, it)) } }
                 }
                 Muted("Rules: " + rules.joinToString(" · "), 11)
@@ -316,7 +316,7 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
                 }
                 if (w.role == "commissioner" && !c.done) Row {
                     if (t.isMoba) { Pill("Comms: rule") { c.coachComms = -1; vm.edit() }; Pill("allow") { c.coachComms = 1; vm.edit() }; Pill("ban") { c.coachComms = 0; vm.edit() } }
-                    else for (k in listOf(1, 2, 3, 4)) Pill("$k timeouts") { c.timeouts = k; vm.edit() }
+                    else for (k in listOf(1, 2, 3, 4)) Pill(count(k, "timeout")) { c.timeouts = k; vm.edit() }
                 }
             }
             if (head != null) BookSelects(head) { UiDefaults.keepTab = tab }

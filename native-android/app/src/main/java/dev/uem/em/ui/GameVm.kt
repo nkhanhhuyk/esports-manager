@@ -603,7 +603,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             busy = null
             if (r != null) {
                 toast = if (r.deleted + r.replaysCleared == 0) "Nothing to remove: every box score is within your settings"
-                    else "Removed ${r.deleted} old box scores" + (if (r.replaysCleared > 0) " and ${r.replaysCleared} 2D replays" else "") + " (${r.pagesRemoved} weekly files deleted)"
+                    else "Removed ${r.deleted} old box scores" + (if (r.replaysCleared > 0) " and ${r.replaysCleared} 2D replays" else "") + " (${dev.uem.em.core.counted(r.pagesRemoved, "weekly file")} deleted)"
                 unsaved = true; touch(); save(silent = true)
             }
         }

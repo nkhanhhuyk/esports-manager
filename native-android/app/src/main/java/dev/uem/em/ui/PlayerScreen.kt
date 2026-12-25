@@ -366,7 +366,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
         val stats=p.riverDuels
         if (stats.isEmpty()) Note("No contested Retribution attempts recorded yet.")
         else for (i in listOf(0,3)) KV(if (i==0) "Turtle" else "Lord",
-            "${stats[i+1]}/${stats[i]} won · ${stats[i+2]} steals")
+            "${stats[i+1]}/${stats[i]} won · ${count(stats[i+2], "steal")}")
         Note("Full simulations since tracking began. Counts challengers and defenders in range.")
     }
     if (p.profWeapon.isNotEmpty()) Card("Weapons & equipment") {
@@ -815,7 +815,7 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
         for (h in inGame) row(h)
         if (past.isNotEmpty()) {
             if (inGame.isNotEmpty()) Gap(8)
-            Text("Before the save (real career): ${past.count { it.trophy }} titles, ${past.count { it.label.contains("runner-up") }} other finals", color = Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text("Before the save (real career): ${count(past.count { it.trophy }, "title")}, ${count(past.count { it.label.contains("runner-up") }, "other final")}", color = Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             for (h in past.take(60)) row(h)
             if (past.size > 60) Muted("… and ${past.size - 60} more", 11)
         }
@@ -995,6 +995,6 @@ private fun PlayerEligibility(w: World, p: Player) {
             TeamLink(w, team.id, label = "${flag(team.nationalOf)} ${team.name}".trim(), modifier = Modifier.width(126.dp))
             CompLink(w, compId, size = 12.sp, maxLines = 4, modifier = Modifier.weight(1f))
         }
-        if (caps.size > 30) Muted("and ${caps.size - 30} earlier events", 11)
+        if (caps.size > 30) Muted("and ${count(caps.size - 30, "earlier event")}", 11)
     }
 }

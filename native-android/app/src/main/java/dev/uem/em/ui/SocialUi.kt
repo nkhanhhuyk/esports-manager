@@ -196,7 +196,7 @@ private fun AgoraPost(w: World, p: Social.Post) {
             if (p.ratings.isNotEmpty()) RatingsTable(w, p)
             if (p.poll.isNotEmpty()) Poll(p.poll)
             Gap(4)
-            Text("💬 ${commentCount(p.comments)} comments · ${Social.toneLabel(p.tone)}${if (open) " ▲" else " ▼"}", color = Ui.accent, fontSize = 11.sp)
+            Text("💬 ${count(commentCount(p.comments), "comment")} · ${Social.toneLabel(p.tone)}${if (open) " ▲" else " ▼"}", color = Ui.accent, fontSize = 11.sp)
             if (open) Comments(w, p.comments, "points")
         }
     }
@@ -277,7 +277,7 @@ private fun LensPost(w: World, p: Social.Post) {
         Column(Modifier.padding(10.dp)) {
             Text("♥ ${Social.count(p.score)} likes", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             LinkedText("${p.author.handle}  ${p.text}", Ui.text, 12.sp)
-            if (p.comments.isNotEmpty()) Muted(if (open) "Comments" else "View all ${commentCount(p.comments)} comments", 11)
+            if (p.comments.isNotEmpty()) Muted(if (open) "Comments" else commentCount(p.comments).let { if (it == 1) "View the comment" else "View all $it comments" }, 11)
             if (open) Comments(w, p.comments, "likes")
         }
     }
@@ -329,7 +329,7 @@ private fun FanbasePost(w: World, p: Social.Post) {
             Text(top.joinToString("") { Social.REACTIONS[it] }, fontSize = 14.sp)
             HGap(4); Muted(Social.count(total), 11)
             Box(Modifier.weight(1f))
-            Muted("${commentCount(p.comments)} comments", 11)
+            Muted(count(commentCount(p.comments), "comment"), 11)
         }
         if (open) {
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

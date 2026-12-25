@@ -107,7 +107,7 @@ object CustomComps {
         val preview = ArrayList<String>()
         if (st != null && n >= 2) {
             for (s in st) when (s.type) {
-                StageType.RR, StageType.DRR -> { val r = (if (n % 2 == 0) n - 1 else n) * (if (s.type == StageType.DRR) 2 else 1); matches += n * (n - 1) / 2 * (if (s.type == StageType.DRR) 2 else 1); days += r; preview.add("${s.name}: $n teams, ${if (s.type == StageType.DRR) "double " else ""}round robin, Bo${s.bestOf}, $r match days") }
+                StageType.RR, StageType.DRR -> { val r = (if (n % 2 == 0) n - 1 else n) * (if (s.type == StageType.DRR) 2 else 1); matches += n * (n - 1) / 2 * (if (s.type == StageType.DRR) 2 else 1); days += r; preview.add("${s.name}: $n teams, ${if (s.type == StageType.DRR) "double " else ""}round robin, Bo${s.bestOf}, ${dev.uem.em.core.counted(r, "match day")}") }
                 StageType.GROUPS -> { val per = n / s.groups; matches += s.groups * per * (per - 1) / 2 + (n % s.groups) * per; days += per + 1; preview.add("${s.name}: ${s.groups} groups of $per${if (n % s.groups > 0) "–${per + 1}" else ""}, Bo${s.bestOf}, top ${s.advance} advance") }
                 StageType.SWISS -> { matches += n / 2 * (if (n == 8) 4 else 5); days += if (n == 8) 4 else 5; preview.add("${s.name}: $n teams, ${s.swissWins} wins to advance, Bo${s.bestOf}") }
                 StageType.SINGLE_ELIM, StageType.DOUBLE_ELIM -> {
@@ -116,7 +116,7 @@ object CustomComps {
                     val rounds = (ln(size.toDouble()) / ln(2.0)).toInt()
                     matches += if (s.type == StageType.DOUBLE_ELIM) 2 * q - 1 else q - 1
                     days += (if (s.type == StageType.DOUBLE_ELIM) rounds * 2 + 1 else rounds) * s.daysBetween
-                    preview.add("${if (s.type == StageType.DOUBLE_ELIM) "Double" else "Single"} elimination: $q teams${if (size > q) " (${size - q} byes)" else ""}, Bo${s.bestOf}, final Bo${c.boFinal}")
+                    preview.add("${if (s.type == StageType.DOUBLE_ELIM) "Double" else "Single"} elimination: $q teams${if (size > q) " (${dev.uem.em.core.counted(size - q, "bye")})" else ""}, Bo${s.bestOf}, final Bo${c.boFinal}")
                 }
             }
             if (start + days + 10 > Season.endDay(season)) errors.add("It would not finish before the season ends (${Dates.format(Season.endDay(season))}): start earlier or use fewer rounds")

@@ -991,7 +991,7 @@ private fun NationalSquads(vm: GameVm, w: World, team: Team) {
             Text("Squads that played", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             // Each name opens the player (by id: a handle like "ON", "13" or "Viper" would not link as free text).
             for (h in past.filter { year == null || it.season == year || w.comps.getOrNull(it.compId)?.season == year }.take(8))
-                PlayerNames(w, h.roster.asList(), "${w.comps.getOrNull(h.compId)?.short ?: h.season.toString()}: ${if (h.position > 0) "${h.position}. · " else ""}${h.w}-${h.l} · ")
+                PlayerNames(w, h.roster.asList(), "${w.comps.getOrNull(h.compId)?.short ?: h.season.toString()}: ${if (h.position > 0) "${dev.uem.em.core.ordinal(h.position)} · " else ""}${h.w}-${h.l} · ")
         }
     }
 }

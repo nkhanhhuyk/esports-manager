@@ -62,7 +62,7 @@ class DirectoryWatch(val filter:PlayerFilter,var alerts:Boolean=false,
                 watch.seen=ids
                 if (fresh.isEmpty()) continue
                 watch.recent=fresh
-                w.inbox.add(Message(w.day,"Scouting","Search ${index+1} · ${fresh.size} new matches",
+                w.inbox.add(Message(w.day,"Scouting","Search ${index+1} · ${dev.uem.em.core.counted(fresh.size, "new match", "new matches")}",
                     "Open Players → Saved searches to review the new matches. Alerts are checked weekly."))
             }
         }

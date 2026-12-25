@@ -231,7 +231,7 @@ internal fun LazyListScope.amateurBoard(vm: GameVm, w: World, title: String, sea
                     SideLink(vm, w, title, f.winner, Ui.gold)
                     if (f.five.isNotEmpty()) FlowRow { for (pid in f.five) Box(Modifier.padding(end = 8.dp)) { PlayerChip(w.players[pid], vm, 16.dp) } }
                     Row(verticalAlignment = Alignment.CenterVertically) { Muted("runner-up ", 11); SideLink(vm, w, title, f.runnerUp) }
-                    Muted("${f.entrants} national champions", 10)
+                    Muted(count(f.entrants, "national champion"), 10)
                 }
             }
             if (data.worldComp >= 0) { Gap(4); Row(verticalAlignment = Alignment.CenterVertically) { Muted("World final: ", 12); CompLink(w, data.worldComp, color = Ui.accent, weight = FontWeight.SemiBold, size = 12.sp) } }

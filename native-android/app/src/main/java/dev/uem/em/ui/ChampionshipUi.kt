@@ -55,7 +55,7 @@ internal fun ChampionshipCard(vm: GameVm, w: World, team: Int? = null, player: I
             if (lines.size > 1) Select("Collection", lines.map { (id, _) -> eventLabel(w, id) }, pos) { index = it }
             if (comp == null) CompLink(w, event, color = Ui.gold, maxLines = 3)
             TeamLink(w, line.team, color = Ui.accent)
-            Instructions("${w.comps[event].season} · ${line.designs.size} signature skins")
+            Instructions("${w.comps[event].season} · ${count(line.designs.size, "signature skin")}")
             for (skin in line.designs) if (player == null || player == skin.player) {
                 val role = Champions.rolesIn(w.players[skin.player], title).firstOrNull()?.let { Catalogue.get(title).role(it).short }
                 SkinRow(w, line.team, skin.player, skin.handle, skin.target, skin.name, "${role?.let { "$it · " } ?: ""}signature edition · ${w.comps[event].season}")

@@ -129,7 +129,7 @@ object MobaAnalysis {
         val leadAtEnd = lead.lastOrNull() ?: 0
         val maxDeficit = (if (winSide == 0) lead.minOrNull() else lead.maxOrNull()?.let { -it })?.let { -it } ?: 0
         if (maxDeficit > 3000) opinion.add("$wn came back from ${"%.1f".format(maxDeficit / 1000.0)}k gold down: look at the moments after the largest deficit.")
-        if (objs[winSide] > objs[1 - winSide] + 1) opinion.add("Objective control decided it: $wn converted their fights into ${objs[winSide]} objectives.")
+        if (objs[winSide] > objs[1 - winSide] + 1) opinion.add("Objective control decided it: $wn converted their fights into ${count(objs[winSide], "objective")}.")
         if (fights.isNotEmpty() && fw[winSide] > fw[1 - winSide]) opinion.add("$wn were the better teamfighting side (${fw[winSide]} of ${fights.size} teamfights).")
         if (ccSide[winSide] > ccSide[1 - winSide] * 1.4) opinion.add("$wn's crowd control set up their fights (${ccSide[winSide]} landed vs ${ccSide[1 - winSide]}).")
         if (MobaEngine.hasWards(t.id) && wardCount[1 - winSide] < wardCount[winSide] * 0.7) opinion.add("$ln had less vision (${wardCount[1 - winSide]} wards vs ${wardCount[winSide]}): ganks and objective setups went unseen.")

@@ -95,13 +95,13 @@ object Mentoring {
         if (mentorPlayer != null) {
             if (mentorPlayer.id == mentee.id) return "a player cannot mentor themselves"
             if (orgOfPlayer(w, mentorPlayer) != org) return "${mentorPlayer.handle} plays for another organisation"
-            if (load(w, mentorPlayer.id, false) >= capacity(mentorPlayer)) return "${mentorPlayer.handle} has no capacity left (${capacity(mentorPlayer)} mentees)"
+            if (load(w, mentorPlayer.id, false) >= capacity(mentorPlayer)) return "${mentorPlayer.handle} has no capacity left (${dev.uem.em.core.counted(capacity(mentorPlayer), "mentee")})"
             if (goal.titleSpecific && mentorPlayer.titleId != mentee.titleId) return "${mentorPlayer.handle} does not know ${Catalogue.get(mentee.titleId).short}"
             if (goal.roleSpecific && mentorPlayer.roles.firstOrNull() != mentee.roles.firstOrNull()) return "${mentorPlayer.handle} plays another role"
         }
         if (mentorStaff != null) {
             if (mentorStaff.orgId != org) return "${mentorStaff.name()} works for another organisation"
-            if (load(w, mentorStaff.id, true) >= capacity(mentorStaff)) return "${mentorStaff.name()} has no capacity left (${capacity(mentorStaff)} mentees)"
+            if (load(w, mentorStaff.id, true) >= capacity(mentorStaff)) return "${mentorStaff.name()} has no capacity left (${dev.uem.em.core.counted(capacity(mentorStaff), "mentee")})"
             if (goal.titleSpecific && mentorStaff.titleId != mentee.titleId) return "${mentorStaff.name()} works in ${Catalogue.get(mentorStaff.titleId).short}"
         }
         return null
@@ -213,7 +213,7 @@ object Mentoring {
         for (m in w.mentorships) if (m.active && w.day >= m.reviewDay) {
             val mentee = w.players[m.menteeId]
             val g = goal(m.goal)
-            val text = "${mentee.handle} with ${mentorName(w, m)} (${g.label}): ${m.sessions} sessions held, ${m.missed} missed; " +
+            val text = "${mentee.handle} with ${mentorName(w, m)} (${g.label}): ${dev.uem.em.core.counted(m.sessions, "session")} held, ${m.missed} missed; " +
                 "+%.1f on %s; relationship %s.".format(m.gained, g.attrs.joinToString("/"), relationText(m.relation))
             val user = w.isUserTeam(mentee.teamId)
             if (user) w.inbox.add(Message(w.day, "Development", "Mentorship review: ${mentee.handle}", text + " The relationship continues for another ${WEEKS} weeks unless you end it."))

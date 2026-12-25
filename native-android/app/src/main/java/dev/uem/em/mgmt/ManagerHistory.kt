@@ -73,14 +73,14 @@ object ManagerHistory {
             val honours=awards[y].orEmpty().size
             val narrative=buildString {
                 if(gp>0) append("They won ${lines.sumOf { it.w }} of ${counted(gp,"game")} and averaged %.2f. ".format(lines.sumOf { it.ratingSum }/gp))
-                if(honours>0) append("They earned $honours individual honours. ")
+                if(honours>0) append("They earned ${dev.uem.em.core.counted(honours, "individual honour")}. ")
                 if(!cups[y].isNullOrEmpty()) append("They lifted ${counted(cups[y]!!.size,"trophy","trophies")}. ")
                 append(moves[y].orEmpty().joinToString(" · ") { it.type })
             }
             add(Entry("$y · $chapter",narrative,teams=(lines.map { it.teamId } + moves[y].orEmpty().map { it.teamId }).distinct()))
             for(c in cups[y].orEmpty()) add(Entry("Trophy","",event=c.compId))
         }
-        if(p.retired) add(Entry("${p.path?.chapter?.takeIf { it.isNotEmpty() } ?: "Retirement"} · ${p.retiredSeason}","${p.stats.totalGames()} recorded appearances."))
+        if(p.retired) add(Entry("${p.path?.chapter?.takeIf { it.isNotEmpty() } ?: "Retirement"} · ${p.retiredSeason}","${dev.uem.em.core.counted(p.stats.totalGames(), "recorded appearance")}."))
         w.staff.firstOrNull { it.playerId==p.id }?.let {
             add(Entry("After playing",Staffing.label(it),teams=listOf(it.teamId),staff=it.id))
         }

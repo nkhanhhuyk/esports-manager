@@ -93,7 +93,7 @@ object Race {
                 !points && i < d -> Row(tid, mine, "Awaiting decisions", "The last split's playoffs decide the direct places (projected in the race)", null)
                 i < places -> Row(tid, mine, if (points) "Direct berth (projected)" else "Conditional", if (points) "Inside the top $places on points today" else "In range for a place beyond the playoff ones", null)
                 i < places + lcqN -> Row(tid, mine, "LCQ eligible (projected)", "The next ${lcqN} on points after the direct places play the regional finals", null)
-                else -> Row(tid, mine, "Still mathematically alive", "$rem points still available; best of the rest if they miss out", null)
+                else -> Row(tid, mine, "Still mathematically alive", "${dev.uem.em.core.counted(rem, "point")} still available; best of the rest if they miss out", null)
             }
         }
     }

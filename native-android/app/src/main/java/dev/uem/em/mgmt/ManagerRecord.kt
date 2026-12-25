@@ -68,7 +68,7 @@ object ManagerRecord {
         }
         return totals.entries.sortedByDescending { it.value.wins+25*it.value.trophies }.mapIndexed { index,(id,v) ->
             Entry("#${index+1} · "+(if (id<0) "Your career" else "General manager"),
-                "${v.wins+25*v.trophies} points · ${v.wins}/${v.series} series · ${counted(v.trophies,"title")}",staff=id)
+                "${counted(v.wins+25*v.trophies,"point")} · ${v.wins}/${v.series} series · ${counted(v.trophies,"title")}",staff=id)
         }
     }
 }

@@ -69,6 +69,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   name. The rune under a champion is written out ("Grasp of the U…").
 - Arena edition: the text on mint buttons is dark everywhere, and a tile's caption stays on one line ("Potential (scouted)").
 - The size of a save is given in MB ("28 MB", not "29027 KB").
+- A number and its word agree everywhere: about forty texts wrote "1 titles", "1 comments", "1 steals" or "1 timeouts". The places of a national
+  team are written "2nd", not "2.".
 
 ## Build: 25 Dec 2026 (commit `449fcc3`): amateur competition pages, real badges of past teams, the calendar year, OP heroes, run an amateur club
 

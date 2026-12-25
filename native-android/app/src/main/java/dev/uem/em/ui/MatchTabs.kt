@@ -179,7 +179,7 @@ private fun StructuresCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: Gam
                 val lines = sorted(t, g.lines.filter { it.team == side })
                 Column(Modifier.weight(1f).padding(end = 6.dp)) {
                     SideHead(w, f, t, g, side, side == order[0])
-                    Muted("${lines.sumOf { st(t, it, "towers") }.toInt()} structures · ${lines.sumOf { st(t, it, "obj") }.toInt()} objectives", 10)
+                    Muted("${count(lines.sumOf { st(t, it, "towers") }.toInt(), "structure")} · ${count(lines.sumOf { st(t, it, "obj") }.toInt(), "objective")}", 10)
                     for (l in lines) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(l.playerId)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (l.charId.isNotEmpty()) { CharPic(l.charId, t.charIndex[l.charId]?.name ?: l.charId, 18.dp, round = true); HGap(4) }
                         Text(w.players[l.playerId].handle, color = Ui.text, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)

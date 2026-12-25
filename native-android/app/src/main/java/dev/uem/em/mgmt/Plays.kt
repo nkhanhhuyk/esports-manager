@@ -57,7 +57,7 @@ object Plays {
     fun text(w: World, c: Competition, p: Play): String {
         val t = Catalogue.get(c.titleId)
         val handle = w.players.getOrNull(p.playerId)?.handle ?: "?"
-        val feat = if (t.isMoba) "${p.k}/${p.d}/${p.a}" else listOfNotNull("${p.k} kills",
+        val feat = if (t.isMoba) "${p.k}/${p.d}/${p.a}" else listOfNotNull(dev.uem.em.core.counted(p.k, "kill"),
             p.clutch.takeIf { it > 0 }?.let { "$it clutch${if (it > 1) "es" else ""}" },
             p.mk.takeIf { it > 0 }?.let { "$it multi-kill${if (it > 1) "s" else ""}" }).joinToString(", ")
         val char = t.characters.firstOrNull { it.id == p.charId }?.name

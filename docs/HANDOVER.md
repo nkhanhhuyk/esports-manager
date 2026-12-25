@@ -61,6 +61,12 @@ the second message (amateur pages, badges of past teams, team pages, contracts a
   names have to use it too.
 - **Relegation on 1 January** runs before the season number changes: whatever is booked with a season there (`Circuits.endAcademy`) has to wait for
   the steps after it (`Academies.giveUp`).
+- **Colours have to work in both themes**: take them from `Ui`, `LINK_COLOR` and `BandColors` (ratings), never a fixed bright colour for a text. What
+  stands on a dark ground in both themes (banners, the 2D map) takes `Ui.DARK` and `Ui.onMap`. `UEM_LINKS_CONTRAST=1` with
+  `UEM_LINKS_THEME=light` makes `ui.LinkAuditTest` list every text below 3 : 1 (`BUILD_AND_TEST.md`).
+- **Which text looks for names**: `Muted`, `Note` and `LinkedText` do, `Facts` and `Text` do not (weapons, abilities, numbers, a page that is drawn anew
+  with every frame). Whom a message's title is about is told by `ui/MessagePeople.kt`: a new kind of message with a player in its title needs
+  its words there.
 
 ## 23 Dec 2026 · Claude Code
 

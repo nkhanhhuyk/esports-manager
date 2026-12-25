@@ -148,7 +148,7 @@ object Divisions {
         if (closed) seller.closedSeason=w.season
         if (seller.balance>0) seller.distress=0
         val heading=if (fee==0.0) "Owner collapses" else "Division sale"
-        val terms=if (fee==0.0) "An independent operator takes over." else "$count bids · ${formatMoney(fee)} paid."
+        val terms=if (fee==0.0) "An independent operator takes over." else "${dev.uem.em.core.counted(count, "bid")} · ${formatMoney(fee)} paid."
         w.news.add(News(w.day,heading,"${seller.name} hands the division to ${buyer.name}. $terms The roster and league place stay together.",ids))
         if (buyer.id==w.userOrg) w.inbox.add(Message(w.day,"Board","Division acquired","You won with ${formatMoney(fee)}. Review the squad and wages."))
     }

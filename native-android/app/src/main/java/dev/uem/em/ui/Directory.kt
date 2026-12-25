@@ -216,7 +216,7 @@ fun PlayersScreen(vm: GameVm, w: World) {
                                 vm.edit()
                             }
                             if (watch.recent.isNotEmpty()) {
-                                Muted("Last alert · ${watch.recent.size} new matches")
+                                Muted("Last alert · ${count(watch.recent.size, "new match", "new matches")}")
                                 PlayerNames(w,watch.recent.take(20))
                                 if (watch.recent.size>20) Note("First 20 shown. The table shows current matches.")
                             }

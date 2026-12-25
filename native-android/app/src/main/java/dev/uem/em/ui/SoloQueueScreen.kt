@@ -136,7 +136,7 @@ private fun LadderHistory(vm: GameVm,w: World,p: Player) {
     val duels=p.path?.duels.orEmpty().filter { dev.uem.em.comp.Season.holds(w,season,it.day) }
     if (duels.isEmpty()) return
     Note("Individual challenges against professionals · separate from ranked totals")
-    KV("Results","${duels.count { it.win }} wins from ${duels.size}")
+    KV("Results","${count(duels.count { it.win }, "win")} from ${duels.size}")
     for (duel in duels.sortedByDescending { if(it.win) it.gap else Int.MIN_VALUE }.take(5)) {
         PlayerLink(w,duel.pro)
         val pick=t.charIndex[duel.pick]?.name.orEmpty()

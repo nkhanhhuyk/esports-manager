@@ -319,7 +319,7 @@ object Amateur {
                 s.score = score(w, s)
                 if (old.isNotEmpty()) { joined += old.size; leagues++ }
             }
-            if (!fresh && joined > 0) w.news.add(News(w.day, "$joined teams of the past return to ${t.short}", "The amateur leagues of ${dev.uem.em.core.counted(leagues, "country", "countries")} take in the " +
+            if (!fresh && joined > 0) w.news.add(News(w.day, "${dev.uem.em.core.counted(joined, "team")} of the past ${if (joined == 1) "returns" else "return"} to ${t.short}", "The amateur leagues of ${dev.uem.em.core.counted(leagues, "country", "countries")} take in the " +
                 "game's disbanded and renamed teams, each a club of its own with new players and staff. The best known start in the first division, the made-up clubs play below them; last season's champions keep their place."))
         }
         if (fresh) for (id in w.titles) plan(w, id, w.season)

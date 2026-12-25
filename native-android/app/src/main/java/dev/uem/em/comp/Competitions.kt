@@ -1459,7 +1459,7 @@ object Progress {
                         .sortedWith(if (pick == "season") compareBy<Int> { table.indexOf(it).let { i -> if (i < 0) 99 else i } }.thenByDescending { pts[it] ?: 0.0 }
                             else compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo }).take(p[3].toInt())
                         .forEach { add(it, rule, when (pick) { "season" -> "regular season standings (next after the direct places)"; "all" -> "every team without a direct place"; else -> "circuit points (next after the direct places)" },
-                            note = if (pick == "season") "${table.indexOf(it) + 1}. in ${last?.short ?: league.short}'s regular season" else "${(pts[it] ?: 0.0).toInt()} points in ${league.short}") }
+                            note = if (pick == "season") "${dev.uem.em.core.ordinal(table.indexOf(it) + 1)} in ${last?.short ?: league.short}'s regular season" else "${dev.uem.em.core.counted((pts[it] ?: 0.0).toInt(), "point")} in ${league.short}") }
                 }
                 // All-star showdown: a league's representative squad (its best players by position), named now.
                 "allstar" -> {
@@ -1503,7 +1503,7 @@ object Progress {
                     val pool = league.teamIds.filter { w.teams[it].active && it !in busy && !has(it) && w.teams[it].parentId < 0 }
                         .sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo })
                     var got = 0
-                    for (t in pool) { if (got >= p[3].toInt()) break; if (add(t, rule, "circuit points (missed ${main.short})", note = "${(pts[t] ?: 0.0).toInt()} points in ${league.short}")) got++ }
+                    for (t in pool) { if (got >= p[3].toInt()) break; if (add(t, rule, "circuit points (missed ${main.short})", note = "${dev.uem.em.core.counted((pts[t] ?: 0.0).toInt(), "point")} in ${league.short}")) got++ }
                     if (got < p[3].toInt()) { restShort += p[3].toInt() - got; restShortOf.add(league.short) }
                     restPool.addAll(pool.drop(got).filter { !has(it) })
                 }
@@ -1528,7 +1528,7 @@ object Progress {
                     var chosen = 0
                     for (t in w.teams.filter { it.titleId == c.titleId && it.active && Ecosystem.inRegion(w, it, league) && (pts[it.id] ?: 0.0) > 0 }.sortedByDescending { pts[it.id] ?: 0.0 }) {
                         if (chosen >= p[2].toInt()) break
-                        if (add(t.id, rule, "championship points", note = "${(pts[t.id] ?: 0.0).toInt()} points (${league.short} territory)")) chosen++
+                        if (add(t.id, rule, "championship points", note = "${dev.uem.em.core.counted((pts[t.id] ?: 0.0).toInt(), "point")} (${league.short} territory)")) chosen++
                     }
                 }
                 // Ranking invitations accepted by the start (see Ecosystem.daily).
@@ -1567,7 +1567,7 @@ object Progress {
                     // (A club of yours always gets in: the last of the others makes room.)
                     val order = if (ranked.size <= cap) ranked else ranked.filter { w.isUserTeam(it.id) }.let { mine -> ranked.filter { it in mine || it in ranked.filter { x -> x !in mine }.take(cap - mine.size) } }
                     order.take(cap).forEach { tm -> add(tm.id, rule, when (p[0]) { "amateurpts" -> "amateur points"; "kind" -> "${kind} team of the region"; else -> "amateur club of the region" },
-                        note = if (p[0] == "amateurpts") "${(pts[tm.id] ?: 0.0).toInt()} points" else "") }
+                        note = if (p[0] == "amateurpts") "${dev.uem.em.core.counted((pts[tm.id] ?: 0.0).toInt(), "point")}" else "") }
                 }
                 // A continent's Amateur Circuit: the community clubs of its countries that no league of the game covers.
                 "country" -> {
@@ -1633,7 +1633,7 @@ object Progress {
             for (t in restPool.distinct().sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo })) {
                 if (restShort <= 0) break
                 if (has(t)) continue
-                if (add(t, rule, "circuit points (a place ${restShortOf.joinToString("/")} could not fill)", note = "${(pts[t] ?: 0.0).toInt()} points in ${w.leagues.getOrNull(w.teams[t].leagueId)?.short ?: ""}")) restShort--
+                if (add(t, rule, "circuit points (a place ${restShortOf.joinToString("/")} could not fill)", note = "${dev.uem.em.core.counted((pts[t] ?: 0.0).toInt(), "point")} in ${w.leagues.getOrNull(w.teams[t].leagueId)?.short ?: ""}")) restShort--
             }
         }
         if (c.tier == CompTier.INTERNATIONAL || c.tier == CompTier.WORLDS) {
@@ -1697,7 +1697,7 @@ object Progress {
             if (out.size >= direct) break
             if (tid in taken) { passed = "${w.teams[tid].short} already qualified — place passed down"; continue }
             if (!w.teams[tid].active) continue
-            out.add(QualEntry(tid, rule, -1, -1, "${dev.uem.em.core.ordinal(i + 1)} on circuit points in ${league.short}" + tag(out.size, true), "${(pts[tid] ?: 0.0).toInt()} points" + if (passed.isNotEmpty()) " — $passed" else "", "in", w.day)); passed = ""
+            out.add(QualEntry(tid, rule, -1, -1, "${dev.uem.em.core.ordinal(i + 1)} on circuit points in ${league.short}" + tag(out.size, true), "${dev.uem.em.core.counted((pts[tid] ?: 0.0).toInt(), "point")}" + if (passed.isNotEmpty()) " — $passed" else "", "in", w.day)); passed = ""
         }
         if (directOnly) return out
         val rf = w.comps.firstOrNull { it.season == main.season && it.defKey == "${main.titleId}:rf:L${league.id}" && !it.name.endsWith("(cancelled)") }
@@ -1712,7 +1712,7 @@ object Progress {
         for (tid in pointsOrder) {
             if (out.size >= places) break
             if (tid in taken || inOut(tid) || !w.teams[tid].active) continue
-            out.add(QualEntry(tid, rule, -1, -1, "circuit points" + tag(out.size, false), "${(pts[tid] ?: 0.0).toInt()} points in ${league.short}", "in", w.day))
+            out.add(QualEntry(tid, rule, -1, -1, "circuit points" + tag(out.size, false), "${dev.uem.em.core.counted((pts[tid] ?: 0.0).toInt(), "point")} in ${league.short}", "in", w.day))
         }
         return out
     }

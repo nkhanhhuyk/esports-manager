@@ -23,7 +23,7 @@ object ClubHonours {
         }
         val following=if (through==w.season) minOf(20,p.followers/5000) else 0
         val score=games+years*22+titles*35+following
-        return score to "${counted(games,"appearance")} · ${counted(years,"season")} · ${counted(titles,"title")} · $score points"
+        return score to "${counted(games,"appearance")} · ${counted(years,"season")} · ${counted(titles,"title")} · ${counted(score,"point")}"
     }
 
     fun honour(w: World,team: Team,p: Player): Boolean {
@@ -86,6 +86,6 @@ internal fun CareerBook.greatest():List<Entry> {
         val score=base+comeback*25
         val tags=listOfNotNull(if (f.id in finals) "Final" else null,if(f.winnerOdds in 1..300) "Upset" else null,
             if (comeback>0) "Came back from 0–$comeback" else null).joinToString(" · ")
-        score to Entry("${w.comps[f.compId].season} · ${f.scoreA}–${f.scoreB}","$score points · $tags".trimEnd(' ','·'),teams=listOf(f.a,f.b),event=f.compId,fixture=f.id)
+        score to Entry("${w.comps[f.compId].season} · ${f.scoreA}–${f.scoreB}","${counted(score,"point")} · $tags".trimEnd(' ','·'),teams=listOf(f.a,f.b),event=f.compId,fixture=f.id)
     }.sortedByDescending { it.first }.map { it.second }.toList()
 }

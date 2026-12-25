@@ -82,7 +82,7 @@ object Growth {
         val injuredFor = p.injuryUntil - w.day
         f.add(Factor("Injuries", if (injuredFor > 30) -1.0 else if (injuredFor > 0) -0.5 else 0.1, 0.6, if (injuredFor > 0) "out for ${dev.uem.em.core.counted(injuredFor, "day")}" else "fit"))
         f.add(Factor("Mentoring", if (p.id in ctx.mentored) 0.8 else 0.0, 0.5, if (p.id in ctx.mentored) "has a mentor" else "no mentor"))
-        f.add(Factor("Solo queue practice", clamp(p.soloGrind * 0.6 + (p.soloGames - 50) / 160.0, -1.0, 1.0), 0.4, "${p.soloGames} ranked games this season"))
+        f.add(Factor("Solo queue practice", clamp(p.soloGrind * 0.6 + (p.soloGames - 50) / 160.0, -1.0, 1.0), 0.4, "${dev.uem.em.core.counted(p.soloGames, "ranked game")} this season"))
         f.add(Factor("Team environment", team?.let { clamp((it.chemistry - 60) / 30, -1.0, 1.0) } ?: -0.2, 0.4, team?.let { "cohesion %.0f".format(it.chemistry) } ?: "no team"))
         f.add(Factor("Contract & happiness", if (p.wantsOutDay > 0) -0.8 else -clamp(p.unhappy / 60, 0.0, 1.0) + 0.1, 0.4, if (p.wantsOutDay > 0) "wants to leave" else if (p.unhappy > 20) "unsettled" else "settled"))
         var num = 0.0; var den = 0.0

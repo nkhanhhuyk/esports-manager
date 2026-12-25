@@ -441,7 +441,7 @@ object Social {
                 val p = w.players[pid]
                 val note = sp.notes.getOrElse(i) { "" }
                 val rating = Regex("rating (\\d\\.\\d+) over (\\d+) games?").find(note)
-                if (rating != null && rating.groupValues[1].toDouble() >= 1.12) facts.add(SocialTalk.Fact(1, true, "${p.handle} earning the call with a ${rating.groupValues[1]} rating over ${rating.groupValues[2]} games", p.handle, 1.8, "form"))
+                if (rating != null && rating.groupValues[1].toDouble() >= 1.12) facts.add(SocialTalk.Fact(1, true, "${p.handle} earning the call with a ${rating.groupValues[1]} rating over ${dev.uem.em.core.counted(rating.groupValues[2].toInt(), "game")}", p.handle, 1.8, "form"))
                 if (pid in sp.newIn) facts.add(SocialTalk.Fact(1, true, "a first call-up for ${p.handle}${w.teams.getOrNull(p.teamId)?.let { " (${it.short})" } ?: ""}", p.handle, 1.6, "debut"))
                 if (note.contains("second position")) facts.add(SocialTalk.Fact(1, false, "${p.handle} filling in at ${t.role(sp.roles[i]).name.lowercase()}", p.handle, 1.5, "position"))
                 if (note.contains("amateur")) facts.add(SocialTalk.Fact(1, false, "an amateur ${t.role(sp.roles[i]).name.lowercase()} in the squad", p.handle, 1.4, "amateur"))
@@ -482,7 +482,7 @@ object Social {
             meta.firstOrNull()?.let { cm.add(Comment(rng.pick(ANALYSTS), "The meta line is the real headline: ${it.removePrefix("Meta — ").substringBefore(":")}. Expect drafts to look very different.", (50 * imp * rng.float(0.5, 1.5)).roundToInt())) }
             cm.add(Comment(rng.pick(MEMES), SocialVoice.say(rng, "s35", listOf("Game is dead. See you next patch.", "Devs when a character has a 51% win rate: 🔨", "Every patch: 'this is the worst patch ever'.")), (35 * imp * rng.float(0.5, 1.5)).roundToInt()))
             out.add(Post("pt${p.titleId}${p.day}", AGORA, p.day, p.day * 10.0 + imp, rng.pick(ANALYSTS), "[Patch ${p.version}] discussion — ${p.kind} patch",
-                "${buffs.size} buffs, ${nerfs.size} nerfs${if (meta.isNotEmpty()) ", and a meta shift" else ""}. Biggest changes: " + (meta + nerfs + buffs).take(3).joinToString(" · ") { it.substringBefore(" (") },
+                "${dev.uem.em.core.counted(buffs.size, "buff")}, ${dev.uem.em.core.counted(nerfs.size, "nerf")}${if (meta.isNotEmpty()) ", and a meta shift" else ""}. Biggest changes: " + (meta + nerfs + buffs).take(3).joinToString(" · ") { it.substringBefore(" (") },
                 "debate", t.id, emptyList(), emptyList(), (400 * imp * rng.float(0.6, 1.4)).roundToInt(), 0, IntArray(6), cm, place = "a/${t.short.lowercase().filter { it.isLetterOrDigit() }}"))
             out.add(Post("pc${p.titleId}${p.day}", CHIRP, p.day, p.day * 10.0 + imp - 0.1, rng.pick(ANALYSTS), null,
                 "Patch ${p.version}: ${(meta.firstOrNull()?.removePrefix("Meta — ")?.substringBefore(" (") ?: nerfs.firstOrNull()?.substringBefore(" (") ?: buffs.firstOrNull()?.substringBefore(" (") ?: "small changes")}. Winners and losers thread below 👇",

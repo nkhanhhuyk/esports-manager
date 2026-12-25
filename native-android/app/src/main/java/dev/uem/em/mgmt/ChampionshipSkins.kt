@@ -105,9 +105,9 @@ object ChampionshipSkins {
         val gained = fans(w, org, sold)
         c.skinLine = ChampionshipLine(team.id, designs, sold, revenue, gained)
         if (revenue > 0) Economy.ledger(w, org, "championship-skins", revenue.toDouble(),
-            "${c.season} · ${Catalogue.get(c.titleId).short} · $sold championship bundles")
+            "${c.season} · ${Catalogue.get(c.titleId).short} · ${dev.uem.em.core.counted(sold, "championship bundle")}")
         w.news.add(News(w.day, "Championship skins released",
-            "${designs.size} signature skins launched together: ${designs.joinToString { "${it.handle} – ${it.name}" }}. Fans bought ${"%,d".format(sold)} bundles, earning the club ${formatMoney(revenue.toDouble())}.",
+            "${dev.uem.em.core.counted(designs.size, "signature skin")} launched together: ${designs.joinToString { "${it.handle} – ${it.name}" }}. Fans bought ${"%,d".format(sold)} bundles, earning the club ${formatMoney(revenue.toDouble())}.",
             listOf(team.id)))
     }
 

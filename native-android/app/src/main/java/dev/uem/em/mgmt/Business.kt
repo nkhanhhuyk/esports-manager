@@ -79,7 +79,7 @@ object Business {
 
     fun sign(w: World, org: Org, o: CreatorOffer, seasons: Int): String {
         if (org.creators.any { it.name == o.name }) return "${o.name} is already signed"
-        if (org.creators.size >= maxCreators(org)) return "No room: ${maxCreators(org)} creators at most with your venue"
+        if (org.creators.size >= maxCreators(org)) return "No room: ${dev.uem.em.core.counted(maxCreators(org), "creator")} at most with your venue"
         val until = Market.firstSeason(w) + seasons - 1
         org.creators.add(CreatorDeal(o.name, o.platform, o.followers, o.fee, until, o.titleId, o.style, w.day))
         Supporters.add(w, org, 1, o.followers * 0.006); Supporters.add(w, org, 3, o.followers * 0.004)
