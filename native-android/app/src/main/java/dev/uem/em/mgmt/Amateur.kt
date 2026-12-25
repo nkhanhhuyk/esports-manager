@@ -120,9 +120,12 @@ object Amateur {
 
     /** The amateur scene a professional league grew out of and its last season before that (null: the league did not begin this way). */
     fun before(w: World, l: League): Pair<AmScene, Int>? {
-        if (l.since <= 0 || l.country.isEmpty()) return null
-        val s = w.amScenes.getOrNull(scene(w, l.titleId, l.country)) ?: return null
-        return (0 until s.past.size / 5).map { s.past[it * 5] }.filter { it < l.since }.maxOrNull()?.let { s to it }
+        // (A league that went up or down a level goes on as a new one, with the old one before it.)
+        val first = generateSequence(l) { x -> x.predecessors.singleOrNull()?.let { w.leagues.getOrNull(it) } }.last()
+        // (The real national leagues that join a running career have a first season there too, but no amateur past.)
+        if (first.since <= 0 || first.country.isEmpty() || first.real || first.realSrc.isNotEmpty() || first.academy) return null
+        val s = w.amScenes.getOrNull(scene(w, first.titleId, first.country)) ?: return null
+        return (0 until s.past.size / 5).map { s.past[it * 5] }.filter { it < first.since }.maxOrNull()?.let { s to it }
     }
 
     fun active(s: AmScene): List<Int> = s.clubs.indices.filter { s.clubs[it].folded == 0 }

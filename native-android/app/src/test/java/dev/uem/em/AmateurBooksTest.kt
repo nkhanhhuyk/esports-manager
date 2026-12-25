@@ -238,6 +238,16 @@ class AmateurBooksTest {
         fun row(year: Int) = dev.uem.em.ui.AmateurView.board(w, "lol", year).scenes.first { it.country == "SG" }
         assertTrue("professional now", row(w.season).pro)
         assertTrue("amateur in $season", row(season).let { !it.pro && it.name == "Singapore LoL Amateur League" && it.champion?.index == Amateur.champion(w, sg, season) })
+        // The way from a league's page to its amateur seasons: from the league that grew out of the scene, also when it has changed its level since
+        // (the country's other clubs play on as amateurs), not from a real national league that joined the career in the same year.
+        fun league(since: Int, src: String = "") = dev.uem.em.model.League(w.leagues.size, "lol", dev.uem.em.data.GameData.regionOf("SG"), 2, "Singapore LoL League", "SG LoL",
+            real = src.isNotEmpty(), realSrc = src, since = since, country = "SG").also { w.leagues.add(it) }
+        sg.past += intArrayOf(season + 1, 0, 1, 0, 1)
+        val grown = league(season + 1)
+        assertEquals("its last amateur season", season, Amateur.before(w, grown)?.second); assertTrue("its scene", Amateur.before(w, grown)?.first === sg)
+        assertEquals("the same after it went up", season, Amateur.before(w, league(season + 3).also { it.predecessors.add(grown.id) })?.second)
+        assertNull("a real league that joined", Amateur.before(w, league(season + 1, "data")))
+        assertNull("there since the career began", Amateur.before(w, w.leagues.first { it.titleId == "lol" && it.tier == 1 }))
         println(out)
         java.io.File("build/amateur-books.txt").writeText(out.toString())
     }
