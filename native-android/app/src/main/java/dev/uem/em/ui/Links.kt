@@ -426,9 +426,8 @@ object Links {
     }
 }
 
-/** The colour of names that open a page inside text (free-text links and [PlayerNames]). */
-val LINK_COLOR = Color(0xFF8DB4FF)
-private val LINK_STYLE = TextLinkStyles(SpanStyle(color = LINK_COLOR))
+/** The colour of names that open a page inside text (free-text links and [PlayerNames]): light on the dark theme, deep on the light one, where the light blue is hardly readable. */
+val LINK_COLOR: Color get() = if (arena) Ui.accent2 else if (Ui.palette.dark) Color(0xFF8DB4FF) else Color(0xFF2A5FC8)
 
 /**
  * Players named in a list, each an explicit link by id. Free text links only the names it can tell apart from
@@ -467,7 +466,7 @@ fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, wei
 
 @Composable
 private fun linked(text: String, spans: List<Triple<Int, Int, Links.Target>>): AnnotatedString {
-    val linkStyle = if (arena) TextLinkStyles(SpanStyle(color = Ui.accent2)) else LINK_STYLE
+    val linkStyle = TextLinkStyles(SpanStyle(color = LINK_COLOR))
     return buildAnnotatedString {
         var at = 0
         for ((a, b, t) in spans) {

@@ -89,7 +89,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
                             if (tid >= 0) {
                                 val tm = w.teams[tid]
                                 TeamPic(tm, 48.dp)
-                                Text(tm.name, color = if (f.done && f.winner == tid) Ui.gold else if (w.isUserTeam(tid)) Ui.accent else Ui.text, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2)
+                                Text(tm.name, color = if (f.done && f.winner == tid) Ui.gold else if (w.isUserTeam(tid)) Ui.accent else Ui.text, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                 // (Of a side in an old amateur season only the name is known, not who played.)
                                 Muted((if (tm.roster.isEmpty()) "" else "str ${dev.uem.em.sim.Scale.text(Lineups.strength(w, tm), 1)} · ") + "Elo ${tm.elo.toInt()}", 10)
                             } else Muted("TBD")

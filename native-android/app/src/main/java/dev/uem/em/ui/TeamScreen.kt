@@ -50,6 +50,11 @@ import kotlin.math.roundToInt
 
 /** "…: plays the Singapore LoL Amateur League (unsigned players)" in the note of a club: true on the day its page was made. */
 private val LEAGUE_OF_THE_DAY = Regex(": plays the [^()]* \\(")
+private val ISO_DAY = Regex("\\b(20\\d\\d)-(\\d\\d)-(\\d\\d)\\b")
+
+/** What the data says about a club. (Careers from before 23 Dec 2026 kept "5 player(s) listed", those from before 25 Dec the league a club was in when its page was made; an academy's day is stored as "2026-12-03".) */
+internal fun noteOf(team: Team): String = team.dataNote.replace("player(s)", "players").replace(LEAGUE_OF_THE_DAY, " (")
+    .replace(ISO_DAY) { m -> m.groupValues.drop(1).map { it.toInt() }.let { (y, month, d) -> Dates.format(Dates.day(y, month, d)) } }
 /** The tabs of an amateur club without a full team: roster, staff, history, past rosters, transfers, organisation. */
 private val LIGHT_TABS = listOf(0, 1, 3, 5, 6, 7, 8)
 private val TEAM_TABS = listOf("Roster", "Schedule & Results", "Statistics", "Staff", "Training & scrims", "History", "Past rosters", "Transfer history", "Organisation", "Registration", "Development")
@@ -93,8 +98,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 if (scene != null) Text(dev.uem.em.mgmt.Amateur.name(w, scene) + if (am != null && am.divisions > 1) " · Division ${am.division + 1}" else "", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable { vm.go(Screen.Amateur(team.titleId, scene.country)) }.padding(vertical = 2.dp))
                 CupLine(vm, w, team)
-                // (Careers from before 23 Dec 2026 kept "5 player(s) listed", those from before 25 Dec the league a club was in when its page was made.)
-                if (team.dataNote.isNotBlank()) LinkedText(team.dataNote.replace("player(s)", "players").replace(LEAGUE_OF_THE_DAY, " ("), color = if (team.dataNote.startsWith("Fictional") || team.dataNote.startsWith("Special") || team.dataNote.contains("historical") || team.dataNote.startsWith("Academy") || team.dataNote.startsWith("Real academy")) Ui.gold else Ui.muted, size = 11.sp)
+                if (team.dataNote.isNotBlank()) LinkedText(noteOf(team), color = if (team.dataNote.startsWith("Fictional") || team.dataNote.startsWith("Special") || team.dataNote.contains("historical") || team.dataNote.startsWith("Academy") || team.dataNote.startsWith("Real academy")) Ui.gold else Ui.muted, size = 11.sp)
                 if (team.active && team.kind.isEmpty() && team.nationalOf.isEmpty()) Muted("Organisation strategy: ${dev.uem.em.mgmt.Ambitions.STRATEGY_LABEL[dev.uem.em.mgmt.Ambitions.strategy(w, team)]}", 11)
                 if (dev.uem.em.mgmt.Ambitions.rebuilding(w, team)) Text("Rebuilding the roster: ${team.rebuildNote}", color = Ui.loss, fontSize = 11.sp)
                 dev.uem.em.mgmt.Academies.parent(w, team)?.let { par -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("Academy of ", 12); TeamChip(w, par.id, vm, 16.dp) } }

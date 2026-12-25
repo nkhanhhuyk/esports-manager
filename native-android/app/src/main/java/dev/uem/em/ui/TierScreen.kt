@@ -49,8 +49,10 @@ import dev.uem.em.sim.Patch
 import dev.uem.em.titles.Catalogue
 
 /** The overpowered, wherever they are named. */
-internal val OP_COLOR = Color(0xFFE879F9)
-private val TIER_COLORS = mapOf(TierList.OP to OP_COLOR, "S" to Color(0xFFFF7F7F), "A" to Color(0xFFFFBF7F), "B" to Color(0xFFFFDF7F), "C" to Color(0xFFBFFF7F), "D" to Color(0xFF7FBFFF),
+private val OP_PINK = Color(0xFFE879F9)
+/** The names of OP characters in lists: the tier's pink, a deep one on the light theme. */
+internal val OP_COLOR: Color get() = if (Ui.palette.dark) OP_PINK else Color(0xFFB11FC4)
+private val TIER_COLORS = mapOf(TierList.OP to OP_PINK, "S" to Color(0xFFFF7F7F), "A" to Color(0xFFFFBF7F), "B" to Color(0xFFFFDF7F), "C" to Color(0xFFBFFF7F), "D" to Color(0xFF7FBFFF),
     TierList.UNPLAYABLE to Color(0xFF9AA3B5))
 
 /** A weapon icon (official picture or a generated emblem); tap for its sheet. */

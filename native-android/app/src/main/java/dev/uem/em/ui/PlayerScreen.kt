@@ -806,7 +806,7 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
             Text("${h.year}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
             TitleTag(h.titleId)
             Column(Modifier.weight(1f)) {
-                Text(h.label, color = if (h.trophy) Ui.gold else Ui.text, fontSize = 13.sp, maxLines = 2)
+                Text(h.label, color = if (h.trophy) Ui.gold else Ui.text, fontSize = 13.sp)
                 if (h.team.isNotBlank()) RecordedClub(w, h.titleId, h.team)
                 else if (h.teamId in w.teams.indices) TeamLink(w, h.teamId, size = 11.sp, color = LINK_COLOR)
             }
@@ -860,7 +860,7 @@ private fun ProvenanceCard(w: World, p: Player) {
             "role (compiled)" in est -> "Commonly known (compiled by hand)"; "role (from recent matches)" in est -> "Estimated from recent matches"
             "role" in est -> "Estimated (game assignment)"; else -> "Verified"
         }, if ("role" in est) estimated else verified)
-        KV("Team at the start", if ("free agent" in est) "Free agent (historical record)" else w.teams.getOrNull(p.career.firstOrNull()?.teamId ?: -1)?.dataNote?.replace("player(s)", "players")?.ifBlank { null } ?: "Snapshot", Ui.text)
+        KV("Team at the start", if ("free agent" in est) "Free agent (historical record)" else w.teams.getOrNull(p.career.firstOrNull()?.teamId ?: -1)?.let { noteOf(it) }?.ifBlank { null } ?: "Snapshot", Ui.text)
         KV("Ratings & attributes", "Game estimates, not real measurements", Ui.muted)
         if (p.realSrc.isNotBlank()) Muted("Source: ${p.realSrc}", 10)
     }

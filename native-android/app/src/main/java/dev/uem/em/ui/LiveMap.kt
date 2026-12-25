@@ -232,7 +232,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
     val teams = arrayOf(w.teams[f.a], w.teams[f.b])
     val blue = g.blue
     fun mapSide(seriesTeam: Int) = if (seriesTeam == blue) 0 else 1
-    val teamCol = arrayOf(Ui.blue, Ui.red)
+    val teamCol = arrayOf(Ui.blue, Ui.red); val mapCol = Ui.onMap
     val sideNames = if (t.id == "dota2") "Radiant" to "Dire" else "Blue" to "Red"
     var time by remember(g) { mutableFloatStateOf(g.duration * LiveDefaults.startFraction) }
     var playing by remember(g) { mutableStateOf(LiveDefaults.autoplay) }
@@ -389,7 +389,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
             for (r in map.walls) drawRect(Color(0xFF10201A), Offset(r[0] * W, r[1] * W), Size(r[2] * W, r[3] * W))
             if (map.river.size > 1) for (i in 1 until map.river.size) drawLine(Color(0xFF2E6B8F), p(map.river[i - 1]), p(map.river[i]), strokeWidth = W * 0.035f)
             for ((_, line) in map.lanes) for (i in 1 until line.pts.size) drawLine(Color(0xFF8A7A55), p(line.pts[i - 1]), p(line.pts[i]), strokeWidth = W * 0.016f)
-            for (f in map.fountains.indices) drawCircle(teamCol[f].copy(alpha = 0.25f), W * 0.05f, p(map.fountains[f]))
+            for (f in map.fountains.indices) drawCircle(mapCol[f].copy(alpha = 0.25f), W * 0.05f, p(map.fountains[f]))
             for (pit in map.pits) {
                 val taken = ev.any { it.kind == "obj" && it.t in (T - 8)..T && objPoint(it.x) == pit.pos }
                 drawCircle(if (taken) Color(0xAAFFD166) else Color(0xFF6E5A9B), W * 0.03f, p(pit.pos), style = Stroke(if (taken) 6f else 3f))
@@ -406,14 +406,14 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
                         if (age < 70) {
                             val pos = if (side == 0) fr * walk else 1f - (1f - fr) * walk
                             val pt = p(line.at(pos.coerceIn(0f, 1f)))
-                            for (k in 0..2) drawRect(teamCol[side].copy(alpha = 0.8f), pt + Offset((k - 1) * W * 0.008f, (k % 2) * W * 0.006f) - Offset(W * 0.003f, W * 0.003f), Size(W * 0.006f, W * 0.006f))
+                            for (k in 0..2) drawRect(mapCol[side].copy(alpha = 0.8f), pt + Offset((k - 1) * W * 0.008f, (k % 2) * W * 0.006f) - Offset(W * 0.003f, W * 0.003f), Size(W * 0.006f, W * 0.006f))
                         }
                         spawn += 30
                     }
                 }
             }
             for (st in map.structures) {
-                val c = teamCol[st.team]
+                val c = mapCol[st.team]
                 val pt = p(st.pos)
                 if (st.kind == "core") { drawRect(c, pt - Offset(W * 0.035f, W * 0.035f), Size(W * 0.07f, W * 0.07f)); drawRect(Color.White.copy(alpha = 0.5f), pt - Offset(W * 0.035f, W * 0.035f), Size(W * 0.07f, W * 0.07f), style = Stroke(2f)); continue }
                 val up = if (st.lane != null) alive(st) else st.tier > baseDown[st.team]
@@ -444,7 +444,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
                 val pos = if (left != null) map.fountains.getOrElse(ms) { Offset(0.5f, 0.5f) } else posAt(l, T)
                 val p = w.players[l.playerId]
                 Token(
-                    side, cam.view(pos), Pics.char(l.charId), t.charIndex[l.charId]?.name ?: p.handle, p.handle, teamCol[ms],
+                    side, cam.view(pos), Pics.char(l.charId), t.charIndex[l.charId]?.name ?: p.handle, p.handle, mapCol[ms],
                     if (health) hp(l) else null, level(l), left != null, cam.follow == l.playerId, names, world = w, playerId = p.id, deadText = left?.toString(),
                 )
             }
@@ -494,7 +494,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
                     Box(Modifier.size(10.dp).background(teamCol[ms], CircleShape)); HGap(6)
                     BroadcastTeam(w, teams[team].id, "${if (ms == 0) sideNames.first else sideNames.second} · ${teams[team].name}", color = teamCol[ms], fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Muted("Lv", 10); Spacer(Modifier.width(22.dp)); Muted("K/D/A", 10); Spacer(Modifier.width(28.dp)); Muted("Gold", 10); Spacer(Modifier.width(6.dp))
+                    Facts("Lv", 10); Spacer(Modifier.width(22.dp)); Facts("K/D/A", 10); Spacer(Modifier.width(28.dp)); Facts("Gold", 10); Spacer(Modifier.width(6.dp))
                 }
                 val rows = g.lines.filter { it.team == team }.sortedBy { t.lineup.indexOf(it.roleId).let { i -> if (i < 0) 9 else i } }
                 for (l in rows) {
@@ -515,7 +515,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
                         Text("${kNow[l.playerId] ?: 0}/${dNow[l.playerId] ?: 0}/${assists(l)}", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(58.dp), textAlign = TextAlign.Center)
                         Column(Modifier.width(44.dp), horizontalAlignment = Alignment.End) {
                             Text(k1(goldNow(l)), color = Ui.gold, fontSize = 12.sp)
-                            Muted("${csNow(l)} cs", 9)
+                            Facts("${csNow(l)} cs", 9)
                         }
                     }
                 }
@@ -546,7 +546,7 @@ fun MobaViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -> Un
                 }
             }
         }
-        Muted("  ${map.name}. Pinch to zoom, drag to pan, tap a player to follow. Kills, assists, deaths and respawns, structures, objectives, gold, CS and levels are the recorded game; movement, minion waves and health bars are drawn between those events.", 10)
+        Box(Modifier.padding(horizontal = 14.dp)) { Muted("${map.name}. Pinch to zoom, drag to pan, tap a player to follow. Kills, assists, deaths and respawns, structures, objectives, gold, CS and levels are the recorded game; movement, minion waves and health bars are drawn between those events.", 10) }
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -567,7 +567,7 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
     if (rp.step > 0) { ShooterReplayViewer(w, f, g, after); return }
     val ev = remember(g) { ReplayCodec.events(rp, t, w) }
     val teams = arrayOf(w.teams[f.a], w.teams[f.b])
-    val teamCol = arrayOf(Ui.blue, Ui.red)
+    val teamCol = arrayOf(Ui.blue, Ui.red); val mapCol = Ui.onMap
     val rounds = remember(g) { ev.groupBy { it.t }.toSortedMap().values.toList() }
     val nRounds = rounds.size.coerceAtLeast(1)
     var pos by remember(g) { mutableFloatStateOf(nRounds * LiveDefaults.startFraction) }
@@ -703,14 +703,14 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
                 drawCircle(Color(0x66FF5A6E), W * 0.025f, p(map.nodes[map.atk].pos))
                 drawCircle(Color(0x664F8CFF), W * 0.025f, p(map.nodes[map.def].pos))
                 if (planted && site != null) drawCircle(Color(0xFFFF5A6E), W * 0.012f, p(site.pos))
-                atkRoute?.let { rt -> for (i in 1 until rt.pts.size) drawLine(teamCol[attack].copy(alpha = 0.25f), p(rt.pts[i - 1]), p(rt.pts[i]), strokeWidth = 3f) }
+                atkRoute?.let { rt -> for (i in 1 until rt.pts.size) drawLine(mapCol[attack].copy(alpha = 0.25f), p(rt.pts[i - 1]), p(rt.pts[i]), strokeWidth = 3f) }
                 // Death markers where the engine says the kill happened: on the approach, on the site, or after the plant.
                 for (e in shown) if (e.kind == "kill") {
                     val l = g.lines.firstOrNull { it.playerId == e.b } ?: continue
                     val at = p(deathPos(e, roster[l.team].indexOf(l)))
                     val d = W * 0.014f
-                    drawLine(teamCol[l.team].copy(alpha = 0.8f), at - Offset(d, d), at + Offset(d, d), strokeWidth = 4f)
-                    drawLine(teamCol[l.team].copy(alpha = 0.8f), at + Offset(d, -d), at - Offset(d, -d), strokeWidth = 4f)
+                    drawLine(mapCol[l.team].copy(alpha = 0.8f), at - Offset(d, d), at + Offset(d, d), strokeWidth = 4f)
+                    drawLine(mapCol[l.team].copy(alpha = 0.8f), at + Offset(d, -d), at - Offset(d, -d), strokeWidth = 4f)
                 }
             }
         }) { side ->
@@ -724,7 +724,7 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
                     if (pid in deadIds) return@forEachIndexed
                     val p = w.players[pid]
                     Token(
-                        side, cam.view(posOf(sd, i, phase)), if (l.charId.isNotEmpty()) Pics.char(l.charId) else Pics.player(p), p.handle, p.handle, teamCol[sd],
+                        side, cam.view(posOf(sd, i, phase)), if (l.charId.isNotEmpty()) Pics.char(l.charId) else Pics.player(p), p.handle, p.handle, mapCol[sd],
                         hpOf(pid), null, false, cam.follow == pid, names, world = w, playerId = p.id, size = 30.dp,
                     )
                 }
@@ -778,7 +778,7 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
             }
         }
         Card("Round feed") {
-            if (shown.isEmpty()) Muted(if (phase < 0.2f) "Buy phase…" else "Taking positions…")
+            if (shown.isEmpty()) Facts(if (phase < 0.2f) "Buy phase…" else "Taking positions…")
             for (e in shown.reversed()) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
                 when (e.kind) {
                     "kill" -> {
@@ -795,7 +795,7 @@ fun TacticalViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable () -
                 }
             }
         }
-        Note("  Pinch to zoom, drag to pan, tap a round square to jump to it.", 10)
+        Box(Modifier.padding(horizontal = 14.dp)) { Note("Pinch to zoom, drag to pan, tap a round square to jump to it.", 10) }
         Spacer(Modifier.height(12.dp))
     }
 }

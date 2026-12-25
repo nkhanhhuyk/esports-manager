@@ -20,6 +20,12 @@ class HistoryTest {
         assertEquals(2026, year(2027, "KeSPA Cup 2026"))
         assertEquals(2027, year(2027, "LCK 2027 Split 2"))
         assertEquals(2027, year(2027, "World championship MVP"))
+        // An award's name has no year of its own: its event's tells ("KeSPA Cup All-Pro Second Team" stood under 2027 beside the trophy of 2026).
+        val w = dev.uem.em.gen.WorldGen.create(TestData.also { it.init() }.source, "cupyear", "Cup year", dev.uem.em.core.Dates.day(2026, 11, 21), titles = listOf("lol"))
+        val cup = dev.uem.em.model.Competition(w.comps.size, "KeSPA Cup 2026", "KeSPA Cup", "lol", 2027, dev.uem.em.model.CompTier.CUSTOM, entrants = emptyList(), stages = ArrayList()).also { w.comps.add(it) }
+        val p = w.players.first { it.handle == "Faker" }
+        w.awards.add(dev.uem.em.model.Award(cup.season, "lol", "KeSPA Cup All-Pro Second Team · MID", p.id, p.teamId, cup.id))
+        assertEquals(listOf(2027 to 2026), dev.uem.em.mgmt.Legacy.honours(w, p).filter { it.compId == cup.id }.map { it.season to it.year })
     }
 
     @Test

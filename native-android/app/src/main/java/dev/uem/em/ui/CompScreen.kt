@@ -214,7 +214,7 @@ private fun LeagueRow(vm: GameVm, w: World, splits: List<Competition>) {
             CompPic(w, c, 34.dp)
             HGap(10)
             Column {
-                Text(leagueYearName(c), color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 2)
+                FitText(leagueYearName(c), Ui.text, 14.sp, min = 10.sp, weight = FontWeight.SemiBold, lines = 2)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TitleTag(c.titleId)
                     Muted("${splits.size} split${if (splits.size > 1) "s" else ""} · ${live?.let { "Split ${it.split}: ${it.stages.getOrNull(it.current)?.name ?: "live"}" } ?: if (splits.all { it.done }) "finished" else "from ${Dates.short(splits.filter { !it.done }.minOf { it.startDay })}"}", 11)
@@ -430,7 +430,7 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
                         Modifier.padding(end = 6.dp).background(if (i == si) Ui.accent else Ui.card2, RoundedCornerShape(10.dp)).clickable { si = i }.padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
                         Text(if (pi) (if (piLabel == "Play-In") "Play-Ins" else piLabel) + (if (rc.stages.size > 1) " · ${s.name.removePrefix("$piLabel ").removePrefix(piLabel)}" else "") else s.name, color = if (i == si) Ui.onAccent else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("${stageType(s)} · ${statusLabel(w, s.status, s.startDay)}", color = if (i == si) Ui.onAccent.copy(alpha = 0.8f) else Ui.muted, fontSize = 10.sp)
+                        Text("${stageType(s)} · ${statusLabel(w, s.status, s.startDay)}", color = if (i == si) Ui.onAccent else Ui.muted, fontSize = 10.sp)
                     }
                 }
             }

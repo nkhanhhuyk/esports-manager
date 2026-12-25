@@ -56,19 +56,24 @@ object UiDefaults {
     var keepTab = -1
 }
 
+/** The seven colours of ratings, from the lowest band up: bright ones on the dark theme, deep ones on the light theme (at least 4 : 1 against a card in both). */
+internal object BandColors {
+    private val BRIGHT = listOf(Color(0xFFD9534F), Color(0xFFE8743B), Color(0xFFD4B13A), Color(0xFF7FC65A), Color(0xFF2FC4A0), Color(0xFF3FA7FF), Color(0xFFC77DFF))
+    private val DEEP = listOf(Color(0xFFBB3333), Color(0xFFB84E14), Color(0xFF8A6A00), Color(0xFF3B8118), Color(0xFF0B7F63), Color(0xFF1767C2), Color(0xFF8B2FCF))
+    operator fun get(band: Int): Color = (if (Ui.palette.dark) BRIGHT else DEEP)[band.coerceIn(0, 6)]
+}
+
 /** Rating colours and bands, as in the web version (0..99). */
 object Rate {
-    private val COLORS = listOf(Color(0xFFBB3333), Color(0xFFE8743B), Color(0xFFD4B13A), Color(0xFF7FC65A), Color(0xFF2FC4A0), Color(0xFF3FA7FF), Color(0xFFC77DFF))
     fun tier(v: Double) = if (v >= 95) 6 else if (v >= 85) 5 else if (v >= 75) 4 else if (v >= 60) 3 else if (v >= 40) 2 else if (v >= 20) 1 else 0
-    fun color(v: Double) = COLORS[tier(v)]
+    fun color(v: Double) = BandColors[tier(v)]
     fun band(v: Double) = listOf("Extremely poor", "Below average", "Average", "Good", "Excellent", "Elite", "World-class")[tier(v)]
 }
 
 /** Player ratings as shown (sim.Scale, a Basketball GM-like spread): colours and names of the bands. */
 object OvrStyle {
-    private val COLORS = listOf(Color(0xFFC77DFF), Color(0xFF3FA7FF), Color(0xFF2FC4A0), Color(0xFF7FC65A), Color(0xFFD4B13A), Color(0xFFE8743B), Color(0xFFBB3333))
     /** Colour of an internal ability, potential or attribute value, by its shown band. */
-    fun color(raw: Double) = COLORS[dev.uem.em.sim.Scale.tier(dev.uem.em.sim.Scale.show(raw)).coerceIn(0, COLORS.size - 1)]
+    fun color(raw: Double) = BandColors[6 - dev.uem.em.sim.Scale.tier(dev.uem.em.sim.Scale.show(raw)).coerceIn(0, 6)]
     fun band(raw: Double) = dev.uem.em.sim.Scale.band(dev.uem.em.sim.Scale.show(raw))
 }
 
@@ -130,6 +135,14 @@ private fun Fitted(text: String, modifier: Modifier, style: androidx.compose.ui.
             autoSize = remember(min, max) { WholeWords(min, max) },
         )
     }
+
+/** A tile's caption in capitals, on one line of [width]: a long one ("POTENTIAL (SCOUTED)") gets a smaller font, so the numbers of a row stand on one height. */
+@Composable
+internal fun Caption(text: String, width: Dp) {
+    val fits = text.length * (7f * 0.6f * androidx.compose.ui.platform.LocalDensity.current.fontScale + 0.7f) <= width.value
+    Fitted(text.uppercase(), Modifier, androidx.compose.ui.text.TextStyle(color = Ui.muted, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp),
+        10.sp, if (fits) 7.sp else 9.sp, if (fits) 1 else 2)
+}
 
 /** The name under a picture in a column of [width]: whole, a little smaller or on two lines where it is long ("Nunu & Willump", "Outworld Destroyer"). */
 @Composable
@@ -214,7 +227,8 @@ internal fun <T> evenRows(all: List<T>, n: Int): List<List<T>> {
 fun Tag(text: String, color: Color = Ui.card2, fg: Color = Ui.text) =
     Text(text, color = fg, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp, maxLines = 1, modifier = Modifier.padding(end = 5.dp).background(color, RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
 
-private val TITLE_COLORS = mapOf("mlbb" to Color(0xFF3B6FD8), "wildrift" to Color(0xFF1FA3A3), "hok" to Color(0xFFC9932E), "lol" to Color(0xFF1E8FB8), "dota2" to Color(0xFFB03A2E), "valorant" to Color(0xFFE0485A), "cs2" to Color(0xFFD9822B))
+/** The games' label colours: white on them is easy to read (4 : 1 or more). */
+private val TITLE_COLORS = mapOf("mlbb" to Color(0xFF3B6FD8), "wildrift" to Color(0xFF148585), "hok" to Color(0xFFA87614), "lol" to Color(0xFF197DA3), "dota2" to Color(0xFFB03A2E), "valorant" to Color(0xFFD43D50), "cs2" to Color(0xFFBF6A12))
 
 @Composable
 fun TitleTag(id: String) = Tag(Catalogue.get(id).short, TITLE_COLORS[id] ?: Ui.card2, Color.White)

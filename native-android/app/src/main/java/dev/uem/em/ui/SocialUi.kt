@@ -121,7 +121,7 @@ private fun Avatar(w: World, a: Social.Author, size: Int = 34) {
     when {
         a.kind == "team" && team != null -> TeamPic(team, size.dp, round = true)
         else -> {
-            val col = GenArt.hue(a.handle.hashCode(), 0.5f, if (a.kind == "fan") 0.55f else 0.75f)
+            val col = GenArt.hue(a.handle.hashCode(), if (a.kind == "fan") 0.5f else 0.7f, 0.55f)
             Box(Modifier.size(size.dp).background(col, CircleShape), contentAlignment = Alignment.Center) {
                 Text(a.name.filter { it.isLetterOrDigit() }.take(2).uppercase(), color = Color.White, fontSize = (size * 0.36).sp, fontWeight = FontWeight.Bold)
             }

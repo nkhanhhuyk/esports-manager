@@ -82,8 +82,8 @@ object BroadcastUi {
         val c = w.comps[f.compId]
         val patch = w.patches.lastOrNull { it.titleId == t.id && it.day <= f.day }?.version
         // Markers also live in the overlay Box. Keep the opening card readable above them.
-        Column(Modifier.align(Alignment.Center).zIndex(if (arena) 2f else 0f).padding(16.dp)
-            .background(if (arena) Ui.card else SCRIM, RoundedCornerShape(12.dp)).clickable { onClose() }.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(Alignment.Center).zIndex(2f).padding(16.dp)
+            .background(Ui.card, RoundedCornerShape(12.dp)).clickable { onClose() }.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (arena) CompLink(w, c.id, color = Ui.gold, weight = FontWeight.Bold, maxLines = 3) else Text(c.name, color = Ui.gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
             c.stages.getOrNull(f.stageIdx)?.name?.takeIf { it.isNotBlank() }?.let { Text(it, color = Ui.muted, fontSize = 11.sp) }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
@@ -106,11 +106,11 @@ object BroadcastUi {
                 if (k.killer >= 0) {
                     if (t.characters.isNotEmpty() && kl != null) { CharPic(kl.charId, kl.charId, 14.dp, round = true, tap = false); HGap(2) }
                     if (arena) PlayerLink(w, w.players[k.killer].id, color = colOf(k.team), size = 9.sp, weight = FontWeight.Bold, maxLines = 1) else Text(w.players[k.killer].handle, color = colOf(k.team), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                } else Text("executed", color = Ui.muted, fontSize = 9.sp)
-                Text(weapon?.invoke(k)?.let { " [$it] " } ?: (if (k.assists > 0) " +${k.assists} › " else " › "), color = Ui.muted, fontSize = 9.sp)
+                } else Text("executed", color = Ui.DARK.muted, fontSize = 9.sp)
+                Text(weapon?.invoke(k)?.let { " [$it] " } ?: (if (k.assists > 0) " +${k.assists} › " else " › "), color = Ui.DARK.muted, fontSize = 9.sp)
                 if (t.characters.isNotEmpty() && vl != null) { CharPic(vl.charId, vl.charId, 14.dp, round = true, tap = false); HGap(2) }
                 if (arena && k.victim >= 0) PlayerLink(w, k.victim, size = 9.sp, color = colOf(1 - k.team.coerceIn(0, 1)).copy(alpha = 0.85f)) else Text(if (k.victim >= 0) w.players[k.victim].handle else "", color = colOf(1 - k.team.coerceIn(0, 1)).copy(alpha = 0.85f), fontSize = 9.sp, maxLines = 1)
-                if (k.tag.isNotEmpty() && k.tag != "executed") Text(" ${k.tag}", color = Ui.gold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                if (k.tag.isNotEmpty() && k.tag != "executed") Text(" ${k.tag}", color = Ui.DARK.gold, fontSize = 9.sp, fontWeight = FontWeight.Black)
             }
         }
     }
@@ -120,7 +120,7 @@ object BroadcastUi {
     fun BoxScope.Timers(timers: List<Broadcast.Timer>, ti: Int) {
         if (timers.isEmpty()) return
         Column(Modifier.align(Alignment.BottomStart).padding(4.dp).background(SCRIM, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 3.dp)) {
-            for (tm in timers) Text("${tm.label}  ${if (tm.alive) "up" else clock((tm.nextAt - ti).coerceAtLeast(0))}", color = if (tm.alive) Color(0xFFB98CFF) else Ui.text, fontSize = 9.sp, fontWeight = if (tm.alive) FontWeight.Bold else FontWeight.Normal)
+            for (tm in timers) Text("${tm.label}  ${if (tm.alive) "up" else clock((tm.nextAt - ti).coerceAtLeast(0))}", color = if (tm.alive) Color(0xFFB98CFF) else Ui.DARK.text, fontSize = 9.sp, fontWeight = if (tm.alive) FontWeight.Bold else FontWeight.Normal)
         }
     }
 
@@ -128,7 +128,7 @@ object BroadcastUi {
     @Composable
     fun BoxScope.MomentBanner(w: World, f: Fixture, m: Broadcast.Moment?, ti: Int, teamName: (Int) -> String, colOf: (Int) -> Color) {
         if (m == null || ti - m.t !in 0..3 || m.priority < 5) return
-        BroadcastTeam(w, when (m.team) { 0 -> f.a; 1 -> f.b; else -> -1 }, "${if (m.team >= 0) teamName(m.team) + " · " else ""}${m.text}", color = if (m.team >= 0) colOf(m.team) else Ui.gold, fontWeight = FontWeight.Black, fontSize = 15.sp,
+        BroadcastTeam(w, when (m.team) { 0 -> f.a; 1 -> f.b; else -> -1 }, "${if (m.team >= 0) teamName(m.team) + " · " else ""}${m.text}", color = if (m.team >= 0) colOf(m.team) else Ui.DARK.gold, fontWeight = FontWeight.Black, fontSize = 15.sp,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 34.dp).background(SCRIM, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 5.dp))
     }
 
@@ -142,8 +142,8 @@ object BroadcastUi {
             HGap(5)
             Column {
                 if (arena) PlayerLink(w, p.id, color = col, size = 11.sp, weight = FontWeight.Bold) else Text(p.handle, color = col, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("${t.role(l.roleId).short}${if (t.characters.isNotEmpty()) " · " + (t.charIndex[l.charId]?.name ?: l.charId) else ""}", color = Ui.muted, fontSize = 9.sp)
-                Text(line, color = Ui.text, fontSize = 9.sp)
+                Text("${t.role(l.roleId).short}${if (t.characters.isNotEmpty()) " · " + (t.charIndex[l.charId]?.name ?: l.charId) else ""}", color = Ui.DARK.muted, fontSize = 9.sp)
+                Text(line, color = Ui.DARK.text, fontSize = 9.sp)
             }
         }
     }

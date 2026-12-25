@@ -79,7 +79,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
     val teams = arrayOf(w.teams[f.a], w.teams[f.b])
     val blue = g.blue
     fun mapSide(seriesTeam: Int) = if (seriesTeam == blue) 0 else 1
-    val teamCol = arrayOf(Ui.blue, Ui.red)
+    val teamCol = arrayOf(Ui.blue, Ui.red); val mapCol = Ui.onMap
     val sideNames = if (t.id == "dota2") "Radiant" to "Dire" else "Blue" to "Red"
     val dur = g.duration.toFloat().coerceAtLeast(60f)
     val start = remember(g) { ReplayJump.seconds.takeIf { it >= 0 }?.toFloat()?.coerceIn(0f, dur).also { ReplayJump.seconds = -1 } ?: (dur * LiveDefaults.startFraction) }
@@ -227,7 +227,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
             drawRect(Color(0xFF1C3524), Offset.Zero, Size(W, W))
             for (r in map.walls) drawRect(Color(0xFF10201A), Offset(r[0] * u, r[1] * u), Size(r[2] * u, r[3] * u))
             for (l in map.lanes.values) { var f0 = 0f; var prev = p(l.x(0f), l.y(0f)); while (f0 < 1f) { f0 += 0.02f; val q = p(l.x(f0), l.y(f0)); drawLine(Color(0xFF8A7A55), prev, q, strokeWidth = W * 0.014f); prev = q } }
-            for (s in 0..1) drawCircle(teamCol[s].copy(alpha = 0.22f), W * 0.05f, p(map.fountains[s][0], map.fountains[s][1]))
+            for (s in 0..1) drawCircle(mapCol[s].copy(alpha = 0.22f), W * 0.05f, p(map.fountains[s][0], map.fountains[s][1]))
             for (c in map.camps) drawCircle(Color(0x553DDC97), W * 0.009f, p(c.x, c.y))
             // Objectives: bright when alive, dim when taken.
             if (positional) for (pit in map.pits) {
@@ -247,10 +247,10 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                 drawCircle(EMPOWERED.copy(alpha = 0.35f), W * 0.034f, p(units[i][0], units[i][1]))
             }
             // Wards.
-            for (wd in wards) if (vision < 0 || wd.third == vision) { drawCircle(teamCol[wd.third].copy(alpha = 0.12f), 75f * u, p(wd.first, wd.second)); drawCircle(Color(0xFFFFD166), W * 0.006f, p(wd.first, wd.second)) }
+            for (wd in wards) if (vision < 0 || wd.third == vision) { drawCircle(mapCol[wd.third].copy(alpha = 0.12f), 75f * u, p(wd.first, wd.second)); drawCircle(Color(0xFFFFD166), W * 0.006f, p(wd.first, wd.second)) }
             // Structures with health.
             for ((i, s) in map.structs.withIndex()) {
-                val c = teamCol[s.team]; val pt = p(s.x, s.y)
+                val c = mapCol[s.team]; val pt = p(s.x, s.y)
                 val big = s.kind == "core"
                 val half = W * (if (big) 0.032f else 0.013f)
                 if (structHp[i] <= 0) { drawRect(c.copy(alpha = 0.3f), pt - Offset(half, half), Size(half * 2, half * 2), style = Stroke(2f)); continue }
@@ -278,7 +278,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                         val pt = p(lane.x(ff), lane.y(ff)) + Offset(((k % 2) * 2 - 1) * W * 0.004f, 0f)
                         val sz = W * (if (sup) 0.008f else 0.006f)
                         if (buffed) drawCircle(EMPOWERED.copy(alpha = 0.35f), sz * 1.1f, pt + Offset(sz / 2 - W * 0.003f, sz / 2 - W * 0.003f))
-                        drawRect(if (buffed) EMPOWERED else teamCol[s].copy(alpha = 0.85f), pt - Offset(W * 0.003f, W * 0.003f), Size(sz, sz))
+                        drawRect(if (buffed) EMPOWERED else mapCol[s].copy(alpha = 0.85f), pt - Offset(W * 0.003f, W * 0.003f), Size(sz, sz))
                     }
                 }
             }
@@ -286,7 +286,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
             if (trails) for (i in 0 until n) {
                 if (followIdx >= 0 && i != followIdx) continue
                 var prev: Offset? = null
-                for (s in max(0, s0 - 6)..s0) { val v = ReplayPos.unit(rp, s, i); val q = p(MobaEngine.unitX(v), MobaEngine.unitY(v)); prev?.let { pr -> if ((pr - q).getDistance() < 160f * u) drawLine(teamCol[sideOfIdx[i]].copy(alpha = 0.5f), pr, q, strokeWidth = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))) }; prev = q }
+                for (s in max(0, s0 - 6)..s0) { val v = ReplayPos.unit(rp, s, i); val q = p(MobaEngine.unitX(v), MobaEngine.unitY(v)); prev?.let { pr -> if ((pr - q).getDistance() < 160f * u) drawLine(mapCol[sideOfIdx[i]].copy(alpha = 0.5f), pr, q, strokeWidth = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))) }; prev = q }
             }
             // Fights.
             for (e in ev) { if (e.t > Ti) break; if (e.kind == "fight" && Ti in e.t..(e.t + e.m + 3)) drawCircle(Color(0x33FF5A6E), W * 0.08f, p(MobaEngine.unpackX(e.n), MobaEngine.unpackY(e.n))) }
@@ -302,7 +302,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                 val to = p(MobaEngine.unpackX(e.n), MobaEngine.unpackY(e.n))
                 val cc = (e.m and ((1 shl Abilities.STUN) or (1 shl Abilities.KNOCKUP) or (1 shl Abilities.ROOT) or (1 shl Abilities.SUPPRESS) or (1 shl Abilities.CHARM) or (1 shl Abilities.TAUNT) or (1 shl Abilities.FEAR) or (1 shl Abilities.SILENCE))) != 0
                 val heal = (e.m and ((1 shl Abilities.HEAL) or (1 shl Abilities.SHIELD))) != 0
-                val col = when { cc -> Color(0xFFFFD166); heal -> Color(0xFF3DDC97); else -> teamCol[side] }.copy(alpha = 1f - age * 0.8f)
+                val col = when { cc -> Color(0xFFFFD166); heal -> Color(0xFF3DDC97); else -> mapCol[side] }.copy(alpha = 1f - age * 0.8f)
                 val line = lineOfPid[ci]
                 val kit = line?.let { Abilities.kit(it.charId, t.charIndex[it.charId]) }
                 val vfx = if (e.x in 0..3) kit?.actives?.getOrNull(e.x)?.vfx ?: "beam" else "dash"
@@ -367,16 +367,16 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                 }
             }
             if (bc) with(BroadcastUi) {
-                KillFeed(w, t, g, dev.uem.em.sim.Broadcast.feedAt(feedAll, Ti), { st -> teamCol[mapSide(st.coerceIn(0, 1))] })
+                KillFeed(w, t, g, dev.uem.em.sim.Broadcast.feedAt(feedAll, Ti), { st -> mapCol[mapSide(st.coerceIn(0, 1))] })
                 Timers(dev.uem.em.sim.Broadcast.mobaTimers(t, ev, Ti), Ti)
-                MomentBanner(w, f, shot?.moment ?: moments.lastOrNull { it.t <= Ti && it.priority >= 6 }, Ti, { teams[it].short }, { teamCol[mapSide(it)] })
+                MomentBanner(w, f, shot?.moment ?: moments.lastOrNull { it.t <= Ti && it.priority >= 6 }, Ti, { teams[it].short }, { mapCol[mapSide(it)] })
                 val cardPid = if (cam.follow >= 0) cam.follow else shot?.moment?.player ?: -1
                 if (cardPid >= 0) PlayerCard(w, t, g, cardPid, "K/D/A ${kNow[cardPid] ?: 0}/${dNow[cardPid] ?: 0}/${aNow[cardPid] ?: 0} · ${k1(snap(cardPid, 0).toDouble())} gold · level ${snap(cardPid, 2).coerceAtLeast(1)}",
-                    teamCol[mapSide(g.lines.firstOrNull { it.playerId == cardPid }?.team ?: 0)])
+                    mapCol[mapSide(g.lines.firstOrNull { it.playerId == cardPid }?.team ?: 0)])
                 if (slate && T - start < 6f) TitleSlate(w, t, f, g, map.name) { slate = false }
             }
             if (coreEv != null && Ti >= coreEv.t) Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
-                BroadcastTeam(w, teams[coreEv.team.coerceIn(0, 1)].id, "${teams[coreEv.team.coerceIn(0, 1)].short} destroy the ${t.moba.structures.coreName} — victory", color = Ui.gold, fontWeight = FontWeight.Black, fontSize = 16.sp,
+                BroadcastTeam(w, teams[coreEv.team.coerceIn(0, 1)].id, "${teams[coreEv.team.coerceIn(0, 1)].short} destroy the ${t.moba.structures.coreName} — victory", color = Ui.DARK.gold, fontWeight = FontWeight.Black, fontSize = 16.sp,
                     modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
             }
             for (i in 0 until n) {
@@ -390,7 +390,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                 val respawn = if (dead) (snap(l.playerId, 3) - Ti).takeIf { it > 0 } else null
                 Box(Modifier.alpha(if (flags and 8 != 0) 0.45f else 1f)) {
                     Token(side, cam.view(Offset(v[0] / 1000f, v[1] / 1000f)), Pics.char(l.charId), t.charIndex[l.charId]?.name ?: p.handle, p.handle + (if (flags and 2 != 0) " ✦" else "") + (if (flags and 4 != 0) " ⟲" else ""),
-                        teamCol[ms], if (health) v[2] / 100f else null, snap(l.playerId, 2).coerceAtLeast(1), dead, cam.follow == l.playerId, names, world = w, playerId = p.id, deadText = respawn?.toString())
+                        mapCol[ms], if (health) v[2] / 100f else null, snap(l.playerId, 2).coerceAtLeast(1), dead, cam.follow == l.playerId, names, world = w, playerId = p.id, deadText = respawn?.toString())
                 }
             }
         }
@@ -444,16 +444,16 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
         if (bc) BroadcastUi.Bookmarks(w, f, moments, Ti, { teams[it].short }, { teamCol[mapSide(it)] }) { s -> time = (s - 4).coerceAtLeast(0).toFloat(); playing = false; slate = false }
         // Your live game: coach calls (the rest of the game is played again from now with the call in effect).
         LiveHooks.onCall?.let { call ->
-            if (time < dur - 5f) Card("Coach calls", right = { Muted("${LiveHooks.callsLeft} left this game", 11) }) {
-                Muted("A call holds for ${dev.uem.em.sim.MobaEngine.CALL_SECONDS / 60}½ minutes from now and changes how your team plays from here; nothing before this moment changes.", 11)
-                LiveHooks.calls.lastOrNull()?.let { (sec, c) -> Muted("Last call at ${clock(sec)}: ${dev.uem.em.sim.MobaEngine.CALLS.firstOrNull { it.first == c }?.second?.substringBefore(':') ?: c}", 11) }
+            if (time < dur - 5f) Card("Coach calls", right = { Facts("${LiveHooks.callsLeft} left this game", 11) }) {
+                Facts("A call holds for ${dev.uem.em.sim.MobaEngine.CALL_SECONDS / 60}½ minutes from now and changes how your team plays from here; nothing before this moment changes.", 11)
+                LiveHooks.calls.lastOrNull()?.let { (sec, c) -> Facts("Last call at ${clock(sec)}: ${dev.uem.em.sim.MobaEngine.CALLS.firstOrNull { it.first == c }?.second?.substringBefore(':') ?: c}", 11) }
                 Gap(4)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     for ((id, desc) in dev.uem.em.sim.MobaEngine.CALLS) Pill(desc.substringBefore(':'), if (LiveHooks.callsLeft > 0) Ui.accentSoft else Ui.card2, if (LiveHooks.callsLeft > 0) Ui.accent else Ui.muted) {
                         if (LiveHooks.callsLeft > 0) call(id, Ti)
                     }
                 }
-                for ((id, desc) in dev.uem.em.sim.MobaEngine.CALLS) Muted("• ${desc}", 10)
+                for ((id, desc) in dev.uem.em.sim.MobaEngine.CALLS) Facts("• ${desc}", 10)
             }
         }
         if (time >= dur) after?.invoke()
@@ -464,7 +464,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
                     Box(Modifier.size(10.dp).background(teamCol[ms], CircleShape)); HGap(6)
                     BroadcastTeam(w, teams[team].id, "${if (ms == 0) sideNames.first else sideNames.second} · ${teams[team].name}", color = teamCol[ms], fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Muted("Lv", 10); Spacer(Modifier.width(18.dp)); Muted("K/D/A", 10); Spacer(Modifier.width(24.dp)); Muted("Gold", 10); Spacer(Modifier.width(6.dp))
+                    Facts("Lv", 10); Spacer(Modifier.width(18.dp)); Facts("K/D/A", 10); Spacer(Modifier.width(24.dp)); Facts("Gold", 10); Spacer(Modifier.width(6.dp))
                 }
                 for (l in g.lines.filter { it.team == team }.sortedBy { t.lineup.indexOf(it.roleId).let { i -> if (i < 0) 9 else i } }) {
                     val p = w.players[l.playerId]
@@ -477,11 +477,11 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                         HGap(6)
                         Column(Modifier.weight(1f)) {
                             BroadcastPlayer(w, p.id, p.handle, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Muted("${t.role(l.roleId).short} · ${(v[2]).toInt()}% HP · ult ${if (ult > 0) "${ult}s" else "ready"}${if (dead) " · dead" else ""}", 10)
+                            Facts("${t.role(l.roleId).short} · ${(v[2]).toInt()}% HP · ult ${if (ult > 0) "${ult}s" else "ready"}${if (dead) " · dead" else ""}", 10)
                         }
                         Text("${snap(l.playerId, 2).coerceAtLeast(1)}", color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(22.dp), textAlign = TextAlign.Center)
                         Text("${kNow[l.playerId] ?: 0}/${dNow[l.playerId] ?: 0}/${aNow[l.playerId] ?: 0}", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
-                        Column(Modifier.width(44.dp), horizontalAlignment = Alignment.End) { Text(k1(snap(l.playerId, 0).toDouble()), color = Ui.gold, fontSize = 12.sp); Muted("${snap(l.playerId, 1)} cs", 9) }
+                        Column(Modifier.width(44.dp), horizontalAlignment = Alignment.End) { Text(k1(snap(l.playerId, 0).toDouble()), color = Ui.gold, fontSize = 12.sp); Facts("${snap(l.playerId, 1)} cs", 9) }
                     }
                     // What the hero has right now: the items bought so far, its spells (dark with the seconds left
                     // while on cooldown) and its rune / emblem / arcana with the name under the picture.
@@ -505,7 +505,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
                             HGap(6)
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(58.dp)) {
                                 RunePic(w, rr.id, 18.dp)
-                                Text(rr.name.removePrefix("Custom "), color = Ui.muted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                                NameUnder(rr.name.removePrefix("Custom "), Ui.muted, 8.sp, 58.dp)
                             }
                         }
                     }
@@ -515,7 +515,7 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
         val talk = remember(g) { Commentary.moba(w, t, g, ev, teams) }
         CommentaryCard(talk, Ti)
         PlayFeed(w, t, ev, g, Ti, teams, ::mapSide, teamCol)
-        Muted("  ${map.name} (walkable grid from the map's terrain; approximate layout). Everything shown — movement, health, abilities, minions, structures, wards, objectives — is the recorded simulation; playback speed and seeking never change it.", 10)
+        Box(Modifier.padding(horizontal = 14.dp)) { Muted("${map.name} (walkable grid from the map's terrain; approximate layout). Everything shown — movement, health, abilities, minions, structures, wards, objectives — is the recorded simulation; playback speed and seeking never change it.", 10) }
         Spacer(Modifier.height(12.dp))
     })
 }

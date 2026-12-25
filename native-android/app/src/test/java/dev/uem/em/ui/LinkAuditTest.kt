@@ -1,6 +1,7 @@
 package dev.uem.em.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -35,6 +36,9 @@ import java.io.File
  * With UEM_LINKS_SAVE=<folder of a save "slot1"> the pages of that career are walked instead (T1's; with
  * UEM_LINKS_TITLE=<game> the best club's of that game): only listed, not judged, since its older players may be called like
  * a label. Both write every text to build/page-texts.txt (…-<game>.txt).
+ *
+ * UEM_LINKS_CONTRAST=1 also compares the colours each text is written in with what is drawn behind it and lists those below 3 : 1
+ * (build/contrast.txt); UEM_LINKS_THEME=light walks the light theme, UEM_LINKS_PAGES=<folder> keeps pictures of the pages with such texts.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -138,6 +142,7 @@ class LinkAuditTest {
         }
         val vm = GameVm(ApplicationProvider.getApplicationContext())
         vm.setWorldForTest(w)
+        System.getenv("UEM_LINKS_THEME")?.let { vm.setTheme(it) }
         val names = names(w)
         // Character, attribute and other non-entity labels (a hero called "Arc Warden" holds a player's handle).
         val names0 = HashSet<String>().apply {
@@ -218,6 +223,72 @@ class LinkAuditTest {
         fun layouts(n: SemanticsNode) = ArrayList<androidx.compose.ui.text.TextLayoutResult>().also { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it) }
         fun shortened(n: SemanticsNode): Boolean = layouts(n).any { r -> (0 until r.lineCount).any { r.isLineEllipsized(it) } }
         val dp = rule.density.density
+        // Texts that stop without a "…" where there was no room for the rest ("Wild Rift SEA Icon Series — Philippines &", up to 25 Dec 2026).
+        val clipped = LinkedHashMap<String, MutableSet<String>>()
+        fun clipped(n: SemanticsNode): Boolean = !shortened(n) && layouts(n).any { r ->
+            val s = r.layoutInput.text.text
+            s.isNotBlank() && (r.getLineEnd(r.lineCount - 1) < s.trimEnd().length || (0 until r.lineCount).any { r.getLineRight(it) - r.getLineLeft(it) > n.size.width + 1.5f * dp })
+        }
+        // Texts that hardly stand out from what is behind them, from the drawn pixels (UEM_LINKS_CONTRAST=1; UEM_LINKS_THEME=light for the light colours).
+        val faint = LinkedHashMap<String, Pair<Double, MutableSet<String>>>()
+        val judged = HashSet<String>()
+        val shades = IntArray(1 shl 15)
+        var canvas: android.graphics.Bitmap? = null
+        fun light(c: Int): Double {
+            fun part(v: Int): Double = (v / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+            return 0.2126 * part(c shr 16 and 255) + 0.7152 * part(c shr 8 and 255) + 0.0722 * part(c and 255)
+        }
+        fun contrast(where: String, all: List<SemanticsNode>, pics: List<androidx.compose.ui.geometry.Rect>) {
+            // Only a page with texts not looked at yet is drawn (a text in the same size and colours stands on the same ground elsewhere).
+            class Text(val text: String, val at: androidx.compose.ui.geometry.Rect, val inks: Map<androidx.compose.ui.graphics.Color, String>, val key: String)
+            val new = all.mapNotNull { n ->
+                val b = n.boundsInRoot
+                if (b.width < 6f || b.height < 8f || b.height < n.size.height - 2 || pics.any { it.overlaps(b) }) return@mapNotNull null
+                val laid = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
+                val input = laid.firstOrNull()?.layoutInput ?: return@mapNotNull null
+                val s = input.text.text
+                if (s.none { it.isLetterOrDigit() }) return@mapNotNull null
+                val inks = LinkedHashMap<androidx.compose.ui.graphics.Color, String>()
+                val own = BooleanArray(s.length)
+                fun ink(c: androidx.compose.ui.graphics.Color, from: Int, to: Int) { if (c.isSpecified && to > from) { inks.putIfAbsent(c, s.substring(from, to)); for (i in from until to) own[i] = true } }
+                for (x in input.text.spanStyles) ink(x.item.color, x.start, x.end)
+                for (x in input.text.getLinkAnnotations(0, s.length)) x.item.styles?.style?.color?.let { ink(it, x.start, x.end) }
+                if (own.any { !it } && input.style.color.isSpecified) inks.putIfAbsent(input.style.color, s)
+                val key = "$s ${b.width.toInt()} ${b.height.toInt()} ${inks.keys}"
+                if (inks.isEmpty() || key in judged) null else Text(s, b, inks, key)
+            }
+            if (new.isEmpty()) return
+            val v = rule.activity.window.decorView
+            // (One picture for all pages: a new one each time takes the machine's memory.)
+            val page = canvas?.takeIf { it.width == v.width && it.height == v.height } ?: android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { canvas = it }
+            v.draw(android.graphics.Canvas(page))
+            val before = faint.size
+            for (x in new) {
+                if (!judged.add(x.key)) continue
+                val x0 = x.at.left.toInt().coerceIn(0, page.width); val x1 = x.at.right.toInt().coerceIn(0, page.width); val y0 = x.at.top.toInt().coerceIn(0, page.height); val y1 = x.at.bottom.toInt().coerceIn(0, page.height)
+                if (x1 - x0 < 6 || y1 - y0 < 8 || (x1 - x0) * (y1 - y0) > 900_000) continue
+                val px = IntArray((x1 - x0) * (y1 - y0)); page.getPixels(px, 0, x1 - x0, x0, y0, x1 - x0, y1 - y0)
+                // Behind the text: the most frequent colour (of 32 steps each).
+                shades.fill(0)
+                for (c in px) shades[(c shr 19 and 31 shl 10) or (c shr 11 and 31 shl 5) or (c shr 3 and 31)]++
+                fun full(k: Int): Int = ((k shr 10 and 31) * 255 / 31 shl 16) or ((k shr 5 and 31) * 255 / 31 shl 8) or ((k and 31) * 255 / 31)
+                // (On a gradient the letters are the most frequent colour: then the next one that is not theirs, unless they fill the place.)
+                fun near(a: Int, b: Int) = (0..16 step 8).all { kotlin.math.abs((a shr it and 255) - (b shr it and 255)) <= 12 }
+                val letters = x.inks.keys.map { ((it.red * 255).toInt() shl 16) or ((it.green * 255).toInt() shl 8) or (it.blue * 255).toInt() }
+                val top = shades.indices.maxBy { shades[it] }
+                val behind = full(if (shades[top] > px.size * 6 / 10 || letters.none { near(it, full(top)) }) top else shades.indices.filter { k -> letters.none { near(it, full(k)) } }.maxBy { shades[it] })
+                val l = light(behind)
+                for ((ink, part) in x.inks) {
+                    fun mix(c: Float, shift: Int) = ((c * ink.alpha + (behind shr shift and 255) / 255f * (1 - ink.alpha)) * 255).toInt().coerceIn(0, 255)
+                    val c = (mix(ink.red, 16) shl 16) or (mix(ink.green, 8) shl 8) or mix(ink.blue, 0)
+                    val o = light(c); val ratio = (maxOf(o, l) + 0.05) / (minOf(o, l) + 0.05)
+                    if (ratio < 3.0) faint.getOrPut("\"${part.take(50)}\" #" + "%06x on #%06x".format(c, behind)) { ratio to LinkedHashSet() }.second.add(where + "@" + x.at.top.toInt())
+                }
+            }
+            if (faint.size > before) System.getenv("UEM_LINKS_PAGES")?.let { dir -> File(dir).mkdirs(); File(dir, where.replace('/', '_') + ".png").outputStream().use { page.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+            File("build/contrast.txt").writeText(faint.entries.sortedBy { it.value.first }.joinToString("\n") { (k, y) -> "${(y.first * 10).toInt() / 10.0} : 1  $k  — ${y.second.take(3).joinToString()}" })
+        }
         // A name and the next one, or its picture, side by side without a gap ("BILIBILI GAMING" and the badge of TOP ESPORTS, up to 25 Dec 2026).
         val touching = LinkedHashMap<String, MutableSet<String>>()
         fun touch(where: String, all: List<SemanticsNode>, pics: List<androidx.compose.ui.geometry.Rect>) {
@@ -275,6 +346,7 @@ class LinkAuditTest {
                 if (o.width > 0f && o.height > 0f && o.width * o.height > 0.3f * minOf(p.width * p.height, q.width * q.height)) stacked.getOrPut("\"${a.take(40)}\" and \"${b.take(40)}\"") { LinkedHashSet() }.add(where + "@" + o.top.toInt())
             }
             touch(where, all, pics)
+            if (System.getenv("UEM_LINKS_CONTRAST") != null) contrast(where, all, pics)
             for (n in all) {
                 for (a in texts(n)) if (a.text.isNotBlank()) shown.putIfAbsent(a.text, where)
                 if (n.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tab:") == true) continue
@@ -282,6 +354,7 @@ class LinkAuditTest {
                 if (pics.any { b.left >= it.left - 1 && b.right <= it.right + 1 && b.top >= it.top - 1 && b.bottom <= it.bottom + 1 }) continue
                 if (n.boundsInRoot.height <= 0f) continue
                 if (shortened(n)) cut.getOrPut(texts(n).joinToString(" ") { it.text }.take(110)) { LinkedHashSet() }.add(where)
+                if (clipped(n)) clipped.getOrPut(texts(n).joinToString(" ") { it.text }.take(110)) { LinkedHashSet() }.add(where + "@" + n.boundsInRoot.top.toInt())
                 for (a in texts(n)) if (a.text.trim().length >= 3 && b.width < 24 * dp && b.height > 48 * dp)
                     squeezed.getOrPut("\"${a.text.take(30)}\" ${(b.width / dp).toInt()}×${(b.height / dp).toInt()} dp") { LinkedHashSet() }.add(where + "@" + b.top.toInt())
                 for (a in texts(n)) for (l in a.getLinkAnnotations(0, a.length)) if (l.end - l.start < a.length || a.length <= 12)
@@ -353,6 +426,12 @@ class LinkAuditTest {
         for ((k, v) in stacked.entries.take(60)) sb.appendLine("$k  — ${v.take(6).joinToString()}")
         sb.appendLine("${touching.size} names and pictures without a gap between them")
         for ((k, v) in touching.entries.take(80)) sb.appendLine("$k  — ${v.take(4).joinToString()}")
+        sb.appendLine("${clipped.size} texts cut off without a sign")
+        for ((k, v) in clipped.entries.take(80)) sb.appendLine("\"$k\"  — ${v.take(4).joinToString()}")
+        if (System.getenv("UEM_LINKS_CONTRAST") != null) {
+            sb.appendLine("${faint.size} texts that hardly stand out from what is behind them")
+            for ((k, v) in faint.entries.sortedBy { it.value.first }.take(120)) sb.appendLine("${(v.first * 10).toInt() / 10.0} : 1  $k  — ${v.second.take(3).joinToString()}")
+        }
         val tail = if (game == null) "" else "-$game"
         File("build/link-audit$tail.txt").writeText(sb.toString())
         File("build/page-texts$tail.txt").writeText(shown.entries.joinToString("\n") { "${it.value}\t${it.key.replace('\n', '⏎').replace('\t', ' ')}" })
@@ -364,7 +443,8 @@ class LinkAuditTest {
         sb.appendLine("${withName.size} names cut off (…), ${other.size} other texts: build/page-cut$tail.txt")
         println(sb)
         org.junit.Assert.assertEquals("pages that did not open", emptyList<String>(), same)
-        if (save == null) assertTrue("names that cannot be tapped, squeezed labels, texts over each other or names without a gap:\n$sb", found.isEmpty() && squeezed.isEmpty() && stacked.isEmpty() && touching.isEmpty())
+        if (save == null) assertTrue("names that cannot be tapped, squeezed labels, texts over each other, names without a gap or texts cut off without a sign:\n$sb",
+            found.isEmpty() && squeezed.isEmpty() && stacked.isEmpty() && touching.isEmpty() && clipped.isEmpty())
         if (save == null) assertTrue("cards of $TALL phone screens or more in one piece, which make scrolling lag (longCard and longTable draw only what is on screen): $tall", tall.isEmpty())
     }
 }

@@ -50,6 +50,7 @@ class ScreenshotTest {
         Advance.run(w, 75)
         val vm = GameVm(ApplicationProvider.getApplicationContext())
         vm.setWorldForTest(w)
+        System.getenv("UEM_LINKS_THEME")?.let { vm.setTheme(it) }
         val out = File("build/screens").apply { mkdirs() }
         val comp = w.comps.first { it.leagueId == t1.leagueId && it.season == w.season }
         val match = w.fixtures.last { it.done && it.titleId == "lol" }

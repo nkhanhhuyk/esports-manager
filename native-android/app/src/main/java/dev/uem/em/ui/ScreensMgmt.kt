@@ -735,16 +735,17 @@ fun InboxScreen(vm: GameVm, w: World) {
         items(msgs.size) { i ->
             val m = msgs[i]
             var open by androidx.compose.runtime.saveable.rememberSaveable(m) { androidx.compose.runtime.mutableStateOf(false) }
+            val about = remember(m, w) { MessagePeople.of(w, m) }
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(if (m.read) Ui.card else Ui.card2, RoundedCornerShape(10.dp)).clickable { open = !open; if (!m.read) { m.read = true; vm.touch() } }.padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!m.read) Text("● ", color = Ui.accent, fontSize = 12.sp)
-                    LinkedText(m.subject, Ui.text, 14.sp, if (m.read) FontWeight.Normal else FontWeight.Bold, modifier = Modifier.weight(1f))
+                    LinkedText(m.subject, Ui.text, 14.sp, if (m.read) FontWeight.Normal else FontWeight.Bold, modifier = Modifier.weight(1f), people = about)
                     if (m.offerId >= 0) Tag("offer", Ui.accent.copy(alpha = 0.3f))
                 }
                 Muted("${m.from} · ${Dates.format(m.day)}", 11)
                 if (open) {
                     Gap(6)
-                    LinkedText(m.body, Ui.text, 13.sp)
+                    LinkedText(m.body, Ui.text, 13.sp, people = remember(m, about) { MessagePeople.inBody(w, m, about) })
                     val o = Market.offerOf(w, m)
                     if (o != null) {
                         val p = w.players[o.playerId]
@@ -1081,7 +1082,7 @@ private fun MetaCard(w: World, t: dev.uem.em.titles.TitleDef, k: Int, rec: dev.u
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
                     for (c in group) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(54.dp)) {
                         CharPic(c.id, c.name, 36.dp, round = true)
-                        Text(c.name, color = Ui.text, fontSize = 8.sp, maxLines = 1)
+                        NameUnder(c.name, Ui.text, 8.sp, 54.dp)
                         val m = patch.charMeta[c.id] ?: 0.0
                         Text(dev.uem.em.core.plusMinus(m), color = if (m >= 0) Ui.win else Ui.loss, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }

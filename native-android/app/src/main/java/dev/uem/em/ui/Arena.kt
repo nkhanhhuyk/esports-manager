@@ -163,6 +163,7 @@ internal fun StudioMetrics(tiles: List<Tile>, perRow: Int) {
     if (tiles.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=5.dp).clip(Ui.shape).background(Ui.card)) {
         val n = (maxWidth / 130.dp).toInt().coerceIn(1, if (perRow>0) perRow else 5)
+        val whole = maxWidth
         Column {
             for ((index,group) in evenRows(tiles,n).withIndex()) {
                 if (index > 0) HorizontalDivider(color=Ui.line)
@@ -170,7 +171,7 @@ internal fun StudioMetrics(tiles: List<Tile>, perRow: Int) {
                     for ((i,t) in group.withIndex()) {
                         if (i>0) Box(Modifier.width(1.dp).fillMaxHeight().background(Ui.line))
                         Column(Modifier.weight(1f).then(t.go?.let { Modifier.clickable { Links.go?.invoke(it) } } ?: Modifier).padding(12.dp)) {
-                            Kicker(t.label)
+                            Caption(t.label, whole / group.size - 25.dp)
                             // The whole value on one line: a long name gets a smaller font (FitText), not a broken word.
                             FitText(t.value,t.color,21.sp,weight=FontWeight.Black,lines=2,
                                 decoration=if(t.go!=null) TextDecoration.Underline else null)

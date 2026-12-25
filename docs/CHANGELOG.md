@@ -54,6 +54,21 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - An organisation's page lists its teams game by game, the first team before its academy, and names each of its games once.
 - The most played heroes on the patch page have their picture and open their page. A national open cup of a hero game says "a single game" for
   its first round, not "a single map".
+- Long league names are whole in the list of events ("Wild Rift SEA Icon Series — Philippines & Indonesia 2027" stopped after "Philippines &"),
+  and so are the heroes under "Strongest" and "Weakest" on the patch page ("Nunu & Willump").
+- An award at a cup of December stands under the year the cup was played in, like the cup's trophy (it was listed a year later).
+- An academy's page writes the day of its data like every other date ("3 Dec 2026", not "2026-12-03").
+- In a watched match the opening card lies above the players' markers in the Original edition too, and the help texts under the map keep
+  their distance from the screen's edge.
+- The light theme is easy to read: links, rating numbers, wins and losses had colours made for the dark theme and were pale on white (about
+  2 : 1); they have deep tones of their own now. The games' labels are a shade darker, so their white text stands out in both themes. On the
+  2D map, which is dark in both themes, the objective timers, the kill feed and the teams keep the dark theme's colours, and the first team
+  of a match (its blue side) is blue in both themes; in the light Arena edition it was teal.
+- The player a message's title names is a link also when the name is a word or somebody better known has it too ("na is back: keep Hope?").
+- In a watched match weapons, abilities and numbers are plain text: the rifle "Phantom" and the ability "Boom Bot" opened players of that
+  name. The rune under a champion is written out ("Grasp of the U…").
+- Arena edition: the text on mint buttons is dark everywhere, and a tile's caption stays on one line ("Potential (scouted)").
+- The size of a save is given in MB ("28 MB", not "29027 KB").
 
 ## Build: 25 Dec 2026 (commit `449fcc3`): amateur competition pages, real badges of past teams, the calendar year, OP heroes, run an amateur club
 

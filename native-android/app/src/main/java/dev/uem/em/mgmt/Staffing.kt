@@ -892,7 +892,7 @@ object Staffing {
             }
         }
         // Individual awards (the Coach of the Split).
-        for (i in 0 until w.awards.size) { val a = w.awards[i]; if (a.staffId == s.id) out.add(Legacy.Honour(a.season, a.titleId, a.name, a.compId, a.teamId, SplitAwards.pts(a.name) ?: 1.0, false)) }
+        for (i in 0 until w.awards.size) { val a = w.awards[i]; if (a.staffId == s.id) out.add(Legacy.Honour(a.season, a.titleId, a.name, a.compId, a.teamId, SplitAwards.pts(a.name) ?: 1.0, false, event = w.comps.getOrNull(a.compId)?.name.orEmpty())) }
         val start = w.firstSeason
         for (e in s.past) {
             val f = e.split('|')

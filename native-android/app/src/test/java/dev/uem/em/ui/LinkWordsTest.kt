@@ -66,10 +66,7 @@ class LinkWordsTest {
         assertEquals(listOf("ZE", "Vector8"), listOf("Bo5", "Mid", "ZE", "Vector8", "game").filter { Links.tells(it) })
     }
 
-    /**
-     * "MrNiboma (BOOM)": the tag in brackets is the club, also when a player is called like it, when it is short and when clubs of two games share it;
-     * but only a club the player or coach is or was with (someone of another game may have the same name).
-     */
+    /** "RL 2028 Split 3 awards" opens that very split, and "relegated to CD" the league with that tag. */
     @Test
     fun aSplitOpensItsOwnEditionAndAShortTagIsALeagueWhereTheWordsSaySo() {
         TestData.init()
@@ -98,6 +95,10 @@ class LinkWordsTest {
         assertEquals(listOf("ON" to Screen.Player(on.id), "ZQX" to Screen.Team(clubs[1].id), "QQV" to Screen.Team(clubs[2].id)), found("SUP ON (ZQX): 10/0/9 on Qiyana against QQV, game 1 of the final"))
     }
 
+    /**
+     * "MrNiboma (BOOM)": the tag in brackets is the club, also when a player is called like it, when it is short and when clubs of two games share it;
+     * but only a club the player or coach is or was with (someone of another game may have the same name).
+     */
     @Test
     fun theTagBehindAPersonIsTheirClub() {
         TestData.init()
@@ -155,6 +156,36 @@ class LinkWordsTest {
         assertEquals("the player", listOf("Sharks" to Screen.Player(fourth.id)), found("SEN Sharks, then the rest"))
         assertEquals("the player", listOf("Sharks" to Screen.Player(fourth.id)), found("In: Sharks; out: none."))
         for (s in listOf("Zzyvaro (24)", "Zzyvaro (MID)", "Zzyvaro (US)", "Zzyvaro (out for a week)", "Zzyvaro (")) assertEquals(s, listOf(one), found(s))
+    }
+
+    /** "na is back: keep Hope?": a message's title tells that these are names and whose, though one is a word and the other also a better known player elsewhere. */
+    @Test
+    fun aMessageKnowsWhomItIsAbout() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "linkmail", "Mail", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        val mine = w.teams.first { it.titleId == "lol" && it.name == "T1" }; w.userOrg = mine.orgId
+        val (a, b) = mine.roster.map { w.players[it] }.sortedBy { it.ca }
+        val star = w.players.filter { it.titleId == "lol" && it.teamId >= 0 && it.teamId != mine.id && !it.retired }.maxBy { it.ca }
+        a.handle = "na"; b.handle = "Hope"; star.handle = "Hope"
+        Links.forget()
+        fun mail(from: String, subject: String, body: String) = dev.uem.em.model.Message(w.day, from, subject, body)
+        fun links(text: String, people: List<Int>) = Links.find(w, text, people = people).map { (x, y, t) -> text.substring(x, y) to t.screen }
+        val back = mail("Head coach", "na is back: keep Hope?", "na is available again. Hope played 3 games for T1. Keep them in the main team.")
+        val about = MessagePeople.of(w, back)
+        assertEquals(listOf(a.id, b.id), about)
+        assertEquals(listOf("na" to Screen.Player(a.id), "Hope" to Screen.Player(b.id)), links(back.subject, about))
+        assertEquals(listOf("na" to Screen.Player(a.id), "Hope" to Screen.Player(b.id)), links(back.body, MessagePeople.inBody(w, back, about)).filter { it.first != "T1" })
+        for (s in listOf("Offer for Hope", "Rival bid for Hope", "Stand-in: Hope", "Report: Hope", "Bid accepted: Hope", "Hope wants to leave", "New players: na, Hope"))
+            assertEquals(s, listOf("Hope" to Screen.Player(b.id)), links(s, MessagePeople.of(w, mail("Club", s, ""))).filter { it.first == "Hope" })
+        assertEquals(listOf("na" to Screen.Player(a.id)), links("na: wrist strain", MessagePeople.of(w, mail("Medical staff", "na: wrist strain", ""))))
+        assertEquals(listOf(b.id), MessagePeople.of(w, mail("Contracts", "Hope's contract ends on 31 December", "Offer Hope an extension from their page, or they leave as a free agent on 1 January.")))
+        assertEquals("a coach called like a player", emptyList<Int>(), MessagePeople.of(w, mail("Contracts", "Hope's contract ends on 31 December", "Hope (assistant coach) leaves on 1 January unless you extend the contract from their page.")))
+        assertEquals("a title that names nobody", emptyList<Int>(), MessagePeople.of(w, mail("Board", "Contract renewed", "")))
+        // A name that is a word and stands in the text more than once may be the word.
+        a.handle = "wait"
+        val again = mail("Head coach", "Stand-in: wait", "wait joins for a week. The others wait for theirs.")
+        assertEquals(listOf(a.id), MessagePeople.of(w, again))
+        assertEquals(emptyList<Int>(), MessagePeople.inBody(w, again, listOf(a.id)))
     }
 
     /** The names are read once for a career; people who join it later are added, and a rename is read again. */

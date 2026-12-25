@@ -60,10 +60,10 @@ class Palette(
  * green / red for results. Every screen draws with these, so the whole app follows them.
  */
 object Ui {
-    val DARK = if (arena) ArenaStyle.night else Palette(true, Color(0xFF090D16), Color(0xFF121827), Color(0xFF1B2335), Color(0xFF232D43), Color(0xFF253049), Color(0xFFE9EDF5), Color(0xFF8C96AD), Color(0xFF5E6880),
+    val DARK = if (arena) ArenaStyle.night else Palette(true, Color(0xFF090D16), Color(0xFF121827), Color(0xFF1B2335), Color(0xFF232D43), Color(0xFF253049), Color(0xFFE9EDF5), Color(0xFF8C96AD), Color(0xFF76819B),
         Color(0xFF4F8CFF), Color(0xFF8B6CFF), Color(0xFFF5C451), Color(0xFF34D399), Color(0xFFFF6B6B), Color(0xFFFF5A6E))
-    val LIGHT = if (arena) ArenaStyle.day else Palette(false, Color(0xFFF2F4F9), Color(0xFFFFFFFF), Color(0xFFEEF1F7), Color(0xFFE2E7F0), Color(0xFFD7DDE8), Color(0xFF131A2A), Color(0xFF5A6478), Color(0xFF98A1B3),
-        Color(0xFF2F6FEB), Color(0xFF6E52D9), Color(0xFFB07D12), Color(0xFF12985F), Color(0xFFD93F3F), Color(0xFFD9364F))
+    val LIGHT = if (arena) ArenaStyle.day else Palette(false, Color(0xFFF2F4F9), Color(0xFFFFFFFF), Color(0xFFEEF1F7), Color(0xFFE2E7F0), Color(0xFFD7DDE8), Color(0xFF131A2A), Color(0xFF5A6478), Color(0xFF6E788C),
+        Color(0xFF2F6FEB), Color(0xFF6E52D9), Color(0xFF94690C), Color(0xFF0D7A4B), Color(0xFFC93434), Color(0xFFCC2F47))
 
     /** The colours in use; screens read them while composing, so switching redraws the whole app. */
     var palette by mutableStateOf(DARK)
@@ -85,9 +85,12 @@ object Ui {
     val goldSoft: Color get() = palette.gold.copy(alpha = 0.15f)
     val win: Color get() = palette.win
     val loss: Color get() = palette.loss
-    val blue: Color get() = if (arena) palette.accent2 else palette.accent
+    /** The first team of a match, or its blue side: blue in both themes (Arena's second accent is teal in the light one). */
+    val blue: Color get() = if (arena && palette.dark) palette.accent2 else palette.accent
     val onAccent: Color get() = if (arena && palette.dark) ink else Color.White
     val red: Color get() = palette.red
+    /** The 2D maps are dark in both themes: what stands on them takes the dark theme's colours. These are the first and the second team's. */
+    val onMap: Array<Color> get() = arrayOf(if (arena) DARK.accent2 else DARK.accent, DARK.red)
 
     val radius = if (arena) 14.dp else 16.dp
     val shape = RoundedCornerShape(radius)
@@ -173,7 +176,7 @@ fun IconBadge(icon: ImageVector, tint: Color = Ui.accent, size: Dp = 36.dp) {
 
 /** A count bubble (unread messages, pending offers). */
 @Composable
-fun CountBubble(n: Int, color: Color = Ui.loss) {
+fun CountBubble(n: Int, color: Color = if (!arena && Ui.palette.dark) Color(0xFFD92D45) else Ui.loss) {
     if (n <= 0) return
     Text(if (n > 99) "99+" else "$n", color = if (arena && Ui.palette.dark) ink else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(color, RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 1.dp))
 }
@@ -195,6 +198,13 @@ fun EmptyNote(text: String) = Text(text, color = Ui.muted, fontSize = 13.sp, tex
 /** Small grey text; the tags of [clubs] in it open them (see [Links.find]). */
 @Composable
 fun Muted(text: String, size: Int = 12, clubs: List<Int> = emptyList()) = LinkedText(text, Ui.muted, size.sp, clubs = clubs)
+
+/**
+ * Small grey text of things and numbers that names nobody ("Phantom · Heavy shield", "MID · 64% HP"): the rifle opens no player called Phantom,
+ * and a match on the 2D map does not search its scoreboard for names with every frame.
+ */
+@Composable
+fun Facts(text: String, size: Int = 12) = Text(text, color = Ui.muted, fontSize = size.sp)
 
 /** A fixed help sentence (no names filled in): its words stay plain when a player happens to be called "Beat" or "Swiss". */
 @Composable
@@ -302,7 +312,7 @@ fun Num(v: String, color: Color = Ui.text, bold: Boolean = false) = Text(v, colo
 @Composable
 fun Pill(text: String, color: Color = Ui.card2, fg: Color = Ui.text, onClick: (() -> Unit)? = null) {
     Text(
-        text, color = if (arena && color == Ui.accent && fg == Color.White) Ui.onAccent else fg, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+        text, color = if (color == Ui.accent && (fg == Color.White || fg == Ui.text)) Ui.onAccent else fg, fontSize = 12.sp, fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(end = 6.dp, bottom = 6.dp).clip(if (arena) RoundedCornerShape(18.dp) else RoundedCornerShape(50)).background(color).let { if (onClick != null) it.clickable { onClick() } else it }.padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }

@@ -164,9 +164,13 @@ A new world has few awards, past seasons and moved players, so some faults only 
 # Every page and tab of a saved career (T1's; with UEM_LINKS_TITLE=cs2 the best Counter-Strike club's): names that are no
 # links, labels without width and texts over each other (parts stacked in a Box or a grid item) go to
 # app/build/link-audit.txt, all texts to app/build/page-texts.txt (…-cs2.txt), cards of three phone screens or more to
-# app/build/page-tall.txt (they belong in longCard/longTable). Without a save the test fails on any of them. Texts that end in
+# app/build/page-tall.txt (they belong in longCard/longTable), and texts that stop without a "…" are listed too. Without a save
+# the test fails on any of them. Texts that end in
 # "…" are listed in app/build/page-cut.txt, those with a name first: a name should be whole (FitText, NameUnder or a FlowRow).
 UEM_LINKS=1 UEM_LINKS_SAVE=<folder of a save "slot1"> ./gradlew testDebugUnitTest --tests '*LinkAuditTest'
+# The same walk also compares the colours of every text with what is drawn behind it: those below 3 : 1 go to
+# app/build/contrast.txt. Run it for both themes after a change of colours (a fixed light colour is hardly readable on white).
+UEM_LINKS=1 UEM_LINKS_CONTRAST=1 UEM_LINKS_THEME=light UEM_LINKS_SAVE=<folder> ./gradlew testDebugUnitTest --tests '*LinkAuditTest'
 # Broken sentences in those texts, or in app/build/career-texts.txt (news, messages, posts; written by LinkWordsProbe).
 python3 -I ../scripts/qa/text_lint.py app/build/page-texts.txt
 # How long each page takes to open, to redraw while the game simulates and to scroll (the longest frame), the slowest

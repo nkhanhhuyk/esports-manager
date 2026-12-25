@@ -218,7 +218,7 @@ fun StartScreen(vm: GameVm) {
                             if (open) { HGap(6); Tag("OPEN", Ui.accentSoft, Ui.accent) }
                         }
                         if (s.career.isNotBlank() || s.club.isNotBlank()) Text(listOf(s.club, s.career).filter { it.isNotBlank() }.distinct().joinToString(" · "), color = Ui.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Muted((if (s.season > 0) "Season ${s.season} · ${Dates.format(s.day)} · " else "") + "saved ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(s.modified))} · ${s.bytes / 1024} KB", 11)
+                        Muted((if (s.season > 0) "Season ${s.season} · ${Dates.format(s.day)} · " else "") + "saved ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(s.modified))} · ${if (s.bytes >= 1_048_576) "${s.bytes / 1_048_576} MB" else "${s.bytes / 1024} KB"}", 11)
                     }
                     HGap(8)
                     PrimaryButton("Load") { vm.load(s.slot) }
@@ -456,7 +456,7 @@ private fun NextMatchHero(vm: GameVm, w: World) {
         val mine = if (w.isUserTeam(f.a)) f.a else f.b
         val comp = w.comps[f.compId]
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (due) (if (f.day <= w.day) "MATCH DAY · TODAY" else "MATCH DAY · TOMORROW") else "NEXT MATCH", color = if (arena) sea else if (due) Ui.gold else Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+            Text(if (due) (if (f.day <= w.day) "MATCH DAY · TODAY" else "MATCH DAY · TOMORROW") else "NEXT MATCH", color = if (arena) sea else if (due) Ui.DARK.gold else Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
             TitleTag(w.teams[mine].titleId)
         }
         Text(comp.name, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { vm.go(Screen.Comp(comp.id)) })
@@ -502,7 +502,7 @@ private fun HeroTeam(vm: GameVm, w: World, id: Int, modifier: Modifier) {
         val t = w.teams.getOrNull(id)
         if (t != null) TeamPic(t, if (arena) 48.dp else 56.dp) else Box(Modifier.size(56.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Text("?", color = Color.White, fontSize = 22.sp) }
         Gap(6)
-        Text(t?.name ?: "TBD", color = if (t != null && w.isUserTeam(id)) Ui.gold else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(t?.name ?: "TBD", color = if (t != null && w.isUserTeam(id)) Ui.DARK.gold else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         if (t != null) Text("Elo ${t.elo.toInt()}", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp)
     }
 }
@@ -607,7 +607,7 @@ fun HomeScreen(vm: GameVm, w: World) {
     @Composable fun roadBlock() {
         // Qualification: invitations waiting for an answer, and each team's road to the next events.
         val inv = dev.uem.em.comp.Ecosystem.pending(w)
-        Card("Road to the next events", right = { if (inv.isNotEmpty()) Tag("${inv.size} INVITATION(S)", Ui.goldSoft, Ui.gold) }) {
+        Card("Road to the next events", right = { if (inv.isNotEmpty()) Tag(count(inv.size, "invitation").uppercase(), Ui.goldSoft, Ui.gold) }) {
             for (tm in teams.filter { it.nationalOf.isEmpty() }) {
                 val road = roads[tm.id].orEmpty().firstOrNull { !it.comp.done && it.good != false && it.comp.tier != dev.uem.em.model.CompTier.LEAGUE }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Road(tm.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -64,7 +64,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
     val rp = g.replay ?: return
     val ev = remember(g) { ReplayCodec.events(rp, t) }
     val teams = arrayOf(w.teams[f.a], w.teams[f.b])
-    val teamCol = arrayOf(Ui.blue, Ui.red)
+    val teamCol = arrayOf(Ui.blue, Ui.red); val mapCol = Ui.onMap
     val rounds = remember(g) { ev.filter { it.kind == "round" } }
     // Round endings, buys and loadouts (box score); older box scores have no endings or ultimates.
     val econ = remember(g) { dev.uem.em.sim.ShooterEconomy.EconLog.parse(g.econ) }
@@ -169,7 +169,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
             // Utility active now.
             if (utilOn) for (e in inRound) if (e.kind == "util" && Ti - e.t < (if (e.x == 0) e.m else 3)) {
                 val at = Offset(MobaEngine.unpackX(e.n) / 1000f * W, MobaEngine.unpackY(e.n) / 1000f * W)
-                val c = teamCol[e.team.coerceIn(0, 1)]
+                val c = mapCol[e.team.coerceIn(0, 1)]
                 when (e.x) {
                     0 -> { drawCircle(Color(0xCCB0B8C4), 0.035f * W, at); drawCircle(c, 0.035f * W, at, style = Stroke(2f)) }
                     2, 15 -> drawCircle(Color(0xAAFF7A33), 0.03f * W, at)
@@ -183,7 +183,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
             // Kills this round (last 4 s highlighted with a line from killer to victim).
             for (e in inRound) if (e.kind == "kill" && Ti - e.t in 0..4) {
                 val ki = rp.pids.indexOf(e.a); val vi = rp.pids.indexOf(e.b)
-                if (ki >= 0 && vi >= 0) drawLine(teamCol[(sideOfPid[e.a] ?: 0).coerceIn(0, 1)].copy(alpha = 0.8f), p(Offset(units[ki][0], units[ki][1])), p(Offset(units[vi][0], units[vi][1])), strokeWidth = 3f)
+                if (ki >= 0 && vi >= 0) drawLine(mapCol[(sideOfPid[e.a] ?: 0).coerceIn(0, 1)].copy(alpha = 0.8f), p(Offset(units[ki][0], units[ki][1])), p(Offset(units[vi][0], units[vi][1])), strokeWidth = 3f)
             }
         }) { side ->
             // Round result banner (first seconds after the round ends).
@@ -193,18 +193,18 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
                 val how = if (rd != null && rd.how >= 0) "${RoundIcons.icon(rd.how)} ${RoundIcons.label(cs, rd.how).lowercase()}"
                     else ev.filter { it.t > (rounds.getOrNull(ri2)?.t ?: 0) && it.t <= e.t }.let { r -> when { r.any { it.kind == "defuse" } -> "defuse"; r.any { it.kind == "plant" } && e.team == rounds.getOrNull(ri2)?.team -> "detonation"; else -> "elimination / time" } }
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
-                    BroadcastTeam(w, teams[e.team.coerceIn(0, 1)].id, "${teams[e.team.coerceIn(0, 1)].short} win round ${ri2 + 1} · $how · ${e.a}–${e.b}", color = Ui.gold, fontWeight = FontWeight.Black, fontSize = 15.sp,
+                    BroadcastTeam(w, teams[e.team.coerceIn(0, 1)].id, "${teams[e.team.coerceIn(0, 1)].short} win round ${ri2 + 1} · $how · ${e.a}–${e.b}", color = Ui.DARK.gold, fontWeight = FontWeight.Black, fontSize = 15.sp,
                         modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
                 }
             }
             if (bc) with(BroadcastUi) {
                 val roundStart = round?.t ?: 0
-                KillFeed(w, t, g, dev.uem.em.sim.Broadcast.feedAt(feedAll.filter { it.t >= roundStart }, Ti, keep = 20), { s -> teamCol[s.coerceIn(0, 1)] }) { k -> Weapons.of(t.id).getOrNull(k.x)?.name ?: "" }
-                MomentBanner(w, f, shot?.moment, Ti, { teams[it.coerceIn(0, 1)].short }, { teamCol[it.coerceIn(0, 1)] })
+                KillFeed(w, t, g, dev.uem.em.sim.Broadcast.feedAt(feedAll.filter { it.t >= roundStart }, Ti, keep = 20), { s -> mapCol[s.coerceIn(0, 1)] }) { k -> Weapons.of(t.id).getOrNull(k.x)?.name ?: "" }
+                MomentBanner(w, f, shot?.moment, Ti, { teams[it.coerceIn(0, 1)].short }, { mapCol[it.coerceIn(0, 1)] })
                 val cardPid = if (follow >= 0) follow else shot?.moment?.player ?: -1
                 if (cardPid >= 0) {
                     val k = ev.count { it.kind == "kill" && it.a == cardPid && it.t <= Ti }; val d = ev.count { it.kind == "kill" && it.b == cardPid && it.t <= Ti }
-                    PlayerCard(w, t, g, cardPid, "$k/$d · ${Weapons.of(t.id).getOrNull(ReplayCodec.value(rp, si, cardPid, 2))?.name ?: ""} · $${ReplayCodec.value(rp, si, cardPid, 0)}", teamCol[(sideOfPid[cardPid] ?: 0).coerceIn(0, 1)])
+                    PlayerCard(w, t, g, cardPid, "$k/$d · ${Weapons.of(t.id).getOrNull(ReplayCodec.value(rp, si, cardPid, 2))?.name ?: ""} · $${ReplayCodec.value(rp, si, cardPid, 0)}", mapCol[(sideOfPid[cardPid] ?: 0).coerceIn(0, 1)])
                 }
                 if (slate && T - startAt < 5f) TitleSlate(w, t, f, g, map.name) { slate = false }
             }
@@ -216,7 +216,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
                 val isDead = flags and 1 != 0 || pid in dead
                 val p = w.players[pid]
                 Token(side, cam.view(Offset(v[0], v[1])), if (t.characters.isNotEmpty()) Pics.char(l.charId) else Pics.player(p), if (t.characters.isNotEmpty()) t.charIndex[l.charId]?.name ?: p.handle else p.handle,
-                    p.handle + (if (flags and 2 != 0) " ✺" else "") + (if (flags and 4 != 0) " ⏳" else ""), teamCol[l.team.coerceIn(0, 1)], v[2] / 100f, null, isDead, follow == pid, names, world = w, playerId = p.id, size = 28.dp)
+                    p.handle + (if (flags and 2 != 0) " ✺" else "") + (if (flags and 4 != 0) " ⏳" else ""), mapCol[l.team.coerceIn(0, 1)], v[2] / 100f, null, isDead, follow == pid, names, world = w, playerId = p.id, size = 28.dp)
             }
         }
         }, rest = {
@@ -253,7 +253,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
         }
         if (bc) BroadcastUi.Bookmarks(w, f, moments, Ti, { teams[it.coerceIn(0, 1)].short }, { teamCol[it.coerceIn(0, 1)] }) { s -> time = (s - 3).coerceAtLeast(0).toFloat(); playing = false; slate = false }
         if (econ != null) Column(Modifier.padding(horizontal = 12.dp)) { RoundStrip(econ, cs, t.tactical?.half ?: 12, ri) { r -> rounds.getOrNull(r)?.let { time = it.t.toFloat(); playing = false } } }
-        if (utilOn) Note("  Utility on the map: grey disc smoke · white ring flash / concussion / blind · orange disc molly, incendiary or HE · blue line wall · dashed ring recon / trap", 9)
+        if (utilOn) Box(Modifier.padding(horizontal = 14.dp)) { Note("Utility on the map: grey disc smoke · white ring flash / concussion / blind · orange disc molly, incendiary or HE · blue line wall · dashed ring recon / trap", 9) }
         if (time >= dur) after?.invoke()
         Card("Players", right = { Note("tap to follow") }) {
             val rdNow = econ?.rounds?.getOrNull(ri)
@@ -266,7 +266,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
                 Row(Modifier.fillMaxWidth().clickable { follow = if (follow == pid) -1 else pid; if (cam.zoom < 1.8f) cam.zoom = 2f }.background(if (follow == pid) Ui.card2 else Color.Transparent, RoundedCornerShape(6.dp)).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).background(teamCol[team], CircleShape)); HGap(6)
                     BroadcastPlayer(w, pid, w.players[pid].handle, color = if (pid in dead) Ui.muted else Ui.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Muted("${Weapons.of(t.id).getOrNull(wid)?.name ?: ""} · ${if (i >= 0) units[i][2].toInt() else 0} HP · $${ReplayCodec.value(rp, si, pid, 0)}", 11)
+                    Facts("${Weapons.of(t.id).getOrNull(wid)?.name ?: ""} · ${if (i >= 0) units[i][2].toInt() else 0} HP · $${ReplayCodec.value(rp, si, pid, 0)}", 11)
                     Text("  $kills/$deaths", color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(48.dp), textAlign = TextAlign.End)
                 }
                 // This round's loadout: gun, shield / armour, abilities and ultimate or grenades and kit (used ones hollow), money left.
@@ -280,7 +280,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
                     }
                     val gun = Weapons.of(t.id).getOrNull(pe.weapon)?.name ?: ""
                     val kit = if (cs) csKit(pe.bits, used) else if (pe.ult >= 0) valorantKit(l.charId, pe.bits, pe.ult, used) else dev.uem.em.sim.ShooterEconomy.valUtilText(l.charId, pe.bits)
-                    Muted("    $gun · ${dev.uem.em.sim.ShooterEconomy.armorName(cs, pe.armor)} · $kit · ${pe.money} left after buying", 10)
+                    Box(Modifier.padding(start = 14.dp)) { Facts("$gun · ${dev.uem.em.sim.ShooterEconomy.armorName(cs, pe.armor)} · $kit · ${pe.money} left after buying", 10) }
                 }
             }
         }
@@ -288,7 +288,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
         CommentaryCard(talk, Ti)
         Card("This round") {
             val feed = inRound.filter { it.kind in setOf("kill", "plant", "defuse", "util", "timeout") }.takeLast(12).reversed()
-            if (feed.isEmpty()) Muted("Buy phase…")
+            if (feed.isEmpty()) Facts("Buy phase…")
             for (e in feed) Row(Modifier.padding(vertical = 1.dp)) {
                 Text(clock((e.t - (round?.t ?: 0)).coerceAtLeast(0)), color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(40.dp))
                 val c = teamCol[e.team.coerceIn(0, 1)]
@@ -303,7 +303,7 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
                 }
             }
         }
-        Muted("  ${map.name} (node graph and walls: approximate layout). Positions, health, utility, kills, plants and defuses are the recorded round; replay speed never changes it.", 10)
+        Box(Modifier.padding(horizontal = 14.dp)) { Muted("${map.name} (node graph and walls: approximate layout). Positions, health, utility, kills, plants and defuses are the recorded round; replay speed never changes it.", 10) }
         Spacer(Modifier.height(12.dp))
     })
 }

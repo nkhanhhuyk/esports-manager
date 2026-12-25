@@ -11,10 +11,10 @@ import dev.uem.em.titles.Catalogue
  * peak ability, longevity and volume. Achievements stay with the title they were won in.
  */
 object Legacy {
-    /** [team] names the team for honours from before the save ([past]); in-game honours have [compId] / [teamId]. */
-    class Honour(val season: Int, val titleId: String, val label: String, val compId: Int, val teamId: Int, val pts: Double, val trophy: Boolean, val team: String = "", val past: Boolean = false) {
-        /** The year it was won in, for lists. */
-        val year: Int get() = yearOf(label, season)
+    /** [team] names the team for honours from before the save ([past]); in-game honours have [compId] / [teamId], and an award the name of its [event]. */
+    class Honour(val season: Int, val titleId: String, val label: String, val compId: Int, val teamId: Int, val pts: Double, val trophy: Boolean, val team: String = "", val past: Boolean = false, private val event: String = "") {
+        /** The year it was won in, for lists ("KeSPA Cup All-Pro First Team" at the KeSPA Cup 2026, which counts for the season 2027). */
+        val year: Int get() = yearOf(event.ifEmpty { label }, season)
     }
     /** The year an event was played in: a cup of December counts for the next season in the records of real events and in a career's first one ("KeSPA Cup 2025", season 2026). */
     fun yearOf(name: String, season: Int): Int = if ("${season - 1}" in name && "$season" !in name) season - 1 else season
@@ -53,7 +53,7 @@ object Legacy {
             val s = c.pstats[p.id] ?: continue
             if (s.gp > 0 && s.teamId == c.placements[0]) out.add(Honour(c.season, c.titleId, c.name, c.id, s.teamId, trophyPts(c.tier, c.prestige), true))
         }
-        for (i in 0 until w.awards.size) { val a = w.awards[i]; if (a.playerId == p.id) out.add(Honour(a.season, a.titleId, a.name, a.compId, a.teamId, awardPts(w, a), false)) }
+        for (i in 0 until w.awards.size) { val a = w.awards[i]; if (a.playerId == p.id) out.add(Honour(a.season, a.titleId, a.name, a.compId, a.teamId, awardPts(w, a), false, event = w.comps.getOrNull(a.compId)?.name.orEmpty())) }
         // Real titles, finals and awards from before the save (HistoryBook): a legend's career counts from day one.
         val start = firstSeason(w)
         for (h in HistoryBook.of(w, p)) if (h.year < start)
