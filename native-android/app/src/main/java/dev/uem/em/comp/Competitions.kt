@@ -156,7 +156,7 @@ object Season {
         if (w.news.any { it.title == "$EWC $season Club Championship" }) return
         val table = ewcClubStandings(w, season)
         table.take(EWC_CLUB_PRIZE.size).forEachIndexed { i, (org, p, _) -> dev.uem.em.mgmt.Economy.ledger(w, w.orgs[org], "prize", EWC_CLUB_PRIZE[i], "$EWC Club Championship: ${dev.uem.em.core.ordinal(i + 1)} ($p points)") }
-        table.firstOrNull()?.let { (org, p, n) -> w.news.add(dev.uem.em.model.News(w.day, "$EWC $season Club Championship", "${w.orgs[org].name} win the Club Championship with $p points from $n events.")) }
+        table.firstOrNull()?.let { (org, p, n) -> w.news.add(dev.uem.em.model.News(w.day, "$EWC $season Club Championship", "${w.orgs[org].name} win the Club Championship with $p points from ${dev.uem.em.core.counted(n, "event")}.")) }
     }
 
     /** Short names of the continents for qualifier names. */

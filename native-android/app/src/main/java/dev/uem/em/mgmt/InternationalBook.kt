@@ -97,7 +97,7 @@ internal fun CareerBook.international(topic:String):List<Entry> {
             ranked.mapIndexed { i,id ->
                 val form=w.fixtures.asReversed().asSequence().filter { it.done && (it.a==id||it.b==id) }.take(5).count { it.winner==id }
                 val tag=when { i==0 -> "Favourite"; i>=field.size/2 && form>=4 -> "Dark horse"; else -> "Contender" }
-                Entry(tag,"%.1f%% title share · $form wins in last five scheduled results".format(100*weights.getValue(id)/sum),teams=listOf(id),event=c.id)
+                Entry(tag,"%.1f%% title share · ${dev.uem.em.core.counted(form, "win")} in the last five results".format(100*weights.getValue(id)/sum),teams=listOf(id),event=c.id)
             }
         }
         "Upsets" -> w.fixtures.asSequence().filter { it.titleId==title && it.done && it.winnerOdds in 1..399 &&

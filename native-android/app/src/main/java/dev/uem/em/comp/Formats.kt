@@ -362,7 +362,7 @@ object Formats {
                 val a = if (cur.adv >= 3 || (cur.adv > 1 && rng.chance(0.5))) cur.adv - 1 else cur.adv + 1
                 if (a < 1 || a >= cur.teams) return shape()
                 ef.playInAdvance = a
-                log("pidirect", "$ev: the $label sends ${cur.adv} → $a teams to the main event (${cur.main - cur.adv} → ${cur.main - a} go straight in)",
+                log("pidirect", "$ev: the $label sends ${cur.adv} → ${dev.uem.em.core.counted(a, "team")} to the main event (${cur.main - cur.adv} → ${cur.main - a} go straight in)",
                     if (a > cur.adv) "More of the main event's places are earned in the $label." else "More teams go straight to the main event.")
             }
             else -> {

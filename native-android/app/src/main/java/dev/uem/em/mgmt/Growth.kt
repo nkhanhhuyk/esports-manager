@@ -66,7 +66,7 @@ object Growth {
         val tg = team?.let { ctx.teamGames.getOrElse(it.id) { 0 } } ?: 0
         val share = if (tg >= 10) gp.toDouble() / tg else -1.0
         f.add(Factor("Playing time", when { team == null -> -0.6; share < 0 -> 0.0; else -> clamp((share - 0.45) * 2.2, -1.0, 1.0) }, 1.2,
-            if (team == null) "no club" else if (share < 0) "season just started" else "${minOf(gp, tg)} of $tg games"))
+            if (team == null) "no club" else if (share < 0) "season just started" else "${minOf(gp, tg)} of ${dev.uem.em.core.counted(tg, "game")}"))
         f.add(Factor("Match performance", if (gp >= 3) clamp((rsum / gp - 1.0) / 0.22, -1.0, 1.0) else 0.0, 1.0, if (gp >= 3) "average rating %.2f".format(rsum / gp) else "too few games"))
         val tier = team?.let { tm -> if (tm.kind.isNotEmpty()) 4 else if (tm.parentId >= 0) 3 else w.leagues.getOrNull(tm.leagueId)?.tier ?: 2 } ?: 5
         f.add(Factor("Level of competition", when (tier) { 1 -> 0.6; 2 -> 0.0; 3 -> if (age <= 20.5) 0.3 else -0.3; 4 -> -0.4; else -> -0.6 }, 0.8,
