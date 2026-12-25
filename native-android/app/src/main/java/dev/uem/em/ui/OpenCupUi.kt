@@ -134,7 +134,8 @@ internal fun OpenCupsScreen(vm: GameVm, w: World, titleId: String, year: Int = -
     Workspace(vm, "${t.short} open cups", "Cups", listOf(Screen.Comps), summary = {
         item {
             Card("${t.short} national open cups") {
-                if (data != null && data.seasons.size > 1) Select("Season", data.seasons.map { "$it" }, data.seasons.indexOf(season).coerceAtLeast(0)) { picked = data.seasons[it] }
+                val seasons = (data?.seasons.orEmpty() + season).distinct().sortedDescending()
+                if (data != null && seasons.size > 1) Select("Season", seasons.map { "$it" }, seasons.indexOf(season)) { picked = seasons[it] }
                 if (data != null && data.rows.isNotEmpty()) { KV("Cups", "${data.rows.size} countries"); KV("Final day", Dates.format(OpenCups.finalDay(season))) }
                 KV("Next draw", Dates.format(OpenCups.nextDraw(w)))
                 Note("Each December, a country's professional clubs and the best clubs of its amateur league play one knockout. The first round is a single map, so favourites can fall; later rounds are best of three and the final best of five. " +

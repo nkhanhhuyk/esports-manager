@@ -166,7 +166,7 @@ private fun DraftView(live: LiveMatch) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
             val st = live.setup
             if (st != null && t.isMoba) {
-                Muted("Game ${s.gi + 1}: " + selectionText(t, s.teams.map { it.short }, st.chooser, st.choice, st.byLoser, st.blue, st.firstPick), 12)
+                Muted("Game ${s.gi + 1}: " + selectionText(t, s.teams.map { it.short }, st.chooser, st.choice, st.byLoser, st.blue, st.firstPick), 12, s.teams.map { it.id })
             }
             // Fearless: champions that cannot be played this game (from the earlier games of the series).
             LiveDepthButton(s, live.me)

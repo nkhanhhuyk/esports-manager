@@ -87,6 +87,15 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
   already is the country's league. It names that league now.
 - **Small corrections**: a player whose contract ended is a "free agent" in the transfer history, not "released"; the development tab
   no longer rounds a player's age up; Settings → AI pictures shows "Draw all" once and points to the key field in the right direction.
+- **Compare lists the best-known first** and says who each one is (game, position, club), so namesakes can be told apart; it listed the
+  40 oldest records of the game by name only. Brazil's second division "CD" is a link on the competition pages too, and clubs with a tag
+  of two letters ("AL") on every line of a match page.
+- **Words are words again**: "Magic" items, "Flash assists", "Hall of Fame" (also a club of the past), "Moves in the save", an "Elite head
+  coach", Dota 2's side "Dire" or the job "Scout" (now "Talent scout") opened the pages of people and clubs with those names. All fixed
+  sentences of the app were read against the names of a new career, and a test repeats that with every change. The Rift Herald "spawns once, at 15:00, and leaves at 19:54" (it said "respawns every 99:00"), and respawn times are those of the
+  current patch. A map's sites are listed A, B, C.
+- **Honours show the year a cup was played in**: the KeSPA Cup of December 2025 stood under 2026. The page of all open cups shows the
+  season you opened, also before its draw.
 - **205 League players had a dark silhouette for a photo** (some of them an invisible one). They have a drawn face now, like everybody without
   a photo. Five teams wore the League of Legends site's own icon: two have their real badge now, three a crest of the game.
 - **A photo or logo that could not be loaded** (no signal for a moment, a busy server) is asked for again after 3, 12 and 40 seconds. It

@@ -12,6 +12,16 @@ import org.junit.Test
 
 /** Real history before the save: events load, real players carry their past titles into legacy, legends reach the Hall of Fame. */
 class HistoryTest {
+    /** A cup of December counts for the season after it in the records of real events; a list names the year it was played in. */
+    @Test
+    fun decemberCupsKeepTheirYear() {
+        fun year(season: Int, label: String) = dev.uem.em.mgmt.Legacy.Honour(season, "lol", label, -1, -1, 1.0, true).year
+        assertEquals(2025, year(2026, "KeSPA Cup 2025 (coaching staff)"))
+        assertEquals(2026, year(2027, "KeSPA Cup 2026"))
+        assertEquals(2027, year(2027, "LCK 2027 Split 2"))
+        assertEquals(2027, year(2027, "World championship MVP"))
+    }
+
     @Test
     fun realCareersCount() {
         TestData.init(); BoxStore.clear()

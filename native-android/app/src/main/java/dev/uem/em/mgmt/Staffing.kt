@@ -95,7 +95,7 @@ object Staffing {
             "Physical conditioning: players recover from fatigue faster.", 0.38, titleBound = false),
         RoleDef("physio", "Physiotherapist", "Performance", listOf(MEDICINE to .7, FITNESS to .3),
             "Fewer injuries, and players come back sooner.", 0.34, titleBound = false),
-        RoleDef("scout", "Scout", "Recruitment", listOf(JUDGEMENT to .7, ANALYSIS to .2, NEGOTIATION to .1),
+        RoleDef("scout", "Talent scout", "Recruitment", listOf(JUDGEMENT to .7, ANALYSIS to .2, NEGOTIATION to .1),
             "Finds and judges players: scouting reports and potential estimates.", 0.34),
         RoleDef("team-manager", "Team manager", "Operations", listOf(DISCIPLINE to .35, MOTIVATION to .3, NEGOTIATION to .2, PSYCHOLOGY to .15),
             "Logistics and the dressing room: less unhappiness, players settle in.", 0.38, titleBound = false),

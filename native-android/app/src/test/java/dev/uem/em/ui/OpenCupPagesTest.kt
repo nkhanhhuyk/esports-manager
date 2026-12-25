@@ -80,6 +80,11 @@ class OpenCupPagesTest {
         tap("National open cups 2026")
         assertEquals(Screen.OpenCups("lol", 2026), vm.screen)
 
+        // The next season's cups, not drawn yet: the page and its season menu say the same year.
+        rule.runOnIdle { vm.go(Screen.OpenCups("lol", 2027)) }
+        wait("The draw is on ", sub = true); assertTrue("the season chosen", shown("2027") && !shown("2026"))
+        rule.runOnIdle { vm.back() }
+
         // The biggest cups first; Korea's is the KeSPA Cup.
         wait("KeSPA Cup")
         assertTrue("France", shown("France LoL Open Cup")); assertTrue("China", shown("Demacia Cup"))

@@ -432,7 +432,7 @@ internal fun StaffHonours(vm: GameVm, w: World, s: Staff, hs: List<Legacy.Honour
         var all by rememberSaveable(s.id) { mutableIntStateOf(40) }
         for (h in hs.take(all)) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (h.trophy) "🏆" else if (h.label.contains("runner-up")) "🥈" else "🎖", fontSize = 13.sp, modifier = Modifier.width(24.dp))
-            Text("${h.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
+            Text("${h.year}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
             Column(Modifier.weight(1f)) {
                 val color = if (h.trophy) Ui.gold else Ui.text
                 if (h.compId >= 0) CompLink(w, h.compId, label = h.label, color = color, size = 12.sp, maxLines = 2) else LinkedText(h.label, color = color, size = 12.sp)
@@ -484,7 +484,7 @@ internal fun PlayingCareer(vm: GameVm, w: World, s: Staff, past: PastLife) {
         if (!honours.isNullOrEmpty()) Card("Honours as a player") {
             var all by rememberSaveable(s.id) { mutableIntStateOf(30) }
             for (h in honours.take(all)) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${h.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
+                Text("${h.year}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
                 Column(Modifier.weight(1f)) {
                     val color = if (h.trophy) Ui.gold else Ui.text
                     if (h.compId >= 0) CompLink(w, h.compId, label = h.label, color = color, size = 12.sp, maxLines = 2) else LinkedText(h.label, color = color, size = 12.sp)

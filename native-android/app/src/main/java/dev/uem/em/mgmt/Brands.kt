@@ -4,6 +4,8 @@ import dev.uem.em.model.*
 
 object Brands {
     val categories=listOf("Equipment","Apparel","Naming rights")
+    /** The made-up company of each category. */
+    val COMPANIES=listOf("Northwind Gear","Polaris Wear","Meridian Arena")
     fun group(industry: String)=when (industry) {
         "Peripherals","PC hardware","Gaming chairs" -> "Equipment"
         else -> industry
@@ -16,7 +18,7 @@ object Brands {
         (index!=2 || org.venue>0) && org.sponsors.none { it.untilSeason>=w.season && group(it.industry)==categories[index] }
 
     fun offer(w: World,org: Org,index: Int): Sponsor {
-        val name = listOf("Northwind Gear","Polaris Wear","Meridian Arena")[index]
+        val name = COMPANIES[index]
         val fee = (Commerce.value(w,org)*listOf(.65,.5,.85)[index]).coerceAtLeast(1000.0)
         return Sponsor(name,fee,Market.firstSeason(w)+1,industry=categories[index],exclusive=true)
     }

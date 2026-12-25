@@ -222,13 +222,13 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
             Text("${w.players[mvp.playerId].handle}${t.charIndex[mvp.charId]?.let { " (${it.name})" } ?: ""} · %.2f".format(mvp.rating), color = Ui.text, fontSize = 12.sp)
         }
         Gap(4)
-        earlyLine(w, f, t, g)?.let { Gap(2); LinkedText(it, size = 12.sp) }
+        earlyLine(w, f, t, g)?.let { Gap(2); LinkedText(it, size = 12.sp, clubs = listOf(f.a, f.b)) }
         if (g.replay != null) Button(onClick = { vm.go(Screen.Replay(f.id, gi)) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Watch 2D replay") }
         else Note("No 2D replays are kept (box scores only). Watch a match live to see it on the 2D engine.", 11)
         if (t.isMoba && g.sel.size >= 3) {
             val firstPick = g.sel.getOrElse(3) { if (t.id in dev.uem.em.sim.LiveSeries.SPLIT_SELECTION) -1 else g.blue }
             Gap(4)
-            Muted(selectionText(t, listOf(w.teams[f.a].short, w.teams[f.b].short), g.sel[0], g.sel[1], g.sel[2] == 1, g.blue, firstPick), 12)
+            Muted(selectionText(t, listOf(w.teams[f.a].short, w.teams[f.b].short), g.sel[0], g.sel[1], g.sel[2] == 1, g.blue, firstPick), 12, listOf(f.a, f.b))
         }
         // Substitutions before this game and stand-ins.
         val subs = g.subs.mapNotNull { dev.uem.em.sim.Subs.parse(it) }

@@ -194,7 +194,9 @@ fun FormatCard(w: World, titleId: String) {
     val tf = w.formats[titleId]
     Card("Competition structure — ${Catalogue.get(titleId).short}") {
         Note("Next season's calendar, as the latest major patch left it. Formats change only with a major patch after the world championship, at most every two seasons — announced for next season or, sometimes, a season further ahead. Fictional future decisions, not real announcements.", 10)
-        for (l in lines) LinkedText("• $l", size = 11.sp)
+        // (A tag of two letters, as Brazil's second division "CD", is a link where the text is known to be about the game's leagues.)
+        val tiny = remember(w, titleId, w.leagues.size) { w.leagues.filter { it.titleId == titleId && it.until == 0 && it.short.length == 2 }.map { it.id } }
+        for (l in lines) LinkedText("• $l", size = 11.sp, leagues = tiny)
         // Announced for later seasons: what will change, and a preview.
         val pend = tf?.pending?.filter { it.status == "announced" }.orEmpty()
         if (pend.isNotEmpty()) {

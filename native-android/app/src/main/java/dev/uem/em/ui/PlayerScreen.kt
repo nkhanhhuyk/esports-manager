@@ -161,7 +161,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 Tile("${w.season} season", if (sgp > 0) "%.2f".format(seasonLines.sumOf { it.ratingSum } / sgp) else "—", "${count(sgp, "game")}, ${count(seasonLines.sumOf { it.mvps }, "MVP")}"),
                 Tile("Legacy", "%.0f".format(lg.total), count(honours.size, "honour")),
                 Tile("Career", count(p.stats.sumOf { it.gp }, "game"), "${count(p.stats.map { it.season }.distinct().size, "season")} · ${count(p.stats.sumOf { it.mvps }, "MVP")}"),
-                Tile("Trophies", "${honours.count { it.trophy }}", honours.firstOrNull { it.trophy }?.let { "last: ${it.season}" } ?: "none yet"),
+                Tile("Trophies", "${honours.count { it.trophy }}", honours.firstOrNull { it.trophy }?.let { "last: ${it.year}" } ?: "none yet"),
             ))
         }
     }) {
@@ -342,7 +342,7 @@ private fun PlayerProficiency(w: World, p: Player, t: TitleDef) {
                     HGap(8)
                     Column(Modifier.weight(1f)) {
                         Text(c?.name ?: cid, color = Ui.text, fontSize = 13.sp)
-                        Muted(c?.cls ?: "", 10)
+                        Instructions(c?.cls ?: "", 10)
                     }
                     Text("meta ${dev.uem.em.core.plusMinus(meta)}", color = if (meta >= 0) Ui.win else Ui.loss, fontSize = 11.sp, modifier = Modifier.width(70.dp))
                     Column(Modifier.width(32.dp), horizontalAlignment = Alignment.End) { Rating(v) }
@@ -802,7 +802,7 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
         val inGame = honours.filter { !it.past }; val past = honours.filter { it.past }
         @Composable fun row(h: Legacy.Honour) = Row(Modifier.fillMaxWidth().clickable(enabled = h.compId >= 0) { vm.go(Screen.Comp(h.compId)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (h.trophy) "🏆" else if (h.label.contains("runner-up")) "🥈" else "🎖", fontSize = 15.sp, modifier = Modifier.width(24.dp))
-            Text("${h.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
+            Text("${h.year}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
             TitleTag(h.titleId)
             Column(Modifier.weight(1f)) {
                 Text(h.label, color = if (h.trophy) Ui.gold else Ui.text, fontSize = 13.sp, maxLines = 2)

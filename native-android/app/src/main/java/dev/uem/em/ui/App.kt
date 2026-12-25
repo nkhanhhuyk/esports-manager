@@ -459,7 +459,8 @@ private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: Windo
                 when (val s = vm.screen) {
                     is Screen.Player, is Screen.Team, is Screen.Comp, is Screen.Org, is Screen.Staff ->
                         FitText(barTitle(w, s, letters), Ui.text, 16.sp, Modifier.clickable { vm.go(s) }, min = 10.sp, weight = FontWeight.Bold, lines = 2)
-                    is Screen.Match, is Screen.Road -> LinkedText(screenTitle(w, s), weight = FontWeight.Bold, size = 16.sp, maxLines = 1)
+                    is Screen.Match, is Screen.Road -> LinkedText(screenTitle(w, s), weight = FontWeight.Bold, size = 16.sp, maxLines = 1,
+                        clubs = (s as? Screen.Match)?.let { w.fixtures.getOrNull(it.id) }?.let { listOf(it.a, it.b) }.orEmpty())
                     else -> FitText(barTitle(w, s, letters), Ui.text, 16.sp, min = 10.sp, weight = FontWeight.Bold, lines = 2)
                 }
                 BarDate(vm, w, compact)

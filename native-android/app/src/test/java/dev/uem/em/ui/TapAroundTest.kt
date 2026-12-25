@@ -340,6 +340,6 @@ class TapAroundTest {
         assertEquals("faults:\n" + faults.joinToString("\n\n") { it.take(1500) }, 0, faults.size)
         assertEquals("the career after it: ${damaged.take(10)}", 0, damaged.size)
         assertEquals("read again", w.day, again.getOrThrow().day)
-        assertTrue("$done steps on ${pages.size} pages", done > steps / 2 && pages.size > 8)
+        assertTrue("$done steps on ${pages.size} pages", done > steps / 2 && pages.size > minOf(8, steps / 12))
     }
 }

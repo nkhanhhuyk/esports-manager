@@ -37,6 +37,7 @@ class LinkWordsTest {
         assertEquals(listOf("Viktor"), words("Viktor signs a new contract."))
         assertEquals(emptyList<String>(), words("Minor patch Wild Rift 27.1, played in Ho Chi Minh City, shown by Atlas Apparel."))
         assertEquals("a position, then a name", listOf("Smoky"), words("All-Pro 1st Team: LRK Smoky"))
+        assertEquals("a position behind a game or a club", emptyList<String>(), words("CS2 · LRK · 24 years old"))
         assertEquals("the club", Links.T(club.id).screen, named("Finals: LRK, then the rest").singleOrNull()?.second?.screen)
         assertEquals("a coach's page", Screen.Staff(coach.id), named("Head coach ${coach.name()} stays.").singleOrNull()?.second?.screen)
         assertEquals("a new agent's abilities are nobody", emptyList<String>(), words("• New agent: Naedek (Duelist) — C: Dash; Q: Smoky; E: Beat Wall; X: Overdrive"))
@@ -64,6 +65,12 @@ class LinkWordsTest {
         club.short = "ZQ"; Links.forget()
         assertEquals("a tag of two letters is no name by itself", null, target("Head coach, ZQ"))
         assertEquals("the club the page names", Screen.Team(club.id), Links.find(w, "Head coach, ZQ", clubs = listOf(club.id)).singleOrNull()?.third?.screen)
+        val league = w.leagues[club.leagueId]
+        val tag = league.short; league.short = "QZ"; Links.forget()
+        assertEquals("a league's tag of two letters is no name by itself", null, target("promotion and relegation with QZ"))
+        val event = Links.find(w, "promotion and relegation with QZ", leagues = listOf(league.id)).singleOrNull()?.third?.screen as? Screen.Comp
+        assertEquals("the league the page names", league.id, event?.let { w.comps[it.id].leagueId })
+        league.short = tag
         club.name = "Quorbix Nine"
         Links.forget()
         assertEquals("a renamed club", Screen.Team(club.id), target("Quorbix Nine win the final."))

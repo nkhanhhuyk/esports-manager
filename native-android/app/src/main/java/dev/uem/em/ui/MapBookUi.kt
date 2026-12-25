@@ -99,7 +99,7 @@ private fun MapList(vm: GameVm, w: World) {
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(r.name, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Text(r.status, color = r.color, fontSize = 11.sp)
-                        if (m != null) Text("${m.sites.size} sites (${m.sites.joinToString(", ") { it.id }})" + specials(m).let { if (it.isEmpty()) "" else " · " + it.joinToString(", ") }, color = Ui.muted, fontSize = 11.sp)
+                        if (m != null) Text("${m.sites.size} sites (${m.sites.map { it.id }.sorted().joinToString()})" + specials(m).let { if (it.isEmpty()) "" else " · " + it.joinToString(", ") }, color = Ui.muted, fontSize = 11.sp)
                     }
                 }
             }
@@ -193,7 +193,7 @@ private fun MapDetail(vm: GameVm, w: World, id: String) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Pill(if (showCallouts) "Hide callouts" else "Show callouts", Ui.card2) { showCallouts = !showCallouts }
             }
-            Muted("  Red dot: ${atkName} spawn · blue dot: ${defName} spawn · blue circles: sites. " + legend(m), 10)
+            Aside("Red dot: $atkName spawn · blue dot: $defName spawn · blue circles: sites. " + legend(m), 10)
         }
         item { Facts(t, m, cm != null) }
     }) {
@@ -230,11 +230,11 @@ private fun secs(len: Float) = (len / 0.042f).roundToInt()
 private fun Facts(t: TitleDef, m: Maps.Shooter, fictional: Boolean) {
     val tr = remember(m) { MapForge.traits(m) }
     Card("Layout") {
-        KV("Sites", "${m.sites.size} (${m.sites.joinToString(", ") { it.id }})")
+        KV("Sites", "${m.sites.size} (${m.sites.map { it.id }.sorted().joinToString()})")
         KV("Callouts", "${m.nodes.size}")
         val sp = specials(m)
         KV("Special routes", if (sp.isEmpty()) "none (corridors only)" else sp.joinToString(", "))
-        for (s in m.sites) KV("To ${s.id}", "attackers ~${secs(MapForge.pathLen(m, m.atk, s.node))} s, defenders ~${secs(MapForge.pathLen(m, m.def, s.node))} s")
+        for (s in m.sites.sortedBy { it.id }) KV("To ${s.id}", "attackers ~${secs(MapForge.pathLen(m, m.atk, s.node))} s, defenders ~${secs(MapForge.pathLen(m, m.def, s.node))} s")
         if (m.sites.size > 1) KV("Rotation between sites", "~${secs(tr.rotation)} s on average")
         KV("Longest open sightline", "${(tr.longest * 100).roundToInt()}% of the map's width")
         Note(if (fictional) "A fictional layout generated for this world (graph of callouts; walls from the corridors)." else "Approximate layout of the real map (graph of callouts; walls from the corridors).", 10)

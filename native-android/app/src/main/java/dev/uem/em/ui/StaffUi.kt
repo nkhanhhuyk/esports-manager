@@ -118,7 +118,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
                 if (s.teamId >= 0) Tile("Salary", formatMoney(s.salary), "until 31 Dec ${s.contractEnd}") else Tile("Asks about", formatMoney(Staffing.demand(w, s, w.orgs.getOrNull(w.userOrg)?.region ?: "NA")), "per season"),
                 if (coach) Tile("Series won", book?.total?.let { if (it.series > 0) "${it.rate.roundToInt()}%" else "—" } ?: "…", book?.total?.let { "${it.w}–${it.l}" + (if (headOnly) " as head coach" else " in the save") } ?: "",
                     book?.total?.takeIf { it.series > 0 }?.let { if (it.rate >= 55) Ui.win else if (it.rate <= 45) Ui.loss else Ui.text } ?: Ui.text) else null,
-                Tile("Titles", hs?.let { l -> "${l.count { it.trophy }}" } ?: "…", hs?.firstOrNull { it.trophy }?.let { "last: ${it.season}" } ?: if (hs == null) "" else "none yet", Ui.gold),
+                Tile("Titles", hs?.let { l -> "${l.count { it.trophy }}" } ?: "…", hs?.firstOrNull { it.trophy }?.let { "last: ${it.year}" } ?: if (hs == null) "" else "none yet", Ui.gold),
                 Tile("Coaching legacy", lg?.let { "%.1f".format(it.total) } ?: "…", null, Ui.gold),
             ))
         }

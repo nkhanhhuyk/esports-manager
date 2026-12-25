@@ -234,7 +234,11 @@ private fun hasData(w: World, kind: String, titleId: String) = when (kind) {
  * tree or slot, every spell, every neutral objective — each with its picture and name, per game.
  */
 @Composable
-fun LibraryScreen(vm: GameVm, w: World, kind: String, initialTitle: String? = null) {
+fun LibraryScreen(vm: GameVm, w: World, kind: String, initialTitle: String? = null) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlain provides true) { LibraryPage(vm, w, kind, initialTitle) }
+
+@Composable
+private fun LibraryPage(vm: GameVm, w: World, kind: String, initialTitle: String?) {
     val games = Catalogue.IDS.filter { Catalogue.get(it).isMoba && hasData(w, kind, it) }
     if (games.isEmpty()) { Muted("No data."); return }
     val mine = w.orgs.getOrNull(w.userOrg)?.teams?.firstOrNull()?.let { w.teams[it].titleId }
@@ -407,10 +411,13 @@ private fun SpellsLibrary(w: World, t: TitleDef, open: ((@Composable () -> Unit)
 private fun NeutralsLibrary(w: World, t: TitleDef, open: ((@Composable () -> Unit)) -> Unit) {
     val cfg = t.moba ?: return
     val kinds = Neutrals.of(w, t.id)
+    val patch = dev.uem.em.sim.Patch.of(w, t)
     for (o in cfg.objectives) {
         val mine = kinds.filter { it.objId == o.id }
         Card(o.name.removeSuffix(" (Aegis)")) {
-            Muted("Spawns at ${mmss(o.spawn)}, respawns every ${mmss(o.respawn)}${o.until?.let { " until ${mmss(it)}" } ?: ""}", 10)
+            // (Some come once. The patches of this world change how long the others take to come back.)
+            Muted(if (o.respawn >= dev.uem.em.mgmt.Patches.ONCE) "Spawns once, at ${mmss(o.spawn)}${o.until?.let { ", and leaves at ${mmss(it)}" } ?: ""}"
+                else "Spawns at ${mmss(o.spawn)}, respawns every ${mmss(o.respawn * patch.objRespawn(o.id))}${o.until?.let { " until ${mmss(it)}" } ?: ""}", 10)
             FlowRow {
                 for (k in mine) Tile(k.name, width = 82.dp, highlight = k.custom, onClick = {
                     open {

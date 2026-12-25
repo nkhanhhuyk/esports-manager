@@ -33,7 +33,9 @@ object Words {
             // Found by the link check on 23 Dec 2026: real players' names that are words of the app's own sentences.
             "about after anyone attacker basic competitive control cool copy core damage epic expect focus follow four heads hide leave makes " +
             "mental missing move nothing own pace perfect potential quality random rest save self shooter sim space spawn spike steal straight " +
-            "triple variety view chirp lens"
+            "triple variety view chirp lens " +
+            // 25 Dec 2026: "Elite head coach", Dota 2's side, MLBB's qualifier for the world championship, League's last building, "CLUTCH!".
+            "elite dire wildcard nexus clutch"
         ).split(' ').toHashSet()
 
     /** In lower case only ("a lineup can beat …", "a jump"): a player called "Beat" is still found in news. */
@@ -57,18 +59,21 @@ object Words {
             "maze mega memo miners monte nerv neurons nouns omega order outplayed outsiders overused pampas pathos peace penguins pentagram primate racoon radiance " +
             "rampage rebels reject rejected renegades resolve resurgence revenger rise rogue savage sejong seoul sharks skyline slick solid spirituals sprout stardust " +
             "stormbringers submarines supernova talon teamless tempest tricked trinity twelve ulsan unpaid valiants valorous vault venom verdant vestigial vipers vortex " +
-            "winners witchcraft wizards"
+            "winners witchcraft wizards hands magic"
         ).split(' ').toHashSet()
 
     /** Whether the name of a club that few texts mean can be told from their other words: several words, or one that is none itself. */
-    fun telling(name: String): Boolean = ' ' in name.trim() || name.length >= 4 &&
-        name.lowercase().let { it !in COMMON && it !in LOWER && it !in ORDINARY && it !in characters && it !in positions } && GameData.countries.values.none { it.name.equals(name, true) }
+    fun telling(name: String): Boolean = !spoken(name) && (' ' in name.trim() || name.length >= 4) &&
+        (' ' in name.trim() || name.lowercase().let { it !in LOWER && it !in ORDINARY && it !in characters && it !in positions } && GameData.countries.values.none { it.name.equals(name, true) })
 
     /** Whether a club's name is a word of the texts in its own spelling ("Only", "Storm", "MVP"); "LOUD" and "BOSS" in capitals are the clubs. */
     fun unclear(name: String): Boolean = name in SPOKEN || name != name.uppercase() && common(name)
 
-    /** Words that the texts write in capitals and a club of the past has as its name. */
-    private val SPOKEN = setOf("MVP", "OK", "AM")
+    /** Whether an organisation's name is a word of the texts in any spelling. */
+    fun spoken(name: String): Boolean = name in SPOKEN || name.lowercase() in COMMON
+
+    /** What the texts say in these letters and a club of the past has as its name. */
+    private val SPOKEN = setOf("MVP", "OK", "AM", "Hall of Fame")
 
     /** Names of characters and maps in one word (lower case): "13/0/6 on Viktor", "(Mirage)". */
     val characters: Set<String> by lazy {
@@ -103,10 +108,16 @@ object Words {
         out.addAll(GameData.macroNames())
         // First words of the texts' own sentences and labels that a real player goes by (Drop, Will, Pure, Simple …).
         out.addAll(listOf("Upset rivals", "Upset city", "Winter Series", "Clear your", "Drop your", "Long season", "Stay together", "Mark it", "Pure quality", "Simple and", "Simple as",
-            "Strong lead", "Will they", "Winners and", "Comeback Player", "Golden Road", "Energy drinks"))
+            "Strong lead", "Will they", "Winners and", "Comeback Player", "Golden Road", "Energy drinks",
+            // 25 Dec 2026: every fixed sentence of the app read against the names of a new world.
+            "Full games", "Flash assists", "Ultra Kill", "SEASON IS OVER", "Moves in", "Legacy (GOAT", "Magic power", "magic power", "Magic resist", "magic resistance", "magic items",
+            "physical, magic", "Magic damage", "Magic burst", "Dragon Soul", "Base Crystal", "the Aegis", "for Aegis", "Roshan (Aegis)", "Smoke hides", "Smoke approach", "Clear filters", "Clear rule",
+            "Clear slot", "Clear plan", "Google Cloud", "Google Gemini", "Decade through", "Kit: control", "Long hair", "Mark all", "May play", "Nova Stats", "Pride and", "Raise adds", "Scout further",
+            "Scout the", "Scroll across", "Seven games", "Special routes", "Upset of", "Wild Card", "Winner first", "Combo Execution", "Flick Aim", "Peek Mechanics", "Infinite (until", "SSG 08",
+            "the third's element", "hands the", "The hands"))
         for (cc in GameData.countries.keys) out.addAll(Cities.of(cc))
         dev.uem.em.comp.Hosts.CITIES.forEach { out.add(it.name) }
-        out.addAll(dev.uem.em.mgmt.Commerce.companies())
+        out.addAll(dev.uem.em.mgmt.Commerce.companies()); out.addAll(dev.uem.em.mgmt.Brands.COMPANIES)
         GameData.countries.values.forEach { out.add(it.name) }
         out.filterTo(HashSet()) { ' ' in it }
     }

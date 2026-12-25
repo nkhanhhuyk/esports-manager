@@ -39,7 +39,7 @@ object ClubProjects {
         b.ownerOrg=a.id
         b.sharedOwnership=merger
         if(merger) Economy.ledger(w,b,"equity",cost,"Merger investment")
-        w.news.add(News(w.day,if(merger) "New ownership group" else "Takeover",
+        w.news.add(News(w.day,if(merger) "New ownership group" else "Club takeover",
             "${a.name} and ${b.name} will share commercial returns. Both retain their teams and histories.",a.teams+b.teams))
         return "Agreement completed."
     }
