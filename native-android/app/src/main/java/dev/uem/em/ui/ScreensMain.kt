@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Create
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.Favorite
@@ -415,7 +416,7 @@ fun PickOrgScreen(vm: GameVm, w: World) {
 
 /** The next fixture of one of your teams (today first), or null. */
 internal fun nextUserFixture(w: World): Fixture? =
-    dev.uem.em.game.Advance.userFixtureDue(w) ?: Follow.upcoming(w, 1) { w.isUserTeam(it) }.firstOrNull()
+    dev.uem.em.game.Advance.userFixtureDue(w) ?: Follow.upcoming(w, 1) { w.isMine(it) }.firstOrNull()
 
 internal fun whenText(w: World, day: Int): String {
     val d = day - w.day
@@ -453,7 +454,7 @@ private fun NextMatchHero(vm: GameVm, w: World) {
             PrimaryButton("Continue", Icons.Rounded.PlayArrow, container = if (arena) sea else Color.White, content = Color(0xFF111827)) { vm.advance(GameVm.Span.NEXT_MATCH) }
             return@Column
         }
-        val mine = if (w.isUserTeam(f.a)) f.a else f.b
+        val mine = if (w.isMine(f.a)) f.a else f.b
         val comp = w.comps[f.compId]
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (due) (if (f.day <= w.day) "MATCH DAY · TODAY" else "MATCH DAY · TOMORROW") else "NEXT MATCH", color = if (arena) sea else if (due) Ui.DARK.gold else Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
@@ -472,7 +473,7 @@ private fun NextMatchHero(vm: GameVm, w: World) {
         Gap(10)
         Text(whenText(w, f.day), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Gap(12)
-        val coach = dev.uem.em.mgmt.Roles.can(w, "tactics")
+        val coach = dev.uem.em.mgmt.NationalJobs.mayPlay(w, f)
         val pp = dev.uem.em.mgmt.Prep.planFor(w, f.id, mine)
         if (due) {
             PrimaryButton(if (coach) "Play live" else "Watch live", Icons.Rounded.PlayArrow, Modifier.fillMaxWidth(), container = if (arena) sea else Color.White, content = Color(0xFF111827)) { vm.startLive(f.id) }
@@ -502,7 +503,7 @@ private fun HeroTeam(vm: GameVm, w: World, id: Int, modifier: Modifier) {
         val t = w.teams.getOrNull(id)
         if (t != null) TeamPic(t, if (arena) 48.dp else 56.dp) else Box(Modifier.size(56.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Text("?", color = Color.White, fontSize = 22.sp) }
         Gap(6)
-        Text(t?.name ?: "TBD", color = if (t != null && w.isUserTeam(id)) Ui.DARK.gold else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(t?.name ?: "TBD", color = if (t != null && w.isMine(id)) Ui.DARK.gold else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         if (t != null) Text("Elo ${t.elo.toInt()}", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp)
     }
 }
@@ -622,10 +623,10 @@ fun HomeScreen(vm: GameVm, w: World) {
         }
     }
     @Composable fun upcomingBlock() {
-        val next = Follow.upcoming(w, 6) { w.isUserTeam(it) }
+        val next = Follow.upcoming(w, 6) { w.isMine(it) }
         if (next.isNotEmpty()) Card("Upcoming matches", right = { CardLink("Schedule") { vm.go(Screen.Schedule) } }) {
             for (f in next) {
-                val mine = if (w.isUserTeam(f.a)) f.a else f.b
+                val mine = if (w.isMine(f.a)) f.a else f.b
                 val opp = if (mine == f.a) f.b else f.a
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.width(54.dp)) { Text(Dates.short(f.day), color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold); Muted(w.comps[f.compId].short, 9) }
@@ -693,7 +694,9 @@ fun HomeScreen(vm: GameVm, w: World) {
                     Text(comp.name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     CardLink("Event") { vm.go(Screen.Comp(comp.id)) }
                 }
-                StandingsTable(vm, w, Stages.sortStandings(w, stage.standings))
+                val covered = dev.uem.em.mgmt.Spoilers.inComp(w, comp.id).size
+                if (covered > 0) Facts("The table waits: it would give ${dev.uem.em.core.counted(covered, "covered result")} away.")
+                else StandingsTable(vm, w, Stages.sortStandings(w, stage.standings))
             }
             if (t.isMoba || !t.isMoba) Unit
         }
@@ -735,6 +738,7 @@ fun HomeScreen(vm: GameVm, w: World) {
                 if (i < news.size - 1) Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(0.5.dp).background(Ui.line))
             }
             if (w.news.isEmpty()) EmptyNote("Nothing yet.")
+            if (w.covered.isNotEmpty()) HeldNote(dev.uem.em.mgmt.Spoilers.heldNews(w), "story", "stories")
         }
     }
     if (arena) {
@@ -751,6 +755,11 @@ fun HomeScreen(vm: GameVm, w: World) {
         if (!arena) if (widget(w,"guide")) item(key = "tips", span = panel) { TipCard(vm, w) }
         item(key = "next", span = panel) { NextMatchHero(vm, w) }
         item(key = "actions", span = panel) { QuickActions(vm, w) }
+        if (w.covered.isNotEmpty()) item(key = "covered", span = panel) { CoveredHomeCard(vm, w) }
+        item(key = "national", span = panel) { NationalCard(vm, w) }
+        item(key = "pickem", span = panel) { PickemCard(vm, w, null) }
+        for (team in teams) if (dev.uem.em.mgmt.AmateurJobs.runs(w, team)) item(key = "road-${team.id}", span = panel) { RoadHomeCard(vm, w, team) }
+        for (team in teams) if (dev.uem.em.mgmt.FirstPro.open(w, team) != null) item(key = "first-${team.id}", span = panel) { FirstProCard(vm, w, team) }
         item(key = "custom", span = panel) { DashboardPanel(vm,w) }
         if (widget(w,"figures")) item(key = "tiles", span = panel) { Column { tilesBlock() } }
         if (widget(w,"impact")) item(key = "impact") { PatchImpactCard(vm, w, teams) }
@@ -780,11 +789,15 @@ fun MoreScreen(vm: GameVm, w: World) {
             MoreEntry("Finances", "Balance, income and expenses, sponsors, facilities", Icons.Rounded.Build, Screen.Finances, Ui.win),
             MoreEntry("Business", "Sponsor deals, content creators, your venue and fan events", Icons.Rounded.ShoppingCart, Screen.Business, Ui.gold),
             MoreEntry("Board", "Objectives and confidence", Icons.Rounded.Warning, Screen.Board, Ui.gold),
+            MoreEntry("Out on loan", "How much your loaned players play, month by month, and where else they could go", Icons.Rounded.Refresh, Screen.Loans(), Ui.win),
+            MoreEntry("National team", "Coach a country beside your club: its squad, its style, its matches", Icons.Rounded.Place, Screen.National, Ui.accent2, nationalWaiting(w)),
             MoreEntry("Settings", "Difficulty, autosave, pictures, your name", Icons.Rounded.Settings, Screen.Settings, Ui.muted),
         ),
         "Matches & events" to listOf(
             MoreEntry("Match centre", "Watch any match live on the 2D map, the series you watched", Icons.Rounded.PlayArrow, Screen.Watch, Ui.red),
             MoreEntry("Schedule", "Your and followed teams' matches", Icons.Rounded.DateRange, Screen.Schedule, Ui.gold),
+            MoreEntry("Pick'em", "Call every world championship before it starts, against the fans, the experts and your staff", Icons.Rounded.Done, Screen.Pickem(), Ui.accent2, pickemWaiting(w)),
+            MoreEntry("Practice room", "Mock drafts against any club, the pools of a Fearless series, map vetoes: nothing counts", Icons.Rounded.Edit, Screen.Practice(), Ui.win),
             MoreEntry("Create a competition", "Your own events for any of the seven games: formats, teams, dates, prizes, every season", Icons.Rounded.Add, Screen.CompEditor),
             MoreEntry("Amateur & development circuits", "Community clubs, Community Cups, Amateur Championship, University League; prospects", Icons.Rounded.Favorite, Screen.Circuits, Ui.win),
         ),
@@ -872,7 +885,7 @@ fun MoreScreen(vm: GameVm, w: World) {
 
 @Composable
 fun StandingsTable(vm: GameVm, w: World, rows: List<dev.uem.em.model.Standing>) {
-    Table(listOf(Col("#", 26.dp), Col("Team", 170.dp, false), Col("W", 30.dp), Col("L", 30.dp), Col("Games", 56.dp)), rows.size, onRow = { vm.go(Screen.Team(rows[it].teamId)) }, highlight = { w.isUserTeam(rows[it].teamId) }) { r, c ->
+    Table(listOf(Col("#", 26.dp), Col("Team", 170.dp, false), Col("W", 30.dp), Col("L", 30.dp), Col("Games", 56.dp)), rows.size, onRow = { vm.go(Screen.Team(rows[it].teamId)) }, highlight = { w.isMine(rows[it].teamId) }) { r, c ->
         val row = rows[r]
         when (c) {
             0 -> Num("${r + 1}", Ui.muted)

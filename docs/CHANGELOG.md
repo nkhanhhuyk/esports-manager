@@ -12,7 +12,14 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
-The features the owner approved on 25 Dec (`docs/TASK_BOARD.md`, QH table).
+The features the owner approved on 25 Dec (`docs/TASK_BOARD.md`, QH table). In the code so far, none of it in an APK yet:
+
+* **Coach a national team** beside your club (QH1), **live draws** of the international events (QH2), a **practice room** for drafts, map vetoes
+  and Fearless series (QH3, NF130, NF131), **Pick'em** for the world championships (QH4) and **open trials** of amateur clubs (QH5).
+* **My lineup on 1 January** (NF124), **cup-upset scouting** (NF125), the **road to pro** (NF126), **final-day scenarios** (NF127), the **first
+  professional season** (NF128), **scrims versus stage** (NF129), a monthly **loan check-in** (NF132), **transfer chains** (NF133) and results that
+  stay **covered** until you have seen them (NF134).
+* A **safety page**: when the app closed by itself twice while starting, it opens on a page that shows the report instead of trying again.
 
 ## Build: 25 Dec 2026, third (commit `2273f37`): the app opens again
 

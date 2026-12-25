@@ -38,7 +38,7 @@ object BoxRetention {
         else -> "other"
     }
 
-    private fun mine(w: World, f: Fixture) = w.isUserTeam(f.a) || w.isUserTeam(f.b) || f.a in w.followed || f.b in w.followed
+    private fun mine(w: World, f: Fixture) = w.isMine(f.a) || w.isMine(f.b) || f.a in w.followed || f.b in w.followed
 
     /** Does the box score of [f] (an event of [season]) stay, by the settings, in season [now]? */
     fun kept(w: World, f: Fixture, season: Int, now: Int): Boolean {

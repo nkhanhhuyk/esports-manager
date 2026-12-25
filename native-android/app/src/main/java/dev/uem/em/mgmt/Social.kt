@@ -44,6 +44,8 @@ object Social {
         /** Where it was posted: a forum board, a fan group. */
         val place: String = "",
         val forecastComp: Int = -1,
+        /** A big move and who filled the places it opened (see [MoveChain]). */
+        val chain: MoveChain.Chain? = null,
     )
 
     /** Tones (for the filter): what the post is. */
@@ -148,6 +150,7 @@ object Social {
         out.addAll(Headlines.posts(w, titleId, teams))
         out.addAll(rumours(w, titleId, teams))
         transfers(w, titleId, teams, out)
+        chains(w, titleId, teams, out)
         selections(w, titleId, teams, out)
         patches(w, titleId, teams, out)
         formatChanges(w, titleId, teams, out)
@@ -416,6 +419,30 @@ object Social {
                 "news", t.id, listOfNotNull(to.id, from?.id), listOf(p.id), engagement(w, rng, 1.6 * imp, to), 0, IntArray(6),
                 listOf(Comment(fan(rng, t, to), "Let's gooo", engagement(w, rng, 0.05 * imp, to))), image = Image("player", playerId = p.id, teamA = to.id)))
             n++
+        }
+    }
+
+    /** A big move and how each club filled the place it opened: one thread that grows with every completed move (see [MoveChain]). */
+    private fun chains(w: World, titleId: String?, teams: Set<Int>, out: MutableList<Post>) {
+        for (c in MoveChain.recent(w, titleId, teams)) {
+            val p = w.players[c.player]; val from = w.teams[c.from]; val to = w.teams[c.to]; val t = Catalogue.get(to.titleId)
+            val rng = Rng.derive(w.seed, "social-chain", c.day, c.player); val imp = 2.2 * (1 + sqrt(fansOf(w, to) / 2e6))
+            val role = role(w, t, p.id).lowercase(); val filled = c.links.filter { it.by >= 0 }; val end = c.links.last()
+            val text = "${p.handle} went from ${from.name} to ${to.name}${if (c.fee > 0) " for ${dev.uem.em.core.formatMoney(c.fee)}" else ""}. " + when {
+                filled.isEmpty() -> "${from.name} have not found anybody for the $role position yet."
+                filled.size == 1 -> "What ${from.name} did about the $role position:"
+                else -> "${filled.size} clubs had a $role position to fill after it, one after the other:"
+            }
+            val talk = ArrayList<Comment>()
+            fun say(tm: Team?, line: String) { talk.add(Comment(fan(rng, t, tm), line, engagement(w, rng, 0.05 * imp, to))) }
+            c.links.firstOrNull { it.how == "academy" }?.let { l -> say(w.teams[l.club], "An academy player gets the job. ${handle(w, l.by)} has earned it.") }
+            c.links.firstOrNull { it.how == "bench" }?.let { l -> say(w.teams[l.club], "${handle(w, l.by)} waited on the bench for this. About time.") }
+            if (end.proof == MoveChain.Proof.OPEN || end.proof == MoveChain.Proof.LIKELY) say(w.teams[end.club], "So who is our $role now? Somebody tell us.")
+            if (filled.size > 1) say(null, "One transfer and ${filled.size} clubs have a new $role. This is why I love the window.")
+            val first = c.links.first(); if (first.by >= 0) say(from, SocialVoice.say(rng, "chain", listOf("${handle(w, first.by)} for ${p.handle}. I can live with that.", "${handle(w, first.by)} has big shoes to fill.", "Give ${handle(w, first.by)} time before you judge.")))
+            out.add(Post("chain-${c.day}-${c.player}", AGORA, c.last, c.last * 10.0 + imp, PRESS.last(), "Who fills the gap after ${p.handle} → ${to.short}?", text, "news", t.id,
+                (listOf(c.from, c.to) + c.links.flatMap { listOf(it.club, it.from) }).filter { it >= 0 }.distinct(), (listOf(c.player) + filled.map { it.by }).distinct(),
+                engagement(w, rng, 0.6 * imp, to), 0, IntArray(6), talk, place = "a/${t.short.lowercase().filter { it.isLetterOrDigit() }}", chain = c))
         }
     }
 

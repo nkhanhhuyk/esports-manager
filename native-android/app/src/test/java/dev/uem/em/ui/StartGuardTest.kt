@@ -1,0 +1,63 @@
+package dev.uem.em.ui
+
+import android.app.Activity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import dev.uem.em.App
+import dev.uem.em.MainActivity
+import dev.uem.em.StartGuard
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
+
+/** The app closes while it starts, twice in a row: the third start shows the error on a plain page, and "Try again" opens the game. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class StartGuardTest {
+    private fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
+    private fun texts(a: Activity) = all(a.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
+
+    @Test @Config(sdk = [35], qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun twoFailedStartsLeadToThePlainPage() {
+        val app = ApplicationProvider.getApplicationContext<App>()
+        StartGuard.stood = false
+        CrashLog.write(IllegalStateException("broken on purpose"), "thread main")
+        StartGuard.crashed(app)
+        assertFalse("one failed start is not enough", StartGuard.stuck(app))
+        StartGuard.crashed(app)
+        assertTrue(StartGuard.stuck(app))
+        val sc = ActivityScenario.launch(MainActivity::class.java)
+        ShadowLooper.idleMainLooper()
+        sc.onActivity { a ->
+            val t = texts(a)
+            assertTrue("the page says what happened: $t", t.any { it == "The game closes while it starts" })
+            assertTrue("the error is on it: $t", t.any { "broken on purpose" in it })
+            all(a.window.decorView).filterIsInstance<Button>().first { it.text == "Copy the error" }.performClick()
+            assertTrue(texts(a).any { it == "Copied" })
+            all(a.window.decorView).filterIsInstance<Button>().first { it.text == "Try again" }.performClick()
+        }
+        repeat(40) { ShadowLooper.idleMainLooper(); Thread.sleep(25) }
+        sc.onActivity { a -> assertEquals("the game is on", emptyList<String>(), texts(a).filter { "closes while" in it }) }
+        assertFalse(StartGuard.stuck(app))
+        // Another failed start brings the page back; a start that stands ends it.
+        StartGuard.crashed(app)
+        assertTrue(StartGuard.stuck(app))
+        StartGuard.stands(app)
+        assertFalse(StartGuard.stuck(app))
+        StartGuard.crashed(app)
+        assertFalse("a crash later on is no failed start", StartGuard.stuck(app))
+        CrashLog.clear()
+        StartGuard.stood = false
+        sc.close()
+    }
+}

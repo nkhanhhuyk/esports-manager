@@ -29,6 +29,18 @@ object Practice {
         return true
     }
 
+    /** Books one thing for a block with the regular starters (see [StageCheck]): a pick, a map or a strategy. */
+    fun rehearse(w: World, a: Team, b: Team, day: Int, kind: String, key: String): Boolean {
+        val pick = kind == StageCheck.PICK
+        if (!w.isUserTeam(a.id) || !partner(a,b) || day !in dates(w) || key.isBlank() || a.practice.any { it.day == day } || b.practice.any { it.day == day }) return false
+        val plan = Playbook(0, a.lineup.toList(), "", if (kind == StageCheck.STYLE) key else "", if (kind == StageCheck.MAP) key else "", if (pick) DraftBoard(priority = key) else null)
+        a.practice = (a.practice + SessionBooking(day, b.id, goals[if (pick) 1 else if (kind == StageCheck.STYLE) 2 else 3], plan)).sortedBy { it.day }
+        return true
+    }
+
+    /** Whether a block for a pick, a map or a strategy is in the calendar. */
+    fun booked(a: Team, kind: String, key: String) = a.practice.any { s -> when (s.goal) { goals[1] -> kind == StageCheck.PICK && s.book?.board?.priority == key; goals[2] -> kind == StageCheck.STYLE && s.book?.style == key; goals[3] -> kind == StageCheck.MAP && s.book?.map == key; else -> false } }
+
     fun ready(w: World, team: Team, ids: List<Int>) = ids.size == Catalogue.get(team.titleId).teamSize &&
         ids.distinct().size == ids.size && ids.all { it in team.roster && Subs.canPlay(w,null,team,w.players[it]) }
 

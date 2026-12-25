@@ -524,7 +524,8 @@ object Circuits {
      * The live top league whose circuits a club of this region plays in: the region's own, one covering it, or one that
      * shares part of it (a club registered under a merged league's regions after that league split again).
      */
-    private fun ownerLeague(w: World, titleId: String, region: String): dev.uem.em.model.League? {
+    /** The top league that covers a region (its own, else a wider one). */
+    internal fun ownerLeague(w: World, titleId: String, region: String): dev.uem.em.model.League? {
         val live = tops(w, titleId)
         val parts = GameData.expand(region)
         return live.firstOrNull { it.region == region } ?: live.firstOrNull { region in GameData.expand(it.region) } ?: live.firstOrNull { l -> GameData.expand(l.region).any { it in parts } }

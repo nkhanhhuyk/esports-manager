@@ -38,7 +38,7 @@ object Clashes {
             f.day = to
             w.schedule.getOrPut(to) { ArrayList() }.add(f.id)
             moved++
-            if (w.isUserTeam(f.a) || w.isUserTeam(f.b)) {
+            if (w.isMine(f.a) || w.isMine(f.b)) {
                 val busy = w.teams[if (f.a == other.a || f.a == other.b) f.a else f.b]
                 val c = w.comps[f.compId]
                 w.inbox.add(Message(w.day, c.short, "Match moved to ${Dates.format(to)}",

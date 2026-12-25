@@ -47,20 +47,6 @@ internal object AmateurJobView {
         }
         return out.sortedWith(compareByDescending<Row> { it.past }.thenByDescending { it.fame }.thenByDescending { it.strength })
     }
-
-    /** Where a club could go up to: the league above its region's amateur circuit, or the way of a country without a league. */
-    fun wayUp(w: World, si: Int): String {
-        val s = w.amScenes[si]
-        val region = GameData.regionOf(s.country)
-        val upper = w.leagues.filter { it.titleId == s.titleId && it.tier == 1 && it.until == 0 && (it.region == region || region in GameData.expand(it.region)) }.minByOrNull { GameData.expand(it.region).size }
-        if (upper == null) {
-            val to = Circuits.nearest(w, s.titleId, s.country)
-            return "win your country's league, your continent's finals and the World Amateur Finals" + (to?.let { ": its champion joins ${it.name}" } ?: "") + ". A scene that grows can also turn professional."
-        }
-        val to = Circuits.above(w, upper)
-        return if (to != null) "win the ${upper.short} Amateur Championship in November: its champion joins ${to.name}, below ${upper.name}."
-            else "win the ${upper.short} Amateur Championship in November: its champion plays the last club of ${upper.name} for its place."
-    }
 }
 
 /** Choosing an amateur club: a new career's first step, or an open job. Teams of the past and made-up clubs of every country, by game. */
@@ -116,7 +102,7 @@ internal fun AmateurPickScreen(vm: GameVm, w: World) {
 internal fun RunClubDialog(vm: GameVm, w: World, si: Int, ci: Int, close: () -> Unit) {
     val s = w.amScenes[si]; val c = s.clubs[ci]
     val mine = w.orgs.getOrNull(w.userOrg)?.takeIf { !w.sacked }
-    val way = remember(si) { AmateurJobView.wayUp(w, si) }
+    val way = remember(si) { dev.uem.em.mgmt.RoadToPro.sentence(w, si) }
     AlertDialog(onDismissRequest = close, containerColor = Ui.card2,
         title = { Text("Run ${c.name}?", color = Ui.text) },
         text = {

@@ -47,6 +47,24 @@ sealed class Screen {
     data object Squad : Screen()
     data object Market : Screen()
     data object Planner : Screen()
+    /** Your job with a national team, or the federations looking for a coach (see mgmt.NationalJobs). */
+    data object National : Screen()
+    /** The draw of an international event's opening stage, ball by ball (see comp.Draw). */
+    data class Draw(val compId: Int) : Screen()
+    /** The open trials of an amateur club you run (see mgmt.OpenTrials). */
+    data class OpenTrials(val teamId: Int) : Screen()
+    /** Pick'em: the call of a world championship (-1: the one that is open) and your years (see mgmt.Pickem). */
+    data class Pickem(val compId: Int = -1) : Screen()
+    /** The practice room (-1: your first team, against its next opponent): mock drafts, Fearless pools, map vetoes (see sim.Rehearsal). */
+    data class Practice(val teamId: Int = -1, val opponent: Int = -1) : Screen()
+    /** The last matches of a table with made-up scores (see mgmt.FinalDay). */
+    data class FinalDay(val compId: Int, val stage: Int) : Screen()
+    /** A club of yours that went up: the squad that did it beside a rebuild it can pay for (see mgmt.FirstPro). */
+    data class FirstPro(val teamId: Int) : Screen()
+    /** Players out on loan (see mgmt.LoanCheck); [player]: one of yours to send out. */
+    data class Loans(val player: Int = -1) : Screen()
+    /** Who made a cup upset: [match] in the cup's list (see mgmt.CupScout). */
+    data class CupScout(val titleId: String, val country: String, val season: Int, val match: Int) : Screen()
     data object Inbox : Screen()
     data object Finances : Screen()
     data object Board : Screen()
@@ -58,7 +76,8 @@ sealed class Screen {
     data class Comp(val id: Int) : Screen()
     /** A news story (index in World.news). */
     data class NewsArticle(val index: Int) : Screen()
-    data class Team(val id: Int) : Screen()
+    /** [tab]: the part of the page to open (see TEAM_TABS; -1: the first). */
+    data class Team(val id: Int, val tab: Int = -1) : Screen()
     /** A country's national team in a game, whether or not it has played yet: opens as its team's page (see [GameVm.go]). */
     data class Nation(val titleId: String, val code: String) : Screen()
     data class Org(val id: Int) : Screen()
@@ -276,6 +295,9 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 CrashLog.write(e, "start-up")
             }
             withContext(Dispatchers.Main) { ready = startupError == null; if (ready) resumeIfInterrupted() }
+            // The first page has stood for a moment: this start did not fail (see StartGuard).
+            kotlinx.coroutines.delay(4000)
+            dev.uem.em.StartGuard.stands(getApplication())
         }
     }
 
@@ -287,7 +309,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
 
     /** What still points at a career that is closed: caches kept between days, the picture lookups, the match records. */
     private fun releaseWorld() {
-        Sheets.world = null
+        Sheets.world = null; practice = null
         keptReports.clear()
         Links.forget()
         BoxStore.clear()
@@ -1061,9 +1083,9 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         if (busy != null || sim != null) return
         val f = w.fixtures[fixtureId]
         val days = f.day - 1 - w.day
-        if (days <= 0) { startLive(fixtureId, spectate = !w.isUserTeam(f.a) && !w.isUserTeam(f.b)); return }
+        if (days <= 0) { startLive(fixtureId, spectate = !w.isMine(f.a) && !w.isMine(f.b)); return }
         runSim("Simulating to match day", days, stopForUser = true) { _, forUser ->
-            if (!f.done && f.day <= w.day + 1) startLive(fixtureId, spectate = !w.isUserTeam(f.a) && !w.isUserTeam(f.b))
+            if (!f.done && f.day <= w.day + 1) startLive(fixtureId, spectate = !w.isMine(f.a) && !w.isMine(f.b))
             else if (forUser) toast = "Stopped: your team plays tomorrow"
         }
     }
@@ -1072,6 +1094,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
 
     /** Strategy laboratory results (sandbox; never saved): fixture id to trials. */
     var labResult by mutableStateOf<Pair<Int, List<dev.uem.em.mgmt.Prep.Trial>>?>(null)
+    /** The mock draft on the practice page. */
+    internal var practice by mutableStateOf<PracticeDraft?>(null)
 
     /** Run the sandbox laboratory in the background (cancellable with Stop); the world is not changed. */
     fun runLab(fixtureId: Int, teamId: Int, options: List<Pair<String, dev.uem.em.model.PrepPlan>>, n: Int) {
@@ -1113,7 +1137,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         if (fixtureId !in w.watched) { w.watched.add(fixtureId); while (w.watched.size > 200) w.watched.removeAt(0) }
         // Without control of tactics the head coach drafts and plays; you watch.
         // (A save of the last game that is still being written when the result is entered is simply made again: no "Save failed".)
-        live = LiveMatch(w, fixtureId, spectate || !dev.uem.em.mgmt.Roles.can(w, "tactics")) { unsaved = true; save(silent = true, auto = true) }
+        live = LiveMatch(w, fixtureId, spectate || !dev.uem.em.mgmt.NationalJobs.mayPlay(w, w.fixtures[fixtureId])) { unsaved = true; save(silent = true, auto = true) }
     }
 
     /**

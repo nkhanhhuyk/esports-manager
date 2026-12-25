@@ -22,11 +22,13 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -146,11 +148,14 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                     item("Inbox", Icons.Rounded.Email, screen = Screen.Inbox, badge = w.inbox.count { !it.read }) { go(Screen.Inbox) }
                     item("Finances & facilities", Icons.Rounded.Build, screen = Screen.Finances) { go(Screen.Finances) }
                     item("Board", Icons.Rounded.Warning, screen = Screen.Board) { go(Screen.Board) }
+                    item("National team", Icons.Rounded.Place, w.nationalTeam.takeIf { it >= 0 }?.let { w.teams[it].name } ?: "coach a country beside your club", Screen.National, nationalWaiting(w)) { go(Screen.National) }
                 } else item("Home", Icons.Rounded.Home, screen = Screen.Home) { go(Screen.Home) }
                 head("MATCHES")
                 item("Match centre", Icons.Rounded.PlayArrow, "watch any match live, series you watched", Screen.Watch) { go(Screen.Watch) }
                 item("Events", Icons.Rounded.Star, "standings, brackets, results", Screen.Comps) { go(Screen.Comps) }
                 item("Schedule", Icons.Rounded.DateRange, screen = Screen.Schedule) { go(Screen.Schedule) }
+                item("Pick'em", Icons.Rounded.Done, "call the world championships", Screen.Pickem(), pickemWaiting(w)) { go(Screen.Pickem()) }
+                item("Practice room", Icons.Rounded.Edit, "mock drafts and map vetoes", Screen.Practice()) { go(Screen.Practice()) }
                 item("Create a competition", Icons.Rounded.Add, screen = Screen.CompEditor) { go(Screen.CompEditor) }
                 head("WORLD")
                 item("Teams", Icons.Rounded.AccountCircle, screen = Screen.Teams) { go(Screen.Teams) }

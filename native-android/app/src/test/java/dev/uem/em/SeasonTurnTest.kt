@@ -16,6 +16,7 @@ import dev.uem.em.mgmt.Commerce
 import dev.uem.em.mgmt.Deals
 import dev.uem.em.mgmt.Imports
 import dev.uem.em.mgmt.Market
+import dev.uem.em.mgmt.NewYear
 import dev.uem.em.mgmt.SalaryCap
 import dev.uem.em.model.Player
 import dev.uem.em.model.SponsorOffer
@@ -95,8 +96,14 @@ class SeasonTurnTest {
         assertTrue("${changed.size} clubs changed, ${changed.entries.take(3).map { (k, v) -> "$k ${v.first - now[k]!!.first.toSet()} → ${now[k]!!.first - v.first.toSet()}, staff ${v.second} → ${now[k]!!.second}" }}", changed.isEmpty())
         assertEquals("no moves", moves, w.transfers.size)
 
+        // The planner's squad of 1 January, read on New Year's Eve: exactly who is there a day later.
+        val plan = NewYear.read(w, mine, NewYear.Tries())
+        assertTrue("agreed to come", pre.id in plan.facts.join && free.id in plan.facts.join)
+        assertTrue("a contract that ends", leaver.id in plan.facts.ending)
+
         // New Year's Day: everything at once, dated 1 January.
         Advance.run(w, 1)
+        assertEquals("the squad the planner showed", plan.then.players.map { w.players[it].handle }.sorted(), mine.roster.map { w.players[it].handle }.sorted())
         val day = Dates.day(2028, 1, 1)
         assertEquals(day, w.day); assertEquals(2028, w.season); assertEquals(2028, w.yearStart); assertEquals(day, Season.turn(w, 2028))
         assertTrue(Market.inWindow(w, mine)); assertTrue("moves on 1 January: ${w.transfers.size - moves}", w.transfers.size - moves > 100)

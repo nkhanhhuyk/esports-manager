@@ -41,13 +41,13 @@ import dev.uem.em.model.World
  */
 object Follow {
     /** Teams to choose from: yours, then the ones you follow. */
-    fun choices(w: World): List<Int> = (w.orgs.getOrNull(w.userOrg)?.teams.orEmpty().filter { w.teams.getOrNull(it)?.active == true } + w.followed).distinct().filter { it in w.teams.indices }
+    fun choices(w: World): List<Int> = (w.orgs.getOrNull(w.userOrg)?.teams.orEmpty().filter { w.teams.getOrNull(it)?.active == true } + listOfNotNull(w.nationalTeam.takeIf { it >= 0 }) + w.followed).distinct().filter { it in w.teams.indices }
 
     fun current(vm: GameVm, w: World): Int? = vm.tickerTeam.takeIf { it in choices(w) } ?: choices(w).firstOrNull()
 
     /** Recent results (newest last) and upcoming fixtures of a team. */
     fun schedule(w: World, team: Int): Pair<List<Fixture>, List<Fixture>> =
-        lines(w, listOf(team), 4)[team]?.results.orEmpty().filter { it.day >= w.day - 120 }.reversed() to upcoming(w, 5, 45) { it == team }
+        lines(w, listOf(team), 4)[team]?.results.orEmpty().filter { it.day >= w.day - 120 }.reversed() to upcoming(w, 5, 45) { it == team }.filter { !dev.uem.em.mgmt.Spoilers.tells(w, it) }
 
     /** The next unplayed series in which one of the teams plays, soonest first (from the calendar, day by day). */
     fun upcoming(w: World, max: Int, days: Int = 400, team: (Int) -> Boolean): List<Fixture> {
@@ -89,7 +89,8 @@ object Follow {
             if (f.a >= 0 && slot[f.a] >= 0) take(f, slot[f.a])
             if (f.b >= 0 && slot[f.b] >= 0) take(f, slot[f.b])
         }
-        return teams.filter { it in slot.indices }.associateWith { Line(last[slot[it]], next[slot[it]]) }
+        // (A next opponent can give a covered result away.)
+        return teams.filter { it in slot.indices }.associateWith { Line(last[slot[it]], next[slot[it]]?.takeIf { f -> !dev.uem.em.mgmt.Spoilers.tells(w, f) }) }
     }
 }
 
@@ -111,6 +112,12 @@ fun FollowTicker(vm: GameVm, w: World) {
             val won = f.winner == team
             val opp = w.teams[if (mine == 0) f.b else f.a]
             val sc = if (mine == 0) "${f.scoreA}-${f.scoreB}" else "${f.scoreB}-${f.scoreA}"
+            if (dev.uem.em.mgmt.Spoilers.hidden(w, f.id)) {
+                Column(Modifier.border(1.dp, Ui.gold, RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Match(f.id)) }.padding(horizontal = 7.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    CoveredMark(11); Text("vs ${opp.short}", color = Ui.muted, fontSize = 9.sp, maxLines = 1)
+                }
+                continue
+            }
             Column(Modifier.background(if (won) Ui.win.copy(alpha = 0.18f) else Ui.loss.copy(alpha = 0.18f), RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Match(f.id)) }.padding(horizontal = 7.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("${if (won) "W" else "L"} $sc", color = if (won) Ui.win else Ui.loss, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text("vs ${opp.short}", color = Ui.muted, fontSize = 9.sp, maxLines = 1)

@@ -217,6 +217,20 @@ class World(
     var yearStart: Int = 0,
     /** The games start with a few overpowered characters at most (1: careers since 24 Dec 2026; see mgmt.PatchState). */
     var metaRule: Int = 0,
+    /** Your jobs with national teams, the present one last, and the federations waiting for your answer (see mgmt.NationalJobs). */
+    val nationalJobs: MutableList<dev.uem.em.mgmt.NationalJob> = ArrayList(),
+    val nationalOffers: MutableList<dev.uem.em.mgmt.NationalOffer> = ArrayList(),
+    /** Your calls of the world championships, year after year (see mgmt.Pickem). */
+    val pickems: MutableList<dev.uem.em.mgmt.PickemEntry> = ArrayList(),
+    /** Open trials of amateur clubs you run, the next one last (see mgmt.OpenTrials). */
+    val openTrials: MutableList<dev.uem.em.mgmt.OpenTrial> = ArrayList(),
+    /** Clubs of yours that went up a division, who won the place, and their firsts afterwards (see mgmt.FirstPro). */
+    val wentUp: MutableList<dev.uem.em.mgmt.WentUp> = ArrayList(),
+    /** The months of your players out on loan (see mgmt.LoanCheck). */
+    val loanNotes: MutableList<dev.uem.em.mgmt.LoanNote> = ArrayList(),
+    /** 1: results of followed teams stay covered until you have seen them; [covered]: these series (see mgmt.Spoilers). */
+    var spoilers: Int = 0,
+    @Serializable(with = IntListSerializer::class) val covered: MutableList<Int> = IntList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -257,6 +271,12 @@ class World(
     }
 
     fun isUserTeam(teamId: Int) = teamId >= 0 && teams[teamId].orgId == userOrg && userOrg >= 0
+
+    /** The national team you coach beside your club (-1: none; see mgmt.NationalJobs). */
+    val nationalTeam: Int get() = if (nationalJobs.isEmpty()) -1 else nationalJobs[nationalJobs.size - 1].let { if (it.ended == 0) it.teamId else -1 }
+
+    /** A team whose matches are yours: one of your club's, or the national team you coach (whose players are not your club's: see [isUserTeam]). */
+    fun isMine(teamId: Int) = teamId >= 0 && (isUserTeam(teamId) || teamId == nationalTeam)
 }
 
 @Serializable
@@ -893,6 +913,8 @@ class Stage(
     var variant: String = "",
     /** The stage's MVP, kept when the stage ends (-1 none; -2 not kept: stages that ended before it was kept). */
     var mvp: Int = -2,
+    /** The teams in the order their balls were drawn (see comp.Draw); empty: the stage was set by the seeding. */
+    @Serializable(with = IntListSerializer::class) var balls: MutableList<Int> = IntList(),
 )
 
 @Serializable
@@ -956,6 +978,8 @@ class GameRecord(
     @ProtoPacked val early: IntArray = IntArray(0),
     @ProtoPacked val duels:IntArray=IntArray(0),
     @ProtoPacked val grenade:IntArray=IntArray(0),
+    /** Both sides' strategies in the games of your and followed teams (0: not written down; see mgmt.StageCheck). */
+    var tactics: Int = 0,
 )
 
 /**

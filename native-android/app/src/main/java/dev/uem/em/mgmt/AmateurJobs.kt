@@ -150,9 +150,14 @@ object AmateurJobs {
         if (w.isUserTeam(team.id)) wentUp(w, team, league, sum)
     }
 
+    private const val PRO_NOW = "are a professional club"
+    /** Whether a message is the board's about going up (see [wentUp]). */
+    fun wroteUp(m: Message): Boolean = m.from == "Board" && m.subject.endsWith(PRO_NOW)
+
     /** Your amateur club joined a professional league. */
     internal fun wentUp(w: World, team: Team, league: League, sum: Double) {
-        w.inbox.add(Message(w.day, "Board", "${team.name} are a professional club", "From ${w.season + 1} you play in ${league.name}, which gives ${dev.uem.em.core.formatMoney(sum)} towards your first contracts. " +
+        FirstPro.note(w, team, league, sum, amateur = true)
+        w.inbox.add(Message(w.day, "Board", "${team.name} $PRO_NOW", "From ${w.season + 1} you play in ${league.name}, which gives ${dev.uem.em.core.formatMoney(sum)} towards your first contracts. " +
             "The agreements of your players run on. New signings ask for a professional's salary from now on, and transfers wait for the windows. Check your lineup, your staff and your budget before the season starts."))
     }
 

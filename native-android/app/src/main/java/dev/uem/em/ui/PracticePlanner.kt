@@ -15,7 +15,9 @@ internal fun PracticePlanner(vm: GameVm, w: World, team: Team) {
         for (booking in team.practice) {
             KV(Dates.format(booking.day),booking.goal)
             TeamLink(w,booking.opponent)
-            booking.book?.let { PlayerNames(w,it.starters) }
+            booking.book?.let { b -> val t = Catalogue.get(team.titleId)
+                (b.board?.priority?.takeIf { booking.goal == Practice.goals[1] && it.isNotEmpty() }?.let { StageCheck.name(t,StageCheck.PICK,it) } ?: b.map.takeIf { booking.goal == Practice.goals[3] }?.let { t.mapName(it) } ?: b.style.takeIf { booking.goal == Practice.goals[2] })?.let { Facts("To rehearse: $it") }
+                PlayerNames(w,b.starters) }
             Pill("Cancel session") { team.practice = team.practice - booking; vm.edit() }
         }
         Pill(if (opened) "Close calendar" else "Arrange a scrim") { opened = !opened }

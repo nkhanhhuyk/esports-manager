@@ -80,7 +80,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
                 continue
             }
             var planned=false
-            if (t.id=="valorant" && calls[side].isNotEmpty() && w.isUserTeam(teams[side].id)) {
+            if (t.id=="valorant" && calls[side].isNotEmpty() && w.isMine(teams[side].id)) {
                 for (slot in lineups[side].indices) {
                     val request=calls[side]["starter/$mapId/$slot"]?.toIntOrNull()
                     val prior=games.lastOrNull()?.mapId
@@ -151,7 +151,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     private fun aiSub(side: Int, mapId: String) {
         if (bench[side].isEmpty() || subsMade[side] >= 2) return
         val rule = prep[side]?.change
-        if (rule != null && w.isUserTeam(teams[side].id)) {
+        if (rule != null && w.isMine(teams[side].id)) {
             if (rule.slot !in lineups[side].indices || pending().any { it.side==side } ||
                 games.any { g -> g.subs.any { it.startsWith("$side|") && it.endsWith("|planned") } }) return
             if (rule.matches(games.last(),side,wins,lineups[side][rule.slot],mapId))
@@ -161,7 +161,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         if (!aiSides[side]) return
         val team = teams[side]
         // Your own lineup, when you pick it yourself, only changes when you change it.
-        if (w.isUserTeam(team.id) && team.manualLineup) return
+        if (w.isMine(team.id) && team.manualLineup) return
         val pick = Subs.suggest(this, side, mapId) ?: return
         if (Rng.derive(w.seed, f.id, "sub", gi, side).chance(Subs.chance(pick))) substitute(side, pick.slot, pick.inPid, pick.reason)
     }
@@ -261,6 +261,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
         if (rec != null) g.replay = ReplayCodec.encode(rec)
         if (quick && rec == null) quickGames.add(g)
         g.subs = takeSubs()
+        if (teams.any { w.isUserTeam(it.id) || it.id in w.followed }) g.tactics = dev.uem.em.mgmt.StageCheck.code(t, styleOf(0), styleOf(1))
         lastEvents = rec?.events ?: emptyList()
         games.add(g)
         remember(g)

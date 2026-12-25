@@ -17,6 +17,8 @@ import dev.uem.em.ui.GameVm
 class MainActivity : ComponentActivity() {
     // One game state for the whole process (see App.viewModelStore): a new activity finds the career that is open.
     private val vm: GameVm by lazy { gameVm(application) }
+    /** The game itself is on (not the plain page of a start that keeps failing, see [StartGuard]). */
+    private var game = false
 
     companion object {
         /**
@@ -32,13 +34,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         App.englishNumbers()
+        if (StartGuard.stuck(this)) { setContentView(StartGuard.page(this) { recreate() }); return }
+        game = true
         edgeToEdge(dark = true)
         vm.beforeSim = { askNotifications() }
         setContent { AppRoot(vm) { finish() } }
     }
 
     override fun onDestroy() {
-        vm.beforeSim = null
+        if (game) vm.beforeSim = null
         super.onDestroy()
     }
 
@@ -70,11 +74,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // Settings → Performance log: frame times and the ten-second rows while the game is on screen.
-        PerfLog.attach(this)
+        if (game) PerfLog.attach(this)
     }
 
     override fun onPause() {
-        PerfLog.detach(this)
+        if (game) PerfLog.detach(this)
         super.onPause()
     }
 
@@ -82,7 +86,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Leaving the app (screen off, another app, Home): remember the open save so the game reopens it if Android
         // ends the app in the background, and save progress (right away, or when a running simulation ends).
-        if (vm.world != null) {
+        if (game && vm.world != null) {
             vm.rememberSession()
             // A simulation keeps running in the background (SimService): it saves at the end of the day it is on (so a
             // long run is not lost if Android ends the app later) and again when it ends.

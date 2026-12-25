@@ -36,12 +36,12 @@ import kotlin.math.sqrt
 object Scrims {
     /** The blocks a team remembers (it looks for partners who are not among them), and those your and followed teams keep, with their picks. */
     private const val KEEP = 12
-    private const val KEEP_OWN = 30
+    internal const val KEEP_OWN = 30
     /** The most blocks a team plays in a week. */
     private const val MOST = 6
 
     /** Scrim partners on the same servers: the macro region of a team's league region. */
-    private fun server(team: Team): String = GameData.expand(team.region).firstOrNull()?.let { GameData.regions[it]?.macro } ?: team.region
+    internal fun server(team: Team): String = GameData.expand(team.region).firstOrNull()?.let { GameData.regions[it]?.macro } ?: team.region
 
     /**
      * The week's scrims. The pairings are drawn first; then every block is played on the simulation threads (each
@@ -223,7 +223,7 @@ object Scrims {
      * The gap in strength with which a side wins 73 % of practice games: that of the game's official ones, or a little
      * more, as both sides try things. (It was 3.2 everywhere: the best clubs won 31 of 36, more than their matches.)
      */
-    private fun width(t: TitleDef) = if (t.isMoba) (6.0 / dev.uem.em.sim.QuickSim.slope(t.id)).coerceIn(4.0, 8.0) else 6.0
+    internal fun width(t: TitleDef) = if (t.isMoba) (6.0 / dev.uem.em.sim.QuickSim.slope(t.id)).coerceIn(4.0, 8.0) else 6.0
 
     /** A block played on a simulation thread: reads the world, changes nothing. */
     private fun play(w: World, pl: Plan, strength: java.util.concurrent.ConcurrentHashMap<Int, Double>, strongest: List<String>): Result {

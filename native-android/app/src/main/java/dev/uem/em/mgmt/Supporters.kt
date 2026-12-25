@@ -166,7 +166,7 @@ object Supporters {
             else if (reg.amendments < 2 && Circuits.eligible(w, c, w.players[pid]) == null) {
                 reg.players.add(pid)
                 reg.amendments++
-                if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, c.short, "Registration amended: ${w.players[pid].handle}", "${w.players[pid].handle} was registered for ${c.name} (amendment ${reg.amendments} of 2)."))
+                if (w.isMine(team.id)) w.inbox.add(Message(w.day, c.short, "Registration amended: ${w.players[pid].handle}", "${w.players[pid].handle} was registered for ${c.name} (amendment ${reg.amendments} of 2)."))
             } else if (sub != null) out[i] = sub
         }
         return out

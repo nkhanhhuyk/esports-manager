@@ -86,7 +86,8 @@ object Market {
      * Contract offer to a free agent or own player (renewal), with its clauses ([terms]: signing bonus, performance
      * bonus, release clause; see [Clauses]). Decided at once.
      */
-    fun offerContract(w: World, playerId: Int, teamId: Int, salary: Double, years: Int, terms: Clauses.Terms = Clauses.Terms.usual(salary)): Reply {
+    /** [keen]: they have come to play for this very club (a guest of an open trial): only the terms are left to settle. */
+    fun offerContract(w: World, playerId: Int, teamId: Int, salary: Double, years: Int, terms: Clauses.Terms = Clauses.Terms.usual(salary), keen: Boolean = false): Reply {
         val p = w.players[playerId]
         val team = w.teams[teamId]
         val org = w.orgs[team.orgId]
@@ -110,7 +111,7 @@ object Market {
         Imports.blocks(w, team, p)?.let { return Reply(false, it) }
         val ask = asking(w, team, p) * (if (renewal) (1.0 + p.unhappy / 300) else 1.0)
         // The bonuses count as money for what the player wants (Clauses.extraPerSeason).
-        Ambitions.refusal(w, p, team, salary + Clauses.extraPerSeason(salary, years, terms), renewal)?.let { return Reply(false, it) }
+        if (!keen) Ambitions.refusal(w, p, team, salary + Clauses.extraPerSeason(salary, years, terms), renewal)?.let { return Reply(false, it) }
         val rng = Rng.derive(w.seed, "contract", playerId, teamId, w.day, salary.toInt())
         val ratio = Clauses.ratio(w, p, team, salary, years, ask, terms)
         val accept = ratio >= 1.0 || (ratio >= 0.85 && rng.chance((ratio - 0.85) / 0.15 * 0.8))
@@ -139,6 +140,15 @@ object Market {
         w.offers.add(Offer(newOfferId(w), w.day, playerId, teamId, p.teamId, "bid", fee, 0.0, 0, expiresDay = w.day + 1, packageId=packageId.coerceIn(0,3)))
         return Reply(true, "Bid of ${formatMoney(fee)} sent to ${w.teams[p.teamId].name}. They will answer tomorrow.")
     }
+
+    /** What a club would let a player go for, whatever their release clause says. */
+    private fun wants(w: World, p: Player, seller: Team, buyer: Team?, packageId: Int = 0): Double {
+        val key = p.id in seller.lineup && Lineups.strength(w, seller) > 0
+        return Economy.marketValue(w, p) * (if (packageId != 0) .95 else 1.0) * (if (key) 1.25 else 0.95) * (if (p.listed) 0.8 else 1.0) * Staffing.feeFactor(w, seller, buyer)
+    }
+
+    /** What a player of another club would cost today: the bid their club accepts, or the release clause when that is less. */
+    fun price(w: World, p: Player, seller: Team, buyer: Team): Double = wants(w, p, seller, buyer).let { if (p.buyout > 0) minOf(it, p.buyout) else it }
 
     /**
      * A new transfer offer's id, unique in the career. Ids used to be the offer's place in the list, which is trimmed
@@ -410,7 +420,6 @@ object Market {
             if (o.kind == "bid" && w.isUserTeam(o.fromTeam) && (w.day >= o.expiresDay || w.offers.any { it.kind == "race" && it.playerId == o.playerId && BidRace.active(it) && it.expiresDay <= w.day })) {
                 // AI club answers the user's bid.
                 val p = w.players[o.playerId]
-                val value = Economy.marketValue(w, p)
                 val seller = w.teams.getOrNull(p.teamId)
                 if (seller == null || seller.id != o.toTeam) { o.status = "withdrawn"; continue }
                 if (Holds.held(w, p)) {
@@ -424,8 +433,7 @@ object Market {
                     w.inbox.add(Message(w.day, seller.name, "Bid accepted: ${p.handle}", "${formatMoney(o.fee)} meets ${p.handle}'s release clause (${formatMoney(p.buyout)}): ${seller.name} cannot refuse. Agree personal terms from the player's page.", offerId = o.id))
                     continue
                 }
-                val key = p.id in seller.lineup && Lineups.strength(w, seller) > 0
-                val need = value * (if(o.packageId!=0) .95 else 1.0) * (if (key) 1.25 else 0.95) * (if (p.listed) 0.8 else 1.0) * Staffing.feeFactor(w, seller, w.teams.getOrNull(o.fromTeam))
+                val need = wants(w, p, seller, w.teams.getOrNull(o.fromTeam), o.packageId)
                 if (o.fee >= need || (o.fee >= need * 0.9 && rng.chance(0.4))) {
                     o.status = "accepted"
                     w.inbox.add(Message(w.day, seller.name, "Bid accepted: ${p.handle}", "${seller.name} accept ${formatMoney(o.fee)} for ${p.handle}. Agree personal terms from the player's page.", offerId = o.id))

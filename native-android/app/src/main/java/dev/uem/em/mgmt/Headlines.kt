@@ -32,6 +32,7 @@ internal object Headlines {
         val out = ArrayList<Item>()
         for (i in numbers) {
             val x = NewsArchive.at(w, i) ?: continue
+            if (Spoilers.held(w, x)) continue
             val kind = kind(w, x)
             if (kind != null) {
                 val k = out.indexOfFirst { it.news.day == x.day && kind(w, it.news) == kind }

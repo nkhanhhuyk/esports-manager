@@ -92,6 +92,7 @@ object Career {
 
     /** Your club changes divisions as the new season begins: promotion speaks for you, relegation against you (see [verdict]). */
     fun moved(w: World, team: dev.uem.em.model.Team, up: Boolean, to: String) {
+        if (up) w.leagues.getOrNull(team.leagueId)?.let { FirstPro.note(w, team, it, 0.0, amateur = false) }
         if (w.isUserTeam(team.id) && team.parentId < 0) conf(w, if (up) 15.0 else -15.0, "${team.short}: ${if (up) "promoted" else "relegated"} to $to")
     }
 

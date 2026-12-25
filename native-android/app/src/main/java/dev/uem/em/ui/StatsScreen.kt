@@ -203,7 +203,7 @@ private fun HeadToHead(vm: GameVm, w: World, title: String) {
     var bi by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(if (mine == 0) 1 else 0) }
     val ta = teams[ai.coerceIn(0, teams.size - 1)]
     val tb = teams[bi.coerceIn(0, teams.size - 1)]
-    val fx = remember(vm.version, ta.id, tb.id) { w.fixtures.filter { it.done && ((it.a == ta.id && it.b == tb.id) || (it.a == tb.id && it.b == ta.id)) }.sortedByDescending { it.day } }
+    val fx = remember(vm.version, ta.id, tb.id) { w.fixtures.filter { it.done && !dev.uem.em.mgmt.Spoilers.hidden(w, it.id) && ((it.a == ta.id && it.b == tb.id) || (it.a == tb.id && it.b == ta.id)) }.sortedByDescending { it.day } }
     val aw = fx.count { it.winner == ta.id }
     val ga = fx.sumOf { if (it.a == ta.id) it.scoreA else it.scoreB }
     val gb = fx.sumOf { if (it.a == ta.id) it.scoreB else it.scoreA }

@@ -76,6 +76,11 @@ internal fun ClubDesk(vm: GameVm, w: World, teams: List<Team>,
         item("resume") { ResumeLiveCard(vm,w) }
         item("fixture") { MatchTicket(vm,w) }
         item("shortcuts") { QuickActions(vm,w) }
+        if (w.covered.isNotEmpty()) item("covered") { CoveredHomeCard(vm,w) }
+        item("national") { NationalCard(vm,w) }
+        item("pickem") { PickemCard(vm,w,null) }
+        for (team in teams) if (dev.uem.em.mgmt.AmateurJobs.runs(w,team)) item("road-${team.id}") { RoadHomeCard(vm,w,team) }
+        for (team in teams) if (dev.uem.em.mgmt.FirstPro.open(w,team)!=null) item("first-${team.id}") { FirstProCard(vm,w,team) }
         item("custom") { DashboardPanel(vm,w) }
         if (widget(w,"impact")) item("impact") { PatchImpactCard(vm, w, teams) }
     }
@@ -123,9 +128,9 @@ private fun MatchTicket(vm:GameVm,w:World) {
             PrimaryButton("Continue",Icons.Rounded.PlayArrow,container=sea,content=ink){vm.advance(GameVm.Span.NEXT_MATCH)}
             return@Column
         }
-        val mine=if(w.isUserTeam(f.a)) f.a else f.b
+        val mine=if(w.isMine(f.a)) f.a else f.b
         val due=f.day<=w.day+1
-        val coach=Roles.can(w,"tactics")
+        val coach=dev.uem.em.mgmt.NationalJobs.mayPlay(w,f)
         val plan=Prep.planFor(w,f.id,mine)
         Row(verticalAlignment=Alignment.CenterVertically) {
             TitleTag(w.teams[mine].titleId)

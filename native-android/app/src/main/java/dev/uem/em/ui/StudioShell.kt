@@ -175,7 +175,8 @@ private fun Ribbon(vm: GameVm,w: World) {
                 Row(Modifier.clickable {vm.go(if(f.done) Screen.Match(f.id) else Screen.Team(other))}.heightIn(min=42.dp)
                     .padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
                     val won=f.winner==team
-                    if(f.done) Kicker((if(won) "W " else "L ")+(if(a) "${f.scoreA}–${f.scoreB}" else "${f.scoreB}–${f.scoreA}"),tint=if(won) Ui.win else Ui.loss)
+                    if(f.done && dev.uem.em.mgmt.Spoilers.hidden(w,f.id)) CoveredMark(12)
+                    else if(f.done) Kicker((if(won) "W " else "L ")+(if(a) "${f.scoreA}–${f.scoreB}" else "${f.scoreB}–${f.scoreA}"),tint=if(won) Ui.win else Ui.loss)
                     else Kicker(Dates.short(f.day))
                     HGap(6)
                     TeamPic(w.teams[other],18.dp)

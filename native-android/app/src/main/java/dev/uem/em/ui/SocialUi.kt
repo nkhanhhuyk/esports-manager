@@ -54,7 +54,9 @@ fun SocialScreen(vm: GameVm, w: World) {
     var tone by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val filter = if (mine) mineTeams else emptySet()
     val selected = games[game]
-    val feed = report(vm, w, Triple(w.day, selected, filter)) { Social.feed(w, selected, filter) }
+    // (Posts about a result you have not seen wait: see mgmt.Spoilers.)
+    val all = report(vm, w, Triple(w.day, selected, filter) to w.covered.size) { Social.feed(w, selected, filter).partition { !dev.uem.em.mgmt.Spoilers.held(w, it) } }
+    val feed = all?.first
     val pf = Social.PLATFORMS[platform]
     val tones = if (pf == Social.CHIRP || pf == Social.AGORA) Social.TONES else Social.TONES.filterNot { it == "Rumours" || it == "Deadline day" }
     val selectedTone = tone.takeIf { it in tones.indices } ?: 0
@@ -76,6 +78,7 @@ fun SocialScreen(vm: GameVm, w: World) {
         item { Tabs(tones, selectedTone) { tone = it } }
         if (mineTeams.isNotEmpty() && (pf == Social.FANBASE)) item { FanMood(w, mineTeams) }
     }) {
+        if (all != null && all.second.isNotEmpty()) item(key = "held") { Card { HeldNote(all.second.size, "post", "posts") } }
         if (feed == null) item { EmptyNote("Reading posts when simulation is idle…") }
         else if (shown.isEmpty() && tones[selectedTone] == "Deadline day") item {
             EmptyNote("Follow live bids on the last two days of a window, and the moves completed on its last day: the day before a league's first match in January, and 30 June.")
@@ -178,6 +181,34 @@ private fun StoryLinks(w: World, p: Social.Post) {
     }
 }
 
+/** Club after club: who left, who has the position now, and how sure that is (see mgmt.MoveChain). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ChainSteps(w: World, c: dev.uem.em.mgmt.MoveChain.Chain) {
+    Gap(4)
+    for (l in c.links) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        TeamPic(w.teams[l.club], 26.dp); HGap(8)
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TeamLink(w, l.club, size = 12.sp, weight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                Text(" after ", color = Ui.muted, fontSize = 11.sp); PlayerLink(w, l.gone, color = Ui.muted, size = 11.sp)
+            }
+            androidx.compose.foundation.layout.FlowRow(verticalArrangement = Arrangement.Center) {
+                if (l.by < 0) Text("nobody for the position yet", color = Ui.text, fontSize = 12.sp)
+                else {
+                    PlayerLink(w, l.by, size = 12.sp)
+                    val what = when (l.how) { "academy" -> " up from the academy"; "bench" -> " from the bench"; "loan" -> " on loan from "; else -> if (l.from >= 0) " from " else " as a free agent" }
+                    Text(what, color = Ui.text, fontSize = 12.sp)
+                    if (l.from >= 0 && l.how != "academy" && l.how != "bench") TeamLink(w, l.from, size = 12.sp, maxLines = 1)
+                    if (l.fee > 0) Text(", ${dev.uem.em.core.formatMoney(l.fee)}", color = Ui.text, fontSize = 12.sp)
+                }
+            }
+        }
+        HGap(6)
+        Tag(dev.uem.em.mgmt.MoveChain.mark(l.proof), when (l.proof) { dev.uem.em.mgmt.MoveChain.Proof.PLAYED -> Ui.win; dev.uem.em.mgmt.MoveChain.Proof.LINEUP -> Ui.accent; dev.uem.em.mgmt.MoveChain.Proof.LIKELY -> Ui.gold; else -> Ui.loss }.copy(alpha = 0.25f))
+    }
+}
+
 @Composable
 private fun AgoraPost(w: World, p: Social.Post) {
     var open by androidx.compose.runtime.saveable.rememberSaveable(p.key) { androidx.compose.runtime.mutableStateOf(false) }
@@ -193,6 +224,7 @@ private fun AgoraPost(w: World, p: Social.Post) {
             Gap(2)
             StoryLinks(w,p)
             if (p.tone == "rumour") TransferRumour(w,p) else LinkedText(p.text, Ui.text, 12.sp)
+            p.chain?.let { ChainSteps(w, it) }
             if (p.ratings.isNotEmpty()) RatingsTable(w, p)
             if (p.poll.isNotEmpty()) Poll(p.poll)
             Gap(4)

@@ -77,7 +77,7 @@ object Subs {
         val t = Catalogue.get(team.titleId)
         if (lineup.size != t.lineupRoles.size) return lineup to emptyList()
         // Your own lineup, when you pick it yourself, is yours.
-        if (w.isUserTeam(team.id) && team.manualLineup) return lineup to emptyList()
+        if (w.isMine(team.id) && team.manualLineup) return lineup to emptyList()
         val out = lineup.toMutableList()
         val notes = ArrayList<String>()
         val user = w.isUserTeam(team.id)

@@ -104,14 +104,14 @@ object Advance {
         var due: Fixture? = null
         for (d in w.day - 30..w.day + 1) for (id in w.schedule[d].orEmpty()) {
             val f = w.fixtures[id]
-            if (!f.done && (w.isUserTeam(f.a) || w.isUserTeam(f.b)) && f.id > (due?.id ?: -1)) due = f
+            if (!f.done && (w.isMine(f.a) || w.isMine(f.b)) && f.id > (due?.id ?: -1)) due = f
         }
         return due
     }
 
     fun userPlaysOn(w: World, day: Int): Boolean {
         val ids = w.schedule[day] ?: return false
-        if (w.userOrg >= 0) return ids.any { fid -> w.fixtures[fid].let { !it.done && (w.isUserTeam(it.a) || w.isUserTeam(it.b)) } }
+        if (w.userOrg >= 0) return ids.any { fid -> w.fixtures[fid].let { !it.done && (w.isMine(it.a) || w.isMine(it.b)) } }
         // Spectator career: stop before a followed team plays.
         return w.stopForFollowed && w.followed.isNotEmpty() && ids.any { fid -> w.fixtures[fid].let { !it.done && (it.a in w.followed || it.b in w.followed) } }
     }
@@ -148,7 +148,7 @@ object Advance {
      * one needed the full engine; they keep the full engine without the replay.
      */
     fun important(w: World, f: Fixture): Boolean {
-        if (w.isUserTeam(f.a) || w.isUserTeam(f.b) || f.a in w.followed || f.b in w.followed) return true
+        if (w.isMine(f.a) || w.isMine(f.b) || f.a in w.followed || f.b in w.followed) return true
         val c = w.comps[f.compId]
         val final = f.nodeId.isNotEmpty() && c.stages.getOrNull(f.stageIdx)?.bracket?.firstOrNull { it.id == f.nodeId }?.isFinal == true
         return c.tier == dev.uem.em.model.CompTier.WORLDS || (c.tier == dev.uem.em.model.CompTier.INTERNATIONAL && (final || !dev.uem.em.comp.Season.isEncQualifier(c))) ||
@@ -230,6 +230,10 @@ object Advance {
                 val c = s.compute
                 yield(Step({ timed(0) { startSub(3) { s.work() } } }, if (c == null) null else ({ timed(0) { startSub(3) { c() } } }), s.name))
             }
+            // The nation you coach: offers, the squad made public before its event registers it, the federation's review.
+            yield(Step({ timed(0) { startSub(3) { dev.uem.em.mgmt.NationalJobs.daily(w) } } }, name = "national team job"))
+            if (w.openTrials.isNotEmpty()) yield(Step({ timed(0) { dev.uem.em.mgmt.OpenTrials.daily(w) } }, name = "open trial"))
+            if (Dates.date(w.day).dayOfMonth == 1) yield(Step({ timed(0) { dev.uem.em.mgmt.LoanCheck.daily(w); if (Dates.month(w.day) == 1) w.covered.clear() } }, name = "loans"))
             // Nobody is due twice today (settled the evening before; again here for a save made by an older version).
             yield(Step.inParts("events starting") { counted(Progress.startParts(w, d)) { timing[0] += it; startTiming[4] += it } })
             yield(Step({ timed(0) { startSub(4) { dev.uem.em.comp.Clashes.settle(w, d) } } }, name = "fixture clashes"))
@@ -469,6 +473,7 @@ object Advance {
         f.scoreA = o.wins[0]
         f.scoreB = o.wins[1]
         f.mvp = o.mvp
+        dev.uem.em.mgmt.Spoilers.cover(w, f)
         val nStats = t.stats.size
         c.unpackStats()
         val restricted=t.id=="hok" && dev.uem.em.comp.Fearless.locksPicks(dev.uem.em.comp.Fearless.played(t,c))
@@ -556,7 +561,7 @@ object Advance {
         BoxStore.put(w, o.record)
         // Your coach's substitutions in a series you did not play live.
         for ((gn, g) in o.record.games.withIndex()) for (n in g.subs.mapNotNull { dev.uem.em.sim.Subs.parse(it) }) {
-            if (n.reason == "coach" || n.reason in dev.uem.em.sim.Subs.BEFORE || !w.isUserTeam(teamIds[n.side])) continue
+            if (n.reason == "coach" || n.reason in dev.uem.em.sim.Subs.BEFORE || !w.isMine(teamIds[n.side])) continue
             w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "Substitution: ${w.players[n.inPid].handle}",
                 "Game ${gn + 1} against ${w.teams[teamIds[1 - n.side]].name}: " + dev.uem.em.sim.Subs.describe(w, t, n) + "."))
         }

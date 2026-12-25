@@ -41,7 +41,7 @@ private fun weight(w: World, f: Fixture): Int {
     var v = when (c.tier) { CompTier.WORLDS -> 400; CompTier.INTERNATIONAL -> 300; CompTier.LEAGUE -> 200; else -> 100 }
     if (f.nodeId.isNotEmpty()) v += 40
     if (f.a in w.followed || f.b in w.followed) v += 500
-    if (w.isUserTeam(f.a) || w.isUserTeam(f.b)) v += 1000
+    if (w.isMine(f.a) || w.isMine(f.b)) v += 1000
     return v + ((w.teams.getOrNull(f.a)?.elo ?: 1500.0) + (w.teams.getOrNull(f.b)?.elo ?: 1500.0)).toInt() / 100
 }
 
@@ -49,7 +49,7 @@ private fun weight(w: World, f: Fixture): Int {
 @Composable
 fun WatchButton(vm: GameVm, w: World, f: Fixture) {
     if (f.done || f.a < 0 || f.b < 0) return
-    val mine = (w.isUserTeam(f.a) || w.isUserTeam(f.b)) && dev.uem.em.mgmt.Roles.can(w, "tactics")
+    val mine = dev.uem.em.mgmt.NationalJobs.mayPlay(w, f)
     if (f.day <= w.day + 1) Button(onClick = { vm.startLive(f.id, spectate = !mine) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text(if (mine) "Play live" else "Watch live", fontSize = 12.sp) }
     else TextButton(onClick = { vm.advanceAndWatch(f.id) }) { Text("Go to match day & ${if (mine) "play" else "watch"}", color = Ui.accent, fontSize = 12.sp) }
 }
@@ -57,7 +57,7 @@ fun WatchButton(vm: GameVm, w: World, f: Fixture) {
 @Composable
 private fun WatchRow(vm: GameVm, w: World, f: Fixture) {
     val c = w.comps[f.compId]
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(if (w.isUserTeam(f.a) || w.isUserTeam(f.b)) Ui.card2 else Ui.card, RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Match(f.id)) }.padding(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(if (w.isMine(f.a) || w.isMine(f.b)) Ui.card2 else Ui.card, RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Match(f.id)) }.padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TitleTag(f.titleId)
             Text(c.name, color = if (c.tier == CompTier.WORLDS) Ui.gold else Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -65,9 +65,10 @@ private fun WatchRow(vm: GameVm, w: World, f: Fixture) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             Column(Modifier.weight(1f)) {
+                val covered = dev.uem.em.mgmt.Spoilers.hidden(w, f.id)
                 for ((tid, sc) in listOf(f.a to f.scoreA, f.b to f.scoreB)) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { if (tid >= 0) TeamChip(w, tid, vm, 18.dp, bold = f.winner == tid) else Muted("TBD") }
-                    if (f.done) Num("$sc", if (f.winner == tid) Ui.win else Ui.muted, bold = f.winner == tid)
+                    Column(Modifier.weight(1f)) { if (tid >= 0) TeamChip(w, tid, vm, 18.dp, bold = !covered && f.winner == tid) else Muted("TBD") }
+                    if (covered) CoveredMark() else if (f.done) Num("$sc", if (f.winner == tid) Ui.win else Ui.muted, bold = f.winner == tid)
                 }
             }
             HGap(8)
@@ -202,9 +203,9 @@ fun SpectatorHome(vm: GameVm, w: World) {
                     Muted("Elo ${team.elo.toInt()}", 11)
                 }
                 if (last != null) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Match(last.id)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val won = last.winner == team.id
-                    Text(if (won) "W" else "L", color = if (won) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, modifier = Modifier.width(18.dp))
-                    Text("${if (last.a == team.id) "${last.scoreA}-${last.scoreB}" else "${last.scoreB}-${last.scoreA}"} vs ${w.teams[if (last.a == team.id) last.b else last.a].short}", color = Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    val won = last.winner == team.id; val covered = dev.uem.em.mgmt.Spoilers.hidden(w, last.id)
+                    Text(if (covered) "?" else if (won) "W" else "L", color = if (covered) Ui.gold else if (won) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, modifier = Modifier.width(18.dp))
+                    Text("${if (covered) "result covered" else if (last.a == team.id) "${last.scoreA}-${last.scoreB}" else "${last.scoreB}-${last.scoreA}"} vs ${w.teams[if (last.a == team.id) last.b else last.a].short}", color = Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
                     Muted(Dates.short(last.day), 11)
                 }
                 if (next != null) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {

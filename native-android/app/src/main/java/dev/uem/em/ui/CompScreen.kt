@@ -80,7 +80,7 @@ private fun SectionLabel(text: String) = Text(text, color = Ui.muted, fontSize =
 
 @Composable
 fun CompsScreen(vm: GameVm, w: World) {
-    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(w.teams.firstOrNull { w.isUserTeam(it.id) }?.titleId) }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(w.teams.firstOrNull { w.isMine(it.id) }?.titleId) }
     var mode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
     // Pro: the professional leagues and events; Amateur: the national amateur leagues, their finals and the development circuits.
@@ -208,7 +208,7 @@ internal fun leagueYearName(c: Competition) = "${seriesName(c)} ${c.season}"
 private fun LeagueRow(vm: GameVm, w: World, splits: List<Competition>) {
     val c = splits.first()
     val live = splits.firstOrNull { it.status == 1 }
-    val mine = splits.flatMap { it.teamIds }.firstOrNull { w.isUserTeam(it) }
+    val mine = splits.flatMap { it.teamIds }.firstOrNull { w.isMine(it) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card, RoundedCornerShape(10.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).clickable { vm.go(Screen.Comp(c.id)) }, verticalAlignment = Alignment.CenterVertically) {
             CompPic(w, c, 34.dp)
@@ -238,7 +238,7 @@ private fun LeagueRow(vm: GameVm, w: World, splits: List<Competition>) {
 
 @Composable
 private fun CompRow(vm: GameVm, w: World, c: Competition) {
-    val mine = c.teamIds.firstOrNull { w.isUserTeam(it) }
+    val mine = c.teamIds.firstOrNull { w.isMine(it) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card, RoundedCornerShape(10.dp)).clickable { vm.go(Screen.Comp(c.id)) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         CompPic(w, c, 34.dp)
         HGap(10)
@@ -263,6 +263,10 @@ private val COMP_TABS = listOf("Standings", "Matches", "Player stats", "Placemen
 
 /** A competition's page. [head]: the years of an amateur league (with its divisions), of the continental finals or of a national cup (see [BookHead]); [w] can be the small world of a rebuilt season. */
 @OptIn(ExperimentalLayoutApi::class)
+/** Parts of an event's page that give no result away: its matches show a covered series as covered. */
+private val SAFE_TABS = setOf("Matches", "Rule changes", "History")
+private fun book0(w: World) = w.book != null
+
 @Composable
 internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
     val c = w.comps[id]
@@ -282,6 +286,10 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
     val piLabel = dev.uem.em.comp.Formats.playInLabel(c.titleId)
     val editions = remember(w, id, vm.version) { val series = seriesKey(c); w.comps.filter { seriesKey(it) == series && (it.id == c.id || !it.neverPlayed) }.sortedByDescending { it.season * 1000 + it.startDay } }
     val shown = tabs.getOrElse(tab) { tabs[0] }
+    // Results of this event you asked not to be told yet: everything that would give them away waits (see mgmt.Spoilers).
+    val covered = if (book0(w)) emptyList() else dev.uem.em.mgmt.Spoilers.inComp(w, c.id) + (playIn?.let { dev.uem.em.mgmt.Spoilers.inComp(w, it.id) } ?: emptyList())
+    var anyway by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(false) }
+    val quiet = covered.isNotEmpty() && !anyway
     val past = if (shown == "History") rememberPast(vm, w, c) else null
     val board = if (shown == "Player stats") rememberCompBoard(vm, w, c) else null
     // An amateur season (your own club's is a real competition, and has the way to the others above it).
@@ -337,6 +345,7 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
             }
         }
     }) {
+        if (quiet) { item(key = "covered") { CoveredEvent(vm, w, c, covered) { anyway = true } } }
         if (book != null) bookNote(book)?.let { note -> item { Card { Note(note, 11) } } }
         if (c.defKey.endsWith(":rivalry")) item {
             // Region pride: series won by each league in this edition, and over every edition.
@@ -351,10 +360,10 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
                 KV("Titles", "${leagues[0].short} ${champs[leagues[0].id] ?: 0} – ${champs[leagues[1].id] ?: 0} ${leagues[1].short}")
             }
         }
-        if (c.done && !c.defKey.endsWith(":playin") && !c.name.endsWith("(cancelled)") && (c.placements.firstOrNull() ?: -1) in w.teams.indices)
+        if (!quiet && c.done && !c.defKey.endsWith(":playin") && !c.name.endsWith("(cancelled)") && (c.placements.firstOrNull() ?: -1) in w.teams.indices)
             item { ChampionshipMemoryCard(vm,w,c) }
         // The champions' skins and the MVP skins of this world championship.
-        if (c.done && (c.skinLine != null || c.mvpSkins.isNotEmpty())) item { ChampionshipCard(vm, w, comp = c.id) }
+        if (!quiet && c.done && (c.skinLine != null || c.mvpSkins.isNotEmpty())) item { ChampionshipCard(vm, w, comp = c.id) }
         if (c.name.startsWith(dev.uem.em.comp.Season.EWC)) item {
             // Club Championship: every game's Esports World Cup counts for the organisation.
             val table = remember(c.season, vm.version) { dev.uem.em.comp.Season.ewcClubStandings(w, c.season) }
@@ -396,9 +405,9 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
             }
         }
         item {
-            val champ = c.placements.firstOrNull()?.takeIf { c.done }
+            val champ = c.placements.firstOrNull()?.takeIf { c.done && !quiet }
             // An MVP for each stage once it is over (Regular Season MVP, Playoffs MVP, Swiss Stage MVP…), then the competition's.
-            val stageMvps = if (c.stages.size >= 2) c.stages.indices.mapNotNull { si -> dev.uem.em.comp.Progress.stageMvp(w, c, si).takeIf { it >= 0 }?.let { si to it } } else emptyList()
+            val stageMvps = if (c.stages.size >= 2 && !quiet) c.stages.indices.mapNotNull { si -> dev.uem.em.comp.Progress.stageMvp(w, c, si).takeIf { it >= 0 }?.let { si to it } } else emptyList()
             // The gold names open the team or player (and the team under an MVP opens that team).
             fun mvpTile(label: String, pid: Int, tid: Int) = Tile(label, w.players[pid].handle, w.teams.getOrNull(tid)?.short, Ui.gold, Screen.Player(pid), w.teams.getOrNull(tid)?.let { Screen.Team(it.id) })
             val stageTiles = stageMvps.map { (si, pid) -> mvpTile("${c.stages[si].name} MVP", pid, c.stageStat(si, pid)?.teamId ?: -1) }
@@ -408,7 +417,7 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
                 else teamsExpected(w, c).let { (n, last) -> Tile("Teams", n?.toString() ?: "—", (if (last) "last edition · " else "") + entrantSummary(c)) },
                 Tile("Format", c.stages.joinToString(" / ") { lengths(it) }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it) }),
                 if (champ != null) Tile("Champion", w.teams[champ].short, w.teams[champ].name, Ui.gold, Screen.Team(champ)) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(w, c.status, c.startDay)),
-                if (c.mvp >= 0) mvpTile(if (c.stages.size >= 2 || playIn != null) "Competition MVP" else "MVP", c.mvp, teamInComp(w, c, c.mvp)) else null,
+                if (c.mvp >= 0 && !quiet) mvpTile(if (c.stages.size >= 2 || playIn != null) "Competition MVP" else "MVP", c.mvp, teamInComp(w, c, c.mvp)) else null,
             ) + listOfNotNull(
                 // The play-in's (wildcard's) MVP, from its own games.
                 playIn?.takeIf { it.mvp >= 0 }?.let { p -> mvpTile("$piLabel MVP", p.mvp, teamInComp(w, p, p.mvp)) },
@@ -442,6 +451,11 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
         if (ref != null && sc.id != c.id && (tab == 0 || tab == 1)) item {
             Aside("${if (piLabel == "Play-In") "Play-Ins" else piLabel} (${sc.name}): ${sc.stages.size} stage${if (sc.stages.size > 1) "s" else ""}; the top ${c.entrants.firstOrNull { it.startsWith("qual:${sc.id}:") }?.substringAfterLast(':') ?: "?"} join the main event.", 11)
         }
+        if (dev.uem.em.mgmt.Pickem.championship(c) && (dev.uem.em.mgmt.Pickem.open(w, c) || dev.uem.em.mgmt.Pickem.entry(w, c) != null)) item { PickemCard(vm, w, c) }
+        // The draw of the opening stage: above the groups (or the first round) it led to.
+        if ((shown == "Standings" || shown == "Matches") && st != null && st === sc.stages.first() && st.balls.isNotEmpty()) item { DrawCard(vm, w, sc) }
+        if ((shown == "Standings" || shown == "Matches") && book == null && st != null && st.status == 1 && st === sc.stages.getOrNull(sc.current)) item { FinalDayCard(vm, w, sc) }
+        if (quiet && shown !in SAFE_TABS) { item(key = "waits") { Card { Note("This part waits until you have seen the results above.") } }; item { Gap(16) }; return@DetailPage }
         when (shown) {
             "Standings" -> item { if (st != null) StageCard(vm, w, sc, st) }
             "Matches" -> if (st != null) stageMatches(vm, w, sc, refs.indexOf(ref), st) else item { Card { Note(if (book?.nameless == true) "Only the two finalists are known." else "No matches scheduled yet.") } }
@@ -498,7 +512,7 @@ private fun CircuitPointsTab(vm: GameVm, w: World, c: Competition) {
         Gap(4)
         if (d.sources.isEmpty()) { Note("No circuit points given yet this season.", 11); return@Card }
         val cols = listOf(Col("#", 24.dp), Col("Team", 140.dp, false)) + d.sources.map { Col(it.short.removePrefix("${w.leagues.getOrNull(c.leagueId)?.short ?: ""} ").ifBlank { it.short }, 56.dp) } + Col("Total", 52.dp)
-        Table(cols, d.teams.size, onRow = { vm.go(Screen.Team(d.teams[it])) }, highlight = { w.isUserTeam(d.teams[it]) }) { r, col ->
+        Table(cols, d.teams.size, onRow = { vm.go(Screen.Team(d.teams[it])) }, highlight = { w.isMine(d.teams[it]) }) { r, col ->
             val tid = d.teams[r]
             when {
                 col == 0 -> Num("${r + 1}", Ui.muted)
@@ -537,7 +551,7 @@ private fun StandingsFull(vm: GameVm, w: World, c: Competition, st: Stage, rows:
     val fx = st.fixtureIds.map { w.fixtures[it] }.filter { it.done }
     fun form(tid: Int) = fx.filter { it.a == tid || it.b == tid }.sortedByDescending { it.day }.take(5).reversed()
     Table(listOf(Col("#", 24.dp), Col("Team", 150.dp, false), Col("W", 28.dp), Col("L", 28.dp), Col(if (Catalogue.get(c.titleId).isMoba) "Games" else "Maps", 50.dp), Col("Diff", 38.dp), Col("Win%", 42.dp), Col("Form", 90.dp, false)), rows.size,
-        onRow = { vm.go(Screen.Team(rows[it].teamId)) }, highlight = { w.isUserTeam(rows[it].teamId) }) { r, col ->
+        onRow = { vm.go(Screen.Team(rows[it].teamId)) }, highlight = { w.isMine(rows[it].teamId) }) { r, col ->
         val row = rows[r]
         val adv = st.advance > 0 && r < st.advance
         when (col) {
@@ -641,15 +655,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.stageMatches(vm: Game
 @Composable
 fun FixtureRow(vm: GameVm, w: World, f: Fixture) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(if (w.isUserTeam(f.a) || w.isUserTeam(f.b)) Ui.card2 else Ui.card, RoundedCornerShape(8.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(if (w.isMine(f.a) || w.isMine(f.b)) Ui.card2 else Ui.card, RoundedCornerShape(8.dp))
             .clickable { vm.go(Screen.Match(f.id)) }.padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(66.dp)) { Muted(Dates.short(f.day), 11); Muted(fixtureLabel(w, f).let { it.substringAfter(" · ", it) }.replace(" · ", "\n"), 9); Muted("Bo${f.bestOf}", 9) }
         Column(Modifier.weight(1f)) {
+            val covered = dev.uem.em.mgmt.Spoilers.hidden(w, f.id)
             for ((tid, sc) in listOf(f.a to f.scoreA, f.b to f.scoreB)) Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { if (tid >= 0) TeamChip(w, tid, vm, 18.dp, bold = f.winner == tid) else Muted("TBD") }
-                if (f.done) Num("$sc", if (f.winner == tid) Ui.win else Ui.muted, bold = f.winner == tid)
+                Column(Modifier.weight(1f)) { if (tid >= 0) TeamChip(w, tid, vm, 18.dp, bold = !covered && f.winner == tid) else Muted("TBD") }
+                if (covered) CoveredMark() else if (f.done) Num("$sc", if (f.winner == tid) Ui.win else Ui.muted, bold = f.winner == tid)
             }
         }
     }
@@ -686,7 +701,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.compPlayerStats(vm: G
     longTable("stats", "Player stats", b.table, b.rows, listOf<SCol<Map.Entry<Int, CompStats>>>(
         SCol("Player", 140.dp, false) { e -> Column { PlayerChip(w.players[e.key], vm, 18.dp); Muted("${w.teams.getOrNull(e.value.teamId)?.short ?: "—"}${dev.uem.em.mgmt.Champions.rolesIn(w.players[e.key], t.id).firstOrNull()?.let { " · " + t.role(it).short }.orEmpty()}", 10, listOf(e.value.teamId)) } },
     ) + b.groups[b.g].second.map { col -> SCol<Map.Entry<Int, CompStats>>(col.title, 58.dp, key = { e -> col.v(e.value.gp, e.value.w, e.value.r, e.value.m, e.value.v, idx) }) { e -> Num(col.v(e.value.gp, e.value.w, e.value.r, e.value.m, e.value.v, idx)?.let { col.fmt(it) } ?: "—") } },
-        key = { it.key }, right = { Muted(count(b.rows.size, "player"), 11) }, onRow = { vm.go(Screen.Player(it.key)) }, highlight = { w.isUserTeam(it.value.teamId) }) {
+        key = { it.key }, right = { Muted(count(b.rows.size, "player"), 11) }, onRow = { vm.go(Screen.Player(it.key)) }, highlight = { w.isMine(it.value.teamId) }) {
         Row {
             Select("Stats", b.groups.map { it.first }, b.g) { b.setG(it) }
             Select("Team", listOf("All teams") + b.teams.map { w.teams[it].short }, if (b.team < 0) 0 else (b.teams.indexOf(b.team) + 1).coerceAtLeast(0)) { b.setTeam(if (it == 0) -1 else b.teams[it - 1]) }
@@ -712,7 +727,7 @@ private fun Placements(vm: GameVm, w: World, c: Competition) {
         val earned = remember(w, c.id, w.day) { dev.uem.em.comp.Ecosystem.earned(w, c) }
         if (earned.isNotEmpty()) Note("Qualifications earned are noted under each team (some places are decided on circuit points or through regional finals, so they need not follow the placing order).", 10)
         c.placements.forEachIndexed { i, tid ->
-            Row(Modifier.fillMaxWidth().background(if (w.isUserTeam(tid)) Ui.card2 else Color.Transparent).clickable { vm.go(Screen.Team(tid)) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().background(if (w.isMine(tid)) Ui.card2 else Color.Transparent).clickable { vm.go(Screen.Team(tid)) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (i == 0) "🏆" else ordinal(i + 1), color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
                 Column(Modifier.weight(1f)) {
                     TeamChip(w, tid, vm, 18.dp, bold = i == 0)
@@ -753,7 +768,7 @@ private fun Entrants(vm: GameVm, w: World, c: Competition) {
             SCol("Elo", 46.dp, key = { it.elo }) { tm -> Num("${tm.elo.toInt()}") },
             SCol("Str", 44.dp, key = { Lineups.strength(w, it) }) { tm -> Ovr(Lineups.strength(w, tm), 1) },
             SCol("Reg.", 40.dp, key = { (c.registrations[it.id]?.players?.size ?: 0).toDouble() }) { tm -> Num("${c.registrations[tm.id]?.players?.size ?: "—"}", Ui.muted) },
-        ), initialSort = 0, initialDesc = false, onRow = { vm.go(Screen.Team(it.id)) }, highlight = { w.isUserTeam(it.id) })
+        ), initialSort = 0, initialDesc = false, onRow = { vm.go(Screen.Team(it.id)) }, highlight = { w.isMine(it.id) })
     }
 }
 

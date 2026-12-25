@@ -69,6 +69,7 @@ internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, showTrai
                 (if (once) "; nobody played one twice in a block" else "") + (if (tests > 0) ". Gold frame: a test, something outside the player's usual picks ($tests of ${used.size})." else "."), 10)
         }
     }) { i -> ScrimBlockRow(vm, w, t, log[i]) }
+    if (w.isUserTeam(team.id) || team.id in w.followed) item(key = "s-stage") { StageCheckCard(vm, w, team, locked) }
     if (t.characters.isNotEmpty() && log.any { it.picks.isNotEmpty() }) item(key = "s-positions") {
         Card("Practised by position") {
             Muted("What each position played in these blocks, the most practised first.", 10)

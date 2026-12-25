@@ -22,6 +22,12 @@ object Lineups {
         val t = Catalogue.get(team.titleId)
         var players = team.roster.map { w.players[it] }.filter { available(w, it, team) && Dates.ageAt(it.birth, w.day) >= t.minAge }
         if (players.size < t.teamSize) players = team.roster.map { w.players[it] }.filter { !it.retired }
+        return choose(w, team, players)
+    }
+
+    /** The lineup a coach would make of these players for the team (theirs today, or the ones it will have: see mgmt.NewYear). */
+    fun choose(w: World, team: Team, players: List<Player>): MutableList<Int> {
+        val t = Catalogue.get(team.titleId)
         val roles = t.lineupRoles
         class Pair(val p: Player, val ri: Int, val e: Double, val tier: Int)
         val pairs = ArrayList<Pair>(players.size * roles.size)

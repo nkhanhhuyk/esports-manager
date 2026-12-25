@@ -361,11 +361,13 @@ object Nations {
         val elsewhere = busy(w, team.titleId, team.id)
         // Old enough to play on the day the squad is named (its lineup is set then): a 15-year-old picked at a
         // position could not take the seat, and the lineup put someone else there out of position.
-        val pool = base.filter { !it.retired && it.injuryUntil <= w.day && it.id !in elsewhere && Dates.ageAt(it.birth, w.day) >= t.minAge && eligible(w, it, nat, pools) }.distinctBy { it.id }
+        val wishes = NationalJobs.wishes(w, team)
+        val pool = base.filter { !it.retired && it.injuryUntil <= w.day && it.id !in elsewhere && Dates.ageAt(it.birth, w.day) >= t.minAge && eligible(w, it, nat, pools) && (wishes == null || it.id !in wishes.leave) }.distinctBy { it.id }
         val score = HashMap<Int, Double>()
         // Recent form and ability: the division and (more mildly) the region the player plays in count (see nationalScore).
         val rf = recentForm(w, team.titleId)
-        fun sc(p: Player) = score.getOrPut(p.id) { nationalScore(w, p, rf) }
+        // (The nation you coach: whom you want comes first, see NationalJobs.wishes.)
+        fun sc(p: Player) = score.getOrPut(p.id) { nationalScore(w, p, rf) + if (wishes != null && p.id in wishes.call) 1000.0 else 0.0 }
         val picked = ArrayList<Player>()
         val roleOf = HashMap<Int, String>()
         val second = HashSet<Int>()
@@ -528,6 +530,7 @@ object Nations {
             val place = c.placements.indexOf(team.id).let { if (it >= 0) it + 1 else 0 }
             val (wn, ls) = record[team.id] ?: IntArray(2)
             team.history.add(TeamSeason(c.season, -1, place, wn, ls, team.elo, team.roster.toIntArray(), compId))
+            NationalJobs.over(w, team, c, place, wn, ls)
         }
         team.roster.clear()
         team.lineup = ArrayList()
@@ -634,7 +637,8 @@ object Nations {
     /** The squads named for one event recorded and announced, strongest nation first, with notable players' switches of nation. */
     private fun announce(w: World, compId: Int, res: List<Result>, last: Map<Int, String>) {
         for (r in res.sortedByDescending { it.team.elo }) {
-            record(w, r)
+            // The nation you coach: a proposal, announced when you settle it (or when the squads are registered).
+            if (r.team.id == w.nationalTeam) NationalJobs.proposed(w, r) else record(w, r)
             // A notable player switching nations is news.
             for ((pid, ch) in r.chose) {
                 val p = w.players[pid]

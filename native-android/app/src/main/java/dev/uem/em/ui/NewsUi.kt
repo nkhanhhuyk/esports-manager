@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +61,7 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
     val total = dev.uem.em.model.NewsArchive.count(w)
     Workspace(vm, "Headlines", "Related stories", listOf(Screen.Social), .56f, summary = summary@{
         if (n == null) { item { Card { Note("This story is no longer available.") } }; return@summary }
+        if (dev.uem.em.mgmt.Spoilers.held(w, n)) { item { CoveredList(vm, w, dev.uem.em.mgmt.Spoilers.series(w).filter { it.day <= n.day && (it.a in n.teamIds || it.b in n.teamIds) }.ifEmpty { dev.uem.em.mgmt.Spoilers.series(w) }, "This story waits", "It is about a result you have not seen.") }; return@summary }
         item {
             Card {
                 if (n.milestonePlayer >= 0) PlayerLink(w, n.milestonePlayer, color = Ui.accent, weight = FontWeight.Bold)
@@ -67,6 +69,7 @@ fun NewsScreen(vm: GameVm, w: World, index: Int) {
                 Muted(Dates.format(n.day), 11)
                 Gap(8)
                 LinkedText(n.body.ifBlank { n.title }, Ui.text, 14.sp)
+                remember(w, vm.version, index) { dev.uem.em.mgmt.CupScout.story(w, n) }?.let { (scene, season, match) -> CardLink("Who made the difference?") { vm.go(Screen.CupScout(scene.titleId, scene.country, season, match)) } }
                 if (n.forecastComp in w.comps.indices) {
                     ForecastTable(w,n.forecastComp,n.teamIds,n.title == dev.uem.em.mgmt.Expectations.REVIEW)
                 } else if (n.teamIds.isNotEmpty()) {

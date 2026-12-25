@@ -90,7 +90,7 @@ internal object SocialVoice {
         }
         return posts.map { p ->
             Social.Post(p.key, p.platform, p.day, p.order, p.author, p.title, p.text, p.tone, p.titleId, p.teams, p.players, p.score, p.reposts, p.reactions,
-                fix(p.comments, 0), p.image, p.ratings, p.poll, p.place, p.forecastComp)
+                fix(p.comments, 0), p.image, p.ratings, p.poll, p.place, p.forecastComp, p.chain)
         }
     }
 }

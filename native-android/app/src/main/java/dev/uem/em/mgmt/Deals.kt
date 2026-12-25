@@ -28,7 +28,8 @@ object Deals {
     // ------------------------------------------------------------------ loans
 
     /** Loan a young bench player to a club in a lower league (or without a league place) until season end. */
-    fun loanOut(w: World, playerId: Int, withOption: Boolean = false): Market.Reply {
+    /** [to]: the club chosen (see [LoanCheck.places]); -1: the one nearest in level. */
+    fun loanOut(w: World, playerId: Int, withOption: Boolean = false, to: Int = -1): Market.Reply {
         if (Market.frozen(w)) return Market.Reply(false, Market.FROZEN_TEXT)
         if (Season.over(w)) return Market.Reply(false, "The season is over: players can go out on loan again from 1 January.")
         val p = w.players[playerId]
@@ -36,9 +37,7 @@ object Deals {
         if (p.loanFrom>=0 || p.retired) return Market.Reply(false,"Not available for loan.")
         if (dev.uem.em.core.Dates.ageAt(p.birth, w.day) > 22) return Market.Reply(false, "Only players aged 22 or younger can be loaned out.")
         if (p.id in from.lineup && !from.manualLineup && from.lineup.count { it >= 0 } <= Catalogue.get(from.titleId).teamSize) return Market.Reply(false, "${p.handle} is a starter.")
-        val league = w.leagues.getOrNull(from.leagueId)
-        val dest = w.teams.filter { it.active && it.titleId == p.titleId && it.id != from.id && !w.isUserTeam(it.id) && it.nationalOf.isEmpty() && it.kind.isEmpty() && it.roster.size < maxRoster(it.titleId) && (league == null || it.leagueId != from.leagueId) && Imports.room(w, it, p) }
-            .minByOrNull { abs(it.elo - from.elo + 150) } ?: return Market.Reply(false, "No club can take the player on loan.")
+        val dest = borrowers(w, p, from).let { l -> if (to >= 0) l.firstOrNull { it.id == to } else l.minByOrNull { abs(it.elo - from.elo + 150) } } ?: return Market.Reply(false, if (to >= 0) "${w.teams[to].name} cannot take the player on loan." else "No club can take the player on loan.")
         from.roster.remove(p.id)
         from.lineup.replaceAll { if (it == p.id) -1 else it }
         p.loanPrice = if (withOption) Economy.marketValue(w,p)*1.1 else 0.0
@@ -50,7 +49,14 @@ object Deals {
         dest.roster.add(p.id)
         p.career.add(CareerEntry(w.season, w.day, dest.id, "loan"))
         w.transfers.add(Transfer(w.day, w.season, p.id, from.id, dest.id, 0.0, "loan"))
+        LoanCheck.begin(w, p)
         return Market.Reply(true, "${p.handle} joins ${dest.name} on loan until the end of ${w.season} (wages split 50/50).")
+    }
+
+    /** Clubs that could take a player of [from] on loan: another league of the game, a free place, room for an import. */
+    internal fun borrowers(w: World, p: Player, from: Team): List<Team> {
+        val league = w.leagues.getOrNull(from.leagueId)
+        return w.teams.filter { it.active && it.titleId == p.titleId && it.id != from.id && !w.isUserTeam(it.id) && it.nationalOf.isEmpty() && it.kind.isEmpty() && it.roster.size < maxRoster(it.titleId) && (league == null || it.leagueId != from.leagueId) && Imports.room(w, it, p) }
     }
 
     /** New Year: loaned players return home. */
@@ -70,6 +76,7 @@ object Deals {
         if (w.isUserTeam(home.id)) w.inbox.add(Message(w.day, "Loans", "${p.handle} returns from loan", "${p.handle} is back (CA ${dev.uem.em.sim.Scale.text(p.ca)}, potential ${dev.uem.em.sim.Scale.text(p.pa)})."))
         p.loanFrom = -1
         w.loansOut = null
+        LoanCheck.end(w, p)
         val price=p.loanPrice
         p.loanPrice=0.0
         if(price>0) TransferTerms.exercise(w,p,loanTeam,price)

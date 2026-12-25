@@ -41,7 +41,7 @@ import dev.uem.em.titles.Catalogue
 @Composable
 fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
     val f = w.fixtures[fixtureId]
-    val teamId = if (w.isUserTeam(f.a)) f.a else if (w.isUserTeam(f.b)) f.b else -1
+    val teamId = if (w.isMine(f.a)) f.a else if (w.isMine(f.b)) f.b else -1
     if (teamId < 0 || f.a < 0 || f.b < 0) { Card { Note("Only your own scheduled matches can be prepared.") }; return }
     val team = w.teams[teamId]
     val oppId = if (teamId == f.a) f.b else f.a
@@ -68,6 +68,7 @@ fun PrepareScreen(vm: GameVm, w: World, fixtureId: Int) {
                 Note(if (locked) "The plan is locked: it was fixed when the match started." else "The plan locks when the match starts (playing it live or simulating the day). Changes after that do not count.", 10)
             }
         }
+        if (!f.done) item(key = "practice") { PracticeCard(vm, w, team, oppId) }
         if (t.isMoba && !f.done) item(key = "fearless-plan") { PrepDepth(w, f, if (teamId == f.a) 0 else 1, v) }
         if (rivalry!=null) item {
             Card(rivalry.label) {

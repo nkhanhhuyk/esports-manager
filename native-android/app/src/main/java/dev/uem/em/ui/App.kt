@@ -154,6 +154,15 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
                         Screen.Squad -> SquadScreen(vm, w)
                         Screen.Market -> MarketScreen(vm, w)
                         Screen.Planner -> PlannerScreen(vm, w)
+                        Screen.National -> NationalScreen(vm, w)
+                        is Screen.Draw -> DrawScreen(vm, w, s.compId)
+                        is Screen.Pickem -> PickemScreen(vm, w, s.compId)
+                        is Screen.Practice -> PracticeScreen(vm, w, s.teamId, s.opponent)
+                        is Screen.CupScout -> CupScoutScreen(vm, w, s)
+                        is Screen.FirstPro -> FirstProScreen(vm, w, s.teamId)
+                        is Screen.Loans -> LoansScreen(vm, w, s.player)
+                        is Screen.FinalDay -> FinalDayScreen(vm, w, s.compId, s.stage)
+                        is Screen.OpenTrials -> OpenTrialsScreen(vm, w, s.teamId)
                         Screen.Inbox -> InboxScreen(vm, w)
                         Screen.Finances -> FinancesScreen(vm, w)
                         Screen.Board -> BoardScreen(vm, w)
@@ -163,7 +172,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
                         Screen.Stats -> StatsScreen(vm, w)
                         Screen.Settings -> SettingsScreen(vm, w)
                         is Screen.Comp -> CompScreen(vm, w, s.id)
-                        is Screen.Team -> TeamScreen(vm, w, s.id)
+                        is Screen.Team -> TeamScreen(vm, w, s.id, s.tab)
                         is Screen.Org -> OrgScreen(vm, w, s.id)
                         is Screen.Player -> PlayerScreen(vm, w, s.id)
                         is Screen.Staff -> StaffScreen(vm, w, s.id)
@@ -322,6 +331,15 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     Screen.Squad -> "Squad"
     Screen.Market -> "Market"
     Screen.Planner -> "Transfer planner"
+    Screen.National -> "National team"
+    is Screen.Draw -> "The draw"
+    is Screen.Pickem -> "Pick'em"
+    is Screen.Practice -> "Practice room"
+    is Screen.CupScout -> "Cup upset"
+    is Screen.FirstPro -> "First season up"
+    is Screen.Loans -> "Out on loan"
+    is Screen.FinalDay -> "Final day"
+    is Screen.OpenTrials -> "Open trials"
     Screen.Inbox -> "Inbox"
     Screen.Finances -> "Finances"
     Screen.Board -> "Board"
@@ -526,7 +544,7 @@ internal fun SimMenu(vm: GameVm, w: World) {
                 }
             }
     years?.let { span -> YearsDialog(vm, w, span) { years = null } }
-    if (pickingStops) StopPicker(w.userOrg >= 0, w.userOrg >= 0 || (w.stopForFollowed && w.followed.isNotEmpty()), { pickingStops = false }) {
+    if (pickingStops) StopPicker(w.userOrg >= 0, w.userOrg >= 0 || (w.stopForFollowed && w.followed.isNotEmpty()), setOfNotNull(dev.uem.em.game.StopEvent.SQUAD.takeIf { w.nationalTeam >= 0 }, dev.uem.em.game.StopEvent.TRIAL.takeIf { w.openTrials.any { it.day >= w.day && it.guests.isEmpty() } }), { pickingStops = false }) {
         pickingStops = false
         vm.simUntil(it)
     }

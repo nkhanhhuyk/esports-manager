@@ -146,7 +146,7 @@ object Imports {
     private val NONE = IntArray(0)
 
     /** The club's players out on loan (an index of the world's loans, built again after a loan starts or ends). */
-    private fun loansOut(w: World, team: Team): IntArray {
+    internal fun loansOut(w: World, team: Team): IntArray {
         val idx = w.loansOut ?: HashMap<Int, IntArray>().also { m ->
             val by = HashMap<Int, ArrayList<Int>>()
             for (p in w.players) if (p.loanFrom >= 0 && !p.retired) by.getOrPut(p.loanFrom) { ArrayList() }.add(p.id)

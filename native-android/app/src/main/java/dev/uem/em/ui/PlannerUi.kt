@@ -20,9 +20,13 @@ internal fun PlannerScreen(vm: GameVm, w: World) {
     var index by rememberSaveable { mutableIntStateOf(0) }
     val team = teams.getOrElse(index) { teams.first() }
     val t = Catalogue.get(team.titleId)
+    var view by rememberSaveable { mutableIntStateOf(0) }
+    val top: @Composable () -> Unit = { Tabs(listOf("1 January", "One position"), view) { view = it } }
+    if (view == 0) { JanuaryPlan(vm, w, teams, index, { index = it }, top); return }
     var slot by rememberSaveable(team.id) { mutableIntStateOf(0) }
     val plan = report(vm, w, team.id to slot) { WindowPlan.read(w, team, slot) }
     Workspace(vm, "Transfer planner", "Compare options", listOf(Screen.Market, Screen.Finances), summary = {
+        item { top() }
         item {
             Card("Position") {
                 Tabs(teams.map { Catalogue.get(it.titleId).short }, index) { index = it }

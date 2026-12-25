@@ -9,6 +9,7 @@ object ManagerRecord {
         w.managerStanding[key]=((w.managerStanding[key] ?: 0)+n).coerceIn(0,100)
     }
     fun win(w: World,f: Fixture) {
+        if (f.winner>=0 && f.winner==w.nationalTeam) { gain(w,"Game · ${f.titleId}",1); gain(w,"Specialty · international",1); return }
         if (!w.isUserTeam(f.winner) || w.sacked || w.spectator) return
         val t=w.teams[f.winner]
         // (An amateur club you run counts too, play-offs no more than any series.)

@@ -46,8 +46,8 @@ import kotlin.math.roundToInt
  * What a day of the calendar says: W and L of the teams shown and • for a match to come, up to three signs; else, and always for all
  * teams of a game (where every match has a winner), how many matches the day has.
  */
-internal fun dayMark(day: List<dev.uem.em.model.Fixture>, ids: Set<Int>, all: Boolean): String {
-    val signs = if (all) "" else day.joinToString("") { f -> if (!f.done) "•" else listOf(f.a, f.b).filter { it in ids }.joinToString("") { if (it == f.winner) "W" else "L" } }
+internal fun dayMark(day: List<dev.uem.em.model.Fixture>, ids: Set<Int>, all: Boolean, covered: (Int) -> Boolean = { false }): String {
+    val signs = if (all) "" else day.joinToString("") { f -> if (!f.done) "•" else if (covered(f.id)) "?" else listOf(f.a, f.b).filter { it in ids }.joinToString("") { if (it == f.winner) "W" else "L" } }
     return if (signs.length in 1..3) signs else "${day.size}"
 }
 
@@ -102,7 +102,7 @@ fun ScheduleScreen(vm: GameVm, w: World) {
                             if (idx in 0 until days) {
                                 Text("${idx + 1}", color = Ui.text, fontSize = 11.sp)
                                 val fx = matchDays[day]
-                                Text(if (fx == null) (if (drawn.any { it.m.day == day }) "•" else " ") else dayMark(fx, ids, scope == 2), color = if (fx?.all { it.done } == true) Ui.gold else Ui.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(if (fx == null) (if (drawn.any { it.m.day == day }) "•" else " ") else dayMark(fx, ids, scope == 2) { dev.uem.em.mgmt.Spoilers.hidden(w, it) }, color = if (fx?.all { it.done } == true) Ui.gold else Ui.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             } else Text(" ", fontSize = 11.sp)
                         }
                     }
@@ -210,6 +210,9 @@ fun SettingsScreen(vm: GameVm, w: World) {
                 if (w.userOrg < 0) {
                     Gap(6)
                     Tabs(listOf("Stop before followed teams play", "Do not stop"), if (w.stopForFollowed) 0 else 1) { w.stopForFollowed = it == 0; vm.edit() }
+                    Gap(6)
+                    Tabs(listOf("Show their results", "Cover them until I have seen them"), w.spoilers.coerceIn(0, 1)) { w.spoilers = it; if (it == 0) w.covered.clear(); vm.edit() }
+                    Note("Covered: a simulated match of a followed team shows no score in match lists, news and posts until you go through it game by game or ask for the result. Player statistics and rankings still count it.", 11)
                     Instructions("Stopping lets you watch your followed teams' matches live.", 10)
                 }
             }
@@ -356,7 +359,7 @@ fun FollowedCard(vm: GameVm, w: World) {
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     TeamChip(w, tid, vm, 18.dp)
-                    Muted(listOfNotNull(last?.let { "last: ${if (it.winner == tid) "W" else "L"} ${if (it.a == tid) "${it.scoreA}-${it.scoreB}" else "${it.scoreB}-${it.scoreA}"} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }, next?.let { "next: ${Dates.short(it.day)} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }).joinToString(" · "), 11, listOfNotNull(last, next).map { if (it.a == tid) it.b else it.a })
+                    Muted(listOfNotNull(last?.let { "last: ${if (dev.uem.em.mgmt.Spoilers.hidden(w, it.id)) "covered" else if (it.winner == tid) "W" else "L"} ${if (dev.uem.em.mgmt.Spoilers.hidden(w, it.id)) "" else if (it.a == tid) "${it.scoreA}-${it.scoreB}" else "${it.scoreB}-${it.scoreA}"} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }, next?.let { "next: ${Dates.short(it.day)} vs ${w.teams[if (it.a == tid) it.b else it.a].short}" }).joinToString(" · "), 11, listOfNotNull(last, next).map { if (it.a == tid) it.b else it.a })
                 }
             }
         }

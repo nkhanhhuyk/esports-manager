@@ -57,15 +57,15 @@ object Words {
      * career who has one. Real players keep theirs.
      */
     private val OWN: Set<String> = (
-        "add adds adr age agree ally ammo api apps area atoms avg bags bank base beats began begin better bias bids bigger blow bonus boots " +
-            "buyer buys byes calls caps care case casts cell cents chaos chill class club code cover cpu cut cuts danger dates days deeper devs " +
+        "add adds adr age agree ally ammo api apps area atoms avg bags ball balls bank base beats began begin better bias bids bigger blow bonus boots " +
+            "buyer buys byes calls caps care case casts cell cents chaos chill class clear club code cover cpu cut cuts danger dates days deeper devs " +
             "diff dmg dot dpr drag drags drakes duos each earn east ego egos elim enc entry eras face fades fall falls farm faster feels fill " +
             "fills find flat fps fresher full fully ganks gap gaps gate gives gone gooo got grand grey grow guess hair halls hawks heals here " +
             "hire hit holds honor host hosts hub hurts icons ideas into items july junior kandy kast keys kinds know kpr lag lanes latin life " +
             "lines lions lists logos looks lords loser loses lower lowers mages main majors margin means mega meh memes micro mind moba modes " +
             "monday mpl msc much nah name net never nine note noted notes obj okay order over pain pair pairs paper paso paths pays plans play " +
-            "poke pools pos poster posts prayer pts quarter ranks rather ready rely rests retain rip rise risk robins role roles room roster row " +
-            "runs safer saints saver saw says send shift shot show six skin slower soak some soon sort spot stat stats stay stop stops strain " +
+            "poke pools pos poster posts pot pots prayer pts quarter ranks rather reach ready rely rests retain rip rise risk robins role roles room roster route row " +
+            "runs safer saints saver saw says send shift shot show sits six skin slower soak some soon sort spot stat stats stay stop stops strain " +
             "strats sub such sure surer taken takes tanks tell tells term test them tiers toss tours tower traps tree used user vents wages wake " +
             "walk walls want warm why wider wiki will wire yet"
         ).split(' ').toHashSet()
@@ -130,7 +130,7 @@ object Words {
             "Strong lead", "Will they", "Winners and", "Comeback Player", "Golden Road", "Energy drinks",
             // 25 Dec 2026: every fixed sentence of the app read against the names of a new world.
             "Full games", "Flash assists", "Ultra Kill", "SEASON IS OVER", "Moves in", "Legacy (GOAT", "Magic power", "magic power", "Magic resist", "magic resistance", "magic items",
-            "physical, magic", "Magic damage", "Magic burst", "Dragon Soul", "Base Crystal", "the Aegis", "for Aegis", "Roshan (Aegis)", "Smoke hides", "Smoke approach", "Clear filters", "Clear rule",
+            "physical, magic", "Magic damage", "Magic burst", "Dragon Soul", "Base Crystal", "the Aegis", "for Aegis", "Roshan (Aegis)", "Smoke hides", "Smoke approach", "Clear filters", "Clear rule", "Clear all", "Clear my", "Route one", "Route two", "Reach the",
             "Clear slot", "Clear plan", "Google Cloud", "Google Gemini", "Decade through", "Kit: control", "Long hair", "Mark all", "May play", "Nova Stats", "Pride and", "Raise adds", "Scout further",
             "Scout the", "Scroll across", "Seven games", "Special routes", "Upset of", "Wild Card", "Winner first", "Combo Execution", "Flick Aim", "Peek Mechanics", "Infinite (until", "SSG 08",
             "the third's element", "hands the", "The hands"))

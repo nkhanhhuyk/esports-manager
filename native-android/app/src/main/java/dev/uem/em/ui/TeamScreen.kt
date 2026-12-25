@@ -57,15 +57,17 @@ internal fun noteOf(team: Team): String = team.dataNote.replace("player(s)", "pl
     .replace(ISO_DAY) { m -> m.groupValues.drop(1).map { it.toInt() }.let { (y, month, d) -> Dates.format(Dates.day(y, month, d)) } }
 /** The tabs of an amateur club without a full team: roster, staff, history, past rosters, transfers, organisation. */
 private val LIGHT_TABS = listOf(0, 1, 3, 5, 6, 7, 8)
-private val TEAM_TABS = listOf("Roster", "Schedule & Results", "Statistics", "Staff", "Training & scrims", "History", "Past rosters", "Transfer history", "Organisation", "Registration", "Development")
+private val TEAM_TABS = listOf("Roster", "Schedule & Results", "Statistics", "Staff", "Training & scrims", "History", "Past rosters", "Transfer history", "Organisation", "Registration", "Development", "Road to pro")
+/** The tab of an amateur club's way up (see [RoadToProCard]). */
+internal const val TEAM_ROAD = 11
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TeamScreen(vm: GameVm, w: World, id: Int) {
+fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
     val team = w.teams[id]
     val t = Catalogue.get(team.titleId)
     val org = w.orgs[team.orgId]
-    var tab by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(UiDefaults.tab) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable(id, open) { androidx.compose.runtime.mutableStateOf(if (open >= 0) open else UiDefaults.tab) }
     val staff = team.staffIds.map { w.staff[it] }
     val playerPay = dev.uem.em.mgmt.Economy.wages(w, team)
     val staffPay = staff.sumOf { it.salary }
@@ -73,7 +75,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
     val scene = remember(id, w.day, vm.version / 20) { dev.uem.em.mgmt.Amateur.leagueOf(w, team) }
     val light = scene != null && !team.active
     val am = report(vm, w, "amclub|$id") { listOfNotNull(AmateurView.page(w, team)) }?.firstOrNull()
-    val tabs = if (light) LIGHT_TABS else TEAM_TABS.indices.toList()
+    val tabs = (if (light) LIGHT_TABS else (0 until TEAM_ROAD).toList()).let { if (scene == null) it else it.take(1) + TEAM_ROAD + it.drop(1) }
     if (tab !in tabs) tab = tabs.first()
     // The two long tabs are read for the page: their cards are single items of its list, built when they come into view.
     val story = if (tab == 5) rememberStory(vm, w, team) else null
@@ -111,6 +113,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 Pill("Edit") { editing = true }
                 if (team.nationalOf.isEmpty() && Pics.team(team) == null) Pill("Crest") { vm.go(Screen.Crest(org.id)) }
                 if (w.isUserTeam(id)) Pill("Squad & tactics") { vm.tab(Screen.Squad) }
+                if (id == w.nationalTeam) Pill("Your national team", Ui.accentSoft, Ui.accent) { vm.go(Screen.National) }
                 if (team.active && team.nationalOf.isEmpty()) Pill("Road to the next events") { vm.go(Screen.Road(id)) }
                 team.leagueId.takeIf { it >= 0 }?.let { lid -> w.comps.lastOrNull { it.leagueId == lid && it.season == w.season && it.status > 0 }?.let { c -> Pill("League table") { vm.go(Screen.Comp(c.id)) } } }
             }
@@ -151,6 +154,9 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
             item { Gap(16) }
         } else if (tab == 4) {
             teamScrims(vm, w, team)
+            item { Gap(16) }
+        } else if (tab == TEAM_ROAD) {
+            item(key = "road") { if (am != null) RoadToProCard(vm, w, am.scene, am.club) }
             item { Gap(16) }
         } else item {
             if (light && tab in listOf(0, 3)) {
@@ -289,11 +295,12 @@ private fun TeamSchedule(vm: GameVm, w: World, team: Team, amateur: Boolean = fa
 /** The series [fx] of the team [me], one a line: the day, the opponent and the result; a line opens the match. */
 @Composable
 internal fun SeriesList(vm: GameVm, w: World, me: Int, fx: List<dev.uem.em.model.Fixture>) {
-    val done = fx.filter { it.done }
+    val done = fx.filter { it.done && !dev.uem.em.mgmt.Spoilers.hidden(w, it.id) }
+    val covered = fx.count { dev.uem.em.mgmt.Spoilers.hidden(w, it.id) }
     val sw = done.count { it.winner == me }
     val gw = done.sumOf { if (it.a == me) it.scoreA else it.scoreB }
     val gl = done.sumOf { if (it.a == me) it.scoreB else it.scoreA }
-    Muted("Series ${sw}-${done.size - sw} · games $gw-$gl · ${fx.size - done.size} to play", 12)
+    Muted("Series ${sw}-${done.size - sw} · games $gw-$gl · ${fx.size - done.size - covered} to play" + (if (covered > 0) " · $covered covered" else ""), 12)
     Gap(4)
     if (fx.isEmpty()) Note("No fixtures this season.")
     for (f in fx) {
@@ -302,7 +309,8 @@ internal fun SeriesList(vm: GameVm, w: World, me: Int, fx: List<dev.uem.em.model
         Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Match(f.id)) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(62.dp)) { Text(Dates.short(f.day), color = Ui.text, fontSize = 12.sp); Muted(w.comps[f.compId].short, 9) }
             Column(Modifier.weight(1f)) { if (opp >= 0) TeamChip(w, opp, vm, 18.dp) else Muted("TBD") }
-            if (f.done) {
+            if (dev.uem.em.mgmt.Spoilers.hidden(w, f.id)) CoveredMark()
+            else if (f.done) {
                 Text(if (won) "W" else "L", color = if (won) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, modifier = Modifier.width(18.dp))
                 Text(if (f.a == me) "${f.scoreA}-${f.scoreB}" else "${f.scoreB}-${f.scoreA}", color = Ui.text, fontSize = 13.sp)
             } else Muted("Bo${f.bestOf}", 12)
@@ -313,7 +321,7 @@ internal fun SeriesList(vm: GameVm, w: World, me: Int, fx: List<dev.uem.em.model
 /** A team's events of a season in order, with the series it won and played in each. */
 internal fun seriesByEvent(w: World, team: Int, season: Int): List<Triple<dev.uem.em.model.Competition, Int, Int>> {
     val own = HashMap<Int, IntArray>()
-    for (f in w.fixtures) if (f.done && (f.a == team || f.b == team)) own.getOrPut(f.compId) { IntArray(2) }.let { it[1]++; if (f.winner == team) it[0]++ }
+    for (f in w.fixtures) if (f.done && (f.a == team || f.b == team) && !dev.uem.em.mgmt.Spoilers.hidden(w, f.id)) own.getOrPut(f.compId) { IntArray(2) }.let { it[1]++; if (f.winner == team) it[0]++ }
     return w.comps.filter { it.season == season && team in it.teamIds }.sortedBy { it.startDay }.map { c -> own[c.id].let { Triple(c, it?.get(0) ?: 0, it?.get(1) ?: 0) } }
 }
 
@@ -420,7 +428,7 @@ private fun rememberStory(vm: GameVm, w: World, team: Team): ClubStory {
         // One pass over the series and one over the events, not one for each rival and each season.
         val record = HashMap<Int, IntArray>()
         val seasons = HashMap<Int, IntArray>()
-        for (f in w.fixtures) if (f.done && (f.a == team.id || f.b == team.id)) {
+        for (f in w.fixtures) if (f.done && (f.a == team.id || f.b == team.id) && !dev.uem.em.mgmt.Spoilers.hidden(w, f.id)) {
             val side = if (f.winner == team.id) 0 else 1
             record.getOrPut(if (f.a == team.id) f.b else f.a) { IntArray(2) }[side]++
             w.comps.getOrNull(f.compId)?.let { seasons.getOrPut(it.season) { IntArray(2) }[side]++ }

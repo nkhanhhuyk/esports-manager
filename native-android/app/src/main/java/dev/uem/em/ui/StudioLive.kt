@@ -169,12 +169,13 @@ internal fun StudioLineup(w: World, team: dev.uem.em.model.Team, lineup: List<In
 @Composable
 internal fun FixtureScore(w: World, f: dev.uem.em.model.Fixture) {
     Column(Modifier.fillMaxWidth().clip(Ui.shape).background(ArenaStyle.club).arenaLines().padding(12.dp)) {
-        Kicker(if (f.done) "Final" else "VS   /   " + Dates.short(f.day), tint = sea)
+        val covered = dev.uem.em.mgmt.Spoilers.hidden(w, f.id)
+        Kicker(if (covered) "Result covered" else if (f.done) "Final" else "VS   /   " + Dates.short(f.day), tint = sea)
         for ((side, id) in listOf(f.a, f.b).withIndex()) {
             if (side > 0) HorizontalDivider(color = Color.White.copy(alpha = .23f))
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val team = w.teams.getOrNull(id)
-                val tint = if (f.done && f.winner == id) sea else Color.White
+                val tint = if (f.done && !covered && f.winner == id) sea else Color.White
                 if (team == null) Text("TBD", Modifier.weight(1f), color = Color.White)
                 else {
                     Box(Modifier.clickable { Links.go?.invoke(Screen.Team(id)) }) { TeamPic(team, 40.dp) }
@@ -186,7 +187,7 @@ internal fun FixtureScore(w: World, f: dev.uem.em.model.Fixture) {
                             color = Color.White, size = 11.sp, maxLines = 2)
                     }
                 }
-                if (f.done) Text((if (side == 0) f.scoreA else f.scoreB).toString(), color = tint,
+                if (f.done) Text(if (covered) "?" else (if (side == 0) f.scoreA else f.scoreB).toString(), color = tint,
                     fontSize = 30.sp, fontWeight = FontWeight.Black)
             }
         }

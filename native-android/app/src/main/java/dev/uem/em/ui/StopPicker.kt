@@ -14,14 +14,15 @@ import androidx.compose.ui.unit.dp
 import dev.uem.em.game.StopEvent
 
 @Composable
-internal fun StopPicker(manager: Boolean, matches: Boolean, close: () -> Unit, start: (Set<StopEvent>) -> Unit) {
+internal fun StopPicker(manager: Boolean, matches: Boolean, extra: Set<StopEvent>, close: () -> Unit, start: (Set<StopEvent>) -> Unit) {
     val options = StopEvent.entries.filter { when (it) {
-        StopEvent.OPEN, StopEvent.CLOSE -> true
-        StopEvent.MATCH, StopEvent.MAJOR -> matches
+        StopEvent.OPEN, StopEvent.CLOSE, StopEvent.PICKS -> true
+        StopEvent.MATCH, StopEvent.MAJOR, StopEvent.DRAW -> matches
+        StopEvent.SQUAD, StopEvent.TRIAL -> it in extra
         else -> manager
     } }
     var chosen by rememberSaveable(manager,matches) { mutableStateOf(options.filter {
-        if (manager) it in listOf(StopEvent.BID,StopEvent.CONTRACT,StopEvent.INJURY) else true
+        if (manager) it in listOf(StopEvent.BID,StopEvent.CONTRACT,StopEvent.INJURY,StopEvent.SQUAD,StopEvent.TRIAL) else it != StopEvent.DRAW && it != StopEvent.PICKS
     }.map { it.name }) }
     AlertDialog(onDismissRequest=close, containerColor=Ui.card,
         title={ Text("Sim until…",color=Ui.text) },

@@ -245,6 +245,8 @@ class DraftSession(
         t.characters.associate { it.id to ((patch.charMeta[it.id] ?: 0.0) - mean) / sd }
     }
     private val comfortOf = Array(2) { s -> lineups[s].map { Draft.comfort(t, it) } }
+    /** How comfortable a team's player is on a character in a lineup slot, as the draft weighs it. */
+    fun comfort(team: Int, slot: Int, c: CharDef): Double = comfortOf[team][slot](c)
     /** The patch's ten strongest characters (ban candidates), sorted once per draft. */
     private val topMeta: List<CharDef> by lazy { t.characters.sortedByDescending { patch.charMeta[it.id] ?: 0.0 }.take(10) }
     private val cv = Counters.view(t, patch)

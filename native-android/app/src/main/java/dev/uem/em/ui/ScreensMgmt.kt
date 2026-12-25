@@ -111,6 +111,8 @@ fun SquadScreen(vm: GameVm, w: World) {
         }
         if(arena) item { StartingFive(w,team) }
         item { AcademyCard(vm, w, team) }
+        item { LoanCard(vm, w, team) }
+        if (dev.uem.em.mgmt.AmateurJobs.runs(w, team)) item { OpenTrialCard(vm, w, team) }
     }) {
         item { Tabs(SQUAD_TABS, tab) { tab = it } }
         if (tab == 0) item { Leaders(vm,w,team) }
@@ -122,6 +124,7 @@ fun SquadScreen(vm: GameVm, w: World) {
             0 -> item { SquadLineup(vm, w, team, t) { if (coach && Roles.handles(w, "lineups")) pickSlot = it else vm.toast = if (!coach) Roles.denyReason(w, "tactics") else "Lineups are delegated to your head coach (Settings → Delegation)" } }
             1 -> item { Locked(!coach) { SquadTactics(vm, w, team, t) } }
             2 -> {
+                item { PracticeCard(vm, w, team, -1) }
                 item { Locked(!coach) { SquadTraining(vm, w, team) } }
                 teamScrims(vm, w, team, showTraining = false, locked = !coach)
                 item { Locked(!coach) { SquadProgress(vm, w, team, t) } }
@@ -540,6 +543,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
                     vm.toast=dev.uem.em.mgmt.Deals.loanOut(w,p.id,true).text; vm.edit()
                 }
             if (canT && Dates.ageAt(p.birth, w.day) <= 22) Ghost("Loan out until 31 December") { vm.toast = dev.uem.em.mgmt.Deals.loanOut(w, p.id).text; vm.edit() }
+            if (canT && p.loanFrom < 0 && Dates.ageAt(p.birth, w.day) <= 22) Ghost("Choose the loan club") { vm.go(Screen.Loans(p.id)) }
             val other = if (Academies.isAcademy(myTeam)) Academies.parent(w, myTeam) else Academies.of(w, myTeam)
             val squad = canT || Roles.can(w, "tactics")
             if (p.callUpFrom >= 0) {
@@ -746,6 +750,11 @@ fun InboxScreen(vm: GameVm, w: World) {
                 if (open) {
                     Gap(6)
                     LinkedText(m.body, Ui.text, 13.sp, people = remember(m, about) { MessagePeople.inBody(w, m, about) })
+                    if (dev.uem.em.mgmt.NationalJobs.wrote(m)) Ghost("National team") { vm.go(Screen.National) }
+                    if (dev.uem.em.mgmt.OpenTrials.wrote(m)) w.openTrials.lastOrNull { it.day == m.day }?.let { x -> Ghost("See who came") { vm.go(Screen.OpenTrials(x.teamId)) } }
+                    if (dev.uem.em.mgmt.Pickem.wrote(m)) Ghost("Pick'em") { vm.go(Screen.Pickem()) }
+                    if (dev.uem.em.mgmt.LoanCheck.wrote(m)) Ghost("Month by month") { vm.go(Screen.Loans()) }
+                    if (dev.uem.em.mgmt.AmateurJobs.wroteUp(m)) w.wentUp.lastOrNull { it.day == m.day }?.let { x -> if (dev.uem.em.mgmt.FirstPro.open(w, w.teams[x.teamId]) != null) Ghost("Plan the first season") { vm.go(Screen.FirstPro(x.teamId)) } }
                     val o = Market.offerOf(w, m)
                     if (o != null) {
                         val p = w.players[o.playerId]

@@ -111,6 +111,10 @@ private fun CupSide(vm: GameVm, w: World, titleId: String, side: CupView.Side, s
         if (side.amateur) Text(" A", color = Ui.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
     }
 
+/** To the two who made an upset (see mgmt.CupScout). */
+@Composable
+private fun ScoutLink(go: () -> Unit) = Text("Who made it ›", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { go() }.padding(horizontal = 6.dp, vertical = 2.dp))
+
 /** "beat" and the club that lost: one piece, so that it goes on the next line whole. */
 @Composable
 private fun Beaten(vm: GameVm, w: World, titleId: String, side: CupView.Side, faded: Boolean, size: Int = 12) =
@@ -155,8 +159,11 @@ internal fun OpenCupsScreen(vm: GameVm, w: World, titleId: String, year: Int = -
                     if (win != null) CupSide(vm, w, titleId, win, strong = true, faded = false)
                     if (out != null) Beaten(vm, w, titleId, out, faded = false)
                 }
-                Text("${flag(row.country)} ${row.name} · ${g.round} · ${maxOf(g.m.wonA, g.m.wonB)}–${minOf(g.m.wonA, g.m.wonB)}", color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable { vm.go(Screen.OpenCup(titleId, row.country, row.edition.season)) })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${flag(row.country)} ${row.name} · ${g.round} · ${maxOf(g.m.wonA, g.m.wonB)}–${minOf(g.m.wonA, g.m.wonB)}", color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).clickable { vm.go(Screen.OpenCup(titleId, row.country, row.edition.season)) })
+                    ScoutLink { vm.go(Screen.CupScout(titleId, row.country, row.edition.season, row.edition.games.indexOf(g))) }
+                }
             }
         }
     }) {
@@ -221,7 +228,8 @@ private fun LazyListScope.aboutCup(vm: GameVm, w: World, titleId: String, countr
                 val won = if (g.m.wonA > g.m.wonB) g.a else g.b; val out = if (won === g.a) g.b else g.a
                 if (won != null) CupSide(vm, w, titleId, won, strong = true, faded = false)
                 if (out != null) Beaten(vm, w, titleId, out, faded = false)
-                Muted("  ${maxOf(g.m.wonA, g.m.wonB)}–${minOf(g.m.wonA, g.m.wonB)}", 11)
+                Muted("  ${maxOf(g.m.wonA, g.m.wonB)}–${minOf(g.m.wonA, g.m.wonB)}  ", 11)
+                ScoutLink { vm.go(Screen.CupScout(titleId, country, e.season, e.games.indexOf(g))) }
             }
             Note("An amateur club (A) that beats a professional one wins supporters, and prestige for the country's scene.", 11)
         }

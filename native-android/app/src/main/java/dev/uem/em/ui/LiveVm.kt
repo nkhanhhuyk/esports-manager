@@ -30,9 +30,9 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
         dev.uem.em.sim.Subs.standIns(w, c, team, dev.uem.em.mgmt.Supporters.lineupFor(w, c, team, dev.uem.em.mgmt.Playbooks.lineup(w,f,team,Lineups.ensure(w, team).toList())), emptySet(), si).let { standIns.addAll(it.second); it.first }
     }, notes0 = standIns)
     /** Watching only: neither team is yours (or you chose to watch). */
-    val spectator = spectatorWanted || (!w.isUserTeam(f.a) && !w.isUserTeam(f.b))
+    val spectator = spectatorWanted || (!w.isMine(f.a) && !w.isMine(f.b))
     /** The user's series team (0 or 1), or -1 when spectating. */
-    val me = if (spectator) -1 else if (w.isUserTeam(f.a)) 0 else 1
+    val me = if (spectator) -1 else if (w.isMine(f.a)) 0 else 1
     // Your substitutions are yours to make; the other coach makes theirs.
     init { if (me >= 0) series.aiSides[me] = false }
     var stage = if (series.t.isMoba) "draft" else "veto"
@@ -247,6 +247,7 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
 
     private fun finish() {
         if (stage != "result" && !f.done) Advance.apply(w, series.outcome())
+        dev.uem.em.mgmt.Spoilers.reveal(w, f.id)
         w.live = null
         stage = "result"
         onProgress()

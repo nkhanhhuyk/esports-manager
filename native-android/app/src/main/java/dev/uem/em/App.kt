@@ -23,6 +23,7 @@ class App : Application(), ImageLoaderFactory, androidx.lifecycle.ViewModelStore
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             dev.uem.em.ui.CrashLog.write(e, "thread ${t.name}")
+            runCatching { StartGuard.crashed(this) }
             previous?.uncaughtException(t, e)
         }
     }

@@ -54,7 +54,7 @@ internal fun fixtureLabel(w: World, f: Fixture): String {
 }
 
 private fun lastResults(w: World, teamId: Int, beforeDay: Int, n: Int = 5) =
-    w.fixtures.filter { it.done && it.day < beforeDay && (it.a == teamId || it.b == teamId) }.sortedByDescending { it.day }.take(n)
+    w.fixtures.filter { it.done && it.day < beforeDay && (it.a == teamId || it.b == teamId) && !dev.uem.em.mgmt.Spoilers.hidden(w, it.id) }.sortedByDescending { it.day }.take(n)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -64,6 +64,8 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
     val c = w.comps[f.compId]
     val page = matchPage(w, f)
     val rec = page.record
+    // A result you asked not to be told yet (see mgmt.Spoilers).
+    val covered = f.done && dev.uem.em.mgmt.Spoilers.hidden(w, id)
     var gi by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(0) }
     // The section stays when another game is picked (the same tab of game 2), and when coming back (Back).
     var sec by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf("Overview") }
@@ -81,22 +83,23 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
                     for (side in 0..1) {
                         val tid = if (side == 0) f.a else f.b
                         if (side == 1) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(96.dp)) {
-                            if (f.done) Text("${f.scoreA} – ${f.scoreB}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 28.sp)
+                            if (covered) CoveredMark(28)
+                            else if (f.done) Text("${f.scoreA} – ${f.scoreB}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 28.sp)
                             else Text("vs", color = Ui.muted, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                            Muted(if (f.done) "final" else Dates.short(f.day), 11)
+                            Muted(if (covered) "covered" else if (f.done) "final" else Dates.short(f.day), 11)
                         }
                         Column(Modifier.weight(1f).clickable(enabled = tid >= 0) { vm.go(Screen.Team(tid)) }, horizontalAlignment = Alignment.CenterHorizontally) {
                             if (tid >= 0) {
                                 val tm = w.teams[tid]
                                 TeamPic(tm, 48.dp)
-                                Text(tm.name, color = if (f.done && f.winner == tid) Ui.gold else if (w.isUserTeam(tid)) Ui.accent else Ui.text, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                Text(tm.name, color = if (f.done && !covered && f.winner == tid) Ui.gold else if (w.isMine(tid)) Ui.accent else Ui.text, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                 // (Of a side in an old amateur season only the name is known, not who played.)
                                 Muted((if (tm.roster.isEmpty()) "" else "str ${dev.uem.em.sim.Scale.text(Lineups.strength(w, tm), 1)} · ") + "Elo ${tm.elo.toInt()}", 10)
                             } else Muted("TBD")
                         }
                     }
                 }
-                if (f.mvp >= 0) {
+                if (f.mvp >= 0 && !covered) {
                     Gap(8)
                     // (The numbers go to a line of their own where they do not fit beside the name.)
                     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -126,6 +129,7 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
         }
     }) {
         if (!f.done) item { MatchPreview(vm, w, f, t) }
+        else if (covered) item { CoveredSeries(vm, w, f, t, rec, page.notice ?: if (rec == null && w.book != null) bookWait(w.book!!) else null) }
         else if (page.notice != null) item { Card { Instructions(page.notice) } }
         else if (rec == null && w.book != null) item { Card { Note(bookWait(w.book!!)) } }
         else if (rec == null) item { Card { Muted(if (f.page == dev.uem.em.game.BoxRetention.DELETED) "This match's box score was removed by your settings (Settings → Save old box scores). The result and the statistics stay."
@@ -157,7 +161,7 @@ private fun MatchPreview(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
     val ta = w.teams[f.a]
     val tb = w.teams[f.b]
     val pa = 1 / (1 + 10.0.pow((tb.elo - ta.elo) / 400))
-    val mine = w.isUserTeam(f.a) || w.isUserTeam(f.b)
+    val mine = w.isMine(f.a) || w.isMine(f.b)
     Card("Preview") {
         // (A match of an amateur league that is only a table: nobody can watch it live or prepare for it.)
         if (w.book == null) WatchButton(vm, w, f)
@@ -171,15 +175,15 @@ private fun MatchPreview(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
         }
         Row { Text("${ta.short} ${pct}%", color = Ui.blue, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("${100 - pct}% ${tb.short}", color = Ui.red, fontSize = 12.sp) }
         Gap(6)
-        val h2h = remember(w, vm.version, f.id) { w.fixtures.filter { it.done && ((it.a == f.a && it.b == f.b) || (it.a == f.b && it.b == f.a)) } }
+        val h2h = remember(w, vm.version, f.id) { w.fixtures.filter { it.done && !dev.uem.em.mgmt.Spoilers.hidden(w, it.id) && ((it.a == f.a && it.b == f.b) || (it.a == f.b && it.b == f.a)) } }
         val form = remember(w, vm.version, f.id) { listOf(f.a, f.b).associateWith { lastResults(w, it, f.day).reversed() } }
         KV("Head to head", if (h2h.isEmpty()) "first meeting" else "${ta.short} ${h2h.count { it.winner == f.a }} – ${h2h.count { it.winner == f.b }} ${tb.short}")
         for (tid in listOf(f.a, f.b)) KV("Form ${w.teams[tid].short}") {
             Row { for (r in form[tid].orEmpty()) Text(if (r.winner == tid) "W" else "L", color = if (r.winner == tid) Ui.win else Ui.loss, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp)) }
         }
         dev.uem.em.mgmt.Deals.rivalsOf(w, f.a).firstOrNull { it.first == f.b }?.let { KV("Rivalry", "intensity ${it.second.toInt()}", Ui.loss) }
-        if (w.isUserTeam(f.a) || w.isUserTeam(f.b)) {
-            val pp = dev.uem.em.mgmt.Prep.planFor(w, f.id, if (w.isUserTeam(f.a)) f.a else f.b)
+        if (w.isMine(f.a) || w.isMine(f.b)) {
+            val pp = dev.uem.em.mgmt.Prep.planFor(w, f.id, if (w.isMine(f.a)) f.a else f.b)
             TextButton(onClick = { vm.go(Screen.Prepare(f.id)) }) { Text("Prepare for match" + (pp?.let { " · ${dev.uem.em.mgmt.Prep.LABEL[it.emphasis]}${if (it.locked) " (locked)" else ""}" } ?: " · no plan yet"), color = Ui.accent) }
         }
     }
@@ -492,13 +496,13 @@ private fun DraftRecap(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ScoutingCard(vm: GameVm, w: World, f: Fixture, t: TitleDef) {
-    val mineA = w.isUserTeam(f.a); val mineB = w.isUserTeam(f.b)
+    val mineA = w.isMine(f.a); val mineB = w.isMine(f.b)
     val order = if (mineA) listOf(f.b, f.a) else listOf(f.a, f.b)
     var sel by androidx.compose.runtime.saveable.rememberSaveable(f.id) { androidx.compose.runtime.mutableStateOf(0) }
     val teamId = order[sel]
     val r = remember(f.id, teamId, vm.version) { dev.uem.em.mgmt.Scouting.report(w, teamId, order[1 - sel]) }
     Card("Scouting report") {
-        Tabs(order.map { w.teams[it].short + if (w.isUserTeam(it)) " (you)" else "" }, sel) { sel = it }
+        Tabs(order.map { w.teams[it].short + if (w.isMine(it)) " (you)" else "" }, sel) { sel = it }
         if (r.series == 0) { Note("No recorded matches yet: the report fills in as they play.", 11); return@Card }
         Muted("Last ${r.series} series · ${count(r.games, if (t.isMoba) "game" else "map")} · won ${r.wins} · form ${r.form}" + (if (t.isMoba && r.avgLength > 0) " · avg %d:%02d · %.1f kills".format(r.avgLength / 60, r.avgLength % 60, r.avgKills) else ""), 11)
         if (r.banApproach.isNotEmpty()) KV("Analysts' read", r.banApproach.replaceFirstChar { it.uppercase() })

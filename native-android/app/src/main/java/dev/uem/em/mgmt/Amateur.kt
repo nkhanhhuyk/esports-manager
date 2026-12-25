@@ -532,6 +532,12 @@ object Amateur {
         return ci
     }
 
+    /** Somebody new from a club's country who plays for nobody (see [OpenTrials]): their place in the game's pool. */
+    internal fun walkIn(w: World, si: Int, ci: Int, role: Int, rng: Rng): Int {
+        val s = w.amScenes[si]; val pool = pool(w, s.titleId)
+        return newProspect(w, s, si, ci, role, pool, rng, rng.int(maxOf(15, Catalogue.get(s.titleId).minAge), 20)).also { pool.club[it] = -1 }
+    }
+
     private fun newProspect(w: World, s: AmScene, si: Int, ci: Int, role: Int, pool: Prospects, rng: Rng, age: Int): Int {
         // A club people know draws slightly better newcomers.
         val lv = level(w, s) + clamp(1.5 * ln(maxOf(1.0, s.clubs[ci].fans) / 1_500.0), 0.0, 4.0)
@@ -1461,7 +1467,7 @@ object Amateur {
      * (France and the LFL), or its region's when the country is most of that region (Korea and the LCK, the United States and the LCS).
      * Only the other countries of a region can get a national league from their amateurs.
      */
-    fun ownLeague(w: World, s: AmScene): League? {
+    internal fun ownLeague(w: World, s: AmScene): League? {
         val c = GameData.countries[s.country] ?: return null
         val open = w.leagues.filter { it.titleId == s.titleId && it.until == 0 }
         open.filter { it.country == s.country }.minByOrNull { it.tier + if (it.academy) 100 else 0 }?.let { return it }
@@ -1541,7 +1547,7 @@ object Amateur {
     }
 
     /** All-time order of a scene's active clubs (titles, then fans). */
-    private fun standingsAllTime(s: AmScene): List<Int> = active(s).sortedWith(compareByDescending<Int> { s.clubs[it].titles }.thenByDescending { s.clubs[it].fans })
+    internal fun standingsAllTime(s: AmScene): List<Int> = active(s).sortedWith(compareByDescending<Int> { s.clubs[it].titles }.thenByDescending { s.clubs[it].fans })
 
     private fun turnAmateur(w: World, si: Int) {
         val s = w.amScenes[si]

@@ -1191,6 +1191,12 @@ object Stages {
         val stage = c.stages[si]
         val active = stage.standings.filter { it.w < stage.swissWins && it.l < stage.swissLosses }
         if (active.size < 2) return false
+        // An international's first round is drawn from pots (see Draw).
+        if (stage.swissRound == 0) Draw.make(w, c, si)?.let { lots ->
+            for ((a, b) in Draw.pairs(lots)) addFixture(w, c, si, maxOf(stage.startDay, w.day + 1), a, b, stage.bestOf, 0)
+            stage.swissRound = 1
+            return true
+        }
         val played = HashSet<Long>()
         fun key(a: Int, b: Int) = (minOf(a, b).toLong() shl 32) or maxOf(a, b).toLong()
         for (fid in stage.fixtureIds) w.fixtures[fid].let { played.add(key(it.a, it.b)) }
@@ -1247,7 +1253,10 @@ object Stages {
             StageType.GROUPS -> {
                 val g = maxOf(1, stage.groups)
                 val groups = List(g) { ArrayList<Int>() }
-                stage.teamIds.forEachIndexed { i, tid -> val cycle = i / g; groups[if (cycle % 2 == 0) i % g else g - 1 - i % g].add(tid) }
+                // An international's opening stage is drawn from pots (see Draw); every other one is set by the seeding.
+                val lots = Draw.make(w, c, si)
+                if (lots != null) for (b in lots) groups[b.place].add(b.team)
+                else stage.teamIds.forEachIndexed { i, tid -> val cycle = i / g; groups[if (cycle % 2 == 0) i % g else g - 1 - i % g].add(tid) }
                 stage.standings = groups.flatMapIndexed { gi, ts -> ts.map { Standing(it, group = gi) } }.toMutableList()
                 groups.forEachIndexed { gi, ts ->
                     val rounds = roundRobin(ts)
@@ -1846,6 +1855,7 @@ object Progress {
         c.placements = order
         c.status = 2
         dev.uem.em.mgmt.Expectations.review(w,c)
+        if (w.pickems.isNotEmpty()) dev.uem.em.mgmt.Pickem.settle(w, c)
         order.firstOrNull()?.let { champ ->
             w.teams[champ].trophies.add(Trophy(dev.uem.em.mgmt.OpenCups.yearOf(w, c) ?: c.season, c.id, c.name))
             dev.uem.em.mgmt.Milestones.crowned(w, c, champ)
