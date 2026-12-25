@@ -47,7 +47,9 @@ the second message (amateur pages, badges of past teams, team pages, contracts a
   a user's stays until they close it on the Squad page (not while its league runs). The team stays in `World.teams`, inactive, and `found`
   brings the same one back. On 1 January academies sign their new players after promotions, reforms and refilled leagues ("academy scouting").
 - **Playing time** (`Growth.ctx`): the season's games of a club, as `SeasonLine.gp` counts them, not its series.
-- **Scrim plans** (`mgmt/Scrims.kt`): what to try and against whom is planned per block from what the club has already tested on the patch.
+- **Scrim plans** (`mgmt/Scrims.kt`): what to try and against whom is planned per block from what the club has already tested on the patch. Partners are
+  matched by `Lineups.strength`, not by Elo: the Elo of two leagues that never meet cannot be compared.
+- **Codex's idea list of 24 Dec** (branch `codex/feature-ideas-dec24`, NF124 to NF135, documents only) is not merged: the owner has not chosen yet.
 - **Amateur squads** (`Amateur.sync`, `refill`): each Sunday a club replaces the prospects who signed elsewhere, so a line-up is never short.
 - **The news page folds stories** (`mgmt/Headlines.kt`: `kind`, `fold`): a day's season previews are one entry, a season's host cities another. A new
   story that many leagues write on one day belongs there.

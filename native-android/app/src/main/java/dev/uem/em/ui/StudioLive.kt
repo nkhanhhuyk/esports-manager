@@ -142,7 +142,7 @@ internal fun LiveProfile(w: World, live: LiveMatch, page: Screen, close: () -> U
                         val c = w.comps[page.id]
                         TitleTag(c.titleId)
                         CompLink(w, c.id, size = 20.sp, weight = FontWeight.Black, maxLines = 3)
-                        Kicker("Season ${c.season}")
+                        Kicker("Season ${dev.uem.em.mgmt.Legacy.yearOf(c.name, c.season)}")
                         for (stage in c.stages) Text(stage.name, color = Ui.text, fontSize = 13.sp)
                     }
                     else -> Text(screenTitle(w, page), color = Ui.text)

@@ -788,7 +788,7 @@ private fun PlayerAwards(vm: GameVm, w: World, p: Player, honours: List<Legacy.H
         else Muted(mvps.groupingBy { it.second }.eachCount().entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.key} ×${it.value}" }, 11)
         for ((c, label) in mvps) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("⭐", fontSize = 15.sp, modifier = Modifier.width(24.dp))
-            Text("${c.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
+            Text("${Legacy.yearOf(c.name, c.season)}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp))
             TitleTag(c.titleId)
             Column(Modifier.weight(1f)) {
                 Text(label, color = Ui.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -992,7 +992,7 @@ private fun PlayerEligibility(w: World, p: Player) {
         for ((season, compId, team) in caps.take(30)) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
             Text("$season", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
             TeamLink(w, team.id, label = "${flag(team.nationalOf)} ${team.name}".trim(), modifier = Modifier.width(126.dp))
-            CompLink(w, compId, size = 12.sp, maxLines = 2, modifier = Modifier.weight(1f))
+            CompLink(w, compId, size = 12.sp, maxLines = 4, modifier = Modifier.weight(1f))
         }
         if (caps.size > 30) Muted("and ${caps.size - 30} earlier events", 11)
     }

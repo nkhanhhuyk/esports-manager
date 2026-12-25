@@ -721,8 +721,8 @@ object Formats {
         }
         val head = "${t.short} competition changes for $effective"
         w.news.add(News(w.day, head, (if (longNotice) "Announced now, in effect from the $effective season: " else "In effect from next season: ") + made.joinToString(" ") { it.text + "." }))
-        if (w.userOrg >= 0 && w.orgs[w.userOrg].teams.any { w.teams[it].titleId == t.id }) w.inbox.add(Message(w.day, "Competition office", head, logged.joinToString("\n\n") { "[${it.id}] ${it.text}. ${it.why}" }))
-        return logged.map { "Competitions [${it.id}] — ${it.text}" }
+        if (w.userOrg >= 0 && w.orgs[w.userOrg].teams.any { w.teams[it].titleId == t.id }) w.inbox.add(Message(w.day, "Competition office", head, logged.joinToString("\n\n") { "${it.text}. ${it.why}" }))
+        return logged.map { "Competitions — ${it.text}" }
     }
 
     val LEAGUE_KINDS = setOf("expandleague", "merge", "split", "recognize", "associate")

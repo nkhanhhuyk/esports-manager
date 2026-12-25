@@ -89,7 +89,7 @@ internal fun EventAwardsTab(vm: GameVm, w: World, c: Competition) {
     val single = remember(w, c.id, vm.version) { w.awards.filter { it.compId == c.id && it.name.endsWith(SplitAwards.RISING) } }
     val play = dev.uem.em.mgmt.Plays.of(c)
     if (w.book?.played == false && list.isEmpty()) { Card("Awards") { Note(bookWait(w.book!!)) }; return }
-    Card("Awards", right = { Muted("${c.season}", 11) }) {
+    Card("Awards", right = { Muted("${dev.uem.em.mgmt.Legacy.yearOf(c.name, c.season)}", 11) }) {
         if (c.mvp >= 0) KV(if (c.stages.size >= 2) "Competition MVP" else "MVP") { AwardWinner(w, c.mvp, teamInComp(w, c, c.mvp), Ui.gold) }
         for ((si, pid) in stageMvps) KV("${c.stages[si].name} MVP") { AwardWinner(w, pid, c.stageStat(si, pid)?.teamId ?: teamInComp(w, c, pid)) }
         finalsMvp(w, c).takeIf { it >= 0 }?.let { fm -> KV("Finals MVP") { AwardWinner(w, fm, teamInComp(w, c, fm)) } }

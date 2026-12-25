@@ -141,7 +141,7 @@ fun TransfersScreen(vm: GameVm, w: World) {
             val freeIn = rows.count { it.fromTeam < 0 && it.toTeam >= 0 }
             val out = rows.count { it.toTeam < 0 }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Muted("${count(rows.size, "move")} · $moved between clubs · $freeIn free agents signed · $out to free agency (contracts ended or released)", 12)
+                Muted("%,d move%s · %,d between clubs · %,d free agents signed · %,d to free agency (contracts ended or released)".format(rows.size, if (rows.size == 1) "" else "s", moved, freeIn, out), 12)
             }
         }
     }) {

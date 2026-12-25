@@ -613,12 +613,14 @@ object Amateur {
 
     /** Rounds a division of [n] clubs plays: everyone twice. */
     fun rounds(n: Int) = if (n < 2) 0 else 2 * ((if (n % 2 == 0) n else n + 1) - 1)
+    /** Whether a scene's league has played its last round of the year. */
+    fun played(s: AmScene): Boolean = s.round >= (active(s).groupBy { s.clubs[it].div }.values.maxOfOrNull { rounds(it.size) } ?: 0)
 
     private fun round(w: World, si: Int) {
         val s = w.amScenes[si]
         if (s.status != AmScene.AMATEUR) return
         val divs = active(s).groupBy { s.clubs[it].div }.toSortedMap()
-        if (s.round >= divs.values.maxOfOrNull { rounds(it.size) } ?: 0) return
+        if (played(s)) return
         Yearbooks.watch(w, s)
         if (s.table.size < s.clubs.size * 2) s.table = s.table.copyOf(s.clubs.size * 2)
         val rng = Rng.derive(w.seed, "am-round", si, w.season, s.round)

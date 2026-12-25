@@ -26,7 +26,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - **OP heroes**: a tier above S for the few pick-or-ban heroes of a patch. About a third of the patches have none, most have one or two,
   a rare one has four or more. They often become the heart of the meta, and nine in ten are nerfed in the next bigger patch.
 - **Scrims test more**: a club plays its own strategy in about 45 % of the games (it was 78 %) and tries every other one on a patch; about 30
-  different partners in half a year (it was 19), and not the next opponent.
+  different partners in half a year (it was 19), and not the next opponent. Partners are of the line-up's own strength: they were chosen by
+  Elo, so second teams with a good record in their own league met much better clubs (T1's Wild Rift academy lost 73 of 90 practice games).
 - **The patch page names the overpowered heroes** with how often they were picked or banned (and says why even one that is always
   taken is missing from many games of a Fearless series), writes objective changes as what they are (respawn times in minutes,
   rewards), and a strategy's strength as "10 % stronger than usual" (it said "+1.1"). The abilities of a new hero no longer link to
@@ -131,6 +132,9 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 - **Choose your organisation** lists every game of an organisation with its leagues and the number of its second teams (labels were cut off, and
   "development (academy)" stood there several times).
 - **The start page** names the day of the real rosters (3 December 2026; it still said 20 November).
+- **A national amateur league that is over** names its champion in the list of leagues (it said "leader … (round 18)"), an award or trophy of
+  a December cup stands under the year it was won in, long competition names are no longer cut off in the news and among a player's national
+  team appearances, and rule changes are written without their internal codes ("[wildrift-2028-L17]").
 - **An amateur called "Bo5"** turned every "Bo5" (best of five) on their league's page into a link; a taken name no longer gets a number that
   makes a word of the game.
 - **The history of an amateur league** links to each year's own page; the MVP of a year you have not opened yet is named there.

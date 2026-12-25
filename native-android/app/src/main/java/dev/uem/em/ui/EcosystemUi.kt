@@ -203,7 +203,7 @@ fun FormatCard(w: World, titleId: String) {
             Gap(6)
             Text("Announced", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             for (p in pend) {
-                Text("From ${p.effective}${if (p.ids.isNotEmpty()) " [${p.ids.joinToString()}]" else ""}: ${p.text}", color = Ui.accent, fontSize = 11.sp)
+                Text("From ${p.effective}: ${p.text}", color = Ui.accent, fontSize = 11.sp)
                 val next = dev.uem.em.comp.Formats.pendingFormat(p)
                 if (next != null) for (d in dev.uem.em.comp.Formats.preview(w, titleId, next)) Muted("   · $d", 10)
                 else Muted("   · Carried out before the ${p.effective} season starts.", 10)
@@ -223,7 +223,7 @@ fun FormatCard(w: World, titleId: String) {
             val shown = log.asReversed().filter { (yi == 0 || "${it.season}" == years[yi]) && (ti == 0 || typeOf(it.kind) == ti) }
             if (shown.isEmpty()) Note("No change of that kind.", 10)
             for (ch in shown.take(30)) {
-                LinkedText("${ch.season} · ${if (ch.id.isNotEmpty()) "[${ch.id}] " else ""}${ch.text}", Ui.accent, 11.sp)
+                LinkedText("${ch.season} · ${ch.text}", Ui.accent, 11.sp)
                 Muted("Effective ${if (ch.effective > 0) ch.effective else ch.season + 1} · ${ch.status.ifEmpty { "effective" }}${if (ch.why.isNotBlank()) " · ${ch.why}" else ""}", 10)
             }
         }

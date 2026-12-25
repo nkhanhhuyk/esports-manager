@@ -134,7 +134,7 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 * **Board and job** (`mgmt/Career.kt`): objectives, confidence, dismissal, job offers, career modes.
 * **World life**: news, inbox, social media (`mgmt/Social*.kt`), solo queue ladders (`SoloQueue.kt`), scrims
   (`Scrims.kt`), rankings (`Rankings.kt`), ambitions and roster blow-ups (`Ambitions.kt`).
-* **Scrims** (`mgmt/Scrims.kt`, Mondays): blocks of three games against clubs of about the same strength; a partner of the last weeks is
+* **Scrims** (`mgmt/Scrims.kt`, Mondays): blocks of three games against clubs whose line-ups are about as strong (not: about the same Elo); a partner of the last weeks is
   taken again only when nobody else is near, and not the next opponent (about 30 different partners in 72 blocks). A club plays
   its own strategy in about 45 % of the games and tests the others: first those it has not tried on the patch, then those that did well. A
   test that keeps winning becomes the team's strategy.

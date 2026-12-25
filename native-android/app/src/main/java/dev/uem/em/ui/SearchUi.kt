@@ -188,7 +188,7 @@ object Search {
                 }
                 4 -> w.orgs.getOrNull(f.id)?.let { o -> Hit("Organisation", o.name, "${count(o.teams.size, "team")} · reputation ${o.rep.toInt()}", f.score, { vm.go(Screen.Org(o.id)) }, key = "org:${o.id}") }
                 5 -> w.comps.getOrNull(f.id)?.let { c ->
-                    Hit("Competition", c.name, "${Catalogue.get(c.titleId).short} · ${c.season}${if (c.done) " · finished" else if (c.status == 1) " · in progress" else ""}", f.score, { vm.go(Screen.Comp(c.id)) }, key = "comp:${c.id}")
+                    Hit("Competition", c.name, "${Catalogue.get(c.titleId).short} · ${dev.uem.em.mgmt.Legacy.yearOf(c.name, c.season)}${if (c.done) " · finished" else if (c.status == 1) " · in progress" else ""}", f.score, { vm.go(Screen.Comp(c.id)) }, key = "comp:${c.id}")
                 }
                 6 -> ix.chars.getOrNull(f.id)?.let { (tid, ch) ->
                     Hit("Character", ch.name, "${Catalogue.get(tid).short} · ${ch.cls}", f.score, { Sheets.openChar(ch.id) }, { CharPic(ch.id, ch.name, 30.dp, round = true, tap = false) }, key = "char:$tid:${ch.id}")

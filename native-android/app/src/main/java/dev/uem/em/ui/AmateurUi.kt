@@ -30,7 +30,7 @@ internal object AmateurView {
     /** A club: its place in the scene's list (the page opens from it) and its name. */
     class Side(val name: String, val country: String, val index: Int)
     class Scene(val country: String, val continent: String, val name: String, val pro: Boolean, val leagueComp: Int, val clubs: Int, val divisions: Int, val score: Double,
-                val leader: Side?, val champion: Side?, val championSeason: Int, val round: Int)
+                val leader: Side?, val champion: Side?, val championSeason: Int, val round: Int, val played: Boolean)
     /** [comp]: the finals as a competition, when a club you run plays in them (else -1). */
     class Final(val continent: String, val winner: Side?, val runnerUp: Side?, val entrants: Int, val five: List<Int>, val comp: Int = -1)
     class Board(val scenes: List<Scene>, val finals: List<Final>, val worldComp: Int, val proScore: Double)
@@ -59,7 +59,7 @@ internal object AmateurView {
             // This season: the last champion until there is a leader. A season of the past: its own.
             val n = if (season >= w.season) s.past.size else (0 until s.past.size / 5).firstOrNull { s.past[it * 5] == season }?.let { it * 5 + 5 } ?: 0
             Scene(s.country, GameData.continentOf(s.country), Amateur.name(w, s), s.status == AmScene.PRO, proComp(w, s), Amateur.active(s).size, Amateur.divisions(s), s.score,
-                side(s, lead), if (n >= 5) side(s, s.past[n - 4]) else null, if (n >= 5) s.past[n - 5] else 0, s.round)
+                side(s, lead), if (n >= 5) side(s, s.past[n - 4]) else null, if (n >= 5) s.past[n - 5] else 0, s.round, lead != null && Amateur.played(s))
         }
         fun side(v: String?): Side? {
             val parts = v?.split('.')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } ?: return null
@@ -243,7 +243,7 @@ private fun SceneRow(vm: GameVm, w: World, title: String, season: Int, r: Amateu
             val size = count(r.clubs, "club") + if (r.divisions > 1) ", ${r.divisions} divisions" else ""
             when {
                 r.pro -> Muted("$size · professional", 11)
-                r.leader != null -> ClubLine(vm, w, title, "$size · leader ", r.leader, " (round ${r.round})")
+                r.leader != null -> if (r.played) ClubLine(vm, w, title, "$size · champion ", r.leader, " ($season)") else ClubLine(vm, w, title, "$size · leader ", r.leader, " (round ${r.round})")
                 r.champion != null -> ClubLine(vm, w, title, if (season >= w.season) "$size · champion " else "Champion ", r.champion, " (${r.championSeason})")
                 season < w.season -> Muted("no amateur season in $season", 11)
                 else -> Muted("$size · first season from February", 11)

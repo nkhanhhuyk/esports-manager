@@ -74,6 +74,22 @@ class ScrimVarietyTest {
         println(report)
     }
 
+    /** A second team that wins its own league has the Elo of much better clubs; its practice partners are of its own strength all the same. */
+    @Test fun secondTeamsPractiseWithTheirEquals() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "scrimlevel", "L", Dates.day(2026, 11, 21), titles = listOf("lol", "mlbb"))
+        dev.uem.em.mgmt.Academies.fillAll(w)
+        val second = w.teams.filter { it.active && it.parentId >= 0 && it.nationalOf.isEmpty() && it.lineup.count { p -> p >= 0 } == 5 }
+        assertTrue("${second.size} second teams", second.size >= 20)
+        second.forEach { it.elo += 250; it.scrims = 3 }
+        repeat(8) { w.day += 7; Scrims.weekly(w) }
+        val share = second.filter { it.scrimLog.size >= 12 }.map { t -> t.scrimLog.sumOf { it.won }.toDouble() / t.scrimLog.sumOf { it.won + it.lost } }
+        assertTrue("${share.size} of ${second.size} second teams practised", share.size >= second.size - 2)
+        println("SCRIMS second teams: %d, won %.0f%% on average, %d under a quarter, %d over three quarters".format(share.size, 100 * share.average(), share.count { it < 0.25 }, share.count { it > 0.75 }))
+        assertTrue("won ${share.average()} of their practice games", share.average() in 0.40..0.60)
+        assertTrue("${share.count { it < 0.25 }} of ${share.size} win less than a quarter", share.count { it < 0.25 } <= share.size / 10)
+    }
+
     @Test fun partnersChangeAndTheNextOpponentIsLeftAlone() {
         TestData.init()
         val w = WorldGen.create(TestData.source, "scrimpartners", "P", Dates.day(2026, 11, 21), titles = listOf("lol"))

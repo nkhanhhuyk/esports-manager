@@ -392,7 +392,8 @@ internal fun barTitle(w: World, s: Screen, letters: Int): String {
                 name = name.replace(long, short)
                 if (inTwoLines(name, letters)) return name
             }
-            return if ("${c.season}" in c.short) c.short else "${c.short} ${c.season}"
+            val year = dev.uem.em.mgmt.Legacy.yearOf(c.name, c.season)
+            return if ("$year" in c.short) c.short else "${c.short} $year"
         }
         is Screen.Team -> return w.teams.getOrNull(s.id)?.short ?: full
         is Screen.OpenCup -> return if (inTwoLines(full, letters)) full else "${s.country} " + dev.uem.em.titles.Catalogue.get(s.titleId).short + " Cup"

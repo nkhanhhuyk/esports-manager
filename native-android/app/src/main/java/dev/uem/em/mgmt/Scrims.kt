@@ -57,6 +57,8 @@ object Scrims {
      */
     class Week internal constructor(internal var plans: List<Plan>, private val looking: List<Looking>) {
         internal var results: List<Result> = emptyList()
+        /** Each team's strength this week, worked out once (on the simulation threads). */
+        internal val strength = java.util.concurrent.ConcurrentHashMap<Int, Double>()
         private var paired = false
         /** The teams that look for partners are paired, each game and server on its own (reads the world only). */
         internal fun pair(w: World) {
@@ -64,7 +66,7 @@ object Scrims {
             paired = true
             if (looking.isEmpty()) return
             val soon = soon(w)
-            plans = plans + dev.uem.em.game.Advance.parallel(looking.map { l -> java.util.concurrent.Callable { pairs(w, l, soon) } }).flatten()
+            plans = plans + dev.uem.em.game.Advance.parallel(looking.map { l -> java.util.concurrent.Callable { pairs(w, l, soon, strength) } }).flatten()
         }
     }
     /** The teams of a game that look for scrim partners this week. */
@@ -125,8 +127,10 @@ object Scrims {
      * Now each looks at the [REACH] nearest free teams of its level and takes the most welcome one: near in strength, not
      * among its latest partners, not its opponent of the coming days. A team that plays more blocks than the others finds
      * partners who play one more than they planned.
+     * The level is the line-up's strength, not its Elo: a second team that wins its own league has the Elo of much better
+     * clubs (T1's Wild Rift academy won 17 of 90 practice games).
      */
-    private fun pairs(w: World, look: Looking, soon: Set<Long>): List<Plan> {
+    private fun pairs(w: World, look: Looking, soon: Set<Long>, strength: java.util.concurrent.ConcurrentHashMap<Int, Double>): List<Plan> {
         val out = ArrayList<Plan>()
         val rng = Rng.derive(w.seed, "scrims", look.t.id, w.day)
         val servers = look.teams.groupByTo(LinkedHashMap()) { server(it) }
@@ -139,8 +143,9 @@ object Scrims {
         }
         for (pool in servers.values) {
             if (pool.size < 2) continue
-            val row = pool.sortedBy { it.elo }
+            val row = pool.sortedBy { strength.getOrPut(it.id) { Lineups.strength(w, it) } }
             val n = row.size
+            val level = DoubleArray(n) { strength.getValue(row[it].id) }
             val met = Array(n) { i -> row[i].scrimLog.let { l -> IntArray(l.size + 2 * MOST) { k -> if (k < l.size) l[k].opp else -1 } } }
             val logged = IntArray(n) { row[it].scrimLog.size }
             val blocks = IntArray(n)
@@ -162,13 +167,13 @@ object Scrims {
                     var best = -1; var bv = -1e9
                     var lo = i - 1; var hi = i + 1; var seen = 0
                     while (seen < REACH && (lo >= 0 || hi < n)) {
-                        val j = if (hi >= n || lo >= 0 && a.elo - row[lo].elo <= row[hi].elo - a.elo) lo-- else hi++
+                        val j = if (hi >= n || lo >= 0 && level[i] - level[lo] <= level[hi] - level[i]) lo-- else hi++
                         val b = row[j]
                         // (Another club's extra block: one more a week than it planned, and it would rather not.)
                         val extra = b.scrims <= k
                         if (busy[j] || blocks[j] >= minOf(MOST, b.scrims + 1)) continue
                         seen++
-                        val v = rng.next() - abs(a.elo - b.elo) / 160 - again(i, j) - again(j, i) - (if (extra) 0.8 else 0.0) -
+                        val v = rng.next() - abs(level[i] - level[j]) / width(look.t) - again(i, j) - again(j, i) - (if (extra) 0.8 else 0.0) -
                             (if (a.orgId == b.orgId) 0.7 else 0.0) - (if (key(a.id, b.id) in soon) 1.5 else 0.0)
                         if (v > bv) { bv = v; best = j }
                     }
@@ -186,7 +191,7 @@ object Scrims {
     fun play(w: World, week: Week) {
         week.pair(w)
         if (week.plans.isEmpty()) return
-        val strength = java.util.concurrent.ConcurrentHashMap<Int, Double>()
+        val strength = week.strength
         // Each game's most wanted characters of the patch, sorted once a week.
         val wanted = HashMap<String, List<String>>()
         for (pl in week.plans) wanted.getOrPut(pl.t.id) {

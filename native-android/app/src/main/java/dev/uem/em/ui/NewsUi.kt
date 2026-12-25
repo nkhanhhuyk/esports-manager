@@ -43,7 +43,7 @@ internal fun ForecastTable(w: World, comp:Int, order:List<Int>, review:Boolean) 
 fun NewsItem(vm: GameVm, w: World, index: Int, n: News, preview: Boolean = true, more: String = "") {
     Column(Modifier.fillMaxWidth().clickable { vm.go(Screen.NewsArticle(index)) }.padding(vertical = 2.dp)) {
         if (n.milestonePlayer >= 0) PlayerLink(w, n.milestonePlayer, color = Ui.accent, weight = FontWeight.Bold)
-        if (n.forecastComp in w.comps.indices) CompLink(w,n.forecastComp,color=Ui.accent)
+        if (n.forecastComp in w.comps.indices) CompLink(w,n.forecastComp,color=Ui.accent,maxLines=3)
         if (n.title == dev.uem.em.mgmt.Headlines.WEEK) n.teamIds.firstOrNull()?.let { TeamLink(w,it,color=Ui.accent) }
         Text(n.title, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         if (preview && n.body.isNotBlank() && n.body != n.title) Text(n.body, color = Ui.muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

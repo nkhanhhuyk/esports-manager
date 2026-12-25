@@ -295,7 +295,7 @@ object Ecosystem {
 
     /** A short name for notes: the full name when short, else the short name with the year ("Worlds 2027 Play-In"). */
     fun shortLabel(w: World, x: Competition): String {
-        fun base(c: Competition) = if (c.name.length <= 30) c.name else if (Regex("\\b(19|20)\\d{2}\\b").containsMatchIn(c.short)) c.short else "${c.short} ${c.season}"
+        fun base(c: Competition) = if (c.name.length <= 30) c.name else if (Regex("\\b(19|20)\\d{2}\\b").containsMatchIn(c.short)) c.short else "${c.short} ${dev.uem.em.mgmt.Legacy.yearOf(c.name, c.season)}"
         if (x.defKey.endsWith(":playin")) w.comps.firstOrNull { it.season == x.season && it.defKey == x.defKey.removeSuffix(":playin") }?.let { main ->
             return "${base(main)} ${x.name.removePrefix(main.name).trim().ifEmpty { "Play-In" }}"
         }

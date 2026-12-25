@@ -117,7 +117,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
             else if (empty) Tiles(listOf(
                 Tile("Squad", "—", if (team.nationalOf.startsWith("*")) "named before an event" else "named ${dev.uem.em.mgmt.Nations.SELECT_DAYS} days before an event"),
                 Tile("Elo", "${team.elo.toInt()}", "from its matches"),
-                Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${it.season}" }),
+                Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${dev.uem.em.mgmt.Legacy.yearOf(it.name, it.season)}" }),
             ))
             else Tiles(listOfNotNull(
                 Tile("Strength", dev.uem.em.sim.Scale.text(Lineups.strength(w, team), 1), color = OvrStyle.color(Lineups.strength(w, team))),
@@ -130,7 +130,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int) {
                 if (national) null else Tile("Staff cost", formatMoney(staffPay), "${staff.size} staff"),
                 Tile("Style", team.style.ifBlank { "balanced" }, "aggression ${team.aggression.toInt()}"),
                 Tile("Coaching", "%.0f".format(Economy.coachQuality(w, team)), "training ${team.focus}"),
-                Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${it.season}" }),
+                Tile("Trophies", "${team.trophies.size}", team.trophies.lastOrNull()?.let { "last: ${dev.uem.em.mgmt.Legacy.yearOf(it.name, it.season)}" }),
             ))
         }
     }) {
@@ -469,7 +469,7 @@ private fun LazyListScope.teamHistory(vm: GameVm, w: World, team: Team, b: ClubS
         val tr = cups[i]
         val to = trophyScreen(w, tr)
         Row(Modifier.fillMaxWidth().clickable(enabled = to != null) { to?.let { vm.go(it) } }.padding(vertical = 3.dp)) {
-            Text("🏆 ", fontSize = 13.sp); Text("${tr.season}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp)); Text(tr.name, color = Ui.gold, fontSize = 13.sp)
+            Text("🏆 ", fontSize = 13.sp); Text("${dev.uem.em.mgmt.Legacy.yearOf(tr.name, tr.season)}", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(40.dp)); Text(tr.name, color = Ui.gold, fontSize = 13.sp)
         }
     }
     item(key = "h-kin") { KinCard(vm, w, team) }
@@ -608,10 +608,10 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
             Text("%,.0f".format(org.fanSeg[i]), color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(70.dp).padding(start = 6.dp))
         }
     }
-    val trophies = org.teams.flatMap { tid -> w.teams[tid].trophies.map { tid to it } }.sortedByDescending { it.second.season }
+    val trophies = org.teams.flatMap { tid -> w.teams[tid].trophies.map { tid to it } }.sortedByDescending { dev.uem.em.mgmt.Legacy.yearOf(it.second.name, it.second.season) }
     if (trophies.isNotEmpty()) Card("Organisation trophy cabinet (${trophies.size})") {
         var shown by androidx.compose.runtime.saveable.rememberSaveable(org.id) { androidx.compose.runtime.mutableStateOf(30) }
-        for ((tid, tr) in trophies.take(shown)) Row(Modifier.fillMaxWidth().clickable { vm.go(trophyScreen(w, tr) ?: Screen.Team(tid)) }.padding(vertical = 2.dp)) { TitleTag(w.teams[tid].titleId); Text("${tr.season} · ${tr.name}", color = Ui.gold, fontSize = 12.sp) }
+        for ((tid, tr) in trophies.take(shown)) Row(Modifier.fillMaxWidth().clickable { vm.go(trophyScreen(w, tr) ?: Screen.Team(tid)) }.padding(vertical = 2.dp)) { TitleTag(w.teams[tid].titleId); Text("${dev.uem.em.mgmt.Legacy.yearOf(tr.name, tr.season)} · ${tr.name}", color = Ui.gold, fontSize = 12.sp) }
         if (trophies.size > shown) CardLink("Show all ${trophies.size}") { shown = trophies.size }
     }
 }

@@ -13,9 +13,11 @@ import dev.uem.em.titles.Catalogue
 object Legacy {
     /** [team] names the team for honours from before the save ([past]); in-game honours have [compId] / [teamId]. */
     class Honour(val season: Int, val titleId: String, val label: String, val compId: Int, val teamId: Int, val pts: Double, val trophy: Boolean, val team: String = "", val past: Boolean = false) {
-        /** The year it was won in, for lists: a cup of December counts for the next season in the records of real events and in a career's first one ("KeSPA Cup 2025", season 2026). */
-        val year: Int get() = if ("${season - 1}" in label && "$season" !in label) season - 1 else season
+        /** The year it was won in, for lists. */
+        val year: Int get() = yearOf(label, season)
     }
+    /** The year an event was played in: a cup of December counts for the next season in the records of real events and in a career's first one ("KeSPA Cup 2025", season 2026). */
+    fun yearOf(name: String, season: Int): Int = if ("${season - 1}" in name && "$season" !in name) season - 1 else season
     /** Legacy needed for a player's Hall of Fame place (retired). */
     const val HOF = 60.0
 

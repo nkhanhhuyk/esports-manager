@@ -17,7 +17,7 @@ internal fun ChampionshipMemoryCard(vm: GameVm,w: World,c: Competition) {
             Note("Reading the tournament record when simulation is idle…")
             return@Card
         }
-        TeamLink(w,memory.winner,label="${c.season} champions · ${w.teams[memory.winner].name}",color=Ui.gold)
+        TeamLink(w,memory.winner,label="${dev.uem.em.mgmt.Legacy.yearOf(c.name, c.season)} champions · ${w.teams[memory.winner].name}",color=Ui.gold)
         val f=memory.final
         if (f != null) {
             val first = f.a == memory.winner
