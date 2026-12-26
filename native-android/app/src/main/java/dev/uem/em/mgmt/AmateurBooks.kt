@@ -226,7 +226,7 @@ object AmateurBooks {
      * Whether a season's file tells what this career has on record: who played in the division and what they won. The saves of a career
      * share their files, so a season that was played again from an older save is on file as it went there.
      */
-    private fun own(s: AmScene, y: LeagueYear, key: BookKey): Boolean {
+    internal fun own(s: AmScene, y: LeagueYear, key: BookKey): Boolean {
         val n = y.sizes.getOrNull(key.division) ?: return false
         val at = y.sizes.take(key.division).sum()
         val wins = IntArray(n); var all = true

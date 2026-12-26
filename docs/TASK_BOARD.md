@@ -1,5 +1,9 @@
 # Task board
 
+## PH2 · Amateur history · 26 Dec 2026 · OpenAI Codex
+
+Original passed 33/33 on the coach, save, Back and badge changes. Amateur Past rosters and Notable players added on `codex/player-game-history`, tests in progress. Next up is eligibility for professional leagues.
+
 ## Player reports · 26 Dec 2026 · OpenAI Codex
 
 PH2 · In progress on `codex/player-game-history`. Coach style memory and save reopen, Android Back, Sentinels, amateur history and Notable players.

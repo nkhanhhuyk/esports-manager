@@ -12,6 +12,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+* Amateur club pages show everyone recorded as playing each year under Past rosters. Notable players lists the ones who went on to play senior professional games.
+
 * Coach style reports read only the requested series from weekly files. Reopening a career uses a faster path for numeric collections and proficiency maps.
 * Android Back returns through recent sections opened from the bar or side menu. Exiting at a career's root asks first. Sentinels badges use a light backing to keep the cutout visible.
 

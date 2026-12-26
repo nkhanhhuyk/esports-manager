@@ -422,3 +422,49 @@ internal fun LazyListScope.sceneCard(vm: GameVm, w: World, titleId: String, coun
                 "competitions, and the others keep playing this league when there are five or more. A league that turned professional this way and stays under ${Amateur.AMATEUR_SCORE.toInt()} for two seasons becomes amateur again.", 11)
     }
 }
+
+/** No full player ID when this season was written. Open a current prospect, or show their surviving record. */
+@Composable
+internal fun ArchivedAmateur(vm: GameVm, w: World, title: String, year: Int, m: dev.uem.em.mgmt.AmateurAlumni.Member) {
+    val (first, last, handle) = remember(w, title, m.seed) { Amateur.person(w, title, m.country, m.seed) }
+    var expanded by remember(m.seed) { mutableStateOf(false) }
+    val t = Catalogue.get(title)
+    Row(Modifier.fillMaxWidth().clickable {
+        val pool = w.prospects.firstOrNull { it.titleId == title }
+        val index = if (pool == null) -1 else (0 until pool.size).firstOrNull { pool.seed[it] == m.seed } ?: -1
+        if (index >= 0) scout(vm, w, title, index, m.seed) else expanded = !expanded
+    }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(t.role(m.role).short, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(40.dp))
+        ProspectPic(w, title, m.seed, first, last, handle, m.country, m.birth, 22.dp)
+        HGap(6)
+        Column(Modifier.weight(1f)) {
+            Text(handle, fontSize = 13.sp, color = Ui.accent)
+            Text("${flag(m.country)} $first $last", fontSize = 11.sp, color = Ui.muted)
+            if (expanded) {
+                val age = if (m.birth != 0) " · age ${Dates.ageAt(m.birth, Dates.day(year, 12, 31))}" else ""
+                Text("$year · ${t.role(m.role).name}$age", fontSize = 12.sp, color = Ui.text)
+                Text("This player left the amateur pool before a full profile was recorded.", fontSize = 11.sp, color = Ui.muted)
+            }
+        }
+    }
+}
+
+internal fun LazyListScope.notablePlayers(vm: GameVm, w: World, alumni: List<dev.uem.em.mgmt.AmateurAlumni.Pro>) {
+    item(key = "alumni") {
+        Card("Notable players") {
+            Note("Players who reached a senior professional team after playing here, ranked by professional games. Academy and national appearances do not count.")
+            if (alumni.isEmpty()) Note("No professional debuts found in the recorded line-ups yet.")
+        }
+    }
+    for (a in alumni) item(key = "alumni-${a.player}") {
+        Card {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PlayerChip(w.players[a.player], vm, 28.dp)
+                HGap(12)
+                Text(count(a.games, "pro game"), color = Ui.gold, fontSize = 12.sp)
+            }
+            KV("Played here", a.years.joinToString(", "))
+            KV("Pro debut · ${a.debut}") { TeamLink(w, a.club, maxLines = 2, color = Ui.accent) }
+        }
+    }
+}

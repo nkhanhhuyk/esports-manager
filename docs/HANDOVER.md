@@ -1,5 +1,9 @@
 # Handover
 
+## 26 Dec 2026 · OpenAI Codex · PH2 · Amateur history
+
+Coach and reload measurements below. Amateur clubs have year-by-year participants and linked graduates in both editions. Check the coach page again on the OPPO after Claude builds. [Session](SESSIONS/2026-12-26-codex.md).
+
 ## 26 Dec 2026 · OpenAI Codex · PH2
 
 Continuing on `codex/player-game-history`, which also contains PH1 below. New work on coach report memory, save decoding, system Back and Sentinels badges. Compiling and measuring. Amateur history and alumni in progress. [Session](SESSIONS/2026-12-26-codex.md).
