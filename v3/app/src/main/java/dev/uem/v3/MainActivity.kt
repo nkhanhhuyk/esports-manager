@@ -51,7 +51,8 @@ class Manager(app: Application) : AndroidViewModel(app) {
         busy = true
         viewModelScope.launch {
             try {
-                accept(withContext(Dispatchers.IO) { io() })
+                val result = withContext(Dispatchers.IO) { io() }
+                accept(result)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (e: Exception) {
@@ -67,24 +68,34 @@ class Manager(app: Application) : AndroidViewModel(app) {
     fun open(id: Long) = work({ db.open(id) }, ::enter)
     fun edit(s: Session, game: Sport, value: Orders) = work({ db.edit(s, game, value) }) { session = it }
     fun advance(s: Session) = work({ db.continueCareer(s) }) { session = it }
-    fun watch(s: Session, score: Score, play: Boolean = false) = work({
+    private fun prepare(s: Session, score: Score): Pair<Match, ArtBook?> {
         val replay = Engine.replay(s.world, score)
         val atlas = if (replay.scenes.isEmpty()) null else ArtBook(getApplication<Application>().resources, score.fixture.game)
-        replay to atlas
-    }) {
-        autoplay = play
-        book = it.second
-        match = it.first
+        return replay to atlas
     }
+    private fun present(show: Pair<Match, ArtBook?>, play: Boolean) {
+        autoplay = play
+        book = show.second
+        match = show.first
+    }
+    fun watch(s: Session, score: Score) = work({ prepare(s,score) }) { present(it,false) }
     fun watchWeek(s: Session, sport: Sport) {
-        val c = s.state
         if (busy) return
-        // Commit once, even if the activity closes before the broadcast loads.
-        work({ db.continueCareer(s) }) { after ->
-            session = after
-            after.last[sport.ordinal]?.takeIf { it.fixture.year == c.year && it.fixture.week == c.week }?.let { score ->
-                viewModelScope.launch { yield(); watch(after,score,true) }
-            }
+        busy = true
+        viewModelScope.launch {
+            try {
+                val after = withContext(Dispatchers.IO) { db.continueCareer(s) }
+                // Publish the committed week even if decoding artwork later fails.
+                session = after
+                val score = after.last[sport.ordinal] ?: return@launch
+                if (score.fixture.year == s.state.year && score.fixture.week == s.state.week)
+                    present(withContext(Dispatchers.IO) { prepare(after,score) },true)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (e: Exception) {
+                android.util.Log.e("V3", "Watch week failed", e)
+                error = e.localizedMessage ?: "Unable to show this match"
+            } finally { busy = false }
         }
     }
     fun closeShow() { match = null; book = null }

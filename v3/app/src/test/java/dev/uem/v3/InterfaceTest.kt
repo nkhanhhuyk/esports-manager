@@ -90,6 +90,10 @@ class InterfaceTest {
             rule.onNodeWithTag("playback").assertIsDisplayed()
             rule.onNodeWithTag("play").assertIsDisplayed()
             capture("$name-${game.name}")
+            tap("unit-1")
+            tap("follow", true)
+            tap("zoom", true)
+            tap("speed", true)
             tap("step", true)
             tap("end", true)
             rule.onNodeWithTag("winner").assertExists()
@@ -102,6 +106,6 @@ class InterfaceTest {
     }
     @Test @Config(qualifiers = "w400dp-h920dp-port-mdpi") fun cover() = checkShape("cover", true)
     @Test @Config(qualifiers = "w920dp-h400dp-land-mdpi") fun landscape() = checkShape("land", true)
-    @Test @Config(qualifiers = "w860dp-h946dp-port-mdpi") fun book() = checkShape("book")
-    @Test @Config(qualifiers = "w946dp-h860dp-land-mdpi") fun unfolded() = checkShape("open")
+    @Test @Config(qualifiers = "w860dp-h946dp-port-mdpi") fun book() = checkShape("book", true)
+    @Test @Config(qualifiers = "w946dp-h860dp-land-mdpi") fun unfolded() = checkShape("open", true)
 }

@@ -12,9 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
-* V3 · The club desk can play the selected fixture after saving both divisions. Replays reconstruct skill and weapon events on original animated maps. Revision 1 keeps its old viewer.
-
-* V3 · New fixtures use six-a-side combat with per-player HP, mana, protections, gun economy, ammo, skills and a relay bomb. Old score JSON maps to revision 1. New viewer in progress.
+* V3 · Watch week, animated encounters with 12 heroes and 12 operators, 48 hero skills, five gun profiles, defence and objective effects, kit inspection, replay controls and compatible readers for earlier scores. [Animation clips](V3/PREVIEW.md).
 
 * V3 · Separate Android foundation with Sundertide and Breachwire, seeded organisations, lineups, game plans, domestic and global competition, event replays and local saves. [Screens](V3/PREVIEW.md) · [Status](V3/HANDOVER.md). No APK yet.
 

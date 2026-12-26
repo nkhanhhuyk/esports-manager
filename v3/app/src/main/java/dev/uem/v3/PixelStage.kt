@@ -121,6 +121,11 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         }
         for (e in scene.casts) if (t-e.tick in -3f..5f) effect(e)
         if (labels) for (i in 0..11) {
+            val e = last[i]
+            if (e != null && (e.ultimate || e.type == Effect.PLANT || e.type == Effect.DISARM) && t-e.tick < 3.2f)
+                caption(e.name,x[i],y[i]-56f,12f,gold,true)
+        }
+        if (labels) for (i in 0..11) {
             val u = frame.units[i]
             if (u.present && u.hp > 0) tag(i,u)
         }
@@ -294,6 +299,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
 
     private fun effect(e: Strike) {
         val age = t-e.tick
+        if (e.type == Effect.FRAG && scene.casts.first { it.from==e.from && it.tick==e.tick && it.type==Effect.FRAG } !== e) return
         val source = e.from; val target = e.to
         val bomb = e.type == Effect.BOMB || e.type == Effect.PLANT || e.type == Effect.DISARM
         val ex = if (bomb) 300f else x[target]
@@ -314,6 +320,13 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             val gun = frame.units[source].gun
             val pellet = gun == Gun.KNELL
             val width = if (gun == Gun.SURVEY) 2.8f else 1.1f
+            val tracer = when(gun) {
+                Gun.SURVEY -> ice
+                Gun.TRESTLE -> Color.WHITE
+                Gun.KNELL -> flame
+                Gun.FLICK -> gold
+                Gun.GALE -> 0xffffab45.toInt()
+            }
             val miss = if (e.amount + e.absorbed == 0) 25f else 0f
             val sx = ox+cos(angle)*22; val sy = oy+sin(angle)*22
             for (j in 0 until gun.burst) {
@@ -324,8 +337,8 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 val tx = sx+(ex-sx)*progress; val ty=sy+(end-sy)*progress
                 val ax = sx+(tx-sx)*.25f; val ay=sy+(ty-sy)*.25f
                 line(ax,ay,tx,ty,tint(flame,.45f),width*3)
-                line(ax,ay,tx,ty,if (gun == Gun.SURVEY) white else gold,width)
-                dot(sx,sy,7f,tint(flame,.55f)); star(sx,sy,9f,gold)
+                line(ax,ay,tx,ty,tracer,width)
+                dot(sx,sy,7f,tint(flame,.55f)); star(sx,sy,if (gun==Gun.SURVEY) 16f else 9f,gold)
             }
             if (age in 0f..1f && miss == 0f) star(ex,ey,11f*(1f-age),if(e.absorbed>0) ice else red)
             return
@@ -337,6 +350,48 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 Effect.FRAG,Effect.FLASH,Effect.PLANT -> {
                     val gx = ox+dx*s; val gy = oy+dy*s-sin(s*3.14159f)*62
                     dot(gx,gy,6f,black); box(gx-3,gy-3,6f,5f,shade); dot(gx+2,gy-5,2f,white)
+                }
+                Effect.ARROW -> {
+                    val tx = ox+dx*s; val ty = oy+dy*s
+                    c.save(); c.translate(tx,ty); c.rotate(angle*57.29578f)
+                    for (i in -1..1) {
+                        if (i!=0 && !e.ultimate) continue
+                        val h=i*12f
+                        line(-55f,h,0f,h,tint(gold,.35f),4f)
+                        line(-33f,h,0f,h,white,2f)
+                        line(-10f,h-5f,1f,h,gold,2f);line(-10f,h+5f,1f,h,gold,2f)
+                    }
+                    c.restore()
+                }
+                Effect.FLAME -> {
+                    for (j in 14 downTo 0) {
+                        val u = max(0f,s-j*.019f)
+                        val tx=ox+dx*u; val ty=oy+dy*u-25*sin(u*3.14159f)+sin(j*2.1f+t)*4
+                        dot(tx,ty,13-j*.65f,tint(red,.6f))
+                        dot(tx,ty,10-j*.6f,flame)
+                        dot(tx,ty,6-j*.33f,gold)
+                        dot(tx,ty-7-j%5*3,1.8f,flame)
+                    }
+                }
+                Effect.ICE -> {
+                    c.save(); c.translate(ox+dx*s,oy+dy*s); c.rotate(angle*57.29578f)
+                    for (j in -1..1) {
+                        val a = j*10f
+                        line(-42f,a,0f,a,ice,3f)
+                        line(-29f,a-4,0f,a,white,2f)
+                        line(-29f,a+4,0f,a,ice,2f)
+                    }
+                    c.restore()
+                }
+                Effect.SLASH,Effect.DASH -> {
+                    val tx=ox+dx*s;val ty=oy+dy*s
+                    fill.style=Paint.Style.STROKE
+                    fill.color=shade;fill.strokeWidth=6f
+                    c.drawArc(tx-20,ty-25,tx+20,ty+25,angle*57.3f-75,150f,false,fill)
+                    fill.strokeWidth=2f;fill.color=white
+                    c.drawArc(tx-22,ty-26,tx+22,ty+26,angle*57.3f-65,130f,false,fill)
+                    fill.style=Paint.Style.FILL
+                    if(e.type==Effect.DASH) line(ox,oy,tx,ty,tint(violet,.6f),7f)
                 }
                 Effect.ARC,Effect.HOOK -> {
                     var ax=ox; var ay=oy

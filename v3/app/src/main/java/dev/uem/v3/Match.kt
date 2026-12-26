@@ -169,7 +169,7 @@ object Engine {
     fun replay(world: Universe, score: Score): Match {
         val match = when (score.version) {
             1 -> legacy(world, score.fixture, score.planA, score.planB, true)
-            2 -> play(world, score.fixture, score.planA, score.planB, true)
+            2, 3 -> Battle(world, score.fixture, score.planA, score.planB, true, score.version).play()
             else -> error("Unsupported match revision ${score.version}")
         }
         check(match.score == score) { "This replay needs its original simulation version." }

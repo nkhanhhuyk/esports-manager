@@ -16,7 +16,9 @@ class BattleTest {
             assertFalse(payload.contains("version"))
             assertEquals(old,Engine.replay(w, Json.decodeFromString<Score>(payload)))
             val now = Engine.play(w,f,Orders(),Orders(),true)
-            assertEquals(2,now.score.version)
+            assertEquals(3,now.score.version)
+            val interim = Battle(w,f,Orders(),Orders(),true,2).play()
+            assertEquals(interim,Engine.replay(w,interim.score))
             assertEquals(now,Engine.replay(w,Json.decodeFromString<Score>(Json.encodeToString(now.score))))
         }
     }

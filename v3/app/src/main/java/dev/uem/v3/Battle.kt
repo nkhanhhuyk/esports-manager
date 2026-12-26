@@ -42,7 +42,7 @@ private class UnitState(val id: Int, val skill: Skills) {
     fun pose() = Pose(x,y,hp,max,shield,resource,gun,focus,stun,smoke,reload,scan,kills,deaths,assists,level,present)
 }
 
-internal class Battle(world: Universe, val f: Fixture, val a: Orders, val b: Orders, val record: Boolean) {
+internal class Battle(world: Universe, val f: Fixture, val a: Orders, val b: Orders, val record: Boolean, private val version: Int = 3) {
     private val rng = Rng.derive(world.seed, "arena-v2", f.year, f.week, f.game, f.home, f.away)
     private val tide = f.game == Sport.TIDE
     private val plans = arrayOf(a.plan,b.plan)
@@ -109,9 +109,12 @@ internal class Battle(world: Universe, val f: Fixture, val a: Orders, val b: Ord
             }
             if (record) scenes.add(Scene(encounter,start,zone,attack,frames.toList(),casts.toList(),walletA,walletB,outcome))
         }
-        return Match(Score(f,f.club(winner),score[0],score[1],a,b,2),beats,scenes)
+        return Match(Score(f,f.club(winner),score[0],score[1],a,b,version),beats,scenes)
     }
 
+    // Offset front and back lines. Keep the three running routes between the two stacks of crates.
+    private val forward = intArrayOf(246,232,88,110,124,219)
+    private val routes = intArrayOf(78,171,90,241,162,266)
     private fun setup() {
         val lane = when(zone) { 0 -> 0; 1 -> 2; else -> 3 }
         val flank = if (lane == 3) 4 else 1
@@ -134,6 +137,11 @@ internal class Battle(world: Universe, val f: Fixture, val a: Orders, val b: Ord
                 else when (role) { 2 -> 0; 0 -> 1; 4 -> 2; 1 -> 3; 5 -> 4; else -> 5 }
             p.row = if (tide && zone != 3) 96+71*col else 78+78*(col/2) + (col%2)*24
             p.x = if (s == 0) 60+col%2*71 else 540-col%2*71
+            if (!tide && version >= 3) {
+                p.row = routes[role]
+                val opening = if (forward[role] > 160) 139 + role*6 else 58 + role*4
+                p.x = if (s == 0) opening else 600-opening
+            }
             p.y = p.row + rng.int(-7,7)
             p.next = 4 + rng.int(0,3) + role%2
         }
@@ -156,13 +164,19 @@ internal class Battle(world: Universe, val f: Fixture, val a: Orders, val b: Ord
         val rush = plans[p.side] == Plan.RUSH
         val speed = 6 + (if (tide && p.role == 1) 4 else 0) + (if (rush) 3 else 0)
         val advance = if (tide) when(p.role) { 0,1,5 -> 247; 4 -> 88; else -> 132 }
-            else when (p.gun) { Gun.SURVEY -> 86; Gun.KNELL -> 251; Gun.GALE -> 218; else -> 149 }
+            else if (version >= 3) {
+                val retake = fuse>0 && attack != p.side && p.role in 0..1
+                forward[p.role] + (if (retake) 36 else 0) + (if (p.gun == Gun.KNELL) 30 else 0)
+            } else when (p.gun) { Gun.SURVEY -> 86; Gun.KNELL -> 251; Gun.GALE -> 218; else -> 149 }
         val sign = if (p.side == 0) 1 else -1
         val dest = if (p.side == 0) advance else 600-advance
         val line = if (p.side == 0) min(q.x-42,dest) else max(q.x+42,dest)
         val x = (line + sign * (if (rush) 14 else 0)).coerceIn(58,542)
         p.x += (x-p.x).coerceIn(-speed,speed)
-        val y = (p.row + (tick%12 - 6) * (if (p.role%2 == 1) 2 else -2)).coerceIn(72,276)
+        val y = if (!tide && version >= 3) {
+            val strafe = (tick+p.id*3)%16
+            p.row + (8 - abs(8-strafe))*2 - 8
+        } else (p.row + (tick%12 - 6) * (if (p.role%2 == 1) 2 else -2)).coerceIn(72,276)
         p.y += (y-p.y).coerceIn(-3,3)
         if (tick < p.next || p.reload > 0) return
         if (tide) cast(p,q) else fire(p,q)
@@ -238,7 +252,10 @@ internal class Battle(world: Universe, val f: Fixture, val a: Orders, val b: Ord
                 }
                 Effect.FLASH -> { q.stun = tool.power; mark(p,q,tool.kind,tool.title) }
                 Effect.FRAG -> {
-                    for (enemy in units) if (enemy.alive && enemy.side == q.side && enemy.distance(q) < 90)
+                    // Primary impact first. Splash victims share the same trajectory.
+                    if (version >= 3) hurt(p,q,tool.power,tool.kind,tool.title)
+                    for (enemy in units) if ((version == 2 || enemy != q) && enemy.alive &&
+                        enemy.side == q.side && enemy.distance(q) < 90)
                         hurt(p,enemy,if (q == enemy) tool.power else tool.power/2,tool.kind,tool.title)
                 }
                 else -> error("Invalid operator tool")
@@ -255,7 +272,9 @@ internal class Battle(world: Universe, val f: Fixture, val a: Orders, val b: Ord
         p.resource -= n
         p.next = tick + gun.interval
         val distance = p.distance(q)
-        val cover = if (behindCover(q.x,q.y)) .17 else 0.0
+        val protectedByCover = if (version == 2) behindCover(q.x,q.y) else
+            (q.x in 93..150 || q.x in 450..507) && (q.y in 84..142 || q.y in 193..259)
+        val cover = if (protectedByCover) .17 else 0.0
         val odds = (.24 + p.skill.precision*.005 + p.skill.teamwork*.0015 + p.skill.macro*.001 +
             (if (p.scan > 0) .17 else 0.0) - max(0,distance-gun.range)*.0017 -
             (if (q.smoke > 0 && p.scan == 0) .41 else 0.0) - cover +

@@ -1,18 +1,18 @@
 # V3 · OpenAI Codex to Claude Code
 
-## 26 Dec · Match broadcast
-
-The club desk can play the selected fixture after saving both divisions. Replays reconstruct skill and weapon events on original animated maps. Revision 1 keeps its old viewer. [Session](../SESSIONS/2026-12-26-codex-v3.md).
-
-## 26 Dec · Combat revision 2
-
-New fixtures use six-a-side combat with per-player HP, mana, protections, gun economy, ammo, skills and a relay bomb. Old score JSON maps to revision 1. New viewer in progress. [Session](../SESSIONS/2026-12-26-codex-v3.md).
-
 **This is the third, separately installed Android app.** Keep Original (`dev.uem.em`) and Arena (`dev.uem.em.arena`) on the seven existing games. The owner wants ongoing updates for **all three**, then signed APKs for all three from Claude Code **after Claude adds the requested features**. No APK at this checkpoint.
 
 Read the [owner brief](OWNER_BRIEF.md), [original vision and reconciled screenshot notes](../LONG_TERM_VISION.md), [screen index](SCREEN_INVENTORY.md) and [session](../SESSIONS/2026-12-26-codex-v3.md). Branch `codex/v3-foundation` includes `ea84f4a` and PH1–PH3. Check ancestry before merging to avoid reapplying PH work.
 
 V3 lives in `v3/` with its own Gradle settings, manifest and storage. The first playable foundation is verified. Never install it over a previous edition or migrate old careers into the new universe. The two sports are **Sundertide** and **Breachwire**. These are original working names. The owner's current message supersedes the APK instructions in the supplied design text.
+
+## Watch week · 26 Dec follow-up
+
+The owner wants **visible character models, recognisable casts, different guns and visible mechanical consequences**. [See the animated renderer captures and the HUD](PREVIEW.md). Start with a fresh fixture. Version 1 scores intentionally open the original diagram. The new view runs the match resolution off the main thread, records the selected match for presentation and advances the saved week only once. It skips downtime between encounters.
+
+* Battle.kt and Arsenal.kt implement twelve original heroes with passives, three skills and an ultimate each, plus twelve operators. Five weapon profiles differ in damage, shots, timing, magazine, reload, range and price. The simulation resolves protection, control, healing, scan and smoke, damage, reloads, relay deployment, defusal and explosion.
+* Broadcast.kt and PixelStage.kt supply the score strip, both lineups, original sprites, name tags, HP, resources, loadout details, follow camera, zoom, speed, seek and end controls. Use Desk → Watch week, or Results → Replay. Inspect a roster entry for their kit. Full rules, technical boundaries and known limitations are in [the simulation notes](SIMULATION_ARCHITECTURE.md) and [issues](KNOWN_ISSUES.md).
+* The first six per side have fixed kits. The shooter uses two harbour site layouts. The MOBA uses three lane views and a river arena. Next work should preserve match inputs before mutable careers or larger rosters. Later expand from fighting zones to continuous map traversal, vision, draft choices, real neutral AI and more detailed equipment. Do not throw away the existing ability and gun mechanics.
 
 ## Reference material
 
@@ -30,16 +30,16 @@ The base is `ea84f4a` on `codex/player-game-history`, including Claude's `fdc4c4
 
 * Start a career with a seed and year, choose from 250 territories and 1,000 clubs, and run both divisions. Universe.kt creates identities for 16,000 players on demand. Six starters and two substitutes per sport. Set tactics, swap players, inspect profiles and continue both divisions together.
 * Calendar.kt plays six domestic weeks and eight world rounds. Follow standings and champions, start another season and revisit your earlier scores. Vault.kt keeps separate local slots and commits the whole week in a single SQLite transaction.
-* Match.kt runs lane and river contests in Sundertide and attack, defence, purchases, relay installation and cuts in Breachwire. Replay.kt and TacticalField.kt reconstruct events and player totals. The visuals illustrate zones. They do not simulate continuous movement or vision.
+* Match.kt dispatches old and new scores by resolver version. The legacy Replay.kt and TacticalField.kt paths remain only for older results.
 * MainActivity.kt, Careers.kt, Style.kt, Stadium.kt, Desk.kt and Squad.kt provide the Android UI. [View actual test renders](PREVIEW.md). See [design](GAME_DESIGN.md), [asset sources](ASSET_MANIFEST.md), [Sundertide](MOBA_RULEBOOK.md) and [Breachwire](FPS_RULEBOOK.md).
 
 ## Verification and risks
 
-JDK 21, SDK 36. From v3/ run `../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest`. Passed 11 of 11, zero skipped, covering 10 simulated seasons, 400 replay samples, SQLite failure injection, launch, system Back and four foldable sizes. See [tests](TESTING.md) and [host measurements](PERFORMANCE_BENCHMARKS.md). No real phone, emulator, signed build or APK. No new tests of Original or Arena for this isolated change. [Known gaps](KNOWN_ISSUES.md) include a local-only first save schema without backup export. Do not use this foundation as the only copy of a long-running career.
+JDK 21, SDK 36. From v3/ run `../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest`. Passed 15 of 15, zero skipped, covering 10 simulated seasons, 400 replay samples, SQLite failure injection, launch, system Back and four foldable sizes. See [tests](TESTING.md) and [host measurements](PERFORMANCE_BENCHMARKS.md). No real phone, emulator, signed build or APK. No new tests of Original or Arena for this isolated change. [Known gaps](KNOWN_ISSUES.md) include a local-only first save schema without backup export. Do not use this foundation as the only copy of a long-running career.
 
 ## Next work in order
 
 1. Protect historical results before adding mutable players. In Vault.kt, Universe.kt and Match.kt add versioned match inputs including the twelve ordered identities, skills, orders, rules and generator version. Keep a v1 read path, use an additive migration and test a v1 file across a simulated transfer and skill change. Assert that the old lineup, recorded events and result remain identical after reload. Benchmark disk and heap impact before adopting the new encoding. See [schema](DATABASE_SCHEMA.md) and [resolver](SIMULATION_ARCHITECTURE.md).
 2. Continue phase 2 of [the roadmap](DEVELOPMENT_ROADMAP.md). Generate staff, introduce development and retirement, AI registrations, contracts and recruitment, then deepen the domestic and international pyramids. Keep delegation easy.
-3. Implement the later brief phases including character kits, draft, equipment, moving pixel-art match views, long-career reliability and management screens. The reference index describes the target. Only the first slice is implemented. Respect the owner's exclusions and ask before reintroducing deferred systems.
+3. Expand the character roster, draft, equipment, pixel-art match viewer, long-career reliability and management screens. The reference index describes the target. Only the first slice is implemented. Respect the owner's exclusions and ask before reintroducing deferred systems.
 4. Add the owner's outstanding features before compiling. When the owner is ready, Claude Code tests, signs and sends the updated Original, Arena and separate V3 APKs. Verify all three can coexist. Keep release keys outside the repository and preserve Original and Arena signing continuity.

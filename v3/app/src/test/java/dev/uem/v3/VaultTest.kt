@@ -54,4 +54,36 @@ class VaultTest {
             assertTrue(db.readableDatabase.isDatabaseIntegrityOk)
         }
     }
+
+    @Test fun watchWeekCommitsExactlyOnceAndStartsTheRequestedGame() {
+        val vm = Manager(ApplicationProvider.getApplicationContext())
+        fun idle() {
+            val deadline = System.nanoTime() + 20_000_000_000L
+            while (vm.busy && System.nanoTime() < deadline) {
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                Thread.sleep(5)
+            }
+            assertFalse(vm.busy)
+            assertNull(vm.error)
+        }
+        idle()
+        vm.generate("broadcast",2027)
+        idle()
+        vm.create(vm.preview!!,0)
+        idle()
+        val original=vm.session!!
+        vm.watchWeek(original,Sport.WIRE)
+        vm.watchWeek(original,Sport.WIRE)
+        idle()
+        assertEquals(1,vm.session!!.state.week)
+        assertEquals(Sport.WIRE,vm.match!!.score.fixture.game)
+        assertTrue(vm.autoplay)
+        assertEquals(vm.session!!.last[1],vm.match!!.score)
+        vm.closeShow()
+        assertNull(vm.book)
+        assertNull(vm.match)
+        vm.open(original.id)
+        idle()
+        assertEquals(1,vm.session!!.state.week)
+    }
 }

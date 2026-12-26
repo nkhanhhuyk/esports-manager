@@ -9,3 +9,16 @@
 | Arena-UI-Kit.zip | Transfer exceeded 32 MiB. Contents unseen. Inspect provenance and compare to the gallery before incorporating any assets. |
 
 The two chevrons on the teal wave mark stand for the two banks of Sundertide. The two coral signal arrows identify Breachwire. All names and art remain working designs. Check for accidental name collisions before publication.
+
+## Combat art · 26 Dec
+
+All new art is drawn from code without outside art inputs. Rebuild from v3/ with Python and Pillow 13 using `python3 tools/draw_sprites.py` and `python3 tools/draw_stages.py`. Android loads the checked-in PNGs from drawable-nodpi. Pillow is an offline art tool only.
+
+| File | Layout |
+| --- | --- |
+| contestants.png | 24 rows of six 52×52 frames. Hero and operator rows align with Arsenal. Four stride frames, one attack pose, one hit pose. |
+| armory.png | 17 rows of 52×32. Five gun silhouettes and twelve hero weapons. Mirrored, aimed and animated independently from the body. |
+| reef0–3.png | Four 600×320 lane and river backgrounds. Original carved paving, forest, water and lamps. |
+| quay0–1.png | Two 600×320 harbour sites with roof lines, piers and cargo stacks. |
+
+Decode the current title's art off the UI thread. PixelStage draws sprites with nearest-neighbour sampling and paints the effects, tags, objectives, structures, creeps, shields and numbers over the backgrounds. No copied gallery image or external character is in these files.

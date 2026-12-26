@@ -1,5 +1,18 @@
-# Match recording
+# Match recording and playback
 
-Calendar.advance takes an immutable snapshot. It creates each fixture once, uses the manager's saved orders and deterministic opposing game plans, then resolves both games. Match.kt derives match-v1 from seed, year, week, title and club IDs. Background play retains scores and plans. Replay invokes the same resolver with logging enabled and checks the result against the saved score. The viewer consumes Beat events without affecting simulation. There is no separate random animation result.
+Calendar.advance takes an immutable snapshot, selects each club's saved orders or seeded AI approach, and resolves the fixture once. Record=false omits the visual log. Selecting Watch week advances both divisions once and opens the selected game from the committed score. Results → Replay never advances time. Decisions during playback do not influence the result. This is a watchable sequence of simulated engagements. Time between encounters is skipped.
 
-Team slot 0–5 belongs to home and 6–11 to away. MOBA display scores count kills and the final Heart event determines the winner. FPS display scores count rounds. Actors, victims and assists index the ordered roster for that match. Before adding growth or transfers, persist a compact versioned match-input snapshot with exact player IDs, skills and balance parameters. Retain a v1 reader and resolver. Comparing the score alone cannot detect event drift.
+## Rules and stored compatibility
+
+* Score.version defaults to 1. Older JSON without a version continues to decode as 1. This is a read-time migration, with no change to the SQLite tables or stored rows. Engine.legacy and the original tactical diagram are preserved.
+* Version 2 added Battle.kt, Arsenal.kt, combat frames and actual damage, shielding, healing, ammo and effects. Battle keeps its original positions and damage order when given version 2.
+* Version 3 separates firing lanes and cover, improves retakes and records the primary grenade impact before splash hits. New results carry version 3. Engine.replay selects the correct resolver, then checks that the replayed score equals the stored score. Unknown revisions report an error.
+* Never reuse a revision after changing its results. Before adding growth or transfers, persist a compact versioned match-input snapshot with exact player IDs, skills, roster slots and rules. Currently they reproduce from the fixed generation model. Preserve a reader for each older revision.
+
+## What drives the picture
+
+Initial identity is the roster slot specified by Orders. Positions 0–5 belong to the first team and 6–11 to the second. A Scene is one lane push, surge contest or shooter round. Frames record each participant every quarter second including coordinates, health, shield, mana or ammo, status timers, score and objective progress. Strike records impact time, source, target, effect, move name, damage, absorbed amount, ultimate and elimination. The same fight loop runs with recording disabled. Only the selected match materialises the full log.
+
+PixelStage interpolates positions at display cadence. Weapon direction and cast paths point toward the recorded target. Tracers, projectiles and wind-ups illustrate the attack leading into its resolution. Spatial hits use combat targeting, range and probability. They do not perform per-pixel projectile collision. The convoy and river guardian are scene art. Lane pressure and surge control come from team fights. Watch controls, zoom, fog-free observer view and aim lines are presentation only. Source images are original, deterministic sprite and terrain drawings. See ASSET_MANIFEST.md.
+
+Broadcast.kt runs its playback clock with the resumed lifecycle and suspends it under player and team dialogs. It can step between engagements, scrub within one, change speed, follow a unit, show aim, hide labels, expand or jump to the final result. Unit cards show attributes, kits, state and profile links. Viewers can see the difference between the kill count and the final Heart winner.

@@ -41,6 +41,14 @@ private fun Portrait(pic: ImageBitmap, row: Int, mod: Modifier, step: Int = 0) {
 }
 
 @Composable
+private fun LoadoutIcon(pic: ImageBitmap, item: Int, width: Int) {
+    Canvas(Modifier.size(width.dp,(width*32/52).dp)) {
+        drawImage(pic, IntOffset(0,item*32), IntSize(52,32), IntOffset.Zero,
+            IntSize(size.width.toInt(),size.height.toInt()),filterQuality = FilterQuality.None)
+    }
+}
+
+@Composable
 private fun Readout(vm: Manager, s: Session, m: Match, scene: Scene, frame: Frame, time: Float, wide: Boolean) {
     val f = m.score.fixture
     val tide = f.game == Sport.TIDE
@@ -74,22 +82,25 @@ private fun Readout(vm: Manager, s: Session, m: Match, scene: Scene, frame: Fram
 
 @Composable
 private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: ImageBitmap, tide: Boolean,
-                      focus: Int, mod: Modifier, onTap: (Int)->Unit) {
+                      focus: Int, mod: Modifier, gear: ImageBitmap, expanded: Boolean,
+                      scene: Scene, tick: Int, onTap: (Int)->Unit) {
     Column(mod.background(Navy)) {
         for (i in squad*6 until squad*6+6) {
             val u=frame.units[i]
+            val last = scene.casts.lastOrNull { it.from==i && it.tick<=tick && it.tick>=tick-6 }
             val status = when {
                 u.hp <= 0 -> "OUT"
                 !u.present -> "OFF LANE"
                 u.reload>0 -> "RELOAD"
                 u.stun>0 -> if (tide) "BOUND" else "FLASH"
+                last != null && last.type != Effect.FIRE -> last.name
                 tide -> "L${u.level}   ${u.kills}/${u.deaths}/${u.assists}"
                 else -> "${u.gun.name}   ${u.resource}"
             }
             Row(Modifier.weight(1f).fillMaxWidth().background(if (i == focus) side(i).copy(.18f)
                 else if (i%2 == 0) slate else Navy).testTag("unit-$i").clickable { onTap(i) }
                 .padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically) {
-                Portrait(sprites,i+if(tide) 0 else 12,Modifier.size(34.dp))
+                Portrait(sprites,i+if(tide) 0 else 12,Modifier.size(if (expanded) 46.dp else 34.dp))
                 Column(Modifier.weight(1f).padding(end = 4.dp)) {
                     Label(people[i].handle, col = if(u.hp<=0) muted else Color.White)
                     Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0xff31415a))) {
@@ -97,8 +108,13 @@ private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: I
                         if (u.shield>0) Spacer(Modifier.align(Alignment.CenterEnd).fillMaxWidth(min(.4f,u.shield/200f))
                             .fillMaxHeight().background(Color(0xff7be7fc)))
                     }
-                    Label(status, col = if(u.reload>0 || u.stun>0) Coral else muted,size=10)
+                    Label(status, col = if(u.reload>0 || u.stun>0) Coral else if(last!=null) side(i) else muted,size=11)
+                    if (expanded) {
+                        val resource = if(tide) "MP" else "ammo"
+                        Label("${u.hp} HP  ·  ${u.resource} $resource",col=muted,size=11)
+                    }
                 }
+                if(expanded || !tide) LoadoutIcon(gear,if(tide) i+5 else u.gun.ordinal,if(expanded) 40 else 27)
             }
         }
     }
@@ -138,6 +154,7 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
                     }
                 }
             } else {
+                LoadoutIcon(requireNotNull(vm.book).gear.asImageBitmap(),gun.ordinal,112)
                 Heading(gun.title,18,Color.White)
                 Label("${gun.damage} damage × ${gun.burst}   ·   ${gun.interval*.25f}s interval")
                 Label("Magazine ${gun.capacity}   ·   Reload ${gun.reload*.25f}s   ·   Range ${gun.range}")
@@ -166,6 +183,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     val players = remember { m.lineup(s.world) }
     val painter = remember { PixelStage(art,tide,players) }
     val sprites = remember { art.sprites.asImageBitmap() }
+    val gear = remember { art.gear.asImageBitmap() }
     var part by rememberSaveable { mutableIntStateOf(0) }
     var t by rememberSaveable { mutableFloatStateOf(if(vm.autoplay) 0f else if(tide) 5.8f else 8.9f) }
     var playing by rememberSaveable { mutableStateOf(vm.autoplay) }
@@ -210,10 +228,12 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             (if (action.lethal) "   ×   "+players[action.to].handle else "")
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Navy).testTag("playback")) {
-        val wide = maxWidth>=700.dp
+        val broad = maxWidth>=700.dp
+        val wide = maxWidth>=700.dp && maxWidth > maxHeight*1.34f
+        val roomy = !wide && maxHeight >= 760.dp
         val board = (maxWidth*.155f).coerceIn(110.dp,154.dp)
         val fieldHeight = if (wide) (maxHeight-122.dp).coerceAtMost(maxWidth*.54f)
-            else (maxWidth*.55f).coerceAtMost(maxHeight*.5f)
+            else (maxWidth*.534f).coerceAtMost((maxHeight-115.dp)*.59f)
         @Composable fun Field(mod: Modifier) {
             Box(mod,contentAlignment=Alignment.Center) {
                 Canvas(Modifier.fillMaxSize().testTag("arena")) {
@@ -230,7 +250,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
         @Composable fun Squad(n:Int,mod:Modifier) {
-            SideBoard(n,players,frame,sprites,tide,focus,mod) { inspect=it }
+            SideBoard(n,players,frame,sprites,tide,focus,mod,gear,roomy,scene,t.toInt()) { inspect=it }
         }
         @Composable fun ButtonLabel(value:String,tag:String,run:()->Unit) {
             Box(Modifier.heightIn(min=38.dp).testTag(tag).clickable(onClick=run).padding(horizontal=8.dp),
@@ -243,7 +263,9 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 Slider(t.coerceAtMost(end.toFloat()),{ jump(part,it) },Modifier.weight(1f).padding(horizontal=6.dp)
                     .testTag("timeline"),valueRange=0f..end.toFloat(),
                     colors=SliderDefaults.colors(thumbColor=Mint,activeTrackColor=Mint,inactiveTrackColor=Navy))
-                Label(detail,Modifier.weight(1.3f),size=12)
+                Label(detail,Modifier.weight(1.3f).clickable(enabled=action!=null) {
+                    action?.let { inspect=it.from }
+                },size=12)
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=2.dp),
                 verticalAlignment=Alignment.CenterVertically) {
@@ -266,7 +288,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
         Column(Modifier.fillMaxSize()) {
-            Readout(vm,s,m,scene,frame,t,wide)
+            Readout(vm,s,m,scene,frame,t,broad)
             if (wide) {
                 Row(Modifier.fillMaxWidth().weight(1f),verticalAlignment=Alignment.CenterVertically) {
                     if(!full) Squad(0,Modifier.width(board).height(fieldHeight.coerceAtLeast(216.dp)))
@@ -276,6 +298,17 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             } else Field(if (full) Modifier.weight(1f).fillMaxWidth() else Modifier.height(fieldHeight).fillMaxWidth())
             Controls()
             if (!wide && !full) {
+                if (roomy && !broad) {
+                    val feed = scene.casts.lastOrNull { it.tick<=t && it.lethal }
+                    Row(Modifier.fillMaxWidth().height(36.dp).background(slate),
+                        Arrangement.SpaceEvenly,Alignment.CenterVertically) {
+                        if (feed != null) {
+                            Label(players[feed.from].handle,Modifier.clickable { inspect=feed.from },side(feed.from))
+                            Label(feed.name,col=muted)
+                            Label(players[feed.to].handle,Modifier.clickable { inspect=feed.to },side(feed.to))
+                        } else Label("Tap a player to inspect their kit or follow them",col=muted)
+                    }
+                }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Squad(0,Modifier.weight(1f).fillMaxHeight())
                     Squad(1,Modifier.weight(1f).fillMaxHeight())
