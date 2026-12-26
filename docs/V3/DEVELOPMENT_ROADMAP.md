@@ -1,5 +1,7 @@
 # Independent release track
 
+**Checkpoint 26 Dec 2026.** Phase 1 is in place. The season, interaction and replay work is an initial slice of the later phases. [Start here](HANDOVER.md#next-work-in-order).
+
 1. Audit and isolate. Keep the native Kotlin and Compose baseline. Extract sfc32, names and geography. Establish a reliable first playable season and test save boundaries.
 2. Grow the world. Add staff, academies, amateur and university pyramids, continental and national-team routes, promotion, contracts, development and AI finance. Keep every territory active.
 3. Build both character catalogues, role flexibility, ability interactions, drafts, equipment and map pools.
