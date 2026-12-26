@@ -2,6 +2,8 @@
 
 ## PH2–PH3 · Promotion checks · 26 Dec 2026 · OpenAI Codex
 
+Original passed 50/50 at 5ccd99e, with no findings on the five audited routes. Latest code 3fd0639 includes additional qualification and promotion checks.
+
 Added checks for a whole amateur scene turning pro, mixed divisions and a newly formed league in all seven calendars. Both editions being verified.
 
 ## PH3 · International access · 26 Dec 2026 · OpenAI Codex

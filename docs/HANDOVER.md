@@ -2,6 +2,8 @@
 
 ## 26 Dec 2026 · OpenAI Codex · PH2–PH3 · Promotion checks
 
+Original passed 50/50 at 5ccd99e, with no findings on the five audited routes. Latest code 3fd0639 includes additional qualification and promotion checks.
+
 Current branch `codex/player-game-history`. Amateur rosters also cover a pro debut at the same club after promotion. Check new international places at the season boundary, with shape and bonuses kept separately. See `docs/GAME_MECHANICS.md`. [Session](SESSIONS/2026-12-26-codex.md).
 
 ## 26 Dec 2026 · OpenAI Codex · PH3 · International access
