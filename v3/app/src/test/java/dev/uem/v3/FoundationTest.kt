@@ -85,7 +85,11 @@ class FoundationTest {
                     for (round in match.beats.groupBy { it.round }.values) {
                         val out = hashSetOf<Int>()
                         round.forEach { b ->
-                            assertFalse(b.actor in out)
+                            // A timer can expire after the player who planted the relay was eliminated.
+                            if (b.action == Action.BLAST) {
+                                assertEquals(round.single { it.action == Action.INSTALL }.actor, b.actor)
+                                assertEquals(round.last(), b)
+                            } else assertFalse(b.actor in out)
                             if (b.action == Action.KILL) assertTrue(out.add(b.victim))
                         }
                     }

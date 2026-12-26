@@ -12,6 +12,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+* V3 · New fixtures use six-a-side combat with per-player HP, mana, protections, gun economy, ammo, skills and a relay bomb. Old score JSON maps to revision 1. New viewer in progress.
+
 * V3 · Separate Android foundation with Sundertide and Breachwire, seeded organisations, lineups, game plans, domestic and global competition, event replays and local saves. [Screens](V3/PREVIEW.md) · [Status](V3/HANDOVER.md). No APK yet.
 
 * Players who stay when an amateur club turns pro can appear among its graduates. In a mixed division an academy team’s qualifying position passes to a senior club.

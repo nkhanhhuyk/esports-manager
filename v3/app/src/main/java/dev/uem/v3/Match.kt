@@ -13,19 +13,22 @@ data class Fixture(val game: Sport, val year: Int, val week: Int, val home: Int,
 
 @Serializable
 data class Score(val fixture: Fixture, val winner: Int, val left: Int, val right: Int,
-                 val planA: Orders, val planB: Orders)
+                 val planA: Orders, val planB: Orders, val version: Int = 1)
 
 enum class Action(val text: String) {
     KILL("Elimination"), SURGE("Captured a swell"), TOWER("Tower down"), CORE("Heart shattered"),
-    INSTALL("Relay installed"), CUT("Relay cut"), UPLOAD("Upload complete"), CLEAR("Squad wiped")
+    INSTALL("Relay installed"), CUT("Relay cut"), UPLOAD("Upload complete"), CLEAR("Squad wiped"), BLAST("Relay detonated"), HOLD("Site held")
 }
 
 data class Beat(val time: Int, val round: Int, val zone: Int, val action: Action, val actor: Int,
                 val victim: Int = -1, val help: Int = -1, val left: Int, val right: Int)
-data class Match(val score: Score, val beats: List<Beat>)
+data class Match(val score: Score, val beats: List<Beat>, val scenes: List<Scene> = emptyList())
 
 object Engine {
-    fun play(world: Universe, f: Fixture, first: Orders, second: Orders, record: Boolean): Match {
+    fun play(world: Universe, f: Fixture, first: Orders, second: Orders, record: Boolean): Match =
+        Battle(world, f, first, second, record).play()
+
+    internal fun legacy(world: Universe, f: Fixture, first: Orders, second: Orders, record: Boolean): Match {
         val rng = Rng.derive(world.seed, "match-v1", f.year, f.week, f.game, f.home, f.away)
         val people = world.lineup(f.home, f.game, first) + world.lineup(f.away, f.game, second)
         val plans = listOf(first.plan, second.plan)
@@ -164,7 +167,11 @@ object Engine {
     }
 
     fun replay(world: Universe, score: Score): Match {
-        val match = play(world, score.fixture, score.planA, score.planB, true)
+        val match = when (score.version) {
+            1 -> legacy(world, score.fixture, score.planA, score.planB, true)
+            2 -> play(world, score.fixture, score.planA, score.planB, true)
+            else -> error("Unsupported match revision ${score.version}")
+        }
         check(match.score == score) { "This replay needs its original simulation version." }
         return match
     }

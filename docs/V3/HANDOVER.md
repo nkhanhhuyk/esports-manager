@@ -1,5 +1,9 @@
 # V3 · OpenAI Codex to Claude Code
 
+## 26 Dec · Combat revision 2
+
+New fixtures use six-a-side combat with per-player HP, mana, protections, gun economy, ammo, skills and a relay bomb. Old score JSON maps to revision 1. New viewer in progress. [Session](../SESSIONS/2026-12-26-codex-v3.md).
+
 **This is the third, separately installed Android app.** Keep Original (`dev.uem.em`) and Arena (`dev.uem.em.arena`) on the seven existing games. The owner wants ongoing updates for **all three**, then signed APKs for all three from Claude Code **after Claude adds the requested features**. No APK at this checkpoint.
 
 Read the [owner brief](OWNER_BRIEF.md), [original vision and reconciled screenshot notes](../LONG_TERM_VISION.md), [screen index](SCREEN_INVENTORY.md) and [session](../SESSIONS/2026-12-26-codex-v3.md). Branch `codex/v3-foundation` includes `ea84f4a` and PH1–PH3. Check ancestry before merging to avoid reapplying PH work.

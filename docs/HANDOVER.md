@@ -1,5 +1,9 @@
 # Handover
 
+## 26 Dec · Combat revision 2
+
+New fixtures use six-a-side combat with per-player HP, mana, protections, gun economy, ammo, skills and a relay bomb. Old score JSON maps to revision 1. New viewer in progress. [Session](SESSIONS/2026-12-26-codex-v3.md).
+
 ## 26 Dec 2026 · V3 foundation · OpenAI Codex to Claude Code
 
 26 Dec 2026, 15:35 UTC. Tested code `2fc4785` pushed, worktree clean before this documentation update. Unmerged. No APK or phone test. Third Android app in `v3/` on `codex/v3-foundation`. Two fictional six-a-side games share a career. Playable foundation verified with 11 passing tests. Keep Original and Arena intact. Claude adds features before delivering all three. Next preserve v1 replay inputs before player growth. [Handover](V3/HANDOVER.md) · [Screens](V3/PREVIEW.md) · [Tests](V3/TESTING.md).

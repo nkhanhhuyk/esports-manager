@@ -1,0 +1,73 @@
+package dev.uem.v3
+
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import org.junit.Assert.*
+import org.junit.Test
+
+class BattleTest {
+    private val w = Universe(Geography { File("src/main/assets",it).readText() },"combat",2027)
+    @Test fun legacyJsonAndNewScoresReplayTheirOwnRules() {
+        for (game in Sport.entries) {
+            val f = Fixture(game,2027,0,5,6)
+            val old = Engine.legacy(w,f,Orders(),Orders(),true)
+            val payload = Json.encodeToString(old.score)
+            assertFalse(payload.contains("version"))
+            assertEquals(old,Engine.replay(w, Json.decodeFromString<Score>(payload)))
+            val now = Engine.play(w,f,Orders(),Orders(),true)
+            assertEquals(2,now.score.version)
+            assertEquals(now,Engine.replay(w,Json.decodeFromString<Score>(Json.encodeToString(now.score))))
+        }
+    }
+    @Test fun combatIsAccountedForAndAllToolsReachPlay() {
+        val effects = mutableSetOf<Effect>()
+        val guns = mutableSetOf<Gun>()
+        val casts = mutableSetOf<String>()
+        var absorbs = 0
+        var defused = 0
+        var blasts = 0
+        for (game in Sport.entries) repeat(14) { n ->
+            val f = Fixture(game,2027,n,4*n,4*n+1)
+            val m = Engine.play(w,f,Orders(Plan.RUSH),Orders(Plan.CONTROL),true)
+            assertEquals(m.score,Engine.play(w,f,Orders(Plan.RUSH),Orders(Plan.CONTROL),false).score)
+            val last = m.scenes.last().frames.last()
+            assertEquals(m.score.left to m.score.right,last.left to last.right)
+            assertEquals(m.beats.count { it.action == Action.KILL },last.units.sumOf { it.kills })
+            assertEquals(last.units.sumOf { it.deaths },last.units.sumOf { it.kills })
+            for (scene in m.scenes) {
+                val head = scene.frames.first()
+                val tail = scene.frames.last()
+                assertTrue(scene.frames.size > 4)
+                scene.casts.forEach { cast ->
+                    effects.add(cast.type)
+                    casts.add(cast.name)
+                    val actor = scene.frames[cast.tick - 1].units[cast.from]
+                    if (cast.type != Effect.BOMB) assertTrue(actor.hp > 0 && actor.present)
+                    if (cast.type == Effect.FIRE) guns.add(actor.gun)
+                    if (cast.absorbed > 0) absorbs++
+                    if (cast.type == Effect.DISARM) { assertTrue(tail.cut == 6 && tail.fuse > 0); defused++ }
+                    if (cast.type == Effect.BOMB) { assertEquals(0,tail.fuse); blasts++ }
+                }
+                for (i in 0..11) {
+                    val actions = scene.casts.filter { it.to == i }
+                    val hp = head.units[i].hp + actions.sumOf { when(it.type) {
+                        Effect.HEAL -> it.amount
+                        Effect.SHIELD -> 0
+                        else -> -it.amount
+                    } }
+                    assertEquals(hp,tail.units[i].hp)
+                    assertEquals(head.units[i].shield + actions.filter { it.type == Effect.SHIELD }.sumOf { it.amount }
+                        - actions.sumOf { it.absorbed },tail.units[i].shield)
+                }
+                if (game == Sport.WIRE) scene.frames.forEach { frame ->
+                    assertTrue(frame.units.all { it.resource in 0..it.gun.capacity })
+                }
+            }
+        }
+        assertTrue(absorbs > 0 && blasts > 0 && defused > 0)
+        assertEquals(Effect.entries.toSet(),effects)
+        assertEquals(Gun.entries.toSet(),guns)
+        assertTrue(casts.containsAll(Arsenal.heroes.flatMap { it.skills }.map { it.title }))
+    }
+}

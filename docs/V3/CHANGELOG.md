@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+* V3 · New fixtures use six-a-side combat with per-player HP, mana, protections, gun economy, ammo, skills and a relay bomb. Old score JSON maps to revision 1. New viewer in progress.
+
 ## 26 December 2026
 
 * Independent Compose Android app, dev.uem.v3. Original and Arena stay separate.
