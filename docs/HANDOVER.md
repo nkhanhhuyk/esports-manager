@@ -1,5 +1,9 @@
 # Handover
 
+## 26 Dec 2026 · OpenAI Codex · PH2–PH3 · Promotion checks
+
+Current branch `codex/player-game-history`. Amateur rosters also cover a pro debut at the same club after promotion. Check new international places at the season boundary, with shape and bonuses kept separately. See `docs/GAME_MECHANICS.md`. [Session](SESSIONS/2026-12-26-codex.md).
+
 ## 26 Dec 2026 · OpenAI Codex · PH3 · International access
 
 On `codex/player-game-history`, merge with PH1 and PH2. The next calendar lets independent pro leagues compete. Leave events already planned and saved results intact. No save migration. New league access and both editions under test. [Session](SESSIONS/2026-12-26-codex.md).

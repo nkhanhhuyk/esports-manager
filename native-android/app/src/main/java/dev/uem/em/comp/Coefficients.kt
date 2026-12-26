@@ -29,7 +29,7 @@ object Coefficients {
     /** Domestic promotion, all-star teams and format reforms still use the existing top divisions. */
     fun field(w: World, title: String, top: List<League> = Formats.tier1(w, title)): List<League> =
         top + w.leagues.filter { l ->
-            l.titleId == title && l.tier == 2 && l.until == 0 && !l.academy &&
+            l.titleId == title && l.tier == 2 && l.until == 0 && l.since <= w.season && !l.academy &&
                 l.teamIds.any { senior(w, it) }
         }
 

@@ -1536,10 +1536,9 @@ object Amateur {
         s.leagueId = league.id; s.since = w.season
         if (!goesOn) { s.status = AmScene.PRO; s.table = IntArray(s.clubs.size * 2); s.round = 0 }
         val tf = dev.uem.em.comp.Formats.of(w, s.titleId)
-        // A new top league: one place at each international to start with, from the league with the most places when it
-        // has more than one (the event keeps its size); from then on the two-year coefficient decides.
+        // Only top leagues affect the format template. Both tiers contest the actual annual places.
         if (host == null) dev.uem.em.comp.Formats.joins(w, league)
-        val where = if (host == null) "a top league with its own international places (shared out on the league coefficient)" else "a professional league under ${host.name} (its clubs go up through ${host.short}'s promotion)"
+        val where = if (host == null) "a top league competing for international places on its own coefficient" else "a professional league under ${host.name} with its own international coefficient and promotion to ${host.short}"
         tf.log.add(FormatChange(w.season - 1, w.day, "pro", "", "${league.short} turns professional", "$was → $where. Scene score ${"%.0f".format(s.score)} (popularity, audience, economy, size, amateur results, fans, money).",
             listOf(league.id), listOf(league.id), "${s.titleId}-${w.season}-pro-${league.id}", w.season, "effective"))
         w.news.add(News(w.day, "${c.name}'s ${t.short} scene turns professional", "From ${w.season}, the ${league.name} is $where: ${league.teamIds.size} clubs sign their players to contracts. " +

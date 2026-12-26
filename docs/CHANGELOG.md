@@ -12,6 +12,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+* Players who stay when an amateur club turns pro can appear among its graduates. In a mixed division an academy team’s qualifying position passes to a senior club.
+
 * Region standings includes independent professional leagues with their own international results. New league-based draws can award them places at the expense of incumbents. A league can miss out entirely. Existing draws stay as planned.
 
 * Amateur club pages show everyone recorded as playing each year under Past rosters. Notable players lists the ones who went on to play senior professional games.

@@ -100,8 +100,16 @@ internal object AmateurAlumni {
             }
         }
 
-        fun wasAmateur(year: Int) = year in amateurYears || (club != null && year >= club.founded &&
-            (club.folded == 0 || year < club.folded)) || (club == null && team.kind.isNotEmpty())
+        fun wasAmateur(year: Int): Boolean {
+            if (year in amateurYears) return true
+            // A whole scene can turn pro without folding its clubs. Its players may make their
+            // professional debut for exactly the same team they played for the year before.
+            if (team.history.any { it.season == year && it.leagueId >= 0 }) return false
+            if (scene != null && scene.status == AmScene.PRO && year >= scene.since) return false
+            if (year == w.season && team.leagueId >= 0 && team.kind.isEmpty()) return false
+            return if (club == null) team.kind.isNotEmpty()
+                else year >= club.founded && (club.folded == 0 || year <= club.folded)
+        }
         for ((year, games) in played) if (wasAmateur(year)) for ((id, gp) in games) if (gp > 0) {
             add(year, id, 0L, 0, "", "")
         }

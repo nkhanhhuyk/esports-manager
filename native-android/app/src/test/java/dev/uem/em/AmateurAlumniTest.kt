@@ -58,6 +58,17 @@ class AmateurAlumniTest {
         assertEquals(11, record.alumni.single().games)
         assertEquals(1, w.players.size)
         assertTrue(w.prospects.isEmpty())
+        // In a small country the whole scene can turn pro. No transfer or team ID change.
+        scene.status = AmScene.PRO
+        scene.since = 2028
+        team.active = true
+        team.leagueId = 0
+        p.stats.add(SeasonLine(2028, "lol", team.id, gp = 5))
+        val same = AmateurAlumni.read(w, team, mapOf(2028 to mapOf(0 to 5)))
+        assertFalse(2028 in same.years)
+        assertEquals(team.id, same.alumni.single().club)
+        assertEquals(2028, same.alumni.single().debut)
+        assertEquals(16, same.alumni.single().games)
     }
 
     @Test fun noAppearancesDuringByesOrBeforeADebut() {

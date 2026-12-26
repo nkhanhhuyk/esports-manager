@@ -63,10 +63,54 @@ class OpenCoefficientTest {
             c.placements.addAll(w.leagues[c.leagueId].teamIds)
             c.status = 2
         }
+        // The top finisher is an academy side in a mixed league. The place passes down.
+        w.teams[lower.teamIds.first()].parentId = top.first().teamIds.first()
         val entrants = Progress.entrants(w, fs)!!.filter { it.status == "in" }
+        assertFalse(entrants.any { it.teamId == lower.teamIds.first() })
         assertEquals(best.places.first(), entrants.count { w.teams[it.teamId].leagueId == lower.id })
         assertEquals(budget.first(), entrants.map { it.teamId }.distinct().size)
         lower.until = w.season
         assertFalse(lower in Coefficients.field(w, "lol"))
+    }
+
+    @Test fun aNewProfessionalLeagueCanTakeRealSlotsInEveryCalendar() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "all-paths", "Clubs", Dates.day(2026, 11, 21))
+        val newcomers = w.titles.associateWith { title ->
+            val top = Formats.tier1(w, title)
+            val host = top.first()
+            val l = League(w.leagues.size, title, host.region, 2, "New $title", "N-$title", upperId = host.id, since = w.season + 1)
+            w.leagues.add(l)
+            repeat(8) { k ->
+                val club = Team(w.teams.size, w.teams[host.teamIds.first()].orgId, title, "New $title $k", "N$k", host.region, l.id, elo = 2200.0)
+                w.teams.add(club)
+                l.teamIds.add(club.id)
+            }
+            val format = Formats.of(w, title)
+            for (league in top) format.coef["${w.season}:${league.id}"] = 6.0
+            l
+        }
+        w.season++
+        w.day = Dates.day(w.season, 1, 1)
+        Season.plan(w, w.season)
+        for (title in w.titles) {
+            val l = newcomers.getValue(title)
+            val row = RegionReport.read(w, title).rows.single { it.league == l.id }
+            assertEquals("$title no fabricated history", 0.0, row.coef, 0.0)
+            assertTrue("$title has a domestic link", row.link >= 0)
+            assertTrue("$title zero-point entry route ${row.places}", row.places.sum() > 0)
+            val events = w.comps.filter { it.season == w.season && it.titleId == title && Coefficients.weight(it) != null }
+            val earned = events.flatMap { it.entrants }.any { rule ->
+                val parts = rule.split(':')
+                when (parts[0]) {
+                    "top", "qual" -> w.comps[parts[1].toInt()].let { it.leagueId == l.id || it.defKey == "$title:worlds:rq:L${l.id}" }
+                    "points", "circuit" -> parts[1].removePrefix("L") == l.id.toString()
+                    "invite" -> parts[2] == "L${l.id}"
+                    "pseed" -> parts[2] == l.id.toString() && parts[4].toInt() > 0
+                    else -> false
+                }
+            }
+            assertTrue("$title places have actual routes", earned)
+        }
     }
 }

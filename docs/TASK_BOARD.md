@@ -1,5 +1,9 @@
 # Task board
 
+## PH2–PH3 · Promotion checks · 26 Dec 2026 · OpenAI Codex
+
+Added checks for a whole amateur scene turning pro, mixed divisions and a newly formed league in all seven calendars. Both editions being verified.
+
 ## PH3 · International access · 26 Dec 2026 · OpenAI Codex
 
 Professional coefficients now include active, independent senior leagues. Qualification rules, live standings and projections implemented. Tests running. PH2 amateur roster and alumni tests passed 3/3 in Original.

@@ -1462,12 +1462,14 @@ object Progress {
                     val src = w.comps[p[1].toInt()]
                     if (!src.done) return null
                     // Optional 4th part: places already taken by the main event (a play-in starts below them).
+                    val seniorOnly = w.leagues.getOrNull(src.leagueId)?.tier == 2 && Coefficients.weight(c) != null
                     var skip = p.getOrNull(3)?.toIntOrNull() ?: 0
                     var taken = 0
                     var passed = ""
                     for ((i, tid) in src.placements.withIndex()) {
                         if (taken >= p[2].toInt()) break
                         if (has(tid)) { passed = "${w.teams[tid].short} already qualified — place passed down"; continue }
+                        if (seniorOnly && w.teams[tid].parentId >= 0) continue
                         if (skip > 0) { if (w.teams[tid].active) skip--; continue }
                         if (add(tid, rule, if (p.size > 3) "placing (play-in seed)" else "placing", src.id, i, passed)) { taken++; passed = "" }
                     }
@@ -1733,13 +1735,13 @@ object Progress {
         fun tag(k: Int, directPart: Boolean) = if (extra > 0 && (if (directPart) k >= dBase else k - direct >= baseP - dBase)) " · extra seed from $bonusFrom" else ""
         val out = ArrayList<QualEntry>()
         fun inOut(id: Int) = out.any { it.teamId == id }
-        val pointsOrder = league.teamIds.sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo })
+        val pointsOrder = league.teamIds.filter { w.teams[it].parentId < 0 }.sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo })
         var passed = ""
         // "season": the last split's regular-season standings decide instead of its playoffs.
         val bySeason = p.getOrNull(5) == "season"
         if (!byPoints) {
             val src = if (bySeason) last?.stages?.firstOrNull()?.let { Stages.placements(w, it) } else last?.placements
-            val order = src?.withIndex()?.filter { (_, it) -> w.teams[it].leagueId == league.id }.orEmpty()
+            val order = src?.withIndex()?.filter { (_, it) -> w.teams[it].leagueId == league.id && w.teams[it].parentId < 0 }.orEmpty()
             for ((i, tid) in order) {
                 if (out.size >= direct) break
                 if (tid in taken) { passed = "${w.teams[tid].short} already qualified — place passed down"; continue }
@@ -1759,13 +1761,13 @@ object Progress {
             if (!rf.done) return null
             for ((i, tid) in rf.placements.withIndex()) {
                 if (out.size >= places) break
-                if (tid in taken || inOut(tid) || !w.teams[tid].active) continue
+                if (tid in taken || inOut(tid) || !w.teams[tid].active || w.teams[tid].parentId >= 0) continue
                 out.add(QualEntry(tid, rule, rf.id, i, (if (i == 0) "won ${rf.short}" else "${dev.uem.em.core.ordinal(i + 1)} in ${rf.short}") + tag(out.size, false), "", "in", w.day))
             }
         }
         for (tid in pointsOrder) {
             if (out.size >= places) break
-            if (tid in taken || inOut(tid) || !w.teams[tid].active) continue
+            if (tid in taken || inOut(tid) || !w.teams[tid].active || w.teams[tid].parentId >= 0) continue
             out.add(QualEntry(tid, rule, -1, -1, "circuit points" + tag(out.size, false), "${dev.uem.em.core.counted((pts[tid] ?: 0.0).toInt(), "point")} in ${league.short}", "in", w.day))
         }
         return out
