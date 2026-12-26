@@ -15,7 +15,11 @@ class SocialTest {
     fun fansTalkAboutWhatHappens() {
         TestData.init(); BoxStore.clear()
         val w = WorldGen.create(TestData.source, "social", "S", Dates.day(2026, 11, 21))
-        Advance.run(w, 62)
+        Advance.run(w, 29)
+        // The national cups in December are knockouts: their threads tell no record of a table nobody keeps.
+        val cups = Social.feed(w, null).filter { it.key.startsWith("pm") }
+        assertTrue("${cups.size} threads", cups.isNotEmpty() && cups.none { ": 0–0 in " in it.text })
+        Advance.run(w, 33)
         val t0 = System.nanoTime()
         val feed = Social.feed(w, null)
         val ms = (System.nanoTime() - t0) / 1e6

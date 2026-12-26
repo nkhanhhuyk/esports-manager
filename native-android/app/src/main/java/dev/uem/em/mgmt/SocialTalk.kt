@@ -406,7 +406,8 @@ internal object SocialTalk {
         }
         if (mvp >= 0) sb.append("Series MVP: ${h(c, mvp)}\n")
         val stage = c.w.comps[c.f.compId].stages.getOrNull(c.f.stageIdx)
-        for (tm in listOf(c.win, c.lose)) stage?.standings?.firstOrNull { it.teamId == tm.id }?.let { sb.append("${tm.short}: ${it.w}–${it.l} in ${stage.name}\n") }
+        // (A knockout keeps no table: its rows stay at 0–0.)
+        for (tm in listOf(c.win, c.lose)) stage?.standings?.firstOrNull { it.teamId == tm.id && it.w + it.l > 0 }?.let { sb.append("${tm.short}: ${it.w}–${it.l} in ${stage.name}\n") }
         return sb.toString().trimEnd()
     }
 }
