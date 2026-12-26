@@ -47,22 +47,9 @@ fun Replay(vm: Manager, s: Session, m: Match) {
             Heading(if (tide) "Sundertide" else "Breachwire", 17, modifier = Modifier.weight(1f))
             Small("REPLAY    /    ${f.year}    W${f.week + 1}   ")
         }
-        Split({
-            Row(Modifier.clip(cut).background(ink.surface).padding(5.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                ClubLink(vm, s.world.club(f.home), Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Heading("${beat.left} : ${beat.right}", 21, ink.primary)
-                    Small(if (tide) "KILLS" else "ROUND ${beat.round}")
-                }
-                ClubLink(vm, s.world.club(f.away), Modifier.weight(1f))
-            }
-            Box(Modifier.fillMaxWidth().aspectRatio(1.68f).clip(cut).background(Navy)) {
-                TacticalField(m, cursor)
-                Small(" $stamp   /   $zone ", Modifier.padding(6.dp).background(Navy.copy(.92f)).padding(3.dp), Color.White)
-                Small(" ${cursor + 1} / ${last + 1} ", Modifier.align(Alignment.BottomEnd)
-                    .padding(6.dp).background(Navy.copy(.92f)).padding(3.dp), Color.White)
-            }
+        val config = androidx.compose.ui.platform.LocalConfiguration.current
+        val shortWide = config.screenHeightDp < 540 && config.screenWidthDp >= 660
+        @Composable fun Controls() {
             Column(Modifier.clip(cut).background(ink.surface).padding(horizontal = 9.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Strong(players[beat.actor].handle, Modifier.clickable { vm.player = players[beat.actor] }
@@ -93,7 +80,26 @@ fun Replay(vm: Manager, s: Session, m: Match) {
                 ClubLink(vm, s.world.club(m.score.winner), Modifier.fillMaxWidth().testTag("winner"), true)
             }
             Small("Tactical replay   /   Positions illustrate the current event.")
+        }
+        Split({
+            Row(Modifier.clip(cut).background(ink.surface).padding(5.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                ClubLink(vm, s.world.club(f.home), Modifier.weight(1f))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Heading("${beat.left} : ${beat.right}", 21, ink.primary)
+                    Small(if (tide) "KILLS" else "ROUND ${beat.round}")
+                }
+                ClubLink(vm, s.world.club(f.away), Modifier.weight(1f))
+            }
+            Box(Modifier.fillMaxWidth().aspectRatio(1.68f).clip(cut).background(Navy)) {
+                TacticalField(m, cursor)
+                Small(" $stamp   /   $zone ", Modifier.padding(6.dp).background(Navy.copy(.92f)).padding(3.dp), Color.White)
+                Small(" ${cursor + 1} / ${last + 1} ", Modifier.align(Alignment.BottomEnd)
+                    .padding(6.dp).background(Navy.copy(.92f)).padding(3.dp), Color.White)
+            }
+            if (!shortWide) Controls()
         }, {
+            if (shortWide) Controls()
             val line = remember(cursor, m) {
                 val count = Array(12) { IntArray(3) }
                 for (i in 0..cursor) {

@@ -75,6 +75,8 @@ class InterfaceTest {
         rule.onNodeWithText("Potential").assertExists()
         rule.onNodeWithText("Close").performClick()
         tap("nav-WORLD")
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.onNodeWithText("Prepare squad").assertExists()
         tap("nav-HOME")
         tap("continue")
         val played = vm.session!!
@@ -86,6 +88,7 @@ class InterfaceTest {
             rule.waitUntil(10000) { rule.onAllNodesWithTag("replay-0").fetchSemanticsNodes().isNotEmpty() }
             tap("replay-0", true)
             rule.onNodeWithTag("playback").assertIsDisplayed()
+            rule.onNodeWithTag("play").assertIsDisplayed()
             capture("$name-${game.name}")
             tap("step", true)
             tap("end", true)

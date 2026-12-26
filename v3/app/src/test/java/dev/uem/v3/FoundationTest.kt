@@ -94,4 +94,29 @@ class FoundationTest {
             assertTrue(different > 100)
         }
     }
+
+    @Test fun tenSeasonRolloverAndHistoricalReplay() {
+        var c = Career(w.seed, w.start, 24)
+        val old = mutableListOf<Match>()
+        var total = 0
+        val elapsed = LongArray(10) { season ->
+            val start = System.nanoTime()
+            repeat(14) {
+                val t = Calendar.advance(w, c)
+                total += t.results.size
+                c = t.after
+                if (c.week == 14) {
+                    assertEquals(2, t.results.size)
+                    t.results.forEach { score -> old.add(Engine.replay(w, score)) }
+                }
+            }
+            c = c.nextYear()
+            assertEquals(w.start + season + 1, c.year)
+            (System.nanoTime() - start) / 1_000_000
+        }
+        assertEquals(64980, total)
+        val reopened = Universe(geo, c.seed, c.start)
+        for (m in old) assertEquals(m, Engine.replay(reopened, m.score))
+        println("Ten seasons in ms by year: " + elapsed.joinToString(","))
+    }
 }

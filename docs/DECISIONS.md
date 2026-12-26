@@ -7,7 +7,7 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
 
 ## Owner's preferences (stated by the owner; follow them)
 
-* **The native Android app is the product.** Changes go into `native-android/`; the web version is not developed.
+* **The native Android apps are the product.** Original and Arena use `native-android/`. The separate fictional V3 app uses `v3/` (26 Dec 2026). The web version is retired.
 * **Never delete or reset save data.** Old saves must keep loading and playing; changes to the saved model come
   with a migration. *"Do not delete or reset my save data."*
 * **No workarounds for memory or crashes:** *"Do not simply delete historical data, increase the heap limit, or
@@ -154,3 +154,7 @@ the simulation or migrating saves. Claude Code signs and delivers the two playab
 ## 18 Dec · Ease of play
 
 Owner wants quick decisions with automatic defaults. Keep rumours in social media. No player agents, relationship system or language mechanic. NF34 was not requested. Personal preferences should be useful at a glance. The coach picks leaders unless the user chooses to intervene. Training and veteran decisions require no blocking pages.
+
+## 26 Dec 2026 · Third application
+
+The owner wants ongoing support for Original, Arena and V3. Only V3 uses the two fictional 6v6 sports. It has a separate application ID, Gradle project and SQLite database to prevent save or rules conflicts. The shared wrapper launches Gradle only. Compose, lifecycle, coroutines and Kotlin serialization serve the screens, background work and versioned payloads. Android's SQLite APIs provide atomic writes without adding a database framework. Claude Code adds the owner's next features before signing and sending all three apps. See [V3](V3/HANDOVER.md).

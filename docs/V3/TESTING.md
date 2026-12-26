@@ -1,0 +1,21 @@
+# Testing V3 independently
+
+Use JDK 21, Android SDK platform 36 and the repository's existing Gradle wrapper. Set ANDROID_HOME to the SDK. Run one Gradle invocation at a time. From the repository root run
+
+```sh
+cd v3
+../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest
+```
+
+This runs local JVM and Robolectric tests. It neither installs an app nor delivers a release. Use the Android Studio project in v3/ for V3. The native-android settings and task names only apply to the older games when invoked against that root.
+
+| Test | Coverage |
+| --- | --- |
+| FoundationTest | 1,000 club names, 16,000 player identities, two lineups per organisation, seed replay, domestic pairings, international draws, 400 match samples, ten simulated seasons and replaying prior finals |
+| VaultTest | Independent slots, field edits, revision conflict, year rollover, reopen, saved result count, replay and injected SQLite transaction failure after one sport's writes |
+| InterfaceTest | Both desk themes at 400×920, 920×400, 860×946 and 946×860 dp. On the two cover layouts also check squad edits, player profile, Back, advance, results, playback, end state and reopening a slot |
+| LaunchTest | MainActivity in the V3 package, opening the setup flow and handling system Back |
+
+Inspect app/build/test-results/testDebugUnitTest for XML and app/build/screens for generated PNGs. Native graphics use Robolectric API 35. Inspect new captures for clipping as well as checking assertions. The [session](../SESSIONS/2026-12-26-codex-v3.md) records actual runs.
+
+Before a first signed release, run install-coexistence checks alongside both seven-title builds on the owner's device. Verify seed recovery, process death, app update migrations, focus and keyboard behaviour, rotation mid-playback, repeated season changes, save export and restore, low disk behaviour and performance under memory pressure. No device tests or APKs in this session.

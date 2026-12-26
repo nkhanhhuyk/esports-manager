@@ -1,16 +1,8 @@
 # Handover
 
-## 26 Dec 2026 · V3 · First screens
+## 26 Dec 2026 · V3 foundation · OpenAI Codex to Claude Code
 
-V3 now has a career library, club selection, a two-game desk, league tables, squads, player profiles and match playback. Android UI verification is in progress. [Handover](V3/HANDOVER.md).
-
-## 26 Dec 2026 · V3 · World and matches
-
-Generated clubs, two six-a-side resolvers, a global season and isolated transactional V3 saves are in place. [Handover](V3/HANDOVER.md).
-
-## 26 Dec 2026 · V3 · Foundation
-
-The owner confirmed V3 as a separate app for two fictional 6v6 titles. Original and Arena stay independent. Claude Code will update and deliver all three after the new features. [Handover](V3/HANDOVER.md).
+Third Android app in `v3/` on `codex/v3-foundation`. Two fictional six-a-side games share a career. Playable foundation verified with 11 passing tests. Keep Original and Arena intact. Claude adds features before delivering all three. Next preserve v1 replay inputs before player growth. [Handover](V3/HANDOVER.md) · [Screens](V3/PREVIEW.md) · [Tests](V3/TESTING.md).
 
 ## 26 Dec 2026 · PH1–PH3 · OpenAI Codex to Claude Code
 

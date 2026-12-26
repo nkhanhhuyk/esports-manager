@@ -35,6 +35,8 @@ class VaultTest {
                 assertTrue(db.history(s.id, g, 2031, 4).isEmpty())
                 scores.forEach { Engine.replay(resumed.world, it) }
             }
+            println("Database bytes after one season and a second fresh slot: " +
+                context.getDatabasePath(db.databaseName).length())
             db.readableDatabase.rawQuery("SELECT count(*) FROM games", null).use {
                 it.moveToFirst(); assertEquals(6498, it.getInt(0))
             }
