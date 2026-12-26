@@ -1,0 +1,104 @@
+package dev.uem.v3
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class InterfaceTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private lateinit var vm: Manager
+    private val dark = mutableStateOf(true)
+    private fun ready() {
+        rule.waitUntil(10000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            !vm.busy
+        }
+        rule.waitForIdle()
+        assertNull(vm.error)
+    }
+    private fun tap(tag: String, scroll: Boolean = false) {
+        val node = rule.onNodeWithTag(tag)
+        if (scroll) node.performScrollTo()
+        node.assertIsDisplayed().performClick()
+        ready()
+    }
+    private fun capture(name: String) {
+        rule.waitForIdle()
+        val v = rule.activity.window.decorView
+        val image = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(image))
+        val folder = File("build/screens").apply { mkdirs() }
+        File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val colours = mutableSetOf<Int>()
+        for (x in 1..35) for (y in 1..35) colours.add(image.getPixel(v.width*x/36, v.height*y/36))
+        assertTrue("Empty frame $name", colours.size > 10)
+        image.recycle()
+    }
+    private fun checkShape(name: String, full: Boolean = false) {
+        vm = Manager(ApplicationProvider.getApplicationContext())
+        rule.setContent { V3(vm, dark.value) }
+        ready()
+        capture("$name-careers")
+        tap("choose", true)
+        tap("start", true)
+        for (mode in listOf(true, false)) {
+            rule.runOnIdle { dark.value = mode }
+            rule.onNodeWithTag("continue").assertIsDisplayed()
+            rule.onNodeWithTag("nav-SQUAD").assertIsDisplayed()
+            capture("$name-desk-$mode")
+        }
+        if (!full) return
+        rule.runOnIdle { dark.value = true }
+        tap("nav-SQUAD")
+        tap("swap-0", true)
+        tap("swap-6", true)
+        tap("RUSH", true)
+        val saved = vm.session!!.state.orders.first()
+        assertEquals(6, saved.slots[0])
+        assertEquals(Plan.RUSH, saved.plan)
+        tap("player-0", true)
+        rule.onNodeWithText("Potential").assertExists()
+        rule.onNodeWithText("Close").performClick()
+        tap("nav-WORLD")
+        tap("nav-HOME")
+        tap("continue")
+        val played = vm.session!!
+        assertEquals(1, played.state.week)
+        assertEquals(2, played.last.filterNotNull().size)
+        for (game in Sport.entries) {
+            tap(game.name)
+            tap("nav-HISTORY")
+            rule.waitUntil(10000) { rule.onAllNodesWithTag("replay-0").fetchSemanticsNodes().isNotEmpty() }
+            tap("replay-0", true)
+            rule.onNodeWithTag("playback").assertIsDisplayed()
+            capture("$name-${game.name}")
+            tap("step", true)
+            tap("end", true)
+            rule.onNodeWithTag("winner").assertExists()
+            tap("close-replay")
+            rule.waitUntil(10000) { rule.onAllNodesWithTag("replay-0").fetchSemanticsNodes().isNotEmpty() }
+        }
+        tap("library")
+        tap("slot-${played.id}", true)
+        assertEquals(played.state, vm.session!!.state)
+    }
+    @Test @Config(qualifiers = "w400dp-h920dp-port-mdpi") fun cover() = checkShape("cover", true)
+    @Test @Config(qualifiers = "w920dp-h400dp-land-mdpi") fun landscape() = checkShape("land", true)
+    @Test @Config(qualifiers = "w860dp-h946dp-port-mdpi") fun book() = checkShape("book")
+    @Test @Config(qualifiers = "w946dp-h860dp-land-mdpi") fun unfolded() = checkShape("open")
+}

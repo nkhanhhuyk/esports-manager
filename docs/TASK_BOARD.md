@@ -1,5 +1,9 @@
 # Task board
 
+## 26 Dec 2026 · V3 · First screens
+
+V3 now has a career library, club selection, a two-game desk, league tables, squads, player profiles and match playback. Android UI verification is in progress. [Handover](V3/HANDOVER.md).
+
 ## 26 Dec 2026 · V3 · World and matches
 
 Generated clubs, two six-a-side resolvers, a global season and isolated transactional V3 saves are in place. [Handover](V3/HANDOVER.md).

@@ -12,6 +12,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+* V3 · V3 now has a career library, club selection, a two-game desk, league tables, squads, player profiles and match playback. Android UI verification is in progress.
+
 * V3 · Generated clubs, two six-a-side resolvers, a global season and isolated transactional V3 saves are in place.
 
 * V3 · The owner confirmed V3 as a separate app for two fictional 6v6 titles. Original and Arena stay independent. Claude Code will update and deliver all three after the new features.
