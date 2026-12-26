@@ -121,8 +121,8 @@ object MoveChain {
 
     /** What happened at a club, in one sentence. */
     fun tell(w: World, l: Link): String {
-        val team = w.teams[l.club]; val role = Catalogue.get(team.titleId).lineupRoles[l.slot].name.lowercase(); val gone = w.players[l.gone].handle
-        val by = w.players.getOrNull(l.by) ?: return "${team.name} have nobody for the $role position of $gone yet."
+        val team = w.teams[l.club]; val spot = Catalogue.get(team.titleId).lineupRoles[l.slot].spot; val gone = w.players[l.gone].handle
+        val by = w.players.getOrNull(l.by) ?: return "${team.name} have nobody for the $spot position of $gone yet."
         val fee = if (l.fee > 0) " for ${formatMoney(l.fee)}" else ""
         val source = when (l.how) {
             "academy" -> "${by.handle} comes up from the academy"
@@ -131,9 +131,9 @@ object MoveChain {
             else -> "${by.handle} arrives" + (w.teams.getOrNull(l.from)?.let { " from ${it.name}" } ?: " as a free agent") + fee
         }
         return "${team.name}: $source for $gone" + when (l.proof) {
-            Proof.PLAYED -> " and has started in the $role position since."
+            Proof.PLAYED -> " and has started in the $spot position since."
             Proof.LINEUP -> " and is in the lineup. No official game yet."
-            else -> ". Likely the replacement: nobody has been given the $role position."
+            else -> ". Likely the replacement: nobody has been given the $spot position."
         }
     }
     fun mark(p: Proof): String = when (p) { Proof.PLAYED -> "has played there"; Proof.LINEUP -> "in the lineup"; Proof.LIKELY -> "likely"; Proof.OPEN -> "open" }

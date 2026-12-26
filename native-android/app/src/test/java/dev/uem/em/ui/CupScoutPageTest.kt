@@ -38,6 +38,7 @@ class CupScoutPageTest {
     private fun shown(text: String, part: Boolean = false) = rule.onAllNodes(hasText(text, substring = part, ignoreCase = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun await(text: String, part: Boolean = false) = rule.waitUntil(60_000) { shown(text, part) }
     private fun tap(text: String, i: Int = 0) { rule.onAllNodes(hasText(text, ignoreCase = true), useUnmergedTree = true)[i].performScrollTo().performClick(); rule.waitForIdle() }
+    @org.junit.After fun tidy() = PageShots.tidy()
     private fun shot(name: String) = rule.runOnIdle { PageShots.of(rule.activity.window.decorView, "$name${if (dev.uem.em.BuildConfig.ARENA) "-arena" else ""}") }
 
     @Test fun whoMadeTheUpset() {

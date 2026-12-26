@@ -67,7 +67,7 @@ object GameChanges {
             p.pa = maxOf(p.pa,p.ca)
             p.soloMmr = 2000.0
             p.soloPeak = p.soloMmr
-            w.news.add(News(w.day,"A new game","They are moving from ${old.name} to ${t.name} as ${role.name}. They are available to sign.",milestonePlayer=p.id))
+            w.news.add(News(w.day,"A new game","They are moving from ${old.name} to ${t.name} as ${dev.uem.em.core.aOrAn(role.who)}. They are available to sign.",milestonePlayer=p.id))
         }
     }
 }

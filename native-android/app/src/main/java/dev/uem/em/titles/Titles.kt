@@ -26,6 +26,21 @@ class RoleDef(
     val isSupport = "Support/Utility" in fclass
     val isAnchor = "Controller/Anchor" in fclass
     val isEntry = "Entry/Initiator" in fclass
+
+    /** The position inside a sentence ("the mid position", "a gold lane matchup"), where the label of a page ("Bot (ADC)", "EXP Lane") reads wrong. */
+    val spot: String = name.substringBefore(" (").split(' ').joinToString(" ") { if (it.count(Char::isUpperCase) > 1) it else it.lowercase() }
+        .let { when (it) { "jungler" -> "jungle"; "roamer", "roaming" -> "roam"; else -> it } }
+
+    /** Somebody who plays it, inside a sentence: "an amateur mid laner", "an AWPer". */
+    val who: String = when {
+        spot == "bot" -> "ADC"
+        spot == "jungle" -> "jungler"
+        spot == "roam" -> "roamer"
+        spot == "flex" -> "flex player"
+        spot == "top" || spot == "mid" -> "$spot laner"
+        spot.endsWith("lane") -> spot + "r"
+        else -> spot
+    }
 }
 
 class CharDef(

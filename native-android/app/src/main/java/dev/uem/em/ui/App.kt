@@ -73,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -215,7 +216,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
             vm.toast?.let { msg ->
                 LaunchedEffect(msg) { delay(3500); if (vm.toast == msg) vm.toast = null }
                 Row(
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp, start = 20.dp, end = 20.dp).widthIn(max = 520.dp)
+                    Modifier.testTag("toast").align(Alignment.BottomCenter).padding(bottom = 96.dp, start = 20.dp, end = 20.dp).widthIn(max = 520.dp)
                         .background(Ui.card3, RoundedCornerShape(14.dp)).border(1.dp, Ui.line, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

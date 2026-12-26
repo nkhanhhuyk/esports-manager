@@ -244,11 +244,11 @@ internal object SocialTalk {
         // 1. The lane matchup with the widest gap (or the closest one).
         val pairs = t.lineup.mapNotNull { r -> val a = tot.values.firstOrNull { it.role == r && it.team == c.winIdx }; val b = tot.values.firstOrNull { it.role == r && it.team != c.winIdx }; if (a == null || b == null) null else Triple(r, a, b) }
         pairs.maxByOrNull { (_, a, b) -> a.r / a.g - b.r / b.g }?.let { (r, a, b) ->
-            val role = t.role(r).name.lowercase()
+            val spot = t.role(r).spot
             out.add(Angle(0, rng.pick(listOf(
-                "The $role matchup decided more than the scoreboard shows: ${pl(a.pid)?.handle} ${kda(a)} against ${pl(b.pid)?.handle} ${kda(b)}.",
-                "Watch the $role lane on the vod. ${pl(a.pid)?.handle} had ${pl(b.pid)?.handle} under pressure all series (${kda(a)} vs ${kda(b)}).",
-                "${pl(b.pid)?.handle} lost the $role duel to ${pl(a.pid)?.handle} and the series went with it.")), 1.4))
+                "The $spot matchup decided more than the scoreboard shows: ${pl(a.pid)?.handle} ${kda(a)} against ${pl(b.pid)?.handle} ${kda(b)}.",
+                "Watch the $spot matchup on the vod. ${pl(a.pid)?.handle} had ${pl(b.pid)?.handle} under pressure all series (${kda(a)} vs ${kda(b)}).",
+                "${pl(b.pid)?.handle} lost the $spot duel to ${pl(a.pid)?.handle} and the series went with it.")), 1.4))
         }
         pairs.minByOrNull { (_, a, b) -> kotlin.math.abs(a.r / a.g - b.r / b.g) }?.takeIf { pairs.size >= 3 }?.let { (r, a, b) ->
             out.add(Angle(2, "Even matchup of the series: ${pl(a.pid)?.handle} and ${pl(b.pid)?.handle} at ${t.role(r).short} were level all the way (${kda(a)} and ${kda(b)}).", 1.0))
@@ -375,7 +375,7 @@ internal object SocialTalk {
         val fromTier = from?.let { f -> if (f.parentId >= 0) 3 else w.leagues.getOrNull(f.leagueId)?.tier ?: 3 } ?: 3
         val toTier = w.leagues.getOrNull(to.leagueId)?.tier ?: 3
         if (fromTier > toTier && toTier == 1) out.add(Fact(1, true, "${p.handle} finally getting a shot in ${w.leagues[to.leagueId].short}", p.handle, 2.2, "step"))
-        if (age <= 19) out.add(Fact(1, true, "${dev.uem.em.core.aOrAn("$age-year-old")} ${t.role(p.mainRole).name.lowercase()} joining ${to.short}", p.handle, 1.2, "age"))
+        if (age <= 19) out.add(Fact(1, true, "${dev.uem.em.core.aOrAn("$age-year-old")} ${t.role(p.mainRole).who} joining ${to.short}", p.handle, 1.2, "age"))
         if (age >= 28) out.add(Fact(1, false, "${to.short} betting on a $age-year-old", p.handle, 1.0, "age"))
         val benched = to.lineup.filter { it >= 0 && it != p.id }.map { w.players[it] }.firstOrNull { it.mainRole == p.mainRole }
         if (benched != null) out.add(Fact(1, false, "${benched.handle} probably heading to the bench", benched.handle, 1.4, "bench"))

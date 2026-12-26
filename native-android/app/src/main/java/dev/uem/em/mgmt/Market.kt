@@ -519,7 +519,7 @@ object Market {
             while (team.roster.count { !w.players[it].retired } < t.teamSize) {
                 val need = missingRoles(w, team).firstOrNull()
                 if (need != null && Academies.aiPromote(w, team)) {
-                    w.inbox.add(Message(w.day, "Coaching staff", "Academy call-up", "${team.name} were missing ${dev.uem.em.core.aOrAn(t.role(need).name)}, so the coaching staff promoted one from the academy."))
+                    w.inbox.add(Message(w.day, "Coaching staff", "Academy call-up", "${team.name} were missing ${dev.uem.em.core.aOrAn(t.role(need).who)}, so the coaching staff promoted one from the academy."))
                     continue
                 }
                 val p = (need?.let { bestForRole(w, team.titleId, it, fits = Imports.fitter(w, team)) }) ?: bestFitting(w, team) ?: break

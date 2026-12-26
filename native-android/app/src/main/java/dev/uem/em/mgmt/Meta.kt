@@ -178,7 +178,7 @@ object Release {
         val from = PatchState.raw(w, t)[id] ?: 0.0
         delta[id] = rng.float(1.5, 3.5).let { if (strength > 0) strength - from * PatchState.KEPT else if ((from * PatchState.KEPT + it) > 5.0) 5.0 - from * PatchState.KEPT else it }
         val label = if (t.isMoba) t.charLabel.lowercase() else "agent"
-        return "New $label: $nm${if (c.epithet.isNotEmpty()) ", ${c.epithet}" else ""} ($cls${if (lanes.isNotEmpty()) ", " + lanes.joinToString("/") { l -> t.role(l).name } else ""}) — ${c.skills.joinToString("; ") { it.split('|').let { p -> "${p[0]}: ${p[1]}" } }}"
+        return "New $label: $nm${if (c.epithet.isNotEmpty()) ", ${c.epithet}" else ""} ($cls${if (lanes.isNotEmpty()) ", " + lanes.joinToString("/") { l -> t.role(l).name.substringBefore(" (") } else ""}) — ${c.skills.joinToString("; ") { it.split('|').let { p -> "${p[0]}: ${p[1]}" } }}"
     }
 
     /** Release a new weapon in a shooter; returns the patch note. */

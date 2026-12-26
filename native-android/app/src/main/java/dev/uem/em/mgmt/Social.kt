@@ -96,6 +96,8 @@ object Social {
     private fun engagement(w: World, rng: Rng, weight: Double, vararg teams: Team): Int =
         (sqrt(teams.sumOf { fansOf(w, it) }.coerceAtLeast(2000.0)) * weight * rng.float(0.45, 1.6)).roundToInt().coerceAtLeast(3)
     private fun role(w: World, t: TitleDef, pid: Int): String = w.players.getOrNull(pid)?.roles?.firstOrNull()?.let { r -> t.lineupRoles.firstOrNull { it.id == r }?.name ?: t.role(r).name } ?: "player"
+    /** What a player is called by what they play, inside a sentence: "the best ADC in the world". */
+    private fun who(w: World, t: TitleDef, pid: Int): String = w.players.getOrNull(pid)?.roles?.firstOrNull()?.let { t.role(it).who } ?: "player"
     private fun handle(w: World, pid: Int) = w.players.getOrNull(pid)?.handle ?: "?"
     private fun reactions(rng: Rng, total: Int, mood: String): IntArray {
         val wts = when (mood) {
@@ -217,14 +219,14 @@ object Social {
         if (close) cm.add(cmt(fan(rng, t, null), SocialVoice.say(rng, "s4", listOf("Went the distance and every game felt different. This is why we watch.", "Full series, full drama. My nerves are gone.", "Decider energy was unreal. Both teams deserved better than a loss.", "Back and forth all series. ${win.short} found one more gear at the end.", "That decider is going to live rent free in my head.", "My heart can't take another game ${if (f.bestOf >= 5) "5" else "3"} like that.")), 1.8))
         // Overreactions both ways.
         cm.add(cmt(fan(rng, t, win), SocialVoice.say(rng, "s5", listOf("${win.short} are winning it all this year, I said what I said.", "Best roster ${win.short} have ever had. No debate.", "${win.short} are on a different trajectory from everyone else right now.", "Book ${win.short} for the international events now.", "If ${win.short} keep this up, the season is over by playoffs.", "Nobody in the league wants to draw ${win.short} right now.", "${win.short} look like a team that actually scrims together.",
-            "${star?.key?.let { handle(w, it) } ?: win.short} is the best ${star?.key?.let { role(w, t, it).lowercase() } ?: "player"} in the world right now.")), 1.4))
+            "${star?.key?.let { handle(w, it) } ?: win.short} is the best ${star?.key?.let { who(w, t, it) } ?: "player"} in the world right now.")), 1.4))
         cm.add(cmt(fan(rng, t, lose), SocialVoice.say(rng, "s6", listOf("It's over for ${lose.short}. Disband and rebuild.", "${lose.short} are the most frustrating team to support, every single split.", "${lose.short} need a full reset. Coaching, draft, everything.", "${lose.short} have the talent and none of the plan.", "Same mistakes as last split from ${lose.short}. Nothing learned.", "${lose.short} looked like five strangers in the same lobby.", "I want answers from ${lose.short} management after that.",
             "I can't watch ${lose.short} play like this anymore. Something has to change.")), 1.1))
         // Criticism of a poor series, measured.
         if (flop != null && flop.value[0] < 0.92) cm.add(cmt(fan(rng, t, null), SocialVoice.say(rng, "s7", listOf(
             "${handle(w, flop.key)} went ${kda(flop.value)}. Rough series, needs a reset before next week.",
             "Not trying to flame but ${handle(w, flop.key)} looked lost today.", "${handle(w, flop.key)} was a step behind all series. Happens, but not in matches like this.", "Rough one for ${handle(w, flop.key)}. Every fight started from behind.", "${handle(w, flop.key)} needs a reset. That was not the usual level.",
-            "${handle(w, flop.key)} has to step up. ${lose.short} can't win with their ${role(w, t, flop.key).lowercase()} playing like that.")), 1.3,
+            "${handle(w, flop.key)} has to step up. ${lose.short} can't win with their ${who(w, t, flop.key)} playing like that.")), 1.3,
             listOf(Comment(fan(rng, t, lose), SocialVoice.say(rng, "s8", listOf("One bad series and people forget everything ${handle(w, flop.key)} did last split.", "They were set up to fail by the draft, honestly.", "Hard to look good when the whole team is behind.", "Check the earlier series before calling for a bench.", "Bad series, not a bad player.", "Blame the setup, not the one person in the spotlight.")),
                 engagement(w, rng, 0.05 * imp, lose)))))
         // A debate with replies.
@@ -427,18 +429,18 @@ object Social {
         for (c in MoveChain.recent(w, titleId, teams)) {
             val p = w.players[c.player]; val from = w.teams[c.from]; val to = w.teams[c.to]; val t = Catalogue.get(to.titleId)
             val rng = Rng.derive(w.seed, "social-chain", c.day, c.player); val imp = 2.2 * (1 + sqrt(fansOf(w, to) / 2e6))
-            val role = role(w, t, p.id).lowercase(); val filled = c.links.filter { it.by >= 0 }; val end = c.links.last()
+            val spot = p.roles.firstOrNull()?.let { t.role(it).spot } ?: "open"; val filled = c.links.filter { it.by >= 0 }; val end = c.links.last()
             val text = "${p.handle} went from ${from.name} to ${to.name}${if (c.fee > 0) " for ${dev.uem.em.core.formatMoney(c.fee)}" else ""}. " + when {
-                filled.isEmpty() -> "${from.name} have not found anybody for the $role position yet."
-                filled.size == 1 -> "What ${from.name} did about the $role position:"
-                else -> "${filled.size} clubs had a $role position to fill after it, one after the other:"
+                filled.isEmpty() -> "${from.name} have not found anybody for the $spot position yet."
+                filled.size == 1 -> "What ${from.name} did about the $spot position:"
+                else -> "${filled.size} clubs had ${dev.uem.em.core.aOrAn(spot)} position to fill after it, one after the other:"
             }
             val talk = ArrayList<Comment>()
             fun say(tm: Team?, line: String) { talk.add(Comment(fan(rng, t, tm), line, engagement(w, rng, 0.05 * imp, to))) }
             c.links.firstOrNull { it.how == "academy" }?.let { l -> say(w.teams[l.club], "An academy player gets the job. ${handle(w, l.by)} has earned it.") }
             c.links.firstOrNull { it.how == "bench" }?.let { l -> say(w.teams[l.club], "${handle(w, l.by)} waited on the bench for this. About time.") }
-            if (end.proof == MoveChain.Proof.OPEN || end.proof == MoveChain.Proof.LIKELY) say(w.teams[end.club], "So who is our $role now? Somebody tell us.")
-            if (filled.size > 1) say(null, "One transfer and ${filled.size} clubs have a new $role. This is why I love the window.")
+            if (end.proof == MoveChain.Proof.OPEN || end.proof == MoveChain.Proof.LIKELY) say(w.teams[end.club], "So who is our ${who(w, t, p.id)} now? Somebody tell us.")
+            if (filled.size > 1) say(null, "One transfer and ${filled.size} clubs have a new ${who(w, t, p.id)}. This is why I love the window.")
             val first = c.links.first(); if (first.by >= 0) say(from, SocialVoice.say(rng, "chain", listOf("${handle(w, first.by)} for ${p.handle}. I can live with that.", "${handle(w, first.by)} has big shoes to fill.", "Give ${handle(w, first.by)} time before you judge.")))
             out.add(Post("chain-${c.day}-${c.player}", AGORA, c.last, c.last * 10.0 + imp, PRESS.last(), "Who fills the gap after ${p.handle} → ${to.short}?", text, "news", t.id,
                 (listOf(c.from, c.to) + c.links.flatMap { listOf(it.club, it.from) }).filter { it >= 0 }.distinct(), (listOf(c.player) + filled.map { it.by }).distinct(),
@@ -470,8 +472,8 @@ object Social {
                 val rating = Regex("rating (\\d\\.\\d+) over (\\d+) games?").find(note)
                 if (rating != null && rating.groupValues[1].toDouble() >= 1.12) facts.add(SocialTalk.Fact(1, true, "${p.handle} earning the call with a ${rating.groupValues[1]} rating over ${dev.uem.em.core.counted(rating.groupValues[2].toInt(), "game")}", p.handle, 1.8, "form"))
                 if (pid in sp.newIn) facts.add(SocialTalk.Fact(1, true, "a first call-up for ${p.handle}${w.teams.getOrNull(p.teamId)?.let { " (${it.short})" } ?: ""}", p.handle, 1.6, "debut"))
-                if (note.contains("second position")) facts.add(SocialTalk.Fact(1, false, "${p.handle} filling in at ${t.role(sp.roles[i]).name.lowercase()}", p.handle, 1.5, "position"))
-                if (note.contains("amateur")) facts.add(SocialTalk.Fact(1, false, "an amateur ${t.role(sp.roles[i]).name.lowercase()} in the squad", p.handle, 1.4, "amateur"))
+                if (note.contains("second position")) facts.add(SocialTalk.Fact(1, false, "${p.handle} filling in as ${t.role(sp.roles[i]).who}", p.handle, 1.5, "position"))
+                if (note.contains("amateur")) facts.add(SocialTalk.Fact(1, false, "an amateur ${t.role(sp.roles[i]).who} in the squad", p.handle, 1.4, "amateur"))
             }
             for (pid in sp.snubs) w.players.getOrNull(pid)?.let { p -> facts.add(SocialTalk.Fact(-1, false, "no place for ${p.handle}", p.handle, 2.0, "snub")) }
             for (pid in sp.dropped.take(2)) w.players.getOrNull(pid)?.let { p -> facts.add(SocialTalk.Fact(-1, false, "${p.handle} dropped from the last squad", p.handle, 1.5, "dropped")) }
@@ -640,7 +642,7 @@ object Social {
             val team = w.teams.firstOrNull { p.id in it.roster } ?: continue
             val t = Catalogue.get(team.titleId); val rng = Rng.derive(w.seed, "social-hot", p.id, week)
             out.add(Post("fh${p.id}-$week", CHIRP, week, week * 10.0 + 1.0, fan(rng, t, team), null,
-                SocialVoice.say(rng, "s39", listOf("${p.handle} is in the form of their life right now.", "Appreciation post for ${p.handle}. Carrying ${team.short} week after week.", "Is ${p.handle} the best ${role(w, t, p.id).lowercase()} in the world right now? Genuine question.")),
+                SocialVoice.say(rng, "s39", listOf("${p.handle} is in the form of their life right now.", "Appreciation post for ${p.handle}. Carrying ${team.short} week after week.", "Is ${p.handle} the best ${who(w, t, p.id)} in the world right now? Genuine question.")),
                 "appreciation", t.id, listOf(team.id), listOf(p.id), engagement(w, rng, 0.6 * (1 + p.ca / 50), team), engagement(w, rng, 0.1, team), IntArray(6),
                 listOf(Comment(fan(rng, t, null), SocialVoice.say(rng, "s40", listOf("Not yet. Ask me after playoffs.", "Easily top 3.", "Best in the role right now.", "Underrated still.", "Give it time.", "Consistency is the real story.")), engagement(w, rng, 0.04, team)))))
         }

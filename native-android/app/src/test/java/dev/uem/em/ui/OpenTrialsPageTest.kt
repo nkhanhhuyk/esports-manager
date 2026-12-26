@@ -40,6 +40,7 @@ class OpenTrialsPageTest {
         shown(text) || rule.onAllNodes(hasScrollToNodeAction()).let { all -> all.fetchSemanticsNodes().indices.any { runCatching { all[it].performScrollToNode(of(text)) }.isSuccess } }
     }
     private fun tap(text: String) { rule.onAllNodes(of(text), useUnmergedTree = true)[0].performScrollTo().performClick(); rule.waitForIdle() }
+    @org.junit.After fun tidy() = PageShots.tidy()
     private fun shot(name: String) = rule.runOnIdle { PageShots.of(rule.activity.window.decorView, "$name${if (dev.uem.em.BuildConfig.ARENA) "-arena" else ""}") }
 
     @Test fun aSaturdayOfScrims() {

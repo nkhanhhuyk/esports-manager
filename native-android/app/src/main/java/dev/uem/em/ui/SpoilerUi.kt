@@ -83,7 +83,7 @@ private fun CoveredGame(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRe
 
 /** Covered series in a list, each a way to its page, with one button for all of them. */
 @Composable
-internal fun CoveredList(vm: GameVm, w: World, all: List<Fixture>, title: String, note: String = "") {
+internal fun CoveredList(vm: GameVm, w: World, all: List<Fixture>, title: String, note: String = "", anyway: (() -> Unit)? = null) {
     // (A later round is not even counted before the one that led to it is seen.)
     val list = Spoilers.open(w, all)
     if (list.isEmpty()) return
@@ -99,6 +99,7 @@ internal fun CoveredList(vm: GameVm, w: World, all: List<Fixture>, title: String
         if (note.isNotEmpty()) Note(note)
         Gap(4)
         Pill(if (list.size == 1) "Show the result" else "Show all ${list.size} results") { Spoilers.reveal(w, list); vm.edit() }
+        if (anyway != null) CardLink("Open this page anyway") { anyway() }
     }
 }
 
@@ -110,8 +111,7 @@ internal fun CoveredHomeCard(vm: GameVm, w: World) { if (w.covered.isNotEmpty())
 @Composable
 internal fun CoveredEvent(vm: GameVm, w: World, c: Competition, list: List<Fixture>, open: () -> Unit) {
     val n = Spoilers.open(w, list).size
-    CoveredList(vm, w, list, "${counted(n, "result")} covered", "Tables, brackets, statistics and awards of ${c.short} would give ${if (n == 1) "it" else "them"} away.")
-    CardLink("Open this page anyway") { open() }
+    CoveredList(vm, w, list, "${counted(n, "result")} covered", "Tables, brackets, statistics and awards of ${c.short} would give ${if (n == 1) "it" else "them"} away.", open)
 }
 
 /** Stories or posts held back. */

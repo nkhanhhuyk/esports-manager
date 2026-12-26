@@ -88,7 +88,7 @@ object CareerChoices {
         p.pa = maxOf(p.pa,p.ca)
         team.lineupSig = 0
         if (w.isUserTeam(team.id) || p.rep >= 60)
-            w.news.add(News(w.day, "Position change", "They now play ${t.role(target).name}. Their former position stays secondary.", listOf(team.id), p.id))
+            w.news.add(News(w.day, "Position change", "They now play as ${dev.uem.em.core.aOrAn(t.role(target).who)}. Their former position stays secondary.", listOf(team.id), p.id))
     }
 
     fun openToRotation(w: World, p: Player) = Dates.ageAt(p.birth,w.day) >= 30 &&

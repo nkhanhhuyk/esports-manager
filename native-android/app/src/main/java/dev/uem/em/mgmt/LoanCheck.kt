@@ -95,7 +95,7 @@ object LoanCheck {
     }
     fun wrote(m: Message) = m.subject.startsWith(SUBJECT)
 
-    private fun role(p: Player, id: String) = Catalogue.get(p.titleId).roles.firstOrNull { it.id == id }?.name ?: id
+    private fun role(p: Player, id: String) = Catalogue.get(p.titleId).roles.firstOrNull { it.id == id }?.spot ?: id
     private fun change(was: Double, now: Double) = Scale.delta(was, now).let { if (abs(it) < 0.05) ", no better or worse" else ", ability ${plusMinus(it, 1)}" }
 
     // ------------------------------------------------------------------ a better place

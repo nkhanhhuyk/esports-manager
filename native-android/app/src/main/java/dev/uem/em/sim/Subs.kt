@@ -147,7 +147,7 @@ object Subs {
                 out[i] = kid.id
                 notes.add("$side|$i|${absentP?.id ?: -1}|${kid.id}|call-up")
                 if (user) w.inbox.add(Message(w.day, "Head coach", "Called up: ${kid.handle}",
-                    "${kid.handle} comes up from ${academy.name} to play ${role.name}${if (c != null) " in ${c.short}" else ""}" +
+                    "${kid.handle} comes up from ${academy.name} to play as ${dev.uem.em.core.aOrAn(role.who)}${if (c != null) " in ${c.short}" else ""}" +
                         (if (absentP != null) " while ${absentP.handle} is out (until ${Dates.format(back!!)}). They go back to the academy when ${absentP.handle} is available again" else ": nobody else on the roster plays the position") +
                         ". Keep them full-time or send them back from their page." + (if (long) suggestions(w, t, role, freeAgents().toList(), absentP) else "")))
                 continue
@@ -177,7 +177,7 @@ object Subs {
             out[i] = fa.id
             notes.add("$side|$i|$absent|${fa.id}|stand-in")
             if (user && c != null) w.inbox.add(Message(w.day, "Head coach", "Stand-in: ${fa.handle}",
-                "${fa.handle} (free agent) stands in at ${role.name} for ${c.short} today${if (absent >= 0) " while ${w.players[absent].handle} is out" else ""}: nobody available on the roster${if (club) " or in the academy" else ""} plays the position." +
+                "${fa.handle} (free agent) stands in as ${role.who} for ${c.short} today${if (absent >= 0) " while ${w.players[absent].handle} is out" else ""}: nobody available on the roster${if (club) " or in the academy" else ""} plays the position." +
                     (if (club && long) suggestions(w, t, role, freeAgents().toList() + fa, absentP) else "")))
         }
         return out to notes
@@ -346,9 +346,9 @@ object Subs {
         val inn = w.players.getOrNull(n.inPid)?.handle ?: "?"
         val out = w.players.getOrNull(n.out)?.handle
         val role: RoleDef? = t.lineupRoles.getOrNull(n.slot)
-        return if (n.reason == "stand-in") "$inn stands in at ${role?.name ?: "?"}${if (out != null) " for $out" else ""}"
-        else if (n.reason == "call-up" || n.reason == "promoted") "$inn ${if (n.reason == "promoted") "promoted" else "called up"} from the academy at ${role?.name ?: "?"}${if (out != null) " for $out" else ""}"
-        else if (n.reason == "signed") "$inn signed (free agent) at ${role?.name ?: "?"}${if (out != null) " for $out" else ""}"
-        else "$inn in for ${out ?: "?"} at ${role?.name ?: "?"} (${reasonText(n.reason)})"
+        return if (n.reason == "stand-in") "$inn stands in as ${role?.who ?: "?"}${if (out != null) " for $out" else ""}"
+        else if (n.reason == "call-up" || n.reason == "promoted") "$inn ${if (n.reason == "promoted") "promoted" else "called up"} from the academy as ${role?.who ?: "?"}${if (out != null) " for $out" else ""}"
+        else if (n.reason == "signed") "$inn signed (free agent) as ${role?.who ?: "?"}${if (out != null) " for $out" else ""}"
+        else "$inn in for ${out ?: "?"} as ${role?.who ?: "?"} (${reasonText(n.reason)})"
     }
 }

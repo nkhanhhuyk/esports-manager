@@ -46,13 +46,14 @@ class SplitPagesTest {
     private fun nodes(text: String) = rule.onAllNodes(hasText(text, substring = true, ignoreCase = true), useUnmergedTree = true)
     private fun shown(text: String) = nodes(text).fetchSemanticsNodes().isNotEmpty()
     /** The label of a series that is over (a cup's "Quarterfinals" is none). */
-    private fun over() = rule.onAllNodes(hasText("final"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun over() = rule.onAllNodes(hasText(if (dev.uem.em.BuildConfig.ARENA) "FINAL" else "final"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun texts() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
     private fun until(what: String, ready: () -> Boolean) = try { rule.waitUntil(60_000) { rule.waitForIdle(); ready() } } catch (e: Throwable) { println("NOT SHOWN $what; the page says: ${texts().joinToString(" | ").take(1500)}"); throw e }
     private fun await(text: String) = until(text) { shown(text) }
     /** A part further down a long page: it is only built when the page gets there. */
     private fun reach(text: String) = until(text) { shown(text) || runCatching { rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText(text, substring = true, ignoreCase = true)) }.isSuccess && shown(text) }
     private fun tap(text: String) { nodes(text)[0].performScrollTo().performClick(); rule.waitForIdle() }
+    @org.junit.After fun tidy() = PageShots.tidy()
     private fun shot(name: String) = rule.runOnIdle { PageShots.of(rule.activity.window.decorView, "$name${if (dev.uem.em.BuildConfig.ARENA) "-arena" else ""}") }
 
     @Test fun throughTheSplit() {

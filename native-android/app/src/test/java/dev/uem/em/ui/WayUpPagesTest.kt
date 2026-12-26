@@ -53,6 +53,7 @@ class WayUpPagesTest {
     private fun shown(text: String) = rule.onAllNodes(hasText(text, substring = true, ignoreCase = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun await(text: String) = rule.waitUntil(60_000) { rule.waitForIdle(); shown(text) }
     private fun tap(text: String) { rule.onAllNodes(hasText(text, substring = true, ignoreCase = true), useUnmergedTree = true)[0].performScrollTo().performClick(); rule.waitForIdle() }
+    @org.junit.After fun tidy() = PageShots.tidy()
     private fun shot(name: String) = rule.runOnIdle { PageShots.of(rule.activity.window.decorView, "$name${if (dev.uem.em.BuildConfig.ARENA) "-arena" else ""}") }
 
     @Test fun anAmateurClubGoesPro() {

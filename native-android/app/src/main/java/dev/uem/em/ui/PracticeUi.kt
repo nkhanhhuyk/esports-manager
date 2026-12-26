@@ -142,7 +142,7 @@ internal fun PracticeScreen(vm: GameVm, w: World, teamId: Int, opponent: Int) {
             !draft -> vetoPart(vm, w, match, side, plan, t)
             Fearless.locksPicks(mode) && match.bestOf > 1 && tab == 1 -> item(key = "pools") { PoolPath(vm, w, match, side, plan, t, mode) }
             room != null && room.view != null -> draftPart(vm, w, room, t, mode)
-            else -> item(key = "none") { Card { EmptyNote("Start a draft: you ban and pick for ${team.name}, the other side answers as it usually drafts.") } }
+            else -> item(key = "none") { Card { LinkedText("Start a draft: you ban and pick for ${team.name}, the other side answers as it usually drafts.", Ui.muted, 13.sp, align = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), clubs = listOf(team.id)) } }
         }
     }
 }
@@ -242,6 +242,7 @@ private fun YourTurn(vm: GameVm, w: World, room: PracticeDraft, d: DraftSession,
             for ((i, tip) in list.withIndex()) tip.let { (c, why) -> Row(Modifier.fillMaxWidth().clickable { room.go(vm, c.id) }.testTag("advice:$i").padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 CharPic(c.id, c.name, 34.dp, tap = false); HGap(8)
                 Column(Modifier.weight(1f)) { NoNames { Text(c.name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }; Facts(why.joinToString(" · "), 11) }
+                HGap(8)
                 Text(if (ban) "Ban" else "Pick", color = Ui.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             } }
         }
@@ -303,7 +304,7 @@ private fun DraftEnd(room: PracticeDraft, t: TitleDef) {
         val diff = room.chance - room.start
         Facts("Your chance went from ${pct(room.start)} to ${pct(room.chance)}: ${if (diff >= 0.03) "a good draft" else if (diff <= -0.03) "they had the better of it" else "an even draft"}.")
         val same = mine.count { it.other.isEmpty() && it.why.isNotEmpty() }
-        if (mine.isEmpty()) Facts("Your staff drafted the whole game.") else Facts("Your analyst would have made $same of your ${counted(mine.size, "choice")}.")
+        if (mine.isEmpty()) Facts("Your staff drafted the whole game.") else Facts(when { mine.size == 1 -> if (same == 1) "Your analyst would have made the same choice." else "Your analyst would have made another choice."; same == mine.size -> "Your analyst would have made the same choices."; else -> "Your analyst would have made $same of your ${mine.size} choices." })
         fun name(id: String) = t.charIndex[id]?.name ?: id
         NoNames {
             mine.filter { it.other.isNotEmpty() }.minByOrNull { it.chance - it.otherChance }?.takeIf { it.chance - it.otherChance <= -0.01 }?.let { s ->
@@ -347,7 +348,7 @@ private fun PoolPath(vm: GameVm, w: World, m: Rehearsal.Match, side: Int, plan: 
     if (paths == null) { Card { EmptyNote("Your staff draft the series…") }; return }
     val now = paths.firstOrNull { it.opener == opener } ?: return
     Card("After ${name(opener)} in game one", right = { Facts("picks left, best comfort", 11) }) {
-        Table(listOf(Col("", 34.dp, false), Col("Player", 104.dp, false)) + List(m.bestOf) { Col("G${it + 1}", 34.dp) }, now.seats.size) { r, k ->
+        Table(listOf(Col("", 34.dp, false), Col("Player", 104.dp, false)) + List(m.bestOf) { Col(dev.uem.em.core.ordinal(it + 1), 34.dp) }, now.seats.size) { r, k ->
             val seat = now.seats[r]
             when (k) {
                 0 -> Facts(t.lineupRoles[seat.slot].short)
@@ -468,7 +469,7 @@ internal fun PracticeCard(vm: GameVm, w: World, team: Team, opponent: Int) {
     val t = Catalogue.get(team.titleId)
     if (!Fearless.applies(t) && t.maps.size < 3) return
     Card("Practice room", onTitle = { vm.go(Screen.Practice(team.id, opponent)) }) {
-        Facts(if (Fearless.applies(t)) "Draft against this opponent as often as you like, with your chance after every pick, and see how deep a Fearless series would go." else "Try a first ban and see how they usually answer, and what the decider would be.")
+        Facts(if (Fearless.applies(t)) "Draft against ${if (opponent >= 0) "this opponent" else "any club"} as often as you like, with your chance after every pick, and see how deep a Fearless series would go." else "Try a first ban and see how they usually answer, and what the decider would be.")
         CardLink(if (Fearless.applies(t)) "Practise the draft" else "Rehearse the map veto") { vm.go(Screen.Practice(team.id, opponent)) }
     }
 }

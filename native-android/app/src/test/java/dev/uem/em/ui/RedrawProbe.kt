@@ -64,6 +64,8 @@ class RedrawProbe {
             "search" to Screen.Search, "settings" to Screen.Settings, "more" to Screen.More,
             "national team" to Screen.Team(w.teams.firstOrNull { it.titleId == "lol" && it.nationalOf == "KR" }?.id ?: mine.id),
             "prepare" to Screen.Prepare((w.fixtures.firstOrNull { !it.done && (it.a == mine.id || it.b == mine.id) } ?: w.fixtures.last()).id),
+            "national job" to Screen.National, "pickem" to Screen.Pickem(), "practice" to Screen.Practice(), "loans" to Screen.Loans(), "loan clubs" to Screen.Loans(mine.roster.minBy { w.players[it].ca }),
+            "open trials" to Screen.OpenTrials(mine.id), "first season" to Screen.FirstPro(mine.id), "final day" to Screen.FinalDay(comp.id, 0), "cup scout" to Screen.CupScout("lol", "KR", w.season, 0),
         ).let { all -> System.getenv("UEM_REDRAW_PAGES")?.split(',')?.let { f -> all.filter { it.first in f } } ?: all }
         val vm = GameVm(ApplicationProvider.getApplicationContext())
         vm.setWorldForTest(w); BoxStore.store = store.pages(); vm.tab(Screen.Home)

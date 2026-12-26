@@ -91,7 +91,7 @@ object NewYear {
         val hard = rules?.cap == SalaryCap.HARD && rules.capAmount > 0; val soft = rules != null && !hard && rules.taxRate > 0 && rules.taxLine > 0
         val limit = if (hard) rules!!.capAmount else if (soft) rules!!.taxLine else 0.0
         val warn = buildList {
-            for (i in next.holes) add("Nobody plays ${t.lineupRoles[i].name}.")
+            for (i in next.holes) add("Nobody plays ${t.lineupRoles[i].spot}.")
             val short = next.lineup.count { it < 0 } - next.holes.size
             if (short > 0) add("Not enough players for a lineup.")
             val outOf = next.lineup.withIndex().filter { (i, id) -> id >= 0 && t.lineup[i] !in w.players[id].roles && i !in next.holes }

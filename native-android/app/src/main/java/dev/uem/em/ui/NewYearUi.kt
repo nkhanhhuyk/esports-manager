@@ -51,7 +51,7 @@ internal fun JanuaryPlan(vm: GameVm, w: World, teams: List<Team>, index: Int, pi
                     val id = s.lineup.getOrElse(i) { -1 }
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(t.lineupRoles[i].short, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(38.dp))
-                        if (id < 0) { Text("Nobody", color = Ui.loss, fontSize = 13.sp, modifier = Modifier.weight(1f)); return@Row }
+                        if (id < 0) { Text("No player", color = Ui.loss, fontSize = 13.sp, modifier = Modifier.weight(1f)); return@Row }
                         val p = w.players[id]
                         PlayerPic(p, 26.dp); HGap(8)
                         PlayerLink(w, id, color = if (then && id !in v.today.lineup) Ui.accent else Ui.text, size = 14.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))

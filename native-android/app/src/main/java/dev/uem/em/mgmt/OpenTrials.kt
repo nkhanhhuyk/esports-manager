@@ -94,7 +94,7 @@ object OpenTrials {
             w.scouting[p.id] = maxOf(w.scouting[p.id] ?: 0, 60)
             TrialGuest(p.id, r, mark(p.id), mark(p.id))
         }.sortedByDescending { it.first + it.second }
-        val best = trial.guests.take(3).joinToString(", ") { g -> "${w.players[g.playerId].handle} (${t.role(g.role).name}, ${text(g)})" }
+        val best = trial.guests.take(3).joinToString(", ") { g -> "${w.players[g.playerId].handle} (${t.role(g.role).who}, ${text(g)})" }
         w.inbox.add(Message(w.day, "Head coach", "Open trial: ${counted(came.size, "player")} came", "They played two scrims in mixed teams. The best marks: $best. " +
             "You can sign any of them until ${Dates.format(trial.day + STAY)}, on the page of the trial (Squad, Open trial)."))
     }

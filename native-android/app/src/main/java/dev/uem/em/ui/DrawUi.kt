@@ -87,7 +87,7 @@ internal fun DrawScreen(vm: GameVm, w: World, id: Int) {
                         TextButton(onClick = { shown = balls.size }) { Text("All of it", color = Ui.accent, fontSize = 13.sp) }
                     }
                 } else {
-                    Facts(verdict(w, c, st, plan, balls, mine), 13)
+                    Muted(verdict(w, c, st, plan, balls, mine), 13)
                     TextButton(onClick = { shown = 0 }) { Text("Watch it again", color = Ui.accent, fontSize = 13.sp) }
                 }
             }
@@ -102,7 +102,7 @@ internal fun DrawScreen(vm: GameVm, w: World, id: Int) {
                     for (tid in p.teams) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         val b = out.firstOrNull { it.team == tid }
                         Box(Modifier.weight(1f)) { TeamChip(w, tid, vm, 18.dp) }
-                        w.leagues.getOrNull(plan.league(tid))?.let { Facts(it.short, 11) }
+                        w.leagues.getOrNull(plan.league(tid))?.let { LeagueTag(w, it) }
                         HGap(8)
                         Box(Modifier.width(66.dp), contentAlignment = Alignment.CenterEnd) { if (b != null) Text(placeName(st, b.place), color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) else Facts("in the pot", 11) }
                     }

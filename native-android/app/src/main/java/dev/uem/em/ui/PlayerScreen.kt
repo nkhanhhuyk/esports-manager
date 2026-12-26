@@ -908,7 +908,7 @@ fun CareerSpells(vm: GameVm, w: World, titleId: String, spells: List<dev.uem.em.
 internal fun mvpAwards(w: World, pid: Int): List<Pair<dev.uem.em.model.Competition, String>> {
     val out = ArrayList<Pair<dev.uem.em.model.Competition, String>>()
     for (c in w.comps.asReversed()) {
-        if (!c.done || pid !in c.pstats) continue
+        if (!dev.uem.em.mgmt.Spoilers.settled(w, c) || pid !in c.pstats) continue
         val pi = c.defKey.endsWith(":playin")
         val label = dev.uem.em.comp.Formats.playInLabel(c.titleId)
         val multi = c.stages.size >= 2 || (!pi && c.defKey.isNotEmpty() && w.comps.any { it.season == c.season && it.defKey == c.defKey + ":playin" })

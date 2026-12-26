@@ -712,7 +712,7 @@ fun HomeScreen(vm: GameVm, w: World) {
             Gap(6)
             for (o in b.objectives) Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(when (o.status) { "met" -> "✔"; "failed" -> "✖"; else -> "•" }, color = when (o.status) { "met" -> Ui.win; "failed" -> Ui.loss; else -> Ui.muted }, modifier = Modifier.width(20.dp))
-                Text(o.text, color = Ui.text, fontSize = 13.sp)
+                LinkedText(o.text, Ui.text, 13.sp)
             }
         }
     }

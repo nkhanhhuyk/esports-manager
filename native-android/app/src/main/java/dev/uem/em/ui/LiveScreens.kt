@@ -250,7 +250,7 @@ private fun DraftView(live: LiveMatch) {
             LazyVerticalGrid(columns = GridCells.Adaptive(68.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
                 items(chars, key = { it.id }) { c -> choice(c, true) }
                 if (rest.isNotEmpty()) {
-                    item(key = "unplayable", span = { GridItemSpan(maxLineSpan) }) { Note("Unplayable as ${t.lineupRoles[role].name} on this patch: whoever plays one of these anyway plays up to 16% worse.", 11) }
+                    item(key = "unplayable", span = { GridItemSpan(maxLineSpan) }) { Note("Unplayable as ${t.lineupRoles[role].who} on this patch: whoever plays one of these anyway plays up to 16% worse.", 11) }
                     items(rest, key = { it.id }) { c -> choice(c, false) }
                 }
             }
@@ -331,7 +331,7 @@ private fun SubsDialog(live: LiveMatch, onClose: () -> Unit) {
                     else Text("${role.name}: ${cur?.handle ?: "—"}${if (r != null) " · last game %.2f".format(r) else ""}", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     val opts = s.bench[me].map { w.players[it] }.filter { dev.uem.em.sim.Subs.plays(it, role.id) }
                         .sortedWith(compareBy({ dev.uem.em.sim.Subs.tier(it, role.id) }, { -dev.uem.em.sim.Ratings.effectiveness(it, t, role) }))
-                    if (opts.isEmpty()) Muted("Nobody on the bench plays ${role.name}.", 11)
+                    if (opts.isEmpty()) Muted("Nobody on the bench plays ${role.spot}.", 11)
                     for (q in opts) {
                         val allowed = dev.uem.em.sim.Subs.importsAllow(w, s.teams[me], s.lineups[me], slot, q)
                         Row(Modifier.fillMaxWidth().alpha(if (allowed) 1f else 0.4f).clickable(enabled = allowed) { live.substitute(slot, q.id) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {

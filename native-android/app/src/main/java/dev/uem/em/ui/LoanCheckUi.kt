@@ -141,17 +141,18 @@ private fun LoanOf(vm: GameVm, w: World, v: LoanCheck.View) {
 private fun Places(vm: GameVm, w: World, p: Player, home: Team, send: (Int) -> Unit) {
     val places = report(vm, w, "loan-places-${p.id}-${p.teamId}") { LoanCheck.places(w, p, home).let { l -> l.count { it.starts } to l.take(30).map { it to Lineups.strength(w, w.teams[it.team]) } } } ?: return EmptyNote("Asking the clubs…")
     val (starts, list) = places
-    if (list.isEmpty()) { EmptyNote("No club can take ${p.handle} on loan now."); return }
+    if (list.isEmpty()) { LinkedText("No club can take ${p.handle} on loan now.", Ui.muted, 13.sp, people = listOf(p.id)); return }
     var shown by rememberSaveable(p.id) { mutableIntStateOf(FIRST) }
-    Facts(if (starts == 0) "${p.handle} would start at none of the clubs that can take them." else "${p.handle} would start at ${counted(starts, "club")} that can take them. The strongest come first.")
+    LinkedText(if (starts == 0) "${p.handle} would start at none of the clubs that can take them." else "${p.handle} would start at ${counted(starts, "club")} that can take them. The strongest come first.", Ui.muted, 12.sp, people = listOf(p.id))
     for ((x, level) in list.take(shown)) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("place:${x.team}"), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             TeamChip(w, x.team, vm, 18.dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text((w.leagues.getOrNull(w.teams[x.team].leagueId)?.short?.let { "$it · " } ?: "") + "strength ${Scale.text(level)} · " + (if (!x.starts) "behind " else if (x.rival >= 0) "ahead of " else "the position is free"), color = Ui.muted, fontSize = 11.sp)
+                Muted((w.leagues.getOrNull(w.teams[x.team].leagueId)?.short?.let { "$it · " } ?: "") + "strength ${Scale.text(level)} · " + (if (!x.starts) "behind " else if (x.rival >= 0) "ahead of " else "the position is free"), 11)
                 if (x.rival >= 0) PlayerLink(w, x.rival, size = 11.sp)
             }
         }
+        HGap(8)
         Pill("Send there", if (x.starts) Ui.accent else Ui.card2) { send(x.team) }
     }
     if (list.size > shown) CardLink("More clubs") { shown += 10 }

@@ -367,7 +367,7 @@ object Academies {
         Market.signYouth(w, p, academy, 1)
         c?.registrations?.get(academy.id)?.players?.let { if (p.id !in it) it.add(p.id) }
         academy.lineupSig = 0
-        w.news.add(dev.uem.em.model.News(w.day, "${academy.name} sign ${p.handle}", "${academy.name} sign ${p.handle} (${dev.uem.em.core.Dates.ageAt(p.birth, w.day)}, ${t.role(roleId).name}) off the solo queue ladder: nobody on the roster could play the position for weeks.", listOf(academy.id)))
+        w.news.add(dev.uem.em.model.News(w.day, "${academy.name} sign ${p.handle}", "${academy.name} sign ${p.handle} (${dev.uem.em.core.Dates.ageAt(p.birth, w.day)}, ${t.role(roleId).who}) off the solo queue ladder: nobody on the roster could play the position for weeks.", listOf(academy.id)))
         return p
     }
 
@@ -465,7 +465,7 @@ object Academies {
             Market.signYouth(w, p, academy, rng.int(1, 2))
             if (user) {
                 w.scouting[p.id] = 100
-                w.inbox.add(dev.uem.em.model.Message(w.day, "Academy staff", "Academy signing: ${p.handle}", "${academy.name} had no ${t.role(role).name}, so the academy staff signed ${p.handle} (${dev.uem.em.core.Dates.ageAt(p.birth, w.day)}, ${SoloQueue.rank(p.titleId, p.soloMmr)}) off the solo queue ladder on a youth deal."))
+                w.inbox.add(dev.uem.em.model.Message(w.day, "Academy staff", "Academy signing: ${p.handle}", "${academy.name} had no ${t.role(role).who}, so the academy staff signed ${p.handle} (${dev.uem.em.core.Dates.ageAt(p.birth, w.day)}, ${SoloQueue.rank(p.titleId, p.soloMmr)}) off the solo queue ladder on a youth deal."))
             }
             academy.lineupSig = 0
             return weakest == null

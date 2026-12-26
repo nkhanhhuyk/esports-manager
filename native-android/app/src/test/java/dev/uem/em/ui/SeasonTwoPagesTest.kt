@@ -62,6 +62,7 @@ class SeasonTwoPagesTest {
     /** A part further down a long page: it is only built when the page gets there. */
     private fun reach(text: String) = rule.waitUntil(60_000) { rule.waitForIdle(); shown(text) || runCatching { rule.onAllNodes(hasScrollToNodeAction()).let { l -> l[l.fetchSemanticsNodes().lastIndex] }.performScrollToNode(hasText(text, substring = true, ignoreCase = true)) }.isSuccess && shown(text) }
     private fun tap(text: String) { nodes(text)[0].performScrollTo().performClick(); rule.waitForIdle() }
+    @org.junit.After fun tidy() = PageShots.tidy()
     private fun shot(name: String) = rule.runOnIdle { PageShots.of(rule.activity.window.decorView, "$name${if (dev.uem.em.BuildConfig.ARENA) "-arena" else ""}") }
     private fun bytes(w: World) = ProtoBuf.encodeToByteArray(World.serializer(), w)
 

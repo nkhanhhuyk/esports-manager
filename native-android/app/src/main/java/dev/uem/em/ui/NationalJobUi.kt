@@ -88,6 +88,7 @@ private fun NoNationalJob(vm: GameVm, w: World) {
                         TeamLink(w, team.id, size = 16.sp, weight = FontWeight.Bold, maxLines = 2)
                         Facts("The federation wants you as head coach. Answer by ${Dates.format(o.until)}.", 12)
                     }
+                    HGap(8)
                     TitleTag(o.titleId)
                 }
                 Gap(8)
@@ -144,6 +145,7 @@ private fun PastJobs(w: World) = Card("Your national teams") {
                 TeamLink(w, j.teamId, weight = FontWeight.SemiBold)
                 Facts("${j.season}–${if (j.ended > 0) "${Dates.year(j.ended)}" else ""} · ${NationalJobs.record(j)}" + if (j.why.isNotEmpty()) " · ${j.why}" else "", 11)
             }
+            HGap(8)
             TitleTag(j.titleId)
         }
     }
@@ -166,6 +168,7 @@ private fun NationalDesk(vm: GameVm, w: World, job: NationalJob) {
                         TeamLink(w, team.id, size = 18.sp, weight = FontWeight.Bold, maxLines = 2)
                         Facts("Head coach since ${Dates.format(job.day)} · contract until the end of ${job.until}", 12)
                     }
+                    HGap(8)
                     TitleTag(job.titleId)
                 }
                 Gap(10)
@@ -173,7 +176,7 @@ private fun NationalDesk(vm: GameVm, w: World, job: NationalJob) {
                 Tiles(listOf(
                     Tile("Federation's trust", "${job.trust.roundToInt()}/100", if (job.trust < NationalJobs.LOW) "your job is at risk" else if (job.trust < 40) "too low for a new contract" else null, Rate.color(job.trust)),
                     Tile("Series", "${ended.sumOf { it.won }}–${ended.sumOf { it.lost }}", dev.uem.em.core.counted(ended.size, "event")),
-                    Tile("Best finish", ended.minByOrNull { it.place }?.let { ordinal(it.place) } ?: "—", ended.minByOrNull { it.place }?.let { r -> w.comps.getOrNull(r.compId)?.short }),
+                    Tile("Best finish", ended.minByOrNull { it.place }?.let { ordinal(it.place) } ?: "—", ended.minByOrNull { it.place }?.let { r -> w.comps.getOrNull(r.compId)?.short }, subGo = ended.minByOrNull { it.place }?.let { Screen.Comp(it.compId) }),
                     Tile("Elo", "${team.elo.toInt()}", null),
                 ))
             }

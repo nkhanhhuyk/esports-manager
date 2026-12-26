@@ -37,6 +37,7 @@ class PracticePageTest {
     private fun tap(text: String, i: Int = 0) { rule.onAllNodes(hasText(text, ignoreCase = true), useUnmergedTree = true)[i].performScrollTo().performClick(); rule.waitForIdle() }
     /** Waits while the page thinks: its main thread runs only when the test lets it. */
     private fun until(ms: Long = 60_000, ready: () -> Boolean) = rule.waitUntil(ms) { rule.waitForIdle(); ready() }
+    @org.junit.After fun tidy() = PageShots.tidy()
     private fun shot(name: String) = rule.runOnIdle { PageShots.of(rule.activity.window.decorView, "$name${if (dev.uem.em.BuildConfig.ARENA) "-arena" else ""}") }
 
     private fun open(titleId: String): Pair<World, GameVm> {

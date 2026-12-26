@@ -465,7 +465,7 @@ class DraftSession(
                 if (shown.isNotEmpty()) { val ctr = shown.sumOf { cv.score(c.id, it) } / shown.size; v += 0.9 * (1.0 + 0.3 * phase) * ctr; if (ctr > 0.15) why.add("good against their comp") }
                 deny[c.id]?.let { (d, who) -> v += Draft.DENY * d; if (d > 0.15) why.add("denies ${who.handle} a comfort pick") }
                 v += Draft.ROLE_META * roleMeta(i, c)
-                lanes.guest(c, t.lineupRoles[i])?.let { g -> if (g.fit < 1.0) { v -= Draft.OFF_ROLE * (1.0 - g.fit); why.add("not a usual ${t.lineupRoles[i].name}, playable there on this patch") } }
+                lanes.guest(c, t.lineupRoles[i])?.let { g -> if (g.fit < 1.0) { v -= Draft.OFF_ROLE * (1.0 - g.fit); why.add("not a usual ${t.lineupRoles[i].who}, playable there on this patch") } }
                 if (t.isMoba) {
                     val pos = dev.uem.em.titles.RoleMeta.pos(t.lineupRoles[i].id)
                     if (pos == dev.uem.em.titles.RoleMeta.BOT) { if (botMeta != "bot-marksman" && dev.uem.em.titles.RoleMeta.botBias(botMeta, c, t.id) > 0.1) why.add("fits the bot-lane meta") }

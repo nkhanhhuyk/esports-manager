@@ -58,7 +58,7 @@ object YouthTrials {
             if (global) {
                 val t = Catalogue.get(row.title)
                 w.news.add(News(w.day,"International youth trials · ${t.short}",
-                    "They led the unsigned ${t.role(row.role).name} field across three skill tests.",milestonePlayer=row.podium.first()))
+                    "They led the unsigned ${t.role(row.role).who} field across three skill tests.",milestonePlayer=row.podium.first()))
             }
         }
     }

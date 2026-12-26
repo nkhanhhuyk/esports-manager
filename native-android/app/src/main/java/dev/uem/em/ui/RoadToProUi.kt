@@ -36,6 +36,10 @@ internal fun LeagueLink(w: World, l: League, size: Int = 13, weight: FontWeight?
     LinkName(l.name, c?.let { Screen.Comp(it.id) }, Ui.text, size.sp, weight, 2, modifier)
 }
 
+/** A league's short name beside one of its clubs, small and grey, and still a way to the league. */
+@Composable
+internal fun LeagueTag(w: World, l: League, size: Int = 11) = LinkName(l.short, w.comps.lastOrNull { it.leagueId == l.id }?.let { Screen.Comp(it.id) }, Ui.muted, size.sp, null, 1, Modifier)
+
 private fun RoadToPro.Step.color() = when (state) { RoadToPro.State.DONE -> Ui.win; RoadToPro.State.NOW -> Ui.accent; RoadToPro.State.MISSED -> Ui.loss; else -> Ui.muted }
 
 /** An amateur club's page: how it becomes a professional club this season, stop by stop, and apart from it the country's scene (see mgmt.RoadToPro). */
@@ -48,7 +52,7 @@ internal fun RoadToProCard(vm: GameVm, w: World, scene: Int, club: Int) {
         if (to != null) KV("Leads to") { LeagueLink(w, to, weight = FontWeight.SemiBold) }
         else if (r.series && r.upper != null) KV("Leads to") { LeagueLink(w, r.upper, weight = FontWeight.SemiBold) }
         if (r.series) r.rival?.let { KV("Last there today") { TeamLink(w, it.id, weight = FontWeight.SemiBold) } }
-        if (r.closed) Text(if (r.upper != null) "${r.upper.name} takes nobody up at the moment and has no league below it. Only the scene as a whole leads up." else "No second league of the game is open to a club from here. Only the scene as a whole leads up.", color = Ui.gold, fontSize = 13.sp)
+        if (r.closed) LinkedText(if (r.upper != null) "${r.upper.name} takes nobody up at the moment and has no league below it. Only the scene as a whole leads up." else "No second league of the game is open to a club from here. Only the scene as a whole leads up.", Ui.gold, 13.sp)
         Gap(6)
         for (s in r.steps) StepLine(vm, w, s, s === r.next)
         if (r.gone && !r.closed) { Gap(4); Text("Nothing leads up any more this season. The next chance is the ${r.season + 1} season.", color = Ui.gold, fontSize = 13.sp) }
@@ -72,7 +76,7 @@ internal fun RoadToProCard(vm: GameVm, w: World, scene: Int, club: Int) {
             KV("Seasons above it", "${n.above} of 2", color = if (n.above > 0) Ui.win else Ui.text)
             if (n.clubs < 6) Facts("It needs six clubs or more: ${counted(n.clubs, "club")} today.")
             if (n.first > w.season) Facts("One league of a game turns professional at a time: the next one in ${n.first} at the earliest.")
-            Facts("Apart from your results, the ${n.name} can turn professional as a whole: with viewers, supporters, money and good results against other countries. Its eight best clubs go along" + (if (mine) ", yours in any case." else if (n.rank > 0) "; this one is number ${n.rank} of all time." else "."))
+            Muted("Apart from your results, the ${n.name} can turn professional as a whole: with viewers, supporters, money and good results against other countries. Its eight best clubs go along" + (if (mine) ", yours in any case." else if (n.rank > 0) "; this one is number ${n.rank} of all time." else "."))
         }
     }
 }

@@ -127,7 +127,7 @@ private fun RowScope.Head(text: String) = Text(text, color = Ui.muted, fontSize 
 
 @Composable
 private fun RowScope.Old(w: World, p: FirstPro.Pick, held: String, hold: (Int) -> Unit) {
-    if (p.player < 0) { Text("Nobody", color = Ui.loss, fontSize = 13.sp, modifier = Modifier.weight(1f)); return }
+    if (p.player < 0) { Text("No player", color = Ui.loss, fontSize = 13.sp, modifier = Modifier.weight(1f)); return }
     val on = p.player in ids(held); val x = w.players[p.player]
     Row(Modifier.weight(1f)) {
         Column(Modifier.weight(1f)) {

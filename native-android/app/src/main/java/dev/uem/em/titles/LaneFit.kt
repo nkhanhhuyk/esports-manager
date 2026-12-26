@@ -188,7 +188,7 @@ object LaneFit {
 
     /** Where a position is played, in the game's own words: "in the jungle", "in the EXP lane", "as a roamer", "as an initiator". */
     fun where(t: TitleDef, role: RoleDef): String {
-        if (!t.isMoba) return (if (role.name.first().lowercaseChar() in "aeiou") "as an " else "as a ") + role.name.lowercase()
+        if (!t.isMoba) return "as " + dev.uem.em.core.aOrAn(role.who)
         return when (RoleMeta.pos(role.id)) {
             RoleMeta.JUNGLE -> if (t.id == "dota2") "as a soft support (pos 4)" else "in the jungle"
             RoleMeta.SUPPORT -> when (t.id) { "mlbb", "hok" -> "as a roamer"; "dota2" -> "as a hard support (pos 5)"; else -> "as a support" }

@@ -36,10 +36,11 @@ internal object CupView {
     /** A club of a cup: a professional team, or a club of the amateur league ([side] below 0). */
     class Side(val side: Int, val name: String, val country: String) { val amateur get() = side < 0 }
     class Game(val m: OpenCups.Match, val round: String, val a: Side?, val b: Side?)
-    class Edition(val season: Int, val pros: Int, val amateurs: Int, val prize: Double, val comp: Int, val games: List<Game>, val winner: Side?, val second: Side?, val five: List<Amateur.Winner>) {
+    class Edition(val season: Int, val pros: Int, val amateurs: Int, val prize: Double, val comp: Int, val games: List<Game>, val winner: Side?, val second: Side?, val five: List<Amateur.Winner>,
+        /** A result of this cup is covered (see mgmt.Spoilers): neither its winner nor its upsets are told. */ val waits: Boolean = false) {
         /** The first match that is still to be played (all of a round are on one day). */
         val next: Game? get() = games.firstOrNull { !it.m.played && !it.m.bye }
-        val upsets get() = games.filter { it.m.upset }
+        val upsets get() = if (waits) emptyList() else games.filter { it.m.upset }
     }
     class Detail(val name: String, val league: String, val editions: List<Edition>)
     class Row(val country: String, val name: String, val edition: Edition)
@@ -49,8 +50,9 @@ internal object CupView {
         fun side(x: Int?): Side? = x?.let { Side(it, OpenCups.name(w, s, it), s.country) }
         val n = OpenCups.size(e)
         val games = OpenCups.matches(e).map { Game(it, OpenCups.roundName(it, n), side(it.a), side(it.b)) }
-        val last = games.getOrNull(games.size - 2)?.m
-        return Edition(e.season, e.seeds.count { it >= 0 }, e.seeds.count { it < 0 }, e.prize, e.comp, games, side(last?.winner), side(last?.loser), if (five && e.five.isNotEmpty()) Amateur.five(w, s, e.five) else emptyList())
+        val waits = e.comp >= 0 && dev.uem.em.mgmt.Spoilers.inComp(w, e.comp).isNotEmpty()
+        val last = games.getOrNull(games.size - 2)?.m?.takeIf { !waits }
+        return Edition(e.season, e.seeds.count { it >= 0 }, e.seeds.count { it < 0 }, e.prize, e.comp, games, side(last?.winner), side(last?.loser), if (five && !waits && e.five.isNotEmpty()) Amateur.five(w, s, e.five) else emptyList(), waits)
     }
 
     fun board(w: World, titleId: String, season: Int): Board {
@@ -128,6 +130,7 @@ private fun Beaten(vm: GameVm, w: World, titleId: String, side: CupView.Side, fa
 @Composable
 private fun CupState(vm: GameVm, w: World, titleId: String, e: CupView.Edition) {
     val win = e.winner
+    if (e.waits) { Muted("a result you have not seen", 11); return }
     if (win == null) { Muted(e.next?.let { "${it.round} on ${Dates.short(it.m.day)}" } ?: "starts soon", 11); return }
     // (Two long names go on two lines, each of them whole.)
     FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
@@ -218,7 +221,7 @@ private fun LazyListScope.aboutCup(vm: GameVm, w: World, titleId: String, countr
             if (e != null) {
                 KV("Clubs in ${e.season}", "${count(e.pros, "professional club")}, ${count(e.amateurs, "amateur club")}")
                 KV("Prize money", formatMoney(e.prize))
-                KV(if (e.winner == null) "Next" else "Winner") { CupState(vm, w, titleId, e) }
+                KV(if (e.waits) "Results" else if (e.winner == null) "Next" else "Winner") { CupState(vm, w, titleId, e) }
             }
             if (e == null || (e === data.editions.firstOrNull() && e.winner != null)) KV("Next draw", Dates.format(OpenCups.nextDraw(w)))
             Note("Played in December. The country's favourites are kept apart and the others are drawn against them. The first round is a single ${if (Catalogue.get(titleId).isMoba) "game" else "map"}, later rounds are best of three and the final is best of five. " +
