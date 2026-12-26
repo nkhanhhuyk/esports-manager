@@ -1,5 +1,9 @@
 # Handover
 
+## 26 Dec 2026 · OpenAI Codex · PH3 · International access
+
+On `codex/player-game-history`, merge with PH1 and PH2. The next calendar lets independent pro leagues compete. Leave events already planned and saved results intact. No save migration. New league access and both editions under test. [Session](SESSIONS/2026-12-26-codex.md).
+
 ## 26 Dec 2026 · OpenAI Codex · PH2 · Amateur history
 
 Coach and reload measurements below. Amateur clubs have year-by-year participants and linked graduates in both editions. Check the coach page again on the OPPO after Claude builds. [Session](SESSIONS/2026-12-26-codex.md).

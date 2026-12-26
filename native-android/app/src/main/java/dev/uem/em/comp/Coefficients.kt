@@ -20,15 +20,33 @@ import java.util.Locale
  * later stage reached, and 3 / 2 / 1 more for the champion / the runner-up / the other semi-finalists. The coefficient
  * is the sum of the last two seasons'.
  *
- * Places go out by D'Hondt on the coefficient (smoothed a little toward the average and by the game's following in the
- * region, so one lucky run is not everything): leagues of similar standing end up with the same number — the top three
- * on three each, or the top two on four, the next three on two and the last on one — the most and the fewest at most
- * three apart, every league at least one place when there are places enough (the event's size, set by its format,
- * decides how many there are). The game's ranking of its leagues (which seeds go straight to the main event, which to
- * a play-in) follows the same order.
+ * Places go out by D'Hondt. The top divisions still define the event sizes. Independent professional
+ * leagues compete for those places too. The domestic estimate affects seeding only, never the results ledger.
  */
 object Coefficients {
     const val YEARS = 2
+
+    /** Domestic promotion, all-star teams and format reforms still use the existing top divisions. */
+    fun field(w: World, title: String, top: List<League> = Formats.tier1(w, title)): List<League> =
+        top + w.leagues.filter { l ->
+            l.titleId == title && l.tier == 2 && l.until == 0 && !l.academy &&
+                l.teamIds.any { senior(w, it) }
+        }
+
+    private fun senior(w: World, id: Int) = w.teams.getOrNull(id)?.let {
+        it.active && it.parentId < 0 && it.nationalOf.isEmpty() && it.kind.isEmpty()
+    } == true
+
+    /** Prefer the recorded qualifying league over the team's current home after promotion. */
+    internal fun origin(w: World, c: Competition, tid: Int): Int {
+        val e = c.entries.firstOrNull { it.teamId == tid && it.status == "in" }
+        if (e != null && e.route.startsWith("qual:")) {
+            val pi = w.comps.getOrNull(e.src)
+            if (pi != null && pi.defKey == c.defKey + ":playin") return origin(w, pi, tid)
+        }
+        val id = if (e != null) Ecosystem.entryLeague(w, e) else w.teams.getOrNull(tid)?.leagueId ?: -1
+        return w.leagues.getOrNull(id)?.takeIf { !it.academy && it.titleId == c.titleId }?.id ?: -1
+    }
 
     /** The internationals that count and their weight (a play-in counts with its main event). */
     fun weight(c: Competition): Double? = when (c.defKey.substringAfter(':', "").removeSuffix(":playin")) {
@@ -39,19 +57,12 @@ object Coefficients {
     private fun family(c: Competition): String? = c.defKey.substringAfter(':', "").removeSuffix(":playin").takeIf { it == "fs" || it == "msi" || it == "worlds" }
 
     /**
-     * One season's points per top league of a game (league id → points per team sent), from the internationals played
+     * One season's points per pro league of a game (league id → points per team sent), from the internationals played
      * so far that season.
      */
     fun season(w: World, titleId: String, season: Int): Map<Int, Double> {
         val pts = HashMap<Int, Double>()
         val entries = HashMap<Int, MutableSet<String>>()
-        fun leagueOf(c: Competition, tid: Int): Int {
-            val e = c.entries.firstOrNull { it.teamId == tid && it.status == "in" }
-            val l = (if (e != null) Ecosystem.entryLeague(w, e) else -1).takeIf { it >= 0 } ?: w.teams.getOrNull(tid)?.leagueId ?: -1
-            val lg = w.leagues.getOrNull(l) ?: return -1
-            // A lower league's team counts for the top league above it.
-            return if (lg.tier == 1) lg.id else w.leagues.getOrNull(lg.upperId)?.takeIf { it.tier == 1 }?.id ?: -1
-        }
         for (c in w.comps) {
             if (c.titleId != titleId || c.season != season || c.status == 0) continue
             val wt = weight(c) ?: continue
@@ -59,9 +70,9 @@ object Coefficients {
             val playIn = c.defKey.endsWith(":playin")
             val teams = c.teamIds.toList()
             if (teams.isEmpty()) continue
-            val league = teams.associateWith { leagueOf(c, it) }
+            val league = teams.associateWith { origin(w, c, it) }
             for ((tid, l) in league) if (l >= 0) entries.getOrPut(l) { HashSet() }.add("$fam|$tid")
-            fun add(tid: Int, v: Double) { val l = league[tid] ?: leagueOf(c, tid); if (l >= 0) pts.merge(l, v * wt, Double::plus) }
+            fun add(tid: Int, v: Double) { val l = league[tid] ?: origin(w, c, tid); if (l >= 0) pts.merge(l, v * wt, Double::plus) }
             // Series: 2 a win, half a point a game won in a loss.
             for ((si, st) in c.stages.withIndex()) {
                 for (fid in st.fixtureIds) {
@@ -96,8 +107,8 @@ object Coefficients {
         val tf = Formats.of(w, titleId)
         if (tf.coef.keys.any { it.startsWith("$season:") }) return
         val pts = season(w, titleId, season)
-        // A season with no international results is kept as zero for every top league (so it is not read again).
-        val tier1 = Formats.tier1(w, titleId)
+        // A season with no international results is kept as zero for every eligible league (so it is not read again).
+        val tier1 = field(w, titleId)
         for (l in tier1) tf.coef["$season:${l.id}"] = pts[l.id] ?: 0.0
         for ((l, p) in pts) tf.coef["$season:$l"] = p
     }
@@ -118,22 +129,52 @@ object Coefficients {
         return (1..YEARS).any { y -> tf.coef.any { (k, v) -> k.startsWith("${season - y}:") && v > 0 } }
     }
 
-    /** The leagues' standing for places: the coefficient, smoothed toward the average and by the game's following in the region. */
-    fun scores(w: World, titleId: String, tier1: List<League>, season: Int): DoubleArray {
-        val coef = DoubleArray(tier1.size) { coefficient(w, titleId, tier1[it].id, season) }
-        val avg = coef.average().takeIf { it > 0 } ?: 1.0
-        val str = tier1.map { Season.leagueStrength(it) }
-        val lo = str.minOrNull() ?: 0.0; val hi = str.maxOrNull() ?: 1.0
-        return DoubleArray(tier1.size) { i -> coef[i] + 0.35 * avg + 0.25 * avg * (if (hi > lo) (str[i] - lo) / (hi - lo) else 0.5) }
+    /** One live pass for the whole report. Never add projection points to the two-year ledger. */
+    fun live(w: World, title: String): Map<Int, Double> {
+        val current = season(w, title, w.season).toMutableMap()
+        val prefix = "${w.season}:"
+        w.formats[title]?.coef?.forEach { (k, v) ->
+            if (k.startsWith(prefix)) k.removePrefix(prefix).toIntOrNull()?.let { current[it] = v }
+        }
+        return current
     }
 
-    /** Scores for next season's places as the coefficient stands now (last season and this season so far). */
-    fun nextScores(w: World, titleId: String, tier1: List<League>): DoubleArray {
-        val coef = DoubleArray(tier1.size) { (points(w, titleId, tier1[it].id, w.season - 1) ?: 0.0) + (points(w, titleId, tier1[it].id, w.season) ?: 0.0) }
-        val avg = coef.average().takeIf { it > 0 } ?: 1.0
-        val str = tier1.map { Season.leagueStrength(it) }
-        val lo = str.minOrNull() ?: 0.0; val hi = str.maxOrNull() ?: 1.0
-        return DoubleArray(tier1.size) { i -> coef[i] + 0.35 * avg + 0.25 * avg * (if (hi > lo) (str[i] - lo) / (hi - lo) else 0.5) }
+    fun scores(w: World, titleId: String, leagues: List<League>, season: Int): DoubleArray =
+        seedScores(w, leagues, DoubleArray(leagues.size) { coefficient(w, titleId, leagues[it].id, season) })
+
+    fun nextScores(w: World, titleId: String, leagues: List<League>, live: Map<Int, Double> = live(w, titleId)): DoubleArray =
+        seedScores(w, leagues, DoubleArray(leagues.size) {
+            (points(w, titleId, leagues[it].id, w.season - 1) ?: 0.0) + (live[leagues[it].id] ?: 0.0)
+        })
+
+    /** Avoid a closed loop where only leagues already invited can score. The best unscored league
+     * by mean Elo of its four best active senior clubs contests a first seed at 95% of the average
+     * positive coefficient. Still has to beat the next quotient. Others use the ordinary smoothing. */
+    private fun seedScores(w: World, leagues: List<League>, coef: DoubleArray): DoubleArray {
+        val avg = coef.filter { it > 0 }.average().takeIf { it > 0 } ?: 1.0
+        val strength = leagues.map { l -> l.teamIds.filter { senior(w, it) }.map { w.teams[it].elo }
+            .sortedDescending().take(4).average().takeIf { it.isFinite() } ?: 0.0 }
+        val lo = strength.minOrNull() ?: 0.0
+        val hi = strength.maxOrNull() ?: 1.0
+        val debut = leagues.indices.filter { coef[it] == 0.0 }.maxByOrNull { strength[it] }
+        return DoubleArray(leagues.size) { i ->
+            if (i == debut) 0.95 * avg
+            else coef[i] + avg * (0.35 + 0.25 * (if (hi > lo) (strength[i] - lo) / (hi - lo) else 0.5))
+        }
+    }
+
+    /** A zero floor allows a second seed to beat a first. No vacant club or academy takes a place. */
+    internal fun share(w: World, leagues: List<League>, score: DoubleArray, total: Int, cap: (League) -> Int): IntArray =
+        allocate(score, total, 0, IntArray(leagues.size) { i ->
+            minOf(cap(leagues[i]), leagues[i].teamIds.count { senior(w, it) })
+        })
+
+    /** Annual places are separate from the top-division format budget. Older plans have no lower seeds. */
+    fun actual(w: World, title: String, key: String, leagues: List<League>, year: Int): IntArray {
+        val top = leagues.filter { it.tier == 1 }
+        val fallback = Formats.seeds(w, title, key, top)
+        return IntArray(leagues.size) { i -> seatsOf(w, title, key, leagues[i].id, year)
+            ?: fallback.getOrNull(top.indexOf(leagues[i])) ?: 0 }
     }
 
     /**
@@ -146,7 +187,7 @@ object Coefficients {
         val s = IntArray(n)
         if (n == 0 || total <= 0) return s
         val order = score.indices.sortedWith(compareByDescending<Int> { score[it] }.thenBy { it })
-        if (total < n * maxOf(1, min)) { for (i in order.take(total)) s[i] = 1; return s }
+        if (min > 0 && total < caps.count { it > 0 } * min) { for (i in order.filter { caps[it] > 0 }.take(total)) s[i] = 1; return s }
         for (i in 0 until n) s[i] = minOf(maxOf(min, 0), caps[i])
         var left = total - s.sum()
         fun spreadOk(i: Int): Boolean {
@@ -192,27 +233,34 @@ object Coefficients {
         record(w, titleId, season - 1)
         if (tier1.size < 2 || !hasResults(w, titleId, season)) return
         val tf = Formats.of(w, titleId)
-        val score = scores(w, titleId, tier1, season)
-        tf.rank = tier1.indices.sortedWith(compareByDescending<Int> { score[it] }.thenBy { it }).map { tier1[it].id }
+        val leagues = field(w, titleId, tier1)
+        val score = scores(w, titleId, leagues, season)
+        val order = leagues.indices.sortedByDescending { score[it] }
+        tf.rank = order.filter { it < tier1.size }.map { leagues[it].id }
         val lines = ArrayList<String>()
         val gain = ArrayList<Int>(); val lose = ArrayList<Int>()
         for (key in Formats.KEYS) {
-            val before = Formats.seeds(w, titleId, key, tier1)
-            val total = before.sum()
+            val budget = Formats.seeds(w, titleId, key, tier1)
+            val total = budget.sum()
             if (total <= 0) continue
-            val min = if (key == "fs" && total < tier1.size) 0 else 1
-            val after = seats(w, titleId, key, tier1, season, total, min) { Formats.cap(key, it) } ?: continue
-            tier1.forEachIndexed { i, l -> tf.seeds["$key:${l.id}"] = after[i]; tf.seats["$season:$key:${l.id}"] = after[i] }
-            val moved = tier1.indices.filter { before[it] != after[it] }
+            val before = actual(w, titleId, key, leagues, season - 1)
+            val after = share(w, leagues, score, total) { Formats.cap(key, it) }
+            // Keep the format-review template whole across merges, splits and repeated reseating.
+            val template = allocate(score.copyOf(tier1.size), total, 1, IntArray(tier1.size) {
+                minOf(Formats.cap(key, tier1[it]), tier1[it].teamIds.size)
+            })
+            if (template.sum() == total) tier1.forEachIndexed { i, l -> tf.seeds["$key:${l.id}"] = template[i] }
+            leagues.forEachIndexed { i, l -> tf.seats["$season:$key:${l.id}"] = after[i] }
+            val moved = leagues.indices.filter { before[it] != after[it] }
             if (moved.isEmpty()) continue
-            for (i in moved) if (after[i] > before[i]) gain.add(tier1[i].id) else lose.add(tier1[i].id)
-            lines.add("${Formats.eventName(titleId, key)}: " + tier1.indices.sortedByDescending { after[it] }.joinToString(", ") { i ->
+            for (i in moved) if (after[i] > before[i]) gain.add(leagues[i].id) else lose.add(leagues[i].id)
+            lines.add("${Formats.eventName(titleId, key)}: " + moved.sortedByDescending { after[it] }.joinToString(", ") { i ->
                 val d = after[i] - before[i]
-                "${tier1[i].short} ${after[i]}" + (if (d > 0) " (+$d)" else if (d < 0) " ($d)" else "")
+                "${leagues[i].short} ${after[i]} (" + (if (d > 0) "+$d" else "$d") + ")"
             })
         }
         val t = Catalogue.get(titleId)
-        val table = tf.rank.mapNotNull { id -> tier1.firstOrNull { it.id == id } }.mapIndexed { r, l ->
+        val table = order.map { leagues[it] }.filter { l -> coefficient(w, titleId, l.id, season) > 0 || Formats.KEYS.any { (seatsOf(w, titleId, it, l.id, season) ?: 0) > 0 } }.mapIndexed { r, l ->
             "${r + 1}. ${l.short} " + String.format(Locale.ROOT, "%.1f", coefficient(w, titleId, l.id, season))
         }.joinToString(", ")
         if (lines.isEmpty()) {

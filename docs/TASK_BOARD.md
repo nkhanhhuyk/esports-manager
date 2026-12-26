@@ -1,5 +1,9 @@
 # Task board
 
+## PH3 · International access · 26 Dec 2026 · OpenAI Codex
+
+Professional coefficients now include active, independent senior leagues. Qualification rules, live standings and projections implemented. Tests running. PH2 amateur roster and alumni tests passed 3/3 in Original.
+
 ## PH2 · Amateur history · 26 Dec 2026 · OpenAI Codex
 
 Original passed 33/33 on the coach, save, Back and badge changes. Amateur Past rosters and Notable players added on `codex/player-game-history`, tests in progress. Next up is eligibility for professional leagues.

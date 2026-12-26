@@ -85,6 +85,7 @@ object Ecosystem {
     fun inRegion(w: World, team: Team, league: dev.uem.em.model.League?): Boolean {
         if (league == null) return true
         if (team.leagueId == league.id) return true
+        if (league.tier == 2) return false // A league-specific invitation or qualifier is for its own clubs.
         val own = w.leagues.getOrNull(team.leagueId)
         if (own != null && own.upperId == league.id) return true
         if (own != null && own.tier == 1) return false

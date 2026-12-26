@@ -577,8 +577,8 @@ object Formats {
      */
     fun performance(w: World, titleId: String, from: Int, to: Int): Map<Int, Pair<Double, Int>> {
         val sum = HashMap<Int, Double>(); val wt = HashMap<Int, Double>(); val cnt = HashMap<Int, Int>()
-        fun add(team: Int, score: Double, weight: Double) {
-            val l = w.leagues.getOrNull(w.teams[team].leagueId)?.takeIf { it.tier == 1 && it.titleId == titleId } ?: return
+        fun add(c: Competition, team: Int, score: Double, weight: Double) {
+            val l = w.leagues.getOrNull(Coefficients.origin(w, c, team)) ?: return
             sum.merge(l.id, score * weight, Double::plus); wt.merge(l.id, weight, Double::plus); cnt.merge(l.id, 1, Int::plus)
         }
         for (c in w.comps) {
@@ -588,11 +588,11 @@ object Formats {
             val weight = when (key) { "fs" -> 0.7; "msi" -> 1.0; "worlds" -> 1.4; else -> continue }
             if (base.endsWith(":playin")) {
                 val adv = w.comps.firstOrNull { it.season == c.season && it.defKey == "$titleId:$key" }?.entrants?.firstOrNull { it.startsWith("qual:${c.id}:") }?.substringAfterLast(':')?.toIntOrNull() ?: 1
-                for (tid in c.placements.drop(adv)) add(tid, 0.0, weight)
+                for (tid in c.placements.drop(adv)) add(c, tid, 0.0, weight)
                 continue
             }
             val n = c.placements.size
-            c.placements.forEachIndexed { i, tid -> add(tid, 1.0 - i.toDouble() / maxOf(1, n - 1), weight) }
+            c.placements.forEachIndexed { i, tid -> add(c, tid, 1.0 - i.toDouble() / maxOf(1, n - 1), weight) }
         }
         return sum.keys.associateWith { (sum[it]!! / wt[it]!!) to (cnt[it] ?: 0) }
     }
@@ -614,8 +614,8 @@ object Formats {
         for (c in w.comps) {
             if (c.titleId != titleId || !c.done || c.season < w.season - 6 || c.placements.isEmpty()) continue
             val wgt = when (c.defKey.removePrefix("$titleId:")) { "worlds" -> 3.0; "msi" -> 2.0; "fs" -> 1.0; else -> continue }
-            w.teams.getOrNull(c.placements[0])?.let { titles.merge(it.leagueId, wgt, Double::plus) }
-            c.placements.getOrNull(1)?.let { w.teams.getOrNull(it) }?.let { titles.merge(it.leagueId, wgt * 0.4, Double::plus) }
+            w.teams.getOrNull(c.placements[0])?.let { titles.merge(Coefficients.origin(w, c, it.id), wgt, Double::plus) }
+            c.placements.getOrNull(1)?.let { w.teams.getOrNull(it) }?.let { titles.merge(Coefficients.origin(w, c, it.id), wgt * 0.4, Double::plus) }
         }
         val top = titles.values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
         return tier1.associate { l ->
