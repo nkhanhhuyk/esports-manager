@@ -63,6 +63,8 @@ class NextFeaturesTest {
         rule.setContent { AppRoot(vm) {} }
         awaitLabel("International results")
         rule.runOnIdle { vm.go(Screen.Planner) }
+        // The planner opens on 1 January. Open the comparison before continuing to the player's career.
+        rule.onNodeWithTag("tab:One position", useUnmergedTree = true).performScrollTo().performClick()
         awaitLabel("Promote")
         rule.runOnIdle { vm.go(Screen.Prepare(fixture.id)) }
         awaitLabel("average differences and lane wins")
