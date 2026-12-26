@@ -1,5 +1,9 @@
 # Handover
 
+## 26 Dec 2026 · OpenAI Codex · PH1
+
+Branch `codex/player-game-history` from Claude Code's `fdc4c4d`. Both editions share the player Career page. Moves still lists transactions and stand-ins. Team history shows dated stints, splitting changes of position. Clubs shows the game and positions under the linked name, including each national team. No save or simulation change. Testing in progress. [Session](SESSIONS/2026-12-26-codex.md).
+
 ## 25 and 26 Dec 2026 · Claude Code
 
 Same branch. The start-up crash of the day's first two builds is fixed (`2273f37`), and the seventeen features the owner chose that day (the

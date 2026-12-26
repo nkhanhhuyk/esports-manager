@@ -450,47 +450,12 @@ private fun PlayerCareer(vm: GameVm, w: World, p: Player) {
     // Their face season by season (a drawn face only: a photo stays a photo).
     PlayerYearsCard(vm, w, p)
     // Before the save: the real career (team spells with months and positions where the wikis record them).
-    val before = remember(p.id) { if (p.real) dev.uem.em.mgmt.Careers.of(dev.uem.em.mgmt.GameChanges.home(p), p.handle) else emptyList() }
-    if (before.isNotEmpty()) Card("Career before the save") {
-        CareerSpells(vm, w, p.titleId, before)
+    val home = dev.uem.em.mgmt.GameChanges.home(p)
+    val before = remember(p.id, home, p.handle) { if (p.real) dev.uem.em.mgmt.Careers.of(home, p.handle) else emptyList() }
+    if (before.isNotEmpty()) Card("Career before the save", right = { TitleTag(home) }) {
+        CareerSpells(vm, w, home, before)
     }
-    // A long career: one season at a time (or all of it). The moves, and every team played for without a move (a day's
-    // stand-in for a club, an academy or an amateur side), so each team of the Clubs table is on the timeline.
-    val rows = remember(p.id, w.day, p.career.size, p.stats.size) { dev.uem.em.mgmt.CareerRows.of(w, p) }
-    val fees = report(vm, w, p.id) {
-        // Reverse first so the earliest matching row wins, as it did in the timeline.
-        w.transfers.forPlayer(p.id).asReversed().associate { (it.day to it.toTeam) to it.fee }
-    }
-    val seasons = listOf(0) + rows.map { it.season }.distinct().sortedDescending()
-    var si by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableStateOf(0) }
-    Card(if (before.isNotEmpty()) "Moves in the save" else "Career timeline", right = { if (seasons.size > 2) Select("", seasons.map { if (it == 0) "All seasons" else "$it" }, si) { si = it } }) {
-        if (rows.isEmpty()) Note("No moves recorded.")
-        for (e in rows.reversed().filter { si == 0 || it.season == seasons[si.coerceIn(0, seasons.size - 1)] }) {
-            val fee = if (e.games > 0) 0.0 else fees?.get(e.day to e.teamId) ?: 0.0
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(Dates.format(e.day), color = Ui.text, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(88.dp))
-                e.teamId.takeIf { it >= 0 }?.let { TitleTag(w.teams[it].titleId) }
-                Tag(e.type)
-                Column(Modifier.weight(1f)) { if (e.teamId >= 0) TeamChip(w, e.teamId, vm, 16.dp) else Muted("—") }
-                if (fee > 0) Text(formatMoney(fee), color = Ui.gold, fontSize = 12.sp)
-                if (e.games > 0) Text("${e.games} game${if (e.games == 1) "" else "s"}", color = Ui.muted, fontSize = 12.sp, maxLines = 1, softWrap = false)
-            }
-        }
-        if (rows.any { it.games > 0 }) Note("Stand-in: games that season for a team the player never joined (filling a seat for the day while unsigned, or short of players there).", 11)
-    }
-    val teams = p.stats.groupBy { it.teamId }
-    if (teams.isNotEmpty()) Card("Clubs") {
-        Table(listOf(Col("Team", 150.dp, false), Col("Seasons", 92.dp), Col("GP", 44.dp), Col("W-L", 64.dp), Col("Rating", 62.dp)), teams.size) { r, c ->
-            val (tid, lines) = teams.entries.toList()[r]
-            when (c) {
-                0 -> if (tid >= 0) TeamChip(w, tid, vm, 16.dp) else Muted("—")
-                1 -> Num(lines.map { it.season }.distinct().sorted().let { if (it.size == 1) "${it[0]}" else "${it.first()}–${it.last()}" })
-                2 -> Num("${lines.sumOf { it.gp }}")
-                3 -> Num("${lines.sumOf { it.w }}-${lines.sumOf { it.l }}")
-                else -> Num("%.2f".format(lines.sumOf { it.ratingSum } / maxOf(1, lines.sumOf { it.gp })), bold = true)
-            }
-        }
-    }
+    PlayerCareerHistory(vm, w, p, before.isNotEmpty())
 }
 
 @Composable
@@ -993,7 +958,10 @@ private fun PlayerEligibility(w: World, p: Player) {
         if (caps.isEmpty()) Note("Not called up yet.")
         for ((season, compId, team) in caps.take(30)) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
             Text("$season", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
-            TeamLink(w, team.id, label = "${flag(team.nationalOf)} ${team.name}".trim(), modifier = Modifier.width(126.dp))
+            Column(Modifier.width(126.dp)) {
+                TeamLink(w, team.id, label = "${flag(team.nationalOf)} ${team.name}".trim(), maxLines = 2)
+                TitleTag(team.titleId)
+            }
             CompLink(w, compId, size = 12.sp, maxLines = 4, modifier = Modifier.weight(1f))
         }
         if (caps.size > 30) Muted("and ${count(caps.size - 30, "earlier event")}", 11)

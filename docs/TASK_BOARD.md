@@ -1,5 +1,9 @@
 # Task board
 
+## Player career history · 26 Dec 2026 · OpenAI Codex
+
+PH1 · Implemented, checking both editions on `codex/player-game-history`. Distinguish national teams and clubs by game, show the position at the time of each move and date each stint and role change. [Checks and limitations](SESSIONS/2026-12-26-codex.md).
+
 ## Feature suggestions · 24 Dec 2026 · OpenAI Codex
 
 [NF124–NF135](FEATURE_IDEAS.md#optional-suggestions--24-dec-2026) were selected by the owner on 25 Dec 2026 ("okay add all your new features. i think codex also suggested some new features so add them too"): the QH table below.
