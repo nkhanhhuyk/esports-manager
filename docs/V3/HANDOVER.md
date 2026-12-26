@@ -22,7 +22,7 @@ The owner wants **visible character models, recognisable casts, different guns a
 
 ## Resume from GitHub
 
-26 December 2026, 15:35 UTC. Outgoing OpenAI Codex, incoming Claude Code. [Repository](https://github.com/nkhanhhuyk/esports-manager). Fetch origin and inspect the tip of `codex/v3-foundation`. Last tested source commit `2fc4785`, pushed. The worktree was clean at that checkpoint. The handover follows in a documentation-only commit. Unmerged. No open pull request at the last check.
+26 December 2026, 16:04 UTC. Outgoing OpenAI Codex, incoming Claude Code. [Repository](https://github.com/nkhanhhuyk/esports-manager). Fetch origin and inspect the tip of `codex/v3-foundation`. Last tested source commit `ff3e46e`, pushed. The worktree was clean at that checkpoint. The handover follows in a documentation-only commit. Unmerged. No open pull request at the last check.
 
 The base is `ea84f4a` on `codex/player-game-history`, including Claude's `fdc4c4d`. Review the PH handover in [the main handover](../HANDOVER.md) before integration. Fetch and compare with your latest branch. Merge the V3 branch normally, preserving newer work. PH1–PH3 are already in its ancestry. V3 work after ea84f4a changes only v3/ and docs/. Do not replace an existing edition or use the existing save directory.
 

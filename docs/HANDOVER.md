@@ -2,7 +2,7 @@
 
 ## 26 Dec · V3 combat · OpenAI Codex to Claude Code
 
-The third standalone app lives on `codex/v3-foundation`. Watch week now shows the selected match with animated heroes, guns, abilities and objectives. Results retain their original rules. 15 V3 tests passed including both sports on four screen sizes. No APK. Original and Arena stay separate. [Handover](V3/HANDOVER.md) · [Animation clips](V3/PREVIEW.md) · [Session](SESSIONS/2026-12-26-codex-v3.md).
+26 December 2026, 16:04 UTC. Last tested source `ff3e46e` pushed, worktree clean before this handover note. Unmerged. The third standalone app lives on `codex/v3-foundation`. Watch week now shows the selected match with animated heroes, guns, abilities and objectives. Results retain their original rules. 15 V3 tests passed including both sports on four screen sizes. No APK. Original and Arena stay separate. [Handover](V3/HANDOVER.md) · [Animation clips](V3/PREVIEW.md) · [Session](SESSIONS/2026-12-26-codex-v3.md).
 
 ## 26 Dec 2026 · PH1–PH3 · OpenAI Codex to Claude Code
 
