@@ -262,7 +262,7 @@ fun FacesThroughYearsCard(vm: GameVm, w: World, list: List<FaceYears.Then>, edit
                             Text(team.short, color = Ui.accent, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { vm.go(Screen.Team(team.id)) })
                         }
-                        t.teamName.isNotEmpty() -> LinkedText(t.teamName, Ui.muted, 11.sp, maxLines = 1)
+                        t.teamName.isNotEmpty() -> LinkedText(t.teamName, Ui.muted, 11.sp, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
                         else -> Muted("No club", 10)
                     }
                 }
