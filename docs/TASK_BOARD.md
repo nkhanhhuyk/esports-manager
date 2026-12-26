@@ -2,7 +2,7 @@
 
 ## Player career history · 26 Dec 2026 · OpenAI Codex
 
-PH1 · Implemented, checking both editions on `codex/player-game-history`. Distinguish national teams and clubs by game, show the position at the time of each move and date each stint and role change. Include earlier games in national appearances. [Checks and limitations](SESSIONS/2026-12-26-codex.md).
+PH1 · First Original regression passed (4/4), checking the revised layout in both editions on `codex/player-game-history`. Distinguish national teams and clubs by game, show the position at the time of each move and date each stint and role change. Include earlier games in national appearances. [Checks and limitations](SESSIONS/2026-12-26-codex.md).
 
 ## Feature suggestions · 24 Dec 2026 · OpenAI Codex
 

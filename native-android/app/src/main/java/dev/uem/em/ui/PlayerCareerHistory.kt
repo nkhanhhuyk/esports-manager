@@ -1,10 +1,12 @@
 package dev.uem.em.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,11 +31,11 @@ private fun position(title: String, id: String?) =
 
 /** The game and position stay with the linked name, including in Arena's frozen column. */
 @Composable
-private fun HistoryTeam(w: World, team: Int, title: String, role: String) {
-    Column {
+private fun HistoryTeam(w: World, team: Int, title: String, role: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
         val t = w.teams.getOrNull(team)
         if (t != null) Row(verticalAlignment = Alignment.CenterVertically) {
-            TeamPic(t, 16.dp)
+            Box(Modifier.opens(Screen.Team(team))) { TeamPic(t, 16.dp) }
             TeamLink(w, team, size = 13.sp, weight = FontWeight.Medium, maxLines = 2,
                 color = if (w.isMine(team)) Ui.gold else Ui.text, modifier = Modifier.padding(start = 5.dp))
         }
@@ -109,10 +111,12 @@ internal fun PlayerCareerHistory(vm: GameVm, w: World, p: Player, hasPast: Boole
         }
     }
     if (history.clubs.isNotEmpty()) Card("Clubs") {
-        Table(listOf(Col("Team", 172.dp, false), Col("Seasons", 92.dp), Col("GP", 44.dp), Col("W-L", 64.dp), Col("Rating", 62.dp)), history.clubs.size) { r, c ->
+        Table(listOf(Col("Team", 156.dp, false), Col("Seasons", 80.dp), Col("GP", 38.dp), Col("W-L", 60.dp), Col("Rating", 62.dp)), history.clubs.size) { r, c ->
             val club = history.clubs[r]
             when (c) {
-                0 -> HistoryTeam(w, club.team, club.title, club.roles.joinToString(" / ") { position(club.title, it) }.ifEmpty { "—" })
+                // Let long names and position lists wrap instead of pushing the column past Arena's pinning limit.
+                0 -> HistoryTeam(w, club.team, club.title,
+                    club.roles.joinToString(" / ") { position(club.title, it) }.ifEmpty { "—" }, Modifier.widthIn(max = 163.dp))
                 1 -> Num(club.seasons)
                 2 -> Num("${club.games}")
                 3 -> Num("${club.wins}-${club.losses}")
