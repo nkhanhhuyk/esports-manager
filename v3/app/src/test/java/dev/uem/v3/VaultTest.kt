@@ -1,0 +1,55 @@
+package dev.uem.v3
+
+import android.content.Context
+import android.database.sqlite.SQLiteException
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class VaultTest {
+    private val context get() = ApplicationProvider.getApplicationContext<Context>()
+    @Test fun slotsAndHistorySurviveRestart() {
+        val vault = Vault(context)
+        val w = Universe(vault.geography(), "season", 2030)
+        val a = vault.create(w, 4)
+        val b = vault.create(w, 16)
+        var s = vault.edit(a, Sport.WIRE, Orders(Plan.CONTROL).swap(5, 7))
+        assertThrows(IllegalStateException::class.java) { vault.edit(a, Sport.TIDE, Orders()) }
+        repeat(15) { s = vault.continueCareer(s) }
+        assertEquals(2031, s.state.year)
+        vault.close()
+        Vault(context).use { db ->
+            assertEquals(2, db.slots().size)
+            assertEquals(b.state, db.open(b.id).state)
+            val resumed = db.open(a.id)
+            assertEquals(s.state, resumed.state)
+            assertEquals(s.last, resumed.last)
+            for (g in Sport.entries) {
+                val scores = db.history(s.id, g, 2030, 4)
+                assertTrue(scores.size >= 6)
+                assertTrue(db.history(s.id, g, 2031, 4).isEmpty())
+                scores.forEach { Engine.replay(resumed.world, it) }
+            }
+            db.readableDatabase.rawQuery("SELECT count(*) FROM games", null).use {
+                it.moveToFirst(); assertEquals(6498, it.getInt(0))
+            }
+        }
+    }
+
+    @Test fun anAbortedWeekRollsBackAllWrites() {
+        Vault(context).use { db ->
+            val s = db.create(Universe(db.geography(), "rollback", 2026), 0)
+            db.writableDatabase.execSQL("""CREATE TRIGGER fail BEFORE INSERT ON games WHEN NEW.sport=1
+                BEGIN SELECT RAISE(ABORT, 'simulated interruption'); END""")
+            assertThrows(SQLiteException::class.java) { db.continueCareer(s) }
+            assertEquals(s.state, db.open(s.id).state)
+            assertTrue(db.history(s.id, Sport.TIDE, 2026, 0).isEmpty())
+            assertTrue(db.readableDatabase.isDatabaseIntegrityOk)
+        }
+    }
+}

@@ -1,0 +1,5 @@
+# World generation v1
+
+The input is a seed of 1–64 characters and a start year from 2000 through 2200. Geography reads 250 real territories and local name mixtures once. Immutable Universe derives four clubs per territory and two eight-player squads per club. Each has six active positions and two reserves. Male given names and surnames use weighted local pools and local ordering. Tags are unique within a squad. Skills and identities use separate seed streams. A player out of position loses nine macro points for that match.
+
+Stable club ID = territory ordinal × 4 + local index. Player ID = club × 16 + sport ordinal × 8 + initial slot. Never reassign this identity on a future transfer. Do not reorder places, roles, seed words or games in an existing generator. Persist a generator version before changing any of them. Club strength and generated people currently remain fixed across seasons. Implement mutable registrations, staff, recruitment, retirement and ageing as versioned changes. Fictional generated names can coincide with real names by chance.

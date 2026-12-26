@@ -1,5 +1,9 @@
 # Task board
 
+## 26 Dec 2026 · V3 · World and matches
+
+Generated clubs, two six-a-side resolvers, a global season and isolated transactional V3 saves are in place. [Handover](V3/HANDOVER.md).
+
 ## 26 Dec 2026 · V3 · Foundation
 
 The owner confirmed V3 as a separate app for two fictional 6v6 titles. Original and Arena stay independent. Claude Code will update and deliver all three after the new features. [Handover](V3/HANDOVER.md).
