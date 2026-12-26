@@ -1,22 +1,14 @@
 # Task board
 
-## PH2–PH3 · Promotion checks · 26 Dec 2026 · OpenAI Codex
+## Career reports and qualification · 26 Dec 2026 · OpenAI Codex
 
-Original passed 50/50 at 5ccd99e, with no findings on the five audited routes. Latest code 3fd0639 includes additional qualification and promotion checks.
+On `codex/player-game-history`, latest app commit `3fd0639`. [Session](SESSIONS/2026-12-26-codex.md).
 
-Added checks for a whole amateur scene turning pro, mixed divisions and a newly formed league in all seven calendars. Both editions being verified.
-
-## PH3 · International access · 26 Dec 2026 · OpenAI Codex
-
-Professional coefficients now include active, independent senior leagues. Qualification rules, live standings and projections implemented. Tests running. PH2 amateur roster and alumni tests passed 3/3 in Original.
-
-## PH2 · Amateur history · 26 Dec 2026 · OpenAI Codex
-
-Original passed 33/33 on the coach, save, Back and badge changes. Amateur Past rosters and Notable players added on `codex/player-game-history`, tests in progress. Next up is eligibility for professional leagues.
-
-## Player reports · 26 Dec 2026 · OpenAI Codex
-
-PH2 · In progress on `codex/player-game-history`. Coach style memory and save reopen, Android Back, Sentinels, amateur history and Notable players.
+| Item | Status | Remaining |
+| --- | --- | --- |
+| PH2 · Coach report memory and career reload | Implemented and measured on a 512 MiB JVM | Verify the owner's OPPO after signing |
+| PH2 · Android Back, Sentinels and amateur histories | Implemented, navigation and roster checks pass | Device checks and signed builds |
+| PH3 · International coefficient access | Arena passed 59/59 including real routes across all seven games. Original passed 50/50 before the final promotion checks | Original rerun, then Claude merge and build |
 
 ## Player career history · 26 Dec 2026 · OpenAI Codex
 

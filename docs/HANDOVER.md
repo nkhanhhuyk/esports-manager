@@ -1,22 +1,16 @@
 # Handover
 
-## 26 Dec 2026 · OpenAI Codex · PH2–PH3 · Promotion checks
+## 26 Dec 2026 · PH1–PH3 · OpenAI Codex to Claude Code
 
-Original passed 50/50 at 5ccd99e, with no findings on the five audited routes. Latest code 3fd0639 includes additional qualification and promotion checks.
+Merge `codex/player-game-history` from `fdc4c4d` into your latest `claude/ultimate-esports-manager-et6ogw`. Latest app and test code is `3fd0639`. Merge the branch once, including PH1 below. Keep your concurrent changes. This branch contains no APK or signing key. Claude Code handles release builds with the owner's key.
 
-Current branch `codex/player-game-history`. Amateur rosters also cover a pro debut at the same club after promotion. Check new international places at the season boundary, with shape and bonuses kept separately. See `docs/GAME_MECHANICS.md`. [Session](SESSIONS/2026-12-26-codex.md).
+* **PH2** streams weekly box scores in Coach → Style of play and improves decoding during career reopen. The 512 MiB JVM example cut median retained heap growth after the report from 16,170 to 3 KiB, report time from 5.92 s to 1.20 s and reopen from 5.25 s to 3.61 s. A draw-time OOM stack alone cannot establish what filled the OPPO heap. Device reproduction pending. System Back preserves recent sections and asks before exiting a career. Two Sentinels badges have a contrasting plate.
+* **PH2 history** adds recorded participants by year in Past rosters and Notable players in amateur clubs. The graduate list counts a senior pro appearance, including when the club itself turns pro. Old records can be incomplete.
+* **PH3** opens coefficient allocation to independent professional leagues. The strongest unscored league competes at 95% of the average positive coefficient based on top-four Elo. No result is fabricated. Use annual seats for the actual draw, keep the top-division template for format reviews. Already planned competitions stay intact. See [game mechanics](GAME_MECHANICS.md). No saved model changes.
 
-## 26 Dec 2026 · OpenAI Codex · PH3 · International access
+Original passed 50/50 at `5ccd99e`. Arena passed 59/59 at `3fd0639`. Final Original promotion and all-game rerun pending. [Exact checks and limitations](SESSIONS/2026-12-26-codex.md).
 
-On `codex/player-game-history`, merge with PH1 and PH2. The next calendar lets independent pro leagues compete. Leave events already planned and saved results intact. No save migration. New league access and both editions under test. [Session](SESSIONS/2026-12-26-codex.md).
-
-## 26 Dec 2026 · OpenAI Codex · PH2 · Amateur history
-
-Coach and reload measurements below. Amateur clubs have year-by-year participants and linked graduates in both editions. Check the coach page again on the OPPO after Claude builds. [Session](SESSIONS/2026-12-26-codex.md).
-
-## 26 Dec 2026 · OpenAI Codex · PH2
-
-Continuing on `codex/player-game-history`, which also contains PH1 below. New work on coach report memory, save decoding, system Back and Sentinels badges. Compiling and measuring. Amateur history and alumni in progress. [Session](SESSIONS/2026-12-26-codex.md).
+**After merge** run the qualification and amateur regressions again if concurrent calendar or roster changes overlap. Build and sign both editions. On the OPPO reopen the long save, visit several coaches, use Android Back across tabs, inspect Sentinels and check an amateur graduate. Compare Region standings with the next calendar on a copy. Preserve the owner's original save.
 
 ## 26 Dec 2026 · OpenAI Codex · PH1
 
