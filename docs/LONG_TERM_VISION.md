@@ -1,7 +1,7 @@
 # Fictional 6v6 esports and live matches
 
 **Direction for Claude Code and future collaborators · 22 Dec 2026**
-The owner is considering **the same management game in a separately installed Android app** for two fictional esports. The reason is to keep new data, rules and career histories from conflicting with the existing game. Original and Arena are two interfaces for the current seven-title game. Neither is earmarked for conversion. The app decision is still open. This document records design intent only.
+On 26 Dec the owner confirmed **a third, separately installed Android app** for two fictional esports. The reason is to keep new data, rules and career histories from conflicting with the existing game. Original and Arena are two interfaces for the current seven-title game. Neither is earmarked for conversion. See [V3](V3/HANDOVER.md) for the implementation and build handover.
 
 ## Owner decisions to carry forward
 
@@ -301,6 +301,6 @@ Keep the rule that a watched game and a skipped game have the same result: one t
 
 ## Before implementation
 
-**Proposed isolation if the owner chooses another app.** Reuse management systems where practical. Give the fictional app a distinct Android application ID, catalogues, rules, assets, save and backup directories and import validation. Verify side-by-side installation, upgrades and rejection of incompatible imports without modifying either career. Do not assign an existing package to the new rules or convert a career automatically.
+**Confirmed isolation for V3.** Reuse management systems where practical. Give the fictional app a distinct Android application ID, catalogues, rules, assets, save and backup directories and import validation. Verify side-by-side installation, upgrades and rejection of incompatible imports without modifying either career. Do not assign an existing package to the new rules or convert a career automatically.
 
 Agree on packaging, the first prototype, exact character pools, balance, update frequency, history retention and a migration plan before changing architecture. Document benefits, cost, risks and alternatives. Verify old saves on copies. See [architecture](ARCHITECTURE.md), [owner decisions](DECISIONS.md) and [known issues](KNOWN_ISSUES.md).

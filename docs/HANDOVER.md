@@ -1,5 +1,9 @@
 # Handover
 
+## 26 Dec 2026 · V3 · Foundation
+
+The owner confirmed V3 as a separate app for two fictional 6v6 titles. Original and Arena stay independent. Claude Code will update and deliver all three after the new features. [Handover](V3/HANDOVER.md).
+
 ## 26 Dec 2026 · PH1–PH3 · OpenAI Codex to Claude Code
 
 26 Dec 2026, 11:16 UTC. Merge `codex/player-game-history` from `fdc4c4d` into your latest `claude/ultimate-esports-manager-et6ogw`. Latest app and test code is `3fd0639`. Merge the branch once, including PH1 below. Keep your concurrent changes. This branch contains no APK or signing key. Claude Code handles release builds with the owner's key.

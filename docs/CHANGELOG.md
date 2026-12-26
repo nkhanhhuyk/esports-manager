@@ -12,6 +12,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+* V3 · The owner confirmed V3 as a separate app for two fictional 6v6 titles. Original and Arena stay independent. Claude Code will update and deliver all three after the new features.
+
 * Players who stay when an amateur club turns pro can appear among its graduates. In a mixed division an academy team’s qualifying position passes to a senior club.
 
 * Region standings includes independent professional leagues with their own international results. New league-based draws can award them places at the expense of incumbents. A league can miss out entirely. Existing draws stay as planned.

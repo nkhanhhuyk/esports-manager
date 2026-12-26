@@ -1,0 +1,250 @@
+AD	Andorra	EUW	Europe	ca
+AE	United Arab Emirates	MENA	Asia	ar,en
+AF	Afghanistan	SA	Asia	ps,fa
+AG	Antigua and Barbuda	LATN	North America	en
+AI	Anguilla	LATN	North America	en
+AL	Albania	EUE	Europe	sq
+AM	Armenia	CIS	Europe	hy
+AO	Angola	AFR	Africa	pt
+AQ	Antarctica	OCE	Antarctica	en
+AR	Argentina	LATS	South America	es
+AS	American Samoa	OCE	Oceania	en,sm
+AT	Austria	EUW	Europe	de
+AU	Australia	OCE	Oceania	en
+AW	Aruba	LATN	North America	nl,pap
+AX	Åland Islands	EUW	Europe	sv
+AZ	Azerbaijan	CIS	Europe	az
+BA	Bosnia and Herzegovina	EUE	Europe	bs
+BB	Barbados	LATN	North America	en
+BD	Bangladesh	SA	Asia	bn
+BE	Belgium	EUW	Europe	nl,fr
+BF	Burkina Faso	AFR	Africa	fr
+BG	Bulgaria	EUE	Europe	bg
+BH	Bahrain	MENA	Asia	ar
+BI	Burundi	AFR	Africa	rn,fr
+BJ	Benin	AFR	Africa	fr
+BL	Saint Barthélemy	LATN	North America	fr
+BM	Bermuda	NA	North America	en
+BN	Brunei	MYSG	Asia	ms
+BO	Bolivia	LATS	South America	es
+BQ	Caribbean Netherlands	LATN	North America	nl
+BR	Brazil	BR	South America	pt
+BS	Bahamas	LATN	North America	en
+BT	Bhutan	SA	Asia	dz
+BV	Bouvet Island	EUW	Antarctica	no
+BW	Botswana	AFR	Africa	en,tn
+BY	Belarus	CIS	Europe	be,ru
+BZ	Belize	LATN	North America	en,es
+CA	Canada	NA	North America	en,fr
+CC	Cocos (Keeling) Islands	OCE	Oceania	en
+CD	DR Congo	AFR	Africa	fr
+CF	Central African Republic	AFR	Africa	fr,sg
+CG	Republic of the Congo	AFR	Africa	fr
+CH	Switzerland	EUW	Europe	de,fr,it
+CI	Côte d'Ivoire	AFR	Africa	fr
+CK	Cook Islands	OCE	Oceania	en
+CL	Chile	LATS	South America	es
+CM	Cameroon	AFR	Africa	fr,en
+CN	China	CN	Asia	zh
+CO	Colombia	LATN	South America	es
+CR	Costa Rica	LATN	North America	es
+CU	Cuba	LATN	North America	es
+CV	Cape Verde	AFR	Africa	pt
+CW	Curaçao	LATN	North America	nl,pap
+CX	Christmas Island	OCE	Oceania	en
+CY	Cyprus	EUE	Europe	el,tr
+CZ	Czechia	EUE	Europe	cs
+DE	Germany	EUW	Europe	de
+DJ	Djibouti	AFR	Africa	fr,ar
+DK	Denmark	EUW	Europe	da,en
+DM	Dominica	LATN	North America	en
+DO	Dominican Republic	LATN	North America	es
+DZ	Algeria	MENA	Africa	ar,fr
+EC	Ecuador	LATN	South America	es
+EE	Estonia	EUE	Europe	et
+EG	Egypt	MENA	Africa	ar
+EH	Western Sahara	MENA	Africa	ar
+ER	Eritrea	AFR	Africa	ti,ar
+ES	Spain	EUW	Europe	es
+ET	Ethiopia	AFR	Africa	am
+FI	Finland	EUW	Europe	fi,en
+FJ	Fiji	OCE	Oceania	en,fj
+FK	Falkland Islands	LATS	South America	en
+FM	Micronesia	OCE	Oceania	en
+FO	Faroe Islands	EUW	Europe	fo,da
+FR	France	EUW	Europe	fr
+GA	Gabon	AFR	Africa	fr
+GB	United Kingdom	EUW	Europe	en
+GD	Grenada	LATN	North America	en
+GE	Georgia	CIS	Europe	ka
+GF	French Guiana	LATS	South America	fr
+GG	Guernsey	EUW	Europe	en
+GH	Ghana	AFR	Africa	en
+GI	Gibraltar	EUW	Europe	en
+GL	Greenland	NA	North America	kl,da
+GM	Gambia	AFR	Africa	en
+GN	Guinea	AFR	Africa	fr
+GP	Guadeloupe	LATN	North America	fr
+GQ	Equatorial Guinea	AFR	Africa	es,fr
+GR	Greece	EUE	Europe	el
+GS	South Georgia and the South Sandwich Islands	LATS	South America	en
+GT	Guatemala	LATN	North America	es
+GU	Guam	OCE	Oceania	en
+GW	Guinea-Bissau	AFR	Africa	pt
+GY	Guyana	LATS	South America	en
+HK	Hong Kong	PCS	Asia	zh,en
+HM	Heard Island and McDonald Islands	OCE	Oceania	en
+HN	Honduras	LATN	North America	es
+HR	Croatia	EUE	Europe	hr
+HT	Haiti	LATN	North America	fr,ht
+HU	Hungary	EUE	Europe	hu
+ID	Indonesia	ID	Asia	id
+IE	Ireland	EUW	Europe	en
+IL	Israel	MENA	Europe	he,ar
+IM	Isle of Man	EUW	Europe	en
+IN	India	SA	Asia	hi,en
+IO	British Indian Ocean Territory	SA	Africa	en
+IQ	Iraq	MENA	Asia	ar
+IR	Iran	MENA	Asia	fa
+IS	Iceland	EUW	Europe	is
+IT	Italy	EUW	Europe	it
+JE	Jersey	EUW	Europe	en
+JM	Jamaica	LATN	North America	en
+JO	Jordan	MENA	Asia	ar
+JP	Japan	JP	Asia	ja
+KE	Kenya	AFR	Africa	en,sw
+KG	Kyrgyzstan	CIS	Asia	ky,ru
+KH	Cambodia	MYSG	Asia	km
+KI	Kiribati	OCE	Oceania	en
+KM	Comoros	AFR	Africa	ar,fr
+KN	Saint Kitts and Nevis	LATN	North America	en
+KP	North Korea	KR	Asia	ko
+KR	South Korea	KR	Asia	ko
+KW	Kuwait	MENA	Asia	ar
+KY	Cayman Islands	LATN	North America	en
+KZ	Kazakhstan	CIS	Asia	kk,ru
+LA	Laos	MYSG	Asia	lo
+LB	Lebanon	MENA	Asia	ar,fr
+LC	Saint Lucia	LATN	North America	en
+LI	Liechtenstein	EUW	Europe	de
+LK	Sri Lanka	SA	Asia	si,ta
+LR	Liberia	AFR	Africa	en
+LS	Lesotho	AFR	Africa	en,st
+LT	Lithuania	EUE	Europe	lt
+LU	Luxembourg	EUW	Europe	lb,fr,de
+LV	Latvia	EUE	Europe	lv
+LY	Libya	MENA	Africa	ar
+MA	Morocco	MENA	Africa	ar,fr
+MC	Monaco	EUW	Europe	fr
+MD	Moldova	EUE	Europe	ro
+ME	Montenegro	EUE	Europe	sr
+MF	Saint Martin	LATN	North America	fr
+MG	Madagascar	AFR	Africa	mg,fr
+MH	Marshall Islands	OCE	Oceania	en
+MK	North Macedonia	EUE	Europe	mk
+ML	Mali	AFR	Africa	fr
+MM	Myanmar	MYSG	Asia	my
+MN	Mongolia	CIS	Asia	mn
+MO	Macau	PCS	Asia	zh,pt
+MP	Northern Mariana Islands	OCE	Oceania	en
+MQ	Martinique	LATN	North America	fr
+MR	Mauritania	AFR	Africa	ar
+MS	Montserrat	LATN	North America	en
+MT	Malta	EUW	Europe	mt,en
+MU	Mauritius	AFR	Africa	en,fr
+MV	Maldives	SA	Asia	dv
+MW	Malawi	AFR	Africa	en,ny
+MX	Mexico	LATN	North America	es
+MY	Malaysia	MYSG	Asia	ms,en
+MZ	Mozambique	AFR	Africa	pt
+NA	Namibia	AFR	Africa	en
+NC	New Caledonia	OCE	Oceania	fr
+NE	Niger	AFR	Africa	fr
+NF	Norfolk Island	OCE	Oceania	en
+NG	Nigeria	AFR	Africa	en
+NI	Nicaragua	LATN	North America	es
+NL	Netherlands	EUW	Europe	nl,en
+NO	Norway	EUW	Europe	no,en
+NP	Nepal	SA	Asia	ne
+NR	Nauru	OCE	Oceania	en
+NU	Niue	OCE	Oceania	en
+NZ	New Zealand	OCE	Oceania	en
+OM	Oman	MENA	Asia	ar
+PA	Panama	LATN	North America	es
+PE	Peru	LATN	South America	es
+PF	French Polynesia	OCE	Oceania	fr
+PG	Papua New Guinea	OCE	Oceania	en,tpi
+PH	Philippines	PH	Asia	fil,en
+PK	Pakistan	SA	Asia	ur,en
+PL	Poland	EUE	Europe	pl
+PM	Saint Pierre and Miquelon	NA	North America	fr
+PN	Pitcairn Islands	OCE	Oceania	en
+PR	Puerto Rico	LATN	North America	es,en
+PS	Palestine	MENA	Asia	ar
+PT	Portugal	EUW	Europe	pt
+PW	Palau	OCE	Oceania	en
+PY	Paraguay	LATS	South America	es
+QA	Qatar	MENA	Asia	ar
+RE	Réunion	AFR	Africa	fr
+RO	Romania	EUE	Europe	ro
+RS	Serbia	EUE	Europe	sr
+RU	Russia	CIS	Europe	ru
+RW	Rwanda	AFR	Africa	rw,en,fr
+SA	Saudi Arabia	MENA	Asia	ar
+SB	Solomon Islands	OCE	Oceania	en
+SC	Seychelles	AFR	Africa	en,fr
+SD	Sudan	MENA	Africa	ar,en
+SE	Sweden	EUW	Europe	sv,en
+SG	Singapore	MYSG	Asia	en,zh,ms
+SH	Saint Helena, Ascension and Tristan da Cunha	AFR	Africa	en
+SI	Slovenia	EUE	Europe	sl
+SJ	Svalbard and Jan Mayen	EUW	Europe	no
+SK	Slovakia	EUE	Europe	sk
+SL	Sierra Leone	AFR	Africa	en
+SM	San Marino	EUW	Europe	it
+SN	Senegal	AFR	Africa	fr
+SO	Somalia	AFR	Africa	so,ar
+SR	Suriname	LATS	South America	nl
+SS	South Sudan	AFR	Africa	en
+ST	São Tomé and Príncipe	AFR	Africa	pt
+SV	El Salvador	LATN	North America	es
+SX	Sint Maarten	LATN	North America	nl,en
+SY	Syria	MENA	Asia	ar
+SZ	Eswatini	AFR	Africa	en,ss
+TC	Turks and Caicos Islands	LATN	North America	en
+TD	Chad	AFR	Africa	fr,ar
+TF	French Southern Territories	AFR	Antarctica	fr
+TG	Togo	AFR	Africa	fr
+TH	Thailand	TH	Asia	th
+TJ	Tajikistan	CIS	Asia	tg,ru
+TK	Tokelau	OCE	Oceania	en
+TL	Timor-Leste	ID	Asia	pt,tet
+TM	Turkmenistan	CIS	Asia	tk,ru
+TN	Tunisia	MENA	Africa	ar,fr
+TO	Tonga	OCE	Oceania	en,to
+TR	Türkiye	MENA	Europe	tr
+TT	Trinidad and Tobago	LATN	North America	en
+TV	Tuvalu	OCE	Oceania	en
+TW	Taiwan	PCS	Asia	zh
+TZ	Tanzania	AFR	Africa	sw,en
+UA	Ukraine	CIS	Europe	uk,ru
+UG	Uganda	AFR	Africa	en,sw
+UM	United States Minor Outlying Islands	OCE	Oceania	en
+US	United States	NA	North America	en
+UY	Uruguay	LATS	South America	es
+UZ	Uzbekistan	CIS	Asia	uz,ru
+VA	Vatican City	EUW	Europe	it,la
+VC	Saint Vincent and the Grenadines	LATN	North America	en
+VE	Venezuela	LATN	South America	es
+VG	British Virgin Islands	LATN	North America	en
+VI	U.S. Virgin Islands	LATN	North America	en
+VN	Vietnam	VN	Asia	vi
+VU	Vanuatu	OCE	Oceania	bi,en,fr
+WF	Wallis and Futuna	OCE	Oceania	fr
+WS	Samoa	OCE	Oceania	sm,en
+XK	Kosovo	EUE	Europe	sq,sr
+YE	Yemen	MENA	Asia	ar
+YT	Mayotte	AFR	Africa	fr
+ZA	South Africa	AFR	Africa	en,zu
+ZM	Zambia	AFR	Africa	en
+ZW	Zimbabwe	AFR	Africa	en,sn

@@ -1,5 +1,9 @@
 # Task board
 
+## 26 Dec 2026 · V3 · Foundation
+
+The owner confirmed V3 as a separate app for two fictional 6v6 titles. Original and Arena stay independent. Claude Code will update and deliver all three after the new features. [Handover](V3/HANDOVER.md).
+
 ## Career reports and qualification · 26 Dec 2026 · OpenAI Codex
 
 On `codex/player-game-history`, latest app commit `3fd0639`. [Session](SESSIONS/2026-12-26-codex.md).
