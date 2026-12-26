@@ -3,6 +3,7 @@ package dev.uem.em
 import dev.uem.em.core.Dates
 import dev.uem.em.mgmt.CareerPositions
 import dev.uem.em.mgmt.GameChange
+import dev.uem.em.mgmt.Nations
 import dev.uem.em.mgmt.PlayerPath
 import dev.uem.em.mgmt.RoleChange
 import dev.uem.em.model.CareerEntry
@@ -12,6 +13,7 @@ import dev.uem.em.model.Skills
 import dev.uem.em.model.SquadArchive
 import dev.uem.em.model.SquadPick
 import dev.uem.em.model.Team
+import dev.uem.em.model.TeamSeason
 import dev.uem.em.model.World
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -68,6 +70,13 @@ class CareerPositionsTest {
         val old = CareerPositions(w, p)
         assertEquals(null, old.at("lol", w.day))
         assertEquals("pos3", old.at("dota2", w.day))
+    }
+
+    @Test fun nationalAppearancesIncludeTheFormerGameAndLinkToTheRightTeams() {
+        val w = switchedCareer()
+        w.teams[0].history.add(TeamSeason(2027, -1, 1, 3, 1, 1500.0, intArrayOf(0), compId = 9))
+        w.teams[1].history.add(TeamSeason(2031, -1, 2, 3, 2, 1500.0, intArrayOf(0), compId = 11))
+        assertEquals(listOf(11 to 1, 9 to 0), Nations.represented(w, w.players[0]).map { it.second to it.third.id })
     }
 
     @Test fun aTransferAndAReleaseAreNotExtraStints() {

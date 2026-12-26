@@ -183,7 +183,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
                 8 -> PlayerAwards(vm, w, p, honours, lg)
                 9 -> PlayerYearly(vm, w, p, know)
                 11 -> SeasonFormCard(vm, w, p)
-                else -> PlayerEligibility(w, p)
+                else -> PlayerEligibility(vm, w, p)
             }
             Gap(16)
         }
@@ -890,7 +890,7 @@ internal fun mvpAwards(w: World, pid: Int): List<Pair<dev.uem.em.model.Competiti
  * how their nations compare when more than one plays an event, and where they have played for a national team.
  */
 @Composable
-private fun PlayerEligibility(w: World, p: Player) {
+private fun PlayerEligibility(vm: GameVm, w: World, p: Player) {
     val nats = p.nats()
     val counts = dev.uem.em.mgmt.Naturalise.seasons(p)
     fun name(cc: String) = dev.uem.em.mgmt.Naturalise.countryName(cc)
@@ -953,8 +953,12 @@ private fun PlayerEligibility(w: World, p: Player) {
         }
         Muted("Today's choice: ${name(outlook[0].nat)}. Tap a nation for its team. Squad: the strength of the squad the nation would name (each position's best); standing: its titles in ${Catalogue.get(p.titleId).short} and the size of its scene.", 11)
     }
-    val caps = remember(p.id, w.day) { runCatching { dev.uem.em.mgmt.Nations.represented(w, p) }.getOrDefault(emptyList()) }
+    val caps = steadyReport(vm, w, "player-caps:${p.id}") { dev.uem.em.mgmt.Nations.represented(w, p) }
     Card("National team appearances") {
+        if (caps == null) {
+            Instructions(if (vm.sim != null) "History updates after simulation." else "Reading call-ups…")
+            return@Card
+        }
         if (caps.isEmpty()) Note("Not called up yet.")
         for ((season, compId, team) in caps.take(30)) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
             Text("$season", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))

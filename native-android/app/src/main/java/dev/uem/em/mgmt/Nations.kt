@@ -339,11 +339,12 @@ object Nations {
         return nats.map { ol.pref(p, it) }.sortedByDescending { it.total }
     }
 
-    /** Where a player has played for a national team: (season, event, nation's team, place), latest first; a squad named for an event still to come too. */
+    /** National call-ups across games (season, event, team), latest first, including upcoming events. */
     fun represented(w: World, p: Player): List<Triple<Int, Int, Team>> {
         val out = ArrayList<Triple<Int, Int, Team>>()
+        val home = GameChanges.home(p)
         for (team in w.teams) {
-            if (team.nationalOf.isEmpty() || team.titleId != p.titleId) continue
+            if (team.nationalOf.isEmpty() || (team.titleId != p.titleId && team.titleId != home)) continue
             if (team.squadFor >= 0 && p.id in team.roster) out.add(Triple(w.comps.getOrNull(team.squadFor)?.season ?: w.season, team.squadFor, team))
             for (h in team.history) if (h.compId >= 0 && h.roster.contains(p.id)) out.add(Triple(h.season, h.compId, team))
         }
