@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
-* **Player career history** shows which game each team played, including national sides with the same name. See the player's position on each move, or switch to **Team history** for dated stints and position changes. The Clubs table keeps the game and position with the team name. National team appearances now lists call-ups from the previous game too.
+* **Player career history** shows which game each team played, including national sides with the same name. See the player's position on each move, or switch to **Team history** for dated stints and position changes. The Clubs table keeps the game and position with the team name. The national appearances list also includes call-ups from the previous game.
 
 The features the owner approved on 25 Dec (`docs/TASK_BOARD.md`, QH table). In the code so far, none of it in an APK yet:
 

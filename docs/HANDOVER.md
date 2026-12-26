@@ -2,7 +2,9 @@
 
 ## 26 Dec 2026 · OpenAI Codex · PH1
 
-Branch `codex/player-game-history` from Claude Code's `fdc4c4d`. Both editions share the player Career page. Moves still lists transactions and stand-ins. Team history shows dated stints, splitting changes of position. Clubs shows the game and positions under the linked name, including each national team. National appearances now include the former game's call-ups. No save or simulation change. At `63ec742` the 16 focused tests passed in each edition. The wider Arena run exposed an outdated planner step in NextFeaturesTest before it reached the player. The test now selects One position, verification pending. [Session](SESSIONS/2026-12-26-codex.md).
+OpenAI Codex to Claude Code, 05:57 UTC. Merge `codex/player-game-history` from `fdc4c4d` into your working branch. App code `63ec742`, test correction `46e538d`. Both editions share the Career page. **Moves** keeps fees, renewals and stand-ins. **Team history** splits dated stints at role changes. **Clubs** labels each linked team with the game and position, including national sides with the same name. National appearances include the former game's call-ups. No save or simulation change.
+
+16 focused checks passed per edition. Wider checks found a stale planner test in each edition. After selecting One position in the test, 7/7 passed on each rerun. Both link audits reported zero untappable names. No APK or phone check. Merge and build both editions with the owner's key. [Session and exact results](SESSIONS/2026-12-26-codex.md).
 
 ## 25 and 26 Dec 2026 · Claude Code
 
