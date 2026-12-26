@@ -204,13 +204,15 @@ object ChunkedSave {
         if (!isFormat2(head)) throw java.io.IOException("not a format-2 save")
         val ver = dis.readInt()
         if (ver > VERSION) throw java.io.IOException("This save comes from a newer version of the game (format $ver)")
-        val pool = Executors.newFixedThreadPool(threads())
+        // Reading blocks is mostly I/O on the calling thread. On dual-core devices both cores can decode.
+        val readers = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+        val pool = Executors.newFixedThreadPool(readers)
         val interner = Interner()
         try {
             var world: World? = null
             var targets: Map<Int, Part> = emptyMap()
             val records = ArrayList<MatchRecord>()
-            val window = threads() * 2
+            val window = readers + 1
             // (block, its decoded value) in file order; appended in order as they complete.
             val pending = ArrayDeque<Pair<Block, Future<Any?>>>()
             fun apply(b: Block, v: Any?) {

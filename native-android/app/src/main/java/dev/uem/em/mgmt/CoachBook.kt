@@ -159,13 +159,19 @@ class CoachBook private constructor(val head: Boolean) {
 
     /** Reads the box scores of a season's series (page by page, like SeasonForm): on a worker, when the page asks for it. */
     fun detail(w: World, season: Int): Detail {
+        // This report also runs while the simulation is idle, outside the usual between-days memory check.
+        val rt = Runtime.getRuntime()
+        if (rt.maxMemory() - (rt.totalMemory() - rt.freeMemory()) < rt.maxMemory() / 6) {
+            dev.uem.em.game.Caches.trim(w)
+        }
         val out = Detail(season)
         val list = plays.filter { w.comps[it.f.compId].season == season }.sortedBy { it.f.page }
         out.of = list.size
         val heroes = HashMap<String, Hero>(); val bans = HashMap<String, Int>(); val maps = LinkedHashMap<String, Tally>(); val used = HashSet<Int>()
         var winSum = 0L; var winN = 0; var lossSum = 0L; var lossN = 0
-        for (p in list) {
-            val rec = BoxStore.get(w, p.f.id) ?: continue
+        val series = list.associateBy { it.f.id }
+        BoxStore.visit(w, series.keys) { rec ->
+            val p = series.getValue(rec.fixtureId)
             out.read++
             val me = if (p.f.a == p.team) 0 else 1
             for (g in rec.games) {

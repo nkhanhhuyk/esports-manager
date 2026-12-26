@@ -133,6 +133,11 @@ class SaveStore(private val root: File) {
             return readPage(f)
         }
 
+        override fun visit(saveName: String, page: Int, ids: Set<Int>, take: (MatchRecord) -> Unit) {
+            val f = File(pagesDir(saveName), "$page.bin")
+            if (f.isFile) eachRecord(f, ids) { if (it.fixtureId in ids) take(it) }
+        }
+
         override fun delete(saveName: String, page: Int) { File(pagesDir(saveName), "$page.bin").delete() }
 
         override fun bytes(saveName: String): Long = pagesDir(saveName).walkTopDown().filter { it.isFile }.sumOf { it.length() }
@@ -169,7 +174,21 @@ class SaveStore(private val root: File) {
     /** A box-score page: record by record (since format 3) or, written by older versions, one protobuf list. */
     private fun readPage(f: File): List<MatchRecord> = ArrayList<MatchRecord>().also { out -> eachRecord(f) { out.add(it) } }
 
-    private fun eachRecord(f: File, take: (MatchRecord) -> Unit): Unit = java.io.BufferedInputStream(GZIPInputStream(f.inputStream().buffered(1 shl 16), 1 shl 16), 1 shl 16).use { inp ->
+    // Format 3 writes fixtureId first (protobuf field 1, positive int32). For any other layout fall back
+    // to the normal decoder. The full record and its teams are still validated before a report uses it.
+    private fun firstId(dis: java.io.DataInputStream, len: Int): Int? {
+        if (len < 2 || dis.readUnsignedByte() != 8) return null
+        var id = 0
+        for (i in 0 until minOf(5, len - 1)) {
+            val b = dis.readUnsignedByte()
+            if (i == 4 && b > 7) return null
+            id = id or ((b and 127) shl (7 * i))
+            if (b < 128) return id
+        }
+        return null
+    }
+
+    private fun eachRecord(f: File, ids: Set<Int>? = null, take: (MatchRecord) -> Unit): Unit = java.io.BufferedInputStream(GZIPInputStream(f.inputStream().buffered(1 shl 16), 1 shl 16), 1 shl 16).use { inp ->
         inp.mark(PAGE_MAGIC.size + 1)
         val head = ByteArray(PAGE_MAGIC.size)
         var n = 0
@@ -181,6 +200,15 @@ class SaveStore(private val root: File) {
             repeat(count) {
                 val len = dis.readInt()
                 if (len < 0 || len > (1 shl 28)) throw java.io.IOException("damaged box-score page ${f.name}")
+                if (ids != null) {
+                    dis.mark(8)
+                    val id = firstId(dis, len)
+                    dis.reset()
+                    if (id != null && id !in ids) {
+                        if (dis.skipBytes(len) != len) throw java.io.EOFException("truncated box-score page ${f.name}")
+                        return@repeat
+                    }
+                }
                 val b = ByteArray(len); dis.readFully(b)
                 take(ProtoBuf.decodeFromByteArray(MatchRecord.serializer(), b))
             }

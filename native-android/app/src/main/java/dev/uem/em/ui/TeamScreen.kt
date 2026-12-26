@@ -113,7 +113,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
                 RunClubPill(vm, w, team, am)
                 Pill("Edit") { editing = true }
                 if (team.nationalOf.isEmpty() && Pics.team(team) == null) Pill("Crest") { vm.go(Screen.Crest(org.id)) }
-                if (w.isUserTeam(id)) Pill("Squad & tactics") { vm.tab(Screen.Squad) }
+                if (w.isUserTeam(id)) Pill("Squad & tactics") { vm.visit(Screen.Squad) }
                 if (id == w.nationalTeam) Pill("Your national team", Ui.accentSoft, Ui.accent) { vm.go(Screen.National) }
                 if (team.active && team.nationalOf.isEmpty()) Pill("Road to the next events") { vm.go(Screen.Road(id)) }
                 team.leagueId.takeIf { it >= 0 }?.let { lid -> w.comps.lastOrNull { it.leagueId == lid && it.season == w.season && it.status > 0 }?.let { c -> Pill("League table") { vm.go(Screen.Comp(c.id)) } } }

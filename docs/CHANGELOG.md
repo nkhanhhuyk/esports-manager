@@ -12,6 +12,9 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+* Coach style reports read only the requested series from weekly files. Reopening a career uses a faster path for numeric collections and proficiency maps.
+* Android Back returns through recent sections opened from the bar or side menu. Exiting at a career's root asks first. Sentinels badges use a light backing to keep the cutout visible.
+
 * **Player career history** shows which game each team played, including national sides with the same name. See the player's position on each move, or switch to **Team history** for dated stints and position changes. The Clubs table keeps the game and position with the team name. The national appearances list also includes call-ups from the previous game.
 
 The features the owner approved on 25 Dec (`docs/TASK_BOARD.md`, QH table). In the code so far, none of it in an APK yet:

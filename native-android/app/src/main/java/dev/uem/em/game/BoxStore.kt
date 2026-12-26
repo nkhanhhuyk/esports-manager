@@ -12,6 +12,10 @@ object BoxStore {
     interface PageStore {
         fun write(saveName: String, page: Int, records: List<MatchRecord>)
         fun read(saveName: String, page: Int): List<MatchRecord>?
+        /** A report needs only a few matches from a week. Disk stores can stream those directly. */
+        fun visit(saveName: String, page: Int, ids: Set<Int>, take: (MatchRecord) -> Unit) {
+            read(saveName, page)?.forEach { if (it.fixtureId in ids) take(it) }
+        }
         /** Remove a page that no longer holds any box score. */
         fun delete(saveName: String, page: Int) = write(saveName, page, emptyList())
         /**
@@ -149,6 +153,22 @@ object BoxStore {
     fun cached(w: World, fixtureId: Int): MatchRecord? = lookup(w, fixtureId, false)
 
     fun get(w: World, fixtureId: Int): MatchRecord? = lookup(w, fixtureId, true)
+
+    /** Worker only. Visit the requested series once, without filling the interactive page cache. */
+    internal fun visit(w: World, ids: Collection<Int>, take: (MatchRecord) -> Unit) {
+        val pages = LinkedHashMap<Int, MutableSet<Int>>()
+        for (id in ids.distinct()) {
+            val f = w.fixtures.getOrNull(id)
+            val record = cached(w, id)
+            if (record != null) take(record)
+            else if (w.book == null && f != null && f.page >= 0) pages.getOrPut(f.page) { HashSet() }.add(id)
+        }
+        for ((page, wanted) in pages) {
+            store?.visit(w.pagesName(), page, wanted) { r ->
+                if (r.fixtureId in wanted && belongs(w.fixtures[r.fixtureId], r)) take(r)
+            }
+        }
+    }
 
     private fun lookup(w: World, fixtureId: Int, allowRead: Boolean): MatchRecord? {
         w.book?.let { return it.records[fixtureId] }

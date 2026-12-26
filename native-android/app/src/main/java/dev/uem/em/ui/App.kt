@@ -102,11 +102,23 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
     MaterialTheme(colorScheme = Ui.scheme, typography = Ui.typography, shapes = Ui.shapes) {
         // Back in a live match asks first: it used to close the app in the middle of it.
         var leaving by remember(vm.live) { mutableStateOf(false) }
+        var confirmExit by remember(vm.world, vm.screen) { mutableStateOf(false) }
         BackHandler {
             val live = vm.live
-            if (live == null || !busy0(vm)) { if (!vm.back()) exit() }
-            else if (live.stage == "result") vm.endLive() else leaving = true
+            when {
+                !busy0(vm) -> Unit
+                live != null -> if (live.stage == "result") vm.endLive() else leaving = true
+                vm.back() -> Unit
+                vm.screen == Screen.Start -> exit()
+                else -> confirmExit = true
+            }
         }
+        if (confirmExit) AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text("Exit the game?") },
+            confirmButton = { TextButton(onClick = { confirmExit = false; exit() }) { Text("Exit") } },
+            dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Stay") } }
+        )
         if (leaving) vm.live?.let { LeaveLive(it, { leaving = false }) { vm.endLive() } }
         Box(Modifier.fillMaxSize().background(Ui.bg)) {
             val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
@@ -471,7 +483,7 @@ private fun BarDate(vm: GameVm, w: World, compact: Boolean) {
 
 @Composable
 private fun TopBar(vm: GameVm, w: World, openMenu: () -> Unit = {}, sides: WindowInsetsSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal, compact: Boolean = false) {
-    val deep = vm.stack.size > 1
+    val deep = vm.canGoBack
     @Suppress("UNUSED_EXPRESSION") vm.version // the date and the match that is due
     Column(Modifier.fillMaxWidth().background(Ui.card).windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) {
         Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 6.dp, top = if (arena) 1.dp else 4.dp, bottom = if (arena) 1.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -628,7 +640,7 @@ private fun NavRail(vm: GameVm, tall: Boolean) {
         ) {
             for (it in base + extra) {
                 val on = root == it.screen
-                Column(Modifier.width(72.dp).clip(RoundedCornerShape(14.dp)).clickable { vm.tab(it.screen) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.width(72.dp).clip(RoundedCornerShape(14.dp)).clickable { vm.visit(it.screen) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(contentAlignment = Alignment.Center) {
                         Box(Modifier.size(width = 52.dp, height = 30.dp).background(if (on) Ui.accentSoft else Color.Transparent, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
                             Icon(it.icon, contentDescription = it.label, tint = if (on) Ui.accent else Ui.muted, modifier = Modifier.size(22.dp))
@@ -654,7 +666,7 @@ private fun BottomBar(vm: GameVm) {
             for (it in items) {
                 val on = root == it.screen
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { vm.tab(it.screen) }.padding(vertical = 2.dp),
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { vm.visit(it.screen) }.padding(vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(contentAlignment = Alignment.Center) {

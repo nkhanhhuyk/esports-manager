@@ -16,11 +16,19 @@ import java.util.concurrent.ConcurrentHashMap
 @OptIn(ExperimentalSerializationApi::class)
 class Interner {
     private val pool = ConcurrentHashMap<String, String>(1 shl 14)
-    fun intern(s: String): String = if (s.length > MAX) s else pool.putIfAbsent(s, s) ?: s
+    fun intern(s: String): String = if (s.length > MAX) s else pool[s] ?: pool.putIfAbsent(s, s) ?: s
 
     /** Maps go to protobuf's own map decoding (it recognises the map deserializer itself); see [internKeys]. */
-    fun <T> wrap(d: DeserializationStrategy<T>): DeserializationStrategy<T> =
-        if (d.descriptor.kind == kotlinx.serialization.descriptors.StructureKind.MAP || d is dev.uem.em.model.UniqueStrings) d else Deser(d)
+    fun <T> wrap(d: DeserializationStrategy<T>): DeserializationStrategy<T> {
+        val desc = d.descriptor
+        if (desc.kind == kotlinx.serialization.descriptors.StructureKind.MAP || d is dev.uem.em.model.UniqueStrings) return d
+        // Primitive arrays and numeric lists cannot contain repeated strings. Keep protobuf's fast paths.
+        if (desc.kind == kotlinx.serialization.descriptors.StructureKind.LIST && desc.elementsCount == 1) {
+            val kind = desc.getElementDescriptor(0).kind
+            if (kind is kotlinx.serialization.descriptors.PrimitiveKind && kind != kotlinx.serialization.descriptors.PrimitiveKind.STRING) return d
+        }
+        return Deser(d)
+    }
 
     /** A map with its string keys shared (maps are decoded without the wrapper). */
     fun <V> internKeys(m: MutableMap<String, V>): MutableMap<String, V> {

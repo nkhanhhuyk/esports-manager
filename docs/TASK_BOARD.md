@@ -1,5 +1,9 @@
 # Task board
 
+## Player reports · 26 Dec 2026 · OpenAI Codex
+
+PH2 · In progress on `codex/player-game-history`. Coach style memory and save reopen, Android Back, Sentinels, amateur history and Notable players.
+
 ## Player career history · 26 Dec 2026 · OpenAI Codex
 
 PH1 · Verified in both editions, awaiting Claude Code's merge and build from `codex/player-game-history`. Distinguish national teams and clubs by game, show the position at the time of each move and date each stint and role change. Include earlier games in national appearances. [Checks and limitations](SESSIONS/2026-12-26-codex.md).

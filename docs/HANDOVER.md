@@ -1,5 +1,9 @@
 # Handover
 
+## 26 Dec 2026 · OpenAI Codex · PH2
+
+Continuing on `codex/player-game-history`, which also contains PH1 below. New work on coach report memory, save decoding, system Back and Sentinels badges. Compiling and measuring. Amateur history and alumni in progress. [Session](SESSIONS/2026-12-26-codex.md).
+
 ## 26 Dec 2026 · OpenAI Codex · PH1
 
 OpenAI Codex to Claude Code, 05:57 UTC. Merge `codex/player-game-history` from `fdc4c4d` into your working branch. App code `63ec742`, test correction `46e538d`. Both editions share the Career page. **Moves** keeps fees, renewals and stand-ins. **Team history** splits dated stints at role changes. **Clubs** labels each linked team with the game and position, including national sides with the same name. National appearances include the former game's call-ups. No save or simulation change.
