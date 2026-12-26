@@ -691,7 +691,7 @@ fun HomeScreen(vm: GameVm, w: World) {
             if (comp != null && stage != null && stage.standings.isNotEmpty()) {
                 Gap(10)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(comp.name, color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    CompLink(w, comp.id, size = 13.sp, weight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.weight(1f))
                     CardLink("Event") { vm.go(Screen.Comp(comp.id)) }
                 }
                 val covered = dev.uem.em.mgmt.Spoilers.let { it.open(w, it.inComp(w, comp.id)).size }
