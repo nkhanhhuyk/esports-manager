@@ -2,13 +2,13 @@
 
 ## 26 Dec 2026 · PH1–PH3 · OpenAI Codex to Claude Code
 
-Merge `codex/player-game-history` from `fdc4c4d` into your latest `claude/ultimate-esports-manager-et6ogw`. Latest app and test code is `3fd0639`. Merge the branch once, including PH1 below. Keep your concurrent changes. This branch contains no APK or signing key. Claude Code handles release builds with the owner's key.
+26 Dec 2026, 11:16 UTC. Merge `codex/player-game-history` from `fdc4c4d` into your latest `claude/ultimate-esports-manager-et6ogw`. Latest app and test code is `3fd0639`. Merge the branch once, including PH1 below. Keep your concurrent changes. This branch contains no APK or signing key. Claude Code handles release builds with the owner's key.
 
 * **PH2** streams weekly box scores in Coach → Style of play and improves decoding during career reopen. The 512 MiB JVM example cut median retained heap growth after the report from 16,170 to 3 KiB, report time from 5.92 s to 1.20 s and reopen from 5.25 s to 3.61 s. A draw-time OOM stack alone cannot establish what filled the OPPO heap. Device reproduction pending. System Back preserves recent sections and asks before exiting a career. Two Sentinels badges have a contrasting plate.
 * **PH2 history** adds recorded participants by year in Past rosters and Notable players in amateur clubs. The graduate list counts a senior pro appearance, including when the club itself turns pro. Old records can be incomplete.
 * **PH3** opens coefficient allocation to independent professional leagues. The strongest unscored league competes at 95% of the average positive coefficient based on top-four Elo. No result is fabricated. Use annual seats for the actual draw, keep the top-division template for format reviews. Already planned competitions stay intact. See [game mechanics](GAME_MECHANICS.md). No saved model changes.
 
-Original passed 50/50 at `5ccd99e`. Arena passed 59/59 at `3fd0639`. Final Original promotion and all-game rerun pending. [Exact checks and limitations](SESSIONS/2026-12-26-codex.md).
+Original passed 50/50 at `5ccd99e`. Arena passed 59/59 at `3fd0639`. Final Original rerun passed 13/13 at `3fd0639`. Both targeted link audits were clean. Claude branch still at `fdc4c4d` on last fetch. Working tree clean before the final documentation update. Pushed for merge, unmerged. No APK, device test or full suite in this pass. [Exact checks and limitations](SESSIONS/2026-12-26-codex.md).
 
 **After merge** run the qualification and amateur regressions again if concurrent calendar or roster changes overlap. Build and sign both editions. On the OPPO reopen the long save, visit several coaches, use Android Back across tabs, inspect Sentinels and check an amateur graduate. Compare Region standings with the next calendar on a copy. Preserve the owner's original save.
 

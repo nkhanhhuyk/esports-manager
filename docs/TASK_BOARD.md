@@ -8,7 +8,7 @@ On `codex/player-game-history`, latest app commit `3fd0639`. [Session](SESSIONS/
 | --- | --- | --- |
 | PH2 · Coach report memory and career reload | Implemented and measured on a 512 MiB JVM | Verify the owner's OPPO after signing |
 | PH2 · Android Back, Sentinels and amateur histories | Implemented, navigation and roster checks pass | Device checks and signed builds |
-| PH3 · International coefficient access | Arena passed 59/59 including real routes across all seven games. Original passed 50/50 before the final promotion checks | Original rerun, then Claude merge and build |
+| PH3 · International coefficient access | Arena passed 59/59 including real routes across all seven games. Original passed 50/50 then 13/13 with the final promotion checks | Claude merge and signed builds |
 
 ## Player career history · 26 Dec 2026 · OpenAI Codex
 
