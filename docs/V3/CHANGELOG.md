@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+* V3 · The club desk can play the selected fixture after saving both divisions. Replays reconstruct skill and weapon events on original animated maps. Revision 1 keeps its old viewer.
+
 * V3 · New fixtures use six-a-side combat with per-player HP, mana, protections, gun economy, ammo, skills and a relay bomb. Old score JSON maps to revision 1. New viewer in progress.
 
 ## 26 December 2026

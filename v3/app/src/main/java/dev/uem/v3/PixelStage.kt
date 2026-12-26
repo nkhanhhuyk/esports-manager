@@ -1,0 +1,408 @@
+package dev.uem.v3
+
+import android.content.res.Resources
+import android.graphics.*
+import kotlin.math.*
+
+internal class ArtBook(private val res: Resources, game: Sport) {
+    private fun load(id: Int) = requireNotNull(BitmapFactory.decodeResource(res,id,
+        BitmapFactory.Options().apply { inScaled = false }))
+    val sprites = load(R.drawable.contestants)
+    val gear = load(R.drawable.armory)
+    val grounds = (if (game == Sport.TIDE) listOf(R.drawable.reef0,R.drawable.reef1,R.drawable.reef2,R.drawable.reef3)
+        else listOf(R.drawable.quay0,R.drawable.quay1)).map { load(it) }
+}
+
+/** Pixels are authored in 600×320 coordinates. Combat owns all hits, misses and state transitions. */
+internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List<Player>) {
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val pixels = Paint().apply { isFilterBitmap = false }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create("sans-serif-condensed",Typeface.BOLD)
+        textAlign = Paint.Align.CENTER
+    }
+    private val src = Rect()
+    private val dst = RectF()
+    private lateinit var c: Canvas
+    private lateinit var scene: Scene
+    private lateinit var frame: Frame
+    private var t = 0f
+    private val x = FloatArray(12)
+    private val y = FloatArray(12)
+    private val last = arrayOfNulls<Strike>(12)
+    private val hits = arrayOfNulls<Strike>(12)
+    private val cyan = 0xff42ffd1.toInt()
+    private val red = 0xffff6664.toInt()
+    private val gold = 0xffffc743.toInt()
+    private val ice = 0xff62e8ff.toInt()
+    private val violet = 0xffc794ff.toInt()
+    private val green = 0xff71fc6a.toInt()
+    private val flame = 0xffff7125.toInt()
+    private val white = Color.WHITE
+    private val black = 0xff101428.toInt()
+    private fun team(id: Int) = if (id < 6) cyan else red
+    private fun tint(col: Int, opacity: Float) = (col and 0xffffff) or ((opacity*255).toInt().coerceIn(0,255) shl 24)
+    private fun box(left: Float, top: Float, width: Float, height: Float, col: Int) {
+        fill.color = col
+        c.drawRect(left,top,left+width,top+height,fill)
+    }
+    private fun dot(px: Float,py: Float,r: Float,col: Int) {
+        fill.color = col
+        c.drawCircle(px,py,r,fill)
+    }
+    private fun line(x0: Float,y0: Float,x1: Float,y1: Float,col: Int,weight: Float=1f) {
+        fill.color = col; fill.strokeWidth = weight
+        c.drawLine(x0,y0,x1,y1,fill)
+    }
+    private fun ring(px: Float,py: Float,r: Float,col: Int,w: Float=1.5f) {
+        fill.color = col; fill.strokeWidth = w; fill.style = Paint.Style.STROKE
+        c.drawCircle(px,py,r,fill)
+        fill.style = Paint.Style.FILL
+    }
+    private fun caption(s: String, px: Float, py: Float, size: Float, colour: Int, outline: Boolean = false) {
+        text.textSize = size
+        if (outline) {
+            text.strokeWidth = 3.2f; text.color = black; text.style = Paint.Style.STROKE
+            c.drawText(s,px,py,text); text.style = Paint.Style.FILL
+        }
+        text.color = colour
+        c.drawText(s,px,py,text)
+    }
+    private fun sprite(pic: Bitmap, left: Int,top: Int,w: Int,h: Int,dx: Float,dy: Float,dw: Float,dh: Float) {
+        src.set(left,top,left+w,top+h)
+        dst.set(dx,dy,dx+dw,dy+dh)
+        c.drawBitmap(pic,src,dst,pixels)
+    }
+
+    fun render(canvas: Canvas, width: Float, height: Float, scene: Scene, time: Float,
+               focus: Int, magnify: Float, labels: Boolean, sight: Boolean) {
+        c = canvas
+        this.scene = scene
+        t = time
+        val k = min(time.toInt(),scene.frames.lastIndex)
+        frame = scene.frames[k]
+        val next = scene.frames.getOrElse(k+1) { frame }
+        last.fill(null); hits.fill(null)
+        for (e in scene.casts) if (t-e.tick in 0f..5f) {
+            last[e.from] = e
+            if (e.amount+e.absorbed > 0) hits[e.to] = e
+        }
+        for (i in 0..11) {
+            val a = frame.units[i]; val b = next.units[i]
+            val blend = (time-k).coerceIn(0f,1f)
+            x[i] = a.x + blend*(b.x-a.x)
+            y[i] = a.y + blend*(b.y-a.y)
+        }
+        val follow = focus >= 0 && frame.units[focus].present
+        val mx = if (follow) x[focus] else 300f
+        val my = if (follow) y[focus]-10 else 160f
+        val zoom = magnify
+        val scale = min(width/600f,height/320f)*zoom
+        val wx = (300f/zoom); val wy = (160f/zoom)
+        c.save()
+        c.clipRect(0f,0f,width,height)
+        c.translate(width/2,height/2)
+        c.scale(scale,scale)
+        c.translate(-mx.coerceIn(wx,600-wx),-my.coerceIn(wy,320-wy))
+        c.drawBitmap(art.grounds[scene.zone],0f,0f,pixels)
+        if (tide) reef() else bomb()
+        for (i in 0..11) {
+            val u = frame.units[i]
+            if (!u.present || u.hp <= 0) continue
+            if (u.smoke > 0) smoke(x[i],y[i]-10,u.smoke)
+            if (sight && u.focus >= 0 && (i == focus || focus == -1)) {
+                val q = u.focus
+                line(x[i],y[i]-10,x[q],y[q]-10,tint(team(i),.42f))
+            }
+        }
+        for (i in 0..11) {
+            val u = frame.units[i]
+            if (u.present) actor(i,u,focus == i)
+        }
+        for (e in scene.casts) if (t-e.tick in -3f..5f) effect(e)
+        if (labels) for (i in 0..11) {
+            val u = frame.units[i]
+            if (u.present && u.hp > 0) tag(i,u)
+        }
+        for (e in scene.casts) if (t-e.tick in 0f..3.5f && e.amount+e.absorbed > 0) {
+            val age = t-e.tick
+            val sign = if (e.type == Effect.HEAL || e.type == Effect.SHIELD) "+" else "−"
+            val colour = when (e.type) { Effect.HEAL -> green; Effect.SHIELD -> ice; else -> if (e.lethal) red else gold }
+            caption(sign+(e.amount+e.absorbed),x[e.to]+if (e.to<6) 20 else -20,
+                y[e.to]-44-5*age,if (e.ultimate || e.lethal) 18f else 13f,colour,true)
+        }
+        c.restore()
+    }
+
+    private fun reef() {
+        if (scene.zone != 3) {
+            for (s in 0..1) {
+                val sign = if (s == 0) 1 else -1
+                val flag = team(s*6)
+                val px = if (s == 0) 40f else 560f
+                val py = 173f
+                val fallen = t >= scene.frames.lastIndex && scene.casts.lastOrNull()?.let {
+                    it.type == Effect.BREACH && it.from/6 != s && !it.name.startsWith("Lane")
+                } == true
+                for (j in 0..2) {
+                    val w = px-20+j*3; val top = py+14-j*7
+                    box(w,top,40f-6*j,9f,black)
+                    box(w+1,top+1,38f-6*j,5f,0xffc19d6a.toInt())
+                }
+                if (!fallen) {
+                    box(px-12,py-39,24f,40f,black)
+                    box(px-9,py-38,18f,37f,0xff674a45.toInt())
+                    for (j in 0..3) box(px-11,py-36+j*10,22f,2f,gold)
+                    dot(px,py-43,15f,tint(flag,.32f))
+                    for (j in -10..10) {
+                        val w = 8-abs(j)*.65f
+                        box(px-w,py-43+j,2*w,1f,flag)
+                    }
+                    line(px-2,py-49,px-3,py-41,white,2f)
+                }
+                // Lane convoy marches through the engagement.
+                repeat(4) { i ->
+                    val dx = px+sign*(120+min(t,30f)*3-i*19)
+                    val dy = 186f+sin(2*t+i)*2+9*(i%2)
+                    dot(dx,dy+5,8f,0x77070b16)
+                    box(dx-5,dy-4,11f,13f,black)
+                    box(dx-4,dy,9f,5f,flag)
+                    dot(dx,dy-6,7f,black)
+                    dot(dx,dy-6,5.5f,flag)
+                    box(dx-4,dy-6,9f,4f,black)
+                    line(dx+6*sign,dy+2,dx+sign*9,dy-9,white,2f)
+                }
+            }
+        } else {
+            val py = 157f+sin(t*.55f)*2
+            for (j in 0..2) {
+                fill.color=tint(ice,.4f); fill.style=Paint.Style.STROKE; fill.strokeWidth=1.2f
+                val r = 27+(j*11+t*1.3f)%32
+                c.drawOval(300-r,py-r*.45f,300+r,py+r*.45f,fill); fill.style=Paint.Style.FILL
+            }
+            // The surge guardian is the neutral focus of each river contest.
+            for (s in listOf(-1,1)) {
+                for (j in 0..2) {
+                    val a = 300f+s*20
+                    line(a,py-6+j*6,a+s*14,py+1+j*8,black,7f)
+                    line(a,py-6+j*6,a+s*14,py+1+j*8,0xff35bc9a.toInt(),4f)
+                }
+                dot(300f+s*25,py-12,10f,black); dot(300f+s*25,py-13,8f,gold)
+            }
+            dot(300f,py,24f,black); dot(300f,py,22f,0xff145e63.toInt())
+            ring(300f,py,18f,gold,3f); dot(300f,py-10,13f,0xffd46f39.toInt())
+            dot(300f,py-15,9f,gold); dot(297f,py-18,4f,white)
+            box(289f,py+3,22f,9f,black); box(292f,py+5,5f,3f,ice);box(304f,py+5,5f,3f,ice)
+            caption("SURGE",300f,py-33,10f,gold,true)
+        }
+    }
+
+    private fun bomb() {
+        val bx = frame.siteX.toFloat(); val by = frame.siteY.toFloat()
+        caption(if (scene.zone == 0) "A" else "B",bx,by+17,55f,0x99fff5db.toInt())
+        if (frame.fuse < 0) return
+        val active = frame.cut < 6
+        val color = if (active) red else cyan
+        ring(bx,by,25f+((t*4)%15),tint(color,.55f))
+        box(bx-12,by-9,24f,20f,black)
+        box(bx-8,by-7,16f,4f,color)
+        if (active && t%2f < 1f) dot(bx+8,by+6,3f,red)
+        caption(if (active) "${(frame.fuse+3)/4}s" else "CUT",bx,by+8,11f,white)
+        if (frame.cut > 0) {
+            box(bx-25,by+16,50f,5f,black)
+            box(bx-24,by+17,8f*frame.cut,3f,cyan)
+            val i = frame.units.indices.firstOrNull { it/6 != scene.attack && frame.units[it].hp > 0 }
+            if (i != null) line(x[i],y[i]-10,bx,by,cyan,1.7f)
+        }
+    }
+
+    private fun actor(i: Int,u: Pose,selected: Boolean) {
+        val px=x[i]; val py=y[i]
+        val state = hits[i]
+        val age = t-(state?.tick ?: -10)
+        val event = last[i]
+        val recoil = t-(event?.tick ?: -10)
+        if (u.hp <= 0 && age > 2.4f) {
+            box(px-6,py,12f,2f,tint(white,.7f));box(px-1,py-5,2f,12f,tint(white,.7f))
+            return
+        }
+        c.save()
+        c.translate(px,py)
+        fill.color = 0x66061123
+        c.drawOval(-20f,-6f,20f,6f,fill)
+        if (selected) ring(0f,-13f,29f,white)
+        if (u.shield > 0) {
+            dot(0f,-17f,26f,tint(ice,.23f))
+            ring(0f,-17f,26f,ice,1.8f)
+            c.drawArc(-22f,-39f,22f,5f,210f,43f,false,fill.apply { color = tint(white,.7f) })
+        }
+        val dir = if (u.focus >= 0) (if (x[u.focus] < px) -1 else 1) else if (i<6) 1 else -1
+        c.scale(dir.toFloat(),1f)
+        if (u.hp == 0) { c.rotate(-min(90f,age*65)); pixels.alpha = (255-age*98).toInt().coerceIn(0,255) }
+        val n = when {
+            u.stun > 0 || (age < .65 && state?.type != Effect.SHIELD && state?.type != Effect.HEAL) -> 5
+            recoil < 1.2f -> 4
+            else -> ((t*1.8f).toInt()+i)%4
+        }
+        sprite(art.sprites,n*52,(i+if(tide)0 else 12)*52,52,52,-23f,-46f,46f,46f)
+        if (u.hp > 0) {
+            val q = u.focus
+            val slope = if (q < 0) 0f else atan2(y[q]-py,abs(x[q]-px))*57.29578f
+            c.save()
+            c.translate(4f-(if (!tide && recoil < .45f) 4 else 0),-16f)
+            var angle = slope
+            if (u.reload > 0) angle = 50f+12f*sin(t*1.8f)
+            else if (tide) angle += if (recoil < 1.5) -55+recoil*50 else -21+sin(t)*4
+            c.rotate(angle)
+            val row = if (tide) i+5 else u.gun.ordinal
+            sprite(art.gear,0,row*32,52,32,-6f,-13f,42f,26f)
+            c.restore()
+            if (u.stun > 0) {
+                for (j in 0..2) dot(cos(t+j*2)*13,-48+sin(t+j*2)*3,2.4f,gold)
+            }
+            if (u.scan > 0 && i%6 == 2) {
+                val h = -51+3*sin(t)
+                box(-16f,h,32f,3f,black);box(-7f,h-3,15f,9f,metal);dot(2f,h+1,2f,ice)
+                ring(0f,h,8+t%4*4,tint(ice,.6f))
+            }
+        }
+        pixels.alpha=255
+        c.restore()
+    }
+    private val metal = 0xff566a8c.toInt()
+    private fun tag(i: Int, u: Pose) {
+        val px=x[i]; val py=y[i]+4
+        val label = if (u.reload > 0) "RELOAD" else if (u.stun > 0) (if (tide) "BOUND" else "FLASH") else players[i].handle
+        text.textSize=11.7f
+        val width = max(43f,text.measureText(label)+7)
+        box(px-width/2,py,width,20f,tint(black,.94f))
+        box(px-width/2+2,py+1,(width-4)*u.hp/u.maxHp,3f,team(i))
+        val pct = u.resource / if (tide) (if (i%6 == 2) 120f else 100f) else u.gun.capacity.toFloat()
+        box(px-width/2+2,py+5,(width-4)*pct,1.6f,if (tide) ice else gold)
+        caption(label,px,py+17,11.7f,if (u.reload > 0 || u.stun > 0) gold else white)
+    }
+
+    private fun smoke(px: Float,py: Float,timer: Int) {
+        for (j in 0..9) {
+            val xx = px+cos(j*3.7f+t*.07f)*30
+            val yy = py+sin(j*2.3f+t*.13f)*19
+            val r = 15+5*sin(j+t*.8f)
+            dot(xx,yy,r,tint(0xff816e97.toInt(),.7f*min(1f,timer/3f)))
+            dot(xx-3,yy-5,r*.78f,tint(0xffc9bbd8.toInt(),.55f*min(1f,timer/3f)))
+        }
+    }
+
+    private fun effect(e: Strike) {
+        val age = t-e.tick
+        val source = e.from; val target = e.to
+        val bomb = e.type == Effect.BOMB || e.type == Effect.PLANT || e.type == Effect.DISARM
+        val ex = if (bomb) 300f else x[target]
+        val ey = if (bomb) 160f else y[target]-17f
+        val ox = x[source]; val oy = y[source]-16
+        val dx = ex-ox; val dy = ey-oy
+        val angle = atan2(dy,dx)
+        val scale = if (e.ultimate) 1.45f else 1f
+        val shade = when(e.type) {
+            Effect.HEAL -> green
+            Effect.SHIELD,Effect.ICE,Effect.HOOK,Effect.DISARM -> ice
+            Effect.FLAME,Effect.FRAG,Effect.BOMB -> flame
+            Effect.ROOT,Effect.STORM,Effect.DASH -> violet
+            Effect.ARC,Effect.SURGE -> cyan
+            else -> gold
+        }
+        if (e.type == Effect.FIRE) {
+            val gun = frame.units[source].gun
+            val pellet = gun == Gun.KNELL
+            val width = if (gun == Gun.SURVEY) 2.8f else 1.1f
+            val miss = if (e.amount + e.absorbed == 0) 25f else 0f
+            val sx = ox+cos(angle)*22; val sy = oy+sin(angle)*22
+            for (j in 0 until gun.burst) {
+                val f = age + (if (pellet) 0f else j*.26f)
+                if (f !in -.53f..0.45f) continue
+                val end = ey + miss + if (pellet) (j-3)*6 else j*2
+                val progress = (.88f+f*1.6f).coerceIn(0f,1f)
+                val tx = sx+(ex-sx)*progress; val ty=sy+(end-sy)*progress
+                val ax = sx+(tx-sx)*.25f; val ay=sy+(ty-sy)*.25f
+                line(ax,ay,tx,ty,tint(flame,.45f),width*3)
+                line(ax,ay,tx,ty,if (gun == Gun.SURVEY) white else gold,width)
+                dot(sx,sy,7f,tint(flame,.55f)); star(sx,sy,9f,gold)
+            }
+            if (age in 0f..1f && miss == 0f) star(ex,ey,11f*(1f-age),if(e.absorbed>0) ice else red)
+            return
+        }
+        if (e.type == Effect.SMOKE || e.type == Effect.DRONE || e.type == Effect.RELOAD) return
+        if (age < 0) {
+            val s = 1f+age/3f
+            when(e.type) {
+                Effect.FRAG,Effect.FLASH,Effect.PLANT -> {
+                    val gx = ox+dx*s; val gy = oy+dy*s-sin(s*3.14159f)*62
+                    dot(gx,gy,6f,black); box(gx-3,gy-3,6f,5f,shade); dot(gx+2,gy-5,2f,white)
+                }
+                Effect.ARC,Effect.HOOK -> {
+                    var ax=ox; var ay=oy
+                    for (j in 1..12) {
+                        val tx=ox+dx*s*j/12; val ty=oy+dy*s*j/12
+                        if(e.type == Effect.ARC) {
+                            val z=ty+sin(j*4+t*7)*10
+                            line(ax,ay,tx,z,shade,4f);line(ax,ay,tx,z,white,1.5f)
+                            ax=tx;ay=z
+                        } else { line(ax,ay,tx,ty,ice,2f);ring(tx,ty,3.5f,white);ax=tx;ay=ty }
+                    }
+                }
+                Effect.BOMB,Effect.DISARM -> Unit
+                Effect.STORM,Effect.NOVA,Effect.ROOT -> {
+                    ring(ex,ey,scale*(12+26*s),shade,2f)
+                    dot(ex,ey,scale*(12+26*s),tint(shade,.18f))
+                    for (j in 0..5) dot(ex+cos(j*1.05f+t)*32*s,ey+sin(j*1.05f+t)*32*s,2.5f,white)
+                }
+                Effect.BREACH,Effect.SURGE -> Unit
+                else -> {
+                    for (j in 0..9) {
+                        val u = max(0f,s-j*.027f)
+                        val curve = sin(u*3.14159f)*(if(e.type == Effect.ARROW) -5f else -24f)
+                        val tx=ox+dx*u; val ty=oy+dy*u+curve
+                        dot(tx,ty,(10-j)*scale,tint(shade,.26f))
+                        dot(tx,ty,(10-j)*.5f*scale,shade)
+                        if (j<6) dot(tx,ty,2.6f,white)
+                    }
+                }
+            }
+            return
+        }
+        if (age > 3f) return
+        val fade = (1-age/3f).coerceIn(0f,1f)
+        when (e.type) {
+            Effect.HEAL -> repeat(4) { j ->
+                val tx=ex+cos(j*2f)*20; val ty=ey+sin(j*2f)*21-age*10
+                line(tx-5,ty,tx+5,ty,green,3f);line(tx,ty-5,tx,ty+5,green,3f)
+            }
+            Effect.BOMB,Effect.FRAG,Effect.NOVA,Effect.STORM,Effect.FLASH -> {
+                val r = scale*(if(e.type==Effect.BOMB) 100f else 38f)
+                dot(ex,ey,r*(.55f+age*.15f),tint(shade,fade*.55f))
+                ring(ex,ey,r*(.4f+age*.32f),tint(white,fade),4f*fade+.1f)
+                for(j in 0..11) {
+                    val tx=ex+cos(j*.53f)*r*age*.38f
+                    val ty=ey+sin(j*.53f)*r*age*.38f
+                    dot(tx,ty,13*fade,tint(shade,fade));dot(tx,ty,7*fade,tint(white,fade))
+                }
+                star(ex,ey,r*fade,if(e.type==Effect.FLASH) white else gold)
+            }
+            Effect.SLASH,Effect.DASH -> {
+                fill.style=Paint.Style.STROKE;fill.strokeWidth=5*fade+.1f;fill.color=shade
+                c.drawArc(ex-32,ey-32,ex+32,ey+32,angle*57.3f-80+age*48,119f,false,fill)
+                fill.style=Paint.Style.FILL
+                star(ex,ey,17*fade,white)
+            }
+            Effect.ROOT -> for (j in -2..2) line(ex+j*10,ey+18,ex+j*6,ey-19*fade,violet,3f)
+            else -> { ring(ex,ey,(8+age*10)*scale,tint(shade,fade),3f);star(ex,ey,19*fade,shade) }
+        }
+    }
+    private fun star(px: Float,py: Float,r: Float,col: Int) {
+        for (i in 0..7) {
+            val a = .7854f*i
+            val v = if (i%2==0) r else r*.54f
+            line(px,py,px+v*cos(a),py+v*sin(a),col,2f)
+        }
+        dot(px,py,r*.31f,white)
+    }
+}

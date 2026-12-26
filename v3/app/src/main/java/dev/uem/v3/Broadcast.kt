@@ -1,0 +1,289 @@
+package dev.uem.v3
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import java.util.Locale
+import kotlin.math.*
+
+private val slate = Color(0xff132239)
+private val muted = Color(0xffb0c2d8)
+private fun side(id: Int) = if (id < 6) Mint else Coral
+
+@Composable
+private fun Label(s: String, m: Modifier = Modifier, col: Color = Color.White, size: Int = 13) {
+    Text(s, m, color = col, fontSize = size.sp, lineHeight = (size + 2).sp, maxLines = 1,
+        fontWeight = FontWeight.Bold, fontFamily = Condensed, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun Portrait(pic: ImageBitmap, row: Int, mod: Modifier, step: Int = 0) {
+    Canvas(mod) {
+        drawImage(pic, IntOffset(step*52,row*52), IntSize(52,52), IntOffset.Zero,
+            IntSize(size.width.toInt(),size.height.toInt()),filterQuality = FilterQuality.None)
+    }
+}
+
+@Composable
+private fun Readout(vm: Manager, s: Session, m: Match, scene: Scene, frame: Frame, time: Float, wide: Boolean) {
+    val f = m.score.fixture
+    val tide = f.game == Sport.TIDE
+    val second = scene.time + time.toInt()/4
+    val stamp = String.format(Locale.ROOT,"%02d:%02d",second/60,second%60)
+    Row(Modifier.fillMaxWidth().background(Navy).padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(41.dp).testTag("close-replay").clickable { vm.closeShow() },Alignment.Center) {
+            Label("‹",size = 28)
+        }
+        @Composable fun Team(n: Int, mod: Modifier) {
+            val c = s.world.club(f.club(n))
+            Row(mod.clickable { vm.club = c.id },horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically) {
+                Crest(c,if (wide) 30 else 22)
+                Label(c.name.uppercase(),Modifier.weight(1f).padding(horizontal = 3.dp),size = if (wide) 18 else 12)
+                if (wide) Label(if (tide) "◆ " + (if (n==0) scene.goldA else scene.goldB)
+                    else if (n == scene.attack) "ATK" else "DEF",col = side(n*6))
+            }
+        }
+        Team(0,Modifier.weight(1f))
+        Label("${frame.left}",Modifier.width(if(wide) 60.dp else 32.dp),Mint,if(wide) 26 else 20)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Label(if (tide) "KILLS" else "R${scene.index}",col = muted,size = 10)
+            Label(if (frame.fuse > 0 && frame.cut<6) "⚠ ${(frame.fuse+3)/4}s" else stamp,
+                col = if (frame.fuse > 0) Coral else Color.White,size = 14)
+        }
+        Label("${frame.right}",Modifier.width(if(wide) 60.dp else 32.dp),Coral,if(wide) 26 else 20)
+        Team(1,Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: ImageBitmap, tide: Boolean,
+                      focus: Int, mod: Modifier, onTap: (Int)->Unit) {
+    Column(mod.background(Navy)) {
+        for (i in squad*6 until squad*6+6) {
+            val u=frame.units[i]
+            val status = when {
+                u.hp <= 0 -> "OUT"
+                !u.present -> "OFF LANE"
+                u.reload>0 -> "RELOAD"
+                u.stun>0 -> if (tide) "BOUND" else "FLASH"
+                tide -> "L${u.level}   ${u.kills}/${u.deaths}/${u.assists}"
+                else -> "${u.gun.name}   ${u.resource}"
+            }
+            Row(Modifier.weight(1f).fillMaxWidth().background(if (i == focus) side(i).copy(.18f)
+                else if (i%2 == 0) slate else Navy).testTag("unit-$i").clickable { onTap(i) }
+                .padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically) {
+                Portrait(sprites,i+if(tide) 0 else 12,Modifier.size(34.dp))
+                Column(Modifier.weight(1f).padding(end = 4.dp)) {
+                    Label(people[i].handle, col = if(u.hp<=0) muted else Color.White)
+                    Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0xff31415a))) {
+                        Spacer(Modifier.fillMaxWidth(u.hp.toFloat()/u.maxHp).fillMaxHeight().background(side(i)))
+                        if (u.shield>0) Spacer(Modifier.align(Alignment.CenterEnd).fillMaxWidth(min(.4f,u.shield/200f))
+                            .fillMaxHeight().background(Color(0xff7be7fc)))
+                    }
+                    Label(status, col = if(u.reload>0 || u.stun>0) Coral else muted,size=10)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprites: ImageBitmap,
+                            frame: Frame, scene: Scene, t: Float, close: ()->Unit, follow: ()->Unit) {
+    val u = frame.units[id]
+    val tide = game == Sport.TIDE
+    val gun = u.gun
+    Dialog(onDismissRequest = close) {
+        Column(Modifier.background(Navy,cut).verticalScroll(rememberScrollState()).padding(14.dp),gap) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Portrait(sprites,id+if(tide) 0 else 12,Modifier.size(75.dp),4)
+                Column(Modifier.weight(1f)) {
+                    Heading(Arsenal.name(game,id),22,side(id))
+                    Label("${game.roles[id%6]}  ·  ${u.kills}/${u.deaths}/${u.assists}",col=muted)
+                    Label(p.handle,Modifier.clickable { close(); vm.player=p }.padding(vertical=6.dp), Mint,16)
+                }
+            }
+            Label("${u.hp}/${u.maxHp} HP    +${u.shield} shield    " +
+                if(tide) "${u.resource} mana" else "${u.resource}/${gun.capacity} ammo")
+            if (tide) {
+                val kit = Arsenal.heroes[id]
+                Small(kit.passive,color=muted)
+                kit.skills.forEachIndexed { j, art ->
+                    val cast = scene.casts.firstOrNull { it.from==id && it.name==art.title && it.tick<=t }
+                    Row(Modifier.fillMaxWidth().background(slate).padding(6.dp),
+                        verticalAlignment=Alignment.CenterVertically) {
+                        Label(if(j==3) "ULT" else "S${j+1}",Modifier.width(34.dp),if(j==3) Coral else Mint)
+                        Column(Modifier.weight(1f)) {
+                            Label(art.title)
+                            Label("${art.kind}   ·   ${art.power} power",col=muted,size=11)
+                        }
+                        Label(if (cast != null) "CAST" else if (j==3) "40 MP" else "20 MP",col=muted)
+                    }
+                }
+            } else {
+                Heading(gun.title,18,Color.White)
+                Label("${gun.damage} damage × ${gun.burst}   ·   ${gun.interval*.25f}s interval")
+                Label("Magazine ${gun.capacity}   ·   Reload ${gun.reload*.25f}s   ·   Range ${gun.range}")
+                val tool=Arsenal.tools[id]
+                Label("${tool.title}   /   ${tool.kind}",col=Mint)
+                Small(when (tool.kind) {
+                    Effect.DRONE -> "Scans for the team, overcoming smoke and improving accuracy."
+                    Effect.SMOKE -> "Conceals nearby allies. A scan can reveal them."
+                    Effect.SHIELD -> "Protects a vulnerable teammate before the next volley."
+                    Effect.FRAG -> "Deals blast damage to the target and nearby enemies."
+                    else -> "Interrupts a target's movement and attacks."
+                },color=muted)
+            }
+            Row(Modifier.fillMaxWidth(),Arrangement.SpaceEvenly) {
+                ActionButton("Follow",Modifier.testTag("follow")) { follow() }
+                TextButton(close) { Label("Close") }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
+    val g = m.score.fixture.game
+    val tide = g == Sport.TIDE
+    val players = remember { m.lineup(s.world) }
+    val painter = remember { PixelStage(art,tide,players) }
+    val sprites = remember { art.sprites.asImageBitmap() }
+    var part by rememberSaveable { mutableIntStateOf(0) }
+    var t by rememberSaveable { mutableFloatStateOf(if(vm.autoplay) 0f else if(tide) 5.8f else 8.9f) }
+    var playing by rememberSaveable { mutableStateOf(vm.autoplay) }
+    var speed by rememberSaveable { mutableFloatStateOf(1f) }
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    var focus by rememberSaveable { mutableIntStateOf(-1) }
+    var inspect by rememberSaveable { mutableIntStateOf(-1) }
+    var names by rememberSaveable { mutableStateOf(true) }
+    var sight by rememberSaveable { mutableStateOf(false) }
+    var full by rememberSaveable { mutableStateOf(false) }
+    val scene = m.scenes[part]
+    val end = scene.frames.lastIndex
+    val atEnd = part == m.scenes.lastIndex && t>=end
+    val frame = scene.frames[min(end,t.toInt())]
+    val lifecycle = LocalLifecycleOwner.current
+    val blocked = inspect >= 0 || vm.club != null || vm.player != null
+    LaunchedEffect(playing,blocked,speed,lifecycle) {
+        if (playing && !blocked) lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var prev = withFrameNanos { it }
+            while (playing) {
+                val now = withFrameNanos { it }
+                val dt = ((now-prev)*1e-9f).coerceIn(0f,.12f)
+                prev=now
+                val max = m.scenes[part].frames.lastIndex
+                t += dt*4f*speed
+                if (t >= max+4f) {
+                    if (part == m.scenes.lastIndex) { playing=false; t=max+2f }
+                    else { t=0f;part++ }
+                }
+            }
+        }
+    }
+    BackHandler { if(full) full=false else vm.closeShow() }
+    fun jump(index: Int, at: Float = 0f) { playing=false;part=index;t=at }
+    val label = if(tide) listOf("TOP","MID","BOT","RIVER")[scene.zone] else if(scene.zone==0) "SITE A" else "SITE B"
+    val action = scene.casts.lastOrNull { it.tick<=t && it.type!=Effect.FIRE && t-it.tick<3 }
+        ?: scene.casts.lastOrNull { it.tick<=t }
+    val detail = when {
+        t >= end -> scene.outcome
+        action == null -> if (tide) "Lane approach" else "Approach"
+        else -> players[action.from].handle+"   /   "+action.name +
+            (if (action.lethal) "   ×   "+players[action.to].handle else "")
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Navy).testTag("playback")) {
+        val wide = maxWidth>=700.dp
+        val board = (maxWidth*.155f).coerceIn(110.dp,154.dp)
+        val fieldHeight = if (wide) (maxHeight-122.dp).coerceAtMost(maxWidth*.54f)
+            else (maxWidth*.55f).coerceAtMost(maxHeight*.5f)
+        @Composable fun Field(mod: Modifier) {
+            Box(mod,contentAlignment=Alignment.Center) {
+                Canvas(Modifier.fillMaxSize().testTag("arena")) {
+                    drawIntoCanvas { painter.render(it.nativeCanvas,size.width,size.height,scene,t,focus,zoom,names,sight) }
+                }
+                if (atEnd) {
+                    val club=s.world.club(m.score.winner)
+                    Row(Modifier.align(Alignment.BottomCenter).testTag("winner").background(Navy.copy(.92f),cut)
+                        .clickable { vm.club=club.id }.padding(8.dp),gap,Alignment.CenterVertically) {
+                        Crest(club)
+                        Label(club.name+"  ·  WINNER",col=Mint,size=16)
+                    }
+                }
+            }
+        }
+        @Composable fun Squad(n:Int,mod:Modifier) {
+            SideBoard(n,players,frame,sprites,tide,focus,mod) { inspect=it }
+        }
+        @Composable fun ButtonLabel(value:String,tag:String,run:()->Unit) {
+            Box(Modifier.heightIn(min=38.dp).testTag(tag).clickable(onClick=run).padding(horizontal=8.dp),
+                Alignment.Center) { Label(value,size=14) }
+        }
+        @Composable fun Controls() {
+            Row(Modifier.fillMaxWidth().height(32.dp).background(slate).padding(horizontal=6.dp),
+                verticalAlignment=Alignment.CenterVertically) {
+                Label("$label  ${part+1}/${m.scenes.size}",col=Mint,size=12)
+                Slider(t.coerceAtMost(end.toFloat()),{ jump(part,it) },Modifier.weight(1f).padding(horizontal=6.dp)
+                    .testTag("timeline"),valueRange=0f..end.toFloat(),
+                    colors=SliderDefaults.colors(thumbColor=Mint,activeTrackColor=Mint,inactiveTrackColor=Navy))
+                Label(detail,Modifier.weight(1.3f),size=12)
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=2.dp),
+                verticalAlignment=Alignment.CenterVertically) {
+                ButtonLabel("Prev","prev") { jump(max(0,part-1)) }
+                Box(Modifier.padding(horizontal=2.dp).background(Mint,cut).testTag("play").clickable {
+                    if(atEnd) jump(0)
+                    playing=!playing
+                }.padding(12.dp,7.dp)) { Label(if(playing) "Pause" else "Play",col=Navy,size=14) }
+                ButtonLabel("Next","step") { if (part==m.scenes.lastIndex) jump(part,end+1f) else jump(part+1) }
+                ButtonLabel(if(speed==.5f) "½×" else "${speed.toInt()}×","speed") {
+                    speed=if(speed==4f) .5f else speed*2
+                }
+                ButtonLabel("End","end") { jump(m.scenes.lastIndex,m.scenes.last().frames.lastIndex+.7f) }
+                ButtonLabel(if (focus>=0) "Unfollow" else if(zoom==1f) "Zoom +" else "Zoom −","zoom") {
+                    zoom=if (zoom==1f) 1.5f else 1f;focus=-1
+                }
+                ButtonLabel(if (full) "Panels" else "Expand","expand") { full=!full }
+                ButtonLabel(if (names) "Hide tags" else "Show tags","labels") { names=!names }
+                ButtonLabel(if (sight) "Hide aim" else "Show aim","sight") { sight=!sight }
+            }
+        }
+        Column(Modifier.fillMaxSize()) {
+            Readout(vm,s,m,scene,frame,t,wide)
+            if (wide) {
+                Row(Modifier.fillMaxWidth().weight(1f),verticalAlignment=Alignment.CenterVertically) {
+                    if(!full) Squad(0,Modifier.width(board).height(fieldHeight.coerceAtLeast(216.dp)))
+                    Field(Modifier.weight(1f).fillMaxHeight())
+                    if(!full) Squad(1,Modifier.width(board).height(fieldHeight.coerceAtLeast(216.dp)))
+                }
+            } else Field(if (full) Modifier.weight(1f).fillMaxWidth() else Modifier.height(fieldHeight).fillMaxWidth())
+            Controls()
+            if (!wide && !full) {
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    Squad(0,Modifier.weight(1f).fillMaxHeight())
+                    Squad(1,Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+        }
+    }
+    if(inspect>=0) PlayerInspector(vm,inspect,players[inspect],g,sprites,frame,scene,t,{ inspect=-1 }) {
+        focus=inspect; zoom=1.68f; inspect=-1
+    }
+}

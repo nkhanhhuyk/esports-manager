@@ -149,6 +149,12 @@ private fun Home(vm: Manager, s: Session, g: Sport, prepare: () -> Unit, results
             ActionButton("Prepare squad", Modifier.weight(1f), run = prepare)
             OutlinedButton(results, Modifier.weight(1f).heightIn(min = 44.dp), shape = cut) { Text("Results") }
         }
+        if (f != null) {
+            ActionButton("▷  Watch week  ·  ${g.title}", Modifier.fillMaxWidth().testTag("watch-week"), !vm.busy) {
+                vm.watchWeek(s,g)
+            }
+            Small("Plays your match and saves the week for both divisions.")
+        }
         s.last[k]?.let { score -> Panel("Last match", "${score.fixture.year}") { ScoreRow(vm, s, score) } }
         Panel("Game plan", g.genre) {
             val plan = c.orders[k].plan

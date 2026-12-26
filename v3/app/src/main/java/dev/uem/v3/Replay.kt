@@ -23,6 +23,10 @@ internal fun Match.lineup(w: Universe): List<Player> = (0..1).flatMap { side ->
 
 @Composable
 fun Replay(vm: Manager, s: Session, m: Match) {
+    if (m.scenes.isNotEmpty()) {
+        Broadcast(vm,s,m,requireNotNull(vm.book))
+        return
+    }
     val f = m.score.fixture
     val players = remember(m) { m.lineup(s.world) }
     val last = m.beats.lastIndex

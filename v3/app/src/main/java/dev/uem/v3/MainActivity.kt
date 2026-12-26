@@ -36,6 +36,10 @@ class Manager(app: Application) : AndroidViewModel(app) {
     var preview by mutableStateOf<Universe?>(null)
     var session by mutableStateOf<Session?>(null)
         private set
+    internal var book: ArtBook? = null
+        private set
+    var autoplay = false
+        private set
     var match by mutableStateOf<Match?>(null)
     var game by mutableStateOf(Sport.TIDE)
     var club by mutableStateOf<Int?>(null)
@@ -63,7 +67,27 @@ class Manager(app: Application) : AndroidViewModel(app) {
     fun open(id: Long) = work({ db.open(id) }, ::enter)
     fun edit(s: Session, game: Sport, value: Orders) = work({ db.edit(s, game, value) }) { session = it }
     fun advance(s: Session) = work({ db.continueCareer(s) }) { session = it }
-    fun watch(s: Session, score: Score) = work({ Engine.replay(s.world, score) }) { match = it }
+    fun watch(s: Session, score: Score, play: Boolean = false) = work({
+        val replay = Engine.replay(s.world, score)
+        val atlas = if (replay.scenes.isEmpty()) null else ArtBook(getApplication<Application>().resources, score.fixture.game)
+        replay to atlas
+    }) {
+        autoplay = play
+        book = it.second
+        match = it.first
+    }
+    fun watchWeek(s: Session, sport: Sport) {
+        val c = s.state
+        if (busy) return
+        // Commit once, even if the activity closes before the broadcast loads.
+        work({ db.continueCareer(s) }) { after ->
+            session = after
+            after.last[sport.ordinal]?.takeIf { it.fixture.year == c.year && it.fixture.week == c.week }?.let { score ->
+                viewModelScope.launch { yield(); watch(after,score,true) }
+            }
+        }
+    }
+    fun closeShow() { match = null; book = null }
     suspend fun history(s: Session, game: Sport, year: Int, club: Int): List<Score> =
         withContext(Dispatchers.IO) { db.history(s.id, game, year, club) }
     override fun onCleared() { db.close() }
