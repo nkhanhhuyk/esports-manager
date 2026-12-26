@@ -48,7 +48,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-port-xxhdpi")
 class WayUpPagesTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val window = PageWindow()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun shown(text: String) = rule.onAllNodes(hasText(text, substring = true, ignoreCase = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun await(text: String) = rule.waitUntil(60_000) { rule.waitForIdle(); shown(text) }
@@ -77,10 +78,10 @@ class WayUpPagesTest {
         await("Road to pro"); await("Community Cup"); shot("road-club")
         page(Screen.Home); await("Road to pro"); shot("road-home")
 
-        page(Screen.Market); rule.waitForIdle()
+        page(Screen.Market); PageShots.quiet(rule)
         while (w.day < Dates.day(2027, 9, 1)) { Advance.day(w); if (w.day % 9 == 0) strong() }
         page(Screen.Team(team.id, TEAM_ROAD)); await("points"); shot("road-club-autumn")
-        page(Screen.Market); rule.waitForIdle()
+        page(Screen.Market); PageShots.quiet(rule)
         while (w.season == 2027) { Advance.day(w); if (w.day % 9 == 0) strong() }
 
         // Up: who won the place is known from the box scores, and the first season can be planned.
@@ -119,6 +120,7 @@ class WayUpPagesTest {
         tap("Shortlist the new ones"); rule.runOnIdle { assertTrue(new.all { it.player in w.shortlist }) }
 
         // The offers it is made of: free agents sign for what it says, clubs sell at its price.
+        page(Screen.Market); PageShots.quiet(rule)
         val money = w.orgs[team.orgId].balance; var ok = 0
         for (x in new) {
             if (x.from == -2) { if (Market.offerContract(w, x.player, team.id, x.wage, 2).ok) ok++ }
@@ -128,7 +130,7 @@ class WayUpPagesTest {
         for (x in new) if (x.from >= 0) { val o = w.offers.last { it.playerId == x.player && it.fromTeam == team.id }; if (o.status == "accepted" && Market.completeTransfer(w, o, x.wage, 2).ok) ok++ }
         println("FIRSTPRO signed $ok of ${new.size}, money ${money} → ${w.orgs[team.orgId].balance}")
         assertTrue("$ok of ${new.size} came", ok >= new.size - 1)
-        while (Dates.month(w.day) == 1) { Advance.day(w); if (up.moments.isNotEmpty() && w.day == up.moments[0].day + 1) { page(Screen.Home); await("First win as professionals"); shot("pioneers-home"); page(Screen.Market); rule.waitForIdle() } }
+        while (Dates.month(w.day) == 1) { Advance.day(w); if (up.moments.isNotEmpty() && w.day == up.moments[0].day + 1) { page(Screen.Home); await("First win as professionals"); shot("pioneers-home"); page(Screen.Market); PageShots.quiet(rule) } }
         assertNull("the window is over", FirstPro.open(w, team))
         firsts(w, team, up, vm)
     }
@@ -138,7 +140,7 @@ class WayUpPagesTest {
         fun page(s: Screen) = rule.runOnIdle { vm.edit(); vm.go(s) }
         fun games(id: Int, from: Int) = w.fixtures.filter { it.done && (it.a == id || it.b == id) && it.day >= from && w.comps[it.compId].circuit.isEmpty() }.sortedWith(compareBy({ it.day }, { it.id }))
         fun line(id: Int, f: Fixture): Set<Int> { val side = if (f.a == id) 0 else 1; return BoxStore.get(w, f.id)!!.games.flatMap { g -> g.lines.filter { it.team == side }.map { it.playerId } }.toSet() }
-        page(Screen.Market); rule.waitForIdle()
+        page(Screen.Market); PageShots.quiet(rule)
         while (up.moments.isEmpty() && w.day < Dates.day(2028, 6, 1)) Advance.day(w)
         val m = up.moments.single(); val f = games(team.id, Dates.day(2028, 1, 1)).first { it.winner == team.id }
         println("FIRSTS ${team.name}: ${m.kind} ${Dates.format(m.day)} against ${w.teams[if (f.a == team.id) f.b else f.a].name}, ${m.played.size} of ${up.players.size} played")

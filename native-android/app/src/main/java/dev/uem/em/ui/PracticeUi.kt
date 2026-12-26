@@ -52,15 +52,27 @@ internal class PracticeDraft(val room: Rehearsal.Room) {
     val yours: Boolean get() = view?.current()?.first == room.me
 
     /** Takes your step ([id], for [slot]), then the other side's until it is your turn again; [both]: your staff finish it for you. */
-    fun go(vm: GameVm, id: String? = null, slot: Int = -1, both: Boolean = false) {
+    fun go(vm: GameVm, id: String? = null, slot: Int = -1, both: Boolean = false) = think(vm) {
+        if (view == null) { val (v, c) = withContext(Dispatchers.Default) { room.session(emptyList()) to room.chance(emptyList()) }; view = v; start = c }
+        if (id != null) codes.let { x -> withContext(Dispatchers.Default) { room.mine(x, id, slot) } }?.let { push(it) }
+        while (true) push(codes.let { x -> withContext(Dispatchers.Default) { room.auto(x, both) } } ?: break)
+    }
+
+    /** Takes back your last step and what followed it. */
+    fun back(vm: GameVm) = think(vm) {
+        val last = steps.indexOfLast { it.side == room.me }
+        if (last >= 0) {
+            val v = codes.take(last).let { x -> withContext(Dispatchers.Default) { room.session(x) } }
+            steps.removeRange(last, steps.size); view = v
+        }
+    }
+
+    /** One thought at a time, beside the page. */
+    private fun think(vm: GameVm, block: suspend () -> Unit) {
         if (busy || vm.sim != null) return
         busy = true
         vm.viewModelScope.launch {
-            try {
-                if (view == null) { val (v, c) = withContext(Dispatchers.Default) { room.session(emptyList()) to room.chance(emptyList()) }; view = v; start = c }
-                if (id != null) codes.let { x -> withContext(Dispatchers.Default) { room.mine(x, id, slot) } }?.let { push(it) }
-                while (true) push(codes.let { x -> withContext(Dispatchers.Default) { room.auto(x, both) } } ?: break)
-            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: RuntimeException) {
                 // (The season went on in the middle of a thought: the step is not taken.)
                 vm.toast = "The draft was interrupted: go on from here."
@@ -72,15 +84,6 @@ internal class PracticeDraft(val room: Rehearsal.Room) {
         val next = codes + s.code
         val v = withContext(Dispatchers.Default) { room.session(next) }
         steps.add(s); view = v
-    }
-
-    /** Takes back your last step and what followed it. */
-    fun back() {
-        if (busy) return
-        val last = steps.indexOfLast { it.side == room.me }
-        if (last < 0) return
-        while (steps.size > last) steps.removeAt(steps.size - 1)
-        view = room.session(codes)
     }
 }
 
@@ -213,7 +216,7 @@ private fun LazyListScope.draftPart(vm: GameVm, w: World, room: PracticeDraft, t
     val d = room.view ?: return
     val cur = d.current()
     when {
-        d.done -> item(key = "end") { DraftEnd(room, t) }
+        d.done -> item(key = "end") { DraftEnd(vm, room, t) }
         room.yours -> { item(key = "turn") { YourTurn(vm, w, room, d, cur!!.second, t) } }
         else -> item(key = "wait") { Card { Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Facts(if (room.busy) "The other side is thinking…" else "It is the other side's turn.") }; if (!room.busy) CardLink("Go on") { room.go(vm) } } } }
     }
@@ -231,7 +234,7 @@ private fun YourTurn(vm: GameVm, w: World, room: PracticeDraft, d: DraftSession,
     var role by remember(room.steps.size) { mutableIntStateOf(if (ban) -1 else openSlots.firstOrNull() ?: -1) }
     var tips by remember(room.steps.size) { mutableStateOf(false) }
     var all by remember(room.steps.size, role) { mutableStateOf(false) }
-    Card("Your turn: ${if (ban) "ban" else "pick"}", right = { if (room.steps.any { it.side == me }) TextButton(onClick = { room.back() }) { Text("Take back", color = Ui.accent, fontSize = 13.sp) } }) {
+    Card("Your turn: ${if (ban) "ban" else "pick"}", right = { if (room.steps.any { it.side == me }) TextButton(onClick = { room.back(vm) }) { Text("Take back", color = Ui.accent, fontSize = 13.sp) } }) {
         Row {
             TextButton(onClick = { tips = !tips }) { Text(if (tips) "Hide the analyst's advice" else "Ask my analyst", color = Ui.accent, fontSize = 13.sp) }
             TextButton(onClick = { room.go(vm, both = true) }) { Text("Staff finish it", color = Ui.accent, fontSize = 13.sp) }
@@ -298,8 +301,8 @@ private fun StepRow(w: World, room: PracticeDraft, t: TitleDef, i: Int) {
 
 /** What the draft came to, beside what your analyst would have done. */
 @Composable
-private fun DraftEnd(room: PracticeDraft, t: TitleDef) {
-    Card("The draft is over", right = { TextButton(onClick = { room.back() }) { Text("Take back", color = Ui.accent, fontSize = 13.sp) } }) {
+private fun DraftEnd(vm: GameVm, room: PracticeDraft, t: TitleDef) {
+    Card("The draft is over", right = { TextButton(onClick = { room.back(vm) }) { Text("Take back", color = Ui.accent, fontSize = 13.sp) } }) {
         val mine = room.steps.filter { it.own }
         val diff = room.chance - room.start
         Facts("Your chance went from ${pct(room.start)} to ${pct(room.chance)}: ${if (diff >= 0.03) "a good draft" else if (diff <= -0.03) "they had the better of it" else "an even draft"}.")

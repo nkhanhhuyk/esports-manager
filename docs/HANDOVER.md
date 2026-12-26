@@ -1,5 +1,38 @@
 # Handover
 
+## 25 and 26 Dec 2026 · Claude Code
+
+Same branch. The start-up crash of the day's first two builds is fixed (`2273f37`), and the seventeen features the owner chose that day (the
+five suggestions of 24 Dec and Codex's NF124 to NF135) are in the code; `TASK_BOARD.md` (QH table), [session
+report](SESSIONS/2026-12-25-claude-code.md), how each of them works in `GAME_MECHANICS.md` → The features of 25 Dec 2026.
+
+**A third version** (a generic 6v6 MOBA and a 6v6 shooter, a new design) is the owner's next idea. They asked for an opinion only: nothing of it
+is to be started before they say so (`LONG_TERM_VISION.md`).
+
+**What to know about the new code:**
+
+- **New saved fields** stand at the end of `World` (`nationalJobs`, `nationalOffers`, `pickems`, `openTrials`, `wentUp`, `loanNotes`, `spoilers`,
+  `covered`), `Stage` (`balls`), `PrepPlan` (`calls`), `ScrimBlock` (`styles`), `Player` (`amSeed`) and `GameRecord` (`tactics`), all with defaults:
+  older careers open without a migration.
+- **A national team's coach** (`mgmt/NationalJobs.kt`): `w.isMine(team)` is true for your clubs and for the national team you coach;
+  `w.isUserTeam(team)` for your clubs only. Who may see or change something asks `isMine`; money, contracts and the board ask `isUserTeam`.
+- **Draws** (`comp/Draw.kt`): an event's opening stage keeps its balls (`Stage.balls`), so the page can show the draw again years later. A new
+  format has to go through `Draw` to get pots, seeding rules and a page.
+- **Rehearsals** (`sim/Rehearsal.kt`) use the engines' own draft and veto and must never write into the world; the opponent's habits come from
+  its stored matches, and what is not known is said to be unknown.
+- **Covered results** (`mgmt/Spoilers.kt`): a page that shows a result, a champion, a trophy or who plays a later round asks `hidden`, `settled`,
+  `trophies`, `tells` or `open` first; news and posts go through `held`. A new page that shows results has to do the same.
+- **Moments of a club that went up** (`mgmt/Pioneers.kt`) are read from the box scores once and then kept (`WentUp.moments`); without a box score the
+  moment is kept and marked as not on record.
+- **Names of amateurs** (`NameBank.variant`): a handle that somebody already has gets a natural variant ("Boomz", "iBoom") instead of a number
+  behind it. Words such a variant can form and that the app's texts use stand in `Words.OWN`; `ui.FixedTextTest` finds new ones
+  (`UEM_NAME_DRAWS=45000000` draws as many names as a long career does).
+- **A position inside a sentence** is `RoleDef.spot` ("the mid position") or `RoleDef.who` ("an amateur ADC", with `aOrAn`); `RoleDef.name`
+  ("Bot (ADC)") is the label of tables and headings only.
+- **Page checks** (`ui/PageAudit.kt`): untappable names and squeezed, overlapping, touching or cut-off texts are looked for on every main page
+  (`ui.LinkAuditTest`) and on every page a page test shows (`PageShots.of`, `PageShots.tidy`). A test for a new page should use them.
+- **The safety page** (`StartGuard.kt`): two starts in a row that did not reach the title screen open a page with the report and nothing of the game.
+
 ## 24 Dec 2026 · Claude Code
 
 Same branch. The performance work (`5458b15`), the five features of the owner's first message of 24 Dec (`9ca73b5`) and the wishes of
@@ -55,7 +88,6 @@ crashed at every start; the four APKs of `2273f37` replaced them the same day.
 - **Playing time** (`Growth.ctx`): the season's games of a club, as `SeasonLine.gp` counts them, not its series.
 - **Scrim plans** (`mgmt/Scrims.kt`): what to try and against whom is planned per block from what the club has already tested on the patch. Partners are
   matched by `Lineups.strength`, not by Elo: the Elo of two leagues that never meet cannot be compared.
-- **Codex's idea list of 24 Dec** (branch `codex/feature-ideas-dec24`, NF124 to NF135, documents only) is not merged: the owner has not chosen yet.
 - **Amateur squads** (`Amateur.sync`, `refill`): each Sunday a club replaces the prospects who signed elsewhere, so a line-up is never short.
 - **The news page folds stories** (`mgmt/Headlines.kt`: `kind`, `fold`): a day's season previews are one entry, a season's host cities another. A new
   story that many leagues write on one day belongs there.
@@ -194,16 +226,12 @@ when the owner asks. Codex built NF1–NF123 (`FEATURE_IDEAS.md`) except NF57 (r
 (organisation headquarters), which the owner excluded; press conferences and promises are deferred, and player agents,
 relationships and languages are out of scope. Most useful first:
 
-1. **Coach a national team**: a federation offers you its job beside your club; you name the squad, choose its style and take it through
-   the qualifiers to the Nations Cup (today every squad is named for you).
-2. **Live international draws**: First Stand, MSI and Worlds drawn pot by pot on a draw page, with the seeding rules explained and
-   your likely opponents before each ball.
-3. **Draft practice**: a mock draft against your analyst or against the next opponent's habits, with the win chance after
-   every pick and a word on what they would have done.
-4. **Predictions**: call the bracket of each world championship before it starts, and be scored against the fans, the
-   experts and your own staff, year after year.
-5. **Amateur open trials**: an amateur club holds a trial weekend; local prospects show up, play a scrim and the best can be signed on
-   the spot.
+1. **Fantasy league**: before each split you pick five players of a league within a budget; they score from the real box scores, in a table with the
+   fans, the experts and your staff.
+2. **Two managers on one phone**: a friend takes a club in the same career; you take turns, meet in the league and bid for the same players.
+3. **Share a challenge**: a short code starts the same world and task on a friend's phone, and both results can be laid side by side.
+4. **Widget for the phone's home screen**: your next match, the last result and waiting messages without opening the game.
+5. **Farewell match**: when a legend of your club retires, a team of old team-mates plays your squad, with a page to remember it by.
 
 ## 22 Dec 2026 · OpenAI Codex → Claude Code
 

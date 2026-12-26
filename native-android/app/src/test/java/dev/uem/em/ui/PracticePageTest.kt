@@ -30,7 +30,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-port-xxhdpi")
 class PracticePageTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val window = PageWindow()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun shown(text: String, part: Boolean = false) = rule.onAllNodes(hasText(text, substring = part, ignoreCase = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun await(text: String, part: Boolean = false) = rule.waitUntil(60_000) { shown(text, part) }
@@ -71,7 +72,7 @@ class PracticePageTest {
         rule.onNode(hasTestTag("practice:$pick"), useUnmergedTree = true).performScrollTo().performClick()
         until(60_000) { room.steps.size > n && room.yours && !room.busy }
         assertEquals(pick, room.steps[n].id)
-        tap("Take back"); assertEquals(n, room.steps.size)
+        tap("Take back"); until(60_000) { room.steps.size == n && !room.busy }; assertTrue("your turn again", room.yours)
         tap("Staff finish it")
         until(120_000) { room.over && !room.busy }
         await("The draft is over"); shot("practice-end")

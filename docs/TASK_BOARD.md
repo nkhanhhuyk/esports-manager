@@ -13,23 +13,23 @@ crashing LOL cant even open the app after updating please fix. fix the crash fir
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
 | QH0 The app crashes at every start after the update | P0 | Claude Code | done, third build of 25 Dec (`2273f37`) | `ui/Links.kt`; ui.ColdStartTest; opened on a virtual phone |
-| QH1 Coach a national team beside the club | P1 | Claude Code | written, tests pass; Arena edition and light theme to check | `mgmt/NationalJobs.kt`, `ui/NationalJobUi.kt`; NationalJobsTest, ui.NationalJobPageTest |
-| QH2 Live international draws | P1 | Claude Code | written, tests pass; Arena edition and light theme to check | `comp/Draw.kt`, `ui/DrawUi.kt`; DrawTest, ui.PickemPageTest |
-| QH3 Draft practice | P1 | Claude Code | written, tests pass; Arena edition and light theme to check | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest, ui.PracticePageTest |
-| QH4 Predictions of the world championships (Pick'em) | P1 | Claude Code | written, tests pass; Arena edition and light theme to check | `mgmt/Pickem.kt`, `ui/PickemUi.kt`; PickemTest, ui.PickemPageTest |
-| QH5 Amateur open trials | P1 | Claude Code | written, OpenTrialsTest passes; page test to write | `mgmt/OpenTrials.kt`, `ui/OpenTrialUi.kt`; OpenTrialsTest |
-| NF124 My lineup on 1 January | P1 | Claude Code | written, NewYearTest passes; page test to write | `mgmt/NewYear.kt`, `sim/Lineups.kt` choose, `ui/NewYearUi.kt`; NewYearTest |
-| NF125 Scout the cup upset | P1 | Claude Code | written, tests pass; Arena edition and light theme to check | `mgmt/CupScout.kt`, `ui/CupScoutUi.kt`; ui.CupScoutPageTest |
-| NF126 Road to pro | P1 | Claude Code | written, tests pass; Arena edition and light theme to check | `mgmt/RoadToPro.kt`, `ui/RoadToProUi.kt`; RoadToProTest |
-| NF127 Final-day scenarios | P2 | Claude Code | written, FinalDayTest passes; page test to write | `mgmt/FinalDay.kt`, `ui/FinalDayUi.kt`; FinalDayTest |
-| NF128 First pro season | P2 | Claude Code | written, tests pass; Arena edition and light theme to check | `mgmt/FirstPro.kt`, `ui/FirstProUi.kt`; ui.WayUpPagesTest |
-| NF129 Scrims versus stage | P2 | Claude Code | written, being tested | `mgmt/StageCheck.kt`, `ui/StageCheckUi.kt`; ui.SeasonTwoPagesTest |
-| NF130 Map veto rehearsal | P2 | Claude Code | written, tests pass; Arena edition and light theme to check | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest |
-| NF131 Fearless draft rehearsal | P2 | Claude Code | written, tests pass; Arena edition and light theme to check | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest |
-| NF132 Loan check-in | P2 | Claude Code | written, being tested | `mgmt/LoanCheck.kt`, `ui/LoanCheckUi.kt`; ui.SeasonTwoPagesTest |
-| NF133 Transfer chain stories | P2 | Claude Code | written, being tested | `mgmt/MoveChain.kt`, `ui/SocialUi.kt`; ui.SeasonTwoPagesTest |
-| NF134 Spoiler-free matchday | P2 | Claude Code | written, test to write | `mgmt/Spoilers.kt`, `ui/SpoilerUi.kt` |
-| NF135 From amateurs to Worlds | P2 | Claude Code | being written | `mgmt/FirstPro.kt` (moments) |
+| QH1 Coach a national team beside the club | P1 | Claude Code | done, in the next build | `mgmt/NationalJobs.kt`, `ui/NationalJobUi.kt`; NationalJobsTest, ui.NationalJobPageTest |
+| QH2 Live international draws | P1 | Claude Code | done, in the next build | `comp/Draw.kt`, `ui/DrawUi.kt`; DrawTest, ui.PickemPageTest |
+| QH3 Draft practice | P1 | Claude Code | done, in the next build | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest, ui.PracticePageTest |
+| QH4 Predictions of the world championships (Pick'em) | P1 | Claude Code | done, in the next build | `mgmt/Pickem.kt`, `ui/PickemUi.kt`; PickemTest, ui.PickemPageTest |
+| QH5 Amateur open trials | P1 | Claude Code | done, in the next build | `mgmt/OpenTrials.kt`, `ui/OpenTrialUi.kt`; OpenTrialsTest, ui.OpenTrialsPageTest |
+| NF124 My lineup on 1 January | P1 | Claude Code | done, in the next build | `mgmt/NewYear.kt`, `sim/Lineups.kt` choose, `ui/NewYearUi.kt`; NewYearTest, ui.SplitPagesTest |
+| NF125 Scout the cup upset | P1 | Claude Code | done, in the next build | `mgmt/CupScout.kt`, `ui/CupScoutUi.kt`; ui.CupScoutPageTest |
+| NF126 Road to pro | P1 | Claude Code | done, in the next build | `mgmt/RoadToPro.kt`, `ui/RoadToProUi.kt`; RoadToProTest, ui.WayUpPagesTest |
+| NF127 Final-day scenarios | P2 | Claude Code | done, in the next build | `mgmt/FinalDay.kt`, `ui/FinalDayUi.kt`; FinalDayTest, ui.SplitPagesTest |
+| NF128 First pro season | P2 | Claude Code | done, in the next build | `mgmt/FirstPro.kt`, `ui/FirstProUi.kt`; ui.WayUpPagesTest |
+| NF129 Scrims versus stage | P2 | Claude Code | done, in the next build | `mgmt/StageCheck.kt`, `ui/StageCheckUi.kt`; ui.SeasonTwoPagesTest |
+| NF130 Map veto rehearsal | P2 | Claude Code | done, in the next build | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest, ui.PracticePageTest |
+| NF131 Fearless draft rehearsal | P2 | Claude Code | done, in the next build | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest, ui.PracticePageTest |
+| NF132 Loan check-in | P2 | Claude Code | done, in the next build | `mgmt/LoanCheck.kt`, `ui/LoanCheckUi.kt`; ui.SeasonTwoPagesTest |
+| NF133 Transfer chain stories | P2 | Claude Code | done, in the next build | `mgmt/MoveChain.kt`, `ui/SocialUi.kt`; ui.SeasonTwoPagesTest |
+| NF134 Spoiler-free matchday | P2 | Claude Code | done, in the next build | `mgmt/Spoilers.kt`, `ui/SpoilerUi.kt`; ui.SplitPagesTest |
+| NF135 From amateurs to Worlds | P2 | Claude Code | done, in the next build | `mgmt/Pioneers.kt`, `ui/PioneerUi.kt`; ui.WayUpPagesTest |
 
 ## Owner's requests · 24 Dec 2026, second message (Claude Code)
 

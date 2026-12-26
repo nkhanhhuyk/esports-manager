@@ -7,6 +7,7 @@ import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Career
 import dev.uem.em.mgmt.PickCall
 import dev.uem.em.mgmt.Pickem
+import dev.uem.em.mgmt.Spoilers
 import dev.uem.em.model.StageType
 import dev.uem.em.model.World
 import kotlinx.serialization.protobuf.ProtoBuf
@@ -79,6 +80,16 @@ class PickemTest {
         for (x in Pickem.calls(e)) assertTrue(x.points in 0..Pickem.most(c))
         assertEquals(Pickem.most(c), Pickem.points(c, PickCall(Pickem.reached(w, c).map { r -> dev.uem.em.mgmt.PickRound(dev.uem.em.model.IntList.of(r!!.toList())) }), Pickem.reached(w, c)))
         assertTrue(w.inbox.any { it.from == "Pick'em" && it.subject.startsWith(c.short) })
+        assertEquals(1, Pickem.history(w).size)
+        // With a result of it covered neither the message nor the years tell anything before it is seen.
+        val final = c.stages.last().fixtureIds.last { w.fixtures[it].done }
+        w.covered.add(final)
+        val told = w.inbox.size
+        Pickem.settle(w, c)
+        assertEquals(told + 1, w.inbox.size)
+        w.inbox.last().let { m -> assertTrue(Pickem.wrote(m)); for (id in c.placements.take(4)) assertFalse("${m.subject}: ${m.body}", w.teams[id].name in m.subject + m.body) }
+        assertTrue(Pickem.history(w).isEmpty())
+        Spoilers.reveal(w, final)
         assertEquals(1, Pickem.history(w).size)
         println("PICKEM points ${Pickem.calls(e).map { it.points }} of ${Pickem.most(c)}")
     }

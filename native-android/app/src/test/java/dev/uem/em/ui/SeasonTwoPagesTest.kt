@@ -52,7 +52,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-port-xxhdpi")
 class SeasonTwoPagesTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val window = PageWindow()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun nodes(text: String) = rule.onAllNodes(hasText(text, substring = true, ignoreCase = true), useUnmergedTree = true)
     private fun shown(text: String) = nodes(text).fetchSemanticsNodes().isNotEmpty()
@@ -76,7 +77,7 @@ class SeasonTwoPagesTest {
         val vm = GameVm(ApplicationProvider.getApplicationContext()).also { PageShots.theme(it) }
         fun page(s: Screen) = rule.runOnIdle { vm.edit(); vm.go(s) }
         // (The board keeps its manager, whatever the results.)
-        fun to(day: Int) { page(Screen.Market); rule.waitForIdle(); while (w.day < day) { Advance.day(w); w.board?.confidence = 90.0 } }
+        fun to(day: Int) { page(Screen.Market); PageShots.quiet(rule); while (w.day < day) { Advance.day(w); w.board?.confidence = 90.0 } }
         vm.setWorldForTest(w); vm.go(Screen.Market); rule.setContent { AppRoot(vm) {} }
 
         // ---------------------------------------------------------------- scrims and stage
@@ -123,7 +124,7 @@ class SeasonTwoPagesTest {
             for (c in MoveChain.recent(w, "lol", emptySet(), 1)) { chains++; checkChain(w, c); for (l in c.links) proofs.merge("${l.how}/${l.proof}", 1, Int::plus)
                 if (chains <= 6) println("CHAIN ${w.players[c.player].handle} ${w.teams[c.from].short} → ${w.teams[c.to].short}: " + c.links.joinToString(" ") { MoveChain.tell(w, it) }) }
             if (!shotOf) Social.feed(w, "lol").firstOrNull { (it.chain?.links?.size ?: 0) >= 2 }?.let { shotOf = true
-                page(Screen.Social); reach("Who fills the gap"); nodes("Who fills the gap")[0].performScrollTo(); shot("move-chain") }
+                page(Screen.Social); reach("Who fills the gap"); nodes("Who fills the gap")[0].performScrollTo(); shot("move-chain"); page(Screen.Market); PageShots.quiet(rule) }
         }
         println("CHAIN seen $chains: $proofs, pictured $shotOf")
         assertTrue("chains in the window", chains > 0)

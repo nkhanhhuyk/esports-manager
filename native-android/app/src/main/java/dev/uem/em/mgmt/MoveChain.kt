@@ -133,7 +133,7 @@ object MoveChain {
         return "${team.name}: $source for $gone" + when (l.proof) {
             Proof.PLAYED -> " and has started in the $spot position since."
             Proof.LINEUP -> " and is in the lineup. No official game yet."
-            else -> ". Likely the replacement: nobody has been given the $spot position."
+            else -> ". Likely the replacement; the $spot position is not settled yet."
         }
     }
     fun mark(p: Proof): String = when (p) { Proof.PLAYED -> "has played there"; Proof.LINEUP -> "in the lineup"; Proof.LIKELY -> "likely"; Proof.OPEN -> "open" }

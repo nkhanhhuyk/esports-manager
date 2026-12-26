@@ -172,7 +172,8 @@ internal fun PickemCard(vm: GameVm, w: World, c: Competition?) {
     Card("Pick'em", onTitle = { vm.go(Screen.Pickem(x.id)) }) {
         Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Pickem(x.id)) }, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
-                LinkedText(if (open && e == null) "Who wins ${x.short}? Make your call before the first match." else if (open) "Your call for ${x.short} is in. You can change it until the first match." else {
+                LinkedText(if (open && e == null) "Who wins ${x.short}? Make your call before the first match." else if (open) "Your call for ${x.short} is in. You can change it until the first match."
+                    else if (dev.uem.em.mgmt.Spoilers.inComp(w, x.id).isNotEmpty()) "Your call for ${x.short} is in. Its points wait until you have seen the results you covered." else {
                     val r = Pickem.reached(w, x); val p = Pickem.calls(e!!).map { if (it.points >= 0) it.points else Pickem.points(x, it, r) }
                     "Your call: ${p[0]} points${if (x.done) "" else " so far"}. Fans ${p[1]}, experts ${p[2]}, your staff ${p[3]}." }, Ui.muted, 13.sp)
             }

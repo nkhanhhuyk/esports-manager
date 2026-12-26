@@ -30,7 +30,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-port-xxhdpi")
 class PickemPageTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val window = PageWindow()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun shown(text: String, part: Boolean = false) = rule.onAllNodes(hasText(text, substring = part, ignoreCase = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun await(text: String, part: Boolean = false) = rule.waitUntil(30_000) { shown(text, part) }
@@ -51,7 +52,7 @@ class PickemPageTest {
         rule.setContent { AppRoot(vm) {} }
         rule.waitForIdle()
         assertTrue("before the event: when the draw is", shown("The draw is made three days before", part = true))
-        rule.runOnIdle { var g = 0; while (c.status == 0 && g++ < 400) Advance.run(w, 1); vm.edit() }
+        PageShots.quiet(rule); rule.runOnIdle { var g = 0; while (c.status == 0 && g++ < 400) Advance.run(w, 1); vm.edit() }
         assertEquals(1, c.status)
 
         // The draw: rules first, then ball by ball; the followed team's likely opponents beside it.
@@ -88,7 +89,7 @@ class PickemPageTest {
         shot("pickem-four")
 
         // After the final: the points of the four, and the year in the table.
-        rule.runOnIdle { var g = 0; while (!c.done && g++ < 90) Advance.run(w, 1); vm.edit() }
+        PageShots.quiet(rule); rule.runOnIdle { var g = 0; while (!c.done && g++ < 90) Advance.run(w, 1); vm.edit() }
         await("How it went")
         assertTrue(shown("Your years")); assertTrue(shown("${Pickem.entry(w, c)!!.yours.points}"))
         shot("pickem-after")

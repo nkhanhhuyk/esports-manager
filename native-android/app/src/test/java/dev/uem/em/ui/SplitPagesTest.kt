@@ -41,7 +41,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-port-xxhdpi")
 class SplitPagesTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val window = PageWindow()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun nodes(text: String) = rule.onAllNodes(hasText(text, substring = true, ignoreCase = true), useUnmergedTree = true)
     private fun shown(text: String) = nodes(text).fetchSemanticsNodes().isNotEmpty()
@@ -71,7 +72,7 @@ class SplitPagesTest {
 
         // ---------------------------------------------------------------- covered results
         reach("Cover them until I have seen them"); tap("Cover them until I have seen them"); rule.runOnIdle { assertEquals(1, w.spoilers) }
-        page(Screen.Market); rule.waitForIdle()
+        page(Screen.Market); PageShots.quiet(rule)
         while (w.day < Dates.day(2027, 4, 1) && Spoilers.series(w).size < 3) Advance.day(w)
         val covered = Spoilers.series(w)
         println("COVERED " + covered.joinToString { "${Dates.short(it.day)} ${w.teams[it.a].short} ${it.scoreA}-${it.scoreB} ${w.teams[it.b].short} (${w.comps[it.compId].short})" })
@@ -114,7 +115,7 @@ class SplitPagesTest {
 
         // ---------------------------------------------------------------- the last matches before the table is final
         val split = w.comps.last { it.leagueId == league.id && it.season == 2027 && it.split == 1 }
-        page(Screen.Market); rule.waitForIdle()
+        page(Screen.Market); PageShots.quiet(rule)
         while (w.day < Dates.day(2027, 5, 1) && FinalDay.read(w, split) == null) Advance.day(w)
         val d = FinalDay.read(w, split)!!; println("FINALDAY ${split.name} ${Dates.format(w.day)}: ${d.groups.map { it.left.size }} left")
         page(Screen.Comp(split.id)); reach("Final-day scenarios"); tap("Try the scores"); await("Try"); rule.waitForIdle(); until("numbers") { texts().any { "%" in it } }; shot("final-day")

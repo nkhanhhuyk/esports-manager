@@ -150,16 +150,18 @@ internal class PageAudit(private val w: World, private val dp: Float, like: Page
     fun look(where: String, page: List<SemanticsNode>, own: Set<String>, skip: (String) -> Boolean = { false }) {
         // (A list keeps rows ready that it has not placed yet; the short notice at the bottom lies over the page and is gone after a moment.)
         val all = page.filter { it.layoutInfo.isPlaced && !notice(it) }
+        // (The closed side menu lies beside the screen, on its left: its counts are next to nothing one can see.)
+        val seen = all.filter { it.boundsInRoot.right > 0f }
         // Pictures (logos, photos) are one image each: a placeholder's initials are part of it, not a name.
         val pics = pictures(all)
-        val boxes = all.map { n -> n.boundsInRoot to texts(n).joinToString(" ") { it.text }.trim() }.filter { (b, a) -> a.isNotEmpty() && b.width > 0f && b.height > 0f }.sortedBy { it.first.top }
+        val boxes = seen.map { n -> n.boundsInRoot to texts(n).joinToString(" ") { it.text }.trim() }.filter { (b, a) -> a.isNotEmpty() && b.width > 0f && b.height > 0f }.sortedBy { it.first.top }
         for (i in boxes.indices) for (j in i + 1 until boxes.size) {
             val (p, a) = boxes[i]; val (q, b) = boxes[j]
             if (q.top >= p.bottom) break
             val o = p.intersect(q)
             if (o.width > 0f && o.height > 0f && o.width * o.height > 0.3f * minOf(p.width * p.height, q.width * q.height)) stacked.getOrPut("\"${a.take(40)}\" and \"${b.take(40)}\"") { LinkedHashSet() }.add(where + "@" + o.top.toInt())
         }
-        touch(where, all, pics)
+        touch(where, seen, pics)
         for (n in all) {
             for (a in texts(n)) if (a.text.isNotBlank()) shown.putIfAbsent(a.text, where)
             if (n.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tab:") == true) continue

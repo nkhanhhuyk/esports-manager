@@ -6,15 +6,23 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import dev.uem.em.model.World
 import java.io.File
 
+/** The window a page test starts in ([PageShots.wide]): a rule that comes before the one that starts the activity. */
+class PageWindow : org.junit.rules.ExternalResource() {
+    override fun before() { if (PageShots.wide) org.robolectric.RuntimeEnvironment.setQualifiers("w860dp-h1900dp-port-xhdpi") }
+}
+
 /**
  * What a page test looks at on the way: with UEM_SHOTS=1 a picture of the page as it is (build/owner-shots/NAME.png), to look at
- * (UEM_SHOTS_THEME=light: in the light theme, NAME-light.png), and always the questions of [PageAudit], answered by [tidy] at the test's end.
+ * (UEM_SHOTS_THEME=light: in the light theme, NAME-light.png; UEM_SHOTS_WIDE=1: on an unfolded screen), and always the questions of [PageAudit], answered by [tidy] at the test's end.
  */
 internal object PageShots {
     val on = System.getenv("UEM_SHOTS") == "1"
+    /** UEM_SHOTS_WIDE=1: the page tests on the inner screen of a foldable (the owner's phone), pictures as wide-NAME.png. */
+    val wide = System.getenv("UEM_SHOTS_WIDE") == "1"
     private val theme: String? = System.getenv("UEM_SHOTS_THEME")
     private var vm: GameVm? = null
     private var audit: PageAudit? = null
@@ -30,7 +38,7 @@ internal object PageShots {
         if (!on) return
         val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(bmp))
-        File("build/owner-shots").apply { mkdirs() }.resolve("$name${theme?.let { "-$it" } ?: ""}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File("build/owner-shots").apply { mkdirs() }.resolve("${if (wide) "wide-" else ""}$name${theme?.let { "-$it" } ?: ""}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** Is every name on the page a link, and nothing squeezed, over each other or cut off? */
@@ -44,6 +52,21 @@ internal object PageShots {
         walk(root)
         a.look(name, nodes, own(w, vm.screen))
         if (!a.tidy) reports.add("$name (${vm.screen})\n" + a.report().lines().filter { it.isNotBlank() && !it.startsWith("0 ") }.joinToString("\n") { "    $it" })
+    }
+
+    /**
+     * Until nothing is worked out for a page in the background any more. A test that plays days itself waits for this first: a report
+     * that is ready while the test keeps the main thread busy would be put on the screen from the background thread (Compose's test
+     * clock does that; the app's own hands everything to the main thread), and it would read a world that is changing.
+     */
+    fun quiet(rule: ComposeTestRule) {
+        var calm = 0
+        rule.waitUntil(120_000) {
+            rule.waitForIdle()
+            val busy = Thread.getAllStackTraces().any { (t, s) -> t.name.startsWith("DefaultDispatcher") && s.any { it.className.startsWith("dev.uem.") } }
+            calm = if (busy) 0 else calm + 1
+            calm >= 10
+        }
     }
 
     /** The names a page is about: its own title is no link. */

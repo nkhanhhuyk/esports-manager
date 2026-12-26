@@ -29,7 +29,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-port-xxhdpi")
 class OpenTrialsPageTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val window = PageWindow()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun of(text: String) = hasText(text, substring = true, ignoreCase = true)
     private fun shown(text: String) = rule.onAllNodes(of(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -61,7 +62,7 @@ class OpenTrialsPageTest {
         assertTrue(shown("Nobody is on the list before the day.")); assertFalse("one at a time", shown("Announce it"))
 
         // The day itself: everybody who came is on the page, with the marks, and can be signed.
-        page(Screen.Market); rule.waitForIdle()
+        page(Screen.Market); PageShots.quiet(rule)
         while (w.day <= day) Advance.day(w)
         page(Screen.Inbox); await("Open trial: "); shot("trial-mail")
         page(Screen.OpenTrials(team.id)); await("How to read the marks"); shot("trial-guests")
@@ -73,7 +74,7 @@ class OpenTrialsPageTest {
         reach("Signed at your trials"); shot("trial-signed")
 
         // A week later whoever has not signed has gone; the page says when the next trial can be.
-        page(Screen.Market); rule.waitForIdle()
+        page(Screen.Market); PageShots.quiet(rule)
         while (w.day <= trial.day + OpenTrials.STAY) Advance.day(w)
         page(Screen.OpenTrials(team.id)); await("The next trial"); assertFalse(shown("Sign for")); assertNotNull(OpenTrials.blocked(w, team)); assertTrue(shown(OpenTrials.blocked(w, team)!!)); shot("trial-after")
         println("TRIALPAGE ${team.name}: ${trial.guests.size} came on ${Dates.format(trial.day)}, ${w.players[first.playerId].handle} signed; ${OpenTrials.blocked(w, team)}")

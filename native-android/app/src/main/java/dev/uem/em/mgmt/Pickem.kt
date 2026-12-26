@@ -176,6 +176,11 @@ object Pickem {
         val r = reached(w, c)
         val all = calls(e)
         for (x in all) x.points = points(c, x, r)
+        // A result of it that you asked not to be told waits, and so do the points: the page has both once you have seen it.
+        if (Spoilers.inComp(w, c.id).isNotEmpty()) {
+            w.inbox.add(Message(w.day, "Pick'em", "${c.short}: the points of your call are counted", "${c.name} is over. How your call did is on the Pick'em page once you have seen the covered results."))
+            return
+        }
         val best = all.drop(1).maxOf { it.points }
         val years = w.pickems.count { it.titleId == e.titleId && it.yours.points >= 0 }
         val champ = c.placements.firstOrNull()?.let { w.teams[it].name } ?: return
@@ -186,6 +191,6 @@ object Pickem {
                 if (years > 1) " It was your call number $years in this game." else ""))
     }
 
-    /** Your years: for each of the four, the points of the championships that are over (newest first). */
-    fun history(w: World): List<PickemEntry> = w.pickems.filter { it.yours.points >= 0 }.sortedByDescending { it.day }
+    /** Your years: for each of the four, the points of the championships that are over (newest first); one with covered results waits. */
+    fun history(w: World): List<PickemEntry> = w.pickems.filter { it.yours.points >= 0 && w.comps.getOrNull(it.compId)?.let { c -> Spoilers.settled(w, c) } != false }.sortedByDescending { it.day }
 }

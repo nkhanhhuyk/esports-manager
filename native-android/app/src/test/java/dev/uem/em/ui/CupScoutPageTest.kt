@@ -33,11 +33,18 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-port-xxhdpi")
 class CupScoutPageTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val window = PageWindow()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun shown(text: String, part: Boolean = false) = rule.onAllNodes(hasText(text, substring = part, ignoreCase = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun await(text: String, part: Boolean = false) = rule.waitUntil(60_000) { shown(text, part) }
     private fun tap(text: String, i: Int = 0) { rule.onAllNodes(hasText(text, ignoreCase = true), useUnmergedTree = true)[i].performScrollTo().performClick(); rule.waitForIdle() }
+    /** Which of the texts [what] stands in the line of [text] (an unfolded screen has a "Watch" of its own in the side bar). */
+    private fun beside(text: String, what: String): Int {
+        fun all(x: String) = rule.onAllNodes(hasText(x, ignoreCase = true), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.center.y }
+        val at = all(text)[0]
+        return all(what).withIndex().minBy { kotlin.math.abs(it.value - at) }.index
+    }
     @org.junit.After fun tidy() = PageShots.tidy()
     private fun shot(name: String) = rule.runOnIdle { PageShots.of(rule.activity.window.decorView, "$name${if (dev.uem.em.BuildConfig.ARENA) "-arena" else ""}") }
 
@@ -92,7 +99,7 @@ class CupScoutPageTest {
         tap("☆ Shortlist")
         val new = w.shortlist.toSet() - before
         assertEquals(1, new.size); assertEquals(name, w.players[new.first()].handle); assertTrue(new.first() < AmateurBooks.PLAYERS)
-        await("★ Shortlisted"); tap("Watch"); assertTrue(new.first() in w.scoutQueue)
+        await("★ Shortlisted"); tap("Watch", beside("★ Shortlisted", "Watch")); assertTrue(new.first() in w.scoutQueue)
         assertEquals("no second copy of them", 1, w.players.count { it.handle == name && it.mainRole == r.best[0].role && it.titleId == "lol" })
         shot("cup-scout-after")
         rule.runOnIdle { vm.go(Screen.OpenCups("lol", e.season)) }

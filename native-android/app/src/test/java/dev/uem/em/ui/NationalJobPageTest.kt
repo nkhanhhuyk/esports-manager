@@ -30,7 +30,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-port-xxhdpi")
 class NationalJobPageTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val window = PageWindow()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun shown(text: String, part: Boolean = false) = rule.onAllNodes(hasText(text, substring = part, ignoreCase = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun await(text: String, part: Boolean = false) = rule.waitUntil(30_000) { shown(text, part) }
@@ -65,7 +66,7 @@ class NationalJobPageTest {
         assertEquals("the player at the top of the list is left out", 1, job.leave.size)
 
         // Ten days before the qualifier: the squad is named here.
-        rule.runOnIdle { until(w, Dates.day(2027, 6, 1)) { job.naming >= 0 }; vm.edit() }
+        PageShots.quiet(rule); rule.runOnIdle { until(w, Dates.day(2027, 6, 1)) { job.naming >= 0 }; vm.edit() }
         await("Name your squad")
         assertTrue(shown("Announce the squad"))
         assertEquals("one thing waits for you", 1, nationalWaiting(w))
@@ -83,7 +84,7 @@ class NationalJobPageTest {
 
         // After the event: the place, the trust; stepping down leads back to the open jobs.
         val event = w.comps[job.runs.last().compId]
-        rule.runOnIdle { until(w, event.startDay + 40) { event.done }; vm.edit() }
+        PageShots.quiet(rule); rule.runOnIdle { until(w, event.startDay + 40) { event.done }; vm.edit() }
         await("Events")
         assertTrue(shown(if (job.runs[0].goal == 1) "win" else "top ${job.runs[0].goal}"))
         shot("after")

@@ -59,7 +59,7 @@ internal fun JanuaryPlan(vm: GameVm, w: World, teams: List<Team>, index: Int, pi
                         Ovr(p.ca, 0)
                     }
                 }
-                if (then) Facts("The lineup your coach would pick from everybody who is there. Blue: not in today's lineup.", 11)
+                if (then) Facts("The lineup your coach would pick from everybody who is there. Highlighted: not in today's lineup.", 11)
             }
         }
         if (v != null) item(key = "numbers") {

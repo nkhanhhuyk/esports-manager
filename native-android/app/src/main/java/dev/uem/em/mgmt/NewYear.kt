@@ -97,7 +97,7 @@ object NewYear {
             val outOf = next.lineup.withIndex().filter { (i, id) -> id >= 0 && t.lineup[i] !in w.players[id].roles && i !in next.holes }
             if (outOf.isNotEmpty()) add("Somebody plays out of position: ${outOf.joinToString { t.lineupRoles[it.index].name }}.")
             if (then.size > most) add("${then.size} players: the limit is $most.")
-            if (cap >= 0 && next.imports > cap) add("${next.imports} imports: the limit is $cap.")
+            if (cap >= 0 && next.imports > cap) add("${dev.uem.em.core.counted(next.imports, "import")}: the limit is $cap.")
             if (hard && next.wages > limit) add("The wages are ${dev.uem.em.core.formatMoney(next.wages - limit)} over the hard cap.")
             if (soft && next.wages > limit) add("About ${dev.uem.em.core.formatMoney((next.wages - limit) * rules!!.taxRate)} of luxury tax a year.")
         }
