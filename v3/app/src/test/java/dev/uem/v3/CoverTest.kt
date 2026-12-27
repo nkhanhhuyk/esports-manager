@@ -76,8 +76,10 @@ class CoverTest {
             for (scene in m.scenes) {
                 val first=scene.frames.first()
                 assertEquals(d.exits,first.field!!.cover.size)
-                for ((id,kit) in first.field!!.loads.withIndex())
+                for ((id,kit) in first.field!!.loads.withIndex()) {
                     assertEquals(kit.armour-(kit.guard?.life ?: 0),first.units[id].shield)
+                    assertEquals(kit.model.name,first.weaponLabel(id))
+                }
                 for (frame in scene.frames) for (c in frame.field!!.cover) {
                     assertTrue(c.life in 1..c.max)
                     if (c.carried) assertTrue(frame.units[c.owner].hp>0)

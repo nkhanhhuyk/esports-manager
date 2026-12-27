@@ -25,3 +25,15 @@ Compare 360 pairings played on both sides with plans swapped for each of the see
 In this JVM probe the first side initially won 589/1,440 (40.9%). Reversing only the pit order in a trial with updated Sigils gave 583/1,440. We kept the original pits, alternated first movement and sent junglers to cover the weaker outer lane in an automatic opening. The first side won 674/1,440 (46.8%), including 337 on each seed. Median first turret fell at 32% of match time in each world. Seven fell before the first pit. Mean kills were 28.28 and 28.26. There is still a side difference. Continue checking per arena and plan before treating the maps as balanced.
 
 In separate shooter retake probes, shortening Cinnabar's relay timer by three ticks gave the attacking side 198/454, 466/916 and 477/917 round wins for southbank, crosscheck and outsideSample respectively. This leaves a spread from 43.6% to 52.0% between the three draws.
+
+## One player against two
+
+[Skybox tournament snapshots, flattened by Christian Lillelund](https://www.kaggle.com/datasets/christianlillelund/csgo-round-winner-classification) sample 2019–20 professional CS:GO play every 20 seconds. Run `python3 v3/tools/pro_survivors.py path/to/archive.zip`. The file has 122,410 data rows. Filter to 1 CT versus 2 T or the reverse. Count the eventual winning side in each such snapshot. These are time-weighted observations. They do not identify unique clutch attempts or show aim, range, mutual visibility or facing.
+
+| Lone player | Before plant | After plant | Both states |
+| --- | --- | --- | --- |
+| Attacker | 101/929 (10.9%) | 142/508 (28.0%) | 243/1,437 (16.9%) |
+| Defender | 77/498 (15.5%) | 40/1,014 (3.9%) | 117/1,512 (7.7%) |
+| Both roles | 178/1,427 (12.5%) | 182/1,522 (12.0%) | 360/2,949 (12.2%) |
+
+Breachwire uses a compressed clock. Read the per-frame 1v2 rows separately from first-entry counts. The latter count a team when it first drops to one remaining, which can happen after planting, before the first shot, or behind cover. The close sample instead requires two living opponents, each within three tiles of the survivor with a clear unclouded sight line on the same frame. Count only the first such frame per team per round. An objective win counts even if the survivor dies. No win, death or miss is forced by the number of players alive.

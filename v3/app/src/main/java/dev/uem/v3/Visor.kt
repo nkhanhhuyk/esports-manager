@@ -374,7 +374,7 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         text("HP "+u.hp,15f,j-15f,12f,mint)
         text("SH "+u.shield,71f,j-15f,12f,0xff82caff.toInt())
         box(247f,j-31f,145f,24f,black)
-        text(field.loads.getOrNull(id)?.model?.takeIf { it.gun==gun }?.name ?: gun.name,254f,j-15f,12f,Color.WHITE)
+        text(f.weaponLabel(id),254f,j-15f,12f,Color.WHITE)
         text("${u.resource} / ${field.reserve[id]}",337f,j-15f,12f,amber)
         val ability=field.tool(id)
         val spent=field.spent[id]

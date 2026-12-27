@@ -39,3 +39,7 @@ Run the following repository scripts from v3/ with Python and Pillow. Android us
 ## Facing angles
 
 The original generator in v3/tools/draw_sprites.py produces facings.png for all 12 Operatives. Each has five views with six animation frames. Mirroring the three oblique and side views gives eight compass directions. The atlas loads only for Breachwire's first-person venues.
+
+## Current draft and spectating art
+
+Diorama.kt projects coloured blocks at eight headings for the Match book, overhead observer and first-person characters. It caches up to 384 images for poses, perspectives, team colours and weapon rigs. Many characters share silhouettes and motions. Weapon art uses the five gun families with per-model accents. The in-game kit uses the extended loadout atlas. draw_worlds.py and draw_wilds.py supply the new basin and creature artwork. The directional cover indicators and fire patches are drawn from match geometry. No external character models or recordings are bundled.

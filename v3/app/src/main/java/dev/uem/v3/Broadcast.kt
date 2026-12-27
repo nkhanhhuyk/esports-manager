@@ -111,7 +111,7 @@ private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: I
                 u.stun>0 -> if (tide) "BOUND" else "FLASH"
                 last != null && last.type != Effect.FIRE -> last.name
                 tide -> "L${u.level}   ${u.kills}/${u.deaths}/${u.assists}"
-                else -> "${u.gun.name}   ${u.resource}"
+                else -> "${frame.weaponLabel(i)}   ${u.resource}"
             }
             Row(Modifier.weight(1f).fillMaxWidth().background(if (i == focus) side(i).copy(.18f)
                 else if (i%2 == 0) slate else Navy).testTag("unit-$i").clickable { onTap(i) }
@@ -609,7 +609,7 @@ private fun EquipmentBoard(vm:Manager,s:Session,match:Match,people:List<Player>,
                                 } else {
                                     LoadoutIcon(gear,u.gun.ordinal,unit*2)
                                     Column(Modifier.width(62.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                                        Label(field.loads.getOrNull(i)?.model?.takeIf { it.gun==u.gun }?.name ?: u.gun.name,size=12)
+                                        Label(frame.weaponLabel(i),size=12)
                                         Label("${u.resource}/${field.reserve[i]}",col=muted,size=12)
                                     }
                                     Column(Modifier.width(64.dp),horizontalAlignment=Alignment.CenterHorizontally) {

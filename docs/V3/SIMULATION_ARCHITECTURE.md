@@ -34,3 +34,13 @@ Visor.kt casts 400 columns from an interpolated recorded position through the gr
 ### Sundertide 11
 
 Sundertide tracks phase and respawns on the continuous match clock. Each section of 64 ticks is only a replay seek point. Opening movement uses followWave and clearRoute. Lane attacks choose between a trade and siege damage. A Formation front index change credits exactly one CS on a hero last hit, including the last minion in a wave. Rendering reads CS from the current TideBuild snapshot. The counter is rebuilt on replay and has no database column. Revision 9 builds carry -1 to omit unavailable CS.
+
+### Movement, drafts, equipment and cover
+
+Sundertide 13 uses LaneRoad for mirrored formations and applies tower protection at impact. Revision 15 adds three Basin layouts, automatic draft selection, conditional effects, recipe progression and Sigil pages. The first mover alternates. The camera projects the central lane onto the line between Hearts. Basin rotation uses floor modulus so a season before 2027 is valid.
+
+Breachwire 12 introduced return fire. Revision 14 chooses visible adjacent targets before considering the last shooter, moves in alternating order and switches the pool of eight venues by season. Revision 16 introduced draft preferences, a broader economy, special charge, grenades and persistent hazards. Fire can earn a posthumous elimination. A new season retains historical scores.
+
+Revision 18 moves guard durability into CoverLine. Each round has fresh panels. Snapshot lists contain immutable Cover entries. Shots record the amount intercepted separately from absorption by a player's armour. A single burst breaks at most one panel and excess damage continues to body armour and HP. Breach can destroy several panels. The health accounting test is unchanged. The two spectator cameras read the same world state. Versions up to 16 retain their armour calculation. No new save column is needed. The order fields that select content default to automatic choices for old JSON.
+
+Keep versioned IDs stable. Future edits to live Cast, Sigil, Depot or terrain definitions need frozen historical content or new versions before releasing a patch that changes stored replay results.

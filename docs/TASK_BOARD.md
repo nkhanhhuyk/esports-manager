@@ -2,7 +2,7 @@
 
 ## V3 · active development · 27 December
 
-V3 · Sundertide 15 and Breachwire 18 on `codex/v3-foundation`. New shots can hit directional shields, fixed panels and breakable barriers. Older shooter scores still use their recorded version. The Match book contains the draft, equipment and Sigils. See [measurements](V3/MATCH_BENCHMARKS.md) and [remaining work](V3/DEVELOPMENT_ROADMAP.md). Four CoverTest and six SpatialTest checks passed on the JVM. The preceding full Android test run hit a foldable UI timeout. Android verification of revision 18 is pending. No APK or phone run.
+V3 · Verification in progress on `codex/v3-foundation`. Sundertide 15 has mirrored wave paths, guarded towers and three arenas. Breachwire 18 has 16 venues, close contact priority, directional shields and breakable cover. [See every arena](V3/VENUES.md) and [compare the measurements](V3/MATCH_BENCHMARKS.md). On 3d978a1, 36/37 passed. The remaining UI timeout was in weekly simulation on the unfolded display. The rerun covers the new shooter version and inspects loadouts across all four shapes. No APK or device testing.
 
 Sundertide 11 gives Top, Mid and Bot an opening to farm, with last hits, conditional jungle ganks and timed neutrals. [Watch the first 36 seconds](V3/PREVIEW.md). Full V3 verification on 986e99b passed 31/31 with zero skips, including 64,980 fixtures over ten seasons, historical replays and all four foldable layouts. The separate 64-fixture compatibility comparison matched the previous engines. Host tests only. No APK or device run.
 

@@ -1,5 +1,13 @@
 # V3 changes · unreleased
 
+## 27 December 2026 · From lanes to close contact
+
+* Sundertide 15 has aligned waves, guarded turrets and alternating first movement. Jungle starts respond to draft and coach preferences. A career starting before 2027 can select its first river creature.
+* The Match book now includes character preferences, kit details, Sigils, shop recipes and a shooter armoury. Both games use projected pixel characters.
+* Breachwire 18 gives adjacent enemies priority. Attackers and defenders can flank or break portable shields, fixed gate panels and thrown cover. Guns and grenades share recorded impact state with both cameras. Fire persists after its owner falls. All 16 venues rotate across two seasonal pools.
+
+See [the content inventory](DEVELOPMENT_ROADMAP.md) and [tests](TESTING.md).
+
 ## 27 December 2026 · Laning and return fire
 
 Full V3 verification on 986e99b passed 31/31 with zero skips, including 64,980 fixtures over ten seasons, historical replays and all four foldable layouts. The separate 64-fixture compatibility comparison matched the previous engines. Host tests only. No APK or device run.

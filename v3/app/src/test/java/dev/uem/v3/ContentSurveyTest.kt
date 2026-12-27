@@ -62,7 +62,7 @@ class ContentSurveyTest {
                 val entered=BooleanArray(2)
                 val close=BooleanArray(2)
                 val grid=map.grid
-                for (frame in scene.frames) {
+                for ((frameIndex,frame) in scene.frames.withIndex()) {
                     val alive=IntArray(2)
                     for (id in 0..11) if (frame.units[id].hp>0) alive[id/6]++
                     for (s in 0..1) if (!entered[s] && alive[s]==1 && alive[1-s]>0) {
@@ -70,7 +70,15 @@ class ContentSurveyTest {
                         entered[s]=true
                         if (alive[1-s]==2) add("1v2 outcome",scene.outcome,side==s)
                     }
-                    for (s in 0..1) if (!close[s] && alive[s]==1 && alive[1-s]==2) {
+                    for (s in 0..1) if (alive[s]==1 && alive[1-s]==2) {
+                        // Weight all live frames equally for a snapshot comparison.
+                        // The final frozen state already knows the round result.
+                        if (frameIndex<scene.frames.lastIndex) {
+                            val job=if (scene.attack==s) "Attack" else "Defence"
+                            val state=if (frame.fuse<0) "before" else "after"
+                            add("1v2 snapshots","$job $state plant",side==s)
+                        }
+                        if (close[s]) continue
                         val lone=(s*6 until s*6+6).first { frame.units[it].hp>0 }
                         val at=grid.id(frame.units[lone])
                         val pair=((1-s)*6 until (1-s)*6+6).filter { frame.units[it].hp>0 }

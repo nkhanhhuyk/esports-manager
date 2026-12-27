@@ -2,7 +2,7 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
-V3 · Sundertide 15 and Breachwire 18 on `codex/v3-foundation`. New shots can hit directional shields, fixed panels and breakable barriers. Older shooter scores still use their recorded version. The Match book contains the draft, equipment and Sigils. See [measurements](MATCH_BENCHMARKS.md) and [remaining work](DEVELOPMENT_ROADMAP.md). Four CoverTest and six SpatialTest checks passed on the JVM. The preceding full Android test run hit a foldable UI timeout. Android verification of revision 18 is pending. No APK or phone run.
+V3 · Verification in progress on `codex/v3-foundation`. Sundertide 15 has mirrored wave paths, guarded towers and three arenas. Breachwire 18 has 16 venues, close contact priority, directional shields and breakable cover. [See every arena](VENUES.md) and [compare the measurements](MATCH_BENCHMARKS.md). On 3d978a1, 36/37 passed. The remaining UI timeout was in weekly simulation on the unfolded display. The rerun covers the new shooter version and inspects loadouts across all four shapes. No APK or device testing.
 
 **This is the third, separately installed Android app.** Keep Original (`dev.uem.em`) and Arena (`dev.uem.em.arena`) on the seven existing games. The owner wants ongoing updates for **all three**, then signed APKs for all three from Claude Code **after Claude adds the requested features**. No APK at this checkpoint.
 

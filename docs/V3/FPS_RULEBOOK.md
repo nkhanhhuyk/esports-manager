@@ -64,9 +64,9 @@ Tap the central call during playback for the site, plans, defensive report and c
 
 ## Revision 10 · 16 venues and first person
 
-The current pro pool runs from Keelwater to Downshaft. Squad → Breachwire maps lets a manager prefer one map and veto another. Either veto wins over a preference. Preference priority alternates by season and week. If neither preference is legal, advance from the weekly rotation past any vetoes. AI teams currently default to the rotation. A site preference applies to the selected venue when that site exists. Practice uses an adjacent club and the Control plan, leaves the calendar and standings alone, and includes the other eight venues.
+Revision 10 used Keelwater through Downshaft. Starting with revision 14 the two pools swap each season. Odd years use the first column and even years use the second. Squad → Breachwire maps lets a manager prefer one map and veto another. Either veto wins over a preference. Preference priority alternates by season and week. If neither preference is legal, advance from the weekly rotation past any vetoes. AI teams currently default to the rotation. A site preference applies to the selected venue when that site exists. Practice uses an adjacent club and the Control plan, leaves the calendar and standings alone, and includes the other eight venues.
 
-| Pro venue | Practice venue | Environment |
+| Odd-year league pool | Even-year league pool | Environment |
 | --- | --- | --- |
 | Keelwater | Tide Engine | Maritime |
 | Cinnabar | Salt Crown | Desert |
