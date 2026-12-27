@@ -4,11 +4,13 @@ import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
 /** A single continuous battlefield. Chapters are seek points only, never combat resets. */
-internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=11) :
+internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=13) :
     Spatial(world,f,a,b,record,revision) {
     private val siegeMode=revision>=9
     private val laning=revision>=11
-    private val opening get()=laning && now<112
+    private val fronts=revision>=13
+    private val firstPit=if (fronts) 88 else 112
+    private val opening get()=laning && now<firstPit
     private val farm=IntArray(12)
     private val tradeReady=IntArray(12)
     private val ambushUntil=IntArray(2)
@@ -31,6 +33,9 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         var wake=0
         var engaged=false
         var fortify=0
+        var aggro=-1
+        var chain=0
+        var expiry=0
         fun token(now: Int)=Token(kind,side,lane,cell,hp,max,pack?.hp?.toList().orEmpty(),creature,max(0,wake-now))
         fun take(amount: Int) {
             hp=max(0,hp-(pack?.take(amount) ?: amount))
@@ -49,7 +54,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             1 -> intArrayOf(Map.cell(11,14),Map.cell(9,15),Map.cell(7,17))[tier]
             else -> Map.cell(intArrayOf(18,13,9)[tier],20)
         }
-        Entity(Piece.SPIRE,side,l,corner(side,cell),165+tier*25)
+        Entity(Piece.SPIRE,side,l,corner(side,cell),if (fronts) 183+tier*39 else 165+tier*25)
     } else Array(12) {
         val lane=it%6/2
         val inner=it%2==1
@@ -66,7 +71,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         Entity(Piece.INHIBITOR,side,it%3,corner(side,home[if (side==0) it else 5-it]),145)
     }
     private val guards=Array(if (siegeMode) 4 else 0) {
-        Entity(Piece.GUARD,it/2,-1,corner(it/2,if (it%2==0) Map.cell(2,19) else Map.cell(4,20)),185)
+        Entity(Piece.GUARD,it/2,-1,corner(it/2,if (it%2==0) Map.cell(2,19) else Map.cell(4,20)),if (fronts) 260 else 185)
     }
     private val hearts=Array(2) { Entity(Piece.HEART,it,-1,Map.hearts[it],320) }
     private val camps=if (forest) Array(16) {
@@ -111,8 +116,8 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 c.hp=0
                 c.wake=if (i%4==0) 24 else 32
             }
-            schedule(0,112)
-            schedule(1,132)
+            schedule(0,firstPit)
+            schedule(1,firstPit+20)
         } else if (wild) {
             schedule(0,38)
             schedule(1,51)
@@ -208,7 +213,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         (waves+spires+inhibitors+guards+hearts+camps+pits).map { it.token(now) },shots.toList(),emptyList(),
         when {
             now<callUntil -> lastCall
-            opening -> if (now<80) "Laning" else "First rotations"
+            opening -> if (now<firstPit-32) "Laning" else "First rotations"
             surge[0]>now -> "Mint surge"
             surge[1]>now -> "Coral surge"
             wild && pits.any { it.hp>0 } -> "River contest"
@@ -437,6 +442,12 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             }
             return
         }
+        if (fronts && l<3 && now<315 && goal.kind==Piece.SPIRE &&
+            Map.d2(at,goal.cell)<=40 && !protectedByWave(s,l,goal.cell) && goal.hp>25) {
+            val own=waves[s*3+l]
+            walk(p,if (own.hp>0 && Map.d2(own.cell,goal.cell)>49) own.cell else towers[s*3+l].cell)
+            return
+        }
         if (workLane(p,l)) {
             if (p.role==1 && now<ambushUntil[s]) {
                 val partner=units[s*6+when(l) { 0->0; 1->2; else->3 }]
@@ -490,6 +501,17 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         if (siegeMode) kits[q.id].blinkWard=max(0,kits[q.id].blinkWard-amount)
     }
     override fun incoming(p:UnitState,q:UnitState,damage:Int,type:Effect):Int {
+        if (fronts && p.side!=q.side && damage>0 && now<320) {
+            // Diving a champion under their turret draws fire, even behind a wave.
+            for (tower in spires) if (tower.side==q.side && tower.hp>0 &&
+                Map.d2(tower.cell,pos[q.id])<=36 && touching(tower.cell,pos[p.id],25)) {
+                if (tower.aggro<0 || tower.expiry<now) {
+                    tower.aggro=p.id
+                    tower.chain=0
+                    tower.expiry=now+6
+                }
+            }
+        }
         if (!siegeMode) return damage
         val defender=kits[q.id]
         if (defender.stasis>now) return 0
@@ -738,12 +760,20 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         if (!finish && q!=null && touching(at,pos[q.id],reach) && (q.hp<q.max/5 ||
                 now>=tradeReady[p.id] && own.hp>0 && Map.d2(own.cell,at)<=36)) {
             hit(p,q)
-            tradeReady[p.id]=now+when (plans[p.side]) { Plan.RUSH->9; Plan.BALANCED->12; Plan.CONTROL->15 }
+            tradeReady[p.id]=now+when (plans[p.side]) { Plan.RUSH->if (fronts) 7 else 9; Plan.BALANCED->if (fronts) 9 else 12; Plan.CONTROL->if (fronts) 12 else 15 }
             return
         }
         if (inReach) {
             if (!yieldFarm) siege(p)
         } else if (own.hp>0 && touching(own.cell,target(p.side,l).cell,36)) siege(p)
+    }
+
+    private fun protectedByWave(s:Int,l:Int,cell:Int):Boolean {
+        for (n in 0..2) if (n==l || l<0) {
+            val wave=waves[s*3+n]
+            if (wave.hp>0 && touching(wave.cell,cell,36)) return true
+        }
+        return false
     }
 
     private fun siege(p: UnitState) {
@@ -776,7 +806,10 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
 
     private fun damage(obj: Entity, amount: Int,p: UnitState,byWave: Boolean=false) {
         val front=obj.pack?.front
-        obj.take(if (now<obj.fortify) max(1,amount/2) else amount)
+        val structure=fronts && obj.side>=0 && front==null
+        val escort=if (!structure || byWave) true else protectedByWave(p.side,obj.lane,obj.cell)
+        val incoming=if (structure) LaneRoad.impact(amount,escort,opening,obj.kind==Piece.SPIRE) else amount
+        obj.take(if (now<obj.fortify) max(1,incoming/2) else incoming)
         obj.engaged=true
         if (laning && front!=null) {
             if (!byWave && obj.pack.front>front) {
@@ -893,7 +926,11 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 // The wave belongs to its lane's starter, who receives its last hits.
                 damage(victim,if (surge[s]>now || now>280) 30 else 13,units[s*6+when(l) { 0->0;1->2;else->3 }],byWave=true)
             }
-        } else if (opening || now%2==0 || now>280) {
+        } else if (opening || fronts && now%3!=0 || now%2==0 || now>280) {
+            if (fronts) {
+                w.cell=LaneRoad.next(l,s,w.cell)
+                return
+            }
             val x=w.cell%Map.W
             val y=w.cell/Map.W
             val dest=when {
@@ -913,7 +950,12 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 val first=(1-s)*3
                 waves[(first..first+2).minBy { if (waves[it].hp>0) Map.d2(obj.cell,waves[it].cell) else Int.MAX_VALUE }]
             } else waves[(1-s)*3+obj.lane]
-            if (wave.hp>0 && touching(obj.cell,wave.cell,36)) {
+            if (fronts && obj.aggro>=0 && (obj.expiry<now || !units[obj.aggro].alive ||
+                !touching(obj.cell,pos[obj.aggro],36))) {
+                obj.aggro=-1
+                obj.chain=0
+            }
+            if (obj.aggro<0 && wave.hp>0 && touching(obj.cell,wave.cell,36)) {
                 if (record) shots.add(Volley(obj.cell,wave.cell,s,false))
                 wave.take(16)
                 if (wave.hp==0) wave.wake=now+6
@@ -926,11 +968,16 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val d=Map.d2(pos[p.id],obj.cell)
             if (d<=best && grid.clear(obj.cell,pos[p.id])) { best=d; nearest=p }
         }
-        val q=nearest ?: return
+        val q=if (obj.aggro>=0) units[obj.aggro] else nearest ?: return
+        if (fronts && s>=0) {
+            obj.chain=if (obj.aggro==q.id) min(3,obj.chain+1) else 0
+            obj.aggro=q.id
+            obj.expiry=now+5
+        }
         if (siegeMode && kits[q.id].stasis>now) return
         val reduction=if (!siegeMode) 0 else kits[q.id].stats[2]+
             (if (s>=0 && kits[q.id].has(Relic.BUCKLER)) 3 else 0)
-        val damage=max(1,(if (s<0) 11 else 24)-reduction)
+        val damage=max(1,(if (s<0) 11 else if (fronts) 30+obj.chain*11 else 24)-reduction)
         val block=min(q.shield,damage)
         onBlock(q,block)
         q.shield-=block

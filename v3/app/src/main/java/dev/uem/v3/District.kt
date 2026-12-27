@@ -160,6 +160,8 @@ enum class District(val title: String, val exits: Int, layout: String,
 
     // More travel between pads leaves more time for a retake. Four ticks per second.
     val fuseTicks get()=when(this) { SUNBREAK->18; CANOPY->22; FROSTLINE->24; else->fuse }
+    // Offset for the extra rotation through the ridge or tunnel after contact.
+    fun relayTicks(version:Int)=fuseTicks + if (version<14) 0 else when(this) { WHITECAP->4; DOWNSHAFT->2; else->0 }
     val briefing get()=when(this) {
         SUNBREAK -> "Two outer sites. Watch the long flanks and use the market lanes to split the defence."
         CANOPY -> "Three sites. Control the central crossing to rotate quickly between the wings."
@@ -178,14 +180,16 @@ enum class District(val title: String, val exits: Int, layout: String,
         val active=venues.take(8)
         fun legacy(year:Int,week:Int)=entries[Math.floorMod(year-2027+week,3)]
         fun calendar(year:Int,week:Int)=active[Math.floorMod(year-2027+week,active.size)]
-        fun choose(f:Fixture,a:Orders,b:Orders):District {
+        fun pool(year:Int)=if (Math.floorMod(year-2027,2)==0) active else venues.takeLast(8)
+        fun choose(f:Fixture,a:Orders,b:Orders,seasonal:Boolean=false):District {
+            val selected=if (seasonal) pool(f.year) else active
             if (f.practice.isNotEmpty()) return venues.first { it.name==f.practice }
             val first=if ((f.week+f.year)%2==0) a else b
             for (i in listOf(first.preference,if (first===a) b.preference else a.preference)) {
-                if (i in active.indices && i!=a.veto && i!=b.veto) return active[i]
+                if (i in venues.indices && venues[i] in selected && i!=a.veto && i!=b.veto) return venues[i]
             }
             for (shift in 0..2) {
-                val map=calendar(f.year,f.week+shift)
+                val map=selected[Math.floorMod(f.year-2027+f.week+shift,8)]
                 if (map.ordinal-3!=a.veto && map.ordinal-3!=b.veto) return map
             }
             error("Two vetoes cannot exclude three venues")

@@ -9,7 +9,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected val tide = f.game == Sport.TIDE
     protected val district=when(revision) {
         7 -> District.legacy(f.year,f.week)
-        10,12 -> District.choose(f,a,b)
+        10,12,14 -> District.choose(f,a,b,revision>=14)
         else -> null
     }
     protected val grid = if (tide) Map.tide else district?.grid ?: Map.wire
@@ -105,6 +105,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
             if (dest==pos[other.id] && dest==goal) return
             break
         }
+        if (revision>=14 && !tide && units.any { it.alive && it!==p && pos[it.id]==dest }) return
         place(p,dest)
     }
 

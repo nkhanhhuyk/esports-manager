@@ -55,7 +55,7 @@ data class Orders(val plan: Plan = Plan.BALANCED, val slots: List<Int> = (0..7).
     // Existing career and score JSON defaults to coach-selected targets.
     init { require(slots.sorted() == (0..7).toList() && focus in -1..3) }
     init {
-        require(preference in -1..7 && veto in -1..7 && (veto==-1 || veto!=preference))
+        require(preference in -1..15 && veto in -1..15 && (veto==-1 || veto!=preference))
         require(spells.isEmpty() || spells.size==12)
         for ((i,n) in spells.withIndex()) if (n!=-1) {
             require(Spell.entries[n].eligible(i/2,i%2))

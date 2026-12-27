@@ -7,7 +7,7 @@ import org.junit.Test
 class LaningTest {
     private val w=Universe(Geography { File("src/main/assets",it).readText() },"waves",2027)
 
-    @Test fun firstSpawnsAreStaggeredAndFarmingPrecedesRiverFights() {
+    @Test fun revision11FirstSpawnsAreStaggeredAndFarmingPrecedesRiverFights() {
         val farm=IntArray(6)
         var before=0
         var after=0
@@ -19,8 +19,8 @@ class LaningTest {
             val a=Orders(Plan.entries[n%3])
             val b=Orders(Plan.entries[n/3%3])
             val old=Sundertide(w,f,a,b,true,9).play()
-            val game=Engine.play(w,f,a,b,true)
-            assertEquals(game.score,Engine.play(w,f,a,b,false).score)
+            val game=Sundertide(w,f,a,b,true,11).play()
+            assertEquals(game.score,Sundertide(w,f,a,b,false,11).play().score)
             assertEquals(16,old.scenes.first().frames.first().field!!.pieces.count { it.kind==Piece.CAMP && it.hp>0 })
             fun frame(k:Int)=game.scenes[k/64].frames[k%64]
             val initial=frame(0).field!!

@@ -5,9 +5,10 @@ import kotlin.math.*
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=12) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=14) :
     Spatial(world,f,a,b,record,revision) {
     private val modern=revision>=10
+    private val closeCombat=revision>=14
     private val duels=revision>=12
     private val attacker=IntArray(12) { -1 }
     private val dangerUntil=IntArray(12)
@@ -167,7 +168,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 r==n && hot>=0 -> hot
                 else -> (r+chapter)%n
             }
-            if (spotted>=0 && (r>=n || home==spotted ||
+            if (spotted>=0 && (closeCombat && tick>grid.rows*(if (n==2 || d==District.KILN) 5 else if (d.fuseTicks>=30) 8 else 10)/10 || r>=n || home==spotted ||
                     (tick>grid.rows && abs(home-spotted)==1))) return pads[spotted]
             return when {
                 r>=n -> d.split[home]
@@ -176,6 +177,11 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             }
         }
         if (dropped>=0) return dropped
+        if (closeCombat && fuse>=0) {
+            // The planter and an anchor guard the relay. Other roles watch the entrances.
+            if (p.id==carrier || r==5 && d.fuseTicks>=30) return site
+            return if (r%2==0) d.split[zone] else d.main[zone]
+        }
         if (fuse>=0) return when (r) {
             2 -> d.split[zone]
             3 -> d.main[zone]
@@ -227,6 +233,21 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     // sight and reach each time, especially after utility resolves on this tick.
     private fun contact(p:UnitState):UnitState? {
         val id=p.id
+        if (closeCombat) {
+            var danger:UnitState?=null
+            var best=Int.MAX_VALUE
+            for (i in (1-p.side)*6 until (2-p.side)*6) {
+                val q=units[i]
+                if (!q.alive) continue
+                val d=grid.d2(pos[id],pos[i])
+                if (d>9 || !sees(p,i)) continue
+                val score=(if (d<=2) 0 else 100)+d*4 -
+                    (if (attacker[id]==i && dangerUntil[id]>=tick) 14 else 0) -
+                    (if (p.focus==i) 3 else 0)
+                if (score<best) { best=score; danger=q }
+            }
+            if (danger!=null) { p.focus=danger.id; return danger }
+        }
         if (duels && attacker[id]>=0 && tick<=dangerUntil[id]) {
             val enemy=units[attacker[id]]
             if (enemy.alive && sees(p,enemy.id) && inRange(p,enemy)) {
@@ -272,7 +293,11 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             rotated=true
             started=tick
         }
-        for (p in units) if (p.alive) {
+        // Alternate who peeks first. Fixed iteration let the second squad see
+        // the entire first squad's movement on every frame.
+        for (slot in units.indices) {
+            val p=units[if (closeCombat) (slot+6*((tick+order)%2))%12 else slot]
+            if (!p.alive) continue
             if (p.scan>0) p.scan--
             if (modern) {
                 previous[p.id]=pos[p.id]
@@ -289,6 +314,13 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val q=contact(p)
             val objective = p.id==carrier && fuse<0 && (!fake || rotated) || fuse>=0 && p.side!=attack
             val canHold = q!=null && grid.clearDistance2(pos[p.id],pos[q.id])*1024<(p.gun.range+1)*(p.gun.range+1) && p.reload==0
+            if (closeCombat && q!=null && grid.d2(pos[p.id],pos[q.id])<=5) {
+                if (p.id==cutting) { cutting=-1; cut=0 }
+                if (p.id==carrier) install=0
+                if (p.reload>0 && p.resource>0) p.reload=0
+                if (p.reload>0 || tick<p.next) takeCover(p,q)
+                continue
+            }
             if (p.id==cutting || p.id==carrier && install>0) continue
             if (modern && q==null && p.reload==0 && p.resource*3<=p.gun.capacity && reserve[p.id]>0 && !objective) {
                 p.reload=p.gun.reload
@@ -297,7 +329,9 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (modern && p.reload>0 && p.gun==Gun.SURVEY && tick%3==0 && !objective) continue
             if (district!=null && !objective && q!=null && (p.reload>0 || p.hp<25 && tick%4==0)
                 && takeCover(p,q)) continue
-            if (objective || !canHold || p.id==carrier && fake) walk(p,goal(p))
+            if (closeCombat && canHold && (grid.d2(pos[p.id],pos[q.id])<=9 || !objective && tick==p.next)) {
+                if (tick<p.next) sidestep(p,q)
+            } else if (objective || !canHold || p.id==carrier && fake) walk(p,goal(p))
             else if (duels) sidestep(p,q)
         }
         // Utility resolves before gunfire so a fresh smoke blocks both teams on this very tick.
@@ -309,7 +343,8 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 // Take an available opening shot or answer an attacker instead of
                 // having every player drop their weapon to use utility at first sight.
                 if (p.resource>0 && inRange(p,q) && tick>=p.next &&
-                    (fired[p.id]<0 || attacker[p.id]==q.id && dangerUntil[p.id]>=tick)) continue
+                    (closeCombat && grid.d2(pos[p.id],pos[q.id])<=9 ||
+                    (fired[p.id]<0 || attacker[p.id]==q.id && dangerUntil[p.id]>=tick))) continue
                 p.next=max(p.next,tick+1)
             } else p.next=tick+2
             p.spell=1
@@ -351,7 +386,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val q=contact(p) ?: continue
             if (district!=null && p.side!=attack) {
                 val contact=district.nearest(pos[q.id])
-                if (grid.d2(pos[q.id],pads[contact])<=121) {
+                if (grid.d2(pos[q.id],pads[contact])<=(if (closeCombat) 225 else 121)) {
                     spotted=contact
                     until=tick+10
                 }
@@ -386,8 +421,14 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val chance=(.28+handling+p.skill.precision*.005+p.skill.teamwork*.0015+p.skill.macro*.001 -
                 .18*d/gun.range + (if (p.scan>0) .13 else 0.0) +
                 (if (plans[p.side]==Plan.CONTROL && fuse>=0) .07 else 0.0)).coerceIn(.15,.93)
+            val aim=if (!closeCombat) chance else when {
+                d<=46 -> (if (moving) .95 else .99) - recoil[p.id]*.002
+                d<=96 -> max(chance,if (moving) .80 else .9)
+                else -> chance-(if (moving) .03 else 0.0)
+            }
             var damage=0
-            repeat(if (gun==Gun.KNELL) gun.burst else n) { if (rng.chance(chance-it*.025)) damage+=gun.damage }
+            repeat(if (gun==Gun.KNELL) gun.burst else n) { if (rng.chance(aim-it*.025)) damage+=gun.damage }
+            if (closeCombat && damage>0 && d<=96) damage+=damage/2
             if (modern && gun!=Gun.SURVEY && d*2>gun.range)
                 damage-=damage*(2*d-gun.range)/(gun.range*if (gun==Gun.KNELL) 3 else 6)
             if (duels) {
@@ -418,7 +459,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             }
             if (carrier>=0 && units[carrier].stun==0 && grid.d2(pos[carrier],site)<=2 && (!fake || rotated)) {
                 if (++install==4) {
-                    fuse=when (revision) { 4 -> 20; 5 -> 25; else -> requireNotNull(district).fuseTicks }
+                    fuse=when (revision) { 4 -> 20; 5 -> 25; else -> requireNotNull(district).relayTicks(revision) }
                     event(Action.INSTALL,carrier)
                     mark(units[carrier],units[carrier],Effect.PLANT,"Relay planted")
                     return false

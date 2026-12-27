@@ -2,6 +2,10 @@
 
 Two crews fight over a tidal channel. A broken Heart ends the match even if the winner trails in kills. Top holds a long solo lane, Jungle controls neutral camps, Mid rotates between banks, Bot converts farm into siege, Support protects Bot and the convoy, and Roamer contests crossings and sets up ambushes. Bot may play any class.
 
+## Sundertide 13 · guarded lanes
+
+Waves now follow one ordered route per lane, mirrored for the other side. The three melee bodies face along the lane with two archers behind them. They keep the route across turret changes. A tower or base structure takes 20% hero damage, minimum one point, while no living friendly minion is in firing distance of the target. The protection returns when the last minion dies. Turrets have additional opening defence, more health and ramping hits on the same attacker. Damaging a hero under their turret draws its attention. The river opens at 0:22 and 0:27, and side lanes can still farm while others rotate. Compare with the [calibration samples](MATCH_BENCHMARKS.md).
+
 ## Sundertide 11 · opening economy
 
 The replay clock runs at four simulation ticks per second. These are compressed game timings. At the horn the only moving units are heroes and five minions in each lane per side. The four buffs wake at 0:06, twelve ordinary camps at 0:08, northwest pit at 0:28 and southeast pit at 0:33. Empty rings show a countdown. Kills start separate respawn clocks.

@@ -12,6 +12,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 27 December
 
+Sundertide 13 and Breachwire 14 fix lane drift, unsupported sieges, close combat and map rotation. [Benchmarks and sources](V3/MATCH_BENCHMARKS.md). The initial 120 fixtures gave a median first tower at 33.9% of elapsed match time, zero before the first pit and no shots past visible adjacent opponents. One defender rotation check failed in the first focused run. Retest after tuning is pending. No APK.
+
 Sundertide 11 gives Top, Mid and Bot an opening to farm, with last hits, conditional jungle ganks and timed neutrals. [Watch the first 36 seconds](V3/PREVIEW.md). Full V3 verification on 986e99b passed 31/31 with zero skips, including 64,980 fixtures over ten seasons, historical replays and all four foldable layouts. The separate 64-fixture compatibility comparison matched the previous engines. Host tests only. No APK or device run.
 
 Breachwire 12 adds eight-direction poses, aimed return fire, sidesteps and utility between bursts. [Watch the duels](V3/PREVIEW.md). V3 shooter and replay checks passed 11/11 on the host. No APK.

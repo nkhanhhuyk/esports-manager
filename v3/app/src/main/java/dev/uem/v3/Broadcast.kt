@@ -67,7 +67,7 @@ private fun Readout(vm: Manager, s: Session, m: Match, scene: Scene, frame: Fram
                 verticalAlignment = Alignment.CenterVertically) {
                 Crest(c,if (wide) 30 else 22)
                 Label(c.name.uppercase(),Modifier.weight(1f).padding(horizontal = 3.dp),size = if (wide) 18 else 12)
-                if (wide && tide && m.score.version==11) {
+                if (wide && tide && m.score.version>=11) {
                     val builds=frame.field!!.builds
                     val cs=(n*6 until n*6+6).sumOf { builds[it].cs }
                     Label("$cs CS  ",col=muted,size=11)
@@ -472,11 +472,13 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         else -> "No recent contact near a site"
                     }
                     Small("Defence · $report",color=muted)
-                    Small("Plant 1s   /   Fuse ${district.fuseTicks/4f}s   /   Cut 1.5s",color=Color.White)
+                    Small("Plant 1s   /   Fuse ${district.relayTicks(m.score.version)/4f}s   /   Cut 1.5s",color=Color.White)
                 } else {
                     Heading("River & jungle",20,Color.White)
-                    if (m.score.version==11) {
-                        Small("Buffs 0:06   /   Camps 0:08   /   Pits 0:28 and 0:33",color=Color.White)
+                    if (m.score.version>=11) {
+                        val timers=if (m.score.version>=13) "0:22 and 0:27" else "0:28 and 0:33"
+                        Small("Buffs 0:06   /   Camps 0:08   /   Pits $timers",color=Color.White)
+                        if (m.score.version>=13) Small("Without a nearby wave, structures resist 80% of hero damage. Attacking an enemy under their turret draws escalating shots.",color=muted)
                         Small("CS counts lane minions finished by that hero. Last hits pay gold and every six add a level.",color=muted)
                     }
                 }
@@ -487,7 +489,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         else order.focus.takeIf { it in 0 until (district?.exits ?: 0) }?.let { "Site "+('A'+it) }
                     Label("$team$role · ${order.plan.label} · ${priority ?: "Auto"}",col=if (side==0) Mint else Coral)
                     if (!tide) Small(order.plan.note(g),color=muted)
-                    else if (field.jobs.isNotEmpty()) for (r in if (m.score.version==11) (0..5) else listOf(1,5)) {
+                    else if (field.jobs.isNotEmpty()) for (r in if (m.score.version>=11) (0..5) else listOf(1,5)) {
                         val id=side*6+r
                         val job=field.jobs[id]
                         val task=when {

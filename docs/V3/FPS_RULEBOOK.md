@@ -70,3 +70,7 @@ Each purchased gun starts with one magazine and four in reserve. A shotgun consu
 ## Breachwire 12 · duels
 
 An Operative with a loaded, ready weapon can shoot on first contact. They try to return fire on the last attacker for up to six ticks (1.5 seconds), including after a miss. They must see the attacker and have enough range. An Operative cycling their weapon under fire can sidestep onto a free tile that still has a clear shot. Reloads, flashes, fresh smoke, planting and defusing still cost opportunities. Utility fits between volleys without shortening a weapon's recovery. Prior results retain their original rules.
+
+## Breachwire 14 · contact
+
+Immediate, unobstructed opponents within one tile outrank a previous attacker. At short range bots stop for contact, can cancel a partially spent reload and can interrupt a plant or cut. They can still miss. Cover, flash and smoke remain relevant. A stationary carrier is vulnerable. A 2-site map needs a faster response to confirmed pressure than a map with four pads. Long retakes can justify a second anchor. The two eight-venue pools alternate each season starting with the original eight in 2027. Practices include all sixteen, and saved map preferences use stable 0–15 IDs and only apply when active.

@@ -221,11 +221,20 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     }
                     if (obj.members.isNotEmpty()) {
                         val dir=if (obj.side==0) 1 else -1
+                        // Follow the lane tangent. Keep melee in front and both archers behind.
+                        val along=when (obj.lane) {
+                            0 -> if (obj.cell/grid.cols>2) 0f else 1f
+                            2 -> if (obj.cell%grid.cols<28) 1f else 0f
+                            else -> .822f
+                        }
+                        val rise=if (obj.lane==1) .569f else 1-along
                         for (j in obj.members.indices) {
                             if (obj.members[j]==0) continue
                             val bow=j>=3
-                            val a=px+dir*(if (bow) (j-4)*18-2 else (j-1)*18+5)
-                            val b=py+dir*(if (bow) 12 else -6)+sin(t*1.7f+j)*2
+                            val wing=if (bow) (j-3.5f)*18 else (j-1)*17f
+                            val depth=if (bow) -16f else 4f
+                            val a=px+dir*(depth*along+wing*rise)
+                            val b=py+dir*(-depth*rise+wing*along)+sin((scene.time*4+t)*1.7f+j)*1.3f
                             dot(a,b,10f,black)
                             dot(a,b-1,7.5f,if (bow) gold else hue)
                             box(a-6,b-2,12f,5f,black)

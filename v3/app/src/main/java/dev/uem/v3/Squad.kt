@@ -39,7 +39,7 @@ fun Squad(vm: Manager, s: Session, g: Sport) {
             }
             Small(orders.plan.note(g), Modifier.padding(14.dp))
             val map=if (g==Sport.WIRE) District.choose(
-                Fixture(g,c.year,c.week,0,1),orders,Orders()) else null
+                Fixture(g,c.year,c.week,0,1),orders,Orders(),true) else null
             val options=if (map==null) listOf("Top","Mid","Bot") else List(map.exits) { ('A'+it).toString() }
             val focus=orders.focus.takeIf { it in options.indices } ?: -1
             Strong(if (map==null) "Lane priority" else "${map.title} · preferred site",Modifier.padding(horizontal=14.dp))
@@ -152,7 +152,7 @@ fun Profile(vm: Manager, s: Session, p: Player) {
 private fun VenuePanel(vm:Manager,s:Session,orders:Orders) {
     val c=s.state
     var index by rememberSaveable { mutableIntStateOf(District.choose(
-        Fixture(Sport.WIRE,c.year,c.week,0,1),orders,Orders()).ordinal-3) }
+        Fixture(Sport.WIRE,c.year,c.week,0,1),orders,Orders(),true).ordinal-3) }
     val map=District.venues[index]
     Panel("Breachwire maps","${index+1} / 16") {
         Column(Modifier.padding(12.dp),gap) {
@@ -162,10 +162,10 @@ private fun VenuePanel(vm:Manager,s:Session,orders:Orders) {
                 TextButton({ index=(index+1)%16 },Modifier.testTag("map-next")) { Text("Next ›") }
             }
             Image(painterResource(map.art),map.title,Modifier.fillMaxWidth().heightIn(max=212.dp))
-            Strong("${map.exits} sites   ·   ${map.fuseTicks/4f}s fuse   ·   "+
-                if (index<8) "Pro pool" else "Practice pool")
+            Strong("${map.exits} sites   ·   ${map.relayTicks(14)/4f}s fuse   ·   "+
+                if (map in District.pool(c.year)) "Pro pool" else "Practice now · pro next season")
             Small(map.briefing)
-            if (index<8) {
+            if (map in District.pool(c.year)) {
                 Row {
                     Flat("Prefer",orders.preference==index,Modifier.weight(1f).testTag("prefer")) {
                         vm.edit(s,Sport.WIRE,orders.copy(preference=if (orders.preference==index) -1 else index,
@@ -177,7 +177,7 @@ private fun VenuePanel(vm:Manager,s:Session,orders:Orders) {
                     }
                 }
             }
-            Small("Preferred   ${District.active.getOrNull(orders.preference)?.title ?: "Auto"}     /     Veto   ${District.active.getOrNull(orders.veto)?.title ?: "None"}")
+            Small("Preferred   ${District.venues.getOrNull(orders.preference)?.title ?: "Auto"}     /     Veto   ${District.venues.getOrNull(orders.veto)?.title ?: "None"}")
             ActionButton("Watch practice",Modifier.fillMaxWidth().testTag("practice"),!vm.busy) { vm.practice(s,map) }
             Small("Play a friendly against a local club. No time passes and the result stays out of your career.")
         }
