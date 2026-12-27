@@ -2,6 +2,10 @@
 
 These are Android renderer captures under Robolectric API 35. Each clip uses the actual fixture replay and original in-app art. The controls and lineup panels appear in the screenshots below.
 
+## Sundertide 11 · [Watch the first 36 seconds](screens/Laning.mp4)
+
+The full Estuary at 1× speed. Follow the three waves from each base and look for **+1 CS** on last hits. Buffs spawn at 0:06, smaller camps at 0:08, Shellbrood at 0:28 and the first elemental ray at 0:33. The two pits keep independent timers. The clip follows Pressure against Balanced.
+
 ## Breachwire 12 · [Watch both sides return fire](screens/Duels.mp4)
 
 Four 1× exchanges over 20.25 seconds. Watch the pink-haired defender fire into Duneix’s shield at Keelwater. These use the recorded angles, hit results, deflections and smoke.

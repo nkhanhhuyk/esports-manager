@@ -112,4 +112,22 @@ class MotionTest {
             bitmap.recycle()
         }
     }
+
+    @Test fun openingFromBaseToFirstRiverContest() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        val world=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"waves",2027)
+        val game=Engine.play(world,Fixture(Sport.TIDE,2027,1,2,3),Orders(Plan.RUSH),Orders(),true)
+        val renderer=PixelStage(ArtBook(context.resources,Sport.TIDE),true,game.lineup(world))
+        val bitmap=Bitmap.createBitmap(992,736,Bitmap.Config.ARGB_8888)
+        val canvas=Canvas(bitmap)
+        val dir=File("build/lanes").apply { mkdirs() }
+        val film=System.getenv("V3_FRAMES")=="1"
+        for (i in 0 until 36*12) {
+            if (!film && i !in listOf(0,108,264,408)) continue
+            val scene=game.scenes[i/192]
+            renderer.render(canvas,992f,736f,scene,(i%192)/3f,-1,1f,true,false)
+            File(dir,"$i.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
+        }
+        bitmap.recycle()
+    }
 }

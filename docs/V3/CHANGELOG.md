@@ -1,12 +1,15 @@
 # V3 changes · unreleased
 
-Breachwire 12 adds eight-direction poses, aimed return fire, sidesteps and utility between bursts. [Watch the duels](PREVIEW.md). V3 shooter and replay checks passed 11/11 on the host. No APK.
+## 27 December 2026 · Laning and return fire
+
+* Sundertide 11 opens in lanes. Use the map call for assignments and timers, then Builds to see current CS alongside items and gold. Last hits affect income and levels. Team plans change how soon a jungler will risk a gank.
+* Breachwire 12 adds eight-direction poses, aimed return fire, sidesteps and utility between bursts. [Watch the duels](PREVIEW.md). V3 shooter and replay checks passed 11/11 on the host. No APK.
 
 ## 27 December 2026 · Loadouts and first-person spectating
 
 * Sundertide adds two selectable Spells per position, a six-slot inventory, a purchase log, working combat and jungle equipment, three turrets and an inhibitor per lane, and two shared base turrets per side.
 * Breachwire adds 16 venues, 8 in the active league rotation. Squad has a preference, a veto and practice for any venue. Equipment includes reserves, cover reloads, range falloff, recoil and movement accuracy.
-* Compare the two sides at any point in a replay with Builds and Gear. Select POV in the replay controls or inspect a player to see the round through their eyes. Map returns to the overview. Old scores retain their own rules and visuals.
+* Compare the two sides at any point in a replay with Builds and Gear. Select POV in the replay controls or inspect a player to see the round through their eyes. Map returns to the overview. Old scores retain their original simulation rules.
 
 ## 27 December 2026 · Watching a full match
 

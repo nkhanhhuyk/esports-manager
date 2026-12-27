@@ -77,7 +77,7 @@ enum class Spell(val title:String,val cooldown:Int,val info:String,val fx:Effect
 }
 
 data class TideBuild(val items:List<Relic>,val gold:Int,val spells:List<Spell>,val ready:List<Int>,
-                     val casts:List<Int>,val stage:Int,val clears:Int,val history:List<String>)
+                     val casts:List<Int>,val stage:Int,val clears:Int,val history:List<String>,val cs:Int=-1)
 
 internal class TideKit(private val role:Int,orders:Orders,private val style:Int,private val record:Boolean) {
     private val plan=orders.plan
@@ -105,7 +105,7 @@ internal class TideKit(private val role:Int,orders:Orders,private val style:Int,
     var lastKills=0
     private var next:Relic?=null
     fun has(item:Relic)=item in items
-    fun view(now:Int)=TideBuild(items,gold,spells,ready.map { maxOf(0,it-now) },casts.toList(),stage,clears,history)
+    fun view(now:Int,cs:Int=-1)=TideBuild(items,gold,spells,ready.map { maxOf(0,it-now) },casts.toList(),stage,clears,history,cs)
 
     private fun update(list:List<Relic>,entry:String,now:Int) {
         items=list

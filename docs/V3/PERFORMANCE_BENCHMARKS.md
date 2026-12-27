@@ -72,3 +72,9 @@ A separate host Java driver used the compiled revision 10 classes with three add
 | Lantern Row | 1400 | 2618 | 53.5% |
 | Aurora Relay | 1308 | 2635 | 49.6% |
 | Fault Chamber | 1246 | 2627 | 47.4% |
+
+### Sundertide 11 · 27 December
+
+Matched opening sample in LaningTest, 48 fixtures per ruleset, ending on tick 111 before the first pit. Kills fell from 417 to 24 (8.69 to 0.50 per match). The new simulation logged 1,295 enemy-directed combat events, including multi-target effects. Average lane CS per player at that mark was 7.06 Top, 8.28 Mid and 11.73 Bot. The two teams averaged 15.06 camp clears together. Lane last hits and camp clears are separate counters. These are gameplay measurements on a compressed clock, without a real-world target.
+
+The final focused host run passed 14/14 with native capture enabled. BattleTest, LaningTest, SpatialTest, TideKitTest, WildsTest and MotionTest.openingFromBaseToFirstRiverContest covered the engine, recorded and off-screen scores, historical replays, purchase choices, all 16 Spells and rendering. In WildsTest both pits were secured in 36/36 fixtures and the northern sequence reached its third capture in 34/36. The temporary revision that sent every jungler through all eight camps was replaced with conditional ganks. The first rendering showed crabs touching the pit clocks. Both crab locations now have at least three tiles of separation from the pits and an assertion covers it.

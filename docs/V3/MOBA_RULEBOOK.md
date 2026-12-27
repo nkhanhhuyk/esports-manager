@@ -2,6 +2,14 @@
 
 Two crews fight over a tidal channel. A broken Heart ends the match even if the winner trails in kills. Top holds a long solo lane, Jungle controls neutral camps, Mid rotates between banks, Bot converts farm into siege, Support protects Bot and the convoy, and Roamer contests crossings and sets up ambushes. Bot may play any class.
 
+## Sundertide 11 · opening economy
+
+The replay clock runs at four simulation ticks per second. These are compressed game timings. At the horn the only moving units are heroes and five minions in each lane per side. The four buffs wake at 0:06, twelve ordinary camps at 0:08, northwest pit at 0:28 and southeast pit at 0:33. Empty rings show a countdown. Kills start separate respawn clocks.
+
+Top and Mid escort their waves. Bot farms alongside Support. Ranged heroes trail the front line. A laner can take a short trade, finish an exposed enemy, step up to the tower behind allied minions or fall back. The Roamer starts on a priority lane and can rotate after 15 seconds. Jungle opens on a friendly buff. A visible, exposed opponent can prompt a gank after two camps on Pressure, four on Balanced or six on Control. From 20 seconds Jungle can rotate freely. From 28 seconds river contests open up, with side laners still attending nearby waves during the first objectives.
+
+CS counts individual **lane minions** last-hit by a hero. A front minion pays 17 gold and an archer 12, to the last hitter and the team economy. A wave or tower last hit awards no farm to the lane starter. Jungle clears are tracked separately. Every six CS adds a level within the existing cap of 15. Passive gold until 0:28 is 12 per second for farming roles and 20 for Support and Roamer, then 29 for all roles. Kills, items, Spells, structures and neutral rewards still apply. Use Builds or tap a hero for time-specific totals. Tap the central map status to check lane and jungle jobs.
+
 ## Implemented in match-v1
 
 A wave contest takes 26–47 seconds. Lane leads combine precision and macro with their flanker and Support's teamwork. Every fifth contest pits Jungle and Roamer at the river. A swell empowers the next three successful lane pushes. Wins yield 155 shared gold and eliminations add 230. The gold edge adds at most nine points of strength. Each lane loses towers at five and ten pressure and the Heart at fourteen. Exposure after wave forty prevents stalemates. Pressure accelerates the opening twelve waves. Control favours the river. These are aggregate encounters, with one assist per kill.

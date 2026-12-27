@@ -67,6 +67,11 @@ private fun Readout(vm: Manager, s: Session, m: Match, scene: Scene, frame: Fram
                 verticalAlignment = Alignment.CenterVertically) {
                 Crest(c,if (wide) 30 else 22)
                 Label(c.name.uppercase(),Modifier.weight(1f).padding(horizontal = 3.dp),size = if (wide) 18 else 12)
+                if (wide && tide && m.score.version==11) {
+                    val builds=frame.field!!.builds
+                    val cs=(n*6 until n*6+6).sumOf { builds[it].cs }
+                    Label("$cs CS  ",col=muted,size=11)
+                }
                 if (wide) Label(if (tide) "◆ " + (if (n==0) frame.field?.goldA ?: scene.goldA else frame.field?.goldB ?: scene.goldB)
                     else if (n == scene.attack) "ATK" else "DEF",col = side(n*6))
             }
@@ -468,7 +473,13 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     }
                     Small("Defence · $report",color=muted)
                     Small("Plant 1s   /   Fuse ${district.fuseTicks/4f}s   /   Cut 1.5s",color=Color.White)
-                } else Heading("River & jungle",20,Color.White)
+                } else {
+                    Heading("River & jungle",20,Color.White)
+                    if (m.score.version==11) {
+                        Small("Buffs 0:06   /   Camps 0:08   /   Pits 0:28 and 0:33",color=Color.White)
+                        Small("CS counts lane minions finished by that hero. Last hits pay gold and every six add a level.",color=muted)
+                    }
+                }
                 for ((side,order) in listOf(m.score.planA,m.score.planB).withIndex()) {
                     val team=if (side==0) "Mint" else "Coral"
                     val role=if (tide) "" else if (scene.attack==side) " attack" else " defence"
@@ -476,7 +487,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         else order.focus.takeIf { it in 0 until (district?.exits ?: 0) }?.let { "Site "+('A'+it) }
                     Label("$team$role · ${order.plan.label} · ${priority ?: "Auto"}",col=if (side==0) Mint else Coral)
                     if (!tide) Small(order.plan.note(g),color=muted)
-                    else if (field.jobs.isNotEmpty()) for (r in listOf(1,5)) {
+                    else if (field.jobs.isNotEmpty()) for (r in if (m.score.version==11) (0..5) else listOf(1,5)) {
                         val id=side*6+r
                         val job=field.jobs[id]
                         val task=when {
@@ -484,7 +495,9 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                             job in 0..2 -> listOf("Top","Mid","Bot")[job]
                             else -> field.pieces.firstOrNull { it.lane==job && it.creature!=null }?.creature?.title ?: "Regroup"
                         }
-                        Small("${g.roles[r]}   →   $task",color=muted)
+                        val cs=field.builds.getOrNull(id)?.cs ?: -1
+                        val line=if (cs<0) task else "$task  ·  $cs CS"
+                        Small("${g.roles[r]}   →   $line",color=muted)
                     }
                 }
                 for (obj in field.pieces.filter { it.kind==Piece.LEVIATHAN }) {
@@ -550,6 +563,7 @@ private fun EquipmentBoard(vm:Manager,s:Session,match:Match,people:List<Player>,
                                 }
                                 Column(Modifier.padding(end=6.dp),horizontalAlignment=Alignment.End) {
                                     Label("${u.kills}/${u.deaths}/${u.assists}",size=12)
+                                    if (build!=null && build.cs>=0) Label("${build.cs} CS",col=Mint,size=11)
                                     Label(if (build!=null) "${build.gold}g" else "+${u.shield} SH",col=muted,size=12)
                                 }
                                 if (build!=null) {

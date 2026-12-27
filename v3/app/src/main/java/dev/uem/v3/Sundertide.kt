@@ -4,9 +4,15 @@ import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
 /** A single continuous battlefield. Chapters are seek points only, never combat resets. */
-internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=9) :
+internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=11) :
     Spatial(world,f,a,b,record,revision) {
-    private val siegeMode=revision==9
+    private val siegeMode=revision>=9
+    private val laning=revision>=11
+    private val opening get()=laning && now<112
+    private val farm=IntArray(12)
+    private val tradeReady=IntArray(12)
+    private val ambushUntil=IntArray(2)
+    private val gankLane=IntArray(2) { -1 }
     private val kits=if (!siegeMode) emptyArray() else Array(12) { i ->
         val p=units[i]
         TideKit(p.role,if (p.side==0) a else b,p.skill.macro+p.skill.precision*3+f.week,record)
@@ -65,7 +71,9 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private val hearts=Array(2) { Entity(Piece.HEART,it,-1,Map.hearts[it],320) }
     private val camps=if (forest) Array(16) {
         val mob=Creature.route[it%8]
-        val spot=Creature.forest[it%8]
+        // Leave room between the river objective and the adjacent crab.
+        // Preserve the old tile for recorded matches.
+        val spot=if (laning && it%8==7) Map.cell(21,16) else Creature.forest[it%8]
         Entity(Piece.CAMP,-1,4+it,if (it<8) spot else Map.mirror(spot),mob.life,mob)
     } else if (!wild) Array(2) { Entity(Piece.CAMP,-1,3,Map.camps[it],90) } else
         Array(8) {
@@ -98,7 +106,14 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private val order=rng.int(0,11)
 
     init {
-        if (wild) {
+        if (laning) {
+            for ((i,c) in camps.withIndex()) {
+                c.hp=0
+                c.wake=if (i%4==0) 24 else 32
+            }
+            schedule(0,112)
+            schedule(1,132)
+        } else if (wild) {
             schedule(0,38)
             schedule(1,51)
         }
@@ -182,6 +197,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     override fun prepare() {
         if (chapter==1) for (p in units) {
             spawn(p)
+            if (laning) { lane[p.id]=assignment(p); decision[p.id]=lane[p.id] }
             if (siegeMode) kits[p.id].shop(0,false,false)
         }
         shots.clear()
@@ -192,6 +208,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         (waves+spires+inhibitors+guards+hearts+camps+pits).map { it.token(now) },shots.toList(),emptyList(),
         when {
             now<callUntil -> lastCall
+            opening -> if (now<80) "Laning" else "First rotations"
             surge[0]>now -> "Mint surge"
             surge[1]>now -> "Coral surge"
             wild && pits.any { it.hp>0 } -> "River contest"
@@ -202,7 +219,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         blessings=if (wild) List(12) { (if (ember[it]>now) 1 else 0) + (if (spring[it]>now) 2 else 0) } else emptyList(),
         captures=if (wild) captures.toList() else emptyList(),
         jobs=if (forest) decision.toList() else emptyList(),
-        builds=kits.map { it.view(now) },scouts=if (siegeMode) List(2) { if (revealedUntil[it]>now) reveal[it] else -1 } else emptyList())
+        builds=kits.mapIndexed { i,k -> k.view(now,if (laning) farm[i] else -1) },scouts=if (siegeMode) List(2) { if (revealedUntil[it]>now) reveal[it] else -1 } else emptyList())
 
     // Score available jobs using friendly lane calls, distance and the coach's priorities.
     // Commit to a path for several steps, but abandon a camp as soon as someone else clears it.
@@ -259,9 +276,60 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         return choice
     }
 
+    // Path to a friendly buff before it wakes, clear nearby camps, then
+    // consider a gank. Do not read the uptime of any unseen enemy camp.
+    private fun clearRoute(p:UnitState):Int {
+        val s=p.side
+        if (now<ambushUntil[s]) return gankLane[s]
+        val home=s*8
+        val start=home+if (focus[p.side]==2-p.side*2) 4 else 0
+        val held=decision[p.id]-4
+        if (now<=24) return start+4
+        if (held in home..home+7 && camps[held].hp>0) return held+4
+        // Look for a lane partner who can see an exposed enemy. Pressure
+        // can leave after two camps. Control finishes a longer farm route.
+        val minimum=when(plans[s]) { Plan.RUSH->2; Plan.BALANCED->4; Plan.CONTROL->6 }
+        if (kits[p.id].clears>=minimum && gankLane[s]<0) {
+            var best=0
+            for (l in 0..2) {
+                val partner=units[s*6+when(l) { 0->0; 1->2; else->3 }]
+                val id=partner.focus
+                if (!partner.alive || id<0 || !units[id].alive || !sees(partner,id)) continue
+                val enemy=units[id]
+                val distance=Map.d2(pos[id],pos[p.id])
+                if (distance>225 || Map.d2(pos[id],towers[(1-s)*3+l].cell)<=36) continue
+                val exposed=Map.d2(pos[id],towers[s*3+l].cell)<64
+                val appeal=(if (l==focus[s]) 42 else 0)+(if (exposed) 32 else 0)+
+                    (if (plans[s]==Plan.RUSH) 28 else 0)+(100-100*enemy.hp/enemy.max)-distance/8
+                if (appeal>best) { best=appeal; gankLane[s]=l }
+            }
+            if (best>0) {
+                ambushUntil[s]=now+20
+                return gankLane[s]
+            }
+        }
+        var best=Int.MAX_VALUE
+        var pick=start
+        for (i in home..home+7) if (camps[i].hp>0) {
+            val cost=Map.d2(pos[p.id],camps[i].cell)-(if (i%4==0) 28 else 0)
+            if (cost<best) { pick=i; best=cost }
+        }
+        return if (best==Int.MAX_VALUE) rotate(p) else pick+4
+    }
+
     private fun assignment(p: UnitState): Int {
         val s=p.side
         val r=p.role
+        if (opening) {
+            val priority=focus[s].takeIf { it in 0..2 } ?: if (plans[s]==Plan.RUSH) 1 else 0
+            return when (r) {
+                0 -> 0
+                1 -> if (now<80 || now<ambushUntil[s]) clearRoute(p) else rotate(p)
+                2 -> 1
+                3,4 -> 2
+                else -> if (now<60) priority else rotate(p)
+            }
+        }
         if (forest && now<310 && (r==1 || r==5 || r==2 && plans[s]==Plan.CONTROL)) {
             return rotate(p)
         }
@@ -309,11 +377,54 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private fun touching(a: Int,b: Int,reach: Int)=Map.d2(a,b)<=reach && grid.clear(a,b)
     private fun basicReach(p: UnitState)=when(p.role) { 3->36; 2,4->25; else->2 }
 
+    // A wave is the front line. Ranged laners hold behind it and melee
+    // laners step up to the minions. Never dive a tower without an escort.
+    private fun followWave(p:UnitState,l:Int,goal:Entity) {
+        val at=pos[p.id]
+        val s=p.side
+        val own=waves[s*3+l]
+        val foe=waves[(1-s)*3+l]
+        val reach=basicReach(p)
+        val escorted=own.hp>0 && touching(own.cell,goal.cell,36)
+        val safe=towers[s*3+l].cell
+        if (!escorted && Map.d2(at,goal.cell)<=36) {
+            walk(p,safe)
+            return
+        }
+        if (foe.hp>0 && touching(at,foe.cell,reach)) return
+        if (escorted && touching(at,goal.cell,reach)) return
+        if (own.hp<=0 || Map.d2(own.cell,Map.hearts[s])<36 && now>16) {
+            if (foe.hp>0 && touching(foe.cell,safe,36)) walk(p,foe.cell)
+            else if (Map.d2(at,safe)>2) walk(p,safe)
+            return
+        }
+        val clash=foe.hp>0 && touching(own.cell,foe.cell,9)
+        val dest=when {
+            clash -> foe.cell
+            escorted -> goal.cell
+            reach>2 && touching(at,own.cell,if (p.role==4) 4 else 9) -> return
+            else -> own.cell
+        }
+        if (at!=dest) walk(p,dest)
+    }
+
+    // During the first pit fights, side laners still collect an incoming
+    // wave unless the play is close enough to join or their tower is gone.
+    private fun workLane(p:UnitState,l:Int):Boolean {
+        if (l !in 0..2 || !laning) return false
+        if (opening) return true
+        if (now>=220 || p.role!=0 && p.role!=3 || towers[p.side*3+l].kind!=Piece.SPIRE) return false
+        if (pits.any { it.hp>0 && it.engaged && Map.d2(it.cell,pos[p.id])<=49 }) return false
+        val wave=waves[(1-p.side)*3+l]
+        return wave.hp>0 && Map.d2(wave.cell,pos[p.id])<=64
+    }
+
     private fun move(p: UnitState) {
         val s=p.side
         val at=pos[p.id]
         val l=assignment(p)
         lane[p.id]=l
+        if (laning) decision[p.id]=l
         val goal=target(s,l)
         if (p.hp<p.max/5 && now<290 && goal.kind!=Piece.HEART) retreat[p.id]=true
         if (retreat[p.id]) {
@@ -325,6 +436,16 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 if (p.hp==p.max) { retreat[p.id]=false; p.aide=-1 }
             }
             return
+        }
+        if (workLane(p,l)) {
+            if (p.role==1 && now<ambushUntil[s]) {
+                val partner=units[s*6+when(l) { 0->0; 1->2; else->3 }]
+                val q=find(p)
+                val dest=if (q!=null && Map.d2(pos[q.id],pos[partner.id])<64) pos[q.id] else pos[partner.id]
+                if (Map.d2(at,dest)>2 && Map.d2(dest,goal.cell)>36) walk(p,dest)
+                return
+            }
+            return followWave(p,l,goal)
         }
         val q=find(p)
         val reach=basicReach(p)
@@ -595,6 +716,36 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         }
     }
 
+    // Minion damage, including allied projectiles, competes for the last hit.
+    // Supports leave uncontested farm to a nearby carry. Trades cost time
+    // that could have been spent on a minion or a plate.
+    private fun laneAction(p:UnitState,q:UnitState?) {
+        val l=lane[p.id]
+        val at=pos[p.id]
+        val own=waves[p.side*3+l]
+        val foe=waves[(1-p.side)*3+l]
+        val reach=basicReach(p)
+        if (p.role==1 && now<ambushUntil[p.side]) {
+            if (q!=null && Map.d2(pos[q.id],target(p.side,l).cell)>36) hit(p,q)
+            return
+        }
+        val inReach=foe.hp>0 && touching(at,foe.cell,reach)
+        val yieldFarm=(p.role==4 || p.role==5 || p.role==1) && units.any { other ->
+            other.side==p.side && other.alive && other.role in 0..3 && other.role!=1 &&
+                lane[other.id]==l && touching(pos[other.id],foe.cell,basicReach(other)) }
+        val front=foe.pack!!
+        val finish=inReach && !yieldFarm && front.hp[front.front]<=13+p.skill.macro/8+p.level+kits[p.id].stats[0]/2
+        if (!finish && q!=null && touching(at,pos[q.id],reach) && (q.hp<q.max/5 ||
+                now>=tradeReady[p.id] && own.hp>0 && Map.d2(own.cell,at)<=36)) {
+            hit(p,q)
+            tradeReady[p.id]=now+when (plans[p.side]) { Plan.RUSH->9; Plan.BALANCED->12; Plan.CONTROL->15 }
+            return
+        }
+        if (inReach) {
+            if (!yieldFarm) siege(p)
+        } else if (own.hp>0 && touching(own.cell,target(p.side,l).cell,36)) siege(p)
+    }
+
     private fun siege(p: UnitState) {
         val l=lane[p.id]
         val s=p.side
@@ -603,6 +754,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         val reach=basicReach(p)
         val enemy=if (l<3) waves[(1-s)*3+l] else null
         val obj=when {
+            laning && enemy!=null && enemy.hp>0 && touching(at,enemy.cell,reach) -> enemy
             goal.hp>0 && touching(at,goal.cell,reach) -> goal
             enemy!=null && enemy.hp>0 && touching(at,enemy.cell,reach) -> enemy
             else -> return
@@ -623,8 +775,19 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     }
 
     private fun damage(obj: Entity, amount: Int,p: UnitState,byWave: Boolean=false) {
+        val front=obj.pack?.front
         obj.take(if (now<obj.fortify) max(1,amount/2) else amount)
         obj.engaged=true
+        if (laning && front!=null) {
+            if (!byWave && obj.pack.front>front) {
+                farm[p.id]++
+                val bounty=if (front<3) 17 else 12
+                kits[p.id].gold+=bounty
+                money[p.side]+=bounty
+            }
+            if (obj.hp==0) obj.wake=now+6
+            return
+        }
         if (obj.hp>0) return
         val s=p.side
         money[s]+=when (obj.kind) {
@@ -730,7 +893,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 // The wave belongs to its lane's starter, who receives its last hits.
                 damage(victim,if (surge[s]>now || now>280) 30 else 13,units[s*6+when(l) { 0->0;1->2;else->3 }],byWave=true)
             }
-        } else if (now%2==0 || now>280) {
+        } else if (opening || now%2==0 || now>280) {
             val x=w.cell%Map.W
             val y=w.cell/Map.W
             val dest=when {
@@ -792,7 +955,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         if (siegeMode) for (p in units) {
             val k=kits[p.id]
             if (now%4==0) {
-                k.gold+=29+65*(p.kills-k.lastKills)
+                k.gold+=(if (opening) (if (p.role==4 || p.role==5) 20 else 12) else 29)+65*(p.kills-k.lastKills)
                 k.lastKills=p.kills
                 if (now%8==0) k.shop(now,score[p.side]<score[1-p.side] || p.deaths>p.kills,
                     units[(1-p.side)*6+2].kills>=2 || kits[(1-p.side)*6+2].stats[1]>6)
@@ -800,7 +963,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (!p.alive) preparation(p)
         }
         for (p in units) if (p.alive) {
-            p.level=min(15,1+now/30+money[p.side]/700+(if (siegeMode && p.role==1) kits[p.id].stage-1 else 0))
+            p.level=min(15,1+now/30+money[p.side]/700+farm[p.id]/6+(if (siegeMode && p.role==1) kits[p.id].stage-1 else 0))
             p.resource=min(if (p.role==2) 120 else 100,p.resource+3+rain[p.side]+if (spring[p.id]>now) 3 else 0)
             if (!siegeMode) {
                 if (p.stun==0) move(p)
@@ -824,7 +987,8 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val secure=wild && lane[p.id]>=3 && goal.hp>0 &&
                 (p.role==1 && (!forest || q==null || !touching(pos[p.id],pos[q.id],2) || now%7>=3) ||
                     goal.hp*3<goal.max)
-            if (q!=null && now<360 && !secure) hit(p,q) else siege(p)
+            if (workLane(p,lane[p.id])) laneAction(p,q)
+            else if (q!=null && now<360 && !secure) hit(p,q) else siege(p)
             if (winner>=0) return true
         }
         if (now%4==0 && now<320) {

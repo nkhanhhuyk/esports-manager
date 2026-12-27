@@ -432,6 +432,13 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             }
         }
         for (e in scene.casts) if (t-e.tick in -3f..5f && visible(e.from) && visible(e.to)) effect(e)
+        if (labels && tide && field!=null && field.builds.isNotEmpty() && field.builds[0].cs>=0) {
+            for (i in 0..11) if (visible(i) && frame.units[i].hp>0) {
+                val total=field.builds[i].cs
+                if (total>0 && k>0 && scene.frames[max(0,k-2)].field!!.builds[i].cs<total)
+                    caption("+1 CS",x[i],max(18f,y[i]-53-6*(t-k)),15f,gold,true)
+            }
+        }
         if (field!=null && !tide) bomb()
         val detailed=field==null || magnify>=1.65f
         if (labels) for (i in 0..11) {

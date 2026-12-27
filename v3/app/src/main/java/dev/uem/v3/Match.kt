@@ -190,9 +190,9 @@ object Engine {
                 require(score.fixture.game==Sport.TIDE)
                 Sundertide(world,score.fixture,score.planA,score.planB,true,8).play()
             }
-            9 -> {
+            9,11 -> {
                 require(score.fixture.game==Sport.TIDE)
-                Sundertide(world,score.fixture,score.planA,score.planB,true,9).play()
+                Sundertide(world,score.fixture,score.planA,score.planB,true,score.version).play()
             }
             10,12 -> {
                 require(score.fixture.game==Sport.WIRE)

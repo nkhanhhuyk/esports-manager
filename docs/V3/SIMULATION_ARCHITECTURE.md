@@ -30,3 +30,7 @@ Sundertide 9 links the shop in TideKit.kt to the individual combatant. It record
 Breachwire 10 uses the same District and VenueTiles for movement, smoke intersection, collision, shooting and drawing. The art compiler builds the world texture and grid from the same authored routes. Keep the venue order, tiles, marker positions, spawn offsets and timers stable for these scores. The active pool is the first eight venues. The preference and veto are in the orders stored with each result.
 
 Visor.kt casts 400 columns from an interpolated recorded position through the grid. Floor samples come from the venue texture. Depth, line of sight and smoke mask sprites. Bearing.kt shares the recorded target (including misses), movement and last held heading between both cameras. Each actor uses a view relative to the lens. It does not affect simulation or reveal targets to the AI. The camera has no separate time base or scoring code. Seeking uses the same recorded inputs in either direction.
+
+### Sundertide 11
+
+Sundertide tracks phase and respawns on the continuous match clock. Each section of 64 ticks is only a replay seek point. Opening movement uses followWave and clearRoute. Lane attacks choose between a trade and siege damage. A Formation front index change credits exactly one CS on a hero last hit, including the last minion in a wave. Rendering reads CS from the current TideBuild snapshot. The counter is rebuilt on replay and has no database column. Revision 9 builds carry -1 to omit unavailable CS.

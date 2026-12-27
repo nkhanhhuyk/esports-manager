@@ -43,3 +43,13 @@ The full suite on 1e4ec21 passed 27 tests, zero skipped. On the subsequent equip
 ## Breachwire 12 · 27 December
 
 DuelTest ran 32 identical fixtures on each ruleset, world duels. Count a reply when the target fires at the attacker on the same tick or within four ticks. Count incoming bursts including misses, excluding dead, stunned, reloading, planting, cutting or out-of-range targets at the end of the tick. Attackers replied on 4,861/6,645 (73.2%) before and 5,675/6,898 (82.3%) after. Defenders went from 5,008/8,427 (59.4%) to 6,150/8,507 (72.3%). This includes simultaneous exchanges. SpatialTest ran another 720 fixtures over two seeds, with attackers winning 7,043/14,379 rounds. Gradle testDebugUnitTest with BattleTest, DuelTest, SpatialTest and VisorTest passed 11/11 with V3_FRAMES=1. Native Robolectric graphics produced the example clip. No device or APK.
+
+## Sundertide 11 · opening coverage
+
+LaningTest compares 48 paired fixtures in the waves world, with Balanced, Pressure and Control. It checks every initial monster timer, the first live frame of each monster, the assignments and last-hit transitions before 0:28, the distribution of farm and the recorded and unrecorded scores. BattleTest replays older revisions including Sundertide 9 and Breachwire 10. To capture exactly the first 36 seconds of play from v3/ use
+
+```sh
+V3_FRAMES=1 ../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest --tests dev.uem.v3.MotionTest.openingFromBaseToFirstRiverContest
+```
+
+The silent sequence in app/build/lanes is 432 native frames at 12 fps.

@@ -46,7 +46,8 @@ internal fun GearStrip(build:TideBuild,unit:Int) {
 
 @Composable
 internal fun BuildDetails(build:TideBuild) {
-    Heading("Build   ·   ${build.gold} gold",18,Mint)
+    val farm=if (build.cs>=0) "   ·   ${build.cs} CS" else ""
+    Heading("Build   ·   ${build.gold} gold$farm",18,Mint)
     for (item in build.items) Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=gap) {
         Glyph(item.ordinal,32,item.title)
         Small("${item.title}   ·   ${item.cost}g\n+${item.power} ${item.purpose}",color=Color.White)
