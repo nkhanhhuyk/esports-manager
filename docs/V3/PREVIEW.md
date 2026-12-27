@@ -2,6 +2,30 @@
 
 These are Android renderer captures under Robolectric API 35. Each clip uses the actual fixture replay and original in-app art. The controls and lineup panels appear in the screenshots below.
 
+## Breachwire · [Watch four first-person fights](screens/POV.mp4)
+
+66.5 seconds of recorded play from Keelwater, Cinnabar, Night Arcade and Helix. The clips use the match camera, including weapon-specific flashes, ammunition, shield hits, utility availability and reloads. Choose **POV**, then tap the field for the next living Operative. Choose **Gear** or tap a player for their own view.
+
+![First-person sight lines across four environments](screens/camera.jpg)
+
+### Eight pro venues
+
+Each pair shows different routes, cover and site counts. From top to bottom, Keelwater and Cinnabar, Kiln and Night Arcade, Helix and Glasshouse, Whitecap and Downshaft. Go to **Squad → Breachwire maps** to mark a preference, veto a venue or try any of the 16 in a practice match.
+
+![Eight overhead frames from the current competition pool](screens/venues.jpg)
+
+## Sundertide · [Watch the opening five chapters at 2×](screens/Estuary-siege.mp4)
+
+40 seconds from an early revision 9 capture. Each side has nine lane turrets, three inhibitors and two base turrets guarding its Heart. Press **Builds** on a new match to compare all 12 inventories and Spell timers at the current time. Tap the row for individual item effects, gold and purchase order.
+
+![Estuary with a fortified Heart at both ends and two river encounters](screens/Estuary-siege.png)
+
+---
+
+# Earlier versions · archived previews
+
+Replays of old fixtures retain the earlier rules and cameras. The footage below predates Builds, Gear and first person.
+
 ## Estuary · [Watch the full match at 2×](screens/Estuary.mp4)
 
 One buff and three smaller camps per quadrant. Look for the next monster and countdown at each river pit. Each wave opens with three melee minions and two archers.
@@ -68,4 +92,4 @@ Follow the three waves from the two corners. Watch the jungle clear, the melee h
 
 Both A and B are open. Watch the entry routes, the smoke blocking a sight line and the attempt to take the relay pad. The clip plays at game speed. [Video with a close-up](screens/WIRE.mp4).
 
-![Top-down view of both sites, operators, cover and relay](screens/WIRE.gif)
+![Top-down view of both sites, Operatives, cover and relay](screens/WIRE.gif)

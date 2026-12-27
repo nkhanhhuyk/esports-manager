@@ -12,28 +12,65 @@ for n in list(range(22))+list(range(24,40)):
     def line(*p,color=w,width=2): d.line(p,color,width)
     def disk(x,y,r,color=c): d.ellipse((x-r,y-r,x+r,y+r),color)
     def poly(*p): d.polygon(p,c)
-    if n in (0,6,7,8,24):
+    # Distinct silhouettes and secondary colours for full builds at phone scale.
+    if n==6:
+        line(4,20,17,7,color="#853d67",width=4)
+        line(4,20,16,8,color="#ffb862")
+        poly(19,3,9,7,13,9,15,15)
+        line(8,11,15,17,color="#ff5835");line(19,4,13,10)
+        line(4,6,9,4,6,9,10,8,color="#89f3ff",width=1)
+    elif n==7:
+        poly(6,3,16,5,20,10,19,16,10,21,14,15,14,10)
+        line(6,4,12,9,15,16,10,20)
+        line(4,16,5,12,10,8,color="#6debbb",width=3)
+    elif n==8:
+        line(4,20,15,9,color="#e77b43",width=4)
+        poly(8,7,12,3,21,12,17,16)
+        line(7,7,12,2,15,5,width=3)
+        line(16,15,20,11,width=3)
+        line(11,7,16,12,color="#9d4750")
+    elif n==9:
+        poly(4,19,7,9,14,4,21,3,17,13,9,17)
+        line(6,17,9,8,19,4,color="#81e5ff",width=3)
+        line(3,21,17,7)
+        line(14,14,20,15,color="#86edff")
+    elif n==10:
+        disk(12,12,6);disk(15,10,5,b)
+        d.ellipse((2,9,21,15),outline="#77faff")
+        disk(18,9,2,w)
+    elif n==11:
+        poly(5,11,9,13,13,3,18,9,19,14,16,20,8,20,5,16)
+        poly(4,8,6,4,8,10)
+        disk(12,16,4,"#fc528d")
+        line(11,17,14,11,15,17,width=2)
+    elif n==12:
+        poly(3,7,8,4,12,7,16,4,21,7,17,12,16,19,7,19,6,12)
+        line(4,7,8,5,12,9,16,5,20,7)
+        line(6,12,12,14,18,12,color=b)
+        line(12,10,12,18,color="#5280b1")
+    elif n==13:
+        poly(7,6,11,3,16,5,17,11,21,19,13,17,9,20,3,18,6,12)
+        disk(12,9,4,"#343064")
+        line(4,18,9,12,15,12,20,18,color="#ce9bff",width=3)
+        line(7,7,11,4,15,6)
+    elif n==14:
+        disk(12,12,9);disk(12,12,7,b);disk(12,12,5,"#d7924f")
+        line(6,12,12,5,18,12,12,19,6,12);disk(12,12,2,"#95eded")
+    elif n in (0,24):
         line(5,19,17,7,color="#e59c54",width=3)
         poly(7,14,14,5,20,3,17,11,10,16)
         line(9,14,19,4,width=1)
         line(5,11,13,19)
-        if n==7: line(10,17,20,8)
-        if n==8: line(11,4,20,12,width=5)
         if n==24: line(5,4,19,18,color="#fa8661",width=4)
-    elif n in (1,9,10,11,39):
+    elif n in (1,39):
         disk(12,12,7,b)
         poly(12,3,18,10,12,20,6,10)
         line(12,4,10,11,12,18)
-        if n==9: line(4,20,18,5)
-        if n==10: d.ellipse((3,9,20,15),outline=w)
-        if n==11: line(8,15,4,7,5,13,12,20,18,13,19,7,16,15)
         if n==39: line(8,11,16,11)
-    elif n in (2,12,13,14,28,37):
+    elif n in (2,28,37):
         poly(4,6,12,3,20,6,18,15,12,21,6,15)
         line(6,8,12,6,18,8,16,14,12,18,8,14,6,8,color=b)
-        if n in (12,28): line(12,6,12,18)
-        if n==13: line(7,9,16,13)
-        if n==14: disk(12,11,3,w)
+        if n==28: line(12,6,12,18)
         if n==37: line(6,15,6,8,9,8,9,11,14,11,14,8,17,8,17,15)
     elif n in (3,15,16,17,27):
         if n==16: poly(4,16,7,12,8,6,12,4,16,6,17,12,20,16);disk(12,18,2,w)

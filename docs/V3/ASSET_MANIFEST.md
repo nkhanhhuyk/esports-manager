@@ -16,7 +16,7 @@ All new art is drawn from code without outside art inputs. Rebuild from v3/ with
 
 | File | Layout |
 | --- | --- |
-| contestants.png | 24 rows of six 52×52 frames. Hero and operator rows align with Arsenal. Four stride frames, one attack pose, one hit pose. |
+| contestants.png | 24 rows of six 52×52 frames. Hero and Operative rows align with Arsenal. Four stride frames, one attack pose, one hit pose. |
 | armory.png | 17 rows of 52×32. Five gun silhouettes and twelve hero weapons. Mirrored, aimed and animated independently from the body. |
 | reef0–3.png | Four 600×320 lane and river backgrounds. Original carved paving, forest, water and lamps. |
 | quay0–1.png | Two 600×320 harbour sites with roof lines, piers and cargo stacks. |
@@ -25,3 +25,13 @@ All new art is drawn from code without outside art inputs. Rebuild from v3/ with
 | sunbreak.png, canopy.png, frostline.png | 656×464, 720×496 and 784×560, baked from District.kt via python3 tools/draw_districts.py. Each tile uses 16 art pixels and 32 world units. |
 
 Decode the current title's art off the UI thread. PixelStage draws sprites with nearest-neighbour sampling and paints the effects, tags, objectives, structures, creeps, shields and numbers over the backgrounds. No copied gallery image or external character is in these files.
+
+## Loadouts and Breachwire revision 10
+
+Run the following repository scripts from v3/ with Python and Pillow. Android uses the baked PNGs and needs no Python dependency.
+
+| Script | Output |
+| --- | --- |
+| tools/draw_loadouts.py | loadouts.png, 24-pixel item and Spell icons, first Spell at atlas offset 24 |
+| tools/draw_venues.py | Sixteen terrain PNGs with hand-authored approaches, pads, connectors and cover. Writes VenueTiles.kt for matching navigation and visibility. Preserve these layouts for revision 10. |
+| tools/draw_visor.py | facades.png, four wall and crate materials per theme, and hands.png, five weapon views with gloves |

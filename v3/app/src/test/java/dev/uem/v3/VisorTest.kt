@@ -16,6 +16,34 @@ import java.io.File
 @Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VisorTest {
+    @Test fun smokeAndWallsHideTargetsEvenWhenTheCameraIsAimedAtThem() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        val world=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"moonrise",2027)
+        val d=District.KEELWATER
+        val map=d.grid
+        val game=Engine.play(world,Fixture(Sport.WIRE,2027,0,80,83,d.name),Orders(),Orders(),true)
+        val lens=Visor(ArtBook(context.resources,Sport.WIRE,true,d),game.lineup(world))
+        val scene=game.scenes.first()
+        val start=scene.frames.first()
+        val bitmap=Bitmap.createBitmap(400,225,Bitmap.Config.ARGB_8888)
+        val pixels=IntArray(400*225)
+        fun sample(origin:Int,target:Int,alive:Boolean,smoke:Boolean):Int {
+            val frame=start.copy(units=start.units.mapIndexed { id,u ->
+                val tile=if (id==0) origin else target
+                u.copy(x=map.x(tile),y=map.y(tile),hp=if (id==0 || id==6 && alive) 100 else 0,focus=6)
+            },field=start.field!!.copy(clouds=if (smoke) listOf(origin+3) else emptyList()))
+            lens.render(Canvas(bitmap),400f,225f,scene.copy(casts=emptyList(),frames=listOf(frame)),0f,0)
+            bitmap.getPixels(pixels,0,400,0,0,400,225)
+            return pixels.contentHashCode()
+        }
+        val a=map.cells.first { it%map.cols<map.cols-6 && map.clear(it,it+6) }
+        assertNotEquals(sample(a,a+6,true,false),sample(a,a+6,false,false))
+        assertEquals(sample(a,a+6,true,true),sample(a,a+6,false,true))
+        val b=map.cells.first { it%map.cols<map.cols-6 && map.open(it+6) && !map.clear(it,it+6) }
+        assertEquals(sample(b,b+6,true,false),sample(b,b+6,false,false))
+        bitmap.recycle()
+    }
+
     @Test fun spectatorSeesRecordedShotsAndCanSeek() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val world=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"moonrise",2027)

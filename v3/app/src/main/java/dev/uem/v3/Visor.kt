@@ -231,8 +231,12 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         val shot=scene.casts.lastOrNull { it.from==id && it.type==Effect.FIRE && it.tick==k }
         val damage=scene.casts.lastOrNull { it.to==id && it.tick==k && it.type!=Effect.SHIELD && it.amount>0 }
         val tool=scene.casts.lastOrNull { it.from==id && it.type!=Effect.FIRE && it.tick in k-2..k }
-        val flash=shot!=null && blend<.48f
         val gun=u.gun
+        val flash=shot!=null && blend<when(gun) {
+            Gun.SURVEY,Gun.KNELL->.46f
+            Gun.GALE,Gun.TRESTLE->.32f
+            Gun.FLICK->.26f
+        }
         val lowered=u.reload>0 || field.cutting==id || f.carrier==id && field.ready>0
         val sway=if (f.units[id].x!=scene.frames[next].units[id].x ||
             f.units[id].y!=scene.frames[next].units[id].y) sin(time*3)*3 else 0f
@@ -247,11 +251,23 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             c.drawBitmap(art.hands!!,src,dst,paint)
             c.restore()
             if (flash) {
-                paint.color=0xaaff9633.toInt()
-                c.drawCircle(gx+8,gy+18,19f,paint)
+                val muzzleX=gx+if (gun==Gun.FLICK) 18f else 7f
+                val muzzleY=gy+if (gun==Gun.FLICK) 36f else 17f
+                val flare=when(gun) {
+                    Gun.FLICK -> 6f
+                    Gun.GALE -> 8f
+                    Gun.TRESTLE -> 9f
+                    Gun.SURVEY -> 13f
+                    Gun.KNELL -> 15f
+                }
+                paint.color=0xc5ff9a32.toInt()
+                c.drawCircle(muzzleX,muzzleY,flare,paint)
+                val spread=if (gun==Gun.KNELL) 3 else 0
+                for (pellet in -spread..spread)
+                    c.drawLine(muzzleX,muzzleY,200+pellet*4f,mid+(pellet%3)*4f,paint)
                 paint.color=Color.WHITE
-                c.drawCircle(gx+8,gy+18,8f,paint)
-                c.drawLine(gx+10,gy+21,200f,mid.toFloat(),paint)
+                c.drawCircle(muzzleX,muzzleY,flare*.51f,paint)
+                c.drawLine(muzzleX,muzzleY,muzzleX-5,mid+4f,paint)
             }
             val cross=if (shot!=null && shot.amount>0) coral else Color.WHITE
             for (offset in listOf(-10f,4f)) {
@@ -285,11 +301,12 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             field.cutting==id -> "CUTTING   ${f.cut}/6"
             f.carrier==id && field.ready>0 -> "PLANTING   ${field.ready}/4"
             shot?.lethal==true -> "ELIMINATION"
+            shot!=null && shot.absorbed>0 -> "SHIELD  −${shot.absorbed}"
             else -> tool?.name
         }
         if (notice!=null) {
-            box(130f,mid-36f,140f,20f,black)
-            text(notice,137f,mid-22f,11f,amber)
+            box(130f,29f,140f,17f,black)
+            text(notice,137f,41f,10f,amber)
         }
         c.restore()
     }

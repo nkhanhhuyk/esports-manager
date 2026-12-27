@@ -222,6 +222,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var pov by rememberSaveable { mutableIntStateOf(-1) }
     val firstPerson=if (pov>=0 && art.hands!=null) remember(art) { Visor(art,players) } else null
     var autoCam by rememberSaveable { mutableStateOf(false) }
+    var equipment by rememberSaveable { mutableStateOf(false) }
     var objectives by rememberSaveable { mutableStateOf(false) }
     var inspect by rememberSaveable { mutableIntStateOf(-1) }
     var names by rememberSaveable { mutableStateOf(true) }
@@ -233,7 +234,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     val atEnd = part == m.scenes.lastIndex && t>=end
     val frame = scene.frames[min(end,t.toInt())]
     val lifecycle = LocalLifecycleOwner.current
-    val blocked = objectives || inspect >= 0 || vm.club != null || vm.player != null
+    val blocked = equipment || objectives || inspect >= 0 || vm.club != null || vm.player != null
     LaunchedEffect(playing,blocked,speed,lifecycle) {
         if (playing && !blocked) lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var prev = withFrameNanos { it }
@@ -271,7 +272,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Navy).testTag("playback")) {
         val broad = maxWidth>=700.dp
-        val optionWidth=(maxWidth-490.dp).coerceAtLeast(308.dp)
+        val optionWidth=(maxWidth-590.dp).coerceAtLeast(308.dp)
         val wide = maxWidth>=700.dp && maxWidth > maxHeight*1.34f
         val roomy = !wide && maxHeight >= 760.dp
         val board = if (wide && spatial && zoom==1f)
@@ -303,7 +304,19 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 }
                 Canvas(Modifier.fillMaxSize().testTag("arena").then(gestures)) {
                     if (firstPerson!=null) {
-                        drawIntoCanvas { firstPerson.render(it.nativeCanvas,size.width,size.height,scene,t,pov) }
+                        drawIntoCanvas {
+                            val c=it.nativeCanvas
+                            // In tall expanded mode use the spare space for the selected team's view.
+                            val split=size.height>size.width
+                            val h=if (split) size.width*.80f else size.height
+                            firstPerson.render(c,size.width,h,scene,t,pov)
+                            if (split) {
+                                c.save()
+                                c.translate(0f,h)
+                                painter.render(c,size.width,size.height-h,scene,t,pov,1f,names,sight,vision=pov/6)
+                                c.restore()
+                            }
+                        }
                         return@Canvas
                     }
                     val shot=director?.at(t)
@@ -324,7 +337,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             SideBoard(n,players,frame,sprites,tide,focus,mod,gear,roomy && (!broad || maxHeight>=920.dp) || wide && board>=200.dp,scene,t.toInt()) { inspect=it }
         }
         @Composable fun ButtonLabel(value:String,tag:String,run:()->Unit) {
-            Box(Modifier.heightIn(min=38.dp).testTag(tag).clickable(onClick=run).padding(horizontal=8.dp),
+            Box(Modifier.heightIn(min=38.dp).testTag(tag).clickable(onClick=run).padding(horizontal=if(wide) 5.dp else 8.dp),
                 Alignment.Center) { Label(value,size=14) }
         }
         @Composable fun ViewOptions(mod:Modifier) {
@@ -382,6 +395,9 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     if(atEnd) jump(0)
                     playing=!playing
                 }.padding(12.dp,7.dp)) { Label(if(playing) "Pause" else "Play",col=Navy,size=14) }
+                if (m.score.version in 9..10) ButtonLabel(if (tide) "Builds" else "Gear","show-gear") {
+                    equipment=true
+                }
                 if (art.hands!=null) ButtonLabel(if (pov>=0) "Map" else "POV","pov") {
                     if (pov>=0) whole() else enterPov(if (focus>=0) focus else
                         frame.units.indices.firstOrNull { it/6==scene.attack && frame.units[it].hp>0 } ?: 0)
@@ -432,6 +448,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 }
             }
         }
+    }
+    if (equipment) EquipmentBoard(vm,s,m,players,frame,sprites,gear,scene,t.toInt(),{ equipment=false }) {
+        equipment=false
+        inspect=it
     }
     if (objectives) frame.field?.let { field ->
         Dialog(onDismissRequest={ objectives=false }) {
@@ -486,5 +506,124 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     }
     if(inspect>=0) PlayerInspector(vm,inspect,players[inspect],g,sprites,m.score.version,frame,scene,t,{ inspect=-1 },{ enterPov(inspect) }) {
         pov=-1; autoCam=false; focus=inspect; zoom=if (spatial) 2.65f else 1.68f; inspect=-1
+    }
+}
+
+/** Snapshot of the visible tick. No final match statistics can leak into earlier frames. */
+@Composable
+private fun EquipmentBoard(vm:Manager,s:Session,match:Match,people:List<Player>,frame:Frame,sprites:ImageBitmap,
+                           gear:ImageBitmap,scene:Scene,tick:Int,close:()->Unit,inspect:(Int)->Unit) {
+    val field=requireNotNull(frame.field)
+    val f=match.score.fixture
+    val tide=f.game==Sport.TIDE
+    Dialog(onDismissRequest=close,properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Navy).safeDrawingPadding().testTag("equipment-board")) {
+            val wide=maxWidth>=740.dp
+            val expanded=wide && maxHeight>=710.dp
+            val unit=when {
+                maxWidth<370.dp || wide && maxWidth<800.dp -> 19
+                expanded -> 28
+                else -> 24
+            }
+            @Composable fun TeamSheet(squad:Int,modifier:Modifier) {
+                val club=s.world.club(f.club(squad))
+                val accent=side(squad*6)
+                Column(modifier) {
+                    Row(Modifier.fillMaxWidth().background(accent.copy(.12f)).padding(8.dp,6.dp),
+                        verticalAlignment=Alignment.CenterVertically) {
+                        Crest(club,23)
+                        Label(club.name,Modifier.weight(1f).clickable { close(); vm.club=club.id },accent,16)
+                        val teamGold=if (squad==0) field.goldA else field.goldB
+                        Label(if (tide) "Team  ${teamGold}g" else if (squad==scene.attack) "ATTACK" else "DEFENCE",col=accent)
+                    }
+                    for (i in squad*6 until squad*6+6) {
+                        val u=frame.units[i]
+                        val build=field.builds.getOrNull(i)
+                        Column(Modifier.fillMaxWidth().background(if(i%2==0) slate else Navy)
+                            .testTag("gear-$i").clickable { inspect(i) }.padding(7.dp,5.dp)) {
+                            Row(Modifier.fillMaxWidth().heightIn(min=if (expanded) 54.dp else 44.dp),
+                                verticalAlignment=Alignment.CenterVertically) {
+                                Portrait(sprites,i+if(tide) 0 else 12,Modifier.size(if (expanded) 46.dp else 37.dp))
+                                Column(Modifier.weight(1f).padding(horizontal=4.dp)) {
+                                    Label(people[i].handle,col=if (u.hp<=0) muted else Color.White,size=15)
+                                    Label(Arsenal.name(f.game,i),col=accent,size=12)
+                                }
+                                Column(Modifier.padding(end=6.dp),horizontalAlignment=Alignment.End) {
+                                    Label("${u.kills}/${u.deaths}/${u.assists}",size=12)
+                                    Label(if (build!=null) "${build.gold}g" else "+${u.shield} SH",col=muted,size=12)
+                                }
+                                if (build!=null) {
+                                    for (slot in 0..5) {
+                                        val item=build.items.getOrNull(slot)
+                                        if (item==null) Spacer(Modifier.size(unit.dp).padding(1.dp).background(Color(0xff25354a)))
+                                        else Glyph(item.ordinal,unit,item.title)
+                                    }
+                                    Spacer(Modifier.width(7.dp))
+                                    for ((index,spell) in build.spells.withIndex()) {
+                                        Box(contentAlignment=Alignment.Center) {
+                                            val cd=build.ready[index]
+                                            Glyph(24+spell.ordinal,unit,spell.title,cd>0)
+                                            if (cd>0) Label("${(cd+3)/4}",size=12)
+                                            else if (spell==Spell.SUBJUGATE) Label("${build.stage}",Modifier.align(Alignment.BottomEnd)
+                                                .background(Navy),Mint,10)
+                                        }
+                                    }
+                                } else {
+                                    LoadoutIcon(gear,u.gun.ordinal,unit*2)
+                                    Column(Modifier.width(62.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                        Label(u.gun.name,size=12)
+                                        Label("${u.resource}/${field.reserve[i]}",col=muted,size=12)
+                                    }
+                                    Column(Modifier.width(64.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                        Label(Arsenal.tools[i].kind.name,size=12)
+                                        if (field.spent[i]) Label("USED",col=muted,size=11)
+                                        else Label(if (u.hp>0) "READY" else "OUT",col=accent,size=11)
+                                    }
+                                }
+                            }
+                            if (expanded) {
+                                Row(Modifier.fillMaxWidth().padding(start=5.dp,end=5.dp,bottom=5.dp),
+                                    Arrangement.SpaceBetween) {
+                                    Label(f.game.roles[i%6],col=muted,size=13)
+                                    Label("${u.hp} / ${u.maxHp} HP",col=if (u.hp==0) Coral else muted)
+                                    if (build!=null) {
+                                        Label("Lv ${u.level}",col=muted)
+                                        Label(build.spells.joinToString("  /  ") { it.title },col=accent)
+                                    } else Label(Arsenal.tools[i].title,col=accent)
+                                }
+                                Row(Modifier.fillMaxWidth().padding(bottom=4.dp).height(3.dp).background(Color(0xff31415a))) {
+                                    Spacer(Modifier.fillMaxWidth(u.hp.toFloat()/u.maxHp).fillMaxHeight().background(accent))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Column {
+                Row(Modifier.fillMaxWidth().padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically) {
+                    val clock=scene.time+tick/4
+                    Heading(if(tide) "Builds" else "Gear",21,Color.White)
+                    Label(if (tide) String.format(Locale.ROOT,"%02d:%02d",clock/60,clock%60)
+                        else "Round ${scene.index}",Modifier.padding(start=12.dp),Mint)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(close,Modifier.testTag("dismiss-gear")) { Label("Back to match",col=Mint) }
+                }
+                Label(if(tide) "K/D/A   ·   Unspent gold   ·   Items   /   Spells"
+                    else "K/D/A   ·   Shield   ·   Weapon   /   Ammo   /   Ability",
+                    Modifier.fillMaxWidth().padding(bottom=10.dp),muted,12)
+                Column(Modifier.weight(1f,false).verticalScroll(rememberScrollState())) {
+                    if (wide) Row(Modifier.fillMaxWidth(),Arrangement.spacedBy(8.dp)) {
+                        TeamSheet(0,Modifier.weight(1f))
+                        TeamSheet(1,Modifier.weight(1f))
+                    } else {
+                        TeamSheet(0,Modifier.fillMaxWidth())
+                        TeamSheet(1,Modifier.fillMaxWidth())
+                    }
+                    Label(if (tide) "Tap any row for purchase history and Spell details"
+                        else "Tap any row for weapon stats or first-person POV",
+                        Modifier.fillMaxWidth().padding(vertical=10.dp),muted,12)
+                }
+            }
+        }
     }
 }

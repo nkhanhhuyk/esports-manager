@@ -37,9 +37,8 @@ class InterfaceTest {
         node.assertIsDisplayed().performClick()
         ready()
     }
-    private fun capture(name: String) {
+    private fun capture(name: String, v: android.view.View = rule.activity.window.decorView) {
         rule.waitForIdle()
-        val v = rule.activity.window.decorView
         val image = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(image))
         val folder = File("build/screens").apply { mkdirs() }
@@ -116,7 +115,7 @@ class InterfaceTest {
             capture("$name-close-${game.name}")
             tap("whole")
             rule.onNodeWithText("Zoom in").assertIsDisplayed()
-            tap("vision")
+            tap("vision",name=="land")
             tap("vision")
             tap("vision")
             tap("director", true)
@@ -125,6 +124,9 @@ class InterfaceTest {
             if (game==Sport.WIRE) {
                 tap("pov",true)
                 capture("$name-pov")
+                tap("expand",true)
+                if (name=="cover") capture("cover-expanded-pov")
+                tap("expand",true)
                 tap("arena")
                 tap("pov",true)
             }
@@ -136,6 +138,20 @@ class InterfaceTest {
             tap("end", true)
             if(game==Sport.TIDE) capture("$name-builds")
             rule.onNodeWithTag("winner").assertExists()
+            tap("show-gear",true)
+            val sheet=rule.onNodeWithTag("equipment-board").assertIsDisplayed()
+            capture("$name-sheet-${game.name}",(sheet.fetchSemanticsNode().root as android.view.View).rootView)
+            tap("gear-11",true)
+            if (game==Sport.WIRE) {
+                tap("eyes",true)
+                rule.onNodeWithText("Next POV").assertExists()
+                tap("pov",true)
+            } else {
+                rule.onNodeWithText("BUILD   ·",substring=true).assertExists()
+                rule.onNodeWithText("Close").performScrollTo().performClick()
+            }
+            tap("show-gear",true)
+            tap("dismiss-gear")
             tap("close-replay")
             rule.waitUntil(10000) { rule.onAllNodesWithTag("replay-0").fetchSemanticsNodes().isNotEmpty() }
         }

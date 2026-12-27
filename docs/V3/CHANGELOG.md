@@ -4,7 +4,7 @@
 
 * Sundertide adds two selectable Spells per position, a six-slot inventory, a purchase log, working combat and jungle equipment, three turrets and an inhibitor per lane, and two shared base turrets per side.
 * Breachwire adds 16 venues, 8 in the active league rotation. Squad has a preference, a veto and practice for any venue. Equipment includes reserves, cover reloads, range falloff, recoil and movement accuracy.
-* Select POV in the replay controls or inspect a player to see the round through their eyes. Map returns to the overview. Old scores retain their own rules and visuals.
+* Compare the two sides at any point in a replay with Builds and Gear. Select POV in the replay controls or inspect a player to see the round through their eyes. Map returns to the overview. Old scores retain their own rules and visuals.
 
 ## 27 December 2026 · Watching a full match
 
@@ -16,7 +16,7 @@
 ## 26 December 2026 · Combat and presentation
 
 * New league fixtures now resolve per-player skills, gunfire, ammunition, support abilities and relay timers. New score revisions retain the earlier replay paths. Unversioned results keep the tactical diagram.
-* Watch week advances both divisions and plays one fixture. Animated hero and operator sprites, ability and gun effects, roster inspection, following a player, playback speed and scrubbing are available on the new results. [Watch the captures](PREVIEW.md).
+* Watch week advances both divisions and plays one fixture. Animated hero and Operative sprites, ability and gun effects, roster inspection, following a player, playback speed and scrubbing are available on the new results. [Watch the captures](PREVIEW.md).
 
 ## 26 December 2026
 

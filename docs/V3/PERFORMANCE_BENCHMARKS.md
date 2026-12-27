@@ -23,8 +23,52 @@ Source 3bbbda4, host JVM. Ten seasons of 6,498 fixtures each took 14,245, 8,922,
 
 The earlier spatial build averaged 13.40 s per season. Both the rule timing and the lookup for clear distances changed between these runs. Results depend on host load. The older six-versus-six arena encounters averaged 3.295 s. Watch preparation and calendar work run off the main thread. There is no phone timing or memory measurement yet. Grid distances and routes use fixed-size shared arrays. The frame log is allocated only for the selected replay.
 
-## 27 December · Current full suite · a9574c5
+## 27 December · Earlier full suite · a9574c5
 
 JDK 21, Android SDK 36, one Gradle worker. Full test task took 4m19s. FoundationTest ran 64,980 fixtures over ten seasons in 8,691, 8,289, 8,062, 8,614, 8,593, 8,352, 14,352, 12,860, 12,920 and 8,066 ms by season. Mean 9.88 s. An independent compatibility probe shared the host during part of this run. Avoid inferring a speed change from the earlier run. The season with schedule assertions took 8,436 ms. VaultTest reported 1,585,152 bytes for the database after a season plus a second fresh slot. These figures do not measure phone performance.
 
 Across the two seeded 360-game samples, attackers won 7,435 of 14,244 rounds. By venue, Sunbreak 49.8%, Canopy 54.9%, Frostline 51.7%. There were 884 rounds with a visible pivot away from a defended site. Balanced won 304 of 720 matches, Pressure 205 and Control 211. Measure plan strength separately from attacker balance.
+
+## 27 December · Sundertide 9 and Breachwire 10 at 1e4ec21
+
+Full V3 suite on JDK 21 and SDK 36 with one worker took 6m48s. All 27 tests passed. Ten seasons of 6,498 fixtures took 13157, 12291, 12009, 12132, 13031, 12357, 12129, 12776, 12052, 11933 ms. Mean 12.39 s per season. The separate schedule assertion season took 13,375 ms. The main SQLite file after a full season plus a new slot measured 1,593,344 bytes. The mean is higher than the prior host sample. The rules and host load changed, and real device performance remains unmeasured.
+
+Breachwire attack wins on two fixed worlds with 360 matches each. The exploratory fuse comparison also used these seeds. Use different seeds for an independent balance assessment.
+
+| Venue | crosscheck | outsideSample | Combined |
+| --- | --- | --- | --- |
+| Keelwater | 49.4% | 50.7% | 50.1% |
+| Cinnabar | 54.4% | 54.3% | 54.3% |
+| Kiln | 52.4% | 56.2% | 54.3% |
+| Night Arcade | 51.4% | 53.1% | 52.3% |
+| Helix | 49.0% | 54.3% | 51.7% |
+| Glasshouse | 49.8% | 52.2% | 51.0% |
+| Whitecap | 52.9% | 53.0% | 52.9% |
+| Downshaft | 54.0% | 52.5% | 53.3% |
+
+Attack won 7,513 of 14,318 rounds. Defenders cut 5,852 relays. There were 4,491 detonations and 1,189 observed stack pivots. Balanced won 228 matches, Pressure 243 and Control 249. In 24 separate games 15,093 shots cleared the sight and smoke tests, and all 23 league pads were planted at least once. Across one practice match on each venue all five guns appeared, with 1,152 reserve reductions and 4,194 shot events at which the target ended the tick with less shield.
+
+Sundertide ran 48 match pairs with all 16 Spells seen, 95/96 Junglers reaching Subjugate III, and 47/48 event streams changing under a first Top Spell override. In a separate 40-game sample, mean match length was 320 ticks and maximum 383. There were 727 melee strikes and 876 respawns. Both pits produced captures in all 36 WildsTest fixtures. The complete northwest sequence occurred in 35.
+
+### Independent venue check
+
+A separate host Java driver used the compiled revision 10 classes with three additional worlds (pomegranate, mariner and nectar). For each venue k from 0 to 15 and each world, take n from k modulo 8 up to 359 in steps of eight, pairing clubs 2n and 2n+1. Cycle the first plan every eight fixtures and the second every 24. Pin the practice venue for the inactive pool. The first eight maps used the regular week. No fuse override. Attack won 10,968 of 21,355 rounds on the pro maps (51.4%) and 21,465 of 42,510 across all 16 (50.5%). These 2,160 matches used different worlds from the tuning sample.
+
+| Venue | Attack wins | Rounds | Share |
+| --- | ---: | ---: | ---: |
+| Keelwater | 1377 | 2788 | 49.4% |
+| Cinnabar | 1269 | 2588 | 49.0% |
+| Kiln | 1505 | 2680 | 56.2% |
+| Night Arcade | 1502 | 2632 | 57.1% |
+| Helix | 1387 | 2680 | 51.8% |
+| Glasshouse | 1365 | 2677 | 51.0% |
+| Whitecap | 1247 | 2642 | 47.2% |
+| Downshaft | 1316 | 2668 | 49.3% |
+| Rivet Works | 1260 | 2619 | 48.1% |
+| Hill Market | 1416 | 2516 | 56.3% |
+| Prism Array | 1271 | 2815 | 45.2% |
+| Salt Crown | 1264 | 2644 | 47.8% |
+| Tide Engine | 1332 | 2681 | 49.7% |
+| Lantern Row | 1400 | 2618 | 53.5% |
+| Aurora Relay | 1308 | 2635 | 49.6% |
+| Fault Chamber | 1246 | 2627 | 47.4% |

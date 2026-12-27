@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 27 December
 
-Codex continues on `codex/v3-foundation` from 628ab54. No transfer to another agent requested. Revision 9 adds a six-slot shop, 22 items, 16 Spells and full lane and base defences. Breachwire revision 10 adds 16 venues, eight in league play, map preference and veto, practice, ammunition and recoil, and a first-person spectator. Eight targeted tests passed on the initial shooter pass. Full retest in progress after extra UI, art, stasis and equipment checks. See the [V3 requirements](V3/CONTENT_REQUIREMENTS.md) and [session](SESSIONS/2026-12-27-codex-v3.md).
+Codex continues on `codex/v3-foundation` from 628ab54. No transfer to another agent requested. Revision 9 adds a six-slot shop, 22 items, 16 Spells and full lane and base defences. Breachwire revision 10 adds 16 venues, eight in league play, map preference and veto, practice, ammunition and recoil, and a first-person spectator. All 27 tests passed on 1e4ec21. [Watch the new clips](V3/PREVIEW.md). The follow-up adds full-team Builds and Gear at the chosen timestamp. Camera tests passed, and the comparison panel tests are being rerun after a case-sensitive selector failure. See the [V3 requirements](V3/CONTENT_REQUIREMENTS.md) and [session](SESSIONS/2026-12-27-codex-v3.md).
 
 ## Next build (in progress)
 

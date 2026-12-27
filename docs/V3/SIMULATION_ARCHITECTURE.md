@@ -22,3 +22,11 @@ PixelStage interpolates positions at display cadence. Weapon direction and cast 
 Broadcast.kt runs its playback clock with the resumed lifecycle and suspends it under player and team dialogs. It can step between engagements, scrub within one, change speed, follow a unit, show aim, hide labels, expand or jump to the final result. Unit cards show attributes, kits, state and profile links. Viewers can see the difference between the kill count and the final Heart winner.
 
 Director.kt creates a camera track for one viewed scene on request. It ranks events over ten-tick windows, favours objectives and kills, tracks the relay during a cut and eases nearby camera changes. Auto cam uses the all-vision feed. Selecting a team, following a player or taking manual control exits that mode. The camera consumes the same immutable frames as normal playback.
+
+## Revisions 9 and 10
+
+Sundertide 9 links the shop in TideKit.kt to the individual combatant. It records inventory and Spell snapshots only for a watched match. Wave pushes follow a structural dependency chain. The lane must open through its inhibitor before attacking the shared base. A broken inhibitor strengthens the next minions along that lane. Wins still require the Heart.
+
+Breachwire 10 uses the same District and VenueTiles for movement, smoke intersection, collision, shooting and drawing. The art compiler builds the world texture and grid from the same authored routes. Keep the venue order, tiles, marker positions, spawn offsets and timers stable for these scores. The active pool is the first eight venues. The preference and veto are in the orders stored with each result.
+
+Visor.kt casts 400 columns from an interpolated recorded position through the grid. Floor samples come from the venue texture. Depth, line of sight and smoke mask sprites. An aim direction is reconstructed from fire, then focus, then movement. It does not affect simulation or reveal targets to the AI. The camera has no separate time base or scoring code. Seeking uses the same recorded inputs in either direction.
