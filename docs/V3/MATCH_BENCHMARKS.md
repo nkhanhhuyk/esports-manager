@@ -17,3 +17,11 @@ The initial 120 paired baseline fixtures (crosscheck, 2027, fixture n uses week 
 Sundertide 13 over the same 120 matches gave median first tower 33.9%, first blood 16.4%, 23.58 kills per game and zero towers before the first pit at 22 seconds. The first Breachwire 14 test over both venue pools had 3,615 hits including shield hits on 3,651 adjacent shots and 0 adjacent enemies ignored. These are regression samples. The 99% hit rate is a short-range design decision, not a professional statistic.
 
 Retake retest on 2 × 360 recorded matches, first eight maps, crosscheck and outsideSample respectively. Attack won 49.65% and 51.44%, individual venue rates 42.3–57.7%. Last survivors won 552/4,491 and 605/4,566 rounds where they were alone against at least one live enemy. This definition includes 1v1s. No shots past visible adjacent opponents across 20,478 close shots. Host JVM probe, separate from Gradle.
+
+## Draft and side check · 15 and 16
+
+Compare 360 pairings played on both sides with plans swapped for each of the seeds `southbank` and `crosscheck`. Use year 2027 + floor(n/8) modulo two for the offset, week n modulo eight, clubs 2n and 2n+1, and plans floor(n/7) and floor(n/17) modulo three. Swapping the clubs also changes the match seed. This probes aggregate side balance.
+
+In this JVM probe the first side initially won 589/1,440 (40.9%). Reversing only the pit order in a trial with updated Sigils gave 583/1,440. We kept the original pits, alternated first movement and sent junglers to cover the weaker outer lane in an automatic opening. The first side won 674/1,440 (46.8%), including 337 on each seed. Median first turret fell at 32% of match time in each world. Seven fell before the first pit. Mean kills were 28.28 and 28.26. There is still a side difference. Continue checking per arena and plan before treating the maps as balanced.
+
+In separate shooter retake probes, shortening Cinnabar's relay timer by three ticks gave the attacking side 198/454, 466/916 and 477/917 round wins for southbank, crosscheck and outsideSample respectively. This leaves a spread from 43.6% to 52.0% between the three draws.

@@ -22,6 +22,10 @@ internal object LaneRoad {
         check(k>=0)
         return road[(k+1-2*s).coerceIn(0,road.lastIndex)]
     }
+    // Project the centre of the discretised cell onto the lane. One pixel of
+    // progress along X always changes Y by the same fraction in either direction.
+    fun midY(x:Float)=Map.y(Map.hearts[0])-(x-Map.x(Map.hearts[0]))*18f/26f
+
     // Backdoor protection applies on every hit, including after a wave dies.
     fun impact(damage:Int,escort:Boolean,early:Boolean,tower:Boolean):Int {
         val scaled=if (escort) damage else damage/5

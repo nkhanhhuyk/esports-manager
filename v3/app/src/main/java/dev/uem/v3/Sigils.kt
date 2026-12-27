@@ -30,7 +30,7 @@ data class Sigil(val id:Int,val name:String) {
                 else -> intArrayOf(3,4,2,1,5,0)[role]
             }
             val secondary=(primary+1+style%5)%6
-            return listOf(all[10*primary+(hero+order.plan.ordinal)%3],all[10*primary+3+style%7],
+            return listOf(all[10*primary+(hero/6+order.plan.ordinal)%3],all[10*primary+3+style%7],
                 all[10*primary+3+(style+3)%7],all[10*secondary+3+(style+1)%7])
         }
     }

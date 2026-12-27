@@ -65,3 +65,9 @@ Compared the previous compiled app classes (default Sundertide 9 and Breachwire 
 ### Final rerun · 986e99b
 
 Gradle :app:testDebugUnitTest, JDK 21 and Android SDK 36, single worker, Robolectric API 35. All 31 passed in 6m 38s with zero skips and zero errors. BattleTest 2, DuelTest 1, FoundationTest 4, InterfaceTest 4, LaningTest 1, LaunchTest 1, MotionTest 3, SpatialTest 6, TideKitTest 2, VaultTest 3, VisorTest 2 and WildsTest 2. The new wait reached both games on 400 × 920, 920 × 400, 860 × 946 and 946 × 860. Inspected the Builds, lane totals and Gear captures. No phone run or APK.
+
+## Revisions 15 and 16
+
+Set `V3_SURVEY=360 V3_CLIPS=1` on the V3 unit test command to sample 360 fixtures per sport, render the first 36 seconds at 12 fps into app/build/lanes and render four first-person exchanges at 16 fps into app/build/visor/film. The survey writes app/build/v3-survey.csv. The last-player rows count each team once when it first has one player left against at least one opponent. That includes rounds won on the timer or objective.
+
+ContactTest checks each advancing live wave against its own route, the two protection states, neutral timers, early events and shots past visible adjacent targets over both venue pools. CatalogueTest checks counts, paths, recipe order, automatic Sigil choices and pit rotation before 2027. FoundationTest checks that a posthumous kill can be traced to a live fire patch from the recorded thrower.

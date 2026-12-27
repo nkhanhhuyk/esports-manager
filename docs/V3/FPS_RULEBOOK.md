@@ -6,6 +6,8 @@ One crew attacks a communications exchange. The other isolates it. Install the r
 
 A weapon model is selected from the affordable family for the current player, map, side plan and position. Armour, shields, one canister or shield, and a gadget must fit the round budget. A player can expend one canister, cycle through standard and signature abilities with six ticks of recovery, and bank charge for a special from rounds and kills. A ready shot at close contact takes priority. Fire patches persist after their owner falls. Foam, concussion, EMP and directional interference have separate durations. Model stats include recoil, firing interval, movement accuracy, range, ammunition and reload. The inspector lists the selected model, kit and next ability.
 
+Area fire can finish a duel after its owner falls. When neither team survives, the defenders hold an unplanted site. A planted relay continues to detonation. The spectator can see fire and foam in the first-person view. Stationary players keep an idle pose.
+
 ## Implemented in match-v1
 
 Entry Fragger takes first contact, Secondary Fragger trades, Sniper covers long angles, Lurker looks for isolated defenders, Utility Support prepares access and Anchor contests the opening. Any player can eventually specialise in shotcalling. The current resolver favours Entry and Anchor for first contact. Later duels draw from survivors. Precision, macro, teamwork, equipment, numbers and tactics affect the result. Pressure favours opening duels and Control saves for equipment and retakes.

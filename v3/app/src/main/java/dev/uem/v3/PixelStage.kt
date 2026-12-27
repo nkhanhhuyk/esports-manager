@@ -212,6 +212,16 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     }
                     line(-3f,fy-8,-4f,fy+1,white,3f)
                     health(0f,-53f,43f,obj.hp,obj.max,hue)
+                    if (field.draft.isNotEmpty() && (0..5).none { idx ->
+                            val wave=field.pieces[idx]
+                            wave.hp>0 && wave.side!=obj.side && (obj.lane<0 || wave.lane==obj.lane) &&
+                            grid.d2(wave.cell,obj.cell)<=36 && grid.clear(wave.cell,obj.cell)
+                        }) {
+                        // Small blue shield beside the bar marks backdoor protection.
+                        box(-35f,-55f,10f,9f,black)
+                        box(-34f,-54f,8f,6f,ice)
+                        box(-32f,-48f,4f,3f,ice)
+                    }
                     c.restore()
                 }
                 Piece.INHIBITOR -> {
@@ -229,6 +239,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     }
                     if (obj.members.isNotEmpty()) {
                         val dir=if (obj.side==0) 1 else -1
+                        if (field.draft.isNotEmpty() && obj.lane==1) py=LaneRoad.midY(px)
                         // Follow the lane tangent. Keep melee in front and both archers behind.
                         val along=when (obj.lane) {
                             0 -> if (obj.cell/grid.cols>2) 0f else 1f
@@ -236,13 +247,14 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                             else -> .822f
                         }
                         val rise=if (obj.lane==1) .569f else 1-along
+                        val step=target.hp>0 && obj.cell!=target.cell
                         for (j in obj.members.indices) {
                             if (obj.members[j]==0) continue
                             val bow=j>=3
                             val wing=if (bow) (j-3.5f)*18 else (j-1)*17f
                             val depth=if (bow) -16f else 4f
                             val a=px+dir*(depth*along+wing*rise)
-                            val b=py+dir*(-depth*rise+wing*along)+sin((scene.time*4+t)*1.7f+j)*1.3f
+                            val b=py+dir*(-depth*rise+wing*along)+(if (step) sin((scene.time*4+t)*1.7f+j)*1.3f else 0f)
                             dot(a,b,10f,black)
                             dot(a,b-1,7.5f,if (bow) gold else hue)
                             box(a-6,b-2,12f,5f,black)
@@ -586,9 +598,11 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         val dir = if (yaw!=null) (if (view<0) -1 else 1) else if (u.focus >= 0) (if (x[u.focus] < px) -1 else 1) else if (i<6) 1 else -1
         if (model==null) c.scale(dir.toFloat(),1f)
         if (u.hp == 0) { c.rotate(-min(90f,age*65)); pixels.alpha = (255-age*98).toInt().coerceIn(0,255) }
+        val following=scene.frames[min(t.toInt()+1,scene.frames.lastIndex)].units[i]
         val n = when {
             u.stun > 0 || (age < .65 && state?.type != Effect.SHIELD && state?.type != Effect.HEAL) -> 5
             recoil < 1.2f -> 4
+            u.x==following.x && u.y==following.y -> 0
             else -> ((t*1.8f).toInt()+i)%4
         }
         if (model!=null) {

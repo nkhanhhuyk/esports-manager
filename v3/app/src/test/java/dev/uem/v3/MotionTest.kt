@@ -121,7 +121,7 @@ class MotionTest {
         val bitmap=Bitmap.createBitmap(992,736,Bitmap.Config.ARGB_8888)
         val canvas=Canvas(bitmap)
         val dir=File("build/lanes").apply { mkdirs() }
-        val film=System.getenv("V3_FRAMES")=="1"
+        val film=System.getenv("V3_FRAMES")=="1" || System.getenv("V3_CLIPS")=="1"
         for (i in 0 until 36*12) {
             if (!film && i !in listOf(0,108,264,408)) continue
             val scene=game.scenes[i/192]

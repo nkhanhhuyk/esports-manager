@@ -309,15 +309,33 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         return choice
     }
 
+    private val firstCamp=IntArray(2) { s->
+        val route=when {
+            revision<15 || focus[s] in 0..2 -> focus[s]
+            plans[s]==Plan.RUSH -> 2
+            else -> {
+                // Start on the side that needs cover. The coach only compares
+                // the public draft and the team's own opening assignments.
+                fun pressure(side:Int,r:Int):Int {
+                    val hero=champions[side*6+r]
+                    return hero.hp/12 + hero.reach/4 + hero.kit.skills.first().power/6
+                }
+                val upper=pressure(1-s,0)-pressure(s,0)
+                val lower=pressure(1-s,3)+pressure(1-s,4)-pressure(s,3)-pressure(s,4)
+                if (lower>=upper) 2 else 0
+            }
+        }
+        4+s*8+if (route==2-s*2) 4 else 0
+    }
+
     // Path to a friendly buff before it wakes, clear nearby camps, then
     // consider a gank. Do not read the uptime of any unseen enemy camp.
     private fun clearRoute(p:UnitState):Int {
         val s=p.side
         if (now<ambushUntil[s]) return gankLane[s]
         val home=s*8
-        val start=home+if (focus[p.side]==2-p.side*2) 4 else 0
         val held=decision[p.id]-4
-        if (now<=24) return start+4
+        if (now<=24) return firstCamp[s]
         if (held in home..home+7 && camps[held].hp>0) return held+4
         // Look for a lane partner who can see an exposed enemy. Pressure
         // can leave after two camps. Control finishes a longer farm route.
@@ -342,12 +360,12 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             }
         }
         var best=Int.MAX_VALUE
-        var pick=start
+        var pick=-1
         for (i in home..home+7) if (camps[i].hp>0) {
             val cost=Map.d2(pos[p.id],camps[i].cell)-(if (i%4==0) 28 else 0)
             if (cost<best) { pick=i; best=cost }
         }
-        return if (best==Int.MAX_VALUE) rotate(p) else pick+4
+        return if (pick<0) rotate(p) else pick+4
     }
 
     private fun assignment(p: UnitState): Int {
@@ -1063,7 +1081,10 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             }
             if (!p.alive) preparation(p)
         }
-        for (p in units) if (p.alive) {
+        // Alternate which side sees the other squad's latest movement.
+        for (seat in units.indices) {
+            val p=units[if (revision>=15) (seat+6*((now+order)%2))%12 else seat]
+            if (!p.alive) continue
             p.level=min(15,1+now/30+money[p.side]/700+farm[p.id]/6+(if (siegeMode && p.role==1) kits[p.id].stage-1 else 0))
             p.resource=min(if (p.role==2) 120 else 100,p.resource+3+rain[p.side]+if (spring[p.id]>now) 3 else 0)
             if (!siegeMode) {

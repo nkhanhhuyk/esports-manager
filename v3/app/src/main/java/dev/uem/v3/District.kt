@@ -168,7 +168,8 @@ enum class District(val title: String, val exits: Int, layout: String,
             AURORA_RELAY -> 1
             GLASSHOUSE -> 3
             DOWNSHAFT -> 1
-            CINNABAR, KILN, HELIX, KEELWATER -> 1
+            CINNABAR -> 4
+            KILN, HELIX, KEELWATER -> 1
             else -> 0
         } else 0
         return fuseTicks+offset-utility

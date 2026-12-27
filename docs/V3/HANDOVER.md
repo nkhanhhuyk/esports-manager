@@ -2,11 +2,7 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
-V3 · Validation in progress. The recovered Gradle log confirms a successful focused run after the projection and recipe fixes. The current full run also covers conditional hero abilities, movement boots, attack speed items, both map pools and the Match book. No APK or phone run.
-
-V3 content pass in progress on `codex/v3-foundation`. The earlier lane and contact fixes in d8fddae passed all 15 focused host tests. New versions 15/16 introduce a Match book under Squad, roster preferences, Sigils, new shops and equipment, two more MOBA arenas and projected block characters. See [scope and limitations](DEVELOPMENT_ROADMAP.md). The first expanded run passed 11/15. Retesting after fixes. No APK.
-
-Sundertide 13 and Breachwire 14 fix lane drift, unsupported sieges, close combat and map rotation. [Benchmarks and sources](MATCH_BENCHMARKS.md). The initial 120 fixtures gave a median first tower at 33.9% of elapsed match time, zero before the first pit and no shots past visible adjacent opponents. One defender rotation check failed in the first focused run. Retest after tuning is pending. No APK.
+V3 · Sundertide 15 and Breachwire 16 on `codex/v3-foundation` add 3 MOBA arenas in total, 16 shooter venues, an expanded Match book, automated and manual draft preferences, straight centre waves, guarded turrets, close target priority, equipment and projected pixel characters. [Measurements](MATCH_BENCHMARKS.md) and [remaining work](DEVELOPMENT_ROADMAP.md). The first full pass at 9f1b813 passed 35 of 37. A pre-2027 pit index and the assertion about eliminations after death are fixed in source. Full rerun in progress. No APK or phone verification.
 
 **This is the third, separately installed Android app.** Keep Original (`dev.uem.em`) and Arena (`dev.uem.em.arena`) on the seven existing games. The owner wants ongoing updates for **all three**, then signed APKs for all three from Claude Code **after Claude adds the requested features**. No APK at this checkpoint.
 

@@ -20,12 +20,12 @@ enum class Basin(val title:String,val pit:Int,val nests:IntArray,val art:Int,val
     }
     fun boss(side:Int,round:Int,variant:Int,seed:Int):Creature {
         if (side==0) return when(round) {
-            0 -> Creature.minor[(ordinal+variant)%4]
+            0 -> Creature.minor[Math.floorMod(ordinal+variant,4)]
             1 -> if (this==ESTUARY) Creature.RAM else Creature.BELL
             else -> if (this==ESTUARY || (variant+round)%2==0) Creature.LEVIATHAN else Creature.HYDRA
         }
-        return if (round%2==0 && this!=ESTUARY) Creature.river[(variant+seed+round)%4]
-            else Creature.major[(seed+round+variant)%4]
+        return if (round%2==0 && this!=ESTUARY) Creature.river[Math.floorMod(variant+seed+round,4)]
+            else Creature.major[Math.floorMod(seed+round+variant,4)]
     }
     companion object {
         fun from(f:Fixture)=entries[Math.floorMod(f.year-2027+f.week,3)]

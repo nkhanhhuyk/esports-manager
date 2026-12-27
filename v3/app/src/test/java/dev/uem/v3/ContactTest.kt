@@ -19,6 +19,11 @@ class ContactTest {
                 if (l==1) assertTrue(kotlin.math.abs(x/Battlefield.W-20+(x%Battlefield.W-2)*18/26f)<=.51f)
             }
         }
+        val mid=LaneRoad.routes[1]
+        val heights=mid.map { LaneRoad.midY(Battlefield.x(it).toFloat()) }
+        assertEquals(Battlefield.y(mid.first()).toFloat(),heights.first(),.001f)
+        assertEquals(Battlefield.y(mid.last()).toFloat(),heights.last(),.001f)
+        for ((a,b) in heights.zipWithNext()) assertEquals(32*18f/26f,a-b,.001f)
         assertEquals(20,LaneRoad.impact(100,false,false,true))
         assertEquals(100,LaneRoad.impact(100,true,false,true))
         assertTrue(LaneRoad.impact(100,true,true,true)<100)

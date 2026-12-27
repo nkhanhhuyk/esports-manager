@@ -6,6 +6,8 @@ Two crews fight over a tidal channel. A broken Heart ends the match even if the 
 
 A coach can set preferences by player position or let the draft consider affinity, plan, teammates and opponents. A contested pick goes to the first selector. The other coach can pivot. The inspector shows the drafted kit, two Spells, purchase history and four Sigils. Three tiers of purchases consume the previous component and charge only the difference. Limited-duration tonics sit outside the six slots. Primary paths contain three keystones and seven minors. A page has one keystone, two minors and a secondary path minor.
 
+Both sides take turns moving first. An assigned jungle opening takes precedence. With Auto the jungler uses the visible draft to cover whichever outer lane has the larger disadvantage. Pressure starts near Bot. The central wave follows one diagonal between Hearts. Minions stop stepping when the line stalls.
+
 Glass Caldera uses long ridges and Winter Shoals uses shorter crossings. Reeds deny direct vision beyond two tiles. Six regular camps and two buffs per side respawn after a clear. The first river pits spawn at 22 and 27 seconds. Lanes, attacks and escorts use the same rules across the three venues.
 
 ## Sundertide 13 · guarded lanes

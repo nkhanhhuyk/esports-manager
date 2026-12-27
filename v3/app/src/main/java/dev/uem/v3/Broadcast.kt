@@ -167,6 +167,9 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
                 frame.field?.builds?.getOrNull(id)?.let { BuildDetails(it) }
                 val kit = frame.field?.kit(id) ?: Arsenal.heroes[id]
                 Small(kit.passive,color=muted)
+                frame.field?.draft?.getOrNull(id)?.let { picked ->
+                    Small(Cast.heroes[picked].specialty,color=Mint)
+                }
                 if (frame.field!=null) Label(if (frame.field.draft.getOrNull(id)?.let { Cast.heroes[it].reach>2 } ?: (id%6 in 2..4)) "Ranged basic attack" else "Melee · contact only",col=Mint)
                 kit.skills.forEachIndexed { j, art ->
                     val cast = scene.casts.firstOrNull { it.from==id && it.name==art.title && it.tick<=t }
@@ -202,7 +205,7 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
                 Small(when (tool.kind) {
                     Effect.DRONE -> if (frame.field!=null) "Helps the squad aim at visible opponents." else "Scans for the team, overcoming smoke and improving accuracy."
                     Effect.SMOKE -> if (frame.field!=null) "Blocks sight and gunfire across the cloud for both sides." else "Conceals nearby allies. A scan can reveal them."
-                    Effect.SHIELD -> if (id==5 && revision>=5) "Protects a teammate. The new Riot plate also adds 20 shield to nearby allies in sight."
+                    Effect.SHIELD -> if (id%6==5 && revision>=5) "Protects a teammate and adds 20 shield to nearby allies in sight."
                         else "Protects a vulnerable teammate before the next volley."
                     Effect.FRAG -> "Deals blast damage to the target and nearby enemies."
                     else -> "Interrupts a target's movement and attacks."
@@ -487,7 +490,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     Small("Plant 1s   /   Fuse ${district.relayTicks(m.score.version)/4f}s   /   Cut 1.5s",color=Color.White)
                 } else {
                     Heading(field.basin.title+" · River & jungle",20,Color.White)
-                    if (m.score.version>=15) Small(field.basin.notes,color=muted)
+                    if (m.score.version>=15) Small(field.basin.notes+" A blue shield on the health bar marks backdoor protection.",color=muted)
                     if (m.score.version>=11) {
                         val timers=if (m.score.version>=13) "0:22 and 0:27" else "0:28 and 0:33"
                         Small("Buffs 0:06   /   Camps 0:08   /   Pits $timers",color=Color.White)

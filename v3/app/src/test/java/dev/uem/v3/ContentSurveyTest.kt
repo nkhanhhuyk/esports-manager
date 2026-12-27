@@ -54,6 +54,16 @@ class ContentSurveyTest {
                 val side=if (first.left<last.left) 0 else 1
                 val map=first.field!!.district!!
                 add("Attack",map.title,side==scene.attack)
+                // Count each side only once, at its first last-player frame.
+                val entered=BooleanArray(2)
+                for (frame in scene.frames) {
+                    val alive=IntArray(2)
+                    for (id in 0..11) if (frame.units[id].hp>0) alive[id/6]++
+                    for (s in 0..1) if (!entered[s] && alive[s]==1 && alive[1-s]>0) {
+                        add("Last standing","1v"+alive[1-s],side==s)
+                        entered[s]=true
+                    }
+                }
                 add("Round time",((scene.frames.size-1)/4).toString()+"s",side==scene.attack)
                 for ((i,load) in first.field!!.loads.withIndex()) {
                     val won=i/6==side

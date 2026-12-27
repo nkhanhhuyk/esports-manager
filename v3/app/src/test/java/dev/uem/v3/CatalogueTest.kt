@@ -22,12 +22,19 @@ class CatalogueTest {
         assertTrue(Relic.entries.all { r-> r.part?.let { it.cost<r.cost && it.ordinal<r.ordinal } ?: true })
         assertEquals(60,Sigil.all.map { it.name }.distinct().size)
         assertEquals(18,Sigil.all.count { it.keystone })
+        val selectable=Plan.entries.flatMap { plan ->
+            heroes.flatMap { h->Sigil.page(h.role,h.id,Orders(plan)) }
+        }
+        assertEquals(Sigil.all.toSet(),selectable.toSet())
         assertEquals(16,Spell.entries.size)
         assertEquals(28,Creature.entries.size)
         val families=listOf(Creature.packs,Creature.buffs,Creature.river,Creature.minor,Creature.major,arrayOf(Creature.LEVIATHAN,Creature.HYDRA))
         assertEquals(listOf(10,4,4,4,4,2),families.map { it.size })
         assertEquals(Creature.entries.toSet(),families.flatMap { it.toList() }.toSet())
         for (map in Basin.entries) {
+            // The calendar can start before the rotation epoch in 2027.
+            for (side in 0..1) for (round in 0..5) for (variant in -28..-1)
+                assertEquals(map.boss(side,round,variant+28,0),map.boss(side,round,variant,0))
             for (lane in LaneRoad.routes) for (k in 1..lane.lastIndex) assertTrue(map.grid.clear(lane[k-1],lane[k]))
             val sites=(map.nests+map.pit).flatMap { listOf(it,Battlefield.mirror(it)) }
             assertEquals(18,sites.distinct().size)

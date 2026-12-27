@@ -177,7 +177,13 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             val shooting=burst!=null && blend<.65f
             val view=Bearing.sector(Bearing.yaw(scene,k,i),atan2(y-py[i],x-px[i]))
             val face=abs(view)
-            val step=if (shooting) 4 else if (pose.stun>0) 5 else k%4
+            val following=scene.frames[next].units[i]
+            val step=when {
+                shooting -> 4
+                pose.stun>0 -> 5
+                pose.x==following.x && pose.y==following.y -> 0
+                else -> k%4
+            }
             val color=if (i/6==id/6) mint else coral
             var low=center.toInt();var high=low
             while (low>0 && depth[low-1]>=z) low--
@@ -244,6 +250,23 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             box(center-13,above-4,26f,4f,black)
             box(center-12,above-3,24f*pose.hp/100,2f,color)
             if (pose.shield>0) box(center-12,above,24f,2f,Color.CYAN)
+        }
+        for (hazard in field.zones) {
+            val hx=grid.x(hazard.cell)/32f
+            val hy=grid.y(hazard.cell)/32f
+            val z=(hx-x)*dx+(hy-y)*dy
+            if (grid.d2(grid.id(u),hazard.cell)<=2) {
+                box(0f,j-37f,400f,3f,if(hazard.fire) coral else mint)
+            } else if (z>.6f && !blocked(hazard.cell) && grid.clear(grid.id(u),hazard.cell)) {
+                val spot=project(hx,hy,z)
+                val color=if (hazard.fire) amber else mint
+                for (s in -6..6) {
+                    val column=spot+s*20/z
+                    if (column.toInt() !in depth.indices || depth[column.toInt()]<z) continue
+                    val height=(if(hazard.fire) 38+18*sin(time*4+s) else 9f)/z
+                    box(column,mid+136/z-height,21/z,height,color)
+                }
+            }
         }
         for (n in field.clouds) {
             val a=grid.x(n)/32f;val b=grid.y(n)/32f

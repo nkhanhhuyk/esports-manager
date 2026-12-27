@@ -89,7 +89,21 @@ class FoundationTest {
                             if (b.action == Action.BLAST) {
                                 assertEquals(round.single { it.action == Action.INSTALL }.actor, b.actor)
                                 assertEquals(round.last(), b)
-                            } else assertFalse(b.actor in out)
+                            } else if (b.actor in out) {
+                                val scene=match.scenes[b.round-1]
+                                if (b.action==Action.HOLD) {
+                                    assertEquals(round.last(),b)
+                                    assertTrue(scene.frames.last().units.none { it.hp>0 })
+                                    assertTrue(round.none { it.action==Action.INSTALL })
+                                } else {
+                                    assertEquals(Action.KILL,b.action)
+                                    val hit=scene.casts.single { it.from==b.actor && it.to==b.victim && it.lethal }
+                                    assertEquals("Incendiary",hit.name)
+                                    assertEquals(Effect.FLAME,hit.type)
+                                    assertTrue(scene.frames[hit.tick].field!!.zones.any { it.owner==b.actor && it.fire })
+                                    assertEquals(b.time,scene.time+hit.tick/4)
+                                }
+                            }
                             if (b.action == Action.KILL) assertTrue(out.add(b.victim))
                         }
                     }

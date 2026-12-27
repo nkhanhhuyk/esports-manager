@@ -79,7 +79,7 @@ class VisorTest {
             assertNotEquals(first,draw(1f))
             assertEquals(first,draw(hit.tick+.09f))
             File(out,d.name+".png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
-            if (System.getenv("V3_FRAMES")=="1" && d in listOf(District.KEELWATER,District.CINNABAR,District.HELIX,District.NIGHT_ARCADE)) {
+            if ((System.getenv("V3_FRAMES")=="1" || System.getenv("V3_CLIPS")=="1") && d in listOf(District.KEELWATER,District.CINNABAR,District.HELIX,District.NIGHT_ARCADE)) {
                 val dir=File(out,"film").apply { mkdirs() }
                 val start=maxOf(0,hit.tick-8)
                 val end=minOf(scene.frames.lastIndex,hit.tick+12)

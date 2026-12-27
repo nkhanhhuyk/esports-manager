@@ -568,9 +568,12 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private fun resolve(): Boolean {
         val def=units.firstOrNull { it.alive && it.side!=attack }
         val atk=units.firstOrNull { it.alive && it.side==attack }
-        if (def==null) return finish(atk!!,Action.CLEAR)
+        if (def==null && atk!=null) return finish(atk,Action.CLEAR)
+        // Fire can outlive its thrower. With nobody alive a planted relay
+        // still ticks down. Before a plant a mutual wipe leaves the site held.
+        if (def==null && fuse<0) return finish(units[(1-attack)*6+5],Action.HOLD)
         if (fuse<0) {
-            if (atk==null) return finish(def,Action.CLEAR)
+            if (atk==null) return finish(requireNotNull(def),Action.CLEAR)
             if (carrier>=0 && !units[carrier].alive) {
                 dropped=pos[carrier]
                 carrier=-1
@@ -588,7 +591,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                     return false
                 }
             } else install=0
-            if (tick>=(if (district==null) 80 else grid.rows*3+10)) return finish(def,Action.HOLD)
+            if (tick>=(if (district==null) 80 else grid.rows*3+10)) return finish(requireNotNull(def),Action.HOLD)
         } else {
             // A new defender starts their own uninterrupted cut. A surviving attacker can interrupt.
             if (cutting<0 || !units[cutting].alive || units[cutting].stun>0) {
