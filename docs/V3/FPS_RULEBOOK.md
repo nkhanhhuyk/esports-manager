@@ -1,6 +1,6 @@
 # Breachwire · Switchpoint Masters
 
-One crew attacks a communications exchange. The other isolates it. Install a relay at one of two sites and finish the upload, or eliminate the defenders. Defenders win by eliminating attackers before installation or cutting the link afterwards.
+One crew attacks a communications exchange. The other isolates it. Install the relay at one of the available sites and protect it until detonation, or eliminate the defenders. Defenders win by eliminating attackers before installation or cutting the link afterwards.
 
 ## Implemented in match-v1
 
@@ -31,3 +31,19 @@ Gridlock Quay is one top-down map. The amber A and violet B pads are permanent. 
 * Before a plant, a dead carrier drops the relay. A surviving attacker has to get next to the drop to pick it up. Once the carrier reaches the pad, they need four ticks to install. Attackers have 80 ticks for the approach and plant. After installation the timer is 25 ticks (20 for revision 4). Cutting takes six consecutive ticks on the pad by one defender. A new cutter must start over. A wipe of all attackers after the plant still requires the cut. The relay can detonate after its carrier dies.
 * Revision 5 gives Bulwark a group defence against Gate’s grenade. Riot plate grants 20 extra shield to allies within 105 units with clear sight of Bulwark, including Bulwark. Earlier replays keep the single shield.
 * This version uses compressed spectator timing at four ticks a second. The longer proposed clocks and extra tools above are design goals. There are five distinct guns, limited magazines, one tool per operator each round, side changes after twelve rounds and overtime as in revision 3.
+
+## Current districts · revision 7
+
+The division changes venue every week. All four, three or two pads on that week's map are live in every round. Coordinates in District.kt define the pad, its primary approach and a connector. The tile grid controls movement, long angles, solid cover and sight. The renderer uses that same layout. Earlier matches still use the original venue.
+
+| Venue | Grid | Sites | Tactical problem | Fuse |
+| --- | --- | --- | --- | --- |
+| Sunbreak | 41 × 29 | A, B | Two market wings, side alleys, a central canal and long rotations | 4.5 s |
+| Canopy | 45 × 31 | A, B, C | The recessed middle pad links two forest wings through narrow entrances | 5.5 s |
+| Frostline | 49 × 35 | A, B, C, D | Four depots at two depths, guarded crossovers and long rail corridors | 6 s |
+
+Pressure commits to a fast entry. Balanced can split through a connector or send a lurker toward another site. Control sells a fake while the carrier and escorts stage for the switch. The attackers reconsider a contested entry on sighting enough defenders. A preference in Squad biases the actual destination on a feint. The plan can still change in play. The attacking coach remembers failed sites within a half. The seed makes these choices reproducible.
+
+Defence assigns one anchor per site, with extra rotators. A preferred site or previous hotspot can draw extra coverage. Defenders receive temporary reports from teammates who can see an opponent, then a public plant signal. They have no access to the hidden opening call. A hurt or reloading operator may break sight behind cover. Once the carrier falls, someone must retrieve the relay. After installation the attackers cover the site and the approaches while defenders retake. The install takes four ticks and the uninterrupted cut takes six. The travel deadline is three times the map height plus ten ticks. Fuses vary with travel time.
+
+Tap the central call during playback for the site, plans, defensive report and clock rules. The observer can see both squads. Team vision restricts the field, with the spectator panels still available.

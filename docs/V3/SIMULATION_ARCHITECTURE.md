@@ -9,6 +9,8 @@ Calendar.advance takes an immutable snapshot, selects each club's saved orders o
 * Version 3 separates firing lanes and cover, improves retakes and records the primary grenade impact before splash hits. Engine.replay selects the correct resolver, then checks that the replayed score equals the stored score. Unknown revisions report an error.
 * Revision 4 uses Spatial.kt, Sundertide.kt and Breachwire.kt. Battlefield.kt holds the map tiles, precomputed next steps and sight rays. Changing tile geometry also changes match results. Freeze these grids with the resolver and version future rule changes.
 * Revision 5 applies only to Breachwire. It changes relay duration and Riot plate coverage. Revision 4 shooter scores retain their original rules and seed stream.
+* Sundertide revision 6 introduced five health slots in each formation, rotating pits and eight camps. Revision 8 uses sixteen camps and context-dependent lane, river, jungle and invasion decisions. Each revision retains its own positions, objectives and random stream.
+* Breachwire revision 7 selects a District from year and week. Keep the three layouts, sites, connectors, fuses and rotation pinned. Grid uses byte offsets for next steps and short distances for sight, indexed by walkable tiles. Each district builds its shared grid on demand. Only the selected replay loads its terrain bitmap.
 * Never reuse a revision after changing its results. Before adding growth or transfers, persist a compact versioned match-input snapshot with exact player IDs, skills, roster slots and rules. Currently they reproduce from the fixed generation model. Preserve a reader for each older revision.
 
 ## What drives the picture

@@ -8,12 +8,12 @@ V3 lives in `v3/` with its own Gradle settings, manifest and storage. The first 
 
 ## Watch week · Full maps · 27 December
 
-Use a freshly played fixture. [Open the clips and screenshots](PREVIEW.md). Every new Sundertide fixture uses resolver 4, every new Breachwire fixture uses resolver 5. Scores without a version still open the old diagram, revisions 2 and 3 reopen their old arena, and the first spatial shooter scores retain revision 4. No schema change or release key needed.
+Use a freshly played fixture. [Open the clips and screenshots](PREVIEW.md). New fixtures use Sundertide revision 8 and Breachwire revision 7. Revision 6 remains available for eight-camp matches and 4 and 5 keep the original full maps. Scores without a version still open the old diagram, revisions 2 and 3 reopen their old arena, and the first spatial shooter scores retain revision 4. No schema change or release key needed.
 
-* Battlefield.kt and draw_worlds.py share the authored map geometry. Walls and crates block movement and sight. Spatial.kt runs the same game for watched and off-screen fixtures. Heavy work stays in Manager.work. Keep the grid and revision intact when working on new match rules.
-* Sundertide.kt handles the continuous three lanes, minion groups, towers, both Hearts, camps, river objective, health, respawn and melee combat. See [MOBA rules](MOBA_RULEBOOK.md).
-* Breachwire.kt handles the two connected sites, both crews’ movement, vision and smoke, tactical splits, feints, post-plant retakes and attempts to recover the dropped relay. Revision 5 also adjusts timing and group protection. See [shooter rules](FPS_RULEBOOK.md).
-* Broadcast.kt and PixelStage.kt open on the whole field. Tap, pinch or pan. Use the minimap or Whole map, follow a starter, or cycle the teams’ vision. The three plans in Squad are optional. These are pre-resolved spectator matches. A watch advances the week once, replays never advance time.
+* Battlefield.kt, District.kt and the terrain scripts share the authored map geometry. Walls and crates block movement and sight. Spatial.kt runs the same game for watched and off-screen fixtures. Heavy work stays in Manager.work. Keep the grid and revision intact when working on new match rules.
+* Sundertide.kt handles the continuous three lanes, five-minion formations, towers, both Hearts, four camps per jungle quadrant, two rotating objectives, health, respawn and melee combat. See [MOBA rules](MOBA_RULEBOOK.md).
+* Breachwire.kt handles two, three or four simultaneous sites depending on the week, both crews’ movement, vision and smoke, tactical splits, feints, post-plant retakes and attempts to recover the dropped relay. Revision 5 also adjusts timing and group protection. See [shooter rules](FPS_RULEBOOK.md).
+* Broadcast.kt and PixelStage.kt open on the whole field. Tap, pinch or pan. Use the minimap or Whole map, follow a starter, or cycle the teams’ vision. Auto cam cuts between clashes, major objectives and the relay. The three plans and the lane or site priority in Squad are optional. Tap the call in the spectator controls for timings, team plans and current jobs. These are pre-resolved spectator matches. A watch advances the week once, replays never advance time.
 * Preserve the original hero and operator art, 48 skills, five gun profiles, gear, ammo, hits and shields from the 26 Dec work. The 26 Dec separate stage backgrounds are for historical results.
 
 ## Reference material
@@ -38,7 +38,7 @@ The base is `ea84f4a` on `codex/player-game-history`, including Claude's `fdc4c4
 
 ## Verification and risks
 
-JDK 21, SDK 36. From v3/ run `../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest`. Passed all 19 with zero skipped, covering 10 simulated seasons, 400 replay samples, SQLite failure injection, launch, system Back, both map cameras, both team vision filters, shooter balance checks and four foldable sizes. See [tests](TESTING.md) and [host measurements](PERFORMANCE_BENCHMARKS.md). No real phone, emulator, signed build or APK. No new tests of Original or Arena for this isolated change. [Known gaps](KNOWN_ISSUES.md) include a local-only first save schema without backup export. Do not use this foundation as the only copy of a long-running career.
+JDK 21, SDK 36. From v3/ run `../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest`. The previous full-map checkpoint passed all 19 with zero skipped, covering 10 simulated seasons, 400 replay samples, SQLite failure injection, launch, system Back, both map cameras, both team vision filters, shooter balance checks and four foldable sizes. See [tests](TESTING.md) and [host measurements](PERFORMANCE_BENCHMARKS.md). No real phone, emulator, signed build or APK. No new tests of Original or Arena for this isolated change. [Known gaps](KNOWN_ISSUES.md) include a local-only first save schema without backup export. Do not use this foundation as the only copy of a long-running career.
 
 ## Next work in order
 

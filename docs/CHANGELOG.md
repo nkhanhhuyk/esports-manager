@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
-* V3 · Weekly rotation between Sunbreak, Canopy and Frostline. Choose a preferred lane or site under Squad or leave it to the coach. Breachwire teams adjust entries and cover to the contacts they see. Tap the current call to see plans and reports.
+* V3 · Weekly rotation between Sunbreak, Canopy and Frostline. Choose a preferred lane or site under Squad or leave it to the coach. Breachwire teams adjust entries and cover to the contacts they see. Tap the current call to see plans and reports. Auto cam follows fights and objectives. [Watch all four maps](V3/PREVIEW.md).
 
 * V3 · Three frontline minions and two archers per wave. Emberback and Moonfin grant temporary buffs. Each team has a buff and three regular camps on each side. Silkmoth, Briarhog and Reefclaw grant recovery and gold. The northwest pit hosts a brood, siege beast and Leviathan in sequence. The southeast pit rotates elemental rays. Tap the centre map status for rewards and captures.
 

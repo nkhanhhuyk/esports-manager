@@ -127,6 +127,24 @@ class SpatialTest {
         assertTrue(revivals>0 && bosses>0)
     }
 
+    @Test fun prioritiesPersistAndChangeActualMovement() {
+        assertEquals(Orders(),kotlinx.serialization.json.Json.decodeFromString<Orders>("{}"))
+        for (sport in Sport.entries) {
+            var changes=0
+            repeat(12) { week ->
+                val f=Fixture(sport,2027,week,week*2,week*2+1)
+                fun match(i: Int)=Engine.play(w,f,Orders(focus=i),Orders(),true)
+                val a=match(0)
+                val b=match(if (sport==Sport.TIDE) 2 else District.calendar(2027,week).exits-1)
+                assertEquals(b,Engine.replay(w,b.score))
+                if (a.scenes.first().frames.map { it.units }!=b.scenes.first().frames.map { it.units }) changes++
+                if (sport==Sport.WIRE && week%3==0) assertEquals(match(-1).scenes,match(3).scenes)
+            }
+            println("$sport changes in opening movement=$changes/12")
+            assertTrue(changes>0)
+        }
+    }
+
     @Test fun bothSidesCanWinTheExchange() {
         for (seed in listOf("crosscheck","outsideSample")) {
             val world=Universe(w.geo,seed,2027)
@@ -136,6 +154,9 @@ class SpatialTest {
             var cuts=0
             var blasts=0
             val planWins=IntArray(3)
+            val attacks=IntArray(3)
+            val played=IntArray(3)
+            var pivots=0
             repeat(360) { n ->
                 val f=Fixture(Sport.WIRE,2027,n%6,n*2,n*2+1)
                 val a=Orders(Plan.entries[n/3%3])
@@ -145,13 +166,19 @@ class SpatialTest {
                 else planWins[b.plan.ordinal]++
                 for (scene in game.scenes) {
                     val left=scene.frames.last().left>scene.frames.first().left
-                    if (left==(scene.attack==0)) attack++
+                    val venue=scene.frames.first().field!!.district!!.ordinal
+                    if (left==(scene.attack==0)) { attack++; attacks[venue]++ }
+                    if (scene.frames.any { it.field!!.call.startsWith("Stack spotted") }) pivots++
+                    played[venue]++
                     rounds++
                 }
                 cuts+=game.beats.count { it.action==Action.CUT }
                 blasts+=game.beats.count { it.action==Action.BLAST }
             }
             println("$seed home=$home of 360   attack=$attack of $rounds   cuts=$cuts blasts=$blasts plans=${planWins.toList()}")
+            println("By venue: attacks=${attacks.toList()} total=${played.toList()} pivots=$pivots")
+            for (i in played.indices) assertTrue(attacks[i]*100/played[i] in 40..60)
+            assertTrue(pivots>0)
             // Broad regression bounds, independent of either specific seed's exact score.
             assertTrue(home in 144..216)
             assertTrue(attack*100/rounds in 40..60)

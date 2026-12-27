@@ -35,6 +35,10 @@ class MotionTest {
                 bitmap.getPixels(buffer,0,744,0,0,744,552)
                 return buffer.contentHashCode()
             }
+            val auto=Director(scene)
+            val shot=auto.at(5.6f)
+            assertTrue(scene.frames.indices.any { auto.at(it.toFloat())!=shot })
+            assertEquals(shot,auto.at(5.6f))
             val initial = draw(5.6f)
             assertNotEquals(initial,draw(5.9f))
             assertEquals(initial,draw(5.6f))
@@ -80,8 +84,8 @@ class MotionTest {
             val d=game.scenes.first().frames.first().field!!.district
             val book=ArtBook(context.resources,g,district=d)
             val grid=d?.grid ?: Battlefield.tide
-            assertEquals(grid.width,book.world!!.width)
-            assertEquals(grid.height,book.world.height)
+            assertEquals(grid.width,2*book.world!!.width)
+            assertEquals(grid.height,2*book.world.height)
             val renderer=PixelStage(book,g==Sport.TIDE,game.lineup(w))
             val name=d?.title ?: "Estuary"
             val out=File("build/maps").apply { mkdirs() }

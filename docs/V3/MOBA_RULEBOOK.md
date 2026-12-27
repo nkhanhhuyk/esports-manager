@@ -19,7 +19,7 @@ Each side fields a different group of six role-bound heroes. Arsenal.kt defines 
 
 A lane clash includes its lead, a supporting player and Roamer. Every fourth encounter brings all twelve into the river. Combat lasts up to 33 quarter-second steps. Surviving health, shields and macro determine control. Winning the river boosts the next three successful pushes. Winning a lane adds two pressure, plus swell and early Pressure bonuses. After encounter 24, pushes contribute six base pressure. Tower thresholds remain five and ten. Fourteen wins by destroying the Heart. Eliminations award 160 shared gold, controlling the encounter gives 155 and levels increase with time and income. Players recover between encounters. Vision, farming by individual creeps, item inventories, free drafting and a continuous respawn clock remain later work.
 
-## Current rules · revision 4
+## Earlier full map · revision 4
 
 Sundertide now plays continuously on the Estuary. All three lanes share a map with two jungle camps and the Leviathan pit. Each team protects two spires per lane and a Heart. A lane can reach the Heart once both spires on that route have fallen. Waves travel, fight each other, draw fire and damage structures. Each little group shares one HP pool. Each spire shoots the opposing wave first, then nearby heroes. Camp and pit creatures defend themselves. Defeating Leviathan strengthens the next 64 ticks of pushes. It returns after 96 ticks.
 
@@ -28,3 +28,19 @@ Top, Jungle and Roamer have contact-only basic attacks, including diagonally adj
 Pressure commits to early mid pushes. Balanced rotates for ganks and protects threatened lanes. Control sends extra help to the river. After 280 ticks waves accelerate. Towers stop shooting at high tide and siege damage increases after 320 ticks. At 360 ticks heroes prioritise siege to break stalemates. A destroyed Heart decides the match. The clock is deliberately compressed. Chapters are for navigation and have no influence on the outcome.
 
 Lane owners receive wave last-hit credit. A tower or neutral finish credits the last aggressor or, if there is none, the opposing role. Draft, individual creep decisions, inventories and extra vision tools are future work.
+
+## Current Estuary · revision 8
+
+Each side has **one buff and three ordinary camps above mid, one buff and three ordinary camps below mid**. Opposing clear paths mirror each other. Each camp grants 95 team gold and takes 21 seconds to return. The clock runs at four simulation ticks per second.
+
+* Emberback adds six damage to strikes and siege for 20 seconds. Moonfin restores mana faster and shortens skill recovery for 20 seconds. The last hitter can hold both. Look for orange and blue indicators on the hero.
+* Silkmoth, Briarhog and Reefclaw heal the last hitter for up to 24. Neutral creatures retaliate after being attacked.
+* Each travelling formation has three 30 HP melee bodies and two 19 HP archers. A hit wounds the leading survivor. Minions share a route, attack in staggered order and stop attacking when killed. The next five leave base six ticks after a wipe.
+* Jungle and Roamer decide between clears, sighted fights, threatened lanes and the river. Pressure can invade a nearby visible camp with support. Control also sends Mid to contest objectives. A preferred lane in Squad increases its priority. Rotations have a commitment window so a new sighting need not change the route every frame. Late pushes still aim to end the game.
+
+| River pit | First spawn | Sequence and effect | After capture |
+| --- | --- | --- | --- |
+| Northwest | 9.5 s | Shellbrood permanently improves minion damage. Breakhorn gives 20 seconds of extra structure damage. Leviathan grants a 16-second siege surge and repeats. | 11 s |
+| Southeast | 12.75 s | Start at a seeded point in the cycle. Sunray grants attack, Ironray armour, Mistray healing and ongoing mana recovery. | 10 s |
+
+Tap the central status to see timers, capture counts, team priorities and assignments. A short match can end before a later boss appears. Revision 6 retains the earlier eight-camp layout and simpler path choices for any stored scores from that checkpoint.

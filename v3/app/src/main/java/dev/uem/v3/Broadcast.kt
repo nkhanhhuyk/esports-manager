@@ -204,12 +204,14 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var focus by rememberSaveable { mutableIntStateOf(-1) }
+    var autoCam by rememberSaveable { mutableStateOf(false) }
     var objectives by rememberSaveable { mutableStateOf(false) }
     var inspect by rememberSaveable { mutableIntStateOf(-1) }
     var names by rememberSaveable { mutableStateOf(true) }
     var sight by rememberSaveable { mutableStateOf(false) }
     var full by rememberSaveable { mutableStateOf(false) }
     val scene = m.scenes[part]
+    val director=if (spatial && autoCam) remember(part) { Director(scene) } else null
     val end = scene.frames.lastIndex
     val atEnd = part == m.scenes.lastIndex && t>=end
     val frame = scene.frames[min(end,t.toInt())]
@@ -231,7 +233,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
     }
-    fun whole() { focus=-1; zoom=1f; panX=centerX; panY=centerY }
+    fun whole() { autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
     BackHandler { if (spatial && zoom>1f) whole() else if(full) full=false else vm.closeShow() }
     fun jump(index: Int, at: Float = 0f) { playing=false;part=index;t=at }
     val label = if (spatial) (if (tide) "WAVE" else art.district?.title ?: "ROUND") else if(tide) listOf("TOP","MID","BOT","RIVER")[scene.zone] else if(scene.zone==0) "SITE A" else "SITE B"
@@ -259,6 +261,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 val gestures=if (!spatial) Modifier else Modifier.pointerInput(painter) {
                     detectTapGestures(onTap={ spot ->
                         val (x,y)=painter.locate(spot.x,spot.y,size.width,size.height)
+                        autoCam=false
                         focus=-1
                         panX=x
                         panY=y
@@ -268,12 +271,15 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     detectTransformGestures { center,pan,factor,_ ->
                         val (x,y)=if (zoom==1f) painter.locate(center.x,center.y,size.width,size.height)
                             else painter.pan(pan.x,pan.y)
+                        autoCam=false
                         zoom=(zoom*factor).coerceIn(1f,4f)
                         if (zoom==1f) whole() else { panX=x; panY=y; focus=-1 }
                     }
                 }
                 Canvas(Modifier.fillMaxSize().testTag("arena").then(gestures)) {
-                    drawIntoCanvas { painter.render(it.nativeCanvas,size.width,size.height,scene,t,focus,zoom,names,sight,panX,panY,vision) }
+                    val shot=director?.at(t)
+                    drawIntoCanvas { painter.render(it.nativeCanvas,size.width,size.height,scene,t,focus,zoom,names,sight,
+                        shot?.x ?: panX,shot?.y ?: panY,vision) }
                 }
                 if (atEnd) {
                     val club=s.world.club(m.score.winner)
@@ -310,10 +316,20 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         }
                     } else Label(call, Modifier.weight(1.45f),size=12)
                     Box(Modifier.weight(1f).fillMaxHeight().background(slate).testTag("vision")
-                        .clickable { vision=if (vision==1) -1 else vision+1 },Alignment.Center) {
+                        .clickable { if (autoCam) whole(); vision=if (vision==1) -1 else vision+1 },Alignment.Center) {
                         Label(when(vision) { 0->"Mint vision"; 1->"Coral vision"; else->"All vision" },
                             col=if (vision<0) Color.White else side(vision*6))
                     }
+                }
+            }
+        }
+        @Composable fun AutoCamera() {
+            if (spatial) ButtonLabel(if (autoCam) "Auto ✓" else "Auto cam","director") {
+                if (autoCam) whole() else {
+                    vision=-1
+                    focus=-1
+                    zoom=if (art.district==null) 2.1f else 2.75f
+                    autoCam=true
                 }
             }
         }
@@ -336,6 +352,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     if(atEnd) jump(0)
                     playing=!playing
                 }.padding(12.dp,7.dp)) { Label(if(playing) "Pause" else "Play",col=Navy,size=14) }
+                if (!wide) AutoCamera()
                 ButtonLabel("Next","step") { if (part==m.scenes.lastIndex) jump(part,end+1f) else jump(part+1) }
                 ButtonLabel(if(speed==.5f) "½×" else "${speed.toInt()}×","speed") {
                     speed=if(speed==4f) .5f else speed*2
@@ -347,7 +364,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 ButtonLabel(if (full) "Panels" else "Expand","expand") { full=!full }
                 ButtonLabel(if (names) "Hide tags" else "Show tags","labels") { names=!names }
                 ButtonLabel(if (sight) "Hide aim" else "Show aim","sight") { sight=!sight }
-                if (wide) ViewOptions(Modifier.width(optionWidth))
+                if (wide) {
+                    ViewOptions(Modifier.width(optionWidth))
+                    AutoCamera()
+                }
             }
         }
         Column(Modifier.fillMaxSize()) {
@@ -431,6 +451,6 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
         }
     }
     if(inspect>=0) PlayerInspector(vm,inspect,players[inspect],g,sprites,m.score.version,frame,scene,t,{ inspect=-1 }) {
-        focus=inspect; zoom=if (spatial) 2.65f else 1.68f; inspect=-1
+        autoCam=false; focus=inspect; zoom=if (spatial) 2.65f else 1.68f; inspect=-1
     }
 }

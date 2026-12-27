@@ -21,5 +21,7 @@ All new art is drawn from code without outside art inputs. Rebuild from v3/ with
 | reef0–3.png | Four 600×320 lane and river backgrounds. Original carved paving, forest, water and lamps. |
 | quay0–1.png | Two 600×320 harbour sites with roof lines, piers and cargo stacks. |
 | estuary.png and exchange.png | 496×368 original battlefields baked from Battlefield.kt and drawn at 992×736 world units. No reference images are used as input. |
+| wilds.png | Eleven 48×48 sprites, matching Creature ordinals. Rebuild via python3 tools/draw_wilds.py in v3. |
+| sunbreak.png, canopy.png, frostline.png | 656×464, 720×496 and 784×560, baked from District.kt via python3 tools/draw_districts.py. Each tile uses 16 art pixels and 32 world units. |
 
 Decode the current title's art off the UI thread. PixelStage draws sprites with nearest-neighbour sampling and paints the effects, tags, objectives, structures, creeps, shields and numbers over the backgrounds. No copied gallery image or external character is in these files.
