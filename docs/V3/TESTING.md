@@ -33,5 +33,9 @@ Before a first signed release, run install-coexistence checks alongside both sev
 
 * TideKitTest exercises each recipe and checks cost, component consumption, sale value, duplicate prevention, Spell eligibility, stage progression and shape of both bases. It samples each frame for out-of-order attacks and compares background scores to complete matches.
 * SpatialTest checks navigation between every pair of walkable cells, veto resolution, map selection, reserve conservation, equipment usage, smoke and wall checks, uninterrupted cuts, plants on all active sites and the two-world balance sample. All 16 practice venues receive a watched, an off-screen and a replay comparison.
-* InterfaceTest edits Spells and venue orders, watches practice without advancing, reopens a career and checks spectator controls on four display shapes.
+* InterfaceTest edits Spells and venue orders, watches practice without advancing, reopens a career, checks both comparison sheets, selects the final row and checks spectator controls on four display shapes.
 * VisorTest draws each venue, checks seek determinism and compares the same view with and without a target behind smoke or a wall. To generate a first-person film only, run `V3_FRAMES=1 ../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest --tests dev.uem.v3.VisorTest --rerun` under v3/. Encode app/build/visor/film/%d.png at 16 fps. Keep the capture directory separate from any previous run.
+
+## 27 December results
+
+The full suite on 1e4ec21 passed 27 tests, zero skipped. On the subsequent equipment comparison screens the first four interface tests failed on a case-sensitive heading lookup. After correcting the test to the displayed uppercase text, the focused run on 5009ce1 passed InterfaceTest (4/4) and VisorTest (2/2), zero skipped. This follow-up changed the broadcast, camera, icons, tests and documentation. The simulation source is unchanged from the full run. No release or device tests.

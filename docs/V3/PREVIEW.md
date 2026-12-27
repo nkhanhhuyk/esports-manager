@@ -8,6 +8,16 @@ These are Android renderer captures under Robolectric API 35. Each clip uses the
 
 ![First-person sight lines across four environments](screens/camera.jpg)
 
+On the tall outer display, **Expand** combines POV with the selected team’s overhead vision. [See the outer screen](screens/cover-expanded-pov.png).
+
+![First-person mode with both roster panels](screens/land-pov.png)
+
+### Team equipment
+
+Both teams at the current replay tick. Tap a player to inspect weapon stats, ammo and the remaining ability or enter first person.
+
+![Breachwire equipment](screens/Gear.png)
+
 ### Eight pro venues
 
 Each pair shows different routes, cover and site counts. From top to bottom, Keelwater and Cinnabar, Kiln and Night Arcade, Helix and Glasshouse, Whitecap and Downshaft. Go to **Squad → Breachwire maps** to mark a preference, veto a venue or try any of the 16 in a practice match.
@@ -17,6 +27,10 @@ Each pair shows different routes, cover and site counts. From top to bottom, Kee
 ## Sundertide · [Watch the opening five chapters at 2×](screens/Estuary-siege.mp4)
 
 40 seconds from an early revision 9 capture. Each side has nine lane turrets, three inhibitors and two base turrets guarding its Heart. Press **Builds** on a new match to compare all 12 inventories and Spell timers at the current time. Tap the row for individual item effects, gold and purchase order.
+
+[See the outer-screen comparison](screens/cover-sheet-TIDE.png).
+
+![Sundertide player builds and Spell cooldowns on the inner display](screens/Builds.png)
 
 ![Estuary with a fortified Heart at both ends and two river encounters](screens/Estuary-siege.png)
 
