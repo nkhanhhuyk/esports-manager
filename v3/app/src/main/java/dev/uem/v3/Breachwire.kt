@@ -1,0 +1,233 @@
+package dev.uem.v3
+
+import dev.uem.v3.Battlefield as Map
+import kotlin.math.*
+
+/** Both sites are live. The defence receives short-lived contact reports and a public plant signal.
+ * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean) :
+    Spatial(world,f,a,b,record) {
+    private val spawn = intArrayOf(11,12,14,16,18,19)
+    private val life = IntArray(2)
+    private var install = 0
+    private var cutting = -1
+    private var dropped = -1
+    private var spotted = -1
+    private var until = 0
+    private var first = 0
+    private var fake = false
+    private var flank = false
+    private var rotated = false
+    private var started = 0
+    private var order = 0
+
+    override fun prepare() {
+        attack = if (chapter<=24) (chapter-1)/12 else chapter%2
+        if (chapter==13) money.fill(800)
+        if (chapter>24) money.fill(4100)
+        first = rng.int(0,1)
+        fake = plans[attack]==Plan.CONTROL || plans[attack]==Plan.BALANCED && rng.chance(.2)
+        flank = plans[attack]!=Plan.RUSH
+        rotated = false
+        zone = first
+        site = Map.sites[zone]
+        started = 0
+        order = rng.int(0,11)
+        carrier = attack*6+4
+        install=0
+        cut=0
+        cutting=-1
+        fuse=-1
+        dropped=-1
+        spotted=-1
+        cloud.fill(-1)
+        val spend = IntArray(2)
+        for (p in units) {
+            val s = p.side
+            p.gun = Arsenal.buy(p.role,money[s],plans[s])
+            spend[s]+=p.gun.price
+            p.hp=100
+            p.shield=if (money[s]-p.gun.price>=600) { spend[s]+=600; 23 } else 0
+            p.resource=p.gun.capacity
+            p.focus=-1
+            p.scan=0
+            p.stun=0
+            p.reload=0
+            p.aide=-1
+            p.spell=0
+            p.next=0
+            place(p,if (s==attack) Map.cell(spawn[p.role],20) else Map.cell(5+4*p.role,1))
+        }
+        for (s in 0..1) money[s]-=spend[s]/6
+    }
+
+    override fun field(vision: List<Int>) = Field(emptyList(),emptyList(),cloud.filter { it>=0 },
+        when {
+            cut>0 -> "Cutting relay  $cut/6"
+            fuse>=0 -> "Retake " + if (zone==0) "A" else "B"
+            dropped>=0 -> "Recover relay"
+            install>0 -> "Planting  $install/4"
+            rotated -> "Rotate through spawn"
+            fake -> "Feint + rotate"
+            flank -> "Split through mid"
+            else -> "Fast execute"
+        },money[0],money[1],install,vision,emptyList())
+
+    private fun lane(n: Int,x: Int,y: Int) = Map.cell(if (n==0) x else 30-x,y)
+    private fun goal(p: UnitState): Int {
+        val r = p.role
+        if (p.side!=attack) {
+            if (fuse>=0) return site
+            // Two anchors per site, with a pair of mid rotators. Pressure pushes the main alleys.
+            val home = if (r<3) 0 else 1
+            if (spotted>=0 && (r in 1..4 || tick>36)) return Map.sites[spotted]
+            return when (r) {
+                0,5 -> lane(home,if(plans[p.side]==Plan.RUSH) 2 else 6,if(plans[p.side]==Plan.RUSH) 12 else 7)
+                1,4 -> lane(home,9,7)
+                else -> lane(home,13,if(plans[p.side]==Plan.CONTROL) 5 else 9)
+            }
+        }
+        if (dropped>=0) return dropped
+        if (fuse>=0) return when(r) {
+            0,5 -> lane(zone,4,6)
+            1,4 -> lane(zone,8,7)
+            else -> lane(zone,5,3)
+        }
+        if (fake && !rotated && r in 3..5) return lane(first,12,16)
+        if (flank && r==3 && tick<19) return lane(1-first,8,10)
+        if (flank && r==2 && tick<23) return lane(zone,13,10)
+        if (tick-started<11 && (r==0 || r==1 || r==5)) return lane(zone,2,10)
+        return site
+    }
+
+    override fun advance(): Boolean {
+        for (s in 0..1) if (cloud[s]>=0 && --life[s]<=0) cloud[s]=-1
+        if (tick>until) spotted=-1
+        if (fake && !rotated && tick>=15 && fuse<0 && install==0) {
+            zone=1-first
+            site=Map.sites[zone]
+            rotated=true
+            started=tick
+        }
+        for (p in units) if (p.alive) {
+            if (p.scan>0) p.scan--
+            if (p.reload>0 && --p.reload==0) p.resource=p.gun.capacity
+            if (p.stun>0) { p.focus=-1; continue }
+            val q=find(p)
+            val objective = p.id==carrier && fuse<0 && (!fake || rotated) || fuse>=0 && p.side!=attack
+            val canHold = q!=null && p.distance(q)<=p.gun.range && p.reload==0
+            if (p.id==cutting || p.id==carrier && install>0) continue
+            if (objective || !canHold || p.id==carrier && fake) walk(p,goal(p))
+        }
+        // Utility resolves before gunfire so a fresh smoke blocks both teams on this very tick.
+        for (p in units) if (p.alive && p.stun==0 && p.spell==0 && p.id!=cutting && tick>=4) {
+            val q=find(p) ?: continue
+            val tool=Arsenal.tools[p.id]
+            p.spell=1
+            p.next=tick+2
+            when (tool.kind) {
+                Effect.SHIELD -> aid(p,tool,false)
+                Effect.SMOKE -> {
+                    cloud[p.side]=pos[q.id]
+                    life[p.side]=tool.power
+                    mark(p,q,tool.kind,tool.title)
+                }
+                Effect.DRONE -> {
+                    for (mate in units) if (mate.side==p.side) mate.scan=tool.power
+                    mark(p,p,tool.kind,tool.title)
+                }
+                Effect.FLASH -> { q.stun=tool.power; mark(p,q,tool.kind,tool.title) }
+                Effect.FRAG -> {
+                    hurt(p,q,tool.power,tool.kind,tool.title)
+                    for (other in units) if (other.side==q.side && other!=q && other.alive &&
+                        other.distance(q)<90 && grid.clear(pos[q.id],pos[other.id]))
+                        hurt(p,other,tool.power/2,tool.kind,tool.title)
+                }
+                else -> error("Invalid gadget")
+            }
+        }
+        for (j in 0..11) {
+            val p=units[(order+j*5+tick)%12]
+            if (!p.alive) continue
+            if (p.stun>0) { p.stun--; p.focus=-1; continue }
+            val q=find(p) ?: continue
+            if (p.side!=attack && q.x !in 380..610) {
+                spotted=if (q.x<480) 0 else 1
+                until=tick+8
+            }
+            if (p.id==cutting || p.id==carrier && install>0 || p.reload>0 || tick<p.next) continue
+            val gun=p.gun
+            if (p.resource==0) {
+                p.reload=gun.reload
+                mark(p,p,Effect.RELOAD,"Reload")
+                continue
+            }
+            val d=p.distance(q)
+            if (d>gun.range) continue
+            val n=if (gun==Gun.KNELL) 1 else min(p.resource,gun.burst)
+            p.resource-=n
+            p.next=tick+gun.interval
+            val chance=(.28+p.skill.precision*.005+p.skill.teamwork*.0015+p.skill.macro*.001 -
+                .18*d/gun.range + (if (p.scan>0) .13 else 0.0) +
+                (if (plans[p.side]==Plan.CONTROL && fuse>=0) .07 else 0.0)).coerceIn(.15,.93)
+            var damage=0
+            repeat(if (gun==Gun.KNELL) gun.burst else n) { if (rng.chance(chance-it*.025)) damage+=gun.damage }
+            hurt(p,q,damage,Effect.FIRE,gun.title)
+        }
+        return resolve()
+    }
+
+    private fun resolve(): Boolean {
+        val def=units.firstOrNull { it.alive && it.side!=attack }
+        val atk=units.firstOrNull { it.alive && it.side==attack }
+        if (def==null) return finish(atk!!,Action.CLEAR)
+        if (fuse<0) {
+            if (atk==null) return finish(def,Action.CLEAR)
+            if (carrier>=0 && !units[carrier].alive) {
+                dropped=pos[carrier]
+                carrier=-1
+                install=0
+            }
+            if (dropped>=0) {
+                val mate=units.firstOrNull { it.alive && it.side==attack && Map.d2(pos[it.id],dropped)<=1 }
+                if (mate!=null) { carrier=mate.id; dropped=-1 }
+            }
+            if (carrier>=0 && units[carrier].stun==0 && Map.d2(pos[carrier],site)<=2 && (!fake || rotated)) {
+                if (++install==4) {
+                    fuse=32
+                    event(Action.INSTALL,carrier)
+                    mark(units[carrier],units[carrier],Effect.PLANT,"Relay planted")
+                    return false
+                }
+            } else install=0
+            if (tick>=80) return finish(def,Action.HOLD)
+        } else {
+            // A new defender starts their own uninterrupted cut. A surviving attacker can interrupt.
+            if (cutting<0 || !units[cutting].alive || units[cutting].stun>0) {
+                cut=0
+                cutting=units.firstOrNull { it.side!=attack && it.alive && it.stun==0 &&
+                    Map.d2(pos[it.id],site)<=2 }?.id ?: -1
+            }
+            if (cutting>=0 && ++cut==6) {
+                val p=units[cutting]
+                mark(p,p,Effect.DISARM,"Link severed")
+                return finish(p,Action.CUT)
+            }
+            if (--fuse==0) {
+                val p=units[carrier]
+                mark(p,p,Effect.BOMB,"Detonation")
+                return finish(p,Action.BLAST)
+            }
+        }
+        return false
+    }
+
+    private fun finish(p: UnitState,action: Action): Boolean {
+        score[p.side]++
+        event(action,p.id)
+        outcome=action.text
+        for (s in 0..1) money[s]=min(8500,money[s]+if (s==p.side) 3200 else 2150)
+        if (score[p.side]>=13 && (abs(score[0]-score[1])>=2 || chapter>=35)) winner=p.side
+        return true
+    }
+}

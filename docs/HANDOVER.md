@@ -1,5 +1,9 @@
 # Handover
 
+## 27 Dec · V3 whole maps
+
+V3 spatial revision in progress on `codex/v3-foundation`. Shared navigation and Breachwire rules first. See [session](SESSIONS/2026-12-27-codex-v3.md). No APK.
+
 ## 26 Dec · V3 combat · OpenAI Codex to Claude Code
 
 26 December 2026, 16:04 UTC. Last tested source `ff3e46e` pushed, worktree clean before this handover note. Unmerged. The third standalone app lives on `codex/v3-foundation`. Watch week now shows the selected match with animated heroes, guns, abilities and objectives. Results retain their original rules. 15 V3 tests passed including both sports on four screen sizes. No APK. Original and Arena stay separate. [Handover](V3/HANDOVER.md) · [Animation clips](V3/PREVIEW.md) · [Session](SESSIONS/2026-12-26-codex-v3.md).
