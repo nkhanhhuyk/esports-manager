@@ -6,3 +6,5 @@
 4. Save support is local to one app installation. Add tested export, backup and recovery. Retain all historical scores. Profile disk use and open times over many decades.
 5. No APK, phone install, power, thermal, hardware FPS or multi-decade mobile verification at this checkpoint. Test rotation, system insets, larger font scales and continuity on the owner's Find N5 before shipping.
 6. The supplied kit archive exceeded this environment's transfer cap. The gallery inventory and Drive links in HANDOVER.md carry forward the visual direction. Do not assume the archive was checked.
+
+7. Simulating every fixture on the grid takes more CPU than the previous arena resolver. The ten-season host sample averaged 9.49 seconds per season. Measure on the phone before making throughput predictions. Both shooter balance samples favoured Control over Pressure. Keep side balance and plan balance as separate questions. Only one full map exists for each title.

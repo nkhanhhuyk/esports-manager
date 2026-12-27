@@ -2,7 +2,7 @@
 
 ## 27 Dec · V3 whole maps
 
-V3 revisions 4–5 on `codex/v3-foundation` adds full connected maps, melee range, cover and two-site tactics. Engine checks passed. Final viewer checks pending. See [session](SESSIONS/2026-12-27-codex-v3.md). No APK.
+V3 · Pushed on `codex/v3-foundation`, last tested source `3bbbda4`. Full-map spectator cameras, contact melee, lane and jungle fights, two-site tactics, walls, smoke and replay compatibility. 19/19 V3 JVM and Robolectric tests passed. [Previews](V3/PREVIEW.md) · [Session](SESSIONS/2026-12-27-codex-v3.md).
 
 ## 26 Dec · V3 combat · OpenAI Codex to Claude Code
 
