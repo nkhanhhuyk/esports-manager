@@ -50,9 +50,16 @@ class Geography(read: (String) -> String) {
 
 @Serializable
 data class Orders(val plan: Plan = Plan.BALANCED, val slots: List<Int> = (0..7).toList(),
-                  val focus: Int = -1) {
+                  val focus: Int = -1, val spells: List<Int> = emptyList()) {
     // Existing career and score JSON defaults to coach-selected targets.
     init { require(slots.sorted() == (0..7).toList() && focus in -1..3) }
+    init {
+        require(spells.isEmpty() || spells.size==12)
+        for ((i,n) in spells.withIndex()) if (n!=-1) {
+            require(Spell.entries[n].eligible(i/2,i%2))
+            require(n!=spells[i xor 1])
+        }
+    }
     fun swap(a: Int, b: Int): Orders = copy(slots = slots.toMutableList().apply {
         set(a, slots[b]); set(b, slots[a])
     })

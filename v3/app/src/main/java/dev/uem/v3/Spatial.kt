@@ -73,7 +73,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
             for (p in units) if (p.side==side && p.alive) {
                 mask = mask or (1 shl p.id)
                 for (i in (1-side)*6 until (2-side)*6)
-                    if (units[i].alive && sees(p,i)) mask = mask or (1 shl i)
+                    if (units[i].alive && (sees(p,i) || scout(side,i))) mask = mask or (1 shl i)
             }
             mask
         }
@@ -89,6 +89,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         val here = pos[p.id]
         if (here==goal) return
         var dest = grid.step(here,goal)
+        if (phase(p)) { place(p,dest); return }
         // Don't stack a whole squad on a single pixel. Seek an open adjoining path.
         for (other in units) if (other.alive && other!=p && pos[other.id]==dest) {
             val offset = if ((p.id+tick)%2==0) 1 else -1
@@ -106,7 +107,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected fun sees(p: UnitState, id: Int): Boolean {
         val a = pos[p.id]
         val b = pos[id]
-        if (grid.clearDistance2(a,b) > (if (tide) 49 else if (p.gun==Gun.SURVEY) 289 else 121)) return false
+        if (grid.clearDistance2(a,b) > (if (tide) sight(p) else if (p.gun==Gun.SURVEY) 289 else 121)) return false
         return tide || (!grid.obscured(a,b,cloud[0]) && !grid.obscured(a,b,cloud[1]))
     }
 
@@ -123,10 +124,17 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         return target
     }
 
+    protected open fun incoming(p:UnitState,q:UnitState,damage:Int,type:Effect)=damage
+    protected open fun onBlock(q:UnitState,amount:Int) {}
+    protected open fun phase(p:UnitState)=false
+    protected open fun scout(side:Int,id:Int)=false
+    protected open fun sight(p:UnitState)=49
     protected fun hurt(p: UnitState, q: UnitState, damage: Int, type: Effect, name: String, ult: Boolean = false) {
-        val block = min(q.shield,damage)
+        val hit=incoming(p,q,damage,type).coerceAtLeast(0)
+        val block = min(q.shield,hit)
+        if (block>0) onBlock(q,block)
         q.shield -= block
-        val lost = min(q.hp,damage-block)
+        val lost = min(q.hp,hit-block)
         q.hp -= lost
         mark(p,q,type,name,lost,block,q.hp==0,ult)
         if (q.hp==0) kill(p,q) else if (lost+block>0) q.aide = p.id

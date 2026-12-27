@@ -1,5 +1,7 @@
 # Independent release track
 
+The [initial content requirements](CONTENT_REQUIREMENTS.md) set the launch targets. Deliver playable, tested increments. The current slice has 12 heroes, 48 active skills with position passives, 22 items, 16 Spells and 11 neutral types on Estuary. The remaining item trees, Sigils, roster diversity, additional neutral ecosystems and maps, full Operative kits, equipment, encyclopedia, balance analytics and configurable content releases remain on this development track.
+
 **Checkpoint 27 Dec 2026.** Phase 1 is in place. The season, interaction and replay work is an initial slice of the later phases. [Start here](HANDOVER.md#next-work-in-order).
 
 1. Audit and isolate. Keep the native Kotlin and Compose baseline. Extract sfc32, names and geography. Establish a reliable first playable season and test save boundaries.

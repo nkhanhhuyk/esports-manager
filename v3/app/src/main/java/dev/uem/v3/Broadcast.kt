@@ -120,7 +120,9 @@ private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: I
                         Label("${u.hp} HP  ·  ${u.resource} $resource",col=muted,size=11)
                     }
                 }
-                if(expanded || !tide) LoadoutIcon(gear,if(tide) i+5 else u.gun.ordinal,if(expanded) 40 else 27)
+                val build=frame.field?.builds?.getOrNull(i)
+                if (build!=null) GearStrip(build,if (expanded) 16 else 11)
+                else if(expanded || !tide) LoadoutIcon(gear,if(tide) i+5 else u.gun.ordinal,if(expanded) 40 else 27)
             }
         }
     }
@@ -145,6 +147,7 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
             Label("${u.hp}/${u.maxHp} HP    +${u.shield} shield    " +
                 if(tide) "${u.resource} mana" else "${u.resource}/${gun.capacity} ammo")
             if (tide) {
+                frame.field?.builds?.getOrNull(id)?.let { BuildDetails(it) }
                 val kit = Arsenal.heroes[id]
                 Small(kit.passive,color=muted)
                 if (frame.field!=null) Label(if (id%6 in 2..4) "Ranged basic attack" else "Melee · contact only",col=Mint)

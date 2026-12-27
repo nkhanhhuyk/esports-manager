@@ -1,5 +1,9 @@
 # Handover
 
+## V3 · active development · 27 December
+
+Codex continues on `codex/v3-foundation` from 628ab54. No transfer to another agent requested. Revision 9 adds a six-slot shop, 22 items, 16 Spells and full lane and base defences. Eight targeted tests passed across two runs. Next work covers Breachwire venues and first-person viewing. See the [V3 requirements](V3/CONTENT_REQUIREMENTS.md) and [session](SESSIONS/2026-12-27-codex-v3.md).
+
 ## 27 Dec · V3 jungle and arena expansion
 
 27 Dec 2026, 05:38 UTC · OpenAI Codex to Claude Code. Read [V3 handover](V3/HANDOVER.md). This is the separate third app. Claude should keep Original and Arena intact, add the owner's further features before signing and eventually deliver all three.

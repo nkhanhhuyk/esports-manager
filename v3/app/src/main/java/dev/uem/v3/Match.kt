@@ -16,7 +16,7 @@ data class Score(val fixture: Fixture, val winner: Int, val left: Int, val right
                  val planA: Orders, val planB: Orders, val version: Int = 1)
 
 enum class Action(val text: String) {
-    KILL("Elimination"), SURGE("Captured a swell"), TOWER("Tower down"), CORE("Heart shattered"),
+    KILL("Elimination"), SURGE("Captured a swell"), TOWER("Tower down"), INHIBITOR("Inhibitor down"), CORE("Heart shattered"),
     INSTALL("Relay installed"), CUT("Relay cut"), UPLOAD("Upload complete"), CLEAR("Squad wiped"), BLAST("Relay detonated"), HOLD("Site held")
 }
 
@@ -189,6 +189,10 @@ object Engine {
             8 -> {
                 require(score.fixture.game==Sport.TIDE)
                 Sundertide(world,score.fixture,score.planA,score.planB,true,8).play()
+            }
+            9 -> {
+                require(score.fixture.game==Sport.TIDE)
+                Sundertide(world,score.fixture,score.planA,score.planB,true,9).play()
             }
             else -> error("Unsupported match revision ${score.version}")
         }

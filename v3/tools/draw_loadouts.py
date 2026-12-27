@@ -1,0 +1,69 @@
+"""Original 24 px item and Spell emblems. Ordinals match TideKit.kt."""
+from PIL import Image, ImageDraw
+from pathlib import Path
+atlas=Image.new("RGBA",(192,120))
+cols=["#ff915c","#da93ff","#83caff","#76efbd","#fee077","#66f6ff"]
+for n in list(range(22))+list(range(24,40)):
+    tile=Image.new("RGBA",(24,24),"#0e1729")
+    d=ImageDraw.Draw(tile)
+    k=(list(range(6))+[0,0,0,1,1,1,2,2,2,3,3,3,4,4,5,5])[n] if n<22 else (n*5)%6
+    c=cols[k]; w="#fff6d6"; b="#263656"
+    d.rounded_rectangle((1,1,22,22),4,b,c if n>=6 else "#4b698c")
+    def line(*p,color=w,width=2): d.line(p,color,width)
+    def disk(x,y,r,color=c): d.ellipse((x-r,y-r,x+r,y+r),color)
+    def poly(*p): d.polygon(p,c)
+    if n in (0,6,7,8,24):
+        line(5,19,17,7,color="#e59c54",width=3)
+        poly(7,14,14,5,20,3,17,11,10,16)
+        line(9,14,19,4,width=1)
+        line(5,11,13,19)
+        if n==7: line(10,17,20,8)
+        if n==8: line(11,4,20,12,width=5)
+        if n==24: line(5,4,19,18,color="#fa8661",width=4)
+    elif n in (1,9,10,11,39):
+        disk(12,12,7,b)
+        poly(12,3,18,10,12,20,6,10)
+        line(12,4,10,11,12,18)
+        if n==9: line(4,20,18,5)
+        if n==10: d.ellipse((3,9,20,15),outline=w)
+        if n==11: line(8,15,4,7,5,13,12,20,18,13,19,7,16,15)
+        if n==39: line(8,11,16,11)
+    elif n in (2,12,13,14,28,37):
+        poly(4,6,12,3,20,6,18,15,12,21,6,15)
+        line(6,8,12,6,18,8,16,14,12,18,8,14,6,8,color=b)
+        if n in (12,28): line(12,6,12,18)
+        if n==13: line(7,9,16,13)
+        if n==14: disk(12,11,3,w)
+        if n==37: line(6,15,6,8,9,8,9,11,14,11,14,8,17,8,17,15)
+    elif n in (3,15,16,17,27):
+        if n==16: poly(4,16,7,12,8,6,12,4,16,6,17,12,20,16);disk(12,18,2,w)
+        elif n==17: poly(4,13,12,3,20,13,16,19,8,19);line(7,13,10,16)
+        else:
+            for a,z in ((7,11),(17,11),(12,7),(12,16)): disk(a,z,4)
+            disk(12,12,3,w)
+            if n==27: line(4,12,20,12);line(12,4,12,20)
+            if n==15: disk(12,12,5,b);disk(12,12,2)
+    elif n in (4,18,19,30):
+        for a in (4,9,14): poly(a,7,a+4,4,a+3,12,a-1,18,a+1,11)
+        if n==18: line(5,18,19,13)
+        if n==19: disk(16,15,4);disk(16,15,2,w)
+        if n==30: line(4,5,19,20,width=3)
+    elif n in (5,20,21,36):
+        poly(3,12,9,6,15,6,21,12,15,17,9,17)
+        disk(12,12,4,b);disk(12,11,2,w)
+        if n==20: line(6,18,18,5)
+        if n==21: line(12,2,12,7);line(12,17,12,21)
+        if n==36: d.ellipse((3,3,20,20),outline=w)
+    elif n==25: poly(14,3,5,13,11,13,8,21,19,9,13,9)
+    elif n==26:
+        for x in (5,12): line(x,5,x+6,12,x,19,width=3)
+    elif n==29: line(4,10,10,17,19,6,width=4)
+    elif n==31: line(4,8,12,16,20,8,width=3);line(4,19,20,19)
+    elif n==32:
+        d.ellipse((4,3,19,20),outline=c,width=3);line(4,12,17,12,12,7)
+    elif n==33: poly(4,19,6,8,10,11,13,3,17,11,20,9,18,19);disk(12,14,3,w)
+    elif n==34: poly(4,19,6,10,9,14,13,3,15,14,19,10,20,19)
+    elif n==35: line(5,5,18,5,6,18,18,18,5,5)
+    elif n==38: d.ellipse((5,5,18,18),outline=c,width=3);line(4,20,19,4,width=3)
+    atlas.paste(tile,(n%8*24,n//8*24))
+atlas.save(Path(__file__).resolve().parents[1]/"app/src/main/res/drawable-nodpi/loadouts.png")

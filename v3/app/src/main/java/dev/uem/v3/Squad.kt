@@ -52,12 +52,13 @@ fun Squad(vm: Manager, s: Session, g: Sport) {
                 else "The team can switch on contact. Unavailable sites use Auto.",
                 Modifier.padding(14.dp))
         }
+        if (g==Sport.TIDE) SpellPanel(vm,s,orders)
         Panel("Rotation") {
             Column(Modifier.padding(12.dp), gap) {
                 Strong(if (first < 0) "Choose a swap" else "Slot ${first + 1} selected", color = ink.primary)
                 Small("Tap ⇄ on two rows to switch players. Tap a handle for their profile.")
                 Small("An asterisk marks an off-role starter. They lose nine macro points during play.")
-                OutlinedButton({ vm.edit(s, g, Orders(orders.plan,focus=orders.focus)); first = -1 }, enabled = !vm.busy,
+                OutlinedButton({ vm.edit(s, g, orders.copy(slots=Orders().slots)); first = -1 }, enabled = !vm.busy,
                     shape = cut) { Text("Restore starting six") }
             }
         }

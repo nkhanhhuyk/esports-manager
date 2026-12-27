@@ -175,10 +175,13 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 continue
             }
             when (obj.kind) {
-                Piece.HEART,Piece.SPIRE -> {
+                Piece.HEART,Piece.SPIRE,Piece.GUARD -> {
                     c.save()
                     c.translate(px,py)
-                    if (obj.kind==Piece.HEART) c.scale(1.45f,1.45f)
+                    if (field.builds.isNotEmpty()) {
+                        if (obj.kind==Piece.GUARD) { ring(0f,0f,19f,gold,3f); c.scale(.62f,.62f) }
+                        else if (obj.kind==Piece.SPIRE) c.scale(.82f,.82f)
+                    } else if (obj.kind==Piece.HEART) c.scale(1.45f,1.45f)
                     dot(0f,0f,25f,tint(black,.5f))
                     for (j in 0..2) {
                         val w=21f-j*3
@@ -199,6 +202,13 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     line(-3f,fy-8,-4f,fy+1,white,3f)
                     health(0f,-53f,43f,obj.hp,obj.max,hue)
                     c.restore()
+                }
+                Piece.INHIBITOR -> {
+                    dot(px,py,16f,black)
+                    ring(px,py,14f,hue,3f)
+                    for (a in -9..9) line(px-9+abs(a),py+a,px+9-abs(a),py+a,violet,2f)
+                    caption("I",px,py+5,16f,white,true)
+                    health(px,py+17,28f,obj.hp,obj.max,hue)
                 }
                 Piece.WAVE -> {
                     val target=next.field!!.pieces[index]
@@ -321,13 +331,15 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 val u=frame.units[i]
                 if (u.hp<=0) continue
                 val a=grid.id(u)
-                val range=if (tide) 49 else if (u.gun==Gun.SURVEY) 289 else 121
+                val range=if (tide) { val sight=7+frame.field!!.builds.getOrNull(i)?.items.orEmpty().sumOf { if (it.family==5) it.power else 0 }; sight*sight } else if (u.gun==Gun.SURVEY) 289 else 121
                 if (grid.d2(a,n)<=range && grid.clear(a,n) &&
                     frame.field!!.clouds.none { grid.obscured(a,n,it) }) {
                     seen=true
                     break
                 }
             }
+            val reveal=frame.field!!.scouts.getOrNull(teamView) ?: -1
+            if (!seen && reveal>=0 && grid.d2(n,reveal)<=25) seen=true
             if (!seen) box(grid.x(n)-16f,grid.y(n)-16f,32.5f,32.5f,0x9510182b.toInt())
         }
     }

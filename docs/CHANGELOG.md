@@ -10,6 +10,10 @@ of 16 Dec also the Arena edition: `esports-manager-arena.apk` and `esports-manag
 `dev.uem.em.arena`. The builds up to 17 Dec 2026 are signed with the first key, the builds from 22 Dec 2026 with a
 new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tested on a phone by an agent.
 
+## V3 · active development · 27 December
+
+Codex continues on `codex/v3-foundation` from 628ab54. No transfer to another agent requested. Revision 9 adds a six-slot shop, 22 items, 16 Spells and full lane and base defences. Eight targeted tests passed across two runs. Next work covers Breachwire venues and first-person viewing. See the [V3 requirements](V3/CONTENT_REQUIREMENTS.md) and [session](SESSIONS/2026-12-27-codex-v3.md).
+
 ## Next build (in progress)
 
 * V3 · Weekly rotation between Sunbreak, Canopy and Frostline. V3 suite 23/23 on a9574c5. Choose a preferred lane or site under Squad or leave it to the coach. Breachwire teams adjust entries and cover to the contacts they see. Tap the current call to see plans and reports. Auto cam follows fights and objectives. [Watch all four maps](V3/PREVIEW.md).

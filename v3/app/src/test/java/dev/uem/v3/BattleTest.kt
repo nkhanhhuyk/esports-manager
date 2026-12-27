@@ -16,14 +16,14 @@ class BattleTest {
             assertFalse(payload.contains("version"))
             assertEquals(old,Engine.replay(w, Json.decodeFromString<Score>(payload)))
             val now = Engine.play(w,f,Orders(),Orders(),true)
-            assertEquals(if (game==Sport.TIDE) 8 else 7,now.score.version)
+            assertEquals(if (game==Sport.TIDE) 9 else 7,now.score.version)
             if (game==Sport.WIRE) {
                 for (version in 4..5) {
                     val previous=Breachwire(w,f,Orders(),Orders(),true,version).play()
                     assertEquals(previous,Engine.replay(w,previous.score))
                 }
             } else {
-                for (version in listOf(4,6)) {
+                for (version in listOf(4,6,8)) {
                     val previous=Sundertide(w,f,Orders(),Orders(),true,version).play()
                     assertEquals(previous,Engine.replay(w,previous.score))
                 }

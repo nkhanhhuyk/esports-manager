@@ -44,3 +44,11 @@ Each side has **one buff and three ordinary camps above mid, one buff and three 
 | Southeast | 12.75 s | Start at a seeded point in the cycle. Sunray grants attack, Ironray armour, Mistray healing and ongoing mana recovery. | 10 s |
 
 Tap the central status to see timers, capture counts, team priorities and assignments. A short match can end before a later boss appears. Revision 6 retains the earlier eight-camp layout and simpler path choices for any stored scores from that checkpoint.
+
+## Sundertide revision 9 · fortified bases and loadouts
+
+New games require three turrets and one inhibitor on a lane before that route can target the two shared base turrets. Both must fall to expose the Heart. Losing an inhibitor empowers incoming minions on that lane for the rest of the match. The two guardians can engage any attacking lane. The existing compressed endgame still accelerates siege.
+
+The six-slot shop has 6 components and 16 upgrades. Personal starting gold is 110, with 29 per second and further income for kills, camps, objectives and wave finishes. The scoreboard's team gold remains the team reward counter. A component is consumed for full credit. Each exact item is unique, sales refund 60%, and jungle items require Jungle. Bots reconsider builds based on position, plan, style, deficits and magic threat. The player inspector lists purchases in order, current effects, gold and both Spells.
+
+Choose two distinct Spells for each position in Squad or let the coach choose. Only Jungle can take Subjugate and always has it first. It requires a living neutral in range and sight. Progress at 2 and 5 clears gives levels, increased true damage, jungle equipment interactions and finally healing. Timing depends on macro, nearby opposition, cooldown and control. The inspector includes stage, casts and cooldowns. All 16 Spells in the [content brief](CONTENT_REQUIREMENTS.md) are available. Reveal scouts a real area for allies. Wards and traps await those systems.
