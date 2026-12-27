@@ -3,9 +3,9 @@ package dev.uem.v3
 import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
-/** Both sites are live. The defence receives short-lived contact reports and a public plant signal.
+/** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=5) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=7) :
     Spatial(world,f,a,b,record,revision) {
     private val spawn = intArrayOf(11,12,14,16,18,19)
     private val life = IntArray(2)
@@ -15,6 +15,13 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private var spotted = -1
     private var until = 0
     private var first = 0
+    private var alternate=0
+    private val pads=district?.sites ?: Map.sites
+    private val focus=intArrayOf(a.focus,b.focus)
+    private val resistance=IntArray(pads.size)
+    private var hot=-1
+    private var pressure=false
+    private val through=BooleanArray(6)
     private var fake = false
     private var flank = false
     private var rotated = false
@@ -25,12 +32,27 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         attack = if (chapter<=24) (chapter-1)/12 else chapter%2
         if (chapter==13) money.fill(800)
         if (chapter>24) money.fill(4100)
-        first = rng.int(0,1)
+        first = rng.int(0,pads.lastIndex)
+        alternate=if (district!=null) (first+rng.int(1,pads.lastIndex))%pads.size else 1-first
+        through.fill(false)
         fake = plans[attack]==Plan.CONTROL || plans[attack]==Plan.BALANCED && rng.chance(.2)
         flank = plans[attack]!=Plan.RUSH
+        if (district!=null) {
+            // Keep the opening uncertain. Failing repeatedly at a pad discourages another attempt.
+            if (chapter==13) resistance.fill(0)
+            var choice=-1
+            for (i in pads.indices) {
+                val weight=rng.int(0,12)-resistance[i]*2+(if (focus[attack]==i) 8 else 0)
+                if (i==0 || weight>choice) { choice=weight; first=i }
+            }
+            alternate=(first+rng.int(1,pads.lastIndex))%pads.size
+            if (fake) { val feint=alternate; alternate=first; first=feint }
+            if (chapter==13) hot=-1
+            pressure=false
+        }
         rotated = false
         zone = first
-        site = Map.sites[zone]
+        site = pads[zone]
         started = 0
         order = rng.int(0,11)
         carrier = attack*6+4
@@ -56,7 +78,11 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             p.aide=-1
             p.spell=0
             p.next=0
-            place(p,if (s==attack) Map.cell(spawn[p.role],20) else Map.cell(5+4*p.role,1))
+            if (district!=null) {
+                val origin=if (s==attack) grid.cell(grid.cols/2+spawn[p.role]-15,grid.rows-3)
+                    else grid.cell(4+p.role*(grid.cols-9)/5,2)
+                place(p,origin)
+            } else place(p,if (s==attack) Map.cell(spawn[p.role],20) else Map.cell(5+4*p.role,1))
         }
         for (s in 0..1) money[s]-=spend[s]/6
     }
@@ -64,18 +90,20 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     override fun field(vision: List<Int>) = Field(emptyList(),emptyList(),cloud.filter { it>=0 },
         when {
             cut>0 -> "Cutting relay  $cut/6"
-            fuse>=0 -> "Retake " + if (zone==0) "A" else "B"
+            fuse>=0 -> "Retake " + ('A'+zone)
             dropped>=0 -> "Recover relay"
             install>0 -> "Planting  $install/4"
-            rotated -> "Rotate through spawn"
+            pressure -> "Stack spotted · pivot"
+            rotated -> "Rotate from " + ('A'+first)
             fake -> "Feint + rotate"
             flank -> "Split through mid"
             else -> "Fast execute"
-        },money[0],money[1],install,vision,emptyList(),dropped,cutting)
+        },money[0],money[1],install,vision,emptyList(),dropped,cutting,district=district,pad=zone,contact=spotted)
 
     private fun lane(n: Int,x: Int,y: Int) = Map.cell(if (n==0) x else 30-x,y)
     private fun goal(p: UnitState): Int {
         val r = p.role
+        if (district!=null) return route(p,district)
         if (p.side!=attack) {
             if (fuse>=0) return site
             // Two anchors per site, with a pair of mid rotators. Pressure pushes the main alleys.
@@ -100,12 +128,82 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         return site
     }
 
+    private fun route(p: UnitState,d: District): Int {
+        val r=p.role
+        val n=pads.size
+        if (p.side!=attack) {
+            if (fuse>=0) return site
+            // One anchor per pad. Remaining players contest connectors and rotate on reports.
+            val home=when {
+                r<n -> r
+                r==n && focus[p.side] in pads.indices -> focus[p.side]
+                r==n && hot>=0 -> hot
+                else -> (r+chapter)%n
+            }
+            if (spotted>=0 && (r>=n || home==spotted ||
+                    (tick>grid.rows && abs(home-spotted)==1))) return pads[spotted]
+            return when {
+                r>=n -> d.split[home]
+                plans[p.side]==Plan.RUSH -> d.main[home]
+                else -> pads[home]
+            }
+        }
+        if (dropped>=0) return dropped
+        if (fuse>=0) return when (r) {
+            2 -> d.split[zone]
+            3 -> d.main[zone]
+            else -> site
+        }
+        if (fake && !rotated && r>=3) {
+            // The carrier and their escort stage in a connector while the entry pair draw a rotate.
+            return d.split[alternate]
+        }
+        if (p.id==carrier && tick-started>grid.rows/2) return site
+        if (through[r]) return site
+        val entry=when {
+            flank && r==3 && !fake -> d.split[alternate]
+            flank && (r==2 || r==5) -> d.split[zone]
+            else -> d.main[zone]
+        }
+        if (grid.d2(pos[p.id],entry)<=2 || tick-started>=grid.rows-5) {
+            through[r]=true
+            return site
+        }
+        return entry
+    }
+
+    // Call off an execute only on a fresh, team-visible stack. Never read defenders through cover.
+    private fun stacked(): Boolean {
+        if (fake || rotated || fuse>=0 || install!=0 || carrier<0 || tick !in 8..grid.rows ||
+            grid.d2(pos[carrier],site)<=9) return false
+        var defenders=0
+        for (q in units) if (q.side!=attack && q.alive && grid.d2(pos[q.id],site)<=121 &&
+            units.any { it.side==attack && it.alive && it.stun==0 && sees(it,q.id) }) defenders++
+        return defenders >= (if (flank) 3 else 4)
+    }
+
+    // A reloading or badly hurt rifler can break sight for a tick instead of walking into fire.
+    private fun takeCover(p: UnitState,q: UnitState): Boolean {
+        val here=pos[p.id]
+        for (step in grid.steps) {
+            val dest=here+step
+            if (grid.open(dest) && grid.clear(here,dest) && !grid.clear(dest,pos[q.id]) &&
+                units.none { it.alive && pos[it.id]==dest }) {
+                place(p,dest)
+                return true
+            }
+        }
+        return false
+    }
+
     override fun advance(): Boolean {
         for (s in 0..1) if (cloud[s]>=0 && --life[s]<=0) cloud[s]=-1
         if (tick>until) spotted=-1
-        if (fake && !rotated && tick>=15 && fuse<0 && install==0) {
-            zone=1-first
-            site=Map.sites[zone]
+        if (district!=null && !rotated) pressure=stacked()
+        if (!rotated && (pressure || fake && tick>=(if (district==null) 15 else grid.rows*2/3) && fuse<0 && install==0)) {
+            zone=alternate
+            through.fill(false)
+            site=pads[zone]
             rotated=true
             started=tick
         }
@@ -117,6 +215,8 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val objective = p.id==carrier && fuse<0 && (!fake || rotated) || fuse>=0 && p.side!=attack
             val canHold = q!=null && grid.clearDistance2(pos[p.id],pos[q.id])*1024<(p.gun.range+1)*(p.gun.range+1) && p.reload==0
             if (p.id==cutting || p.id==carrier && install>0) continue
+            if (district!=null && !objective && q!=null && (p.reload>0 || p.hp<25 && tick%4==0)
+                && takeCover(p,q)) continue
             if (objective || !canHold || p.id==carrier && fake) walk(p,goal(p))
         }
         // Utility resolves before gunfire so a fresh smoke blocks both teams on this very tick.
@@ -161,7 +261,13 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (!p.alive) continue
             if (p.stun>0) { p.stun--; p.focus=-1; continue }
             val q=find(p) ?: continue
-            if (p.side!=attack && q.x !in 380..610) {
+            if (district!=null && p.side!=attack) {
+                val contact=district.nearest(pos[q.id])
+                if (grid.d2(pos[q.id],pads[contact])<=121) {
+                    spotted=contact
+                    until=tick+10
+                }
+            } else if (p.side!=attack && q.x !in 380..610) {
                 spotted=if (q.x<480) 0 else 1
                 until=tick+8
             }
@@ -199,24 +305,24 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 install=0
             }
             if (dropped>=0) {
-                val mate=units.firstOrNull { it.alive && it.side==attack && Map.d2(pos[it.id],dropped)<=1 }
+                val mate=units.firstOrNull { it.alive && it.side==attack && grid.d2(pos[it.id],dropped)<=1 }
                 if (mate!=null) { carrier=mate.id; dropped=-1 }
             }
-            if (carrier>=0 && units[carrier].stun==0 && Map.d2(pos[carrier],site)<=2 && (!fake || rotated)) {
+            if (carrier>=0 && units[carrier].stun==0 && grid.d2(pos[carrier],site)<=2 && (!fake || rotated)) {
                 if (++install==4) {
-                    fuse=if (revision==4) 20 else 25
+                    fuse=when (revision) { 4 -> 20; 5 -> 25; else -> requireNotNull(district).fuseTicks }
                     event(Action.INSTALL,carrier)
                     mark(units[carrier],units[carrier],Effect.PLANT,"Relay planted")
                     return false
                 }
             } else install=0
-            if (tick>=80) return finish(def,Action.HOLD)
+            if (tick>=(if (district==null) 80 else grid.rows*3+10)) return finish(def,Action.HOLD)
         } else {
             // A new defender starts their own uninterrupted cut. A surviving attacker can interrupt.
             if (cutting<0 || !units[cutting].alive || units[cutting].stun>0) {
                 cut=0
                 cutting=units.firstOrNull { it.side!=attack && it.alive && it.stun==0 &&
-                    Map.d2(pos[it.id],site)<=2 }?.id ?: -1
+                    grid.d2(pos[it.id],site)<=2 }?.id ?: -1
             }
             if (cutting>=0 && ++cut==6) {
                 val p=units[cutting]
@@ -233,6 +339,10 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     }
 
     private fun finish(p: UnitState,action: Action): Boolean {
+        if (district!=null) {
+            if (fuse>=0 || spotted==zone) hot=zone
+            resistance[zone]=(resistance[zone]+if (p.side==attack) -1 else 1).coerceIn(0,4)
+        }
         score[p.side]++
         event(action,p.id)
         outcome=action.text

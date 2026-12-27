@@ -4,19 +4,27 @@ import android.content.res.Resources
 import android.graphics.*
 import kotlin.math.*
 
-internal class ArtBook(private val res: Resources, game: Sport, spatial: Boolean = true) {
+internal class ArtBook(private val res: Resources, game: Sport, spatial: Boolean = true, val district: District? = null) {
     private fun load(id: Int) = requireNotNull(BitmapFactory.decodeResource(res,id,
         BitmapFactory.Options().apply { inScaled = false }))
     val sprites = load(R.drawable.contestants)
     val wilds = if (game==Sport.TIDE && spatial) load(R.drawable.wilds) else null
     val gear = load(R.drawable.armory)
-    val world = if (!spatial) null else load(if (game==Sport.TIDE) R.drawable.estuary else R.drawable.exchange)
+    val world = if (!spatial) null else load(when(district) {
+        District.SUNBREAK -> R.drawable.sunbreak
+        District.CANOPY -> R.drawable.canopy
+        District.FROSTLINE -> R.drawable.frostline
+        null -> if (game==Sport.TIDE) R.drawable.estuary else R.drawable.exchange
+    })
     val grounds = if (spatial) emptyList() else (if (game == Sport.TIDE) listOf(R.drawable.reef0,R.drawable.reef1,R.drawable.reef2,R.drawable.reef3)
         else listOf(R.drawable.quay0,R.drawable.quay1)).map { load(it) }
 }
 
-/** World scenes are 992×736. Older replays are 600×320. Combat owns all hits, misses and state transitions. */
+/** Arena dimensions come from the match grid. Older replays are 600×320. Combat owns all hits, misses and state transitions. */
 internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List<Player>) {
+    private val grid=art.district?.grid ?: if (tide) Battlefield.tide else Battlefield.wire
+    private val worldW=grid.width.toFloat()
+    private val worldH=grid.height.toFloat()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pixels = Paint().apply { isFilterBitmap = false }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -78,48 +86,51 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
     }
 
     private var scale = 1f
-    private var midX = 496f
-    private var midY = 368f
+    private var midX = worldW/2
+    private var midY = worldH/2
     private var mini = RectF()
     private var teamView = -1
     private fun visible(i: Int) = teamView<0 || frame.field!!.vision[teamView] and (1 shl i)!=0
     fun pan(dx: Float,dy: Float) = Pair(midX-dx/scale,midY-dy/scale)
     fun locate(px: Float,py: Float,width: Int,height: Int): Pair<Float,Float> {
-        return if (mini.contains(px,py)) Pair(992*(px-mini.left)/mini.width(),736*(py-mini.top)/mini.height())
+        return if (mini.contains(px,py)) Pair(worldW*(px-mini.left)/mini.width(),worldH*(py-mini.top)/mini.height())
         else pan(width/2f-px,height/2f-py)
     }
 
     private fun camera(width: Float,height: Float,zoom: Float,fx: Float,fy: Float) {
-        scale=min(width/992,height/736)*zoom
-        val wx=min(496f,width/2/scale)
-        val wy=min(368f,height/2/scale)
-        midX=fx.coerceIn(wx,992-wx)
-        midY=fy.coerceIn(wy,736-wy)
+        scale=min(width/worldW,height/worldH)*zoom
+        val wx=min(worldW/2,width/2/scale)
+        val wy=min(worldH/2,height/2/scale)
+        midX=fx.coerceIn(wx,worldW-wx)
+        midY=fy.coerceIn(wy,worldH-wy)
         c.save()
         c.clipRect(0f,0f,width,height)
         c.translate(width/2,height/2)
         c.scale(scale,scale)
         c.translate(-midX,-midY)
-        c.clipRect(0f,0f,992f,736f)
-        dst.set(0f,0f,992f,736f)
+        c.clipRect(0f,0f,worldW,worldH)
+        dst.set(0f,0f,worldW,worldH)
         c.drawBitmap(art.world!!,null,dst,pixels)
     }
 
     private fun overview(width: Float,height: Float) {
         val w=min(width*.25f,height*.36f)
-        mini.set(width-w-6,height-6-w*736/992,width-6,height-6)
+        mini.set(width-w-6,height-6-w*worldH/worldW,width-6,height-6)
         c.save()
         c.translate(mini.left,mini.top)
-        c.scale(w/992,w/992)
-        box(-7f,-7f,1006f,750f,black)
-        dst.set(0f,0f,992f,736f)
+        c.scale(w/worldW,w/worldW)
+        box(-7f,-7f,worldW+14,worldH+14,black)
+        dst.set(0f,0f,worldW,worldH)
         c.drawBitmap(art.world!!,null,dst,pixels)
+        art.district?.sites?.forEachIndexed { i,site ->
+            caption(('A'+i).toString(),grid.x(site).toFloat(),grid.y(site)+20f,86f,gold,true)
+        }
         for (i in 0..11) if (visible(i) && frame.units[i].hp>0) {
             dot(x[i],y[i],28f,black)
             dot(x[i],y[i],20f,team(i))
         }
-        val wx=min(496f,width/2/scale)
-        val wy=min(368f,height/2/scale)
+        val wx=min(worldW/2,width/2/scale)
+        val wy=min(worldH/2,height/2/scale)
         fill.style=Paint.Style.STROKE
         fill.strokeWidth=9f
         fill.color=white
@@ -150,8 +161,8 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
 
     private fun scenery(field: Field, next: Frame, fraction: Float) {
         for ((index,obj) in field.pieces.withIndex()) {
-            var px=Battlefield.x(obj.cell).toFloat()
-            var py=Battlefield.y(obj.cell).toFloat()
+            var px=grid.x(obj.cell).toFloat()
+            var py=grid.y(obj.cell).toFloat()
             val hue=if (obj.side<0) gold else team(obj.side*6)
             if (obj.creature!=null) {
                 monster(obj,px,py)
@@ -192,8 +203,8 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 Piece.WAVE -> {
                     val target=next.field!!.pieces[index]
                     if (target.hp>0) {
-                        px+=(Battlefield.x(target.cell)-px)*fraction
-                        py+=(Battlefield.y(target.cell)-py)*fraction
+                        px+=(grid.x(target.cell)-px)*fraction
+                        py+=(grid.y(target.cell)-py)*fraction
                     }
                     if (obj.members.isNotEmpty()) {
                         val dir=if (obj.side==0) 1 else -1
@@ -253,10 +264,10 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             }
         }
         for (shot in field.attacks) {
-            val ax=Battlefield.x(shot.from).toFloat()
-            val ay=Battlefield.y(shot.from)-10f
-            val bx=Battlefield.x(shot.to).toFloat()
-            val by=Battlefield.y(shot.to)-10f
+            val ax=grid.x(shot.from).toFloat()
+            val ay=grid.y(shot.from)-10f
+            val bx=grid.x(shot.to).toFloat()
+            val by=grid.y(shot.to)-10f
             val hue=if (shot.side<0) gold else team(shot.side*6)
             if (shot.melee) {
                 fill.color=gold; fill.style=Paint.Style.STROKE; fill.strokeWidth=5f
@@ -271,16 +282,16 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
     }
 
     private fun exchange(field: Field) {
-        for ((i,cell) in Battlefield.sites.withIndex()) {
-            val bx=Battlefield.x(cell).toFloat()
-            val by=Battlefield.y(cell).toFloat()
-            val color=if (i==0) gold else violet
-            if (frame.fuse<0 || frame.siteX!=bx.toInt()) caption(if (i==0) "A" else "B",bx,by+15,47f,color,true)
-            if (frame.fuse>=0 && bx.toInt()==frame.siteX) caption(if (i==0) "A" else "B",bx,by-46,24f,color,true)
+        for ((i,cell) in (field.district?.sites ?: Battlefield.sites).withIndex()) {
+            val bx=grid.x(cell).toFloat()
+            val by=grid.y(cell).toFloat()
+            val color=when (i) { 0->gold; 1->violet; 2->ice; else->red }
+            val active=frame.fuse>=0 && i==field.pad
+            caption(('A'+i).toString(),bx,if (active) by-46 else by+15,if (active) 24f else 47f,color,true)
         }
         for (spot in field.clouds) {
-            val a=Battlefield.x(spot).toFloat()
-            val b=Battlefield.y(spot).toFloat()
+            val a=grid.x(spot).toFloat()
+            val b=grid.y(spot).toFloat()
             dot(a,b,57f,tint(metal,.78f))
             smoke(a,b-10,10)
             smoke(a,b+10,10)
@@ -293,8 +304,8 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 box(x[i]-6,y[i]-57,12f,7f,gold)
                 if (field.ready>0) health(x[i],y[i]+14,42f,field.ready,4,gold)
             } else if (field.dropped>=0) {
-                val a=Battlefield.x(field.dropped).toFloat()
-                val b=Battlefield.y(field.dropped).toFloat()
+                val a=grid.x(field.dropped).toFloat()
+                val b=grid.y(field.dropped).toFloat()
                 box(a-12,b-9,24f,18f,black)
                 box(a-8,b-6,16f,12f,gold)
                 caption("RELAY",a,b+24,15f,gold,true)
@@ -304,27 +315,26 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
 
     private fun fog() {
         if (teamView<0) return
-        val grid=if (tide) Battlefield.tide else Battlefield.wire
         for (n in grid.cells) {
             var seen=false
             for (i in teamView*6 until teamView*6+6) {
                 val u=frame.units[i]
                 if (u.hp<=0) continue
-                val a=Battlefield.id(u)
+                val a=grid.id(u)
                 val range=if (tide) 49 else if (u.gun==Gun.SURVEY) 289 else 121
-                if (Battlefield.d2(a,n)<=range && grid.clear(a,n) &&
-                    frame.field!!.clouds.none { Battlefield.obscured(a,n,it) }) {
+                if (grid.d2(a,n)<=range && grid.clear(a,n) &&
+                    frame.field!!.clouds.none { grid.obscured(a,n,it) }) {
                     seen=true
                     break
                 }
             }
-            if (!seen) box(Battlefield.x(n)-16f,Battlefield.y(n)-16f,32.5f,32.5f,0x9510182b.toInt())
+            if (!seen) box(grid.x(n)-16f,grid.y(n)-16f,32.5f,32.5f,0x9510182b.toInt())
         }
     }
 
     fun render(canvas: Canvas, width: Float, height: Float, scene: Scene, time: Float,
                focus: Int, magnify: Float, labels: Boolean, sight: Boolean,
-               panX: Float=496f,panY: Float=368f, vision: Int = -1) {
+               panX: Float=worldW/2,panY: Float=worldH/2, vision: Int = -1) {
         teamView=vision
         c = canvas
         // A zoom change or seek can expose letterboxed pixels left by a different viewport.
@@ -579,7 +589,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 val cy=y[i]+when (k) { 0 -> 4f; 1 -> -68f; 2,3 -> -27f; else -> 3f }
                 val left=cx-width/2
                 val right=cx+width/2
-                if (left<0 || right>992 || cy<0 || cy>716) continue
+                if (left<0 || right>worldW || cy<0 || cy>worldH-20) continue
                 var cost=k
                 for (j in 0..11) {
                     if (i==j || !visible(j) || frame.units[j].hp==0) continue
@@ -614,10 +624,10 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         if (e.type == Effect.FRAG && scene.casts.first { it.from==e.from && it.tick==e.tick && it.type==Effect.FRAG } !== e) return
         val source = e.from; val target = e.to
         val bomb = e.type == Effect.BOMB || e.type == Effect.PLANT || e.type == Effect.DISARM
-        val ex = if (bomb) frame.siteX.toFloat() else if (e.impact>=0) Battlefield.x(e.impact).toFloat() else x[target]
-        val ey = if (bomb) frame.siteY.toFloat() else if (e.impact>=0) Battlefield.y(e.impact)-14f else y[target]-17f
-        val ox = if (e.origin>=0) Battlefield.x(e.origin).toFloat() else x[source]
-        val oy = if (e.origin>=0) Battlefield.y(e.origin)-14f else y[source]-16
+        val ex = if (bomb) frame.siteX.toFloat() else if (e.impact>=0) grid.x(e.impact).toFloat() else x[target]
+        val ey = if (bomb) frame.siteY.toFloat() else if (e.impact>=0) grid.y(e.impact)-14f else y[target]-17f
+        val ox = if (e.origin>=0) grid.x(e.origin).toFloat() else x[source]
+        val oy = if (e.origin>=0) grid.y(e.origin)-14f else y[source]-16
         val dx = ex-ox; val dy = ey-oy
         val angle = atan2(dy,dx)
         val scale = if (e.ultimate) 1.45f else 1f

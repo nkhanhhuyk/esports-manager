@@ -7,7 +7,8 @@ import dev.uem.v3.Battlefield as Map
 internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, val b: Orders, val record: Boolean, protected val revision: Int=4) {
     protected val rng = Rng.derive(world.seed, "spatial-v4", f.year, f.week, f.game, f.home, f.away)
     protected val tide = f.game == Sport.TIDE
-    protected val grid = if (tide) Map.tide else Map.wire
+    protected val district=if (!tide && revision==7) District.calendar(f.year,f.week) else null
+    protected val grid = if (tide) Map.tide else district?.grid ?: Map.wire
     protected val plans = arrayOf(a.plan,b.plan)
     protected val units = (world.lineup(f.home,f.game,a) + world.lineup(f.away,f.game,b)).mapIndexed(::UnitState).toTypedArray()
     protected val pos = IntArray(12)
@@ -76,13 +77,13 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
             }
             mask
         }
-        frames.add(Frame(units.map { it.pose() },score[0],score[1],fuse,cut,carrier,Map.x(site),Map.y(site),field(seen)))
+        frames.add(Frame(units.map { it.pose() },score[0],score[1],fuse,cut,carrier,grid.x(site),grid.y(site),field(seen)))
     }
 
     protected fun place(p: UnitState, cell: Int) {
         pos[p.id] = cell
-        p.x = Map.x(cell)
-        p.y = Map.y(cell)
+        p.x = grid.x(cell)
+        p.y = grid.y(cell)
     }
     protected fun walk(p: UnitState, goal: Int) {
         val here = pos[p.id]
@@ -92,8 +93,8 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         for (other in units) if (other.alive && other!=p && pos[other.id]==dest) {
             val offset = if ((p.id+tick)%2==0) 1 else -1
             for (i in 0..7) {
-                val n = here + steps[(i+p.id)%8]*offset
-                if (grid.open(n) && grid.clear(here,n) && Map.d2(n,goal)<=Map.d2(here,goal)+1 &&
+                val n = here + grid.steps[(i+p.id)%8]*offset
+                if (grid.open(n) && grid.clear(here,n) && grid.d2(n,goal)<=grid.d2(here,goal)+1 &&
                     units.none { it.alive && pos[it.id]==n }) { dest=n; break }
             }
             if (dest==pos[other.id] && dest==goal) return
@@ -106,7 +107,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         val a = pos[p.id]
         val b = pos[id]
         if (grid.clearDistance2(a,b) > (if (tide) 49 else if (p.gun==Gun.SURVEY) 289 else 121)) return false
-        return tide || (!Map.obscured(a,b,cloud[0]) && !Map.obscured(a,b,cloud[1]))
+        return tide || (!grid.obscured(a,b,cloud[0]) && !grid.obscured(a,b,cloud[1]))
     }
 
     protected fun find(p: UnitState): UnitState? {
@@ -143,15 +144,12 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected fun aid(p: UnitState, art: Art, all: Boolean) {
         var target = p
         for (q in units) if (q.side==p.side && q.alive && q.hp+q.shield < target.hp+target.shield &&
-            Map.d2(pos[p.id],pos[q.id])<=25 && grid.clear(pos[p.id],pos[q.id])) target=q
+            grid.d2(pos[p.id],pos[q.id])<=25 && grid.clear(pos[p.id],pos[q.id])) target=q
         for (q in units) if (q.side==p.side && q.alive && (all || q==target) &&
-            Map.d2(pos[p.id],pos[q.id])<=25 && grid.clear(pos[p.id],pos[q.id])) {
+            grid.d2(pos[p.id],pos[q.id])<=25 && grid.clear(pos[p.id],pos[q.id])) {
             val amount = if (art.kind==Effect.HEAL) min(q.max-q.hp,art.power+10) else art.power
             if (art.kind==Effect.HEAL) q.hp+=amount else q.shield+=amount
             mark(p,q,art.kind,art.title,amount,ult=all)
         }
-    }
-    private companion object {
-        val steps = intArrayOf(1,-1,Map.W,-Map.W,Map.W-1,Map.W+1,-Map.W-1,1-Map.W)
     }
 }

@@ -68,8 +68,10 @@ class InterfaceTest {
         tap("swap-0", true)
         tap("swap-6", true)
         tap("RUSH", true)
+        tap("focus-2",true)
         val saved = vm.session!!.state.orders.first()
         assertEquals(6, saved.slots[0])
+        assertEquals(2,saved.focus)
         assertEquals(Plan.RUSH, saved.plan)
         tap("player-0", true)
         rule.onNodeWithText("Potential").assertExists()
@@ -90,10 +92,8 @@ class InterfaceTest {
             rule.onNodeWithTag("playback").assertIsDisplayed()
             rule.onNodeWithTag("play").assertIsDisplayed()
             capture("$name-${game.name}")
-            if (game==Sport.TIDE) {
-                tap("objectives",true)
-                tap("dismiss-objectives",true)
-            }
+            tap("objectives")
+            tap("dismiss-objectives",true)
             tap("arena")
             rule.onNodeWithText("Whole map").assertIsDisplayed()
             capture("$name-close-${game.name}")

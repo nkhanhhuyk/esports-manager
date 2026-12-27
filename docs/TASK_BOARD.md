@@ -2,7 +2,7 @@
 
 ## 27 Dec · V3 jungle and arena expansion
 
-Follow-up to cbd96f8 on `codex/v3-foundation`. Sundertide camps, five-minion waves and twin pits in testing. Larger Breachwire maps next. [Session](SESSIONS/2026-12-27-codex-v3.md). No APK.
+Follow-up to cbd96f8 on `codex/v3-foundation`. Sundertide now has 16 camps, five-minion waves and twin pits. Breachwire adds two-, three- and four-site venues. Squad priorities are optional. Five targeted engine tests passed. Full verification pending. [Session](SESSIONS/2026-12-27-codex-v3.md). No APK.
 
 ## 27 Dec · V3 whole maps
 

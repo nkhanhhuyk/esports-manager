@@ -22,7 +22,7 @@ class MotionTest {
         val w = Universe(geo,"moonrise",2027)
         for (g in Sport.entries) {
             val game = Engine.play(w,Fixture(g,2027,0,80,83),Orders(),Orders(),true)
-            val book = ArtBook(context.resources,g)
+            val book = ArtBook(context.resources,g,district=game.scenes.first().frames.first().field?.district)
             val renderer = PixelStage(book,g==Sport.TIDE,game.lineup(w))
             val scene = if (g==Sport.TIDE) game.scenes.first { it.zone==3 && it.frames.size>24 }
                 else game.scenes.firstOrNull { it.index>2 && it.casts.any { e -> e.type==Effect.BOMB } }
@@ -65,6 +65,44 @@ class MotionTest {
                 for (i in 0..(scene.frames.lastIndex+3)*3) {
                     renderer.render(canvas,744f,552f,scene,i/3f,focus,2.25f,true,false)
                     File(out,"follow$i.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
+                }
+            }
+            bitmap.recycle()
+        }
+    }
+
+    @Test fun tacticalMapsFitTheCameraAndShowLivePlay() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        val w=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"moonrise",2027)
+        for (week in -1..2) {
+            val g=if (week<0) Sport.TIDE else Sport.WIRE
+            val game=Engine.play(w,Fixture(g,2027,maxOf(0,week),80,83),Orders(Plan.CONTROL),Orders(),true)
+            val d=game.scenes.first().frames.first().field!!.district
+            val book=ArtBook(context.resources,g,district=d)
+            val grid=d?.grid ?: Battlefield.tide
+            assertEquals(grid.width,book.world!!.width)
+            assertEquals(grid.height,book.world.height)
+            val renderer=PixelStage(book,g==Sport.TIDE,game.lineup(w))
+            val name=d?.title ?: "Estuary"
+            val out=File("build/maps").apply { mkdirs() }
+            val bitmap=Bitmap.createBitmap(grid.width,grid.height,Bitmap.Config.ARGB_8888)
+            val canvas=Canvas(bitmap)
+            val scene=if (d==null) game.scenes.first { it.frames.size>25 && it.frames.any { f ->
+                f.field!!.pieces.any { p -> p.kind==Piece.LEVIATHAN && p.hp>0 }
+            } } else game.scenes.filter { it.casts.any { e-> e.type==Effect.PLANT } }.maxBy { it.casts.size }
+            fun draw(segment: Scene, tick: Float, file: File) {
+                renderer.render(canvas,grid.width.toFloat(),grid.height.toFloat(),segment,tick,-1,1f,true,false)
+                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
+            }
+            val peak=(9 until scene.frames.lastIndex).maxBy { i ->
+                scene.casts.count { it.tick in i-2..i } + scene.frames[i].units.count { it.hp>0 }
+            }
+            draw(scene,peak+.6f,File(out,"$name.png"))
+            if (System.getenv("V3_FRAMES")=="1") {
+                val folder=File(out,name).apply { mkdirs() }
+                var n=0
+                for (segment in if (d==null) game.scenes.take(5) else listOf(scene)) {
+                    for (i in 0 until segment.frames.lastIndex*3) draw(segment,i/3f,File(folder,"${n++}.png"))
                 }
             }
             bitmap.recycle()

@@ -11,12 +11,17 @@ enum class Creature(val title: String, val life: Int, val reward: String, val co
     LEVIATHAN("Leviathan",215,"Empowered siege for 16s",0xff53f0b1),
     FLARE("Sunray",115,"Permanent attack",0xffff6f52),
     STONE("Ironray",125,"Permanent armour",0xfff8d871),
-    RAIN("Mistray",110,"Team recovery and mana",0xff72daff);
+    RAIN("Mistray",110,"Team recovery and mana",0xff72daff),
+    CRAB("Reefclaw",72,"Gold and recovery",0xfff4947b);
 
     companion object {
         val shoals = arrayOf(FLARE,STONE,RAIN)
         val vault = arrayOf(BROOD,RAM,LEVIATHAN)
         val camps = arrayOf(EMBER,SPRING,MOTH,BOAR)
+        val route=arrayOf(EMBER,MOTH,BOAR,CRAB,SPRING,MOTH,BOAR,CRAB)
+        val forest=intArrayOf(Battlefield.cell(8,13),Battlefield.cell(4,6),
+            Battlefield.cell(8,8),Battlefield.cell(4,11),Battlefield.cell(14,16),
+            Battlefield.cell(10,18),Battlefield.cell(17,18),Battlefield.cell(19,16))
         val nests = intArrayOf(Battlefield.cell(8,13), Battlefield.cell(14,16),
             Battlefield.cell(7,8), Battlefield.cell(21,18))
     }

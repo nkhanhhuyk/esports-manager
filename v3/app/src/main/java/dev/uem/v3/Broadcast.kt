@@ -193,8 +193,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     val sprites = remember { art.sprites.asImageBitmap() }
     val gear = remember { art.gear.asImageBitmap() }
     val spatial=m.score.version>=4
-    var panX by rememberSaveable { mutableFloatStateOf(496f) }
-    var panY by rememberSaveable { mutableFloatStateOf(368f) }
+    val centerX=(art.district?.grid?.width ?: Battlefield.WIDTH)/2f
+    val centerY=(art.district?.grid?.height ?: Battlefield.HEIGHT)/2f
+    var panX by rememberSaveable { mutableFloatStateOf(centerX) }
+    var panY by rememberSaveable { mutableFloatStateOf(centerY) }
     var vision by rememberSaveable { mutableIntStateOf(-1) }
     var part by rememberSaveable { mutableIntStateOf(0) }
     var t by rememberSaveable { mutableFloatStateOf(if(vm.autoplay) 0f else if (spatial) (if (tide) 19.5f else 12.4f).coerceAtMost(m.scenes.first().frames.lastIndex.toFloat()) else if(tide) 5.8f else 8.9f) }
@@ -229,10 +231,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
     }
-    fun whole() { focus=-1; zoom=1f; panX=496f; panY=368f }
+    fun whole() { focus=-1; zoom=1f; panX=centerX; panY=centerY }
     BackHandler { if (spatial && zoom>1f) whole() else if(full) full=false else vm.closeShow() }
     fun jump(index: Int, at: Float = 0f) { playing=false;part=index;t=at }
-    val label = if (spatial) (if (tide) "WAVE" else "ROUND") else if(tide) listOf("TOP","MID","BOT","RIVER")[scene.zone] else if(scene.zone==0) "SITE A" else "SITE B"
+    val label = if (spatial) (if (tide) "WAVE" else art.district?.title ?: "ROUND") else if(tide) listOf("TOP","MID","BOT","RIVER")[scene.zone] else if(scene.zone==0) "SITE A" else "SITE B"
     val action = scene.casts.lastOrNull { it.tick<=t && it.type!=Effect.FIRE && t-it.tick<3 }
         ?: scene.casts.lastOrNull { it.tick<=t }
     val detail = when {
@@ -299,9 +301,9 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         .clickable { if (zoom>1) whole() else zoom=2.45f }, Alignment.Center) {
                         Label(if (zoom>1) "Whole map" else "Zoom in",col=Mint,size=13)
                     }
-                    val site=if (frame.siteX==Battlefield.x(Battlefield.sites[0])) "A" else "B"
+                    val site='A'+field.pad
                     val call=if (tide || frame.fuse>=0) field.call else "$site  ·  "+field.call
-                    if (field.captures.isNotEmpty()) {
+                    if (field.captures.isNotEmpty() || field.district!=null) {
                         Box(Modifier.weight(1.45f).fillMaxHeight().testTag("objectives")
                             .clickable { objectives=true },Alignment.Center) {
                             Label("$call  ›",size=12)
@@ -380,7 +382,37 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     if (objectives) frame.field?.let { field ->
         Dialog(onDismissRequest={ objectives=false }) {
             Column(Modifier.background(Navy,cut).verticalScroll(rememberScrollState()).padding(14.dp),gap) {
-                Heading("River & jungle",20,Color.White)
+                val district=field.district
+                if (district!=null) {
+                    Heading("${district.title} · ${district.exits} sites",20,Color.White)
+                    Small(district.briefing,color=Color.White)
+                    Label("Site ${'A'+field.pad} · ${field.call}",col=Mint)
+                    val report=when {
+                        frame.fuse>=0 -> "Plant confirmed at ${'A'+field.pad}"
+                        field.contact>=0 -> "Contact near ${'A'+field.contact}"
+                        else -> "No recent contact near a site"
+                    }
+                    Small("Defence · $report",color=muted)
+                    Small("Plant 1s   /   Fuse ${district.fuseTicks/4f}s   /   Cut 1.5s",color=Color.White)
+                } else Heading("River & jungle",20,Color.White)
+                for ((side,order) in listOf(m.score.planA,m.score.planB).withIndex()) {
+                    val team=if (side==0) "Mint" else "Coral"
+                    val role=if (tide) "" else if (scene.attack==side) " attack" else " defence"
+                    val priority=if (tide) listOf("Top","Mid","Bot").getOrNull(order.focus)
+                        else order.focus.takeIf { it in 0 until (district?.exits ?: 0) }?.let { "Site "+('A'+it) }
+                    Label("$team$role · ${order.plan.label} · ${priority ?: "Auto"}",col=if (side==0) Mint else Coral)
+                    if (!tide) Small(order.plan.note(g),color=muted)
+                    else if (field.jobs.isNotEmpty()) for (r in listOf(1,5)) {
+                        val id=side*6+r
+                        val job=field.jobs[id]
+                        val task=when {
+                            frame.units[id].hp==0 -> "Respawning"
+                            job in 0..2 -> listOf("Top","Mid","Bot")[job]
+                            else -> field.pieces.firstOrNull { it.lane==job && it.creature!=null }?.creature?.title ?: "Regroup"
+                        }
+                        Small("${g.roles[r]}   →   $task",color=muted)
+                    }
+                }
                 for (obj in field.pieces.filter { it.kind==Piece.LEVIATHAN }) {
                     val index=if (obj.cell==Battlefield.pit) 0 else 1
                     val location=if (index==0) "Northwest" else "Southeast"
@@ -390,7 +422,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     Small(creature.reward,color=Color.White)
                     Label("Captures     Mint ${field.captures[index]}   /   Coral ${field.captures[index+2]}",col=muted)
                 }
-                for (creature in Creature.camps) {
+                if (tide) for (creature in (if (field.jobs.isEmpty()) Creature.camps else Creature.camps+Creature.CRAB)) {
                     Label(creature.title,col=Color(creature.color))
                     Small(creature.reward,color=muted)
                 }

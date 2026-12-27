@@ -182,6 +182,14 @@ object Engine {
                 require(score.fixture.game==Sport.TIDE)
                 Sundertide(world,score.fixture,score.planA,score.planB,true,6).play()
             }
+            7 -> {
+                require(score.fixture.game==Sport.WIRE)
+                Breachwire(world,score.fixture,score.planA,score.planB,true,7).play()
+            }
+            8 -> {
+                require(score.fixture.game==Sport.TIDE)
+                Sundertide(world,score.fixture,score.planA,score.planB,true,8).play()
+            }
             else -> error("Unsupported match revision ${score.version}")
         }
         check(match.score == score) { "This replay needs its original simulation version." }

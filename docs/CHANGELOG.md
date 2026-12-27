@@ -12,7 +12,9 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
-* V3 · Three frontline minions and two archers per wave. Emberback and Moonfin grant temporary buffs. Silkmoth and Briarhog give recovery and gold. The northwest pit hosts a brood, siege beast and Leviathan in sequence. The southeast pit rotates elemental rays. Tap the centre map status for rewards and captures.
+* V3 · Weekly rotation between Sunbreak, Canopy and Frostline. Choose a preferred lane or site under Squad or leave it to the coach. Breachwire teams adjust entries and cover to the contacts they see. Tap the current call to see plans and reports.
+
+* V3 · Three frontline minions and two archers per wave. Emberback and Moonfin grant temporary buffs. Each team has a buff and three regular camps on each side. Silkmoth, Briarhog and Reefclaw grant recovery and gold. The northwest pit hosts a brood, siege beast and Leviathan in sequence. The southeast pit rotates elemental rays. Tap the centre map status for rewards and captures.
 
 * V3 · Watch week now starts on the entire map. Tap a fight to zoom, follow a player or switch team vision. Sundertide has continuous lanes, melee and jungle objectives. Breachwire has simultaneous sites, rotations, solid cover, smoke and a recoverable relay. Previous results use their original rules. See [session](SESSIONS/2026-12-27-codex-v3.md).
 

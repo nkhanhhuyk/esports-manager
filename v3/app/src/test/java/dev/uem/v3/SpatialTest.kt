@@ -8,11 +8,11 @@ class SpatialTest {
     private val w=Universe(Geography { File("src/main/assets",it).readText() },"spatial",2027)
 
     @Test fun navigationCannotCrossCornersOrSolidObjects() {
-        for (grid in listOf(Battlefield.tide,Battlefield.wire)) {
+        for (grid in listOf(Battlefield.tide,Battlefield.wire)+District.entries.map { it.grid }) {
             for (a in grid.cells) for (b in grid.cells) {
                 assertEquals(grid.clear(a,b),grid.clear(b,a))
                 val n=grid.step(a,b)
-                assertTrue(grid.open(n) && grid.clear(a,n) && Battlefield.d2(a,n)<=2)
+                assertTrue(grid.open(n) && grid.clear(a,n) && grid.d2(a,n)<=2)
                 assertEquals(a==b,n==a)
             }
         }
@@ -26,7 +26,7 @@ class SpatialTest {
 
     @Test fun gunsNeedOpenSightAndObjectivesNeedBodies() {
         var shots=0
-        val planted=IntArray(2)
+        val planted=IntArray(9)
         var cuts=0
         var detonations=0
         var rotations=0
@@ -34,32 +34,36 @@ class SpatialTest {
         var smokes=0
         repeat(24) { n ->
             val f=Fixture(Sport.WIRE,2027,n,2*n,2*n+1)
+            val d=District.calendar(f.year,f.week)
+            val grid=d.grid
+            val offset=District.entries.take(d.ordinal).sumOf { it.exits }
             val m=Breachwire(w,f,Orders(Plan.RUSH),Orders(Plan.CONTROL),true).play()
             for (scene in m.scenes) {
                 val start=scene.frames.first()
+                assertEquals(d,start.field!!.district)
                 assertTrue(start.field!!.vision[0] and 0xfc0 == 0)
                 if (scene.frames.any { it.carrier<0 }) drops++
                 if (start.siteX!=scene.frames.last().siteX) rotations++
                 for (frame in scene.frames) {
                     if (frame.field!!.clouds.isNotEmpty()) smokes++
-                    for (u in frame.units) assertTrue(Battlefield.wire.open(Battlefield.id(u)))
+                    for (u in frame.units) assertTrue(grid.open(grid.id(u)))
                 }
                 for (e in scene.casts) {
                     val frame=scene.frames[e.tick]
                     val p=frame.units[e.from]
                     val q=frame.units[e.to]
-                    val a=Battlefield.id(p)
-                    val b=Battlefield.id(q)
+                    val a=grid.id(p)
+                    val b=grid.id(q)
                     when (e.type) {
                         Effect.FIRE -> {
                             shots++
-                            assertTrue(Battlefield.wire.clear(a,b))
-                            assertTrue(frame.field!!.clouds.none { Battlefield.obscured(a,b,it) })
-                            assertTrue(Battlefield.d2(a,b)*1024<=p.gun.range*p.gun.range)
+                            assertTrue(grid.clear(a,b))
+                            assertTrue(frame.field!!.clouds.none { grid.obscured(a,b,it) })
+                            assertTrue(grid.d2(a,b)*1024<=p.gun.range*p.gun.range)
                         }
                         Effect.PLANT, Effect.DISARM -> {
-                            if (e.type==Effect.PLANT) planted[scene.zone]++ else cuts++
-                            assertTrue(Battlefield.d2(a,Battlefield.sites[scene.zone])<=2)
+                            if (e.type==Effect.PLANT) planted[offset+scene.zone]++ else cuts++
+                            assertTrue(grid.d2(a,d.sites[scene.zone])<=2)
                             assertTrue(p.hp>0)
                         }
                         Effect.BOMB -> detonations++
@@ -134,8 +138,8 @@ class SpatialTest {
             val planWins=IntArray(3)
             repeat(360) { n ->
                 val f=Fixture(Sport.WIRE,2027,n%6,n*2,n*2+1)
-                val a=Orders(Plan.entries[n%3])
-                val b=Orders(Plan.entries[n/3%3])
+                val a=Orders(Plan.entries[n/3%3])
+                val b=Orders(Plan.entries[n/9%3])
                 val game=Engine.play(world,f,a,b,true)
                 if (game.score.winner==f.home) { home++; planWins[a.plan.ordinal]++ }
                 else planWins[b.plan.ordinal]++

@@ -37,13 +37,27 @@ fun Squad(vm: Manager, s: Session, g: Sport) {
                 }
             }
             Small(orders.plan.note(g), Modifier.padding(14.dp))
+            val map=if (g==Sport.WIRE) District.calendar(c.year,c.week) else null
+            val options=if (map==null) listOf("Top","Mid","Bot") else List(map.exits) { ('A'+it).toString() }
+            val focus=orders.focus.takeIf { it in options.indices } ?: -1
+            Strong(if (map==null) "Lane priority" else "${map.title} · preferred site",Modifier.padding(horizontal=14.dp))
+            Row {
+                for (i in -1..options.lastIndex) {
+                    Flat(options.getOrNull(i) ?: "Auto", i==focus, Modifier.weight(1f).testTag("focus-$i")) {
+                        vm.edit(s,g,orders.copy(focus=i))
+                    }
+                }
+            }
+            Small(if (map==null) "Jungle and Roamer weigh this lane against live threats and river timers."
+                else "The team can switch on contact. Unavailable sites use Auto.",
+                Modifier.padding(14.dp))
         }
         Panel("Rotation") {
             Column(Modifier.padding(12.dp), gap) {
                 Strong(if (first < 0) "Choose a swap" else "Slot ${first + 1} selected", color = ink.primary)
                 Small("Tap ⇄ on two rows to switch players. Tap a handle for their profile.")
                 Small("An asterisk marks an off-role starter. They lose nine macro points during play.")
-                OutlinedButton({ vm.edit(s, g, Orders(orders.plan)); first = -1 }, enabled = !vm.busy,
+                OutlinedButton({ vm.edit(s, g, Orders(orders.plan,focus=orders.focus)); first = -1 }, enabled = !vm.busy,
                     shape = cut) { Text("Restore starting six") }
             }
         }

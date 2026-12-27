@@ -4,9 +4,14 @@ import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
 /** A single continuous battlefield. Chapters are seek points only, never combat resets. */
-internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=6) :
+internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=8) :
     Spatial(world,f,a,b,record,revision) {
     private val wild=revision>=6
+    private val forest=revision>=8
+    private val south=if (forest) 20 else 12
+    private val focus=intArrayOf(a.focus,b.focus)
+    private val decision=IntArray(12) { -1 }
+    private val review=IntArray(12)
     private class Entity(val kind: Piece,val side: Int,val lane: Int,var cell: Int,var max: Int,
                          var creature: Creature?=null, val pack: Formation?=null) {
         var hp=max
@@ -29,7 +34,11 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         Entity(Piece.SPIRE,it/6,lane,if (it<6) c else Map.mirror(c),if (inner) 215 else 175)
     }
     private val hearts=Array(2) { Entity(Piece.HEART,it,-1,Map.hearts[it],320) }
-    private val camps=if (!wild) Array(2) { Entity(Piece.CAMP,-1,3,Map.camps[it],90) } else
+    private val camps=if (forest) Array(16) {
+        val mob=Creature.route[it%8]
+        val spot=Creature.forest[it%8]
+        Entity(Piece.CAMP,-1,4+it,if (it<8) spot else Map.mirror(spot),mob.life,mob)
+    } else if (!wild) Array(2) { Entity(Piece.CAMP,-1,3,Map.camps[it],90) } else
         Array(8) {
             val creature=Creature.camps[it%4]
             val home=Creature.nests[it%4]
@@ -38,7 +47,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private val boss=Entity(Piece.LEVIATHAN,-1,3,Map.pit,320).apply { hp=0; wake=60 }
     private val shoalStart=if (wild) rng.int(0,2) else 0
     private val pits=if (!wild) arrayOf(boss) else arrayOf(boss,
-        Entity(Piece.LEVIATHAN,-1,12,Map.mirror(Map.pit),0))
+        Entity(Piece.LEVIATHAN,-1,south,Map.mirror(Map.pit),0))
     private val rounds=IntArray(2)
     private val captures=IntArray(4)
     private val ember=IntArray(12)
@@ -83,7 +92,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         when (mob) {
             Creature.EMBER -> ember[p.id]=now+80
             Creature.SPRING -> spring[p.id]=now+80
-            Creature.MOTH,Creature.BOAR -> recover(p,24)
+            Creature.MOTH,Creature.BOAR,Creature.CRAB -> recover(p,24)
             Creature.BROOD -> brood[s]++
             Creature.RAM -> ram[s]=now+80
             Creature.LEVIATHAN -> surge[s]=now+64
@@ -130,6 +139,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         p.focus=-1
         p.aide=-1
         p.next=now+1
+        review[p.id]=0
         retreat[p.id]=false
         revival[p.id]=0
     }
@@ -151,11 +161,69 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             else -> "Three lanes"
         },money[0],money[1],0,vision,revival.map { max(0,it-now) },
         blessings=if (wild) List(12) { (if (ember[it]>now) 1 else 0) + (if (spring[it]>now) 2 else 0) } else emptyList(),
-        captures=if (wild) captures.toList() else emptyList())
+        captures=if (wild) captures.toList() else emptyList(),
+        jobs=if (forest) decision.toList() else emptyList())
+
+    // Score available jobs using friendly lane calls, distance and the coach's priorities.
+    // Commit to a path for several steps, but abandon a camp as soon as someone else clears it.
+    private fun rotate(p: UnitState): Int {
+        val id=p.id
+        val s=p.side
+        val at=pos[id]
+        val job=decision[id]
+        if (job>=0 && now<review[id] && (job<3 || target(s,job).hp>0)) return job
+        val pressure=plans[s]==Plan.RUSH
+        val control=plans[s]==Plan.CONTROL
+        var best=Int.MIN_VALUE
+        var choice=1
+        val jungler=p.role==1
+        for (l in 0..2) {
+            val partner=units[s*6+when(l) { 0->0; 1->2; else->3 }]
+            val enemy=waves[(1-s)*3+l]
+            val defend=enemy.hp>0 && Map.d2(enemy.cell,Map.hearts[s])<60
+            // A laner can request help only on sighted targets.
+            val contact=partner.alive && partner.focus>=0 && units[partner.focus].alive &&
+                sees(partner,partner.focus)
+            val priority=(if (defend) 42 else 0)+(if (l==focus[s]) 34 else 0)+
+                (if (contact) 21+partner.skill.teamwork/6 else 0)+(if (pressure) 20 else 0)+
+                (if (p.role==2 && l==1) 50 else 0)+(if (p.role==5 && l==2) 8 else 0)-
+                Map.d2(at,if (partner.alive) pos[partner.id] else enemy.cell)/12+rng.int(0,9)
+            if (priority>best) { choice=l; best=priority }
+        }
+        if (p.role!=2 && (jungler || now<40 || now%90<16)) {
+            for (i in camps.indices) {
+                val camp=camps[i]
+                if (camp.hp<=0) continue
+                val distance=Map.d2(at,camp.cell)
+                val invade=i/8!=s
+                // An invasion requires local vision and support, not global knowledge of enemy camps.
+                if (invade && (!pressure || distance>36 || !grid.clear(at,camp.cell) ||
+                    units.none { it!=p && it.alive && it.side==s && Map.d2(pos[it.id],at)<=49 })) continue
+                val buff=i%4==0
+                val priority=(if (buff) 96 else if (jungler) 59 else 32) -
+                    distance/5+(if (camp.engaged) 15 else 0)+(if (invade) 14 else 0)-
+                    (if (!jungler && i%8<4) 40 else 0)+rng.int(0,7)
+                if (priority>best) { best=priority; choice=4+i }
+            }
+        }
+        for (i in pits.indices) {
+            val pit=pits[i]
+            if (pit.hp<=0) continue
+            val priority=115+(if (control) 35 else 0)+(if (i==0 && jungler || i==1 && !jungler) 26 else 0)-
+                Map.d2(at,pit.cell)/8+(if (pit.engaged) 12 else 0)
+            if (priority>best) { best=priority; choice=pit.lane }
+        }
+        decision[id]=choice
+        review[id]=now+10+p.skill.macro/12
+        return choice
+    }
 
     private fun assignment(p: UnitState): Int {
         val s=p.side
         val r=p.role
+        if (forest && now<310 && (r==1 || r==5 || r==2 && plans[s]==Plan.CONTROL)) {
+            return rotate(p)
+        }
         if (!wild) {
             if (r==1 && camps[s].hp>0 && boss.hp==0 && now<240) return 4
             if (boss.hp>0 && (r==1 || r==5 || plans[s]==Plan.CONTROL && r==2)) return 3
@@ -191,7 +259,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     }
 
     private fun target(s: Int,l: Int): Entity {
-        if (l==12) return pits[1]
+        if (l==south) return pits[1]
         if (l>=4) return camps[if (wild) l-4 else s]
         if (l==3) return boss
         return towers[(1-s)*3+l]
@@ -460,7 +528,8 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val q=find(p)
             val goal=target(p.side,lane[p.id])
             val secure=wild && lane[p.id]>=3 && goal.hp>0 &&
-                (p.role==1 || goal.hp*3<goal.max)
+                (p.role==1 && (!forest || q==null || !touching(pos[p.id],pos[q.id],2) || now%7>=3) ||
+                    goal.hp*3<goal.max)
             if (q!=null && now<360 && !secure) hit(p,q) else siege(p)
             if (winner>=0) return true
         }

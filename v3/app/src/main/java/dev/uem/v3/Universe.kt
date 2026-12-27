@@ -12,7 +12,7 @@ enum class Sport(val title: String, val genre: String, val roles: List<String>, 
 enum class Plan(val label: String) {
     BALANCED("Balanced"), RUSH("Pressure"), CONTROL("Control");
     fun note(game: Sport) = when (this) {
-        BALANCED -> if (game==Sport.WIRE) "Split through mid and send a flanker. Hold both sites." else "Keep the lanes spread. Rotate to support a push."
+        BALANCED -> if (game==Sport.WIRE) "Split through mid and send a flanker. Cover every site." else "Keep the lanes spread. Rotate to support a push."
         RUSH -> if (game == Sport.TIDE) "Force early skirmishes and push towers." else "Rush one site. Push the alleys on defence."
         CONTROL -> if (game == Sport.TIDE) "Trade lane pressure for stronger river contests." else "Fake one site and rotate. Play deep for retakes."
     }
@@ -49,8 +49,10 @@ class Geography(read: (String) -> String) {
 }
 
 @Serializable
-data class Orders(val plan: Plan = Plan.BALANCED, val slots: List<Int> = (0..7).toList()) {
-    init { require(slots.sorted() == (0..7).toList()) }
+data class Orders(val plan: Plan = Plan.BALANCED, val slots: List<Int> = (0..7).toList(),
+                  val focus: Int = -1) {
+    // Existing career and score JSON defaults to coach-selected targets.
+    init { require(slots.sorted() == (0..7).toList() && focus in -1..3) }
     fun swap(a: Int, b: Int): Orders = copy(slots = slots.toMutableList().apply {
         set(a, slots[b]); set(b, slots[a])
     })

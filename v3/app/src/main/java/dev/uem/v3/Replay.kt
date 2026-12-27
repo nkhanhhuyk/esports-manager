@@ -35,7 +35,7 @@ fun Replay(vm: Manager, s: Session, m: Match) {
     var speed by rememberSaveable { mutableIntStateOf(1) }
     val beat = m.beats[cursor]
     val tide = f.game == Sport.TIDE
-    val zone = if (tide) listOf("Top", "Mid", "Bot", "River")[beat.zone] else "Site " + if (beat.zone == 0) "A" else "B"
+    val zone = if (tide) listOf("Top", "Mid", "Bot", "River")[beat.zone] else "Site " + ('A'+beat.zone)
     val stamp = String.format(Locale.ROOT, "%02d:%02d", beat.time / 60, beat.time % 60)
     BackHandler { vm.match = null }
     LaunchedEffect(playing, speed, vm.player, vm.club) {
