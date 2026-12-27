@@ -253,11 +253,15 @@ internal class TideKit(private val role:Int,orders:Orders,private val style:Int,
         private set
     val page=if (hero<0) emptyList() else Sigil.page(role,hero,orders)
     val stats=IntArray(7)
+    var tempo=0
+        private set
+    var boots=false
+        private set
     private var tonic:Relic?=null
     private var expiry=0
     private var mask=-1
     fun refresh(now:Int,low:Boolean,level:Int) {
-        if (hero<0) return
+        if (hero<0 && tonic==null) return
         if (tonic!=null && now>=expiry) { tonic=null; mask=-1 }
         val state=(if (low) 1 else 0)+(if (level>=5) 2 else 0)
         if (state==mask) return
@@ -266,7 +270,11 @@ internal class TideKit(private val role:Int,orders:Orders,private val style:Int,
     }
     private fun rebuild() {
         stats.fill(0)
+        boots=false
+        tempo=0
         for (r in items) {
+            if (r.group=="Boots") boots=true
+            if (r.group=="Tempo") tempo++
             stats[r.family]+=r.power
             if (r.secondary>=0 && r.secondary!=r.family) stats[r.secondary]++
         }
@@ -336,7 +344,7 @@ internal class TideKit(private val role:Int,orders:Orders,private val style:Int,
                 var high=Int.MIN_VALUE
                 for (r in Relic.entries) {
                     if (hero<0 && r.ordinal>=22) break
-                    if (r.group=="Boots" && items.any { it.group=="Boots" }) continue
+                    if (r.group=="Boots" && boots || r.group=="Intermediate") continue
                     if (r.part==null || has(r) || !r.allowed(role)) continue
                     val value=when (r.family) {
                         0 -> if (role==3) 58 else if (role in 0..1) 35 else 10
@@ -349,6 +357,8 @@ internal class TideKit(private val role:Int,orders:Orders,private val style:Int,
                         (if (plan==Plan.RUSH && r.family==0 || plan==Plan.CONTROL && r.family==5) 12 else 0) +
                         ((style*17+r.ordinal*13+items.size*5)%19) - stats[r.family]*3
                     val fit=if (hero<0) value else value+Math.floorMod(hero*31+r.ordinal*37+style,23)+
+                        (if (r.family==Cast.heroes[hero].preference) 24 else 0)+
+                        (if (r.group=="Boots" && items.size==2) 32 else 0)+
                         (if (r.group=="Tempo" && role==3) 7 else 0)+(if (r.group=="Boots" && role==5) 13 else 0)
                     if (fit>high) { high=fit; next=r }
                 }

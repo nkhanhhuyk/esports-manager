@@ -14,7 +14,9 @@ internal object Diorama {
     private data class Block(val x:Int,val y:Int,val z:Int,val w:Int,val d:Int,val h:Int,val color:Int)
     fun image(tide:Boolean,id:Int,side:Int,sector:Int,pose:Int,gun:Gun,high:Boolean):Bitmap {
         val angle=Math.floorMod(sector,8)
-        val key=((((((if (tide) id else id+128)*3+side)*8+angle)*6+pose)*5+gun.ordinal)*2+if (high) 1 else 0
+        val character=(if (tide) id else id+128)*3+side
+        val rig=((character*8+angle)*6+pose)*5+gun.ordinal
+        val key=rig*2+if (high) 1 else 0
         tiles.get(key)?.let { return it }
         val bmp=Bitmap.createBitmap(80,64,Bitmap.Config.ARGB_8888)
         val c=Canvas(bmp)

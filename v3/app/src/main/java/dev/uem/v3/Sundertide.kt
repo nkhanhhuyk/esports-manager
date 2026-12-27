@@ -736,6 +736,10 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 4 -> p.resource=min(100,p.resource+9)
                 6 -> if (kit!!.strikes%3==0) p.next=now+2
             }
+            if (hero!=null && kit!=null) {
+                if (hero.signature==2 && q.stun>0) p.resource=min(100,p.resource+12)
+                if (kit.tempo>0 && kit.strikes%(5-min(3,kit.tempo))==0) p.next=now+2
+            }
             hurt(p,q,(if (p.role==3) 26 else 18)+p.level+delta+(kit?.stats?.get(0) ?: 0)+(if (rapid) 8 else 0),
                 if (basicReach(p)>2) Effect.ARROW else Effect.SLASH,"Strike")
             return
@@ -744,6 +748,17 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         p.next=now+if (spring[p.id]>now) 3 else 4
         p.resource-=cost
         val type=skill.kind
+        if (hero!=null && kit!=null) when (hero.signature) {
+            0 -> if (ult) {
+                p.shield+=14
+                mark(p,p,Effect.SHIELD,"Breakwater",14)
+            }
+            1 -> if (index==1 && kits[q.id].resist<=now) kits[q.id].slow=now+3
+            4 -> if (index==0 && q.shield>0) unshield(p,q,12,"Piercer")
+            5 -> if (index==2) kit.sprint=now+3
+            6 -> if (ult) { reveal[p.side]=pos[q.id]; revealedUntil[p.side]=now+10 }
+            7 -> if (index==2) p.resource=min(100,p.resource+16)
+        }
         when (type) {
             Effect.SHIELD,Effect.HEAL -> {
                 val extra=if (kit==null) 0 else kit.stats[3]+(if (trait(p)==3) 8 else 0)+(if (kit.has(Relic.BELL) && p.hp*2<p.max) 12 else 0)
@@ -766,7 +781,9 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         val damage=(skill.power*(.54+(p.skill.precision+p.skill.macro+p.skill.teamwork)/340.0) +
             p.level+rng.int(-4,5)).toInt()+delta+(kit?.stats?.get(1) ?: 0)+
             (if (kit!=null && kit.has(Relic.TORCH) && q.stun>0) 10 else 0)
+        val before=q.hp
         hurt(p,q,damage,type,skill.title,ult)
+        if (hero?.signature==3 && ult && q.hp<before) mend(p,p,(before-q.hp)/4,"Leech")
         if (type==Effect.NOVA || type==Effect.STORM || type==Effect.FLAME || type==Effect.ARC) {
             for (other in units) if (other.alive && other!=q && other.side==q.side &&
                 touching(pos[other.id],pos[q.id],if (ult) 10 else 4))
@@ -1056,7 +1073,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 if (k.slow<=now || now%2==0) {
                     val old=pos[p.id]
                     move(p)
-                    if (old!=pos[p.id] && (k.sprint>now || k.has(Relic.BEACON) && now%5==0)) move(p)
+                    if (old!=pos[p.id] && (k.sprint>now || k.boots && now%8==0 || k.has(Relic.BEACON) && now%5==0)) move(p)
                 }
             }
         }

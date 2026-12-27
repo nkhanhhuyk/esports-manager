@@ -2,6 +2,8 @@
 
 ## V3 · active development · 27 December
 
+V3 · Validation in progress. The recovered Gradle log confirms a successful focused run after the projection and recipe fixes. The current full run also covers conditional hero abilities, movement boots, attack speed items, both map pools and the Match book. No APK or phone run.
+
 V3 content pass in progress on `codex/v3-foundation`. The earlier lane and contact fixes in d8fddae passed all 15 focused host tests. New versions 15/16 introduce a Match book under Squad, roster preferences, Sigils, new shops and equipment, two more MOBA arenas and projected block characters. See [scope and limitations](V3/DEVELOPMENT_ROADMAP.md). The first expanded run passed 11/15. Retesting after fixes. No APK.
 
 Sundertide 13 and Breachwire 14 fix lane drift, unsupported sieges, close combat and map rotation. [Benchmarks and sources](V3/MATCH_BENCHMARKS.md). The initial 120 fixtures gave a median first tower at 33.9% of elapsed match time, zero before the first pit and no shots past visible adjacent opponents. One defender rotation check failed in the first focused run. Retest after tuning is pending. No APK.

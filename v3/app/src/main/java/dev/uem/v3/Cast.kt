@@ -6,7 +6,34 @@ enum class School { TANK, BRUISER, FIGHTER, MAGE, ASSASSIN, MARKSMAN, ENCHANTER 
 enum class Corps { ASSAULT, RECON, CONTROL, SENTINEL, BREACH, UTILITY }
 
 data class Champion(val id:Int,val kit:Kit,val school:School,val role:Int,val trait:Int,val reach:Int,
-                    val hp:Int,val perLevel:Int,val partner:Int,val counter:Int)
+                    val hp:Int,val perLevel:Int,val partner:Int,val counter:Int) {
+    val preference=when(school) {
+        School.ENCHANTER -> 3
+        School.MAGE -> 1
+        School.TANK -> 2
+        else -> 0
+    }
+    val signature=(id*7+id/6)%8
+    val specialty get()=when(signature) {
+        0 -> "Breakwater · gain a shield on the ultimate"
+        1 -> "Undertow · the second skill slows a target"
+        2 -> "Riposte · basic attacks restore mana after a control effect"
+        3 -> "Leech · recover health on a damaging ultimate"
+        4 -> "Piercer · opener strips shields"
+        5 -> "Tailwind · a third skill grants a short sprint"
+        6 -> "Spotter · an ultimate reveals the impact area"
+        else -> "Confluence · a third skill refunds mana"
+    }
+    val style get()=when(school) {
+        School.TANK -> "Hold a narrow pass. Vulnerable to ranged poke."
+        School.BRUISER -> "Trade in a long lane. Keep a route out of control effects."
+        School.FIGHTER -> "Finish wounded targets. Avoid open ground."
+        School.ASSASSIN -> "Flank an isolated carry. Retreat before reinforcements."
+        School.MAGE -> "Poke from behind the wave. Conserve mana for rotations."
+        School.ENCHANTER -> "Stay within aid range. Avoid a solo push."
+        School.MARKSMAN -> "Scale with farm. Keep a front line between you and a diver."
+    }
+}
 data class Operative(val id:Int,val name:String,val corps:Corps,val role:Int,val actions:List<Art>)
 
 object Cast {
@@ -98,7 +125,8 @@ object Cast {
             var winner=-1
             for (id in 0 until width*6) {
                 if (id in chosen || id%6!=r && id!=preset || id!=preset && id in coach.draft) continue
-                val taste=Math.floorMod(id*37+id*id*11+f.week*13+skill.precision*3+skill.macro+f.club(side),97)
+                val mastery=if (tide) (skill.teamwork+f.club(side)*3+id*31)*(id+17) else 0
+                val taste=Math.floorMod(id*37+id*id*11+f.week*13+skill.precision*3+skill.macro+f.club(side)+mastery,97)
                 val lean=if (tide) heroes[id].school.ordinal else operatives[id].corps.ordinal
                 val affinity=if (lean%3==coach.plan.ordinal) 15 else 0
                 val combo=if (tide) {

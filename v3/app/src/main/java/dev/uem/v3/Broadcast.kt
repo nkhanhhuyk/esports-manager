@@ -524,7 +524,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     Small(creature.reward,color=Color.White)
                     Label("Captures     Mint ${field.captures[index]}   /   Coral ${field.captures[index+2]}",col=muted)
                 }
-                if (tide) for (creature in (if (field.jobs.isEmpty()) Creature.camps else Creature.camps+Creature.CRAB)) {
+                if (tide) for (creature in field.pieces.filter { it.kind==Piece.CAMP }.mapNotNull { it.creature }.distinct()) {
                     Label(creature.title,col=Color(creature.color))
                     Small(creature.reward,color=muted)
                 }

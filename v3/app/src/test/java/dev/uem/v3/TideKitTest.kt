@@ -22,6 +22,9 @@ class TideKitTest {
             if (r.group=="Consumable") {
                 assertEquals(r.title,k.view(3).tonic)
                 assertFalse(k.buy(r,4))
+                k.refresh(39,false,1)
+                assertTrue(k.view(39).tonic.isEmpty())
+                assertEquals(0,k.stats.sum())
                 continue
             }
             assertEquals(listOf(r),k.items)

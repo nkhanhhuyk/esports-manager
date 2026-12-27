@@ -164,6 +164,8 @@ enum class District(val title: String, val exits: Int, layout: String,
     fun relayTicks(version:Int):Int {
         val offset=if (version<14) 0 else when(this) { WHITECAP->4; DOWNSHAFT->2; else->0 }
         val utility=if(version>=16) when(this) {
+            PRISM_ARRAY -> 4
+            AURORA_RELAY -> 1
             GLASSHOUSE -> 3
             DOWNSHAFT -> 1
             CINNABAR, KILN, HELIX, KEELWATER -> 1
