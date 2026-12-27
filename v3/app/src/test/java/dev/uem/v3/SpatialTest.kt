@@ -71,4 +71,55 @@ class SpatialTest {
         println("shots=$shots plants=${planted.toList()} cuts=$cuts blasts=$detonations rotations=$rotations drops=$drops smoke ticks=$smokes")
         assertTrue(listOf(shots,cuts,detonations,rotations,drops,smokes).all { it>0 } && planted.all { it>0 })
     }
+    @Test fun lanesPersistAndMeleeNeedsContact() {
+        val melee=mutableSetOf<Int>()
+        var bosses=0
+        var revivals=0
+        var towers=0
+        var swings=0
+        var length=0
+        var worst=0
+        repeat(40) { n ->
+            val m=Engine.play(w,Fixture(Sport.TIDE,2027,n,2*n,2*n+1),
+                Orders(Plan.entries[n%3]),Orders(Plan.entries[n/3%3]),true)
+            val ticks=m.scenes.sumOf { it.frames.lastIndex }
+            length+=ticks
+            worst=maxOf(worst,ticks)
+            val end=m.scenes.last().frames.last().field!!
+            assertEquals(1,end.pieces.count { it.kind==Piece.HEART && it.hp==0 })
+            assertTrue(m.beats.count { it.action==Action.TOWER && it.actor/6==m.beats.last().actor/6 }>=2)
+            bosses+=m.beats.count { it.action==Action.SURGE }
+            towers+=m.beats.count { it.action==Action.TOWER }
+            m.scenes.zipWithNext().forEach { (a,b) ->
+                val tail=a.frames.last()
+                val head=b.frames.first()
+                assertEquals(tail.units,head.units)
+                assertEquals(tail.field!!.pieces,head.field!!.pieces)
+            }
+            for (s in m.scenes) {
+                for (e in s.casts) {
+                    if (e.name=="Strike" && e.from%6 !in 2..4) {
+                        assertTrue(Battlefield.d2(e.origin,e.impact)<=2)
+                        assertEquals(Effect.SLASH,e.type)
+                        melee.add(e.from)
+                        swings++
+                    }
+                }
+                for ((i,frame) in s.frames.withIndex()) {
+                    for ((j,p) in frame.units.withIndex()) {
+                        assertTrue(Battlefield.tide.open(Battlefield.id(p)))
+                        if (i>0 && s.frames[i-1].units[j].hp==0 && p.hp>0) {
+                            assertTrue(Battlefield.d2(Battlefield.id(p),Battlefield.hearts[j/6])<=4)
+                            revivals++
+                        }
+                    }
+                    for (shot in frame.field!!.attacks) if (shot.melee)
+                        assertTrue(Battlefield.d2(shot.from,shot.to)<=2)
+                }
+            }
+        }
+        println("ticks avg=${length/40} worst=$worst melee swings=$swings towers=$towers swells=$bosses revivals=$revivals")
+        assertEquals(setOf(0,1,5,6,7,11),melee)
+        assertTrue(revivals>0 && bosses>0)
+    }
 }

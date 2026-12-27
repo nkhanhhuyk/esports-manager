@@ -12,9 +12,9 @@ enum class Sport(val title: String, val genre: String, val roles: List<String>, 
 enum class Plan(val label: String) {
     BALANCED("Balanced"), RUSH("Pressure"), CONTROL("Control");
     fun note(game: Sport) = when (this) {
-        BALANCED -> "Even tempo. Adapt to the next contest."
-        RUSH -> if (game == Sport.TIDE) "Force early skirmishes and push towers." else "Fight for the first pick. Risk a lighter buy."
-        CONTROL -> if (game == Sport.TIDE) "Trade lane pressure for stronger river contests." else "Save for utility and coordinated late retakes."
+        BALANCED -> if (game==Sport.WIRE) "Split through mid and send a flanker. Hold both sites." else "Keep the lanes spread. Rotate to support a push."
+        RUSH -> if (game == Sport.TIDE) "Force early skirmishes and push towers." else "Rush one site. Push the alleys on defence."
+        CONTROL -> if (game == Sport.TIDE) "Trade lane pressure for stronger river contests." else "Fake one site and rotate. Play deep for retakes."
     }
 }
 

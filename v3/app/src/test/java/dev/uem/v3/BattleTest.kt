@@ -16,7 +16,9 @@ class BattleTest {
             assertFalse(payload.contains("version"))
             assertEquals(old,Engine.replay(w, Json.decodeFromString<Score>(payload)))
             val now = Engine.play(w,f,Orders(),Orders(),true)
-            assertEquals(3,now.score.version)
+            assertEquals(4,now.score.version)
+            val last = Battle(w,f,Orders(),Orders(),true,3).play()
+            assertEquals(last,Engine.replay(w,last.score))
             val interim = Battle(w,f,Orders(),Orders(),true,2).play()
             assertEquals(interim,Engine.replay(w,interim.score))
             assertEquals(now,Engine.replay(w,Json.decodeFromString<Score>(Json.encodeToString(now.score))))
@@ -40,7 +42,7 @@ class BattleTest {
             for (scene in m.scenes) {
                 val head = scene.frames.first()
                 val tail = scene.frames.last()
-                assertTrue(scene.frames.size > 4)
+                assertTrue(scene.frames.size > 4 || (game==Sport.TIDE && scene===m.scenes.last() && scene.frames.size>1))
                 scene.casts.forEach { cast ->
                     effects.add(cast.type)
                     casts.add(cast.name)
@@ -53,14 +55,16 @@ class BattleTest {
                 }
                 for (i in 0..11) {
                     val actions = scene.casts.filter { it.to == i }
-                    val hp = head.units[i].hp + actions.sumOf { when(it.type) {
+                    val env = scene.frames.flatMap { it.field!!.attacks }.filter { it.target==i }
+                    val spawns = scene.frames.zipWithNext().filter { (a,b) -> a.units[i].hp==0 && b.units[i].hp>0 }.map { it.second.units[i] }
+                    val hp = head.units[i].hp + spawns.sumOf { it.maxHp } - env.sumOf { it.damage } + actions.sumOf { when(it.type) {
                         Effect.HEAL -> it.amount
                         Effect.SHIELD -> 0
                         else -> -it.amount
                     } }
                     assertEquals(hp,tail.units[i].hp)
                     assertEquals(head.units[i].shield + actions.filter { it.type == Effect.SHIELD }.sumOf { it.amount }
-                        - actions.sumOf { it.absorbed },tail.units[i].shield)
+                        - actions.sumOf { it.absorbed } + spawns.sumOf { it.shield } - env.sumOf { it.absorbed },tail.units[i].shield)
                 }
                 if (game == Sport.WIRE) scene.frames.forEach { frame ->
                     assertTrue(frame.units.all { it.resource in 0..it.gun.capacity })

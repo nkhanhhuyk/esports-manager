@@ -71,7 +71,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             fake -> "Feint + rotate"
             flank -> "Split through mid"
             else -> "Fast execute"
-        },money[0],money[1],install,vision,emptyList())
+        },money[0],money[1],install,vision,emptyList(),dropped,cutting)
 
     private fun lane(n: Int,x: Int,y: Int) = Map.cell(if (n==0) x else 30-x,y)
     private fun goal(p: UnitState): Int {
@@ -194,7 +194,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             }
             if (carrier>=0 && units[carrier].stun==0 && Map.d2(pos[carrier],site)<=2 && (!fake || rotated)) {
                 if (++install==4) {
-                    fuse=32
+                    fuse=20
                     event(Action.INSTALL,carrier)
                     mark(units[carrier],units[carrier],Effect.PLANT,"Relay planted")
                     return false

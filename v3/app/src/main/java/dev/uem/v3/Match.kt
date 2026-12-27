@@ -26,7 +26,8 @@ data class Match(val score: Score, val beats: List<Beat>, val scenes: List<Scene
 
 object Engine {
     fun play(world: Universe, f: Fixture, first: Orders, second: Orders, record: Boolean): Match =
-        Battle(world, f, first, second, record).play()
+        if (f.game==Sport.TIDE) Sundertide(world,f,first,second,record).play()
+        else Breachwire(world,f,first,second,record).play()
 
     internal fun legacy(world: Universe, f: Fixture, first: Orders, second: Orders, record: Boolean): Match {
         val rng = Rng.derive(world.seed, "match-v1", f.year, f.week, f.game, f.home, f.away)
@@ -170,6 +171,7 @@ object Engine {
         val match = when (score.version) {
             1 -> legacy(world, score.fixture, score.planA, score.planB, true)
             2, 3 -> Battle(world, score.fixture, score.planA, score.planB, true, score.version).play()
+            4 -> play(world,score.fixture,score.planA,score.planB,true)
             else -> error("Unsupported match revision ${score.version}")
         }
         check(match.score == score) { "This replay needs its original simulation version." }

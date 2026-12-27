@@ -39,7 +39,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     }
     protected fun mark(p: UnitState, q: UnitState, e: Effect, name: String, amount: Int = 0,
                        block: Int = 0, lethal: Boolean = false, ult: Boolean = false) {
-        if (record) casts.add(Strike(tick,p.id,q.id,e,name,amount,block,lethal,ult))
+        if (record) casts.add(Strike(tick,p.id,q.id,e,name,amount,block,lethal,ult,pos[p.id],pos[q.id]))
     }
 
     fun play(): Match {

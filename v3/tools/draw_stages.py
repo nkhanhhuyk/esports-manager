@@ -200,5 +200,6 @@ def warehouse(site):
     for _ in range(4600):
         rect(r(0,600),r(0,320),1,1,pick(['#1f182518','#fffdcf22']))
     canvas.save(out/('quay%d.png'%site))
-for i in range(4):terrain(i)
-for i in range(2):warehouse(i)
+if __name__=="__main__":
+    for i in range(4):terrain(i)
+    for i in range(2):warehouse(i)
