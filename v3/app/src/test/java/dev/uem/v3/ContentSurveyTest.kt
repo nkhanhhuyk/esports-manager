@@ -38,6 +38,10 @@ class ContentSurveyTest {
                         add("Opponent",name+" vs "+Cast.heroes[h.counter].kit.name,success)
                     val k=end.builds[i]
                     for (r in k.items) add("Final build",r.title,success)
+                    for (line in k.history) {
+                        val item=line.substringAfter(" · ")
+                        if (!item.startsWith("Sold ")) add("Purchased",item,success)
+                    }
                     for (s in k.page) add("Sigil",s.name,success)
                     for (j in 0..1) if (k.casts[j]>0) add("Spell",k.spells[j].title,success)
                     if (i%6==1) add("Subjugate",k.stage.toString(),success)
@@ -56,12 +60,29 @@ class ContentSurveyTest {
                 add("Attack",map.title,side==scene.attack)
                 // Count each side only once, at its first last-player frame.
                 val entered=BooleanArray(2)
+                val close=BooleanArray(2)
+                val grid=map.grid
                 for (frame in scene.frames) {
                     val alive=IntArray(2)
                     for (id in 0..11) if (frame.units[id].hp>0) alive[id/6]++
                     for (s in 0..1) if (!entered[s] && alive[s]==1 && alive[1-s]>0) {
                         add("Last standing","1v"+alive[1-s],side==s)
                         entered[s]=true
+                        if (alive[1-s]==2) add("1v2 outcome",scene.outcome,side==s)
+                    }
+                    for (s in 0..1) if (!close[s] && alive[s]==1 && alive[1-s]==2) {
+                        val lone=(s*6 until s*6+6).first { frame.units[it].hp>0 }
+                        val at=grid.id(frame.units[lone])
+                        val pair=((1-s)*6 until (1-s)*6+6).filter { frame.units[it].hp>0 }
+                        fun exposed(id:Int):Boolean {
+                            val b=grid.id(frame.units[id])
+                            return grid.d2(at,b)<=9 && grid.clear(at,b) &&
+                                frame.field!!.clouds.none { grid.obscured(at,b,it) }
+                        }
+                        if (pair.all { exposed(it) }) {
+                            add("Two exposed within 3 tiles",scene.outcome,side==s)
+                            close[s]=true
+                        }
                     }
                 }
                 add("Round time",((scene.frames.size-1)/4).toString()+"s",side==scene.attack)
@@ -73,7 +94,10 @@ class ContentSurveyTest {
                     load.gadget?.let { add("Gadget",it.title,won) }
                     load.grenade?.let { add("Grenade",it.name,won) }
                 }
-                for (e in scene.casts) if (e.name.endsWith(" grenade")) add("Thrown",e.name,e.from/6==side)
+                for (e in scene.casts) {
+                    if (e.name.endsWith(" grenade")) add("Thrown",e.name,e.from/6==side)
+                    if (e.intercepted>0) add("Cover hit",e.type.name,e.from/6==side)
+                }
             }
         }
         val output=File("build/v3-survey.csv")

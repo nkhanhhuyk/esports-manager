@@ -9,7 +9,8 @@ data class Pose(val x: Int, val y: Int, val hp: Int, val maxHp: Int, val shield:
 data class Frame(val units: List<Pose>, val left: Int, val right: Int, val fuse: Int, val cut: Int,
                  val carrier: Int, val siteX: Int, val siteY: Int, val field: Field? = null)
 data class Strike(val tick: Int, val from: Int, val to: Int, val type: Effect, val name: String,
-                  val amount: Int, val absorbed: Int, val lethal: Boolean, val ultimate: Boolean = false, val origin: Int = -1, val impact: Int = -1)
+                  val amount: Int, val absorbed: Int, val lethal: Boolean, val ultimate: Boolean = false, val origin: Int = -1, val impact: Int = -1,
+                  val intercepted:Int = 0)
 data class Scene(val index: Int, val time: Int, val zone: Int, val attack: Int, val frames: List<Frame>,
                  val casts: List<Strike>, val goldA: Int, val goldB: Int, val outcome: String)
 

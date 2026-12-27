@@ -71,3 +71,7 @@ Gradle :app:testDebugUnitTest, JDK 21 and Android SDK 36, single worker, Robolec
 Set `V3_SURVEY=360 V3_CLIPS=1` on the V3 unit test command to sample 360 fixtures per sport, render the first 36 seconds at 12 fps into app/build/lanes and render four first-person exchanges at 16 fps into app/build/visor/film. The survey writes app/build/v3-survey.csv. The last-player rows count each team once when it first has one player left against at least one opponent. That includes rounds won on the timer or objective.
 
 ContactTest checks each advancing live wave against its own route, the two protection states, neutral timers, early events and shots past visible adjacent targets over both venue pools. CatalogueTest checks counts, paths, recipe order, automatic Sigil choices and pit rotation before 2027. FoundationTest checks that a posthumous kill can be traced to a live fire patch from the recorded thrower.
+
+## Revision 18
+
+CoverTest checks front and back shots, facing changes, breakage, no refills, shields left behind, folding plates, nearby allies, Breach, Barrier expiry and match parity on all 16 maps. The first direct JUnit run after the movement adjustment passed 4/4. The corresponding SpatialTest run passed 6/6. The Android suite also opens the Match book pages for both games and captures the gear and characters on the unfolded portrait screen.

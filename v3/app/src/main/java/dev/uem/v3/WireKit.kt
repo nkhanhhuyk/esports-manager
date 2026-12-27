@@ -35,10 +35,10 @@ enum class Canister(val cost:Int,val description:String) {
     DECOY(115,"Draw a rotation to the wrong pad"),
     EMP(185,"Jam scanners and electronic kit"),
     SENSOR(225,"Sweep nearby exposed positions"),
-    BREACH(215,"Break deployed cover and plating"),
+    BREACH(215,"Break gate panels and shields within two tiles and strip plating"),
     FOAM(145,"Trap movement inside the patch"),
     DISRUPTION(120,"Mask the direction of return fire"),
-    BARRIER(270,"Give a nearby ally breakable cover")
+    BARRIER(270,"Throw a 32 HP barrier in front of an ally for 3 seconds")
 }
 enum class Rig(val title:String,val cost:Int,val guard:Int,val weight:Int) {
     LIGHT("Fleet",295,11,0), STANDARD("Cinder",530,21,1),

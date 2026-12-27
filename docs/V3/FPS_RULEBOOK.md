@@ -2,6 +2,14 @@
 
 One crew attacks a communications exchange. The other isolates it. Install the relay at one of the available sites and protect it until detonation, or eliminate the defenders. Defenders win by eliminating attackers before installation or cutting the link afterwards.
 
+## Breachwire 18 · shields and destructible cover
+
+Every primary entrance has a knee wall with an 18-point breakable top panel facing the approach. Players can see and move across it. Incoming shots crossing its front edge can break the panel and continue into the target behind it. Flanks, close approaches from the unprotected side, fire and explosives can bypass it. A Breach grenade strips plating and breaks panels in sight within two tiles of the impact. Solid building walls stay intact.
+
+Guard equipment takes the grenade slot. Palm covers a narrow front angle. Crystal covers a wider arc. Ironwood is a heavy, wide-angle shield restricted to pistols. Fanfold opens while stationary and can intercept a shot for an ally. All four move with the carrier and turn with a visible target. Tripod and Breakwall stay at first contact even when their owner moves away or dies. A Barrier grenade instead puts a 32-point panel in front of a nearby exposed ally for three seconds. Panels lose their own durability before body armour takes damage. No repair or recharge until the next round.
+
+The Match book explains each shield. Watch facing and remaining durability on the map and in first-person view. Fire and foam patches also show in both cameras. Replays of revision 16 keep their original protection rules.
+
 ## Breachwire 16 · round equipment
 
 A weapon model is selected from the affordable family for the current player, map, side plan and position. Armour, shields, one canister or shield, and a gadget must fit the round budget. A player can expend one canister, cycle through standard and signature abilities with six ticks of recovery, and bank charge for a special from rounds and kills. A ready shot at close contact takes priority. Fire patches persist after their owner falls. Foam, concussion, EMP and directional interference have separate durations. Model stats include recoil, firing interval, movement accuracy, range, ammunition and reload. The inspector lists the selected model, kit and next ability.

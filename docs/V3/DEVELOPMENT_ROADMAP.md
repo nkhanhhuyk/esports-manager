@@ -19,14 +19,14 @@ The [initial content requirements](CONTENT_REQUIREMENTS.md) are launch targets. 
 
 * Individual lore, signature art, authored abilities, specialties and finer counterplay. Many entries share effects, firing animations, icon silhouettes and AI policies. The block models use cached orthographic projections, not a free camera through fully modelled 3D scenery.
 * More diverse lane geometry, site approaches and defender retakes. The three maps share the same three lane centrelines, with different jungle geometry, cover and pits.
-* More equipment interactions. Breach damages protection, not map walls. A barrier adds shield points to a teammate. Shield facing and placement, independent destructible panels, inventory controls, utility telemetry, dedicated equipment icons and a full tuning pass remain open.
+* Revision 18 adds directional, breakable cover, throw placement, area breaches and separate armour. See [the shield rules](FPS_RULEBOOK.md). Full-height solid walls remain fixed. More inventory controls, lifetime player utility statistics, dedicated equipment icons, additional placement strategies and a full tuning pass remain open.
 * Versioned external content packs, scheduled releases, cross-career validation, complete match analytics and device performance verification remain outstanding. Earlier lists below are planning notes.
 
 ### Recommended development order
 
 1. Preserve versioned match inputs and content IDs before changing old squads or introducing patches. Keep regression fixtures for old results.
-2. Expand the active shooter kit and economy. Separate universal utility from character abilities. Give bots alternative equipment and map calls, track why they choose them and test wall, smoke, shield and counter interactions.
-3. Add the first Sigil paths, build alternatives, AI selection and the draft. Make each option discoverable with its effects and usage in the database. Use the same content definitions in matches, UI and benchmarks.
+2. Compare kit and economy choices across roles. Track why bots time utility, how often they waste it and when they give up a useful angle.
+3. Add pick, ban, usage and counter statistics to the existing Match book, including Sigil paths. Verify sample sizes across patches.
 4. Grow rosters and objectives in tested groups with distinct mechanics and art. Audit statistics across maps and roles, then add configurable releases and rotations. Keep existing replay versions independent.
 
 ## Broader management roadmap

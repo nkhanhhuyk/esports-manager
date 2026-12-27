@@ -194,6 +194,12 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
                 val model=load?.model?.takeIf { it.gun==gun }
                 if (load!=null) {
                     Small(load.label,color=Mint)
+                    if (revision>=18) {
+                        val panel=frame.field?.cover?.firstOrNull { it.owner==id }
+                        if (panel!=null) Small("${panel.label}   ·   ${panel.life}/${panel.max} cover   ·   " +
+                            if (panel.carried) "Carried" else "Placed",color=muted)
+                        load.guard?.let { Small(it.description,color=muted) }
+                    }
                     val op=Cast.operatives[frame.field!!.draft[id]]
                     Small(op.actions.joinToString("  ·  ") { it.title },color=muted)
                 }

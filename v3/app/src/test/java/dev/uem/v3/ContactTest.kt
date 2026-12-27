@@ -74,7 +74,7 @@ class ContactTest {
                     val from=grid.id(frame.units[e.from])
                     if (grid.d2(from,grid.id(frame.units[e.to]))<=2) {
                         shots++
-                        if (e.amount+e.absorbed>0) hits++
+                        if (e.amount+e.absorbed+e.intercepted>0) hits++
                     } else for (i in 0..11) {
                         val q=frame.units[i]
                         if (q.hp==0 || i/6==e.from/6) continue

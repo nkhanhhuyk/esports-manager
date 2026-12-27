@@ -133,7 +133,7 @@ internal fun DraftBook(vm:Manager,s:Session,g:Sport,o:Orders) {
                                 Column(Modifier.fillMaxWidth().background(ink.surfaceVariant.copy(alpha=.44f),cut).padding(8.dp)) {
                                     Row(verticalAlignment=Alignment.CenterVertically) {
                                         Figurine(id,tide,Modifier.size(50.dp))
-                                        Column(Modifier.weight(1f).clickable { more=!more }) {
+                                        Column(Modifier.weight(1f).testTag("facts-$id").clickable { more=!more }) {
                                             Strong(name(id).orEmpty()+"  "+if (more) "−" else "+")
                                             Small("${h?.school ?: op!!.corps} · ${g.roles[id%6]}")
                                         }
@@ -180,7 +180,7 @@ internal fun DraftBook(vm:Manager,s:Session,g:Sport,o:Orders) {
                             2 -> items(Canister.entries) { Strong(it.name+" · "+it.cost+" cr"); Small(it.description) }
                             3 -> {
                                 items(Rig.entries) { Strong(it.title+" · "+it.name);Small("${it.guard} armour   ·   ${it.cost} cr") }
-                                items(Guard.entries) { Strong(it.title+" · "+it.name);Small("${it.life} shield   ·   ${it.cost} cr") }
+                                items(Guard.entries) { Strong(it.title+" · "+it.name);Small("${it.life} shield   ·   ${it.cost} cr   ·   ${it.description}") }
                             }
                             else -> items(Depot.modules) { Strong(it.title+" · "+it.kind.label); Small(it.kind.benefit+" · "+it.strength+" · "+it.cost+" cr") }
                         }

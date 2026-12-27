@@ -9,7 +9,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected val tide = f.game == Sport.TIDE
     protected val district=when(revision) {
         7 -> District.legacy(f.year,f.week)
-        10,12,14,16 -> District.choose(f,a,b,revision>=14)
+        10,12,14,16,18 -> District.choose(f,a,b,revision>=14)
         else -> null
     }
     protected val basin=if(tide && revision>=15) Basin.from(f) else Basin.ESTUARY
@@ -45,8 +45,8 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
             actor, victim, assist, score[0], score[1]))
     }
     protected fun mark(p: UnitState, q: UnitState, e: Effect, name: String, amount: Int = 0,
-                       block: Int = 0, lethal: Boolean = false, ult: Boolean = false) {
-        if (record) casts.add(Strike(tick,p.id,q.id,e,name,amount,block,lethal,ult,pos[p.id],pos[q.id]))
+                       block: Int = 0, lethal: Boolean = false, ult: Boolean = false, intercepted:Int = 0) {
+        if (record) casts.add(Strike(tick,p.id,q.id,e,name,amount,block,lethal,ult,pos[p.id],pos[q.id],intercepted))
     }
 
     fun play(): Match {
@@ -137,14 +137,14 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected open fun phase(p:UnitState)=false
     protected open fun scout(side:Int,id:Int)=false
     protected open fun sight(p:UnitState)=49
-    protected fun hurt(p: UnitState, q: UnitState, damage: Int, type: Effect, name: String, ult: Boolean = false) {
+    protected fun hurt(p: UnitState, q: UnitState, damage: Int, type: Effect, name: String, ult: Boolean = false, intercepted:Int = 0) {
         val hit=incoming(p,q,damage,type).coerceAtLeast(0)
         val block = min(q.shield,hit)
         if (block>0) onBlock(q,block)
         q.shield -= block
         val lost = min(q.hp,hit-block)
         q.hp -= lost
-        mark(p,q,type,name,lost,block,q.hp==0,ult)
+        mark(p,q,type,name,lost,block,q.hp==0,ult,intercepted)
         if (q.hp==0) kill(p,q) else if (lost+block>0) q.aide = p.id
     }
 

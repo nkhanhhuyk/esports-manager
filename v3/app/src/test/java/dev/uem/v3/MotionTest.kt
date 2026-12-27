@@ -117,7 +117,7 @@ class MotionTest {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val world=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"waves",2027)
         val game=Engine.play(world,Fixture(Sport.TIDE,2027,1,2,3),Orders(Plan.RUSH),Orders(),true)
-        val renderer=PixelStage(ArtBook(context.resources,Sport.TIDE),true,game.lineup(world))
+        val renderer=PixelStage(ArtBook(context.resources,Sport.TIDE,basin=game.scenes.first().frames.first().field!!.basin),true,game.lineup(world))
         val bitmap=Bitmap.createBitmap(992,736,Bitmap.Config.ARGB_8888)
         val canvas=Canvas(bitmap)
         val dir=File("build/lanes").apply { mkdirs() }

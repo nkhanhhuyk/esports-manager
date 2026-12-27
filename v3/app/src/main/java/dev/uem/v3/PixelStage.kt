@@ -163,14 +163,6 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
     }
 
     private fun scenery(field: Field, next: Frame, fraction: Float) {
-        for (h in field.zones) {
-            val a=grid.x(h.cell).toFloat()
-            val b=grid.y(h.cell).toFloat()
-            val color=if(h.fire) 0xffff8437.toInt() else ice
-            dot(a,b,38f,tint(color,.36f))
-            ring(a,b,34+sin(t)*3,color)
-            for (k in 1..7) dot(a+cos(k*5f)*21,b+sin(k*5f)*19-t%2*4,4f,color)
-        }
         for ((index,obj) in field.pieces.withIndex()) {
             var px=grid.x(obj.cell).toFloat()
             var py=grid.y(obj.cell).toFloat()
@@ -324,6 +316,30 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
     }
 
     private fun exchange(field: Field) {
+        for (h in field.zones) {
+            val a=grid.x(h.cell).toFloat()
+            val b=grid.y(h.cell).toFloat()
+            val color=if(h.fire) 0xffff8437.toInt() else ice
+            dot(a,b,38f,tint(color,.36f))
+            ring(a,b,34+sin(t)*3,color)
+            for (k in 1..7) dot(a+cos(k*5f)*21,b+sin(k*5f)*19-t%2*4,4f,color)
+        }
+        for (panel in field.cover) {
+            if (panel.cell==panel.facing || panel.carried && !visible(panel.owner)) continue
+            val nx=(grid.x(panel.facing)-grid.x(panel.cell)).toFloat()
+            val ny=(grid.y(panel.facing)-grid.y(panel.cell)).toFloat()
+            val len=hypot(nx,ny)
+            val ox=nx/len
+            val oy=ny/len
+            val a=(if(panel.carried) x[panel.owner] else grid.x(panel.cell).toFloat())+ox*12
+            val b=(if(panel.carried) y[panel.owner] else grid.y(panel.cell).toFloat())+oy*12
+            val w=panel.width.toFloat()
+            val color=if (panel.owner<0) metal else team(panel.owner)
+            line(a+oy*w,b-ox*w,a-oy*w,b+ox*w,black,10f)
+            line(a+oy*w,b-ox*w,a-oy*w,b+ox*w,color,6f)
+            val intact=w*panel.life/panel.max
+            line(a+oy*intact+ox*2,b-ox*intact+oy*2,a-oy*intact+ox*2,b+ox*intact+oy*2,white,2f)
+        }
         for ((i,cell) in (field.district?.sites ?: Battlefield.sites).withIndex()) {
             val bx=grid.x(cell).toFloat()
             val by=grid.y(cell).toFloat()
@@ -715,7 +731,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 Gun.FLICK -> gold
                 Gun.GALE -> 0xffffab45.toInt()
             }
-            val miss = if (e.amount + e.absorbed == 0) 25f else 0f
+            val miss = if (e.amount + e.absorbed + e.intercepted == 0) 25f else 0f
             val sx = ox+cos(angle)*22; val sy = oy+sin(angle)*22
             for (j in 0 until gun.burst) {
                 val f = age + (if (pellet) 0f else j*.26f)
@@ -728,7 +744,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 line(ax,ay,tx,ty,tracer,width)
                 dot(sx,sy,7f,tint(flame,.55f)); star(sx,sy,if (gun==Gun.SURVEY) 16f else 9f,gold)
             }
-            if (age in 0f..1f && miss == 0f) star(ex,ey,11f*(1f-age),if(e.absorbed>0) ice else red)
+            if (age in 0f..1f && miss == 0f) star(ex,ey,11f*(1f-age),if(e.absorbed+e.intercepted>0) ice else red)
             return
         }
         if (e.type == Effect.SMOKE || e.type == Effect.DRONE || e.type == Effect.RELOAD) return

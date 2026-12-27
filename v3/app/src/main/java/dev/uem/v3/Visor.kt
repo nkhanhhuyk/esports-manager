@@ -251,6 +251,36 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             box(center-12,above-3,24f*pose.hp/100,2f,color)
             if (pose.shield>0) box(center-12,above,24f,2f,Color.CYAN)
         }
+        // Only the top of low cover is opaque. Project each post onto the
+        // depth buffer so adjacent rooms and smoke hide the panel too.
+        for (panel in field.cover) {
+            if (panel.cell==panel.facing || panel.carried && panel.owner==id ||
+                !grid.clear(grid.id(u),panel.cell) || blocked(panel.cell)) continue
+            val vx=(grid.x(panel.facing)-grid.x(panel.cell)).toFloat()
+            val vy=(grid.y(panel.facing)-grid.y(panel.cell)).toFloat()
+            val len=hypot(vx,vy)
+            val ax=(if(panel.carried) px[panel.owner] else grid.x(panel.cell)/32f)-x
+            val ay=(if(panel.carried) py[panel.owner] else grid.y(panel.cell)/32f)-y
+            val color=when {
+                panel.owner<0 -> 0xffe1b982.toInt()
+                panel.owner/6==id/6 -> mint
+                else -> coral
+            }
+            for (i in -panel.width..panel.width step 2) {
+                val sx=ax+(vx*12+vy*i)/(32*len)
+                val sy=ay+(vy*12-vx*i)/(32*len)
+                val z=sx*dx+sy*dy
+                if (z<.65f) continue
+                val column=200+200*(sy*dx-sx*dy)/z
+                val ix=column.toInt()
+                if (ix !in depth.indices || z>depth[ix]) continue
+                val top=mid+45/z
+                val w=1+13/z
+                box(column,top,w,91/z,0x98203043.toInt())
+                box(column,top,w,7/z,if (abs(i)*panel.max<=panel.width*panel.life) color else black)
+                if ((i+panel.width)%14==0) box(column,top,w,91/z,black)
+            }
+        }
         for (hazard in field.zones) {
             val hx=grid.x(hazard.cell)/32f
             val hy=grid.y(hazard.cell)/32f
@@ -350,6 +380,12 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         val spent=field.spent[id]
         box(132f,j-27f,110f,20f,black)
         text(ability.kind.name+"   "+if (spent) "USED" else "READY",139f,j-14f,10f,if (spent) Color.LTGRAY else mint)
+        field.cover.firstOrNull { it.owner==id }?.let { panel ->
+            val tone=if (panel.carried && panel.cell==panel.facing) Color.LTGRAY else mint
+            box(12f,j-47f,87f,14f,black)
+            text("${panel.label}  ${panel.life}",16f,j-37f,9f,tone)
+            box(12f,j-34f,87f*panel.life/panel.max,2f,tone)
+        }
         val notice=when {
             u.hp<=0 -> "OUT  ·  Tap for next POV"
             u.stun>0 -> "FLASHED"
@@ -357,6 +393,7 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             field.cutting==id -> "CUTTING   ${f.cut}/6"
             f.carrier==id && field.ready>0 -> "PLANTING   ${field.ready}/4"
             shot?.lethal==true -> "ELIMINATION"
+            shot!=null && shot.intercepted>0 -> "COVER  −${shot.intercepted}"
             shot!=null && shot.absorbed>0 -> "SHIELD  −${shot.absorbed}"
             else -> tool?.name
         }
