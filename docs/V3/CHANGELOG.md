@@ -2,6 +2,8 @@
 
 ## 27 December 2026 · Laning and return fire
 
+Full V3 verification on 986e99b passed 31/31 with zero skips, including 64,980 fixtures over ten seasons, historical replays and all four foldable layouts. The separate 64-fixture compatibility comparison matched the previous engines. Host tests only. No APK or device run.
+
 * Sundertide 11 opens in lanes. Use the map call for assignments and timers, then Builds to see current CS alongside items and gold. Last hits affect income and levels. Team plans change how soon a jungler will risk a gank.
 * Breachwire 12 adds eight-direction poses, aimed return fire, sidesteps and utility between bursts. [Watch the duels](PREVIEW.md). V3 shooter and replay checks passed 11/11 on the host. No APK.
 

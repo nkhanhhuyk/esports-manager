@@ -8,6 +8,10 @@ Read the [owner brief](OWNER_BRIEF.md), [original vision and reconciled screensh
 
 V3 lives in `v3/` with its own Gradle settings, manifest and storage. The first playable foundation is verified. Never install it over a previous edition or migrate old careers into the new universe. The two sports are **Sundertide** and **Breachwire**. These are original working names. The owner's current message supersedes the APK instructions in the supplied design text.
 
+## Laning and return fire · 27 December
+
+Full V3 verification on 986e99b passed 31/31 with zero skips, including 64,980 fixtures over ten seasons, historical replays and all four foldable layouts. The separate 64-fixture compatibility comparison matched the previous engines. Host tests only. No APK or device run. New results use revisions 11 and 12. [See the clips](PREVIEW.md). Check the frequency of first blood around the first objective on more seeds and in owner feedback.
+
 ## Watch week · Full maps · 27 December
 
 Use a freshly played fixture. [Open the clips and screenshots](PREVIEW.md). New fixtures use Sundertide revision 11 and Breachwire revision 12. The former adds farming, delayed neutrals and conditional ganks. The latter adds reactive duels and view-relative poses in both cameras. Revisions 8 and 7 keep the former jungle and three-venue format. Squad now exposes automatic or manual Spells, venue choices and practice. Each new shooter round supports first-person POV. Gear compares the two sides. Builds shows their MOBA counterparts. Both pause on the selected timestamp and link to each player. Sundertide has six inventory slots, lane inhibitors and base guards. See the current [content status and next steps](DEVELOPMENT_ROADMAP.md#launch-content-status). Revision 6 remains available for eight-camp matches and 4 and 5 keep the original full maps. Scores without a version still open the old diagram, revisions 2 and 3 reopen their old arena, and the first spatial shooter scores retain revision 4. No schema change or release key needed.

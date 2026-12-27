@@ -57,3 +57,11 @@ The silent sequence in app/build/lanes is 432 native frames at 12 fps.
 ### Waiting for results on the foldable
 
 The initial full check at 71f10db completed 30/31 tests. In InterfaceTest.book, polling for replay-0 inside waitUntil triggered a nested layout in the Compose test harness. The exception was “performMeasureAndLayout called during measure layout” from the Espresso idle loop at line 106. InterfaceTest.awaitReplay now obtains the semantics owner once and checks its tree on the UI thread. It retains the ten-second limit and asserts the button exists before using it. No game-side code was changed by this test fix.
+
+### Historical resolver comparison
+
+Compared the previous compiled app classes (default Sundertide 9 and Breachwire 10) with the corresponding compatibility resolvers in the new app classes. The separate host driver used the preduel 2027 world, 32 fixtures per sport, week n mod 8, clubs 2n and 2n+1, home focus and plan n mod 3, away plan floor(n/3) mod 3. Captured the score, every beat, chapter index, time, zone, attacking side, outcome, all strikes and every frame's 12 poses. Both outputs matched byte for byte over 102,619 lines. This compares the simulation. The new facing art also applies when watching those older shooter replays.
+
+### Final rerun · 986e99b
+
+Gradle :app:testDebugUnitTest, JDK 21 and Android SDK 36, single worker, Robolectric API 35. All 31 passed in 6m 38s with zero skips and zero errors. BattleTest 2, DuelTest 1, FoundationTest 4, InterfaceTest 4, LaningTest 1, LaunchTest 1, MotionTest 3, SpatialTest 6, TideKitTest 2, VaultTest 3, VisorTest 2 and WildsTest 2. The new wait reached both games on 400 × 920, 920 × 400, 860 × 946 and 946 × 860. Inspected the Builds, lane totals and Gear captures. No phone run or APK.
