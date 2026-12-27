@@ -70,7 +70,7 @@ class Manager(app: Application) : AndroidViewModel(app) {
     fun advance(s: Session) = work({ db.continueCareer(s) }) { session = it }
     private fun prepare(s: Session, score: Score): Pair<Match, ArtBook?> {
         val replay = Engine.replay(s.world, score)
-        val atlas = if (replay.scenes.isEmpty()) null else ArtBook(getApplication<Application>().resources, score.fixture.game)
+        val atlas = if (replay.scenes.isEmpty()) null else ArtBook(getApplication<Application>().resources, score.fixture.game,score.version>=4)
         return replay to atlas
     }
     private fun present(show: Pair<Match, ArtBook?>, play: Boolean) {

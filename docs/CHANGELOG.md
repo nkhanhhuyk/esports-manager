@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
-* V3 · Connected maps and sight checks in development. See [session](SESSIONS/2026-12-27-codex-v3.md).
+* V3 · Watch week now starts on the entire map. Tap a fight to zoom, follow a player or switch team vision. Sundertide has continuous lanes, melee and jungle objectives. Breachwire has simultaneous sites, rotations, solid cover, smoke and a recoverable relay. Previous results use their original rules. See [session](SESSIONS/2026-12-27-codex-v3.md).
 
 * V3 · Watch week, animated encounters with 12 heroes and 12 operators, 48 hero skills, five gun profiles, defence and objective effects, kit inspection, replay controls and compatible readers for earlier scores. [Animation clips](V3/PREVIEW.md).
 

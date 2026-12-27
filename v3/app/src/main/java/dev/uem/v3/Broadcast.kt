@@ -2,6 +2,9 @@ package dev.uem.v3
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -64,7 +67,7 @@ private fun Readout(vm: Manager, s: Session, m: Match, scene: Scene, frame: Fram
                 verticalAlignment = Alignment.CenterVertically) {
                 Crest(c,if (wide) 30 else 22)
                 Label(c.name.uppercase(),Modifier.weight(1f).padding(horizontal = 3.dp),size = if (wide) 18 else 12)
-                if (wide) Label(if (tide) "◆ " + (if (n==0) scene.goldA else scene.goldB)
+                if (wide) Label(if (tide) "◆ " + (if (n==0) frame.field?.goldA ?: scene.goldA else frame.field?.goldB ?: scene.goldB)
                     else if (n == scene.attack) "ATK" else "DEF",col = side(n*6))
             }
         }
@@ -89,7 +92,10 @@ private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: I
             val u=frame.units[i]
             val last = scene.casts.lastOrNull { it.from==i && it.tick<=tick && it.tick>=tick-6 }
             val status = when {
+                u.hp <= 0 && tide && frame.field!=null -> "BACK IN "+((frame.field.respawns[i]+3)/4)+"s"
                 u.hp <= 0 -> "OUT"
+                i==frame.carrier && frame.fuse<0 -> "RELAY"
+                frame.field?.cutting==i -> "CUTTING"
                 !u.present -> "OFF LANE"
                 u.reload>0 -> "RELOAD"
                 u.stun>0 -> if (tide) "BOUND" else "FLASH"
@@ -141,6 +147,7 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
             if (tide) {
                 val kit = Arsenal.heroes[id]
                 Small(kit.passive,color=muted)
+                if (frame.field!=null) Label(if (id%6 in 2..4) "Ranged basic attack" else "Melee · contact only",col=Mint)
                 kit.skills.forEachIndexed { j, art ->
                     val cast = scene.casts.firstOrNull { it.from==id && it.name==art.title && it.tick<=t }
                     Row(Modifier.fillMaxWidth().background(slate).padding(6.dp),
@@ -161,8 +168,8 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
                 val tool=Arsenal.tools[id]
                 Label("${tool.title}   /   ${tool.kind}",col=Mint)
                 Small(when (tool.kind) {
-                    Effect.DRONE -> "Scans for the team, overcoming smoke and improving accuracy."
-                    Effect.SMOKE -> "Conceals nearby allies. A scan can reveal them."
+                    Effect.DRONE -> if (frame.field!=null) "Helps the squad aim at visible opponents." else "Scans for the team, overcoming smoke and improving accuracy."
+                    Effect.SMOKE -> if (frame.field!=null) "Blocks sight and gunfire across the cloud for both sides." else "Conceals nearby allies. A scan can reveal them."
                     Effect.SHIELD -> "Protects a vulnerable teammate before the next volley."
                     Effect.FRAG -> "Deals blast damage to the target and nearby enemies."
                     else -> "Interrupts a target's movement and attacks."
@@ -184,8 +191,12 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     val painter = remember { PixelStage(art,tide,players) }
     val sprites = remember { art.sprites.asImageBitmap() }
     val gear = remember { art.gear.asImageBitmap() }
+    val spatial=m.score.version>=4
+    var panX by rememberSaveable { mutableFloatStateOf(496f) }
+    var panY by rememberSaveable { mutableFloatStateOf(368f) }
+    var vision by rememberSaveable { mutableIntStateOf(-1) }
     var part by rememberSaveable { mutableIntStateOf(0) }
-    var t by rememberSaveable { mutableFloatStateOf(if(vm.autoplay) 0f else if(tide) 5.8f else 8.9f) }
+    var t by rememberSaveable { mutableFloatStateOf(if(vm.autoplay) 0f else if (spatial) (if (tide) 19.5f else 12.4f).coerceAtMost(m.scenes.first().frames.lastIndex.toFloat()) else if(tide) 5.8f else 8.9f) }
     var playing by rememberSaveable { mutableStateOf(vm.autoplay) }
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
@@ -209,16 +220,17 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 prev=now
                 val max = m.scenes[part].frames.lastIndex
                 t += dt*4f*speed
-                if (t >= max+4f) {
+                if (t >= max + (if (spatial && tide && part<m.scenes.lastIndex) 0f else 4f)) {
                     if (part == m.scenes.lastIndex) { playing=false; t=max+2f }
                     else { t=0f;part++ }
                 }
             }
         }
     }
-    BackHandler { if(full) full=false else vm.closeShow() }
+    fun whole() { focus=-1; zoom=1f; panX=496f; panY=368f }
+    BackHandler { if (spatial && zoom>1f) whole() else if(full) full=false else vm.closeShow() }
     fun jump(index: Int, at: Float = 0f) { playing=false;part=index;t=at }
-    val label = if(tide) listOf("TOP","MID","BOT","RIVER")[scene.zone] else if(scene.zone==0) "SITE A" else "SITE B"
+    val label = if (spatial) (if (tide) "WAVE" else "ROUND") else if(tide) listOf("TOP","MID","BOT","RIVER")[scene.zone] else if(scene.zone==0) "SITE A" else "SITE B"
     val action = scene.casts.lastOrNull { it.tick<=t && it.type!=Effect.FIRE && t-it.tick<3 }
         ?: scene.casts.lastOrNull { it.tick<=t }
     val detail = when {
@@ -231,13 +243,32 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
         val broad = maxWidth>=700.dp
         val wide = maxWidth>=700.dp && maxWidth > maxHeight*1.34f
         val roomy = !wide && maxHeight >= 760.dp
-        val board = (maxWidth*.155f).coerceIn(110.dp,154.dp)
-        val fieldHeight = if (wide) (maxHeight-122.dp).coerceAtMost(maxWidth*.54f)
+        val board = if (wide && spatial && zoom==1f)
+            ((maxWidth-(maxHeight-112.dp)*1.35f)/2).coerceIn(128.dp,maxWidth*.29f)
+            else (maxWidth*.155f).coerceIn(110.dp,154.dp)
+        val fieldHeight = if (wide) (maxHeight-112.dp).coerceAtMost(maxWidth*.54f)
+            else if (spatial) (maxWidth*.742f).coerceAtMost((maxHeight-120.dp)*.625f)
             else (maxWidth*.534f).coerceAtMost((maxHeight-115.dp)*.59f)
         @Composable fun Field(mod: Modifier) {
             Box(mod,contentAlignment=Alignment.Center) {
-                Canvas(Modifier.fillMaxSize().testTag("arena")) {
-                    drawIntoCanvas { painter.render(it.nativeCanvas,size.width,size.height,scene,t,focus,zoom,names,sight) }
+                val gestures=if (!spatial) Modifier else Modifier.pointerInput(painter) {
+                    detectTapGestures(onTap={ spot ->
+                        val (x,y)=painter.locate(spot.x,spot.y,size.width,size.height)
+                        focus=-1
+                        panX=x
+                        panY=y
+                        if (zoom==1f) zoom=2.45f
+                    })
+                }.pointerInput(painter) {
+                    detectTransformGestures { center,pan,factor,_ ->
+                        val (x,y)=if (zoom==1f) painter.locate(center.x,center.y,size.width,size.height)
+                            else painter.pan(pan.x,pan.y)
+                        zoom=(zoom*factor).coerceIn(1f,4f)
+                        if (zoom==1f) whole() else { panX=x; panY=y; focus=-1 }
+                    }
+                }
+                Canvas(Modifier.fillMaxSize().testTag("arena").then(gestures)) {
+                    drawIntoCanvas { painter.render(it.nativeCanvas,size.width,size.height,scene,t,focus,zoom,names,sight,panX,panY,vision) }
                 }
                 if (atEnd) {
                     val club=s.world.club(m.score.winner)
@@ -250,13 +281,34 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
         @Composable fun Squad(n:Int,mod:Modifier) {
-            SideBoard(n,players,frame,sprites,tide,focus,mod,gear,roomy,scene,t.toInt()) { inspect=it }
+            SideBoard(n,players,frame,sprites,tide,focus,mod,gear,roomy && (!broad || maxHeight>=920.dp) || wide && board>=200.dp,scene,t.toInt()) { inspect=it }
         }
         @Composable fun ButtonLabel(value:String,tag:String,run:()->Unit) {
             Box(Modifier.heightIn(min=38.dp).testTag(tag).clickable(onClick=run).padding(horizontal=8.dp),
                 Alignment.Center) { Label(value,size=14) }
         }
+        @Composable fun ViewOptions(mod:Modifier) {
+            if (spatial) {
+                val field=frame.field!!
+                Row(mod.background(Navy).height(32.dp),
+                    verticalAlignment=Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).fillMaxHeight().background(Mint.copy(.11f)).testTag("whole")
+                        .clickable { if (zoom>1) whole() else zoom=2.45f }, Alignment.Center) {
+                        Label(if (zoom>1) "Whole map" else "Zoom in",col=Mint,size=13)
+                    }
+                    val site=if (frame.siteX==Battlefield.x(Battlefield.sites[0])) "A" else "B"
+                    val call=if (tide || frame.fuse>=0) field.call else "$site  ·  "+field.call
+                    Label(call, Modifier.weight(1.45f),size=12)
+                    Box(Modifier.weight(1f).fillMaxHeight().background(slate).testTag("vision")
+                        .clickable { vision=if (vision==1) -1 else vision+1 },Alignment.Center) {
+                        Label(when(vision) { 0->"Mint vision"; 1->"Coral vision"; else->"All vision" },
+                            col=if (vision<0) Color.White else side(vision*6))
+                    }
+                }
+            }
+        }
         @Composable fun Controls() {
+            if (!wide) ViewOptions(Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth().height(32.dp).background(slate).padding(horizontal=6.dp),
                 verticalAlignment=Alignment.CenterVertically) {
                 Label("$label  ${part+1}/${m.scenes.size}",col=Mint,size=12)
@@ -280,11 +332,12 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 }
                 ButtonLabel("End","end") { jump(m.scenes.lastIndex,m.scenes.last().frames.lastIndex+.7f) }
                 ButtonLabel(if (focus>=0) "Unfollow" else if(zoom==1f) "Zoom +" else "Zoom −","zoom") {
-                    zoom=if (zoom==1f) 1.5f else 1f;focus=-1
+                    if (zoom==1f) zoom=if (spatial) 2.3f else 1.5f else whole()
                 }
                 ButtonLabel(if (full) "Panels" else "Expand","expand") { full=!full }
                 ButtonLabel(if (names) "Hide tags" else "Show tags","labels") { names=!names }
                 ButtonLabel(if (sight) "Hide aim" else "Show aim","sight") { sight=!sight }
+                if (wide) ViewOptions(Modifier.width((maxWidth-490.dp).coerceAtLeast(308.dp)))
             }
         }
         Column(Modifier.fillMaxSize()) {
@@ -317,6 +370,6 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
         }
     }
     if(inspect>=0) PlayerInspector(vm,inspect,players[inspect],g,sprites,frame,scene,t,{ inspect=-1 }) {
-        focus=inspect; zoom=1.68f; inspect=-1
+        focus=inspect; zoom=if (spatial) 2.65f else 1.68f; inspect=-1
     }
 }

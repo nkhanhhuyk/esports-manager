@@ -2,7 +2,7 @@
 
 ## 27 Dec · V3 whole maps
 
-V3 spatial revision in progress on `codex/v3-foundation`. Shared navigation and Breachwire rules first. See [session](SESSIONS/2026-12-27-codex-v3.md). No APK.
+V3 revision 4 on `codex/v3-foundation` adds full connected maps, melee range, cover and two-site tactics. Engine checks passed. Final viewer checks pending. See [session](SESSIONS/2026-12-27-codex-v3.md). No APK.
 
 ## 26 Dec · V3 combat · OpenAI Codex to Claude Code
 

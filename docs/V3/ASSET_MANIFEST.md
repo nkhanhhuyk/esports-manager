@@ -12,7 +12,7 @@ The two chevrons on the teal wave mark stand for the two banks of Sundertide. Th
 
 ## Combat art · 26 Dec
 
-All new art is drawn from code without outside art inputs. Rebuild from v3/ with Python and Pillow 13 using `python3 tools/draw_sprites.py` and `python3 tools/draw_stages.py`. Android loads the checked-in PNGs from drawable-nodpi. Pillow is an offline art tool only.
+All new art is drawn from code without outside art inputs. Rebuild from v3/ with Python and Pillow 13 using `python3 tools/draw_sprites.py` , `python3 tools/draw_stages.py` and `python3 tools/draw_worlds.py`. Android loads the checked-in PNGs from drawable-nodpi. Pillow is an offline art tool only.
 
 | File | Layout |
 | --- | --- |
@@ -20,5 +20,6 @@ All new art is drawn from code without outside art inputs. Rebuild from v3/ with
 | armory.png | 17 rows of 52×32. Five gun silhouettes and twelve hero weapons. Mirrored, aimed and animated independently from the body. |
 | reef0–3.png | Four 600×320 lane and river backgrounds. Original carved paving, forest, water and lamps. |
 | quay0–1.png | Two 600×320 harbour sites with roof lines, piers and cargo stacks. |
+| estuary.png and exchange.png | 496×368 original battlefields baked from Battlefield.kt and drawn at 992×736 world units. No reference images are used as input. |
 
 Decode the current title's art off the UI thread. PixelStage draws sprites with nearest-neighbour sampling and paints the effects, tags, objectives, structures, creeps, shields and numbers over the backgrounds. No copied gallery image or external character is in these files.

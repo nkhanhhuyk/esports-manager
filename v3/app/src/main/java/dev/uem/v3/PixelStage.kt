@@ -4,16 +4,17 @@ import android.content.res.Resources
 import android.graphics.*
 import kotlin.math.*
 
-internal class ArtBook(private val res: Resources, game: Sport) {
+internal class ArtBook(private val res: Resources, game: Sport, spatial: Boolean = true) {
     private fun load(id: Int) = requireNotNull(BitmapFactory.decodeResource(res,id,
         BitmapFactory.Options().apply { inScaled = false }))
     val sprites = load(R.drawable.contestants)
     val gear = load(R.drawable.armory)
-    val grounds = (if (game == Sport.TIDE) listOf(R.drawable.reef0,R.drawable.reef1,R.drawable.reef2,R.drawable.reef3)
+    val world = if (!spatial) null else load(if (game==Sport.TIDE) R.drawable.estuary else R.drawable.exchange)
+    val grounds = if (spatial) emptyList() else (if (game == Sport.TIDE) listOf(R.drawable.reef0,R.drawable.reef1,R.drawable.reef2,R.drawable.reef3)
         else listOf(R.drawable.quay0,R.drawable.quay1)).map { load(it) }
 }
 
-/** Pixels are authored in 600×320 coordinates. Combat owns all hits, misses and state transitions. */
+/** World scenes are 992×736. Older replays are 600×320. Combat owns all hits, misses and state transitions. */
 internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List<Player>) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pixels = Paint().apply { isFilterBitmap = false }
@@ -74,9 +75,219 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         c.drawBitmap(pic,src,dst,pixels)
     }
 
+    private var scale = 1f
+    private var midX = 496f
+    private var midY = 368f
+    private var mini = RectF()
+    private var teamView = -1
+    private fun visible(i: Int) = teamView<0 || frame.field!!.vision[teamView] and (1 shl i)!=0
+    fun pan(dx: Float,dy: Float) = Pair(midX-dx/scale,midY-dy/scale)
+    fun locate(px: Float,py: Float,width: Int,height: Int): Pair<Float,Float> {
+        return if (mini.contains(px,py)) Pair(992*(px-mini.left)/mini.width(),736*(py-mini.top)/mini.height())
+        else pan(width/2f-px,height/2f-py)
+    }
+
+    private fun camera(width: Float,height: Float,zoom: Float,fx: Float,fy: Float) {
+        scale=min(width/992,height/736)*zoom
+        val wx=min(496f,width/2/scale)
+        val wy=min(368f,height/2/scale)
+        midX=fx.coerceIn(wx,992-wx)
+        midY=fy.coerceIn(wy,736-wy)
+        c.save()
+        c.clipRect(0f,0f,width,height)
+        c.translate(width/2,height/2)
+        c.scale(scale,scale)
+        c.translate(-midX,-midY)
+        c.clipRect(0f,0f,992f,736f)
+        dst.set(0f,0f,992f,736f)
+        c.drawBitmap(art.world!!,null,dst,pixels)
+    }
+
+    private fun overview(width: Float,height: Float) {
+        val w=min(width*.25f,height*.36f)
+        mini.set(width-w-6,height-6-w*736/992,width-6,height-6)
+        c.save()
+        c.translate(mini.left,mini.top)
+        c.scale(w/992,w/992)
+        box(-7f,-7f,1006f,750f,black)
+        dst.set(0f,0f,992f,736f)
+        c.drawBitmap(art.world!!,null,dst,pixels)
+        for (i in 0..11) if (visible(i) && frame.units[i].hp>0) {
+            dot(x[i],y[i],28f,black)
+            dot(x[i],y[i],20f,team(i))
+        }
+        val wx=min(496f,width/2/scale)
+        val wy=min(368f,height/2/scale)
+        fill.style=Paint.Style.STROKE
+        fill.strokeWidth=9f
+        fill.color=white
+        c.drawRect(midX-wx,midY-wy,midX+wx,midY+wy,fill)
+        fill.style=Paint.Style.FILL
+        c.restore()
+    }
+
+    private fun health(px: Float, py: Float, w: Float, hp: Int, max: Int, color: Int) {
+        box(px-w/2-2,py-2,w+4,9f,black)
+        box(px-w/2,py,w*hp/max,5f,color)
+    }
+
+    private fun scenery(field: Field, next: Frame, fraction: Float) {
+        for ((index,obj) in field.pieces.withIndex()) {
+            var px=Battlefield.x(obj.cell).toFloat()
+            var py=Battlefield.y(obj.cell).toFloat()
+            val hue=if (obj.side<0) gold else team(obj.side*6)
+            if (obj.hp<=0) {
+                if (obj.kind==Piece.SPIRE || obj.kind==Piece.HEART) {
+                    for (i in -2..2) box(px+i*6-4,py-3-abs(i)*2,9f,7f,metal)
+                }
+                continue
+            }
+            when (obj.kind) {
+                Piece.HEART,Piece.SPIRE -> {
+                    c.save()
+                    c.translate(px,py)
+                    if (obj.kind==Piece.HEART) c.scale(1.45f,1.45f)
+                    dot(0f,0f,25f,tint(black,.5f))
+                    for (j in 0..2) {
+                        val w=21f-j*3
+                        box(-w,6f-j*9,2*w,11f,black)
+                        box(2-w,6f-j*9,2*w-4,8f,metal)
+                        box(2-w,6f-j*9,2*w-4,3f,if (j==1) hue else 0xffd9bd88.toInt())
+                    }
+                    for (dx in -1..1 step 2) {
+                        line(dx*9f,-13f,dx*16f,-29f,black,8f)
+                        line(dx*9f,-13f,dx*16f,-29f,gold,3f)
+                    }
+                    val fy=-28f+sin(t*.7f+index)*2
+                    dot(0f,fy,19f,tint(hue,.24f))
+                    for (j in 0..9) {
+                        line(-j*1f,fy-16+j*1.6f,-j*1f,fy+16-j*1.6f,hue,2f)
+                        line(j*1f,fy-16+j*1.6f,j*1f,fy+16-j*1.6f,hue,2f)
+                    }
+                    line(-3f,fy-8,-4f,fy+1,white,3f)
+                    health(0f,-53f,43f,obj.hp,obj.max,hue)
+                    c.restore()
+                }
+                Piece.WAVE -> {
+                    val target=next.field!!.pieces[index]
+                    if (target.hp>0) {
+                        px+=(Battlefield.x(target.cell)-px)*fraction
+                        py+=(Battlefield.y(target.cell)-py)*fraction
+                    }
+                    for (j in 0 until (obj.hp+42)/43) {
+                        val a=px+(j-1)*14
+                        val b=py+sin(t*2+j)*2+(if (j==1) 6 else -4)
+                        dot(a,b,10f,black)
+                        dot(a,b-2,7f,hue)
+                        box(a-5,b-3,11f,4f,black)
+                        box(a-2,b-2,4f,2f,white)
+                        line(a+7,b+3,a+10,b-12,white,2f)
+                    }
+                    health(px,py+19,30f,obj.hp,obj.max,hue)
+                }
+                else -> {
+                    c.save()
+                    c.translate(px,py+sin(t*.53f)*2)
+                    val large=obj.kind==Piece.LEVIATHAN
+                    if (!large) c.scale(.68f,.68f)
+                    for (sign in -1..1 step 2) {
+                        for (j in -1..1) {
+                            val h=j*11f+sin(t+j)*4
+                            line(sign*13f,h,sign*32f,h+9,black,9f)
+                            line(sign*13f,h,sign*32f,h+9,green,4f)
+                        }
+                        dot(sign*27f,-19f,12f,black)
+                        dot(sign*27f,-21f,9f,flame)
+                        dot(sign*24f,-24f,4f,gold)
+                    }
+                    dot(0f,0f,26f,black)
+                    dot(0f,-2f,22f,if (large) 0xff24aa8b.toInt() else metal)
+                    ring(0f,-2f,19f,gold,3f)
+                    box(-13f,-8f,26f,11f,black)
+                    for (j in -1..1 step 2) box(j*7f-3,-5f,6f,4f,white)
+                    health(0f,-39f,60f,obj.hp,obj.max,gold)
+                    if (large) caption("LEVIATHAN",0f,-46f,14f,gold,true)
+                    c.restore()
+                }
+            }
+        }
+        for (shot in field.attacks) {
+            val ax=Battlefield.x(shot.from).toFloat()
+            val ay=Battlefield.y(shot.from)-10f
+            val bx=Battlefield.x(shot.to).toFloat()
+            val by=Battlefield.y(shot.to)-10f
+            val hue=if (shot.side<0) gold else team(shot.side*6)
+            if (shot.melee) {
+                fill.color=gold; fill.style=Paint.Style.STROKE; fill.strokeWidth=5f
+                c.drawArc(bx-21,by-21,bx+21,by+21,atan2(ay-by,ax-bx)*57.3f-70,140f,false,fill)
+                fill.style=Paint.Style.FILL
+            } else {
+                line(ax,ay,bx,by,tint(hue,.55f),3f)
+                dot(ax+(bx-ax)*fraction,ay+(by-ay)*fraction,5f,white)
+            }
+            star(bx,by,13f,hue)
+        }
+    }
+
+    private fun exchange(field: Field) {
+        for ((i,cell) in Battlefield.sites.withIndex()) {
+            val bx=Battlefield.x(cell).toFloat()
+            val by=Battlefield.y(cell).toFloat()
+            val color=if (i==0) gold else violet
+            if (frame.fuse<0 || frame.siteX!=bx.toInt()) caption(if (i==0) "A" else "B",bx,by+15,47f,color,true)
+            if (frame.fuse>=0 && bx.toInt()==frame.siteX) caption(if (i==0) "A" else "B",bx,by-46,24f,color,true)
+        }
+        for (spot in field.clouds) {
+            val a=Battlefield.x(spot).toFloat()
+            val b=Battlefield.y(spot).toFloat()
+            dot(a,b,57f,tint(metal,.78f))
+            smoke(a,b-10,10)
+            smoke(a,b+10,10)
+        }
+        if (frame.fuse<0) {
+            val i=frame.carrier
+            if (i>=0 && visible(i)) {
+                ring(x[i],y[i],23f,gold,3f)
+                box(x[i]-9,y[i]-60,18f,14f,black)
+                box(x[i]-6,y[i]-57,12f,7f,gold)
+                if (field.ready>0) health(x[i],y[i]+14,42f,field.ready,4,gold)
+            } else if (field.dropped>=0) {
+                val a=Battlefield.x(field.dropped).toFloat()
+                val b=Battlefield.y(field.dropped).toFloat()
+                box(a-12,b-9,24f,18f,black)
+                box(a-8,b-6,16f,12f,gold)
+                caption("RELAY",a,b+24,15f,gold,true)
+            }
+        }
+    }
+
+    private fun fog() {
+        if (teamView<0) return
+        val grid=if (tide) Battlefield.tide else Battlefield.wire
+        for (n in grid.cells) {
+            var seen=false
+            for (i in teamView*6 until teamView*6+6) {
+                val u=frame.units[i]
+                if (u.hp<=0) continue
+                val a=Battlefield.id(u)
+                val range=if (tide) 49 else if (u.gun==Gun.SURVEY) 289 else 121
+                if (Battlefield.d2(a,n)<=range && grid.clear(a,n) &&
+                    frame.field!!.clouds.none { Battlefield.obscured(a,n,it) }) {
+                    seen=true
+                    break
+                }
+            }
+            if (!seen) box(Battlefield.x(n)-16f,Battlefield.y(n)-16f,32.5f,32.5f,0x9510182b.toInt())
+        }
+    }
+
     fun render(canvas: Canvas, width: Float, height: Float, scene: Scene, time: Float,
-               focus: Int, magnify: Float, labels: Boolean, sight: Boolean) {
+               focus: Int, magnify: Float, labels: Boolean, sight: Boolean,
+               panX: Float=496f,panY: Float=368f, vision: Int = -1) {
+        teamView=vision
         c = canvas
+        // A zoom change or seek can expose letterboxed pixels left by a different viewport.
+        box(0f,0f,width,height,0xff081121.toInt())
         this.scene = scene
         t = time
         val k = min(time.toInt(),scene.frames.lastIndex)
@@ -89,47 +300,78 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         }
         for (i in 0..11) {
             val a = frame.units[i]; val b = next.units[i]
-            val blend = (time-k).coerceIn(0f,1f)
+            val blend = if (a.hp==0) 0f else (time-k).coerceIn(0f,1f)
             x[i] = a.x + blend*(b.x-a.x)
             y[i] = a.y + blend*(b.y-a.y)
         }
-        val follow = focus >= 0 && frame.units[focus].present
-        val mx = if (follow) x[focus] else 300f
-        val my = if (follow) y[focus]-10 else 160f
-        val zoom = magnify
-        val scale = min(width/600f,height/320f)*zoom
-        val wx = (300f/zoom); val wy = (160f/zoom)
-        c.save()
-        c.clipRect(0f,0f,width,height)
-        c.translate(width/2,height/2)
-        c.scale(scale,scale)
-        c.translate(-mx.coerceIn(wx,600-wx),-my.coerceIn(wy,320-wy))
-        c.drawBitmap(art.grounds[scene.zone],0f,0f,pixels)
-        if (tide) reef() else bomb()
+        val field=frame.field
+        mini.setEmpty()
+        if (field!=null) {
+            val follow=focus>=0 && visible(focus)
+            camera(width,height,magnify,if (follow) x[focus] else panX,if (follow) y[focus]-12 else panY)
+            if (tide) scenery(field,next,(time-k).coerceIn(0f,1f)) else exchange(field)
+            fog()
+        } else {
+            val follow = focus >= 0 && frame.units[focus].present
+            val mx = if (follow) x[focus] else 300f
+            val my = if (follow) y[focus]-10 else 160f
+            val zoom = magnify
+            val scale = min(width/600f,height/320f)*zoom
+            val wx = (300f/zoom); val wy = (160f/zoom)
+            c.save()
+            c.clipRect(0f,0f,width,height)
+            c.translate(width/2,height/2)
+            c.scale(scale,scale)
+            c.translate(-mx.coerceIn(wx,600-wx),-my.coerceIn(wy,320-wy))
+            c.drawBitmap(art.grounds[scene.zone],0f,0f,pixels)
+            if (tide) reef() else bomb()
+        }
         for (i in 0..11) {
             val u = frame.units[i]
-            if (!u.present || u.hp <= 0) continue
+            if (!visible(i) || !u.present || u.hp <= 0) continue
             if (u.smoke > 0) smoke(x[i],y[i]-10,u.smoke)
-            if (sight && u.focus >= 0 && (i == focus || focus == -1)) {
+            if (sight && field!=null && (focus<0 || focus==i)) {
+                for (j in max(1,k-6)..k) {
+                    val a=scene.frames[j-1]
+                    val b=scene.frames[j]
+                    if (teamView>=0 && (a.field!!.vision[teamView] and b.field!!.vision[teamView] and (1 shl i))==0) continue
+                    val p=a.units[i]
+                    val q=b.units[i]
+                    if (p.hp>0 && q.hp>0)
+                        line(p.x.toFloat(),p.y.toFloat(),q.x.toFloat(),q.y.toFloat(),
+                            tint(team(i),.92f-(k-j)*.1f),4f)
+                }
+            }
+            if (sight && u.focus >= 0 && visible(u.focus) && (i == focus || focus == -1)) {
                 val q = u.focus
                 line(x[i],y[i]-10,x[q],y[q]-10,tint(team(i),.42f))
             }
         }
         for (i in 0..11) {
             val u = frame.units[i]
-            if (u.present) actor(i,u,focus == i)
+            if (u.present && visible(i)) {
+                if (field!=null && u.hp>0) {
+                    dot(x[i],y[i],19f,tint(black,.82f))
+                    ring(x[i],y[i],17f,team(i),3f)
+                }
+                actor(i,u,focus==i)
+                if (field!=null && u.hp>0 && magnify<1.65f)
+                    health(x[i],y[i]+8,35f,u.hp,u.maxHp,team(i))
+            }
         }
-        for (e in scene.casts) if (t-e.tick in -3f..5f) effect(e)
+        for (e in scene.casts) if (t-e.tick in -3f..5f && visible(e.from) && visible(e.to)) effect(e)
+        if (field!=null && !tide) bomb()
+        val detailed=field==null || magnify>=1.65f
         if (labels) for (i in 0..11) {
             val e = last[i]
-            if (e != null && (e.ultimate || e.type == Effect.PLANT || e.type == Effect.DISARM) && t-e.tick < 3.2f)
+            if (visible(i) && e != null && (e.ultimate || e.type == Effect.PLANT || e.type == Effect.DISARM) && t-e.tick < 3.2f)
                 caption(e.name,x[i],y[i]-56f,12f,gold,true)
         }
         if (labels) for (i in 0..11) {
             val u = frame.units[i]
-            if (u.present && u.hp > 0) tag(i,u)
+            if (detailed && visible(i) && u.present && u.hp > 0) tag(i,u)
         }
-        for (e in scene.casts) if (t-e.tick in 0f..3.5f && e.amount+e.absorbed > 0) {
+        for (e in scene.casts) if (visible(e.to) && (detailed || e.lethal) && t-e.tick in 0f..3.5f && e.amount+e.absorbed > 0) {
             val age = t-e.tick
             val sign = if (e.type == Effect.HEAL || e.type == Effect.SHIELD) "+" else "−"
             val colour = when (e.type) { Effect.HEAL -> green; Effect.SHIELD -> ice; else -> if (e.lethal) red else gold }
@@ -137,6 +379,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 y[e.to]-44-5*age,if (e.ultimate || e.lethal) 18f else 13f,colour,true)
         }
         c.restore()
+        if (field!=null && magnify>1.01f) overview(width,height)
     }
 
     private fun reef() {
@@ -204,7 +447,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
 
     private fun bomb() {
         val bx = frame.siteX.toFloat(); val by = frame.siteY.toFloat()
-        caption(if (scene.zone == 0) "A" else "B",bx,by+17,55f,0x99fff5db.toInt())
+        if (frame.field==null) caption(if (scene.zone == 0) "A" else "B",bx,by+17,55f,0x99fff5db.toInt())
         if (frame.fuse < 0) return
         val active = frame.cut < 6
         val color = if (active) red else cyan
@@ -216,8 +459,8 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         if (frame.cut > 0) {
             box(bx-25,by+16,50f,5f,black)
             box(bx-24,by+17,8f*frame.cut,3f,cyan)
-            val i = frame.units.indices.firstOrNull { it/6 != scene.attack && frame.units[it].hp > 0 }
-            if (i != null) line(x[i],y[i]-10,bx,by,cyan,1.7f)
+            val i = frame.field?.cutting ?: frame.units.indices.firstOrNull { it/6 != scene.attack && frame.units[it].hp > 0 }
+            if (i != null && i>=0 && visible(i)) line(x[i],y[i]-10,bx,by,cyan,1.7f)
         }
     }
 
@@ -302,9 +545,10 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         if (e.type == Effect.FRAG && scene.casts.first { it.from==e.from && it.tick==e.tick && it.type==Effect.FRAG } !== e) return
         val source = e.from; val target = e.to
         val bomb = e.type == Effect.BOMB || e.type == Effect.PLANT || e.type == Effect.DISARM
-        val ex = if (bomb) 300f else x[target]
-        val ey = if (bomb) 160f else y[target]-17f
-        val ox = x[source]; val oy = y[source]-16
+        val ex = if (bomb) frame.siteX.toFloat() else if (e.impact>=0) Battlefield.x(e.impact).toFloat() else x[target]
+        val ey = if (bomb) frame.siteY.toFloat() else if (e.impact>=0) Battlefield.y(e.impact)-14f else y[target]-17f
+        val ox = if (e.origin>=0) Battlefield.x(e.origin).toFloat() else x[source]
+        val oy = if (e.origin>=0) Battlefield.y(e.origin)-14f else y[source]-16
         val dx = ex-ox; val dy = ey-oy
         val angle = atan2(dy,dx)
         val scale = if (e.ultimate) 1.45f else 1f
