@@ -56,7 +56,12 @@ class MotionTest {
                         File(out,"${n++}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
                     }
                 }
-                val focus=if (g==Sport.TIDE) 1 else scene.attack*6+4
+                val focus=(0..11).maxBy { i ->
+                    val fight=scene.casts.count { it.from==i && it.amount>0 }
+                    val alive=scene.frames.count { it.units[i].hp>0 }
+                    val melee=if (g==Sport.TIDE && i%6 !in 2..4) 15 else 0
+                    fight*3+alive+melee
+                }
                 for (i in 0..(scene.frames.lastIndex+3)*3) {
                     renderer.render(canvas,744f,552f,scene,i/3f,focus,2.25f,true,false)
                     File(out,"follow$i.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }

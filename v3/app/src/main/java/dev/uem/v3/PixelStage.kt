@@ -30,6 +30,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
     private var t = 0f
     private val x = FloatArray(12)
     private val y = FloatArray(12)
+    private val nameBounds = Array(12) { RectF() }
     private val last = arrayOfNulls<Strike>(12)
     private val hits = arrayOfNulls<Strike>(12)
     private val cyan = 0xff42ffd1.toInt()
@@ -294,6 +295,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         frame = scene.frames[k]
         val next = scene.frames.getOrElse(k+1) { frame }
         last.fill(null); hits.fill(null)
+        for (rect in nameBounds) rect.setEmpty()
         for (e in scene.casts) if (t-e.tick in 0f..5f) {
             last[e.from] = e
             if (e.amount+e.absorbed > 0) hits[e.to] = e
@@ -355,7 +357,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     ring(x[i],y[i],17f,team(i),3f)
                 }
                 actor(i,u,focus==i)
-                if (field!=null && u.hp>0 && magnify<1.65f)
+                if (labels && field!=null && u.hp>0 && magnify<1.65f)
                     health(x[i],y[i]+8,35f,u.hp,u.maxHp,team(i))
             }
         }
@@ -519,10 +521,32 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
     }
     private val metal = 0xff566a8c.toInt()
     private fun tag(i: Int, u: Pose) {
-        val px=x[i]; val py=y[i]+4
+        var px=x[i]
+        var py=y[i]+4
         val label = if (u.reload > 0) "RELOAD" else if (u.stun > 0) (if (tide) "BOUND" else "FLASH") else players[i].handle
         text.textSize=11.7f
         val width = max(43f,text.measureText(label)+7)
+        if (frame.field!=null) {
+            // Avoid covering a nearby fighter's face when two squads meet in a narrow alley.
+            var best=Int.MAX_VALUE
+            for (k in 0..5) {
+                val cx=x[i]+when(k) { 2,4 -> -24f-width/2; 3,5 -> 24f+width/2; else -> 0f }
+                val cy=y[i]+when (k) { 0 -> 4f; 1 -> -68f; 2,3 -> -27f; else -> 3f }
+                val left=cx-width/2
+                val right=cx+width/2
+                if (left<0 || right>992 || cy<0 || cy>716) continue
+                var cost=k
+                for (j in 0..11) {
+                    if (i==j || !visible(j) || frame.units[j].hp==0) continue
+                    if (nameBounds[j].intersects(left,cy,right,cy+20)) cost+=24
+                    if (x[j]+16>left && x[j]-16<right && y[j]-39<cy+20 && y[j]>cy) cost+=10
+                }
+                if (cost<best) { best=cost; px=cx; py=cy }
+                if (best==0) break
+            }
+            nameBounds[i].set(px-width/2,py,px+width/2,py+20)
+            if (px!=x[i]) line(x[i],y[i]-6,px,py+10,tint(team(i),.8f),1.4f)
+        }
         box(px-width/2,py,width,20f,tint(black,.94f))
         box(px-width/2+2,py+1,(width-4)*u.hp/u.maxHp,3f,team(i))
         val pct = u.resource / if (tide) (if (i%6 == 2) 120f else 100f) else u.gun.capacity.toFloat()
