@@ -3,8 +3,8 @@ package dev.uem.v3
 import kotlin.math.*
 import dev.uem.v3.Battlefield as Map
 
-/** Resolver 4. A frame is captured only when watching. Off-screen fixtures use identical rules. */
-internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, val b: Orders, val record: Boolean) {
+/** Spatial resolvers. A frame is captured only when watching. Off-screen fixtures use identical rules. */
+internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, val b: Orders, val record: Boolean, protected val revision: Int=4) {
     protected val rng = Rng.derive(world.seed, "spatial-v4", f.year, f.week, f.game, f.home, f.away)
     protected val tide = f.game == Sport.TIDE
     protected val grid = if (tide) Map.tide else Map.wire
@@ -62,7 +62,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
             }
             start += if (tide) tick/4 else tick/4+10
         }
-        return Match(Score(f,f.club(winner),score[0],score[1],a,b,4),beats,scenes)
+        return Match(Score(f,f.club(winner),score[0],score[1],a,b,revision),beats,scenes)
     }
 
     private fun snap() {
@@ -105,7 +105,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected fun sees(p: UnitState, id: Int): Boolean {
         val a = pos[p.id]
         val b = pos[id]
-        if (Map.d2(a,b) > (if (tide) 49 else if (p.gun==Gun.SURVEY) 289 else 121) || !grid.clear(a,b)) return false
+        if (grid.clearDistance2(a,b) > (if (tide) 49 else if (p.gun==Gun.SURVEY) 289 else 121)) return false
         return tide || (!Map.obscured(a,b,cloud[0]) && !Map.obscured(a,b,cloud[1]))
     }
 
@@ -115,7 +115,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         for (i in (1-p.side)*6 until (2-p.side)*6) {
             val q = units[i]
             if (!q.alive || !sees(p,i)) continue
-            val priority = Map.d2(pos[p.id],pos[i])*8 + q.hp/6 - (if (i==p.focus) 6 else 0)
+            val priority = grid.clearDistance2(pos[p.id],pos[i])*8 + q.hp/6 - (if (i==p.focus) 6 else 0)
             if (priority<best) { best=priority; target=q }
         }
         p.focus = target?.id ?: -1

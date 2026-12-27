@@ -122,4 +122,36 @@ class SpatialTest {
         assertEquals(setOf(0,1,5,6,7,11),melee)
         assertTrue(revivals>0 && bosses>0)
     }
+
+    @Test fun bothSidesCanWinTheExchange() {
+        for (seed in listOf("crosscheck","outsideSample")) {
+            val world=Universe(w.geo,seed,2027)
+            var home=0
+            var attack=0
+            var rounds=0
+            var cuts=0
+            var blasts=0
+            val planWins=IntArray(3)
+            repeat(360) { n ->
+                val f=Fixture(Sport.WIRE,2027,n%6,n*2,n*2+1)
+                val a=Orders(Plan.entries[n%3])
+                val b=Orders(Plan.entries[n/3%3])
+                val game=Engine.play(world,f,a,b,true)
+                if (game.score.winner==f.home) { home++; planWins[a.plan.ordinal]++ }
+                else planWins[b.plan.ordinal]++
+                for (scene in game.scenes) {
+                    val left=scene.frames.last().left>scene.frames.first().left
+                    if (left==(scene.attack==0)) attack++
+                    rounds++
+                }
+                cuts+=game.beats.count { it.action==Action.CUT }
+                blasts+=game.beats.count { it.action==Action.BLAST }
+            }
+            println("$seed home=$home of 360   attack=$attack of $rounds   cuts=$cuts blasts=$blasts plans=${planWins.toList()}")
+            // Broad regression bounds, independent of either specific seed's exact score.
+            assertTrue(home in 144..216)
+            assertTrue(attack*100/rounds in 40..60)
+            assertTrue(cuts>0 && blasts>0)
+        }
+    }
 }

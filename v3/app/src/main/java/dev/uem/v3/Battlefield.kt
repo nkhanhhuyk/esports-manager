@@ -81,10 +81,12 @@ object Battlefield {
         val cells = map.indices.filter { open(it) }.toIntArray()
         private val count = W*H
         private val routes = ShortArray(count*count)
-        private val sight = BooleanArray(count*count)
+        // Reuse precomputed clear distances for visibility, targeting and gun ranges.
+        private val sight = ShortArray(count*count) { Short.MAX_VALUE }
         fun open(i: Int) = map[i]=='.' || map[i]=='~'
         fun step(a: Int, b: Int) = routes[b*count+a].toInt()
-        fun clear(a: Int, b: Int) = sight[a*count+b]
+        fun clear(a: Int, b: Int) = sight[a*count+b]!=Short.MAX_VALUE
+        fun clearDistance2(a: Int,b: Int)=sight[a*count+b].toInt()
         init {
             require(map.length == count)
             val neighbours = Array(count) { a ->
@@ -94,7 +96,7 @@ object Battlefield {
             val queue = IntArray(count)
             for (a in cells) {
                 val base = a*count
-                for (b in cells) sight[base+b] = ray(a,b)
+                for (b in cells) if (ray(a,b)) sight[base+b] = d2(a,b).toShort()
                 routes[base+a] = a.toShort()
                 queue[0] = a
                 var size = 1

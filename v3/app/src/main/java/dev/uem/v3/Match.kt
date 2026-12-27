@@ -171,7 +171,13 @@ object Engine {
         val match = when (score.version) {
             1 -> legacy(world, score.fixture, score.planA, score.planB, true)
             2, 3 -> Battle(world, score.fixture, score.planA, score.planB, true, score.version).play()
-            4 -> play(world,score.fixture,score.planA,score.planB,true)
+            4 -> if (score.fixture.game==Sport.WIRE)
+                Breachwire(world,score.fixture,score.planA,score.planB,true,4).play()
+                else play(world,score.fixture,score.planA,score.planB,true)
+            5 -> {
+                require(score.fixture.game==Sport.WIRE)
+                Breachwire(world,score.fixture,score.planA,score.planB,true,5).play()
+            }
             else -> error("Unsupported match revision ${score.version}")
         }
         check(match.score == score) { "This replay needs its original simulation version." }

@@ -5,8 +5,8 @@ import kotlin.math.*
 
 /** Both sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean) :
-    Spatial(world,f,a,b,record) {
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=5) :
+    Spatial(world,f,a,b,record,revision) {
     private val spawn = intArrayOf(11,12,14,16,18,19)
     private val life = IntArray(2)
     private var install = 0
@@ -115,7 +115,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (p.stun>0) { p.focus=-1; continue }
             val q=find(p)
             val objective = p.id==carrier && fuse<0 && (!fake || rotated) || fuse>=0 && p.side!=attack
-            val canHold = q!=null && p.distance(q)<=p.gun.range && p.reload==0
+            val canHold = q!=null && grid.clearDistance2(pos[p.id],pos[q.id])*1024<(p.gun.range+1)*(p.gun.range+1) && p.reload==0
             if (p.id==cutting || p.id==carrier && install>0) continue
             if (objective || !canHold || p.id==carrier && fake) walk(p,goal(p))
         }
@@ -126,7 +126,17 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             p.spell=1
             p.next=tick+2
             when (tool.kind) {
-                Effect.SHIELD -> aid(p,tool,false)
+                Effect.SHIELD -> {
+                    aid(p,tool,false)
+                    // Bulwark's plate counters Gate's splash only if teammates stay close and in sight.
+                    if (revision>=5 && p.role==5) for (mate in units) {
+                        if (mate.alive && mate.side==p.side && mate.distance(p)<=105 &&
+                            grid.clear(pos[p.id],pos[mate.id])) {
+                            mate.shield+=20
+                            mark(p,mate,tool.kind,tool.title,20)
+                        }
+                    }
+                }
                 Effect.SMOKE -> {
                     cloud[p.side]=pos[q.id]
                     life[p.side]=tool.power
@@ -162,7 +172,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 mark(p,p,Effect.RELOAD,"Reload")
                 continue
             }
-            val d=p.distance(q)
+            val d=sqrt(grid.clearDistance2(pos[p.id],pos[q.id])*1024.0).toInt()
             if (d>gun.range) continue
             val n=if (gun==Gun.KNELL) 1 else min(p.resource,gun.burst)
             p.resource-=n
@@ -194,7 +204,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             }
             if (carrier>=0 && units[carrier].stun==0 && Map.d2(pos[carrier],site)<=2 && (!fake || rotated)) {
                 if (++install==4) {
-                    fuse=20
+                    fuse=if (revision==4) 20 else 25
                     event(Action.INSTALL,carrier)
                     mark(units[carrier],units[carrier],Effect.PLANT,"Relay planted")
                     return false

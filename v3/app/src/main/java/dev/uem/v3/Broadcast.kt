@@ -127,7 +127,7 @@ private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: I
 }
 
 @Composable
-private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprites: ImageBitmap,
+private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprites: ImageBitmap, revision: Int,
                             frame: Frame, scene: Scene, t: Float, close: ()->Unit, follow: ()->Unit) {
     val u = frame.units[id]
     val tide = game == Sport.TIDE
@@ -170,7 +170,8 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
                 Small(when (tool.kind) {
                     Effect.DRONE -> if (frame.field!=null) "Helps the squad aim at visible opponents." else "Scans for the team, overcoming smoke and improving accuracy."
                     Effect.SMOKE -> if (frame.field!=null) "Blocks sight and gunfire across the cloud for both sides." else "Conceals nearby allies. A scan can reveal them."
-                    Effect.SHIELD -> "Protects a vulnerable teammate before the next volley."
+                    Effect.SHIELD -> if (id==5 && revision>=5) "Protects a teammate. The new Riot plate also adds 20 shield to nearby allies in sight."
+                        else "Protects a vulnerable teammate before the next volley."
                     Effect.FRAG -> "Deals blast damage to the target and nearby enemies."
                     else -> "Interrupts a target's movement and attacks."
                 },color=muted)
@@ -241,6 +242,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Navy).testTag("playback")) {
         val broad = maxWidth>=700.dp
+        val optionWidth=(maxWidth-490.dp).coerceAtLeast(308.dp)
         val wide = maxWidth>=700.dp && maxWidth > maxHeight*1.34f
         val roomy = !wide && maxHeight >= 760.dp
         val board = if (wide && spatial && zoom==1f)
@@ -337,7 +339,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 ButtonLabel(if (full) "Panels" else "Expand","expand") { full=!full }
                 ButtonLabel(if (names) "Hide tags" else "Show tags","labels") { names=!names }
                 ButtonLabel(if (sight) "Hide aim" else "Show aim","sight") { sight=!sight }
-                if (wide) ViewOptions(Modifier.width((maxWidth-490.dp).coerceAtLeast(308.dp)))
+                if (wide) ViewOptions(Modifier.width(optionWidth))
             }
         }
         Column(Modifier.fillMaxSize()) {
@@ -369,7 +371,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
     }
-    if(inspect>=0) PlayerInspector(vm,inspect,players[inspect],g,sprites,frame,scene,t,{ inspect=-1 }) {
+    if(inspect>=0) PlayerInspector(vm,inspect,players[inspect],g,sprites,m.score.version,frame,scene,t,{ inspect=-1 }) {
         focus=inspect; zoom=if (spatial) 2.65f else 1.68f; inspect=-1
     }
 }

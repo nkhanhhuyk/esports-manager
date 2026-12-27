@@ -22,7 +22,7 @@ Before a first signed release, run install-coexistence checks alongside both sev
 
 ## Animated match checks
 
-* SpatialTest checks navigation, corners, smoke, all gun rays, planting and cutting distances, both sites, feints, drops, cuts, detonations, lane continuity, close-combat reach, boss captures, respawn location and winning breaches.
+* SpatialTest checks navigation, corners, smoke, all gun rays, planting and cutting distances, both sites, feints, drops, cuts, detonations, lane continuity, close-combat reach, boss captures, respawn location and winning breaches. Its two 360-match Breachwire samples also check for side imbalance across all nine tactic pairings.
 * BattleTest checks old unversioned scores, revision 2 and 3 scores and the current score. The suite compares recorded and unrecorded matches, damage and shield accounting, HP, ammunition, reloads, bomb and cut conditions, use of all five guns and every hero skill.
 * MotionTest renders a river contest and a relay round under Robolectric. It compares samples within the same simulation step, then seeks back and checks exact reproducibility. Use `V3_FRAMES=1` for diagnostic PNG sequences under app/build/worldFilm, three samples per quarter second. That environment flag does not change the resolver. Use fresh output directories when re-recording. The [preview](PREVIEW.md) uses the moonrise seed with the in-app camera.
 * VaultTest also double-submits Watch week while loading. The committed week must advance once, reopen at the right week and show the chosen division. InterfaceTest checks loadout inspection, follow, zoom, speed, stepping and the final winner. These tests do not measure smoothness on a real display.

@@ -10,4 +10,4 @@ Ship explicit, additive migrations and fixtures before changing version 1. Never
 
 ## Match revision migration
 
-The SQLite schema remains 1. Score JSON now carries a resolver revision. The serializer's missing-field default explicitly treats pre-upgrade scores as revision 1. No rewriting of old records is needed. Engine.replay routes those to Engine.legacy and revision 2 and 3 scores to Battle with the original revision. New games use revision 4 via Spatial, Sundertide and Breachwire. Beat, Scene, Frame, Pose and Strike are playback data and are never stored for the entire world.
+The SQLite schema remains 1. Score JSON now carries a resolver revision. The serializer's missing-field default explicitly treats pre-upgrade scores as revision 1. No rewriting of old records is needed. Engine.replay routes those to Engine.legacy and revision 2 and 3 scores to Battle with the original revision. New games use revision 4 for Sundertide and revision 5 for Breachwire. Breachwire also replays revision 4 scores with their original timing and gadget rules. Beat, Scene, Frame, Pose and Strike are playback data and are never stored for the entire world.
