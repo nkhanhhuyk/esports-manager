@@ -8,6 +8,7 @@ internal class ArtBook(private val res: Resources, game: Sport, spatial: Boolean
     private fun load(id: Int) = requireNotNull(BitmapFactory.decodeResource(res,id,
         BitmapFactory.Options().apply { inScaled = false }))
     val sprites = load(R.drawable.contestants)
+    val wilds = if (game==Sport.TIDE && spatial) load(R.drawable.wilds) else null
     val gear = load(R.drawable.armory)
     val world = if (!spatial) null else load(if (game==Sport.TIDE) R.drawable.estuary else R.drawable.exchange)
     val grounds = if (spatial) emptyList() else (if (game == Sport.TIDE) listOf(R.drawable.reef0,R.drawable.reef1,R.drawable.reef2,R.drawable.reef3)
@@ -132,11 +133,30 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         box(px-w/2,py,w*hp/max,5f,color)
     }
 
+    private fun monster(obj: Token,px: Float,py: Float) {
+        val creature=requireNotNull(obj.creature)
+        val hue=creature.color.toInt()
+        val pit=obj.kind==Piece.LEVIATHAN
+        val radius=if (pit) 40f else 22f
+        dot(px,py,radius,tint(black,.72f))
+        ring(px,py,radius,if (obj.hp>0) hue else metal,if (pit) 3.5f else 2f)
+        if (obj.hp>0) {
+            val r=if (pit) 41f else 25f
+            sprite(requireNotNull(art.wilds),0,creature.ordinal*48,48,48,px-r,py-r+sin(t*.6f)*2,r*2,r*2)
+            health(px,py+r-5,r*1.65f,obj.hp,obj.max,hue)
+        } else caption("${(obj.readyIn+3)/4}s",px,py+6,if (pit) 22f else 14f,white,true)
+        if (pit) caption(creature.title,px,py-radius-3,17f,hue,true)
+    }
+
     private fun scenery(field: Field, next: Frame, fraction: Float) {
         for ((index,obj) in field.pieces.withIndex()) {
             var px=Battlefield.x(obj.cell).toFloat()
             var py=Battlefield.y(obj.cell).toFloat()
             val hue=if (obj.side<0) gold else team(obj.side*6)
+            if (obj.creature!=null) {
+                monster(obj,px,py)
+                continue
+            }
             if (obj.hp<=0) {
                 if (obj.kind==Piece.SPIRE || obj.kind==Piece.HEART) {
                     for (i in -2..2) box(px+i*6-4,py-3-abs(i)*2,9f,7f,metal)
@@ -174,6 +194,26 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     if (target.hp>0) {
                         px+=(Battlefield.x(target.cell)-px)*fraction
                         py+=(Battlefield.y(target.cell)-py)*fraction
+                    }
+                    if (obj.members.isNotEmpty()) {
+                        val dir=if (obj.side==0) 1 else -1
+                        for (j in obj.members.indices) {
+                            if (obj.members[j]==0) continue
+                            val bow=j>=3
+                            val a=px+dir*(if (bow) (j-4)*18-2 else (j-1)*18+5)
+                            val b=py+dir*(if (bow) 12 else -6)+sin(t*1.7f+j)*2
+                            dot(a,b,10f,black)
+                            dot(a,b-1,7.5f,if (bow) gold else hue)
+                            box(a-6,b-2,12f,5f,black)
+                            box(a-3,b-1,6f,2f,hue)
+                            if (bow) {
+                                line(a+6*dir,b-7,a+12*dir,b,white,2f)
+                                line(a+6*dir,b+6,a+12*dir,b,white,2f)
+                            } else line(a+7*dir,b+3,a+10*dir,b-13,white,2f)
+                            if (obj.members[j]<(if (bow) 19 else 30))
+                                health(a,b-16,14f,obj.members[j],if (bow) 19 else 30,hue)
+                        }
+                        continue
                     }
                     for (j in 0 until (obj.hp+42)/43) {
                         val a=px+(j-1)*14
@@ -357,6 +397,11 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     ring(x[i],y[i],17f,team(i),3f)
                 }
                 actor(i,u,focus==i)
+                val marks=field?.blessings?.getOrNull(i) ?: 0
+                if (u.hp>0 && marks!=0) {
+                    if (marks and 1!=0) dot(x[i]-14,y[i]-39,6f,flame)
+                    if (marks and 2!=0) dot(x[i]+14,y[i]-39,6f,ice)
+                }
                 if (labels && field!=null && u.hp>0 && magnify<1.65f)
                     health(x[i],y[i]+8,35f,u.hp,u.maxHp,team(i))
             }

@@ -202,6 +202,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var focus by rememberSaveable { mutableIntStateOf(-1) }
+    var objectives by rememberSaveable { mutableStateOf(false) }
     var inspect by rememberSaveable { mutableIntStateOf(-1) }
     var names by rememberSaveable { mutableStateOf(true) }
     var sight by rememberSaveable { mutableStateOf(false) }
@@ -211,7 +212,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     val atEnd = part == m.scenes.lastIndex && t>=end
     val frame = scene.frames[min(end,t.toInt())]
     val lifecycle = LocalLifecycleOwner.current
-    val blocked = inspect >= 0 || vm.club != null || vm.player != null
+    val blocked = objectives || inspect >= 0 || vm.club != null || vm.player != null
     LaunchedEffect(playing,blocked,speed,lifecycle) {
         if (playing && !blocked) lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var prev = withFrameNanos { it }
@@ -300,7 +301,12 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     }
                     val site=if (frame.siteX==Battlefield.x(Battlefield.sites[0])) "A" else "B"
                     val call=if (tide || frame.fuse>=0) field.call else "$site  ·  "+field.call
-                    Label(call, Modifier.weight(1.45f),size=12)
+                    if (field.captures.isNotEmpty()) {
+                        Box(Modifier.weight(1.45f).fillMaxHeight().testTag("objectives")
+                            .clickable { objectives=true },Alignment.Center) {
+                            Label("$call  ›",size=12)
+                        }
+                    } else Label(call, Modifier.weight(1.45f),size=12)
                     Box(Modifier.weight(1f).fillMaxHeight().background(slate).testTag("vision")
                         .clickable { vision=if (vision==1) -1 else vision+1 },Alignment.Center) {
                         Label(when(vision) { 0->"Mint vision"; 1->"Coral vision"; else->"All vision" },
@@ -368,6 +374,27 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     Squad(0,Modifier.weight(1f).fillMaxHeight())
                     Squad(1,Modifier.weight(1f).fillMaxHeight())
                 }
+            }
+        }
+    }
+    if (objectives) frame.field?.let { field ->
+        Dialog(onDismissRequest={ objectives=false }) {
+            Column(Modifier.background(Navy,cut).verticalScroll(rememberScrollState()).padding(14.dp),gap) {
+                Heading("River & jungle",20,Color.White)
+                for (obj in field.pieces.filter { it.kind==Piece.LEVIATHAN }) {
+                    val index=if (obj.cell==Battlefield.pit) 0 else 1
+                    val location=if (index==0) "Northwest" else "Southeast"
+                    val creature=requireNotNull(obj.creature)
+                    val status=if (obj.hp>0) "${obj.hp} HP" else "in ${(obj.readyIn+3)/4}s"
+                    Label("$location · ${creature.title} · $status",col=Color(creature.color))
+                    Small(creature.reward,color=Color.White)
+                    Label("Captures     Mint ${field.captures[index]}   /   Coral ${field.captures[index+2]}",col=muted)
+                }
+                for (creature in Creature.camps) {
+                    Label(creature.title,col=Color(creature.color))
+                    Small(creature.reward,color=muted)
+                }
+                TextButton({ objectives=false },Modifier.testTag("dismiss-objectives")) { Label("Close") }
             }
         }
     }

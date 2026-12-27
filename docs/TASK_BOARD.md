@@ -1,5 +1,9 @@
 # Task board
 
+## 27 Dec · V3 jungle and arena expansion
+
+Follow-up to cbd96f8 on `codex/v3-foundation`. Sundertide camps, five-minion waves and twin pits in testing. Larger Breachwire maps next. [Session](SESSIONS/2026-12-27-codex-v3.md). No APK.
+
 ## 27 Dec · V3 whole maps
 
 V3 · Pushed on `codex/v3-foundation`, last tested source `3bbbda4`. Full-map spectator cameras, contact melee, lane and jungle fights, two-site tactics, walls, smoke and replay compatibility. 19/19 V3 JVM and Robolectric tests passed. [Previews](V3/PREVIEW.md) · [Session](SESSIONS/2026-12-27-codex-v3.md).

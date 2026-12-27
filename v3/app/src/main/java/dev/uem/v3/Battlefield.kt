@@ -147,9 +147,11 @@ object Battlefield {
 }
 
 enum class Piece { WAVE, SPIRE, HEART, CAMP, LEVIATHAN }
-data class Token(val kind: Piece, val side: Int, val lane: Int, val cell: Int, val hp: Int, val max: Int)
+data class Token(val kind: Piece, val side: Int, val lane: Int, val cell: Int, val hp: Int, val max: Int,
+                 val members: List<Int> = emptyList(), val creature: Creature? = null, val readyIn: Int = 0)
 data class Volley(val from: Int, val to: Int, val side: Int, val melee: Boolean, val target: Int = -1,
                   val damage: Int = 0, val absorbed: Int = 0)
 data class Field(val pieces: List<Token>, val attacks: List<Volley>, val clouds: List<Int>,
                  val call: String, val goldA: Int, val goldB: Int, val ready: Int, val vision: List<Int>,
-                 val respawns: List<Int>, val dropped: Int = -1, val cutting: Int = -1)
+                 val respawns: List<Int>, val dropped: Int = -1, val cutting: Int = -1,
+                 val blessings: List<Int> = emptyList(), val captures: List<Int> = emptyList())

@@ -12,6 +12,8 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
+* V3 · Three frontline minions and two archers per wave. Emberback and Moonfin grant temporary buffs. Silkmoth and Briarhog give recovery and gold. The northwest pit hosts a brood, siege beast and Leviathan in sequence. The southeast pit rotates elemental rays. Tap the centre map status for rewards and captures.
+
 * V3 · Watch week now starts on the entire map. Tap a fight to zoom, follow a player or switch team vision. Sundertide has continuous lanes, melee and jungle objectives. Breachwire has simultaneous sites, rotations, solid cover, smoke and a recoverable relay. Previous results use their original rules. See [session](SESSIONS/2026-12-27-codex-v3.md).
 
 * V3 · Watch week, animated encounters with 12 heroes and 12 operators, 48 hero skills, five gun profiles, defence and objective effects, kit inspection, replay controls and compatible readers for earlier scores. [Animation clips](V3/PREVIEW.md).

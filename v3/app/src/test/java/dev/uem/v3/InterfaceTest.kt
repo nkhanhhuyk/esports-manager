@@ -90,6 +90,10 @@ class InterfaceTest {
             rule.onNodeWithTag("playback").assertIsDisplayed()
             rule.onNodeWithTag("play").assertIsDisplayed()
             capture("$name-${game.name}")
+            if (game==Sport.TIDE) {
+                tap("objectives",true)
+                tap("dismiss-objectives",true)
+            }
             tap("arena")
             rule.onNodeWithText("Whole map").assertIsDisplayed()
             capture("$name-close-${game.name}")
