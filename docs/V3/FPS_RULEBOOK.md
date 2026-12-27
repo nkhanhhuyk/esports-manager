@@ -47,3 +47,22 @@ Pressure commits to a fast entry. Balanced can split through a connector or send
 Defence assigns one anchor per site, with extra rotators. A preferred site or previous hotspot can draw extra coverage. Defenders receive temporary reports from teammates who can see an opponent, then a public plant signal. They have no access to the hidden opening call. A hurt or reloading operator may break sight behind cover. Once the carrier falls, someone must retrieve the relay. After installation the attackers cover the site and the approaches while defenders retake. The install takes four ticks and the uninterrupted cut takes six. The travel deadline is three times the map height plus ten ticks. Fuses vary with travel time.
 
 Tap the central call during playback for the site, plans, defensive report and clock rules. The observer can see both squads. Team vision restricts the field, with the spectator panels still available.
+
+## Revision 10 · 16 venues and first person
+
+The current pro pool runs from Keelwater to Downshaft. Squad → Breachwire maps lets a manager prefer one map and veto another. Either veto wins over a preference. Preference priority alternates by season and week. If neither preference is legal, advance from the weekly rotation past any vetoes. AI teams currently default to the rotation. A site preference applies to the selected venue when that site exists. Practice uses an adjacent club and the Control plan, leaves the calendar and standings alone, and includes the other eight venues.
+
+| Pro venue | Practice venue | Environment |
+| --- | --- | --- |
+| Keelwater | Tide Engine | Maritime |
+| Cinnabar | Salt Crown | Desert |
+| Kiln | Rivet Works | Industrial |
+| Night Arcade | Hill Market | Urban |
+| Helix | Prism Array | Research |
+| Glasshouse | Lantern Row | Commercial and residential |
+| Whitecap | Aurora Relay | Remote |
+| Downshaft | Fault Chamber | Underground |
+
+Choose POV during playback. Tap the picture or Next POV to change to the next living Operative. To watch a specific player, tap their row and select First-person POV. Whole map and system Back restore the map. Cover and smoke obscure the same lines as in combat. The crosshair follows recorded targets, shots and movement. Ammo, shield, skill availability, flash, hits, reload, plant, disarm and death reflect recorded ticks. This camera uses a single floor and billboard sprites. It adds no input or new combat rolls.
+
+Each purchased gun starts with one magazine and four in reserve. A shotgun consumes one shell per shot. Rifles and SMGs consume their burst, limited by remaining rounds. Low ammunition can prompt a reload out of sight. Depletion allows one change from a primary to the Flick. Weapon, movement, recoil, proficiency for the role and venue, and distance affect shots. Non-snipers lose damage at longer ranges. Snipers take a movement penalty on reload. The first content slice has five weapons, one active tool per Operative, and shield purchases beside the existing team economy. Each layout has its own retake time, shown in Squad. Layouts are fixed so a team can plan around real sight lines and old fixtures can replay.

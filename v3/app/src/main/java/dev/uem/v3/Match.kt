@@ -5,7 +5,7 @@ import kotlin.math.abs
 
 /** Slot numbers 0–5 belong to the first team and 6–11 to the second. */
 @Serializable
-data class Fixture(val game: Sport, val year: Int, val week: Int, val home: Int, val away: Int) {
+data class Fixture(val game: Sport, val year: Int, val week: Int, val home: Int, val away: Int, val practice:String="") {
     init { require(home != away) }
     fun contains(id: Int) = home == id || away == id
     fun club(side: Int) = if (side == 0) home else away
@@ -193,6 +193,10 @@ object Engine {
             9 -> {
                 require(score.fixture.game==Sport.TIDE)
                 Sundertide(world,score.fixture,score.planA,score.planB,true,9).play()
+            }
+            10 -> {
+                require(score.fixture.game==Sport.WIRE)
+                Breachwire(world,score.fixture,score.planA,score.planB,true,10).play()
             }
             else -> error("Unsupported match revision ${score.version}")
         }

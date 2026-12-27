@@ -571,7 +571,8 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 aid(p,if (extra==0) skill else skill.copy(power=skill.power+extra),ult)
                 return
             }
-            Effect.DASH,Effect.HOOK -> {
+            Effect.DASH,Effect.HOOK -> if (!siegeMode || kits[q.id].stasis<=now &&
+                (type==Effect.DASH || kits[q.id].resist<=now)) {
                 val mover=if (type==Effect.DASH) p else q
                 val destination=pos[if (type==Effect.DASH) q.id else p.id]
                 repeat(4) {

@@ -26,7 +26,7 @@ class SpatialTest {
 
     @Test fun gunsNeedOpenSightAndObjectivesNeedBodies() {
         var shots=0
-        val planted=IntArray(9)
+        val planted=IntArray(District.active.sumOf { it.exits })
         var cuts=0
         var detonations=0
         var rotations=0
@@ -36,7 +36,7 @@ class SpatialTest {
             val f=Fixture(Sport.WIRE,2027,n,2*n,2*n+1)
             val d=District.calendar(f.year,f.week)
             val grid=d.grid
-            val offset=District.entries.take(d.ordinal).sumOf { it.exits }
+            val offset=District.active.take(d.ordinal-3).sumOf { it.exits }
             val m=Breachwire(w,f,Orders(Plan.RUSH),Orders(Plan.CONTROL),true).play()
             for (scene in m.scenes) {
                 val start=scene.frames.first()
@@ -138,11 +138,59 @@ class SpatialTest {
                 val b=match(if (sport==Sport.TIDE) 2 else District.calendar(2027,week).exits-1)
                 assertEquals(b,Engine.replay(w,b.score))
                 if (a.scenes.first().frames.map { it.units }!=b.scenes.first().frames.map { it.units }) changes++
-                if (sport==Sport.WIRE && week%3==0) assertEquals(match(-1).scenes,match(3).scenes)
+                if (sport==Sport.WIRE && District.calendar(2027,week).exits<4) assertEquals(match(-1).scenes,match(3).scenes)
             }
             println("$sport changes in opening movement=$changes/12")
             assertTrue(changes>0)
         }
+    }
+
+    @Test fun mapsAndGearAffectLivePlay() {
+        val f=Fixture(Sport.WIRE,2027,0,12,13)
+        assertEquals(District.active[5],District.choose(f,Orders(preference=5),Orders()))
+        assertEquals(District.active[2],District.choose(f,Orders(veto=0),Orders(veto=1)))
+        assertEquals(District.active[0],District.choose(f,Orders(preference=5),Orders(veto=5)))
+        assertEquals(16,District.venues.size)
+        assertEquals(8,District.active.size)
+        val guns=mutableSetOf<Gun>()
+        var reloads=0
+        var blocked=0
+        val tools=mutableSetOf<Effect>()
+        for (d in District.venues) {
+            val test=f.copy(practice=d.name)
+            val game=Engine.play(w,test,Orders(preference=6),Orders(veto=6),true)
+            assertEquals(game.score,Engine.play(w,test,Orders(preference=6),Orders(veto=6),false).score)
+            assertEquals(game,Engine.replay(w,game.score))
+            for (s in game.scenes) {
+                assertEquals(d,s.frames.first().field!!.district)
+                for (event in s.casts) {
+                    tools+=event.type
+                    if (event.type!=Effect.FIRE) continue
+                    val now=s.frames[event.tick]
+                    val prior=s.frames[event.tick-1].units[event.to]
+                    val after=now.units[event.to]
+                    guns+=now.units[event.from].gun
+                    if (prior.shield>after.shield) blocked++
+                }
+                for (i in 1..s.frames.lastIndex) for (who in 0..11) {
+                    val a=s.frames[i-1]
+                    val b=s.frames[i]
+                    val p=a.units[who]
+                    val q=b.units[who]
+                    val remaining=b.field!!.reserve[who]
+                    assertTrue(q.resource in 0..q.gun.capacity && remaining>=0)
+                    if (p.gun==q.gun) {
+                        val spent=p.resource+a.field!!.reserve[who]-q.resource-remaining
+                        val shots=if (p.gun==Gun.KNELL) 1 else p.gun.burst
+                        assertTrue(spent in 0..shots)
+                        if (remaining<a.field!!.reserve[who]) reloads++
+                    }
+                }
+            }
+        }
+        println("Firearms=$guns reloads=$reloads shield impacts=$blocked effects=$tools")
+        assertTrue(guns.size>=5 && reloads>0 && blocked>0)
+        assertTrue(tools.containsAll(listOf(Effect.SMOKE,Effect.SHIELD,Effect.FRAG,Effect.FLASH,Effect.DRONE)))
     }
 
     @Test fun bothSidesCanWinTheExchange() {
@@ -154,19 +202,19 @@ class SpatialTest {
             var cuts=0
             var blasts=0
             val planWins=IntArray(3)
-            val attacks=IntArray(3)
-            val played=IntArray(3)
+            val attacks=IntArray(8)
+            val played=IntArray(8)
             var pivots=0
             repeat(360) { n ->
-                val f=Fixture(Sport.WIRE,2027,n%6,n*2,n*2+1)
-                val a=Orders(Plan.entries[n/3%3])
-                val b=Orders(Plan.entries[n/9%3])
+                val f=Fixture(Sport.WIRE,2027,n%8,n*2,n*2+1)
+                val a=Orders(Plan.entries[n/8%3])
+                val b=Orders(Plan.entries[n/24%3])
                 val game=Engine.play(world,f,a,b,true)
                 if (game.score.winner==f.home) { home++; planWins[a.plan.ordinal]++ }
                 else planWins[b.plan.ordinal]++
                 for (scene in game.scenes) {
                     val left=scene.frames.last().left>scene.frames.first().left
-                    val venue=scene.frames.first().field!!.district!!.ordinal
+                    val venue=scene.frames.first().field!!.district!!.ordinal-3
                     if (left==(scene.attack==0)) { attack++; attacks[venue]++ }
                     if (scene.frames.any { it.field!!.call.startsWith("Stack spotted") }) pivots++
                     played[venue]++

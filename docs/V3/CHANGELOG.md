@@ -1,5 +1,11 @@
 # V3 changes · unreleased
 
+## 27 December 2026 · Loadouts and first-person spectating
+
+* Sundertide adds two selectable Spells per position, a six-slot inventory, a purchase log, working combat and jungle equipment, three turrets and an inhibitor per lane, and two shared base turrets per side.
+* Breachwire adds 16 venues, 8 in the active league rotation. Squad has a preference, a veto and practice for any venue. Equipment includes reserves, cover reloads, range falloff, recoil and movement accuracy.
+* Select POV in the replay controls or inspect a player to see the round through their eyes. Map returns to the overview. Old scores retain their own rules and visuals.
+
 ## 27 December 2026 · Watching a full match
 
 * Watch week opens on the entire field. Pinch, pan, tap the minimap, follow one starter or use Auto cam. Team vision, movement trails and the central tactical report explain contacts and rotations. [Four replay clips and screenshots](PREVIEW.md).

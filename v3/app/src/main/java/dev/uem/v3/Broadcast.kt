@@ -116,12 +116,19 @@ private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: I
                     }
                     Label(status, col = if(u.reload>0 || u.stun>0) Coral else if(last!=null) side(i) else muted,size=11)
                     if (expanded) {
-                        val resource = if(tide) "MP" else "ammo"
-                        Label("${u.hp} HP  ·  ${u.resource} $resource",col=muted,size=11)
+                        val reserve=frame.field?.reserve?.getOrNull(i)
+                        Label(if (tide) "${u.hp}  /  ${u.resource} MP" else if (reserve!=null)
+                            "${u.hp}+${u.shield}   ·  ${u.resource}/$reserve" else "${u.hp} HP  ·  ${u.resource} ammo",col=muted,size=11)
                     }
                 }
                 val build=frame.field?.builds?.getOrNull(i)
                 if (build!=null) GearStrip(build,if (expanded) 16 else 11)
+                else if (frame.field?.spent?.isNotEmpty()==true) {
+                    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                        LoadoutIcon(gear,u.gun.ordinal,if (expanded) 33 else 24)
+                        if (expanded) Label(Arsenal.tools[i].kind.name,col=if (frame.field.spent[i]) muted else Mint,size=10)
+                    }
+                }
                 else if(expanded || !tide) LoadoutIcon(gear,if(tide) i+5 else u.gun.ordinal,if(expanded) 40 else 27)
             }
         }
@@ -130,7 +137,7 @@ private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: I
 
 @Composable
 private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprites: ImageBitmap, revision: Int,
-                            frame: Frame, scene: Scene, t: Float, close: ()->Unit, follow: ()->Unit) {
+                            frame: Frame, scene: Scene, t: Float, close: ()->Unit, pov:()->Unit, follow: ()->Unit) {
     val u = frame.units[id]
     val tide = game == Sport.TIDE
     val gun = u.gun
@@ -164,6 +171,11 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
                     }
                 }
             } else {
+                if (revision==10) {
+                    ActionButton("First-person POV",Modifier.testTag("eyes")) { pov() }
+                    val status=if (frame.field!!.spent[id]) "Spent" else "Ready"
+                    Small("Operative ability · $status   /   Reserve ${frame.field.reserve[id]}",color=muted)
+                }
                 LoadoutIcon(requireNotNull(vm.book).gear.asImageBitmap(),gun.ordinal,112)
                 Heading(gun.title,18,Color.White)
                 Label("${gun.damage} damage × ${gun.burst}   ·   ${gun.interval*.25f}s interval")
@@ -207,6 +219,8 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var focus by rememberSaveable { mutableIntStateOf(-1) }
+    var pov by rememberSaveable { mutableIntStateOf(-1) }
+    val firstPerson=if (pov>=0 && art.hands!=null) remember(art) { Visor(art,players) } else null
     var autoCam by rememberSaveable { mutableStateOf(false) }
     var objectives by rememberSaveable { mutableStateOf(false) }
     var inspect by rememberSaveable { mutableIntStateOf(-1) }
@@ -236,10 +250,17 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
     }
-    fun whole() { autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
-    BackHandler { if (spatial && zoom>1f) whole() else if(full) full=false else vm.closeShow() }
+    fun whole() { pov=-1; autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
+    fun enterPov(id:Int) { whole(); pov=id; inspect=-1 }
+    fun cyclePov() {
+        for (j in 1..12) {
+            val other=(pov+j)%12
+            if (frame.units[other].hp>0) { pov=other; return }
+        }
+    }
+    BackHandler { if (pov>=0 || spatial && zoom>1f) whole() else if(full) full=false else vm.closeShow() }
     fun jump(index: Int, at: Float = 0f) { playing=false;part=index;t=at }
-    val label = if (spatial) (if (tide) "WAVE" else art.district?.title ?: "ROUND") else if(tide) listOf("TOP","MID","BOT","RIVER")[scene.zone] else if(scene.zone==0) "SITE A" else "SITE B"
+    val label = if (m.score.fixture.practice.isNotEmpty()) "Practice" else if (spatial) (if (tide) "WAVE" else art.district?.title ?: "ROUND") else if(tide) listOf("TOP","MID","BOT","RIVER")[scene.zone] else if(scene.zone==0) "SITE A" else "SITE B"
     val action = scene.casts.lastOrNull { it.tick<=t && it.type!=Effect.FIRE && t-it.tick<3 }
         ?: scene.casts.lastOrNull { it.tick<=t }
     val detail = when {
@@ -261,7 +282,8 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             else (maxWidth*.534f).coerceAtMost((maxHeight-115.dp)*.59f)
         @Composable fun Field(mod: Modifier) {
             Box(mod,contentAlignment=Alignment.Center) {
-                val gestures=if (!spatial) Modifier else Modifier.pointerInput(painter) {
+                val gestures=if (firstPerson!=null) Modifier.clickable { cyclePov() }
+                    else if (!spatial) Modifier else Modifier.pointerInput(painter) {
                     detectTapGestures(onTap={ spot ->
                         val (x,y)=painter.locate(spot.x,spot.y,size.width,size.height)
                         autoCam=false
@@ -280,6 +302,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     }
                 }
                 Canvas(Modifier.fillMaxSize().testTag("arena").then(gestures)) {
+                    if (firstPerson!=null) {
+                        drawIntoCanvas { firstPerson.render(it.nativeCanvas,size.width,size.height,scene,t,pov) }
+                        return@Canvas
+                    }
                     val shot=director?.at(t)
                     drawIntoCanvas { painter.render(it.nativeCanvas,size.width,size.height,scene,t,focus,zoom,names,sight,
                         shot?.x ?: panX,shot?.y ?: panY,vision) }
@@ -307,8 +333,8 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 Row(mod.background(Navy).height(32.dp),
                     verticalAlignment=Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).fillMaxHeight().background(Mint.copy(.11f)).testTag("whole")
-                        .clickable { if (zoom>1) whole() else zoom=2.45f }, Alignment.Center) {
-                        Label(if (zoom>1) "Whole map" else "Zoom in",col=Mint,size=13)
+                        .clickable { if (pov>=0 || zoom>1) whole() else zoom=2.45f }, Alignment.Center) {
+                        Label(if (pov>=0 || zoom>1) "Whole map" else "Zoom in",col=Mint,size=13)
                     }
                     val site='A'+field.pad
                     val call=if (tide || frame.fuse>=0) field.call else "$site  ·  "+field.call
@@ -319,8 +345,8 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         }
                     } else Label(call, Modifier.weight(1.45f),size=12)
                     Box(Modifier.weight(1f).fillMaxHeight().background(slate).testTag("vision")
-                        .clickable { if (autoCam) whole(); vision=if (vision==1) -1 else vision+1 },Alignment.Center) {
-                        Label(when(vision) { 0->"Mint vision"; 1->"Coral vision"; else->"All vision" },
+                        .clickable { if (pov>=0) cyclePov() else { if (autoCam) whole(); vision=if (vision==1) -1 else vision+1 } },Alignment.Center) {
+                        Label(if (pov>=0) "Next POV" else when(vision) { 0->"Mint vision"; 1->"Coral vision"; else->"All vision" },
                             col=if (vision<0) Color.White else side(vision*6))
                     }
                 }
@@ -329,6 +355,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
         @Composable fun AutoCamera() {
             if (spatial) ButtonLabel(if (autoCam) "Auto ✓" else "Auto cam","director") {
                 if (autoCam) whole() else {
+                    pov=-1
                     vision=-1
                     focus=-1
                     zoom=if (art.district==null) 2.1f else 2.75f
@@ -355,6 +382,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     if(atEnd) jump(0)
                     playing=!playing
                 }.padding(12.dp,7.dp)) { Label(if(playing) "Pause" else "Play",col=Navy,size=14) }
+                if (art.hands!=null) ButtonLabel(if (pov>=0) "Map" else "POV","pov") {
+                    if (pov>=0) whole() else enterPov(if (focus>=0) focus else
+                        frame.units.indices.firstOrNull { it/6==scene.attack && frame.units[it].hp>0 } ?: 0)
+                }
                 if (!wide) AutoCamera()
                 ButtonLabel("Next","step") { if (part==m.scenes.lastIndex) jump(part,end+1f) else jump(part+1) }
                 ButtonLabel(if(speed==.5f) "½×" else "${speed.toInt()}×","speed") {
@@ -362,7 +393,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 }
                 ButtonLabel("End","end") { jump(m.scenes.lastIndex,m.scenes.last().frames.lastIndex+.7f) }
                 ButtonLabel(if (focus>=0) "Unfollow" else if(zoom==1f) "Zoom +" else "Zoom −","zoom") {
-                    if (zoom==1f) zoom=if (spatial) 2.3f else 1.5f else whole()
+                    if (pov>=0) whole() else if (zoom==1f) zoom=if (spatial) 2.3f else 1.5f else whole()
                 }
                 ButtonLabel(if (full) "Panels" else "Expand","expand") { full=!full }
                 ButtonLabel(if (names) "Hide tags" else "Show tags","labels") { names=!names }
@@ -453,7 +484,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
     }
-    if(inspect>=0) PlayerInspector(vm,inspect,players[inspect],g,sprites,m.score.version,frame,scene,t,{ inspect=-1 }) {
-        autoCam=false; focus=inspect; zoom=if (spatial) 2.65f else 1.68f; inspect=-1
+    if(inspect>=0) PlayerInspector(vm,inspect,players[inspect],g,sprites,m.score.version,frame,scene,t,{ inspect=-1 },{ enterPov(inspect) }) {
+        pov=-1; autoCam=false; focus=inspect; zoom=if (spatial) 2.65f else 1.68f; inspect=-1
     }
 }

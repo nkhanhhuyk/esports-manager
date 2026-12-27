@@ -83,6 +83,20 @@ class InterfaceTest {
         rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.onNodeWithText("Prepare squad").assertExists()
         tap("nav-HOME")
+        tap("WIRE")
+        tap("nav-SQUAD")
+        tap("map-next",true)
+        tap("prefer",true)
+        tap("map-next",true)
+        tap("veto",true)
+        val beforePractice=vm.session!!.state
+        assertEquals(1,beforePractice.orders[1].preference)
+        assertEquals(2,beforePractice.orders[1].veto)
+        tap("practice",true)
+        tap("close-replay")
+        assertEquals(beforePractice,vm.session!!.state)
+        tap("nav-HOME")
+        tap("TIDE")
         tap("continue")
         val played = vm.session!!
         assertEquals(1, played.state.week)
@@ -108,12 +122,19 @@ class InterfaceTest {
             tap("director", true)
             capture("$name-auto-${game.name}")
             tap("director", true)
+            if (game==Sport.WIRE) {
+                tap("pov",true)
+                capture("$name-pov")
+                tap("arena")
+                tap("pov",true)
+            }
             tap("unit-1")
             tap("follow", true)
             tap("zoom", true)
             tap("speed", true)
             tap("step", true)
             tap("end", true)
+            if(game==Sport.TIDE) capture("$name-builds")
             rule.onNodeWithTag("winner").assertExists()
             tap("close-replay")
             rule.waitUntil(10000) { rule.onAllNodesWithTag("replay-0").fetchSemanticsNodes().isNotEmpty() }

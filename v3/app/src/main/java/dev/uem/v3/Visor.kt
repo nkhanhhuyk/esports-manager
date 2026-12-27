@@ -1,0 +1,296 @@
+package dev.uem.v3
+
+import android.graphics.*
+import kotlin.math.*
+
+/** Flat-floor first-person spectator. Casts rays through the same tiles that decide gunfire.
+ * No physics, shooting or enemy selection is run here. Tick samples are seekable in any order. */
+internal class Visor(private val art:ArtBook,private val players:List<Player>) {
+    private val map=requireNotNull(art.district)
+    private val grid=map.grid
+    private val theme=map.theme.coerceAtLeast(0)
+    private val width=400
+    private val buffer=Bitmap.createBitmap(width,320,Bitmap.Config.ARGB_8888)
+    private val screen=IntArray(width*320)
+    private val walls=IntArray(256*512).also { art.facades!!.getPixels(it,0,256,0,0,256,512) }
+    private val terrain=IntArray(grid.cols*16*grid.rows*16).also {
+        art.world!!.getPixels(it,0,grid.cols*16,0,0,grid.cols*16,grid.rows*16)
+    }
+    private val angles=FloatArray(width) { atan((it-200)*.005f) }
+    private val depth=FloatArray(width)
+    private val paint=Paint().apply { isFilterBitmap=false; typeface=Typeface.DEFAULT_BOLD }
+    private val src=Rect()
+    private val dst=RectF()
+    private val px=FloatArray(12)
+    private val py=FloatArray(12)
+    private val distance=FloatArray(12)
+    private val order=IntArray(12)
+    private val sky=intArrayOf(0xff6692aa.toInt(),0xff6f508a.toInt(),0xff35557c.toInt(),0xffefab77.toInt(),
+        0xff4d9db3.toInt(),0xfff49786.toInt(),0xff98bcce.toInt(),0xff262839.toInt())[theme]
+    private val black=0xe5152031.toInt()
+    private val mint=0xff4df5cd.toInt()
+    private val coral=0xffff7764.toInt()
+    private val amber=0xffffcb64.toInt()
+    private fun shade(rgb:Int,brightness:Int):Int {
+        val rb=(((rgb and 0xff00ff)*brightness) ushr 8) and 0xff00ff
+        val g=(((rgb and 0xff00)*brightness) ushr 8) and 0xff00
+        return (0xff000000.toInt() or rb or g)
+    }
+    private fun look(s:Scene,k:Int,id:Int):Float {
+        val f=s.frames[k]
+        val u=f.units[id]
+        val aim=s.casts.lastOrNull { it.from==id && it.type==Effect.FIRE && it.tick==k }?.to ?: u.focus
+        if (aim>=0 && aim!=id) {
+            val q=f.units[aim]
+            if (q.x!=u.x || q.y!=u.y) return atan2((q.y-u.y).toFloat(),(q.x-u.x).toFloat())
+        }
+        for (i in k downTo max(1,k-10)) {
+            val prev=s.frames[i-1].units[id]
+            if (prev.x!=u.x || prev.y!=u.y) return atan2((u.y-prev.y).toFloat(),(u.x-prev.x).toFloat())
+        }
+        return if (id/6==s.attack) -1.57f else 1.57f
+    }
+    private fun environment(x:Float,y:Float,dx:Float,dy:Float,h:Int,horizon:Int) {
+        for (j in 0..horizon) {
+            screen.fill(shade(sky,130+j*120/horizon),j*width,(j+1)*width)
+        }
+        val facing=atan2(dy,dx)
+        // Distant silhouettes turn with the camera, behind the collision walls.
+        for (i in 0 until width) {
+            val angle=facing+angles[i]
+            val sector=floor(angle*25.46f).toInt()
+            val high=(horizon*(.21f+.11f*sin(sector*31.4f+theme)+.044f*cos(sector*3.1f))).toInt()
+            for (j in horizon-high..horizon)
+                screen[j*width+i]=shade(sky,if ((sector+theme)%2==0) 184 else 170)
+        }
+        for (j in horizon+1 until h) {
+            val z=136f/(j-horizon)
+            val light=(260-6*z).toInt().coerceIn(65,245)
+            var tx=(x+(dx+dy)*z)*16
+            var ty=(y+(dy-dx)*z)*16
+            val sx=-dy*z*.08f
+            val sy=dx*z*.08f
+            for (i in 0 until width) {
+                val tile=if (tx>=0 && ty>=0 && tx<grid.cols*16 && ty<grid.rows*16)
+                    terrain[ty.toInt()*grid.cols*16+tx.toInt()] else sky
+                screen[j*width+i]=shade(tile,light)
+                tx+=sx
+                ty+=sy
+            }
+        }
+        for (i in 0 until width) {
+            val camera=(i-200)*.005f
+            val rx=dx-dy*camera
+            val ry=dy+dx*camera
+            val ix=if (rx<0) -1 else 1
+            val iy=if (ry<0) -1 else 1
+            var mx=x.toInt()
+            var my=y.toInt()
+            val tx=1f/max(abs(rx),.000001f)
+            val ty=1f/max(abs(ry),.000001f)
+            var sx=tx*(if (ix==1) mx+1-x else x-mx)
+            var sy=ty*(if (iy==1) my+1-y else y-my)
+            var vertical:Boolean
+            var z:Float
+            do {
+                vertical=sx<sy
+                if (vertical) { z=sx; mx+=ix; sx+=tx }
+                else { z=sy; my+=iy; sy+=ty }
+            } while (grid.open(grid.cell(mx,my)))
+            z=max(.04f,z)
+            depth[i]=z
+            val crate=grid.tile(grid.cell(mx,my))=='+'
+            val style=if (crate) 3 else (mx*7+my*13+theme)%3
+            val coord=if (vertical) y+z*ry else x+z*rx
+            val column=64*style+((coord-floor(coord))*64).toInt().coerceIn(0,63)
+            val foot=horizon+136f/z
+            val length=(if (crate) 238f else 410f)/z
+            val top=foot-length
+            val light=((if (vertical) 244 else 201)-z*6).toInt().coerceAtLeast(65)
+            for (r in max(0,top.toInt())..min(h-1,foot.toInt())) {
+                val row=((r-top)*64/length).toInt().coerceIn(0,63)
+                screen[r*width+i]=shade(walls[(theme*64+row)*256+column],light)
+            }
+        }
+        buffer.setPixels(screen,0,width,0,0,width,h)
+    }
+
+    fun render(c:Canvas,w:Float,h:Float,scene:Scene,time:Float,id:Int) {
+        if (w<1 || h<1) return
+        val k=time.toInt().coerceIn(scene.frames.indices)
+        val f=scene.frames[k]
+        val field=requireNotNull(f.field)
+        val next=min(k+1,scene.frames.lastIndex)
+        val u=f.units[id]
+        val blend=(time-k).coerceIn(0f,1f)
+        val yaw=look(scene,k,id)
+        val turn=look(scene,next,id)-yaw
+        val angle=yaw+atan2(sin(turn),cos(turn))*blend*blend
+        val dx=cos(angle); val dy=sin(angle)
+        for (i in 0..11) {
+            val a=f.units[i]
+            val b=scene.frames[next].units[i]
+            px[i]=(a.x+(b.x-a.x)*blend)/32f
+            py[i]=(a.y+(b.y-a.y)*blend)/32f
+        }
+        val x=px[id];val y=py[id]
+        val j=(h*width/w).roundToInt().coerceIn(100,320)
+        val mid=j/2
+        environment(x,y,dx,dy,j,mid)
+        c.save()
+        c.scale(w/width,h/j)
+        src.set(0,0,width,j)
+        dst.set(0f,0f,width.toFloat(),j.toFloat())
+        paint.alpha=255
+        c.drawBitmap(buffer,src,dst,paint)
+        fun box(x:Float,y:Float,a:Float,b:Float,color:Int) {
+            paint.color=color
+            c.drawRect(x,y,x+a,y+b,paint)
+        }
+        fun text(label:String,x:Float,y:Float,size:Float,color:Int) {
+            paint.textSize=size
+            paint.color=color
+            c.drawText(label,x,y,paint)
+        }
+        fun project(a:Float,b:Float,z:Float)=200+200*((b-y)*dx-(a-x)*dy)/z
+        fun blocked(n:Int)=field.clouds.any { grid.obscured(grid.id(u),n,it) }
+        // A site marker is visible only if its centre is in the field of view and unoccluded.
+        for ((pad,n) in map.sites.withIndex()) {
+            val a=grid.x(n)/32f;val b=grid.y(n)/32f
+            val z=(a-x)*dx+(b-y)*dy
+            if (z<.4f || !grid.clear(grid.id(u),n) || blocked(n)) continue
+            val i=project(a,b,z)
+            if (i in 10f..390f && z<=depth[i.toInt()]+.1f) {
+                val y0=mid-70/z
+                box(i-10,y0-12,20f,18f,black)
+                text(('A'+pad).toString(),i-5,y0+1,13f,amber)
+                if (f.fuse>=0 && field.pad==pad) box(i-8,mid+99/z,16f,9f,coral)
+            }
+        }
+        var count=0
+        for (i in 0..11) {
+            val a=f.units[i]
+            if (i==id || a.hp<=0 || !grid.clear(grid.id(u),grid.id(a)) || blocked(grid.id(a))) continue
+            if (grid.d2(grid.id(u),grid.id(a))>(if (u.gun==Gun.SURVEY) 289 else 121)) continue
+            val z=(px[i]-x)*dx+(py[i]-y)*dy
+            if (z<.45f) continue
+            distance[i]=z
+            var idx=count++
+            while (idx>0 && distance[order[idx-1]]<z) { order[idx]=order[idx-1];idx-- }
+            order[idx]=i
+        }
+        for (idx in 0 until count) {
+            val i=order[idx]
+            val z=distance[i]
+            val center=project(px[i],py[i],z)
+            if (center !in 0f..399f || z>depth[center.toInt()]+.1f) continue
+            val size=min(245f,224/z)
+            val feet=mid+136/z
+            val pose=f.units[i]
+            val shooting=scene.casts.any { it.from==i && it.type==Effect.FIRE && it.tick==k }
+            val step=if (shooting) 4 else if (pose.stun>0) 5 else k%4
+            val color=if (i/6==id/6) mint else coral
+            var low=center.toInt();var high=low
+            while (low>0 && depth[low-1]>=z) low--
+            while (high<399 && depth[high+1]>=z) high++
+            c.save()
+            c.clipRect(low.toFloat(),0f,high+1f,j.toFloat())
+            src.set(52*step,52*(12+i),52*(step+1),52*(13+i))
+            dst.set(center-size/2,feet-size,center+size/2,feet)
+            paint.alpha=255
+            c.drawBitmap(art.sprites,src,dst,paint)
+            src.set(0,32*pose.gun.ordinal,52,32*(1+pose.gun.ordinal))
+            dst.set(center-size*.12f,feet-size*.58f,center+size*.51f,feet-size*.21f)
+            c.drawBitmap(art.gear,src,dst,paint)
+            if (shooting) {
+                paint.color=amber
+                c.drawCircle(center+size*.45f,feet-size*.44f,4f,paint)
+                if (scene.casts.any { it.from==i && it.to==id && it.type==Effect.FIRE && it.tick==k }) c.drawLine(center+size*.45f,feet-size*.44f,195f,mid+10f,paint)
+            }
+            c.restore()
+            val above=max(20f,feet-size-3)
+            box(center-13,above-4,26f,4f,black)
+            box(center-12,above-3,24f*pose.hp/100,2f,color)
+            if (pose.shield>0) box(center-12,above,24f,2f,Color.CYAN)
+        }
+        for (n in field.clouds) {
+            val a=grid.x(n)/32f;val b=grid.y(n)/32f
+            val z=(a-x)*dx+(b-y)*dy
+            if (grid.d2(grid.id(u),n)<=3) c.drawColor(0xf180859f.toInt())
+            else if (z>.5f) {
+                val center=project(a,b,z)
+                if (center in -130f..530f && z<depth[center.toInt().coerceIn(0,399)]+1) {
+                    for (l in 0..16) {
+                        paint.color=if (l%2==0) 0xcd797794.toInt() else 0xd99c9bb2.toInt()
+                        c.drawCircle(center+sin(l*2.7f+time*.15f)*210/z,mid+cos(l*1.8f)*95/z,170/z,paint)
+                    }
+                }
+            }
+        }
+
+        val shot=scene.casts.lastOrNull { it.from==id && it.type==Effect.FIRE && it.tick==k }
+        val damage=scene.casts.lastOrNull { it.to==id && it.tick==k && it.type!=Effect.SHIELD && it.amount>0 }
+        val tool=scene.casts.lastOrNull { it.from==id && it.type!=Effect.FIRE && it.tick in k-2..k }
+        val flash=shot!=null && blend<.48f
+        val gun=u.gun
+        val lowered=u.reload>0 || field.cutting==id || f.carrier==id && field.ready>0
+        val sway=if (f.units[id].x!=scene.frames[next].units[id].x ||
+            f.units[id].y!=scene.frames[next].units[id].y) sin(time*3)*3 else 0f
+        val gx=201f+sway+(if (flash) 6 else 0)
+        val gy=mid+6f+abs(sway)-(if (flash) 5 else 0)+(if (lowered) 43 else 0)
+        if (u.hp>0) {
+            c.save()
+            if (lowered) c.rotate(-19f,gx+115,gy+40)
+            src.set(0,gun.ordinal*100,160,(gun.ordinal+1)*100)
+            dst.set(gx,gy,gx+204,gy+max(j-gy+3,124f))
+            paint.alpha=255
+            c.drawBitmap(art.hands!!,src,dst,paint)
+            c.restore()
+            if (flash) {
+                paint.color=0xaaff9633.toInt()
+                c.drawCircle(gx+8,gy+18,19f,paint)
+                paint.color=Color.WHITE
+                c.drawCircle(gx+8,gy+18,8f,paint)
+                c.drawLine(gx+10,gy+21,200f,mid.toFloat(),paint)
+            }
+            val cross=if (shot!=null && shot.amount>0) coral else Color.WHITE
+            for (offset in listOf(-10f,4f)) {
+                box(200+offset,mid-1f,6f,2f,cross)
+                box(199f,mid+offset,2f,6f,cross)
+            }
+            if (damage!=null) {
+                box(0f,0f,6f,j.toFloat(),coral)
+                box(394f,0f,6f,j.toFloat(),coral)
+            }
+            if (u.stun>0) c.drawColor(0xeaeeeeeb.toInt())
+        } else c.drawColor(0x98111a29.toInt())
+        box(8f,8f,135f,19f,black)
+        text("POV   "+players[id].handle.take(12),15f,21f,11f,if (id<6) mint else coral)
+        box(264f,8f,128f,19f,black)
+        text(map.title+"   /   "+(if (id/6==scene.attack) "ATK" else "DEF"),270f,21f,10f,Color.WHITE)
+        box(8f,j-31f,119f,24f,black)
+        text("HP "+u.hp,15f,j-15f,12f,mint)
+        text("SH "+u.shield,71f,j-15f,12f,0xff82caff.toInt())
+        box(247f,j-31f,145f,24f,black)
+        text(gun.name,254f,j-15f,12f,Color.WHITE)
+        text("${u.resource} / ${field.reserve[id]}",337f,j-15f,12f,amber)
+        val ability=Arsenal.tools[id]
+        val spent=field.spent[id]
+        box(132f,j-27f,110f,20f,black)
+        text(ability.kind.name+"   "+if (spent) "USED" else "READY",139f,j-14f,10f,if (spent) Color.LTGRAY else mint)
+        val notice=when {
+            u.hp<=0 -> "OUT  ·  Tap for next POV"
+            u.stun>0 -> "FLASHED"
+            u.reload>0 -> "RELOADING"
+            field.cutting==id -> "CUTTING   ${f.cut}/6"
+            f.carrier==id && field.ready>0 -> "PLANTING   ${field.ready}/4"
+            shot?.lethal==true -> "ELIMINATION"
+            else -> tool?.name
+        }
+        if (notice!=null) {
+            box(130f,mid-36f,140f,20f,black)
+            text(notice,137f,mid-22f,11f,amber)
+        }
+        c.restore()
+    }
+}

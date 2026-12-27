@@ -5,8 +5,15 @@ import kotlin.math.*
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=7) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=10) :
     Spatial(world,f,a,b,record,revision) {
+    private val modern=revision==10
+    private val previous=IntArray(12)
+    private val reserve=IntArray(12)
+    private val recoil=IntArray(12)
+    private val proficiency=IntArray(12) { i ->
+        if (modern) Math.floorMod(Rng.hash32("${world.seed}/${f.club(i/6)}/${district!!.name}/${i%6}"),11) else 0
+    }
     private val spawn = intArrayOf(11,12,14,16,18,19)
     private val life = IntArray(2)
     private var install = 0
@@ -67,6 +74,15 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         for (p in units) {
             val s = p.side
             p.gun = Arsenal.buy(p.role,money[s],plans[s])
+            if (modern) {
+                val wide=district!!.exits<=2
+                if (p.role==0 && money[s]>=Gun.TRESTLE.price && (wide || plans[s]==Plan.CONTROL))
+                    p.gun=Gun.TRESTLE
+                if (p.role==5 && wide && money[s]>=Gun.TRESTLE.price && proficiency[p.id]>=5) p.gun=Gun.TRESTLE
+                if (p.role==3 && !wide && plans[s]==Plan.RUSH && money[s]>=Gun.KNELL.price) p.gun=Gun.KNELL
+                reserve[p.id]=p.gun.capacity*4
+                recoil[p.id]=0
+            }
             spend[s]+=p.gun.price
             p.hp=100
             p.shield=if (money[s]-p.gun.price>=600) { spend[s]+=600; 23 } else 0
@@ -78,7 +94,8 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             p.aide=-1
             p.spell=0
             p.next=0
-            if (district!=null) {
+            if (modern) place(p,district!!.spawn(s==attack,p.role))
+            else if (district!=null) {
                 val origin=if (s==attack) grid.cell(grid.cols/2+spawn[p.role]-15,grid.rows-3)
                     else grid.cell(4+p.role*(grid.cols-9)/5,2)
                 place(p,origin)
@@ -98,7 +115,9 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             fake -> "Feint + rotate"
             flank -> "Split through mid"
             else -> "Fast execute"
-        },money[0],money[1],install,vision,emptyList(),dropped,cutting,district=district,pad=zone,contact=spotted)
+        },money[0],money[1],install,vision,emptyList(),dropped,cutting,district=district,pad=zone,contact=spotted,
+        reserve=if (modern) reserve.toList() else emptyList(),
+        spent=if (modern) units.map { it.spell!=0 } else emptyList())
 
     private fun lane(n: Int,x: Int,y: Int) = Map.cell(if (n==0) x else 30-x,y)
     private fun goal(p: UnitState): Int {
@@ -209,12 +228,27 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         }
         for (p in units) if (p.alive) {
             if (p.scan>0) p.scan--
-            if (p.reload>0 && --p.reload==0) p.resource=p.gun.capacity
+            if (modern) {
+                previous[p.id]=pos[p.id]
+                recoil[p.id]=max(0,recoil[p.id]-2)
+            }
+            if (p.reload>0 && --p.reload==0) {
+                if (modern) {
+                    val n=min(p.gun.capacity-p.resource,reserve[p.id])
+                    p.resource+=n
+                    reserve[p.id]-=n
+                } else p.resource=p.gun.capacity
+            }
             if (p.stun>0) { p.focus=-1; continue }
             val q=find(p)
             val objective = p.id==carrier && fuse<0 && (!fake || rotated) || fuse>=0 && p.side!=attack
             val canHold = q!=null && grid.clearDistance2(pos[p.id],pos[q.id])*1024<(p.gun.range+1)*(p.gun.range+1) && p.reload==0
             if (p.id==cutting || p.id==carrier && install>0) continue
+            if (modern && q==null && p.reload==0 && p.resource*3<=p.gun.capacity && reserve[p.id]>0 && !objective) {
+                p.reload=p.gun.reload
+                mark(p,p,Effect.RELOAD,"Cover reload")
+            }
+            if (modern && p.reload>0 && p.gun==Gun.SURVEY && tick%3==0 && !objective) continue
             if (district!=null && !objective && q!=null && (p.reload>0 || p.hp<25 && tick%4==0)
                 && takeCover(p,q)) continue
             if (objective || !canHold || p.id==carrier && fake) walk(p,goal(p))
@@ -274,6 +308,14 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (p.id==cutting || p.id==carrier && install>0 || p.reload>0 || tick<p.next) continue
             val gun=p.gun
             if (p.resource==0) {
+                if (modern && reserve[p.id]==0) {
+                    if (gun==Gun.FLICK) continue
+                    p.gun=Gun.FLICK
+                    p.resource=Gun.FLICK.capacity
+                    reserve[p.id]=10
+                    p.next=tick+2
+                    continue
+                }
                 p.reload=gun.reload
                 mark(p,p,Effect.RELOAD,"Reload")
                 continue
@@ -283,11 +325,17 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val n=if (gun==Gun.KNELL) 1 else min(p.resource,gun.burst)
             p.resource-=n
             p.next=tick+gun.interval
-            val chance=(.28+p.skill.precision*.005+p.skill.teamwork*.0015+p.skill.macro*.001 -
+            val moving=previous[p.id]!=pos[p.id]
+            val handling=if (!modern) 0.0 else (proficiency[p.id]-5)*.006-recoil[p.id]*.008-
+                (if (moving) when(gun) { Gun.SURVEY->.19; Gun.TRESTLE->.08; else->.025 } else 0.0)
+            if (modern) recoil[p.id]=min(13,recoil[p.id]+n+1)
+            val chance=(.28+handling+p.skill.precision*.005+p.skill.teamwork*.0015+p.skill.macro*.001 -
                 .18*d/gun.range + (if (p.scan>0) .13 else 0.0) +
                 (if (plans[p.side]==Plan.CONTROL && fuse>=0) .07 else 0.0)).coerceIn(.15,.93)
             var damage=0
             repeat(if (gun==Gun.KNELL) gun.burst else n) { if (rng.chance(chance-it*.025)) damage+=gun.damage }
+            if (modern && gun!=Gun.SURVEY && d*2>gun.range)
+                damage-=damage*(2*d-gun.range)/(gun.range*if (gun==Gun.KNELL) 3 else 6)
             hurt(p,q,damage,Effect.FIRE,gun.title)
         }
         return resolve()

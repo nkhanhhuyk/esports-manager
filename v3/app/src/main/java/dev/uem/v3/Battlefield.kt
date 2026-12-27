@@ -100,6 +100,7 @@ object Battlefield {
         private val routes=ByteArray(count*count)
         // Reuse precomputed clear distances for visibility, targeting and gun ranges.
         private val sight = ShortArray(count*count) { Short.MAX_VALUE }
+        fun tile(i:Int)=map[i]
         fun open(i: Int) = map[i]=='.' || map[i]=='~'
         fun step(a: Int, b: Int) = a+routes[rank[b]*count+rank[a]]
         fun clear(a: Int, b: Int) = rank[a]>=0 && rank[b]>=0 && clearDistance2(a,b)<Short.MAX_VALUE
@@ -173,4 +174,5 @@ data class Field(val pieces: List<Token>, val attacks: List<Volley>, val clouds:
                  val blessings: List<Int> = emptyList(), val captures: List<Int> = emptyList(),
                  val district: District? = null, val pad: Int = -1, val contact: Int = -1,
                  val jobs: List<Int> = emptyList(),val builds: List<TideBuild> = emptyList(),
-                 val scouts: List<Int> = emptyList())
+                 val scouts: List<Int> = emptyList(),
+                 val reserve:List<Int> = emptyList(),val spent:List<Boolean> = emptyList())

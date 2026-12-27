@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.res.painterResource
 import java.time.LocalDate
 import java.time.Period
 
@@ -37,7 +38,8 @@ fun Squad(vm: Manager, s: Session, g: Sport) {
                 }
             }
             Small(orders.plan.note(g), Modifier.padding(14.dp))
-            val map=if (g==Sport.WIRE) District.calendar(c.year,c.week) else null
+            val map=if (g==Sport.WIRE) District.choose(
+                Fixture(g,c.year,c.week,0,1),orders,Orders()) else null
             val options=if (map==null) listOf("Top","Mid","Bot") else List(map.exits) { ('A'+it).toString() }
             val focus=orders.focus.takeIf { it in options.indices } ?: -1
             Strong(if (map==null) "Lane priority" else "${map.title} · preferred site",Modifier.padding(horizontal=14.dp))
@@ -52,7 +54,7 @@ fun Squad(vm: Manager, s: Session, g: Sport) {
                 else "The team can switch on contact. Unavailable sites use Auto.",
                 Modifier.padding(14.dp))
         }
-        if (g==Sport.TIDE) SpellPanel(vm,s,orders)
+        if (g==Sport.TIDE) SpellPanel(vm,s,orders) else VenuePanel(vm,s,orders)
         Panel("Rotation") {
             Column(Modifier.padding(12.dp), gap) {
                 Strong(if (first < 0) "Choose a swap" else "Slot ${first + 1} selected", color = ink.primary)
@@ -142,6 +144,42 @@ fun Profile(vm: Manager, s: Session, p: Player) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun VenuePanel(vm:Manager,s:Session,orders:Orders) {
+    val c=s.state
+    var index by rememberSaveable { mutableIntStateOf(District.choose(
+        Fixture(Sport.WIRE,c.year,c.week,0,1),orders,Orders()).ordinal-3) }
+    val map=District.venues[index]
+    Panel("Breachwire maps","${index+1} / 16") {
+        Column(Modifier.padding(12.dp),gap) {
+            Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically) {
+                TextButton({ index=(index+15)%16 }) { Text("‹ Prev") }
+                Strong(map.title,color=ink.primary)
+                TextButton({ index=(index+1)%16 },Modifier.testTag("map-next")) { Text("Next ›") }
+            }
+            Image(painterResource(map.art),map.title,Modifier.fillMaxWidth().heightIn(max=212.dp))
+            Strong("${map.exits} sites   ·   ${map.fuseTicks/4f}s fuse   ·   "+
+                if (index<8) "Pro pool" else "Practice pool")
+            Small(map.briefing)
+            if (index<8) {
+                Row {
+                    Flat("Prefer",orders.preference==index,Modifier.weight(1f).testTag("prefer")) {
+                        vm.edit(s,Sport.WIRE,orders.copy(preference=if (orders.preference==index) -1 else index,
+                            veto=if (orders.veto==index) -1 else orders.veto))
+                    }
+                    Flat("Veto",orders.veto==index,Modifier.weight(1f).testTag("veto")) {
+                        vm.edit(s,Sport.WIRE,orders.copy(veto=if (orders.veto==index) -1 else index,
+                            preference=if (orders.preference==index) -1 else orders.preference))
+                    }
+                }
+            }
+            Small("Preferred   ${District.active.getOrNull(orders.preference)?.title ?: "Auto"}     /     Veto   ${District.active.getOrNull(orders.veto)?.title ?: "None"}")
+            ActionButton("Watch practice",Modifier.fillMaxWidth().testTag("practice"),!vm.busy) { vm.practice(s,map) }
+            Small("Play a friendly against a local club. No time passes and the result stays out of your career.")
         }
     }
 }

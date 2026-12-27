@@ -2,7 +2,7 @@
 
 ## V3 · active development · 27 December
 
-Codex continues on `codex/v3-foundation` from 628ab54. No transfer to another agent requested. Revision 9 adds a six-slot shop, 22 items, 16 Spells and full lane and base defences. Eight targeted tests passed across two runs. Next work covers Breachwire venues and first-person viewing. See the [V3 requirements](V3/CONTENT_REQUIREMENTS.md) and [session](SESSIONS/2026-12-27-codex-v3.md).
+Codex continues on `codex/v3-foundation` from 628ab54. No transfer to another agent requested. Revision 9 adds a six-slot shop, 22 items, 16 Spells and full lane and base defences. Breachwire revision 10 adds 16 venues, eight in league play, map preference and veto, practice, ammunition and recoil, and a first-person spectator. Eight targeted tests passed on the initial shooter pass. Full retest in progress after extra UI, art, stasis and equipment checks. See the [V3 requirements](V3/CONTENT_REQUIREMENTS.md) and [session](SESSIONS/2026-12-27-codex-v3.md).
 
 ## 27 Dec · V3 jungle and arena expansion
 

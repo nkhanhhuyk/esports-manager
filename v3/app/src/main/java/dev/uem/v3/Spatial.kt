@@ -7,7 +7,11 @@ import dev.uem.v3.Battlefield as Map
 internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, val b: Orders, val record: Boolean, protected val revision: Int=4) {
     protected val rng = Rng.derive(world.seed, "spatial-v4", f.year, f.week, f.game, f.home, f.away)
     protected val tide = f.game == Sport.TIDE
-    protected val district=if (!tide && revision==7) District.calendar(f.year,f.week) else null
+    protected val district=when(revision) {
+        7 -> District.legacy(f.year,f.week)
+        10 -> District.choose(f,a,b)
+        else -> null
+    }
     protected val grid = if (tide) Map.tide else district?.grid ?: Map.wire
     protected val plans = arrayOf(a.plan,b.plan)
     protected val units = (world.lineup(f.home,f.game,a) + world.lineup(f.away,f.game,b)).mapIndexed(::UnitState).toTypedArray()

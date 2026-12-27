@@ -78,7 +78,7 @@ class MotionTest {
     @Test fun tacticalMapsFitTheCameraAndShowLivePlay() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val w=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"moonrise",2027)
-        for (week in -1..2) {
+        for (week in -1..7) {
             val g=if (week<0) Sport.TIDE else Sport.WIRE
             val game=Engine.play(w,Fixture(g,2027,maxOf(0,week),80,83),Orders(Plan.CONTROL),Orders(),true)
             val d=game.scenes.first().frames.first().field!!.district

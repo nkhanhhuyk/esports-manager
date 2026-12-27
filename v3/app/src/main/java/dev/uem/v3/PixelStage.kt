@@ -14,8 +14,10 @@ internal class ArtBook(private val res: Resources, game: Sport, spatial: Boolean
         District.SUNBREAK -> R.drawable.sunbreak
         District.CANOPY -> R.drawable.canopy
         District.FROSTLINE -> R.drawable.frostline
-        null -> if (game==Sport.TIDE) R.drawable.estuary else R.drawable.exchange
+        else -> if (district!=null) district.art else if (game==Sport.TIDE) R.drawable.estuary else R.drawable.exchange
     })
+    val hands=if (district!=null && district.theme>=0) load(R.drawable.hands) else null
+    val facades=if (hands!=null) load(R.drawable.facades) else null
     val grounds = if (spatial) emptyList() else (if (game == Sport.TIDE) listOf(R.drawable.reef0,R.drawable.reef1,R.drawable.reef2,R.drawable.reef3)
         else listOf(R.drawable.quay0,R.drawable.quay1)).map { load(it) }
 }

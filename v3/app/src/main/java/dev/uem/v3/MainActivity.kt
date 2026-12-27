@@ -80,6 +80,12 @@ class Manager(app: Application) : AndroidViewModel(app) {
         match = show.first
     }
     fun watch(s: Session, score: Score) = work({ prepare(s,score) }) { present(it,false) }
+    fun practice(s:Session,d:District)=work({
+        val c=s.state
+        val fixture=Fixture(Sport.WIRE,c.year,c.week,c.mine,c.mine xor 1,d.name)
+        val match=Engine.play(s.world,fixture,c.orders[Sport.WIRE.ordinal],Orders(Plan.CONTROL),true)
+        match to ArtBook(getApplication<Application>().resources,Sport.WIRE,true,d)
+    }) { present(it,true) }
     fun watchWeek(s: Session, sport: Sport) {
         if (busy) return
         busy = true
