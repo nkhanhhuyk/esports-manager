@@ -22,3 +22,9 @@ There is a substantial CPU cost versus the first aggregate resolver. The recorde
 Source 3bbbda4, host JVM. Ten seasons of 6,498 fixtures each took 14,245, 8,922, 8,918, 8,731, 9,668, 9,115, 9,032, 9,068, 8,690 and 8,554 ms. Mean 9.494 s. The separate season with schedule assertions took 8,809 ms. The main SQLite file after one complete season plus a new slot was 1,581,056 bytes. The full V3 test task with native PNG captures took 7 min 29 s.
 
 The earlier spatial build averaged 13.40 s per season. Both the rule timing and the lookup for clear distances changed between these runs. Results depend on host load. The older six-versus-six arena encounters averaged 3.295 s. Watch preparation and calendar work run off the main thread. There is no phone timing or memory measurement yet. Grid distances and routes use fixed-size shared arrays. The frame log is allocated only for the selected replay.
+
+## 27 December · Current full suite · a9574c5
+
+JDK 21, Android SDK 36, one Gradle worker. Full test task took 4m19s. FoundationTest ran 64,980 fixtures over ten seasons in 8,691, 8,289, 8,062, 8,614, 8,593, 8,352, 14,352, 12,860, 12,920 and 8,066 ms by season. Mean 9.88 s. An independent compatibility probe shared the host during part of this run. Avoid inferring a speed change from the earlier run. The season with schedule assertions took 8,436 ms. VaultTest reported 1,585,152 bytes for the database after a season plus a second fresh slot. These figures do not measure phone performance.
+
+Across the two seeded 360-game samples, attackers won 7,435 of 14,244 rounds. By venue, Sunbreak 49.8%, Canopy 54.9%, Frostline 51.7%. There were 884 rounds with a visible pivot away from a defended site. Balanced won 304 of 720 matches, Pressure 205 and Control 211. Measure plan strength separately from attacker balance.

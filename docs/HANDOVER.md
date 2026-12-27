@@ -2,7 +2,9 @@
 
 ## 27 Dec · V3 jungle and arena expansion
 
-Follow-up to cbd96f8 on `codex/v3-foundation`. Sundertide now has 16 camps, five-minion waves and twin pits. Breachwire adds two-, three- and four-site venues. Squad priorities are optional. The new Auto cam can follow big plays. [Four match previews](V3/PREVIEW.md). Seven targeted tests passed on the new maps. Full verification including Auto cam pending. [Session](SESSIONS/2026-12-27-codex-v3.md). No APK.
+27 Dec 2026, 05:38 UTC · OpenAI Codex to Claude Code. Read [V3 handover](V3/HANDOVER.md). This is the separate third app. Claude should keep Original and Arena intact, add the owner's further features before signing and eventually deliver all three.
+
+Follow-up to cbd96f8 on `codex/v3-foundation`. Sundertide now has 16 camps, five-minion waves and twin pits. Breachwire adds two-, three- and four-site venues. Squad priorities are optional. The new Auto cam can follow big plays. [Four match previews](V3/PREVIEW.md). Last tested source a9574c5. V3 full suite 23/23, none skipped, including Auto cam and four foldable sizes. Unmerged. Next check on device and review plan balance. [Session](SESSIONS/2026-12-27-codex-v3.md). No APK.
 
 ## 27 Dec · V3 whole maps
 

@@ -1,5 +1,12 @@
 # V3 changes · unreleased
 
+## 27 December 2026 · Watching a full match
+
+* Watch week opens on the entire field. Pinch, pan, tap the minimap, follow one starter or use Auto cam. Team vision, movement trails and the central tactical report explain contacts and rotations. [Four replay clips and screenshots](PREVIEW.md).
+* Sundertide has continuous lanes, melee and ranged attacks, destructible spires, waves of five minions, two independent river pits and four jungle quadrants. Each quadrant has one buff and three regular camps.
+* Breachwire rotates between Sunbreak, Canopy and Frostline. Squads can split, feint, rotate on contact, plant, cover the relay, recover a drop and attempt a retake.
+* Choose a preferred lane or site under Squad. Older orders default to Auto. Match revisions preserve earlier fixtures.
+
 ## 26 December 2026 · Combat and presentation
 
 * New league fixtures now resolve per-player skills, gunfire, ammunition, support abilities and relay timers. New score revisions retain the earlier replay paths. Unversioned results keep the tactical diagram.

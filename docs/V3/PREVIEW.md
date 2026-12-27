@@ -28,6 +28,12 @@ One buff and three smaller camps per quadrant. Look for the next monster and cou
 4. Try **Auto cam** to cut between action and objective plays. It uses all vision. Tap a spot, follow a player, change team vision, pan, pinch or choose Whole map to take back control.
 5. Tap the central call for the current objectives or site briefing. Pause, change speed, step or scrub. Sundertide is continuous across chapters. Each shooter chapter covers a round. Before playing, set a plan and optional lane or site preference in **Squad**. Auto lets the coach choose. Replay controls never change a result.
 
+## Auto cam
+
+![Auto cam on a fight near the northern pit](screens/open-auto-TIDE.png)
+
+![Auto cam following an entry with the minimap on the cover screen](screens/cover-auto-WIRE.png)
+
 ## Full maps and close views
 
 ![Landscape whole-map view](screens/land-TIDE.png)

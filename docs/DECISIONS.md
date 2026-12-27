@@ -158,3 +158,7 @@ Owner wants quick decisions with automatic defaults. Keep rumours in social medi
 ## 26 Dec 2026 · Third application
 
 The owner wants ongoing support for Original, Arena and V3. Only V3 uses the two fictional 6v6 sports. It has a separate application ID, Gradle project and SQLite database to prevent save or rules conflicts. The shared wrapper launches Gradle only. Compose, lifecycle, coroutines and Kotlin serialization serve the screens, background work and versioned payloads. Android's SQLite APIs provide atomic writes without adding a database framework. Claude Code adds the owner's next features before signing and sending all three apps. See [V3](V3/HANDOVER.md).
+
+## 27 Dec 2026 · V3 team control and maps
+
+The manager can set pre-match tactics and priorities. Bots make the individual movement, targeting, combat and objective decisions. Leave Auto available so players can delegate everything. Watched and background fixtures use the same deterministic rules. Playback and camera choices never write a different result. Keep old match versions and any map geometry they used. The owner's Sundertide layout calls for one buff and three smaller camps in each jungle quadrant, waves of five and two independent neutral pits. Breachwire has a weekly rotation of two-, three- and four-site maps. See the V3 [MOBA](V3/MOBA_RULEBOOK.md) and [shooter](V3/FPS_RULEBOOK.md) rules.
