@@ -2,6 +2,8 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
+V3 content pass in progress on `codex/v3-foundation`. The earlier lane and contact fixes in d8fddae passed all 15 focused host tests. New versions 15/16 introduce a Match book under Squad, roster preferences, Sigils, new shops and equipment, two more MOBA arenas and projected block characters. See [scope and limitations](DEVELOPMENT_ROADMAP.md). The first expanded run passed 11/15. Retesting after fixes. No APK.
+
 Sundertide 13 and Breachwire 14 fix lane drift, unsupported sieges, close combat and map rotation. [Benchmarks and sources](MATCH_BENCHMARKS.md). The initial 120 fixtures gave a median first tower at 33.9% of elapsed match time, zero before the first pit and no shots past visible adjacent opponents. One defender rotation check failed in the first focused run. Retest after tuning is pending. No APK.
 
 **This is the third, separately installed Android app.** Keep Original (`dev.uem.em`) and Arena (`dev.uem.em.arena`) on the seven existing games. The owner wants ongoing updates for **all three**, then signed APKs for all three from Claude Code **after Claude adds the requested features**. No APK at this checkpoint.

@@ -36,7 +36,12 @@ private fun Label(s: String, m: Modifier = Modifier, col: Color = Color.White, s
 }
 
 @Composable
-private fun Portrait(pic: ImageBitmap, row: Int, mod: Modifier, step: Int = 0) {
+private fun Portrait(pic: ImageBitmap, row: Int, mod: Modifier, field:Field?,step: Int = 0) {
+    val index=field?.draft?.getOrNull(row%12)
+    if(index!=null) {
+        Figurine(index,row<12,mod,row%12/6)
+        return
+    }
     Canvas(mod) {
         drawImage(pic, IntOffset(step*52,row*52), IntSize(52,52), IntOffset.Zero,
             IntSize(size.width.toInt(),size.height.toInt()),filterQuality = FilterQuality.None)
@@ -111,7 +116,7 @@ private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: I
             Row(Modifier.weight(1f).fillMaxWidth().background(if (i == focus) side(i).copy(.18f)
                 else if (i%2 == 0) slate else Navy).testTag("unit-$i").clickable { onTap(i) }
                 .padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically) {
-                Portrait(sprites,i+if(tide) 0 else 12,Modifier.size(if (expanded) 46.dp else 34.dp))
+                Portrait(sprites,i+if(tide) 0 else 12,Modifier.size(if (expanded) 46.dp else 34.dp),frame.field)
                 Column(Modifier.weight(1f).padding(end = 4.dp)) {
                     Label(people[i].handle, col = if(u.hp<=0) muted else Color.White)
                     Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0xff31415a))) {
@@ -131,7 +136,7 @@ private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: I
                 else if (frame.field?.spent?.isNotEmpty()==true) {
                     Column(horizontalAlignment=Alignment.CenterHorizontally) {
                         LoadoutIcon(gear,u.gun.ordinal,if (expanded) 33 else 24)
-                        if (expanded) Label(Arsenal.tools[i].kind.name,col=if (frame.field.spent[i]) muted else Mint,size=10)
+                        if (expanded) Label(frame.field.tool(i).kind.name,col=if (frame.field.spent[i]) muted else Mint,size=10)
                     }
                 }
                 else if(expanded || !tide) LoadoutIcon(gear,if(tide) i+5 else u.gun.ordinal,if(expanded) 40 else 27)
@@ -149,9 +154,9 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
     Dialog(onDismissRequest = close) {
         Column(Modifier.background(Navy,cut).verticalScroll(rememberScrollState()).padding(14.dp),gap) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Portrait(sprites,id+if(tide) 0 else 12,Modifier.size(75.dp),4)
+                Portrait(sprites,id+if(tide) 0 else 12,Modifier.size(75.dp),frame.field,4)
                 Column(Modifier.weight(1f)) {
-                    Heading(Arsenal.name(game,id),22,side(id))
+                    Heading(frame.field?.alias(game,id) ?: Arsenal.name(game,id),22,side(id))
                     Label("${game.roles[id%6]}  ·  ${u.kills}/${u.deaths}/${u.assists}",col=muted)
                     Label(p.handle,Modifier.clickable { close(); vm.player=p }.padding(vertical=6.dp), Mint,16)
                 }
@@ -160,9 +165,9 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
                 if(tide) "${u.resource} mana" else "${u.resource}/${gun.capacity} ammo")
             if (tide) {
                 frame.field?.builds?.getOrNull(id)?.let { BuildDetails(it) }
-                val kit = Arsenal.heroes[id]
+                val kit = frame.field?.kit(id) ?: Arsenal.heroes[id]
                 Small(kit.passive,color=muted)
-                if (frame.field!=null) Label(if (id%6 in 2..4) "Ranged basic attack" else "Melee · contact only",col=Mint)
+                if (frame.field!=null) Label(if (frame.field.draft.getOrNull(id)?.let { Cast.heroes[it].reach>2 } ?: (id%6 in 2..4)) "Ranged basic attack" else "Melee · contact only",col=Mint)
                 kit.skills.forEachIndexed { j, art ->
                     val cast = scene.casts.firstOrNull { it.from==id && it.name==art.title && it.tick<=t }
                     Row(Modifier.fillMaxWidth().background(slate).padding(6.dp),
@@ -182,10 +187,17 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
                     Small("Operative ability · $status   /   Reserve ${frame.field.reserve[id]}",color=muted)
                 }
                 LoadoutIcon(requireNotNull(vm.book).gear.asImageBitmap(),gun.ordinal,112)
-                Heading(gun.title,18,Color.White)
-                Label("${gun.damage} damage × ${gun.burst}   ·   ${gun.interval*.25f}s interval")
-                Label("Magazine ${gun.capacity}   ·   Reload ${gun.reload*.25f}s   ·   Range ${gun.range}")
-                val tool=Arsenal.tools[id]
+                val load=frame.field?.loads?.getOrNull(id)
+                val model=load?.model?.takeIf { it.gun==gun }
+                if (load!=null) {
+                    Small(load.label,color=Mint)
+                    val op=Cast.operatives[frame.field!!.draft[id]]
+                    Small(op.actions.joinToString("  ·  ") { it.title },color=muted)
+                }
+                Heading(model?.name ?: gun.title,18,Color.White)
+                Label("${model?.damage ?: gun.damage} damage × ${gun.burst}   ·   ${(model?.interval ?: gun.interval)*.25f}s interval")
+                Label("Magazine ${gun.capacity}   ·   Reload ${(model?.reload ?: gun.reload)*.25f}s   ·   Range ${model?.range ?: gun.range}")
+                val tool=frame.field?.tool(id) ?: Arsenal.tools[id]
                 Label("${tool.title}   /   ${tool.kind}",col=Mint)
                 Small(when (tool.kind) {
                     Effect.DRONE -> if (frame.field!=null) "Helps the squad aim at visible opponents." else "Scans for the team, overcoming smoke and improving accuracy."
@@ -474,7 +486,8 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     Small("Defence · $report",color=muted)
                     Small("Plant 1s   /   Fuse ${district.relayTicks(m.score.version)/4f}s   /   Cut 1.5s",color=Color.White)
                 } else {
-                    Heading("River & jungle",20,Color.White)
+                    Heading(field.basin.title+" · River & jungle",20,Color.White)
+                    if (m.score.version>=15) Small(field.basin.notes,color=muted)
                     if (m.score.version>=11) {
                         val timers=if (m.score.version>=13) "0:22 and 0:27" else "0:28 and 0:33"
                         Small("Buffs 0:06   /   Camps 0:08   /   Pits $timers",color=Color.White)
@@ -558,10 +571,10 @@ private fun EquipmentBoard(vm:Manager,s:Session,match:Match,people:List<Player>,
                             .testTag("gear-$i").clickable { inspect(i) }.padding(7.dp,5.dp)) {
                             Row(Modifier.fillMaxWidth().heightIn(min=if (expanded) 54.dp else 44.dp),
                                 verticalAlignment=Alignment.CenterVertically) {
-                                Portrait(sprites,i+if(tide) 0 else 12,Modifier.size(if (expanded) 46.dp else 37.dp))
+                                Portrait(sprites,i+if(tide) 0 else 12,Modifier.size(if (expanded) 46.dp else 37.dp),field)
                                 Column(Modifier.weight(1f).padding(horizontal=4.dp)) {
                                     Label(people[i].handle,col=if (u.hp<=0) muted else Color.White,size=15)
-                                    Label(Arsenal.name(f.game,i),col=accent,size=12)
+                                    Label(field.alias(f.game,i),col=accent,size=12)
                                 }
                                 Column(Modifier.padding(end=6.dp),horizontalAlignment=Alignment.End) {
                                     Label("${u.kills}/${u.deaths}/${u.assists}",size=12)
@@ -572,7 +585,7 @@ private fun EquipmentBoard(vm:Manager,s:Session,match:Match,people:List<Player>,
                                     for (slot in 0..5) {
                                         val item=build.items.getOrNull(slot)
                                         if (item==null) Spacer(Modifier.size(unit.dp).padding(1.dp).background(Color(0xff25354a)))
-                                        else Glyph(item.ordinal,unit,item.title)
+                                        else Glyph(item.icon,unit,item.title)
                                     }
                                     Spacer(Modifier.width(7.dp))
                                     for ((index,spell) in build.spells.withIndex()) {
@@ -587,11 +600,11 @@ private fun EquipmentBoard(vm:Manager,s:Session,match:Match,people:List<Player>,
                                 } else {
                                     LoadoutIcon(gear,u.gun.ordinal,unit*2)
                                     Column(Modifier.width(62.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                                        Label(u.gun.name,size=12)
+                                        Label(field.loads.getOrNull(i)?.model?.takeIf { it.gun==u.gun }?.name ?: u.gun.name,size=12)
                                         Label("${u.resource}/${field.reserve[i]}",col=muted,size=12)
                                     }
                                     Column(Modifier.width(64.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                                        Label(Arsenal.tools[i].kind.name,size=12)
+                                        Label(field.tool(i).kind.name,size=12)
                                         if (field.spent[i]) Label("USED",col=muted,size=11)
                                         else Label(if (u.hp>0) "READY" else "OUT",col=accent,size=11)
                                     }
@@ -605,7 +618,7 @@ private fun EquipmentBoard(vm:Manager,s:Session,match:Match,people:List<Player>,
                                     if (build!=null) {
                                         Label("Lv ${u.level}",col=muted)
                                         Label(build.spells.joinToString("  /  ") { it.title },col=accent)
-                                    } else Label(Arsenal.tools[i].title,col=accent)
+                                    } else Label(field.tool(i).title,col=accent)
                                 }
                                 Row(Modifier.fillMaxWidth().padding(bottom=4.dp).height(3.dp).background(Color(0xff31415a))) {
                                     Spacer(Modifier.fillMaxWidth(u.hp.toFloat()/u.maxHp).fillMaxHeight().background(accent))

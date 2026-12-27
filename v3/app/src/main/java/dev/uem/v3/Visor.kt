@@ -187,6 +187,18 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             c.save()
             c.translate(center,feet)
             val axis=if (view<0) -1f else 1f
+            val profileId=field.draft.getOrNull(i)
+            if (profileId!=null) {
+                val body=Diorama.image(false,profileId,i/6,view,step,pose.gun,false)
+                dst.set(-size*.9f,-size*1.29f,size*.9f,size*.13f)
+                paint.alpha=255
+                c.drawBitmap(body,null,dst,paint)
+                c.restore()
+                if (shooting && burst?.to==id) {
+                    paint.color=amber
+                    c.drawLine(center,feet-size*.46f,195f,mid+10f,paint)
+                }
+            } else {
             c.scale(axis*size/52,size/52)
             val row=5*i+face
             val arm=if (face==2) 34f else 23f
@@ -225,6 +237,7 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             if (shooting && burst?.to==id && face<=1) {
                 paint.color=amber
                 c.drawLine(center+axis*barrel*size/52,feet-size*21/52,195f,mid+10f,paint)
+            }
             }
             c.restore()
             val above=max(20f,feet-size-3)
@@ -308,9 +321,9 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         text("HP "+u.hp,15f,j-15f,12f,mint)
         text("SH "+u.shield,71f,j-15f,12f,0xff82caff.toInt())
         box(247f,j-31f,145f,24f,black)
-        text(gun.name,254f,j-15f,12f,Color.WHITE)
+        text(field.loads.getOrNull(id)?.model?.takeIf { it.gun==gun }?.name ?: gun.name,254f,j-15f,12f,Color.WHITE)
         text("${u.resource} / ${field.reserve[id]}",337f,j-15f,12f,amber)
-        val ability=Arsenal.tools[id]
+        val ability=field.tool(id)
         val spent=field.spent[id]
         box(132f,j-27f,110f,20f,black)
         text(ability.kind.name+"   "+if (spent) "USED" else "READY",139f,j-14f,10f,if (spent) Color.LTGRAY else mint)

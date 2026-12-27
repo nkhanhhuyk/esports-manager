@@ -51,10 +51,14 @@ class Geography(read: (String) -> String) {
 @Serializable
 data class Orders(val plan: Plan = Plan.BALANCED, val slots: List<Int> = (0..7).toList(),
                   val focus: Int = -1, val spells: List<Int> = emptyList(),
-                  val preference:Int=-1,val veto:Int=-1) {
+                  val preference:Int=-1,val veto:Int=-1,
+                  val draft:List<Int> = emptyList(),val sigil:Int=-1) {
     // Existing career and score JSON defaults to coach-selected targets.
     init { require(slots.sorted() == (0..7).toList() && focus in -1..3) }
     init {
+        require(draft.isEmpty() || draft.size==6 && draft.all { it in -1..119 } &&
+            draft.filter { it>=0 }.let { it.size==it.distinct().size })
+        require(sigil in -1..5)
         require(preference in -1..15 && veto in -1..15 && (veto==-1 || veto!=preference))
         require(spells.isEmpty() || spells.size==12)
         for ((i,n) in spells.withIndex()) if (n!=-1) {

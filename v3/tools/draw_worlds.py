@@ -9,6 +9,8 @@ width,height=496,368
 def start(name,color):
     art.canvas=Image.new('RGB',(width,height),color)
     art.d=ImageDraw.Draw(art.canvas,'RGBA')
+    if name in ("caldera","shoals"):
+        return source.split('val '+name+' by lazy { Grid(')[1].split(chr(34)*3)[1].strip().splitlines()
     return source.split('val '+name+' = Grid("""')[1].split('"""')[0].strip().splitlines()
 
 def blocks(grid):
@@ -21,8 +23,8 @@ def crest(x,y,c):
     poly(c,x,y-5,x-4,y,x,y+5,x+4,y)
     poly('#fffecc',x,y-3,x-2,y,x,y+2)
 
-def tide():
-    grid=start('tide','#31664c')
+def tide(name='tide'):
+    grid=start(name,'#31664c')
     for _ in range(4500):
         ball(r(0,width),r(0,height),r(3,15),r(2,8),pick(['#6d9e462e','#10334329','#68a73b19']))
     for _ in range(4200):
@@ -50,8 +52,11 @@ def tide():
                 rect(u,v-1,w,h,pick(['#e4cc8977','#a39b6e','#cbbb8f','#d3c89977']))
     # White-water estuary with a deeper pool for the Leviathan.
     for w,c in [(49,'#234638'),(45,'#628e66'),(41,'#9cd39c'),(37,'#44ae9f'),(31,'#118c99'),(22,'#146d85')]:
-        line(c,0,0,136,98,211,132,342,257,496,368,w=w)
-        ball(200,120,w//2+12,w//2+8,c)
+        if name=="caldera":line(c,0,24,184,139,302,223,496,345,w=w)
+        elif name=="shoals":line(c,103,0,247,183,400,368,w=w)
+        else:line(c,0,0,136,98,211,132,342,257,496,368,w=w)
+        px,py={"tide":(200,120),"caldera":(184,136),"shoals":(216,152)}[name]
+        ball(px,py,w//2+12,w//2+8,c)
     for _ in range(1250):
         x=r(0,495)
         y=r(0,367)
@@ -64,7 +69,7 @@ def tide():
             line('#513c35',a-11,b-14,a+11,b+14,w=6)
             line('#dba55b',a-11,b-14,a+11,b+14,w=4)
             line('#875838',a-11,b-12,a+11,b+15,w=2)
-    for x,y in [(136,216),(360,152),(200,120)]:
+    for x,y in [(px,py),(496-px,368-py)]:
         for i in range(18):
             a=i*math.pi/9
             u,v=x+math.cos(a)*23,y+math.sin(a)*19
@@ -85,7 +90,14 @@ def tide():
         ball(x,y,26,21,'#283841','#daaf66')
         for a in range(8):
             crest(x+31*math.cos(a*.785),y+26*math.sin(a*.785),col)
-    art.canvas.save(out/'estuary.png')
+    for j,row in enumerate(grid):
+        for i,t in enumerate(row):
+            if t=='*':bush(i*16+8,j*16+8,10,0)
+    canvas=art.canvas
+    red,green,blue=canvas.split()
+    if name=='caldera':canvas=Image.merge("RGB",(green,red,blue))
+    if name=='shoals':canvas=Image.merge("RGB",(blue.point(lambda x: min(255,x+26)),green,green.point(lambda x: min(255,x+44))))
+    canvas.save(out/(('estuary' if name=='tide' else name)+'.png'))
 
 def wire():
     grid=start('wire','#455363')
@@ -145,3 +157,6 @@ def wire():
 
 tide()
 wire()
+
+tide("caldera")
+tide("shoals")

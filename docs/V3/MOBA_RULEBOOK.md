@@ -2,6 +2,12 @@
 
 Two crews fight over a tidal channel. A broken Heart ends the match even if the winner trails in kills. Top holds a long solo lane, Jungle controls neutral camps, Mid rotates between banks, Bot converts farm into siege, Support protects Bot and the convoy, and Roamer contests crossings and sets up ambushes. Bot may play any class.
 
+## Sundertide 15 · draft and arenas
+
+A coach can set preferences by player position or let the draft consider affinity, plan, teammates and opponents. A contested pick goes to the first selector. The other coach can pivot. The inspector shows the drafted kit, two Spells, purchase history and four Sigils. Three tiers of purchases consume the previous component and charge only the difference. Limited-duration tonics sit outside the six slots. Primary paths contain three keystones and seven minors. A page has one keystone, two minors and a secondary path minor.
+
+Glass Caldera uses long ridges and Winter Shoals uses shorter crossings. Reeds deny direct vision beyond two tiles. Six regular camps and two buffs per side respawn after a clear. The first river pits spawn at 22 and 27 seconds. Lanes, attacks and escorts use the same rules across the three venues.
+
 ## Sundertide 13 · guarded lanes
 
 Waves now follow one ordered route per lane, mirrored for the other side. The three melee bodies face along the lane with two archers behind them. They keep the route across turret changes. A tower or base structure takes 20% hero damage, minimum one point, while no living friendly minion is in firing distance of the target. The protection returns when the last minion dies. Turrets have additional opening defence, more health and ramping hits on the same attacker. Damaging a hero under their turret draws its attention. The river opens at 0:22 and 0:27, and side lanes can still farm while others rotate. Compare with the [calibration samples](MATCH_BENCHMARKS.md).

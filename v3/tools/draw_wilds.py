@@ -2,7 +2,7 @@
 from pathlib import Path
 from PIL import Image, ImageDraw
 out=Path(__file__).resolve().parents[1]/'app/src/main/res/drawable-nodpi'
-sheet=Image.new("RGBA",(48,528))
+sheet=Image.new("RGBA",(48,1344))
 ink='#101c31'
 snow='#f7ffff'
 sun='#fff295'
@@ -74,5 +74,24 @@ for index,(shadow,body,lit) in enumerate([
             poly(lit,20,19,24,3,28,19)
         if index in [1,2,6] or 7<=index<=9:
             poly(lit,21,17,24,11,27,17,24,21)
+    sheet.paste(icon,(0,48*index))
+import re
+src=(out.parents[1]/"java/dev/uem/v3/Wilds.kt").read_text()
+for index,body in enumerate(re.findall(r"0xff([a-f0-9]{6})",src)):
+    if index<11:continue
+    icon=Image.new("RGBA",(48,48))
+    d=ImageDraw.Draw(icon)
+    c="#"+body
+    w=10+index%6
+    d.ellipse((5,32,43,41),fill="#0b1b39a0")
+    for sign in [-1,1]:
+        x=24+sign*w
+        d.polygon((x,26,x+sign*6,8+index%11,24,16),fill=c,outline=ink,width=2)
+        d.ellipse((x-4,28,x+4,38),fill=c,outline=ink,width=2)
+    d.ellipse((24-w,10,24+w,38),fill=c,outline=ink,width=2)
+    d.rectangle((14,22,34,28),fill=ink)
+    for x in [18,29]:d.rectangle((x,23,x+2,25),fill=snow)
+    for x in range(18,31,6):d.polygon((x-4,15,x,3+index%9,x+3,15),fill=sun,outline=ink)
+    if index>=20:d.polygon((24,10,28,15,24,20,20,15),fill=snow,outline=ink)
     sheet.paste(icon,(0,48*index))
 sheet.save(out/'wilds.png')

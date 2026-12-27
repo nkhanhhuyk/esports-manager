@@ -9,12 +9,14 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected val tide = f.game == Sport.TIDE
     protected val district=when(revision) {
         7 -> District.legacy(f.year,f.week)
-        10,12,14 -> District.choose(f,a,b,revision>=14)
+        10,12,14,16 -> District.choose(f,a,b,revision>=14)
         else -> null
     }
-    protected val grid = if (tide) Map.tide else district?.grid ?: Map.wire
+    protected val basin=if(tide && revision>=15) Basin.from(f) else Basin.ESTUARY
+    protected val grid = if (tide) basin.grid else district?.grid ?: Map.wire
     protected val plans = arrayOf(a.plan,b.plan)
     protected val units = (world.lineup(f.home,f.game,a) + world.lineup(f.away,f.game,b)).mapIndexed(::UnitState).toTypedArray()
+    protected val draft=if (revision>=15) Cast.select(tide,f,a,b,units.map { it.skill }) else emptyList()
     protected val pos = IntArray(12)
     protected val score = IntArray(2)
     protected val money = IntArray(2) { if (tide) 0 else 800 }
@@ -113,6 +115,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         val a = pos[p.id]
         val b = pos[id]
         if (grid.clearDistance2(a,b) > (if (tide) sight(p) else if (p.gun==Gun.SURVEY) 289 else 121)) return false
+        if (tide && grid.tile(b)=='*' && grid.d2(a,b)>4 && !scout(p.side,id)) return false
         return tide || (!grid.obscured(a,b,cloud[0]) && !grid.obscured(a,b,cloud[1]))
     }
 

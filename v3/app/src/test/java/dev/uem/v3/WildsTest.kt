@@ -35,11 +35,11 @@ class WildsTest {
             val start=fields.first().pieces
             assertEquals(16,start.count { it.kind==Piece.CAMP })
             for (quadrant in start.filter { it.kind==Piece.CAMP }.chunked(4)) {
-                assertEquals(1,quadrant.count { it.creature==Creature.EMBER || it.creature==Creature.SPRING })
-                assertEquals(3,quadrant.count { it.creature in listOf(Creature.BOAR,Creature.MOTH,Creature.CRAB) })
+                assertEquals(1,quadrant.count { it.creature!!.buff })
+                assertEquals(3,quadrant.count { it.creature in Creature.packs })
             }
             assertEquals(2,start.count { it.kind==Piece.LEVIATHAN })
-            assertTrue(start.all { Battlefield.tide.open(it.cell) })
+            assertTrue(start.all { fields.first().basin.grid.open(it.cell) })
             assertEquals(18,start.filter { it.creature!=null }.map { it.cell }.distinct().size)
             val waves=start.filter { it.kind==Piece.WAVE }
             assertEquals(6,waves.size)

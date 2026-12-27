@@ -1,7 +1,7 @@
 """Original 24 px item and Spell emblems. Ordinals match TideKit.kt."""
 from PIL import Image, ImageDraw
 from pathlib import Path
-atlas=Image.new("RGBA",(192,120))
+atlas=Image.new("RGBA",(192,600))
 cols=["#ff915c","#da93ff","#83caff","#76efbd","#fee077","#66f6ff"]
 for n in list(range(22))+list(range(24,40)):
     tile=Image.new("RGBA",(24,24),"#0e1729")
@@ -102,5 +102,37 @@ for n in list(range(22))+list(range(24,40)):
     elif n==34: poly(4,19,6,10,9,14,13,3,15,14,19,10,20,19)
     elif n==35: line(5,5,18,5,6,18,18,18,5,5)
     elif n==38: d.ellipse((5,5,18,18),outline=c,width=3);line(4,20,19,4,width=3)
+    atlas.paste(tile,(n%8*24,n//8*24))
+# Stable indexes for new equipment following the Spell tiles.
+import re
+src=(Path(__file__).resolve().parents[1]/"app/src/main/java/dev/uem/v3/TideKit.kt").read_text()
+for row in re.findall(r'R(\d+)\("[^"]+",\d+,(\d+),\d+,"[^"]+","([^"]+)"',src):
+    item,fam,group=row
+    n=int(item)+18
+    tile=Image.new("RGBA",(24,24),"#121e34")
+    d=ImageDraw.Draw(tile)
+    c=cols[int(fam)]
+    edge="#fffac9"
+    d.rounded_rectangle((0,0,23,23),4,outline=c)
+    if group in ("Magic","Vision","Basic"):
+        d.polygon((5,10,12,4,19,10,12,19),fill=c,outline=edge)
+        d.line((6,10,18,10,12,18,10,10,12,4),fill="#184b76")
+    elif group in ("Tempo","Physical","Hybrid"):
+        d.polygon((6,16,15,4,20,3,19,9,8,18),fill=c,outline=edge)
+        d.line((4,12,12,20),fill=edge,width=2)
+        d.line((4,20,8,16),fill=c,width=3)
+    elif group in ("Jungle","Boots"):
+        d.polygon((6,4,13,4,14,12,20,15,19,18,5,18),fill=c,outline=edge)
+        d.line((6,9,14,9,9,11),fill="#214461",width=2)
+    elif group in ("Consumable","Aid"):
+        d.ellipse((5,8,18,19),fill=c,outline=edge)
+        d.rectangle((9,4,14,10),fill=c)
+        d.line((8,4,15,4),fill=edge,width=2)
+        d.line((9,12,9,14),fill=edge,width=2)
+    else:
+        d.polygon((5,6,12,3,19,6,18,15,12,20,6,15),fill=c,outline=edge)
+        d.polygon((8,8,16,8,12,17),fill="#213650")
+    for j in range(5):
+        if n>>j&1:d.rectangle((2+j*4,20,3+j*4,21),fill=edge)
     atlas.paste(tile,(n%8*24,n//8*24))
 atlas.save(Path(__file__).resolve().parents[1]/"app/src/main/res/drawable-nodpi/loadouts.png")

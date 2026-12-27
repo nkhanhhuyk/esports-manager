@@ -48,6 +48,56 @@ object Battlefield {
 #.............................#
 ###############################
 """)
+    val caldera by lazy { Grid("""
+###############################
+#.............................#
+#~~...........................#
+#.~~..........................#
+#..~~~......#####.##..........#
+#...####........#.............#
+#...#.~~~.#.....#..*..........#
+#...#...~~#..**...............#
+#...#.....#~##..........**....#
+#...#..##.#~~~................#
+#.....*##....~~...............#
+#.....*##.....~~~.....##*.....#
+#...............~~....##*.....#
+#................~~~#.##..#...#
+#....**..........##~#.....#...#
+#...............**..#~~...#...#
+#..........*..#.....#.~~~.#...#
+#.............#........####...#
+#..........##.#####......~~~..#
+#..........................~~.#
+#...........................~~#
+#.............................#
+###############################
+""") }
+    val shoals by lazy { Grid("""
+###############################
+#.............................#
+#......~~.....................#
+#.......~~....................#
+#....#..~~~....#####..........#
+#...*#...~~~##................#
+#...*#.####~##................#
+#....#...#.~~..#..............#
+#.......*#..~**#..............#
+#.......*....~~...............#
+#...##..###..~~~.........##...#
+#...##.....*..~~~..*.....##...#
+#...##.........~~~..###..##...#
+#...............~~....*.......#
+#..............#**~..#*.......#
+#..............#..~~.#...#....#
+#................##~####.#*...#
+#................##~~~...#*...#
+#..........#####....~~~..#....#
+#....................~~.......#
+#.....................~~......#
+#.............................#
+###############################
+""") }
     val wire = Grid("""
 ###############################
 #.............................#
@@ -101,7 +151,7 @@ object Battlefield {
         // Reuse precomputed clear distances for visibility, targeting and gun ranges.
         private val sight = ShortArray(count*count) { Short.MAX_VALUE }
         fun tile(i:Int)=map[i]
-        fun open(i: Int) = map[i]=='.' || map[i]=='~'
+        fun open(i: Int) = map[i]=='.' || map[i]=='~' || map[i]=='*'
         fun step(a: Int, b: Int) = a+routes[rank[b]*count+rank[a]]
         fun clear(a: Int, b: Int) = rank[a]>=0 && rank[b]>=0 && clearDistance2(a,b)<Short.MAX_VALUE
         fun clearDistance2(a: Int,b: Int)=sight[rank[a]*count+rank[b]].toInt()
@@ -175,4 +225,15 @@ data class Field(val pieces: List<Token>, val attacks: List<Volley>, val clouds:
                  val district: District? = null, val pad: Int = -1, val contact: Int = -1,
                  val jobs: List<Int> = emptyList(),val builds: List<TideBuild> = emptyList(),
                  val scouts: List<Int> = emptyList(),
-                 val reserve:List<Int> = emptyList(),val spent:List<Boolean> = emptyList())
+                 val reserve:List<Int> = emptyList(),val spent:List<Boolean> = emptyList(),
+                 val draft:List<Int> = emptyList(),val loads:List<Load> = emptyList(),
+                 val toolIndex:List<Int> = emptyList(),val zones:List<Hazard> = emptyList(),val basin:Basin=Basin.ESTUARY,
+                 val visionRadius:List<Int> = emptyList()) {
+    fun tool(id:Int)=draft.getOrNull(id)?.let { Cast.operatives[it].actions[toolIndex[id].coerceIn(0,3)] } ?: Arsenal.tools[id]
+    fun kit(id:Int)=draft.getOrNull(id)?.let { Cast.heroes[it].kit } ?: Arsenal.heroes[id]
+    fun alias(game:Sport,id:Int)=when {
+        draft.isEmpty() -> Arsenal.name(game,id)
+        game==Sport.TIDE -> kit(id).name
+        else -> Cast.operatives[draft[id]].name
+    }
+}

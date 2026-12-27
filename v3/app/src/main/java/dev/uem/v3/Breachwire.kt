@@ -5,8 +5,18 @@ import kotlin.math.*
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=14) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=16) :
     Spatial(world,f,a,b,record,revision) {
+    private val equipment=revision>=16
+    private var loads=emptyList<Load>()
+    private val active=ArrayList<Hazard>(4)
+    private val thrown=BooleanArray(12)
+    private val disabled=IntArray(12)
+    private val silence=IntArray(12)
+    private val slow=IntArray(12)
+    private val gadgetUsed=BooleanArray(12)
+    private val ready=IntArray(12)
+    private val charge=IntArray(12)
     private val modern=revision>=10
     private val closeCombat=revision>=14
     private val duels=revision>=12
@@ -79,6 +89,12 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         attacker.fill(-1)
         fired.fill(-1)
         peek.fill(0)
+        val shopping=ArrayList<Load>(12)
+        active.clear()
+        thrown.fill(false)
+        gadgetUsed.fill(false)
+        for (state in arrayOf(disabled,silence,slow,ready)) state.fill(0)
+        loads=shopping
         val spend = IntArray(2)
         for (p in units) {
             val s = p.side
@@ -92,9 +108,19 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 reserve[p.id]=p.gun.capacity*4
                 recoil[p.id]=0
             }
-            spend[s]+=p.gun.price
             p.hp=100
-            p.shield=if (money[s]-p.gun.price>=600) { spend[s]+=600; 23 } else 0
+            if (equipment) {
+                val stuff=Depot.buy(Cast.operatives[draft[p.id]],p.gun,money[s],chapter,proficiency[p.id],district!!,plans[s])
+                shopping+=stuff
+                spend[s]+=stuff.cost
+                p.gun=stuff.model.gun
+                p.shield=stuff.armour
+                reserve[p.id]=stuff.model.reserve+bonus(stuff,Module.SUPPORT)*2
+                charge[p.id]=min(5,charge[p.id]+1)
+            } else {
+                spend[s]+=p.gun.price
+                p.shield=if (money[s]-p.gun.price>=600) { spend[s]+=600; 23 } else 0
+            }
             p.resource=p.gun.capacity
             p.focus=-1
             p.scan=0
@@ -126,7 +152,8 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             else -> "Fast execute"
         },money[0],money[1],install,vision,emptyList(),dropped,cutting,district=district,pad=zone,contact=spotted,
         reserve=if (modern) reserve.toList() else emptyList(),
-        spent=if (modern) units.map { it.spell!=0 } else emptyList())
+        draft=draft,loads=loads,toolIndex=if (equipment) units.map { slot(it) } else emptyList(),
+        zones=active.toList(),spent=if (equipment) units.map { it.spell>=4 || tick<ready[it.id] } else if (modern) units.map { it.spell!=0 } else emptyList())
 
     private fun lane(n: Int,x: Int,y: Int) = Map.cell(if (n==0) x else 30-x,y)
     private fun goal(p: UnitState): Int {
@@ -258,7 +285,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         return find(p)
     }
     private fun inRange(p:UnitState,q:UnitState)=
-        grid.d2(pos[p.id],pos[q.id])*1024<=p.gun.range*p.gun.range
+        grid.d2(pos[p.id],pos[q.id])*1024<=(weapon(p)?.range ?: p.gun.range).let { it*it }
 
     // Strafe across a return angle while the bolt cycles. Prefer a covered reload
     // (handled separately). Never push a planter or cutter off their channel.
@@ -274,7 +301,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         for (dir in 0..1) {
             val n=a+if (dir==0) step*sign else -step*sign
             if (!grid.open(n) || !grid.clear(n,b) || units.any { it.alive && pos[it.id]==n }) continue
-            if (grid.d2(n,b)*1024>p.gun.range*p.gun.range ||
+            if (grid.d2(n,b)*1024>(weapon(p)?.range ?: p.gun.range).let { it*it } ||
                 grid.obscured(n,b,cloud[0]) || grid.obscured(n,b,cloud[1])) continue
             place(p,n)
             peek[id]=tick+4
@@ -282,7 +309,76 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         }
     }
 
+    private fun bonus(kit:Load,m:Module)=kit.gadget?.takeIf { it.kind==m }?.strength ?: 0
+    private fun weapon(p:UnitState)=loads.getOrNull(p.id)?.model?.takeIf { it.gun==p.gun }
+    private fun reload(p:UnitState):Int {
+        val model=weapon(p) ?: return p.gun.reload
+        return model.reload-if (disabled[p.id]<=tick && bonus(loads[p.id],Module.SUPPORT)>0) 1 else 0
+    }
+    // Start with a signature or standard. A special requires charge banked over rounds.
+    private fun slot(p:UnitState)=if (p.spell==0 && charge[p.id]>=5 || p.spell>=3) 3
+        else (p.spell+chapter+draft[p.id])%3
+    private fun gear(p:UnitState,q:UnitState):Art? {
+        val id=p.id
+        val kit=loads[id]
+        if (!gadgetUsed[id] && kit.gadget!=null && disabled[id]<=tick) {
+            val g=kit.gadget
+            gadgetUsed[id]=true
+            when(g.kind) {
+                Module.RECON -> p.scan=2+g.strength
+                Module.TRAP -> slow[q.id]=tick+g.strength
+                Module.JAM -> { q.scan=0; disabled[q.id]=tick+g.strength }
+                else -> Unit
+            }
+        }
+        val c=kit.grenade ?: return null
+        if (thrown[id] || (chapter+id)%2!=p.spell%2 || grid.d2(pos[id],pos[q.id])<=2) return null
+        val at=pos[q.id]
+        thrown[id]=true
+        val name=c.name.lowercase().replaceFirstChar { it.uppercase() }+" grenade"
+        when(c) {
+            Canister.FRAGMENT -> return Art(name,Effect.FRAG,33)
+            Canister.SMOKE -> return Art(name,Effect.SMOKE,8)
+            Canister.FLASH -> return Art(name,Effect.FLASH,3)
+            Canister.BARRIER -> return Art(name,Effect.SHIELD,32)
+            Canister.INCENDIARY,Canister.FOAM -> active.add(Hazard(at,tick+8,id,c==Canister.INCENDIARY))
+            Canister.CONCUSSION -> { q.next=max(q.next,tick+2); slow[q.id]=tick+6 }
+            Canister.EMP -> for (v in units) if (grid.d2(at,pos[v.id])<=4) {
+                v.scan=0
+                disabled[v.id]=tick+9
+            }
+            Canister.DECOY -> if (p.side==attack && spotted<0 && fuse<0) {
+                spotted=(zone+1)%pads.size
+                until=tick+4
+            } else silence[q.id]=tick+5
+            Canister.SENSOR -> for (v in units) if (p.side==v.side && disabled[v.id]<=tick &&
+                grid.d2(at,pos[v.id])<=25 && grid.clear(at,pos[v.id])) v.scan=6
+            Canister.BREACH -> {
+                hurt(p,q,min(45,q.shield),Effect.BREACH,name)
+                return null
+            }
+            Canister.DISRUPTION -> { silence[q.id]=tick+9; dangerUntil[q.id]=0 }
+        }
+        mark(p,q,when(c) {
+            Canister.INCENDIARY -> Effect.FLAME
+            Canister.FOAM -> Effect.ROOT
+            Canister.CONCUSSION -> Effect.NOVA
+            Canister.EMP -> Effect.ARC
+            else -> Effect.DRONE
+        },name)
+        return null
+    }
+    private fun hazards() {
+        active.removeAll { tick>it.end }
+        for (h in active) for (q in units) {
+            if (!q.alive || grid.d2(h.cell,pos[q.id])>2 || !grid.clear(h.cell,pos[q.id])) continue
+            if (!h.fire) slow[q.id]=tick+2
+            else if (q.side!=h.owner/6 && tick%2==0) hurt(units[h.owner],q,7,Effect.FLAME,"Incendiary")
+        }
+    }
+
     override fun advance(): Boolean {
+        if (equipment && active.isNotEmpty()) hazards()
         for (s in 0..1) if (cloud[s]>=0 && --life[s]<=0) cloud[s]=-1
         if (tick>until) spotted=-1
         if (district!=null && !rotated) pressure=stacked()
@@ -313,7 +409,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (p.stun>0) { p.focus=-1; continue }
             val q=contact(p)
             val objective = p.id==carrier && fuse<0 && (!fake || rotated) || fuse>=0 && p.side!=attack
-            val canHold = q!=null && grid.clearDistance2(pos[p.id],pos[q.id])*1024<(p.gun.range+1)*(p.gun.range+1) && p.reload==0
+            val canHold = q!=null && grid.clearDistance2(pos[p.id],pos[q.id])*1024<((weapon(p)?.range ?: p.gun.range)+1).let { it*it } && p.reload==0
             if (closeCombat && q!=null && grid.d2(pos[p.id],pos[q.id])<=5) {
                 if (p.id==cutting) { cutting=-1; cut=0 }
                 if (p.id==carrier) install=0
@@ -322,8 +418,10 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 continue
             }
             if (p.id==cutting || p.id==carrier && install>0) continue
+            if (equipment && (slow[p.id]>tick && tick%2==0 ||
+                    loads[p.id].drag>=3 && (tick+p.id)%12==0)) continue
             if (modern && q==null && p.reload==0 && p.resource*3<=p.gun.capacity && reserve[p.id]>0 && !objective) {
-                p.reload=p.gun.reload
+                p.reload=reload(p)
                 mark(p,p,Effect.RELOAD,"Cover reload")
             }
             if (modern && p.reload>0 && p.gun==Gun.SURVEY && tick%3==0 && !objective) continue
@@ -335,9 +433,8 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             else if (duels) sidestep(p,q)
         }
         // Utility resolves before gunfire so a fresh smoke blocks both teams on this very tick.
-        for (p in units) if (p.alive && p.stun==0 && p.spell==0 && p.id!=cutting && tick>=4) {
+        for (p in units) if (p.alive && p.stun==0 && (p.spell==0 || equipment && p.spell<3 && tick>=ready[p.id]) && p.id!=cutting && tick>=4) {
             val q=contact(p) ?: continue
-            val tool=Arsenal.tools[p.id]
             if (duels) {
                 if (p.reload>0 || p.id==carrier && install>0) continue
                 // Take an available opening shot or answer an attacker instead of
@@ -347,7 +444,19 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                     (fired[p.id]<0 || attacker[p.id]==q.id && dangerUntil[p.id]>=tick))) continue
                 p.next=max(p.next,tick+1)
             } else p.next=tick+2
-            p.spell=1
+            val tool=if (equipment) {
+                val was=thrown[p.id]
+                val supply=gear(p,q)
+                ready[p.id]=tick+6
+                if (was!=thrown[p.id]) supply ?: continue
+                else {
+                    val choice=slot(p)
+                    if (choice==3) charge[p.id]=0
+                    else p.spell++
+                    if (choice==3) p.spell=4
+                    Cast.operatives[draft[p.id]].actions[choice]
+                }
+            } else { p.spell=1; Arsenal.tools[p.id] }
             when (tool.kind) {
                 Effect.SHIELD -> {
                     aid(p,tool,false)
@@ -396,6 +505,13 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             }
             if (p.id==cutting || p.id==carrier && install>0 || p.reload>0 || tick<p.next) continue
             val gun=p.gun
+            val model=weapon(p)
+            if (equipment && p.resource==0 && grid.d2(pos[p.id],pos[q.id])<=2) {
+                val blade=loads[p.id].blade
+                hurt(p,q,36+4*blade,Effect.SLASH,Depot.blades[blade])
+                p.next=tick+2+blade/2
+                continue
+            }
             if (p.resource==0) {
                 if (modern && reserve[p.id]==0) {
                     if (gun==Gun.FLICK) continue
@@ -405,20 +521,22 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                     p.next=tick+2
                     continue
                 }
-                p.reload=gun.reload
+                p.reload=reload(p)
                 mark(p,p,Effect.RELOAD,"Reload")
                 continue
             }
             val d=sqrt(grid.clearDistance2(pos[p.id],pos[q.id])*1024.0).toInt()
-            if (d>gun.range) continue
+            if (d>(model?.range ?: gun.range)) continue
             val n=if (gun==Gun.KNELL) 1 else min(p.resource,gun.burst)
             p.resource-=n
-            p.next=tick+gun.interval
+            p.next=tick+(model?.interval ?: gun.interval)
             val moving=previous[p.id]!=pos[p.id]
             val handling=if (!modern) 0.0 else (proficiency[p.id]-5)*.006-recoil[p.id]*.008-
                 (if (moving) when(gun) { Gun.SURVEY->.19; Gun.TRESTLE->.08; else->.025 } else 0.0)
-            if (modern) recoil[p.id]=min(13,recoil[p.id]+n+1)
-            val chance=(.28+handling+p.skill.precision*.005+p.skill.teamwork*.0015+p.skill.macro*.001 -
+            if (modern) recoil[p.id]=min(13,recoil[p.id]+n+(model?.recoil ?: 1))
+            val fit=if (model==null) 0.0 else .005*model.accuracy-(if (moving) model.movement*.008 else 0.0)-
+                (if (slow[p.id]>tick) .08 else 0.0)
+            val chance=(.28+fit+handling+p.skill.precision*.005+p.skill.teamwork*.0015+p.skill.macro*.001 -
                 .18*d/gun.range + (if (p.scan>0) .13 else 0.0) +
                 (if (plans[p.side]==Plan.CONTROL && fuse>=0) .07 else 0.0)).coerceIn(.15,.93)
             val aim=if (!closeCombat) chance else when {
@@ -427,17 +545,22 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 else -> chance-(if (moving) .03 else 0.0)
             }
             var damage=0
-            repeat(if (gun==Gun.KNELL) gun.burst else n) { if (rng.chance(aim-it*.025)) damage+=gun.damage }
+            repeat(if (gun==Gun.KNELL) gun.burst else n) { if (rng.chance(aim-it*.025)) damage+=(model?.damage ?: gun.damage) }
             if (closeCombat && damage>0 && d<=96) damage+=damage/2
             if (modern && gun!=Gun.SURVEY && d*2>gun.range)
                 damage-=damage*(2*d-gun.range)/(gun.range*if (gun==Gun.KNELL) 3 else 6)
+            if (model!=null && damage>0 && q.shield>0) {
+                damage+=model.piercing+if (disabled[p.id]<=tick) bonus(loads[p.id],Module.ENTRY) else 0
+                if (loads[q.id].suit==Rig.SPECIALIST) damage=max(1,damage-3)
+            }
             if (duels) {
                 fired[p.id]=tick
                 // A threat can also be a miss. No position is shared with teammates.
                 attacker[q.id]=p.id
-                dangerUntil[q.id]=tick+6
+                dangerUntil[q.id]=if (silence[q.id]>tick) 0 else tick+6
             }
-            hurt(p,q,damage,Effect.FIRE,gun.title)
+            hurt(p,q,damage,Effect.FIRE,model?.name ?: gun.title)
+            if (equipment && !q.alive) charge[p.id]=min(5,charge[p.id]+1)
         }
         return resolve()
     }

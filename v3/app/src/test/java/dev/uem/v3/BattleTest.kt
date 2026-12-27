@@ -16,7 +16,7 @@ class BattleTest {
             assertFalse(payload.contains("version"))
             assertEquals(old,Engine.replay(w, Json.decodeFromString<Score>(payload)))
             val now = Engine.play(w,f,Orders(),Orders(),true)
-            assertEquals(if (game==Sport.TIDE) 13 else 14,now.score.version)
+            assertEquals(if (game==Sport.TIDE) 15 else 16,now.score.version)
             if (game==Sport.WIRE) {
                 for (version in listOf(4,5,7,10,12)) {
                     val previous=Breachwire(w,f,Orders(),Orders(),true,version).play()
@@ -45,6 +45,10 @@ class BattleTest {
         for (game in Sport.entries) repeat(14) { n ->
             val f = Fixture(game,2027,n,4*n,4*n+1)
             val m = Engine.play(w,f,Orders(Plan.RUSH),Orders(Plan.CONTROL),true)
+            if (game==Sport.TIDE) {
+                val founding=Sundertide(w,f,Orders(Plan.RUSH),Orders(Plan.CONTROL),true,13).play()
+                for (scene in founding.scenes) casts.addAll(scene.casts.map { it.name })
+            }
             assertEquals(m.score,Engine.play(w,f,Orders(Plan.RUSH),Orders(Plan.CONTROL),false).score)
             val last = m.scenes.last().frames.last()
             assertEquals(m.score.left to m.score.right,last.left to last.right)
@@ -58,7 +62,10 @@ class BattleTest {
                     effects.add(cast.type)
                     casts.add(cast.name)
                     val actor = scene.frames[cast.tick - 1].units[cast.from]
-                    if (cast.type != Effect.BOMB) assertTrue(actor.hp > 0 && actor.present)
+                    if (cast.name=="Incendiary") {
+                        // A persistent hazard can outlive its thrower.
+                        assertTrue(scene.frames[cast.tick].field!!.zones.any { it.fire && it.owner==cast.from })
+                    } else if (cast.type != Effect.BOMB) assertTrue("Invalid actor for "+cast.name,actor.hp > 0 && actor.present)
                     if (cast.type == Effect.FIRE) guns.add(actor.gun)
                     if (cast.absorbed > 0) absorbs++
                     if (cast.type == Effect.DISARM) { assertTrue(tail.cut == 6 && tail.fuse > 0); defused++ }

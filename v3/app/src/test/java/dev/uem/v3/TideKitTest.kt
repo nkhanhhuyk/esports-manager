@@ -16,9 +16,14 @@ class TideKitTest {
             k.gold=r.cost
             r.part?.let {
                 assertFalse(k.buy(r,1))
-                assertTrue(k.buy(it,2))
+                generateSequence(it) { part->part.part }.toList().asReversed().forEach { part->assertTrue(k.buy(part,2)) }
             }
             assertTrue(k.buy(r,3))
+            if (r.group=="Consumable") {
+                assertEquals(r.title,k.view(3).tonic)
+                assertFalse(k.buy(r,4))
+                continue
+            }
             assertEquals(listOf(r),k.items)
             assertEquals(0,k.gold)
             assertEquals(r.power,k.stats[r.family])
@@ -50,7 +55,7 @@ class TideKitTest {
                 assertEquals(2,own.count { it.kind==Piece.GUARD })
             }
             val structures=start.filter { it.kind in listOf(Piece.SPIRE,Piece.INHIBITOR,Piece.GUARD,Piece.HEART) }
-            assertTrue(structures.all { Battlefield.tide.open(it.cell) })
+            assertTrue(structures.all { fields.first().basin.grid.open(it.cell) })
             assertEquals(30,structures.map { it.cell }.distinct().size)
             for (field in fields) {
                 for (o in field.pieces) if (o.hp<o.max && o.kind in listOf(Piece.INHIBITOR,Piece.GUARD,Piece.HEART)) {

@@ -55,6 +55,7 @@ fun Squad(vm: Manager, s: Session, g: Sport) {
                 Modifier.padding(14.dp))
         }
         if (g==Sport.TIDE) SpellPanel(vm,s,orders) else VenuePanel(vm,s,orders)
+        DraftBook(vm,s,g,orders)
         Panel("Rotation") {
             Column(Modifier.padding(12.dp), gap) {
                 Strong(if (first < 0) "Choose a swap" else "Slot ${first + 1} selected", color = ink.primary)

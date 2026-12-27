@@ -4,11 +4,13 @@ import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
 /** A single continuous battlefield. Chapters are seek points only, never combat resets. */
-internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=13) :
+internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=15) :
     Spatial(world,f,a,b,record,revision) {
     private val siegeMode=revision>=9
     private val laning=revision>=11
     private val fronts=revision>=13
+    private val champions=draft.map { Cast.heroes[it] }
+    private fun trait(p:UnitState)=champions.getOrNull(p.id)?.trait ?: -1
     private val firstPit=if (fronts) 88 else 112
     private val opening get()=laning && now<firstPit
     private val farm=IntArray(12)
@@ -17,7 +19,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private val gankLane=IntArray(2) { -1 }
     private val kits=if (!siegeMode) emptyArray() else Array(12) { i ->
         val p=units[i]
-        TideKit(p.role,if (p.side==0) a else b,p.skill.macro+p.skill.precision*3+f.week,record)
+        TideKit(p.role,if (p.side==0) a else b,p.skill.macro+p.skill.precision*3+f.week,record,draft.getOrElse(i){-1})
     }
     private val reveal=IntArray(2) { -1 }
     private val revealedUntil=IntArray(2)
@@ -75,10 +77,10 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     }
     private val hearts=Array(2) { Entity(Piece.HEART,it,-1,Map.hearts[it],320) }
     private val camps=if (forest) Array(16) {
-        val mob=Creature.route[it%8]
+        val mob=if (revision>=15) basin.inhabitant(it%8,f.week/3+f.year%4) else Creature.route[it%8]
         // Leave room between the river objective and the adjacent crab.
         // Preserve the old tile for recorded matches.
-        val spot=if (laning && it%8==7) Map.cell(21,16) else Creature.forest[it%8]
+        val spot=if (revision>=15) basin.nests[it%8] else if (laning && it%8==7) Map.cell(21,16) else Creature.forest[it%8]
         Entity(Piece.CAMP,-1,4+it,if (it<8) spot else Map.mirror(spot),mob.life,mob)
     } else if (!wild) Array(2) { Entity(Piece.CAMP,-1,3,Map.camps[it],90) } else
         Array(8) {
@@ -86,10 +88,10 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val home=Creature.nests[it%4]
             Entity(Piece.CAMP,-1,4+it,if (it<4) home else Map.mirror(home),creature.life,creature)
         }
-    private val boss=Entity(Piece.LEVIATHAN,-1,3,Map.pit,320).apply { hp=0; wake=60 }
+    private val boss=Entity(Piece.LEVIATHAN,-1,3,basin.pit,320).apply { hp=0; wake=60 }
     private val shoalStart=if (wild) rng.int(0,2) else 0
     private val pits=if (!wild) arrayOf(boss) else arrayOf(boss,
-        Entity(Piece.LEVIATHAN,-1,south,Map.mirror(Map.pit),0))
+        Entity(Piece.LEVIATHAN,-1,south,Map.mirror(basin.pit),0))
     private val rounds=IntArray(2)
     private val captures=IntArray(4)
     private val ember=IntArray(12)
@@ -125,7 +127,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     }
 
     private fun schedule(index: Int,delay: Int) {
-        val creature=if (index==0) Creature.vault[min(rounds[0],2)]
+        val creature=if (revision>=15) basin.boss(index,rounds[index],f.week/3+f.year-2027,shoalStart) else if (index==0) Creature.vault[min(rounds[0],2)]
             else Creature.shoals[(shoalStart+rounds[1])%3]
         val pit=pits[index]
         pit.creature=creature
@@ -139,6 +141,32 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         val mob=requireNotNull(obj.creature)
         val s=p.side
         when (mob) {
+            Creature.TOAD,Creature.EEL -> { recover(p,12); p.resource=min(100,p.resource+24) }
+            Creature.FINCH,Creature.GULL,Creature.TEMPEST -> {
+                if (mob==Creature.TEMPEST) attackBonus[s]+=2
+                reveal[s]=obj.cell
+                revealedUntil[s]=now+26
+                recover(p,18)
+            }
+            Creature.BRIAR -> { recover(p,14); ember[p.id]=now+64 }
+            Creature.WOLF,Creature.LYNX -> { recover(p,16); kits[p.id].gold+=18 }
+            Creature.BEETLE,Creature.YAK,Creature.TURTLE,Creature.HYDRA,Creature.WELL -> {
+                val group=mob==Creature.HYDRA || mob==Creature.TURTLE
+                if (mob==Creature.HYDRA) { brood[s]+=2; surge[s]=now+36 }
+                if (mob==Creature.WELL) spring[p.id]=now+64
+                for (ally in units) if (ally.alive && ally.side==s && (group || ally==p)) {
+                    val shield=if (group) 24 else 13
+                    ally.shield+=shield
+                    mark(p,ally,Effect.SHIELD,mob.title,shield)
+                }
+            }
+            Creature.PIKE -> surge[s]=now+26
+            Creature.OTTER -> for (ally in units) if (ally.side==s) kits[ally.id].gold+=64
+            Creature.SWARM -> {
+                brood[s]++
+                for (ally in units) if (ally.side==s) ally.resource=min(100,ally.resource+30)
+            }
+            Creature.BELL -> for (enemy in units) if (enemy.side!=s) kits[enemy.id].slow=now+10
             Creature.EMBER -> ember[p.id]=now+80
             Creature.SPRING -> spring[p.id]=now+80
             Creature.MOTH,Creature.BOAR,Creature.CRAB -> recover(p,24)
@@ -187,9 +215,9 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             k.stasis=0
             k.slow=0
         }
-        p.max=if (p.role==0) 220 else if (p.role==1 || p.role==5) 198 else 168
+        p.max=champions.getOrNull(p.id)?.hp ?: if (p.role==0) 220 else if (p.role==1 || p.role==5) 198 else 168
         p.hp=p.max
-        p.shield=if (p.role==5) 22 else 0
+        p.shield=(if (p.role==5) 22 else 0)+(if (trait(p)==1) 18 else 0)
         p.resource=if (p.role==2) 120 else 100
         p.stun=0
         p.focus=-1
@@ -222,7 +250,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             else -> "Three lanes"
         },money[0],money[1],0,vision,revival.map { max(0,it-now) },
         blessings=if (wild) List(12) { (if (ember[it]>now) 1 else 0) + (if (spring[it]>now) 2 else 0) } else emptyList(),
-        captures=if (wild) captures.toList() else emptyList(),
+        draft=draft,basin=basin,visionRadius=if (revision>=15) units.map { sight(it) } else emptyList(),captures=if (wild) captures.toList() else emptyList(),
         jobs=if (forest) decision.toList() else emptyList(),
         builds=kits.mapIndexed { i,k -> k.view(now,if (laning) farm[i] else -1) },scouts=if (siegeMode) List(2) { if (revealedUntil[it]>now) reveal[it] else -1 } else emptyList())
 
@@ -380,7 +408,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     }
 
     private fun touching(a: Int,b: Int,reach: Int)=Map.d2(a,b)<=reach && grid.clear(a,b)
-    private fun basicReach(p: UnitState)=when(p.role) { 3->36; 2,4->25; else->2 }
+    private fun basicReach(p: UnitState)=champions.getOrNull(p.id)?.reach ?: when(p.role) { 3->36; 2,4->25; else->2 }
 
     // A wave is the front line. Ranged laners hold behind it and melee
     // laners step up to the minions. Never dive a tower without an escort.
@@ -494,7 +522,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     override fun phase(p:UnitState)=siegeMode && kits[p.id].sprint>now
     override fun scout(side:Int,id:Int)=siegeMode && revealedUntil[side]>now && Map.d2(pos[id],reveal[side])<=25
     override fun sight(p:UnitState):Int {
-        val reach=if (siegeMode) 7+kits[p.id].stats[5] else 7
+        val reach=if (siegeMode) 7+kits[p.id].stats[5]+(if (trait(p)==9) 1 else 0) else 7
         return reach*reach
     }
     override fun onBlock(q:UnitState,amount:Int) {
@@ -516,9 +544,10 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         val defender=kits[q.id]
         if (defender.stasis>now) return 0
         val applied=if (kits[p.id].slow>now) damage*2/3 else damage
-        return max(1,applied-defender.stats[2]-(if (type!=Effect.SLASH && type!=Effect.ARROW &&
+        return max(1,applied-defender.stats[2]-(if (trait(q)==5 && type in basics) 3 else 0)-(if (type!=Effect.SLASH && type!=Effect.ARROW &&
             defender.has(Relic.VEIL)) 4 else 0))
     }
+    private val basics=setOf(Effect.SLASH,Effect.ARROW)
     private fun unshield(p:UnitState,q:UnitState,amount:Int,reason:String) {
         val removed=min(amount,q.shield)
         if (removed>0) {
@@ -682,9 +711,11 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
 
     private fun hit(p: UnitState,q: UnitState) {
         val kit=kits.getOrNull(p.id)
-        val delta=attackBonus[p.side]-armour[q.side]+if (ember[p.id]>now) 6 else 0
+        val hero=champions.getOrNull(p.id)
+        val delta=attackBonus[p.side]-armour[q.side]+(if (ember[p.id]>now) 6 else 0)+
+            (if (trait(p)==2 && q.hp*3<q.max) 7 else 0)+(hero?.perLevel ?: 0)*(p.level-1)/4
         val index=p.spell%5
-        val skill=Arsenal.heroes[p.id].skills.getOrNull(index)
+        val skill=(hero?.kit ?: Arsenal.heroes[p.id]).skills.getOrNull(index)
         val distance=Map.d2(pos[p.id],pos[q.id])
         val ult=index==3
         val cost=if (ult) 40 else 20
@@ -696,12 +727,17 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         }
         if (skill==null || p.resource<cost || distance>reach) {
             if (distance>basicReach(p)) return
-            if (skill==null) p.spell++
+            if (skill==null || hero!=null && distance>reach) p.spell++
             val rapid=kit!=null && kit.overdrive>now
             p.next=now+if (rapid) 2 else 3
             if (kit!=null && ++kit.strikes%3==0 && kit.has(Relic.FANG)) mend(p,p,9,"Gale fang")
+            when(trait(p)) {
+                0 -> if (p.hp*2<p.max) mend(p,p,5,"Lifeline")
+                4 -> p.resource=min(100,p.resource+9)
+                6 -> if (kit!!.strikes%3==0) p.next=now+2
+            }
             hurt(p,q,(if (p.role==3) 26 else 18)+p.level+delta+(kit?.stats?.get(0) ?: 0)+(if (rapid) 8 else 0),
-                if (p.role in 2..4) Effect.ARROW else Effect.SLASH,"Strike")
+                if (basicReach(p)>2) Effect.ARROW else Effect.SLASH,"Strike")
             return
         }
         p.spell++
@@ -710,7 +746,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         val type=skill.kind
         when (type) {
             Effect.SHIELD,Effect.HEAL -> {
-                val extra=if (kit==null) 0 else kit.stats[3]+(if (kit.has(Relic.BELL) && p.hp*2<p.max) 12 else 0)
+                val extra=if (kit==null) 0 else kit.stats[3]+(if (trait(p)==3) 8 else 0)+(if (kit.has(Relic.BELL) && p.hp*2<p.max) 12 else 0)
                 aid(p,if (extra==0) skill else skill.copy(power=skill.power+extra),ult)
                 return
             }
@@ -793,8 +829,8 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             (if (ram[s]>now && (obj.kind==Piece.SPIRE || obj.kind==Piece.HEART)) 12 else 0)
         val gear=kits.getOrNull(p.id)
         val weapon=if (gear==null) 0 else gear.stats[0]/2+when {
-            obj.creature!=null -> gear.stats[4]
-            obj.kind!=Piece.WAVE && gear.has(Relic.HAMMER) -> 8
+            obj.creature!=null -> gear.stats[4]+(if (trait(p)==8) 6 else 0)
+            obj.kind!=Piece.WAVE -> gear.stats[6]+(if (trait(p)==7) 4 else 0)+(if (gear.has(Relic.HAMMER)) 8 else 0)
             else -> 0
         }
         val power=13+weapon+boost+p.skill.macro/8+p.level+(if (surge[s]>now) 10 else 0)+
@@ -1001,6 +1037,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         }
         if (siegeMode) for (p in units) {
             val k=kits[p.id]
+            k.refresh(now,p.hp*2<p.max,p.level)
             if (now%4==0) {
                 k.gold+=(if (opening) (if (p.role==4 || p.role==5) 20 else 12) else 29)+65*(p.kills-k.lastKills)
                 k.lastKills=p.kills

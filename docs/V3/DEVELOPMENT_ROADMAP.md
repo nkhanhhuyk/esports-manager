@@ -1,19 +1,26 @@
 # Independent release track
 
-The [initial content requirements](CONTENT_REQUIREMENTS.md) set the launch targets. Deliver playable, tested increments. The current slice has 12 heroes, 48 active skills with position passives, 22 items, 16 Spells and 11 neutral types on Estuary. The remaining item trees, Sigils, roster diversity, additional neutral ecosystems and maps, full Operative kits, equipment, encyclopedia, balance analytics and configurable content releases remain on this development track.
+The [initial content requirements](CONTENT_REQUIREMENTS.md) are launch targets. Versions 15/16 introduce the first large roster and equipment pass. Players can leave all slots on Auto. The Match book in Squad contains the catalogue and draft preferences. This is a first balance pass. The counts below refer to entries, not bespoke designs or unique mechanics.
 
 ## Launch content status
 
 | System | Running in this slice | Launch target |
 | --- | --- | --- |
-| Sundertide characters | 12 heroes, 48 active abilities, role passives | 120 heroes and 600 abilities including passives |
-| Equipment | 6 components and 16 upgrades, shop, counters and effects | 180 items and 60 Sigils |
+| Sundertide characters | 120 profiles using 12 active effect families and 10 passive families | 120 heroes and 600 abilities including passives |
+| Equipment | 180 recipes and items, 60 Sigils in six paths | 180 items and 60 Sigils |
 | Universal Spells | 16, including one Subjugate with three stages | 16 |
-| Jungle and map | 11 creature types across 16 camps and two objective pits, Estuary | 28 types and 3 maps |
-| Breachwire characters | 12 Operatives with one ability each | 72 Operatives and 288 abilities |
-| Weapons | Five firearms and weapon-specific first-person art | 60 firearms and 4 melee weapons |
-| Utility | Purchasable shield and ability effects including fragmentation, flash and smoke | Separate systems for 12 universal grenades, 6 shields, 4 armour configurations and 24 gadgets |
-| Venues | 16 practice maps including the eight active league venues | 16, with rotations and further tactical depth |
+| Jungle and map | 28 types rotating across Estuary, Glass Caldera and Winter Shoals | 28 types and 3 maps |
+| Breachwire characters | 72 Operatives with four slots built from five ability families | 72 Operatives and 288 abilities |
+| Weapons | 60 models in nine categories using five firing rigs, four melee backups | 60 firearms and 4 melee weapons |
+| Utility | 12 canisters, six shield profiles, four armour profiles, 24 gadgets in six families | Separate systems for 12 universal grenades, 6 shields, 4 armour configurations and 24 gadgets |
+| Venues | 16 practice venues, alternating eight-map league pools | 16, with rotations and further tactical depth |
+
+### Still in progress
+
+* Individual lore, signature art, authored abilities, specialties and finer counterplay. Many entries share effects, firing animations, icon silhouettes and AI policies. The block models use cached orthographic projections, not a free camera through fully modelled 3D scenery.
+* More diverse lane geometry, site approaches and defender retakes. The three maps share the same three lane centrelines, with different jungle geometry, cover and pits.
+* More equipment interactions. Breach damages protection, not map walls. A barrier adds shield points to a teammate. Shield facing and placement, independent destructible panels, inventory controls, utility telemetry, dedicated equipment icons and a full tuning pass remain open.
+* Versioned external content packs, scheduled releases, cross-career validation, complete match analytics and device performance verification remain outstanding. Earlier lists below are planning notes.
 
 ### Recommended development order
 

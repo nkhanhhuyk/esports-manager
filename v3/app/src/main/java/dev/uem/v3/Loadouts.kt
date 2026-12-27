@@ -34,7 +34,7 @@ internal fun GearStrip(build:TideBuild,unit:Int) {
                 repeat(3) { col ->
                     val item=build.items.getOrNull(row*3+col)
                     if (item==null) Spacer(Modifier.size(unit.dp).padding(1.dp).background(Color(0xff25354a)))
-                    else Glyph(item.ordinal,unit,item.title)
+                    else Glyph(item.icon,unit,item.title)
                 }
                 Spacer(Modifier.width(2.dp))
                 val s=build.spells[row]
@@ -49,9 +49,11 @@ internal fun BuildDetails(build:TideBuild) {
     val farm=if (build.cs>=0) "   ·   ${build.cs} CS" else ""
     Heading("Build   ·   ${build.gold} gold$farm",18,Mint)
     for (item in build.items) Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=gap) {
-        Glyph(item.ordinal,32,item.title)
+        Glyph(item.icon,32,item.title)
         Small("${item.title}   ·   ${item.cost}g\n+${item.power} ${item.purpose}",color=Color.White)
     }
+    if (build.page.isNotEmpty()) Small("Sigils   ·   "+build.page.joinToString(" / ") { it.name },color=Mint)
+    if (build.tonic.isNotEmpty()) Small("Active   ·   "+build.tonic,color=Mint)
     Small(build.history.joinToString("  →  "),color=Color.LightGray)
     for ((i,s) in build.spells.withIndex()) Row(horizontalArrangement=gap,verticalAlignment=Alignment.CenterVertically) {
         Glyph(s.ordinal+24,32,s.title,build.ready[i]>0)

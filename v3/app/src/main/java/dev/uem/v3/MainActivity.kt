@@ -71,7 +71,7 @@ class Manager(app: Application) : AndroidViewModel(app) {
     private fun prepare(s: Session, score: Score): Pair<Match, ArtBook?> {
         val replay = Engine.replay(s.world, score)
         val atlas = if (replay.scenes.isEmpty()) null else ArtBook(getApplication<Application>().resources, score.fixture.game,score.version>=4,
-            replay.scenes.first().frames.first().field?.district)
+            replay.scenes.first().frames.first().field?.district, replay.scenes.first().frames.first().field?.basin ?: Basin.ESTUARY)
         return replay to atlas
     }
     private fun present(show: Pair<Match, ArtBook?>, play: Boolean) {

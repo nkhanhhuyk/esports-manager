@@ -15,3 +15,7 @@ The SQLite schema remains 1. Score JSON now carries a resolver revision. The ser
 Orders.spells defaults to an empty list for automatic selection. A configured list stores two indices per position in starter order, with -1 for automatic. Keep Spell indices append-only. Orders.preference and Orders.veto default to -1. Values 0–7 refer to the revision 10 active map order. Fixture.practice defaults to the empty string. A practice replay uses a stable District enum name and never enters the career database. These defaults migrate older JSON when read. Builds, quantities, remaining cooldowns and the camera are transient.
 
 Breachwire 14 accepts venue IDs 0–15 in preference and veto, retaining -1 for auto. Existing indices are unchanged. Only currently active venues are candidates in official matches. Revisions 10 and 12 always use the original eight.
+
+## Roster revisions 15 and 16
+
+The optional Orders fields draft and sigil default to an empty list and -1. Missing fields take those defaults on JSON load, leaving old career orders automatic. A nonempty draft stores six stable preferred IDs with -1 for Auto. Each sport uses its own list. A Sigil preference is a path index. Replays through 14 keep the fixed original cast, shop and maps. The match engine resolves actual lineups and equipment again from the same seed, fixture, rules and orders. Do not reorder existing IDs. Existing editions never share this storage.

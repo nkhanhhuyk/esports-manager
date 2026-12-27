@@ -161,7 +161,16 @@ enum class District(val title: String, val exits: Int, layout: String,
     // More travel between pads leaves more time for a retake. Four ticks per second.
     val fuseTicks get()=when(this) { SUNBREAK->18; CANOPY->22; FROSTLINE->24; else->fuse }
     // Offset for the extra rotation through the ridge or tunnel after contact.
-    fun relayTicks(version:Int)=fuseTicks + if (version<14) 0 else when(this) { WHITECAP->4; DOWNSHAFT->2; else->0 }
+    fun relayTicks(version:Int):Int {
+        val offset=if (version<14) 0 else when(this) { WHITECAP->4; DOWNSHAFT->2; else->0 }
+        val utility=if(version>=16) when(this) {
+            GLASSHOUSE -> 3
+            DOWNSHAFT -> 1
+            CINNABAR, KILN, HELIX, KEELWATER -> 1
+            else -> 0
+        } else 0
+        return fuseTicks+offset-utility
+    }
     val briefing get()=when(this) {
         SUNBREAK -> "Two outer sites. Watch the long flanks and use the market lanes to split the defence."
         CANOPY -> "Three sites. Control the central crossing to rotate quickly between the wings."

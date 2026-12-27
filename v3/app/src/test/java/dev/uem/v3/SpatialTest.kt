@@ -8,7 +8,7 @@ class SpatialTest {
     private val w=Universe(Geography { File("src/main/assets",it).readText() },"spatial",2027)
 
     @Test fun navigationCannotCrossCornersOrSolidObjects() {
-        for (grid in listOf(Battlefield.tide,Battlefield.wire)+District.entries.map { it.grid }) {
+        for (grid in listOf(Battlefield.tide,Battlefield.caldera,Battlefield.shoals,Battlefield.wire)+District.entries.map { it.grid }) {
             for (a in grid.cells) for (b in grid.cells) {
                 assertEquals(grid.clear(a,b),grid.clear(b,a))
                 val n=grid.step(a,b)
@@ -102,7 +102,7 @@ class SpatialTest {
             }
             for (s in m.scenes) {
                 for (e in s.casts) {
-                    if (e.name=="Strike" && e.from%6 !in 2..4) {
+                    if (e.name=="Strike" && e.type==Effect.SLASH) {
                         assertTrue(Battlefield.d2(e.origin,e.impact)<=2)
                         assertEquals(Effect.SLASH,e.type)
                         melee.add(e.from)
@@ -111,7 +111,7 @@ class SpatialTest {
                 }
                 for ((i,frame) in s.frames.withIndex()) {
                     for ((j,p) in frame.units.withIndex()) {
-                        assertTrue(Battlefield.tide.open(Battlefield.id(p)))
+                        assertTrue(frame.field!!.basin.grid.open(Battlefield.id(p)))
                         if (i>0 && s.frames[i-1].units[j].hp==0 && p.hp>0) {
                             assertTrue(Battlefield.d2(Battlefield.id(p),Battlefield.hearts[j/6])<=4)
                             revivals++
@@ -123,7 +123,7 @@ class SpatialTest {
             }
         }
         println("ticks avg=${length/40} worst=$worst melee swings=$swings towers=$towers swells=$bosses revivals=$revivals")
-        assertEquals(setOf(0,1,5,6,7,11),melee)
+        assertEquals((0..11).toSet(),melee)
         assertTrue(revivals>0 && bosses>0)
     }
 
