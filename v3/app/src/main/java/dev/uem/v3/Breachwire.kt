@@ -5,9 +5,14 @@ import kotlin.math.*
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=10) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=12) :
     Spatial(world,f,a,b,record,revision) {
-    private val modern=revision==10
+    private val modern=revision>=10
+    private val duels=revision>=12
+    private val attacker=IntArray(12) { -1 }
+    private val dangerUntil=IntArray(12)
+    private val fired=IntArray(12)
+    private val peek=IntArray(12)
     private val previous=IntArray(12)
     private val reserve=IntArray(12)
     private val recoil=IntArray(12)
@@ -70,6 +75,9 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         dropped=-1
         spotted=-1
         cloud.fill(-1)
+        attacker.fill(-1)
+        fired.fill(-1)
+        peek.fill(0)
         val spend = IntArray(2)
         for (p in units) {
             val s = p.side
@@ -215,6 +223,44 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         return false
     }
 
+    // A muzzle flash is a short threat memory, not a tracking device. Re-check both
+    // sight and reach each time, especially after utility resolves on this tick.
+    private fun contact(p:UnitState):UnitState? {
+        val id=p.id
+        if (duels && attacker[id]>=0 && tick<=dangerUntil[id]) {
+            val enemy=units[attacker[id]]
+            if (enemy.alive && sees(p,enemy.id) && inRange(p,enemy)) {
+                p.focus=enemy.id
+                return enemy
+            }
+        }
+        return find(p)
+    }
+    private fun inRange(p:UnitState,q:UnitState)=
+        grid.d2(pos[p.id],pos[q.id])*1024<=p.gun.range*p.gun.range
+
+    // Strafe across a return angle while the bolt cycles. Prefer a covered reload
+    // (handled separately). Never push a planter or cutter off their channel.
+    private fun sidestep(p:UnitState,q:UnitState) {
+        val id=p.id
+        if (tick<peek[id] || tick>=p.next || attacker[id]!=q.id || dangerUntil[id]<tick) return
+        val a=pos[id]
+        val b=pos[q.id]
+        val dx=b%grid.cols-a%grid.cols
+        val dy=b/grid.cols-a/grid.cols
+        val step=if (abs(dx)>=abs(dy)) grid.cols else 1
+        val sign=if ((chapter+tick+id)%2==0) 1 else -1
+        for (dir in 0..1) {
+            val n=a+if (dir==0) step*sign else -step*sign
+            if (!grid.open(n) || !grid.clear(n,b) || units.any { it.alive && pos[it.id]==n }) continue
+            if (grid.d2(n,b)*1024>p.gun.range*p.gun.range ||
+                grid.obscured(n,b,cloud[0]) || grid.obscured(n,b,cloud[1])) continue
+            place(p,n)
+            peek[id]=tick+4
+            return
+        }
+    }
+
     override fun advance(): Boolean {
         for (s in 0..1) if (cloud[s]>=0 && --life[s]<=0) cloud[s]=-1
         if (tick>until) spotted=-1
@@ -240,7 +286,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 } else p.resource=p.gun.capacity
             }
             if (p.stun>0) { p.focus=-1; continue }
-            val q=find(p)
+            val q=contact(p)
             val objective = p.id==carrier && fuse<0 && (!fake || rotated) || fuse>=0 && p.side!=attack
             val canHold = q!=null && grid.clearDistance2(pos[p.id],pos[q.id])*1024<(p.gun.range+1)*(p.gun.range+1) && p.reload==0
             if (p.id==cutting || p.id==carrier && install>0) continue
@@ -252,13 +298,21 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (district!=null && !objective && q!=null && (p.reload>0 || p.hp<25 && tick%4==0)
                 && takeCover(p,q)) continue
             if (objective || !canHold || p.id==carrier && fake) walk(p,goal(p))
+            else if (duels) sidestep(p,q)
         }
         // Utility resolves before gunfire so a fresh smoke blocks both teams on this very tick.
         for (p in units) if (p.alive && p.stun==0 && p.spell==0 && p.id!=cutting && tick>=4) {
-            val q=find(p) ?: continue
+            val q=contact(p) ?: continue
             val tool=Arsenal.tools[p.id]
+            if (duels) {
+                if (p.reload>0 || p.id==carrier && install>0) continue
+                // Take an available opening shot or answer an attacker instead of
+                // having every player drop their weapon to use utility at first sight.
+                if (p.resource>0 && inRange(p,q) && tick>=p.next &&
+                    (fired[p.id]<0 || attacker[p.id]==q.id && dangerUntil[p.id]>=tick)) continue
+                p.next=max(p.next,tick+1)
+            } else p.next=tick+2
             p.spell=1
-            p.next=tick+2
             when (tool.kind) {
                 Effect.SHIELD -> {
                     aid(p,tool,false)
@@ -294,7 +348,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val p=units[(order+j*5+tick)%12]
             if (!p.alive) continue
             if (p.stun>0) { p.stun--; p.focus=-1; continue }
-            val q=find(p) ?: continue
+            val q=contact(p) ?: continue
             if (district!=null && p.side!=attack) {
                 val contact=district.nearest(pos[q.id])
                 if (grid.d2(pos[q.id],pads[contact])<=121) {
@@ -336,6 +390,12 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             repeat(if (gun==Gun.KNELL) gun.burst else n) { if (rng.chance(chance-it*.025)) damage+=gun.damage }
             if (modern && gun!=Gun.SURVEY && d*2>gun.range)
                 damage-=damage*(2*d-gun.range)/(gun.range*if (gun==Gun.KNELL) 3 else 6)
+            if (duels) {
+                fired[p.id]=tick
+                // A threat can also be a miss. No position is shared with teammates.
+                attacker[q.id]=p.id
+                dangerUntil[q.id]=tick+6
+            }
             hurt(p,q,damage,Effect.FIRE,gun.title)
         }
         return resolve()

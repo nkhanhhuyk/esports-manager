@@ -35,3 +35,7 @@ Run the following repository scripts from v3/ with Python and Pillow. Android us
 | tools/draw_loadouts.py | loadouts.png, 24-pixel item and Spell icons, first Spell at atlas offset 24 |
 | tools/draw_venues.py | Sixteen terrain PNGs with hand-authored approaches, pads, connectors and cover. Writes VenueTiles.kt for matching navigation and visibility. Preserve these layouts for revision 10. |
 | tools/draw_visor.py | facades.png, four wall and crate materials per theme, and hands.png, five weapon views with gloves |
+
+## Facing angles
+
+The original generator in v3/tools/draw_sprites.py produces facings.png for all 12 Operatives. Each has five views with six animation frames. Mirroring the three oblique and side views gives eight compass directions. The atlas loads only for Breachwire's first-person venues.

@@ -194,9 +194,9 @@ object Engine {
                 require(score.fixture.game==Sport.TIDE)
                 Sundertide(world,score.fixture,score.planA,score.planB,true,9).play()
             }
-            10 -> {
+            10,12 -> {
                 require(score.fixture.game==Sport.WIRE)
-                Breachwire(world,score.fixture,score.planA,score.planB,true,10).play()
+                Breachwire(world,score.fixture,score.planA,score.planB,true,score.version).play()
             }
             else -> error("Unsupported match revision ${score.version}")
         }

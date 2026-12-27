@@ -36,20 +36,6 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         val g=(((rgb and 0xff00)*brightness) ushr 8) and 0xff00
         return (0xff000000.toInt() or rb or g)
     }
-    private fun look(s:Scene,k:Int,id:Int):Float {
-        val f=s.frames[k]
-        val u=f.units[id]
-        val aim=s.casts.lastOrNull { it.from==id && it.type==Effect.FIRE && it.tick==k }?.to ?: u.focus
-        if (aim>=0 && aim!=id) {
-            val q=f.units[aim]
-            if (q.x!=u.x || q.y!=u.y) return atan2((q.y-u.y).toFloat(),(q.x-u.x).toFloat())
-        }
-        for (i in k downTo max(1,k-10)) {
-            val prev=s.frames[i-1].units[id]
-            if (prev.x!=u.x || prev.y!=u.y) return atan2((u.y-prev.y).toFloat(),(u.x-prev.x).toFloat())
-        }
-        return if (id/6==s.attack) -1.57f else 1.57f
-    }
     private fun environment(x:Float,y:Float,dx:Float,dy:Float,h:Int,horizon:Int) {
         for (j in 0..horizon) {
             screen.fill(shade(sky,130+j*120/horizon),j*width,(j+1)*width)
@@ -123,8 +109,8 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         val next=min(k+1,scene.frames.lastIndex)
         val u=f.units[id]
         val blend=(time-k).coerceIn(0f,1f)
-        val yaw=look(scene,k,id)
-        val turn=look(scene,next,id)-yaw
+        val yaw=Bearing.yaw(scene,k,id)
+        val turn=Bearing.yaw(scene,next,id)-yaw
         val angle=yaw+atan2(sin(turn),cos(turn))*blend*blend
         val dx=cos(angle); val dy=sin(angle)
         for (i in 0..11) {
@@ -187,7 +173,10 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             val size=min(245f,224/z)
             val feet=mid+136/z
             val pose=f.units[i]
-            val shooting=scene.casts.any { it.from==i && it.type==Effect.FIRE && it.tick==k }
+            val burst=scene.casts.lastOrNull { it.from==i && it.type==Effect.FIRE && it.tick==k }
+            val shooting=burst!=null && blend<.65f
+            val view=Bearing.sector(Bearing.yaw(scene,k,i),atan2(y-py[i],x-px[i]))
+            val face=abs(view)
             val step=if (shooting) 4 else if (pose.stun>0) 5 else k%4
             val color=if (i/6==id/6) mint else coral
             var low=center.toInt();var high=low
@@ -195,17 +184,47 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             while (high<399 && depth[high+1]>=z) high++
             c.save()
             c.clipRect(low.toFloat(),0f,high+1f,j.toFloat())
-            src.set(52*step,52*(12+i),52*(step+1),52*(13+i))
-            dst.set(center-size/2,feet-size,center+size/2,feet)
+            c.save()
+            c.translate(center,feet)
+            val axis=if (view<0) -1f else 1f
+            c.scale(axis*size/52,size/52)
+            val row=5*i+face
+            val arm=if (face==2) 34f else 23f
+            val offset=if (shooting) -2f else 0f
+            fun profile() {
+                src.set(0,32*pose.gun.ordinal,52,32*(1+pose.gun.ordinal))
+                dst.set(-7f+offset,-31f,arm-7+offset,-11f)
+                paint.alpha=255
+                c.drawBitmap(art.gear,src,dst,paint)
+            }
+            if (face==3) profile()
+            src.set(52*step,52*row,52*(step+1),52*(row+1))
+            dst.set(-26f,-52f,26f,0f)
             paint.alpha=255
-            c.drawBitmap(art.sprites,src,dst,paint)
-            src.set(0,32*pose.gun.ordinal,52,32*(1+pose.gun.ordinal))
-            dst.set(center-size*.12f,feet-size*.58f,center+size*.51f,feet-size*.21f)
-            c.drawBitmap(art.gear,src,dst,paint)
-            if (shooting) {
+            c.drawBitmap(art.facings!!,src,dst,paint)
+            if (face==0) {
+                // Barrel viewed end-on, with an optic for the long rifle.
+                box(-7f,-25f,13f,9f,black)
+                box(-5f,-24f,8f,6f,0xff485479.toInt())
+                box(-4f,-23f,6f,5f,black)
+                box(-3f,-22f,4f,3f,0xff080e18.toInt())
+                box(-4f,-25f,6f,1f,color)
+                if (pose.gun==Gun.SURVEY) box(-3f,-29f,5f,4f,Color.CYAN)
+            } else if (face<=2) profile()
+            val length=when (pose.gun) {
+                Gun.FLICK->23; Gun.GALE->32; Gun.TRESTLE->41; Gun.SURVEY->49; Gun.KNELL->36
+            }
+            val barrel=if (face==0) -1f else arm*length/52-7+offset
+            if (shooting && face!=4) {
                 paint.color=amber
-                c.drawCircle(center+size*.45f,feet-size*.44f,4f,paint)
-                if (scene.casts.any { it.from==i && it.to==id && it.type==Effect.FIRE && it.tick==k }) c.drawLine(center+size*.45f,feet-size*.44f,195f,mid+10f,paint)
+                c.drawCircle(barrel,-21f,5f,paint)
+                paint.color=Color.WHITE
+                c.drawCircle(barrel,-21f,2.5f,paint)
+            }
+            c.restore()
+            if (shooting && burst?.to==id && face<=1) {
+                paint.color=amber
+                c.drawLine(center+axis*barrel*size/52,feet-size*21/52,195f,mid+10f,paint)
             }
             c.restore()
             val above=max(20f,feet-size-3)
@@ -229,7 +248,7 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         }
 
         val shot=scene.casts.lastOrNull { it.from==id && it.type==Effect.FIRE && it.tick==k }
-        val damage=scene.casts.lastOrNull { it.to==id && it.tick==k && it.type!=Effect.SHIELD && it.amount>0 }
+        val damage=scene.casts.lastOrNull { it.to==id && it.tick==k && it.type!=Effect.SHIELD && (it.amount>0 || it.absorbed>0) }
         val tool=scene.casts.lastOrNull { it.from==id && it.type!=Effect.FIRE && it.tick in k-2..k }
         val gun=u.gun
         val flash=shot!=null && blend<when(gun) {
@@ -275,8 +294,9 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
                 box(199f,mid+offset,2f,6f,cross)
             }
             if (damage!=null) {
-                box(0f,0f,6f,j.toFloat(),coral)
-                box(394f,0f,6f,j.toFloat(),coral)
+                val impact=if (damage.amount>0) coral else Color.CYAN
+                box(0f,0f,6f,j.toFloat(),impact)
+                box(394f,0f,6f,j.toFloat(),impact)
             }
             if (u.stun>0) c.drawColor(0xeaeeeeeb.toInt())
         } else c.drawColor(0x98111a29.toInt())

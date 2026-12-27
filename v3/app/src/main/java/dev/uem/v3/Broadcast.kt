@@ -171,7 +171,7 @@ private fun PlayerInspector(vm: Manager, id: Int, p: Player, game: Sport, sprite
                     }
                 }
             } else {
-                if (revision==10) {
+                if (revision>=10) {
                     ActionButton("First-person POV",Modifier.testTag("eyes")) { pov() }
                     val status=if (frame.field!!.spent[id]) "Spent" else "Ready"
                     Small("Operative ability · $status   /   Reserve ${frame.field.reserve[id]}",color=muted)
@@ -395,7 +395,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     if(atEnd) jump(0)
                     playing=!playing
                 }.padding(12.dp,7.dp)) { Label(if(playing) "Pause" else "Play",col=Navy,size=14) }
-                if (m.score.version in 9..10) ButtonLabel(if (tide) "Builds" else "Gear","show-gear") {
+                if (m.score.version>=9) ButtonLabel(if (tide) "Builds" else "Gear","show-gear") {
                     equipment=true
                 }
                 if (art.hands!=null) ButtonLabel(if (pov>=0) "Map" else "POV","pov") {

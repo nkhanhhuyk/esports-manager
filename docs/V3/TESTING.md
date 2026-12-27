@@ -39,3 +39,7 @@ Before a first signed release, run install-coexistence checks alongside both sev
 ## 27 December results
 
 The full suite on 1e4ec21 passed 27 tests, zero skipped. On the subsequent equipment comparison screens the first four interface tests failed on a case-sensitive heading lookup. After correcting the test to the displayed uppercase text, the focused run on 5009ce1 passed InterfaceTest (4/4) and VisorTest (2/2), zero skipped. This follow-up changed the broadcast, camera, icons, tests and documentation. The simulation source is unchanged from the full run. No release or device tests.
+
+## Breachwire 12 · 27 December
+
+DuelTest ran 32 identical fixtures on each ruleset, world duels. Count a reply when the target fires at the attacker on the same tick or within four ticks. Count incoming bursts including misses, excluding dead, stunned, reloading, planting, cutting or out-of-range targets at the end of the tick. Attackers replied on 4,861/6,645 (73.2%) before and 5,675/6,898 (82.3%) after. Defenders went from 5,008/8,427 (59.4%) to 6,150/8,507 (72.3%). This includes simultaneous exchanges. SpatialTest ran another 720 fixtures over two seeds, with attackers winning 7,043/14,379 rounds. Gradle testDebugUnitTest with BattleTest, DuelTest, SpatialTest and VisorTest passed 11/11 with V3_FRAMES=1. Native Robolectric graphics produced the example clip. No device or APK.

@@ -17,6 +17,7 @@ internal class ArtBook(private val res: Resources, game: Sport, spatial: Boolean
         else -> if (district!=null) district.art else if (game==Sport.TIDE) R.drawable.estuary else R.drawable.exchange
     })
     val hands=if (district!=null && district.theme>=0) load(R.drawable.hands) else null
+    val facings=if (hands!=null) load(R.drawable.facings) else null
     val facades=if (hands!=null) load(R.drawable.facades) else null
     val grounds = if (spatial) emptyList() else (if (game == Sport.TIDE) listOf(R.drawable.reef0,R.drawable.reef1,R.drawable.reef2,R.drawable.reef3)
         else listOf(R.drawable.quay0,R.drawable.quay1)).map { load(it) }
@@ -555,7 +556,9 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             ring(0f,-17f,26f,ice,1.8f)
             c.drawArc(-22f,-39f,22f,5f,210f,43f,false,fill.apply { color = tint(white,.7f) })
         }
-        val dir = if (u.focus >= 0) (if (x[u.focus] < px) -1 else 1) else if (i<6) 1 else -1
+        val yaw=if (art.facings!=null) Bearing.yaw(scene,min(t.toInt(),scene.frames.lastIndex),i) else null
+        val view=if (yaw!=null) Bearing.sector(yaw,1.5707964f) else 0
+        val dir = if (yaw!=null) (if (view<0) -1 else 1) else if (u.focus >= 0) (if (x[u.focus] < px) -1 else 1) else if (i<6) 1 else -1
         c.scale(dir.toFloat(),1f)
         if (u.hp == 0) { c.rotate(-min(90f,age*65)); pixels.alpha = (255-age*98).toInt().coerceIn(0,255) }
         val n = when {
@@ -563,10 +566,11 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             recoil < 1.2f -> 4
             else -> ((t*1.8f).toInt()+i)%4
         }
-        sprite(art.sprites,n*52,(i+if(tide)0 else 12)*52,52,52,-23f,-46f,46f,46f)
+        if (art.facings!=null) sprite(art.facings,n*52,(i*5+abs(view))*52,52,52,-23f,-46f,46f,46f)
+        else sprite(art.sprites,n*52,(i+if(tide)0 else 12)*52,52,52,-23f,-46f,46f,46f)
         if (u.hp > 0) {
             val q = u.focus
-            val slope = if (q < 0) 0f else atan2(y[q]-py,abs(x[q]-px))*57.29578f
+            val slope = if (yaw!=null) atan2(sin(yaw),abs(cos(yaw)))*57.29578f else if (q < 0) 0f else atan2(y[q]-py,abs(x[q]-px))*57.29578f
             c.save()
             c.translate(4f-(if (!tide && recoil < .45f) 4 else 0),-16f)
             var angle = slope

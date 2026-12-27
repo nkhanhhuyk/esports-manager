@@ -188,3 +188,86 @@ for row in range(17):
     weapon(row)
     weapons.paste(cell,(0,row*32))
 weapons.save(out/'armory.png')
+
+# Front, front quarter, profile, rear quarter and rear for each Breachwire player.
+# Mirror around the camera axis for the other three bearings. Guns draw at runtime.
+def turn(i,frame,view):
+    if view==2:
+        character(i,frame,True)
+        return
+    hair,_,glow,skin=['#'+v for v in styles[i]]
+    coat=['#4b6061','#493664','#374765','#56553b','#476478','#445063',
+          '#8c393d','#3a5b45','#5b3752','#413e58','#9c7135','#27566a'][i]
+    helmet=i in (0,1,5,6,9,11)
+    back=view>=3
+    turn=view%2
+    x=25
+    y=29+[0,1,0,1,1,3][frame]
+    # Alternating feet, belt, vest and vambraces
+    for s in (-1,1):
+        lift=(frame==1 and s==1 or frame==3 and s==-1)
+        foot=46-3*lift
+        k=x+6*s+turn*(2 if lift else -2)
+        line(ink,x+s*4,y+6,k,foot,w=9)
+        line(coat,x+s*4,y+6,k,foot,w=6)
+        plate(k-4,foot-5,9,6,metal)
+        plate(k-5+turn,foot,11,5,black)
+    plate(x-10,y-6,21,16,coat)
+    plate(x-10,y+6,21,4,black)
+    for s in (-1,1):
+        plate(x+s*11-4,y-6,9,11,coat)
+        box(x+s*11-2,y-4,5,2,glow)
+        plate(x+s*11-3,y+2,7,5,metal)
+    if back:
+        plate(x-9-turn*2,y-7,19,16,black)
+        plate(x-7-turn*2,y-4,15,11,coat)
+        for k in (0,3):box(x-4-turn*2,y-2+k,9,2,glow if k==0 else ink)
+        line(ink,x-8-turn*2,y-1,x-12,y-16,w=2)
+    else:
+        for k in (-7,-1,5):plate(x+k,y+2,5,6,metal)
+        for s in (-1,1):
+            line(ink,x+11*s,y+3,x+4*s+turn*3,y+2,w=8)
+            line(metal,x+11*s,y+3,x+4*s+turn*3,y+2,w=5)
+            plate(x+s*5-3+turn*3,y-1,7,6,black)
+    # Head, headgear and directional eye line
+    cx=x+turn
+    helm=(hair if i in (1,6,11) else metal) if helmet else hair
+    oval(cx-12,y-24,25,22,ink)
+    oval(cx-11,y-23,23,20,tone(helm,.65))
+    oval(cx-10,y-23,21,16,helm)
+    line(tone(helm,1.4),cx-7,y-20,cx-2,y-22,cx+3,y-22,w=2)
+    if back:
+        if not helmet:
+            for k in range(-9,8,5):line(helm,cx+k,y-12,cx+k+2,y-5,w=3)
+        plate(cx-8-2*turn,y-11,17,5,black)
+        box(cx-3-2*turn,y-10,7,2,glow)
+        if turn:box(cx+10,y-14,2,5,glow if helmet else skin)
+    elif helmet:
+        plate(cx-10+4*turn,y-16,21-4*turn,10,black)
+        box(cx-8+4*turn,y-14,17-4*turn,4,tone(glow,.72))
+        box(cx-6+4*turn,y-14,9,1,light)
+        plate(cx-6+4*turn,y-8,13,6,helm)
+        for k in (-3,0,3):box(cx+k+4*turn,y-7,1,3,ink)
+    else:
+        plate(cx-9+4*turn,y-17,19-2*turn,15,skin)
+        for k in (-5,4):
+            eye=cx+k+4*turn
+            box(eye-1,y-13,3,6,ink);box(eye,y-12,1,1,'white')
+        poly(hair,cx-10,y-15,cx-7,y-19,cx+6,y-21,cx+11,y-16,cx+2,y-17,cx-1,y-14,cx-3,y-17,rim=None)
+        box(cx-1+4*turn,y-5,3,1,ink)
+    if i in (3,7):plate(cx-11,y-20,23,4,coat)
+    for s in (-1,1):
+        if turn and s==1:continue
+        plate(cx+s*11-2+turn*2,y-15,5,10,black)
+        box(cx+s*11-1+turn*2,y-12,3,4,glow)
+    if helmet and i%2:line(ink,cx-10,y-12,cx-12,y-26,w=2)
+
+facings=Image.new('RGBA',(52*6,52*12*5))
+for i in range(12):
+    for view in range(5):
+        for frame in range(6):
+            cell=Image.new('RGBA',(52,52))
+            d=ImageDraw.Draw(cell)
+            turn(i,frame,view)
+            facings.paste(cell,(52*frame,52*(5*i+view)))
+facings.save(out/'facings.png')

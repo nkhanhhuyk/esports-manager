@@ -27,16 +27,17 @@ class VisorTest {
         val start=scene.frames.first()
         val bitmap=Bitmap.createBitmap(400,225,Bitmap.Config.ARGB_8888)
         val pixels=IntArray(400*225)
-        fun sample(origin:Int,target:Int,alive:Boolean,smoke:Boolean):Int {
+        fun sample(origin:Int,target:Int,alive:Boolean,smoke:Boolean,aim:Int=6):Int {
             val frame=start.copy(units=start.units.mapIndexed { id,u ->
-                val tile=if (id==0) origin else target
-                u.copy(x=map.x(tile),y=map.y(tile),hp=if (id==0 || id==6 && alive) 100 else 0,focus=6)
+                val tile=when(id) { 0->origin; 1->target+1; else->target }
+                u.copy(x=map.x(tile),y=map.y(tile),hp=if (id==0 || id==6 && alive) 100 else 0,focus=if (id==6) aim else 6)
             },field=start.field!!.copy(clouds=if (smoke) listOf(origin+3) else emptyList()))
             lens.render(Canvas(bitmap),400f,225f,scene.copy(casts=emptyList(),frames=listOf(frame)),0f,0)
             bitmap.getPixels(pixels,0,400,0,0,400,225)
             return pixels.contentHashCode()
         }
         val a=map.cells.first { it%map.cols<map.cols-6 && map.clear(it,it+6) }
+        assertNotEquals(sample(a,a+6,true,false,0),sample(a,a+6,true,false,1))
         assertNotEquals(sample(a,a+6,true,false),sample(a,a+6,false,false))
         assertEquals(sample(a,a+6,true,true),sample(a,a+6,false,true))
         val b=map.cells.first { it%map.cols<map.cols-6 && map.open(it+6) && !map.clear(it,it+6) }
@@ -59,8 +60,10 @@ class VisorTest {
             val scene=game.scenes.maxBy { r -> r.casts.count { e-> e.type==Effect.FIRE } }
             assertEquals(d,scene.frames.first().field!!.district)
             val shots=scene.casts.filter { it.type==Effect.FIRE }
-            val id=(0..11).maxBy { i-> shots.count { it.from==i } }
-            val hit=shots.filter { it.from==id }.minBy { e ->
+            val replies=shots.filter { e-> shots.any { it.from==e.to && it.to==e.from && it.tick in e.tick..e.tick+4 } }
+            val volley=replies.ifEmpty { shots }
+            val id=(0..11).maxBy { i-> volley.count { it.from==i } }
+            val hit=volley.filter { it.from==id }.minBy { e ->
                 val units=scene.frames[e.tick].units
                 val a=units[e.from]
                 val b=units[e.to]
@@ -78,8 +81,8 @@ class VisorTest {
             File(out,d.name+".png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
             if (System.getenv("V3_FRAMES")=="1" && d in listOf(District.KEELWATER,District.CINNABAR,District.HELIX,District.NIGHT_ARCADE)) {
                 val dir=File(out,"film").apply { mkdirs() }
-                val start=maxOf(0,shots.first { it.from==id }.tick-13)
-                val end=minOf(scene.frames.lastIndex,shots.last { it.from==id }.tick+4)
+                val start=maxOf(0,hit.tick-8)
+                val end=minOf(scene.frames.lastIndex,hit.tick+12)
                 for (i in start*4..end*4) {
                     lens.render(canvas,800f,450f,scene,i/4f,id)
                     File(dir,"${n++}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }

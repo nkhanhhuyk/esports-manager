@@ -2,6 +2,8 @@
 
 ## V3 · active development · 27 December
 
+Breachwire 12 adds eight-direction poses, aimed return fire, sidesteps and utility between bursts. [Watch the duels](V3/PREVIEW.md). V3 shooter and replay checks passed 11/11 on the host. No APK.
+
 Codex continues on `codex/v3-foundation` from 628ab54. No transfer to another agent requested. Revision 9 adds a six-slot shop, 22 items, 16 Spells and full lane and base defences. Breachwire revision 10 adds 16 venues, eight in league play, map preference and veto, practice, ammunition and recoil, and a first-person spectator. All 27 tests passed on 1e4ec21. [Watch the new clips](V3/PREVIEW.md). The follow-up adds full-team Builds and Gear at the chosen timestamp. All six follow-up InterfaceTest and VisorTest checks passed on 5009ce1, covering the four foldable sizes and visibility through smoke and walls. No APK. Next are versioned inputs, shooter loadouts and Sigils. See the [V3 requirements](V3/CONTENT_REQUIREMENTS.md) and [session](SESSIONS/2026-12-27-codex-v3.md).
 
 ## 27 Dec · V3 jungle and arena expansion

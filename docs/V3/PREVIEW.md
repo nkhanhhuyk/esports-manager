@@ -2,7 +2,13 @@
 
 These are Android renderer captures under Robolectric API 35. Each clip uses the actual fixture replay and original in-app art. The controls and lineup panels appear in the screenshots below.
 
-## Breachwire · [Watch four first-person fights](screens/POV.mp4)
+## Breachwire 12 · [Watch both sides return fire](screens/Duels.mp4)
+
+Four 1× exchanges over 20.25 seconds. Watch the pink-haired defender fire into Duneix’s shield at Keelwater. These use the recorded angles, hit results, deflections and smoke.
+
+![Keelwater duel with shield absorption](screens/return-fire.png)
+
+## Earlier Breachwire · [Watch four first-person fights](screens/POV.mp4)
 
 66.5 seconds of recorded play from Keelwater, Cinnabar, Night Arcade and Helix. The clips use the match camera, including weapon-specific flashes, ammunition, shield hits, utility availability and reloads. Choose **POV**, then tap the field for the next living Operative. Choose **Gear** or tap a player for their own view.
 

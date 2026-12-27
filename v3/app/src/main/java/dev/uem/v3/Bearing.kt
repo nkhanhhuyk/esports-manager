@@ -1,0 +1,30 @@
+package dev.uem.v3
+
+import kotlin.math.*
+
+/** Replay heading, in radians clockwise from east. A stationary guard holds
+ * their last angle even when the spectator seeks directly to a later frame. */
+internal object Bearing {
+    fun yaw(scene:Scene,k:Int,id:Int):Float {
+        for (i in k downTo 0) {
+            val units=scene.frames[i].units
+            val u=units[id]
+            // Combat records the actual target in focus, including misses.
+            if (u.focus>=0) {
+                val q=units[u.focus]
+                if (q.x!=u.x || q.y!=u.y) return atan2((q.y-u.y).toFloat(),(q.x-u.x).toFloat())
+            }
+            if (i>0) {
+                val prev=scene.frames[i-1].units[id]
+                if (prev.x!=u.x || prev.y!=u.y) return atan2((u.y-prev.y).toFloat(),(u.x-prev.x).toFloat())
+            }
+        }
+        return if (id/6==scene.attack) -1.57f else 1.57f
+    }
+
+    // Front = 0, right = 2, back = ±4. Mirror the three left-facing poses.
+    fun sector(yaw:Float,toLens:Float):Int {
+        val a=toLens-yaw
+        return (atan2(sin(a),cos(a))*4/PI).roundToInt()
+    }
+}

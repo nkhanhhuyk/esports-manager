@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+Breachwire 12 adds eight-direction poses, aimed return fire, sidesteps and utility between bursts. [Watch the duels](PREVIEW.md). V3 shooter and replay checks passed 11/11 on the host. No APK.
+
 ## 27 December 2026 · Loadouts and first-person spectating
 
 * Sundertide adds two selectable Spells per position, a six-slot inventory, a purchase log, working combat and jungle equipment, three turrets and an inhibitor per lane, and two shared base turrets per side.
