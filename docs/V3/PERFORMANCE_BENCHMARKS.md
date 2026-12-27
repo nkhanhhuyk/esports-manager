@@ -78,3 +78,17 @@ A separate host Java driver used the compiled revision 10 classes with three add
 Matched opening sample in LaningTest, 48 fixtures per ruleset, ending on tick 111 before the first pit. Kills fell from 417 to 24 (8.69 to 0.50 per match). The new simulation logged 1,295 enemy-directed combat events, including multi-target effects. Average lane CS per player at that mark was 7.06 Top, 8.28 Mid and 11.73 Bot. The two teams averaged 15.06 camp clears together. Lane last hits and camp clears are separate counters. These are gameplay measurements on a compressed clock, without a real-world target.
 
 The final focused host run passed 14/14 with native capture enabled. BattleTest, LaningTest, SpatialTest, TideKitTest, WildsTest and MotionTest.openingFromBaseToFirstRiverContest covered the engine, recorded and off-screen scores, historical replays, purchase choices, all 16 Spells and rendering. In WildsTest both pits were secured in 36/36 fixtures and the northern sequence reached its third capture in 34/36. The temporary revision that sent every jungler through all eight camps was replaced with conditional ganks. The first rendering showed crabs touching the pit clocks. Both crab locations now have at least three tiles of separation from the pits and an assertion covers it.
+
+### Independent check on 71f10db
+
+I ran a separate JVM comparison against the compiled app classes for worlds teak, samphire and garnet. Each world had 90 fixtures in 2027. For fixture n in 0–89 use week n mod 8, clubs 2n and 2n + 1, plans n mod 3 and floor(n / 3) mod 3 in enum order and otherwise default orders. Replay each fixture on 9 and 11 and count KILL beats before 28 seconds. The table covers 270 paired fixtures.
+
+| Metric | Revision 9 | Revision 11 |
+|---|---:|---:|
+| Matches with a kill before either new pit opens | 270 | 83 |
+| Combined kills before 0:28 | 2,350 | 112 |
+| Kills over the entire match, both teams | 7,514 | 5,887 |
+| Average match duration, compressed seconds | 78.9 | 85.8 |
+| Home wins | 131 | 126 |
+
+Revision 11 first blood ranged from 0:12 to 0:34 with median 0:29. Balanced, Pressure and Control scored 35, 62 and 15 opening kills respectively over equal exposure. They won 82, 87 and 101 games. Check whether the first kills cluster too closely around the first objective when reviewing real play. Device performance requires a separate phone test.

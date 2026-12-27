@@ -6,6 +6,10 @@ These are Android renderer captures under Robolectric API 35. Each clip uses the
 
 The full Estuary at 1× speed. Follow the three waves from each base and look for **+1 CS** on last hits. Buffs spawn at 0:06, smaller camps at 0:08, Shellbrood at 0:28 and the first elemental ray at 0:33. The two pits keep independent timers. The clip follows Pressure against Balanced.
 
+**Builds** shows the last hits and unspent gold for all twelve heroes. The [outer screen](screens/cover-sheet-TIDE.png) stacks the two teams and the [unfolded screen](screens/Builds.png) compares them side by side. Tap the lane call under the map to check jobs, jungle timers and the two river pits.
+
+![Three waves advancing and team creep scores on the unfolded screen](screens/Laning.png)
+
 ## Breachwire 12 · [Watch both sides return fire](screens/Duels.mp4)
 
 Four 1× exchanges over 20.25 seconds. Watch the pink-haired defender fire into Duneix’s shield at Keelwater. These use the recorded angles, hit results, deflections and smoke.
@@ -34,7 +38,7 @@ Each pair shows different routes, cover and site counts. From top to bottom, Kee
 
 ![Eight overhead frames from the current competition pool](screens/venues.jpg)
 
-## Sundertide · [Watch the opening five chapters at 2×](screens/Estuary-siege.mp4)
+## Earlier Sundertide · [Watch the opening five chapters at 2×](screens/Estuary-siege.mp4)
 
 40 seconds from an early revision 9 capture. Each side has nine lane turrets, three inhibitors and two base turrets guarding its Heart. Press **Builds** on a new match to compare all 12 inventories and Spell timers at the current time. Tap the row for individual item effects, gold and purchase order.
 

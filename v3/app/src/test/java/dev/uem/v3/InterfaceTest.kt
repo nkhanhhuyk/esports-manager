@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -30,6 +33,19 @@ class InterfaceTest {
         }
         rule.waitForIdle()
         assertNull(vm.error)
+    }
+    private fun awaitReplay() {
+        // History loads on IO. Re-entering Espresso's idle loop from inside
+        // waitUntil can start a second Robolectric layout on the same frame.
+        val owner=requireNotNull(rule.onRoot().fetchSemanticsNode().root).semanticsOwner
+        rule.waitUntil(10000) {
+            rule.runOnUiThread {
+                owner.getAllSemanticsNodes(true).any {
+                    it.config.getOrNull(SemanticsProperties.TestTag)=="replay-0"
+                }
+            }
+        }
+        rule.onNodeWithTag("replay-0").assertExists()
     }
     private fun tap(tag: String, scroll: Boolean = false) {
         val node = rule.onNodeWithTag(tag)
@@ -103,7 +119,7 @@ class InterfaceTest {
         for (game in Sport.entries) {
             tap(game.name)
             tap("nav-HISTORY")
-            rule.waitUntil(10000) { rule.onAllNodesWithTag("replay-0").fetchSemanticsNodes().isNotEmpty() }
+            awaitReplay()
             tap("replay-0", true)
             rule.onNodeWithTag("playback").assertIsDisplayed()
             rule.onNodeWithTag("play").assertIsDisplayed()
@@ -153,7 +169,7 @@ class InterfaceTest {
             tap("show-gear",true)
             tap("dismiss-gear")
             tap("close-replay")
-            rule.waitUntil(10000) { rule.onAllNodesWithTag("replay-0").fetchSemanticsNodes().isNotEmpty() }
+            awaitReplay()
         }
         tap("library")
         tap("slot-${played.id}", true)

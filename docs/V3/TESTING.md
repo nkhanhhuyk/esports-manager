@@ -53,3 +53,7 @@ V3_FRAMES=1 ../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTes
 ```
 
 The silent sequence in app/build/lanes is 432 native frames at 12 fps.
+
+### Waiting for results on the foldable
+
+The initial full check at 71f10db completed 30/31 tests. In InterfaceTest.book, polling for replay-0 inside waitUntil triggered a nested layout in the Compose test harness. The exception was “performMeasureAndLayout called during measure layout” from the Espresso idle loop at line 106. InterfaceTest.awaitReplay now obtains the semantics owner once and checks its tree on the UI thread. It retains the ten-second limit and asserts the button exists before using it. No game-side code was changed by this test fix.
