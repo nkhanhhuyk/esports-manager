@@ -256,13 +256,27 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var names by rememberSaveable { mutableStateOf(true) }
     var sight by rememberSaveable { mutableStateOf(false) }
     var full by rememberSaveable { mutableStateOf(false) }
+    var studio by rememberSaveable { mutableStateOf(false) }
+    var lens by rememberSaveable { mutableStateOf("auto") }
+    var rotation by rememberSaveable { mutableIntStateOf(1) }
+    var quality by rememberSaveable { mutableIntStateOf(1) }
+    var fps by rememberSaveable { mutableIntStateOf(30) }
+    var scale by rememberSaveable { mutableFloatStateOf(1f) }
+    var lettering by rememberSaveable { mutableFloatStateOf(1f) }
+    var effects by rememberSaveable { mutableFloatStateOf(.85f) }
+    var contrast by rememberSaveable { mutableStateOf(false) }
+    var outlines by rememberSaveable { mutableStateOf(true) }
+    var objective by rememberSaveable { mutableIntStateOf(0) }
+    var studioError by remember { mutableStateOf<String?>(null) }
     val scene = m.scenes[part]
+    val dimensional=studio && pov<0
+    var loading by remember(part,dimensional) { mutableStateOf(dimensional) }
     val director=if (spatial && autoCam) remember(part) { Director(scene) } else null
     val end = scene.frames.lastIndex
     val atEnd = part == m.scenes.lastIndex && t>=end
     val frame = scene.frames[min(end,t.toInt())]
     val lifecycle = LocalLifecycleOwner.current
-    val blocked = equipment || objectives || inspect >= 0 || vm.club != null || vm.player != null
+    val blocked = dimensional && loading || equipment || objectives || inspect >= 0 || vm.club != null || vm.player != null
     LaunchedEffect(playing,blocked,speed,lifecycle) {
         if (playing && !blocked) lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var prev = withFrameNanos { it }
@@ -279,7 +293,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
     }
-    fun whole() { pov=-1; autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
+    fun whole() { lens="map"; pov=-1; autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
     fun enterPov(id:Int) { whole(); pov=id; inspect=-1 }
     fun cyclePov() {
         for (j in 1..12) {
@@ -330,7 +344,19 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         if (zoom==1f) whole() else { panX=x; panY=y; focus=-1 }
                     }
                 }
-                Canvas(Modifier.fillMaxSize().testTag("arena").then(gestures)) {
+                if(dimensional) {
+                    val mode=when {
+                        focus>=0 -> "follow"
+                        autoCam -> "auto"
+                        else -> lens
+                    }
+                    StudioSurface(scene,players,t,mode,if(focus>=0) focus else objective,
+                        vision,zoom,rotation,quality,fps,scale,lettering,effects,names,characters,
+                        sight,outlines,contrast) { problem ->
+                        loading=false
+                        if(problem!=null) { studio=false; studioError=problem }
+                    }
+                } else Canvas(Modifier.fillMaxSize().testTag("arena").then(gestures)) {
                     if (firstPerson!=null) {
                         drawIntoCanvas {
                             val c=it.nativeCanvas
@@ -350,6 +376,9 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     val shot=director?.at(t)
                     drawIntoCanvas { painter.render(it.nativeCanvas,size.width,size.height,scene,t,focus,zoom,names,sight,
                         shot?.x ?: panX,shot?.y ?: panY,vision,characters) }
+                }
+                studioError?.let { reason ->
+                    Text(reason,Modifier.align(Alignment.TopCenter).background(Navy).clickable { studioError=null }.padding(8.dp),color=Color.White)
                 }
                 if (atEnd) {
                     val club=s.world.club(m.score.winner)
@@ -374,8 +403,8 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 Row(mod.background(Navy).height(32.dp),
                     verticalAlignment=Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).fillMaxHeight().background(Mint.copy(.11f)).testTag("whole")
-                        .clickable { if (pov>=0 || zoom>1) whole() else zoom=2.45f }, Alignment.Center) {
-                        Label(if (pov>=0 || zoom>1) "Whole map" else "Zoom in",col=Mint,size=13)
+                        .clickable { if (dimensional || pov>=0 || zoom>1) whole() else zoom=2.45f }, Alignment.Center) {
+                        Label(if (dimensional || pov>=0 || zoom>1) "Whole map" else "Zoom in",col=Mint,size=13)
                     }
                     val site='A'+field.pad
                     val call=if (tide || frame.fuse>=0) field.call else "$site  ·  "+field.call
@@ -387,7 +416,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     } else Label(call, Modifier.weight(1.45f),size=12)
                     Box(Modifier.weight(1f).fillMaxHeight().background(slate).testTag("vision")
                         .clickable { if (pov>=0) cyclePov() else { if (autoCam) whole(); vision=if (vision==1) -1 else vision+1 } },Alignment.Center) {
-                        Label(if (pov>=0) "Next POV" else when(vision) { 0->"Mint vision"; 1->"Coral vision"; else->"All vision" },
+                        Label(if (pov>=0) "Next POV" else when(vision) { 0->if(dimensional) "Team 1 vision" else "Mint vision"; 1->if(dimensional) "Team 2 vision" else "Coral vision"; else->"All vision" },
                             col=if (vision<0) Color.White else side(vision*6))
                     }
                 }
@@ -399,7 +428,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     pov=-1
                     vision=-1
                     focus=-1
-                    zoom=if (art.district==null) 2.1f else 2.75f
+                    zoom=if(dimensional) 1f else if (art.district==null) 2.1f else 2.75f
                     autoCam=true
                 }
             }
@@ -423,6 +452,30 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     if(atEnd) jump(0)
                     playing=!playing
                 }.padding(12.dp,7.dp)) { Label(if(playing) "Pause" else "Play",col=Navy,size=14) }
+                if (m.score.version>=21) ButtonLabel(if(dimensional) "Exit 3D" else "3D","studio") {
+                    studioError=null
+                    val activate=!dimensional
+                    whole()
+                    studio=activate
+                    if (activate) { lens="auto"; characters=true }
+                }
+                if(dimensional) {
+                    ButtonLabel("Camera · ${if(focus>=0) "follow" else if(autoCam) "auto" else lens}","camera-mode") {
+                        val modes=listOf("map","auto","fight","objective","free")
+                        val next=if(focus>=0) 0 else (modes.indexOf(if(autoCam) "auto" else lens)+1)%modes.size
+                        whole()
+                        lens=modes[next]
+                    }
+                    if(lens=="objective") ButtonLabel(if(tide) "Next pit" else "Next site","cycle-site") { objective++ }
+                    ButtonLabel("Rotate","rotate") { rotation=(rotation+1)%8 }
+                    ButtonLabel("Size ${(scale*100).toInt()}%","models") { scale=if(scale>=1.25f) .75f else scale+.25f }
+                    ButtonLabel(listOf("Low","Medium","High","Ultra")[quality],"quality") { quality=(quality+1)%4 }
+                    ButtonLabel("$fps fps","fps") { fps=90-fps }
+                    ButtonLabel(if(contrast) "Teal / gold" else "Blue / red","contrast") { contrast=!contrast }
+                    ButtonLabel(if(outlines) "Outlines ✓" else "Outlines","outline") { outlines=!outlines }
+                    ButtonLabel("Type ${(lettering*100).toInt()}%","tag-size") { lettering=if(lettering>=1.5f) 1f else lettering+.25f }
+                    ButtonLabel("Effects ${(effects*100).toInt()}%","fx") { effects=when(effects){ 1f->.45f; .45f->.85f; else->1f } }
+                }
                 if (m.score.version>=9) ButtonLabel(if (tide) "Builds" else "Gear","show-gear") {
                     equipment=true
                 }
@@ -588,7 +641,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
         }
     }
     if(inspect>=0) PlayerInspector(vm,inspect,players[inspect],g,sprites,m.score.version,frame,scene,t,{ inspect=-1 },{ enterPov(inspect) }) {
-        pov=-1; autoCam=false; focus=inspect; zoom=if (spatial) 2.65f else 1.68f; inspect=-1
+        pov=-1; autoCam=false; focus=inspect; zoom=if (dimensional) 1f else if (spatial) 2.65f else 1.68f; inspect=-1
     }
 }
 

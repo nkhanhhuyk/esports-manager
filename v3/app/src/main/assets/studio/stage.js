@@ -1,0 +1,112 @@
+'use strict';
+// Common orthographic stage. All world coordinates are simulation tiles.
+// Rigid skinning: each sculpted piece belongs to one joint. Flatten the
+// final joint transforms into shared geometry batches, never a mesh per boot.
+const T=THREE, PI=Math.PI, tau=2*PI, {sin,cos,abs,min,max,sqrt}=Math;
+const clip=(v,a=0,b=1)=>max(a,min(v,b)), lerp=(a,b,t)=>a+(b-a)*t;
+const wrap=a=>Math.atan2(sin(a),cos(a)), smooth=t=>t*t*(3-2*t);
+const blue=0x459ce5, red=0xd95050, gold=0xd6b454, heal=0x5dba83, arcane=0x9d79ce, hot=0xde8b48;
+const ink=0x202735, ivory=0xffedcb, brass=0xb97e3d, hide=0x624332, iron=0x53647a;
+let D,W,H,tide,mapKey='',quality=1,team=[blue,red],opts={},gfx;
+const cam=new T.OrthographicCamera(-1,1,1,-1,.1,260);
+const world=new T.Scene(), sky=new T.HemisphereLight(0xfff6ef,0xbdb8cf,1.72);
+const key=new T.DirectionalLight(0xffe6b9,2.25),rim=new T.DirectionalLight(0xd3edff,1.25);
+key.position.set(-5,9,4);rim.position.set(2,4,-8);world.add(key,rim,sky);
+world.background=new T.Color(0x18272d);
+const canvas=document.querySelector('#hud'),ctx=canvas.getContext('2d'), note=document.querySelector('#note');
+const cell=n=>[n%W+.5,Math.floor(n/W)+.5];
+const css=c=>'#'+c.toString(16).padStart(6,'0');
+const rnd=n=>{const v=sin(n*145.43+3)*43758.545;return v-Math.floor(v)};
+const geos={
+ egg:new T.SphereGeometry(.5,9,6),rock:new T.DodecahedronGeometry(.5),
+ cap:new T.CylinderGeometry(.39,.5,1,10),bell:new T.CylinderGeometry(.5,.33,1,10),
+ spike:new T.ConeGeometry(.5,1,8),rod:new T.CylinderGeometry(.5,.5,1,10),
+ slab:new T.BoxGeometry(),gem:new T.OctahedronGeometry(.55),disk:new T.CircleGeometry(.5,24).rotateX(-PI/2),
+ halo:new T.TorusGeometry(.48,.022,6,32).rotateX(-PI/2)
+};
+function bevel(){
+ const geo=new T.BoxGeometry(1,1,1,3,3,3),p=geo.attributes.position,n=geo.attributes.normal;
+ for(let i=0;i<p.count;i++){
+  const v=new T.Vector3().fromBufferAttribute(p,i),a=v.clone().clampScalar(-.32,.32);
+  v.sub(a).normalize();n.setXYZ(i,v.x,v.y,v.z);a.addScaledVector(v,.18);p.setXYZ(i,a.x,a.y,a.z);
+ }
+ return geo;
+}
+geos.round=bevel();
+const clay=new T.MeshLambertMaterial(),sun=new T.MeshBasicMaterial();
+const soft=new T.MeshBasicMaterial({transparent:true,opacity:.35,depthWrite:false});
+const mat=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),euler=new T.Euler(),col=new T.Color();
+const joints=Array.from({length:32},()=>new T.Matrix4());
+let depth=0, batches, edge=null;
+function pose(x,y,z,rx,ry,rz,w,h,d){
+ q.setFromEuler(euler.set(rx,ry,rz,'YXZ'));
+ mat.compose(v.set(x,y,z),q,sc.set(w,h,d));
+ return mat.premultiply(joints[depth]);
+}
+function joint(x,y,z,rx=0,ry=0,rz=0,w=1,h=w,d=w){
+ const a=pose(x,y,z,rx,ry,rz,w,h,d);
+ joints[++depth].copy(a);
+}
+function end(){depth--}
+class Pool{
+ constructor(scene=world){this.list={};this.scene=scene}
+ begin(){batches=this;for(const m of Object.values(this.list))m.count=0}
+ part(shape,color,tr,m){
+  const k=shape+m.id;
+  let pool=this.list[k];
+  if(!pool || pool.count===pool.instanceMatrix.count){
+   const size=pool?pool.count*2:64;
+   const mesh=new T.InstancedMesh(geos[shape],m,size);
+   mesh.frustumCulled=false;mesh.count=0;
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   if(pool){
+    mesh.setColorAt(0,col);mesh.instanceColor.array.set(pool.instanceColor.array);
+    mesh.instanceMatrix.array.set(pool.instanceMatrix.array);mesh.count=pool.count;
+    this.scene.remove(pool);pool.dispose();
+   }
+   this.scene.add(mesh);pool=this.list[k]=mesh;
+  }
+  pool.setMatrixAt(pool.count,tr);pool.setColorAt(pool.count++,col.setHex(color));
+ }
+ flush(){
+  if(depth)throw Error('Unbalanced bone hierarchy');
+  for(const m of Object.values(this.list)){
+   m.visible=m.count!==0;
+   if(m.visible){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+  }
+ }
+ clear(){for(const m of Object.values(this.list)){this.scene.remove(m);m.dispose()}this.list={}}
+}
+const stage=new T.Scene();
+stage.add(key.clone(),rim.clone(),sky.clone());
+const land=new Pool(),actors=new Pool(),people=new Pool(stage);
+// The depth buffer keeps the near surfaces, leaving only the silhouette
+// of the expanded back faces outside the model.
+const border=new T.MeshBasicMaterial({side:T.BackSide});
+function contour(shape,tr){
+ const a=tr.elements, s=clip(1.28/px,.009,.037);
+ for(let k=0;k<12;k+=4){
+  const r=1+2*s/max(.03,Math.hypot(a[k],a[k+1],a[k+2]));
+  a[k]*=r;a[k+1]*=r;a[k+2]*=r;
+ }
+ people.part(shape,edge,tr,border);
+}
+function piece(s,c,x,y,z,w,h=w,d=w,rx=0,ry=0,rz=0,m=clay){
+ batches.part(s,c,pose(x,y,z,rx,ry,rz,w,h,d),m);
+ if(edge!==null&&m===clay&&max(w,h,d)>.26)contour(s,mat);
+}
+function ball(...args){piece('egg',...args)}
+function block(...args){piece('round',...args)}
+function disc(c,x,z,w,d=w,y=.025){piece('disk',c,x,y,z,w,1,d,0,0,0,soft)}
+function ring(c,x,z,w,y=.047){piece('halo',c,x,y,z,w,w,w,0,0,0,sun)}
+function shade(w){disc(0x11161f,.09,.04,w,w*.75);disc(0x080d13,0,0,w*.65,w*.53,.028)}
+// A bone between two arbitrary points in the current local coordinate system.
+const up=new T.Vector3(0,1,0),dir=new T.Vector3();
+function bone(c,a,b,r,shape='rod',d=r){
+ dir.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+ const len=dir.length();if(len<.0001)return;
+ q.setFromUnitVectors(up,dir.normalize());
+ mat.compose(v.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),q,sc.set(r,len,d));
+ batches.part(shape,c,mat.premultiply(joints[depth]),clay);
+ if(edge!==null&&r>.11)contour(shape,mat);
+}

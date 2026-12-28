@@ -162,3 +162,7 @@ The owner wants ongoing support for Original, Arena and V3. Only V3 uses the two
 ## 27 Dec 2026 · V3 team control and maps
 
 The manager can set pre-match tactics and priorities. Bots make the individual movement, targeting, combat and objective decisions. Leave Auto available so players can delegate everything. Watched and background fixtures use the same deterministic rules. Playback and camera choices never write a different result. Keep old match versions and any map geometry they used. The owner's Sundertide layout calls for one buff and three smaller camps in each jungle quadrant, waves of five and two independent neutral pits. Breachwire has a weekly rotation of two-, three- and four-site maps. See the V3 [MOBA](V3/MOBA_RULEBOOK.md) and [shooter](V3/FPS_RULEBOOK.md) rules.
+
+## 28 December · V3 3D spectator prototype
+
+After auditing the headless Kotlin resolver, Scene/Field recording, PixelStage, Diorama and Visor, use an opt-in WebGL renderer in the Android system WebView for a reversible comparison. Bundle Three.js 0.160.1 locally under its MIT licence. This gives both titles instanced meshes, a camera and depth buffer and lets the owner review the identical stage offline before installing anything. Never run it for calendar matches. No network calls, storage, file access or native JavaScript interface. A WebView has separate startup, GPU and memory costs. Validate those on hardware before promoting the prototype. No simulator migration. See docs/V3/STUDIO.md.
