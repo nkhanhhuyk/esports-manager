@@ -49,7 +49,7 @@ class ContactTest {
                     val wave=pieces[i]
                     val prev=s.frames[maxOf(0,k-1)].field!!.pieces[i]
                     if (wave.hp>0 && prev.hp>0 && wave.cell!=prev.cell)
-                        assertEquals(LaneRoad.next(i%3,i/3,prev.cell),wave.cell)
+                        assertEquals(Reach.next(i%3,i/3,prev.cell),wave.cell)
                 }
             }
         }

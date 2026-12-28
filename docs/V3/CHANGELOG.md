@@ -1,5 +1,10 @@
 # V3 changes · unreleased
 
+## 28 December 2026 · Sundertide 21
+
+* [Living river](MOBA_RULEBOOK.md) expands three arenas and makes pit monsters tougher. Weather, day and night, brush and shortcuts change the fight. The spectator shows active conditions, individual team wards and lane calls. Fixed the pit totals in two arenas.
+* Laners can freeze, slow push or crash. A jungler and roamer can invade together when a lane is ahead. Prior results retain their original resolver.
+
 ## 28 December 2026 · Character outlines and impacts
 
 * Updated both projected casts and the draft view. The shooter shows incoming direction, health and shield impacts, crosshair confirmations and the Operative name in first person. Pure cover hits remain separate.

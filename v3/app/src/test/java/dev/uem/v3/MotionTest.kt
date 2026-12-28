@@ -83,9 +83,11 @@ class MotionTest {
             val game=Engine.play(w,Fixture(g,2027,maxOf(0,week),80,83),Orders(Plan.CONTROL),Orders(),true)
             val d=game.scenes.first().frames.first().field!!.district
             val book=ArtBook(context.resources,g,district=d)
-            val grid=d?.grid ?: Battlefield.tide
-            assertEquals(grid.width,2*book.world!!.width)
-            assertEquals(grid.height,2*book.world.height)
+            val grid=game.scenes.first().frames.first().field!!.terrain
+            val texture=d?.grid ?: Battlefield.tide
+            assertEquals(texture.width,2*book.world!!.width)
+            assertEquals(texture.height,2*book.world.height)
+            if(d==null) assertEquals(Reach.W,grid.cols)
             val renderer=PixelStage(book,g==Sport.TIDE,game.lineup(w))
             val name=d?.title ?: "Estuary"
             val out=File("build/maps").apply { mkdirs() }
@@ -122,9 +124,15 @@ class MotionTest {
         val canvas=Canvas(bitmap)
         val dir=File("build/lanes").apply { mkdirs() }
         val film=System.getenv("V3_FRAMES")=="1" || System.getenv("V3_CLIPS")=="1"
-        for (i in 0 until 36*12) {
-            if (!film && i !in listOf(0,108,264,408)) continue
-            val scene=game.scenes[i/192]
+        for ((index,segment) in game.scenes.withIndex()) {
+            val k=minOf(32,segment.frames.lastIndex)
+            renderer.render(canvas,992f,736f,segment,k.toFloat(),-1,1f,true,false)
+            File(dir,"phase$index.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
+        }
+        for (i in 0 until 64*12) {
+            if (!film && i !in listOf(0,108,264,408,576,720)) continue
+            val scene=game.scenes.getOrNull(i/192) ?: break
+            if(i%192>scene.frames.lastIndex*3) break
             renderer.render(canvas,992f,736f,scene,(i%192)/3f,-1,1f,true,false)
             File(dir,"$i.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
         }

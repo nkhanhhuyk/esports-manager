@@ -2,6 +2,16 @@
 
 Two crews fight over a tidal channel. A broken Heart ends the match even if the winner trails in kills. Top holds a long solo lane, Jungle controls neutral camps, Mid rotates between banks, Bot converts farm into siege, Support protects Bot and the convoy, and Roamer contests crossings and sets up ambushes. Bot may play any class.
 
+## Sundertide 21 · Living river
+
+All three basins have 41 × 31 navigation cells, up from 31 × 23. The mid lane travels 34 steps between Hearts and both outer lanes travel 58. The river pits still open at 22s and 27s. They scale with the number of previous captures in that pit, return fire at longer range, and heal after three seconds without being hit. Subjugate still executes at its displayed threshold. The northern pit is identified by its lane in the replay so the two pits on Glass Caldera and Winter Shoals show separate totals.
+
+Each captured creature determines the new state of the river. **Cinders** reduces mana regeneration in the water and permanently cuts paths through the jungle banks. **Reed beds** hide distant heroes in new brush. **Rapids** speed movement through water. See the live state above the map and tap the objective panel for the rules.
+
+A match rolls one weather effect from its own deterministic stream. Bloom speeds camp respawns and restores extra health. Starfall extends vision and protects ward range. Hoarfrost toughens pit creatures and boosts minion archers. Tailwind speeds waves and river crossings. Neither team gets a private modifier. A day is 28s and night is 22s. At night melee minions hit harder, monsters deal more damage and resist ordinary attacks, heroes lose two tiles of sight, and wards reach three tiles instead of five unless Starfall is active. Support and Roamer place temporary wards along their routes. Reveal is separate.
+
+A laner can hold damage to last-hit near safety, thin an advancing pack gradually, or clear quickly before a rotation. One formation per side per lane still represents the front. A slow push preserves the existing pack and does not stack several independent waves. A healthy jungler and roamer can invade together with lane pressure. They choose a known camp location and can abandon the raid on sight of an empty camp, low health or a timeout. These are automatic decisions influenced by the existing coach plan.
+
 ## Sundertide 15 · draft and arenas
 
 A coach can set preferences by player position or let the draft consider affinity, plan, teammates and opponents. A contested pick goes to the first selector. The other coach can pivot. The inspector shows the drafted kit, two Spells, purchase history and four Sigils. Three tiers of purchases consume the previous component and charge only the difference. Limited-duration tonics sit outside the six slots. Primary paths contain three keystones and seven minors. A page has one keystone, two minors and a secondary path minor.

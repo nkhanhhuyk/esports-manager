@@ -38,7 +38,7 @@ internal class Director(scene: Scene) {
                 val pair=f.units.filter { it.hp>0 && it.focus>=0 }
                     .minByOrNull { abs(it.x-f.units[it.focus].x)+abs(it.y-f.units[it.focus].y) }
                 if (pair!=null) Shot(pair.x.toFloat(),pair.y-12f)
-                else Shot(Battlefield.WIDTH/2f,Battlefield.HEIGHT/2f)
+                else Shot((f.field?.terrain?.width ?: Battlefield.WIDTH)/2f,(f.field?.terrain?.height ?: Battlefield.HEIGHT)/2f)
             }
         }
     }

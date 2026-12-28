@@ -102,9 +102,10 @@ class SpatialTest {
                 assertEquals(tail.field!!.pieces,head.field!!.pieces)
             }
             for (s in m.scenes) {
+                val grid=s.frames.first().field!!.terrain
                 for (e in s.casts) {
                     if (e.name=="Strike" && e.type==Effect.SLASH) {
-                        assertTrue(Battlefield.d2(e.origin,e.impact)<=2)
+                        assertTrue(grid.d2(e.origin,e.impact)<=2)
                         assertEquals(Effect.SLASH,e.type)
                         melee.add(e.from)
                         swings++
@@ -112,14 +113,14 @@ class SpatialTest {
                 }
                 for ((i,frame) in s.frames.withIndex()) {
                     for ((j,p) in frame.units.withIndex()) {
-                        assertTrue(frame.field!!.basin.grid.open(Battlefield.id(p)))
+                        assertTrue(frame.field!!.terrain.open(grid.id(p)))
                         if (i>0 && s.frames[i-1].units[j].hp==0 && p.hp>0) {
-                            assertTrue(Battlefield.d2(Battlefield.id(p),Battlefield.hearts[j/6])<=4)
+                            assertTrue(grid.d2(grid.id(p),Reach.homes[j/6])<=4)
                             revivals++
                         }
                     }
                     for (shot in frame.field!!.attacks) if (shot.melee)
-                        assertTrue(Battlefield.d2(shot.from,shot.to)<=2)
+                        assertTrue(grid.d2(shot.from,shot.to)<=2)
                 }
             }
         }

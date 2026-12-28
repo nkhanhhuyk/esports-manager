@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Sundertide and Breachwire character and impact pass on `codex/v3-foundation`. [See all 192 models](V3/PREVIEW.md). Four VisorTest checks passed after fixing duplicate silhouettes and a seek bug. Larger arenas and updated match decisions are in progress. No phone or APK.
+V3 · Sundertide 21 expands all three basins, lengthens pit fights, and adds weather, changing terrain, night, wards and lane control. [Rules](V3/MOBA_RULEBOOK.md) · [results](V3/MATCH_BENCHMARKS.md). Standalone match tests passed 14/14 and Gradle passed 7/7 on the new MOBA. Breachwire tactical work continues. No APK or phone test.
 
 Sundertide 11 gives Top, Mid and Bot an opening to farm, with last hits, conditional jungle ganks and timed neutrals. [Watch the first 36 seconds](V3/PREVIEW.md). Full V3 verification on 986e99b passed 31/31 with zero skips, including 64,980 fixtures over ten seasons, historical replays and all four foldable layouts. The separate 64-fixture compatibility comparison matched the previous engines. Host tests only. No APK or device run.
 

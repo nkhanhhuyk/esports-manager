@@ -72,3 +72,11 @@ For the final row, count two subsequent lethal strikes credited to the lone play
 ContactTest, 120 fixtures per sport. Median first tower fell at 32.46% of match time and first kill at 14.68%. Two games lost a tower before the first pit opened at 22 seconds. There were 3,429 kills (28.58 per game). The earlier trial used a 28-second pit, so the pre-pit counts measure different windows.
 
 Across both seasonal pools, no shot passed over a clearly visible adjacent opponent to target a more distant one. Of 5,304 adjacent bursts, 5,261 hit a player, shield or cover. This measures targeting and contact, not kills. The separate cover test recorded 568 interceptions and 28 breaches over 904 barrier frames. [See the replays and gear](PREVIEW.md).
+
+## Expanded basins · revision 21
+
+ReachTest compares 48 recorded matches per version using the same crosscheck fixtures as ContactTest. Count from the first damaged frame until capture, starting over on a full reset. Four ticks equal one second. Median elapsed engagement rose from 4 ticks (1s) to 23 (5.75s). Completed captures fell from 340 to 163. These are compressed match times. 39 of 48 games featured at least one paired raid order. The three grids have 1,024, 1,019 and 1,008 open cells before Cinders, respectively.
+
+In 120 ContactTest fixtures the first turret fell at a median 31.82% and first blood at 18.97% of match duration. Three games lost a turret before 22s and the mean was 24.50 kills. First blood is later than in the professional sample. Do not force a kill to hit a target. In WildsTest, both pits were taken in 30 of 36 games, down from 36. All 28 creature types were taken across those fixtures.
+
+The paired side check repeated the 360 matchups per seed in both directions. The first side won 361/720 on southbank and 366/720 on crosscheck (727/1,440 or 50.5%, previously 46.8%). Broken down by basin, Estuary gave 201/452, Glass Caldera 276/540 and Winter Shoals 250/448. The aggregate conceals a remaining map difference.

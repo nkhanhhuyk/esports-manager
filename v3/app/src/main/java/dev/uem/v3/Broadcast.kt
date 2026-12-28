@@ -234,8 +234,9 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     val sprites = remember { art.sprites.asImageBitmap() }
     val gear = remember { art.gear.asImageBitmap() }
     val spatial=m.score.version>=4
-    val centerX=(art.district?.grid?.width ?: Battlefield.WIDTH)/2f
-    val centerY=(art.district?.grid?.height ?: Battlefield.HEIGHT)/2f
+    val terrain=m.scenes.first().frames.first().field?.terrain
+    val centerX=(terrain?.width ?: Battlefield.WIDTH)/2f
+    val centerY=(terrain?.height ?: Battlefield.HEIGHT)/2f
     var panX by rememberSaveable { mutableFloatStateOf(centerX) }
     var panY by rememberSaveable { mutableFloatStateOf(centerY) }
     var vision by rememberSaveable { mutableIntStateOf(-1) }
@@ -496,6 +497,13 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     Small("Plant 1s   /   Fuse ${district.relayTicks(m.score.version)/4f}s   /   Cut 1.5s",color=Color.White)
                 } else {
                     Heading(field.basin.title+" · River & jungle",20,Color.White)
+                    field.tideState?.let { s ->
+                        Label("${if(s.night) "Night" else "Day"} · ${s.weather.title} · ${s.river.title}",col=Mint)
+                        Small(s.weather.rule+" "+s.river.rule,color=Color.White)
+                        if(s.broken) Small("Cinders opened permanent shortcuts through both jungle banks.",color=Mint)
+                        Small("28s day / 22s night. At night sight shrinks, melee minions hit harder and monsters resist damage and strike harder. Ward reach now ${if(s.wardRange==25) 5 else 3} tiles.",color=muted)
+                        Small("Pits recover when left alone. Subjugate can finish through night resistance.",color=muted)
+                    }
                     if (m.score.version>=15) Small(field.basin.notes+" A blue shield on the health bar marks backdoor protection.",color=muted)
                     if (m.score.version>=11) {
                         val timers=if (m.score.version>=13) "0:22 and 0:27" else "0:28 and 0:33"
@@ -510,6 +518,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     val priority=if (tide) listOf("Top","Mid","Bot").getOrNull(order.focus)
                         else order.focus.takeIf { it in 0 until (district?.exits ?: 0) }?.let { "Site "+('A'+it) }
                     Label("$team$role · ${order.plan.label} · ${priority ?: "Auto"}",col=if (side==0) Mint else Coral)
+                    field.tideState?.let { s ->
+                        if(s.raids[side]>=0) Label("Jungle invasion · jungler and roamer",col=Mint)
+                        Small((0..2).joinToString("   /   ") { listOf("Top","Mid","Bot")[it]+" "+s.lanes[3*side+it].title },color=Color.White)
+                    }
                     if (!tide) Small(order.plan.note(g),color=muted)
                     else if (field.jobs.isNotEmpty()) for (r in if (m.score.version>=11) (0..5) else listOf(1,5)) {
                         val id=side*6+r
@@ -525,7 +537,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     }
                 }
                 for (obj in field.pieces.filter { it.kind==Piece.LEVIATHAN }) {
-                    val index=if (obj.cell==Battlefield.pit) 0 else 1
+                    val index=if (obj.lane==3) 0 else 1
                     val location=if (index==0) "Northwest" else "Southeast"
                     val creature=requireNotNull(obj.creature)
                     val status=if (obj.hp>0) "${obj.hp} HP" else "in ${(obj.readyIn+3)/4}s"

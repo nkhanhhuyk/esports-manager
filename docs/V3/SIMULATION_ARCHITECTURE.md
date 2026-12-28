@@ -48,3 +48,7 @@ Keep versioned IDs stable. Future edits to live Cast, Sigil, Depot or terrain de
 ### Breachwire 20
 
 The pair holding the relay responds to allied survival and visible angles. Protecting the relay never reads hidden enemy locations. Activation and disarm check physical reach in addition to distance. District.relayTicks holds the two venue timing adjustments for both the inspector and the engine. Preserve revision 18 in Spatial, Match and the legacy replay test. Revision 20 uses the same score and order schema.
+
+## Larger basins and historical playback
+
+Revision 21 uses Reach.kt to expand the three Sundertide grids and to compute new lane steps. Each basin lazily shares two navigation tables across all fixtures. Only the open passages differ. Cinders can switch to the second table while all units remain on valid cells. Each replay frame carries its own river, light, weather, ward and lane state, so rewinding also restores that frame’s sight rules. Scores up to revision 15 use the original tiles, clock and resolver options. Weather uses the world seed and fixture on a dedicated stream. No SQLite migration or saved roster change.

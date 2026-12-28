@@ -58,7 +58,7 @@ class TideKitTest {
                 assertEquals(2,own.count { it.kind==Piece.GUARD })
             }
             val structures=start.filter { it.kind in listOf(Piece.SPIRE,Piece.INHIBITOR,Piece.GUARD,Piece.HEART) }
-            assertTrue(structures.all { fields.first().basin.grid.open(it.cell) })
+            assertTrue(structures.all { fields.first().terrain.open(it.cell) })
             assertEquals(30,structures.map { it.cell }.distinct().size)
             for (field in fields) {
                 for (o in field.pieces) if (o.hp<o.max && o.kind in listOf(Piece.INHIBITOR,Piece.GUARD,Piece.HEART)) {

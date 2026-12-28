@@ -13,7 +13,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         else -> null
     }
     protected val basin=if(tide && revision>=15) Basin.from(f) else Basin.ESTUARY
-    protected val grid = if (tide) basin.grid else district?.grid ?: Map.wire
+    protected var grid = if (tide && revision>=21) basin.banks.grid else if (tide) basin.grid else district?.grid ?: Map.wire
     protected val plans = arrayOf(a.plan,b.plan)
     protected val units = (world.lineup(f.home,f.game,a) + world.lineup(f.away,f.game,b)).mapIndexed(::UnitState).toTypedArray()
     protected val draft=if (revision>=15) Cast.select(tide,f,a,b,units.map { it.skill }) else emptyList()
@@ -115,7 +115,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         val a = pos[p.id]
         val b = pos[id]
         if (grid.clearDistance2(a,b) > (if (tide) sight(p) else if (p.gun==Gun.SURVEY) 289 else 121)) return false
-        if (tide && grid.tile(b)=='*' && grid.d2(a,b)>4 && !scout(p.side,id)) return false
+        if (tide && brush(b) && grid.d2(a,b)>4 && !scout(p.side,id)) return false
         return tide || (!grid.obscured(a,b,cloud[0]) && !grid.obscured(a,b,cloud[1]))
     }
 
@@ -132,6 +132,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         return target
     }
 
+    protected open fun brush(at:Int)=grid.tile(at)=='*'
     protected open fun incoming(p:UnitState,q:UnitState,damage:Int,type:Effect)=damage
     protected open fun onBlock(q:UnitState,amount:Int) {}
     protected open fun phase(p:UnitState)=false

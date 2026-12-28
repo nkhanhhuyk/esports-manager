@@ -25,9 +25,9 @@ internal class ArtBook(private val res: Resources, game: Sport, spatial: Boolean
 
 /** Arena dimensions come from the match grid. Older replays are 600×320. Combat owns all hits, misses and state transitions. */
 internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List<Player>) {
-    private val grid=art.district?.grid ?: if (tide) art.basin.grid else Battlefield.wire
-    private val worldW=grid.width.toFloat()
-    private val worldH=grid.height.toFloat()
+    private var grid=art.district?.grid ?: if (tide) art.basin.grid else Battlefield.wire
+    private val worldW get()=grid.width.toFloat()
+    private val worldH get()=grid.height.toFloat()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pixels = Paint().apply { isFilterBitmap = false }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -162,7 +162,58 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         if (pit) caption(creature.title,px,py-radius-3,17f,hue,true)
     }
 
+    private fun river(field:Field,state:TideState) {
+        val banks=field.basin.banks
+        if(state.broken) for(cell in banks.cuts) {
+            val a=grid.x(cell).toFloat()
+            val b=grid.y(cell).toFloat()
+            box(a-20,b-21,40f,41f,0xff79594b.toInt())
+            line(a-13,b+9,a+11,b-8,0xffb78459.toInt(),5f)
+            dot(a-9,b-8,3f,flame)
+        }
+        val clock=scene.time*4+t
+        if(state.river!=River.STILL) for(cell in banks.shallows) {
+            val a=grid.x(cell).toFloat()
+            val b=grid.y(cell).toFloat()
+            val v=sin(clock*.36f+cell)*6
+            when(state.river) {
+                River.FORGE -> {
+                    box(a-16,b-16,32f,32f,0x6ac54a28)
+                    line(a-9+v,b-5,a+5+v,b+3,flame,3f)
+                    dot(a+6,b+7-v,2.5f,gold)
+                }
+                River.GROVE -> if(banks.reeds[cell]) {
+                    dot(a,b,16f,0xff1c5845.toInt())
+                    for(q in -2..2) line(a+q*5,b+9,a+q*6+v*.35f,b-10-(q%2)*4,
+                        if(q%2==0) 0xffa0c951.toInt() else 0xff46985a.toInt(),4f)
+                }
+                River.RUSH -> {
+                    line(a-8+v,b-10+v,a+6+v,b+v,tint(ice,.8f),3f)
+                    line(a-11+v,b+v,a-3+v,b+6+v,tint(white,.6f),2f)
+                }
+                else -> Unit
+            }
+        }
+        val phase=clock%200
+        val dusk=min((phase-106)/12,(200-phase)/10).coerceIn(0f,1f)
+        box(0f,0f,worldW,worldH,tint(0xff101944.toInt(),.53f*dusk))
+        if(dusk>0) for(obj in field.pieces) if(obj.kind==Piece.SPIRE && obj.hp>0) {
+            val x=grid.x(obj.cell).toFloat()
+            val y=grid.y(obj.cell).toFloat()
+            for(r in 1..4) dot(x,y,22f*r,tint(gold,dusk*.07f))
+        }
+        for((i,n) in state.wards.withIndex()) if(n>=0 && (teamView<0 || teamView==i/2)) {
+            val x=grid.x(n).toFloat()
+            val y=grid.y(n).toFloat()
+            val hue=team(6*(i/2))
+            ring(x,y,32*sqrt(state.wardRange.toFloat()),tint(hue,.42f),2f)
+            line(x,y,x,y-16,black,6f)
+            dot(x,y-16,9f,black);ring(x,y-16,8f,hue,2f);dot(x,y-16,3f,white)
+        }
+    }
+
     private fun scenery(field: Field, next: Frame, fraction: Float) {
+        field.tideState?.let { river(field,it) }
         for ((index,obj) in field.pieces.withIndex()) {
             var px=grid.x(obj.cell).toFloat()
             var py=grid.y(obj.cell).toFloat()
@@ -231,11 +282,11 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     }
                     if (obj.members.isNotEmpty()) {
                         val dir=if (obj.side==0) 1 else -1
-                        if (field.draft.isNotEmpty() && obj.lane==1) py=LaneRoad.midY(px)
+                        if (field.draft.isNotEmpty() && obj.lane==1) py=if(field.tideState!=null) Reach.midY(px) else LaneRoad.midY(px)
                         // Follow the lane tangent. Keep melee in front and both archers behind.
                         val along=when (obj.lane) {
-                            0 -> if (obj.cell/grid.cols>2) 0f else 1f
-                            2 -> if (obj.cell%grid.cols<28) 1f else 0f
+                            0 -> if (obj.cell/grid.cols>(if(field.tideState!=null) 3 else 2)) 0f else 1f
+                            2 -> if (obj.cell%grid.cols<(if(field.tideState!=null) 37 else 28)) 1f else 0f
                             else -> .822f
                         }
                         val rise=if (obj.lane==1) .569f else 1-along
@@ -380,7 +431,8 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 if (u.hp<=0) continue
                 val a=grid.id(u)
                 val range=frame.field!!.visionRadius.getOrNull(i) ?: if (tide) { val sight=7+frame.field!!.builds.getOrNull(i)?.items.orEmpty().sumOf { if (it.family==5) it.power else 0 }; sight*sight } else if (u.gun==Gun.SURVEY) 289 else 121
-                if (grid.d2(a,n)<=range && grid.clear(a,n) && (grid.tile(n)!='*' || grid.d2(a,n)<=4) &&
+                if (grid.d2(a,n)<=range && grid.clear(a,n) && (grid.d2(a,n)<=4 || grid.tile(n)!='*' &&
+                        !(frame.field?.tideState?.river==River.GROVE && art.basin.banks.reeds[n])) &&
                     frame.field!!.clouds.none { grid.obscured(a,n,it) }) {
                     seen=true
                     break
@@ -388,13 +440,18 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             }
             val reveal=frame.field!!.scouts.getOrNull(teamView) ?: -1
             if (!seen && reveal>=0 && grid.d2(n,reveal)<=25) seen=true
+            val state=frame.field?.tideState
+            if(!seen && state!=null) for(index in teamView*2..teamView*2+1) {
+                val ward=state.wards[index]
+                if(ward>=0 && grid.clearDistance2(n,ward)<=state.wardRange) seen=true
+            }
             if (!seen) box(grid.x(n)-16f,grid.y(n)-16f,32.5f,32.5f,0x9510182b.toInt())
         }
     }
 
     fun render(canvas: Canvas, width: Float, height: Float, scene: Scene, time: Float,
                focus: Int, magnify: Float, labels: Boolean, sight: Boolean,
-               panX: Float=worldW/2,panY: Float=worldH/2, vision: Int = -1) {
+               panX: Float=Float.NaN,panY: Float=Float.NaN, vision: Int = -1) {
         teamView=vision
         c = canvas
         // A zoom change or seek can expose letterboxed pixels left by a different viewport.
@@ -419,8 +476,9 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         val field=frame.field
         mini.setEmpty()
         if (field!=null) {
+            if(tide) grid=field.terrain
             val follow=focus>=0 && visible(focus)
-            camera(width,height,magnify,if (follow) x[focus] else panX,if (follow) y[focus]-12 else panY)
+            camera(width,height,magnify,if (follow) x[focus] else if(panX.isNaN()) worldW/2 else panX,if (follow) y[focus]-12 else if(panY.isNaN()) worldH/2 else panY)
             if (tide) scenery(field,next,(time-k).coerceIn(0f,1f)) else exchange(field)
             fog()
         } else {
@@ -495,7 +553,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             val u = frame.units[i]
             if (detailed && visible(i) && u.present && u.hp > 0) tag(i,u)
         }
-        for (e in scene.casts) if (visible(e.to) && (detailed || e.lethal) && t-e.tick in 0f..3.5f && e.amount+e.absorbed > 0) {
+        for (e in scene.casts) if ((tide || !Impact.hurt(e)) && visible(e.to) && (detailed || e.lethal) && t-e.tick in 0f..3.5f && e.amount+e.absorbed > 0) {
             val age = t-e.tick
             val sign = if (e.type == Effect.HEAL || e.type == Effect.SHIELD) "+" else "−"
             val colour = when (e.type) { Effect.HEAL -> green; Effect.SHIELD -> ice; else -> if (e.lethal) red else gold }
@@ -504,6 +562,16 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         }
         c.restore()
         if (field!=null && magnify>1.01f) overview(width,height)
+        val state=field?.tideState
+        if(state!=null && labels) {
+            val size=(width/44).coerceIn(10f,18f)
+            val phase=if(state.night) "NIGHT" else "DAY"
+            val title="$phase   /   ${state.weather.title}   /   ${state.river.title}"
+            text.textSize=size
+            val span=text.measureText(title)+size*1.5f
+            box((width-span)*.5f,0f,span,size*1.6f,tint(black,.89f))
+            caption(title,width/2,size*1.15f,size,if(state.night) ice else gold)
+        }
     }
 
     private fun reef() {

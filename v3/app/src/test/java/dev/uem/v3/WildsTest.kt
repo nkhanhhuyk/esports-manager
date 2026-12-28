@@ -39,7 +39,7 @@ class WildsTest {
                 assertEquals(3,quadrant.count { it.creature in Creature.packs })
             }
             assertEquals(2,start.count { it.kind==Piece.LEVIATHAN })
-            assertTrue(start.all { fields.first().basin.grid.open(it.cell) })
+            assertTrue(start.all { fields.first().terrain.open(it.cell) })
             assertEquals(18,start.filter { it.creature!=null }.map { it.cell }.distinct().size)
             val waves=start.filter { it.kind==Piece.WAVE }
             assertEquals(6,waves.size)

@@ -2,7 +2,7 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
-V3 · Sundertide and Breachwire character and impact pass on `codex/v3-foundation`. [See all 192 models](PREVIEW.md). Four VisorTest checks passed after fixing duplicate silhouettes and a seek bug. Larger arenas and updated match decisions are in progress. No phone or APK.
+V3 · Sundertide 21 expands all three basins, lengthens pit fights, and adds weather, changing terrain, night, wards and lane control. [Rules](MOBA_RULEBOOK.md) · [results](MATCH_BENCHMARKS.md). Standalone match tests passed 14/14 and Gradle passed 7/7 on the new MOBA. Breachwire tactical work continues. No APK or phone test.
 
 **This is the third, separately installed Android app.** Keep Original (`dev.uem.em`) and Arena (`dev.uem.em.arena`) on the seven existing games. The owner wants ongoing updates for **all three**, then signed APKs for all three from Claude Code **after Claude adds the requested features**. No APK at this checkpoint.
 
