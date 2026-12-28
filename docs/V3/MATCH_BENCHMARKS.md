@@ -99,3 +99,30 @@ Repeated the same 1,152 fixtures per revision on orchard, rail and turntable. Th
 Of the 16 close wins, 5 ended by detonation, 4 by cut and 7 by squad elimination. Small close samples and different sequences of events limit conclusions. The overall 1v2 outcome barely changed. The pre-plant attacker sample worsened. Map attack rates ranged from 46.29% on Glasshouse to 58.28% on Night Arcade.
 
 EntryTest on 48 different trade-seed games found 17,050 corner checks, 2,491 frames with two players in the same entry window, 2,590 spacing moves, 3,415 crossfire shots and 998 retreats. Counts represent actions or frames, not unique rounds. ContactTest on 120 fixtures had 5,546 contacts including shield and cover out of 5,597 adjacent bursts. It found zero shots past a clear adjacent enemy. SpatialTest on crosscheck and outsideSample passed the per-map, objective and aggregate bounds. The three-seed comparison is a separate host JVM run.
+
+## Sundertide 23 · stacked waves and monsters
+
+On CurrentTest's 48 recorded crosscheck fixtures, there were 1,845 side-lane observations with living packs within two tiles of one another. In this count each side and each of the three lanes is checked separately on every tick. Of 661 observed tower approaches, 559 were followed by a returning defensive wave. The test counts a return when the attack has left the six-tile tower radius and the defending pack is six to ten tiles out on the attacking side of the tower within 4–44 ticks. This is a proxy for a bounce. It does not measure the intention of the defence.
+
+Median elapsed pit engagement was 27 ticks (6.75 seconds), up from 23 in 21. There were 134 captures and 39 last hits against the team that dealt the majority of the damage. The sample had 124 ward clears and five attacks from concealment. WildsTest originally missed Winter Crown in 36 fixtures. All 28 creatures appeared among the captures over 108 fixtures, with no change to its coverage assertion.
+
+ContactTest over 120 fixtures saw 2,982 kills. One first turret fell before the first pit opened, and median first turret time was 31.37% of game time. The 1,440-game swapped-side probe on crosscheck and southbank put the first side at 739/1,440 (51.32%). Estuary was 232/452, Glass Caldera 270/540 and Winter Shoals 237/448. Six first towers fell before the first pit opened in that probe. These are synthetic samples from the V3 rules.
+
+## Breachwire 24 · coordination
+
+Same 1,152 pairings as the revision 22 comparison above, over orchard, rail and turntable. In the first experiment the attacking side won 12,880/23,017 rounds (55.96%). A first-pool venue failed SpatialTest. Defenders now call nearby sounds, report contact before incoming utility, and keep moving while rotating. The successive samples below use those rules. The final display-only shortening of a sound pointer leaves the AI's remembered position intact.
+
+| Observation | 22 | 24 |
+| --- | ---: | ---: |
+| Attack round wins | 11,837 / 23,142 (51.15%) | 12,446 / 22,830 (54.52%) |
+| Lone side won, 1v2 frames | 2,928 / 12,338 (23.73%) | 2,774 / 12,651 (21.93%) |
+| Lone attacker before plant | 526 / 1,852 (28.4%) | 384 / 1,971 (19.48%) |
+| Lone attacker after plant | 797 / 3,458 (23.1%) | 992 / 3,863 (25.68%) |
+| Lone defender before plant | 186 / 1,258 (14.8%) | 205 / 1,134 (18.08%) |
+| Lone defender after plant | 1,419 / 5,770 (24.6%) | 1,193 / 5,683 (20.99%) |
+| Close exposure wins | 16 / 114 (14.0%) | 26 / 119 (21.85%) |
+| Lone side later eliminated both | 10 / 114 (8.8%) | 8 / 119 (6.72%) |
+
+Of the 26 close wins, 18 came from detonation, 4 from a cut and 4 from a squad wipe. Attack wins range from 47.13% on Keelwater to 60.69% on Hill Market. Kiln also has 60.41%. This broader comparison is different from the two 360-match first-pool regression samples. Follow up on time-to-site, late defuses and the effect of hearing on defenders. No claims of parity with real five-player titles.
+
+In 48 trade-seed fixtures EntryTest recorded 1,082 footstep responses, 8,543 gunfire responses, 801 eliminations answering a recent teammate death, 1,676 covering bursts and 136 linked smokes following another player's flash. Those are actions, not distinct rounds. A cover burst alone does not establish that the teammate survived.

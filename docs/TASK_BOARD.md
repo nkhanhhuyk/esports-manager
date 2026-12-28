@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · Sundertide 23 and Breachwire 24 are on codex/v3-foundation. Host gameplay checks passed after revising defensive rotations. Full V3 Android suite and replay captures in progress. No phone or APK.
+V3 · Reinforcements and team tactics · Sundertide 23 and Breachwire 24 are on codex/v3-foundation. After shortening the sound markers, 11/11 host checks passed. See docs/V3/SOURCE_GUIDE.md. Android suite follow-up pending. No APK or device tests.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

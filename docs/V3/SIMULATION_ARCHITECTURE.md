@@ -58,3 +58,9 @@ Breachwire revision 22 adds timed entry calls, lateral spacing, visible corner a
 ## Shared visibility cache · 28 December
 
 The grid still traces every walkable pair once. Battlefield.Grid retains 64 results per Long and computes the squared range from cached cell coordinates only on a clear ray. A blocked ray returns Short.MAX_VALUE. The movement table is separate. SightTest checks word boundaries and contact with the corners of a wall using a line segment test. This storage change preserves the resolver versions and needs no save migration. [Compatibility and memory results](PERFORMANCE_BENCHMARKS.md)
+
+## Formations and calls · 23 and 24
+
+Sundertide keeps one ordered queue per side and lane. The oldest active formation guides the lane AI. A rendering slot remains attached to the same pack until its death, with a gap before reuse. New reserve slots append after the original pieces. Consumers should filter by piece kind and HP. Older resolvers keep their original order. Pit damage contributions clear on a full reset or capture. A warning holds the attack shape, locked centre and time remaining, so seeking cannot move an attack to follow the target.
+
+Breachwire keeps sound bearings and trade reports for a few ticks. The actor's own line of sight always gates gunfire. Radio requests and the shared utility sequence are round-local state. Entry labels and angles are copied into watched frames. Off-screen and recorded fixtures use the same decisions. Versions 23 and 24 reuse Score.version. Changes to future resolver behaviour need a fresh version and playback check. There is no SQLite schema or asset migration in these revisions.

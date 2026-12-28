@@ -87,3 +87,9 @@ The first unfolded screenshot showed the first-person weapon extending into the 
 Full V3 :app:testDebugUnitTest on e332adb with V3_SURVEY=360 and V3_CLIPS=1 passed 46/46 in 12m 42s. All 18 classes ran with zero skips, failures or errors. Includes the 64,980-fixture ten-season check, 360 games per sport in the survey, old replay checks and four foldable sizes. [Clips and silhouette sheets](PREVIEW.md).
 
 After the sight cache changed, reran BattleTest, SightTest, ReachTest, EntryTest, SpatialTest, ContactTest, VisorTest and CoverTest. Passed 22/22 in 3m 58s with no skips, failures or errors. This is a targeted rerun. Both runs used one Gradle worker, JDK 21, Android SDK 36 and Robolectric API 35 for Android rendering. [Separate host parity probes](PERFORMANCE_BENCHMARKS.md). No phone test or APK.
+
+## Revision 23 and 24 host checks · 28 December
+
+First V3 suite on f18506f caught an EntryTest assertion on the local sound direction. When a bot moved after a noise, the old bearing could extend past three steps. Reprojecting the report used by the AI affected positioning and a SpatialTest venue bound failed. The correction shortens the recorded pointer from the new position and leaves the original location in memory for the bot.
+
+Direct JVM rerun with that correction passed 11/11 across EntryTest, ContactTest, SpatialTest and BattleTest. The 120 shooter samples found 5,459 contacts including cover and shields in 5,513 adjacent bursts, with zero shots ignoring a visible adjacent threat. The two 360-match first-pool probes had 3,707/7,182 and 3,807/7,249 rounds won by attackers. The unchanged venue assertions passed on both. See [the wider samples](MATCH_BENCHMARKS.md). A separate host comparison against the earlier binaries matched winners, scores and ordered events in 512 older matches and 96 each from 21 and 22.

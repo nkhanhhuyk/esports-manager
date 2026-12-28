@@ -193,7 +193,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             flank -> "Split through mid"
             else -> "Fast execute"
         },money[0],money[1],install,vision,emptyList(),dropped,cutting,district=district,pad=zone,contact=spotted,
-        angles=if(squad) angle.toList() else emptyList(),
+        angles=if(comms) List(12) { replayBearing(it) } else if(squad) angle.toList() else emptyList(),
         moves=if(squad) move.toList() else emptyList(),
         reserve=if (modern) reserve.toList() else emptyList(),
         draft=draft,loads=loads,toolIndex=if (equipment) units.map { slot(it) } else emptyList(),
@@ -677,6 +677,36 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
 
     // Sound reports point down a corridor, never at a hidden player's current cell.
     // Snapshot the sound where it happened. A corner muffles it and bends its bearing.
+    // The player can move between hearing and responding. Keep their original
+    // report for pre-aim. Only shorten the spectator pointer from the new position.
+    private fun replayBearing(id:Int):Int {
+        val cue=angle[id]
+        val at=pos[id]
+        if(cue<0 || move[id]!=Entry.STEP && move[id]!=Entry.SHOT || grid.d2(at,cue)<=18) return cue
+        val dx=cue%grid.cols-at%grid.cols
+        val dy=cue/grid.cols-at/grid.cols
+        val length=max(abs(dx),abs(dy))
+        for(step in 3 downTo 1) {
+            val x=at%grid.cols+(dx*step.toFloat()/length).roundToInt()
+            val y=at/grid.cols+(dy*step.toFloat()/length).roundToInt()
+            val n=grid.cell(x,y)
+            if(grid.clear(at,n)) return n
+        }
+        return grid.step(at,cue)
+    }
+
+    private fun approach(here:Int,origin:Int):Int {
+        var n=here
+        for(step in 1..3) {
+            val next=grid.step(n,origin)
+            if(!grid.clear(here,next) || grid.obscured(here,next,cloud[0]) ||
+                grid.obscured(here,next,cloud[1])) break
+            n=next
+            if(n==origin) break
+        }
+        return n
+    }
+
     private fun sound(source:UnitState,shot:Boolean) {
         val origin=pos[source.id]
         for(i in (1-source.side)*6 until (2-source.side)*6) {
@@ -689,14 +719,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if(d==0 || d>r*r || (!grid.clear(here,origin) && d>r*r/2)) continue
             if(!shot && sees(listener,source.id)) continue
             // Follow only the audible approach, up to three tiles from the listener.
-            var n=here
-            for(step in 1..3) {
-                val next=grid.step(n,origin)
-                if(!grid.clear(here,next) || grid.obscured(here,next,cloud[0]) ||
-                    grid.obscured(here,next,cloud[1])) break
-                n=next
-                if(n==origin) break
-            }
+            val n=approach(here,origin)
             if(n!=here) {
                 echo[i]=n
                 loud[i]=shot
