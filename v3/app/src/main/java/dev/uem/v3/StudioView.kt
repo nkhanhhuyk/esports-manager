@@ -20,7 +20,7 @@ private val scripts=setOf("three.min.js","stage.js","figures.js","terrain.js","s
 /** The only browser content is the bundled renderer. No network, file access,
  * app bridge or navigation. Recorded numbers and labels travel one way. */
 @SuppressLint("SetJavaScriptEnabled")
-private class StudioView(context:Context):WebView(context) {
+internal class StudioView(context:Context):WebView(context) {
     private var ready=false
     private var sending=false
     private var closed=false
@@ -50,6 +50,12 @@ private class StudioView(context:Context):WebView(context) {
                         "utf-8",context.assets.open("studio/$path"))
                 }
                 return WebResourceResponse("text/plain","utf-8",ByteArrayInputStream(byteArrayOf()))
+            }
+            override fun onReceivedError(view:WebView,request:WebResourceRequest,error:WebResourceError) {
+                if(!closed && request.isForMainFrame) {
+                    ready=false
+                    report("3D was unable to load. The map is still available.")
+                }
             }
             override fun onPageFinished(view:WebView,url:String) {
                 if(!closed && url==origin+"index.html") { ready=true; pump() }

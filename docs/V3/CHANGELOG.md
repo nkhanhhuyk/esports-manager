@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## 3D prototype checkpoint · 28 December 2026
+
+V3 on codex/v3-foundation has Sundertide 25 ganks and pit rotations, Breachwire 24, the two 3D prototypes and a first-week progress display. Gradle targeted 26/26 plus an overlapping 4/4 follow-up. Both recorded chapters ran in Chromium at four sizes. See docs/V3/PREVIEW.md, STUDIO.md and TESTING.md. Next review the two casts and measure phone frame times, heat and memory before scaling up. No APK or live device run. Original and Arena unchanged.
+
 ## 3D replay review and whole-map optimisation · 28 December 2026
 
 Revision 25 and Breachwire 24 are on codex/v3-foundation. The two 3D scenes played in offline Chromium at all four foldable sizes. Targeted Android tests passed 26/26. See docs/V3/STUDIO.md and PREVIEW.md for captures, limits and timings. Cached whole-map medians were 88.9 and 34.8 ms in software. Review the two casts and profile on hardware before full art production. No phone or APK.

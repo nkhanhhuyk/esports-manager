@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · Revision 25 and Breachwire 24 are on codex/v3-foundation. The two 3D scenes played in offline Chromium at all four foldable sizes. Targeted Android tests passed 26/26. See docs/V3/STUDIO.md and PREVIEW.md for captures, limits and timings. Cached whole-map medians were 88.9 and 34.8 ms in software. Review the two casts and profile on hardware before full art production. No phone or APK.
+V3 · Reinforcements and team tactics · V3 on codex/v3-foundation has Sundertide 25 ganks and pit rotations, Breachwire 24, the two 3D prototypes and a first-week progress display. Gradle targeted 26/26 plus an overlapping 4/4 follow-up. Both recorded chapters ran in Chromium at four sizes. See docs/V3/PREVIEW.md, STUDIO.md and TESTING.md. Next review the two casts and measure phone frame times, heat and memory before scaling up. No APK or live device run. Original and Arena unchanged.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 
