@@ -41,6 +41,10 @@ class FootprintTest {
             for(scene in m.scenes) for(e in scene.casts) {
                 if(e.type==Effect.HEAL || e.type==Effect.SHIELD) {
                     assertEquals(e.from/6,e.to/6); support++
+                } else if(e.from==e.to && e.type==Effect.ARC && e.absorbed>0) {
+                    // Removing the user’s own expired ward is logged as shield absorption.
+                    assertEquals("Aegis ends",e.name)
+                    assertEquals(0,e.amount)
                 } else if(e.amount+e.absorbed>0 || e.type==Effect.FIRE) {
                     assertNotEquals(e.from/6,e.to/6); hits++
                 }

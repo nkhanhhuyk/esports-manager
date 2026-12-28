@@ -24,9 +24,16 @@ footer{flex-shrink:0;padding:9px 16px 12px;display:flex;flex-direction:column;ga
 .scrub{gap:12px}
 #time{font-size:12px;color:#c4d3de;font-variant-numeric:tabular-nums}
 input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18px}
-.row{gap:7px;overflow:auto;scrollbar-width:thin}
+.row{gap:7px;overflow:auto;scrollbar-width:thin;flex-wrap:wrap}
 #play{min-width:76px}
 #opts{margin-left:auto}
+#fit,#cast{background:#25464c;color:#dbf2ea;border-color:#36616a}
+#district{font-size:12px}
+#district[hidden]{display:none}
+#feed{position:absolute;right:10px;bottom:9px;pointer-events:none;display:grid;gap:3px;justify-items:end}
+#feed div{font-size:12px;letter-spacing:.1px;color:#ffebc6;padding:4px 9px;border:1px solid #abbcc827;background:#101b28ed;border-radius:6px}
+#feed b{font-size:12px}
+@media(max-height:440px){#feed div:not(:first-child){display:none}}
 #settings{position:absolute;right:10px;bottom:10px;background:#12202af7;padding:16px;border-radius:12px;border:1px solid #53626f;width:290px;max-width:96%;max-height:94%;overflow:auto;box-shadow:0 8px 25px #0005}
 #settings label{display:flex;align-items:center;justify-content:space-between;margin-top:9px;font-size:12px;color:#d8e1e3}
 #settings select{min-width:128px}
@@ -57,6 +64,7 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
 </header>
 <main id="stage">
 <div id="live"><b id="chapter"></b><span id="call"></span></div>
+<div id="feed"></div>
 <div id="settings" hidden>
  <div class="row">Spectator settings<button id="done">Done</button></div>
  <label>Quality<select id="quality"><option>Low</option><option selected>Medium</option><option>High</option><option>Ultra</option></select></label>
@@ -75,11 +83,12 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
 <div class="scrub"><input type="range" id="seek" aria-label="Replay time" min="0" max="64" step=".001"><span id="time"></span></div>
 <div class="row">
 <button id="restart" title="From the beginning" aria-label="From the beginning">↺</button><button id="play">Play</button>
+<button id="fit" title="Frame the entire battlefield">Fit map</button><button id="cast">Lineup</button>
 <select id="speed" aria-label="Speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option><option value="2">2×</option></select>
-<select id="lens" aria-label="Camera"><option value="auto">Action</option><option value="map">Whole map</option><option value="fight">Teamfight</option><option value="follow">Follow</option><option value="objective">Objective</option><option value="free">Free · drag</option></select>
+<select id="lens" aria-label="Camera"><option value="auto">Action</option><option value="map">Whole map</option><option value="fight">Teamfight</option><option value="follow">Follow</option><option value="objective">Objective</option><option value="free">Free · drag</option><option value="lineup">Lineup</option></select>
 <select id="focus" aria-label="Follow player" hidden></select><button hidden id="site">Next site</button>
 <button id="rotate" title="Rotate">Rotate</button><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">＋</button>
-<button id="opts">Settings</button>
+<select id="district" aria-label="Tactical map" hidden><option>Keelwater · 2</option><option>Cinnabar · 3</option><option>Lantern Row · 4</option></select><button id="opts">Settings</button>
 </div>
 </footer>
 <script>
@@ -96,6 +105,28 @@ function update(){
   vision:by('vision').selectedIndex-1,quality:by('quality').selectedIndex,alternate:alt,rim:by('outline').checked,
   names:by('names').selectedIndex<2,characters:!by('names').selectedIndex,sight:by('aim').checked,
   size:Number(by('size').value),font:Number(by('font').value),fx:Number(by('fx').value)});
+ by('fit').textContent=mode==='map'?'Action':'Fit map';
+ by('cast').textContent=mode==='lineup'?'Back':'Lineup';
+ by('live').style.display=mode==='lineup'?'none':'flex';
+ by('less').disabled=mode==='map'||mode==='lineup';by('more').disabled=mode==='lineup';
+ const feed=by('feed');feed.replaceChildren();
+ if(mode!=='lineup'){
+  const seen=new Set();
+  for(let n=D.events.length-1;n>=0&&feed.childElementCount<2;n--){
+   const [at,i,j,kind,damage,absorbed]=D.events[n];
+   if(at>t||t-at>2.7||i===j||!sent(f,i)||!sent(f,j)||seen.has(i)||!sent(D.frames[at],i)||!sent(D.frames[at],j))continue;
+   const ally=(i<6)===(j<6);
+   if(ally&&!['HEAL','SHIELD'].includes(kind)||!ally&&!damage&&!absorbed&&kind!=='FIRE')continue;
+   const line=document.createElement('div');
+   function label(id){
+    const name=document.createElement('b');name.style.color=css(team[id<6?0:1]);
+    name.textContent=(id<6?'● ':'◆ ')+D.cast[id][1];return name;
+   }
+   const action=ally?(kind==='HEAL'?' heals ':' shields '):damage?' → ':' ⇢ ';
+   line.append(label(i),action,label(j),ally?'':damage?'   −'+damage:absorbed?'   blocked':'   miss');
+   feed.append(line);seen.add(i);
+  }
+ }
  by('score').textContent=f.score.join(' – ');
  document.querySelectorAll('#stats i').forEach((el,i)=>el.style.background=css(team[i]));
  by('call').textContent=f.call;
@@ -109,7 +140,8 @@ function toggle(go){
 function launch(n){
  toggle(false);which=n;loadGame(replays[n]);rotation=1;magnify=1;site=0;
  by('river').classList.toggle('active',!n);by('wire').classList.toggle('active',!!n);
- slider.max=D.frames.length-1;slider.value=n?76.21:20.38;
+ slider.max=D.frames.length-1;slider.value=n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?76.21:44.17;
+ by('district').hidden=!n;if(n)by('district').selectedIndex=n-1;
  lens.value='auto';by('focus').replaceChildren();
  D.cast.forEach((c,i)=>by('focus').add(new Option((i<6?'● ':'◆ ')+c[1],i)));
  by('venue').textContent=D.venue;
@@ -118,16 +150,79 @@ function launch(n){
  update();
 }
 by('restart').onclick=()=>{slider.value=0;toggle(true);update()};
-by('play').onclick=()=>toggle(!running);
+by('play').onclick=()=>{if(lens.value==='lineup')by('cast').click();toggle(!running)};
 by('wire').onclick=()=>launch(1);by('river').onclick=()=>launch(0);
 by('opts').onclick=()=>{by('settings').hidden=!by('settings').hidden};
 by('done').onclick=()=>by('settings').hidden=true;
-by('less').onclick=()=>{magnify=max(.55,magnify/1.24);update()};
-by('more').onclick=()=>{magnify=min(3,magnify*1.24);update()};
+function fitMap(){
+ lens.value='map';magnify=1;rotation=0;anchor=null;update();
+}
+function zoomBy(factor,x=sw/2,y=sh/2){
+ if(lens.value==='lineup')return;
+ if(['map','free'].includes(lens.value)){
+  const next=clip(magnify*factor,1,11);
+  if(next<=1){fitMap();return}
+  // Preserve the world point under the user's fingers.
+  const delta=(1-magnify/next)/px,dx=(x-sw/2)*delta,dy=(y-sh/2)*delta/tilt;
+  anchor=[cx+dx*cos(az)+dy*sin(az),cz-dx*sin(az)+dy*cos(az),fitWidth];
+  magnify=next;lens.value='free';
+ }else{
+  magnify=min(3,magnify*factor);
+  if(magnify<=.48){fitMap();return}
+ }
+ update();
+}
+by('fit').onclick=()=>{if(lens.value==='map'){lens.value='auto';rotation=1;update()}else fitMap()};
+by('less').onclick=()=>zoomBy(1/1.45);
+by('more').onclick=()=>zoomBy(1.45);
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault();
+ zoomBy(Math.exp(-clip(e.deltaY,-120,120)*.0035),e.offsetX,e.offsetY);
+},{passive:false});
+const touches=new Map();
+let tap=null;
+canvas.addEventListener('pointerdown',e=>{
+ tap=touches.size===0&&lens.value==='map'?[e.offsetX,e.offsetY]:null;
+});
+canvas.addEventListener('pointerup',e=>{
+ if(tap&&Math.hypot(e.offsetX-tap[0],e.offsetY-tap[1])<9&&lens.value==='map'){
+  const u=(e.offsetX-sw/2)/px,v=(e.offsetY-sh/2)/px/tilt;
+  const x=cx+u*cos(az)+v*sin(az),z=cz-u*sin(az)+v*cos(az);
+  if(x>=0&&x<W&&z>=0&&z<H){
+   anchor=[x,z];magnify=3.4;lens.value='free';update();
+  }
+ }
+ tap=null;
+});
+function spread(){
+ const [a,b]=touches.values();
+ return Math.hypot(a.x-b.x,a.y-b.y);
+}
+canvas.addEventListener('pointerdown',e=>touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY}));
+canvas.addEventListener('pointermove',e=>{
+ if(!touches.has(e.pointerId))return;
+ const two=touches.size===2,old=two?spread():0;
+ touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+ if(!two||old<8)return;
+ const [a,b]=touches.values();
+ drag=null;zoomBy(spread()/old,(a.x+b.x)/2,(a.y+b.y)/2);
+},true);
+for(const ev of ['lostpointercapture','pointerup','pointercancel'])canvas.addEventListener(ev,e=>touches.delete(e.pointerId));
+by('district').onchange=()=>{launch(by('district').selectedIndex+1);fitMap()};
+by('cast').onclick=()=>{
+ if(lens.value==='lineup'){lens.value='auto';rotation=1}
+ else {lens.value='lineup';rotation=0;toggle(false)}
+ magnify=1;update();
+};
 by('rotate').onclick=()=>{rotation=(rotation+1)%8;update()};
 by('site').onclick=()=>{site++;update()};
 slider.oninput=()=>{toggle(false);update()};
-lens.onchange=()=>{magnify=1;update()};
+lens.onchange=()=>{
+ magnify=lens.value==='free'?2:1;
+ if(lens.value==='lineup')toggle(false);
+ rotation=['map','lineup','free'].includes(lens.value)?0:1;
+ update();
+};
 by('focus').onchange=update;
 by('settings').oninput=update;
 document.onvisibilitychange=()=>toggle(false);

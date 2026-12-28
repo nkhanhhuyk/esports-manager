@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Recognisable casts and a fitted spectator map · 28 December 2026
+
+New V3 replays use 27/26 terrain and smaller towers. The 3D view now frames the playable outline, separates support cues from hostile shots and adds 12 hero and 12 Operative assemblies with Lineup inspection. The offline review has a combat log and four recorded chapters. Direct JUnit passed FootprintTest and StudioTest (5/5). In 32 matches, all 15,646 hostile hits or shots crossed teams. Self-expiry of Aegis is separately asserted after it tripped the first audit. Ten of 16 sampled districts had players in new side wings. Gradle and responsive review in progress. No Android hardware or APK. Original and Arena unchanged.
+
 ## Playable coasts and flank routes · 28 December 2026
 
 V3 on codex/v3-foundation adds projecting harbour bases, curved outer lanes and new grounds for all three basins (27), plus playable wings across the 16 districts (26). Historical results retain their versions. A standalone JVM grid check reached all landmarks and adjacent road steps. Walkable areas rose by 243–290 and 122–301 tiles respectively. The previous pit test fixture no longer brought all twelve together in that interval. The replacement is Winter Shoals wave 3. Gradle verification and spectator work are in progress. Original and Arena unchanged. No APK.

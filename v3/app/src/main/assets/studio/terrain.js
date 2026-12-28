@@ -1,7 +1,14 @@
 'use strict';
 // One procedural ground texture per active grid. The path centres, pits,
 // river cuts, sites, barrier cells and wall footprints come from Kotlin.
-let floor,landKey;
+let floor,landKey,rimMask;
+function shoreline(map){
+ const keep=new Uint8Array(map.length);
+ for(let n=0;n<map.length;n++)if(map[n]!=='#'){
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)keep[n+dy*W+dx]=1;
+ }
+ return keep;
+}
 function ground(map,f){
  const a=document.createElement('canvas'),size=[20,34,44,54][quality];
  a.width=W*size;a.height=H*size;
@@ -13,6 +20,7 @@ function ground(map,f){
   for(const [x,z] of path)g.lineTo(x,z+offset);
   g.stroke();
  }
+ rimMask=shoreline(map);
  if(tide){
   for(let n=0;n<W*H*2;n++){
    const x=rnd(n)*W,z=rnd(n+24)*H;
@@ -24,6 +32,20 @@ function ground(map,f){
    for(let i=0;i<pts.length;i++)for(let k=-1;k<=1;k++){
     const [x,z]=pts[i];
     oval(x+(k*.38+rnd(i)*.12),z+k*.57,.46,.27,i%2?'#d6bc8a22':'#493e321c',-.46);
+   }
+  }
+  // Harbour courts and nested masonry, centred on the actual hearts.
+  for(const p of f.p)if(p[1]===2){
+   const [x,z]=cell(p[3]);
+   oval(x,z,4.41,4.41,'#414b46');oval(x,z,4.12,4.12,'#857c68');
+   for(const j of [1.56,2.36,3.65,3.92]){
+    g.strokeStyle=j>3.9?'#cdac71':'#635f4d';g.lineWidth=.087;
+    g.beginPath();g.arc(x,z,j,0,tau);g.stroke();
+   }
+   for(let j=0;j<24;j++){
+    const a=tau*j/24;
+    line([[x+2.39*cos(a),z+2.39*sin(a)],[x+3.63*cos(a),z+3.63*sin(a)]],'#645b4c',.052);
+    if(j%3===0)oval(x+3.06*cos(a+.13),z+3.06*sin(a+.13),.36,.17,'#bbb18b',a+.13);
    }
   }
   for(let i=0;i<map.length;i++)if(map[i]==='~'){
@@ -52,6 +74,20 @@ function ground(map,f){
    g.fillRect(x,z,2,2);g.strokeStyle='#434b5059';g.lineWidth=.026;g.strokeRect(x,z,2,2);
    for(let k=0;k<2;k++)oval(x+rnd(seed)*1.8,z+rnd(seed+k)*2,.32,.12,'#434b501c',k*2);
   }
+  // Drain strips and hazard paint follow walls, including the added wings.
+  for(let n=0;n<map.length;n++)if(map[n]==='.'){
+   const [x,z]=cell(n);
+   if(map[n-W]==='#'||map[n+W]==='#'){
+    const y=z+(map[n-W]==='#'?-.36:.36);
+    line([[x-.5,y],[x+.5,y]],'#4c5553',.14);
+    if(n%7!==0)line([[x-.48,y],[x+.46,y]],'#bda579',.065);
+   }
+   if(map[n-1]==='#'||map[n+1]==='#'){
+    const a=x+(map[n-1]==='#'?-.36:.36);
+    line([[a,z-.5],[a,z+.5]],'#4c5152',.17);
+    for(let i=-2;i<=2;i++)line([[a-.052,z+i*.186],[a+.052,z+i*.186]],'#979888',.06);
+   }
+  }
   for(const [i,id] of D.sites.entries()){
    const [x,z]=cell(id);g.save();g.translate(x,z);g.fillStyle='#b597634f';g.fillRect(-2,-2,4,4);
    g.strokeStyle='#eaca7a';g.lineWidth=.082;g.setLineDash([.45,.17]);g.strokeRect(-2,-2,4,4);
@@ -63,9 +99,14 @@ function ground(map,f){
   const [x,z]=cell(n);g.fillStyle='#0c192739';g.fillRect(x-.544,z-.48,1.27,1.25);
   g.fillStyle='#0e1c2929';g.fillRect(x-.653,z-.55,1.43,1.39);
  }
+ // Only the visible wall shell remains. Courtyards and the cliffs have
+ // negative space, so a side route cannot be mistaken for a building roof.
+ g.globalCompositeOperation='destination-in';g.beginPath();
+ for(let i=0;i<map.length;i++)if(rimMask[i])g.rect(i%W,Math.floor(i/W),1.004,1.004);
+ g.fillStyle='#fff';g.fill();
  const texture=new T.CanvasTexture(a);texture.colorSpace=T.SRGBColorSpace;
  if(floor){world.remove(floor);floor.geometry.dispose();floor.material.map.dispose();floor.material.dispose()}
- floor=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshBasicMaterial({map:texture}));
+ floor=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshBasicMaterial({map:texture,alphaTest:.45}));
  floor.rotation.x=-PI/2;floor.position.set(W/2,0,H/2);world.add(floor);
 }
 function landscape(f){
@@ -78,20 +119,26 @@ function landscape(f){
  landKey=chunk;land.begin();
  for(let n=0;n<map.length;n++){
   const [x,z]=cell(n),r=rnd(n+4),tile=map[n];
-  if(!visible(x,z,10))continue;
+  if(!rimMask[n]||!visible(x,z,10))continue;
   if(tile==='#'){
    if(tide){
+    piece('rock',0x28373c,x,-.53,z,1.78,1.9+r,1.66,.14,r,.1);
     piece('rock',0x393c46,x,.36,z,1.55,1.51+r*.48,1.59,.03,r,.1);
     piece('rock',0x65685d,x-.12,.693,z,1.34,.896,1.15,r*.11,r,.14);
-    if(r>.38){
+    if(r>.44){
      piece('cap',0x644533,x,.891,z,.27,.896,.31);
      for(let k=0;k<3;k++)piece('spike', [0x223f35,0x344d3b,0x506546][k],x,.957+k*.396,z,1.72-k*.252,1.486,1.67-k*.288,.09,r*3,.061);
      if(quality>0&&px>26)for(let k=0;k<4;k++)piece('rock',k<2?0x354f36:0x506349,x+.441*sin(k*1.63),1.151+.29*k,z+.374*cos(k*1.63),.651,.794,.714,.31,r,.13);
-     piece('spike',0x657a52,x,2.231,z,.745,.714,.694);
+     piece('spike',0x77884d,x,2.231,z,.745,.714,.694);
+     if(r>.71)for(let i=-1;i<=1;i++){
+      ball(0x385339,x+.31*i,1.48,z-.18,.937,.92,.996);
+      ball(0x789249,x+.31*i,1.79,z-.14,.741,.57,.667);
+     }
     }else if(quality>0)piece('rock',0x52654b,x+.151,.93,z+.09,.98,.684,.83,r);
    }else{
     // Low spectator cutaway and roof lip. Never generate a fake doorway.
     const skin=[0x695650,0x646c58,0x777b76,0x676561][(Math.floor(x/7)+Math.floor(z/7))%4];
+    piece('slab',0x25323c,x,-.13,z,1.02,1.38,1.02);
     piece('slab',0x30363e,x,.42,z,1,.84,1);
     piece('slab',skin,x,.506,z,1.01,.619,1.01);
     piece('slab',0x434b50,x,.867,z,1.051,.16,1.051);
@@ -109,7 +156,7 @@ function landscape(f){
      piece('slab',0x9b8b72,x,.411,z+.52,.83,.053,.096);
     }
    }
-  }else if(tide&&(tile==='*'||f.river==='GROVE'&&tile==='~'&&n%W>=7&&n%W<=33&&abs(n%W-20)>2)){
+  }else if(tide&&(tile==='*'||f.river==='GROVE'&&tile==='~'&&n%W>=7&&n%W<=W-8&&abs(n%W-Math.floor(W/2))>2)){
    for(let k=0;k<6;k++)piece('spike',k%2?0x72915c:0x416445,x+sin(k)*.33,.322,z+cos(k)*.29,.366,.43+r*.6,.416,.21,r,.27*cos(k));
   }else if(tide&&tile==='.'&&r<.129&&quality){
    for(let k=0;k<3;k++)piece('rock',k?0x818773:0x566449,x+.128*k,.02,z+sin(k)*.17,.093+r,.129,.206,r);

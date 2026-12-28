@@ -461,10 +461,11 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 }
                 if(dimensional) {
                     ButtonLabel("Camera · ${if(focus>=0) "follow" else if(autoCam) "auto" else lens}","camera-mode") {
-                        val modes=listOf("map","auto","fight","objective","free")
+                        val modes=listOf("map","auto","fight","objective","free","lineup")
                         val next=if(focus>=0) 0 else (modes.indexOf(if(autoCam) "auto" else lens)+1)%modes.size
                         whole()
                         lens=modes[next]
+                        if(lens=="free") zoom=2f
                     }
                     if(lens=="objective") ButtonLabel(if(tide) "Next pit" else "Next site","cycle-site") { objective++ }
                     ButtonLabel("Rotate","rotate") { rotation=(rotation+1)%8 }
