@@ -489,7 +489,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
 
     fun render(canvas: Canvas, width: Float, height: Float, scene: Scene, time: Float,
                focus: Int, magnify: Float, labels: Boolean, sight: Boolean,
-               panX: Float=Float.NaN,panY: Float=Float.NaN, vision: Int = -1) {
+               panX: Float=Float.NaN,panY: Float=Float.NaN, vision: Int = -1, characters:Boolean=false) {
         teamView=vision
         c = canvas
         // A zoom change or seek can expose letterboxed pixels left by a different viewport.
@@ -557,6 +557,10 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     val b=grid.y(watch).toFloat()
                     line(x[i],y[i]-10,a,b,tint(team(i),.7f),2f)
                     ring(a,b,7f,team(i))
+                    if(field.moves.getOrNull(i)==Entry.STEP || field.moves.getOrNull(i)==Entry.SHOT) {
+                        ring(a,b,13f,gold,3f)
+                        ring(a,b,21f,tint(gold,.48f),2f)
+                    }
                 }
             }
             if (sight && u.focus >= 0 && visible(u.focus) && (i == focus || focus == -1)) {
@@ -582,7 +586,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     if (marks and 1!=0) dot(x[i]-14,y[i]-39,6f,flame)
                     if (marks and 2!=0) dot(x[i]+14,y[i]-39,6f,ice)
                 }
-                if (labels && field!=null && u.hp>0 && magnify<1.65f)
+                if (labels && !characters && field!=null && u.hp>0 && magnify<1.65f)
                     health(x[i],y[i]+8,35f,u.hp,u.maxHp,team(i))
             }
         }
@@ -603,7 +607,8 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         }
         if (labels) for (i in 0..11) {
             val u = frame.units[i]
-            if (detailed && visible(i) && u.present && u.hp > 0) tag(i,u)
+            if ((detailed || characters) && visible(i) && u.present && u.hp > 0)
+                tag(i,u,if(characters) field?.alias(if(tide) Sport.TIDE else Sport.WIRE,i) else null)
         }
         for (e in scene.casts) if ((tide || !Impact.hurt(e)) && visible(e.to) && (detailed || e.lethal) && t-e.tick in 0f..3.5f && e.amount+e.absorbed > 0) {
             val age = t-e.tick
@@ -788,11 +793,12 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         c.restore()
     }
     private val metal = 0xff566a8c.toInt()
-    private fun tag(i: Int, u: Pose) {
+    private fun tag(i: Int, u: Pose,character:String?) {
         var px=x[i]
         var py=y[i]+4
-        val label = if (u.reload > 0) "RELOAD" else if (u.stun > 0) (if (tide) "BOUND" else "FLASH") else players[i].handle
-        text.textSize=11.7f
+        val label = if (u.reload > 0) "RELOAD" else if (u.stun > 0) (if (tide) "BOUND" else "FLASH") else character ?: players[i].handle
+        val size=if(character==null) 11.7f else 14f
+        text.textSize=size
         val width = max(43f,text.measureText(label)+7)
         if (frame.field!=null) {
             // Avoid covering a nearby fighter's face when two squads meet in a narrow alley.
@@ -819,7 +825,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         box(px-width/2+2,py+1,(width-4)*u.hp/u.maxHp,3f,team(i))
         val pct = u.resource / if (tide) (if (i%6 == 2) 120f else 100f) else u.gun.capacity.toFloat()
         box(px-width/2+2,py+5,(width-4)*pct,1.6f,if (tide) ice else gold)
-        caption(label,px,py+17,11.7f,if (u.reload > 0 || u.stun > 0) gold else white)
+        caption(label,px,py+18,size,if (u.reload > 0 || u.stun > 0) gold else white)
     }
 
     private fun smoke(px: Float,py: Float,timer: Int) {

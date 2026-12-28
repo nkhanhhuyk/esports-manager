@@ -1,5 +1,15 @@
 # Breachwire · Switchpoint Masters
 
+## Breachwire 24 · Team calls
+
+Footsteps on alternate moving ticks and gunfire leave a bearing for half a second and one second respectively. Footsteps normally carry seven tiles. A Control lurker carries three and shots carry fourteen. Walls shorten the reach. A listener gets up to three tiles of the approach. A sound cannot grant a lock through a wall or smoke. **Show aim** draws the bearing. Two amber arcs show it in first person. These are simulated sound cues with visual feedback. There is no audio track.
+
+A nearby loss can trigger a trade. Teammates get the last witnessed position or the place where their teammate fell. Vulnerable players who see who fired can ask a nearby teammate to cover. Attackers can still interrupt a relay cut and close targets take priority. Defenders can rotate on nearby noises before they have visual contact.
+
+When a flash carrier has a partner on the same angle, an ally can scan or shield, followed by a flash and a separate smoke to cover an exposed flank. Each squad uses its own ready abilities or grenades. Jamming, blindness, an urgent close fight or losing the angle can cancel the sequence. The status panel shows individual assignments.
+
+In either title, scroll the replay controls to **Hero tags** or **Agent tags** to show the drafted characters on the map. **Player tags** restores the original handles. Mint has a circle and Coral a diamond on the map. In first person dots mark allies and brackets mark enemies.
+
 One crew attacks a communications exchange. The other isolates it. Install the relay at one of the available sites and protect it until detonation, or eliminate the defenders. Defenders win by eliminating attackers before installation or cutting the link afterwards.
 
 ## Breachwire 20 · holding the relay

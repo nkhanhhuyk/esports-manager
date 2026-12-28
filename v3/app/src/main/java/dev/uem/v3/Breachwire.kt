@@ -5,13 +5,25 @@ import kotlin.math.*
 
 enum class Entry(val title:String) {
     MOVE("On route"), CLEAR("Check corner"), WAIT("Hold for trade"), SWING("Entry window"),
-    WIDE("Spread out"), CROSS("Crossfire"), FALL("Break sight")
+    WIDE("Spread out"), CROSS("Crossfire"), FALL("Break sight"),
+    STEP("Footsteps"), SHOT("Gunfire"), TRADE("Trade"), PROTECT("Cover ally"),
+    OPEN("Set up"), POP("Flash entry"), SCREEN("Smoke flank")
 }
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=22) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=24) :
     Spatial(world,f,a,b,record,revision) {
+    private val comms=revision>=24
+    private val echo=IntArray(12) { -1 }
+    private val heardUntil=IntArray(12)
+    private val loud=BooleanArray(12)
+    private val listenAgain=IntArray(12)
+    private val avenge=IntArray(12) { -1 }
+    private val respondBy=IntArray(12)
+    private val report=IntArray(12) { -1 }
+    private val signal=Array(12) { Entry.MOVE }
+    private val linking=Array(2) { Combination() }
     private val squad=revision>=22
     private val angle=IntArray(12) { -1 }
     private val recentAngle=IntArray(12) { -1 }
@@ -106,6 +118,16 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         recentAngle.fill(-1)
         checked.fill(0)
         move.fill(Entry.MOVE)
+        if(comms) {
+            echo.fill(-1)
+            heardUntil.fill(0)
+            listenAgain.fill(0)
+            avenge.fill(-1)
+            report.fill(-1)
+            respondBy.fill(0)
+            signal.fill(Entry.MOVE)
+            for(plan in linking) plan.reset()
+        }
         rally=-1
         release=-1
         val shopping=ArrayList<Load>(12)
@@ -217,6 +239,10 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 r==n && hot>=0 -> hot
                 else -> (r+chapter)%n
             }
+            if(comms && spotted>=0 && grid.d2(pos[p.id],pads[spotted])<=81 && home==spotted &&
+                units.count { it.side==p.side && it.alive && grid.d2(pos[it.id],pads[spotted])<=64 }==1 &&
+                grid.clear(pos[p.id],pads[spotted]) && grid.d2(pos[p.id],pads[spotted])<=16)
+                return pos[p.id]
             if (spotted>=0 && (closeCombat && tick>grid.rows*(if (n==2 || d==District.KILN) 5 else if (d.fuseTicks>=30) 8 else 10)/10 || r>=n || home==spotted ||
                     (tick>grid.rows && abs(home-spotted)==1))) return pads[spotted]
             return when {
@@ -315,6 +341,13 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             sees(p,cutting) && inRange(p,units[cutting])) {
             p.focus=cutting
             return units[cutting]
+        }
+        if(comms && tick<=respondBy[id] && avenge[id]>=0) {
+            val threat=units[avenge[id]]
+            if(threat.alive && sees(p,threat.id) && inRange(p,threat)) {
+                p.focus=threat.id
+                return threat
+            }
         }
         if (duels && attacker[id]>=0 && tick<=dangerUntil[id]) {
             val enemy=units[attacker[id]]
@@ -534,6 +567,215 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         return false
     }
 
+    // Reserve the actual next ability or purchased grenade, with different
+    // throwers. No free casts. A lost line, a death or a flash can break a play.
+    private class Combination {
+        var pop=-1
+        var screen=-1
+        var setup=-1
+        var next=0
+        var end=0
+        fun reset() { pop=-1; screen=-1; setup=-1; next=0; end=0 }
+        fun reserved(i:Int)=pop==i || screen==i || setup==i
+    }
+
+    private fun canLink(p:UnitState):Boolean {
+        val i=p.id
+        return p.alive && p.reload==0 && p.stun==0 && ready[i]<=tick && disabled[i]<=tick &&
+            silence[i]<=tick && i!=cutting && !(i==carrier && install>0)
+    }
+    private fun equipmentKind(p:UnitState):Effect? =
+        if(p.spell>=3) null else Cast.operatives[draft[p.id]].actions[slot(p)].kind
+
+    private fun hasTool(p:UnitState,kind:Effect):Boolean {
+        val nade=if(thrown[p.id]) null else loads[p.id].grenade
+        return equipmentKind(p)==kind || (kind==Effect.FLASH && nade==Canister.FLASH) ||
+            (kind==Effect.SMOKE && nade==Canister.SMOKE)
+    }
+
+    private fun spendTool(p:UnitState,kind:Effect):Art {
+        val id=p.id
+        p.next=max(p.next,tick+1)
+        ready[id]=tick+6
+        if(equipmentKind(p)!=kind) {
+            thrown[id]=true
+            return if(kind==Effect.FLASH) Art("Flash grenade",kind,3) else Art("Smoke grenade",kind,8)
+        }
+        val index=slot(p)
+        if(index==3) { charge[id]=0; p.spell=4 } else p.spell++
+        return Cast.operatives[draft[id]].actions[index]
+    }
+
+    private fun coordinate(s:Int) {
+        val call=linking[s]
+        if(tick<call.next) return
+        if(call.pop<0 && call.screen<0) {
+            for(i in s*6..s*6+5) {
+                val p=units[i]
+                if(!canLink(p) || !hasTool(p,Effect.FLASH)) continue
+                val q=contact(p) ?: continue
+                if(grid.d2(pos[i],pos[q.id])<=9) continue
+                // The thrower needs a partner in position to take the angle.
+                if(units.none { it!==p && it.alive && it.side==s && it.stun==0 && it.reload==0 &&
+                            grid.d2(pos[it.id],pos[i])<=36 && sees(it,q.id) }) continue
+                for(j in s*6..s*6+5) {
+                    val mate=units[j]
+                    if(i==j || !canLink(mate) || grid.clearDistance2(pos[i],pos[j])>49) continue
+                    val ability=equipmentKind(mate)
+                    if((ability==Effect.SHIELD || ability==Effect.DRONE) && call.setup<0) call.setup=j
+                    else if(hasTool(mate,Effect.SMOKE) && cloud[s]<0 && call.screen<0) call.screen=j
+                }
+                if(call.screen<0 && call.setup<0) continue
+                call.pop=i
+                call.end=tick+4
+                break
+            }
+            if(call.pop<0) return
+        }
+        if(tick>call.end) { call.reset(); call.next=tick+4; return }
+        if(call.setup>=0) {
+            val p=units[call.setup]
+            call.setup=-1
+            val tool=spendTool(p,requireNotNull(equipmentKind(p)))
+            if(tool.kind==Effect.DRONE) {
+                for(mate in units) if(mate.side==s) mate.scan=max(mate.scan,tool.power)
+                mark(p,p,tool.kind,tool.title)
+            } else aid(p,tool,false)
+            move[p.id]=Entry.OPEN
+            call.next=tick+1
+            return
+        }
+        val flash=call.pop>=0
+        val p=units[if(flash) call.pop else call.screen]
+        if(!canLink(p)) { call.reset(); call.next=tick+5; return }
+        val q=contact(p) ?: return
+        if(grid.d2(pos[p.id],pos[q.id])<=9) { call.reset(); call.next=tick+4; return }
+        if(flash) {
+            val tool=spendTool(p,Effect.FLASH)
+            q.stun=max(q.stun,tool.power)
+            mark(p,q,Effect.FLASH,tool.title)
+            move[p.id]=Entry.POP
+            call.pop=-1
+            call.next=tick+1
+            if(call.screen>=0) return
+        } else {
+            // Cut a second sight line without hiding the blinded opponent from the entry.
+            if(cloud[s]>=0) { call.reset(); return }
+            val flank=units.firstOrNull { it.alive && it.side!=s && it.stun==0 &&
+                grid.d2(pos[p.id],pos[it.id])>9 && sees(p,it.id) &&
+                units.none { v -> v.alive && v.side!=s && v.stun>0 && grid.d2(pos[v.id],pos[it.id])<=9 && sees(p,v.id) } }
+                ?: return
+            val tool=spendTool(p,Effect.SMOKE)
+            cloud[s]=pos[flank.id]
+            life[s]=tool.power
+            mark(p,flank,Effect.SMOKE,tool.title)
+            move[p.id]=Entry.SCREEN
+        }
+        call.reset()
+        call.next=tick+10
+    }
+
+    // Sound reports point down a corridor, never at a hidden player's current cell.
+    // Snapshot the sound where it happened. A corner muffles it and bends its bearing.
+    private fun sound(source:UnitState,shot:Boolean) {
+        val origin=pos[source.id]
+        for(i in (1-source.side)*6 until (2-source.side)*6) {
+            val listener=units[i]
+            if(!listener.alive || listener.stun>0 || silence[i]>tick ||
+                !shot && heardUntil[i]>=tick && loud[i]) continue
+            val here=pos[i]
+            val d=grid.d2(here,origin)
+            val r=if(shot) 14 else if(plans[source.side]==Plan.CONTROL && source.role==3) 3 else 7
+            if(d==0 || d>r*r || (!grid.clear(here,origin) && d>r*r/2)) continue
+            if(!shot && sees(listener,source.id)) continue
+            // Follow only the audible approach, up to three tiles from the listener.
+            var n=here
+            for(step in 1..3) {
+                val next=grid.step(n,origin)
+                if(!grid.clear(here,next) || grid.obscured(here,next,cloud[0]) ||
+                    grid.obscured(here,next,cloud[1])) break
+                n=next
+                if(n==origin) break
+            }
+            if(n!=here) {
+                echo[i]=n
+                loud[i]=shot
+                heardUntil[i]=tick+if(shot) 4 else 2
+                // A defender hearing close fire can call for help even if smoke cuts vision.
+                // Use the approach they heard, never the attacker's intended objective.
+                if(listener.side!=attack && fuse<0 && d<=49 && spotted<0) {
+                    val pad=district!!.nearest(n)
+                    if(grid.d2(n,pads[pad])<=100) {
+                        spotted=pad
+                        until=tick+if(shot) 9 else 5
+                    }
+                }
+            }
+        }
+    }
+
+    override fun kill(p:UnitState,q:UnitState) {
+        super.kill(p,q)
+        if(!comms || !p.alive || p.side==q.side) return
+        for(ally in units) {
+            val i=ally.id
+            if(!ally.alive || ally.side!=q.side || ally.stun>0 || silence[i]>tick ||
+                grid.d2(pos[i],pos[q.id])>49) continue
+            val seen=sees(ally,p.id) || q.stun==0 && silence[q.id]<=tick && sees(q,p.id)
+            avenge[i]=if(seen) p.id else -1
+            report[i]=if(seen) pos[p.id] else pos[q.id]
+            respondBy[i]=tick+4+ally.skill.teamwork/35
+            signal[i]=Entry.TRADE
+        }
+    }
+
+    // A teammate under fire can request cover while vulnerable. Only a sighting
+    // is shared, and every shot still requires the shooter's own clear line.
+    private fun requestCover(p:UnitState,q:UnitState) {
+        if(silence[q.id]>tick || q.stun>0 || !sees(q,p.id)) return
+        if(q.reload==0 && q.hp>55 && q.id!=carrier && q.id!=cutting) return
+        var best=37
+        var helper=-1
+        for(ally in units) {
+            val i=ally.id
+            if(ally===q || ally.side!=q.side || !ally.alive || ally.stun>0 || ally.reload>0 ||
+                i==cutting || i==carrier || silence[i]>tick || respondBy[i]>=tick && signal[i]==Entry.TRADE) continue
+            val d=grid.d2(pos[i],pos[q.id])
+            if(d<best) { best=d; helper=i }
+        }
+        if(helper>=0) {
+            avenge[helper]=p.id
+            report[helper]=pos[p.id]
+            respondBy[helper]=tick+4
+            signal[helper]=Entry.PROTECT
+        }
+    }
+
+    private fun respond(p:UnitState,objective:Boolean):Boolean {
+        val id=p.id
+        if(objective || p.reload>0 || silence[id]>tick || fuse in 0..12) return false
+        val at=pos[id]
+        // On a confirmed rotate, keep moving towards the attacked site.
+        if(p.side!=attack && spotted>=0 && grid.d2(at,pads[spotted])>64) return false
+        if(tick<=respondBy[id] && report[id]>=0) {
+            val last=report[id]
+            if(grid.d2(at,last)>2) walk(p,last)
+            move[id]=signal[id]
+            if(grid.clear(pos[id],last)) angle[id]=last
+            if(pos[id]==last || grid.d2(pos[id],last)<=2) respondBy[id]=0
+            return true
+        }
+        if(tick<=heardUntil[id] && tick>=listenAgain[id] && echo[id]!=at && echo[id]>=0 &&
+            grid.clear(at,echo[id])) {
+            angle[id]=echo[id]
+            move[id]=if(loud[id]) Entry.SHOT else Entry.STEP
+            listenAgain[id]=tick+if(plans[p.side]==Plan.RUSH) 12 else 8
+            // Hold a short angle. Sound alone never creates a target or triggers a shot.
+            return true
+        }
+        return false
+    }
+
     override fun advance(): Boolean {
         if(squad) {
             angle.copyInto(recentAngle)
@@ -601,6 +843,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (district!=null && !objective && q!=null && (p.reload>0 || p.hp<25 && tick%4==0)
                 && takeCover(p,q)) continue
             if(squad && q==null) {
+                if(comms && respond(p,objective)) continue
                 if(stage(p)) continue
                 val dest=goal(p)
                 if(move[p.id]!=Entry.SWING && scan(p,dest)) continue
@@ -620,6 +863,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             } else if (objective || !canHold || p.id==carrier && fake) walk(p,goal(p))
             else if (duels) sidestep(p,q)
         }
+        if(comms) for(p in units) if(p.alive && previous[p.id]!=pos[p.id] && (tick+p.id)%2==0) sound(p,false)
         // Orient equipment from current sight, before using utility. A placed
         // shield stays behind if its owner moves, is blinded or gets eliminated.
         if (cover!=null) for (p in units) {
@@ -631,8 +875,19 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val target=if (p.stun>0 || p.id==cutting || p.id==carrier && install>0) null else contact(p)
             cover.ready(p.id,g,pos[p.id],if (target==null) -1 else pos[target.id],pos[p.id]==previous[p.id])
         }
+        if(comms && tick>=4) {
+            // Confirm contact before an opposing flash interrupts a radio call.
+            for(def in units) if(def.alive && def.side!=attack && def.stun==0 && silence[def.id]<=tick && fuse<0) {
+                val threat=contact(def) ?: continue
+                val pad=district!!.nearest(pos[threat.id])
+                if(grid.d2(pos[threat.id],pads[pad])<=144) { spotted=pad; until=tick+12 }
+            }
+            coordinate((order+tick)%2)
+            coordinate(1-(order+tick)%2)
+        }
         // Utility resolves before gunfire so a fresh smoke blocks both teams on this very tick.
         for (p in units) if (p.alive && p.stun==0 && (p.spell==0 || equipment && p.spell<3 && tick>=ready[p.id]) && p.id!=cutting && tick>=4) {
+            if(comms && (ready[p.id]>tick || linking[p.side].reserved(p.id))) continue
             val q=contact(p) ?: continue
             if (duels) {
                 if (p.reload>0 || p.id==carrier && install>0) continue
@@ -737,6 +992,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 (if (slow[p.id]>tick) .08 else 0.0)
             val cross=squad && supportingAngle(p,q)
             if(cross) move[p.id]=Entry.CROSS
+            if(comms && respondBy[p.id]>=tick && avenge[p.id]==q.id) move[p.id]=signal[p.id]
             val preaim=squad && recentAngle[p.id]>=0 && grid.d2(recentAngle[p.id],pos[q.id])<=9
             val synergy=if(!squad) 0.0 else (if(cross) .015+p.skill.teamwork*.00065 else 0.0)+
                 (if(preaim) .09 else 0.0)+(if(move[p.id]==Entry.SWING && units.any {
@@ -765,8 +1021,10 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 attacker[q.id]=p.id
                 dangerUntil[q.id]=if (silence[q.id]>tick) 0 else tick+6
             }
+            if(comms) sound(p,true)
             val blocked=cover?.block(pos[p.id],pos[q.id],q.id,damage) ?: 0
             hurt(p,q,damage-blocked,Effect.FIRE,model?.name ?: gun.title,intercepted=blocked)
+            if(comms && q.alive) requestCover(p,q)
             if (equipment && !q.alive) charge[p.id]=min(5,charge[p.id]+1)
         }
         if (cover!=null) for (p in units) if (!p.alive && loads[p.id].guard!=null) cover.fallen(p.id)

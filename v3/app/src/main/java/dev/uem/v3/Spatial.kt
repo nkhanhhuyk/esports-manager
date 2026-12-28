@@ -9,7 +9,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected val tide = f.game == Sport.TIDE
     protected val district=when(revision) {
         7 -> District.legacy(f.year,f.week)
-        10,12,14,16,18,20,22 -> District.choose(f,a,b,revision>=14)
+        10,12,14,16,18,20,22,24 -> District.choose(f,a,b,revision>=14)
         else -> null
     }
     protected val basin=if(tide && revision>=15) Basin.from(f) else Basin.ESTUARY
@@ -149,7 +149,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         if (q.hp==0) kill(p,q) else if (lost+block>0) q.aide = p.id
     }
 
-    protected fun kill(p: UnitState,q: UnitState) {
+    protected open fun kill(p: UnitState,q: UnitState) {
         val help = if (q.aide!=p.id) q.aide else -1
         if (help>=0) units[help].assists++
         p.kills++

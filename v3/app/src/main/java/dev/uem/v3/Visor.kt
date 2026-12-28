@@ -258,6 +258,22 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             box(center-13,above-4,26f,4f,black)
             box(center-12,above-3,24f*pose.hp/100,2f,color)
             if (pose.shield>0) box(center-12,above,24f,2f,Color.CYAN)
+            // Pair colour with a shape. Only label the focused, visible opponent.
+            if(i/6==id/6) {
+                paint.color=mint
+                c.drawCircle(center-17,above-2,3f,paint)
+            } else {
+                box(center-18,above-6,2f,9f,coral)
+                box(center+16,above-6,2f,9f,coral)
+            }
+            if(i==u.focus && above>66 && field.draft.isNotEmpty()) {
+                val tag=field.alias(Sport.WIRE,i)
+                paint.textSize=10f
+                val span=paint.measureText(tag)
+                val tx=(center-span/2).coerceIn(5f,395f-span)
+                box(tx-4,above-21,span+8,14f,black)
+                text(tag,tx,above-10,10f,color)
+            }
         }
         // Only the top of low cover is opaque. Project each post onto the
         // depth buffer so adjacent rooms and smoke hide the panel too.
@@ -429,6 +445,20 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             box(12f,j-47f,87f,14f,black)
             text("${panel.label}  ${panel.life}",16f,j-37f,9f,tone)
             box(12f,j-34f,87f*panel.life/panel.max,2f,tone)
+        }
+        val call=field.moves.getOrNull(id)
+        if((call==Entry.STEP || call==Entry.SHOT) && u.hp>0 && u.stun==0 && field.angles[id]>=0) {
+            val direction=field.angles[id]
+            val bearing=atan2(grid.y(direction)-u.y.toFloat(),grid.x(direction)-u.x.toFloat())-angle
+            c.save()
+            c.rotate(bearing*57.29578f,200f,mid.toFloat())
+            paint.color=amber
+            paint.style=Paint.Style.STROKE
+            paint.strokeWidth=2f
+            for(r in 49..55 step 6) c.drawArc(200f-r,mid-r.toFloat(),200f+r,mid+r.toFloat(),-14f,28f,false,paint)
+            paint.style=Paint.Style.FILL
+            paint.strokeWidth=1f
+            c.restore()
         }
         val notice=when {
             u.hp<=0 -> "OUT  ·  Tap for next POV"

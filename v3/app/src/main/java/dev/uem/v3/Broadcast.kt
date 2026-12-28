@@ -252,6 +252,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var equipment by rememberSaveable { mutableStateOf(false) }
     var objectives by rememberSaveable { mutableStateOf(false) }
     var inspect by rememberSaveable { mutableIntStateOf(-1) }
+    var characters by rememberSaveable { mutableStateOf(false) }
     var names by rememberSaveable { mutableStateOf(true) }
     var sight by rememberSaveable { mutableStateOf(false) }
     var full by rememberSaveable { mutableStateOf(false) }
@@ -340,7 +341,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                             if (split) {
                                 c.save()
                                 c.translate(0f,h)
-                                painter.render(c,size.width,size.height-h,scene,t,pov,1f,names,sight,vision=pov/6)
+                                painter.render(c,size.width,size.height-h,scene,t,pov,1f,names,sight,vision=pov/6,characters=characters)
                                 c.restore()
                             }
                         }
@@ -348,7 +349,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     }
                     val shot=director?.at(t)
                     drawIntoCanvas { painter.render(it.nativeCanvas,size.width,size.height,scene,t,focus,zoom,names,sight,
-                        shot?.x ?: panX,shot?.y ?: panY,vision) }
+                        shot?.x ?: panX,shot?.y ?: panY,vision,characters) }
                 }
                 if (atEnd) {
                     val club=s.world.club(m.score.winner)
@@ -440,6 +441,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 }
                 ButtonLabel(if (full) "Panels" else "Expand","expand") { full=!full }
                 ButtonLabel(if (names) "Hide tags" else "Show tags","labels") { names=!names }
+                if(m.score.version>=15) ButtonLabel(if(characters) "Player tags" else if(tide) "Hero tags" else "Agent tags","characters") {
+                    characters=!characters
+                    names=true
+                }
                 ButtonLabel(if (sight) "Hide aim" else "Show aim","sight") { sight=!sight }
                 if (wide) {
                     ViewOptions(Modifier.width(optionWidth))
@@ -495,6 +500,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     }
                     Small("Defence · $report",color=muted)
                     if(field.moves.isNotEmpty()) {
+                        if(m.score.version>=24) {
+                            Small("Footsteps and gunfire give a short bearing. The listener can hold that angle. Walls and smoke still block shots.",color=muted)
+                            Small("Cover ally protects a vulnerable teammate. Trade follows a recent elimination. Set up, Flash entry and Smoke flank show linked abilities.",color=Color.White)
+                        }
                         Small("Aim lines show the corner each Operative is checking. Two rifles pressing the same target from separate angles can set up a crossfire.",color=muted)
                         for(side in 0..1) {
                             Label(if(side==scene.attack) "Attacking" else "Defending",col=if(side==0) Mint else Coral)

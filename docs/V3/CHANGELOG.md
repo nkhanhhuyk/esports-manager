@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Breachwire 24 · 28 December 2026
+
+Added short directional sound memory, trade and protection requests, and linked utility to Breachwire. Updated Match, Spatial, PixelStage, Visor and Broadcast. Hero and Agent tags are optional. BattleTest, EntryTest and InterfaceTest now cover the new version, actions and controls. First shooter trial failed SpatialTest on attack bias. After calling rotations on muffled contacts, the original EntryTest and SpatialTest passed 7/7 in direct JUnit. The extended tests and full Gradle suite are pending. No builds requested.
+
 ## Sundertide 23 · 28 December 2026
 
 Resumed codex/v3-foundation from e47c7c3. Updated Sundertide, Reach, Match, Broadcast, PixelStage and tests. CurrentTest on 48 fixtures observed 559 returns of defending waves after a crash, 124 wards cleared, 5 attacks from concealment, and 39 steals in 134 pit captures. Median pit engagement was 6.75s. The first host run missed Winter Crown in 36 fixtures. WildsTest now covers 108 fixtures with all creature assertions intact. CurrentTest, WildsTest, BattleTest, SpatialTest and ContactTest passed 13/13 on the rerun. One first turret fell before the river opened in 120 games. No device or APK.
