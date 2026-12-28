@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Sundertide 15 and Breachwire 20 on `codex/v3-foundation`. [Watch both replays and browse the rosters](V3/PREVIEW.md). The full V3 run at 305c456 passed 41/41. A separate run after clipping the first-person view passed 7/7. No APK or phone test. [Match measurements](V3/MATCH_BENCHMARKS.md) still show high 1v2 success. Review close encounters and objective wins separately before tuning further.
+V3 · Sundertide and Breachwire character and impact pass on `codex/v3-foundation`. [See all 192 models](V3/PREVIEW.md). Four VisorTest checks passed after fixing duplicate silhouettes and a seek bug. Larger arenas and updated match decisions are in progress. No phone or APK.
 
 Sundertide 11 gives Top, Mid and Bot an opening to farm, with last hits, conditional jungle ganks and timed neutrals. [Watch the first 36 seconds](V3/PREVIEW.md). Full V3 verification on 986e99b passed 31/31 with zero skips, including 64,980 fixtures over ten seasons, historical replays and all four foldable layouts. The separate 64-fixture compatibility comparison matched the previous engines. Host tests only. No APK or device run.
 

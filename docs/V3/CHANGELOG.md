@@ -1,5 +1,10 @@
 # V3 changes · unreleased
 
+## 28 December 2026 · Character outlines and impacts
+
+* Updated both projected casts and the draft view. The shooter shows incoming direction, health and shield impacts, crosshair confirmations and the Operative name in first person. Pure cover hits remain separate.
+* [Compare character silhouettes](PREVIEW.md). The models combine shared parts, different proportions, outfits and equipment.
+
 ## 28 December 2026 · Relay guard
 
 * Breachwire 20 makes the last pair hold an angle after the plant. A player can interrupt an exposed cut to answer an attacker. Both operations require reach past solid corners. Glasshouse and Rivet Works have slightly longer retake windows.

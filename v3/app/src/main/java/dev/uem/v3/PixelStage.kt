@@ -408,7 +408,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         for (rect in nameBounds) rect.setEmpty()
         for (e in scene.casts) if (t-e.tick in 0f..5f) {
             last[e.from] = e
-            if (e.amount+e.absorbed > 0) hits[e.to] = e
+            if (if (tide) e.amount+e.absorbed>0 else Impact.hurt(e)) hits[e.to] = e
         }
         for (i in 0..11) {
             val a = frame.units[i]; val b = next.units[i]
@@ -623,7 +623,14 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         }
         if (model!=null) {
             val body=Diorama.image(tide,model,i/6,view,n,u.gun,true)
-            sprite(body,0,0,80,64,-34f,-49f,68f,54f)
+            if (!tide) pixels.colorFilter=Impact.flash(state,age)
+            sprite(body,0,0,80,64,-37f,-53f,74f,59f)
+            pixels.colorFilter=null
+            if (!tide && state!=null && age<=Impact.LIFE) {
+                Impact.sparks(c,fill,0f,-22f,40f,state,age)
+                val amount=if(state.amount>0) "−${state.amount}" else "SH ${state.absorbed}"
+                caption(amount,10f,-54-age*7,17f,Impact.tone(state),true)
+            }
             if (u.stun>0) for (j in 0..2) dot(cos(t+j*2)*13,-48+sin(t+j*2)*3,2.4f,gold)
             pixels.alpha=255
             c.restore()

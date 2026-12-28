@@ -2,6 +2,12 @@
 
 These are Android renderer captures under Robolectric API 35. Each clip uses the actual fixture replay and original in-app art. The controls and lineup panels appear in the screenshots below.
 
+## Character lineup
+
+[120 Sundertide heroes](screens/Cast21.png) · [72 Breachwire Operatives](screens/Cast22.png)
+
+These are the in-game figures on a common background with the same camera and team colours. The Operatives hold the same rifle here to make it easier to compare their outfits.
+
 ## Sundertide 15 · [Watch Glass Caldera](screens/Lanes15.mp4)
 
 36 seconds at normal speed. On the diagonal, follow the three melee minions and the two archers behind them. A blue shield on a tower marks the 80% damage reduction against heroes with no nearby wave. The two river objectives arrive at 0:22 and 0:27. Buffs appear at 0:06 and ordinary camps at 0:08.

@@ -103,6 +103,7 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
 
     fun render(c:Canvas,w:Float,h:Float,scene:Scene,time:Float,id:Int) {
         if (w<1 || h<1) return
+        paint.strokeWidth=1f
         val k=time.toInt().coerceIn(scene.frames.indices)
         val f=scene.frames[k]
         val field=requireNotNull(f.field)
@@ -201,7 +202,11 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
                 val body=Diorama.image(false,profileId,i/6,view,step,pose.gun,false)
                 dst.set(-size*.9f,-size*1.29f,size*.9f,size*.13f)
                 paint.alpha=255
+                val hit=scene.casts.lastOrNull { it.to==i && time-it.tick in 0f..Impact.LIFE && Impact.hurt(it) }
+                paint.colorFilter=Impact.flash(hit,time-(hit?.tick ?: -4))
                 c.drawBitmap(body,null,dst,paint)
+                paint.colorFilter=null
+                if(hit!=null) Impact.sparks(c,paint,0f,-size*.5f,size.coerceIn(26f,82f),hit,time-hit.tick)
                 c.restore()
                 if (shooting && burst?.to==id) {
                     paint.color=amber
@@ -317,7 +322,8 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         }
 
         val shot=scene.casts.lastOrNull { it.from==id && it.type==Effect.FIRE && it.tick==k }
-        val damage=scene.casts.lastOrNull { it.to==id && it.tick==k && it.type!=Effect.SHIELD && (it.amount>0 || it.absorbed>0) }
+        val damage=scene.casts.lastOrNull { it.to==id && time-it.tick in 0f..Impact.LIFE && Impact.hurt(it) }
+        val confirmed=scene.casts.lastOrNull { it.from==id && it.type==Effect.FIRE && time-it.tick in 0f..Impact.LIFE && Impact.hurt(it) }
         val tool=scene.casts.lastOrNull { it.from==id && it.type!=Effect.FIRE && it.tick in k-2..k }
         val gun=u.gun
         val flash=shot!=null && blend<when(gun) {
@@ -362,15 +368,50 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
                 box(200+offset,mid-1f,6f,2f,cross)
                 box(199f,mid+offset,2f,6f,cross)
             }
+            if (confirmed!=null) {
+                val age=time-confirmed.tick
+                Impact.sparks(c,paint,200f,mid.toFloat(),32f,confirmed,age)
+                val label=when {
+                    confirmed.lethal -> "OUT"
+                    confirmed.amount>0 -> "−${confirmed.amount}"
+                    else -> "SH −${confirmed.absorbed}"
+                }
+                box(219f,mid-17f,48f,15f,black)
+                text(label,222f,mid-6f,10f,Impact.tone(confirmed))
+            }
             if (damage!=null) {
-                val impact=if (damage.amount>0) coral else Color.CYAN
-                box(0f,0f,6f,j.toFloat(),impact)
-                box(394f,0f,6f,j.toFloat(),impact)
+                val impact=Impact.tone(damage)
+                val age=time-damage.tick
+                val opacity=((1-age/Impact.LIFE)*220).toInt()
+                val tone=(impact and 0xffffff) or (opacity shl 24)
+                for (b in 0..5) {
+                    val band=(tone and 0xffffff) or ((opacity/(1+b*2)) shl 24)
+                    box(b*4f,0f,4f,j.toFloat(),band)
+                    box(396-b*4f,0f,4f,j.toFloat(),band)
+                }
+                // Refer to the impact frame, even when the target has since turned.
+                val origin=damage.origin
+                if(origin>=0 && damage.impact>=0) {
+                    val bearing=atan2((grid.y(origin)-grid.y(damage.impact)).toFloat(),
+                        (grid.x(origin)-grid.x(damage.impact)).toFloat())-angle
+                    c.save()
+                    c.rotate(bearing*57.29578f,200f,mid.toFloat())
+                    paint.color=tone
+                    paint.style=Paint.Style.STROKE
+                    paint.strokeWidth=5f
+                    c.drawArc(159f,mid-41f,241f,mid+41f,-29f,58f,false,paint)
+                    paint.style=Paint.Style.FILL
+                    paint.strokeWidth=1f
+                    c.restore()
+                }
+                val label=if(damage.amount>0) "HP −${damage.amount}" else "SH −${damage.absorbed}"
+                box(12f,j-65f,65f,16f,black)
+                text(label,15f,j-53f,11f,impact)
             }
             if (u.stun>0) c.drawColor(0xeaeeeeeb.toInt())
         } else c.drawColor(0x98111a29.toInt())
         box(8f,8f,135f,19f,black)
-        text("POV   "+players[id].handle.take(12),15f,21f,11f,if (id<6) mint else coral)
+        text(players[id].handle.take(9)+"  /  "+field.alias(Sport.WIRE,id),13f,21f,10f,if (id<6) mint else coral)
         box(264f,8f,128f,19f,black)
         text(map.title+"   /   "+(if (id/6==scene.attack) "ATK" else "DEF"),270f,21f,10f,Color.WHITE)
         box(8f,j-31f,119f,24f,black)

@@ -21,7 +21,7 @@ internal fun Figurine(id:Int,tide:Boolean,mod:Modifier,team:Int=2) {
         Diorama.image(tide,id,team,1,0,Gun.TRESTLE,false).asImageBitmap()
     }
     Canvas(mod) {
-        drawImage(pic,IntOffset(14,9),IntSize(52,52),IntOffset.Zero,IntSize(size.width.toInt(),size.height.toInt()),
+        drawImage(pic,IntOffset(10,2),IntSize(60,60),IntOffset.Zero,IntSize(size.width.toInt(),size.height.toInt()),
             filterQuality=FilterQuality.None)
     }
 }

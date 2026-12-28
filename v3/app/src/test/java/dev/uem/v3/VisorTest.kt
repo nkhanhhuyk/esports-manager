@@ -16,6 +16,46 @@ import java.io.File
 @Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VisorTest {
+    @Test fun profilesHaveDistinctShapesAndImpactsNeedActualDamage() {
+        val miss=Strike(1,0,6,Effect.FIRE,"",0,0,false)
+        assertFalse(Impact.hurt(miss.copy(intercepted=20)))
+        assertFalse(Impact.hurt(miss.copy(type=Effect.SHIELD,to=2,amount=20)))
+        assertTrue(Impact.hurt(miss.copy(absorbed=14)))
+        assertNotEquals(Impact.tone(miss.copy(amount=12)),Impact.tone(miss.copy(absorbed=12)))
+        for(tide in listOf(true,false)) {
+            val count=if(tide) 120 else 72
+            val sheet=Bitmap.createBitmap(1200,104*(count/12),Bitmap.Config.ARGB_8888)
+            val canvas=Canvas(sheet)
+            val pen=android.graphics.Paint().apply {
+                textAlign=android.graphics.Paint.Align.CENTER
+                isAntiAlias=true
+                textSize=14f
+                typeface=android.graphics.Typeface.DEFAULT_BOLD
+            }
+            val pictures=mutableSetOf<Int>()
+            val shapes=mutableSetOf<Int>()
+            val data=IntArray(80*64)
+            for(i in 0 until count) {
+                val x=100f*(i%12)
+                val y=104f*(i/12)
+                val model=Diorama.image(tide,i,0,1,0,Gun.TRESTLE,false)
+                model.getPixels(data,0,80,0,0,80,64)
+                assertTrue("Duplicate rendering, tide=$tide id=$i",pictures.add(data.contentHashCode()))
+                for(n in data.indices) data[n]=data[n] ushr 24
+                shapes.add(data.contentHashCode())
+                pen.color=if((i+i/12)%2==0) 0xff182539.toInt() else 0xff213149.toInt()
+                canvas.drawRect(x,y,x+100,y+104,pen)
+                canvas.drawBitmap(model,null,android.graphics.RectF(x,y,x+100,y+80),null)
+                pen.color=0xffe5eef7.toInt()
+                canvas.drawText(if(tide) Cast.heroes[i].kit.name else Cast.operatives[i].name,x+50,y+93,pen)
+            }
+            println("Distinct outline masks ${shapes.size}/$count")
+            assertTrue(shapes.size>=count*3/4)
+            File("build",if(tide) "heroes.png" else "agents.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG,100,it) }
+            sheet.recycle()
+        }
+    }
+
     @Test fun smokeAndWallsHideTargetsEvenWhenTheCameraIsAimedAtThem() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val world=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"moonrise",2027)

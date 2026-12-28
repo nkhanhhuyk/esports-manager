@@ -2,7 +2,7 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
-V3 · Sundertide 15 and Breachwire 20 on `codex/v3-foundation`. [Watch both replays and browse the rosters](PREVIEW.md). The full V3 run at 305c456 passed 41/41. A separate run after clipping the first-person view passed 7/7. No APK or phone test. [Match measurements](MATCH_BENCHMARKS.md) still show high 1v2 success. Review close encounters and objective wins separately before tuning further.
+V3 · Sundertide and Breachwire character and impact pass on `codex/v3-foundation`. [See all 192 models](PREVIEW.md). Four VisorTest checks passed after fixing duplicate silhouettes and a seek bug. Larger arenas and updated match decisions are in progress. No phone or APK.
 
 **This is the third, separately installed Android app.** Keep Original (`dev.uem.em`) and Arena (`dev.uem.em.arena`) on the seven existing games. The owner wants ongoing updates for **all three**, then signed APKs for all three from Claude Code **after Claude adds the requested features**. No APK at this checkpoint.
 
