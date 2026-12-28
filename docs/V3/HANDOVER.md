@@ -2,7 +2,7 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
-V3 · Verification in progress on `codex/v3-foundation`. All 41 tests passed at 30b3552, including the previously timed-out layout and ten-season simulation. Breachwire 20 next changes relay defence, sight lines and response to a visible attacker during a cut. A new full suite is running. [See the opening and loadouts](PREVIEW.md), [all 19 arenas](VENUES.md) and [measurements](MATCH_BENCHMARKS.md). Separate V3 only. No APK or device testing.
+V3 · Verification in progress on `codex/v3-foundation`. [See the opening and content tables](PREVIEW.md). The 305c456 holdout across 1,152 matches gave 52.1% attacking rounds. The 1v2 rate remains high. [Read the comparison](MATCH_BENCHMARKS.md). The full run at 30b3552 passed 41/41. The suite for 305c456 is running. No APK or device testing.
 
 **This is the third, separately installed Android app.** Keep Original (`dev.uem.em`) and Arena (`dev.uem.em.arena`) on the seven existing games. The owner wants ongoing updates for **all three**, then signed APKs for all three from Claude Code **after Claude adds the requested features**. No APK at this checkpoint.
 

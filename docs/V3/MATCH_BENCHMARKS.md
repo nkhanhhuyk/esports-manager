@@ -43,3 +43,26 @@ Breachwire uses a compressed clock. Read the per-frame 1v2 rows separately from 
 In the 120-game crosscheck sample at 30b3552 the first tower fell at a median **32.46%** of match time and first blood at **14.68%**. Two towers fell before the first 22-second pit. There were 3,429 eliminations (28.58 per match). The old opening had a later pit, so 45/120 before 28 seconds and 2/120 before 22 seconds use different deadlines. The historical 5v5 samples above give context for the time fractions.
 
 The 18 shooter survey (360 fixtures, southbank) found 1,177 wins in 3,534 live 1v2 frames, including 655/1,443 for lone defenders after a plant. In a trial, making the closest attacker always return and bringing more teammates back on a cut overcorrected to 4,381/7,139 attacking round wins on crosscheck. That failed the venue test. A narrower rule on the last pair with a clear angle and an early response to fire produced 3,816/7,246 and 3,624/7,332 wins on the two 360-fixture league samples. One second-pool venue, Rivet Works, had 63.4% attacking wins in a separate trial. Revision 20 gives its defenders two more ticks. See the final survey before drawing conclusions about retakes.
+
+## Revision 20 · 28 December
+
+The southbank run produced 3,739 attacking round wins out of 7,137 (52.4%). The range across all 16 venues was 46.1–58.1%, with Rivet Works at 56.7%. All 180 shop entries were purchased, including consumed components and tonics. Final inventories had 114 distinct items. The sample covered all 60 Sigils, 16 Spells, 60 firearms, 24 gadgets, 6 guards and 12 thrown grenades. See [heroes](HEROES.md), [Operatives](OPERATIVES.md) and [loadouts](LOADOUTS.md). These tables are snapshots of the live definitions. Character kits draw on shared effect families.
+
+The 360-fixture survey recorded 900/3,967 winning 1v2 frames (22.7%), including 420/1,758 lone-defender frames after a plant (23.9%). Separate the timer and eliminations when reviewing video. At first simultaneous close exposure there were 9 wins in 39 rounds. Six came by detonation, two by cut and one by wiping the other side.
+
+### Independent fixtures
+
+A standalone JVM comparison played 384 fixtures for each of three additional seeds (orchard, rail, turntable) under both revisions. Start each world in 2027. Use year 2027 + (floor(n/8) mod 2), week n mod 8, clubs 2n and 2n+1, and plans n mod 3 and floor(n/3) mod 3. Record each scene and count its round winner from the change in score. Do not count the last frame in snapshot rates. The same fixture inputs can produce different numbers of rounds and different situations. These are time-weighted samples with many frames from the same round.
+
+| Measure | Revision 18 | Revision 20 |
+| --- | ---: | ---: |
+| Attacking rounds won | 11,001 / 22,898 (48.0%) | 11,967 / 22,988 (52.1%) |
+| Lone side won, all 1v2 frames | 2,963 / 10,603 (27.9%) | 2,832 / 11,817 (24.0%) |
+| Lone defender after plant | 1,932 / 5,018 (38.5%) | 1,368 / 5,531 (24.7%) |
+| Lone attacker after plant | 577 / 3,042 (19.0%) | 916 / 3,477 (26.3%) |
+| Lone defender before plant | 222 / 1,039 (21.4%) | 155 / 1,028 (15.1%) |
+| Lone attacker before plant | 232 / 1,504 (15.4%) | 393 / 1,781 (22.1%) |
+| Lone side won after simultaneous close exposure | 14 / 82 (17.1%) | 29 / 120 (24.2%) |
+| Survivor personally eliminated both after close exposure | 3 / 82 (3.7%) | 12 / 120 (10.0%) |
+
+For the final row, count two subsequent lethal strikes credited to the lone player after the first close frame. This includes lingering utility. Of 29 close wins on revision 20, 16 ended by detonation, 3 by cut and 10 by elimination. A double kill can overlap an objective result. The 16 attacking venue rates ranged from 47.5% to 54.5%. Total lone-side wins moved down, but the close sample moved up. Review weapon readiness, HP, remaining fuse time and smoke in more examples before any further tuning. Neither professional source establishes a point-blank clutch target.

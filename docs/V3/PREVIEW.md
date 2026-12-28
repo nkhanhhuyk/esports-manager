@@ -12,6 +12,8 @@ These are Android renderer captures under Robolectric API 35. Each clip uses the
 
 ## Match book
 
+Browse [all 120 heroes](HEROES.md), [all 72 Operatives](OPERATIVES.md) and the [shop, creatures and armoury](LOADOUTS.md) without installing the game. The tables include sample picks, uses and team results from the simulation.
+
 In **Squad**, open **Draft**. Tap a name to expand the profile. A pick is a preference. A coach can pivot if another team takes the character first. Leave everything on Auto to skip the draft. [Browse all three arenas and sixteen venues](VENUES.md).
 
 | Sundertide | Breachwire |

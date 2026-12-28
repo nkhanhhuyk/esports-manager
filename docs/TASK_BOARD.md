@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Verification in progress on `codex/v3-foundation`. All 41 tests passed at 30b3552, including the previously timed-out layout and ten-season simulation. Breachwire 20 next changes relay defence, sight lines and response to a visible attacker during a cut. A new full suite is running. [See the opening and loadouts](V3/PREVIEW.md), [all 19 arenas](V3/VENUES.md) and [measurements](V3/MATCH_BENCHMARKS.md). Separate V3 only. No APK or device testing.
+V3 · Verification in progress on `codex/v3-foundation`. [See the opening and content tables](V3/PREVIEW.md). The 305c456 holdout across 1,152 matches gave 52.1% attacking rounds. The 1v2 rate remains high. [Read the comparison](V3/MATCH_BENCHMARKS.md). The full run at 30b3552 passed 41/41. The suite for 305c456 is running. No APK or device testing.
 
 Sundertide 11 gives Top, Mid and Bot an opening to farm, with last hits, conditional jungle ganks and timed neutrals. [Watch the first 36 seconds](V3/PREVIEW.md). Full V3 verification on 986e99b passed 31/31 with zero skips, including 64,980 fixtures over ten seasons, historical replays and all four foldable layouts. The separate 64-fixture compatibility comparison matched the previous engines. Host tests only. No APK or device run.
 
