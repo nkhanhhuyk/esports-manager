@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 on codex/v3-foundation now reports actual fixture progress on Continue and Watch. All targeted simulation and camera checks passed on faba72d. The unfolded test timed out twice at Continue. The new progress display and stall check await verification. See docs/V3/TESTING.md and PREVIEW.md. No APK.
+V3 · Reinforcements and team tactics · Revision 25 adds early gank checks and coordinated river rotations. Recorded 71/96 early team ganks and 20/48 games with a 4v4 contact. Added a one-chapter viewer feed, two real fixture tests and old replay checks. Direct JVM 10/10. See MOBA_RULEBOOK, MATCH_BENCHMARKS and TESTING. New 3D prototypes in progress. No APK.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

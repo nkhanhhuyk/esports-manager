@@ -126,3 +126,16 @@ Same 1,152 pairings as the revision 22 comparison above, over orchard, rail and 
 Of the 26 close wins, 18 came from detonation, 4 from a cut and 4 from a squad wipe. Attack wins range from 47.13% on Keelwater to 60.69% on Hill Market. Kiln also has 60.41%. This broader comparison is different from the two 360-match first-pool regression samples. Follow up on time-to-site, late defuses and the effect of hearing on defenders. No claims of parity with real five-player titles.
 
 In 48 trade-seed fixtures EntryTest recorded 1,082 footstep responses, 8,543 gunfire responses, 801 eliminations answering a recent teammate death, 1,676 covering bursts and 136 linked smokes following another player's flash. Those are actions, not distinct rounds. A cover burst alone does not establish that the teammate survived.
+
+## Revision 25 · 48 matched fixtures on the rally seed
+
+RotationTest compares 23 against 25. Count a team once if its jungler damages a laner with a friendly laner within eight cells of the victim before 22s. Count a match once for a post-opening damage event with at least four members per side within eight cells of the victim. Both are proximity measures. A separate StudioTest follows all twelve damage participants in a single fight.
+
+| Measure | 23 | 25 |
+| --- | ---: | ---: |
+| Teams with an early gank | 32/96 | 71/96 |
+| Matches with a four-on-four or larger engagement | 1/48 | 20/48 |
+| All twelve in range on a single impact | 0/48 | 0/48 |
+| Kills | 1181 | 1287 |
+
+First trial reached 22/48 group contests but delayed the median first turret to 46.46% of duration. Second trial stayed too spread out with 12/48. The final version staggers side pressure and the approach. ContactTest's 120 fixtures gave median first turret 34.41%, first blood 14%, 3,137 kills and zero pre-pit turrets. The separate fixture n=116 is deliberately selected. All twelve dealt or received opponent damage across 27 hits within ten cells of the same pit over ticks 17–41 in chapter 2. This is a replay example, not a prevalence estimate.

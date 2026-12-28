@@ -1,0 +1,51 @@
+package dev.uem.v3
+
+import java.io.File
+import kotlinx.serialization.json.*
+import org.junit.Test
+import org.junit.Assert.*
+
+class StudioTest {
+    private val w=Universe(Geography { File("src/main/assets",it).readText() },"rally",2027)
+    private fun checkFeed(m:Match,s:Scene,file:String) {
+        val text=StudioFeed.scene(s,m.lineup(w))
+        val json=Json.parseToJsonElement(text).jsonObject
+        assertEquals(12,json.getValue("cast").jsonArray.size)
+        assertEquals(s.casts.size,json.getValue("events").jsonArray.size)
+        val frames=json.getValue("frames").jsonArray
+        assertEquals(s.frames.size,frames.size)
+        for((i,f) in s.frames.withIndex()) {
+            val frame=frames[i].jsonObject
+            assertEquals(f.field!!.vision,frame.getValue("vision").jsonArray.map { it.jsonPrimitive.int })
+            assertEquals(f.units.map { it.hp },frame.getValue("u").jsonArray.map { it.jsonArray[2].jsonPrimitive.int })
+        }
+        assertEquals(m,Engine.replay(w,m.score))
+        File("build/studio").apply { mkdirs() }.resolve(file).writeText(text)
+    }
+    @Test fun bothTeamsFightAtTheSamePit() {
+        val m=Engine.play(w,Fixture(Sport.TIDE,2027,4,232,233),Orders(Plan.CONTROL),Orders(Plan.CONTROL),true)
+        val s=m.scenes[1]
+        val field=s.frames[0].field!!
+        val g=field.terrain
+        // Each player dealt or took enemy damage in one six-second contest.
+        val actions=s.casts.filter { it.from/6!=it.to/6 && it.amount+it.absorbed>0 && it.tick in 17..41 }
+        assertTrue(field.pieces.filter { it.kind==Piece.LEVIATHAN }.any { p ->
+            actions.filter { g.d2(it.origin,p.cell)<=100 && g.d2(it.impact,p.cell)<=100 }
+                .flatMap { listOf(it.from,it.to) }.distinct().size==12
+        })
+        checkFeed(m,s,"river.json")
+    }
+    @Test fun roundFromSpawnThroughResolution() {
+        val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,District.KEELWATER.name),Orders(),Orders(Plan.CONTROL),true)
+        val s=m.scenes.maxBy { round ->
+            round.casts.map { it.type }.distinct().size*3+
+                (if(round.frames.any { it.fuse>0 }) 14 else 0)+
+                (if(round.frames.any { f -> f.units.any { it.reload>0 } }) 6 else 0)
+        }
+        assertTrue(s.frames.any { it.fuse>0 })
+        assertTrue(s.casts.any { it.type==Effect.FIRE })
+        assertTrue(s.frames.any { f -> f.units.any { it.reload>0 } })
+        println("Round ${s.index} · ${s.frames.size} frames · ${s.casts.map { it.type }.distinct()}")
+        checkFeed(m,s,"wire.json")
+    }
+}

@@ -4,7 +4,7 @@ import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
 /** A single continuous battlefield. Chapters are seek points only, never combat resets. */
-internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=23) :
+internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=25) :
     Spatial(world,f,a,b,record,revision) {
     private val tides=revision>=23
     private val wide=revision>=21
@@ -316,6 +316,8 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         },shots.toList(),emptyList(),
         when {
             now<callUntil -> lastCall
+            revision>=25 && rally.any { it>=0 } -> if(rally[0]>=0 && rally[0]==rally[1]) "Contest the pit" else "River rotation"
+            revision>=25 && opening && ambushUntil.any { now<it } -> "Jungle gank"
             opening -> if (now<firstPit-32) "Laning" else "First rotations"
             surge[0]>now -> "Mint surge"
             surge[1]>now -> "Coral surge"
@@ -418,7 +420,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         // Look for a lane partner who can see an exposed enemy. Pressure
         // can leave after two camps. Control finishes a longer farm route.
         val minimum=when(plans[s]) { Plan.RUSH->2; Plan.BALANCED->4; Plan.CONTROL->6 }
-        if (kits[p.id].clears>=minimum && gankLane[s]<0) {
+        if (revision<25 && kits[p.id].clears>=minimum && gankLane[s]<0) {
             var best=0
             for (l in 0..2) {
                 val partner=units[s*6+when(l) { 0->0; 1->2; else->3 }]
@@ -446,9 +448,85 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         return if (pick<0) rotate(p) else pick+4
     }
 
+    // Teams can plan around published spawn times. A wave threatening home
+    // takes precedence, and a losing squad can concede instead of trickling in.
+    private val rally=IntArray(2) { -1 }
+    private val commitUntil=IntArray(2)
+    private val regroup=IntArray(2)
+    private val nextLook=IntArray(2)
+    private fun calls() {
+        for(s in 0..1) {
+            val start=6*s
+            if (now<firstPit-12) {
+                val j=units[start+1]
+                if(now<36 || now>=80 || now<nextLook[s] || !j.alive || j.hp*3<j.max ||
+                    kits[j.id].clears < (if(plans[s]==Plan.CONTROL) 2 else 1)) continue
+                nextLook[s]=now+4
+                var best=0
+                var pick=-1
+                for(l in 0..2) {
+                    val mate=units[start+if(l==0) 0 else l+1]
+                    if(!mate.alive || retreat[mate.id]) continue
+                    for(i in (1-s)*6 until (2-s)*6) {
+                        val cell=pos[i]
+                        if(!units[i].alive || !sees(mate,i) || grid.d2(pos[mate.id],cell)>49 ||
+                            grid.d2(towers[(1-s)*3+l].cell,cell)<=36) continue
+                        val d=grid.d2(pos[j.id],cell)
+                        if(d>400) continue
+                        val weight=34+(if(l==focus[s]) 28 else 0)+(if(plans[s]==Plan.RUSH) 15 else 0)+
+                            50-units[i].hp*50/units[i].max-d/9
+                        if(weight>best) { best=weight; pick=l }
+                    }
+                }
+                if(pick>=0) {
+                    gankLane[s]=pick
+                    ambushUntil[s]=now+22
+                    nextLook[s]=now+27
+                }
+                continue
+            }
+            val active=rally[s]
+            if(active>=0) {
+                if((pits[active].hp>0 || pits[active].wake-now in 1..16) && now<commitUntil[s]) continue
+                rally[s]=-1
+                regroup[s]=now+48
+            }
+            if(now>=304 || now<regroup[s] || (0..5).count {
+                    val u=units[start+it]; u.alive && u.hp*3>=u.max && !retreat[u.id]
+                }<4) continue
+            val pick=pits.indices.filter { pits[it].hp>0 || pits[it].wake-now in 1..16 }.minByOrNull {
+                grid.d2(pos[start+1],pits[it].cell) - (if(it==focus[s]) 64 else 0)
+            } ?: continue
+            rally[s]=pick
+            commitUntil[s]=now+if(plans[s]==Plan.CONTROL) 52 else 40
+        }
+    }
+
+    private fun join(p:UnitState):Int {
+        val s=p.side
+        val pit=pits.getOrNull(rally[s]) ?: return -1
+        if((pit.hp<=0 && pit.wake-now !in 1..16) || p.hp*3<p.max || retreat[p.id]) return -1
+        if(p.role==0 || p.role==3) {
+            val l=if(p.role==0) 0 else 2
+            if(now<142 && (plans[s]==Plan.RUSH || plans[s]==Plan.BALANCED && l==2)) return -1
+            val enemy=waves[(1-s)*3+l]
+            if(enemy.hp>0 && grid.d2(enemy.cell,homes[s])<90) return -1
+            // Side pressure earns a trade only if the enemy tower can actually be hit.
+            val own=waves[s*3+l]
+            if(plans[s]!=Plan.CONTROL && own.hp>0 && grid.d2(own.cell,target(s,l).cell)<=36 &&
+                (plans[s]==Plan.RUSH || focus[s]==l)) return -1
+        }
+        return pit.lane
+    }
+
     private fun assignment(p: UnitState): Int {
         val s=p.side
         val r=p.role
+        if(revision>=25) {
+            val job=join(p)
+            if(job>=0) return job
+            if(opening && r==1 && now<ambushUntil[s]) return gankLane[s]
+        }
         if(tides && r==1) for(pit in pits) {
             // A nearby jungler abandons a camp for a visible steal window.
             if(pit.hp in 1..pit.max/3 && touching(pos[p.id],pit.cell,sight(p))) return pit.lane
@@ -590,6 +668,11 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         }
         val q=find(p)
         val reach=basicReach(p)
+        if(revision>=25 && l==pits.getOrNull(rally[s])?.lane && grid.d2(at,goal.cell)>25 &&
+            (q==null || !touching(at,pos[q.id],reach))) {
+            walk(p,goal.cell)
+            return
+        }
         if(wide && raids[s]>=0 && l==raids[s]+4 && p.role==5) {
             // The second player screens the entry instead of stacking on the camp.
             if(q!=null && touching(at,pos[q.id],reach)) return
@@ -1421,6 +1504,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             }
             if (!p.alive) preparation(p)
         }
+        if(revision>=25) calls()
         // Alternate which side sees the other squad's latest movement.
         for (seat in units.indices) {
             val p=units[if (revision>=15) (seat+6*((now+order)%2))%12 else seat]

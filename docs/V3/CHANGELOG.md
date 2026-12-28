@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## River calls and replay feed · 28 December 2026
+
+Revision 25 adds early gank checks and coordinated river rotations. Recorded 71/96 early team ganks and 20/48 games with a 4v4 contact. Added a one-chapter viewer feed, two real fixture tests and old replay checks. Direct JVM 10/10. See MOBA_RULEBOOK, MATCH_BENCHMARKS and TESTING. New 3D prototypes in progress. No APK.
+
 ## First-week feedback · 28 December 2026
 
 V3 on codex/v3-foundation now reports actual fixture progress on Continue and Watch. All targeted simulation and camera checks passed on faba72d. The unfolded test timed out twice at Continue. The new progress display and stall check await verification. See docs/V3/TESTING.md and PREVIEW.md. No APK.
