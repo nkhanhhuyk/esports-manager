@@ -44,3 +44,7 @@ Breachwire 12 introduced return fire. Revision 14 chooses visible adjacent targe
 Revision 18 moves guard durability into CoverLine. Each round has fresh panels. Snapshot lists contain immutable Cover entries. Shots record the amount intercepted separately from absorption by a player's armour. A single burst breaks at most one panel and excess damage continues to body armour and HP. Breach can destroy several panels. The health accounting test is unchanged. The two spectator cameras read the same world state. Versions up to 16 retain their armour calculation. No new save column is needed. The order fields that select content default to automatic choices for old JSON.
 
 Keep versioned IDs stable. Future edits to live Cast, Sigil, Depot or terrain definitions need frozen historical content or new versions before releasing a patch that changes stored replay results.
+
+### Breachwire 20
+
+The pair holding the relay responds to allied survival and visible angles. Protecting the relay never reads hidden enemy locations. Activation and disarm check physical reach in addition to distance. District.relayTicks holds the two venue timing adjustments for both the inspector and the engine. Preserve revision 18 in Spatial, Match and the legacy replay test. Revision 20 uses the same score and order schema.

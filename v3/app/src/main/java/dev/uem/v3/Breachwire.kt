@@ -5,7 +5,7 @@ import kotlin.math.*
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=18) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=20) :
     Spatial(world,f,a,b,record,revision) {
     private val equipment=revision>=16
     private val cover=if (revision>=18) CoverLine(grid) else null
@@ -206,6 +206,20 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             }
         }
         if (dropped>=0) return dropped
+        if (revision>=20 && fuse>=0) {
+            // With just one partner left, stop splitting up to hunt the exits.
+            // Keep a firing line to the planted relay. Do not track hidden defenders.
+            var partners=0
+            for (i in attack*6 until attack*6+6) if (i!=p.id && units[i].alive) partners++
+            if (partners==1 || (partners==0 && p.id==carrier)) {
+                val here=pos[p.id]
+                val range=grid.d2(here,site)
+                // Stop on a clear angle, leaving the pad itself open for a crossfire.
+                if (range<=16 && grid.clear(here,site) && !grid.obscured(here,site,cloud[0]) &&
+                    !grid.obscured(here,site,cloud[1])) return here
+                return site
+            }
+        }
         if (closeCombat && fuse>=0) {
             // The planter and an anchor guard the relay. Other roles watch the entrances.
             if (p.id==carrier || r==5 && d.fuseTicks>=30) return site
@@ -276,6 +290,11 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 if (score<best) { best=score; danger=q }
             }
             if (danger!=null) { p.focus=danger.id; return danger }
+        }
+        if (revision>=20 && p.side==attack && cutting>=0 && units[cutting].alive &&
+            sees(p,cutting) && inRange(p,units[cutting])) {
+            p.focus=cutting
+            return units[cutting]
         }
         if (duels && attacker[id]>=0 && tick<=dangerUntil[id]) {
             val enemy=units[attacker[id]]
@@ -428,6 +447,14 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 if (p.id==carrier) install=0
                 if (p.reload>0 && p.resource>0) p.reload=0
                 if (p.reload>0 || tick<p.next) takeCover(p,q)
+                continue
+            }
+            // Interrupt a fresh, exposed cut to fight back when there is still time.
+            if (revision>=20 && p.id==cutting && cut<=2 && fuse>=10 && q!=null &&
+                attacker[p.id]==q.id && dangerUntil[p.id]>=tick && inRange(p,q) &&
+                p.reload==0 && p.next<=tick && p.resource>0) {
+                cutting=-1
+                cut=0
                 continue
             }
             if (p.id==cutting || p.id==carrier && install>0) continue
@@ -609,7 +636,8 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 val mate=units.firstOrNull { it.alive && it.side==attack && grid.d2(pos[it.id],dropped)<=1 }
                 if (mate!=null) { carrier=mate.id; dropped=-1 }
             }
-            if (carrier>=0 && units[carrier].stun==0 && grid.d2(pos[carrier],site)<=2 && (!fake || rotated)) {
+            if (carrier>=0 && units[carrier].stun==0 && grid.d2(pos[carrier],site)<=2 &&
+                    (revision<20 || grid.clear(pos[carrier],site)) && (!fake || rotated)) {
                 if (++install==4) {
                     fuse=when (revision) { 4 -> 20; 5 -> 25; else -> requireNotNull(district).relayTicks(revision) }
                     event(Action.INSTALL,carrier)
@@ -623,7 +651,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (cutting<0 || !units[cutting].alive || units[cutting].stun>0) {
                 cut=0
                 cutting=units.firstOrNull { it.side!=attack && it.alive && it.stun==0 &&
-                    grid.d2(pos[it.id],site)<=2 }?.id ?: -1
+                    grid.d2(pos[it.id],site)<=2 && (revision<20 || grid.clear(pos[it.id],site)) }?.id ?: -1
             }
             if (cutting>=0 && ++cut==6) {
                 val p=units[cutting]

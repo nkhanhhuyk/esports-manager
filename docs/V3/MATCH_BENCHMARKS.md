@@ -37,3 +37,9 @@ In separate shooter retake probes, shortening Cinnabar's relay timer by three ti
 | Both roles | 178/1,427 (12.5%) | 182/1,522 (12.0%) | 360/2,949 (12.2%) |
 
 Breachwire uses a compressed clock. Read the per-frame 1v2 rows separately from first-entry counts. The latter count a team when it first drops to one remaining, which can happen after planting, before the first shot, or behind cover. The close sample instead requires two living opponents, each within three tiles of the survivor with a clear unclouded sight line on the same frame. Count only the first such frame per team per round. An objective win counts even if the survivor dies. No win, death or miss is forced by the number of players alive.
+
+## Current opening and relay trials
+
+In the 120-game crosscheck sample at 30b3552 the first tower fell at a median **32.46%** of match time and first blood at **14.68%**. Two towers fell before the first 22-second pit. There were 3,429 eliminations (28.58 per match). The old opening had a later pit, so 45/120 before 28 seconds and 2/120 before 22 seconds use different deadlines. The historical 5v5 samples above give context for the time fractions.
+
+The 18 shooter survey (360 fixtures, southbank) found 1,177 wins in 3,534 live 1v2 frames, including 655/1,443 for lone defenders after a plant. In a trial, making the closest attacker always return and bringing more teammates back on a cut overcorrected to 4,381/7,139 attacking round wins on crosscheck. That failed the venue test. A narrower rule on the last pair with a clear angle and an early response to fire produced 3,816/7,246 and 3,624/7,332 wins on the two 360-fixture league samples. One second-pool venue, Rivet Works, had 63.4% attacking wins in a separate trial. Revision 20 gives its defenders two more ticks. See the final survey before drawing conclusions about retakes.

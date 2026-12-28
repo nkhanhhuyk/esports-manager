@@ -2,6 +2,28 @@
 
 These are Android renderer captures under Robolectric API 35. Each clip uses the actual fixture replay and original in-app art. The controls and lineup panels appear in the screenshots below.
 
+## Sundertide 15 · [Watch Glass Caldera](screens/Lanes15.mp4)
+
+36 seconds at normal speed. On the diagonal, follow the three melee minions and the two archers behind them. A blue shield on a tower marks the 80% damage reduction against heroes with no nearby wave. The two river objectives arrive at 0:22 and 0:27. Buffs appear at 0:06 and ordinary camps at 0:08.
+
+![The centre waves meet at the river as the side lanes advance](screens/Mid15.png)
+
+[Open the side-by-side inventories](screens/Builds15.png) to see gold, last hits, gear and Spells. Use **Builds** in a new replay and tap any row to inspect its purchase order at the current time.
+
+## Match book
+
+In **Squad**, open **Draft**. Tap a name to expand the profile. A pick is a preference. A coach can pivot if another team takes the character first. Leave everything on Auto to skip the draft. [Browse all three arenas and sixteen venues](VENUES.md).
+
+| Sundertide | Breachwire |
+| --- | --- |
+| [Hero kit](screens/draft-hero.png) | [Operative kit](screens/draft-operative.png) |
+| [Sigils](screens/draft-sigils.png) | [Firearms](screens/draft-firearms.png) |
+| [Item recipes](screens/draft-items.png) | [Armour and shields](screens/draft-guards.png) |
+
+---
+
+# Earlier match recordings
+
 ## Sundertide 11 · [Watch the first 36 seconds](screens/Laning.mp4)
 
 The full Estuary at 1× speed. Follow the three waves from each base and look for **+1 CS** on last hits. Buffs spawn at 0:06, smaller camps at 0:08, Shellbrood at 0:28 and the first elemental ray at 0:33. The two pits keep independent timers. The clip follows Pressure against Balanced.

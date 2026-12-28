@@ -1,5 +1,10 @@
 # V3 changes · unreleased
 
+## 28 December 2026 · Relay guard
+
+* Breachwire 20 makes the last pair hold an angle after the plant. A player can interrupt an exposed cut to answer an attacker. Both operations require reach past solid corners. Glasshouse and Rivet Works have slightly longer retake windows.
+* Compact roster, Gear and POV identify the same weapon. [View the Glass Caldera opening and Match book](PREVIEW.md).
+
 ## 27 December 2026 · From lanes to close contact
 
 * Sundertide 15 has aligned waves, guarded turrets and alternating first movement. Jungle starts respond to draft and coach preferences. A career starting before 2027 can select its first river creature.

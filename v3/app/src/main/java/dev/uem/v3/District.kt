@@ -172,7 +172,14 @@ enum class District(val title: String, val exits: Int, layout: String,
             KILN, HELIX, KEELWATER -> 1
             else -> 0
         } else 0
-        return fuseTicks+offset-utility
+        // The last pair now plays nearer the relay. Allow the long retake
+        // through Glasshouse's gallery and the two pipe room connectors.
+        val retake=if (version<20) 0 else when(this) {
+            GLASSHOUSE -> 3
+            RIVET_WORKS -> 2
+            else -> 0
+        }
+        return fuseTicks+offset-utility+retake
     }
     val briefing get()=when(this) {
         SUNBREAK -> "Two outer sites. Watch the long flanks and use the market lanes to split the defence."

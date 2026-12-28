@@ -2,6 +2,12 @@
 
 One crew attacks a communications exchange. The other isolates it. Install the relay at one of the available sites and protect it until detonation, or eliminate the defenders. Defenders win by eliminating attackers before installation or cutting the link afterwards.
 
+## Breachwire 20 · holding the relay
+
+Once a plant is complete, the last pair of attackers keeps an angle within four tiles of the relay if possible. They only hold that position with a clear view past walls and smoke. The planter can also hold this way when alone. Closer threats still take priority. A visible defender cutting the link in range takes precedence over distant targets. Early in a cut, a defender with enough time, a ready weapon and a visible recent attacker can break off to return fire. A fresh attempt starts at zero.
+
+Starting or completing a plant or cut requires an unobstructed reach to the relay. Glasshouse and Rivet Works give defenders three and two more ticks to rotate respectively. Older results keep their previous deadlines.
+
 ## Breachwire 18 · shields and destructible cover
 
 Every primary entrance has a knee wall with an 18-point breakable top panel facing the approach. Players can see and move across it. Incoming shots crossing its front edge can break the panel and continue into the target behind it. Flanks, close approaches from the unprotected side, fire and explosives can bypass it. A Breach grenade strips plating and breaks panels in sight within two tiles of the impact. Solid building walls stay intact.

@@ -71,8 +71,15 @@ class ContactTest {
                 val grid=d.grid
                 for (e in scene.casts) if (e.type==Effect.FIRE) {
                     val frame=scene.frames[e.tick]
-                    val from=grid.id(frame.units[e.from])
-                    if (grid.d2(from,grid.id(frame.units[e.to]))<=2) {
+                    val shooter=frame.units[e.from]
+                    val target=frame.units[e.to]
+                    val from=grid.id(shooter)
+                    assertEquals(e.to,shooter.focus)
+                    if (shooter.x!=target.x || shooter.y!=target.y) {
+                        val bearing=kotlin.math.atan2((target.y-shooter.y).toFloat(),(target.x-shooter.x).toFloat())
+                        assertEquals(0,Bearing.sector(Bearing.yaw(scene,e.tick,e.from),bearing))
+                    }
+                    if (grid.d2(from,grid.id(target))<=2) {
                         shots++
                         if (e.amount+e.absorbed+e.intercepted>0) hits++
                     } else for (i in 0..11) {

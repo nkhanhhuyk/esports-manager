@@ -10,9 +10,9 @@ of 16 Dec also the Arena edition: `esports-manager-arena.apk` and `esports-manag
 `dev.uem.em.arena`. The builds up to 17 Dec 2026 are signed with the first key, the builds from 22 Dec 2026 with a
 new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tested on a phone by an agent.
 
-## V3 · active development · 27 December
+## V3 · active development · 28 December
 
-V3 · Verification in progress on `codex/v3-foundation`. Sundertide 15 has mirrored wave paths, guarded towers and three arenas. Breachwire 18 has 16 venues, close contact priority, directional shields and breakable cover. [See every arena](V3/VENUES.md) and [compare the measurements](V3/MATCH_BENCHMARKS.md). On 3d978a1, 36/37 passed. The remaining UI timeout was in weekly simulation on the unfolded display. The rerun covers the new shooter version and inspects loadouts across all four shapes. No APK or device testing.
+V3 · Verification in progress on `codex/v3-foundation`. All 41 tests passed at 30b3552, including the previously timed-out layout and ten-season simulation. Breachwire 20 next changes relay defence, sight lines and response to a visible attacker during a cut. A new full suite is running. [See the opening and loadouts](V3/PREVIEW.md), [all 19 arenas](V3/VENUES.md) and [measurements](V3/MATCH_BENCHMARKS.md). Separate V3 only. No APK or device testing.
 
 Sundertide 11 gives Top, Mid and Bot an opening to farm, with last hits, conditional jungle ganks and timed neutrals. [Watch the first 36 seconds](V3/PREVIEW.md). Full V3 verification on 986e99b passed 31/31 with zero skips, including 64,980 fixtures over ten seasons, historical replays and all four foldable layouts. The separate 64-fixture compatibility comparison matched the previous engines. Host tests only. No APK or device run.
 

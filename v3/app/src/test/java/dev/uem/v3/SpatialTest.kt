@@ -64,6 +64,7 @@ class SpatialTest {
                         Effect.PLANT, Effect.DISARM -> {
                             if (e.type==Effect.PLANT) planted[offset+scene.zone]++ else cuts++
                             assertTrue(grid.d2(a,d.sites[scene.zone])<=2)
+                            assertTrue(grid.clear(a,d.sites[scene.zone]))
                             assertTrue(p.hp>0)
                         }
                         Effect.BOMB -> detonations++
