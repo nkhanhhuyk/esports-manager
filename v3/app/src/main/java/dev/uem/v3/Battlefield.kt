@@ -148,13 +148,22 @@ object Battlefield {
             for (i in cells.indices) this[cells[i]]=i
         }
         private val routes=ByteArray(count*count)
-        // Reuse precomputed clear distances for visibility, targeting and gun ranges.
-        private val sight = ShortArray(count*count) { Short.MAX_VALUE }
+        // The distance is fixed by the two cell coordinates. Store only the
+        // one bit of information that requires a ray through the scenery.
+        private val sight = LongArray((count*count+63)/64)
+        private val col=IntArray(map.length) { it%cols }
+        private val row=IntArray(map.length) { it/cols }
+        private fun visible(index:Int)=(sight[index ushr 6] and (1L shl (index and 63)))!=0L
         fun tile(i:Int)=map[i]
         fun open(i: Int) = map[i]=='.' || map[i]=='~' || map[i]=='*'
         fun step(a: Int, b: Int) = a+routes[rank[b]*count+rank[a]]
-        fun clear(a: Int, b: Int) = rank[a]>=0 && rank[b]>=0 && clearDistance2(a,b)<Short.MAX_VALUE
-        fun clearDistance2(a: Int,b: Int)=sight[rank[a]*count+rank[b]].toInt()
+        fun clear(a: Int, b: Int) = rank[a]>=0 && rank[b]>=0 && visible(rank[a]*count+rank[b])
+        fun clearDistance2(a: Int,b: Int): Int {
+            if(!clear(a,b)) return Short.MAX_VALUE.toInt()
+            val dx=col[a]-col[b]
+            val dy=row[a]-row[b]
+            return dx*dx+dy*dy
+        }
         init {
             require(map.length==cols*rows && cols<126)
             val neighbours = Array(map.length) { a ->
@@ -164,7 +173,11 @@ object Battlefield {
             val queue = IntArray(count)
             for (a in cells) {
                 val base = rank[a]*count
-                for (b in cells) if (ray(a,b)) sight[base+rank[b]] = d2(a,b).toShort()
+                for (b in cells) if (ray(a,b)) {
+                    val index=base+rank[b]
+                    val word=index ushr 6
+                    sight[word]=sight[word] or (1L shl (index and 63))
+                }
                 queue[0] = a
                 var size = 1
                 var at = 0

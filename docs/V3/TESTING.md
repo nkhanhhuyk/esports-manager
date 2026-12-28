@@ -46,13 +46,13 @@ DuelTest ran 32 identical fixtures on each ruleset, world duels. Count a reply w
 
 ## Sundertide 11 · opening coverage
 
-LaningTest compares 48 paired fixtures in the waves world, with Balanced, Pressure and Control. It checks every initial monster timer, the first live frame of each monster, the assignments and last-hit transitions before 0:28, the distribution of farm and the recorded and unrecorded scores. BattleTest replays older revisions including Sundertide 9 and Breachwire 10. To capture exactly the first 36 seconds of play from v3/ use
+LaningTest compares 48 paired fixtures in the waves world, with Balanced, Pressure and Control. It checks every initial monster timer, the first live frame of each monster, the assignments and last-hit transitions before 0:28, the distribution of farm and the recorded and unrecorded scores. BattleTest replays older revisions including Sundertide 9 and Breachwire 10. To capture the current 64-second opening from v3/ use
 
 ```sh
 V3_FRAMES=1 ../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest --tests dev.uem.v3.MotionTest.openingFromBaseToFirstRiverContest
 ```
 
-The silent sequence in app/build/lanes is 432 native frames at 12 fps.
+The silent sequence in app/build/lanes is 768 native frames at 12 fps.
 
 ### Waiting for results on the foldable
 
@@ -68,7 +68,7 @@ Gradle :app:testDebugUnitTest, JDK 21 and Android SDK 36, single worker, Robolec
 
 ## Revisions 15 and 16
 
-Set `V3_SURVEY=360 V3_CLIPS=1` on the V3 unit test command to sample 360 fixtures per sport, render the first 36 seconds at 12 fps into app/build/lanes and render four first-person exchanges at 16 fps into app/build/visor/film. The survey writes app/build/v3-survey.csv. The last-player rows count each team once when it first has one player left against at least one opponent. That includes rounds won on the timer or objective.
+Set `V3_SURVEY=360 V3_CLIPS=1` on the V3 unit test command to sample 360 fixtures per sport, render the current opening of 64 seconds at 12 fps into app/build/lanes and render four first-person exchanges at 16 fps into app/build/visor/film. The survey writes app/build/v3-survey.csv. The last-player rows count each team once when it first has one player left against at least one opponent. That includes rounds won on the timer or objective.
 
 ContactTest checks each advancing live wave against its own route, the two protection states, neutral timers, early events and shots past visible adjacent targets over both venue pools. CatalogueTest checks counts, paths, recipe order, automatic Sigil choices and pit rotation before 2027. FoundationTest checks that a posthumous kill can be traced to a live fire patch from the recorded thrower.
 
@@ -81,3 +81,9 @@ CoverTest checks front and back shots, facing changes, breakage, no refills, shi
 The full V3 debug unit suite at 305c456 passed all 41 tests in 10m 41s with zero skips. This included the ten-season run (64,980 matches), replay compatibility, the 360-fixture survey per sport and both pools of maps. [See measurements and limits](MATCH_BENCHMARKS.md).
 
 The first unfolded screenshot showed the first-person weapon extending into the controls. After adding a native canvas clip, reran InterfaceTest and VisorTest with V3_CLIPS=1. All seven tests passed in a separate three-minute run with zero skips. The new pixel test checks a translated viewport at heights 140, 196 and 320. The 324 full-frame 800×450 PNGs matched the earlier capture byte for byte. The interface test covers 400×920, 920×400, 860×946 and 946×860 dp. JDK 21, Android SDK 36 and Robolectric API 35. Phone performance and APK builds were outside this run.
+
+## Sundertide 21 and Breachwire 22 · 28 December 2026
+
+Full V3 :app:testDebugUnitTest on e332adb with V3_SURVEY=360 and V3_CLIPS=1 passed 46/46 in 12m 42s. All 18 classes ran with zero skips, failures or errors. Includes the 64,980-fixture ten-season check, 360 games per sport in the survey, old replay checks and four foldable sizes. [Clips and silhouette sheets](PREVIEW.md).
+
+After the sight cache changed, reran BattleTest, SightTest, ReachTest, EntryTest, SpatialTest, ContactTest, VisorTest and CoverTest. Passed 22/22 in 3m 58s with no skips, failures or errors. This is a targeted rerun. Both runs used one Gradle worker, JDK 21, Android SDK 36 and Robolectric API 35 for Android rendering. [Separate host parity probes](PERFORMANCE_BENCHMARKS.md). No phone test or APK.

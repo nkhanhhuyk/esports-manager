@@ -2,7 +2,7 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
-V3 · Sundertide 21 and Breachwire 22 have changing basins and coordinated entries on `codex/v3-foundation`. [Model sheets](PREVIEW.md) · [measurements](MATCH_BENCHMARKS.md). Two standalone 14-test batches passed with some overlap. Separate Gradle checks passed for the character and MOBA checkpoints. Full combined V3 suite in progress. No APK or phone test.
+V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](PREVIEW.md) · [balance](MATCH_BENCHMARKS.md) · [memory and compatibility](PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 
 **This is the third, separately installed Android app.** Keep Original (`dev.uem.em`) and Arena (`dev.uem.em.arena`) on the seven existing games. The owner wants ongoing updates for **all three**, then signed APKs for all three from Claude Code **after Claude adds the requested features**. No APK at this checkpoint.
 

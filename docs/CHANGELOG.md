@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Sundertide 21 and Breachwire 22 have changing basins and coordinated entries on `codex/v3-foundation`. [Model sheets](V3/PREVIEW.md) · [measurements](V3/MATCH_BENCHMARKS.md). Two standalone 14-test batches passed with some overlap. Separate Gradle checks passed for the character and MOBA checkpoints. Full combined V3 suite in progress. No APK or phone test.
+V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 
 Sundertide 11 gives Top, Mid and Bot an opening to farm, with last hits, conditional jungle ganks and timed neutrals. [Watch the first 36 seconds](V3/PREVIEW.md). Full V3 verification on 986e99b passed 31/31 with zero skips, including 64,980 fixtures over ten seasons, historical replays and all four foldable layouts. The separate 64-fixture compatibility comparison matched the previous engines. Host tests only. No APK or device run.
 

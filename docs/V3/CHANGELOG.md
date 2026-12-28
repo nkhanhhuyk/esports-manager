@@ -1,5 +1,10 @@
 # V3 changes · unreleased
 
+## 28 December 2026 · Visibility and footage
+
+* Retain one bit per sight line. Engine heap after the sample fell from 75.52 to 38.18 MiB on the host. [Method and scope](PERFORMANCE_BENCHMARKS.md).
+* [Watch the longer opening and the four first-person fights](PREVIEW.md). Full V3 suite before packing passed 46/46. Targeted follow-up passed 22/22.
+
 ## 28 December 2026 · Breachwire 22
 
 * Attackers can wait for their entry partner. Both squads check corners, spread to form crossfires and break sight when caught. The aim and objective views show what the Operatives are doing. [Tactical rules](FPS_RULEBOOK.md).

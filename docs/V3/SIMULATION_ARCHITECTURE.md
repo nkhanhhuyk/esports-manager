@@ -10,7 +10,7 @@ Calendar.advance takes an immutable snapshot, selects each club's saved orders o
 * Revision 4 uses Spatial.kt, Sundertide.kt and Breachwire.kt. Battlefield.kt holds the map tiles, precomputed next steps and sight rays. Changing tile geometry also changes match results. Freeze these grids with the resolver and version future rule changes.
 * Revision 5 applies only to Breachwire. It changes relay duration and Riot plate coverage. Revision 4 shooter scores retain their original rules and seed stream.
 * Sundertide revision 6 introduced five health slots in each formation, rotating pits and eight camps. Revision 8 uses sixteen camps and context-dependent lane, river, jungle and invasion decisions. Each revision retains its own positions, objectives and random stream.
-* Breachwire revision 7 selects a District from year and week. Keep the three layouts, sites, connectors, fuses and rotation pinned. Grid uses byte offsets for next steps and short distances for sight, indexed by walkable tiles. Each district builds its shared grid on demand. Only the selected replay loads its terrain bitmap.
+* Breachwire revision 7 selects a District from year and week. Keep the three layouts, sites, connectors, fuses and rotation pinned. Grid uses byte offsets for next steps and one visibility bit per ordered pair for sight, indexed by walkable tiles. Each district builds its shared grid on demand. Only the selected replay loads its terrain bitmap.
 * Never reuse a revision after changing its results. Before adding growth or transfers, persist a compact versioned match-input snapshot with exact player IDs, skills, roster slots and rules. Currently they reproduce from the fixed generation model. Preserve a reader for each older revision.
 
 ## What drives the picture
@@ -54,3 +54,7 @@ The pair holding the relay responds to allied survival and visible angles. Prote
 Revision 21 uses Reach.kt to expand the three Sundertide grids and to compute new lane steps. Each basin lazily shares two navigation tables across all fixtures. Only the open passages differ. Cinders can switch to the second table while all units remain on valid cells. Each replay frame carries its own river, light, weather, ward and lane state, so rewinding also restores that frame’s sight rules. Scores up to revision 15 use the original tiles, clock and resolver options. Weather uses the world seed and fixture on a dedicated stream. No SQLite migration or saved roster change.
 
 Breachwire revision 22 adds timed entry calls, lateral spacing, visible corner angles, crossfire and withdrawal. Field holds transient move and angle lists only when recording. The off-screen engine uses the same local decisions. Version 20 remains replayable. Impact and Diorama read recorded information. They cannot change the shot or its damage.
+
+## Shared visibility cache · 28 December
+
+The grid still traces every walkable pair once. Battlefield.Grid retains 64 results per Long and computes the squared range from cached cell coordinates only on a clear ray. A blocked ray returns Short.MAX_VALUE. The movement table is separate. SightTest checks word boundaries and contact with the corners of a wall using a line segment test. This storage change preserves the resolver versions and needs no save migration. [Compatibility and memory results](PERFORMANCE_BENCHMARKS.md)

@@ -2,6 +2,18 @@
 
 These are Android renderer captures under Robolectric API 35. Each clip uses the actual fixture replay and original in-app art. The controls and lineup panels appear in the screenshots below.
 
+## Sundertide 21 · [Watch the opening on Glass Caldera](screens/River21.mp4)
+
+Follow the mid wave and the river pits in this 64-second replay. The first pit opens at 0:22, then the other at 0:27. Night falls at 0:28. Watch for new brush under **Reed beds** and faster crossings under **Rapids**. Starfall protects ward range in this game. [How the river changes](MOBA_RULEBOOK.md)
+
+[![The same river in daylight and darkness before and after captures](screens/Day21.jpg)](screens/River21.mp4)
+
+## Breachwire 22 · [Watch four first-person exchanges](screens/Entry22.mp4)
+
+Orange shows a health hit and cyan shows shields absorbing a shot. The arc shows where incoming fire came from. Hitting cover alone gives no player hit confirmation. The clip follows individual players for 20 seconds across four fights. Switch to **Whole map** and **Aim** in the app to see teammates check corners and cover entries. [How the squads move](FPS_RULEBOOK.md)
+
+[![First-person views of hits and return fire](screens/Duels22.jpg)](screens/Entry22.mp4)
+
 ## Character lineup
 
 [120 Sundertide heroes](screens/Cast21.png) · [72 Breachwire Operatives](screens/Cast22.png)

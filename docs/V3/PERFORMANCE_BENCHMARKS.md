@@ -92,3 +92,16 @@ I ran a separate JVM comparison against the compiled app classes for worlds teak
 | Home wins | 131 | 126 |
 
 Revision 11 first blood ranged from 0:12 to 0:34 with median 0:29. Balanced, Pressure and Control scored 35, 62 and 15 opening kills respectively over equal exposure. They won 82, 87 and 101 games. Check whether the first kills cluster too closely around the first objective when reviewing real play. Device performance requires a separate phone test.
+
+## Expanded basins and sight tables · 28 December 2026
+
+A standalone JDK 21 probe kept one 2027 turntable world. Each revision ran in a fresh process with a 256 MiB heap and one active processor. Simulate 64 Sundertide and 32 Breachwire fixtures without recording, watch one of each, release the last match and play 160 more of each without recording. Measure used Java heap after requesting collection and waiting 120 ms. The fixture index selects week modulo eight, alternating years every eight games, clubs 2n and 2n+1 and the same plan on both sides cycling through all three.
+
+| Retained Java heap | Earlier basins | Expanded, 16 bits per pair (e332adb) | Expanded, 1 bit per pair |
+| --- | ---: | ---: | ---: |
+| After releasing replay | 54.41 MiB | 75.51 MiB | 38.17 MiB |
+| After 320 additional fixtures | 54.42 MiB | 75.52 MiB | 38.18 MiB |
+
+This includes world and engine data. Android rendering, native allocations and long careers on the device need separate measurements. A separate thread CPU sample played 192 unrecorded games of each sport per iteration. Median combined time over the last three of five iterations was 2,007 ms before packing and 1,914 ms after. Too few samples to infer a speed improvement.
+
+A separate JVM comparison wrote the clear flag and squared distance for each of 22,272,825 ordered walkable pairs on 29 grids, including the altered jungle banks and older replay maps. The two 66,818,475-byte streams matched exactly. On the checkpoint world starting in 2026, compared winners, scores and ordered Beat events for 32 fixtures on each of 16 prior spatial revisions and 96 fixtures per current revision before and after packing. All 704 matched. This comparison covers event histories, not every rendered frame.
