@@ -80,3 +80,22 @@ ReachTest compares 48 recorded matches per version using the same crosscheck fix
 In 120 ContactTest fixtures the first turret fell at a median 31.82% and first blood at 18.97% of match duration. Three games lost a turret before 22s and the mean was 24.50 kills. First blood is later than in the professional sample. Do not force a kill to hit a target. In WildsTest, both pits were taken in 30 of 36 games, down from 36. All 28 creature types were taken across those fixtures.
 
 The paired side check repeated the 360 matchups per seed in both directions. The first side won 361/720 on southbank and 366/720 on crosscheck (727/1,440 or 50.5%, previously 46.8%). Broken down by basin, Estuary gave 201/452, Glass Caldera 276/540 and Winter Shoals 250/448. The aggregate conceals a remaining map difference.
+
+## Breachwire 22 · Coordination
+
+Repeated the same 1,152 fixtures per revision on orchard, rail and turntable. The baseline rerun matched the figures above. Results for 22 follow.
+
+| Measure | Revision 20 | Revision 22 |
+| --- | ---: | ---: |
+| Rounds won on attack | 11,967 / 22,988 (52.06%) | 11,837 / 23,142 (51.15%) |
+| Winning side had one against two, time-weighted | 2,832 / 11,817 (23.97%) | 2,928 / 12,338 (23.73%) |
+| Lone attacker before plant | 393 / 1,781 (22.1%) | 526 / 1,852 (28.4%) |
+| Lone attacker after plant | 916 / 3,477 (26.3%) | 797 / 3,458 (23.1%) |
+| Lone defender before plant | 155 / 1,028 (15.1%) | 186 / 1,258 (14.8%) |
+| Lone defender after plant | 1,368 / 5,531 (24.7%) | 1,419 / 5,770 (24.6%) |
+| Win after simultaneous close exposure | 29 / 120 (24.2%) | 16 / 114 (14.0%) |
+| Lone player later eliminated both | 12 / 120 (10.0%) | 10 / 114 (8.8%) |
+
+Of the 16 close wins, 5 ended by detonation, 4 by cut and 7 by squad elimination. Small close samples and different sequences of events limit conclusions. The overall 1v2 outcome barely changed. The pre-plant attacker sample worsened. Map attack rates ranged from 46.29% on Glasshouse to 58.28% on Night Arcade.
+
+EntryTest on 48 different trade-seed games found 17,050 corner checks, 2,491 frames with two players in the same entry window, 2,590 spacing moves, 3,415 crossfire shots and 998 retreats. Counts represent actions or frames, not unique rounds. ContactTest on 120 fixtures had 5,546 contacts including shield and cover out of 5,597 adjacent bursts. It found zero shots past a clear adjacent enemy. SpatialTest on crosscheck and outsideSample passed the per-map, objective and aggregate bounds. The three-seed comparison is a separate host JVM run.

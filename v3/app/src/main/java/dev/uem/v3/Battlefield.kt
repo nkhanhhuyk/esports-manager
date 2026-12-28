@@ -228,7 +228,8 @@ data class Field(val pieces: List<Token>, val attacks: List<Volley>, val clouds:
                  val reserve:List<Int> = emptyList(),val spent:List<Boolean> = emptyList(),
                  val draft:List<Int> = emptyList(),val loads:List<Load> = emptyList(),
                  val toolIndex:List<Int> = emptyList(),val zones:List<Hazard> = emptyList(),val basin:Basin=Basin.ESTUARY,
-                 val visionRadius:List<Int> = emptyList(),val cover:List<Cover> = emptyList(),val tideState:TideState?=null) {
+                 val visionRadius:List<Int> = emptyList(),val cover:List<Cover> = emptyList(),val tideState:TideState?=null,
+                 val angles:List<Int> = emptyList(),val moves:List<Entry> = emptyList()) {
     val terrain get()=district?.grid ?: when {
         tideState==null -> basin.grid
         tideState.broken -> basin.banks.broken

@@ -52,3 +52,5 @@ The pair holding the relay responds to allied survival and visible angles. Prote
 ## Larger basins and historical playback
 
 Revision 21 uses Reach.kt to expand the three Sundertide grids and to compute new lane steps. Each basin lazily shares two navigation tables across all fixtures. Only the open passages differ. Cinders can switch to the second table while all units remain on valid cells. Each replay frame carries its own river, light, weather, ward and lane state, so rewinding also restores that frame’s sight rules. Scores up to revision 15 use the original tiles, clock and resolver options. Weather uses the world seed and fixture on a dedicated stream. No SQLite migration or saved roster change.
+
+Breachwire revision 22 adds timed entry calls, lateral spacing, visible corner angles, crossfire and withdrawal. Field holds transient move and angle lists only when recording. The off-screen engine uses the same local decisions. Version 20 remains replayable. Impact and Diorama read recorded information. They cannot change the shot or its damage.

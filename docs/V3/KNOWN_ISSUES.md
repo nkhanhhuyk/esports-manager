@@ -10,3 +10,9 @@
 7. Simulating every fixture on the grid takes more CPU than the previous arena resolver. The ten-season host sample averaged 12.39 seconds per season on 1e4ec21. Measure on the phone before making throughput predictions. Breachwire has 16 venues and a single-floor ray-cast spectator. Diorama projects pixel characters from block models. Gate panels, portable guards and temporary barriers can break. Building walls are fixed. There is no free aim, second floor or full sensory model. AI defaults to the calendar rotation. Check plan matchups and pro map selection across additional independent seeds. Sundertide has three maps with different brush, jungle routes and pit positions. They share lane centrelines. The opening still favours one side in the paired probe. See [benchmarks](MATCH_BENCHMARKS.md).
 
 8. Breachwire 20 still has more winning 1v2 frames than the historical CS:GO reference. The held-out sample fell from 27.9% to 24.0% while close wins increased to 29/120. Most of the latter ended on the objective. Check reloads, sight, HP and time before attributing the difference to aim. [See the definitions and populations](MATCH_BENCHMARKS.md).
+
+## Revisions 21 and 22
+
+* Balance the sides per basin. The aggregate is near 50%, but Estuary was at 44.5% for the first side and Winter Shoals at 55.8% in the paired sample. The current wave model still has one active formation per side per lane. Multi-wave crashes need additional formations, independent timers and target selection.
+* Lone attackers before planting won more time-weighted 1v2 frames than on 20. Overall 1v2 wins still exceed the historical reference. Night Arcade favoured attackers. [Results](MATCH_BENCHMARKS.md). Watch actual late trades and approach times before changing weapon power.
+* The 192 common-pose renders have distinct outline masks. They share a block rig, role accessories and animation poses. Visibility when zoomed out and the additional grid memory still need a phone run.

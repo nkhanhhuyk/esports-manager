@@ -1,5 +1,10 @@
 # V3 changes · unreleased
 
+## 28 December 2026 · Breachwire 22
+
+* Attackers can wait for their entry partner. Both squads check corners, spread to form crossfires and break sight when caught. The aim and objective views show what the Operatives are doing. [Tactical rules](FPS_RULEBOOK.md).
+* Reduced ground saturation and added lighting, frost, stars and river detail. Existing scores use their saved version.
+
 ## 28 December 2026 · Sundertide 21
 
 * [Living river](MOBA_RULEBOOK.md) expands three arenas and makes pit monsters tougher. Weather, day and night, brush and shortcuts change the fight. The spectator shows active conditions, individual team wards and lane calls. Fixed the pit totals in two arenas.

@@ -3,10 +3,22 @@ package dev.uem.v3
 import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
+enum class Entry(val title:String) {
+    MOVE("On route"), CLEAR("Check corner"), WAIT("Hold for trade"), SWING("Entry window"),
+    WIDE("Spread out"), CROSS("Crossfire"), FALL("Break sight")
+}
+
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=20) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=22) :
     Spatial(world,f,a,b,record,revision) {
+    private val squad=revision>=22
+    private val angle=IntArray(12) { -1 }
+    private val recentAngle=IntArray(12) { -1 }
+    private val checked=IntArray(12)
+    private val move=Array(12) { Entry.MOVE }
+    private var rally=-1
+    private var release=-1
     private val equipment=revision>=16
     private val cover=if (revision>=18) CoverLine(grid) else null
     private var loads=emptyList<Load>()
@@ -90,6 +102,12 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         attacker.fill(-1)
         fired.fill(-1)
         peek.fill(0)
+        angle.fill(-1)
+        recentAngle.fill(-1)
+        checked.fill(0)
+        move.fill(Entry.MOVE)
+        rally=-1
+        release=-1
         val shopping=ArrayList<Load>(12)
         active.clear()
         cover?.reset(requireNotNull(district))
@@ -153,6 +171,8 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             flank -> "Split through mid"
             else -> "Fast execute"
         },money[0],money[1],install,vision,emptyList(),dropped,cutting,district=district,pad=zone,contact=spotted,
+        angles=if(squad) angle.toList() else emptyList(),
+        moves=if(squad) move.toList() else emptyList(),
         reserve=if (modern) reserve.toList() else emptyList(),
         draft=draft,loads=loads,toolIndex=if (equipment) units.map { slot(it) } else emptyList(),
         zones=active.toList(),cover=cover?.snapshot().orEmpty(),spent=if (equipment) units.map { it.spell>=4 || tick<ready[it.id] } else if (modern) units.map { it.spell!=0 } else emptyList())
@@ -408,7 +428,118 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         }
     }
 
+    // Pre-aim a legal corner, with no access to enemy states. A side lane that
+    // becomes visible one step into the doorway gets a brief check, then commit.
+    private fun scan(p:UnitState,goal:Int):Boolean {
+        val id=p.id
+        val at=pos[id]
+        if(checked[id]>tick || goal==at || fuse in 0..11 || tick<5 ||
+            tick>grid.rows*2 || p.reload>0 || id==carrier || p.role==3) return false
+        val next=grid.step(at,goal)
+        if(next==at) return false
+        val dx=next%grid.cols-at%grid.cols
+        val dy=next/grid.cols-at/grid.cols
+        for(sign in intArrayOf(1,-1)) {
+            val axis=sign*(dx*grid.cols-dy)
+            val near=at+axis
+            if(grid.open(near)) continue
+            var watch=next
+            for(i in 1..6) {
+                val n=watch+axis
+                if(!grid.open(n) || !grid.clear(next,n) || grid.obscured(next,n,cloud[0]) ||
+                    grid.obscured(next,n,cloud[1])) break
+                watch=n
+            }
+            if(grid.d2(next,watch)<9) continue
+            if(units.any { it.alive && it!==p && pos[it.id]==next }) return false
+            place(p,next)
+            angle[id]=watch
+            move[id]=Entry.CLEAR
+            checked[id]=tick+10
+            return true
+        }
+        return false
+    }
+
+    // Release a pair together once they can cover the same entrance. The
+    // carrier waits behind them but never waits forever for a dead teammate.
+    private fun stage(p:UnitState):Boolean {
+        if(p.side!=attack || fuse>=0 || dropped>=0 || fake && !rotated ||
+            p.role !in 0..1 && p.id!=carrier || tick-started>grid.rows) return false
+        val entry=district!!.main[zone]
+        val at=pos[p.id]
+        if(release<0 && (grid.d2(at,entry)<=16 || grid.d2(at,site)<=49)) {
+            if(rally<0) rally=tick
+            val a=attack*6
+            val together=units[a].alive && units[a+1].alive &&
+                grid.d2(pos[a],pos[a+1])<=16 && grid.clear(pos[a],pos[a+1]) &&
+                units[a].reload==0 && units[a+1].reload==0
+            val limit=if(plans[attack]==Plan.RUSH) 1 else 3
+            if(together || tick-rally>=limit || !units[a].alive || !units[a+1].alive) release=tick
+            else {
+                if(grid.clear(at,entry)) angle[p.id]=entry
+                move[p.id]=Entry.WAIT
+                return true
+            }
+        }
+        if(release>=0 && tick-release<=3 && p.id!=carrier) move[p.id]=Entry.SWING
+        return false
+    }
+
+    // A second rifle moves off the first rifle's line. Consider only allies
+    // with the same visible enemy and a live weapon. Sight is retested after movement.
+    private fun spread(p:UnitState,q:UnitState):Boolean {
+        val id=p.id
+        if(p.reload>0 || tick>=p.next || tick<peek[id] || id==carrier || id==cutting) return false
+        val at=pos[id]
+        val target=pos[q.id]
+        val partner=units.firstOrNull { it!==p && it.side==p.side && it.alive && it.focus==q.id &&
+            it.stun==0 && it.reload==0 && grid.d2(pos[it.id],at)<=16 && sees(it,q.id) } ?: return false
+        val mate=pos[partner.id]
+        val dx=mate%grid.cols-target%grid.cols
+        val dy=mate/grid.cols-target/grid.cols
+        fun width(n:Int)=abs(dx*(n/grid.cols-target/grid.cols)-dy*(n%grid.cols-target%grid.cols))
+        var best=at
+        val range=weapon(p)?.range ?: p.gun.range
+        for(step in grid.steps) {
+            val n=at+step
+            if(!grid.open(n) || !grid.clear(at,n) || width(n)<=width(best) ||
+                grid.d2(n,target)<grid.d2(at,target)-2 || grid.clearDistance2(n,target)*1024>range*range ||
+                grid.obscured(n,target,cloud[0]) || grid.obscured(n,target,cloud[1]) ||
+                units.any { it.alive && pos[it.id]==n }) continue
+            best=n
+        }
+        if(best==at) return false
+        place(p,best)
+        peek[id]=tick+4
+        move[id]=Entry.WIDE
+        return true
+    }
+
+    private fun supportingAngle(p:UnitState,q:UnitState):Boolean {
+        val target=pos[q.id]
+        val at=pos[p.id]
+        val dx=at%grid.cols-target%grid.cols
+        val dy=at/grid.cols-target/grid.cols
+        for(i in p.side*6 until p.side*6+6) {
+            val ally=units[i]
+            if(ally===p || !ally.alive || ally.reload>0 || ally.stun>0 || ally.resource==0 ||
+                ally.focus!=q.id || !inRange(ally,q) || !sees(ally,q.id)) continue
+            val a=pos[i]
+            // At least 45 degrees between the two threat bearings.
+            val x=a%grid.cols-target%grid.cols
+            val y=a/grid.cols-target/grid.cols
+            if(abs(dx*y-dy*x)>=dx*x+dy*y) return true
+        }
+        return false
+    }
+
     override fun advance(): Boolean {
+        if(squad) {
+            angle.copyInto(recentAngle)
+            angle.fill(-1)
+            move.fill(Entry.MOVE)
+        }
         cover?.expire(tick)
         if (equipment && active.isNotEmpty()) hazards()
         for (s in 0..1) if (cloud[s]>=0 && --life[s]<=0) cloud[s]=-1
@@ -420,6 +551,8 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             site=pads[zone]
             rotated=true
             started=tick
+            release=-1
+            rally=-1
         }
         // Alternate who peeks first. Fixed iteration let the second squad see
         // the entire first squad's movement on every frame.
@@ -467,6 +600,21 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (modern && p.reload>0 && p.gun==Gun.SURVEY && tick%3==0 && !objective) continue
             if (district!=null && !objective && q!=null && (p.reload>0 || p.hp<25 && tick%4==0)
                 && takeCover(p,q)) continue
+            if(squad && q==null) {
+                if(stage(p)) continue
+                val dest=goal(p)
+                if(move[p.id]!=Entry.SWING && scan(p,dest)) continue
+                walk(p,dest)
+                continue
+            }
+            if(squad && q!=null && canHold && !objective && spread(p,q)) continue
+            if(squad && q!=null && !objective && tick<p.next && tick>=peek[p.id] &&
+                units.count { it.side!=p.side && it.alive && it.focus==p.id && sees(p,it.id) && sees(it,p.id) }>=2 &&
+                takeCover(p,q)) {
+                move[p.id]=Entry.FALL
+                peek[p.id]=tick+4
+                continue
+            }
             if (closeCombat && canHold && (grid.d2(pos[p.id],pos[q.id])<=9 || !objective && tick==p.next)) {
                 if (tick<p.next) sidestep(p,q)
             } else if (objective || !canHold || p.id==carrier && fake) walk(p,goal(p))
@@ -587,7 +735,14 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (modern) recoil[p.id]=min(13,recoil[p.id]+n+(model?.recoil ?: 1))
             val fit=if (model==null) 0.0 else .005*model.accuracy-(if (moving) model.movement*.008 else 0.0)-
                 (if (slow[p.id]>tick) .08 else 0.0)
-            val chance=(.28+fit+handling+p.skill.precision*.005+p.skill.teamwork*.0015+p.skill.macro*.001 -
+            val cross=squad && supportingAngle(p,q)
+            if(cross) move[p.id]=Entry.CROSS
+            val preaim=squad && recentAngle[p.id]>=0 && grid.d2(recentAngle[p.id],pos[q.id])<=9
+            val synergy=if(!squad) 0.0 else (if(cross) .015+p.skill.teamwork*.00065 else 0.0)+
+                (if(preaim) .09 else 0.0)+(if(move[p.id]==Entry.SWING && units.any {
+                    it!==p && it.side==p.side && it.alive && grid.d2(pos[it.id],pos[p.id])<=16 &&
+                    it.stun==0 && sees(it,q.id) }) .04 else 0.0)
+            val chance=(.28+fit+handling+synergy+p.skill.precision*.005+p.skill.teamwork*.0015+p.skill.macro*.001 -
                 .18*d/gun.range + (if (p.scan>0) .13 else 0.0) +
                 (if (plans[p.side]==Plan.CONTROL && fuse>=0) .07 else 0.0)).coerceIn(.15,.93)
             val aim=if (!closeCombat) chance else when {

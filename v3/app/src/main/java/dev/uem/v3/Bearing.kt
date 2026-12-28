@@ -14,6 +14,12 @@ internal object Bearing {
                 val q=units[u.focus]
                 if (q.x!=u.x || q.y!=u.y) return atan2((q.y-u.y).toFloat(),(q.x-u.x).toFloat())
             }
+            val field=scene.frames[i].field
+            val watch=field?.angles?.getOrNull(id) ?: -1
+            if(watch>=0) {
+                val grid=field!!.district!!.grid
+                if(grid.id(u)!=watch) return atan2((grid.y(watch)-u.y).toFloat(),(grid.x(watch)-u.x).toFloat())
+            }
             if (i>0) {
                 val prev=scene.frames[i-1].units[id]
                 if (prev.x!=u.x || prev.y!=u.y) return atan2((u.y-prev.y).toFloat(),(u.x-prev.x).toFloat())

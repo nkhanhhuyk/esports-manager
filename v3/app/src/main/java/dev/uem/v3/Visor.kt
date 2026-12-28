@@ -439,7 +439,7 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             shot?.lethal==true -> "ELIMINATION"
             shot!=null && shot.intercepted>0 -> "COVER  −${shot.intercepted}"
             shot!=null && shot.absorbed>0 -> "SHIELD  −${shot.absorbed}"
-            else -> tool?.name
+            else -> tool?.name ?: field.moves.getOrNull(id)?.takeUnless { it==Entry.MOVE }?.title
         }
         if (notice!=null) {
             box(130f,29f,140f,17f,black)

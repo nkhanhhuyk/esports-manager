@@ -94,3 +94,13 @@ An Operative with a loaded, ready weapon can shoot on first contact. They try to
 ## Breachwire 14 · contact
 
 Immediate, unobstructed opponents within one tile outrank a previous attacker. At short range bots stop for contact, can cancel a partially spent reload and can interrupt a plant or cut. They can still miss. Cover, flash and smoke remain relevant. A stationary carrier is vulnerable. A 2-site map needs a faster response to confirmed pressure than a map with four pads. Long retakes can justify a second anchor. The two eight-venue pools alternate each season starting with the original eight in 2027. Practices include all sixteen, and saved map preferences use stable 0–15 IDs and only apply when active.
+
+## Breachwire 22 · Angle checks and entry timing
+
+The entry pair and carrier regroup near a called approach. A fast plan waits at most one tick, others up to three. An exposed player can answer fire immediately. A feint restarts the timing on the second site. A dead or separated partner cannot hold up the push indefinitely.
+
+As they pass a doorway, players can check a newly visible side corridor, looking along up to six open cells. On the next tick a target near the checked angle is easier to hit. Checks cannot look through walls or active smoke. The carrier, a late retake and the designated lurker prioritise their route. The top-down Aim option draws a checked angle. The replay shows it in the Operative’s facing and first-person camera. A real target takes priority.
+
+While cycling their gun, two allies watching the same target can widen their firing angles. A second ready ally covering the same visible target from at least 45 degrees away helps shot placement according to teamwork. A player seeing multiple threats can duck behind cover. These checks use local sight. A head count never forces an outcome. Tap the centre call between camera controls for the current jobs.
+
+Orange markers mean health damage. Cyan means shield absorption. The directional arc points towards incoming fire. A cover interception alone cannot trigger a player hit confirmation. Confirmations fade over 0.55 seconds of replay time. Names in the top-left corner identify the player and their Operative.

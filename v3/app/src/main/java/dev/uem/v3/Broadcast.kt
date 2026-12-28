@@ -494,6 +494,25 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         else -> "No recent contact near a site"
                     }
                     Small("Defence · $report",color=muted)
+                    if(field.moves.isNotEmpty()) {
+                        Small("Aim lines show the corner each Operative is checking. Two rifles pressing the same target from separate angles can set up a crossfire.",color=muted)
+                        for(side in 0..1) {
+                            Label(if(side==scene.attack) "Attacking" else "Defending",col=if(side==0) Mint else Coral)
+                            for(i in side*6 until side*6+6) if(frame.units[i].hp>0) {
+                                val unit=frame.units[i]
+                                val job=when {
+                                    unit.stun>0 -> "Blinded"
+                                    field.cutting==i -> "Cut relay"
+                                    frame.carrier==i && field.ready>0 -> "Plant relay"
+                                    unit.reload>0 -> "Reload"
+                                    field.moves[i]!=Entry.MOVE -> field.moves[i].title
+                                    unit.focus>=0 -> "Contact"
+                                    else -> "On route or holding"
+                                }
+                                Small(field.alias(Sport.WIRE,i)+" · "+job,color=Color.White)
+                            }
+                        }
+                    }
                     Small("Plant 1s   /   Fuse ${district.relayTicks(m.score.version)/4f}s   /   Cut 1.5s",color=Color.White)
                 } else {
                     Heading(field.basin.title+" · River & jungle",20,Color.White)

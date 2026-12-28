@@ -30,6 +30,12 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
     private val worldH get()=grid.height.toFloat()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pixels = Paint().apply { isFilterBitmap = false }
+    // Slightly quieter ground colours leave the full saturation for actors
+    // and hits. Reuse one matrix across both map sizes and every seek.
+    private val groundPaint=Paint().apply {
+        colorFilter=ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(.79f) })
+        isFilterBitmap=false
+    }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif-condensed",Typeface.BOLD)
         textAlign = Paint.Align.CENTER
@@ -113,7 +119,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         c.translate(-midX,-midY)
         c.clipRect(0f,0f,worldW,worldH)
         dst.set(0f,0f,worldW,worldH)
-        c.drawBitmap(art.world!!,null,dst,pixels)
+        c.drawBitmap(art.world!!,null,dst,groundPaint)
     }
 
     private fun overview(width: Float,height: Float) {
@@ -124,7 +130,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         c.scale(w/worldW,w/worldW)
         box(-7f,-7f,worldW+14,worldH+14,black)
         dst.set(0f,0f,worldW,worldH)
-        c.drawBitmap(art.world!!,null,dst,pixels)
+        c.drawBitmap(art.world!!,null,dst,groundPaint)
         art.district?.sites?.forEachIndexed { i,site ->
             caption(('A'+i).toString(),grid.x(site).toFloat(),grid.y(site)+20f,86f,gold,true)
         }
@@ -167,9 +173,12 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         if(state.broken) for(cell in banks.cuts) {
             val a=grid.x(cell).toFloat()
             val b=grid.y(cell).toFloat()
-            box(a-20,b-21,40f,41f,0xff79594b.toInt())
+            dot(a,b,23f,0xff59474a.toInt())
+            dot(a,b,19f,0xff896457.toInt())
             line(a-13,b+9,a+11,b-8,0xffb78459.toInt(),5f)
+            line(a-12,b+2,a-3,b-4,0xffbd9667.toInt(),3f)
             dot(a-9,b-8,3f,flame)
+            dot(a+13,b+4,2f,gold)
         }
         val clock=scene.time*4+t
         if(state.river!=River.STILL) for(cell in banks.shallows) {
@@ -197,6 +206,15 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         val phase=clock%200
         val dusk=min((phase-106)/12,(200-phase)/10).coerceIn(0f,1f)
         box(0f,0f,worldW,worldH,tint(0xff101944.toInt(),.53f*dusk))
+        if(state.weather==Weather.FROST || state.weather==Weather.STARS && dusk>0) {
+            val frost=state.weather==Weather.FROST
+            for(i in 1..52) {
+                val x=(i*257+clock*(if(frost) 1.7f else .4f))%worldW
+                val y=(i*173+clock*(if(frost) 4.5f else -.8f)+worldH)%worldH
+                val shine=.35f+.22f*sin(clock*.31f+i)
+                dot(x,y,if(frost) 2.5f else 2f,tint(if(frost) white else gold,shine))
+            }
+        }
         if(dusk>0) for(obj in field.pieces) if(obj.kind==Piece.SPIRE && obj.hp>0) {
             val x=grid.x(obj.cell).toFloat()
             val y=grid.y(obj.cell).toFloat()
@@ -510,6 +528,15 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     if (p.hp>0 && q.hp>0)
                         line(p.x.toFloat(),p.y.toFloat(),q.x.toFloat(),q.y.toFloat(),
                             tint(team(i),.92f-(k-j)*.1f),4f)
+                }
+            }
+            if(sight && u.focus<0 && field!=null && field.angles.isNotEmpty() && (focus<0 || focus==i)) {
+                val watch=field.angles[i]
+                if(watch>=0) {
+                    val a=grid.x(watch).toFloat()
+                    val b=grid.y(watch).toFloat()
+                    line(x[i],y[i]-10,a,b,tint(team(i),.7f),2f)
+                    ring(a,b,7f,team(i))
                 }
             }
             if (sight && u.focus >= 0 && visible(u.focus) && (i == focus || focus == -1)) {
