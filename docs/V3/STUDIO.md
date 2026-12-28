@@ -2,9 +2,9 @@
 
 **Open a recent replay → 3D.** The current view remains available for comparison. The Android controls still own time, seek, speed, panels and player inspection. POV retains the existing first-person camera. Both 3D prototypes use an orthographic lens and genuine 3D geometry. The current test host runs Android code via Robolectric, which does not execute a GPU-backed WebView.
 
-## Winter Shoals and three tactical venues · 27 / 26
+## Winter Shoals and three tactical venues · 29 / 26
 
-Use **Fit map** in the offline review or **Whole map** in Android. The lens fits the walkable terrain plus a wall lip. On tall screens it turns the long axis of a shooter venue upright. The offline page supports pinch, scroll, free drag, tap-to-zoom, a side-marked action log and selecting 2-, 3- or 4-site rounds. Select **Lineup** and use **Rotate** to inspect the same rigs and weapon poses. In Android, cycle Camera to lineup. Inspection does not move anyone or reroll a match.
+Use **Fit map** in the offline review or **Whole map** in Android. The lens fits the walkable terrain plus a wall lip. On tall screens it turns the long axis of a shooter venue upright. Tap the fitted map, pinch and drag in either 3D viewer. The offline page also supports scroll, a side-marked action log and selecting 2-, 3- or 4-site rounds. Select **Lineup** and use **Rotate** to inspect the same rigs and weapon poses. In Android, cycle Camera to lineup. Inspection does not move anyone or reroll a match.
 
 In the original Keelwater recording, tick 76 had four blue shots at red seat 6, and red 6 fired at blue 2. Tick 77 was smoke. The earlier renderer used a projectile and hit sparks for shields and turned the gun twice when aiming. A shield now shows an aegis and healing a plus. Friendly effects never draw hostile tracers. Team identity stays visible on the ground while hit feedback plays. Vision filtering is applied to both participants. Blue circles and red diamonds remain distinct in the alternate palette.
 
@@ -38,10 +38,11 @@ Use JDK 21 and SDK 36. From v3/ run the steps below. The review generator uses t
 ```sh
 ../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest --tests dev.uem.v3.StudioTest --tests dev.uem.v3.StudioComparisonTest
 python3 tools/studio-review.py
+python3 tools/studio-check.py V3-Match-Studio.html
 python3 tools/studio-benchmark.py
 ```
 
-Open V3-Match-Studio.html locally in a WebGL browser. The file includes the licensed library, app stage, four complete recorded chapters and a small review control strip. No gameplay is re-simulated. It opens at selected exchanges. **↺** plays from the start. The app has its own Compose controls, loadout, history and inspector. The examples are Winter Shoals wave 3, Keelwater round 2, Cinnabar round 13 and Lantern Row round 13. [Screenshots](PREVIEW.md).
+Open V3-Match-Studio.html locally in a WebGL browser. The file includes the licensed library, app stage, six complete recorded chapters and a small review control strip. No gameplay is re-simulated. It opens at selected exchanges. **↺** plays from the start. The app has its own Compose controls, loadout, history and inspector. Winter Shoals includes First contest (wave 2) and Regroup (wave 4) with revision 29. The 6v6 comparison retains the revision 27 wave 3 replay for the same draft. These are different matches. Breachwire includes Keelwater round 2, Cinnabar round 13 and Lantern Row round 13. [Screenshots](PREVIEW.md).
 
 ## Prior host measurements · Glass Caldera and Keelwater
 

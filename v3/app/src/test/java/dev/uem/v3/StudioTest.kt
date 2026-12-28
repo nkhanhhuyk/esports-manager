@@ -22,8 +22,9 @@ class StudioTest {
         assertEquals(m,Engine.replay(w,m.score))
         File("build/studio").apply { mkdirs() }.resolve(file).writeText(text)
     }
+    // Preserve the original full-cast encounter for a like-for-like visual comparison.
     @Test fun bothTeamsFightAtTheSamePit() {
-        val m=Engine.play(w,Fixture(Sport.TIDE,2027,2,212,213),Orders(Plan.RUSH),Orders(Plan.CONTROL),true)
+        val m=Sundertide(w,Fixture(Sport.TIDE,2027,2,212,213),Orders(Plan.RUSH),Orders(Plan.CONTROL),true,27).play()
         val s=m.scenes[2]
         val field=s.frames[0].field!!
         val g=field.terrain
@@ -34,6 +35,21 @@ class StudioTest {
                 .flatMap { listOf(it.from,it.to) }.distinct().size==12
         })
         checkFeed(m,s,"river.json")
+    }
+    @Test fun earlyAndLateRalliesOnTheCurrentIsland() {
+        val m=Engine.play(w,Fixture(Sport.TIDE,2027,2,212,213),Orders(Plan.RUSH),Orders(Plan.CONTROL),true)
+        for((chapter,name) in listOf(1 to "opening",3 to "return")) {
+            val s=m.scenes[chapter]
+            val field=s.frames.first().field!!
+            val g=field.terrain
+            val hits=s.casts.filter { it.from/6!=it.to/6 && it.amount+it.absorbed>0 }
+            // Each camera chapter includes a fight around a real objective.
+            assertTrue(field.pieces.filter { it.kind==Piece.LEVIATHAN }.any { p ->
+                hits.filter { g.d2(it.origin,p.cell)<=100 && g.d2(it.impact,p.cell)<=100 }
+                    .flatMap { listOf(it.from,it.to) }.distinct().size>=if(chapter==1) 9 else 11
+            })
+            checkFeed(m,s,"$name.json")
+        }
     }
     @Test fun alternativeDistricts() {
         for(d in listOf(District.CINNABAR,District.LANTERN_ROW)) {

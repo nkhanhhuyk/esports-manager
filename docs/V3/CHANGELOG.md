@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Reassess river calls before the next spawn · 28 December 2026
+
+V3 on codex/v3-foundation has larger playable islands and district wings, smaller towers, 24 prototype character rigs, distinct friendly cues, fitted cameras and a six-chapter viewer. Revision 29 retains 27 as a replay target and gives teams time to reach the next pit. Group contests rose from 12 to 22 of 48. Initial Gradle run on 27/26 passed 54/56, including ten seasons. Both failing checks passed in a subsequent direct 7/7 JVM run. Android and offline review reruns in progress. See docs/V3/TESTING.md. Original and Arena unchanged. No APK or device run.
+
 ## Practice maps and spectator review · 28 December 2026
 
 V3 on codex/v3-foundation uses larger 27/26 battlegrounds, smaller towers, distinct prototype casts and fitted cameras. The squad practice board now reads the actual tactical grid. The offline review passed the four viewport checks, eight rotations, zoom, lineup, playback and team vision checks on Winter Shoals and Keelwater. Cinnabar and Lantern Row also opened. See docs/V3/PREVIEW.md and TESTING.md. Direct JVM checks passed 5/5 including 32 fixtures with no friendly shots or damaging hits. Full Gradle run underway with an earlier assertion on shield expiry to rerun. No device run or APK. Original and Arena unchanged.

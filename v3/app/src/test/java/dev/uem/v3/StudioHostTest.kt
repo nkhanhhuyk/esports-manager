@@ -14,6 +14,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[35])
 class StudioHostTest {
+    @Test fun pinchKeepsTheFingerAnchorAndZoomOutRecentres() {
+        val focus=StudioPan().at(1f,4f,.75f,.25f,0f,0f)
+        assertEquals(StudioPan(.1875f,-.1875f),focus)
+        val moved=focus.at(4f,4f,.5f,.5f,.25f,-.25f)
+        assertEquals(StudioPan(.125f,-.125f),moved)
+        assertEquals(StudioPan(.25f,-.25f),moved.at(4f,2f,.5f,.5f,-6f,6f))
+        assertEquals(StudioPan(),moved.at(4f,1f,.2f,.8f,.31f,.04f))
+    }
+
     private class Request(val address:String):WebResourceRequest {
         override fun getUrl()=Uri.parse(address)
         override fun getMethod()="GET"

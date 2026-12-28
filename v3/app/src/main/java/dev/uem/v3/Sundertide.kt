@@ -4,7 +4,7 @@ import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
 /** A single continuous battlefield. Chapters are seek points only, never combat resets. */
-internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=27) :
+internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=29) :
     Spatial(world,f,a,b,record,revision) {
     private val tides=revision>=23
     private val wide=revision>=21
@@ -491,7 +491,10 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if(active>=0) {
                 if((pits[active].hp>0 || pits[active].wake-now in 1..16) && now<commitUntil[s]) continue
                 rally[s]=-1
-                regroup[s]=now+48
+                // The new banks take longer to cross. Reassess in time to walk
+                // to the next spawn (40 or 44 ticks, including setup), while
+                // keeping the four healthy members and lane defence checks.
+                regroup[s]=now+if(revision>=29) 28 else 48
             }
             if(now>=304 || now<regroup[s] || (0..5).count {
                     val u=units[start+it]; u.alive && u.hp*3>=u.max && !retreat[u.id]

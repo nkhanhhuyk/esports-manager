@@ -516,8 +516,8 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         last.fill(null); hits.fill(null)
         for (rect in nameBounds) rect.setEmpty()
         for (e in scene.casts) if (t-e.tick in 0f..5f) {
-            last[e.from] = e
-            if (if (tide) e.amount+e.absorbed>0 else Impact.hurt(e)) hits[e.to] = e
+            if (!e.wardExpiry) last[e.from] = e
+            if (Impact.hurt(e)) hits[e.to] = e
         }
         for (i in 0..11) {
             val a = frame.units[i]; val b = next.units[i]
@@ -624,7 +624,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             if ((detailed || characters) && visible(i) && u.present && u.hp > 0)
                 tag(i,u,if(characters) field?.alias(if(tide) Sport.TIDE else Sport.WIRE,i) else null)
         }
-        for (e in scene.casts) if ((tide || !Impact.hurt(e)) && visible(e.to) && (detailed || e.lethal) && t-e.tick in 0f..3.5f && e.amount+e.absorbed > 0) {
+        for (e in scene.casts) if (!e.wardExpiry && (tide || !Impact.hurt(e)) && visible(e.to) && (detailed || e.lethal) && t-e.tick in 0f..3.5f && e.amount+e.absorbed > 0) {
             val age = t-e.tick
             val sign = if (e.type == Effect.HEAL || e.type == Effect.SHIELD) "+" else "−"
             val colour = when (e.type) { Effect.HEAL -> green; Effect.SHIELD -> ice; else -> if (e.lethal) red else gold }
@@ -852,7 +852,10 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         }
     }
 
+    private val Strike.wardExpiry get()=type==Effect.ARC && from==to && absorbed>0 && amount==0
+
     private fun effect(e: Strike) {
+        if(e.wardExpiry) return
         val age = t-e.tick
         if (e.type == Effect.FRAG && scene.casts.first { it.from==e.from && it.tick==e.tick && it.type==Effect.FRAG } !== e) return
         val source = e.from; val target = e.to
@@ -900,6 +903,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             return
         }
         if (e.type == Effect.SMOKE || e.type == Effect.DRONE || e.type == Effect.RELOAD) return
+        if (age<0 && (e.type==Effect.SHIELD || e.type==Effect.HEAL)) return
         if (age < 0) {
             val s = 1f+age/3f
             when(e.type) {
@@ -983,6 +987,15 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         if (age > 3f) return
         val fade = (1-age/3f).coerceIn(0f,1f)
         when (e.type) {
+            Effect.SHIELD -> {
+                val px=x[target]; val py=y[target]-17f
+                ring(px,py,23f*scale,tint(ice,fade),3f)
+                line(px-7,py-9,px+7,py-9,ice,3f)
+                for(s in listOf(-1,1)) {
+                    line(px+s*7,py-9,px+s*7,py+3,ice,3f)
+                    line(px+s*7,py+3,px,py+9,ice,3f)
+                }
+            }
             Effect.HEAL -> repeat(4) { j ->
                 val tx=ex+cos(j*2f)*20; val ty=ey+sin(j*2f)*21-age*10
                 line(tx-5,ty,tx+5,ty,green,3f);line(tx,ty-5,tx,ty+5,green,3f)

@@ -68,6 +68,10 @@ function camera(f,k,t){
   }
   width=opts.mode==='fight'?max(15,12*sw/sh):tide?max(11,9.3*sw/sh):max(9,8.5*sw/sh);
   if(!tide&&f.relay[3]>=0&&opts.mode==='auto')[x,z]=cell(D.sites[f.relay[2]]);
+ }else if(opts.mode==='free'&&Number.isFinite(opts.panX)){
+  // Android sends the displacement in fractions of the full map viewport.
+  const du=opts.panX*fit.span,dv=opts.panY*fit.span*sh/sw/tilt;
+  x+=du*cos(az)+dv*sin(az);z+=-du*sin(az)+dv*cos(az);
  }else if(opts.mode==='free'&&anchor){
   x=anchor[0];z=anchor[1];width=fit.span;
  }

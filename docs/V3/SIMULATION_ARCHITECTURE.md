@@ -72,3 +72,7 @@ New Sundertide fixtures use coordinated gank and rally decisions. Version 23 and
 ### Playable footprints · versions 26 and 27
 
 Breachwire 26 uses District.annex for routes, site centres, barrier anchors and spawn cells. Each district adds one or two laterally offset loops. Sundertide 27 uses Island for home cells, the three lane polylines and their tower, inhibitor and guard positions. Basin.island provides the grid and breached variant. Field.extended is an in-memory replay flag. Observers read Field.terrain and Field.sites to follow the correct simulation version. Scores still store a resolver number. No new saved fields or career migration. Prior scores use the original grids.
+
+### Sundertide 29
+
+Keep revision 27 as a replay target. The new resolver reopens river calls after 28 ticks rather than 48. The two objectives can return 40 and 44 ticks after capture. The team now has time to travel before a respawn on a larger island. This changes decisions in both headless and watched matches without touching the save schema. The stage camera's displacement is a fraction of the fitted viewport, independent of density and presentation rate. Kotlin owns the gesture state in Android. The offline HTML uses pointer events.

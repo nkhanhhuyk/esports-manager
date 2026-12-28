@@ -1,0 +1,97 @@
+"""Exercise the self-contained viewer with local Chromium and Python Playwright.
+Usage: python3 tools/studio-check.py V3-Match-Studio.html [capture-directory]
+No network or phone needed. This does not test Android event delivery.
+"""
+import shutil
+import sys
+import time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+html = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2]) if len(sys.argv)>2 else None
+if out:
+    out.mkdir(exist_ok=True, parents=True)
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=shutil.which('chromium'), headless=True,
+        args=['--disable-background-networking', '--disable-dev-shm-usage',
+              '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'])
+    page = browser.new_page(viewport=dict(width=400, height=920), offline=True, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.set_content(html, timeout=125000)
+
+    def run(js):
+        result = page.evaluate('()=>{'+js+'}')
+        assert not errors, errors
+        return result
+
+    def capture(name):
+        if out:
+            page.screenshot(path=out/(name+'.png'), timeout=90000)
+
+    assert run("return D===replays[5] && opts.mode==='map'")
+    capture("return-fit")
+    for i, game in enumerate(['river', 'wire', 'cinnabar', 'lantern_row', 'opening', 'return']):
+        if i == 1:
+            run("by('wire').click()")
+        elif i in (2,3):
+            run("by('district').selectedIndex="+str(i-1)+";by('district').onchange()")
+        else:
+            if i == 4:
+                run("by('river').click()")
+            run("by('basin').value='"+str(i)+"';by('basin').onchange()")
+        assert run("return lens.value==='map' && D===replays["+str(i)+"]")
+        capture(game+'-fit')
+        print(game, run("return [D.venue,current,opts.mode,sw,sh,px,by('feed').innerText]"))
+        if i >= 2:
+            continue
+        page.touchscreen.tap(225, 420)
+        assert run("return opts.mode==='free' && opts.zoom>3")
+        run("by('fit').click();by('more').click();pan(17,76);by('less').click()")
+        assert run("return opts.mode==='map' && opts.zoom===1 && !anchor")
+        run("by('cast').click()")
+        assert run("return opts.mode==='lineup' && new Set(rigs.map(r=>r.form)).size===12")
+        capture(game+'-team')
+        run("by('cast').click();by('rotate').click();by('restart').click()")
+        end = time.monotonic()+60
+        while time.monotonic()<end and not run("return current>0"):
+            page.wait_for_timeout(250)
+        assert run('toggle(false);return current>0 && current<D.frames.length')
+        for w, h in [(920,400),(860,946),(946,860),(400,920)]:
+            page.set_viewport_size(dict(width=w, height=h))
+            info = run("""fitMap();
+                const angles=[];
+                for(let r=0;r<8;r++){
+                    opts.rotation=r;
+                    camera(D.frames[0],0,0);
+                    angles.push([...D.maps[0]].every((c,n)=>{
+                        const [x,y]=project(...cell(n));
+                        return c==='#'||(x>=0&&x<=sw&&y>=0&&y<=sh);
+                    }));
+                    // Same normalised displacement sent by the Android host.
+                    const x=cx,z=cz;
+                    Object.assign(opts,{zoom:4,mode:'free',panX:.125,panY:0});
+                    camera(D.frames[0],0,0);
+                    const [sx,sy]=project(x,z);
+                    // A narrow rotated district can still fit across the entire
+                    // width at 4x on a landscape phone. It must stay centred.
+                    const fit=bounds(az,tilt,D.frames[0].map);
+                    const travel=Math.min(sw/2,Math.max(0,(fit.width*px-sw)/2));
+                    angles.push(Math.abs(sx-(sw/2-travel))<.1 && Math.abs(sy-sh/2)<.1);
+                    delete opts.panX;delete opts.panY;
+                    opts.zoom=1;opts.mode='map';
+                }
+                update();
+                return [sw,sh,document.body.scrollWidth,document.body.scrollHeight,angles.every(Boolean)]""")
+            print(game, info)
+            assert info[0]==w and info[2]<=w and info[3]<=h and info[4]
+        run("by('fit').click();slider.value=D.frames.length-1;update()")
+        assert run("return current===D.frames.length-1")
+        run("by('vision').selectedIndex=1;slider.value=D.tide?44.17:76.21;update()")
+        assert run("return actorsAt.every((v,i)=>!v||sent(D.frames[Math.floor(current)],i))")
+        run("by('vision').selectedIndex=0;rotation=1;update()")
+        capture(game+'-combat')
+    assert not errors, errors
+    browser.close()
+    print('Verified offline replay controls and bounds')

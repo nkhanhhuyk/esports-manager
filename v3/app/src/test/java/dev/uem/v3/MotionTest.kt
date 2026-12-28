@@ -35,6 +35,19 @@ class MotionTest {
                 bitmap.getPixels(buffer,0,744,0,0,744,552)
                 return buffer.contentHashCode()
             }
+            // A shield expiry has a recorded absorbed value but deals no damage.
+            // Neither it nor a future support cast should look like a projectile.
+            fun withEvent(time:Float,event:Strike?):Int {
+                val clip=scene.copy(casts=listOfNotNull(event))
+                renderer.render(canvas,744f,552f,clip,time,-1,1f,true,false)
+                bitmap.getPixels(buffer,0,744,0,0,744,552)
+                return buffer.contentHashCode()
+            }
+            val shield=Strike(6,6,7,Effect.SHIELD,"Guard",20,0,false)
+            val expiry=Strike(6,7,7,Effect.ARC,"Aegis ends",0,20,false)
+            assertEquals(withEvent(5f,null),withEvent(5f,shield))
+            assertEquals(withEvent(6f,null),withEvent(6f,expiry))
+            assertNotEquals(withEvent(6f,null),withEvent(6f,shield))
             val auto=Director(scene)
             val shot=auto.at(5.6f)
             assertTrue(scene.frames.indices.any { auto.at(it.toFloat())!=shot })

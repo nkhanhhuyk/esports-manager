@@ -98,3 +98,7 @@ Choose two distinct Spells for each position in Squad or let the coach choose. O
 ## Sundertide 25 · River rotations
 
 Only new matches use this decision layer. The jungler checks for a nearby, sighted target away from their defensive tower after clearing one camp (two under Control). If committed, they have 22 ticks to approach before they can resume farming. A second opportunity requires a new sighting and a cooldown. Twelve ticks before the first pit, teams can call for river control with at least four healthy members. Subsequent calls consider both spawn timers, distance, split pressure, health and base defence. Control sends the side lanes earlier, Pressure can stay with the push. Rotation orders expire and a regroup window prevents dragging everyone back to the river immediately. Vision, movement, combat, minion and siege rules still resolve the outcome. Older scores use the original assignments.
+
+## Sundertide 27 and 29 · Larger islands
+
+All three 49 × 45 grids have diagonal bases on projecting headlands and three routes connecting them. Actors, objectives and projectiles use the same cells. Waves follow the coast or the central road. A team must still have four healthy players to consider a river call. Under revision 29 a team can reassess seven seconds after a river call ends. This leaves time to cross the larger island for another objective. Side lanes can still decline a call to defend or trade a push. The visual tower resize does not change range, health or siege protection.

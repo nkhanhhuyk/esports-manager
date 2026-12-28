@@ -258,6 +258,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var full by rememberSaveable { mutableStateOf(false) }
     var studio by rememberSaveable { mutableStateOf(false) }
     var lens by rememberSaveable { mutableStateOf("auto") }
+    var studioPan by remember { mutableStateOf(StudioPan()) }
     var rotation by rememberSaveable { mutableIntStateOf(0) }
     var quality by rememberSaveable { mutableIntStateOf(1) }
     var fps by rememberSaveable { mutableIntStateOf(30) }
@@ -293,7 +294,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
     }
-    fun whole() { rotation=0; lens="map"; pov=-1; autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
+    fun whole() { studioPan=StudioPan(); rotation=0; lens="map"; pov=-1; autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
     fun enterPov(id:Int) { whole(); pov=id; inspect=-1 }
     fun cyclePov() {
         for (j in 1..12) {
@@ -351,10 +352,30 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         else -> lens
                     }
                     StudioSurface(scene,players,t,mode,if(focus>=0) focus else objective,
-                        vision,zoom,rotation,quality,fps,scale,lettering,effects,names,characters,
+                        vision,zoom,studioPan,rotation,quality,fps,scale,lettering,effects,names,characters,
                         sight,outlines,contrast) { problem ->
                         loading=false
                         if(problem!=null) { studio=false; studioError=problem }
+                    }
+                    if(mode=="map" || mode=="free") {
+                        // Keep the pointer target stable during a pinch. Compose owns the
+                        // lens so pause, playback and WebView updates cannot undo a gesture.
+                        Box(Modifier.matchParentSize().testTag("map-gestures").pointerInput(Unit) {
+                            detectTapGestures { spot ->
+                                val next=if(zoom<=1f) 3.4f else 1f
+                                studioPan=studioPan.at(zoom,next,spot.x/size.width,spot.y/size.height,0f,0f)
+                                zoom=next
+                                lens=if(next==1f) "map" else "free"
+                            }
+                        }.pointerInput(Unit) {
+                            detectTransformGestures { center,pan,factor,_ ->
+                                val next=(zoom*factor).coerceIn(1f,11f)
+                                studioPan=studioPan.at(zoom,next,center.x/size.width,center.y/size.height,
+                                    pan.x/size.width,pan.y/size.height)
+                                zoom=next
+                                lens=if(next==1f) "map" else "free"
+                            }
+                        })
                     }
                 } else Canvas(Modifier.fillMaxSize().testTag("arena").then(gestures)) {
                     if (firstPerson!=null) {
@@ -468,7 +489,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         if(lens=="free") zoom=2f
                     }
                     if(lens=="objective") ButtonLabel(if(tide) "Next pit" else "Next site","cycle-site") { objective++ }
-                    ButtonLabel("Rotate","rotate") { rotation=(rotation+1)%8 }
+                    ButtonLabel("Rotate","rotate") { studioPan=StudioPan(); rotation=(rotation+1)%8 }
                     ButtonLabel("Size ${(scale*100).toInt()}%","models") { scale=if(scale>=1.25f) .75f else scale+.25f }
                     ButtonLabel(listOf("Low","Medium","High","Ultra")[quality],"quality") { quality=(quality+1)%4 }
                     ButtonLabel("$fps fps","fps") { fps=90-fps }
@@ -491,7 +512,9 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 }
                 ButtonLabel("End","end") { jump(m.scenes.lastIndex,m.scenes.last().frames.lastIndex+.7f) }
                 ButtonLabel(if (focus>=0) "Unfollow" else if(zoom==1f) "Zoom +" else "Zoom −","zoom") {
-                    if (pov>=0) whole() else if (zoom==1f) zoom=if (spatial) 2.3f else 1.5f else whole()
+                    if (pov>=0 || focus>=0 || zoom>1f) whole()
+                    else if(dimensional) { whole(); lens="free"; zoom=2.3f }
+                    else zoom=if (spatial) 2.3f else 1.5f
                 }
                 ButtonLabel(if (full) "Panels" else "Expand","expand") { full=!full }
                 ButtonLabel(if (names) "Hide tags" else "Show tags","labels") { names=!names }

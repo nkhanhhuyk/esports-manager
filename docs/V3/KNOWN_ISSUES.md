@@ -33,3 +33,4 @@
 
 * Watch the time it takes the wide player to get into position when a rush starts. In one match per district, players entered the new outer cells in 10 of 16 matches. All district layouts connected in the path checks. The six without a visit in this sample need more games before drawing conclusions.
 * The four review chapters share the same set of twelve Operatives. The remaining roster uses combinations from the rig library. Review them at phone size before deciding where to add more individual sculpting. Hardware WebView frame pacing and thermal limits are unmeasured.
+* Revision 29 restored group contests in the matched sample. None of its 48 matches had all twelve inside eight tiles on one damaging impact. Do not infer from one selected six-second exchange that this is typical. Check other world seeds and how many fights each team can actually contest.

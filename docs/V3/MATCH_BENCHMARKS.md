@@ -139,3 +139,15 @@ RotationTest compares 23 against 25. Count a team once if its jungler damages a 
 | Kills | 1181 | 1287 |
 
 First trial reached 22/48 group contests but delayed the median first turret to 46.46% of duration. Second trial stayed too spread out with 12/48. The final version staggers side pressure and the approach. ContactTest's 120 fixtures gave median first turret 34.41%, first blood 14%, 3,137 kills and zero pre-pit turrets. The separate fixture n=116 is deliberately selected. All twelve dealt or received opponent damage across 27 hits within ten cells of the same pit over ticks 17–41 in chapter 2. This is a replay example, not a prevalence estimate.
+
+## Crossing the larger island
+
+The same 48 fixtures and plan pairings in RotationTest give the following counts. An early gank counts once per team before the first pit. A group contest requires an enemy damage event with at least four from each side within eight cells of its target after the opening. The final column counts all twelve in that radius on one impact. These are tuning fixtures. They do not measure the frequency of fights in all careers.
+
+| Rules | Early ganks | Group contests | All twelve |
+| --- | ---: | ---: | ---: |
+| 25, previous map | 71/96 | 20/48 | 0/48 |
+| 27, extended bases | 64/96 | 12/48 | 1/48 |
+| 29, shorter wait before reconsidering | 64/96 | 22/48 | 0/48 |
+
+Earlier first calls alone gave 9/48. Extending the commitment alone gave 8/48. Reassessing after 28 ticks allows a team to reach the next objective instead of unnecessarily waiting out its respawn. The 16/48 minimum remains in force. In ContactTest's separate 120 games the median first tower moved from 31.48% of game length to 31.19%, first blood from 12.75% to 12.61%, pre-pit turrets stayed at two and kills moved from 2,917 to 2,927. Revision 27's showcase features all twelve in a six-second exchange in a separate selected game. This is a different measure from all twelve being in range simultaneously.
