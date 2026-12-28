@@ -10,6 +10,14 @@ These are Android renderer captures under Robolectric API 35. Each clip uses the
 
 [Open the side-by-side inventories](screens/Builds15.png) to see gold, last hits, gear and Spells. Use **Builds** in a new replay and tap any row to inspect its purchase order at the current time.
 
+## Breachwire 20 · [Watch four first-person fights](screens/Duels20.mp4)
+
+The replay follows one combatant at a time on Keelwater, Cinnabar, Night Arcade and Helix. Watch where the sights turn when enemies approach and how cover takes hits. The shield readout, magazine and ability status come from the recorded round. These exchanges were selected for return fire.
+
+[![Four first-person exchanges on different maps](screens/Sights20.jpg)](screens/Duels20.mp4)
+
+[Open the camera during a flash](screens/POV20.png) or [inspect both teams’ gear](screens/Gear20.png). In a match, tap a player to follow them. Choose **Whole map** to check the positioning around them. [Compare match timing and round outcomes with professional games](MATCH_BENCHMARKS.md).
+
 ## Match book
 
 Browse [all 120 heroes](HEROES.md), [all 72 Operatives](OPERATIVES.md) and the [shop, creatures and armoury](LOADOUTS.md) without installing the game. The tables include sample picks, uses and team results from the simulation.

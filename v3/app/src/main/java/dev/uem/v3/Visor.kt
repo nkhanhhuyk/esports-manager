@@ -124,6 +124,9 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         val mid=j/2
         environment(x,y,dx,dy,j,mid)
         c.save()
+        // Native drawing can extend beyond the Compose canvas. Keep hands,
+        // effects and overlays out of the timeline and the second camera.
+        c.clipRect(0f,0f,w,h)
         c.scale(w/width,h/j)
         src.set(0,0,width,j)
         dst.set(0f,0f,width.toFloat(),j.toFloat())

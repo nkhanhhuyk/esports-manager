@@ -75,3 +75,9 @@ ContactTest checks each advancing live wave against its own route, the two prote
 ## Revision 18
 
 CoverTest checks front and back shots, facing changes, breakage, no refills, shields left behind, folding plates, nearby allies, Breach, Barrier expiry and match parity on all 16 maps. The first direct JUnit run after the movement adjustment passed 4/4. The corresponding SpatialTest run passed 6/6. The Android suite also opens the Match book pages for both games and captures the gear and characters on the unfolded portrait screen.
+
+## Sundertide 15 and Breachwire 20 · 28 December 2026
+
+The full V3 debug unit suite at 305c456 passed all 41 tests in 10m 41s with zero skips. This included the ten-season run (64,980 matches), replay compatibility, the 360-fixture survey per sport and both pools of maps. [See measurements and limits](MATCH_BENCHMARKS.md).
+
+The first unfolded screenshot showed the first-person weapon extending into the controls. After adding a native canvas clip, reran InterfaceTest and VisorTest with V3_CLIPS=1. All seven tests passed in a separate three-minute run with zero skips. The new pixel test checks a translated viewport at heights 140, 196 and 320. The 324 full-frame 800×450 PNGs matched the earlier capture byte for byte. The interface test covers 400×920, 920×400, 860×946 and 946×860 dp. JDK 21, Android SDK 36 and Robolectric API 35. Phone performance and APK builds were outside this run.

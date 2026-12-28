@@ -45,6 +45,30 @@ class VisorTest {
         bitmap.recycle()
     }
 
+    @Test fun cameraLeavesControlsAndSplitViewUntouched() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        val world=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"moonrise",2027)
+        val d=District.CINNABAR
+        val m=Engine.play(world,Fixture(Sport.WIRE,2027,0,80,83,d.name),Orders(),Orders(),true)
+        val lens=Visor(ArtBook(context.resources,Sport.WIRE,true,d),m.lineup(world))
+        val surround=android.graphics.Color.MAGENTA
+        val bitmap=Bitmap.createBitmap(448,408,Bitmap.Config.ARGB_8888)
+        val canvas=Canvas(bitmap)
+        canvas.translate(24f,20f)
+        val pixels=IntArray(bitmap.width*bitmap.height)
+        for (h in listOf(140,196,320)) {
+            bitmap.eraseColor(surround)
+            lens.render(canvas,400f,h.toFloat(),m.scenes.first(),1f,0)
+            bitmap.getPixels(pixels,0,bitmap.width,0,0,bitmap.width,bitmap.height)
+            assertNotEquals(surround,bitmap.getPixel(224,20+h/2))
+            val stray=pixels.indices.firstOrNull {
+                pixels[it]!=surround && (it%bitmap.width !in 24 until 424 || it/bitmap.width !in 20 until 20+h)
+            }
+            assertNull("POV overflow at height $h",stray)
+        }
+        bitmap.recycle()
+    }
+
     @Test fun spectatorSeesRecordedShotsAndCanSeek() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val world=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"moonrise",2027)

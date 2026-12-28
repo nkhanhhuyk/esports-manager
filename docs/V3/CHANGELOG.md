@@ -3,7 +3,7 @@
 ## 28 December 2026 · Relay guard
 
 * Breachwire 20 makes the last pair hold an angle after the plant. A player can interrupt an exposed cut to answer an attacker. Both operations require reach past solid corners. Glasshouse and Rivet Works have slightly longer retake windows.
-* Compact roster, Gear and POV identify the same weapon. [View the Glass Caldera opening and Match book](PREVIEW.md).
+* Compact roster, Gear and POV identify the same weapon. The first-person camera now clips hands and effects to the viewport so playback controls stay clear. [Watch both games and browse the Match book](PREVIEW.md).
 
 ## 27 December 2026 · From lanes to close contact
 

@@ -66,3 +66,9 @@ A standalone JVM comparison played 384 fixtures for each of three additional see
 | Survivor personally eliminated both after close exposure | 3 / 82 (3.7%) | 12 / 120 (10.0%) |
 
 For the final row, count two subsequent lethal strikes credited to the lone player after the first close frame. This includes lingering utility. Of 29 close wins on revision 20, 16 ended by detonation, 3 by cut and 10 by elimination. A double kill can overlap an objective result. The 16 attacking venue rates ranged from 47.5% to 54.5%. Total lone-side wins moved down, but the close sample moved up. Review weapon readiness, HP, remaining fuse time and smoke in more examples before any further tuning. Neither professional source establishes a point-blank clutch target.
+
+## Match checks on 305c456 · 28 December
+
+ContactTest, 120 fixtures per sport. Median first tower fell at 32.46% of match time and first kill at 14.68%. Two games lost a tower before the first pit opened at 22 seconds. There were 3,429 kills (28.58 per game). The earlier trial used a 28-second pit, so the pre-pit counts measure different windows.
+
+Across both seasonal pools, no shot passed over a clearly visible adjacent opponent to target a more distant one. Of 5,304 adjacent bursts, 5,261 hit a player, shield or cover. This measures targeting and contact, not kills. The separate cover test recorded 568 interceptions and 28 breaches over 904 barrier frames. [See the replays and gear](PREVIEW.md).
