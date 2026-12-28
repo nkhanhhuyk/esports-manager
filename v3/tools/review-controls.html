@@ -164,7 +164,7 @@ function zoomBy(factor,x=sw/2,y=sh/2){
   if(next<=1){fitMap();return}
   // Preserve the world point under the user's fingers.
   const delta=(1-magnify/next)/px,dx=(x-sw/2)*delta,dy=(y-sh/2)*delta/tilt;
-  anchor=[cx+dx*cos(az)+dy*sin(az),cz-dx*sin(az)+dy*cos(az),fitWidth];
+  anchor=[cx+dx*cos(az)+dy*sin(az),cz-dx*sin(az)+dy*cos(az)];
   magnify=next;lens.value='free';
  }else{
   magnify=min(3,magnify*factor);

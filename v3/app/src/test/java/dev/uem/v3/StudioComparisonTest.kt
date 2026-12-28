@@ -20,9 +20,9 @@ class StudioComparisonTest {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val w=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"rally",2027)
         for(tide in listOf(true,false)) {
-            val m=if(tide) Engine.play(w,Fixture(Sport.TIDE,2027,4,232,233),Orders(Plan.CONTROL),Orders(Plan.CONTROL),true)
+            val m=if(tide) Engine.play(w,Fixture(Sport.TIDE,2027,2,212,213),Orders(Plan.RUSH),Orders(Plan.CONTROL),true)
                 else Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,District.KEELWATER.name),Orders(),Orders(Plan.CONTROL),true)
-            val scene=m.scenes[1]
+            val scene=m.scenes[if(tide) 2 else 1]
             val f=scene.frames.first().field!!
             val img=Bitmap.createBitmap(640,360,Bitmap.Config.ARGB_8888)
             val canvas=Canvas(img)

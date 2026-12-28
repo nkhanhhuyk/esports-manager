@@ -4,7 +4,7 @@
 
 ## Winter Shoals and three tactical venues · 27 / 26
 
-Use **Fit map** in the offline review or **Whole map** in Android. The lens fits the walkable terrain plus a wall lip. On tall screens it turns the long axis of a shooter venue upright. The offline page supports pinch, scroll, free drag, a single tap to recenter, a side-marked action log and selecting 2-, 3- or 4-site rounds. Select **Lineup** and use **Rotate** to inspect the same rigs and weapon poses. In Android, cycle Camera to lineup. Inspection does not move anyone or reroll a match.
+Use **Fit map** in the offline review or **Whole map** in Android. The lens fits the walkable terrain plus a wall lip. On tall screens it turns the long axis of a shooter venue upright. The offline page supports pinch, scroll, free drag, tap-to-zoom, a side-marked action log and selecting 2-, 3- or 4-site rounds. Select **Lineup** and use **Rotate** to inspect the same rigs and weapon poses. In Android, cycle Camera to lineup. Inspection does not move anyone or reroll a match.
 
 In the original Keelwater recording, tick 76 had four blue shots at red seat 6, and red 6 fired at blue 2. Tick 77 was smoke. The earlier renderer used a projectile and hit sparks for shields and turned the gun twice when aiming. A shield now shows an aegis and healing a plus. Friendly effects never draw hostile tracers. Team identity stays visible on the ground while hit feedback plays. Vision filtering is applied to both participants. Blue circles and red diamonds remain distinct in the alternate palette.
 
@@ -41,9 +41,9 @@ python3 tools/studio-review.py
 python3 tools/studio-benchmark.py
 ```
 
-Open V3-Match-Studio.html locally in a WebGL browser. The file includes the licensed library, app stage, two complete recorded chapters and a small review control strip. No gameplay is re-simulated. It opens at selected exchanges. **↺** plays from the start. The app has its own Compose controls, loadout, history and inspector. Recent maps use the same grid translation, but the only two validated review examples are Glass Caldera wave 2 and Keelwater round 2. [Screenshots](PREVIEW.md).
+Open V3-Match-Studio.html locally in a WebGL browser. The file includes the licensed library, app stage, four complete recorded chapters and a small review control strip. No gameplay is re-simulated. It opens at selected exchanges. **↺** plays from the start. The app has its own Compose controls, loadout, history and inspector. The examples are Winter Shoals wave 3, Keelwater round 2, Cinnabar round 13 and Lantern Row round 13. [Screenshots](PREVIEW.md).
 
-## Host measurements · 28 December
+## Prior host measurements · Glass Caldera and Keelwater
 
 | Camera or renderer | Sundertide median / p95 ms | Breachwire median / p95 ms |
 | --- | ---: | ---: |

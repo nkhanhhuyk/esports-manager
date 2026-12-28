@@ -28,3 +28,8 @@
 * The 48-fixture rally sample had 20 large skirmishes by the four-per-side distance test. Nobody should assume a full twelve-player fight every game. Even the selected full fight spans multiple ticks. Watch whether the new 71/96 early jungle contributions crowd out safe farm or make Control open too aggressively.
 * Continue now counts fixture progress. The first week took 12.63 seconds in one Android host rerun and 15.57–30.14 seconds under shared load. No throughput fix claimed. Profile before changing resolution.
 * The graphics prototype still exceeds the 33.3 ms budget on software WebGL. Check dense overlapping markers, foreground cutaway, touch aiming, chromatic alternatives and camera movement on hardware. See [limitations and benchmarks](STUDIO.md). Keep the broad art rollout behind this review.
+
+## Versions 26 and 27
+
+* Watch the time it takes the wide player to get into position when a rush starts. In one match per district, players entered the new outer cells in 10 of 16 matches. All district layouts connected in the path checks. The six without a visit in this sample need more games before drawing conclusions.
+* The four review chapters share the same set of twelve Operatives. The remaining roster uses combinations from the rig library. Review them at phone size before deciding where to add more individual sculpting. Hardware WebView frame pacing and thermal limits are unmeasured.

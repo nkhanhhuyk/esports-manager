@@ -225,7 +225,15 @@ function effects(f,t,k){
     ctx.save();ctx.translate(a,b);ctx.rotate(angle);ctx.fillStyle=css(tint);
     ctx.beginPath();ctx.moveTo(len,-len*.37);ctx.lineTo(len*1.96,0);ctx.lineTo(len,len*.37);ctx.fill();ctx.restore();
    }
-   beam(src,[...to,.95],tracer?tint:c,clip(px*.047,1.4,4)*(ult?1.4:1),tracer?1:clip(dt*2+.25),grenade?px*.85:0);
+   // Reciprocal shots would coincide exactly. Give each direction a
+   // half-stroke of clearance and a travelling tip toward the actual target.
+   ctx.save();
+   if(tracer){
+    const offset=min(2.7,d*.06);
+    ctx.translate(-sin(angle)*offset,cos(angle)*offset);
+   }
+   beam(src,[...to,.95],tracer?tint:c,clip(px*.047,1.4,4)*(ult?1.4:1),tracer?clip(.57+dt*2.4):clip(dt*2+.25),grenade?px*.85:0);
+   ctx.restore();
   }
   if(kind==='FIRE'&&!dmg&&!shield)continue;
   const [a,b]=project(...to,.69);
@@ -393,8 +401,10 @@ function draw(time){
  }
  teamPanels(f);
  if(!tide)for(const [i,n] of D.sites.entries()){
-  const [a,b]=project(...cell(n));ctx.fillStyle='#ffe49d';ctx.textAlign='center';ctx.font='800 13px system-ui';
-  ctx.fillText('ABCD'[i],a,b-5);
+  const [a,b]=project(...cell(n)),sz=clip(px*.6,12,22);
+  ctx.textAlign='center';ctx.font='800 '+sz+'px system-ui';
+  ctx.lineWidth=3;ctx.strokeStyle='#473929';ctx.strokeText('ABCD'[i],a,b+sz*.34);
+  ctx.fillStyle='#ffe49d';ctx.fillText('ABCD'[i],a,b+sz*.34);
  }
 }
 function loadGame(data){

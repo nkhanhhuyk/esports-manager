@@ -1,6 +1,15 @@
 # V3 · Watch week
 
-## 3D spectator review · Glass Caldera and Keelwater
+## Fitted maps and character lineups · Sundertide 27 and Breachwire 26
+
+These phone-sized captures show the offline 3D review in Chromium with real match data. Choose **Whole map** for the overview. Tap a location to zoom in. Use **Fit map** to recenter and **Lineup** for the characters on each side. The Breachwire selector also has Cinnabar (three sites) and Lantern Row (four). See [recording details](STUDIO.md).
+
+| Winter Shoals | Keelwater |
+| --- | --- |
+| ![Extended bases](screens/river-fit.webp) | ![Keelwater site retake](screens/wire-fit.webp) |
+| ![Heroes](screens/river-team.webp) | ![Operatives](screens/wire-team.webp) |
+
+## Earlier 3D spectator review · Glass Caldera and Keelwater
 
 [Open the prototype notes and reproduction steps](STUDIO.md). The new captures below are the actual WebGL renderer running in desktop Chromium with the app's recorded fixtures and a standalone playback bar. They do not show Android device frame rates. Tap **↺** in the offline review to start from the beginning. **Follow** and **Rotate** are useful for inspecting equipment. Choose **Free** to drag around the battlefield.
 

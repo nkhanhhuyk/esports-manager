@@ -87,7 +87,17 @@ class MotionTest {
             val texture=d?.grid ?: Battlefield.tide
             assertEquals(texture.width,2*book.world!!.width)
             assertEquals(texture.height,2*book.world.height)
-            if(d==null) assertEquals(Island.W,grid.cols)
+            val live=book.ground(game.scenes.first().frames.first().field!!)
+            assertEquals(grid.width,2*live.width)
+            assertEquals(grid.height,2*live.height)
+            if(d==null) assertEquals(Island.W,grid.cols) else {
+                val preview=boardTexture(d.annex.grid,false,d.annex)
+                for(n in d.annex.sites) {
+                    val pixel=preview.getPixel(grid.x(n)/2+17,grid.y(n)/2)
+                    assertTrue(android.graphics.Color.red(pixel)>170 && android.graphics.Color.blue(pixel)<115)
+                }
+                preview.recycle()
+            }
             val renderer=PixelStage(book,g==Sport.TIDE,game.lineup(w))
             val name=d?.title ?: "Estuary"
             val out=File("build/maps").apply { mkdirs() }

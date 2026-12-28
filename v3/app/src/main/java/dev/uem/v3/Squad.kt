@@ -10,7 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.Period
 
@@ -162,8 +165,18 @@ private fun VenuePanel(vm:Manager,s:Session,orders:Orders) {
                 Strong(map.title,color=ink.primary)
                 TextButton({ index=(index+1)%16 },Modifier.testTag("map-next")) { Text("Next ›") }
             }
-            Image(painterResource(map.art),map.title,Modifier.fillMaxWidth().heightIn(max=212.dp))
-            Strong("${map.exits} sites   ·   ${map.relayTicks(14)/4f}s fuse   ·   "+
+            key(map) {
+                val terrain by produceState<ImageBitmap?>(null) {
+                    value=withContext(Dispatchers.Default) {
+                        val layout=map.annex
+                        boardTexture(layout.grid,false,layout).asImageBitmap()
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(188.dp),contentAlignment=Alignment.Center) {
+                    terrain?.let { Image(it,map.title,Modifier.fillMaxSize()) } ?: Small("Preparing layout…")
+                }
+            }
+            Strong("${map.exits} sites   ·   ${map.relayTicks(26)/4f}s fuse   ·   "+
                 if (map in District.pool(c.year)) "Pro pool" else "Practice now · pro next season")
             Small(map.briefing)
             if (map in District.pool(c.year)) {

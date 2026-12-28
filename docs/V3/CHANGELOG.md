@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Practice maps and spectator review · 28 December 2026
+
+V3 on codex/v3-foundation uses larger 27/26 battlegrounds, smaller towers, distinct prototype casts and fitted cameras. The squad practice board now reads the actual tactical grid. The offline review passed the four viewport checks, eight rotations, zoom, lineup, playback and team vision checks on Winter Shoals and Keelwater. Cinnabar and Lantern Row also opened. See docs/V3/PREVIEW.md and TESTING.md. Direct JVM checks passed 5/5 including 32 fixtures with no friendly shots or damaging hits. Full Gradle run underway with an earlier assertion on shield expiry to rerun. No device run or APK. Original and Arena unchanged.
+
 ## Recognisable casts and a fitted spectator map · 28 December 2026
 
 New V3 replays use 27/26 terrain and smaller towers. The 3D view now frames the playable outline, separates support cues from hostile shots and adds 12 hero and 12 Operative assemblies with Lineup inspection. The offline review has a combat log and four recorded chapters. Direct JUnit passed FootprintTest and StudioTest (5/5). In 32 matches, all 15,646 hostile hits or shots crossed teams. Self-expiry of Aegis is separately asserted after it tripped the first audit. Ten of 16 sampled districts had players in new side wings. Gradle and responsive review in progress. No Android hardware or APK. Original and Arena unchanged.

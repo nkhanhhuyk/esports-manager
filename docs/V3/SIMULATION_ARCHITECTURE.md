@@ -68,3 +68,7 @@ Breachwire keeps sound bearings and trade reports for a few ticks. The actor's o
 ### Sundertide 25 and the 3D spectator
 
 New Sundertide fixtures use coordinated gank and rally decisions. Version 23 and earlier stay on the old assignment code. Breachwire stays on 24. Calendar can notify the UI after groups of resolved matches. The transaction still publishes one complete week. StudioFeed projects already recorded chapters for the on-demand viewer. The WebView has no reference to the career, database or random streams. See [the rendering boundary](STUDIO.md).
+
+### Playable footprints · versions 26 and 27
+
+Breachwire 26 uses District.annex for routes, site centres, barrier anchors and spawn cells. Each district adds one or two laterally offset loops. Sundertide 27 uses Island for home cells, the three lane polylines and their tower, inhibitor and guard positions. Basin.island provides the grid and breached variant. Field.extended is an in-memory replay flag. Observers read Field.terrain and Field.sites to follow the correct simulation version. Scores still store a resolver number. No new saved fields or career migration. Prior scores use the original grids.

@@ -1,7 +1,64 @@
 'use strict';
 // One procedural ground texture per active grid. The path centres, pits,
 // river cuts, sites, barrier cells and wall footprints come from Kotlin.
-let floor,landKey,rimMask;
+// Pavement, facing wall, coping, roof, service detail. The renderer only
+// decorates existing collision cells, leaving every firing lane unobstructed.
+const cities={
+ 'Keelwater':['#817e72',0x5e7171,0x394c55,0x526970,0xc9904f,'port'],
+ 'Cinnabar':['#b89871',0x8c5b44,0x713f36,0xa7593b,0xe3bc7e,'bazaar'],
+ 'Lantern Row':['#77796b',0x755548,0x273d3e,0x416159,0xd17a4a,'garden'],
+ 'Helix':['#858981',0x5b6372,0x384452,0x687788,0x82bec4,'works'],
+ 'Tide Engine':['#627778',0x746558,0x314956,0x567180,0xdb834d,'port'],
+ 'Whitecap':['#8a9592',0x485562,0x566270,0x91a5ae,0xe6d7a8,'ridge'],
+ 'Aurora Relay':['#81979b',0x655446,0x485768,0x8899a5,0x8fcaba,'ridge'],
+ 'Downshaft':['#827569',0x604b47,0x382f34,0x715847,0xe3aa59,'works'],
+ 'Night Arcade':['#696c78',0x56516c,0x343247,0x514c65,0xc48380,'garden'],
+ 'Kiln':['#8b7662',0x756452,0x43393b,0x735544,0xd99252,'works'],
+ 'Rivet Works':['#7e7b73',0x5d6769,0x364047,0x66696b,0xc28f4b,'works'],
+ 'Hill Market':['#a18d75',0x795640,0x614838,0x926946,0xbaba72,'bazaar'],
+ 'Salt Crown':['#aa9d87',0x857361,0x525956,0x787869,0xc8b667,'bazaar'],
+ 'Prism Array':['#7a838c',0x484e63,0x313643,0x5f6a78,0x9ca2c7,'works'],
+ 'Glasshouse':['#809079',0x795e41,0x425044,0x53715d,0xc5ad7a,'garden'],
+ 'Fault Chamber':['#89796e',0x66574f,0x423b3a,0x644b44,0xc5754c,'ridge']
+};
+function roofDetail(n,x,z,r,city,map){
+ const [,skin,edge,roof,accent,style]=city;
+ const along=map[n+1]==='#'&&rimMask[n+1]||map[n-1]==='#'&&rimMask[n-1];
+ const a=along?0:PI/2;
+ joint(x,1,z,0,a);
+ if(style==='garden'||style==='bazaar'){
+  for(const s of [-1,1]){
+   piece('slab',roof,0,.156,s*.263,1.019,.112,.671,s*.35);
+   piece('slab',edge,0,.076,s*.571,1.036,.084,.076);
+  }
+  piece('cap',edge,0,.306,0,.166,1.022,.166,0,0,PI/2);
+  if(style==='garden'&&r<.154){
+   piece('rod',skin,0,.045,.622,.069,.335,.071);
+   ball(accent,0,-.169,.632,.27,.332,.289);
+   piece('rod',gold,0,-.168,.637,.28,.048,.28);
+  }else if(style==='bazaar'&&r<.171&&quality){
+   ball(0x587050,.159,.233,-.111,.572,.692,.655);
+   ball(0x77844d,-.126,.131,.176,.491,.621,.515);
+  }
+ }else if(style==='port'){
+  piece('slab',edge,0,.022,0,1.026,.063,.14);
+  if(r<.32){
+   for(let i=-1;i<=1;i++)piece('slab',accent,.221*i,.059,0,.13,.049,.632,0,-.42);
+  }else if(r>.87){
+   piece('cap',edge,0,.109,0,.486,.301,.49);
+   piece('rod',skin,0,.263,0,.417,.077,.417);
+   piece('rod',edge,0,.3,0,.188,.138,.188);
+  }
+ }else if(style==='works'){
+  for(let i=-1;i<=1;i+=2)piece('rod',i<0?accent:edge,0,.104,.177*i,.156,1.036,.155,0,0,PI/2);
+  piece('slab',skin,.404,.153,0,.102,.18,.607);
+ }else{
+  piece('rock',roof,0,.112,0,1.41,.652,1.243,0,r*PI);
+  if(r>.78)piece('rock',0xb1b7ad,.043,.282,0,.893,.421,.843);
+ }
+ end();
+}
+let floor,landKey,rimMask,city;
 function shoreline(map){
  const keep=new Uint8Array(map.length);
  for(let n=0;n<map.length;n++)if(map[n]!=='#'){
@@ -20,7 +77,8 @@ function ground(map,f){
   for(const [x,z] of path)g.lineTo(x,z+offset);
   g.stroke();
  }
- rimMask=shoreline(map);
+ rimMask=shoreline(map);city=cities[D.venue]||cities.Keelwater;
+ world.background.setHex(tide?0x172b30:city[5]==='bazaar'?0x322a29:city[5]==='garden'?0x172728:0x172532);
  if(tide){
   for(let n=0;n<W*H*2;n++){
    const x=rnd(n)*W,z=rnd(n+24)*H;
@@ -70,7 +128,7 @@ function ground(map,f){
  }else{
   for(let z=0;z<H;z+=2)for(let x=0;x<W;x+=2){
    const seed=x+z*W;
-   g.fillStyle=['#777b76','#797a71','#787770','#7b7d75','#797971'][Math.floor(rnd(seed)*5)];
+   g.fillStyle=city[0];g.fillRect(x,z,2,2);g.fillStyle=['#1818180a','#ece0b90a','#121a2106','#fff8db0a','#e2d7ca12'][Math.floor(rnd(seed)*5)];
    g.fillRect(x,z,2,2);g.strokeStyle='#434b5059';g.lineWidth=.026;g.strokeRect(x,z,2,2);
    for(let k=0;k<2;k++)oval(x+rnd(seed)*1.8,z+rnd(seed+k)*2,.32,.12,'#434b501c',k*2);
   }
@@ -91,7 +149,7 @@ function ground(map,f){
   for(const [i,id] of D.sites.entries()){
    const [x,z]=cell(id);g.save();g.translate(x,z);g.fillStyle='#b597634f';g.fillRect(-2,-2,4,4);
    g.strokeStyle='#eaca7a';g.lineWidth=.082;g.setLineDash([.45,.17]);g.strokeRect(-2,-2,4,4);
-   g.fillStyle='#f0d8a2';g.font='bold 2.1px sans-serif';g.textAlign='center';g.fillText('ABCD'[i],0,.72);g.restore();
+   g.restore();
   }
  }
  for(let j=0;j<W*H*6;j++)oval(rnd(j)*W,rnd(j+23)*H,.028+rnd(j+77)*.092,.032,j%3?'#15181823':'#ffffca29',j);
@@ -137,20 +195,13 @@ function landscape(f){
     }else if(quality>0)piece('rock',0x52654b,x+.151,.93,z+.09,.98,.684,.83,r);
    }else{
     // Low spectator cutaway and roof lip. Never generate a fake doorway.
-    const skin=[0x695650,0x646c58,0x777b76,0x676561][(Math.floor(x/7)+Math.floor(z/7))%4];
+    const [,skin,coping,roof]=city;
     piece('slab',0x25323c,x,-.13,z,1.02,1.38,1.02);
     piece('slab',0x30363e,x,.42,z,1,.84,1);
     piece('slab',skin,x,.506,z,1.01,.619,1.01);
-    piece('slab',0x434b50,x,.867,z,1.051,.16,1.051);
-    piece('slab',0x5c6567,x,.97,z,.972,.054,.97);
-    if(r>.92&&quality){
-     piece('slab',0x30363e,x,1.04,z,.664,.113,.504);
-     for(let i=-1;i<=1;i++)piece('slab',0x808788,x,1.113,z+i*.111,.579,.039,.044);
-    }
-    if(r<.11&&quality){
-     piece('slab',0x30363e,x,1.014,z,.151,.068,.938);
-     piece('slab',0x9b8b72,x,1.059,z,.063,.045,.917);
-    }
+    piece('slab',coping,x,.867,z,1.051,.16,1.051);
+    piece('slab',roof,x,.97,z,.972,.054,.97);
+    if(quality>0)roofDetail(n,x,z,r,city,map);
     if(map[n+W]!== '#'&&r<.4){
      block(0x253942,x,.586,z+.51,.71,.25,.056);
      piece('slab',0x9b8b72,x,.411,z+.52,.83,.053,.096);

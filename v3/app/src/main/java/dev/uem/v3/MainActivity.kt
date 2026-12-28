@@ -83,6 +83,7 @@ class Manager(app: Application) : AndroidViewModel(app) {
         val replay = Engine.replay(s.world, score)
         val atlas = if (replay.scenes.isEmpty()) null else ArtBook(getApplication<Application>().resources, score.fixture.game,score.version>=4,
             replay.scenes.first().frames.first().field?.district, replay.scenes.first().frames.first().field?.basin ?: Basin.ESTUARY)
+        replay.scenes.firstOrNull()?.frames?.firstOrNull()?.field?.takeIf { it.extended }?.let { atlas?.ground(it) }
         return replay to atlas
     }
     private fun present(show: Pair<Match, ArtBook?>, play: Boolean) {
@@ -95,7 +96,9 @@ class Manager(app: Application) : AndroidViewModel(app) {
         val c=s.state
         val fixture=Fixture(Sport.WIRE,c.year,c.week,c.mine,c.mine xor 1,d.name)
         val match=Engine.play(s.world,fixture,c.orders[Sport.WIRE.ordinal],Orders(Plan.CONTROL),true)
-        match to ArtBook(getApplication<Application>().resources,Sport.WIRE,true,d)
+        match to ArtBook(getApplication<Application>().resources,Sport.WIRE,true,d).apply {
+            ground(match.scenes.first().frames.first().field!!)
+        }
     }) { present(it,true) }
     fun watchWeek(s: Session, sport: Sport) {
         if (busy) return

@@ -2,6 +2,14 @@
 
 All 16 venues are available through **Squad → Breachwire maps → Practice**. A season uses one column. Choose a preferred venue and a veto to influence the rotation. Each map shows the terrain used by the match engine. The observer adds players, utility, breakable cover and the relay during play.
 
+### Current pool · version 26
+
+Each district has one or two outer approaches that are part of navigation and visibility. The practice map reads Annex for the same walkable layout and shows every site, the two starts and the current fuse. The 3D view tints the playing surface and adds roof details according to the venue. Select Keelwater, Cinnabar or Lantern Row in the offline viewer to compare a pier, a stepped bazaar and a fork through residential lanes.
+
+### Historical base layouts · through version 24
+
+The images below show the original courts before their wings were added. The seasonal pools and venue names are unchanged.
+
 | Odd seasons, starting in 2027 | Even seasons, starting in 2028 |
 | --- | --- |
 | **Keelwater · 2 sites**<br>![Keelwater](../../v3/app/src/main/res/drawable-nodpi/keelwater.png)<br>A long pier looks over the cargo yard. Slip around the ferry to contest the north dock. | **Rivet Works · 3 sites**<br>![Rivet Works](../../v3/app/src/main/res/drawable-nodpi/rivet_works.png)<br>A fork at the smelter divides the pipe room from the loading docks. |
