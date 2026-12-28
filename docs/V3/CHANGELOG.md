@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Sundertide 23 · 28 December 2026
+
+Resumed codex/v3-foundation from e47c7c3. Updated Sundertide, Reach, Match, Broadcast, PixelStage and tests. CurrentTest on 48 fixtures observed 559 returns of defending waves after a crash, 124 wards cleared, 5 attacks from concealment, and 39 steals in 134 pit captures. Median pit engagement was 6.75s. The first host run missed Winter Crown in 36 fixtures. WildsTest now covers 108 fixtures with all creature assertions intact. CurrentTest, WildsTest, BattleTest, SpatialTest and ContactTest passed 13/13 on the rerun. One first turret fell before the river opened in 120 games. No device or APK.
+
 ## 28 December 2026 · Visibility and footage
 
 * Retain one bit per sight line. Engine heap after the sample fell from 75.52 to 38.18 MiB on the host. [Method and scope](PERFORMANCE_BENCHMARKS.md).

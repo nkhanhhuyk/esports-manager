@@ -220,13 +220,34 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             val y=grid.y(obj.cell).toFloat()
             for(r in 1..4) dot(x,y,22f*r,tint(gold,dusk*.07f))
         }
-        for((i,n) in state.wards.withIndex()) if(n>=0 && (teamView<0 || teamView==i/2)) {
+        for(warning in state.warnings) {
+            val px=grid.x(warning.cell).toFloat()
+            val py=grid.y(warning.cell).toFloat()
+            val radius=32*sqrt(warning.pattern.radius2.toFloat())
+            val urgent=warning.left<=2
+            val hue=if(urgent) red else flame
+            // Shade only affected cells. Thin circles show the outer limit and the safe eye.
+            for(dy in -5..5) for(dx in -5..5) {
+                if(!warning.pattern.hits(dx*dx+dy*dy)) continue
+                val col=warning.cell%grid.cols+dx
+                val row=warning.cell/grid.cols+dy
+                if(col !in 0 until grid.cols || row !in 0 until grid.rows ||
+                    !grid.clear(warning.cell,grid.cell(col,row))) continue
+                box(px+32*dx-15,py+32*dy-15,30f,30f,tint(hue,if(urgent) .54f else .27f))
+            }
+            ring(px,py,radius,hue,3f)
+            if(warning.pattern==SurgePattern.EYE) ring(px,py,64f,cyan,3f)
+            caption(warning.pattern.title+" · "+(warning.left*.25f)+"s",px,py-radius-6,19f,white,true)
+        }
+        for((i,n) in state.wards.withIndex()) if(n>=0 && (teamView<0 || teamView==i/2 || state.spotted and (1 shl i)!=0)) {
             val x=grid.x(n).toFloat()
             val y=grid.y(n).toFloat()
             val hue=team(6*(i/2))
-            ring(x,y,32*sqrt(state.wardRange.toFloat()),tint(hue,.42f),2f)
+            val off=state.spotted and (1 shl i)!=0
+            if(!off) ring(x,y,32*sqrt(state.wardRange.toFloat()),tint(hue,.42f),2f)
             line(x,y,x,y-16,black,6f)
             dot(x,y-16,9f,black);ring(x,y-16,8f,hue,2f);dot(x,y-16,3f,white)
+            if(off) line(x-10,y-6,x+10,y-26,flame,5f)
         }
     }
 
@@ -273,9 +294,8 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     }
                     line(-3f,fy-8,-4f,fy+1,white,3f)
                     health(0f,-53f,43f,obj.hp,obj.max,hue)
-                    if (field.draft.isNotEmpty() && (0..5).none { idx ->
-                            val wave=field.pieces[idx]
-                            wave.hp>0 && wave.side!=obj.side && (obj.lane<0 || wave.lane==obj.lane) &&
+                    if (field.draft.isNotEmpty() && field.pieces.none { wave ->
+                            wave.kind==Piece.WAVE && wave.hp>0 && wave.side!=obj.side && (obj.lane<0 || wave.lane==obj.lane) &&
                             grid.d2(wave.cell,obj.cell)<=36 && grid.clear(wave.cell,obj.cell)
                         }) {
                         // Small blue shield beside the bar marks backdoor protection.
@@ -461,7 +481,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             val state=frame.field?.tideState
             if(!seen && state!=null) for(index in teamView*2..teamView*2+1) {
                 val ward=state.wards[index]
-                if(ward>=0 && grid.clearDistance2(n,ward)<=state.wardRange) seen=true
+                if(ward>=0 && state.spotted and (1 shl index)==0 && grid.clearDistance2(n,ward)<=state.wardRange) seen=true
             }
             if (!seen) box(grid.x(n)-16f,grid.y(n)-16f,32.5f,32.5f,0x9510182b.toInt())
         }
@@ -549,7 +569,12 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             if (u.present && visible(i)) {
                 if (field!=null && u.hp>0) {
                     dot(x[i],y[i],19f,tint(black,.82f))
-                    ring(x[i],y[i],17f,team(i),3f)
+                    if(i<6) ring(x[i],y[i],17f,team(i),3.5f)
+                    else {
+                        // A diamond vs a ring keeps the teams distinct without colour.
+                        for(dx in -1..1 step 2) for(dy in -1..1 step 2)
+                            line(x[i]+20*dx,y[i],x[i],y[i]+17*dy,team(i),3.5f)
+                    }
                 }
                 actor(i,u,focus==i)
                 val marks=field?.blessings?.getOrNull(i) ?: 0
@@ -719,7 +744,12 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         if (model!=null) {
             val body=Diorama.image(tide,model,i/6,view,n,u.gun,true)
             if (!tide) pixels.colorFilter=Impact.flash(state,age)
-            sprite(body,0,0,80,64,-37f,-53f,74f,59f)
+            // Give isolated silhouettes room at overview scale. Keep bodies compact in scrums.
+            val room=u.hp>0 && (0..11).none { j ->
+                j!=i && visible(j) && frame.units[j].hp>0 && abs(x[j]-px)<58 && abs(y[j]-py)<54
+            }
+            if(room) sprite(body,0,0,80,64,-44f,-63f,88f,70f)
+            else sprite(body,0,0,80,64,-37f,-53f,74f,59f)
             pixels.colorFilter=null
             if (!tide && state!=null && age<=Impact.LIFE) {
                 Impact.sparks(c,fill,0f,-22f,40f,state,age)

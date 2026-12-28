@@ -521,6 +521,12 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         Small(s.weather.rule+" "+s.river.rule,color=Color.White)
                         if(s.broken) Small("Cinders opened permanent shortcuts through both jungle banks.",color=Mint)
                         Small("28s day / 22s night. At night sight shrinks, melee minions hit harder and monsters resist damage and strike harder. Ward reach now ${if(s.wardRange==25) 5 else 3} tiles.",color=muted)
+                        if(m.score.version>=23) {
+                            Small("New waves every 7s. Clock rings warn of pit attacks. Avoid the shaded ground or stand in the clear eye.",color=Color.White)
+                            for(warning in s.warnings) Label(warning.pattern.title+" · "+(warning.left*.25f)+"s",col=Coral)
+                            Small("Steals ${s.steals}   ·   Wards cleared ${s.denied}   ·   Ambushes ${s.ambushes}",color=Mint)
+                            Small("Support and Roamer disable enemy wards with the first hit and destroy them on the second. A lined-out eye has no vision.",color=muted)
+                        }
                         Small("Pits recover when left alone. Subjugate can finish through night resistance.",color=muted)
                     }
                     if (m.score.version>=15) Small(field.basin.notes+" A blue shield on the health bar marks backdoor protection.",color=muted)

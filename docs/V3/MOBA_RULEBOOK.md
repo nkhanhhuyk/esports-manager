@@ -1,5 +1,13 @@
 # Sundertide · The Coral Crown
 
+## Sundertide 23 · Wave control and contested vision
+
+Every seven seconds each lane gets five new minions on each side. Front packs keep fighting while the next group approaches. Rear archers can shoot over the frontline. A stalled push can accumulate a second wave. A defending tower wears down the front pack and gives the defenders time to push back. Last hits still belong to the hero who landed the killing blow.
+
+Crush hits a disc around the creature, Hollow ring has a safe eye and Marked strike locks onto a tile. Shading shows the danger area with walls excluded. Creatures attack more frequently below one third health. The AI weighs dodging against finishing with Subjugate. Capturing a pit where the opposing team did most of the damage since the last full reset counts as a steal.
+
+Support and Roamer can spend two attacks to clear a ward. The first hit suppresses it for five ticks. A second destroys it and pays 12 gold. A jungler or roamer can intercept from nearby brush on allied vision. An unseen opening hit earns 7 extra damage before armour. Opposing vision counters that advantage. The replay panel counts steals, wards cleared and ambushes.
+
 Two crews fight over a tidal channel. A broken Heart ends the match even if the winner trails in kills. Top holds a long solo lane, Jungle controls neutral camps, Mid rotates between banks, Bot converts farm into siege, Support protects Bot and the convoy, and Roamer contests crossings and sets up ambushes. Bot may play any class.
 
 ## Sundertide 21 · Living river

@@ -25,7 +25,7 @@ class WildsTest {
         var both=0
         var newWaves=0
         var repeated=0
-        repeat(36) { n ->
+        repeat(108) { n ->
             val f=Fixture(Sport.TIDE,2027,n,2*n,2*n+1)
             val a=Orders(Plan.entries[n%3])
             val b=Orders(Plan.entries[n/3%3])
@@ -47,7 +47,15 @@ class WildsTest {
             for ((prev,field) in fields.zipWithNext()) {
                 effects.addAll(field.blessings)
                 for ((i,obj) in field.pieces.withIndex()) {
-                    val before=prev.pieces[i]
+                    val before=prev.pieces.getOrNull(i)
+                    if(before==null) {
+                        // New reserve slots append after the original pieces.
+                        assertEquals(Piece.WAVE,obj.kind)
+                        assertEquals(5,obj.members.size)
+                        assertEquals(obj.hp,obj.members.sum())
+                        newWaves++
+                        continue
+                    }
                     if (obj.kind==Piece.WAVE) {
                         assertEquals(obj.hp,obj.members.sum())
                         if (before.hp==0 && obj.hp>0) {
@@ -63,7 +71,7 @@ class WildsTest {
             if (c[0]+c[2]>0 && c[1]+c[3]>0) both++
             if (c[0]+c[2]>=3) repeated++
         }
-        println("36 fixtures both pits=$both full northwest sequence=$repeated waves=$newWaves creatures=$taken buff states=$effects")
+        println("108 fixtures both pits=$both full northwest sequence=$repeated waves=$newWaves creatures=$taken buff states=$effects")
         assertTrue(newWaves>0 && both>0 && repeated>0)
         assertTrue(effects.containsAll(listOf(1,2,3)))
         assertEquals(Creature.entries.toSet(),taken)

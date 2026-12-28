@@ -83,8 +83,15 @@ enum class River(val title:String,val rule:String) {
     FORGE("Cinders","Standing in the hot river slows mana recovery.")
 }
 enum class WaveOrder(val title:String) { FARM("Farm"), FREEZE("Freeze"), BUILD("Slow push"), CRASH("Crash") }
+enum class SurgePattern(val title:String,val radius2:Int) {
+    CRASH("Crush",9), EYE("Hollow ring",25), HUNT("Marked strike",5);
+    fun hits(distance2:Int)=distance2<=radius2 && (this!=EYE || distance2>4)
+}
+data class Warning(val source:Int,val cell:Int,val pattern:SurgePattern,val left:Int)
 data class TideState(val weather:Weather,val night:Boolean,val river:River,val broken:Boolean,
-                     val lanes:List<WaveOrder>,val wards:List<Int>,val raids:List<Int>) {
+                     val lanes:List<WaveOrder>,val wards:List<Int>,val raids:List<Int>,
+                     val warnings:List<Warning> = emptyList(), val steals:Int=0,
+                     val denied:Int=0,val spotted:Int=0,val ambushes:Int=0) {
     val wardRange get()=if(night && weather!=Weather.STARS) 9 else 25
     companion object {
         fun night(now:Int)=now%200>=112
