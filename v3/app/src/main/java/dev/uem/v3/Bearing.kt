@@ -17,7 +17,7 @@ internal object Bearing {
             val field=scene.frames[i].field
             val watch=field?.angles?.getOrNull(id) ?: -1
             if(watch>=0) {
-                val grid=field!!.district!!.grid
+                val grid=field!!.terrain
                 if(grid.id(u)!=watch) return atan2((grid.y(watch)-u.y).toFloat(),(grid.x(watch)-u.x).toFloat())
             }
             if (i>0) {

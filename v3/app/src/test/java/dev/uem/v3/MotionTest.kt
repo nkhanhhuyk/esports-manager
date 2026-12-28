@@ -87,7 +87,7 @@ class MotionTest {
             val texture=d?.grid ?: Battlefield.tide
             assertEquals(texture.width,2*book.world!!.width)
             assertEquals(texture.height,2*book.world.height)
-            if(d==null) assertEquals(Reach.W,grid.cols)
+            if(d==null) assertEquals(Island.W,grid.cols)
             val renderer=PixelStage(book,g==Sport.TIDE,game.lineup(w))
             val name=d?.title ?: "Estuary"
             val out=File("build/maps").apply { mkdirs() }

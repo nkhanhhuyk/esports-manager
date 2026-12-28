@@ -31,8 +31,10 @@ internal object Reach {
 
 /** Scenery is cached by basin. Breaking the banks only adds legal cells,
  * so existing units, wards, waves and targets can never become trapped. */
-internal class Banks(val basin:Basin) {
-    private val tiles=CharArray(Reach.W*Reach.H) { basin.grid.tile(Reach.source(it)) }.apply {
+internal class Banks(val basin:Basin,val island:Boolean=false) {
+    private val w=if(island) Island.W else Reach.W
+    private val h=if(island) Island.H else Reach.H
+    private val tiles=if(island) Island.tiles(basin) else CharArray(Reach.W*Reach.H) { basin.grid.tile(Reach.source(it)) }.apply {
         // Keep diagonals navigable at exact corners, also for the ranged line of sight.
         for(lane in Reach.roads) for(n in lane) {
             for(x in intArrayOf(n,n+1,n-1,n+Reach.W,n-Reach.W)) if(this[x]=='#') this[x]='.'
@@ -42,31 +44,32 @@ internal class Banks(val basin:Basin) {
             for(c in intArrayOf(k,Reach.mirror(k))) if(this[c]=='#') this[c]='.'
         }
     }
-    val grid=Battlefield.Grid(tiles.concatToString(),Reach.W,Reach.H)
+    val grid=Battlefield.Grid(tiles.concatToString(),w,h)
     // Through-cuts between the outer jungle and river. Never open the border.
     val cuts=buildList {
-        for(y in 4..14) for(x in 5..34) {
-            val n=y*Reach.W+x
+        for(y in 4 until h/2) for(x in 5..w-7) {
+            val n=y*w+x
             if(tiles[n]!='#') continue
-            val along=if(x%8==0) Reach.W else if(y%6==0) 1 else continue
+            if(island && (x<9 || x>w-10 || y<9)) continue
+            val along=if(x%8==0) w else if(y%6==0) 1 else continue
             if(tiles[n-along]=='#') continue
             var end=n
             while(tiles[end]=='#' && end<=n+3*along) end+=along
             if(end>n+3*along || tiles[end]=='#') continue
             for(p in n until end step along) {
                 add(p)
-                add(Reach.mirror(p))
+                add(w*h-1-p)
             }
         }
     }.distinct().filter { tiles[it]=='#' }.toIntArray()
     val broken by lazy {
         val copy=tiles.copyOf()
         for(i in cuts) copy[i]='.'
-        Battlefield.Grid(copy.concatToString(),Reach.W,Reach.H)
+        Battlefield.Grid(copy.concatToString(),w,h)
     }
     val shallows=grid.cells.filter { grid.tile(it)=='~' }.toIntArray()
     val reeds=BooleanArray(tiles.size) { n ->
-        tiles[n]=='~' && n%Reach.W in 7..33 && abs(n%Reach.W-20)>2
+        tiles[n]=='~' && n%w in 7..w-8 && abs(n%w-w/2)>2
     }
 }
 

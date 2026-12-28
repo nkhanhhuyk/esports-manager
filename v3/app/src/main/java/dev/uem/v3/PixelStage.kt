@@ -16,6 +16,44 @@ internal class ArtBook(private val res: Resources, game: Sport, spatial: Boolean
         District.FROSTLINE -> R.drawable.frostline
         else -> if (district!=null) district.art else if (game==Sport.TIDE) basin.art else R.drawable.exchange
     })
+    // The baked historical textures cannot be stretched over a new walkable
+    // mask. Share one active terrain raster between the inset, board and POV.
+    private var last:Battlefield.Grid?=null
+    private var board:Bitmap?=null
+    fun ground(f:Field):Bitmap {
+        if(!f.extended) return world!!
+        val g=f.terrain
+        if(last===g) return board!!
+        val bitmap=Bitmap.createBitmap(g.cols*16,g.rows*16,Bitmap.Config.RGB_565)
+        val canvas=Canvas(bitmap)
+        val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+        val sea=0xff18272d.toInt()
+        canvas.drawColor(sea)
+        for(n in 0 until g.cols*g.rows) {
+            val x=g.x(n)/2f; val y=g.y(n)/2f
+            val tile=g.tile(n)
+            if(tile=='#' && g.steps.none { n+it in 0 until g.cols*g.rows && g.open(n+it) }) continue
+            paint.color=when(tile) {
+                '#' -> if(district==null) 0xff263d32 else 0xff434b50
+                '+' -> 0xff9b7852
+                '~' -> 0xff477381
+                '*' -> 0xff375837
+                else -> if(district==null) 0xff52654b else 0xff83847b
+            }.toInt()
+            canvas.drawRect(x-8,y-8,x+8,y+8,paint)
+            if(tile=='#'||tile=='+') {
+                paint.color=if(tile=='+') 0xffdeb661.toInt() else 0x44597965
+                canvas.drawRect(x-7,y-7,x+7,y-5,paint)
+            }
+        }
+        if(district==null) {
+            paint.color=0x998e805e.toInt(); paint.strokeWidth=23f; paint.strokeCap=Paint.Cap.ROUND
+            for(road in Island.roads) for(i in 1..road.lastIndex)
+                canvas.drawLine(g.x(road[i-1])/2f,g.y(road[i-1])/2f,g.x(road[i])/2f,g.y(road[i])/2f,paint)
+        }
+        board=bitmap; last=g
+        return bitmap
+    }
     val hands=if (district!=null && district.theme>=0) load(R.drawable.hands) else null
     val facings=if (hands!=null) load(R.drawable.facings) else null
     val facades=if (hands!=null) load(R.drawable.facades) else null
@@ -119,7 +157,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         c.translate(-midX,-midY)
         c.clipRect(0f,0f,worldW,worldH)
         dst.set(0f,0f,worldW,worldH)
-        c.drawBitmap(art.world!!,null,dst,groundPaint)
+        c.drawBitmap(art.ground(frame.field!!),null,dst,groundPaint)
     }
 
     private fun overview(width: Float,height: Float) {
@@ -130,8 +168,8 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         c.scale(w/worldW,w/worldW)
         box(-7f,-7f,worldW+14,worldH+14,black)
         dst.set(0f,0f,worldW,worldH)
-        c.drawBitmap(art.world!!,null,dst,groundPaint)
-        art.district?.sites?.forEachIndexed { i,site ->
+        c.drawBitmap(art.ground(frame.field!!),null,dst,groundPaint)
+        frame.field!!.sites?.forEachIndexed { i,site ->
             caption(('A'+i).toString(),grid.x(site).toFloat(),grid.y(site)+20f,86f,gold,true)
         }
         for (i in 0..11) if (visible(i) && frame.units[i].hp>0) {
@@ -169,7 +207,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
     }
 
     private fun river(field:Field,state:TideState) {
-        val banks=field.basin.banks
+        val banks=field.banks
         if(state.broken) for(cell in banks.cuts) {
             val a=grid.x(cell).toFloat()
             val b=grid.y(cell).toFloat()
@@ -320,7 +358,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     }
                     if (obj.members.isNotEmpty()) {
                         val dir=if (obj.side==0) 1 else -1
-                        if (field.draft.isNotEmpty() && obj.lane==1) py=if(field.tideState!=null) Reach.midY(px) else LaneRoad.midY(px)
+                        if (field.draft.isNotEmpty() && obj.lane==1) py=if(field.extended) 720f-(px-784f)*19/21 else if(field.tideState!=null) Reach.midY(px) else LaneRoad.midY(px)
                         // Follow the lane tangent. Keep melee in front and both archers behind.
                         val along=when (obj.lane) {
                             0 -> if (obj.cell/grid.cols>(if(field.tideState!=null) 3 else 2)) 0f else 1f
@@ -429,7 +467,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
             val intact=w*panel.life/panel.max
             line(a+oy*intact+ox*2,b-ox*intact+oy*2,a-oy*intact+ox*2,b+ox*intact+oy*2,white,2f)
         }
-        for ((i,cell) in (field.district?.sites ?: Battlefield.sites).withIndex()) {
+        for ((i,cell) in (field.sites ?: Battlefield.sites).withIndex()) {
             val bx=grid.x(cell).toFloat()
             val by=grid.y(cell).toFloat()
             val color=when (i) { 0->gold; 1->violet; 2->ice; else->red }
@@ -470,7 +508,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                 val a=grid.id(u)
                 val range=frame.field!!.visionRadius.getOrNull(i) ?: if (tide) { val sight=7+frame.field!!.builds.getOrNull(i)?.items.orEmpty().sumOf { if (it.family==5) it.power else 0 }; sight*sight } else if (u.gun==Gun.SURVEY) 289 else 121
                 if (grid.d2(a,n)<=range && grid.clear(a,n) && (grid.d2(a,n)<=4 || grid.tile(n)!='*' &&
-                        !(frame.field?.tideState?.river==River.GROVE && art.basin.banks.reeds[n])) &&
+                        !(frame.field?.tideState?.river==River.GROVE && frame.field!!.banks.reeds[n])) &&
                     frame.field!!.clouds.none { grid.obscured(a,n,it) }) {
                     seen=true
                     break
@@ -514,7 +552,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         val field=frame.field
         mini.setEmpty()
         if (field!=null) {
-            if(tide) grid=field.terrain
+            if(tide || field.district!=null) grid=field.terrain
             val follow=focus>=0 && visible(focus)
             camera(width,height,magnify,if (follow) x[focus] else if(panX.isNaN()) worldW/2 else panX,if (follow) y[focus]-12 else if(panY.isNaN()) worldH/2 else panY)
             if (tide) scenery(field,next,(time-k).coerceIn(0f,1f)) else exchange(field)

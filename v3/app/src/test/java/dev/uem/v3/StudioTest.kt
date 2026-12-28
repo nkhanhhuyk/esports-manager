@@ -23,18 +23,26 @@ class StudioTest {
         File("build/studio").apply { mkdirs() }.resolve(file).writeText(text)
     }
     @Test fun bothTeamsFightAtTheSamePit() {
-        val m=Engine.play(w,Fixture(Sport.TIDE,2027,4,232,233),Orders(Plan.CONTROL),Orders(Plan.CONTROL),true)
-        val s=m.scenes[1]
+        val m=Engine.play(w,Fixture(Sport.TIDE,2027,2,212,213),Orders(Plan.RUSH),Orders(Plan.CONTROL),true)
+        val s=m.scenes[2]
         val field=s.frames[0].field!!
         val g=field.terrain
         // Each player dealt or took enemy damage in one six-second contest.
-        val actions=s.casts.filter { it.from/6!=it.to/6 && it.amount+it.absorbed>0 && it.tick in 17..41 }
+        val actions=s.casts.filter { it.from/6!=it.to/6 && it.amount+it.absorbed>0 && it.tick in 26..50 }
         assertTrue(field.pieces.filter { it.kind==Piece.LEVIATHAN }.any { p ->
             actions.filter { g.d2(it.origin,p.cell)<=100 && g.d2(it.impact,p.cell)<=100 }
                 .flatMap { listOf(it.from,it.to) }.distinct().size==12
         })
         checkFeed(m,s,"river.json")
     }
+    @Test fun alternativeDistricts() {
+        for(d in listOf(District.CINNABAR,District.LANTERN_ROW)) {
+            val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,d.name),Orders(),Orders(Plan.CONTROL),true)
+            val s=m.scenes.filter { round -> round.frames.any { it.fuse>0 } }.maxBy { it.casts.size }
+            checkFeed(m,s,d.name.lowercase()+".json")
+        }
+    }
+
     @Test fun roundFromSpawnThroughResolution() {
         val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,District.KEELWATER.name),Orders(),Orders(Plan.CONTROL),true)
         val s=m.scenes.maxBy { round ->

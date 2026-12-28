@@ -60,7 +60,7 @@ class VisorTest {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val world=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"moonrise",2027)
         val d=District.KEELWATER
-        val map=d.grid
+        val map=d.annex.grid
         val game=Engine.play(world,Fixture(Sport.WIRE,2027,0,80,83,d.name),Orders(),Orders(),true)
         val lens=Visor(ArtBook(context.resources,Sport.WIRE,true,d),game.lineup(world))
         val scene=game.scenes.first()

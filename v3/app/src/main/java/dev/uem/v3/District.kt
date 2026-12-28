@@ -139,6 +139,7 @@ enum class District(val title: String, val exits: Int, layout: String,
         "The archive lies behind a circular access tunnel. Two side vaults offer tight corners.",26);
 
     private val rows=layout.trim().lines()
+    internal val annex by lazy { Annex(this,rows) }
     val cols=rows.first().length
     val height=rows.size
     private fun markers(first: Char): IntArray {

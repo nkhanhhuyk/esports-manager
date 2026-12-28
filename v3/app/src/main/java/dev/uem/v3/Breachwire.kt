@@ -12,7 +12,7 @@ enum class Entry(val title:String) {
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=24) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=26) :
     Spatial(world,f,a,b,record,revision) {
     private val comms=revision>=24
     private val echo=IntArray(12) { -1 }
@@ -64,7 +64,10 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private var until = 0
     private var first = 0
     private var alternate=0
-    private val pads=district?.sites ?: Map.sites
+    private val approaches=annex?.main ?: district?.main
+    private val splits=annex?.split ?: district?.split
+    private fun nearest(n:Int)=if(annex==null) district!!.nearest(n) else pads.indices.minBy { grid.d2(n,pads[it]) }
+    private val pads=annex?.sites ?: district?.sites ?: Map.sites
     private val focus=intArrayOf(a.focus,b.focus)
     private val resistance=IntArray(pads.size)
     private var hot=-1
@@ -132,7 +135,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         release=-1
         val shopping=ArrayList<Load>(12)
         active.clear()
-        cover?.reset(requireNotNull(district))
+        cover?.reset(requireNotNull(district),annex)
         thrown.fill(false)
         gadgetUsed.fill(false)
         for (state in arrayOf(disabled,silence,slow,ready)) state.fill(0)
@@ -171,7 +174,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             p.aide=-1
             p.spell=0
             p.next=0
-            if (modern) place(p,district!!.spawn(s==attack,p.role))
+            if (modern) place(p,annex?.spawn(s==attack,p.role) ?: district!!.spawn(s==attack,p.role))
             else if (district!=null) {
                 val origin=if (s==attack) grid.cell(grid.cols/2+spawn[p.role]-15,grid.rows-3)
                     else grid.cell(4+p.role*(grid.cols-9)/5,2)
@@ -192,7 +195,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             fake -> "Feint + rotate"
             flank -> "Split through mid"
             else -> "Fast execute"
-        },money[0],money[1],install,vision,emptyList(),dropped,cutting,district=district,pad=zone,contact=spotted,
+        },money[0],money[1],install,vision,emptyList(),dropped,cutting,district=district,extended=annex!=null,pad=zone,contact=spotted,
         angles=if(comms) List(12) { replayBearing(it) } else if(squad) angle.toList() else emptyList(),
         moves=if(squad) move.toList() else emptyList(),
         reserve=if (modern) reserve.toList() else emptyList(),
@@ -246,8 +249,8 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (spotted>=0 && (closeCombat && tick>grid.rows*(if (n==2 || d==District.KILN) 5 else if (d.fuseTicks>=30) 8 else 10)/10 || r>=n || home==spotted ||
                     (tick>grid.rows && abs(home-spotted)==1))) return pads[spotted]
             return when {
-                r>=n -> d.split[home]
-                plans[p.side]==Plan.RUSH -> d.main[home]
+                r>=n -> splits!![home]
+                plans[p.side]==Plan.RUSH -> approaches!![home]
                 else -> pads[home]
             }
         }
@@ -269,23 +272,25 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         if (closeCombat && fuse>=0) {
             // The planter and an anchor guard the relay. Other roles watch the entrances.
             if (p.id==carrier || r==5 && d.fuseTicks>=30) return site
-            return if (r%2==0) d.split[zone] else d.main[zone]
+            return if (r%2==0) splits!![zone] else approaches!![zone]
         }
         if (fuse>=0) return when (r) {
-            2 -> d.split[zone]
-            3 -> d.main[zone]
+            2 -> splits!![zone]
+            3 -> approaches!![zone]
             else -> site
         }
         if (fake && !rotated && r>=3) {
             // The carrier and their escort stage in a connector while the entry pair draw a rotate.
-            return d.split[alternate]
+            return splits!![alternate]
         }
         if (p.id==carrier && tick-started>grid.rows/2) return site
         if (through[r]) return site
+        val wing=annex?.flank?.get(zone) ?: -1
         val entry=when {
-            flank && r==3 && !fake -> d.split[alternate]
-            flank && (r==2 || r==5) -> d.split[zone]
-            else -> d.main[zone]
+            wing>=0 && r==5 && p.id!=carrier && (flank || chapter%3==0) -> wing
+            flank && r==3 && !fake -> splits!![alternate]
+            flank && (r==2 || r==5) -> splits!![zone]
+            else -> approaches!![zone]
         }
         if (grid.d2(pos[p.id],entry)<=2 || tick-started>=grid.rows-5) {
             through[r]=true
@@ -499,7 +504,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private fun stage(p:UnitState):Boolean {
         if(p.side!=attack || fuse>=0 || dropped>=0 || fake && !rotated ||
             p.role !in 0..1 && p.id!=carrier || tick-started>grid.rows) return false
-        val entry=district!!.main[zone]
+        val entry=approaches!![zone]
         val at=pos[p.id]
         if(release<0 && (grid.d2(at,entry)<=16 || grid.d2(at,site)<=49)) {
             if(rally<0) rally=tick
@@ -727,7 +732,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 // A defender hearing close fire can call for help even if smoke cuts vision.
                 // Use the approach they heard, never the attacker's intended objective.
                 if(listener.side!=attack && fuse<0 && d<=49 && spotted<0) {
-                    val pad=district!!.nearest(n)
+                    val pad=nearest(n)
                     if(grid.d2(n,pads[pad])<=100) {
                         spotted=pad
                         until=tick+if(shot) 9 else 5
@@ -902,7 +907,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             // Confirm contact before an opposing flash interrupts a radio call.
             for(def in units) if(def.alive && def.side!=attack && def.stun==0 && silence[def.id]<=tick && fuse<0) {
                 val threat=contact(def) ?: continue
-                val pad=district!!.nearest(pos[threat.id])
+                val pad=nearest(pos[threat.id])
                 if(grid.d2(pos[threat.id],pads[pad])<=144) { spotted=pad; until=tick+12 }
             }
             coordinate((order+tick)%2)
@@ -971,7 +976,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             if (p.stun>0) { p.stun--; p.focus=-1; continue }
             val q=contact(p) ?: continue
             if (district!=null && p.side!=attack) {
-                val contact=district.nearest(pos[q.id])
+                val contact=nearest(pos[q.id])
                 if (grid.d2(pos[q.id],pads[contact])<=(if (closeCombat) 225 else 121)) {
                     spotted=contact
                     until=tick+10

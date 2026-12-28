@@ -9,11 +9,17 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected val tide = f.game == Sport.TIDE
     protected val district=when(revision) {
         7 -> District.legacy(f.year,f.week)
-        10,12,14,16,18,20,22,24 -> District.choose(f,a,b,revision>=14)
+        10,12,14,16,18,20,22,24,26 -> District.choose(f,a,b,revision>=14)
         else -> null
     }
     protected val basin=if(tide && revision>=15) Basin.from(f) else Basin.ESTUARY
-    protected var grid = if (tide && revision>=21) basin.banks.grid else if (tide) basin.grid else district?.grid ?: Map.wire
+    protected val annex=if(revision==26) district!!.annex else null
+    protected val banks=when {
+        !tide || revision<21 -> null
+        revision>=27 -> basin.island
+        else -> basin.banks
+    }
+    protected var grid = banks?.grid ?: if(tide) basin.grid else annex?.grid ?: district?.grid ?: Map.wire
     protected val plans = arrayOf(a.plan,b.plan)
     protected val units = (world.lineup(f.home,f.game,a) + world.lineup(f.away,f.game,b)).mapIndexed(::UnitState).toTypedArray()
     protected val draft=if (revision>=15) Cast.select(tide,f,a,b,units.map { it.skill }) else emptyList()
@@ -139,6 +145,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected open fun scout(side:Int,id:Int)=false
     protected open fun sight(p:UnitState)=49
     protected fun hurt(p: UnitState, q: UnitState, damage: Int, type: Effect, name: String, ult: Boolean = false, intercepted:Int = 0) {
+        if(revision>=26) check(p.side!=q.side) { "Allied damage from $name" }
         val hit=incoming(p,q,damage,type).coerceAtLeast(0)
         val block = min(q.shield,hit)
         if (block>0) onBlock(q,block)

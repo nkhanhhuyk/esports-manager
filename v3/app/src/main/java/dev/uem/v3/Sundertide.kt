@@ -4,12 +4,14 @@ import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
 /** A single continuous battlefield. Chapters are seek points only, never combat resets. */
-internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=25) :
+internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=27) :
     Spatial(world,f,a,b,record,revision) {
     private val tides=revision>=23
     private val wide=revision>=21
-    private val homes=if(wide) Reach.homes else Map.hearts
-    private fun landmark(x:Int,y:Int)=if(wide) Reach.cell(x,y) else Map.cell(x,y)
+    private val island=revision>=27
+    private fun waveStep(l:Int,s:Int,n:Int)=if(island) Island.next(l,s,n) else Reach.next(l,s,n)
+    private val homes=if(island) Island.homes else if(wide) Reach.homes else Map.hearts
+    private fun landmark(x:Int,y:Int)=if(island) Island.cell(x,y) else if(wide) Reach.cell(x,y) else Map.cell(x,y)
     private fun oppositeCell(n:Int)=grid.cols*grid.rows-1-n
     private val weather=if(wide) Rng.derive(world.seed,"weather",f.year,f.week,f.home,f.away).pick(Weather.entries) else null
     private var river=River.STILL
@@ -121,7 +123,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         val mob=if (revision>=15) basin.inhabitant(it%8,f.week/3+f.year%4) else Creature.route[it%8]
         // Leave room between the river objective and the adjacent crab.
         // Preserve the old tile for recorded matches.
-        val spot=if(wide) Reach.lift(basin.nests[it%8]) else if (revision>=15) basin.nests[it%8] else if (laning && it%8==7) landmark(21,16) else Creature.forest[it%8]
+        val spot=if(island) Island.lift(basin.nests[it%8]) else if(wide) Reach.lift(basin.nests[it%8]) else if (revision>=15) basin.nests[it%8] else if (laning && it%8==7) landmark(21,16) else Creature.forest[it%8]
         Entity(Piece.CAMP,-1,4+it,if (it<8) spot else oppositeCell(spot),mob.life,mob)
     } else if (!wild) Array(2) { Entity(Piece.CAMP,-1,3,Map.camps[it],90) } else
         Array(8) {
@@ -129,7 +131,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val home=Creature.nests[it%4]
             Entity(Piece.CAMP,-1,4+it,if (it<4) home else oppositeCell(home),creature.life,creature)
         }
-    private val boss=Entity(Piece.LEVIATHAN,-1,3,if(wide) Reach.lift(basin.pit) else basin.pit,320).apply { hp=0; wake=60 }
+    private val boss=Entity(Piece.LEVIATHAN,-1,3,if(island) Island.lift(basin.pit) else if(wide) Reach.lift(basin.pit) else basin.pit,320).apply { hp=0; wake=60 }
     private val shoalStart=if (wild) rng.int(0,2) else 0
     private val pits=if (!wild) arrayOf(boss) else arrayOf(boss,
         Entity(Piece.LEVIATHAN,-1,south,oppositeCell(boss.cell),0))
@@ -250,7 +252,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 river=TideState.current(mob)
                 if(!broken && river==River.FORGE) {
                     broken=true
-                    grid=basin.banks.broken
+                    grid=banks!!.broken
                 }
             }
             captures[s*2+pit]++
@@ -328,7 +330,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         },money[0],money[1],0,vision,revival.map { max(0,it-now) },
         blessings=if (wild) List(12) { (if (ember[it]>now) 1 else 0) + (if (spring[it]>now) 2 else 0) } else emptyList(),
         draft=draft,basin=basin,visionRadius=if (revision>=15) units.map { sight(it) } else emptyList(),captures=if (wild) captures.toList() else emptyList(),
-        tideState=weather?.let { TideState(it,night,river,broken,laneOrders.toList(),wards.toList(),raids.toList(),
+        extended=island,tideState=weather?.let { TideState(it,night,river,broken,laneOrders.toList(),wards.toList(),raids.toList(),
             if(tides) fights.mapNotNull { it.cast } else emptyList(),steals,denied,
             if(tides) swept.indices.fold(0) { bits,i -> if(swept[i]>now) bits or (1 shl i) else bits } else 0,ambushes) },
         jobs=if (forest) decision.toList() else emptyList(),
@@ -700,7 +702,11 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         // Stay with the wave on an outer lane, then turn the corner for the base.
         val outer=l==0 || l==2
         val corner=if (l==0) landmark(2,2) else landmark(28,20)
-        val before=when (l) {
+        val before=if(island) {
+            val x=at%grid.cols; val y=at/grid.cols
+            if(l==0) (if(s==0) y>10 && x<=10 else x>11 && y<=10)
+            else (if(s==0) x<37 && y>=34 else y<34 && x>=38)
+        } else when (l) {
             0 -> if (s==0) at/grid.cols>3 && at%grid.cols<6 else at%grid.cols>3 && at/grid.cols<5
             else -> if (s==0) at%grid.cols<27 && at/grid.cols>17 else at/grid.cols<19 && at%grid.cols>24
         }
@@ -711,7 +717,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private fun nearHome(at: Int,s: Int)=grid.d2(at,homes[s])<16
 
     override fun phase(p:UnitState)=siegeMode && kits[p.id].sprint>now
-    override fun brush(at:Int)=super.brush(at) || river==River.GROVE && basin.banks.reeds[at]
+    override fun brush(at:Int)=super.brush(at) || river==River.GROVE && banks!!.reeds[at]
     override fun scout(side:Int,id:Int):Boolean {
         if(siegeMode && revealedUntil[side]>now && grid.d2(pos[id],reveal[side])<=25) return true
         if(wide) for(i in side*2..side*2+1) if(wards[i]>=0 && now>=swept[i] && grid.clearDistance2(pos[id],wards[i])<=wardRange) return true
@@ -1214,8 +1220,8 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 if(wide && laneOrders[s*3+l]==WaveOrder.BUILD && opposite.hp>0 &&
                     grid.d2(w.cell,opposite.cell)<=36 && now%2==0) return
                 // Rear ranks can shoot over the front. They never walk through it.
-                if(leader!=null && Reach.next(l,s,w.cell)==leader.cell) return
-                w.cell=if(wide) Reach.next(l,s,w.cell) else LaneRoad.next(l,s,w.cell)
+                if(leader!=null && waveStep(l,s,w.cell)==leader.cell) return
+                w.cell=if(wide) waveStep(l,s,w.cell) else LaneRoad.next(l,s,w.cell)
                 return
             }
             val x=w.cell%grid.cols

@@ -258,7 +258,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var full by rememberSaveable { mutableStateOf(false) }
     var studio by rememberSaveable { mutableStateOf(false) }
     var lens by rememberSaveable { mutableStateOf("auto") }
-    var rotation by rememberSaveable { mutableIntStateOf(1) }
+    var rotation by rememberSaveable { mutableIntStateOf(0) }
     var quality by rememberSaveable { mutableIntStateOf(1) }
     var fps by rememberSaveable { mutableIntStateOf(30) }
     var scale by rememberSaveable { mutableFloatStateOf(1f) }
@@ -293,7 +293,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
     }
-    fun whole() { lens="map"; pov=-1; autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
+    fun whole() { rotation=0; lens="map"; pov=-1; autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
     fun enterPov(id:Int) { whole(); pov=id; inspect=-1 }
     fun cyclePov() {
         for (j in 1..12) {

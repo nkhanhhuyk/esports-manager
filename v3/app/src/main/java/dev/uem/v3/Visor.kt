@@ -7,15 +7,13 @@ import kotlin.math.*
  * No physics, shooting or enemy selection is run here. Tick samples are seekable in any order. */
 internal class Visor(private val art:ArtBook,private val players:List<Player>) {
     private val map=requireNotNull(art.district)
-    private val grid=map.grid
+    private lateinit var grid:Battlefield.Grid
     private val theme=map.theme.coerceAtLeast(0)
     private val width=400
     private val buffer=Bitmap.createBitmap(width,320,Bitmap.Config.ARGB_8888)
     private val screen=IntArray(width*320)
     private val walls=IntArray(256*512).also { art.facades!!.getPixels(it,0,256,0,0,256,512) }
-    private val terrain=IntArray(grid.cols*16*grid.rows*16).also {
-        art.world!!.getPixels(it,0,grid.cols*16,0,0,grid.cols*16,grid.rows*16)
-    }
+    private lateinit var terrain:IntArray
     private val angles=FloatArray(width) { atan((it-200)*.005f) }
     private val depth=FloatArray(width)
     private val paint=Paint().apply { isFilterBitmap=false; typeface=Typeface.DEFAULT_BOLD }
@@ -107,6 +105,12 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         val k=time.toInt().coerceIn(scene.frames.indices)
         val f=scene.frames[k]
         val field=requireNotNull(f.field)
+        if(!::grid.isInitialized || grid!==field.terrain) {
+            grid=field.terrain
+            val bitmap=art.ground(field)
+            terrain=IntArray(bitmap.width*bitmap.height)
+            bitmap.getPixels(terrain,0,bitmap.width,0,0,bitmap.width,bitmap.height)
+        }
         val next=min(k+1,scene.frames.lastIndex)
         val u=f.units[id]
         val blend=(time-k).coerceIn(0f,1f)
@@ -145,7 +149,7 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
         fun project(a:Float,b:Float,z:Float)=200+200*((b-y)*dx-(a-x)*dy)/z
         fun blocked(n:Int)=field.clouds.any { grid.obscured(grid.id(u),n,it) }
         // A site marker is visible only if its centre is in the field of view and unoccluded.
-        for ((pad,n) in map.sites.withIndex()) {
+        for ((pad,n) in field.sites!!.withIndex()) {
             val a=grid.x(n)/32f;val b=grid.y(n)/32f
             val z=(a-x)*dx+(b-y)*dy
             if (z<.4f || !grid.clear(grid.id(u),n) || blocked(n)) continue

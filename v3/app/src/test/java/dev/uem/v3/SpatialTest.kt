@@ -35,7 +35,7 @@ class SpatialTest {
         repeat(24) { n ->
             val f=Fixture(Sport.WIRE,2027,n,2*n,2*n+1)
             val d=District.calendar(f.year,f.week)
-            val grid=d.grid
+            val grid=d.annex.grid
             val offset=District.active.take(d.ordinal-3).sumOf { it.exits }
             val m=Breachwire(w,f,Orders(Plan.RUSH),Orders(Plan.CONTROL),true).play()
             for (scene in m.scenes) {
@@ -63,8 +63,8 @@ class SpatialTest {
                         }
                         Effect.PLANT, Effect.DISARM -> {
                             if (e.type==Effect.PLANT) planted[offset+scene.zone]++ else cuts++
-                            assertTrue(grid.d2(a,d.sites[scene.zone])<=2)
-                            assertTrue(grid.clear(a,d.sites[scene.zone]))
+                            assertTrue(grid.d2(a,d.annex.sites[scene.zone])<=2)
+                            assertTrue(grid.clear(a,d.annex.sites[scene.zone]))
                             assertTrue(p.hp>0)
                         }
                         Effect.BOMB -> detonations++
@@ -115,7 +115,7 @@ class SpatialTest {
                     for ((j,p) in frame.units.withIndex()) {
                         assertTrue(frame.field!!.terrain.open(grid.id(p)))
                         if (i>0 && s.frames[i-1].units[j].hp==0 && p.hp>0) {
-                            assertTrue(grid.d2(grid.id(p),Reach.homes[j/6])<=4)
+                            assertTrue(grid.d2(grid.id(p),Island.homes[j/6])<=4)
                             revivals++
                         }
                     }

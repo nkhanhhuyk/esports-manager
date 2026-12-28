@@ -61,12 +61,12 @@ internal class CoverLine(private val grid:Battlefield.Grid) {
     private val panels=ArrayList<Cover>(12)
     private val used=BooleanArray(12)
     fun snapshot()=panels.toList()
-    fun reset(d:District) {
+    fun reset(d:District,annex:Annex?=null) {
         panels.clear()
         used.fill(false)
-        for ((i,gate) in d.main.withIndex()) {
+        for ((i,gate) in (annex?.main ?: d.main).withIndex()) {
             // A replaceable firing lip on each primary entrance faces the approach.
-            val front=d.spawn(true,i)
+            val front=annex?.spawn(true,i) ?: d.spawn(true,i)
             if (front!=gate) panels.add(Cover(-1,gate,front,18,18))
         }
     }

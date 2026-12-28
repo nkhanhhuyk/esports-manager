@@ -1,5 +1,9 @@
 # Sundertide · The Coral Crown
 
+## Sundertide 27 · projecting harbours
+
+Current fixtures use Island (49 × 45). The home cores at (3,41) and (45,3) sit outside the middle landmass. Waves share a road with their towers and guards and follow two bends on the outer routes. Each basin remaps its camps, water, brush and pit cells. The old 41 × 31 ground remains available to earlier replays. Initial walkable tiles in Estuary, Glass Caldera and Winter Shoals changed from 1,024 / 1,019 / 1,008 to 1,267 / 1,309 / 1,283. After the river opens passages the totals become 1,281 / 1,323 / 1,305.
+
 ## Sundertide 23 · Wave control and contested vision
 
 Every seven seconds each lane gets five new minions on each side. Front packs keep fighting while the next group approaches. Rear archers can shoot over the frontline. A stalled push can accumulate a second wave. A defending tower wears down the front pack and gives the defenders time to push back. Last hits still belong to the hero who landed the killing blow.

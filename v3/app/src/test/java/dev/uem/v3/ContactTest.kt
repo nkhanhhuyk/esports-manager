@@ -49,7 +49,7 @@ class ContactTest {
                     val wave=pieces[i]
                     val prev=s.frames[maxOf(0,k-1)].field!!.pieces[i]
                     if (wave.hp>0 && prev.hp>0 && wave.cell!=prev.cell)
-                        assertEquals(Reach.next(i%3,i/3,prev.cell),wave.cell)
+                        assertEquals(Island.next(i%3,i/3,prev.cell),wave.cell)
                 }
             }
         }
@@ -68,7 +68,7 @@ class ContactTest {
             for (scene in game.scenes) {
                 val d=scene.frames.first().field!!.district!!
                 maps.add(d)
-                val grid=d.grid
+                val grid=scene.frames.first().field!!.terrain
                 for (e in scene.casts) if (e.type==Effect.FIRE) {
                     val frame=scene.frames[e.tick]
                     val shooter=frame.units[e.from]

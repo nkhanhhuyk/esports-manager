@@ -58,7 +58,7 @@ class CurrentTest {
                 for(i in 0..5) {
                     val line=packs.filter { it.side==i/3 && it.lane==i%3 }
                     assertEquals(line.size,line.map { it.cell }.distinct().size)
-                    if(tick%28==0) assertTrue(line.any { grid.d2(it.cell,Reach.homes[i/3])<=2 && it.members.size==5 })
+                    if(tick%28==0) assertTrue(line.any { grid.d2(it.cell,Island.homes[i/3])<=2 && it.members.size==5 })
                     if(line.size>1 && line.any { p->line.any { q-> q!=p && grid.d2(p.cell,q.cell)<=4 } }) stacked++
                     val tower=field.pieces.firstOrNull { it.kind==Piece.SPIRE && it.lane==i%3 && it.side!=i/3 && it.hp>0 } ?: continue
                     if(line.any { grid.d2(it.cell,tower.cell)<=9 }) {
@@ -67,7 +67,7 @@ class CurrentTest {
                     }
                     if(hit[i]>=0 && tick-hit[i] in 4..44 && line.none { grid.d2(it.cell,tower.cell)<=36 } &&
                         packs.any { it.side==tower.side && it.lane==tower.lane && grid.d2(it.cell,tower.cell) in 37..100 &&
-                            grid.d2(it.cell,Reach.homes[tower.side])>grid.d2(tower.cell,Reach.homes[tower.side]) }) {
+                            grid.d2(it.cell,Island.homes[tower.side])>grid.d2(tower.cell,Island.homes[tower.side]) }) {
                         rebounds++
                         hit[i]=-1
                     }

@@ -61,7 +61,7 @@ class ContentSurveyTest {
                 // Count each side only once, at its first last-player frame.
                 val entered=BooleanArray(2)
                 val close=BooleanArray(2)
-                val grid=map.grid
+                val grid=first.field!!.terrain
                 for ((frameIndex,frame) in scene.frames.withIndex()) {
                     val alive=IntArray(2)
                     for (id in 0..11) if (frame.units[id].hp>0) alive[id/6]++

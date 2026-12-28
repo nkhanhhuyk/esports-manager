@@ -26,7 +26,7 @@ internal object StudioFeed {
             put("chapter",s.index)
             put("tide",tide)
             put("venue",initial.district?.title ?: initial.basin.title)
-            put("sites",initial.district?.sites?.asList()?.nums() ?: JsonArray(Reach.roads.map { it.asList().nums() }))
+            put("sites",initial.sites?.asList()?.nums() ?: JsonArray((if(initial.extended) Island.roads else Reach.roads).map { it.asList().nums() }))
             put("maps",JsonArray(grids.map { g -> JsonPrimitive(CharArray(g.cols*g.rows) { g.tile(it) }.concatToString()) }))
             put("cast",JsonArray(initial.draft.mapIndexed { i,id ->
                 if (tide) Cast.heroes[id].let { row(id,it.kit.name,it.school.name,players[i].handle,it.reach) }

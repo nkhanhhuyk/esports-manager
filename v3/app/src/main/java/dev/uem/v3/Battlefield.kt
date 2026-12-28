@@ -242,11 +242,13 @@ data class Field(val pieces: List<Token>, val attacks: List<Volley>, val clouds:
                  val draft:List<Int> = emptyList(),val loads:List<Load> = emptyList(),
                  val toolIndex:List<Int> = emptyList(),val zones:List<Hazard> = emptyList(),val basin:Basin=Basin.ESTUARY,
                  val visionRadius:List<Int> = emptyList(),val cover:List<Cover> = emptyList(),val tideState:TideState?=null,
-                 val angles:List<Int> = emptyList(),val moves:List<Entry> = emptyList()) {
-    val terrain get()=district?.grid ?: when {
+                 val angles:List<Int> = emptyList(),val moves:List<Entry> = emptyList(),val extended:Boolean=false) {
+    internal val banks get()=if(extended) basin.island else basin.banks
+    val sites get()=district?.let { if(extended) it.annex.sites else it.sites }
+    val terrain get()=district?.let { if(extended) it.annex.grid else it.grid } ?: when {
         tideState==null -> basin.grid
-        tideState.broken -> basin.banks.broken
-        else -> basin.banks.grid
+        tideState.broken -> banks.broken
+        else -> banks.grid
     }
     fun tool(id:Int)=draft.getOrNull(id)?.let { Cast.operatives[it].actions[toolIndex[id].coerceIn(0,3)] } ?: Arsenal.tools[id]
     fun kit(id:Int)=draft.getOrNull(id)?.let { Cast.heroes[it].kit } ?: Arsenal.heroes[id]

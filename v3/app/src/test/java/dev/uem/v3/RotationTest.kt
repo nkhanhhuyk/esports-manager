@@ -37,6 +37,8 @@ class RotationTest {
         }
         val then=sample(23)
         val now=sample(25)
+        val island=sample(27)
+        assertTrue(island[1]>=16)
         assertTrue(now[0]>then[0])
         assertTrue(now[1]>then[1])
         assertTrue(now[1]>=16)
