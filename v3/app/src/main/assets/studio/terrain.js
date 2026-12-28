@@ -86,7 +86,7 @@ function landscape(f){
     if(r>.38){
      piece('cap',0x644533,x,.891,z,.27,.896,.31);
      for(let k=0;k<3;k++)piece('spike', [0x223f35,0x344d3b,0x506546][k],x,.957+k*.396,z,1.72-k*.252,1.486,1.67-k*.288,.09,r*3,.061);
-     if(quality>0)for(let k=0;k<4;k++)piece('rock',k<2?0x354f36:0x506349,x+.441*sin(k*1.63),1.151+.29*k,z+.374*cos(k*1.63),.651,.794,.714,.31,r,.13);
+     if(quality>0&&px>26)for(let k=0;k<4;k++)piece('rock',k<2?0x354f36:0x506349,x+.441*sin(k*1.63),1.151+.29*k,z+.374*cos(k*1.63),.651,.794,.714,.31,r,.13);
      piece('spike',0x657a52,x,2.231,z,.745,.714,.694);
     }else if(quality>0)piece('rock',0x52654b,x+.151,.93,z+.09,.98,.684,.83,r);
    }else{
@@ -109,7 +109,7 @@ function landscape(f){
      piece('slab',0x9b8b72,x,.411,z+.52,.83,.053,.096);
     }
    }
-  }else if(tide&&tile==='*'){
+  }else if(tide&&(tile==='*'||f.river==='GROVE'&&tile==='~'&&n%W>=7&&n%W<=33&&abs(n%W-20)>2)){
    for(let k=0;k<6;k++)piece('spike',k%2?0x72915c:0x416445,x+sin(k)*.33,.322,z+cos(k)*.29,.366,.43+r*.6,.416,.21,r,.27*cos(k));
   }else if(tide&&tile==='.'&&r<.129&&quality){
    for(let k=0;k<3;k++)piece('rock',k?0x818773:0x566449,x+.128*k,.02,z+sin(k)*.17,.093+r,.129,.206,r);

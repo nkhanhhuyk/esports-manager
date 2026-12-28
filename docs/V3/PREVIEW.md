@@ -1,5 +1,14 @@
 # V3 · Watch week
 
+## 3D spectator review · Glass Caldera and Keelwater
+
+[Open the prototype notes and reproduction steps](STUDIO.md). The new captures below are the actual WebGL renderer running in desktop Chromium with the app's recorded fixtures and a standalone playback bar. They do not show Android device frame rates. Tap **↺** in the offline review to start from the beginning. **Follow** and **Rotate** are useful for inspecting equipment. Choose **Free** to drag around the battlefield.
+
+[![Sundertide river contest](screens/Sundertide25.png)](screens/Sundertide25.png)
+[![Breachwire site retake](screens/Breachwire3D.png)](screens/Breachwire3D.png)
+
+## Earlier Canvas previews
+
 These are Android renderer captures under Robolectric API 35. Each clip uses the actual fixture replay and original in-app art. The controls and lineup panels appear in the screenshots below.
 
 ## Sundertide 23 and Breachwire 24 · Recognising characters

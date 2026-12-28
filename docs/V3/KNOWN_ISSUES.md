@@ -22,3 +22,9 @@
 * Recheck side balance across more careers. The two-seed MOBA sample is closer between basins. The defender rotation change helped in Breachwire, but Hill Market and Kiln still exceed 60% attack wins on three held-out seeds. More simultaneous close exposures ended in wins for the lone side than in 22, mostly by detonation. [Definitions and figures](MATCH_BENCHMARKS.md).
 * Footsteps and gunshots drive AI and visual cues. Audible effects, height differences and full 3D characters remain outside this version. Verify the new character tags and team shapes on the Find N5.
 * The 946×860 cold UI test on f18506f timed out during Continue after ten seconds. The other shapes completed the same action. Profile the first 1,000-match week on-device before making performance claims. See [run details](TESTING.md).
+
+## Revision 25 and 3D review
+
+* The 48-fixture rally sample had 20 large skirmishes by the four-per-side distance test. Nobody should assume a full twelve-player fight every game. Even the selected full fight spans multiple ticks. Watch whether the new 71/96 early jungle contributions crowd out safe farm or make Control open too aggressively.
+* Continue now counts fixture progress. The first week took 12.63 seconds in one Android host rerun and 15.57–30.14 seconds under shared load. No throughput fix claimed. Profile before changing resolution.
+* The graphics prototype still exceeds the 33.3 ms budget on software WebGL. Check dense overlapping markers, foreground cutaway, touch aiming, chromatic alternatives and camera movement on hardware. See [limitations and benchmarks](STUDIO.md). Keep the broad art rollout behind this review.

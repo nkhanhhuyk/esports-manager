@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## 3D replay review and whole-map optimisation · 28 December 2026
+
+Revision 25 and Breachwire 24 are on codex/v3-foundation. The two 3D scenes played in offline Chromium at all four foldable sizes. Targeted Android tests passed 26/26. See docs/V3/STUDIO.md and PREVIEW.md for captures, limits and timings. Cached whole-map medians were 88.9 and 34.8 ms in software. Review the two casts and profile on hardware before full art production. No phone or APK.
+
 ## Android 3D spectator prototypes · 28 December 2026
 
 3D is an optional replay control in recent V3 fixtures. StudioView connects recorded scenes to an offline WebGL stage with jointed figures, dynamic terrain, team visibility and camera controls. See STUDIO.md. Continue and Vault rerun passed 4/4 with 12.63s for one week. The first Chromium renders worked. Android integration checks and visual review are underway. No device or APK.

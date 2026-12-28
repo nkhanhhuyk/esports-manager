@@ -64,3 +64,7 @@ The grid still traces every walkable pair once. Battlefield.Grid retains 64 resu
 Sundertide keeps one ordered queue per side and lane. The oldest active formation guides the lane AI. A rendering slot remains attached to the same pack until its death, with a gap before reuse. New reserve slots append after the original pieces. Consumers should filter by piece kind and HP. Older resolvers keep their original order. Pit damage contributions clear on a full reset or capture. A warning holds the attack shape, locked centre and time remaining, so seeking cannot move an attack to follow the target.
 
 Breachwire keeps sound bearings and trade reports for a few ticks. The actor's own line of sight always gates gunfire. Radio requests and the shared utility sequence are round-local state. Entry labels and angles are copied into watched frames. Off-screen and recorded fixtures use the same decisions. Versions 23 and 24 reuse Score.version. Changes to future resolver behaviour need a fresh version and playback check. There is no SQLite schema or asset migration in these revisions.
+
+### Sundertide 25 and the 3D spectator
+
+New Sundertide fixtures use coordinated gank and rally decisions. Version 23 and earlier stay on the old assignment code. Breachwire stays on 24. Calendar can notify the UI after groups of resolved matches. The transaction still publishes one complete week. StudioFeed projects already recorded chapters for the on-demand viewer. The WebView has no reference to the career, database or random streams. See [the rendering boundary](STUDIO.md).

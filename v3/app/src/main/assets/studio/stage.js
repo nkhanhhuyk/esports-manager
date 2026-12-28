@@ -33,6 +33,12 @@ function bevel(){
  return geo;
 }
 geos.round=bevel();
+const distant={
+ egg:new T.SphereGeometry(.5,6,4),rock:new T.IcosahedronGeometry(.5),
+ cap:new T.CylinderGeometry(.39,.5,1,6),bell:new T.CylinderGeometry(.5,.33,1,6),
+ rod:new T.CylinderGeometry(.5,.5,1,6),halo:new T.RingGeometry(.449,.506,18).rotateX(-PI/2),
+ disk:new T.CircleGeometry(.5,12).rotateX(-PI/2),round:geos.slab
+};
 const clay=new T.MeshLambertMaterial(),sun=new T.MeshBasicMaterial();
 const soft=new T.MeshBasicMaterial({transparent:true,opacity:.35,depthWrite:false});
 const mat=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),euler=new T.Euler(),col=new T.Color();
@@ -52,11 +58,12 @@ class Pool{
  constructor(scene=world){this.list={};this.scene=scene}
  begin(){batches=this;for(const m of Object.values(this.list))m.count=0}
  part(shape,color,tr,m){
-  const k=shape+m.id;
+  const far=(quality===0||quality===1&&px<27)&&distant[shape];
+  const k=shape+m.id+(far?'far':'');
   let pool=this.list[k];
   if(!pool || pool.count===pool.instanceMatrix.count){
    const size=pool?pool.count*2:64;
-   const mesh=new T.InstancedMesh(geos[shape],m,size);
+   const mesh=new T.InstancedMesh(far||geos[shape],m,size);
    mesh.frustumCulled=false;mesh.count=0;
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    if(pool){
@@ -79,7 +86,35 @@ class Pool{
 }
 const stage=new T.Scene();
 stage.add(key.clone(),rim.clone(),sky.clone());
-const land=new Pool(),actors=new Pool(),people=new Pool(stage);
+const dynamic=new T.Scene();
+dynamic.add(key.clone(),rim.clone(),sky.clone());
+const land=new Pool(),actors=new Pool(dynamic),people=new Pool(stage);
+// A stationary whole-map view only needs one pass over the landscape.
+// Keep one viewport-size GPU target and invalidate on perspective or terrain change.
+let cached=null,stampKey=null;
+function composite(f){
+ gfx.info.reset();gfx.autoClear=true;
+ if(opts.mode==='map'){
+  const w=gfx.domElement.width,h=gfx.domElement.height;
+  const stamp=[mapKey,f.night,w,h,az,px].join('/');
+  if(stamp!==stampKey){
+   if(!cached){
+    cached=new T.WebGLRenderTarget(w,h,{generateMipmaps:false});
+    cached.texture.colorSpace=T.SRGBColorSpace;
+   }
+   cached.setSize(w,h);
+   gfx.setRenderTarget(cached);gfx.render(world,cam);gfx.setRenderTarget(null);
+   stampKey=stamp;
+  }
+  dynamic.background=cached.texture;
+ }else{
+  if(cached){cached.dispose();cached=null;stampKey=null}
+  dynamic.background=null;
+  gfx.render(world,cam);gfx.autoClear=false;gfx.clearDepth();
+ }
+ gfx.render(dynamic,cam);
+ gfx.autoClear=false;gfx.clearDepth();gfx.render(stage,cam);
+}
 // The depth buffer keeps the near surfaces, leaving only the silhouette
 // of the expanded back faces outside the model.
 const border=new T.MeshBasicMaterial({side:T.BackSide});

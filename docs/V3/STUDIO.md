@@ -22,3 +22,33 @@ The owner-supplied gallery supersedes earlier pixel direction. No art from it is
 | Teams, objective, healing, magic, damage | #459CE5 #D95050 #D6B454 #5DBA83 #9D79CE #DE8B48 |
 
 Three.js comes from the npm three 0.160.1 tarball, build/three.min.js and LICENSE. Verified SHA-512 against registry metadata before copying. SHA-512 base64 is Bgl2wPJypDOZ1stAxwfWAcJ0WQf7QzlptsxkjYiURPz+n5k4RBDLsq+6f9Y75TYxn6aHLcWz+JNmwTOXWrQTBQ==. No third-party game assets or runtime downloads.
+
+## Reproducing the preview
+
+Use JDK 21 and SDK 36. From v3/ run the steps below. The review generator uses the standard Python library. The optional benchmark additionally needs Playwright for Python and Chromium on the host. These tools do not ship in Android. The benchmark uses software WebGL and a synchronous pixel read to wait for each completed render. This includes overhead that ordinary playback avoids.
+
+```sh
+../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest --tests dev.uem.v3.StudioTest --tests dev.uem.v3.StudioComparisonTest
+python3 tools/studio-review.py
+python3 tools/studio-benchmark.py
+```
+
+Open V3-Match-Studio.html locally in a WebGL browser. The file includes the licensed library, app stage, two complete recorded chapters and a small review control strip. No gameplay is re-simulated. It opens at selected exchanges. **↺** plays from the start. The app has its own Compose controls, loadout, history and inspector. Recent maps use the same grid translation, but the only two validated review examples are Glass Caldera wave 2 and Keelwater round 2. [Screenshots](PREVIEW.md).
+
+## Host measurements · 28 December
+
+| Camera or renderer | Sundertide median / p95 ms | Breachwire median / p95 ms |
+| --- | ---: | ---: |
+| Prior Canvas reference in Robolectric | 10.56 / 48.75 | 5.67 / 37.30 |
+| Initial 3D stage at 2262c00, software WebGL | 381.3 / 564.7 | 416.1 / 591.2 |
+| Cached overview and distant meshes, software WebGL | 88.9 / 137.0 | 34.8 / 79.8 |
+
+All rows draw the same 65 and 97 recorded ticks at 640×360 with a fixed whole-map view. Canvas runs through the API 35 native graphics test and draws into a bitmap. Its stage setup took 27 and 95 ms. It ran during shared host activity. These are different rendering and timing paths, so do not compare them as device FPS. An initial WebGL run during Gradle and concurrent captures had median times above one second. Both 3D rows in the table were measured separately without those competing tasks. The test parses a chapter, creates the selected figures, draws the opening action view and the overview, then reads one pixel before sampling all ticks. This setup in a running browser took 6.64 / 5.37 seconds before and 5.34 / 4.49 seconds after the change. The browser, device WebView and app cold launch are excluded.
+
+The overview caches the stationary terrain on the GPU, refreshes when map state or camera changes, and uses simpler mesh geometry at distance. A second depth pass prevents trees and high foreground walls hiding the observed actors. Median submitted triangles fell from 163,770 to 28,542 and from 115,596 to 10,578. Cached rendering trades an extra colour and depth target for reduced geometry. Chromium reported 20 active geometries, two textures and a coarse JS heap reading of 14.3 MB after each chapter, up from 12 geometries, one texture and 11.9 MB before. This is neither GPU memory nor app RSS.
+
+## Validation gate
+
+Keep this opt-in. Neither software path in the final 3D row meets the 33.3 ms target consistently. No real Android GPU, thermal sensors, 30/60 FPS guarantees or sustained mobile power measurements are available here. Profile one cold start and a continuous 30-minute replay loop on the Find N5. Measure app and renderer RSS, temperatures, battery drain, frame p50/p95/p99, recording preparation, background simulation time and camera switches. Check activity rotation and WebView recovery on a second device. Compare matched inputs before considering another architecture.
+
+Only 12 heroes and 12 Operatives have prototype-specific profiles. Additional roster-wide models, custom weapon skins, unique monster animation, cast-specific VFX, item art, UI portraits, travel and turn blending, detailed hand-painted finishing and the new POV treatment remain open. Some headgear, neutral models and weapon rigs are shared. This is a single-floor spectator. Low walls, partially visible roof lines and cutaways represent the navigation grid. No invented shoot-through windows, extra floors or changes to collision. Visibility masks control character rendering. The soft fog is a visual approximation. No claim of fully independent recognition for all 192 characters. Get the owner's visual review and real hardware data before scaling up.

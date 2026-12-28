@@ -28,7 +28,7 @@ function camera(f,k,t){
   x=lerp(u[0],b[0],fade)/32;z=lerp(u[1],b[1],fade)/32;width=max(6,8*sw/sh);
  }else if(opts.mode==='objective'){
   const pits=f.p.filter(p=>p[1]===4);
-  const n=tide?pits[opts.id%max(1,pits.length)]?.[3]:D.sites[(f.relay[3]>=0?f.relay[2]:opts.id)%D.sites.length];
+  const n=tide?pits[opts.id%max(1,pits.length)]?.[3]:D.sites[opts.id%D.sites.length];
   if(n>=0){[x,z]=cell(n);width=max(10,10*sw/sh)}
  }else if(opts.mode==='auto'||opts.mode==='fight'){
   // Choose the densest visible exchange. Keep the lens on the same
@@ -116,7 +116,7 @@ function nature(f,b,k,t){
 const labels=[];
 function bar(x,z,y,pct,col,name,flag,shield){
  let [a,b]=project(x,z,y);
- const full=px>28,sz=clip(px*.23,10,14)*opts.font;
+ const full=px>26,sz=clip(px*.23,10,14)*opts.font;
  const len=clip(px*.86,full?26:12,62),h=full?4:2;
  if(!full)name='';
  if(name){
@@ -135,7 +135,7 @@ function bar(x,z,y,pct,col,name,flag,shield){
  ctx.fillStyle='#101821';ctx.fillRect(a-len/2-1,b-1,len+2,h+2);
  ctx.fillStyle=css(col);ctx.fillRect(a-len/2,b,len*pct,h);
  if(shield) {ctx.fillStyle='#d0f2ff';ctx.fillRect(a-len/2,b+h,len*min(1,shield/60),2)}
- if(flag) {ctx.fillStyle='#faf0cc';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(flag,a,b+15)}
+ if(flag&&px>21) {ctx.fillStyle='#faf0cc';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(flag,a,b+15)}
 }
 function beam(from,to,color,weight,ratio=1,arc=0){
  const [x,y]=project(...from),[a,b]=project(...to);
@@ -160,6 +160,19 @@ function effects(f,t,k){
   const grenade=['FRAG','FLASH','DRONE','SMOKE','BREACH'].includes(kind);
   const c=kind==='HEAL'?heal:shield||kind==='SHIELD'?0x82cee7:kind==='FIRE'||kind==='FLAME'||kind==='FRAG'?hot:kind==='FLASH'?ivory:arcane;
   ctx.globalAlpha=clip(1-dt*.54)*opts.fx;
+  if(kind==='DRONE'){
+   const [a,b]=project(...to,1.54),r=clip(px*.085,3,9);
+   ctx.fillStyle='#1f3345';ctx.fillRect(a-2*r,b-r*.4,r*4,r*.8);
+   for(const s of [-1,1]){
+    ctx.beginPath();ctx.ellipse(a+s*1.64*r,b-r*.45,r*.93,r*.5,0,0,tau);
+    ctx.strokeStyle='#a0c3ce';ctx.lineWidth=2;ctx.stroke();
+   }
+   ctx.fillStyle='#ffce72';ctx.fillRect(a-2,b-2,4,4);
+  }
+  if(kind==='HEAL'){
+   const [a,b]=project(...to,1.39);ctx.fillStyle=css(heal);
+   ctx.fillRect(a-7,b-2,14,4);ctx.fillRect(a-2,b-7,4,14);
+  }
   if(i!==j&&dt<1)beam([...origin,1],[...to,.86],c,clip(px*.06,1.5,5)*(ult?1.4:1),kind==='FIRE'?1:clip(dt*2+.25),grenade?px*.85:0);
   const [a,b]=project(...to,.69);
   ctx.lineWidth=ult?4:2;ctx.strokeStyle=css(c);ctx.beginPath();
@@ -180,8 +193,9 @@ function draw(time){
  const t=clip(time,0,D.frames.length-1),k=Math.floor(t),f=D.frames[k],b=D.frames[min(k+1,D.frames.length-1)];
  quality=opts.quality;team=opts.alternate?[0x43b9c3,0xffad42]:[blue,red];
  const ratio=min(devicePixelRatio,[.78,1,1.45,2][quality]);
- if(sw!==innerWidth||sh!==innerHeight||pp!==ratio){
-  sw=max(1,innerWidth);sh=max(1,innerHeight);pp=ratio;
+ const [vw,vh]=typeof viewport==='function'?viewport():[innerWidth,innerHeight];
+ if(sw!==vw||sh!==vh||pp!==ratio){
+  sw=max(1,vw);sh=max(1,vh);pp=ratio;
   gfx.setPixelRatio(pp);gfx.setSize(sw,sh,false);
   canvas.width=sw*pp;canvas.height=sh*pp;ctx.scale(pp,pp);
  }
@@ -222,8 +236,7 @@ function draw(time){
  }
  people.flush();
  // The world is opaque. Only observed actors reach the cutaway pass.
- gfx.info.reset();gfx.autoClear=true;gfx.render(world,cam);
- gfx.autoClear=false;gfx.clearDepth();gfx.render(stage,cam);
+ composite(f);
  ctx.clearRect(0,0,sw,sh);
  if(opts.vision>=0){
   ctx.save();
@@ -269,7 +282,7 @@ function loadGame(data){
   gfx.info.autoReset=false;
   gfx.domElement.addEventListener('webglcontextlost',()=>{note.textContent='Graphics interrupted. Reopen 3D or switch to the map.'});
  }
- rigs=D.cast.map(design);mapKey='';camIndex='';anchor=null;
+ rigs=D.cast.map(design);mapKey='';stampKey=null;camIndex='';anchor=null;
  tracks=rigs.map((p,i)=>{
   let dist=0,death=-20,born=-20,hit=-20,act=null;
   return D.frames.map((f,k)=>{

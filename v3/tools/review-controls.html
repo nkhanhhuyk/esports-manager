@@ -1,0 +1,144 @@
+<style>
+:root{--line:#364750;--bg:#111d25;--paper:#f3eddc;--gold:#e4bb62}
+body{height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--paper);font:600 14px system-ui}
+header,.rail,.set,#clock,.scrub,.row{display:flex;align-items:center}
+header{height:59px;padding:0 18px;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);flex-shrink:0}
+#crest{display:flex;gap:10px;align-items:center}
+#crest svg{width:29px;height:34px}
+h1{font-size:15px;margin:0;letter-spacing:1.6px;text-transform:uppercase}
+small{font-size:11px;font-weight:500;color:#b2bfc6}
+button,select{appearance:none;color:inherit;background:#24333d;border:1px solid var(--line);font:650 13px system-ui;border-radius:7px;padding:0 12px;min-height:38px;cursor:pointer;white-space:nowrap}
+button:hover,select:hover{background:#344854}
+button.active,#play{background:var(--gold);color:#17242b;border-color:var(--gold)}
+button:focus-visible,select:focus-visible{outline:2px solid white}
+select{max-width:100%;background-image:linear-gradient(45deg,transparent 50%,#aebbc3 50%),linear-gradient(135deg,#aebbc3 50%,transparent 50%);background-size:5px 5px;background-repeat:no-repeat;background-position:right 13px center,right 8px center;padding-right:24px}
+.rail{gap:4px}
+.rail button{min-height:33px;background:none;border-color:transparent;color:#b9c7ce}
+.rail button.active{background:#34414a;color:#ffdc90;border-color:#45515a}
+main{flex:1;position:relative;overflow:hidden;min-height:0}
+#live{pointer-events:none;position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:8px;background:#0c1724df;border-radius:5px;padding:6px 10px;box-shadow:0 3px 11px #101d2c40;font-size:12px}
+#live b{color:#f4ca72;font-size:11px;letter-spacing:.8px;text-transform:uppercase}
+#clock{gap:10px;font-size:13px;font-variant-numeric:tabular-nums}
+#score{letter-spacing:2px;font-weight:800}
+footer{flex-shrink:0;padding:9px 16px 12px;display:flex;flex-direction:column;gap:9px}
+.scrub{gap:12px}
+#time{font-size:12px;color:#c4d3de;font-variant-numeric:tabular-nums}
+input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18px}
+.row{gap:7px;overflow:auto;scrollbar-width:thin}
+#play{min-width:76px}
+#opts{margin-left:auto}
+#settings{position:absolute;right:10px;bottom:10px;background:#12202af7;padding:16px;border-radius:12px;border:1px solid #53626f;width:290px;max-width:96%;max-height:94%;overflow:auto;box-shadow:0 8px 25px #0005}
+#settings label{display:flex;align-items:center;justify-content:space-between;margin-top:9px;font-size:12px;color:#d8e1e3}
+#settings select{min-width:128px}
+#settings button{min-height:30px}
+#settings input{max-width:128px}
+#settings .row{justify-content:space-between}
+#focus{max-width:165px}
+#stats{display:flex;align-items:center;gap:8px}
+#stats i{display:block;height:10px;width:10px;background:#459ce5;border-radius:100%}
+#stats i:last-child{background:#d95050;transform:rotate(45deg);border-radius:0}
+#focus[hidden],#site[hidden],#settings[hidden]{display:none}
+@media(max-width:620px){
+ header{padding:0 8px;height:52px}#crest{display:none}
+ .rail button{font-size:12px;padding:0 8px}#venue{display:none}
+ #live{left:8px;top:8px;font-size:11px} footer{padding:8px}
+ .row{gap:4px;flex-wrap:wrap}button,select{padding-left:9px;font-size:12px}#play{min-width:61px}
+ #opts{margin-left:0}
+}
+@media(max-height:500px){
+ header{height:40px;padding:0 10px}#crest svg{width:22px;height:22px}h1{font-size:13px}#crest small{display:none}
+ footer{padding:4px 8px;gap:4px}button,select{min-height:31px}
+}
+</style>
+<header>
+<div id="crest"><svg viewBox="0 0 32 36" fill="#e4bb62"><path d="M0 3h7l9 19 9-19h7L16 35z"/><path d="M11 3h10l-5 11z"/></svg><div><h1>Match Studio</h1><small>V3 &nbsp; / &nbsp; Replay room</small></div></div>
+<div class="rail"><button id="river">Sundertide</button><button id="wire">Breachwire</button></div>
+<div id="clock"><small id="venue"></small><div id="stats"><i></i><span id="score"></span><i></i></div></div>
+</header>
+<main id="stage">
+<div id="live"><b id="chapter"></b><span id="call"></span></div>
+<div id="settings" hidden>
+ <div class="row">Spectator settings<button id="done">Done</button></div>
+ <label>Quality<select id="quality"><option>Low</option><option selected>Medium</option><option>High</option><option>Ultra</option></select></label>
+ <label>Frame limit<select id="frames"><option>30</option><option>60</option></select></label>
+ <label>Team vision<select id="vision"><option>All</option><option>Team 1</option><option>Team 2</option></select></label>
+ <label>Team colours<select id="contrast"><option>Blue / red</option><option>Teal / gold</option></select></label>
+ <label>Outlines<input type="checkbox" checked id="outline"></label>
+ <label>Labels<select id="names"><option>Characters</option><option>Players</option><option>Off</option></select></label>
+ <label>Character size<input type="range" id="size" min=".65" max="1.36" value="1" step=".05"></label>
+ <label>Label size<input type="range" id="font" min=".8" max="1.6" value="1" step=".1"></label>
+ <label>Effects<input type="range" id="fx" min=".18" max="1" value=".9" step=".04"></label>
+ <label>Aim hints<input type="checkbox" id="aim"></label>
+</div>
+</main>
+<footer>
+<div class="scrub"><input type="range" id="seek" aria-label="Replay time" min="0" max="64" step=".001"><span id="time"></span></div>
+<div class="row">
+<button id="restart" title="From the beginning" aria-label="From the beginning">↺</button><button id="play">Play</button>
+<select id="speed" aria-label="Speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option><option value="2">2×</option></select>
+<select id="lens" aria-label="Camera"><option value="auto">Action</option><option value="map">Whole map</option><option value="fight">Teamfight</option><option value="follow">Follow</option><option value="objective">Objective</option><option value="free">Free · drag</option></select>
+<select id="focus" aria-label="Follow player" hidden></select><button hidden id="site">Next site</button>
+<button id="rotate" title="Rotate">Rotate</button><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">＋</button>
+<button id="opts">Settings</button>
+</div>
+</footer>
+<script>
+const by=id=>document.getElementById(id), area=by('stage');
+area.prepend(by('field'),canvas,by('note'));
+function viewport(){return [area.clientWidth,area.clientHeight]}
+const slider=by('seek'),lens=by('lens'),playingButton=by('play');
+let running=false,stamp=0,lastFrame=0,which=0,rotation=1,magnify=1,site=0;
+function update(){
+ const mode=lens.value,t=Number(slider.value),f=D.frames[Math.floor(t)];
+ by('focus').hidden=mode!=='follow';by('site').hidden=mode!=='objective';
+ const alt=by('contrast').selectedIndex===1;
+ seek(t,{mode,id:mode==='objective'?site:by('focus').selectedIndex,rotation,zoom:magnify,
+  vision:by('vision').selectedIndex-1,quality:by('quality').selectedIndex,alternate:alt,rim:by('outline').checked,
+  names:by('names').selectedIndex<2,characters:!by('names').selectedIndex,sight:by('aim').checked,
+  size:Number(by('size').value),font:Number(by('font').value),fx:Number(by('fx').value)});
+ by('score').textContent=f.score.join(' – ');
+ document.querySelectorAll('#stats i').forEach((el,i)=>el.style.background=css(team[i]));
+ by('call').textContent=f.call;
+ by('time').textContent=(t/4).toFixed(1)+' / '+(slider.max/4).toFixed(0)+' s';
+}
+function toggle(go){
+ running=go;stamp=performance.now();
+ if(running&&slider.valueAsNumber>=Number(slider.max))slider.value=0;
+ playingButton.textContent=running?'Ⅱ Pause':'Play';
+}
+function launch(n){
+ toggle(false);which=n;loadGame(replays[n]);rotation=1;magnify=1;site=0;
+ by('river').classList.toggle('active',!n);by('wire').classList.toggle('active',!!n);
+ slider.max=D.frames.length-1;slider.value=n?76.21:20.38;
+ lens.value='auto';by('focus').replaceChildren();
+ D.cast.forEach((c,i)=>by('focus').add(new Option((i<6?'● ':'◆ ')+c[1],i)));
+ by('venue').textContent=D.venue;
+ by('chapter').textContent=(n?'Round ':'Wave ')+D.chapter;
+ by('site').textContent=n?'Next site':'Next pit';
+ update();
+}
+by('restart').onclick=()=>{slider.value=0;toggle(true);update()};
+by('play').onclick=()=>toggle(!running);
+by('wire').onclick=()=>launch(1);by('river').onclick=()=>launch(0);
+by('opts').onclick=()=>{by('settings').hidden=!by('settings').hidden};
+by('done').onclick=()=>by('settings').hidden=true;
+by('less').onclick=()=>{magnify=max(.55,magnify/1.24);update()};
+by('more').onclick=()=>{magnify=min(3,magnify*1.24);update()};
+by('rotate').onclick=()=>{rotation=(rotation+1)%8;update()};
+by('site').onclick=()=>{site++;update()};
+slider.oninput=()=>{toggle(false);update()};
+lens.onchange=()=>{magnify=1;update()};
+by('focus').onchange=update;
+by('settings').oninput=update;
+document.onvisibilitychange=()=>toggle(false);
+function animate(now){
+ if(running&&now-lastFrame>=1000/Number(by('frames').value)-.5){
+  const step=min(.18,(now-stamp)*.001);
+  stamp=lastFrame=now;slider.value=slider.valueAsNumber+4*Number(by('speed').value)*step;
+  update();if(slider.valueAsNumber>=Number(slider.max))toggle(false);
+ }
+ requestAnimationFrame(animate);
+}
+new ResizeObserver(()=>{if(D)draw(current)}).observe(area);
+try{launch(0);requestAnimationFrame(animate)}catch(e){note.textContent='3D requires a WebGL-enabled browser. Open this file in Chrome.';throw e}
+</script></body></html>

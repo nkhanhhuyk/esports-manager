@@ -15,9 +15,13 @@ V3 lives in [v3/](../../v3/). Its Android package is dev.uem.v3. The other two a
 | Where does my career go? | [Save format](DATABASE_SCHEMA.md) | [World](../../v3/app/src/main/java/dev/uem/v3/Universe.kt) · [SQLite storage](../../v3/app/src/main/java/dev/uem/v3/Vault.kt) |
 | What verifies the results? | [Test instructions](TESTING.md) | [Test classes](../../v3/app/src/test/java/dev/uem/v3/) · [balance measurements](MATCH_BENCHMARKS.md) |
 
+## 3D stage
+
+Start with [StudioFeed](../../v3/app/src/main/java/dev/uem/v3/StudioFeed.kt) for the recorded chapter and [StudioView](../../v3/app/src/main/java/dev/uem/v3/StudioView.kt) for the Android host. [Actor rigs](../../v3/app/src/main/assets/studio/figures.js), [terrain](../../v3/app/src/main/assets/studio/terrain.js), [graphics batches](../../v3/app/src/main/assets/studio/stage.js) and [camera and effects](../../v3/app/src/main/assets/studio/show.js) consume those records. See [studio notes](STUDIO.md) to reproduce the interactive preview.
+
 ## Following a single exchange
 
-In Sundertide, search for reinforce, wave and retire to follow a formation. Look at pitAttacks and dodge to see when a warning becomes damage. Search for sweep and stalk to follow a ward play.
+In Sundertide, search for calls, join and assignment for team rotations, then reinforce, wave and retire to follow a formation. Look at pitAttacks and dodge to see when a warning becomes damage. Search for sweep and stalk to follow a ward play.
 
 In Breachwire, start with advance. Look at sound and respond for a corner check, kill and requestCover for the reaction to a casualty or a vulnerable teammate, and coordinate for linked abilities. Follow contact to check why an opponent was an eligible target. Inspect the recorded Field in PixelStage or Visor to see the spectator's version of the same moment.
 
