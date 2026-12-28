@@ -30,6 +30,14 @@ class Manager(app: Application) : AndroidViewModel(app) {
     private val db = Vault(app)
     var busy by mutableStateOf(false)
         private set
+    var completed by mutableIntStateOf(0)
+        private set
+    var scheduled by mutableIntStateOf(0)
+        private set
+    private fun report(count:Int,total:Int) {
+        scheduled=total
+        completed=count
+    }
     var error by mutableStateOf<String?>(null)
     var slots by mutableStateOf(emptyList<Slot>())
         private set
@@ -48,6 +56,8 @@ class Manager(app: Application) : AndroidViewModel(app) {
     init { library() }
     private fun <T> work(io: () -> T, accept: (T) -> Unit) {
         if (busy) return
+        completed=0
+        scheduled=0
         busy = true
         viewModelScope.launch {
             try {
@@ -67,7 +77,7 @@ class Manager(app: Application) : AndroidViewModel(app) {
     fun create(w: Universe, id: Int) = work({ db.create(w, id) }, ::enter)
     fun open(id: Long) = work({ db.open(id) }, ::enter)
     fun edit(s: Session, game: Sport, value: Orders) = work({ db.edit(s, game, value) }) { session = it }
-    fun advance(s: Session) = work({ db.continueCareer(s) }) { session = it }
+    fun advance(s: Session) = work({ db.continueCareer(s,::report) }) { session = it }
     private fun prepare(s: Session, score: Score): Pair<Match, ArtBook?> {
         val replay = Engine.replay(s.world, score)
         val atlas = if (replay.scenes.isEmpty()) null else ArtBook(getApplication<Application>().resources, score.fixture.game,score.version>=4,
@@ -88,10 +98,12 @@ class Manager(app: Application) : AndroidViewModel(app) {
     }) { present(it,true) }
     fun watchWeek(s: Session, sport: Sport) {
         if (busy) return
+        completed=0
+        scheduled=0
         busy = true
         viewModelScope.launch {
             try {
-                val after = withContext(Dispatchers.IO) { db.continueCareer(s) }
+                val after = withContext(Dispatchers.IO) { db.continueCareer(s,::report) }
                 // Publish the committed week even if decoding artwork later fails.
                 session = after
                 val score = after.last[sport.ordinal] ?: return@launch
@@ -130,7 +142,15 @@ fun V3(vm: Manager, dark: Boolean = isSystemInDarkTheme()) {
                     vm.club?.let { ClubCard(vm, s, it) }
                     vm.player?.let { Profile(vm, s, it) }
                 }
-                if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("saving"))
+                if (vm.busy) {
+                    val bar=Modifier.fillMaxWidth().testTag("saving")
+                    if (vm.scheduled==0) LinearProgressIndicator(bar)
+                    else Column(Modifier.fillMaxWidth().background(ink.background)) {
+                        Text(if (vm.completed==vm.scheduled) "Saving results…" else
+                            "Playing matches  ${vm.completed} / ${vm.scheduled}", Modifier.align(Alignment.CenterHorizontally))
+                        LinearProgressIndicator(progress={ vm.completed.toFloat()/vm.scheduled.coerceAtLeast(1) }, modifier=bar)
+                    }
+                }
                 BackHandler(vm.busy) { /* A week is committed atomically. */ }
             }
         }

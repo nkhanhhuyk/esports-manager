@@ -2,7 +2,7 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
-V3 · Reinforcements and team tactics · Sundertide 23 and Breachwire 24 are on codex/v3-foundation. After shortening the sound markers, 11/11 host checks passed. See docs/V3/SOURCE_GUIDE.md. Android suite follow-up pending. No APK or device tests.
+V3 · Reinforcements and team tactics · V3 on codex/v3-foundation now reports actual fixture progress on Continue and Watch. All targeted simulation and camera checks passed on faba72d. The unfolded test timed out twice at Continue. The new progress display and stall check await verification. See docs/V3/TESTING.md and PREVIEW.md. No APK.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](PREVIEW.md) · [balance](MATCH_BENCHMARKS.md) · [memory and compatibility](PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

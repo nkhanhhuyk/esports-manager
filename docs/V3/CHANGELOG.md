@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## First-week feedback · 28 December 2026
+
+V3 on codex/v3-foundation now reports actual fixture progress on Continue and Watch. All targeted simulation and camera checks passed on faba72d. The unfolded test timed out twice at Continue. The new progress display and stall check await verification. See docs/V3/TESTING.md and PREVIEW.md. No APK.
+
 ## Sound bearing follow-up · 28 December 2026
 
 Breachwire keeps the original report after a listener moves. The spectator sees a short bearing from the new position. EntryTest caught the old display problem in Gradle. Changing the pre-aim target in a trial broke a venue bound. After separating aim from drawing, the four host classes passed 11/11 with unchanged bounds. Added a source guide and updated measurement and compatibility notes.

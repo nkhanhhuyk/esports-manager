@@ -21,3 +21,4 @@
 
 * Recheck side balance across more careers. The two-seed MOBA sample is closer between basins. The defender rotation change helped in Breachwire, but Hill Market and Kiln still exceed 60% attack wins on three held-out seeds. More simultaneous close exposures ended in wins for the lone side than in 22, mostly by detonation. [Definitions and figures](MATCH_BENCHMARKS.md).
 * Footsteps and gunshots drive AI and visual cues. Audible effects, height differences and full 3D characters remain outside this version. Verify the new character tags and team shapes on the Find N5.
+* The 946×860 cold UI test on f18506f timed out during Continue after ten seconds. The other shapes completed the same action. Profile the first 1,000-match week on-device before making performance claims. See [run details](TESTING.md).

@@ -28,9 +28,11 @@ object Calendar {
         }
     }
 
-    fun advance(w: Universe, c: Career): Turn {
+    fun advance(w: Universe, c: Career, progress: ((Int,Int)->Unit)? = null): Turn {
         require(w.seed == c.seed && w.start == c.start && c.week < 14)
         val results = ArrayList<Score>()
+        val schedule = Sport.entries.map { fixtures(c, it) }
+        val total = schedule.sumOf { it.size }
         val tables = c.tables.map { it.toMutableList() }
         val brackets = Sport.entries.map { game ->
             val k = game.ordinal
@@ -39,9 +41,10 @@ object Calendar {
                 val pick = Rng.derive(w.seed, "coach", id, game, c.year, c.week).int(0, 2)
                 return default[pick]
             }
-            val winners = fixtures(c, game).map { f ->
+            val winners = schedule[k].map { f ->
                 val score = Engine.play(w, f, select(f.home), select(f.away), false).score
                 results.add(score)
+                if (results.size==total || results.size%25==0) progress?.invoke(results.size,total)
                 if (c.week < 6) tables[k][score.winner]++
                 score.winner
             }

@@ -61,8 +61,8 @@ class Vault(context: Context) : SQLiteOpenHelper(context, "uem_v3.sqlite", null,
         }
 
     fun edit(s: Session, sport: Sport, orders: Orders) = commit(s, Turn(s.state.withOrders(sport, orders), emptyList()))
-    fun continueCareer(s: Session): Session = commit(s, if (s.state.week == 14) Turn(s.state.nextYear(), emptyList())
-        else Calendar.advance(s.world, s.state))
+    fun continueCareer(s: Session, progress: ((Int,Int)->Unit)? = null): Session = commit(s, if (s.state.week == 14) Turn(s.state.nextYear(), emptyList())
+        else Calendar.advance(s.world, s.state, progress))
 
     private fun commit(s: Session, turn: Turn): Session {
         val db = writableDatabase

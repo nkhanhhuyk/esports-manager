@@ -51,6 +51,25 @@ class InterfaceTest {
         val node = rule.onNodeWithTag(tag)
         if (scroll) node.performScrollTo()
         node.assertIsDisplayed().performClick()
+        if (tag=="continue") {
+            // Treat a frozen progress bar as a failure even if the worker is alive.
+            // Cold JVM simulation is timed separately from UI responsiveness.
+            val start=System.nanoTime()
+            var last=0
+            while(vm.busy) {
+                rule.waitUntil(10000) {
+                    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                    !vm.busy || vm.completed>last
+                }
+                if(vm.busy) {
+                    assertEquals(1000,vm.scheduled)
+                    assertTrue(vm.completed in last+1..1000)
+                    last=vm.completed
+                }
+            }
+            assertEquals(1000,vm.completed)
+            println("First week ms ${(System.nanoTime()-start)/1000000}")
+        }
         ready()
     }
     private fun capture(name: String, v: android.view.View = rule.activity.window.decorView) {

@@ -2,6 +2,14 @@
 
 These are Android renderer captures under Robolectric API 35. Each clip uses the actual fixture replay and original in-app art. The controls and lineup panels appear in the screenshots below.
 
+## Sundertide 23 and Breachwire 24 · Recognising characters
+
+In the replay controls, scroll sideways and tap **Hero tags** or **Agent tags**. **Player tags** switches back to the player handles. On a narrow phone, zoom in to give overlapping nameplates room. The roster still lists who is playing.
+
+[![Hero names in mid lane](screens/HeroTags23.png)](screens/HeroTags23.png) [![Agent names at a smoke](screens/AgentTags24.png)](screens/AgentTags24.png)
+
+The older clips below show the previous rules and default player labels.
+
 ## Sundertide 21 · [Watch the opening on Glass Caldera](screens/River21.mp4)
 
 Follow the mid wave and the river pits in this 64-second replay. The first pit opens at 0:22, then the other at 0:27. Night falls at 0:28. Watch for new brush under **Reed beds** and faster crossings under **Rapids**. Starfall protects ward range in this game. [How the river changes](MOBA_RULEBOOK.md)
