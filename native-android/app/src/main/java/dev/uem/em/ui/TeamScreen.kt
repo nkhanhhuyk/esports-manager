@@ -266,7 +266,7 @@ private fun LineupSynergy(vm: GameVm, w: World, team: Team) {
             val all = league.teamIds.mapNotNull { id -> dev.uem.em.sim.Composites.ofLineup(w, t, w.teams[id].lineup)?.let { id to it.first } }.sortedByDescending { it.second }
             all.indexOfFirst { it.first == team.id } + 1 to all.size
         }
-        if (league != null && rank != null && rank.first > 0 && rank.second > 1) KV("In the ${league.short}", "${dev.uem.em.core.ordinal(rank.first)} of ${rank.second}")
+        if (league != null && rank != null && rank.first > 0 && rank.second > 1) KV("In the league", "${dev.uem.em.core.ordinal(rank.first)} of ${rank.second}")
         Gap(4)
         for (c in cover) {
             val pid = lineup.getOrNull(c.leader) ?: -1

@@ -187,8 +187,7 @@ private fun NationalDesk(vm: GameVm, w: World, job: NationalJob) {
         item(key = "leave") {
             Card(null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Facts("You can give the job up at any time.", 12)
-                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.weight(1f)) { Facts("You can give the job up at any time.", 12) }
                     TextButton(onClick = { leaving = true }) { Text("Step down", color = Ui.loss, maxLines = 1, softWrap = false) }
                 }
             }

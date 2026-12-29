@@ -114,6 +114,7 @@ internal fun CompareHub(vm:GameVm,w:World) {
                     val id=data.candidates[i]
                     Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { link(id); data.about[id]?.let { Muted(it,11) } }
+                        HGap(8)
                         Pill("Select") { if (a<0) a=id else b=id; query="" }
                     }
                 }

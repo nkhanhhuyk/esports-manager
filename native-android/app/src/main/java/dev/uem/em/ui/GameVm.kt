@@ -248,8 +248,10 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     private val keptReports = object : LinkedHashMap<Any, KeptReport>(32, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, KeptReport>?) = size > 24
     }
-    internal fun keptReport(id: Any, w: World): KeptReport? = keptReports[id]?.takeIf { it.of(w) }
-    internal fun keepReport(id: Any, version: Int, steady: Boolean, value: Any, w: World) {
+    // (On a phone all of this happens on the main thread; under Compose's test clock a report comes in on the thread that read it.)
+    internal fun keptReport(id: Any, w: World): KeptReport? = synchronized(keptReports) { keptReports[id] }?.takeIf { it.of(w) }
+    private fun dropReports() = synchronized(keptReports) { keptReports.clear() }
+    internal fun keepReport(id: Any, version: Int, steady: Boolean, value: Any, w: World) = synchronized(keptReports) {
         // Only steady reports outlive the version of the world they were read from.
         keptReports.values.removeAll { !it.steady && it.version != version }
         keptReports[id] = KeptReport(version, steady, value, w)
@@ -312,7 +314,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** What still points at a career that is closed: caches kept between days, the picture lookups, the match records. */
     private fun releaseWorld() {
         Sheets.world = null; practice = null
-        keptReports.clear()
+        dropReports()
         Links.forget()
         BoxStore.clear()
         dev.uem.em.mgmt.Nations.forgetForm()
@@ -464,7 +466,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             alone {
-                keptReports.clear()
+                dropReports()
                 BoxStore.clear()
                 slot = newSlot
                 world = w
@@ -516,7 +518,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 }
             } finally {
                 busy = null
-                keptReports.clear()
+                dropReports()
                 edit()
             }
             if (!done) { toast = "This club cannot be taken over"; return@launch }
@@ -1203,7 +1205,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     }
 
     /** Tests only: show an already built world (the game data is loaded by the test). */
-    fun setWorldForTest(w: World) { Catalogue.applyCustom(w); keptReports.clear(); world = w; ready = true; touch() }
+    fun setWorldForTest(w: World) { Catalogue.applyCustom(w); dropReports(); world = w; ready = true; touch() }
 
     /** Tests only: told of every save written (the file, the world's season and day). */
     @Volatile var savedForTest: ((String, Int, Int) -> Unit)? = null

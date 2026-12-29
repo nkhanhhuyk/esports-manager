@@ -262,18 +262,20 @@ relationships and languages are out of scope. Most useful first:
    Legends since 2018, VALORANT since 2021 and Counter-Strike 2 since 2024).
 3. **Fantasy league**: before each split you pick five players of a league within a budget; they score from the real box scores, in a table with the
    fans, the experts and your staff.
-4. **Try it out**: play on in a copy of your career to see what a transfer or a new coach would do, then go back to the day you left.
-5. **Two managers on one phone**: a friend takes a club in the same career; you take turns, meet in the league and bid for the same players.
-6. **Two live matches side by side** on the unfolded screen: your match and your rival's, with one line for the table as it stands.
-7. **A rival manager**: one opposing coach of your generation whose career crosses yours for years, with the record between you and the finals you shared.
-8. **The clubs' meeting**: once a year the clubs of your league vote on its rules (format, salary cap, imports, a new member), and you can win votes for yours.
-9. **Expansion draft**: when a league takes in new clubs, each of them picks from the players the others could not protect.
-10. **A cup of your own**: invite clubs to a pre-season tournament at your venue; tickets and sponsors pay for it, the matches show who is ready.
-11. **Farewell match**: when a legend of your club retires, a team of old team-mates plays your squad, with a page to remember it by.
-12. **This season's shirt**: design a kit with your sponsors on it; it sells by how good it looks and how the season goes, and all of them hang in the museum.
-13. **Share it**: a result, a trophy or a line-up as a picture, and a short code that starts the same world and task on a friend's phone.
-14. **Widget for the phone's home screen**: your next match, the last result and waiting messages without opening the game.
-15. **Commentary read aloud** during live matches with the phone's own voice, without the internet.
+4. **What's new, in the app**: after an update a page lists what was added, with a button that opens each new thing in your own career, instead of a
+   table in the chat.
+5. **Try it out**: play on in a copy of your career to see what a transfer or a new coach would do, then go back to the day you left.
+6. **Two managers on one phone**: a friend takes a club in the same career; you take turns, meet in the league and bid for the same players.
+7. **Two live matches side by side** on the unfolded screen: your match and your rival's, with one line for the table as it stands.
+8. **A rival manager**: one opposing coach of your generation whose career crosses yours for years, with the record between you and the finals you shared.
+9. **The clubs' meeting**: once a year the clubs of your league vote on its rules (format, salary cap, imports, a new member), and you can win votes for yours.
+10. **Expansion draft**: when a league takes in new clubs, each of them picks from the players the others could not protect.
+11. **A cup of your own**: invite clubs to a pre-season tournament at your venue; tickets and sponsors pay for it, the matches show who is ready.
+12. **Farewell match**: when a legend of your club retires, a team of old team-mates plays your squad, with a page to remember it by.
+13. **This season's shirt**: design a kit with your sponsors on it; it sells by how good it looks and how the season goes, and all of them hang in the museum.
+14. **Share it**: a result, a trophy or a line-up as a picture, and a short code that starts the same world and task on a friend's phone.
+15. **Widget for the phone's home screen**: your next match, the last result and waiting messages without opening the game.
+16. **Commentary read aloud** during live matches with the phone's own voice, without the internet.
 
 ## 22 Dec 2026 · OpenAI Codex → Claude Code
 

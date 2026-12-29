@@ -75,19 +75,19 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
             Note("Professional leagues below the top division earn points of their own, and any league can end up without a place. So that a league that never scored still gets its chance, the strongest of them (the average Elo of its best four clubs) counts as 95% of the average coefficient when the places go out; no points are added to its record.", 10)
             val rows = data?.rows.orEmpty()
             if (rows.isEmpty()) Note(if (data == null) "Waiting for results…" else "No professional leagues.")
-            else Table(listOf(Col("League", 92.dp, false), Col("${w.season - 2}", 46.dp), Col("${w.season - 1}", 46.dp), Col("Coef.", 50.dp), Col("${w.season} so far", 62.dp), Col("Next", 46.dp)), rows.size) { r, col ->
+            else Table(listOf(Col("League", 92.dp, false), Col("Coef.", 48.dp), Col("${w.season}", 44.dp), Col("Next", 44.dp), Col("${w.season - 1}", 44.dp), Col("${w.season - 2}", 44.dp)), rows.size) { r, col ->
                 val row = rows[r]
                 fun n(v: Double?) = v?.let { "%.1f".format(it) } ?: "–"
                 when (col) {
                     0 -> CompLink(w, row.link, label = w.leagues[row.league].short, color = Ui.accent, weight = FontWeight.SemiBold)
-                    1 -> Num(n(row.prev))
-                    2 -> Num(n(row.last))
-                    3 -> Num(n(row.coef), color = Ui.gold)
-                    4 -> Num(n(row.live))
-                    else -> Num(n(row.nextCoef))
+                    1 -> Num(n(row.coef), color = Ui.gold)
+                    2 -> Num(n(row.live))
+                    3 -> Num(n(row.nextCoef))
+                    4 -> Num(n(row.last))
+                    else -> Num(n(row.prev))
                 }
             }
-            Note("Coef.: the two seasons this season's places came from. Next: last season and this one so far, which decide next season's places.", 10)
+            Note("Coef.: ${w.season - 2} and ${w.season - 1}, the seasons this season's places came from. ${w.season}: the season so far. Next: ${w.season - 1} and ${w.season} so far, which decide next season's places.", 10)
         } }
         item { Card("Places by event") {
             val rows = data?.rows.orEmpty()
