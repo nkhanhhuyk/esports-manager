@@ -1,5 +1,15 @@
 # V3 · Watch week
 
+## Painted fantasy and tactical 3D · 29 December 2026
+
+These are frames from the local replay renderer with the camera and the recorded combat feed active. Compare [Winter Shoals in full](screens/battlefield-overview.webp), [the wave at mid](screens/wave-overview.webp) and [the objective fight](screens/beast-overview.webp). The [Operative lineup](screens/operative-overview.webp) shows the same equipment as the close camera.
+
+![Bronze Circuit between the two turrets](screens/crossing-overview.webp)
+
+![Flint firing at Arc with smoke behind Arc](screens/exchange-overview.webp)
+
+On Android select the optional **3D** view. In the HTML viewer open **Lineup** to rotate the draft, or pause a play and switch between the camera options. Earlier images lower down are historical, including the independent diagram and POV.
+
 ## Fixed names, visible casts and two player cameras · 29 December 2026
 
 In the offline viewer select **Sundertide → Laning → Follow → Willow**. Scrub to 10.9 s for Bronze Circuit. The hero's name and health stay centred overhead. The strip below the fight identifies the cast and the target. Compare [all twelve silhouettes](screens/roster-overview.webp) with [the cast in play](screens/arc-overview.webp).

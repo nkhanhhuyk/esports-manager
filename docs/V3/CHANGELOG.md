@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Verify the new V3 art direction · 29 December 2026
+
+V3 only · codex/v3-foundation · app d217c64. Both 3D replays use new character proportions and equipment, painted battlefields, turrets, troops, guns and combat effects. No game rules or saves changed. See docs/V3/PREVIEW.md and TESTING.md. StudioHostTest, StudioTest, MotionTest and VisorTest passed 15/15, eight replay files unchanged. Chromium passed controls, 6,090 layouts, 47,440 camera probes and 2,544 synthetic poses. Shared rigs and effect families remain. Next review close-ups and frame pacing on an Android device. Full suite, APK and phone checks not run.
+
 ## Paint V3 battlefields and present recorded abilities · 29 December 2026
 
 V3 on codex/v3-foundation. Added painted terrain, turrets, minions, monsters, wards, shield geometry, rolling smoke, bomb devices and combat trails. Kept the simulation and saves unchanged. Chromium rendered the lane and both shooter lenses. Synthetic geometry audit passed 2,544 poses across both rosters. On one 1000 × 660 Winter Shoals whole-map sample, simplifying distant meshes lowered submitted triangles from 427,452 to 182,978. Android and broader Chromium checks in progress. No hardware performance claim.
