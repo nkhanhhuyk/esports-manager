@@ -26,6 +26,7 @@ with sync_playwright() as p:
     print("Whole map labels", audit.evaluate(Path(__file__).with_name("studio-labels.js").read_text()))
     print("Player cameras", audit.evaluate(Path(__file__).with_name("studio-sight.js").read_text()))
     print("Model transforms", audit.evaluate(Path(__file__).with_name("studio-rigs.js").read_text()))
+    print("Replay motion", audit.evaluate(Path(__file__).with_name("studio-motion.js").read_text()))
     audit.close()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))

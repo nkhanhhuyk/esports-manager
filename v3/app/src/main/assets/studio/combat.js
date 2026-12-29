@@ -2,26 +2,20 @@
 // Replay time is in quarter seconds. Poses are pure functions of that clock,
 // including mid-tick seeks, missed shots and interrupted actions.
 function movement(f,b,k,t,i){
- const u=f.u[i],v=b.u[i],a=tracks[i][k];
- const blend=sent(b,i)&&u[2]&&v[2]&&abs(u[0]-v[0])+abs(u[1]-v[1])<=192?t-k:0;
- const x=lerp(u[0],v[0],blend)/32,z=lerp(u[1],v[1],blend)/32;
- const stride=lerp(a.dist,tracks[i][min(k+1,D.frames.length-1)].dist,blend);
- const run=clip((tracks[i][min(k+1,D.frames.length-1)].dist-a.dist)*1.2);
+ const u=f.u[i],a=tracks[i][k],path=pathFrame(f,b,k,t,i);
  const e=a.act,age=e?t-e[0]:99,type=e?.[3];
- const shot=type==='FIRE',duration=shot?1.18:2.48;
- const act=age<duration?{type,weight:sin(PI*(.14+.86*age/duration))**2,
-  age,flash:shot?clip(1-age/.76):0,release:smooth(clip(age/.94)),power:e[8]?1.25:1}:null;
- const delay=e?.[0]===k ? .55 : 0;
- const turn=smooth(clip((blend-delay)/(1-delay)));
- const yaw=u[8]*.001+wrap((v[8]-u[8])*.001)*turn;
- const travel=run?wrap(Math.atan2(v[1]-u[1],v[0]-u[0])-yaw):0;
+ const shot=type==='FIRE',duration=shot?1.08:type==='SLASH'?2.06:2.56;
+ const phase=clip(age/duration);
+ const act=age<duration&&u[2]&&e[0]>=a.born?{type,phase,weight:sin(PI*phase)**2,
+  age,flash:shot?clip(1-age/.54):0,release:smooth(clip(age/.94)),power:e[8]?1.25:1}:null;
  const pain=clip(1-(t-a.hit)*.752);
  const fallen=u[2]?0:smooth(clip((t-a.death)/1.6));
  const channel=f.bomb==='DEFUSING'&&f.relay[5]===i||f.bomb==='PLANTING'&&f.relay[0]===i?1:0;
- return {x,z,yaw,stride,run,act,pain,fallen,channel,travel,spawn:.5+.5*clip((t-a.born)/2)};
+ const reload=a.reload&&u[6]?clip((t-a.reload[0])/a.reload[1]):0;
+ return {...path,act,pain,fallen,channel,reload,spawn:.5+.5*clip((t-a.born)/2)};
 }
 function perform(p,i,u,m,scale,t){
- figure(p,i,u,m.x,m.z,m.yaw,t,m.stride,m.run,m.act,m.pain,m.fallen,scale,m.channel,m.spawn,m.travel);
+ figure(p,i,u,m.x,m.z,m.yaw,t,m.stride,m.run,m.act,m.pain,m.fallen,scale,m.channel,m.spawn,m.travel,m.reload,m.lean);
 }
 const elemental={
  SLASH:'#ffe1a3',ARROW:'#ffc15f',DASH:'#80e8ef',FLAME:'#ff853e',ARC:'#b79bff',STORM:'#92c7ff',

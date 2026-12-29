@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 only · codex/v3-foundation · app d217c64. Both 3D replays use new character proportions and equipment, painted battlefields, turrets, troops, guns and combat effects. No game rules or saves changed. See docs/V3/PREVIEW.md and TESTING.md. StudioHostTest, StudioTest, MotionTest and VisorTest passed 15/15, eight replay files unchanged. Chromium passed controls, 6,090 layouts, 47,440 camera probes and 2,544 synthetic poses. Shared rigs and effect families remain. Next review close-ups and frame pacing on an Android device. Full suite, APK and phone checks not run.
+V3 · Reinforcements and team tactics · V3 only on codex/v3-foundation. Godot 4.7.2 authored ten tracks. Added replay easing, two-bone limb poses, continuous sleeves and leg surfaces, weapon motion and offline host script checks. Godot rebake check, JS syntax, 16,470 sub-tick samples and 2,544 synthetic poses passed. Chromium rendered both lineups and action close-ups. Android host run in progress. Next refine character silhouettes and check playback. Gameplay and saves unchanged.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

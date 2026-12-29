@@ -63,9 +63,9 @@ function camera(f,k,t){
  let x=fit.x,z=fit.z,width=fit.span;
  let shots=D.events.filter(e=>abs(e[0]-k)<=5&&sent(f,e[1])&&sent(f,e[2])&&(e[1]<6)!==(e[2]<6));
  if(opts.mode==='follow' && sent(f,opts.id)){
-  const i=opts.id,u=f.u[i],b=D.frames[min(k+1,D.frames.length-1)].u[i];
-  const fade=sent(D.frames[min(k+1,D.frames.length-1)],i)?t-k:0;
-  x=lerp(u[0],b[0],fade)/32;z=lerp(u[1],b[1],fade)/32;width=max(6,8*sw/sh);
+  const i=opts.id,b=D.frames[min(k+1,D.frames.length-1)];
+  const path=pathFrame(f,b,k,t,i);
+  x=path.x;z=path.z;width=max(6,8*sw/sh);
   // Keep both ends of a lane attack in the shot. Keep the hero in frame
   // between swings without looking ahead into a hidden part of the lane.
   if(tide){
@@ -515,6 +515,25 @@ function highlightBomb(f,t){
  }
  objectiveStrip(f,t);
 }
+function motionTracks(){
+ return rigs.map((p,i)=>{
+  let dist=0,death=-20,born=-20,hit=-20,act=null,lane=null,reload=null;
+  return D.frames.map((f,k)=>{
+   const u=f.u[i],b=D.frames[max(0,k-1)].u[i];
+   if(!u[2]&&b[2])death=k;
+   if(u[2]&&!b[2])born=k;
+   if(u[2]<b[2] || D.events.some(e=>e[0]===k&&e[2]===i&&(e[1]<6)!==(i<6)&&e[5]>0))hit=k;
+   if(!tide && u[6] && (k===0 || !b[6] || u[6]>b[6]))reload=[k,u[6]];
+   if(u[2]&&b[2]&&abs(u[0]-b[0])+abs(u[1]-b[1])<=192)dist+=Math.hypot(u[0]-b[0],u[1]-b[1])/32;
+   for(const v of f.shots)if(v[6]===i){
+    act=[k,i,-1,v[3]?'SLASH':'ARROW'];
+    if(v[7]>=0)lane=[k,v[1]];
+   }
+   for(const e of D.events)if(e[0]===k&&e[1]===i&&!(e[3]==='ARC'&&e[1]===e[2]&&e[5]))act=e;
+   return {dist,born,death,hit,act,lane,reload};
+  });
+ });
+}
 function loadGame(data){
  D=data;W=D.width;H=D.height;tide=D.tide;
  if(!gfx){
@@ -523,22 +542,7 @@ function loadGame(data){
   gfx.domElement.addEventListener('webglcontextlost',()=>{note.textContent='Graphics interrupted. Reopen 3D or switch to the map.'});
  }
  footprints=new Map();sheetKey=null;rigs=D.cast.map(design);mapKey='';stampKey=null;camIndex='';anchor=null;
- tracks=rigs.map((p,i)=>{
-  let dist=0,death=-20,born=-20,hit=-20,act=null,lane=null;
-  return D.frames.map((f,k)=>{
-   const u=f.u[i],b=D.frames[max(0,k-1)].u[i];
-   if(!u[2]&&b[2])death=k;
-   if(u[2]&&!b[2])born=k;
-   if(u[2]<b[2] || D.events.some(e=>e[0]===k&&e[2]===i&&(e[1]<6)!==(i<6)&&e[5]>0))hit=k;
-   if(u[2]&&b[2])dist+=Math.hypot(u[0]-b[0],u[1]-b[1])/32;
-   for(const v of f.shots)if(v[6]===i){
-    act=[k,i,-1,v[3]?'SLASH':'ARROW'];
-    if(v[7]>=0)lane=[k,v[1]];
-   }
-   for(const e of D.events)if(e[0]===k&&e[1]===i&&!(e[3]==='ARC'&&e[1]===e[2]&&e[5]))act=e;
-   return {dist,born,death,hit,act,lane};
-  });
- });
+ tracks=motionTracks();
  note.textContent='';
  opts={mode:'auto',vision:-1,id:0,zoom:1,size:1,font:1,names:true,characters:true,fx:.87,quality:1,rotation:0,rim:true,alternate:false};
  draw(0);

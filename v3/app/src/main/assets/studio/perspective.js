@@ -104,7 +104,7 @@ function aimCamera(f,m,third){
  const {x,z,yaw}=m,dx=cos(yaw),dz=sin(yaw),map=D.maps[f.map];
  const target=f.u[following][9];
  const range=target>=0&&sent(f,target)?clip(Math.hypot(f.u[target][0]/32-x,f.u[target][1]/32-z),1.1,18):6;
- const sway=sin(m.stride*3.1)*m.run;
+ const sway=sin(m.stride*2.84)*m.run;
  let a=x,b=z,h=1.18+.019*sway-.29*m.channel;
  shoulderDistance=0;
  if(third){
@@ -152,15 +152,18 @@ function glove(c,x,y,z,turn){
 // Camera-local weapon pass. The hands and weapon stay ahead of the near
 // plane and are not scaled when zooming the spectator overview.
 function heldGear(m,u,p,t){
- const kick=m.act?.type==='FIRE'?m.act.weight:0,flash=m.act?.flash||0;
- const loading=u[6]?clip(u[6]/3):0;
+ const [kick,rise,cant]=sampleClip('kick',m.act?.type==='FIRE'?m.act.phase:0),flash=m.act?.flash||0;
+ const [loading,reach,insert]=sampleClip('load',m.reload);
+ const [pitch,release]=sampleClip('toss',m.act?.phase||0);
  const toss=m.act&&['FLASH','SMOKE','FRAG','NOVA','ROOT','DRONE','ARC'].includes(m.act.type);
- const roll=m.run*sin(m.stride*3.1)*.02;
+ const roll=m.run*sin(m.stride*2.84)*.019;
+ const bob=m.run*(.009*cos(m.stride*5.68)+.004*sin(m.stride*2.84));
  gearCam.aspect=sw/sh;
  gearCam.fov=clip(64/Math.sqrt(gearCam.aspect),54,85);gearCam.updateProjectionMatrix();
  grip.begin();
  const hand=0x343846,accent=p.trim;
- const x=(sw>sh?.229:.18)+roll-.064*loading,y=-.243-.011*cos(t*.44)+.026*kick+roll*.6;
+ const x=(sw>sh?.229:.18)+roll-.05*loading+.006*cant;
+ const y=-.243-.006*cos(t*.44)+.025*kick+bob-.014*m.run+.025*loading;
  if(m.channel){
   const down=.013*sin(t*7);
   joint(0,-.151,-.543,-.43,.05,down);
@@ -181,25 +184,31 @@ function heldGear(m,u,p,t){
   }
   end();
  }else{
-  joint(x,y,-.504+.048*kick,-.139-.109*kick-.27*loading,PI+.219,.58*loading-.071,.84);
+  joint(x,y+(toss?.104*pitch:0),-.504+.047*kick-(toss?.19*release:0),
+   -.139-.102*rise-.238*loading+roll,PI+.219+roll*.61,.56*loading-.071+.056*cant,.84);
   if(toss){
    piece('egg',0x394f50,0,.094,.143,.176,.243,.176);
    piece('rod',accent,0,.163,.143,.155,.072,.155);
    block(ink,0,.237,.143,.085,.104,.094);
   }else{
-   gun(u[7],flash*opts.fx,accent,true);
+   gun(u[7],flash*opts.fx,accent,true,reach);
   }
   bone(hand,[-.236,-.135,-.51],[-.058,-.104,-.03],.144,'bell');
   block(ink,-.084,-.105,-.093,.161,.143,.07);
   block(accent,-.084,-.105,-.135,.159,.144,.02);
   glove(hand,-.018,-.084,.018,-.08);
-  const handZ=(u[7]===0?.118:.318)-.203*loading;
-  bone(hand,[.47,-.2,-.36],[.111,-.088-.132*loading,handZ],.151,'bell');
-  joint(.158,-.095-.132*loading,handZ-.09,0,-.49);
+  const handZ=(u[7]===0?.118:.318)-.191*reach-.081*insert;
+  const lower=.267*reach+.036*insert;
+  if(reach>=.15&&u[7]!==0){
+   band(ink,.061,-.123-lower,handZ,.082,.201,.103);
+   band(accent,.065,-.218-lower,handZ,.091,.025,.111);
+  }
+  bone(hand,[.47,-.2,-.36],[.111,-.088-lower,handZ],.151,'bell');
+  joint(.158,-.095-lower,handZ-.09,0,-.49);
   block(ink,0,0,0,.167,.162,.091);block(accent,0,0,.042,.171,.168,.02);
   block(iron,0,.091,0,.093,.038,.091);
   end();
-  glove(hand,.059,-.066-.132*loading,handZ,.24);
+  glove(hand,.059,-.066-lower,handZ,.24);
   end();
  }
  grip.flush();gfx.clearDepth();gfx.render(hands,gearCam);

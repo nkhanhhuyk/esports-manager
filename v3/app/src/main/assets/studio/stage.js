@@ -57,7 +57,7 @@ function joint(x,y,z,rx=0,ry=0,rz=0,w=1,h=w,d=w){
 function end(){depth--}
 class Pool{
  constructor(scene=world){this.list={};this.scene=scene}
- begin(){batches=this;for(const m of Object.values(this.list))m.count=0}
+ begin(){if(this===people)cloth.reset();batches=this;for(const m of Object.values(this.list))m.count=0}
  part(shape,color,tr,m){
   const reduced=quality===0||px<27&&quality<3&&opts.mode!=='lineup';
   const far=reduced&&distant[shape];
@@ -79,6 +79,7 @@ class Pool{
   pool.setMatrixAt(pool.count,tr);pool.setColorAt(pool.count++,col.setHex(color));
  }
  flush(){
+  if(this===people)cloth.flush();
   if(depth)throw Error('Unbalanced bone hierarchy');
   for(const m of Object.values(this.list)){
    m.visible=m.count!==0;

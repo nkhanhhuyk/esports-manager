@@ -105,3 +105,18 @@ The new overview.js sets a minimum on the projected size of a hero, Operative or
 An orthographic portrait pass renders twelve heads from the current rigs into one cached 256 × 192 sheet. The viewer places the two lineups in spare space around the board when available. In closer fits, players get individual tags. Names have a team-coloured health line and no connector to the model. Alternate palette and nameplate settings apply to both layouts.
 
 The latest visible action lasts up to four simulation ticks (one second). A hostile arrow names the target. A plus marks assistance. Group hits from the same cast share a row. The replay supplies each skill name, equipped weapon, weapon family and event. The overview reads neither future casts nor unseen opponents' attacks. Vision must allow both the source and recipient at the time of the event and the current frame. A shield expiring on its owner never becomes a hit.
+
+## Motion authoring · 29 December 2026
+
+The [Codex Game Studios](https://github.com/ScrabyQ/Codex-Game-Studios/tree/09bd819) toolkit supplied the Godot animation reference and the prototype and smoke-check criteria for this change. The question was whether a shared Godot motion library can change how both titles move without making the spectator feed depend on another Android runtime. This was an in-session evaluation in the existing project. No external hooks, workflow installation or independent sign-off.
+
+Use Godot 4.7.2 from the repository root for motion edits. The first command regenerates the asset and the second fails on a stale file.
+
+```sh
+godot --headless --path v3/motion --script bake.gd
+godot --headless --path v3/motion --script bake.gd -- --check
+```
+
+Godot's Animation tracks supply contact, push-off, balance, arm swing and separate bow, strike, spell, throw, recoil and reload envelopes. The generated clips.js contains 49 phase samples per track in units of 0.0001. Shipping these samples keeps new engine binaries, imports and native libraries out of Android. No Godot install is needed to build V3 or play a match. A runtime migration would also have to replace the local data bridge, WebGL controls, team vision and mobile camera code. That migration is outside this change.
+
+The replay stays at four recorded ticks per second. motion.js eases the distance along each recorded segment, samples the tracks and solves knees and elbows from hand and foot targets. Near views sweep sleeve and leg surfaces through both bone frames into one reusable buffer. Far actors keep the cheaper joint meshes. Replays use the same seek clock in the HTML viewer and in StudioView. Keep lookahead inside team visibility. Do not change match results to make a pose look better.
