@@ -1,6 +1,20 @@
 # V3 · Watch week
 
-## Whole map · Sundertide 29 and Breachwire 26
+## Live cards · Sundertide 31 and Breachwire 28
+
+These are captures of the offline 3D viewer in Chromium at 400 × 920. Open **Sundertide → Laning** and try **Follow → Kelm** at mid. The short bars show each minion's health. Turn off **Settings → Action cards** to keep only names and health over the players.
+
+| Winter Shoals · first wave | Keelwater · Wisp carries the bomb |
+| --- | --- |
+| ![Heroes and minions meet in the lanes](screens/lane-overview.webp) | ![Wisp has the bomb and Gaze and Krait exchange fire](screens/carrier-overview.webp) |
+
+**Breachwire → Cinnabar · Defuse** starts on Krait at C. Press **↺** to replay the full round. Wisp finishes planting at 16.25 s. Krait starts defusing at 22.25 s and finishes at 23.5 s. The progress bar advances in recorded quarter-second steps. The [follow camera](screens/closeup-overview.webp) shows Krait's card up close.
+
+| Site C · bomb planted | Site C · defusing |
+| --- | --- |
+| ![The bomb is on site C and the fuse is running](screens/planted-overview.webp) | ![Krait is defusing and the green bar is halfway across](screens/defuse-overview.webp) |
+
+## Earlier whole map · Sundertide 29 and Breachwire 26
 
 These captures use the shared 3D renderer in desktop Chromium with software graphics and the offline controls. Open **Sundertide → Regroup** at 11.5 seconds to see Echoa cast Dawn Circuit at Glain. In **Breachwire → Keelwater** at 19 seconds, Gaze fires a Bolt at Krait. Krait returns fire with a Crane. The arrow shows who was targeted and a plus identifies help. In team vision both participants must be visible.
 

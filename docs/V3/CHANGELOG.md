@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Laning and the bomb replay verified · 29 December 2026
+
+V3 only · codex/v3-foundation · code b70d961. Sundertide 31 and Breachwire 28 expand three islands and sixteen tactical maps. Five larger minions per wave have individual life bars, recorded hits and hero last hits. Both 3D viewers keep names, weapons, skills and targets on cards without unit frames or leader lines. Breachwire tracks the bomb from carrier to outcome. See docs/V3/PREVIEW.md for the eight-clip review and screenshots. The map and lane run passed 41/41 selected tests. The first card run passed 14/15. After pausing practice via the test clock, the rerun passed 15/15. Chromium passed 6,090 layouts and playback checks. All eight exports matched. No full suite, phone test or APK. Next check crowded fights and loading speed on a phone. Keep Original and Arena separate.
+
 ## Clear stale gun targets during bomb tasks · 29 December 2026
 
 V3 on codex/v3-foundation. Planting, defusing and completed defuses clear the prior outgoing target and the overhead bomb icon clears more of the agent. All eight fixture exports matched and 6,090 label layouts passed. The first selected Android run for these cards passed 14/15 with one autoplay timeout. The UI clock fix is under test. No device test or APK.
