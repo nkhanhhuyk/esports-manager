@@ -28,7 +28,7 @@ function badges(){
  people.begin();
  for(let i=0;i<12;i++){
   const s=i<6?0:1;
-  joint((i%4-1.5)*1.26,(1-Math.floor(i/4))*1.26-.088,0,.08,s?-.24:.24,0,1.16);
+  joint((i%4-1.5)*1.26,(1-Math.floor(i/4))*1.26-.088,0,.08,s?-.24:.24,0,2.44);
   piece('bell',team[s],0,-.392,-.07,.94,.28,.6);
   headpiece(rigs[i],team[s]);end();
  }

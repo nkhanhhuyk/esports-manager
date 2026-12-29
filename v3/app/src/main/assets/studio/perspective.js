@@ -112,7 +112,9 @@ function screen(x,z,h){
 function glove(c,x,y,z,turn){
  joint(x,y,z,-.23,turn);
  block(ink,0,0,0,.136,.125,.153);
- block(c,0,.034,-.012,.146,.073,.132);
+ band(c,0,.034,-.012,.146,.073,.132);
+ for(const s of [-1,1])band(iron,s*.036,.069,0,.028,.017,.053);
+ band(0x25202c,0,.051,-.061,.14,.045,.048);
  for(let i=0;i<4;i++)block(0x333b42,-.042+i*.029,.006,.065,.027,.098,.062,.32);
  ball(0x393b41,.066,.044,0,.064,.062,.122,-.43);
  end();
@@ -127,12 +129,17 @@ function heldGear(m,u,p,t){
  gearCam.aspect=sw/sh;
  gearCam.fov=clip(64/Math.sqrt(gearCam.aspect),54,85);gearCam.updateProjectionMatrix();
  grip.begin();
- const hand=p.coat,accent=p.trim;
- const x=(sw>sh?.229:.18)+roll-.064*loading,y=-.231-.011*cos(t*.44)+.026*kick+roll*.6;
+ const hand=0x343846,accent=p.trim;
+ const x=(sw>sh?.229:.18)+roll-.064*loading,y=-.243-.011*cos(t*.44)+.026*kick+roll*.6;
  if(m.channel){
   const down=.013*sin(t*7);
   joint(0,-.151,-.543,-.43,.05,down);
-  block(ink,0,0,0,.378,.222,.108);
+  band(ink,0,0,0,.396,.234,.131);
+  for(const s of [-1,1]){
+   band(0x3d545e,s*.168,0,.046,.064,.248,.086);
+   for(let j=-2;j<=2;j++)band(ink,s*.163,j*.038,.088,.043,.023,.014);
+   band(accent,s*.182,.069,.094,.016,.116,.012);
+  }
   block(iron,0,0,.031,.363,.21,.082);
   block(0x10282b,0,.03,.076,.28,.103,.016);
   const meter=m.channel&&u[2]?bombInfo(D.frames[Math.floor(t)]):null;
@@ -144,47 +151,13 @@ function heldGear(m,u,p,t){
   }
   end();
  }else{
-  joint(x,y,-.504+.048*kick,-.139-.109*kick-.27*loading,PI+.205,.58*loading-.087,.833);
+  joint(x,y,-.504+.048*kick,-.139-.109*kick-.27*loading,PI+.219,.58*loading-.071,.84);
   if(toss){
    piece('egg',0x394f50,0,.094,.143,.176,.243,.176);
    piece('rod',accent,0,.163,.143,.155,.072,.155);
    block(ink,0,.237,.143,.085,.104,.094);
   }else{
-   const model=u[7],long=model>0;
-   gun(model,flash*opts.fx,accent);
-   const length=[.32,.57,.82,1.09,.77][model];
-   // Receiver bevels, ejection port, safety, sight glass and the team's tape.
-   block(hand,0,.062,.076,.158,.093,.26);
-   block(ink,0,.119,.089,.111,.027,.223);
-   for(const s of [-1,1]){
-    block(iron,.074*s,.06,.104,.017,.049,.126);
-    block(accent,.058*s,.102,.12,.016,.016,.193);
-    for(let n=0;n<5;n++)block(0x202634,s*.079,.056,.146+n*.024,.013,.061,.012,.18);
-   }
-   if(model===1||model===4){
-    // Open reflex sight, hood, aperture and front post.
-    for(const s of [-1,1])block(ink,.048*s,.169,.028,.015,.096,.036);
-    block(iron,0,.213,.028,.114,.02,.043);
-    piece('egg',0xff7959,0,.163,.073,.014,.014,.014,0,0,0,sun);
-   }
-   if(long){
-    for(let n=0;n<4;n++)block(0x303a44,0,.119,.3+n*.048,.084,.016,.028);
-    block(team[following<6?0:1],0,.05,-.176,.167,.141,.026);
-    block(0x384657,0,.088,-.185,.134,.071,.184);
-    for(let n=0;n<4;n++)block(0x25313b,0,.131,-.097-.046*n,.125,.018,.024);
-    for(const side of [-1,1]){
-     block(accent,side*.081,.08,-.123,.01,.017,.265);
-     block(ink,side*.081,.041,-.138,.012,.031,.195);
-    }
-    block(0x17212b,0,.061,-.298,.147,.127,.033);
-    for(let j=-1;j<=1;j++)block(j===0?0x75989f:accent,j*.033,.081,-.317,.016,.029,.009);
-    if(model===2||model===3){
-     const z=model===2?.062:-.042;
-     piece('rod',0x518c9a,0,.176,z,.085,.016,.085,PI/2);
-     piece('rod',0x9ed1c9,.018,.196,z-.009,.024,.011,.024,PI/2);
-    }
-   }else for(const s of [-1,1])block(iron,s*.047,.141,.017,.026,.041,.04);
-   if(flash>.1)piece('spike',0xfff7db,0,.05,length+.017,.1*flash,.47*flash,.103*flash,PI/2,0,0,sun);
+   gun(u[7],flash*opts.fx,accent,true);
   }
   bone(hand,[-.236,-.135,-.51],[-.058,-.104,-.03],.144,'bell');
   block(ink,-.084,-.105,-.093,.161,.143,.07);
@@ -296,7 +269,7 @@ function playerHud(f,t,m,id,third){
   if(hit)for(const s of [-1,1])for(const j of [-1,1])
    strokePath([[x+7*s,y+7*j],[x+12*s,y+12*j]],hit[4]?'#ffad69':'#7dddfa',2.6);
  }
- const wide=sw>sh*1.55,width=min(wide?264:337,sw-16),left=wide?10:(sw-width)/2,y=sh-59;
+ const wide=sw>sh*1.35,width=min(wide?264:337,sw-16),left=wide?10:(sw-width)/2,y=sh-59;
  inset(left,y,width,51,dark,9);
  inset(left+1,y+8,3,35,tint,2);
  ctx.fillStyle='#ffffff';ctx.font='750 14px system-ui';ctx.textAlign='left';

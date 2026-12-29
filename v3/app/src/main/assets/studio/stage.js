@@ -9,8 +9,8 @@ const blue=0x459ce5, red=0xd95050, gold=0xd6b454, heal=0x5dba83, arcane=0x9d79ce
 const ink=0x202735, ivory=0xffedcb, brass=0xb97e3d, hide=0x624332, iron=0x53647a;
 let D,W,H,tide,mapKey='',quality=1,team=[blue,red],opts={},gfx;
 const cam=new T.OrthographicCamera(-1,1,1,-1,.1,260);
-const world=new T.Scene(), sky=new T.HemisphereLight(0xfff6ef,0xbdb8cf,1.72);
-const key=new T.DirectionalLight(0xffe6b9,2.25),rim=new T.DirectionalLight(0xd3edff,1.25);
+const world=new T.Scene(), sky=new T.HemisphereLight(0xe6edff,0x746a86,1.56);
+const key=new T.DirectionalLight(0xffedd4,2.75),rim=new T.DirectionalLight(0x91cdff,2.09);
 key.position.set(-5,9,4);rim.position.set(2,4,-8);world.add(key,rim,sky);
 world.background=new T.Color(0x18272d);
 const canvas=document.querySelector('#hud'),ctx=canvas.getContext('2d'), note=document.querySelector('#note');
@@ -39,7 +39,7 @@ const distant={
  rod:new T.CylinderGeometry(.5,.5,1,6),halo:new T.RingGeometry(.449,.506,18).rotateX(-PI/2),
  disk:new T.CircleGeometry(.5,12).rotateX(-PI/2),round:geos.slab
 };
-const clay=new T.MeshLambertMaterial(),sun=new T.MeshBasicMaterial();
+const clay=new T.MeshPhongMaterial({specular:0x151823,shininess:13}),sun=new T.MeshBasicMaterial();
 const soft=new T.MeshBasicMaterial({transparent:true,opacity:.35,depthWrite:false});
 const mat=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),euler=new T.Euler(),col=new T.Color();
 const joints=Array.from({length:32},()=>new T.Matrix4());
@@ -119,7 +119,7 @@ function composite(f){
 // of the expanded back faces outside the model.
 const border=new T.MeshBasicMaterial({side:T.BackSide});
 function contour(shape,tr){
- const a=tr.elements, s=clip(1.28/px,.009,.037);
+ const a=tr.elements, s=clip(.82/px,.006,.023);
  for(let k=0;k<12;k+=4){
   const r=1+2*s/max(.03,Math.hypot(a[k],a[k+1],a[k+2]));
   a[k]*=r;a[k+1]*=r;a[k+2]*=r;
