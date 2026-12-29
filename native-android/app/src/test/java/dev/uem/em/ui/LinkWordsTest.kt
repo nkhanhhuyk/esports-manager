@@ -208,6 +208,10 @@ class LinkWordsTest {
         assertEquals("a post", emptyList<Any>(), found("1 buff, 5 nerfs. Biggest changes: Kayn: nerfed — engage cooldown longer · Ares: buffed — range increased"))
         val maps = "Lotus, Sunset, Summit, Corrode, Haven, Ascent, Breeze — Ascent in, Abyss out; Breeze in, Bind out"
         assertEquals("the maps of a season", emptyList<Any>(), found(maps))
+        for (line in listOf("Map pool: Haven returns to the competitive pool from season 2028, replacing Summit.", "Map pool: Summit joins the competitive pool from season 2028, replacing Haven.")) {
+            assertEquals("a map takes another one's place", emptyList<Any>(), found(line))
+            assertEquals("a player behind it", listOf("Summit"), found("$line\nSummit signs a new contract.").map { it.first })
+        }
         assertEquals("a rank of the ladder", listOf("Kayn"), found("The academy staff signed Kayn (19, Iron 4) off the solo queue ladder.").map { it.first })
         assertEquals("a country in small letters", emptyList<Any>(), found("honestly big night for hong kong: carrying them abroad imo"))
         // Behind the notes the players are themselves again.

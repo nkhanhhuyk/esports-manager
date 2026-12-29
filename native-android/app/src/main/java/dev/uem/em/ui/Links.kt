@@ -78,6 +78,8 @@ object Links {
     private val ABOUT = Regex("(?m)$NOTE(?:[^:;·\\n]{2,60}(?=: $CHANGED)|Spell — [^:;·\\n]{2,60}(?= removed from the game| returns to the game))")
     /** The maps of a new season ("Lotus, Sunset, Summit — Ascent in, Abyss out; Breeze in, Bind out"). */
     private val POOL = Regex("(?m)^(?:[^,;:—\\n]{2,30}, ){2,}[^,;:—\\n]{2,30} — (?:[^,;:—\\n]{2,30} in, [^,;:—\\n]{2,30} out(?:; )?)+")
+    /** A map that takes another one's place ("Map pool: Haven returns to the competitive pool from season 2028, replacing Abyss."). */
+    private val SWAPPED = Regex("Map pool: [^\\n;]{2,40}? (?:joins|returns to) the competitive pool from season \\d+, replacing [^.;\\n]{2,40}")
     /** A rank of the ladder: "(19, Iron 4)". */
     private val RANK_BEHIND = Regex(" [1-5]\\b")
     private val NOTE_WORDS = listOf("buffed", "nerfed", " playable ", " no longer played ", "reworked", "adjusted", "reward ", "price lowered", "recoil increased", "Spell — ")
@@ -406,7 +408,8 @@ object Links {
         val around = if ('"' in text) aroundHandles(text) else null
         val brought = (if ("New " in text) BROUGHT.findAll(text).map { it.range }.toList() else emptyList()) +
             (if (NOTE_WORDS.any { it in text }) ABOUT.findAll(text).map { it.range }.toList() else emptyList()) +
-            (if (" in, " in text && " — " in text) POOL.findAll(text).map { it.range }.toList() else emptyList())
+            (if (" in, " in text && " — " in text) POOL.findAll(text).map { it.range }.toList() else emptyList()) +
+            (if ("Map pool: " in text) SWAPPED.findAll(text).map { it.range }.toList() else emptyList())
         val given: List<Pair<String, Target>> = if (book != null) (if (help) emptyList() else names(book)) else if (clubs.isEmpty() && people.isEmpty() && leagues.isEmpty()) emptyList() else
             (clubs.mapNotNull { w.teams.getOrNull(it) }.map { it.short to T(it.id) } + people.mapNotNull { w.players.getOrNull(it) }.map { it.handle to P(it.id) } +
                 leagues.mapNotNull { l -> w.leagues.getOrNull(l)?.let { x -> w.comps.lastOrNull { it.leagueId == l }?.let { x.short to C(it.id) } } })
