@@ -1,11 +1,14 @@
 package dev.uem.em.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import dev.uem.em.mgmt.SeasonForm
@@ -26,6 +29,13 @@ class NextFeaturesTest {
 
     private fun awaitLabel(text: String) = rule.waitUntil(30_000) {
         rule.onAllNodesWithText(text, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** Waits for [text] and scrolls the page (or, side by side, the half of it that has it) until it is there. */
+    private fun scrollToLabel(text: String) = rule.waitUntil(30_000) {
+        val node = hasText(text, substring = true, ignoreCase = true)
+        val lists = rule.onAllNodes(hasScrollToNodeAction())
+        lists.fetchSemanticsNodes().indices.any { i -> runCatching { lists[i].performScrollToNode(node) }.isSuccess }
     }
 
     @Test fun onlyEntityTextUsesHandleLinks() {
@@ -61,7 +71,8 @@ class NextFeaturesTest {
         vm.setWorldForTest(w)
         vm.tab(Screen.Regions)
         rule.setContent { AppRoot(vm) {} }
-        awaitLabel("International results")
+        // (Every professional league has a line in the table before the cards, so the first card can lie below the edge of the screen.)
+        scrollToLabel("International results")
         // (The planner opens with the lineup on 1 January; the options for one position are its second tab.)
         rule.runOnIdle { vm.go(Screen.Planner) }
         // The planner opens on 1 January. Open the comparison before continuing to the player's career.
