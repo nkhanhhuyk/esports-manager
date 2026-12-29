@@ -1,7 +1,7 @@
 // Offline layout audit. These are the real projection and caption functions
 // on a 2D canvas. The separate studio-check captures exercise WebGL.
 ()=>{
- let checked=0,frames=0,hidden=0,actions=0;
+ let checked=0,frames=0,hidden=0,actions=0,farming=0,dual=0,abilities=0;
  for(const d of replays){
   D=d;W=d.width;H=d.height;tide=d.tide;footprints=new Map();
   for(const [w,h] of [[400,703],[920,299],[860,756],[946,715],[400,296]]){
@@ -21,6 +21,7 @@
      checked++;
      const card=overviewCards.find(a=>a.i===p[0]);
      ensure(card&&card.info.name===titleOf(p[0]),'identity');
+     ensure(!card.detailed&&!card.portrait&&card.h<=21,'compact default');
      if(!tide)ensure(card.info.action===p[1][12]&&!!card.info.action,'equipped gun');
     }
     const slots=[...new Set([...overviewCards,...overviewTags.filter(Boolean)])];
@@ -29,16 +30,32 @@
      for(let j=i+1;j<slots.length;j++)ensure(overlap(c,slots[j],0)<=1,'overlap '+c.i+' and '+slots[j].i);
     }
     if(w!==400||h!==703)continue;
-    if(d===replays[1]&&k===76){
-     for(const [i,gun,foe] of [[5,'Rumble','Krait'],[6,'Crane','Gaze'],[2,'Bolt','Krait']]){
+    if(tide){
+     for(const p of f.p)if(p[1]===0){
+      ensure(p[6].length===5&&p[6].reduce((a,b)=>a+b,0)===p[4],'individual HP');
+      ensure(D.sites[p[9]].includes(p[3]),'road');
+      const rank=ranks(p,null,0);
+      for(let i=0;i<5;i++)ensure(foot(rank,i).every(Number.isFinite),'formation');
+     }
+     for(const v of f.shots)if(v[6]>=0&&v[7]>=0){
+      ensure(v[5]>0&&v[8]>=0&&v[8]<5,'hero hitting a minion');farming++;
+     }
+    }
+    opts.details=true;
+    overview(f,k,visibleActors);
+    if(d===replays[1]&&k===26){
+     dual++;
+     for(const [i,gun,foe] of [[6,'Lure','Gaze'],[2,'Bolt','Krait']]){
       const row=overviewCards.find(c=>c.i===i).info;
       ensure(row.action===gun&&row.target===foe,'return fire');
      }
     }
-    if(d===replays[5]&&k===46){
-     const caster=overviewCards.find(c=>c.i===2).info;
-     ensure(caster.action==='Dawn Circuit'&&caster.target==='Glain','caster and target');
+    if(d===replays[5]&&k===3){
+     abilities++;
+     const caster=overviewCards.find(c=>c.i===3).info;
+     ensure(caster.action==='Glass Briars'&&caster.target==='Suri','caster and target');
     }
+    opts.details=false;
     for(let side=-1;side<2;side++){
      opts.vision=side;
      const records=latest(f,k);
@@ -58,5 +75,6 @@
    }
   }
  }
- return {checked,frames,hidden,actions};
+ if(!dual||!abilities||farming<20)throw Error('Missing fixture coverage');
+ return {checked,frames,hidden,actions,farming};
 }

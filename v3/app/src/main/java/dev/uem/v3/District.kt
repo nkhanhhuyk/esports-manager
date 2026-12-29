@@ -181,7 +181,14 @@ enum class District(val title: String, val exits: Int, layout: String,
             RIVET_WORKS -> 2
             else -> 0
         }
-        return fuseTicks+offset-utility+retake+if(version>=28) 4 else 0
+        // The extra walk to a planted site varies with the approaches.
+        val travel=if(version<28) 0 else when(this) {
+            CINNABAR -> 10
+            NIGHT_ARCADE, DOWNSHAFT -> 6
+            GLASSHOUSE -> 1
+            else -> 4
+        }
+        return fuseTicks+offset-utility+retake+travel
     }
     val briefing get()=when(this) {
         SUNBREAK -> "Two outer sites. Watch the long flanks and use the market lanes to split the defence."

@@ -89,7 +89,7 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
 <select id="lens" aria-label="Camera"><option value="auto">Action</option><option value="map">Whole map</option><option value="fight">Teamfight</option><option value="follow">Follow</option><option value="objective">Objective</option><option value="free">Free · drag</option><option value="lineup">Lineup</option></select>
 <select id="focus" aria-label="Follow player" hidden></select><button hidden id="site">Next site</button>
 <button id="rotate" title="Rotate">Rotate</button><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">＋</button>
-<select id="basin" aria-label="Winter Shoals replay"><option value="4">First contest</option><option value="5">Regroup</option><option value="0">6v6 · v27</option></select>
+<select id="basin" aria-label="Sundertide replay"><option value="6">Laning</option><option value="4">First contest</option><option value="5">Regroup</option><option value="0">6v6 · v27</option></select>
 <select id="district" aria-label="Tactical map" hidden><option>Keelwater · 2</option><option>Cinnabar · 3</option><option>Lantern Row · 4</option></select><button id="opts">Settings</button>
 </div>
 </footer>
@@ -142,7 +142,7 @@ function toggle(go){
 function launch(n){
  toggle(false);which=n;loadGame(replays[n]);rotation=1;magnify=1;site=0;
  by('river').classList.toggle('active',D.tide);by('wire').classList.toggle('active',!D.tide);
- slider.max=D.frames.length-1;slider.value=n===4?34.15:n===5?46.12:n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?76.21:44.17;
+ slider.max=D.frames.length-1;slider.value=n===6?46.63:n===4?27.48:n===5?3.73:n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?26.61:44.17;
  by('district').hidden=D.tide;by('basin').hidden=!D.tide;
  if(D.tide)by('basin').value=String(n);else by('district').selectedIndex=n-1;
  lens.value='auto';by('focus').replaceChildren();
@@ -239,5 +239,5 @@ function animate(now){
  requestAnimationFrame(animate);
 }
 new ResizeObserver(()=>{if(D)draw(current)}).observe(area);
-try{launch(5);requestAnimationFrame(animate)}catch(e){note.textContent='3D requires a WebGL-enabled browser. Open this file in Chrome.';throw e}
+try{launch(6);requestAnimationFrame(animate)}catch(e){note.textContent='3D requires a WebGL-enabled browser. Open this file in Chrome.';throw e}
 </script></body></html>

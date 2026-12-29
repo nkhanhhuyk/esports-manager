@@ -1,8 +1,16 @@
 # Sundertide · The Coral Crown
 
+## Sundertide 31 · lane combat
+
+Three foot soldiers with 48 HP each and two archers with 32 HP each leave per wave, up from 30 and 19. A wave carries 208 HP. Losing a member removes that member's attacks. A swing hits only the current front member. A turret deals 24 per hit to a minion. A hero has to land the killing blow for CS, 17 gold for a foot soldier or 12 for an archer. Other minions and towers can take that last hit. They earn the hero nothing.
+
+A laner can take the first swing on a healthy enemy soldier to prepare a last hit. A team about to rotate can clear faster. Low enemy hero HP can still make a trade worth taking. Supports leave accessible farm for carries. A freeze and a slow push still have different timing.
+
+Each active basin now occupies a 61 × 55 grid. The previous island measured 49 × 45. The new initial walkable areas are 1,985 cells in Estuary, 2,023 in Glass Caldera and 1,995 in Winter Shoals. The paths from the two homes to neutral fights are longer. Teams reassess after 20 ticks instead of 28, so they have two extra seconds to walk to the next contest. This leaves the initial neutral spawn times and lane defence checks intact.
+
 ## Sundertide 27 · projecting harbours
 
-Current fixtures use Island (49 × 45). The home cores at (3,41) and (45,3) sit outside the middle landmass. Waves share a road with their towers and guards and follow two bends on the outer routes. Each basin remaps its camps, water, brush and pit cells. The old 41 × 31 ground remains available to earlier replays. Initial walkable tiles in Estuary, Glass Caldera and Winter Shoals changed from 1,024 / 1,019 / 1,008 to 1,267 / 1,309 / 1,283. After the river opens passages the totals become 1,281 / 1,323 / 1,305.
+Revisions 27 and 29 use Island27 (49 × 45). The home cores at (3,41) and (45,3) sit outside the middle landmass. Waves share a road with their towers and guards and follow two bends on the outer routes. Each basin remaps its camps, water, brush and pit cells. The old 41 × 31 ground remains available to earlier replays. Initial walkable tiles in Estuary, Glass Caldera and Winter Shoals changed from 1,024 / 1,019 / 1,008 to 1,267 / 1,309 / 1,283. After the river opens passages the totals become 1,281 / 1,323 / 1,305.
 
 ## Sundertide 23 · Wave control and contested vision
 

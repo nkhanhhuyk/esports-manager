@@ -37,4 +37,4 @@
 
 ## Whole-map readability
 
-Bodies can still overlap during close contact because the viewer preserves their positions. Portraits, connecting lines and attack labels identify the participants. Inspect dense fights, long ability names and fast changes of target on a phone. The compact field can compress text to fit. Screen-space size and placement checks do not establish how easily someone can follow rapid exchanges or how fast an Android GPU renders them.
+Bodies can still overlap during close contact because the viewer preserves their positions. Names and health lines now appear by default. Action cards are optional. The five members of a wave share a navigation cell and can crowd each other when successive waves pile up. The larger grids also increase the cost of the first navigation lookup and cached routes. Profile those on a phone. Inspect dense fights, long ability names and fast changes of target on a phone. The compact field can compress text to fit. Screen-space size and placement checks do not establish how easily someone can follow rapid exchanges or how fast an Android GPU renders them.

@@ -2,7 +2,11 @@
 
 All 16 venues are available through **Squad → Breachwire maps → Practice**. A season uses one column. Choose a preferred venue and a veto to influence the rotation. Each map shows the terrain used by the match engine. The observer adds players, utility, breakable cover and the relay during play.
 
-### Current pool · version 26
+### Current pool · version 28
+
+The 16 districts gained about 38–48% more walkable cells each from wider passages and more space around the same objectives. Keelwater went from 937 to 1,303, Cinnabar from 1,046 to 1,457 and Lantern Row from 1,344 to 1,863. See [retake timing](FPS_RULEBOOK.md).
+
+### Wing layouts · version 26
 
 Each district has one or two outer approaches that are part of navigation and visibility. The practice map reads Annex for the same walkable layout and shows every site, the two starts and the current fuse. The 3D view tints the playing surface and adds roof details according to the venue. Select Keelwater, Cinnabar or Lantern Row in the offline viewer to compare a pier, a stepped bazaar and a fork through residential lanes.
 

@@ -38,8 +38,15 @@ with sync_playwright() as p:
         if out:
             page.screenshot(path=out/(name+'.png'), timeout=90000)
 
-    assert run("return D===replays[5] && opts.mode==='map'")
-    capture("return-fit")
+    assert run("return D===replays[6] && opts.mode==='map' && !opts.details")
+    assert run("return infantry.length>=10 && infantry.some(p=>p.hp<p.life) && footSize()*px>=6.5")
+    capture("lane-fit")
+    run("lens.value='follow';by('focus').selectedIndex=2;update()")
+    capture("lane-follow")
+    run("by('details').checked=true;fitMap()")
+    assert run("return opts.details && overviewCards.length===12")
+    capture("lane-actions")
+    run("by('details').checked=false;update()")
     for i, game in enumerate(['river', 'wire', 'cinnabar', 'lantern_row', 'opening', 'return']):
         if i == 1:
             run("by('wire').click()")
@@ -52,6 +59,11 @@ with sync_playwright() as p:
         assert run("return lens.value==='map' && D===replays["+str(i)+"]")
         assert run("return overviewCards.length>0 && badgeSheet.width===256 && modelSize()*px>=18.99")
         capture(game+'-fit')
+        if i==1:
+            run("by('details').checked=true;update()")
+            assert run("return overviewCards.some(c=>c.info.i===2&&c.info.target==='Krait')")
+            capture("wire-actions")
+            run("by('details').checked=false;update()")
         print(game, run("return [D.venue,current,opts.mode,sw,sh,px,by('feed').innerText]"))
         if i >= 2:
             continue
@@ -100,7 +112,7 @@ with sync_playwright() as p:
 
         run("by('fit').click();slider.value=D.frames.length-1;update()")
         assert run("return current===D.frames.length-1")
-        run("by('vision').selectedIndex=1;slider.value=D.tide?44.17:76.21;update()")
+        run("by('vision').selectedIndex=1;slider.value=D.tide?44.17:26.61;update()")
         assert run("return actorsAt.every((v,i)=>!v||sent(D.frames[Math.floor(current)],i))")
         run("by('vision').selectedIndex=0;rotation=1;update()")
         capture(game+'-combat')

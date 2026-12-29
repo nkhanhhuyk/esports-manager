@@ -499,7 +499,11 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 // The new banks take longer to cross. Reassess in time to walk
                 // to the next spawn (40 or 44 ticks, including setup), while
                 // keeping the four healthy members and lane defence checks.
-                regroup[s]=now+if(revision>=29) 28 else 48
+                regroup[s]=now+when {
+                    expanded -> 20 // Leave eight more ticks for the longer approach.
+                    revision>=29 -> 28
+                    else -> 48
+                }
             }
             if(now>=304 || now<regroup[s] || (0..5).count {
                     val u=units[start+it]; u.alive && u.hp*3>=u.max && !retreat[u.id]

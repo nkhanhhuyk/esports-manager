@@ -177,7 +177,7 @@ function placeTag(pt,w,h,taken,side,prior,above=false){
   const u=clip(x,c.x,c.x+w),v=clip(y,c.y,c.y+h);
   let cost=(x-u)**2+(y-v)**2+abs(x-c.x-w/2)*.8+
       (tide&&side===0&&cy>y||tide&&side===1&&cy<y?38:0);
-  if(above)cost+=abs(cx-x)*8+abs(y-cy-22)*4+(cy>y?780:0);
+  if(above)cost+=abs(cx-x)*8+abs(y-cy-34)*4+(cy>y?780:0);
   if(old)cost+=min(2000,((c.x+w/2-old[0])**2+(c.y+h/2-old[1])**2)*1.5);
   if(cost>=lowest)return;
   for(const ref of taken){
@@ -187,7 +187,7 @@ function placeTag(pt,w,h,taken,side,prior,above=false){
   }
   best=c;lowest=cost;
  }
- if(above)candidate(x,y-22);
+ if(above)candidate(x,y-34);
  if(old)candidate(old[0],old[1]);
  for(let d=0;d<11;d++){
   const r=17+d*16;

@@ -39,7 +39,9 @@ function camera(f,k,t){
  const overview=opts.mode==='map'||opts.mode==='free';
  const portrait=sw<sh*.94;
  tilt=overview?(portrait?.957:.80):.787;
- az=opts.rotation*PI/4+(overview&&portrait&&!tide?PI/2:0);
+ // Fit the long harbour axis into tall phones and short landscapes.
+ az=opts.rotation*PI/4;
+ if(overview)az+=!tide?(portrait?PI/2:0):sh>sw*1.35?-PI/4:sw>sh*1.6?PI/4:0;
  const fit=bounds(az,tilt,f.map);
  let x=fit.x,z=fit.z,width=fit.span;
  let shots=D.events.filter(e=>abs(e[0]-k)<=5&&sent(f,e[1])&&sent(f,e[2])&&(e[1]<6)!==(e[2]<6));
@@ -47,6 +49,16 @@ function camera(f,k,t){
   const i=opts.id,u=f.u[i],b=D.frames[min(k+1,D.frames.length-1)].u[i];
   const fade=sent(D.frames[min(k+1,D.frames.length-1)],i)?t-k:0;
   x=lerp(u[0],b[0],fade)/32;z=lerp(u[1],b[1],fade)/32;width=max(6,8*sw/sh);
+  // Keep both ends of a lane attack in the shot. Keep the hero in frame
+  // between swings without looking ahead into a hidden part of the lane.
+  if(tide){
+   width=max(9,9*sw/sh);
+   const attack=tracks[i][k].lane;
+   if(attack&&t-attack[0]<4&&signal(f,attack[1])&&sent(D.frames[attack[0]],i)){
+    const [tx,tz]=cell(attack[1]),bias=.38*clip(4-(t-attack[0]));
+    if(Math.hypot(tx-x,tz-z)<=8){x=lerp(x,tx,bias);z=lerp(z,tz,bias)}
+   }
+  }
  }else if(opts.mode==='objective'){
   const pits=f.p.filter(p=>p[1]===4);
   const n=tide?pits[opts.id%max(1,pits.length)]?.[3]:D.sites[opts.id%D.sites.length];
@@ -94,32 +106,122 @@ function camera(f,k,t){
  const reach=sqrt(1-tilt*tilt)*100;cam.position.set(cx+sin(az)*reach,tilt*100,cz+cos(az)*reach);cam.lookAt(cx,0,cz);
  cam.updateProjectionMatrix();cam.updateMatrixWorld();
 }
+// The engine moves a five-member cohort along a lane. Lay out both ranks
+// along its tangent, including while stopped. Every individual attack and
+// every life bar below uses the same stable replay slot and rank.
+const infantry=[];
+function footSize(){return max(.69,clip(min(sw,sh)*.018,6.5,10)/px)}
+function ranks(p,after,mix,at=p[3]){
+ const lane=D.sites[p[9]],step=p[2]?-1:1;
+ const j=lane.indexOf(at);
+ const [ax,az]=cell(lane[max(0,j-2)]),[bx,bz]=cell(lane[min(lane.length-1,j+2)]);
+ const length=Math.hypot(bx-ax,bz-az)||1;
+ const dx=(bx-ax)*step/length,dz=(bz-az)*step/length;
+ let [x,z]=cell(at);
+ if(after){
+  const [u,v]=cell(after[3]);
+  x=lerp(x,u,mix);z=lerp(z,v,mix);
+ }
+ return {x,z,dx,dz,size:footSize()};
+}
+function foot(formation,i){
+ const {x,z,dx,dz,size}=formation;
+ const width=(i<3?i-1:i-3.5)*size*1.14;
+ const back=(i<3?.12:1.42)*size;
+ return [x+dz*width-dx*back,z-dx*width-dz*back];
+}
+function soldiers(f,b,p,t,mix){
+ const [id,,s,n,,maxHp,members]=p;
+ const after=b.p.find(o=>o[0]===id);
+ const march=after&&after[3]!==n;
+ const rank=ranks(p,after,mix),size=rank.size,angle=Math.atan2(rank.dx,rank.dz);
+ const hue=team[s];
+ for(let i=0;i<5;i++)if(members[i]){
+  const bow=i>2,[x,z]=foot(rank,i),life=maxHp===208?(bow?32:48):(bow?19:30);
+  const hit=f.shots.some(v=>v[7]===id&&v[8]===i);
+  const swing=f.shots.some(v=>v[0]===n&&v[2]===s&&v[10]===i);
+  const kick=swing?sin(mix*PI):0;
+  const up=march?.09*abs(sin(t*1.62+i)):0;
+  joint(x,0,z,0,angle,0,size);shade(.89);
+  joint(0,.025+up,kick*.08,hit?-.18*(1-mix):kick*.28);
+  piece('bell',hue,0,.34,0,.75,.59,.67);
+  ball(ink,0,.62,.06,.64,.55,.64);
+  piece('cap',hit&&mix<.55?ivory:hue,0,.82,0,.86,.46,.81);
+  block(ivory,0,.63,.35,.32,.075,.06);
+  if(bow){
+   piece('gem',gold,0,1.05,0,.17,.35,.21);
+   bone(brass,[.38,.13,.45],[.54,.56,.68],.095);
+   bone(brass,[.54,.56,.68],[.38,.96,.45],.095);
+  }else{
+   piece('cap',brass,0,.86,0,.39,.34,.49);
+   block(hue,-.36,.35,.36,.5,.56,.19);
+   block(brass,-.36,.52,.47,.44,.09,.06);
+   bone(ivory,[.4,.12,.12],[.48,.94-.39*kick,.51+kick*.56],.124);
+  }
+  end();end();
+  infantry.push({id,i,x,z,size,hue,hp:members[i],life,hit});
+ }
+}
+function soldierHealth(){
+ ctx.save();
+ for(const {x,z,size,hue,hp,life,hit} of infantry){
+  const [a,b]=project(x,z,size*1.12);
+  const w=clip(size*px*.96,6,25),h=w>13?2.75:1.65;
+  const l=Math.round(a-w/2),top=Math.round(b-size*px*.36-1.4);
+  ctx.fillStyle='#0a1119de';ctx.fillRect(l-1,top-1,w+2,h+2);
+  ctx.fillStyle=hit?'#ffde8e':css(hue);ctx.fillRect(l,top,max(.7,w*hp/life),h);
+ }
+ ctx.restore();
+}
+function volley(f,k,t,v){
+ const [n,m,s,melee,,,hero,id,index,last,member]=v;
+ if(!signal(f,n)||!signal(f,m)||hero>=0&&!sent(f,hero))return;
+ const mix=t-k;
+ let from=hero>=0&&actorsAt[hero]||cell(n),to=cell(m);
+ if(member>=0){
+  const p=f.p.find(o=>o[1]===0&&o[2]===s&&o[3]===n);
+  if(p)from=foot(ranks(p,null,0),member);
+ }
+ if(index>=0){
+  const o=infantry.find(p=>p.id===id&&p.i===index);
+  if(o)to=[o.x,o.z];
+  else {
+   const p=f.p.find(o=>o[0]===id)||D.frames[max(0,k-1)].p.find(o=>o[0]===id);
+   if(p)to=foot(ranks(p,null,0,m),index);
+  }
+ }
+ const col=s<0?hot:team[s],heavy=hero>=0;
+ const high=index>=0?footSize()*.53:.55;
+ const start=heavy?modelSize()*.91:member>=0?footSize()*.6:1.14;
+ const [a,b]=project(...to,high);
+ ctx.save();
+ if(!heavy&&index>=0)ctx.globalAlpha*=.6;
+ if(melee){
+  const [u,w]=project(...from,start),dir=Math.atan2(w-b,u-a);
+  ctx.beginPath();ctx.strokeStyle=heavy?'#ffe5b1':css(col);ctx.lineWidth=heavy?2.45:1.15;
+  const r=clip(px*(heavy?.66:.29),heavy?6:3,heavy?30:10);
+  ctx.arc(a,b,r,dir-1.3+mix*.46,dir+.26+mix*1.04);ctx.stroke();
+ }else beam([...from,start],[...to,high],col,heavy?2.24:1.16,.22+.78*clip(mix*1.6));
+ if(index>=0&&heavy&&mix>.34){
+  ctx.strokeStyle=last?'#ffd56e':'#fff9dc';ctx.lineWidth=last?2:1.25;
+  const r=(last?6:3.5)*(.67+mix);
+  for(let i=0;i<4;i++){
+   const d=i*PI/2+.43;
+   ctx.beginPath();ctx.moveTo(a+r*cos(d)*.45,b+r*sin(d)*.45);ctx.lineTo(a+r*cos(d),b+r*sin(d));ctx.stroke();
+  }
+ }
+ ctx.restore();
+}
 function nature(f,b,k,t){
+ infantry.length=0;
  const mix=t-k;
  for(const p of f.p){
   const [id,kind,s,n,hp,limit,members,title]=p;
   let [x,z]=cell(n);
   if(!visible(x,z)||(!signal(f,n)&&kind!==1&&kind!==2&&kind!==5&&kind!==6))continue;
   if(kind===0){
-   const after=b.p.find(p=>p[0]===id);
-   let vx=s?-1:1,vz=-vx;
-   if(after){
-    const [xx,zz]=cell(after[3]);
-    x=lerp(x,xx,mix);z=lerp(z,zz,mix);
-    if(n!==after[3]){vx=xx-x;vz=zz-z}
-   }
-   joint(x,0,z,0,Math.atan2(vx,vz));
-   for(let i=0;i<5;i++)if(members[i]){
-    const ranged=i>2;
-    joint((ranged?i-3.5:i-1)*.363,.04+.029*abs(sin(t*1.52+i)),ranged?-.378:.132);
-    shade(.356);
-    piece('cap',team[s],0,.154,0,.32,.248,.269);
-    ball(iron,0,.291,0,.241,.23,.249);
-    piece('cap',ranged?team[s]:brass,0,.383,0,.327,.116,.311);
-    if(px>20)bone(ivory,[.127,.092,0],[.145,ranged?.614:.315,.231],.05);
-    end();
-   }
-   end();continue;
+   soldiers(f,b,p,t,mix);
+   continue;
   }
   if(hp<=0)continue;
   joint(x,0,z,0,0,0,kind===1||kind===6||kind===5?fortressSize(kind):1);
@@ -250,8 +352,7 @@ function effects(f,t,k){
   }
  }
  ctx.globalAlpha=.8*opts.fx;
- for(const [n,m,s,melee] of f.shots)if(signal(f,n)&&signal(f,m))
-  beam([...cell(n),.47],[...cell(m),.49],s<0?hot:team[s],melee?2:1.42,.2+.8*(t-k));
+ for(const v of f.shots)volley(f,k,t,v);
  ctx.restore();
 }
 // Inspect the same rig and equipment in a neutral stance. No changes to the
@@ -353,6 +454,7 @@ function draw(time){
    }
   });ctx.restore();
  }
+ if(tide)soldierHealth();
  effects(f,t,k);labels.length=0;
  for(const [,u,x,z,scale] of names){
   const [a,b]=project(x,z,scale);
@@ -396,15 +498,19 @@ function loadGame(data){
  }
  footprints=new Map();sheetKey=null;rigs=D.cast.map(design);mapKey='';stampKey=null;camIndex='';anchor=null;
  tracks=rigs.map((p,i)=>{
-  let dist=0,death=-20,born=-20,hit=-20,act=null;
+  let dist=0,death=-20,born=-20,hit=-20,act=null,lane=null;
   return D.frames.map((f,k)=>{
    const u=f.u[i],b=D.frames[max(0,k-1)].u[i];
    if(!u[2]&&b[2])death=k;
    if(u[2]&&!b[2])born=k;
    if(u[2]<b[2] || D.events.some(e=>e[0]===k&&e[2]===i&&(e[1]<6)!==(i<6)&&e[5]>0))hit=k;
    if(u[2]&&b[2])dist+=Math.hypot(u[0]-b[0],u[1]-b[1])/32;
+   for(const v of f.shots)if(v[6]===i){
+    act=[k,i,-1,v[3]?'SLASH':'ARROW'];
+    if(v[7]>=0)lane=[k,v[1]];
+   }
    for(const e of D.events)if(e[0]===k&&e[1]===i&&!(e[3]==='ARC'&&e[1]===e[2]&&e[5]))act=e;
-   return {dist,born,death,hit,act};
+   return {dist,born,death,hit,act,lane};
   });
  });
  note.textContent='';

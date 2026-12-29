@@ -1,8 +1,14 @@
 # V3 match studio · prototype
 
+## Laning and names · 31 / 28
+
+The review opens in **Sundertide → Laning** on the whole map. Press **↺** to watch the first waves leave both bases. Choose **Follow → Kelm** to inspect the mid wave. The camera leaves space for the target of the last swing. Five models follow the local road direction, with the two archers behind the front line. Each bar shows that member's life. A hit brightens the bar and gold sparks indicate a hero's last hit.
+
+Only names and health are on by default. **Settings → Action cards** in the offline viewer and **Show actions** in Android restore the optional portraits and action information in Whole map. On a tall phone, the overview turns the harbour axis toward the long edge and fits both bases. Rotate to change orientation. The terrain texture respects the renderer's texture size limit and caps its longest edge at 4096 pixels.
+
 **Open a recent replay → 3D.** The current view remains available for comparison. The Android controls still own time, seek, speed, panels and player inspection. POV retains the existing first-person camera. Both 3D prototypes use an orthographic lens and genuine 3D geometry. The current test host runs Android code via Robolectric, which does not execute a GPU-backed WebView.
 
-## Winter Shoals and three tactical venues · 29 / 26
+## Earlier Winter Shoals and three tactical venues · 29 / 26
 
 Use **Fit map** in the offline review or **Whole map** in Android. The lens fits the walkable terrain plus a wall lip. On tall screens it turns the long axis of a shooter venue upright. Tap the fitted map, pinch and drag in either 3D viewer. The offline page also supports scroll, a side-marked action log and selecting 2-, 3- or 4-site rounds. Select **Lineup** and use **Rotate** to inspect the same rigs and weapon poses. In Android, cycle Camera to lineup. Inspection does not move anyone or reroll a match.
 
@@ -42,7 +48,7 @@ python3 tools/studio-check.py V3-Match-Studio.html
 python3 tools/studio-benchmark.py
 ```
 
-Open V3-Match-Studio.html locally in a WebGL browser. The file includes the licensed library, app stage, six complete recorded chapters and a small review control strip. No gameplay is re-simulated. It opens at selected exchanges. **↺** plays from the start. The app has its own Compose controls, loadout, history and inspector. Winter Shoals includes First contest (wave 2) and Regroup (wave 4) with revision 29. The 6v6 comparison retains the revision 27 wave 3 replay for the same draft. These are different matches. Breachwire includes Keelwater round 2, Cinnabar round 13 and Lantern Row round 13. [Screenshots](PREVIEW.md).
+Open V3-Match-Studio.html locally in a WebGL browser. The file includes the licensed library, app stage, seven complete recorded chapters and a small review control strip. No gameplay is re-simulated. It opens at selected exchanges. **↺** plays from the start. The app has its own Compose controls, loadout, history and inspector. Winter Shoals includes Laning (wave 1), First contest (wave 2) and Regroup (wave 4) from a single revision 31 fixture. The 6v6 comparison retains the revision 27 wave 3 recording with its original draft. Breachwire includes Keelwater round 2, Cinnabar round 13 and Lantern Row round 14. [Screenshots](PREVIEW.md).
 
 ## Prior host measurements · Glass Caldera and Keelwater
 

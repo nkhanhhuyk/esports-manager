@@ -37,7 +37,7 @@ class StudioTest {
         checkFeed(m,s,"river.json")
     }
     @Test fun earlyAndLateRalliesOnTheCurrentIsland() {
-        val m=Engine.play(w,Fixture(Sport.TIDE,2027,5,234,235),Orders(Plan.RUSH),Orders(Plan.CONTROL),true)
+        val m=Engine.play(w,Fixture(Sport.TIDE,2027,5,170,171),Orders(Plan.RUSH),Orders(Plan.CONTROL),true)
         val lane=m.scenes.first()
         assertTrue(lane.frames.sumOf { it.field!!.attacks.count { shot -> shot.member>=0 && shot.attacker>=0 } }>=20)
         checkFeed(m,lane,"lane.json")

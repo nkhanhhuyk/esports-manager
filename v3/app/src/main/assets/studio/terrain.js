@@ -67,7 +67,8 @@ function shoreline(map){
  return keep;
 }
 function ground(map,f){
- const a=document.createElement('canvas'),size=[20,34,44,54][quality];
+ const a=document.createElement('canvas'),size=min([20,34,44,54][quality],
+  Math.floor(min(4096,gfx.capabilities.maxTextureSize)/max(W,H)));
  a.width=W*size;a.height=H*size;
  const g=a.getContext('2d');g.scale(size,size);
  g.fillStyle=tide?'#52654b':'#777b76';g.fillRect(0,0,W,H);

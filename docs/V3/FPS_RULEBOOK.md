@@ -1,5 +1,11 @@
 # Breachwire · Switchpoint Masters
 
+## Breachwire 28 · wider routes
+
+All sixteen competition districts expand their usable floor. The same coordinate conversion moves the obstacles, approach points, sites, flank waypoints, starts and equipment anchors. Site counts remain unchanged. Sight and navigation use the enlarged grid in both practice and competition.
+
+Relative to revision 26 the fuse adds ten ticks on Cinnabar, six on Night Arcade and Downshaft, one on Glasshouse and four elsewhere. Four ticks equal one second. The different allowances account for the longer retake routes. The practice preview reports the actual timer.
+
 ## Breachwire 26 · outer routes
 
 Each of the sixteen current districts has one or two new playable wings. Annex preserves the existing sites and inner passages, translating every marker, spawn and gate into the larger grid. The route shapes include piers, switchbacks, forks, elbows, vaults and crescents. A wide attacker can take a wing waypoint on a flank call or every third round if they are away from the relay. The same walkable tiles and cover control movement, hearing, line of sight, first-person view and replay. Historical results through version 24 retain their own geometry.
