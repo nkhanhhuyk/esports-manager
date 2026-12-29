@@ -5,7 +5,7 @@ function distantView(){
  return opts.mode==='map'||opts.mode==='free'&&px<25;
 }
 function cardView(){
- return opts.names&&(distantView()||opts.details)&&sw>=180&&sh>=130;
+ return opts.names&&(tide||distantView()||opts.details)&&sw>=180&&sh>=130;
 }
 function modelSize(){
  const base=tide?.82:.89;
@@ -58,7 +58,7 @@ function latest(f,t){
   if(!sent(f,i)||!sent(f,j)||!sent(D.frames[at],i)||!sent(D.frames[at],j))continue;
   const aid=kind==='HEAL'||kind==='SHIELD';
   const foe=(i<6)!==(j<6);
-  if(!foe&&!aid&&!['PLANT','DISARM','RELOAD','DASH','DRONE','SMOKE','FLASH','BREACH','BOMB'].includes(kind))continue;
+  if(!foe&&!aid&&!['PLANT','DISARM','RELOAD','DASH','DRONE','SMOKE','FLASH','BREACH','BOMB','SURGE','ICE'].includes(kind))continue;
   const addressed=foe&&(kind==='FIRE'||amount>0||absorbed>0||['ROOT','HOOK','FLASH'].includes(kind));
   const priority=(addressed?4:aid&&i===j?0:2)+(e[8]?1:0);
   let row=entries[i];
@@ -87,11 +87,18 @@ function weaponsIcon(kind,x,y,color){
 function skillIcon(kind,x,y,color){
  ctx.save();ctx.translate(x+6,y);
  ctx.strokeStyle=color;ctx.lineWidth=1.65;ctx.lineJoin='round';ctx.beginPath();
- if(kind==='HEAL'){ctx.moveTo(0,-5);ctx.lineTo(0,5);ctx.moveTo(-5,0);ctx.lineTo(5,0)}
+ if(kind==='FLAME'){
+  ctx.moveTo(-4,0);ctx.lineTo(-2,-3);ctx.lineTo(-1,0);ctx.lineTo(1,-5);
+  ctx.bezierCurveTo(9,4,0,5,0,5);ctx.quadraticCurveTo(-5,4,-4,0);
+ }else if(kind==='SLASH'){
+  ctx.moveTo(-5,3);ctx.quadraticCurveTo(3,1,4,-5);ctx.quadraticCurveTo(4,5,-5,3);
+ }else if(kind==='ROOT'){
+  ctx.moveTo(0,5);ctx.lineTo(0,-5);ctx.moveTo(-4,-3);ctx.lineTo(-3,0);ctx.lineTo(0,2);ctx.lineTo(3,0);ctx.lineTo(4,-3);
+ }else if(kind==='HEAL'){ctx.moveTo(0,-5);ctx.lineTo(0,5);ctx.moveTo(-5,0);ctx.lineTo(5,0)}
  else if(kind==='SHIELD'){ctx.moveTo(0,5);ctx.lineTo(-4,2);ctx.lineTo(-4,-4);ctx.lineTo(4,-4);ctx.lineTo(4,2);ctx.closePath()}
- else if(kind==='ROOT'||kind==='STORM'||kind==='NOVA'){
+ else if(kind==='STORM'||kind==='NOVA'){
   for(let i=0;i<8;i++){const a=i*PI/4,d=i%2?2.3:5;ctx.lineTo(d*cos(a),d*sin(a))}ctx.closePath();
- }else if(kind==='SLASH'||kind==='DASH'||kind==='ARROW'){
+ }else if(kind==='DASH'||kind==='ARROW'){
   ctx.moveTo(-4,4);ctx.lineTo(4,-4);ctx.lineTo(0,-4);ctx.moveTo(4,-4);ctx.lineTo(4,0);
  }else{
   ctx.moveTo(1,-5);ctx.lineTo(-4,1);ctx.lineTo(0,1);ctx.lineTo(-1,5);ctx.lineTo(4,-1);ctx.lineTo(1,-1);ctx.closePath();
@@ -294,7 +301,7 @@ function caption(info,x,y,w,h,portrait,full=true){
   const secondary=muted?'Out of sight':out?'Out':bomb||extra||info.result||status;
   const desc=muted||out?'':action||'';
   const text=desc||secondary||D.cast[i][2].toLowerCase();
-  const tint=muted||out?'#b5c0c8':aid?'#8fe3b7':kind&&tide?(kind==='SLASH'||kind==='ARROW'?'#f5c58d':'#d7bcff'):active?'#ffe0a0':'#bdd1df';
+  const tint=muted||out?'#b5c0c8':aid?'#8fe3b7':kind&&tide?effectColor(kind):active?'#ffe0a0':'#bdd1df';
   let offset=0;
   if(desc&&!tide){weaponsIcon(u[7],left,base,tint);offset=22}
   if(desc&&tide){skillIcon(kind,left,base,tint);offset=15}
@@ -358,6 +365,12 @@ function placeTag(pt,w,h,taken,side,prior,above=false){
  if(lowest>=1e6)for(let v=h/2;v<sh;v+=10)for(let u=w/2;u<sw;u+=12)candidate(u,v);
  return best;
 }
+// Fixed mounting heights by roster slot. Different neighbouring roles get
+// separate baselines on a small map. No per-frame collision or tracking.
+const mounts=[0,0,2,1,0,1,1,0,3,0,2,2];
+function plaqueLift(i){
+ return distantView()?mounts[i]*18*opts.font:0;
+}
 function overview(f,t,names){
  const steady=lastLayout&&lastLayout.game===D&&lastLayout.size===sw+sh*10000&&lastLayout.angle===az&&
      lastLayout.scale===px&&t>lastLayout.time&&t-lastLayout.time<1.2;
@@ -395,7 +408,7 @@ function overview(f,t,names){
   // A lowered camera projects the back rank above the edge of the board.
   // Leave their heads and nameplates clear, even at the opening spawn.
   const w=min(192,(sw-10)/3),h=min(61,(marginY-(tide?47:62))/2),start=(sw-3*w)/2;
-  const gap=clip(marginY-2*h-(tide?41:54),6,tide?26:48);
+  const gap=clip(marginY-2*h-(tide?41:54),6,tide?49:48);
   for(let i=0;i<12;i++){
    const x=start+i%3*w+2,y=(i<6?marginY-2*h-gap:sh-marginY+gap)+Math.floor(i%6/3)*h;
    overviewCards.push({i,x,y,w:w-4,h:h-4,info:info[i]});
@@ -418,7 +431,30 @@ function overview(f,t,names){
   taken.push({x:a-r,y:head,w:r*2,h:b-head+r*.96,penalty:65});
  }
  for(const [i,u,x,z,scale] of names){
-  // Anchor a zoomed tag above the head rather than at the feet.
+  if(tide){
+   const [a,head]=project(x,z,scale*(distant?2.08:rigs[i].h*2.02)),b=head-plaqueLift(i);
+   const sz=clip(sw*.016,11.5,14)*opts.font,h=Math.ceil(14*opts.font+4);
+   ctx.font='750 '+sz+'px system-ui';
+   const row=info[i],w=clip(ctx.measureText(row.name).width+9,34,94);
+   // The baseline is tied only to this rig's resting height. Never search
+   // for a free spot or move in response to other labels, actions or the HUD.
+   const tag={x:a-w/2,y:b-h,w,h,i,pt:[a,b],info:row,fixed:true};
+   if(a+w/2<0||a-w/2>sw||b<0||b-h>sh)continue;
+   tags.push(tag);overviewTags[i]=tag;
+   if(!boxed)overviewCards.push(tag);
+   // Detailed close shots have no side roster. Show the skill under the
+   // feet rather than changing the nameplate when the player casts.
+   if(!boxed&&row.action&&opts.details){
+    const [,ground]=project(x,z);
+    const col=effectColor(row.kind);
+    ctx.save();ctx.font='700 '+sz+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    const len=min(128,ctx.measureText(row.action).width+13);
+    inset(a-len/2,ground+6,len,sz+7,'#071420e6',5);
+    ctx.fillStyle=col;ctx.fillText(row.action,a,ground+10+sz/2,len-7);ctx.restore();
+   }
+   continue;
+  }
+  // Place Operative cards around the action.
   const pt=project(x,z,scale*(distant?.49:1.36));
   if(pt[0]<0||pt[1]<0||pt[0]>sw||pt[1]>sh)continue;
   const row=info[i],detailed=opts.details&&!boxed&&(!tide||row.action||row.status);

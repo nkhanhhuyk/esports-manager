@@ -4,7 +4,7 @@
  const phases=new Set();
  let meters=0,checked=0,frames=0,hidden=0,actions=0,farming=0,dual=0,abilities=0;
  for(const d of replays){
-  D=d;W=d.width;H=d.height;tide=d.tide;footprints=new Map();
+  D=d;W=d.width;H=d.height;tide=d.tide;rigs=d.cast.map(design);footprints=new Map();
   for(const [w,h] of [[400,703],[920,299],[860,756],[946,715],[400,296]]){
    sw=w;sh=h;canvas.width=w;canvas.height=h;lastLayout=null;
    opts={mode:'map',rotation:0,vision:-1,size:1,zoom:1,names:true,characters:true,font:1};
@@ -42,6 +42,10 @@
      for(const p of visibleActors){
       const [,head]=project(p[2],p[3],size*1.92);
       ensure(head>=(tide?0:52)&&project(p[2],p[3])[1]<sh,'room for bodies and bomb meter');
+      if(tide){
+       const tag=overviewTags[p[0]],pt=project(p[2],p[3],size*2.08);
+       ensure(tag?.fixed&&Math.abs(tag.x+tag.w/2-pt[0])<.001&&Math.abs(tag.y+tag.h+plaqueLift(p[0])-pt[1])<.001,'drifting hero tag');
+      }
       checked++;
       const card=overviewCards.find(a=>a.i===p[0]);
       ensure(card&&card.info.name===titleOf(p[0]),'identity');
@@ -62,8 +66,11 @@
       ensure(slots.every(c=>overlap(c,bar,0)<=1),'label over meter');
      }
      for(const [i,c] of slots.entries()){
+      // Fixed hero text may intersect a neighbour when two heroes overlap.
+      // Check the exact anchor above. Continue to audit every action card.
+      if(c.fixed)continue;
       ensure(c.x>=0&&c.y>=0&&c.x+c.w<=w&&c.y+c.h<=h,'card outside screen');
-      for(let j=i+1;j<slots.length;j++)ensure(overlap(c,slots[j],0)<=1,'overlap '+c.i+' and '+slots[j].i);
+      for(let j=i+1;j<slots.length;j++)if(!slots[j].fixed)ensure(overlap(c,slots[j],0)<=1,'overlap '+c.i+' and '+slots[j].i);
      }
     }
     if(w!==400||h!==703)continue;

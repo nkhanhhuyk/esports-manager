@@ -311,65 +311,27 @@ function effects(f,t,k){
   }
  }
  for(const e of D.events){
-  const [start,i,j,kind,dmg,shield,n,m,ult]=e,dt=t-start;
-  if(dt<0||dt>2||n<0||m<0||!sent(f,i)||!sent(f,j)||!sent(D.frames[start],i)||!sent(D.frames[start],j))continue;
-  const origin=actorsAt[i]||cell(n),to=['SMOKE','FRAG','FLASH','FLAME','NOVA'].includes(kind)?cell(m):actorsAt[j]||cell(m);
-  const grenade=['FRAG','FLASH','DRONE','SMOKE','BREACH'].includes(kind);
-  const c=kind==='HEAL'?heal:shield||kind==='SHIELD'?0x82cee7:kind==='FIRE'||kind==='FLAME'||kind==='FRAG'?hot:kind==='FLASH'?ivory:arcane;
-  ctx.globalAlpha=clip(1-dt*.54)*opts.fx;
+  const [start,i,j,kind,,,n,m,ult]=e,dt=t-start;
+  if(dt<0||dt>(ult?3.25:2.45)||n<0||m<0||!sent(f,i)||!sent(f,j)||!sent(D.frames[start],i)||!sent(D.frames[start],j))continue;
+  if((i<6)===(j<6)&&!['HEAL','SHIELD','DASH','SURGE','DRONE','SMOKE','BOMB','BREACH','ICE'].includes(kind))continue;
+  const scale=modelSize(),origin=actorsAt[i]||cell(n);
+  const to=['SMOKE','FRAG','FLASH','BOMB','BREACH'].includes(kind)?cell(m):actorsAt[j]||cell(m);
+  const target=project(...to,scale*.88);
   if(kind==='DRONE'){
-   const [a,b]=project(...to,1.54),r=clip(px*.085,3,9);
+   const [a,b]=project(...to,scale*1.54),r=clip(px*.085,3,9);
+   ctx.save();ctx.globalAlpha=opts.fx*clip(1-dt*.4);
    ctx.fillStyle='#1f3345';ctx.fillRect(a-2*r,b-r*.4,r*4,r*.8);
-   for(const s of [-1,1]){
-    ctx.beginPath();ctx.ellipse(a+s*1.64*r,b-r*.45,r*.93,r*.5,0,0,tau);
-    ctx.strokeStyle='#a0c3ce';ctx.lineWidth=2;ctx.stroke();
-   }
-   ctx.fillStyle='#ffce72';ctx.fillRect(a-2,b-2,4,4);
-  }
-  // A shield or a heal has no muzzle, projectile or damaging hit spark.
-  // Draw a positive sign or an aegis directly above the receiving ally.
-  const allied=(i<6)===(j<6);
-  if(allied && (kind==='HEAL'||kind==='SHIELD')){
-   const [a,b]=project(...to,1.48),r=clip(px*.163,5,15);
-   ctx.lineWidth=clip(r*.29,2,4);ctx.strokeStyle=css(c);ctx.fillStyle='#122935ca';
-   ctx.beginPath();
-   if(kind==='HEAL')ctx.arc(a,b,r,0,tau);
-   else {ctx.moveTo(a,b-r);ctx.lineTo(a+r,b-.68*r);ctx.quadraticCurveTo(a+r,b+.51*r,a,b+r);ctx.quadraticCurveTo(a-r,b+.51*r,a-r,b-.68*r);ctx.closePath()}
-   ctx.fill();ctx.stroke();
-   if(kind==='HEAL'){
-    ctx.beginPath();ctx.moveTo(a-r*.5,b);ctx.lineTo(a+r*.5,b);ctx.moveTo(a,b-r*.5);ctx.lineTo(a,b+r*.5);ctx.stroke();
-   }
-   continue;
-  }
-  if(allied && kind!=='BOMB')continue;
-  if(!allied && dt<1 && kind!=='FLAME'){
-   const tracer=kind==='FIRE',tint=team[i<6?0:1];
-   const [a,b]=project(...origin,.95),[x,y]=project(...to,.95);
-   const angle=Math.atan2(y-b,x-a),d=Math.hypot(x-a,y-b);
-   const len=min(max(px*.42,5),d*.24);
-   const src=[origin[0]+(to[0]-origin[0])*.09,origin[1]+(to[1]-origin[1])*.09,.95];
-   if(tracer){
-    ctx.save();ctx.translate(a,b);ctx.rotate(angle);ctx.fillStyle=css(tint);
-    ctx.beginPath();ctx.moveTo(len,-len*.37);ctx.lineTo(len*1.96,0);ctx.lineTo(len,len*.37);ctx.fill();ctx.restore();
-   }
-   // Reciprocal shots would coincide exactly. Give each direction a
-   // half-stroke of clearance and a travelling tip toward the actual target.
-   ctx.save();
-   if(tracer){
-    const offset=min(2.7,d*.06);
-    ctx.translate(-sin(angle)*offset,cos(angle)*offset);
-   }
-   beam(src,[...to,.95],tracer?tint:c,clip(px*.047,distantView()?2.4:1.4,4)*(ult?1.4:1),tracer?clip(.57+dt*2.4):clip(dt*2+.25),grenade?px*.85:0);
-   ctx.restore();
-  }
-  if(kind==='FIRE'&&!dmg&&!shield)continue;
-  const [a,b]=project(...to,.69);
-  ctx.lineWidth=ult?4:2;ctx.strokeStyle=css(c);ctx.beginPath();
-  ctx.arc(a,b,px*(.14+dt*(grenade?.986:ult?.82:.38)),kind==='SLASH'?-.72:0,kind==='SLASH'?2.11:tau);
-  ctx.stroke();
-  if(dmg>0||shield>0)for(let r=0;r<5;r++){
-   const dx=sin(r*1.257+i)*px,dy=cos(r*1.257+i)*px;
-   ctx.beginPath();ctx.moveTo(a+dx*.23,b+dy*.23);ctx.lineTo(a+dx*.44,b+dy*.44);ctx.stroke();
+   for(const s of [-1,1])shock(a+s*1.64*r,b-r*.45,r*.93,r*.5,'#a0c3ce',2);
+   ctx.fillStyle='#ffce72';ctx.fillRect(a-2,b-2,4,4);ctx.restore();
+  }else if(kind==='SMOKE'||kind==='FRAG'||kind==='FLASH'){
+   const [x,y]=project(...origin,scale),mix=clip(dt*1.8);
+   const xx=lerp(x,target[0],mix),yy=lerp(y,target[1],mix)-sin(PI*mix)*clip(px,13,66);
+   if(mix<1){shock(xx,yy,4,4,'#242e36',3);shock(xx,yy,3,3,effectColor(kind),2)}
+   else castEffect(e,t,[x,y],target);
+  }else{
+   const previous=D.frames[max(0,start-1)];
+   const src=kind==='DASH'&&sent(previous,i)?previous.u[i].slice(0,2).map(v=>v/32):origin;
+   castEffect(e,t,project(...src,scale*1.06),target);
   }
  }
  ctx.globalAlpha=.8*opts.fx;
@@ -440,20 +402,12 @@ function draw(time){
  for(let i=0;i<12;i++){
   const u=f.u[i],v=b.u[i],a=tracks[i][k];
   if(!sent(f,i)||!u[2]&&(t-a.death>1.7||opts.vision>=0))continue;
-  const mix=(sent(b,i)&&u[2]&&v[2]&&abs(u[0]-v[0])+abs(u[1]-v[1])<=192)?t-k:0;
-  const x=lerp(u[0],v[0],mix)/32,z=lerp(u[1],v[1],mix)/32;
+  const m=movement(f,b,k,t,i),{x,z,act,pain}=m;
   actorsAt[i]=[x,z];
   if(!visible(x,z,3))continue;
   const scale=modelSize();
-  const yaw=u[8]*.001+wrap((v[8]-u[8])*.001)*smooth(a.act?.[0]===k?clip((mix-.58)/.42):mix);
-  const run=clip((tracks[i][min(k+1,D.frames.length-1)].dist-a.dist)*1.2);
-  const stride=lerp(a.dist,tracks[i][min(k+1,D.frames.length-1)].dist,mix);
-  const act=a.act&&t-a.act[0]<2.2?{type:a.act[3],weight:clip(1-(t-a.act[0])*.49)}:null;
-  const pain=clip(1-(t-a.hit)*.752);
-  const fallen=u[2]?0:smooth(clip((t-a.death)/1.6));
-  const ch=(f.bomb==='DEFUSING'&&f.relay[5]===i||f.bomb==='PLANTING'&&f.relay[0]===i)?1:0;
   edge=opts.rim&&px>26&&quality>0?team[i<6?0:1]:null;
-  figure(rigs[i],i,u,x,z,yaw,t,stride,run,act,pain,fallen,scale,ch,.5+.5*clip((t-a.born)/2));
+  perform(rigs[i],i,u,m,scale,t);
   edge=null;
   if(u[2])names.push([i,u,x,z,scale,act,pain]);
  }

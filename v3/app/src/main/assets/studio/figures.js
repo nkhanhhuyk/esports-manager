@@ -46,6 +46,15 @@ function crown(p,accent,detail){
   ball(ink,.098*s,-.022,.238,.067,.087,.039);
   block(hair,.105*s,.037,.234,.155,.045,.052,0,0,.18*s);
  }
+ if(detail&&!helm){
+  for(const s of [-1,1]){
+   ball(ivory,s*.103,-.014,.242,.098,.074,.032);
+   ball(ink,s*.098,-.009,.259,.051,.069,.022);
+   ball(ivory,s*.096-.01,.008,.27,.016);
+   block(hair,s*.111,.05,.236,.164,.046,.045,0,0,s*.27);
+  }
+  block(0x653531,0,-.146,.269,.117,.019,.017);
+ }
  if(helm){
   ball(c,0,.095,-.035,.65,.57,.63);piece('cap',iron,0,.092,0,.66,.14,.66);
   piece('rod',b,0,.078,0,.665,.043,.665);
@@ -160,28 +169,39 @@ function weapon(p,s){
 }
 // Pelvis > torso > neck and two arm chains. Feet follow distance travelled,
 // so idling has breathing only. Separate shoulder yaw lets players strafe.
-function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,spawn){
+function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,spawn,travel=0){
  const side=i<6?0:1,mark=team[side],w=p.w,h=p.h,b=p.trim,c=p.coat;
  const heavy=w>1.12, detail=quality>0&&scale*px>22;
  const kick=action?.weight||0,shoot=action?.type==='FIRE',throwing=!tide&&action&&!shoot&&action.type!=='RELOAD';
  const cast=tide&&p.weapon!=='bow'&&(p.weapon==='orb'||p.weapon==='lotus'||p.weapon==='bloom');
+ const sweep=action?.type==='SLASH',dash=action?.type==='DASH',draw=action?.type==='ARROW';
+ const magic=tide&&action&&!sweep&&!draw&&!dash;
+ const release=action?.release||0;
+ const swingYaw=sweep?(.92-1.93*release)*kick:draw?-.55*kick:magic?.35*kick:0;
+ const recoil=shoot?kick:0;
  const reload=clip(u[6]/3),frozen=u[5]?1:0,phase=stride*(heavy?3.1:4.1)+p.id;
  const step=sin(phase)*run,breath=sin(time*.109+p.id)*.019;
  const floating=['medusa','manta'].includes(p.form);
  const hunched=['lynx','wolf','scout','climber','courier'].includes(p.form);
- const bob=(floating?.104+.067*sin(time*.393):p.form==='stag'?.166:hunched?-.083:0)+.046*run*abs(cos(phase))+breath-.17*channel-.06*frozen;
+ const bob=(floating?.104+.067*sin(time*.393):p.form==='stag'?.166:hunched?-.083:0)+.077*run*abs(cos(phase))+breath-.21*channel-.09*frozen-.086*pain
+   +(magic?.088:sweep?-.097:dash?-.11:0)*kick;
  joint(x,.024,z,0,PI/2-yaw,0,scale*spawn);shade(1.03);
  joint(0,0,0,-fallen*1.46,0,fallen*.17,w,h,w);
+ joint(0,0,0,0,travel,0);
  if(!lower(p,time,phase,run,bob))for(const s of [-1,1]){
-  const lift=max(0,cos(phase)*s)*.139*run;
+  const lift=max(0,cos(phase)*s)*.195*run;
   const hip=[s*.128,.58+bob,0],knee=[s*.176,.318+lift*.64,.057+s*step*.087+.112*channel];
-  const ankle=[s*.184,.108+lift,step*s*.237];
+  const ankle=[s*.184,.108+lift,step*s*.327];
   bone(ink,hip,knee,.225,'cap');bone(c,knee,ankle,.205,'bell');
   if(detail)block(tide?brass:iron,knee[0],knee[1],knee[2]+.046,.164,.157,.144);
   block(0x332b2a,ankle[0],ankle[1],ankle[2]+.044,.216,.19,.333,.11*run);
  }
- joint(0,.551+bob,p.form==='stag'?.15:0,(hunched?.188:0)+.113*run+.225*channel-.21*pain-(shoot?.063:0)*kick+.083*frozen,
-   (tide?-.12:-.37)+.108*step+(tide?.38:0)*kick,.16*pain+.07*step);
+ end();
+ const drive=kick*(sweep?.23:dash?.31:magic?.115:0);
+ joint(.062*step,.551+bob,(p.form==='stag'?.15:0)+drive,
+   (hunched?.156:0)+.183*run+.43*channel-.31*pain-.135*recoil+.153*frozen+drive,
+
+   (tide?-.12:-.37)+.132*step+swingYaw,.26*pain+.086*step+.19*reload+.24*swingYaw);
  signature(p,mark,time,step,kick,detail);
  if(tide){
   // Scalloped two-tone mantle with a moving hem.
@@ -216,7 +236,7 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
   if(p.style==='visor'||p.style==='braid')block(c,.125,.297,-.377,.283,.387,.181);
   if(p.style==='mask')for(const s of [-1,1])piece('cap',b,s*.191,.331,-.291,.148,.461,.136);
  }
- joint(0,.768,0,-.075+.28*channel+.153*frozen, tide?.126:.34,.15*pain,1/w,.99,1/w);
+ joint(0,.768,0,-.075+.28*channel+.153*frozen, (tide?.126:.34)-.48*swingYaw-.1*step,.15*pain-.12*swingYaw,1/w,.99,1/w);
  headpiece(p,mark);end();
  for(const s of [-1,1]){
   const active=s>0||['knives','tower','axes','claw'].includes(p.weapon);
@@ -226,15 +246,29 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
   const hand=tide?[.396*s,.047+.361*swing+.215*cast+.177*channel,.205+.169*swing+.118*s*step]:
    s===1?[.113,.341+.238*reload-.063*kick,.288-.064*kick]:
    [-.092,.317-.234*reload,.501-.288*reload];
-  if(throwing&&s>0){hand[1]+=.574*kick;hand[2]+=.236*kick}
+  if(tide){
+   hand[2]+=.114*s*step;
+   if(magic){hand[1]+=(.22+.22*abs(s))*kick;hand[2]+=.26*kick;hand[0]+=.11*s*kick}
+   if(sweep&&active){hand[1]+=(.3-.45*release)*kick;hand[2]+=.28*release*kick}
+   if(draw){hand[1]=lerp(hand[1],.42,kick);hand[2]+=kick*(s>0?.39:-.19)}
+  }else{
+   hand[1]+=.042*step*s-.28*channel;
+   hand[2]+=.078*step*s-.098*recoil;
+   if(throwing&&s>0){hand[1]+=.574*kick;hand[2]+=(.88*release-.34)*kick}
+   elbow[1]+=.16*reload-.086*channel;
+  }
   bone(c,shoulder,elbow,.213,'bell');
   ball(tide?brass:ink,...shoulder,heavy?.457:.339,.28,.369);
   ball(pain>.45?hot:mark,shoulder[0],.458,.014,heavy?.405:.316,.243,.331);
   if(heavy&&tide)piece('spike',b,.438*s,.571,.011,.125,.223,.117,0,0,-s*.5);
   bone(iron,elbow,hand,.18,'bell');ball(tide?hide:ink,...hand,.194);
   if(active){
-   joint(...hand,tide?.23+(cast?-.43:1.35)*swing:-.58*reload,tide?0:.37-.108*step,tide?-s*(.17+.196*run):.4*reload);
-   if(tide)weapon(p,s);else if(throwing)ball(b,0,.04,0,.176);else gun(u[7],shoot?kick:0,b);
+   joint(...hand,tide?.23+(magic?-.43:sweep?2.1*release:draw?-.24:1.05)*swing:
+    -.81*reload-.21*recoil+.35*channel,tide?.37*swingYaw:.37-.132*step,tide?-s*(.17+.196*run)+.55*swingYaw:.68*reload);
+   if(tide){
+    weapon(p,s);
+    if(magic&&swing>.06)piece('gem',parseInt(effectColor(action.type).slice(1),16),0,cast?.82:.42,.24,.385*swing,.49*swing,.385*swing,0,time,0,sun);
+   }else if(throwing||channel)ball(b,0,.04,0,.176);else gun(u[7],(action?.flash||0)*opts.fx,b);
    end();
   }
  }
@@ -244,6 +278,19 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
 // Each assembly is attached to the skeleton, in its local coordinates.
 // Shape as well as shade survives the distant camera's reduced poly budget.
 const heraldry={
+ // Winter Shoals. Give the current draft twelve different assemblies even
+ // when the draft selects multiple bruisers or fighters on the same side.
+ 37:[1.31,.93,0x27536c,0xe3bd67,'crest','tower','keep'],
+ 92:[.82,1.04,0x372c54,0x88e0d3,'scarf','knives','lynx'],
+ 21:[.96,1.05,0x286058,0xe8bd70,'wings','bow','falcon'],
+ 16:[.94,1.03,0x45757c,0xffaf91,'crown','lotus','medusa'],
+ 47:[1.25,.89,0xb0442b,0xf3cb82,'horn','claw','crab'],
+ 96:[1.1,1.09,0x774059,0xe9bb67,'mane','cleaver','wolf'],
+ 43:[1.12,1.06,0x82512a,0xffcd85,'hawk','axes','raider'],
+ 116:[.94,.99,0x544273,0x89e0d0,'wings','sabre','fan'],
+ 27:[.92,1.02,0x60456b,0xffbd67,'brim','crossbow','ranger'],
+ 118:[1.11,1.08,0x315d4d,0xe7c284,'antlers','pole','stag'],
+ 101:[.96,1.1,0x494b85,0x67d6d2,'spire','hammer','manta'],
  66:[1.22,1.03,0x703c2a,0xe6af66,'mane','cleaver','bear'],
  91:[.81,.91,0x36304c,0xe2a663,'scarf','knives','lynx'],
  56:[.85,1.04,0x47336b,0x84e3da,'spire','orb','manta'],
@@ -357,6 +404,16 @@ function signature(p,mark,time,step,kick,detail){
    piece('rod',pipe,s*.253,.327,-.293,.277,.606,.277);
    ball(pipe,s*.253,.647,-.293,.26);
    bone(ink,[.237*s,.683,-.281],[s*.39,.693,.129],.054);
+  }
+ }
+ if(k==='raider'||k==='ranger'||k==='lynx'){
+  // A knotted neck wrap with a pair of independently moving cloth tails.
+  piece('bell',k==='lynx'?0xc14637:b,0,.51,-.017,.611,.194,.544);
+  for(const s of [-1,1]){
+   const flap=.25*sin(time*.56+s)+.37*kick+.38*abs(step);
+   joint(s*.157,.482,-.222,.68+flap,.258*s,-s*.24);
+   piece('spike',s<0?c:b,0,-.433,0,.215,.925,.084,PI);
+   end();
   }
  }
  if(k==='ranger'){
