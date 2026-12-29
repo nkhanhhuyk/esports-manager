@@ -1,7 +1,7 @@
 'use strict';
 // Common orthographic stage. All world coordinates are simulation tiles.
-// Rigid skinning: each sculpted piece belongs to one joint. Flatten the
-// final joint transforms into shared geometry batches, never a mesh per boot.
+// Batch hard surfaces by geometry and material. Near-view clothing uses
+// the continuous joint surfaces in motion.js.
 const T=THREE, PI=Math.PI, tau=2*PI, {sin,cos,abs,min,max,sqrt}=Math;
 const clip=(v,a=0,b=1)=>max(a,min(v,b)), lerp=(a,b,t)=>a+(b-a)*t;
 const wrap=a=>Math.atan2(sin(a),cos(a)), smooth=t=>t*t*(3-2*t);
@@ -41,6 +41,20 @@ const distant={
 };
 const satin=new T.MeshLambertMaterial({vertexColors:true});
 const clay=new T.MeshPhongMaterial({specular:0x151823,shininess:13}),sun=new T.MeshBasicMaterial();
+// A small feathered footprint, shared by every shadow. UVs come from
+// the disk in local XY before it is rotated to the ground plane.
+function contactMap(){
+ const size=48,rgba=new Uint8Array(size*size*4);
+ for(let i=0;i<size*size;i++){
+  const r=Math.hypot((i%size+.5)/size-.5,(Math.floor(i/size)+.5)/size-.5);
+  rgba.fill(255,i*4,i*4+3);
+  rgba[4*i+3]=Math.round(255*smooth(clip((.495-r)*3.12)));
+ }
+ const map=new T.DataTexture(rgba,size,size);
+ map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
+ return map;
+}
+const shadow=new T.MeshBasicMaterial({map:contactMap(),transparent:true,depthWrite:false,opacity:.55});
 const soft=new T.MeshBasicMaterial({transparent:true,opacity:.35,depthWrite:false});
 const mat=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),euler=new T.Euler(),col=new T.Color();
 const joints=Array.from({length:32},()=>new T.Matrix4());
@@ -138,7 +152,10 @@ function ball(...args){piece('egg',...args)}
 function block(...args){piece('round',...args)}
 function disc(c,x,z,w,d=w,y=.025){piece('disk',c,x,y,z,w,1,d,0,0,0,soft)}
 function ring(c,x,z,w,y=.047){piece('halo',c,x,y,z,w,w,w,0,0,0,sun)}
-function shade(w){disc(0x11161f,.09,.04,w,w*.75);disc(0x080d13,0,0,w*.65,w*.53,.028)}
+function shade(w){
+ piece('disk',0x0e1728,.084,.018,-.018,w*1.34,1,w*.91,0,0,0,shadow);
+ piece('disk',0x080d13,0,.024,.009,w*.822,1,w*.621,0,0,0,shadow);
+}
 // A bone between two arbitrary points in the current local coordinate system.
 const up=new T.Vector3(0,1,0),dir=new T.Vector3();
 function bone(c,a,b,r,shape='rod',d=r){

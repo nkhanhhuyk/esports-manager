@@ -158,9 +158,9 @@ function soldiers(f,b,p,t,mix){
   const hit=f.shots.some(v=>v[7]===id&&v[8]===i);
   const swing=f.shots.some(v=>v[0]===n&&v[2]===s&&v[10]===i);
   const kick=swing?sin(mix*PI):0;
-  const up=march?.09*abs(sin(t*1.62+i)):0;
+  const up=march?.029*(1-cos(t*5.78+2*i)):0;
   joint(x,0,z,0,angle,0,size);shade(.89);
-  joint(0,.025+up,kick*.08,hit?-.18*(1-mix):kick*.28);
+  joint(0,.025+up,kick*.08,hit?-.18*(1-mix):kick*.28,march?.121*sin(t*2.89+i):0);
   if(quality<3&&size*px<12){
    piece('skirt',hue,0,.356,0,.678,.546,.559);
    piece('plate',bow?hue:iron,0,.79,0,.636,.531,.652);
@@ -178,21 +178,37 @@ function soldiers(f,b,p,t,mix){
 }
 function retinue(bow,march,t,i,hit,mix,hue,kick,size){
   const bright=hit&&mix<.55?ivory:hue;
-  const gait=march?sin(t*1.62+i)*.18:0;
+  const gait=march?sin(t*2.89+i)*.146:0;
   const detail=quality>0&&size*px>13;
   // Vanguards have a split faceplate and kite shield. The rear rank
   // carries a recurved bow and wears a folded cowl.
   if(detail)for(const side of [-1,1]){
-   const boot=[side*.106,.092,side*gait];
-   bone(ink,boot,[side*.091,.419,0],.146,'greave');
-   piece('shoe',hide,...boot,.167,.155,.248);
+   const up=march?max(0,-side*cos(t*2.89+i)):0;
+   const boot=[side*.106,.081+.105*up,side*gait],knee=[side*.101,.252+.049*up,.048+side*gait*.5];
+   bone(ink,knee,[side*.091,.419,0],.153,'greave');
+   bone(iron,boot,knee,.147,'greave');
+   piece('shoe',hide,...boot,.162,.145,.234,.389*up);
   }
   piece('skirt',bright,0,.345,0,.51,.413,.406);
   piece('plate',0x3b4758,0,.533,.015,.521,.227,.395);
   piece('flute',gold,0,.469,0,.437,.052,.377);
   piece('kite',bright,0,.426,-.208,.393,.505,.117,-.29);
+  if(detail){
+   piece('kite',brass,0,.401,-.271,.131,.214,.052,-.29);
+   piece('flute',bow?hide:brass,0,.737,-.014,.505,.053,.515);
+   if(bow){
+    joint(.118,.466,-.212,0,0,.381);
+    piece('rod',hide,0,-.037,0,.115,.299,.115);
+    piece('rod',gold,0,.112,0,.126,.036,.123);
+    for(const j of [-1,0,1])piece('fin',ivory,.044*j,.181,.025,.039,.193,.074);
+    end();
+   }else{
+    piece('kite',iron,0,.665,-.216,.243,.229,.099,-.245);
+    piece('gem',gold,0,.697,-.272,.086,.111,.064);
+   }
+  }
   piece('face',ink,0,.721,.055,.436,.449,.432);
-  piece('plate',bow?bright:0x84959f,0,.829,-.009,.505,.371,.526,-.28);
+  piece('plate',bow?bright:0x687b8c,0,.829,-.009,.505,.371,.526,-.28);
   for(const d of [-1,1]){
    piece('brow',0xffedbe,d*.078,.724,.258,.114,.028,.031,0,.23*d,d*.206,sun);
    if(detail){
@@ -201,14 +217,16 @@ function retinue(bow,march,t,i,hit,mix,hue,kick,size){
    }
   }
   if(bow){
-   piece('quill',bright,0,.941,-.113,.319,.429,.258,-1.21);
+   piece('quill',bright,0,.941,-.113,.319,.429,.258,-1.21+.06*sin(t*.72+i));
+   if(detail)piece('fold',hide,0,.811,-.04,.477,.044,.495,-.235);
    bone(hide,[.233,.487,0],[.315,.48,.426],.101);
    for(const d of [-1,1]){
     bone(brass,[.312,.49,.456],[.347,.495+d*.34,.333],.046,'greave');
-    if(detail)bone(ivory,[.347,.495+d*.34,.333],[.28,.48,.219],.014);
+    if(detail)bone(ivory,[.347,.495+d*.34,.333],[.28,.48,.219-.208*kick],.014);
    }
   }else{
-   piece('quill',bright,0,1.012,-.047,.138,.379,.246,-.577);
+   piece('quill',bright,0,1.012,-.047,.138,.379,.246,-.577+.12*sin(t+i));
+   if(detail)piece('quill',bright,0,.981,-.16,.135,.443,.209,-1.43+.127*sin(t+i));
    enamel(gold,0,.841,.241,.063,.299,.051);
    joint(-.223,.398,.273,-.123,-.28);
    enamel(brass,0,0,0,.529,.65,.16);

@@ -72,3 +72,6 @@ function enamel(c,x,y,z,w,h,d,ry=0,rz=0){
 function band(c,x,y,z,w,h,d,ry=0,rz=0){
  piece('receiver',c,x,y,z,w,h,d,0,ry,rz,steel);
 }
+// Flared cloth panels with a folded hem and ambient shade under the belt.
+sculpt('fold',[[-.5,.958,.965,0,0,.42],[-.456,1,1],[-.378,.969,.99,0,0,.83],[-.19,.947,.959],[.25,.806,.876],[.5,.791,.813,0,0,.71]],12,.895);
+sculpt('lock',[[-.5,.025,.04,.36],[-.26,.57,.42,.093],[.033,1,.77,-.096],[.31,.95,1,-.1],[.5,.362,.29,0,0,.48]],8,.82);

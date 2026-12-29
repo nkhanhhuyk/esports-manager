@@ -49,3 +49,7 @@ Diorama.kt projects coloured blocks at eight headings for the Match book, overhe
 Reviewed the owner's fourteen screenshots, the [League of Legends play guide](https://www.leagueoflegends.com/en-us/how-to-play/) and its jungle footage, [Mobile Legends store images](https://apps.apple.com/sg/app/mobile-legends-bang-bang/id1160056295), the [VALORANT arsenal](https://playvalorant.com/en-us/arsenal/) and [an ability demonstration](https://playvalorant.com/en-us/agents/sova/). The owner's gameplay stills were the most useful reference for Mobile Legends. The store also featured event promotions. General references included light against foliage, readable silhouettes, restrained weapon finishes and strong ability highlights.
 
 Only original geometry recipes, procedural surface marks and effects are included. The existing Three.js distribution and licence are unchanged. External art, footage, overlays, audio, character identities and gun assets are excluded.
+
+## Cloth and equipment · 29 December 2026
+
+The Godot editor is an optional authoring tool for changes to v3/motion/bake.gd. The exported poses, garment profiles, equipment geometry and joint logic are original. No Game Studios scripts, Godot engine libraries, external art or motion-capture files are packaged. See [STUDIO.md](STUDIO.md) for the rebake command. The default designs intentionally share clothing across related roles. The eight Android replays and the source reader are separate from any Android APK.
