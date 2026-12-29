@@ -161,3 +161,11 @@ On 2ed0330, StudioHostTest and StudioTest passed 7/7 in 1m 50s with zero failure
 The offline Chromium run of studio-check.py passed. The audit checked 6,090 layouts across five canvas sizes and both detail settings, 55,380 live actor observations and 230 active meter layouts. It now checks the direction of the axes, the order of the bases and sites, the projected height of a 1.6-unit standing figure, clearance for the body and objective bar, and the two phone roster bands. These projection checks cannot prove each model is unobstructed in a group.
 
 For Winter Shoals and Keelwater, the 400 × 920, 920 × 400, 860 × 946 and 946 × 860 browser viewports kept playable cells in bounds across eight rotations. Tap, pan, reset, team vision, playback, the planting and defusing bars and the end of each replay were checked. See [captures](PREVIEW.md). The full game suite, a device WebView, frame timing on hardware and an APK build were outside this camera check.
+
+## Combat and player cameras · 29 December 2026
+
+On V3 app revision 7d81fc2, StudioHostTest, StudioTest, MotionTest and VisorTest ran under JDK 21 with Android SDK 36. All 15 passed with no skips. The eight regenerated chapter exports matched the offline viewer inputs byte for byte.
+
+The offline Chromium run of studio-check.py passed on the eight recordings, including the full map, zoom, resize, squad views, Willow's cast, Gaze in both player views, and the plant and defuse bars. The layout pass checked 6,090 frame and viewport combinations including 55,380 actor observations and 230 active progress layouts. Fixed hero labels are tested for their attachment to the hero. They can overlap in a tight stack.
+
+The additional studio-sight.js geometry test ran separately and again together with the label test. It exercised 47,440 lens positions across the Breachwire samples, two lenses and four viewports, using live actor positions and linear half-tick samples. No sampled camera intersected a solid cell or crossed a wall on the way to its subject. In 2,004 samples the shoulder distance fell below three tiles. The 82 smoke checks passed. These probes exercise camera geometry, not every animated subframe or a mobile GPU. No full suite, APK or device test in this pass.

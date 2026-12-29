@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Verified the V3 action views · 29 December 2026
+
+V3 only · codex/v3-foundation · app 7d81fc2. Fixed Sundertide names and HP, clearer casts, new character movement and Breachwire first-person and shoulder views. See docs/V3/PREVIEW.md for the replay frames. StudioHostTest, StudioTest, MotionTest and VisorTest passed 15/15, eight recordings unchanged. Chromium controls passed, with 6,090 layout cases and 47,440 lens geometry probes. Tight stacks can overlap. Full suite, APK and phone tests not run. Next check motion, legibility and frame times on device before expanding shared poses and effects.
+
 ## Breachwire 3D cameras · 29 December 2026
 
 V3 only on codex/v3-foundation. Added first-person and over-shoulder lenses to the shared replay via perspective.js, StudioView.kt, Broadcast.kt and the offline controls. Kept the old POV. Reviewed Gaze vs Krait and adjusted shoulder obstruction, weapon framing and the landscape HUD. Short screens needed additional headroom for pinned names. The revised 6,090-layout audit passed. StudioHostTest, StudioTest and VisorTest passed 12/12 during integration. Final asset and perspective checks are running. No game rules or saves changed.

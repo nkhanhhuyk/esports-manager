@@ -24,6 +24,7 @@ with sync_playwright() as p:
     assert split
     audit.set_content(prefix+'function viewport(){return [sw,sh]}</script></body></html>', timeout=125000)
     print("Whole map labels", audit.evaluate(Path(__file__).with_name("studio-labels.js").read_text()))
+    print("Player cameras", audit.evaluate(Path(__file__).with_name("studio-sight.js").read_text()))
     audit.close()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))

@@ -1,5 +1,17 @@
 # V3 · Watch week
 
+## Fixed names, visible casts and two player cameras · 29 December 2026
+
+In the offline viewer select **Sundertide → Laning → Follow → Willow**. Scrub to 10.9 s for Bronze Circuit. The hero's name and health stay centred overhead. The strip below the fight identifies the cast and the target. Compare [all twelve silhouettes](screens/roster-overview.webp) with [the cast in play](screens/arc-overview.webp).
+
+In **Breachwire → Keelwater · 2**, pause at 6.7 s. Change **Whole map** to **First person** or **Third person** and follow Gaze. **Fit map** returns to the overview. See also [the shoulder camera in landscape](screens/shoulder-wide-overview.webp), [planting](screens/plant-first-overview.webp) and [defusing](screens/cut-third-overview.webp).
+
+| Gaze firing at Krait · first person | Same tick · third person |
+| --- | --- |
+| ![Gaze aiming the Bolt at Krait](screens/first-overview.webp) | ![Gaze firing from the corner](screens/third-overview.webp) |
+
+These captures are from the actual Chromium WebGL replay. Android device performance remains unmeasured.
+
 ## Tilted whole map · Sundertide 31 and Breachwire 28
 
 The 45° view keeps blue's base in the lower left and red's in the upper right in Sundertide. In [Keelwater at spawn](screens/keelwater-spawn-overview.webp) site A is on the left and B on the right. Tap to move closer and choose **Fit map** to return. Compare the [Sundertide teamfight](screens/sundertide-wide-overview.webp) and [Breachwire exchange](screens/keelwater-wide-overview.webp) in landscape at 920 × 400.

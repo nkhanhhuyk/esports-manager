@@ -1,0 +1,42 @@
+// Lens geometry for every live Operative, including halfway between ticks.
+// Exercise the thin-wall check in addition to selected WebGL captures.
+()=>{
+ let samples=0,retracted=0,smoke=0,blockedViews=0;
+ for(const d of replays.filter(d=>!d.tide)){
+  D=d;W=d.width;H=d.height;tide=false;
+  for(const [k,f] of D.frames.entries()){
+   const map=D.maps[f.map],b=D.frames[Math.min(k+1,D.frames.length-1)];
+   for(const n of f.smoke){
+    const [x,z]=cell(n);
+    if(!blocked(f,x-1,z,x+1,z))throw Error('Smoke failed to obscure contact');
+    smoke++;
+   }
+   for(const [i,u] of f.u.entries()){
+    if(u[2]<=0)continue;
+    following=i;opts.vision=Math.floor(i/6);
+    const v=b.u[i];
+    for(const alpha of [0,.5]){
+     const blend=!v[2]||!sent(b,i)||abs(u[0]-v[0])+abs(u[1]-v[1])>192?0:alpha;
+     const x=lerp(u[0],v[0],blend)/32,z=lerp(u[1],v[1],blend)/32;
+     const pose={x,z,yaw:u[8]*.001+wrap((v[8]-u[8])*.001)*blend,run:0,stride:0,channel:0};
+     for(const [w,h] of [[400,703],[920,299],[860,756],[946,715]]){
+      sw=w;sh=h;
+      for(const third of [false,true]){
+       aimCamera(f,pose,third);
+       const eye=eyes.position;
+       const context=d.venue+' tick '+k+' operator '+i+' mix '+alpha+' '+w+'x'+h;
+       if(!eyes.matrixWorld.elements.every(Number.isFinite))throw Error('Non-finite view '+context);
+       if(hard(map,eye.x,eye.z)||blocked(f,x,z,eye.x,eye.z,true))throw Error('Wall crossing '+context);
+       if(!third&&(eye.x!==x||eye.z!==z))throw Error('Detached eyes '+context);
+       if(third&&shoulderDistance<3)retracted++;
+       samples++;
+      }
+     }
+    }
+    if(u[9]>=0&&!sent(f,u[9]))blockedViews++;
+   }
+  }
+ }
+ if(!retracted||!samples||!smoke)throw Error('Missing camera fixtures');
+ return {samples,retracted,smoke,blockedViews};
+}
