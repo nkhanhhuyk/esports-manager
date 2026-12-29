@@ -39,6 +39,11 @@ object Draft {
      */
     @JvmField var ROLE_PREF = System.getenv("UEM_ROLE_PREF")?.toDoubleOrNull() ?: 1.3
     /**
+     * Blind pick: how much less a character is worth to a team that has played it in every one of its recent games (times
+     * its share of them), because the other side expects it. Tuning probe: UEM_EXPECTED.
+     */
+    @JvmField var EXPECTED = System.getenv("UEM_EXPECTED")?.toDoubleOrNull() ?: 1.8
+    /**
      * Weight of the patch's power picks in a ban, per standard score of strength above +0.8 (about the strongest fifth),
      * on top of the outright overpowered ones (above +4.5 of ±10): the first bans take what the patch made strongest.
      */
@@ -156,6 +161,9 @@ object Draft {
 
     internal fun prefs(t: TitleDef, patch: Patch, p: Player, roleIdx: Int, style: String, bot: String = "bot-marksman", top: String = "") = preferred(t, patch, p, roleIdx, style, bot, top)
 }
+
+/** No value and no note. */
+private val NOTHING: Pair<Double, String?> = 0.0 to null
 
 /**
  * A draft played step by step (the title's real ban/pick order). The AI acts for a team with
@@ -331,6 +339,47 @@ class DraftSession(
         return a * v to note
     }
 
+    /**
+     * Blind pick: the share of its recent games (its latest official matches and this series, 0..1) in which each side
+     * played a champion. Counted with one game more than were played: a team that has hardly played has shown nothing yet.
+     */
+    private val habits: Array<Map<String, Double>> = Array(2) { s ->
+        if (!blind) emptyMap() else {
+            val m = LinkedHashMap<String, Double>()
+            val l = intel.recent[s]
+            for (i in 0 until l.size) m[l.keyAt(i)] = l.gamesAt(i).toDouble()
+            for (c in intel.played[s].keys.sorted()) m.merge(c, (intel.played[s][c] ?: 0).toDouble(), Double::plus)
+            val games = m.values.sum() / maxOf(1, lineups[s].size) + 1.0
+            m.mapValues { it.value / games }
+        }
+    }
+    /** [blindPick] of a team's slot and champion: nothing of it changes during a draft. */
+    private val blindWorth = Array(2) { s -> Array(if (blind) lineups[s].size else 0) { HashMap<String, Pair<Double, String?>>() } }
+
+    /**
+     * What a champion is worth in a blind pick beyond the pick itself, with its note. Without bans, and with nothing of
+     * the other side to see, a team's best five would come out of every game (some brought the same three heroes to every
+     * match of a season). But both sides know what the other has been playing: a team's usual champions are expected and
+     * worth less to it ([Draft.EXPECTED]), and what does well against the opponents' usual champions, those of the same
+     * position above all, is worth more.
+     */
+    private fun blindPick(team: Int, i: Int, c: CharDef): Pair<Double, String?> {
+        if (!blind) return NOTHING
+        return blindWorth[team][i].getOrPut(c.id) {
+            val role = t.lineupRoles.getOrNull(i)
+            var all = 0.0; var lane = 0.0; var faced = 0.0
+            var most = 0.0; var ref = ""
+            for ((e, share) in habits[1 - team]) {
+                val v = cv.score(c.id, e) * share
+                all += v
+                if (role != null && t.charIndex[e]?.fits(role) == true) { lane += v; faced += share }
+                if (v > most) { most = v; ref = e }
+            }
+            val answer = know[team] * (1.3 * lane / maxOf(1.0, faced) + 0.9 * all / maxOf(1, lineups[1 - team].size))
+            (answer - Draft.EXPECTED * (habits[team][c.id] ?: 0.0)) to (if (answer > 0.3 && ref.isNotEmpty()) "pl|0|$ref" else null)
+        }
+    }
+
     /** Bans this team made last game and dropped this game, each paired with the new ban that took its slot. */
     private fun dropNotes(): List<String> {
         if (intel.games == 0) return emptyList()
@@ -475,6 +524,11 @@ class DraftSession(
                 val (sv, sn) = seriesPick(team, i, c)
                 v += sv
                 sn?.let { DraftNotes.advice(t, it) }?.let { why.add(it) }
+                // A blind pick: what both sides know of each other's recent games.
+                val (hv, hn) = blindPick(team, i, c)
+                v += hv
+                hn?.let { DraftNotes.advice(t, it) }?.let { why.add(it) }
+                if ((habits[team][c.id] ?: 0.0) >= 0.5) why.add("in most of your recent games, so they expect it")
                 val (pl, wn, _) = intel.own(team, c.id)
                 if (pl > wn && sv < 0) why.add("you lost with it ${if (pl - wn == 1) "once" else "${pl - wn} times"} this series")
                 out.add(Triple(c, v, why))
@@ -620,7 +674,7 @@ class DraftSession(
             var legalSeen = 0
             for ((idx, c) in list.withIndex()) {
                 if (!legal(team, false, c.id)) continue
-                if (++legalSeen > 6) break
+                if (++legalSeen > (if (blind) 8 else 6)) break
                 var v = (14 - idx) / 14.0 * 3.0
                 if (signature==c.id) v+=1.6
                 if (calls?.get(team)?.get("draft")=="Flex heroes") {
@@ -645,8 +699,10 @@ class DraftSession(
                 // Earlier games of the series: keep what won, move off what lost, deny, answer.
                 val (sv, sn) = seriesPick(team, i, c)
                 v += sv
+                val (hv, hn) = blindPick(team, i, c)
+                v += hv
                 v += rng.next() * 0.45
-                if (v > best) { best = v; bc = c; bi = i; bn = if (sv > 0.45) sn else null }
+                if (v > best) { best = v; bc = c; bi = i; bn = if (sv > 0.45) sn else hn }
             }
         }
         if (bc == null) {

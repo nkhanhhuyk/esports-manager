@@ -8,11 +8,14 @@ import dev.uem.em.gen.WorldGen
 import dev.uem.em.model.CompTier
 import dev.uem.em.model.CustomComp
 import dev.uem.em.model.Fixture
+import dev.uem.em.model.Tallies
 import dev.uem.em.model.World
+import dev.uem.em.sim.Draft
 import dev.uem.em.sim.DraftSession
 import dev.uem.em.sim.Lineups
 import dev.uem.em.sim.LiveSeries
 import dev.uem.em.sim.Patch
+import dev.uem.em.sim.SeriesIntel
 import dev.uem.em.titles.Catalogue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,11 +31,17 @@ class BlindPickTest {
 
     /** Two teams of a game's top league in a league event with this draft rule. */
     private fun series(w: World, id: String, mode: String, k: Int): LiveSeries {
-        val c = w.comps.first { it.titleId == id && it.tier == CompTier.LEAGUE && it.leagueId >= 0 && w.leagues[it.leagueId].tier == 1 }
+        val l = w.leagues[league(w, id).leagueId].teamIds.filter { w.teams[it].active }
+        return series(w, id, mode, l[k % l.size], l[(k + 1 + k / l.size) % l.size], k)
+    }
+
+    private fun league(w: World, id: String) = w.comps.first { it.titleId == id && it.tier == CompTier.LEAGUE && it.leagueId >= 0 && w.leagues[it.leagueId].tier == 1 }
+
+    private fun series(w: World, id: String, mode: String, a: Int, b: Int, n: Int): LiveSeries {
+        val c = league(w, id)
         c.fearlessMode = mode; c.fearless = Fearless.locksPicks(mode)
-        val l = w.leagues[c.leagueId].teamIds.filter { w.teams[it].active }
-        val f = Fixture(100_000 + k, c.id, 0, id, w.day, l[k % l.size], l[(k + 1 + k / l.size) % l.size], 3)
-        return LiveSeries(w, f, arrayOf(Lineups.auto(w, w.teams[f.a]), Lineups.auto(w, w.teams[f.b])))
+        val f = Fixture(100_000 + n, c.id, 0, id, w.day, a, b, 3)
+        return LiveSeries(w, f, arrayOf(Lineups.auto(w, w.teams[a]), Lineups.auto(w, w.teams[b])))
     }
 
     @Test fun bothTeamsCanPlayTheSameChampionAndNobodyBans() {
@@ -84,6 +93,42 @@ class BlindPickTest {
         val d = session()
         assertTrue(d.pick(a[0])); assertFalse("the same champion twice in a team", d.pick(a[0]))
         assertFalse("no bans", d.legal(0, true, a[1]))
+    }
+
+    /** In a 2029 career one team brought Medusa to 51 of its 51 games of a split, and most teams three such heroes. */
+    @Test fun teamsDoNotBringTheSameHeroesToEveryGame() {
+        val w = world(mobas)
+        for (id in mobas) {
+            val teams = 6
+            val games = HashMap<Int, Int>(); val used = HashMap<Int, HashMap<String, Int>>()
+            fun season(expected: Double): List<List<Double>> {
+                val was = Draft.EXPECTED; Draft.EXPECTED = expected
+                games.clear(); used.clear()
+                try {
+                    val l = w.leagues[league(w, id).leagueId].teamIds.filter { w.teams[it].active }.take(teams)
+                    for (x in l) w.teams[x].shown = Tallies()
+                    var k = 0
+                    for (round in 0 until 3) for (a in l.indices) for (b in l.indices) if (a < b) {
+                        val s = series(w, id, Fearless.BLIND, l[a], l[b], 1000 + k++).also { it.quick = true }
+                        while (!s.done) {
+                            val st = s.setup(); val g = s.play(st, s.draftSession(st).runAll())
+                            for (side in 0..1) { val tm = l[if (side == 0) a else b]; games.merge(tm, 1, Int::plus)
+                                for (x in g.lines) if (x.team == side) used.getOrPut(tm) { HashMap() }.merge(x.charId, 1, Int::plus) }
+                        }
+                        // As after every official match: what both sides have shown.
+                        for (side in 0..1) SeriesIntel.remember(w.teams[l[if (side == 0) a else b]].shown, s.games, side)
+                    }
+                } finally { Draft.EXPECTED = was }
+                return used.map { (tm, m) -> m.values.map { it.toDouble() / games.getValue(tm) }.sortedDescending() }
+            }
+            val before = season(0.0); val now = season(Draft.EXPECTED)
+            fun top(x: List<List<Double>>) = x.map { it[0] }.sorted()[x.size / 2]
+            println("BLIND $id: a team's most used hero in %.0f%% of its games, %.0f heroes a team (nobody expecting it: %.0f%%, %.0f)".format(100 * top(now), now.map { it.size }.average(), 100 * top(before), before.map { it.size }.average()))
+            assertTrue("$id: the same hero in nearly every game: ${top(now)}", top(now) < 0.85)
+            assertTrue("$id: still has favourites: ${top(now)}", top(now) > 0.35)
+            assertTrue("$id: no team brings the same three heroes to every match", now.none { x -> x.count { it >= 0.85 } >= 3 })
+            assertTrue("$id: more variety than when nobody expects anything", top(now) < top(before))
+        }
     }
 
     @Test fun theRuleCanBeChosenForLeaguesEventsAndCustomCompetitions() {

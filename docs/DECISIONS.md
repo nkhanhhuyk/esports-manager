@@ -148,6 +148,7 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
 | 23 Dec 2026 | Scrims: picks are drawn from a player's strong heroes, the patch, the next opponents' picks and tests outside the usual pool (about a quarter, marked); nobody plays one twice in a block (`mgmt/Scrims.kt`). What works in scrims, tests included, still moves a club's real drafts | the owner: "scrims still use the same heroes all the time and barely any experiments"; the favourite was in 75 % of games |
 | 23 Dec 2026 | Blind pick is a draft rule like Fearless (`comp/Fearless.kt`): no bans, both teams choose without seeing the other's picks, the same hero may play on both sides. For custom competitions and by kind of event; the default stays the game's own draft | the owner: "blindpick is like both teams can pick the same heroes and there are no bans" |
 | 23 Dec 2026 | A card of more than about thirty rows is not one item of its page's list: `longCard` and `longTable` draw the rows on screen only | the amateur page's 243 rows were built in one piece, lagged and threw the list to its top or bottom |
+| 29 Dec 2026 | In a blind pick a team's usual heroes are worth less to it and the opponents' usual ones are answered (`DraftSession.blindPick`) | with no bans and nothing to see, the same best five came out of every game: in a 2029 career a team brought Medusa to 51 of its 51 games of a split, and in 145 of 163 cases a team had three heroes in at least 85 % of its games at an event |
 
 ## 16 Dec 2026 · Comparing interfaces
 

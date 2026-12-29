@@ -138,6 +138,7 @@ object DraftNotes {
             "pd" -> "taken away from $opp (won $n ${games(n)} with it)"
             "po" -> "$opp banned it before and left it open"
             "pa" -> "answers $name, which $opp played in $n ${games(n)}"
+            "pl" -> "good against $name, which $opp has been playing lately"
             else -> ""
         }
     }
@@ -156,6 +157,7 @@ object DraftNotes {
             "pd" -> "they won $n ${games(n)} with it: take it away"
             "po" -> "they banned it before and left it open"
             "pa" -> "answers their $name"
+            "pl" -> "good against $name, which they have been playing lately"
             else -> null
         }
     }

@@ -108,7 +108,11 @@ private fun DeskHeader(vm: GameVm,w: World,openMenu: () -> Unit,wide: Boolean,sh
                 val fg=Ui.onAccent
                 if(playing) Box(Modifier.size(14.dp).background(fg))
                 else Icon(Icons.Rounded.PlayArrow,"Continue to next match",tint=fg)
-                if(wide || playing) Text(if(playing) "Stop" else "Continue",color=fg,fontWeight=FontWeight.Black,fontSize=14.sp)
+                if(wide || playing) {
+                    // (The play icon has a margin of its own, the stop square has none.)
+                    Spacer(Modifier.width(if(playing) 7.dp else 3.dp))
+                    Text(if(playing) "Stop" else "Continue",color=fg,fontWeight=FontWeight.Black,fontSize=14.sp)
+                }
             }
             SimMenu(vm,w)
         }

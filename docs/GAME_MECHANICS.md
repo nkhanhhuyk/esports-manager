@@ -89,6 +89,9 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
   metas), the patch's power picks, counters, synergy, composition, denying the opponent's comfort picks, and what
   earlier games of the series showed (`SeriesIntel`). Knobs: `Draft.META_PREF`, `META_PICK`, `ROLE_META`,
   `ROLE_PREF`, `DENY`, `META_BAN`; `RoleMeta.BOT_SWITCH`.
+  In a **blind pick** there are no bans and nothing to see, so both sides go by what the other has been playing: the champions a team
+  has brought to most of its recent games are expected and worth less to it (`Draft.EXPECTED`), and answers to the opponents' usual ones
+  are worth more. A team's favourite is in 50 to 80 % of its games (about 50 % in normal drafts; every game before 29 Dec 2026).
 * **Patches** (`mgmt/Patches.kt`, `titles/RoleMeta.kt`): minor / medium / major with written notes; buffs and
   nerfs change characters' strength; the notes announce role metas (e.g. "mage APC meta", "support roam meta")
   that the drafts and tier lists follow; major patches change items, maps, Fearless rules and formats.
