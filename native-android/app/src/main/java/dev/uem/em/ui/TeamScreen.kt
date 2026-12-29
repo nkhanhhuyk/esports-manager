@@ -796,7 +796,7 @@ private fun LazyListScope.pastRosters(vm: GameVm, w: World, team: Team, t: Title
     // (By number: a name that two clubs have had gives a year twice.)
     for ((i, y) in b.years.withIndex()) item(key = "y-$i") { RealYear(vm, w, t, b, y) }
     item(key = "y-sources") {
-        Note("Real records before the save: League of Legends from Games of Legends season pages and Leaguepedia tenures; Dota 2 from OpenDota pro matches (5+ games); VALORANT from vlr.gg transactions; CS2 from Valve Regional Standings and Major rosters; MLBB from the MPL sites; Wild Rift from the 2021 wiki. Earlier names of the club are joined in. Not every year is complete: smaller teams and early seasons have fewer records.", 10)
+        Aside("Real records before the save: League of Legends from Games of Legends season pages and Leaguepedia tenures; Dota 2 from OpenDota pro matches (5+ games); VALORANT from vlr.gg transactions; CS2 from Valve Regional Standings and Major rosters; MLBB from the MPL sites; Wild Rift from the 2021 wiki. Earlier names of the club are joined in. Not every year is complete: smaller teams and early seasons have fewer records.", 10)
     }
 }
 
@@ -826,7 +826,8 @@ private fun SeasonRoster(vm: GameVm, w: World, team: Team, t: TitleDef, b: Roste
                 PlayerPic(p, 22.dp, round = true); HGap(6)
                 Column(Modifier.weight(1f)) {
                     Text(p.handle, color = Ui.text, fontSize = 13.sp)
-                    Muted("${flag(p.nat)} ${p.name()}", 10)
+                    // (Their own name, no link: a first or family name can be somebody else's in-game name.)
+                    Facts("${flag(p.nat)} ${p.name()}", 10)
                 }
                 // Games for the team that season, and the player's peak current ability that season (recorded weekly;
                 // seasons before it was kept show the end-of-season rating, marked ≈).

@@ -107,6 +107,24 @@ class LinkWordsTest {
      * "MrNiboma (BOOM)": the tag in brackets is the club, also when a player is called like it, when it is short and when clubs of two games share it;
      * but only a club the player or coach is or was with (someone of another game may have the same name).
      */
+    /** A record of real events leaves the city or sponsor in front of a club's name away; what is left has to tell the club. */
+    @Test
+    fun aClubIsKnownWithoutItsCity() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "linkclubs", "Clubs", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        fun club(name: String) = w.teams.getOrNull(Links.club(w, "lol", name))?.name
+        assertEquals("Suzhou LNG Esports", club("LNG Esports"))
+        assertEquals("Suzhou LNG Esports", club("Suzhou LNG Esports"))
+        for (nobody in listOf("Esports", "Gaming", "Academy", "Team", "")) assertEquals(null, club(nobody))
+        // Two clubs that differ in the first word only: neither is meant.
+        val two = w.teams.filter { it.real && it.active && it.nationalOf.isEmpty() }.take(2)
+        two[0].name = "North Lantern Guild"; two[1].name = "South Lantern Guild"
+        Links.forget()
+        assertEquals(null, club("Lantern Guild"))
+        assertEquals("South Lantern Guild", club("south lantern guild"))
+        Links.forget()
+    }
+
     @Test
     fun theTagBehindAPersonIsTheirClub() {
         TestData.init()

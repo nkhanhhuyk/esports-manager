@@ -26,6 +26,17 @@ Added after the review:
 | The race to the world championship listed top leagues only, though a league below them can have a place of its own now | `Race.below`; the card on the Worlds page and on that league's own page |
 | A top league without a place read "Still mathematically alive" for each of its clubs | "No place yet", with what would still earn the league one (a club of it winning one of the year's internationals), or "No Worlds route" |
 
+Found while looking at pictures of the merged pages in a 2029 career:
+
+| Before | Now |
+| --- | --- |
+| Team → Past rosters: the real name under a player's in-game name went through the links, so "Mingshui (Daniel) "Minui" Zhang" opened the pages of two other players called Daniel and Zhang | the name is plain text; the row opens its player, as before |
+| A number tile cut its small line after three lines ("qualified from leagues, championship points…" on the page of a world championship before it starts) | it is shown whole; the tiles of the row grow with it |
+| "LNG Esports" in a career before the save linked its first word only, because the club is Suzhou LNG Esports in the game | a club is also known without the city or sponsor in front of its name, if no other club is meant then (`Links.club`; 19 names in the real careers, each checked: Team WE, FearX, Ninjas in Pyjamas, DRX in VALORANT …) |
+| Tabs, cards and pictures lost their round corners when one page followed another: Compose 1.8 (1.8.3 too; the function is gone in 1.9.0) makes the layers of reused elements again without their shapes (`NodeCoordinator.onAttach`), and the holder that keeps a page's scroll position hands the last page's elements to the next page | every page gets elements of its own (`PageSlot` in `App.kt`, test `ui.PageSlotTest`); seen in the hardware-drawn picture as well, so it was visible on phones too |
+| Careers before the save named clubs like a wiki's pages: "LYON (2024 American Team)", "Evil Geniuses.NA" | the club's name, which also opens it; a past team that the records only know with such a note has its real rosters now ("KOI", "VSG"). The note stays where another club goes by the same name (`Careers.plain`, test `CareerNamesTest`) |
+| The sources under "Before the save: real rosters" stood at the edge of the screen | in line with the rest |
+
 Memory (the owner's crash of 26 Dec on Coach → Style of play, 512 MB full; reported to Codex):
 
 | Before | Now |

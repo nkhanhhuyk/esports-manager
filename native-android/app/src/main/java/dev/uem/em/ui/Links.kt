@@ -230,10 +230,12 @@ object Links {
     fun forget() { index = null; booked = null; clubs.clear() }
 
     /** The real clubs of a game by name and by short name, letters and digits only. */
-    private class Clubs(val world: Int) { var size = 0; val names = HashMap<String, Int>(); val shorts = HashMap<String, Int>() }
+    private class Clubs(val world: Int) { var size = 0; val names = HashMap<String, Int>(); val shorts = HashMap<String, Int>(); val rests = HashMap<String, Int>() }
+    /** What is left of many a club's name without its first word: it names nobody. */
+    private val ANYBODY = setOf("esports", "esport", "gaming", "team", "club", "academy", "challengers", "youth", "esportsclub", "esportsacademy", "gamingacademy")
     private val clubs = java.util.concurrent.ConcurrentHashMap<String, Clubs>()
 
-    /** The club of a game that a record of real events means by [name] ("KT Rolster" is kt Rolster here), or -1. */
+    /** The club of a game that a record of real events means by [name] ("KT Rolster" is kt Rolster here, "LNG Esports" is Suzhou LNG Esports), or -1. */
     @Synchronized fun club(w: World, titleId: String, name: String): Int {
         if (name.isBlank()) return -1
         val here = System.identityHashCode(w)
@@ -243,9 +245,12 @@ object Links {
             if (t.titleId != titleId || !t.real || t.nationalOf.isNotEmpty()) continue
             c.names.putIfAbsent(dev.uem.em.mgmt.HistoryBook.norm(t.name), t.id)
             c.shorts.putIfAbsent(dev.uem.em.mgmt.HistoryBook.norm(t.short), t.id)
+            // (Without the city or sponsor in front, unless two clubs are the same then.)
+            val rest = dev.uem.em.mgmt.HistoryBook.norm(t.name.substringAfter(' ', ""))
+            if (rest.length > 2 && rest !in ANYBODY) c.rests.merge(rest, t.id) { a, b -> if (a == b) a else -1 }
         }
         val n = dev.uem.em.mgmt.HistoryBook.norm(name)
-        return c.names[n] ?: c.shorts[n] ?: -1
+        return c.names[n] ?: c.shorts[n] ?: c.rests[n] ?: -1
     }
 
     /** Whether an in-game name can be told from the words of a sentence ("Bo5" and "Mid" cannot). */

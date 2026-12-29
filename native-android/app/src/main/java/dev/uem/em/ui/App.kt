@@ -85,6 +85,15 @@ import dev.uem.em.core.Dates
 import dev.uem.em.model.World
 import kotlinx.coroutines.delay
 
+/**
+ * One page of the app: its scroll position, tabs and dropdowns are kept under [page] while it is on the back stack. The key around the holder
+ * gives every page elements of its own. The holder alone hands the last page's elements to the next one, and Compose 1.8 then makes their
+ * layers again without their shapes (NodeCoordinator.onAttach): tabs, cards and pictures lost their round corners when one page followed another.
+ */
+@Composable
+internal fun PageSlot(pages: androidx.compose.runtime.saveable.SaveableStateHolder, page: Any, content: @Composable () -> Unit) =
+    androidx.compose.runtime.key(page) { pages.SaveableStateProvider(page, content) }
+
 @Composable
 fun AppRoot(vm: GameVm, exit: () -> Unit) {
     // English on every phone, so from left to right on every phone: mirrored, the "2" of a "2 – 1" would stand beside the loser.
@@ -155,7 +164,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
             else SideMenu(vm, w) { openMenu -> Shell(vm, w, openMenu) {
                     @Suppress("UNUSED_EXPRESSION") vm.version
                     // Each page on the back stack keeps its scroll position, tabs and dropdowns (Back returns to them).
-                    pages.SaveableStateProvider(vm.pageKey) {
+                    PageSlot(pages, vm.pageKey) {
                     when (val s = vm.screen) {
                         Screen.Home -> HomeScreen(vm, w)
                         Screen.Comps -> CompsScreen(vm, w)

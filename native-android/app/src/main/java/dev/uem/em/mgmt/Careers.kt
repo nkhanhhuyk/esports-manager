@@ -1,5 +1,6 @@
 package dev.uem.em.mgmt
 
+import dev.uem.em.gen.PastTeams
 import dev.uem.em.data.DataSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -44,6 +45,34 @@ object Careers {
     /** As the data script writes keys: accents dropped, lower case, letters and digits only. */
     fun norm(h: String): String = Normalizer.normalize(h, Normalizer.Form.NFKD).lowercase().filter { it in 'a'..'z' || it in '0'..'9' }
 
+    /** What a wiki puts behind a club's name to tell it from another one: "LYON (2024 American Team)", "Evil Geniuses.NA". */
+    private val NOTE = Regex(" \\([^)]*\\)|\\.(NA|EU|CIS|CN|OCE)$")
+
+    /** By game: the clubs whose names in the records carry such a note, and what people call them. */
+    @Volatile private var called: Map<String, Map<String, String>> = emptyMap()
+
+    /**
+     * What people call the clubs of a game ([names]: how many spells the records have with each). A past team goes by its name in the game,
+     * a club of today by its own. The note stays where the records know another club by the same name, or where only one person was with it.
+     */
+    internal fun plain(titleId: String, names: Map<String, Int>): Map<String, String> {
+        val out = HashMap<String, String>()
+        val open = ArrayList<String>()
+        for (n in names.keys) if (NOTE.containsMatchIn(n)) {
+            val bare = n.replace(NOTE, ""); val club = PastTeams.clubOf(titleId, n)
+            when {
+                PastTeams.find(titleId, n) != null -> out[n] = PastTeams.find(titleId, n)!!.name
+                !club.isNullOrEmpty() -> out[n] = if (norm(bare) in norm(club) || norm(club) in norm(bare)) bare else club
+                else -> open.add(n)
+            }
+        }
+        for ((bare, list) in open.sorted().groupBy { it.replace(NOTE, "") }) {
+            val most = list.maxBy { names.getValue(it) }; val n = names.getValue(most)
+            if (n > 1 && n > 5 * (names[bare] ?: 0)) out[most] = bare
+        }
+        return out
+    }
+
     private fun load(): Map<String, List<Spell>> {
         map?.let { return it }
         synchronized(this) {
@@ -56,11 +85,15 @@ object Careers {
                 root["as_of"]?.jsonPrimitive?.content?.take(4)?.toIntOrNull()?.let { asOfYear = it }
                 // Teams, dates, roles and sources come back thousands of times: one string each.
                 val one = HashMap<String, String>()
-                for ((k, v) in root["careers"]!!.jsonObject) out[k] = v.jsonArray.map { e ->
+                val people = root["careers"]!!.jsonObject
+                val clubs = HashMap<String, HashMap<String, Int>>()
+                for ((k, v) in people) { val here = clubs.getOrPut(k.substringBefore('|')) { HashMap() }; for (e in v.jsonArray) here.merge(e.jsonArray[0].jsonPrimitive.content, 1, Int::plus) }
+                called = clubs.mapValues { (title, names) -> plain(title, names) }
+                for ((k, v) in people) { val said = called.getValue(k.substringBefore('|')); out[k] = v.jsonArray.map { e ->
                     val a = e.jsonArray
                     fun s(i: Int) = a.getOrNull(i)?.jsonPrimitive?.content?.takeIf { it != "null" }?.let { x -> one.getOrPut(x) { x } } ?: ""
-                    Spell(s(0), s(1), s(2), s(3), s(4))
-                }
+                    Spell(s(0).let { said[it] ?: it }, s(1), s(2), s(3), s(4))
+                } }
             }
             map = out
             return out
@@ -79,7 +112,7 @@ object Careers {
                 byTeam = out
             }
         }
-        return m["$titleId|${norm(team)}"] ?: emptyList()
+        return m["$titleId|${norm(called[titleId]?.get(team) ?: team)}"] ?: emptyList()
     }
 
     /** A real person's spells before the save, oldest first (empty for fictional people). */
