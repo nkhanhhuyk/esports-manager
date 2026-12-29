@@ -1,6 +1,8 @@
 # V3 · Watch week
 
-## Live cards · Sundertide 31 and Breachwire 28
+## Tilted whole map · Sundertide 31 and Breachwire 28
+
+The 45° view keeps blue's base in the lower left and red's in the upper right in Sundertide. In [Keelwater at spawn](screens/keelwater-spawn-overview.webp) site A is on the left and B on the right. Tap to move closer and choose **Fit map** to return. Compare the [Sundertide teamfight](screens/sundertide-wide-overview.webp) and [Breachwire exchange](screens/keelwater-wide-overview.webp) in landscape at 920 × 400.
 
 These are captures of the offline 3D viewer in Chromium at 400 × 920. Open **Sundertide → Laning** and try **Follow → Kelm** at mid. The short bars show each minion's health. Turn off **Settings → Action cards** to keep only names and health over the players.
 

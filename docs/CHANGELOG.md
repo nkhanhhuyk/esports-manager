@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 only on codex/v3-foundation from 0a77bfd. In show.js the whole map and free camera now look north at 45° elevation on both games and across resizes. overview.js leaves room for bodies, names and the objective bar. The offline layout audit passed 6,090 layouts across eight replay clips. The full browser camera checks and Android host tests are running. No simulation, save, Original or Arena changes.
+V3 · Reinforcements and team tactics · V3 only on codex/v3-foundation, renderer 2ed0330. Whole map and free zoom now use a north-facing 45° view. Sundertide runs from bottom left to top right. Keelwater places A to the left of B. The camera leaves space for nameplates and bomb progress. StudioHostTest and StudioTest passed 7/7. All eight replay exports were byte-identical. The offline Chromium run passed 6,090 layout checks plus rotation and pan on all four phone shapes. See docs/V3/PREVIEW.md and TESTING.md. Models close together can overlap. Check visibility and performance on a phone next. No device, full-suite or APK run.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 
