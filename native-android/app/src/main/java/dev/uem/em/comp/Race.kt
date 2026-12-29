@@ -48,12 +48,19 @@ object Race {
         val teams = league.teamIds.filter { w.teams[it].active }.sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo })
         val rule = worlds.entrants.firstOrNull { it.startsWith("circuit:${league.id}:") }
             ?: pi?.entrants?.firstOrNull { it.startsWith("pseed:${worlds.id}:${league.id}:") }?.split(':')?.let { "circuit:${league.id}:${it[4]}:0:99:${it.getOrElse(5) { "placings" }}" }
-            ?: return teams.map { Row(it, (pts[it] ?: 0.0).toInt(), "No Worlds route", "This league has no place at ${worlds.short} this season", false) }
+            ?: return teams.map { Row(it, (pts[it] ?: 0.0).toInt(), "No Worlds route", "${league.short} has no place at ${worlds.short} this season", false) }
         val places = rule.split(':')[2].toInt()
         val points = rule.split(':').getOrNull(5) == "points"
         fun p(tid: Int) = (pts[tid] ?: 0.0).toInt()
         // Worlds (or its play-in) has its entrants: the ledger says it all.
         val started = worlds.status != 0 || (pi != null && pi.status != 0)
+        // The coefficient gave this league nothing: only a team that wins one of the year's internationals earns it a place.
+        if (!started && places == 0 && league.id !in Season.bonusLeagues(w, worlds)) {
+            val left = worlds.entrants.mapNotNull { r -> r.split(':').takeIf { it[0] == "winregion" }?.getOrNull(1)?.toIntOrNull()?.let { w.comps.getOrNull(it) } }.filter { !it.done }
+            val none = "${league.short} has no place of its own at ${worlds.short} this season"
+            return teams.map { if (left.isEmpty()) Row(it, p(it), "No Worlds route", none, false)
+                else Row(it, p(it), "No place yet", "$none. One of its teams winning ${left.joinToString(" or ") { c -> c.short }} would earn it one", null) }
+        }
         if (started) return teams.map { tid ->
             val main = worlds.entries.firstOrNull { it.teamId == tid && it.status == "in" }
             val play = pi?.entries?.firstOrNull { it.teamId == tid && it.status == "in" }
@@ -96,6 +103,19 @@ object Race {
                 else -> Row(tid, mine, "Still mathematically alive", "${dev.uem.em.core.counted(rem, "point")} still available; best of the rest if they miss out", null)
             }
         }
+    }
+
+    /** The leagues below the top division that have a place of their own at a season's world championship (its play-in counts). */
+    fun below(w: World, titleId: String, season: Int): List<League> {
+        val worlds = comp(w, season, "$titleId:worlds") ?: return emptyList()
+        val ids = LinkedHashSet<Int>()
+        for (r in worlds.entrants + comp(w, season, "$titleId:worlds:playin")?.entrants.orEmpty()) {
+            val p = r.split(':')
+            val (id, places) = when (p[0]) { "circuit" -> p[1] to p[2]; "pseed" -> p[2] to p[4]; else -> continue }
+            if ((places.toIntOrNull() ?: 0) > 0) id.toIntOrNull()?.let { ids.add(it) }
+        }
+        ids.addAll(Season.bonusLeagues(w, worlds))
+        return ids.mapNotNull { w.leagues.getOrNull(it) }.filter { it.tier > 1 }
     }
 
     /** The league's world championship and its routes, for headings. */

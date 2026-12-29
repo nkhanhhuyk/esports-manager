@@ -1,5 +1,7 @@
 # Fictional 6v6 esports and live matches
 
+**29 Dec 2026**: Codex builds this as version 3 (`codex/v3-foundation`, folder `v3/`); Claude Code cross-checks it when the owner brings it over (`DECISIONS.md`).
+
 **Direction for Claude Code and future collaborators · 22 Dec 2026**
 The owner is considering **the same management game in a separately installed Android app** for two fictional esports. The reason is to keep new data, rules and career histories from conflicting with the existing game. Original and Arena are two interfaces for the current seven-title game. Neither is earmarked for conversion. The app decision is still open. This document records design intent only.
 

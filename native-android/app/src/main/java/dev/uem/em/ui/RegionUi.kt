@@ -72,7 +72,7 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
         } }
         item { Card("League coefficient", right = { Muted("two seasons", 11) }) {
             Muted("International places are shared out again before every season on each league's two-year coefficient (UEFA style): its teams' points at ${labels[0]}, ${labels[1]} and ${labels[2]} (play-ins included) per team sent — 2 a series won, half a point a game won in a loss, 1 for getting through a play-in, 1 for each later stage, and 3 / 2 / 1 more for the champion, the runner-up and the other semi-finalists; ${labels[2]} counts 1.5 times, ${labels[1]} 1.25 times.", 10)
-            Note("Independent pro leagues now earn their own points. A league can earn no places. Among leagues on zero, the strongest four-club average Elo competes at 95% of the average positive coefficient. This seeding estimate adds no results.", 10)
+            Note("Professional leagues below the top division earn points of their own, and any league can end up without a place. So that a league that never scored still gets its chance, the strongest of them (the average Elo of its best four clubs) counts as 95% of the average coefficient when the places go out; no points are added to its record.", 10)
             val rows = data?.rows.orEmpty()
             if (rows.isEmpty()) Note(if (data == null) "Waiting for results…" else "No professional leagues.")
             else Table(listOf(Col("League", 92.dp, false), Col("${w.season - 2}", 46.dp), Col("${w.season - 1}", 46.dp), Col("Coef.", 50.dp), Col("${w.season} so far", 62.dp), Col("Next", 46.dp)), rows.size) { r, col ->

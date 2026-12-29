@@ -24,6 +24,10 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
   stops the owner from browsing the game (15 Dec 2026; task BD2).
 * **MVP awards spread evenly by position**: each of the five positions wins about 20 % of MVP awards.
 * **Future games** (22 Dec 2026). The [owner’s vision](LONG_TERM_VISION.md) covers two fictional 6v6 esports with continuous live matches and cross-game careers. The owner is considering a separately installed app using the same management game to isolate data and rules. Keep Original and Arena and all existing careers intact. Await an explicit development brief.
+* **Version 3 is Codex's for now** (29 Dec 2026): "v3 for now will be for codex cos i think they do art a lot better than u so only once im satisfied with
+  theirs ill bring over to u to crosscheck and touch up the art and any game logic. but baseline is v3 will be the 6v6 moba and shooter fictional game".
+  It lives in the folder `v3/` on `codex/v3-foundation`. Claude Code goes on with versions 1 and 2, the Original and Arena editions, and neither
+  edits nor merges `v3/` until the owner brings it over.
 * **Realism first for the current seven titles**: real leagues, teams, players, coaches, histories and formats where data exists; fictional
   content only where none does, and marked as such. Drafts should follow the patch (power picks, the role metas
   the patch notes announce, counters and denial), not only comfort.

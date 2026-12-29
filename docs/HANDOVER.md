@@ -1,5 +1,16 @@
 # Handover
 
+## 29 Dec 2026 · Claude Code
+
+**Who works on what** (the owner, 29 Dec 2026): version 3, the two fictional 6v6 games with a new engine and design, is **Codex's**
+(`codex/v3-foundation`, folder `v3/`). Claude Code goes on with versions 1 and 2, the Original and Arena editions in `native-android/`, and leaves
+`v3/` alone until the owner is satisfied with it and brings it over to have the art and the game logic cross-checked and touched up. Nothing of
+version 3 is merged into `claude/ultimate-esports-manager-et6ogw`.
+
+Codex's `codex/player-game-history` (PH1 to PH3, the next two sections) is merged into the branch (`aebb041`). Added to it: the race to the world
+championship (`comp/Race.kt`) also lists a league below the top division in the years it has a place of its own, and a league without one reads what
+would still earn it one. What is in the next build and how it was tested: [session report](SESSIONS/2026-12-29-claude-code.md).
+
 ## 26 Dec 2026 · PH1–PH3 · OpenAI Codex to Claude Code
 
 26 Dec 2026, 11:16 UTC. Merge `codex/player-game-history` from `fdc4c4d` into your latest `claude/ultimate-esports-manager-et6ogw`. Latest app and test code is `3fd0639`. Merge the branch once, including PH1 below. Keep your concurrent changes. This branch contains no APK or signing key. Claude Code handles release builds with the owner's key.
@@ -24,8 +35,7 @@ Same branch. The start-up crash of the day's first two builds is fixed (`2273f37
 five suggestions of 24 Dec and Codex's NF124 to NF135) are in the code; `TASK_BOARD.md` (QH table), [session
 report](SESSIONS/2026-12-25-claude-code.md), how each of them works in `GAME_MECHANICS.md` → The features of 25 Dec 2026.
 
-**A third version** (a generic 6v6 MOBA and a 6v6 shooter, a new design) is the owner's next idea. They asked for an opinion only: nothing of it
-is to be started before they say so (`LONG_TERM_VISION.md`).
+**A third version** (two fictional 6v6 games, a new design) has been Codex's since 29 Dec; see the top of this file.
 
 **What to know about the new code:**
 

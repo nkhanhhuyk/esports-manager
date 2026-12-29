@@ -2,17 +2,17 @@
 
 ## Career reports and qualification · 26 Dec 2026 · OpenAI Codex
 
-On `codex/player-game-history`, latest app commit `3fd0639`. [Session](SESSIONS/2026-12-26-codex.md).
+On `codex/player-game-history`, latest app commit `3fd0639`. [Session](SESSIONS/2026-12-26-codex.md). Merged by Claude Code on 29 Dec 2026 (`aebb041`), in the next build.
 
 | Item | Status | Remaining |
 | --- | --- | --- |
-| PH2 · Coach report memory and career reload | Implemented and measured on a 512 MiB JVM | Verify the owner's OPPO after signing |
-| PH2 · Android Back, Sentinels and amateur histories | Implemented, navigation and roster checks pass | Device checks and signed builds |
-| PH3 · International coefficient access | Arena passed 59/59 including real routes across all seven games. Original passed 50/50 then 13/13 with the final promotion checks | Claude merge and signed builds |
+| PH2 · Coach report memory and career reload | Implemented and measured on a 512 MiB JVM, merged | Verify on the owner's OPPO |
+| PH2 · Android Back, Sentinels and amateur histories | Implemented, navigation and roster checks pass, merged | Verify on the owner's OPPO |
+| PH3 · International coefficient access | Arena passed 59/59 including real routes across all seven games. Original passed 50/50 then 13/13 with the final promotion checks. Merged; the race to Worlds lists such a league too (`comp/Race.kt`) | None known |
 
 ## Player career history · 26 Dec 2026 · OpenAI Codex
 
-PH1 · Verified in both editions, awaiting Claude Code's merge and build from `codex/player-game-history`. Distinguish national teams and clubs by game, show the position at the time of each move and date each stint and role change. Include earlier games in national appearances. [Checks and limitations](SESSIONS/2026-12-26-codex.md).
+PH1 · Verified in both editions, merged by Claude Code on 29 Dec 2026 (`aebb041`), in the next build. Distinguish national teams and clubs by game, show the position at the time of each move and date each stint and role change. Include earlier games in national appearances. [Checks and limitations](SESSIONS/2026-12-26-codex.md).
 
 ## Feature suggestions · 24 Dec 2026 · OpenAI Codex
 
@@ -22,7 +22,7 @@ PH1 · Verified in both editions, awaiting Claude Code's merge and build from `c
 
 "okay add all your new features. i think codex also suggested some new features so add them too." and, before everything else, "the game keeps
 crashing LOL cant even open the app after updating please fix. fix the crash first and send the apks". A third version with a generic 6v6 MOBA and
-6v6 shooter and a new design is **not** to be started ("dont do it yet").
+6v6 shooter and a new design was **not** to be started ("dont do it yet"); on 29 Dec the owner gave version 3 to Codex.
 
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |

@@ -40,6 +40,18 @@ class OpenCoefficientTest {
         val pi = w.comps.firstOrNull { it.season == w.season && it.defKey == "lol:worlds:playin" }
         assertTrue(worlds.entrants.any { it.startsWith("circuit:${lower.id}:") } ||
             pi?.entrants?.any { it.startsWith("pseed:${worlds.id}:${lower.id}:") && it.split(':')[4].toInt() > 0 } == true)
+        // Its clubs can follow their race to Worlds, and a league left without a place is told how it could still get one.
+        assertTrue(lower in Race.below(w, "lol", w.season))
+        assertTrue(Race.league(w, lower, w.season).let { it.isNotEmpty() && it.none { row -> row.status == "No Worlds route" || row.status == "No place yet" } })
+        val out = top.last()
+        val main = worlds.entrants; val playIn = pi?.entrants
+        worlds.entrants = main.filterNot { it.startsWith("circuit:${out.id}:") }
+        pi?.let { it.entrants = it.entrants.filterNot { r -> r.startsWith("pseed:${worlds.id}:${out.id}:") } }
+        assertTrue(Race.league(w, out, w.season).all { it.status == "No Worlds route" && it.good == false })
+        worlds.entrants = worlds.entrants + "circuit:${out.id}:0"
+        val rows = Race.league(w, out, w.season)
+        assertTrue(rows.isNotEmpty() && rows.all { it.status == "No place yet" && "has no place of its own" in it.detail && "would earn it one" in it.detail && it.good == null })
+        worlds.entrants = main; pi?.let { it.entrants = playIn!! }
         // Score a real entry route from a promoted league. The club can later move to another division.
         val tid = lower.teamIds.first()
         worlds.teamIds.add(tid)

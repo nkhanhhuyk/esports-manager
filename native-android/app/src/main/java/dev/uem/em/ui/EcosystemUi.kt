@@ -245,7 +245,9 @@ fun FormatCard(w: World, titleId: String) {
 @Composable
 fun RaceCard(vm: GameVm, w: World, c: Competition) {
     if (!dev.uem.em.comp.Formats.applies(c.titleId)) return
-    val leagues = if (c.leagueId >= 0) listOfNotNull(w.leagues.getOrNull(c.leagueId)?.takeIf { it.tier == 1 }) else dev.uem.em.comp.Formats.tier1(w, c.titleId)
+    // The top leagues, and a league below them in the years it has earned a place of its own (see Coefficients).
+    val below = androidx.compose.runtime.remember(c.id, w.day) { dev.uem.em.comp.Race.below(w, c.titleId, c.season) }
+    val leagues = if (c.leagueId >= 0) listOfNotNull(w.leagues.getOrNull(c.leagueId)?.takeIf { it.tier == 1 || it in below }) else dev.uem.em.comp.Formats.tier1(w, c.titleId) + below
     if (leagues.isEmpty() || (c.tier != dev.uem.em.model.CompTier.WORLDS && c.leagueId < 0)) return
     var li by androidx.compose.runtime.saveable.rememberSaveable(c.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     val league = leagues[li.coerceIn(0, leagues.size - 1)]
