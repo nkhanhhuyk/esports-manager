@@ -164,7 +164,12 @@ class LiveTapsTest {
         rule.runOnIdle { vm.live!!.simRest() }
         back(); rule.waitForIdle()
         assertEquals(null, vm.live); assertEquals(0, closed); assertTrue(f.done)
-        back(); assertEquals("Back on Home closes the app", 1, closed)
+        // On the home page of a career the app asks before it closes.
+        back(); rule.onNodeWithText("Exit the game?").assertExists(); assertEquals("closed without asking", 0, closed)
+        rule.onNodeWithText("Stay").performClick(); rule.waitForIdle(); assertEquals(0, closed)
+        rule.onNodeWithText("Exit the game?").assertDoesNotExist()
+        back(); rule.onNodeWithText("Exit").performClick(); rule.waitForIdle()
+        assertEquals("Exit closes the app", 1, closed)
     }
 
     @Test fun aSecondTapOnAContractDoesNotExtendIt() {
