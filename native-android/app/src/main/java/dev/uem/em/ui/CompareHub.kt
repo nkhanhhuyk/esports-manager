@@ -92,14 +92,15 @@ internal fun CompareHub(vm:GameVm,w:World) {
         when(category) {
             0 -> PlayerLink(w,id)
             1 -> StaffChip(w.staff[id],vm)
-            2 -> TeamLink(w,id)
+            2 -> TeamLink(w,id,maxLines=2)
             3 -> {
                 val event=data?.events?.get(id)
                 val label=w.leagues[id].name
-                if (event!=null) CompLink(w,event,label)
+                // ("Wild Rift SEA Icon Series — Philippines & Indonesia" needs its second line in a narrow column.)
+                if (event!=null) CompLink(w,event,label,maxLines=2)
                 else CardLink(label) { vm.go(Screen.Comps) }
             }
-            else -> OrgLink(w,id)
+            else -> OrgLink(w,id,maxLines=2)
         }
     }
     Workspace(vm,"Compare","Side by side",listOf(Screen.Players,Screen.Teams),.42f,summary={

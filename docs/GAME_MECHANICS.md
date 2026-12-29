@@ -115,6 +115,8 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 
 * **Contracts and market** (`mgmt/Market.kt`, `Contracts.kt`, `Deals.kt`): windows, free agents, bids then
   personal terms, release clauses, loans, trades, pre-contracts, renewals; AI clubs buy by positional need and fit;
+  most days a club looks at its weakest position only; on one of the last three days of its window it goes through all
+  its positions once and signs up to two players without a club who would start for it (`Market.lastLook`);
   a player who moved must stay a season before moving again; contract records (`ContractRec`) give exact dates.
   Every move is listed in More → World → Transfers (Year / Split / League dropdowns, game tabs).
 * **Import limits and naturalisation** (`mgmt/Imports.kt` in `Extras`/`Naturalise.kt`): leagues limit imports by

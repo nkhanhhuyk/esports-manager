@@ -1,8 +1,17 @@
 # Development status
 
-Last shipped builds as of **25 Dec 2026** (code at `2273f37`: the owner's two messages of 24 Dec done and the start-up crash of the
-day's first two builds fixed; four APKs of the two editions built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements
-that were actually run; nothing has been run on a real phone by an agent (the third build of 25 Dec was opened on a virtual one).
+Last shipped builds as of **29 Dec 2026** (code at `7fdd7f4`: the seventeen features chosen on 25 Dec and Codex's PH1 to PH3; four APKs of the two
+editions built and sent; see `docs/CHANGELOG.md`). Update it when a batch is finished. "Verified" means tests or measurements that were actually run; nothing has
+been run on a real phone by an agent (since the third build of 25 Dec each one is opened on a virtual phone).
+
+## Batch of 25 Dec 2026 (owner's requests): finished, sent on 29 Dec
+
+First the start-up crash of that day's first two builds (`2273f37`, sent at once), then Claude Code's five suggestions (a national team to coach,
+live draws, a practice room, Pick'em, open trials) and Codex's twelve (NF124 to NF135). All of them are optional and none stops Continue by
+itself. `docs/TASK_BOARD.md` (QH table), `docs/SESSIONS/2026-12-25-claude-code.md` (what was found, measurements and test runs),
+`docs/GAME_MECHANICS.md` → The features of 25 Dec 2026 (how each works). Codex's career histories, coach reports, Android Back and open places at
+the internationals came with it (`docs/SESSIONS/2026-12-26-codex.md`); the test runs and the build: `docs/SESSIONS/2026-12-29-claude-code.md`.
+Version 3 (two fictional 6v6 games, a new design) is Codex's (`docs/DECISIONS.md`).
 
 ## Batch of 24 Dec 2026 (owner's requests): finished, sent on 25 Dec
 

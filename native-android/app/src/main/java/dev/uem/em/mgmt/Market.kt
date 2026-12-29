@@ -78,6 +78,11 @@ object Market {
     const val SETTLE_DAYS = 150
     /** A club signs nobody more than this much weaker than the starter they would replace, however well their skills complete the lineup. */
     private const val WEAKER = 1.5
+    /** How much better than the starter somebody without a club has to be before a club with a full lineup signs them. */
+    private const val UPGRADE = 3.5
+    /** How many players a club signs at most on its last look of a window, and how many it asks for one position. */
+    private const val LAST_SIGNINGS = 2
+    private const val LAST_CHOICES = 12
     fun settled(w: World, p: Player) = !Holds.held(w, p) && (w.day - p.joinedDay >= SETTLE_DAYS || (p.listed && w.day - p.joinedDay >= 60))
 
     class Reply(val ok: Boolean, val text: String)
@@ -459,6 +464,8 @@ object Market {
         // Everyone by position, once a day: each club that looks for a player went through all of them twice.
         val at = dev.uem.em.gen.Positions(w)
         val winter = globalWindow && Dates.month(w.day) == 1
+        // (What the players are judged at today, for the clubs that take their last look of the window.)
+        val judged = HashMap<Int, Double>()
         if (!rest) for (i in w.teams.indices) {
             val team = w.teams[i]
             if (pace.due()) { yield(Unit); pace.go() }
@@ -470,9 +477,10 @@ object Market {
             val t = Catalogue.get(team.titleId)
             // First season: only a team that cannot field a lineup signs (an emergency).
             if (frozen(w) && team.roster.count { !w.players[it].retired && w.players[it].injuryUntil <= w.day } >= t.teamSize) continue
+            val window = globalWindow && RegionalCalendar.open(w, team)
+            if (window && lastLookDay(w, team)) lastLook(w, team, rng, at, judged)
             val missing = hasMissingRole(w, team)
             val short = team.roster.count { !w.players[it].retired } < t.teamSize + 1
-            val window = globalWindow && RegionalCalendar.open(w, team)
             val academy = academies?.get(team.id)
             // (Each club goes through its academy once a week; every other day in the short winter window.)
             val weekly = (w.day + team.id) % (if (winter && window) 2 else 7) == 0
@@ -566,22 +574,10 @@ object Market {
         val fits = Imports.fitter(w, team)
         val people = at?.at(team.titleId, role) ?: w.players
         val fa = people.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && it.mainRole == role && (!academy || dev.uem.em.core.Dates.ageAt(it.birth, w.day) <= 21) && fits(it) }
-            .filter { better(it, if (short) -15.0 else 3.5) }.sortedByDescending { value(it) }.take(5).toList()
+            .filter { better(it, if (short) -15.0 else UPGRADE) }.sortedByDescending { value(it) }.take(5).toList()
         // A full roster signs only when somebody can make room (see releasable).
         if (!short && fa.isNotEmpty() && team.roster.size >= t.teamSize + 3 && releasable(w, team) == null) return
-        for (p in fa) {
-            val sal = asking(w, team, p)
-            // A hard cap stops the signing; a soft cap's luxury tax is part of its cost.
-            if (!short && SalaryCap.blocks(w, team, sal) != null) continue
-            if ((sal * 1.2 + SalaryCap.taxCost(w, team, sal)) > budget && !short) continue
-            // A free agent waits for a team that suits him (less and less choosy the longer he is unsigned).
-            if (!short && !Ambitions.acceptsOffer(w, p, team, sal)) continue
-            val winner = if (!short && p.path?.breakout != null) Unsigned.contest(w,p,team,sal) else team to sal
-            sign(w, p, winner.first, winner.second, rng.int(1, 3), 0.0, "signed")
-            if (winner.first.id != team.id) continue
-            if (team.roster.size > t.teamSize + 3) releaseWorst(w, team)
-            return
-        }
+        if (signFirst(w, team, fa, budget, short, rng)) return
         if (short) {
             // A player of the needed position (main role, else second role); only then anyone.
             val any = bestForRole(w, team.titleId, role, fits = fits) ?: bestFitting(w, team) ?: return
@@ -645,6 +641,56 @@ object Market {
                 if (team.roster.size > t.teamSize + 3) releaseWorst(w, team)
                 return
             }
+        }
+    }
+
+    /** Signs the first of [free] whom the club can pay, whose salary fits under the league's cap and who wants to come (somebody a short roster needs always does). */
+    private fun signFirst(w: World, team: Team, free: List<Player>, budget: Double, short: Boolean, rng: Rng): Boolean {
+        for (p in free) {
+            val sal = asking(w, team, p)
+            // A hard cap stops the signing; a soft cap's luxury tax is part of its cost.
+            if (!short && SalaryCap.blocks(w, team, sal) != null) continue
+            if ((sal * 1.2 + SalaryCap.taxCost(w, team, sal)) > budget && !short) continue
+            // A free agent waits for a team that suits him (less and less choosy the longer he is unsigned).
+            if (!short && !Ambitions.acceptsOffer(w, p, team, sal)) continue
+            val winner = if (!short && p.path?.breakout != null) Unsigned.contest(w,p,team,sal) else team to sal
+            sign(w, p, winner.first, winner.second, rng.int(1, 3), 0.0, "signed")
+            if (winner.first.id != team.id) continue
+            if (team.roster.size > Catalogue.get(team.titleId).teamSize + 3) releaseWorst(w, team)
+            return true
+        }
+        return false
+    }
+
+    /** The day a club takes its last look: one of the last three of its window, so that not all of them call at once. */
+    private fun lastLookDay(w: World, team: Team) = RegionalCalendar.closes(w, team) - w.day == team.id % 3
+
+    /**
+     * Before its window closes a club goes through all its positions once more, the weakest first, and signs whoever is still without
+     * a club, clearly better than its starter there, affordable and willing to come. On the other days a club looks at its weakest
+     * position only, and does that two to four times in a January window of one or two weeks: some of a game's best players stayed
+     * without a club until June, though there were clubs they would have improved and that could pay them.
+     */
+    private fun lastLook(w: World, team: Team, rng: Rng, at: dev.uem.em.gen.Positions, judged: HashMap<Int, Double>) {
+        val t = Catalogue.get(team.titleId)
+        fun judge(p: Player) = judged.getOrPut(p.id) { Extras.selectionScore(w, p) }
+        val lineup = team.lineup.ifEmpty { Lineups.auto(w, team) }
+        val fit = dev.uem.em.sim.LineupFit.of(w, team, lineup)
+        class Starter(val slot: Int, val own: Double, val worth: Double)
+        // (A position without a player of its own is filled the usual way, from the academy or at once.)
+        val starters = t.lineup.mapIndexedNotNull { i, r ->
+            w.players.getOrNull(lineup.getOrNull(i) ?: -1)?.takeIf { it.mainRole == r || it.roles.getOrNull(1) == r }?.let { p -> Starter(i, judge(p), judge(p) + (fit?.worth(p, i) ?: 0.0)) }
+        }.sortedBy { it.worth }
+        val budget = w.orgs[team.orgId].balance * Ambitions.budgetShare(w, team)
+        var signed = 0
+        for (s in starters) {
+            val role = t.lineup[s.slot]
+            val fits = Imports.fitter(w, team)
+            val free = at.at(team.titleId, role).filter { it.teamId < 0 && !it.retired && it.preContractTeam < 0 && judge(it) > s.own - WEAKER && fits(it) }
+                .map { it to judge(it) + (fit?.worth(it, s.slot) ?: 0.0) }.filter { it.second > s.worth + UPGRADE }.sortedByDescending { it.second }.take(LAST_CHOICES).map { it.first }
+            if (free.isEmpty()) continue
+            if (team.roster.size >= t.teamSize + 3 && releasable(w, team) == null) return
+            if (signFirst(w, team, free, budget, false, rng) && ++signed == LAST_SIGNINGS) return
         }
     }
 
