@@ -48,7 +48,7 @@ Found in a scan of the same career (27,698 players, 5,259 teams, 9,458 series on
 
 | Before | Now |
 | --- | --- |
-| Leagues with blind pick: a team played its favourite heroes in every game (the median team's most used hero in 100 % of them; with normal drafts 50 to 57 %) | a team weighs what it has played lately and what answers the opponents' habits (`DraftSession.blindPick`): 53 to 77 % by game, 17 to 21 heroes a team (`BlindPickTest`) |
+| Leagues with blind pick: a team played its favourite heroes in every game (the median team's most used hero in 100 % of them; with normal drafts 50 to 57 %) | a team weighs what it has played lately and what answers the opponents' habits (`DraftSession.blindPick`): 53 to 77 % by game, 17 to 21 heroes a team (`BlindPickTest`); in a whole season of a career 63 % (Dota 2, 108 teams' events; normal drafts of that season 56 %) |
 | Since 25 Dec a player still waiting for a visa could be named for an all-star team (the change was meant for national teams) | only national teams may name them (`Lineups.available`, `AllStarTest`) |
 | An all-star squad counts as a "national team" in the data and could have been drawn into an event of nations as a filler (0 of the career's 98 such events had one) | the rule leaves them out (`Progress.entrants`) |
 | 95 good players (149 a year earlier in another career) are without a club when the January window closes | unchanged. Letting players ask for less the longer they wait made no difference (149 before and after), because it is the clubs that do not look for them; the rule was dropped and the point is in `KNOWN_ISSUES.md` |
