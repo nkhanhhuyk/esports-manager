@@ -515,7 +515,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                                 if (title == null) TitleTag(e.titleId)
                                 LinkedText(e.name, if (e.tier == "worlds") Ui.gold else Ui.text, 13.sp, if (e.tier == "worlds") FontWeight.Bold else FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f))
                             }
-                            LinkedText("🏆 ${e.winner}" + if (e.runnerUp.isNotBlank()) "  ·  def. ${e.runnerUp}" else "", size = 12.sp)
+                            RecordedFinal(w, e)
                             if (e.winners.isNotEmpty()) Muted(e.winners.joinToString(", "), 11)
                         }
                     }
@@ -621,4 +621,13 @@ fun WorldScreen(vm: GameVm, w: World) {
         }
         item { Gap(16) }
     }
+}
+
+/** "🏆 T1 · def. KT Rolster" from the records, each with the page of its club. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun RecordedFinal(w: World, e: dev.uem.em.mgmt.HistoryBook.Event) = androidx.compose.foundation.layout.FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+    Text("🏆 ", fontSize = 12.sp)
+    RecordedClub(w, e.titleId, e.winner, 12.sp)
+    if (e.runnerUp.isNotBlank()) { Text("  ·  def. ", color = Ui.muted, fontSize = 12.sp); RecordedClub(w, e.titleId, e.runnerUp, 12.sp) }
 }

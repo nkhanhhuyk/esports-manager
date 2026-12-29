@@ -1,6 +1,9 @@
 package dev.uem.em
 
+import dev.uem.em.core.Dates
+import dev.uem.em.gen.WorldGen
 import dev.uem.em.mgmt.Careers
+import dev.uem.em.ui.PastLife
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -23,7 +26,19 @@ class CareerNamesTest {
             "Griffin (Korean Team)" to "Griffin", "Unicorns of Love.CIS" to "Unicorns of Love CIS", "LYON (2024 American Team)" to "LYON", "Ninjas in Pyjamas.CN" to "Ninjas in Pyjamas",
             "Giants (Spanish Team)" to "Giants", "Team Secret (Vietnamese Team)" to "Team Secret",
         ), said)
-        assertEquals(mapOf("JD Mall JDG Esports (JD Gaming)" to "JD Gaming", "Movistar KOI (KOI)" to "KOI"), Careers.plain("valorant", mapOf("JD Mall JDG Esports (JD Gaming)" to 4, "Movistar KOI (KOI)" to 3)))
+        // (The note of these has the name itself.)
+        assertEquals(mapOf("JD Mall JDG Esports (JD Gaming)" to "JD Gaming", "Movistar KOI (KOI)" to "KOI", "Wuxi Titan Esports Club (Titan Esports Club)" to "Titan Esports Club"),
+            Careers.plain("valorant", mapOf("JD Mall JDG Esports (JD Gaming)" to 4, "Movistar KOI (KOI)" to 3, "Wuxi Titan Esports Club (Titan Esports Club)" to 2)))
+    }
+
+    /** The titles of a coach are in another file, which has the clubs under the wiki's names. */
+    @Test
+    fun aCoachsTitlesStandAtTheClubThatWonThem() {
+        val w = WorldGen.create(TestData.source, "coachnames", "Names", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        val noted = w.staff.filter { it.real && it.past.any { l -> l.split('|').let { f -> f[5] == "1" && Careers.called("lol", f[2]) != f[2] } } }
+        assertTrue("${noted.size} coaches", noted.size >= 5)
+        val shown = noted.count { s -> val life = PastLife(w, s); life.jobs.any { j -> life.won(s, j).isNotEmpty() && s.past.any { l -> l.split('|').let { f -> f[2] != j.team && Careers.called("lol", f[2]) == j.team } } } }
+        assertTrue("$shown of ${noted.size} have them at that club", shown >= noted.size / 2 && shown > 0)
     }
 
     @Test

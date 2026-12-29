@@ -135,7 +135,8 @@ private fun Edition(vm: GameVm, w: World, c: Competition, e: Competition) {
 @Composable
 private fun RealCard(vm: GameVm, w: World, e: HistoryBook.Event, past: CompPast) {
     Card("${HistoryBook.playedIn(e)}", right = { OwnName(e.name, 11) }) {
-        Won(vm, w, past.teams[HistoryBook.norm(e.winner)] ?: -1, e.winner, past.teams[HistoryBook.norm(e.runnerUp)] ?: -1, e.runnerUp)
+        fun said(name: String) = dev.uem.em.mgmt.Careers.called(e.titleId, name)
+        Won(vm, w, past.teams[HistoryBook.norm(e.winner)] ?: -1, said(e.winner), past.teams[HistoryBook.norm(e.runnerUp)] ?: -1, said(e.runnerUp))
         if (e.finalsMvp.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
             Note("Finals MVP ", 11)
             past.people[HistoryBook.norm(e.finalsMvp)]?.let { PlayerChip(it, vm, 16.dp) } ?: Text(e.finalsMvp, color = Ui.text, fontSize = 12.sp)

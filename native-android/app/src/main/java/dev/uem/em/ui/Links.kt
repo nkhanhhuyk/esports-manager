@@ -540,7 +540,8 @@ internal fun Modifier.opens(screen: Screen?): Modifier = if (screen != null) cli
 @Composable
 internal fun RecordedClub(w: World, titleId: String, name: String, size: TextUnit = 11.sp) {
     val id = remember(titleId, name, w.teams.size) { Links.club(w, titleId, name) }
-    if (id >= 0) TeamLink(w, id, label = name, color = LINK_COLOR, size = size) else LinkedText(name, color = Ui.muted, size = size)
+    val said = dev.uem.em.mgmt.Careers.called(titleId, name)
+    if (id >= 0) TeamLink(w, id, label = said, color = LINK_COLOR, size = size) else LinkedText(said, color = Ui.muted, size = size)
 }
 
 @Composable

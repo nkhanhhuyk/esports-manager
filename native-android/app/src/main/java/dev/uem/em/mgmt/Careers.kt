@@ -49,7 +49,7 @@ object Careers {
     private val NOTE = Regex(" \\([^)]*\\)|\\.(NA|EU|CIS|CN|OCE)$")
 
     /** By game: the clubs whose names in the records carry such a note, and what people call them. */
-    @Volatile private var called: Map<String, Map<String, String>> = emptyMap()
+    @Volatile private var names: Map<String, Map<String, String>> = emptyMap()
 
     /**
      * What people call the clubs of a game ([names]: how many spells the records have with each). A past team goes by its name in the game,
@@ -62,7 +62,7 @@ object Careers {
             val bare = n.replace(NOTE, ""); val club = PastTeams.clubOf(titleId, n)
             when {
                 PastTeams.find(titleId, n) != null -> out[n] = PastTeams.find(titleId, n)!!.name
-                !club.isNullOrEmpty() -> out[n] = if (norm(bare) in norm(club) || norm(club) in norm(bare)) bare else club
+                !club.isNullOrEmpty() -> out[n] = if (norm(bare) in norm(club)) bare else club
                 else -> open.add(n)
             }
         }
@@ -72,6 +72,10 @@ object Careers {
         }
         return out
     }
+
+    /** A club of the real records (honours, a coach's titles) by the name people use; [ofTeam] and the spells have it already. */
+    fun called(titleId: String, name: String): String =
+        if (!NOTE.containsMatchIn(name)) name else names[titleId]?.get(name) ?: plain(titleId, mapOf(name to 1))[name] ?: name
 
     private fun load(): Map<String, List<Spell>> {
         map?.let { return it }
@@ -88,8 +92,8 @@ object Careers {
                 val people = root["careers"]!!.jsonObject
                 val clubs = HashMap<String, HashMap<String, Int>>()
                 for ((k, v) in people) { val here = clubs.getOrPut(k.substringBefore('|')) { HashMap() }; for (e in v.jsonArray) here.merge(e.jsonArray[0].jsonPrimitive.content, 1, Int::plus) }
-                called = clubs.mapValues { (title, names) -> plain(title, names) }
-                for ((k, v) in people) { val said = called.getValue(k.substringBefore('|')); out[k] = v.jsonArray.map { e ->
+                names = clubs.mapValues { (title, n) -> plain(title, n) }
+                for ((k, v) in people) { val said = names.getValue(k.substringBefore('|')); out[k] = v.jsonArray.map { e ->
                     val a = e.jsonArray
                     fun s(i: Int) = a.getOrNull(i)?.jsonPrimitive?.content?.takeIf { it != "null" }?.let { x -> one.getOrPut(x) { x } } ?: ""
                     Spell(s(0).let { said[it] ?: it }, s(1), s(2), s(3), s(4))
@@ -112,7 +116,7 @@ object Careers {
                 byTeam = out
             }
         }
-        return m["$titleId|${norm(called[titleId]?.get(team) ?: team)}"] ?: emptyList()
+        return m["$titleId|${norm(called(titleId, team))}"] ?: emptyList()
     }
 
     /** A real person's spells before the save, oldest first (empty for fictional people). */

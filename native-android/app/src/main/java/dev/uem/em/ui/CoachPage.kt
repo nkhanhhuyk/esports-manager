@@ -84,7 +84,7 @@ internal class PastLife(w: World, s: Staff) {
         val club = HistoryBook.norm(sp.team)
         val from = sp.from.take(4).toIntOrNull() ?: return emptyList()
         val to = sp.to.take(4).toIntOrNull() ?: 9999
-        return s.past.map { it.split('|') }.filter { f -> (f[0].toIntOrNull() ?: 0) in from..to && HistoryBook.norm(f.getOrElse(2) { "" }) == club }
+        return s.past.map { it.split('|') }.filter { f -> (f[0].toIntOrNull() ?: 0) in from..to && HistoryBook.norm(Careers.called(s.titleId, f.getOrElse(2) { "" })) == club }
     }
     fun won(s: Staff, sp: Careers.Spell): List<String> = at(s, sp).filter { it.getOrNull(5) == "1" }.mapNotNull { f -> f.getOrElse(1) { "" }.takeUnless { HistoryBook.qualifier(it) } }
 
