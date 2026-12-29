@@ -77,7 +77,9 @@ The heap probe measures managed heap after collection. Check mapped bytes and fi
 At save load and season close, StrDoubleMap shares identical, full, ordered key and hash arrays for role, title, map and weapon proficiency. A packing batch has a temporary index of up to 256 sequences. Values are always private. Structural edits copy the keys first or grow new arrays. A hash collision still requires equal keys in order. The save loader also interns team scrim and draft keys. Neither optimisation changes the encoded model.
 
 Old statistics are packed (`model/Packed.kt`, `Compact.kt`), finished events' player stats compressed, caches
-bounded and dropped when memory runs low (`Caches.relieve`). The owner's rule: no deleting history and no bigger
+bounded and dropped when memory runs low (`Caches.relieve` between simulated days, `Caches.room` before a page's
+report is read; `GameVm.readReport` lets go of what earlier pages read at the same moment). A crash that ran out of memory writes what was in it
+into its report (`Caches.census`). The owner's rule: no deleting history and no bigger
 heap as a fix. Measured with `HeapSoakTest` (`UEM_TEST_HEAP=448m`).
 
 ## Data and assets

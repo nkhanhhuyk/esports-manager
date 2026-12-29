@@ -26,6 +26,13 @@ Added after the review:
 | The race to the world championship listed top leagues only, though a league below them can have a place of its own now | `Race.below`; the card on the Worlds page and on that league's own page |
 | A top league without a place read "Still mathematically alive" for each of its clubs | "No place yet", with what would still earn the league one (a club of it winning one of the year's internationals), or "No Worlds route" |
 
+Memory (the owner's crash of 26 Dec on Coach → Style of play, 512 MB full; reported to Codex):
+
+| Before | Now |
+| --- | --- |
+| Codex made that one report read its series one by one and free the caches first | every page's report does the second part (`Caches.room` in `GameVm.readReport`): with less than a sixth of the memory free, the caches and what earlier pages read go before another report is built |
+| The crash report held only the place where the last byte was missing | it also lists the size of the career and of everything kept in memory (`Caches.census`), so the next such report can be explained |
+
 ## Tests
 
 The full suites run before the build; the numbers follow with it.

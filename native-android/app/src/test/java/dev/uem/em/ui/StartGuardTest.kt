@@ -60,4 +60,23 @@ class StartGuardTest {
         StartGuard.stood = false
         sc.close()
     }
+
+    /** Out of memory: the report says what was in it. Any other error stands there with its trace alone. */
+    @Test @Config(sdk = [35], qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun aCrashWithoutMemorySaysWhatFilledIt() {
+        ApplicationProvider.getApplicationContext<App>()
+        dev.uem.em.TestData.init()
+        val w = dev.uem.em.gen.WorldGen.create(dev.uem.em.TestData.source, "census", "Census", dev.uem.em.core.Dates.day(2026, 11, 21), titles = listOf("wildrift"))
+        val before = dev.uem.em.game.Caches.open
+        dev.uem.em.game.Caches.open = java.lang.ref.WeakReference(w)
+        CrashLog.write(IllegalStateException("drawing", OutOfMemoryError("Failed to allocate 48 bytes")), "thread main")
+        val t = CrashLog.read()!!
+        assertTrue(t, Regex("""Memory: \d+ of \d+ MB in use\nCareer: 2027, ${w.players.size} players, .* matches, .*\nIn memory: \d+ box scores not on disk yet, \d+ read from disk, \d+ page reports\n\n""").containsMatchIn(t))
+        assertTrue(t, "Failed to allocate" in t)
+        assertFalse("there is room, so nothing goes before a report", dev.uem.em.game.Caches.room(w))
+        CrashLog.write(IllegalStateException("another"), "thread main")
+        assertFalse("Memory:" in CrashLog.read()!!)
+        CrashLog.clear()
+        dev.uem.em.game.Caches.open = before
+    }
 }

@@ -235,7 +235,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     // Whatever changes the world waits for a running report first ([alone]). Do not start a scan in a running sim.
     internal suspend fun <T : Any> readReport(w: World, read: () -> T): T? = reportLock.withLock {
         // (An amateur season on file is a world of its own beside the career's, and it does not change once it is played.)
-        if ((world !== w && w.book == null) || sim != null || busy != null) null else withContext(Dispatchers.Default) { read() }
+        if ((world !== w && w.book == null) || sim != null || busy != null) null
+        else withContext(Dispatchers.Default) { dev.uem.em.game.Caches.room(w); read() }
     }
 
     /** What pages read lately (see [report] and [steadyReport]): a card that scrolls back into view has its content at once. */
@@ -252,6 +253,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         // Only steady reports outlive the version of the world they were read from.
         keptReports.values.removeAll { !it.steady && it.version != version }
         keptReports[id] = KeptReport(version, steady, value, w)
+        dev.uem.em.game.Caches.reports = keptReports.size
     }
     private var simJob: Job? = null
     private var lastAutosaveDay = 0

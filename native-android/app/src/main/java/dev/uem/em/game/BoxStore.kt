@@ -107,6 +107,10 @@ object BoxStore {
     /** Can this page hold a 2D replay? Pages written since 24 Dec 2026 say so; older ones have to be looked through. */
     fun mayHoldReplay(w: World, page: Int) = page > w.replayPrunedPage && (w.replaySince == 0 || page < w.replaySince || page in w.replayPages)
 
+    /** How many records wait in memory for their page, and how many of the pages read lately are kept (for a crash report). */
+    internal fun waiting(): Int = recent.size
+    internal fun decoded(): Int = synchronized(pageCache) { var n = 0; for (p in pageCache.values) n += p.records.size; n }
+
     /** Records not yet paged (saved with the world so nothing is lost). */
     fun unpaged(): List<MatchRecord> = recent.values.sortedBy { it.fixtureId }
     fun restore(records: List<MatchRecord>) { for (r in records) recent[r.fixtureId] = r }
@@ -183,6 +187,8 @@ object BoxStore {
         }
         val list = cached ?: run {
             if (!allowRead) return null
+            // Little memory left: only the page asked for stays decoded.
+            if (Caches.tight()) synchronized(pageCache) { pageCache.clear() }
             val rows = store?.read(folder, page) ?: return null
             synchronized(pageCache) {
                 if (stamp == revision) pageCache[page] = Page(folder, rows)
