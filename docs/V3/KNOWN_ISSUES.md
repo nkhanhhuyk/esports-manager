@@ -42,3 +42,7 @@ Bodies can still overlap during close contact because the viewer preserves their
 ## Player lenses
 
 Close corners can bring the camera very near the Operative or switch the shoulder. Check abrupt turns and clips on an actual phone. Height, recoil, weapon alignment and reload timing are visual approximations from the quarter-second replay. Weapon families share models. Dynamic props and smoke require a hardware frame-time check. The previous Android POV and 3D first-person view are different renderers.
+
+## Current 3D appearance · 29 December 2026
+
+The optional 3D studio has grounded character proportions and new sets of reusable equipment. Faces and hand poses remain simplified, with shared armour, rigs and ability families. The Android diagram and older POV are separate renderers. Close camera shots of dense foliage are a priority for device profiling. The studio still uses rigid joint attachments and one floor per venue. Pinned labels can overlap when heroes occupy the same screen position. Watch cover switches, silhouettes and overlapping animations on hardware.

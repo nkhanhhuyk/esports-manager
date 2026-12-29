@@ -46,6 +46,38 @@ function spark(x,y,r,c,intensity){
 function shock(x,y,rx,ry,c,w,from=0,to=tau){
  ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,from,to);ctx.stroke();
 }
+// Luminous edges and tapered streaks drawn in screen space. All randomness
+// is indexed by the cast and its age, so paused and rewound frames match.
+function streak(x,y,u,v,w,c){
+ const a=Math.atan2(v-y,u-x),nx=sin(a)*w,ny=-cos(a)*w;
+ const g=ctx.createLinearGradient(x,y,u,v);
+ g.addColorStop(0,c+'00');g.addColorStop(.67,c+'bb');g.addColorStop(1,'#ffffef');
+ ctx.beginPath();ctx.moveTo(x,y);
+ ctx.lineTo(u+nx,v+ny);ctx.lineTo(u-nx,v-ny);ctx.closePath();
+ ctx.fillStyle=g;ctx.fill();
+}
+function pulse(x,y,r,c,p,seed){
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(let n=0;n<(quality>1?12:6);n++){
+  const d=rnd(seed+n),a=d*tau+p*.57;
+  const dist=r*(d*.39+.173+p*(.46+rnd(n+18)*.61));
+  const x1=x+cos(a)*dist,y1=y+sin(a)*dist*.83-p*.31*r;
+  const len=r*(.104+d*.36);
+  streak(x1-len*cos(a),y1-len*sin(a),x1,y1,(1-p*.67)*r*.034,c);
+ }
+ ctx.restore();
+}
+function arcStroke(points,c,w,level){
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha*=.21;
+ strokePath(points,c,w*3.31);ctx.restore();
+ strokePath(points,c,w*1.21);
+ strokePath(points,'#fffbff',w*.48);
+ if(level)for(let n=2;n+2<points.length;n+=3){
+  const [x,y]=points[n],[xx,yy]=points[n+2],sign=n%2?1:-1;
+  const u=lerp(x,xx,.72)+sign*w*3,v=y+sign*w*4;
+  arcStroke([[x,y],[u,v],[u-sign*w*3,v+sign*w],[xx,yy+sign*w*5]],c,w*.313,false);
+ }
+}
 // Each family has a different motion and silhouette. Screen radii here are
 // cosmetic strokes, not new hitboxes. AoE recipients are in the cast log.
 function castEffect(e,t,from,to){
@@ -64,16 +96,25 @@ function castEffect(e,t,from,to){
   ctx.beginPath();ctx.moveTo(0,-reach*1.32);
   ctx.bezierCurveTo(reach*1.48,-reach*.6,reach*1.14,reach*.96,-.32*reach,reach*1.31);
   ctx.quadraticCurveTo(reach*1.05,0,0,-reach*1.32);
-  ctx.fillStyle=c;ctx.fill();ctx.strokeStyle=glow;ctx.lineWidth=w*.52;ctx.stroke();
+  const cutting=ctx.createLinearGradient(0,-reach,0,reach);
+  cutting.addColorStop(0,c+'00');cutting.addColorStop(.46,'#fffbdf');cutting.addColorStop(.74,c);cutting.addColorStop(1,c+'12');
+  ctx.fillStyle=cutting;ctx.fill();ctx.strokeStyle=cutting;ctx.lineWidth=w*.57;ctx.stroke();
+  shock(0,0,reach*1.12,reach*1.32,cutting,w*.67,-.99,1.11);
   shock(0,0,reach*1.07,reach*1.22,css(team[i<6?0:1]),w*.68,-.73,.84);ctx.restore();
  }else if(kind==='HEAL'||kind==='SHIELD'||kind==='SURGE'){
   const size=r*(.86+.42*p);
   if(kind==='SHIELD'){
-   ctx.fillStyle=c+'33';ctx.beginPath();ctx.arc(u,v,size,0,tau);ctx.fill();
+   const ward=ctx.createRadialGradient(u,v,0,u,v,size);
+   ward.addColorStop(0,c+'02');ward.addColorStop(.78,c+'29');ward.addColorStop(1,c+'b7');
+   ctx.fillStyle=ward;ctx.beginPath();ctx.arc(u,v,size,0,tau);ctx.fill();
    shock(u,v,size,size,c,w*.69);shock(u,v,size*.84,size*.86,glow,w*.58,3.6,4.5);
    strokePath([[u-.38*r,v-.24*r],[u,v-.44*r],[u+.38*r,v-.24*r],[u+.29*r,v+.2*r],[u,v+.48*r],[u-.29*r,v+.2*r],[u-.38*r,v-.24*r]],c,w);
   }else{
    shock(u,v+r*.51,size,size*.41,c,w);
+   for(let j=0;j<8;j++){
+    const theta=tau*j/8+p*2.45,xx=u+cos(theta)*size,yy=v+sin(theta)*size*.369;
+    streak(xx,yy+r*.428,xx+r*.063,yy-r*(p+.044),w*.419,c);
+   }
    for(let n=-1;n<=1;n++){
     const xx=u+n*r*.74,yy=v+r*(.28-1.08*p+.24*abs(n)),s=r*(n?.17:.28);
     if(kind==='HEAL')strokePath([[xx-s,yy],[xx+s,yy]],c,w);
@@ -82,7 +123,7 @@ function castEffect(e,t,from,to){
    }
   }
  }else if(kind==='ROOT'||kind==='ICE'){
-  shock(u,v+r*.44,r,r*.47,c,w);
+  shock(u,v+r*.44,r,r*.47,c,w);pulse(u,v,r,c,p,i);
   for(let n=-2;n<=2;n++){
    const h=r*(.73+.39*sin(n*4+1)+.52*sin(p*PI)),xx=u+n*r*.41,yy=v+r*(.63-.11*n*n);
    if(kind==='ICE')shard(xx,yy-h*.44,-PI/2+n*.21,h*.8,r*.18,c);
@@ -99,7 +140,11 @@ function castEffect(e,t,from,to){
    const d=(rnd(n+i+Math.floor(dt*6)*31)-.5)*r*.9;
    points.push([lerp(startX,u,n/8)+d,lerp(startY,v,n/8)+(n%2?-.24:.24)*r]);
   }
-  points.push([u,v]);strokePath(points,c,w*2.05);strokePath(points,'#fffaff',w*.68);
+  points.push([u,v]);
+  arcStroke(points,c,w,true);
+  spark(startX,startY,r*.52,c,.86);
+  spark(u,v,r*(.58+.238*sin(dt*11)),c,.94);
+  pulse(u,v,r,c,p,i);
   if(kind==='STORM')shock(u,v,r*(1+burst),r*.72,c,w,p*4,p*4+5.1);
  }else if(kind==='FLAME'){
   for(let n=6;n>=0;n--){
@@ -117,7 +162,7 @@ function castEffect(e,t,from,to){
   shock(tx,ty,r*.51,r*.51,glow,w,angle-1,angle+3.5);
  }else if(kind==='NOVA'||kind==='FRAG'||kind==='BOMB'||kind==='FLASH'||kind==='BREACH'){
   const radius=r*(.32+1.5*Math.sqrt(p));
-  spark(u,v,radius,c,.83);
+  spark(u,v,radius,c,.83);pulse(u,v,radius,c,p,i);
   shock(u,v,radius,radius*.81,c,w);
   for(let n=0;n<8;n++){
    const a=n*PI/4+.21;
@@ -125,6 +170,9 @@ function castEffect(e,t,from,to){
   }
  }else if(kind==='ARROW'||kind==='DASH'){
   const a=kind==='DASH'?r*.64:r*.27;
+  const back=clip(fly-.46);
+  streak(lerp(x,u,back),lerp(y,v,back),sx,sy,.387*r,c);
+  spark(sx,sy,r*.557,c,.8);
   ctx.save();ctx.translate(sx,sy);ctx.rotate(angle);
   for(let n=-1;n<=1;n++){
    const h=n*a;
@@ -140,7 +188,7 @@ function castEffect(e,t,from,to){
   if(front>back){strokePath(line,css(team[i<6?0:1]),w*1.94);strokePath(line,glow,w*.67)}
   if(dt<.65){
    spark(x,y,r*.94,'#ffaf41',1);
-   shard(x,y,angle,r*.68,r*.13,glow);
+   shard(x,y,angle,r*.68,r*.13,glow);pulse(x,y,r*.763,c,p,i);
   }
  }
  if((amount||absorb)&&(i<6)!==(j<6)&&dt>.15){

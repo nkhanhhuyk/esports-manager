@@ -1,5 +1,15 @@
 # V3 match studio · prototype
 
+## Current direction · 29 December 2026
+
+The owner replaced the miniature brief with grounded, stylised 3D. Sundertide uses a painted fantasy battlefield. Breachwire uses angular equipment, readable uniforms and warm and cool architectural surfaces. See [the gallery](PREVIEW.md) and [source notes](ASSET_MANIFEST.md). Earlier render measurements and screenshots below describe their respective revisions.
+
+The 3D action remains local to the watched chapter. In sculpt.js, specify cross sections along a mesh's local Y axis. Each row gives height, width, depth, forward and lateral offsets and a shading value. The builder creates indexed surfaces, vertex normals and baked colour variations. Paint, steel and crystal use shared materials. The small projection simplifies profiles and changes to diffuse lighting. Terrain grain, wall shade and lane stones are baked once into the active floor texture. The camera and masks consume the existing gameplay grid.
+
+In figures.js, use form, class and stable ID for faces, hair, cloaks, crests, tools and tactical gear. Keep equipment origins on the hand joints. All three shooter views use the same gun function. The close view adds detail. Animate from movement(), never wall time or the simulation random stream. The model test exercises every ID against every class at two detail levels. That is a transform check. Many designs share pieces, poses and effects. There are no individual scanned actors or production character meshes here.
+
+Front-line infantry, bow ranks, sentries, cores, wards, jungle creatures and major objectives use the same material system. combat.js adds tapered trails, forks, light falloff and glints to recorded events. The street smoke shader rolls over an opaque shell. CPU cover and smoke tests remain authoritative. First-person and third-person controls and the existing Android fallback are unchanged.
+
 ## Combat and player cameras · 29 December 2026
 
 In a Breachwire replay on Android, open **3D** and select **First person** or **Third person** in the scrollable playback controls. **Next agent** cycles living subjects. **Whole map** and Android Back leave the player lens. The previous standalone **POV** remains available. In the offline review, choose **Breachwire**, open the **Whole map** camera selector and select a player lens. Use the second selector to switch Operatives and **Fit map** to return. To see the same play from both views, pause before switching.

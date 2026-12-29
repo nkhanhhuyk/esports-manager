@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Paint V3 battlefields and present recorded abilities · 29 December 2026
+
+V3 on codex/v3-foundation. Added painted terrain, turrets, minions, monsters, wards, shield geometry, rolling smoke, bomb devices and combat trails. Kept the simulation and saves unchanged. Chromium rendered the lane and both shooter lenses. Synthetic geometry audit passed 2,544 poses across both rosters. On one 1000 × 660 Winter Shoals whole-map sample, simplifying distant meshes lowered submitted triangles from 427,452 to 182,978. Android and broader Chromium checks in progress. No hardware performance claim.
+
 ## Replace miniature proportions in both V3 replays · 29 December 2026
 
 V3 on codex/v3-foundation only. Added indexed character surfaces, equipment, articulated poses and five firearm profiles shared by the 3D cameras. Updated Android local script allowlist and host test. Node syntax checks passed. Chromium rendered both lineups, lane combat, first person and shoulder views after correcting a muzzle-flash name collision. Fitting and light adjustments continue. Terrain, troops and effects next. Android and full regression checks pending. No gameplay or save changes.

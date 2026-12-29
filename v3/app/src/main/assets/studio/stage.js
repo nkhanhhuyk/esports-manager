@@ -39,6 +39,7 @@ const distant={
  rod:new T.CylinderGeometry(.5,.5,1,6),halo:new T.RingGeometry(.449,.506,18).rotateX(-PI/2),
  disk:new T.CircleGeometry(.5,12).rotateX(-PI/2),round:geos.slab
 };
+const satin=new T.MeshLambertMaterial({vertexColors:true});
 const clay=new T.MeshPhongMaterial({specular:0x151823,shininess:13}),sun=new T.MeshBasicMaterial();
 const soft=new T.MeshBasicMaterial({transparent:true,opacity:.35,depthWrite:false});
 const mat=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),euler=new T.Euler(),col=new T.Color();
@@ -58,7 +59,9 @@ class Pool{
  constructor(scene=world){this.list={};this.scene=scene}
  begin(){batches=this;for(const m of Object.values(this.list))m.count=0}
  part(shape,color,tr,m){
-  const far=(quality===0||quality===1&&px<27)&&distant[shape];
+  const reduced=quality===0||px<27&&quality<3&&opts.mode!=='lineup';
+  const far=reduced&&distant[shape];
+  if(reduced&&(m===clay||m===steel||m===jewel))m=satin;
   const k=shape+m.id+(far?'far':'');
   let pool=this.list[k];
   if(!pool || pool.count===pool.instanceMatrix.count){

@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 on codex/v3-foundation only. Added indexed character surfaces, equipment, articulated poses and five firearm profiles shared by the 3D cameras. Updated Android local script allowlist and host test. Node syntax checks passed. Chromium rendered both lineups, lane combat, first person and shoulder views after correcting a muzzle-flash name collision. Fitting and light adjustments continue. Terrain, troops and effects next. Android and full regression checks pending. No gameplay or save changes.
+V3 · Reinforcements and team tactics · V3 on codex/v3-foundation. Added painted terrain, turrets, minions, monsters, wards, shield geometry, rolling smoke, bomb devices and combat trails. Kept the simulation and saves unchanged. Chromium rendered the lane and both shooter lenses. Synthetic geometry audit passed 2,544 poses across both rosters. On one 1000 × 660 Winter Shoals whole-map sample, simplifying distant meshes lowered submitted triangles from 427,452 to 182,978. Android and broader Chromium checks in progress. No hardware performance claim.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

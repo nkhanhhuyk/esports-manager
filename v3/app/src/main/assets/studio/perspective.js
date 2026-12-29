@@ -19,8 +19,9 @@ function streetSky(){
 // Only remodel the blocked perimeter cells. Windows are inset panels and
 // vents, never a new line of sight. Neighbouring bays share a roofline.
 function facade(n,x,z,map,city){
- const [,stone,edge,roof,accent,theme]=city,section=Math.floor(x/5)+Math.floor(z/5)*29;
- const r=rnd(section+4),height=2.62+Math.floor(r*3)*.81;
+ const [,paint,edge,roof,accent,theme]=city,section=Math.floor(x/5)+Math.floor(z/5)*29;
+ const r=rnd(section+4),height=2.72+Math.floor(r*4)*.92;
+ const stone=r<.17?0xb2a08c:r>.799?0x71676c:paint;
  piece('slab',stone,x,height/2-.08,z,1,height+.16,1);
  piece('slab',edge,x,.17,z,1.035,.35,1.035);
  piece('slab',roof,x,height-.16,z,1.12,.24,1.12);
@@ -29,6 +30,28 @@ function facade(n,x,z,map,city){
   if(!map[n+offset]||map[n+offset]==='#')continue;
   joint(x,0,z,0,angle);
   const bay=(angle===0||angle===PI?Math.floor(x):Math.floor(z))%5;
+  if(quality&&Math.hypot(x-cx,z-cz)<18){
+   // Weatherboards, high cables and recessed service hatches on solid faces.
+   for(let row=0;row<3;row++)piece('slab',edge,0,.59+.168*row,.502,1,.012,.018);
+   piece('slab',0x323542,0,height-.387,.536,1,.093,.181);
+   if(bay===1){
+    piece('slab',edge,0,1.239,.516,.796,1.738,.069);
+    piece('slab',roof,0,1.196,.552,.737,1.637,.034);
+    piece('slab',accent,0,1.845,.591,.704,.074,.051);
+    for(let k=0;k<3;k++)piece('slab',edge,-.22+.219*k,1.26,.582,.028,.873,.039,.07);
+    piece('slab',edge,0,2.128,.611,.96,.076,.311);
+    piece('slab',0xffdfb4,0,2.085,.659,.51,.023,.106,0,0,0,sun);
+   }
+   if(bay===3||bay===2){
+    piece('slab',edge,0,1.998,.611,1,.047,.267);
+    piece('slab',roof,0,2.039,.617,1,.083,.331);
+   }
+   if(bay===4&&theme!=='garden'){
+    bone(iron,[.401,.184,.571],[.401,height-.214,.571],.084);
+    for(let j=0;j<3;j++)piece('rod',edge,.401,.34+j,.571,.114,.082,.114);
+    for(let j=-1;j<=1;j++)piece('slab',accent,-.154+j*.129,1.591,.51,.057,.342,.04,0,0,-.597);
+   }
+  }
   if(bay===0){
    piece('slab',edge,0,height*.48,.54,.21,height*.96,.18);
    for(const y of [.4,1.86])piece('slab',accent,0,y,.634,.232,.21,.034);
@@ -45,6 +68,13 @@ function facade(n,x,z,map,city){
    piece('slab',0xffdd93,0,1.95,.56,.39,.077,.119,0,0,0,sun);
   }
   if(height>3&&quality){
+   if(theme==='garden'||theme==='bazaar'){
+    piece('slab',roof,0,2.283,.658,1.02,.14,.59,.306);
+    if(bay===4||bay===1){
+     piece('rod',edge,.348,2.672,.631,.06,.81,.061);
+     piece('flute',0xdf864d,.321,1.934,.695,.194,.398,.197);
+    }
+   }
    piece('slab',edge,0,2.68,.513,1,.64,.06);
    piece('slab',0x70949c,0,2.68,.55,.92,.53,.02);
    piece('slab',0xb6d1c8,0,2.83,.567,.91,.07,.02);
@@ -174,21 +204,63 @@ function heldGear(m,u,p,t){
  }
  grip.flush();gfx.clearDepth();gfx.render(hands,gearCam);
 }
+// Opaque rolling smoke keeps the replay's full obstruction radius at
+// eye level. Double sided for the subject entering the cloud.
+geos.mist=new T.SphereGeometry(.5,26,18);
+const hazeDome=new T.ShaderMaterial({
+ side:T.DoubleSide,uniforms:{tick:{value:0}},
+ vertexShader:`varying vec3 ray;
+ void main(){
+  ray=position*2.;
+  gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`uniform float tick;varying vec3 ray;
+ void main(){
+  vec3 p=normalize(ray);
+  float v=dot(p,vec3(2.1,7.,-1.7))+tick*.27;
+  float curl=sin(8.*p.x+sin(4.*p.y+tick*.2))+cos(5.*p.z+2.*p.y);
+  float w=sin(v+curl*1.74);
+  float lit=.32+.29*p.y+.087*w+.12*sin(v*2.+curl);
+  vec3 c=mix(vec3(.044,.039,.094),vec3(.536,.342,.553),lit);
+  c+=vec3(.33,.25,.285)*smoothstep(.961,1.,w);
+  gl_FragColor=vec4(c,1.);
+  #include <colorspace_fragment>
+ }`
+});
+function fieldShield(c){
+ band(0x263444,0,.376,0,.991,.749,.147);
+ band(c,0,.754,0,1.021,.072,.158);
+ for(const s of [-1,1]){
+  band(iron,s*.414,.391,0,.096,.781,.212);
+  for(let j=0;j<3;j++)band(c,s*.239,.269+j*.121,0,.243,.031,.16,0,s*.275);
+ }
+}
+function device(x,z,t,planted){
+ joint(x,0,z,0,.354);
+ piece('plate',0x1b2531,0,.085,0,.667,.179,.533);
+ piece('flute',iron,0,.259,0,.376,.39,.375);
+ piece('rod',gold,0,.329,0,.389,.06,.391,0,0,0,sun);
+ for(let i=0;i<4;i++){
+  joint(0,0,0,0,i*PI/2);
+  band(ink,0,.176,.199,.148,.337,.107);
+  piece('saber',gold,0,.282,.244,.059,.323,.061,-.12,0,0,sun);end();
+ }
+ piece('gem',planted?0xff8756:gold,0,.509,0,.173,.232,.163,0,t,0,sun);
+ ring(gold,0,0,planted?1+.159*sin(t*1.5):1.19);
+ end();
+}
 function streetProps(f,t){
  for(const [n,face,hp,,owner,carried] of f.walls){
   if(hp<=0||owner>=0&&!sent(f,owner)||carried&&owner===following)continue;
   const [x,z]=cell(n),[xx,zz]=cell(face),c=owner<0?gold:team[owner<6?0:1];
   joint(x,0,z,0,Math.atan2(xx-x,zz-z));
-  block(0x38404a,0,.408,0,1.04,.816,.118);block(c,0,.82,0,1.07,.114,.16);
-  for(const s of [-1,1])block(iron,.375*s,.43,0,.081,.8,.16);
+  fieldShield(c);
   end();
  }
  for(const n of f.smoke){
   const [x,z]=cell(n);
-  for(let j=0;j<12;j++){
-   const a=tau*j/12;
-   ball(j%2?0x838f9a:0x98a3a6,x+cos(a),1+.41*sin(a*3+t*.24),z+sin(a),1.73,2.34,1.72);
-  }
+  hazeDome.uniforms.tick.value=t;
+  piece('mist',0xffffff,x,.646,z,3.61,3.797,3.61,0,0,0,hazeDome);
  }
  for(const [n,fire] of f.zones){
   const [x,z]=cell(n);
@@ -198,10 +270,7 @@ function streetProps(f,t){
  const n=f.bomb==='DROPPED'?f.relay[1]:['PLANTED','DEFUSING'].includes(f.bomb)?D.sites[f.relay[2]]:-1;
  if(n>=0){
   const [x,z]=cell(n);
-  block(ink,x,.232,z,.526,.461,.371);
-  block(gold,x,.35,z,.54,.061,.387);
-  piece('egg',0xffc34a,x,.51,z,.134, .132,.131,0,0,0,sun);
-  ring(gold,x,z,1+.159*sin(t*1.5));
+  device(x,z,t,f.bomb!=='DROPPED');
  }
  // Actual shots, including missed rounds. Use the depth buffer for tracers
  // and contacts so shots from the next room do not draw over a solid wall.

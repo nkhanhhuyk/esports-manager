@@ -2,7 +2,7 @@
 // Shared indexed meshes. A section is [height, width, depth, forward offset,
 // lateral offset, value]. Half-tones in the vertices give recesses and
 // hems a painted occlusion pass without another texture per costume.
-function sculpt(name,sections,sides=10,crease=1){
+function sculpt(name,sections,sides=10,crease=1,coarse=false){
  const points=[],paint=[],idx=[];
  const bend=x=>Math.sign(x)*Math.pow(abs(x),crease);
  for(let row=0;row<sections.length;row++){
@@ -20,7 +20,13 @@ function sculpt(name,sections,sides=10,crease=1){
  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
  g.setAttribute('color',new T.Float32BufferAttribute(paint,3));
  g.setIndex(idx);g.computeVertexNormals();
+ if(coarse){distant[name]=g;return}
  geos[name]=g;
+ // Keep the outer rings, waist and pointed tip in the small projection.
+ if(sides>5||sections.length>4){
+  const rings=sections.filter((_,i)=>!i||i===sections.length-1||i===Math.floor((sections.length-1)/2));
+  sculpt(name,rings,min(sides,5),crease,true);
+ }
 }
 // One body under both sets of equipment. Forward is local positive Z.
 sculpt('face',[

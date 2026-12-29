@@ -161,23 +161,66 @@ function soldiers(f,b,p,t,mix){
   const up=march?.09*abs(sin(t*1.62+i)):0;
   joint(x,0,z,0,angle,0,size);shade(.89);
   joint(0,.025+up,kick*.08,hit?-.18*(1-mix):kick*.28);
-  piece('bell',hue,0,.34,0,.75,.59,.67);
-  ball(ink,0,.62,.06,.64,.55,.64);
-  piece('cap',hit&&mix<.55?ivory:hue,0,.82,0,.86,.46,.81);
-  block(ivory,0,.63,.35,.32,.075,.06);
-  if(bow){
-   piece('gem',gold,0,1.05,0,.17,.35,.21);
-   bone(brass,[.38,.13,.45],[.54,.56,.68],.095);
-   bone(brass,[.54,.56,.68],[.38,.96,.45],.095);
+  if(quality<3&&size*px<12){
+   piece('skirt',hue,0,.356,0,.678,.546,.559);
+   piece('plate',bow?hue:iron,0,.79,0,.636,.531,.652);
+   band(ink,0,.696,.237,.386,.132,.125);
+   if(!bow){
+    enamel(hue,-.264,.392,.241,.443,.627,.194);
+    bone(ivory,[.302,.34,.153],[.432,.972-.393*kick,.449+kick*.358],.106,'saber');
+   }else bone(brass,[.362,.138,.348],[.368,.863,.497],.074,'quill');
   }else{
-   piece('cap',brass,0,.86,0,.39,.34,.49);
-   block(hue,-.36,.35,.36,.5,.56,.19);
-   block(brass,-.36,.52,.47,.44,.09,.06);
-   bone(ivory,[.4,.12,.12],[.48,.94-.39*kick,.51+kick*.56],.124);
+   retinue(bow,march,t,i,hit,mix,hue,kick,size);
   }
   end();end();
   infantry.push({id,i,x,z,size,hue,hp:members[i],life,hit});
  }
+}
+function retinue(bow,march,t,i,hit,mix,hue,kick,size){
+  const bright=hit&&mix<.55?ivory:hue;
+  const gait=march?sin(t*1.62+i)*.18:0;
+  const detail=quality>0&&size*px>13;
+  // Vanguards have a split faceplate and kite shield. The rear rank
+  // carries a recurved bow and wears a folded cowl.
+  if(detail)for(const side of [-1,1]){
+   const boot=[side*.106,.092,side*gait];
+   bone(ink,boot,[side*.091,.419,0],.146,'greave');
+   piece('shoe',hide,...boot,.167,.155,.248);
+  }
+  piece('skirt',bright,0,.345,0,.51,.413,.406);
+  piece('plate',0x3b4758,0,.533,.015,.521,.227,.395);
+  piece('flute',gold,0,.469,0,.437,.052,.377);
+  piece('kite',bright,0,.426,-.208,.393,.505,.117,-.29);
+  piece('face',ink,0,.721,.055,.436,.449,.432);
+  piece('plate',bow?bright:0x84959f,0,.829,-.009,.505,.371,.526,-.28);
+  for(const d of [-1,1]){
+   piece('brow',0xffedbe,d*.078,.724,.258,.114,.028,.031,0,.23*d,d*.206,sun);
+   if(detail){
+    piece('plate',bright,d*.25,.538,0,.211,.19,.294,0,0,-.313*d);
+    piece('kite',bow?bright:iron,d*.163,.711,.168,.116,.32,.118,0,.461*d,-.183*d);
+   }
+  }
+  if(bow){
+   piece('quill',bright,0,.941,-.113,.319,.429,.258,-1.21);
+   bone(hide,[.233,.487,0],[.315,.48,.426],.101);
+   for(const d of [-1,1]){
+    bone(brass,[.312,.49,.456],[.347,.495+d*.34,.333],.046,'greave');
+    if(detail)bone(ivory,[.347,.495+d*.34,.333],[.28,.48,.219],.014);
+   }
+  }else{
+   piece('quill',bright,0,1.012,-.047,.138,.379,.246,-.577);
+   enamel(gold,0,.841,.241,.063,.299,.051);
+   joint(-.223,.398,.273,-.123,-.28);
+   enamel(brass,0,0,0,.529,.65,.16);
+   enamel(bright,0,0,.023,.454,.558,.162);
+   if(detail)enamel(ivory,0,.021,.115,.137,.297,.035);
+   end();
+   joint(.284,.418,.146,.307+kick*1.47,0,-.248);
+   bone(hide,[0,-.117,0],[0,.165,0],.078);
+   band(brass,0,.127,0,.224,.051,.068);
+   piece('saber',0xd2e5e2,0,.408,0,.132,.534,.068,.074,.383,0,steel);
+   end();
+  }
 }
 function soldierHealth(){
  ctx.save();
@@ -251,22 +294,24 @@ function nature(f,b,k,t){
   const [x,z]=cell(n),[xx,zz]=cell(face);
   if(!visible(x,z))continue;
   joint(x,0,z,0,Math.atan2(xx-x,zz-z));
-  block(iron,0,.305,0,1.12,.61,.24);block(owner<0?gold:team[owner<6?0:1],0,.616,0,1.079,.087,.217);end();
+  fieldShield(owner<0?gold:team[owner<6?0:1]);end();
  }
  for(let i=0;i<f.wards.length;i++){
   const n=f.wards[i];if(n<0||opts.vision>=0&&opts.vision!==Math.floor(i/2))continue;
   const [x,z]=cell(n);piece('rod',brass,x,.295,z,.119,.58,.118);
-  piece('gem',team[Math.floor(i/2)],x,.636,z,.371);
+  const colour=team[Math.floor(i/2)];
+  piece('flute',iron,x,.473,z,.198,.237,.194);
+  piece('gem',colour,x,.681,z,.237,.328,.241,0,t*.12,0,sun);
+  for(const d of [-1,1])piece('quill',brass,x+.117*d,.656,z,.09,.295,.073,0,0,-.21*d);
  }
  if(f.bomb==='DROPPED'&&signal(f,f.relay[1])){
   const [x,z]=cell(f.relay[1]);
-  block(ink,x,.26,z,.62,.5,.46);block(gold,x,.53,z,.53,.09,.35);ring(gold,x,z,1.2);
+  device(x,z,t,false);
  }
  if(!tide)for(const [i,n] of D.sites.entries()){
   const [x,z]=cell(n);
   if(i===f.relay[2]&&(f.bomb==='PLANTED'||f.bomb==='DEFUSING')){
-   block(ink,x,.28,z,.623,.548,.46);block(gold,x,.56,z,.523,.072,.32);
-   ring(gold,x,z,1+.25*sin(t));
+   device(x,z,t,true);
   }
  }
 }
@@ -297,17 +342,22 @@ function bar(x,z,y,pct,col,name,flag,shield){
 function beam(from,to,color,weight,ratio=1,arc=0){
  const [x,y]=project(...from),[a,b]=project(...to);
  const xx=lerp(x,a,ratio),yy=lerp(y,b,ratio)-arc*sin(PI*ratio);
- ctx.beginPath();ctx.moveTo(lerp(x,xx,.07),lerp(y,yy,.07));ctx.lineTo(xx,yy);
- ctx.strokeStyle=css(color);ctx.lineWidth=weight;ctx.stroke();
+ const c=css(color),a0=clip(ratio-.49);
+ streak(lerp(x,a,a0),lerp(y,b,a0),xx,yy,weight*1.38,c);
+ spark(xx,yy,weight*3.93,c,.871);
  ctx.beginPath();ctx.arc(xx,yy,weight*1.28,0,tau);ctx.fillStyle='#fff4c9';ctx.fill();
 }
 function effects(f,t,k){
  ctx.save();ctx.lineCap='round';
  for(const n of f.smoke){
-  const [x,z]=cell(n);ctx.fillStyle='rgba(162,175,187,.48)';
+  const [x,z]=cell(n),[a0,b0]=project(x,z,.32);
+  const haze=ctx.createRadialGradient(a0,b0,px*.48,a0,b0,px*2.1);
+  haze.addColorStop(0,'#373856e6');haze.addColorStop(.67,'#77618dc0');haze.addColorStop(1,'#c694c020');
+  ctx.fillStyle=haze;
   for(let i=0;i<9;i++){
    const [a,b]=project(x+sin(i*1.52+t*.14)*1.14,z+cos(i*1.52+t*.14)*1.16,.38);
    ctx.beginPath();ctx.arc(a,b,px*(1+.16*sin(t*.42+i)),0,tau);ctx.fill();
+   if(i%3===0)shock(a0,b0,px*(1.52+.11*sin(i+t)),px*(1.04+.091*cos(i+t)), '#ffd7ea92',1.14,t*.21+i,t*.21+i+1.76);
   }
  }
  for(const e of D.events){
@@ -392,8 +442,8 @@ function draw(time){
  camera(f,k,t);current=t;
  if(opts.names&&opts.details&&distantView())badges();
  landscape(f);
- sky.intensity=f.night?1.25:1.75;
- key.intensity=f.night?1.7:2.31;
+ sky.intensity=f.night?1.21:1.59;
+ key.intensity=f.night?1.74:2.69;
  floor.material.color.setHex(f.night?0x99adce:0xffffff);
  actors.begin();nature(f,b,k,t);
  for(const [n,fire] of f.zones){const [x,z]=cell(n);disc(fire?hot:arcane,x,z,3,3,.037);ring(fire?hot:arcane,x,z,3)}

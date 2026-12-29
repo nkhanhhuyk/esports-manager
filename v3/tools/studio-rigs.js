@@ -1,0 +1,43 @@
+// Exhaust the renderer's supported ID and class combinations, including
+// combinations absent from today's drafts. Geometry only. Chromium WebGL
+// in studio-check.py exercises the real instanced drawing path separately.
+()=>{
+ const schools=['TANK','BRUISER','FIGHTER','MAGE','ASSASSIN','MARKSMAN','ENCHANTER'];
+ const roles=['ASSAULT','RECON','CONTROL','SENTINEL','BREACH','UTILITY'];
+ let models=0,parts=0;
+ for(const mesh of [...Object.values(geos),...Object.values(distant)]){
+  for(const name of ['position','normal']){
+   const attr=mesh.getAttribute(name);
+   if(!attr||!attr.array.every(Number.isFinite))throw Error('Invalid geometry '+name);
+  }
+  if(mesh.index&&mesh.index.array.some(i=>i>=mesh.attributes.position.count))throw Error('Invalid triangle');
+ }
+ const batch=batches;
+ batches={part(shape,color,tr,m){
+  if(!geos[shape]||!Number.isInteger(color)||!tr.elements.every(Number.isFinite)||!m?.isMaterial)
+    throw Error('Invalid '+shape+' in rig '+models);
+  parts++;
+ }};
+ try{
+  for(const scene of [true,false]){
+   tide=scene;
+   for(let id=0;id<(scene?120:72);id++)for(const role of scene?schools:roles){
+    const p=design([id,'Check',role],0),u=[0,0,20,20,0,0,0,id%5];
+    for(const q of [0,3]){
+     quality=q;
+     px=q?69:6;
+     opts={mode:q?'follow':'map',fx:.8};
+     const act={type:scene?(q?'SLASH':'STORM'):'FIRE',release:.61,weight:.87,flash:.61};
+     figure(p,id%12,u,4,3,.32,3.35,.72,.66,act,.21,0,1,0,1,-.72);
+     if(depth!==0)throw Error('Unbalanced '+id+' '+role);
+     models++;
+    }
+   }
+  }
+  for(let i=0;i<5;i++)gun(i,.5,gold,true);
+  for(const kind of [1,2,5,6])garrison(kind,blue,3);
+  for(const bow of [true,false])retinue(bow,true,3,0,false,.42,red,.71,1);
+  if(depth||!parts)throw Error('Unbalanced prop');
+ }finally{batches=batch}
+ return {models,parts};
+}
