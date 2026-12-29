@@ -45,6 +45,9 @@ with sync_playwright() as p:
     assert run("return D===replays[6] && opts.mode==='map' && opts.details")
     assert run("return infantry.length>=10 && infantry.some(p=>p.hp<p.life) && footSize()*px>=6.5")
     capture("lane-cards")
+    run("slider.value=slider.max;update()")
+    capture("lane-end")
+    run("slider.value=46.63;update()")
     run("by('details').checked=false;update()")
     capture("lane-fit")
     run("lens.value='follow';by('focus').selectedIndex=2;update()")
@@ -70,6 +73,10 @@ with sync_playwright() as p:
             assert run("return bombInfo(D.frames[26]).id===4")
             assert run("return overviewCards.some(c=>c.info.i===2&&c.info.target==='Krait')")
             capture("wire-actions")
+            run("slider.value=0;update()")
+            assert run("const u=D.frames[0].u;return project(u[0][0]/32,u[0][1]/32)[1]>project(u[6][0]/32,u[6][1]/32)[1]")
+            capture("wire-start")
+            run("slider.value=26.61;update()")
             run("by('details').checked=false;update()")
         print(game, run("return [D.venue,current,opts.mode,sw,sh,px,by('feed').innerText]"))
         if i >= 2:
@@ -89,10 +96,11 @@ with sync_playwright() as p:
         for w, h in [(920,400),(860,946),(946,860),(400,920)]:
             page.set_viewport_size(dict(width=w, height=h))
             info = run("""fitMap();
-                const angles=[];
+                const angles=[az===0];
                 for(let r=0;r<8;r++){
                     opts.rotation=r;
                     camera(D.frames[0],0,0);
+                    angles.push(Math.abs(az-r*Math.PI/4)<.001);
                     angles.push([...D.maps[0]].every((c,n)=>{
                         const [x,y]=project(...cell(n));
                         return c==='#'||(x>=0&&x<=sw&&y>=0&&y<=sh);
@@ -113,7 +121,9 @@ with sync_playwright() as p:
                 update();
                 return [sw,sh,document.body.scrollWidth,document.body.scrollHeight,angles.every(Boolean)]""")
             if w == 920:
+                run("by('details').checked=true;slider.value=D.tide?44.17:26.61;update()")
                 capture(game+'-landscape')
+                run("by('details').checked=false;update()")
             print(game, info)
             assert info[0]==w and info[2]<=w and info[3]<=h and info[4]
 

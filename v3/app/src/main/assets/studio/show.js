@@ -33,15 +33,32 @@ function bounds(angle,vertical,map){
   limits={x:c*u+s*v,z:c*v-s*u,width:r-l+3.6,height:(base-top+3.6)*vertical+2*sqrt(1-vertical*vertical)};
   footprints.set(key,limits);
  }
- return {...limits,span:max(limits.width,limits.height*sw/sh)*1.014};
+ if(opts.mode!=='map'&&opts.mode!=='free')return {...limits,span:max(limits.width,limits.height*sw/sh)*1.014};
+ // On short screens allow for the tops of the models and, in Breachwire,
+ // the centre objective banner. Reuse existing letterbox space first.
+ const clear=min(sh*.18,tide?14:54);
+ let span=max(limits.width,limits.height*sw/(sh-clear))*1.014;
+ // Where the fit is just short of two roster margins, make space for
+ // them outside the action. Never change zoom on a card toggle or a cast.
+ if(sw>=330&&sh>=259){
+  const bands=sh>302?limits.height*sw/(sh-302):Infinity;
+  const rails=limits.width*sw/(sw-234);
+  const framed=min(bands,rails)*1.002;
+  if(framed<=span*1.15)span=max(span,framed);
+ }
+ const unit=span/sw;
+ const shift=max(0,clear*unit-(sh*unit-limits.height)/2);
+ // Include the extra space in the pan bounds so the near edge is still
+ // reachable with touch, including after a manual rotation.
+ return {span,width:limits.width,height:limits.height+2*shift,
+  x:limits.x-sin(angle)*shift/vertical,z:limits.z-cos(angle)*shift/vertical};
 }
 function camera(f,k,t){
  const overview=opts.mode==='map'||opts.mode==='free';
- const portrait=sw<sh*.94;
- tilt=overview?(portrait?.957:.80):.787;
- // Fit the long harbour axis into tall phones and short landscapes.
+ // Both viewers open facing north. A 45° elevation gives height and
+ // ground depth equal weight. Keep this projection for tap, drag and zoom.
+ tilt=overview?Math.SQRT1_2:.787;
  az=opts.rotation*PI/4;
- if(overview)az+=!tide?(portrait?PI/2:0):sh>sw*1.35?-PI/4:sw>sh*1.6?PI/4:0;
  const fit=bounds(az,tilt,f.map);
  let x=fit.x,z=fit.z,width=fit.span;
  let shots=D.events.filter(e=>abs(e[0]-k)<=5&&sent(f,e[1])&&sent(f,e[2])&&(e[1]<6)!==(e[2]<6));

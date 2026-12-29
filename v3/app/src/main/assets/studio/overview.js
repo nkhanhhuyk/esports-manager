@@ -392,9 +392,12 @@ function overview(f,t,names){
  else if(typeof viewport==='function')taken.push({x:0,y:0,w:165,h:41});
  if(!distant&&typeof viewport==='function')taken.push({x:sw-222,y:sh-58,w:222,h:58});
  if(bands){
-  const w=min(192,(sw-10)/3),h=min(61,(marginY-(meter?62:47))/2),start=(sw-3*w)/2;
+  // A lowered camera projects the back rank above the edge of the board.
+  // Leave their heads and nameplates clear, even at the opening spawn.
+  const w=min(192,(sw-10)/3),h=min(61,(marginY-(tide?47:62))/2),start=(sw-3*w)/2;
+  const gap=clip(marginY-2*h-(tide?41:54),6,tide?26:48);
   for(let i=0;i<12;i++){
-   const x=start+i%3*w+2,y=(i<6?marginY-2*h-6:sh-marginY+8)+Math.floor(i%6/3)*h;
+   const x=start+i%3*w+2,y=(i<6?marginY-2*h-gap:sh-marginY+gap)+Math.floor(i%6/3)*h;
    overviewCards.push({i,x,y,w:w-4,h:h-4,info:info[i]});
   }
  }else if(rails){
@@ -411,7 +414,8 @@ function overview(f,t,names){
  }
  for(const [i,u,x,z,scale] of names){
   const [a,b]=project(x,z),r=clip(scale*px*.73,9,distant?36:sh*.29);
-  taken.push({x:a-r,y:b-r*1.54,w:r*2,h:r*2.5,penalty:65});
+  const head=distant?project(x,z,scale*1.92)[1]:b-r*1.54;
+  taken.push({x:a-r,y:head,w:r*2,h:b-head+r*.96,penalty:65});
  }
  for(const [i,u,x,z,scale] of names){
   // Anchor a zoomed tag above the head rather than at the feet.

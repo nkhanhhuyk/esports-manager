@@ -15,13 +15,33 @@
     camera(f,k,k);
     const size=modelSize();
     ensure(size*px>=18.99,'full map actor scale');
+    // A screen resize must not rotate the fight. Check the actual projection,
+    // including how much of a standing rig shows between head and feet.
+    const [x,y]=project(cx,cz);
+    const [east,ey]=project(cx+1,cz),[sx,south]=project(cx,cz+1);
+    ensure(east>x&&south>y&&Math.abs(ey-y)+Math.abs(sx-x)<.01,'north up');
+    ensure(y-project(cx,cz,size*1.6)[1]>21,'body visible in profile');
+    if(tide){
+     const lane=d.sites[0];
+     const [bx,by]=project(...cell(lane[0])),[rx,ry]=project(...cell(lane.at(-1)));
+     ensure(bx<x&&by>y&&rx>x&&ry<y,'base orientation');
+    }else{
+     const sites=d.sites.map(n=>project(...cell(n))[0]);
+     ensure(sites.every((s,i)=>!i||s>sites[i-1]),'site order');
+    }
     ensure(fortressSize(1)*px>=8.99,'tower scale');
     const visibleActors=f.u.map((u,i)=>[i,u,u[0]/32,u[1]/32,size]).filter(v=>v[1][2]>0);
     for(const detailed of [false,true]){
      opts.details=detailed;
      overview(f,k,visibleActors);frames++;
      const objective=bombInfo(f);
+     if(detailed&&w===400&&h===703){
+      ensure(overviewCards.length===12&&overviewCards.every(c=>c.i<6?c.y+c.h<h/2:c.y>h/2),'portrait roster rows');
+      ensure(overviewTags.filter(Boolean).every(c=>!c.detailed),'simple names on field');
+     }
      for(const p of visibleActors){
+      const [,head]=project(p[2],p[3],size*1.92);
+      ensure(head>=(tide?0:52)&&project(p[2],p[3])[1]<sh,'room for bodies and bomb meter');
       checked++;
       const card=overviewCards.find(a=>a.i===p[0]);
       ensure(card&&card.info.name===titleOf(p[0]),'identity');
