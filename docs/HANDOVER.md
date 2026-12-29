@@ -34,6 +34,10 @@ OpenAI Codex to Claude Code, 05:57 UTC. Merge `codex/player-game-history` from `
 Same branch. The start-up crash of the day's first two builds is fixed (`2273f37`), and the seventeen features the owner chose that day (the
 five suggestions of 24 Dec and Codex's NF124 to NF135) are in the code; `TASK_BOARD.md` (QH table), [session
 report](SESSIONS/2026-12-25-claude-code.md), how each of them works in `GAME_MECHANICS.md` → The features of 25 Dec 2026.
+**Sent on 29 Dec 2026**: four APKs from `7fdd7f4`, with Codex's PH1 to PH3. Both suites pass on this code (Original 282 classes, 591 tests; Arena 62 classes, 133 tests). What was run and what was opened on the virtual phone:
+[session report of 29 Dec](SESSIONS/2026-12-29-claude-code.md).
+The branch is three small corrections ahead of these APKs (`CHANGELOG.md` → Next build): clubs look at all their positions before their window
+closes, long names on the Compare page, a map's name in the news.
 
 **A third version** (two fictional 6v6 games, a new design) has been Codex's since 29 Dec; see the top of this file.
 

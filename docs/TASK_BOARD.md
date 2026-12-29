@@ -2,7 +2,7 @@
 
 ## Career reports and qualification · 26 Dec 2026 · OpenAI Codex
 
-On `codex/player-game-history`, latest app commit `3fd0639`. [Session](SESSIONS/2026-12-26-codex.md). Merged by Claude Code on 29 Dec 2026 (`aebb041`), in the next build.
+On `codex/player-game-history`, latest app commit `3fd0639`. [Session](SESSIONS/2026-12-26-codex.md). Merged by Claude Code on 29 Dec 2026 (`aebb041`), build of `7fdd7f4`.
 
 | Item | Status | Remaining |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ On `codex/player-game-history`, latest app commit `3fd0639`. [Session](SESSIONS/
 
 ## Player career history · 26 Dec 2026 · OpenAI Codex
 
-PH1 · Verified in both editions, merged by Claude Code on 29 Dec 2026 (`aebb041`), in the next build. Distinguish national teams and clubs by game, show the position at the time of each move and date each stint and role change. Include earlier games in national appearances. [Checks and limitations](SESSIONS/2026-12-26-codex.md).
+PH1 · Verified in both editions, merged by Claude Code on 29 Dec 2026 (`aebb041`), build of `7fdd7f4`. Distinguish national teams and clubs by game, show the position at the time of each move and date each stint and role change. Include earlier games in national appearances. [Checks and limitations](SESSIONS/2026-12-26-codex.md).
 
 ## Feature suggestions · 24 Dec 2026 · OpenAI Codex
 
@@ -27,23 +27,23 @@ crashing LOL cant even open the app after updating please fix. fix the crash fir
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
 | QH0 The app crashes at every start after the update | P0 | Claude Code | done, third build of 25 Dec (`2273f37`) | `ui/Links.kt`; ui.ColdStartTest; opened on a virtual phone |
-| QH1 Coach a national team beside the club | P1 | Claude Code | done, in the next build | `mgmt/NationalJobs.kt`, `ui/NationalJobUi.kt`; NationalJobsTest, ui.NationalJobPageTest |
-| QH2 Live international draws | P1 | Claude Code | done, in the next build | `comp/Draw.kt`, `ui/DrawUi.kt`; DrawTest, ui.PickemPageTest |
-| QH3 Draft practice | P1 | Claude Code | done, in the next build | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest, ui.PracticePageTest |
-| QH4 Predictions of the world championships (Pick'em) | P1 | Claude Code | done, in the next build | `mgmt/Pickem.kt`, `ui/PickemUi.kt`; PickemTest, ui.PickemPageTest |
-| QH5 Amateur open trials | P1 | Claude Code | done, in the next build | `mgmt/OpenTrials.kt`, `ui/OpenTrialUi.kt`; OpenTrialsTest, ui.OpenTrialsPageTest |
-| NF124 My lineup on 1 January | P1 | Claude Code | done, in the next build | `mgmt/NewYear.kt`, `sim/Lineups.kt` choose, `ui/NewYearUi.kt`; NewYearTest, ui.SplitPagesTest |
-| NF125 Scout the cup upset | P1 | Claude Code | done, in the next build | `mgmt/CupScout.kt`, `ui/CupScoutUi.kt`; ui.CupScoutPageTest |
-| NF126 Road to pro | P1 | Claude Code | done, in the next build | `mgmt/RoadToPro.kt`, `ui/RoadToProUi.kt`; RoadToProTest, ui.WayUpPagesTest |
-| NF127 Final-day scenarios | P2 | Claude Code | done, in the next build | `mgmt/FinalDay.kt`, `ui/FinalDayUi.kt`; FinalDayTest, ui.SplitPagesTest |
-| NF128 First pro season | P2 | Claude Code | done, in the next build | `mgmt/FirstPro.kt`, `ui/FirstProUi.kt`; ui.WayUpPagesTest |
-| NF129 Scrims versus stage | P2 | Claude Code | done, in the next build | `mgmt/StageCheck.kt`, `ui/StageCheckUi.kt`; ui.SeasonTwoPagesTest |
-| NF130 Map veto rehearsal | P2 | Claude Code | done, in the next build | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest, ui.PracticePageTest |
-| NF131 Fearless draft rehearsal | P2 | Claude Code | done, in the next build | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest, ui.PracticePageTest |
-| NF132 Loan check-in | P2 | Claude Code | done, in the next build | `mgmt/LoanCheck.kt`, `ui/LoanCheckUi.kt`; ui.SeasonTwoPagesTest |
-| NF133 Transfer chain stories | P2 | Claude Code | done, in the next build | `mgmt/MoveChain.kt`, `ui/SocialUi.kt`; ui.SeasonTwoPagesTest |
-| NF134 Spoiler-free matchday | P2 | Claude Code | done, in the next build | `mgmt/Spoilers.kt`, `ui/SpoilerUi.kt`; ui.SplitPagesTest |
-| NF135 From amateurs to Worlds | P2 | Claude Code | done, in the next build | `mgmt/Pioneers.kt`, `ui/PioneerUi.kt`; ui.WayUpPagesTest |
+| QH1 Coach a national team beside the club | P1 | Claude Code | done, build of `7fdd7f4` | `mgmt/NationalJobs.kt`, `ui/NationalJobUi.kt`; NationalJobsTest, ui.NationalJobPageTest |
+| QH2 Live international draws | P1 | Claude Code | done, build of `7fdd7f4` | `comp/Draw.kt`, `ui/DrawUi.kt`; DrawTest, ui.PickemPageTest |
+| QH3 Draft practice | P1 | Claude Code | done, build of `7fdd7f4` | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest, ui.PracticePageTest |
+| QH4 Predictions of the world championships (Pick'em) | P1 | Claude Code | done, build of `7fdd7f4` | `mgmt/Pickem.kt`, `ui/PickemUi.kt`; PickemTest, ui.PickemPageTest |
+| QH5 Amateur open trials | P1 | Claude Code | done, build of `7fdd7f4` | `mgmt/OpenTrials.kt`, `ui/OpenTrialUi.kt`; OpenTrialsTest, ui.OpenTrialsPageTest |
+| NF124 My lineup on 1 January | P1 | Claude Code | done, build of `7fdd7f4` | `mgmt/NewYear.kt`, `sim/Lineups.kt` choose, `ui/NewYearUi.kt`; NewYearTest, ui.SplitPagesTest |
+| NF125 Scout the cup upset | P1 | Claude Code | done, build of `7fdd7f4` | `mgmt/CupScout.kt`, `ui/CupScoutUi.kt`; ui.CupScoutPageTest |
+| NF126 Road to pro | P1 | Claude Code | done, build of `7fdd7f4` | `mgmt/RoadToPro.kt`, `ui/RoadToProUi.kt`; RoadToProTest, ui.WayUpPagesTest |
+| NF127 Final-day scenarios | P2 | Claude Code | done, build of `7fdd7f4` | `mgmt/FinalDay.kt`, `ui/FinalDayUi.kt`; FinalDayTest, ui.SplitPagesTest |
+| NF128 First pro season | P2 | Claude Code | done, build of `7fdd7f4` | `mgmt/FirstPro.kt`, `ui/FirstProUi.kt`; ui.WayUpPagesTest |
+| NF129 Scrims versus stage | P2 | Claude Code | done, build of `7fdd7f4` | `mgmt/StageCheck.kt`, `ui/StageCheckUi.kt`; ui.SeasonTwoPagesTest |
+| NF130 Map veto rehearsal | P2 | Claude Code | done, build of `7fdd7f4` | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest, ui.PracticePageTest |
+| NF131 Fearless draft rehearsal | P2 | Claude Code | done, build of `7fdd7f4` | `sim/Rehearsal.kt`, `ui/PracticeUi.kt`; RehearsalTest, ui.PracticePageTest |
+| NF132 Loan check-in | P2 | Claude Code | done, build of `7fdd7f4` | `mgmt/LoanCheck.kt`, `ui/LoanCheckUi.kt`; ui.SeasonTwoPagesTest |
+| NF133 Transfer chain stories | P2 | Claude Code | done, build of `7fdd7f4` | `mgmt/MoveChain.kt`, `ui/SocialUi.kt`; ui.SeasonTwoPagesTest |
+| NF134 Spoiler-free matchday | P2 | Claude Code | done, build of `7fdd7f4` | `mgmt/Spoilers.kt`, `ui/SpoilerUi.kt`; ui.SplitPagesTest |
+| NF135 From amateurs to Worlds | P2 | Claude Code | done, build of `7fdd7f4` | `mgmt/Pioneers.kt`, `ui/PioneerUi.kt`; ui.WayUpPagesTest |
 
 ## Owner's requests · 24 Dec 2026, second message (Claude Code)
 

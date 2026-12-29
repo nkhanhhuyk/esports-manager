@@ -12,25 +12,92 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## Next build (in progress)
 
-* Players who stay when an amateur club turns pro can appear among its graduates. In a mixed division an academy team’s qualifying position passes to a senior club.
+Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
 
-* Region standings includes independent professional leagues with their own international results. New league-based draws can award them places at the expense of incumbents. A league can miss out entirely. Existing draws stay as planned.
+* **Good players find a club in January.** On one of the last three days of its transfer window a club goes through all its positions and signs up to
+  two players without a club who would start for it. Until now it looked two to four times in the short window, at one position each time, and some of
+  the best players of a game stayed without a club until June. The same January of a career of 2029 with the old and the new rule: 96 against 42 of
+  317 good players still without a club on the 26th, and in June 35 against 18 (`Market.lastLook`, `LastLookTest`).
+* **Compare shows long names whole:** leagues, teams and organisations take a second line when they need it.
+* **A map's name in the news no longer opens a player:** "Map pool: … replacing Abyss" linked to a player called Abyss (`Links.find`).
 
-* Amateur club pages show everyone recorded as playing each year under Past rosters. Notable players lists the ones who went on to play senior professional games.
+Run on this code so far: 17 test classes of the market, rosters and the season's turn, `LinkWordsTest`, and the Compare page on an unfolded screen. The whole
+suite runs before the build. `AmateurJobTest` counted on the winner of one amateur championship and no longer does (the game's rule is unchanged).
 
-* Coach style reports read only the requested series from weekly files. Reopening a career uses a faster path for numeric collections and proficiency maps.
-* Android Back returns through recent sections opened from the bar or side menu. Exiting at a career's root asks first. Sentinels badges use a light backing to keep the cutout visible.
+## Build: 29 Dec 2026 (commit `7fdd7f4`): seventeen new features, and career histories
 
-* **Player career history** shows which game each team played, including national sides with the same name. See the player's position on each move, or switch to **Team history** for dated stints and position changes. The Clubs table keeps the game and position with the team name. The national appearances list also includes call-ups from the previous game.
+Four APKs sent in the chat. Same names, same key: they install over the last ones and keep the careers. Version 0.2.0-native, code 2:
+`esports-manager-native.apk` (10.7 MB), `esports-manager-native-debug.apk` (25.1 MB), `esports-manager-arena.apk` (10.6 MB),
+`esports-manager-arena-debug.apk` (24.3 MB).
 
-The features the owner approved on 25 Dec (`docs/TASK_BOARD.md`, QH table). In the code so far, none of it in an APK yet:
+Checked: the whole suite on this code (282 test classes in the Original edition, 62 in the Arena), every page and tab of a 2029 career in both
+editions, careers of the builds of 22 and 24 Dec played on, and the finished APKs (names, key, everything in them that Android 8 needs); the Original release loaded a career of the build of 25 Dec on a virtual phone, simulated a day and saved it, the Arena release was opened to its title screen. No real phone.
 
-* **Coach a national team** beside your club (QH1), **live draws** of the international events (QH2), a **practice room** for drafts, map vetoes
-  and Fearless series (QH3, NF130, NF131), **Pick'em** for the world championships (QH4) and **open trials** of amateur clubs (QH5).
-* **My lineup on 1 January** (NF124), **cup-upset scouting** (NF125), the **road to pro** (NF126), **final-day scenarios** (NF127), the **first
-  professional season** (NF128), **scrims versus stage** (NF129), a monthly **loan check-in** (NF132), **transfer chains** (NF133) and results that
-  stay **covered** until you have seen them (NF134); a club's way **from amateurs to Worlds** (NF135).
-* A **safety page**: when the app closed by itself twice while starting, it opens on a page that shows the report instead of trying again.
+All of it is optional: nothing here stops Continue unless you ask for it, and the coach goes on doing whatever you leave alone. How each of them
+works: `docs/GAME_MECHANICS.md` → The features of 25 Dec 2026.
+
+**The five suggestions of 24 Dec**
+
+- **Coach a national team** beside your club: a country's federation offers you its job. You name the squad, pick the line-up and the style, play
+  the matches live if you like, and are measured by the places the federation asks for.
+- **Live draws** of First Stand, the mid-season events, the world championships, the Esports World Cup and the Nations Cup: ball by ball from the pots,
+  with the rules explained and your likely opponents before each one. "Sim until…" can stop there.
+- **Practice room**: a mock draft against any club with its real habits; your win chance after every pick and what your coach would have taken.
+- **Pick'em**: call every world championship before it starts. The fans, the experts and your staff call it too, and the points of every year stay.
+- **Open trials** for amateur clubs: a Saturday with scrims for the country's unsigned players. Sign the ones you like on the spot.
+
+**Codex's twelve ideas (NF124 to NF135)**
+
+- **Your line-up on 1 January** (Transfer planner, or Contracts on the Squad page): what is certain beside what you are only guessing at, with strength, synergy, chemistry
+  and wages for both.
+- **Who made a cup upset**: each amateur beside the opponent of the position, their other matches, and whether they would help you.
+- **Road to pro** on every amateur club's page: the next finish it needs, the matches left, and the league the way leads to.
+- **Final-day scenarios** in the last three rounds of a table: tap scores and see who goes through and who goes down.
+- **First professional season**: the squad that won the place beside a rebuild you can pay for.
+- **Scrims against stage** (Squad → Training): how a pick, a map or a strategy does in practice and on stage, with the number of games behind it.
+- **Map veto rehearsal** and **Fearless rehearsal** in the practice room: the likely answers and deciders; which position runs out of heroes by the
+  deciding game.
+- **Loan check-in** on the first of a month: starts, games, positions and progress of everybody you have out on loan, and other clubs where they would play.
+- **Transfer chains** in the social feed: a big move and who filled the gaps after it.
+- **Covered results** (Settings → Followed teams): followed teams' results stay hidden in lists, news and posts until you have gone through the
+  match or ask for the score.
+- **From amateurs to Worlds** (History on a club's page): the squad that won the place, and who of them was there for the first win, the first
+  title and the first world championship.
+
+**Careers, clubs and the internationals (built by Codex on 26 Dec)**
+
+- **Career on a player's page** says which game and position every team was for, also for national teams of the same name. **Team history** lists the
+  stints with dates and changes of position; the national call-ups include those of a game played before.
+- **Amateur clubs** list everybody who played for them year by year (Past rosters), and who of them became a professional (**Notable players**).
+- **Places at the internationals are open to every professional league**: one below the top division, or one that has just turned professional,
+  earns its own coefficient and can take a place from a top league; a league can go without one. The race to Worlds lists such a league as well, and a league without a place
+  reads what would still earn it one.
+- **A coach's style of play** reads only the matches it needs from the disk (on a test career 3 KB instead of 16 MB stay in memory afterwards), and a career opens faster.
+- **Android's Back** goes back through the sections you opened from the bar or the menu, and asks before it leaves a career.
+- The Sentinels' badge stands on a light plate, so it is no longer a plain red square.
+
+**Also**
+
+- A **safety page**: when the app closed by itself twice while starting, it opens on a page that shows the report instead of trying again.
+- An amateur whose name is taken gets a natural one ("Boomz", "iBoom", "Boom7") instead of a 2 behind it.
+- Players only go on loan to teams that play in a league: a second team without one has no official matches.
+- Posts and messages name a position the way people say it: "an amateur ADC", "the mid position" instead of "bot (adc)".
+- **Blind pick**: teams no longer bring the same heroes to every game (one had Medusa in 51 of 51). They know that their usual heroes are expected, and
+  they prepare for what the opponents have been playing. A team's favourite is now in 50 to 80 % of its games.
+- **Round corners stay round**: tabs, cards and pictures could turn square when you went from one page to the next.
+- **Clubs in careers before the save** go by their names ("LYON", "Evil Geniuses" instead of "LYON (2024 American Team)", "Evil Geniuses.NA") and open the
+  club's page, also "LNG Esports" for Suzhou LNG Esports. Past teams such as KOI and VSG show their real rosters.
+- **A heavy page makes room first**: when memory is tight, a page lets go of data it can read again before it works out a big report. If the game still runs
+  out of memory, the report on the title screen says what filled it.
+- **All-star squads**: a player who still waits for a visa stays at home, and an all-star squad can no longer fill a country's place at the Nations Cup.
+- **Unfolded screen (Arena)**: a club's page and your Squad page list all five starters (the last one was out of sight), the play and stop buttons have their gap
+  back, and buttons and pickers in the narrow column keep their words on one line. Region standings start with the coefficient, this season and next season.
+- **Pick'em**: the review says who really won and who reached each round, not only whether the calls were right.
+- Small things found on the way: in past rosters a player's real name no longer opens other players of that first or last name; the small text in the number
+  tiles is shown whole; the league above a club's table on the home page opens that league; a match thread of a knockout no longer ends
+  with "0–0 in Knockout"; fans no longer count a hero in "4 of 2 games"; long names of past clubs under the faces of the years are shown whole; in patch
+  notes a hero, a spell or an ability called like a player ("Kayn", "Flash", "Flare") no longer opens that player's page, nor does the first word of a
+  made-up club ("Summit Stags").
 
 ## Build: 25 Dec 2026, third (commit `2273f37`): the app opens again
 

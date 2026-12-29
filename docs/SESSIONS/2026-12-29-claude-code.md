@@ -75,8 +75,63 @@ complete compile, which is what the numbers below come from.
 
 ## Tests
 
-The full suites run before the build; the numbers follow with it.
+On complete compiles of `7fdd7f4` in both editions (the app's code is that of `f31b48e`; the commits after it change tests and documents only).
+
+| Run | Result |
+| --- | --- |
+| Original edition, the whole suite (282 classes; the 49 measuring runs are extra) | all passed, 591 tests. (`AmbitionsTest` and `QualificationTest` keep the box scores of whole seasons in memory, which the app writes to its storage: they ran out of the 1.5 GB of a test process and passed with 2 GB) |
+| Arena edition: its list, the page tests of the new features and Codex's (62 classes) | all passed, 133 tests |
+| The eight page tests of the new features on an unfolded screen (860 × 1,900 dp), Arena | all passed |
+| Every page and tab of a 2029 career: names that open nothing, squeezed, overlapping or cut-off texts, texts hard to read | Original, dark: none; Arena, dark: none; Original unfolded, light: none (three column headings and buttons happen to be somebody's name: "RTG", "BEST", "Save"); Arena, dark, unfolded: two league names too long for one line on the Compare page (put right for the next build) |
+| A career saved by the build of 22 Dec, played on for 120 days | 5,368 more series, 827 more awards; no older record changed, no event left unfinished, no fault in the data |
+| A career saved by the build of 24 Dec, played on for 380 days (a whole season and its turn) | 29,129 more series, 7,326 more awards; no older record changed, no event left unfinished, no fault in the data |
+| Taps at random in a 2029 career | 700 folded and 700 unfolded in each edition: no crash |
+| Words of the app that are also names, all texts of that career | 150 names are also words of the app's own sentences, each read in its place: all open the person or club that is meant, but for a map ("replacing Abyss" opened a player of that name), put right for the next build |
+| What a day costs, 120 days of that career, before and after the new features | 198 s with the new features, 207 s with the code before them, played side by side on the same machine; of this the work beside the matches 63 and 65 s. The offers of the national teams on 1 February are the longest new step (0.3 s, once a year) |
+
+Four page tests failed on the way without a fault in the app and were brought up to date: `ui.LiveTapsTest` expected Back to close the app at once (it
+asks since PH2), `ui.NationalPagesTest` looked for the past rosters before they had been read (in the background since PH2), the last part of
+`ui.StartGuardTest` depended on how fast the machine was, and `ui.NextFeaturesTest` looked for a card without scrolling to it.
 
 ## The build
 
-Follows.
+Built from `7fdd7f4` in a separate work tree, one variant after the other, the two debug files packed afresh:
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `esports-manager-native.apk` | 10,709,739 | `2158b513d3ad2e12909c655e012c4b7ca8531179d944f325f566b7df6a22e517` |
+| `esports-manager-native-debug.apk` | 25,148,737 | `377d8b85871976fb53001106d5abc656b9c1f08b21d6caea9f474236c302bafa` |
+| `esports-manager-arena.apk` | 10,590,651 | `019dfe7a19f40380d5e364385554b9d1c195a0e4ec68b5662c9b4daf77c32e74` |
+| `esports-manager-arena-debug.apk` | 24,310,801 | `8ed493e144fa6c679708232a4d456f86b143730d3c1406f8bece3223f4aae2f9` |
+
+All four carry the owner's certificate (`67:4C:13:9A:…:5E:EC:C1`), are aligned, and keep the ids `dev.uem.em` and `dev.uem.em.arena`, version
+0.2.0-native, code 2. The check for classes and functions that an older Android does not have found nothing
+new beside the delivered build of 25 Dec.
+
+On a virtual phone (Android 11, Google's emulator in software mode, `docs/BUILD_AND_TEST.md`) the Original release was installed over the build of
+25 Dec, with a career of that build in it (Hanwha Life, 26 Dec 2026). It opened, the career loaded, and these pages were used: home, More, the
+Transfer planner with the line-up for 1 January, National team, the practice room (a mock draft against BILIBILI GAMING with a ban for each side)
+and Pick'em. A day was simulated and saved; after the app had been stopped by force it opened the career again by itself where it was left, on Sunday 27 December. Back on the home page
+asked before leaving, and Exit went to the phone's home screen.
+The Arena release was installed over its old build and opened to its title screen. No crash in either. The two debug files were not opened, and nothing
+was tried on a real phone.
+
+Android asked once whether to wait for the app ("isn't responding"), while the practice draft was drawn and another APK was being built on the same
+machine. The page itself is not heavier than others: opening it costs the main thread 36 ms, five other pages 38 to 86 ms (measured one after
+the other in the same test).
+
+## After the build
+
+On the branch, in no APK yet (`docs/CHANGELOG.md` → Next build):
+
+* **Clubs' last look at the market** (`Market.lastLook`). Asked why some of the best players of the 2029 career had no club on 17 January: for each of the
+  95 there was a club they would have improved and that could pay them, and 84 would have come. A club simply looked only two to four times in the short window,
+  at one position each time. On one of the last three days of its window it now goes through all of them and signs two players at most. January 2029
+  with the old and the new rule: 96 against 42 without a club; June 2029: 35 against 18; squads hardly bigger (2.6 against 2.7 players beside the line-up),
+  the same time.
+* **Compare:** long names of leagues, teams and organisations take a second line. **News:** a map's name behind "replacing" opens nobody.
+* `AmateurJobTest` expected the last club of the French league to go down every year. Only the league that takes the amateur champion in loses a club, and with
+  the new rule the champion came from elsewhere. The test now makes the French clubs of that championship its best.
+
+The long season tests need memory: `AmbitionsTest` and `QualificationTest` fail in a test process with 1.5 GB and pass with 2 GB, because nothing writes their
+box scores to a disk (in the app they go there).

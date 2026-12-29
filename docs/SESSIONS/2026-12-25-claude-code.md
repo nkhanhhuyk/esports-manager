@@ -52,8 +52,8 @@ Found and corrected on the way:
 
 ## Tests
 
-The full suites run before the build; the numbers follow with it.
+Run on 29 Dec 2026 on the code that went out: [that day's report](2026-12-29-claude-code.md).
 
 ## The build
 
-Follows.
+Sent on 29 Dec 2026: [the same report](2026-12-29-claude-code.md).
