@@ -6,7 +6,7 @@ import dev.uem.v3.Annex.Cut.*
 /** Outer routes in the live pool. Splice the old atrium into a wider board,
  * keeping the original fixture code and the original pads. A wing has two
  * mouths, hard cover at the elbow and a waypoint for the wide attacker. */
-internal class Annex(private val d:District,rows:List<String>) {
+internal class Annex(private val d:District,rows:List<String>, wide:Boolean=true) {
     enum class Cut { PIER, CRESCENT, FORK, ELBOW, STEPS, VAULT, NONE }
     private val cuts=when(d) {
         District.KEELWATER -> PIER to NONE
@@ -29,11 +29,13 @@ internal class Annex(private val d:District,rows:List<String>) {
     }
     private val left=if(cuts.first==Cut.NONE) 0 else 11
     private val w=d.cols+left+if(cuts.second==Cut.NONE) 0 else 11
-    fun lift(n:Int)=n/d.cols*w+left+n%d.cols
+    private val space=if(wide) WiderGrid(w,d.height,5) else null
+    private fun raw(n:Int)=n/d.cols*w+left+n%d.cols
+    fun lift(n:Int)=space?.lift(raw(n)) ?: raw(n)
     fun spawn(attacking:Boolean,role:Int)=lift(d.spawn(attacking,role))
-    val sites=d.sites.map(::lift).toIntArray()
-    val main=d.main.map(::lift).toIntArray()
-    val split=d.split.map(::lift).toIntArray()
+    val sites=d.sites.map(::raw).toIntArray()
+    val main=d.main.map(::raw).toIntArray()
+    val split=d.split.map(::raw).toIntArray()
     val flank=IntArray(d.exits){-1}
     private fun carve(map:CharArray,cut:Cut,side:Int) {
         if(cut==Cut.NONE) return
@@ -71,7 +73,7 @@ internal class Annex(private val d:District,rows:List<String>) {
         map[turn+1]='+'
         map[turn+1+w]='+'
         if(cut==Cut.FORK) corridor(turn,split[pad])
-        if(cut==Cut.PIER || cut==Cut.STEPS) corridor(path.last(),spawn(true,if(side==0) 0 else 5))
+        if(cut==Cut.PIER || cut==Cut.STEPS) corridor(path.last(),raw(d.spawn(true,if(side==0) 0 else 5)))
         if(cut==Cut.VAULT) corridor(path.first(),path.last())
         flank[pad]=turn
     }
@@ -82,6 +84,11 @@ internal class Annex(private val d:District,rows:List<String>) {
             map[y*w+x+left]=if(c=='#'||c=='+') c else '.'
         carve(map,cuts.first,0)
         carve(map,cuts.second,1)
-        grid=Battlefield.Grid(map.concatToString(),w,d.height)
+        if(space==null) grid=Battlefield.Grid(map.concatToString(),w,d.height)
+        else {
+            for(path in listOf(sites,main,split,flank)) for(i in path.indices)
+                if(path[i]>=0) path[i]=space.lift(path[i])
+            grid=Battlefield.Grid(space.tiles(map).concatToString(),space.width,space.height)
+        }
     }
 }

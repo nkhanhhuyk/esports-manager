@@ -254,6 +254,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var inspect by rememberSaveable { mutableIntStateOf(-1) }
     var characters by rememberSaveable { mutableStateOf(false) }
     var names by rememberSaveable { mutableStateOf(true) }
+    var detailed by rememberSaveable { mutableStateOf(false) }
     var sight by rememberSaveable { mutableStateOf(false) }
     var full by rememberSaveable { mutableStateOf(false) }
     var studio by rememberSaveable { mutableStateOf(false) }
@@ -353,7 +354,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     }
                     StudioSurface(scene,players,t,mode,if(focus>=0) focus else objective,
                         vision,zoom,studioPan,rotation,quality,fps,scale,lettering,effects,names,characters,
-                        sight,outlines,contrast) { problem ->
+                        sight,outlines,contrast,detailed) { problem ->
                         loading=false
                         if(problem!=null) { studio=false; studioError=problem }
                     }
@@ -517,6 +518,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     else zoom=if (spatial) 2.3f else 1.5f
                 }
                 ButtonLabel(if (full) "Panels" else "Expand","expand") { full=!full }
+                if(dimensional) ButtonLabel(if(detailed) "Names only" else "Show actions","detail-tags") {
+                    detailed=!detailed
+                    names=true
+                }
                 ButtonLabel(if (names) "Hide tags" else "Show tags","labels") { names=!names }
                 if(m.score.version>=15) ButtonLabel(if(characters) "Player tags" else if(tide) "Hero tags" else "Agent tags","characters") {
                     characters=!characters

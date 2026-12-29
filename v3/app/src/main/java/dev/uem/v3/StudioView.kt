@@ -119,7 +119,7 @@ internal class StudioView(context:Context):WebView(context) {
 @Composable
 internal fun StudioSurface(scene:Scene,players:List<Player>,t:Float,mode:String,id:Int,vision:Int,
                            zoom:Float,pan:StudioPan,rotation:Int,quality:Int,fps:Int,size:Float,font:Float,fx:Float,
-                           names:Boolean,characters:Boolean,sight:Boolean,rim:Boolean,alternate:Boolean,
+                           names:Boolean,characters:Boolean,sight:Boolean,rim:Boolean,alternate:Boolean,detailed:Boolean,
                            report:(String?)->Unit) {
     val payload=key(scene.index) {
         produceState<String?>(null,scene.index) {
@@ -128,7 +128,7 @@ internal fun StudioSurface(scene:Scene,players:List<Player>,t:Float,mode:String,
     }
     val request="seek($t,{mode:'$mode',id:$id,vision:$vision,zoom:$zoom,panX:${pan.x},panY:${pan.y},rotation:$rotation,"+
         "quality:$quality,size:$size,font:$font,fx:$fx,names:$names,characters:$characters,"+
-        "sight:$sight,rim:$rim,alternate:$alternate});true"
+        "sight:$sight,rim:$rim,alternate:$alternate,details:$detailed});true"
     AndroidView(factory={ StudioView(it) },modifier=Modifier.fillMaxSize().testTag("arena"),
         onRelease={ it.release() },update={
             it.report=report

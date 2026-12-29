@@ -28,7 +28,7 @@ internal fun boardTexture(g:Battlefield.Grid,tide:Boolean,preview:Annex?=null):B
     }
     if(tide) {
         paint.color=0x998e805e.toInt(); paint.strokeWidth=23f; paint.strokeCap=Paint.Cap.ROUND
-        for(road in Island.roads) for(i in 1..road.lastIndex)
+        for(road in if(g.cols==Island.W) Island.roads else Island27.roads) for(i in 1..road.lastIndex)
             canvas.drawLine(g.x(road[i-1])/2f,g.y(road[i-1])/2f,g.x(road[i])/2f,g.y(road[i])/2f,paint)
     }
     if(preview!=null) {

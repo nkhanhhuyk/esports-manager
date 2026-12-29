@@ -334,7 +334,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                     }
                     if (obj.members.isNotEmpty()) {
                         val dir=if (obj.side==0) 1 else -1
-                        if (field.draft.isNotEmpty() && obj.lane==1) py=if(field.extended) 720f-(px-784f)*19/21 else if(field.tideState!=null) Reach.midY(px) else LaneRoad.midY(px)
+                        if (field.draft.isNotEmpty() && obj.lane==1) py=if(field.expanded) grid.height*.5f-(px-grid.width*.5f)*(Island.homes[0]/grid.cols-grid.rows/2)/(grid.cols/2-Island.homes[0]%grid.cols) else if(field.extended) 720f-(px-784f)*19/21 else if(field.tideState!=null) Reach.midY(px) else LaneRoad.midY(px)
                         // Follow the lane tangent. Keep melee in front and both archers behind.
                         val along=when (obj.lane) {
                             0 -> if (obj.cell/grid.cols>(if(field.tideState!=null) 3 else 2)) 0f else 1f
@@ -346,20 +346,20 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
                         for (j in obj.members.indices) {
                             if (obj.members[j]==0) continue
                             val bow=j>=3
-                            val wing=if (bow) (j-3.5f)*18 else (j-1)*17f
-                            val depth=if (bow) -16f else 4f
+                            val wing=if (bow) (j-3.5f)*27 else (j-1)*25f
+                            val depth=if (bow) -29f else 0f
                             val a=px+dir*(depth*along+wing*rise)
                             val b=py+dir*(-depth*rise+wing*along)+(if (step) sin((scene.time*4+t)*1.7f+j)*1.3f else 0f)
-                            dot(a,b,10f,black)
-                            dot(a,b-1,7.5f,if (bow) gold else hue)
+                            dot(a,b,12f,black)
+                            dot(a,b-1,10f,if (bow) gold else hue)
                             box(a-6,b-2,12f,5f,black)
                             box(a-3,b-1,6f,2f,hue)
                             if (bow) {
                                 line(a+6*dir,b-7,a+12*dir,b,white,2f)
                                 line(a+6*dir,b+6,a+12*dir,b,white,2f)
                             } else line(a+7*dir,b+3,a+10*dir,b-13,white,2f)
-                            if (obj.members[j]<(if (bow) 19 else 30))
-                                health(a,b-16,14f,obj.members[j],if (bow) 19 else 30,hue)
+                            val life=if(field.expanded) (if(bow) 32 else 48) else if(bow) 19 else 30
+                            health(a,b-15,21f,obj.members[j],life,hue)
                         }
                         continue
                     }

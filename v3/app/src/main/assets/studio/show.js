@@ -303,7 +303,7 @@ function draw(time){
   camIndex='';current=t;lineup(f,t);return;
  }
  camera(f,k,t);current=t;
- if(opts.names&&distantView())badges();
+ if(opts.names&&opts.details&&distantView())badges();
  landscape(f);
  sky.intensity=f.night?1.25:1.75;
  key.intensity=f.night?1.7:2.31;

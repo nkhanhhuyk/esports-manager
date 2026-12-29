@@ -139,6 +139,7 @@ enum class District(val title: String, val exits: Int, layout: String,
         "The archive lies behind a circular access tunnel. Two side vaults offer tight corners.",26);
 
     private val rows=layout.trim().lines()
+    internal val annex26 by lazy { Annex(this,rows,false) }
     internal val annex by lazy { Annex(this,rows) }
     val cols=rows.first().length
     val height=rows.size
@@ -180,7 +181,7 @@ enum class District(val title: String, val exits: Int, layout: String,
             RIVET_WORKS -> 2
             else -> 0
         }
-        return fuseTicks+offset-utility+retake
+        return fuseTicks+offset-utility+retake+if(version>=28) 4 else 0
     }
     val briefing get()=when(this) {
         SUNBREAK -> "Two outer sites. Watch the long flanks and use the market lanes to split the defence."

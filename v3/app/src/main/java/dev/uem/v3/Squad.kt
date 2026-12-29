@@ -176,7 +176,7 @@ private fun VenuePanel(vm:Manager,s:Session,orders:Orders) {
                     terrain?.let { Image(it,map.title,Modifier.fillMaxSize()) } ?: Small("Preparing layout…")
                 }
             }
-            Strong("${map.exits} sites   ·   ${map.relayTicks(26)/4f}s fuse   ·   "+
+            Strong("${map.exits} sites   ·   ${map.relayTicks(28)/4f}s fuse   ·   "+
                 if (map in District.pool(c.year)) "Pro pool" else "Practice now · pro next season")
             Small(map.briefing)
             if (map in District.pool(c.year)) {

@@ -72,6 +72,7 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
  <label>Team vision<select id="vision"><option>All</option><option>Team 1</option><option>Team 2</option></select></label>
  <label>Team colours<select id="contrast"><option>Blue / red</option><option>Teal / gold</option></select></label>
  <label>Outlines<input type="checkbox" checked id="outline"></label>
+ <label>Action cards<input type="checkbox" id="details"></label>
  <label>Labels<select id="names"><option>Characters</option><option>Players</option><option>Off</option></select></label>
  <label>Character size<input type="range" id="size" min=".65" max="1.36" value="1" step=".05"></label>
  <label>Label size<input type="range" id="font" min=".8" max="1.6" value="1" step=".1"></label>
@@ -104,14 +105,14 @@ function update(){
  const alt=by('contrast').selectedIndex===1;
  seek(t,{mode,id:mode==='objective'?site:by('focus').selectedIndex,rotation,zoom:magnify,
   vision:by('vision').selectedIndex-1,quality:by('quality').selectedIndex,alternate:alt,rim:by('outline').checked,
-  names:by('names').selectedIndex<2,characters:!by('names').selectedIndex,sight:by('aim').checked,
+  details:by('details').checked,names:by('names').selectedIndex<2,characters:!by('names').selectedIndex,sight:by('aim').checked,
   size:Number(by('size').value),font:Number(by('font').value),fx:Number(by('fx').value)});
  by('fit').textContent=mode==='map'?'Action':'Fit map';
  by('cast').textContent=mode==='lineup'?'Back':'Lineup';
  by('live').style.display=mode==='lineup'?'none':'flex';
  by('less').disabled=mode==='map'||mode==='lineup';by('more').disabled=mode==='lineup';
  const feed=by('feed');feed.replaceChildren();
- if(mode!=='lineup'&&!(distantView()&&opts.names)){
+ if(opts.details&&mode!=='lineup'&&!(distantView()&&opts.names)){
   const seen=new Set();
   for(let n=D.events.length-1;n>=0&&feed.childElementCount<2;n--){
    const [at,i,j,kind,damage,absorbed]=D.events[n];

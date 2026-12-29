@@ -9,12 +9,17 @@ internal object Bearing {
         for (i in k downTo 0) {
             val units=scene.frames[i].units
             val u=units[id]
+            val field=scene.frames[i].field
+            // A lane swing has no player focus. Face the actual target cell.
+            field?.attacks?.firstOrNull { it.attacker==id }?.let { shot ->
+                val grid=field.terrain
+                if(grid.id(u)!=shot.to) return atan2((grid.y(shot.to)-u.y).toFloat(),(grid.x(shot.to)-u.x).toFloat())
+            }
             // Combat records the actual target in focus, including misses.
             if (u.focus>=0) {
                 val q=units[u.focus]
                 if (q.x!=u.x || q.y!=u.y) return atan2((q.y-u.y).toFloat(),(q.x-u.x).toFloat())
             }
-            val field=scene.frames[i].field
             val watch=field?.angles?.getOrNull(id) ?: -1
             if(watch>=0) {
                 val grid=field!!.terrain

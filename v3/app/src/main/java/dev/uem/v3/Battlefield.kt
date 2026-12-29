@@ -230,7 +230,9 @@ enum class Piece { WAVE, SPIRE, HEART, CAMP, LEVIATHAN, INHIBITOR, GUARD }
 data class Token(val kind: Piece, val side: Int, val lane: Int, val cell: Int, val hp: Int, val max: Int,
                  val members: List<Int> = emptyList(), val creature: Creature? = null, val readyIn: Int = 0)
 data class Volley(val from: Int, val to: Int, val side: Int, val melee: Boolean, val target: Int = -1,
-                  val damage: Int = 0, val absorbed: Int = 0)
+                  val damage: Int = 0, val absorbed: Int = 0,
+                  val attacker:Int = -1, val wave:Int = -1, val member:Int = -1,
+                  val lastHit:Boolean = false, val firingMember:Int = -1)
 data class Field(val pieces: List<Token>, val attacks: List<Volley>, val clouds: List<Int>,
                  val call: String, val goldA: Int, val goldB: Int, val ready: Int, val vision: List<Int>,
                  val respawns: List<Int>, val dropped: Int = -1, val cutting: Int = -1,
@@ -242,10 +244,10 @@ data class Field(val pieces: List<Token>, val attacks: List<Volley>, val clouds:
                  val draft:List<Int> = emptyList(),val loads:List<Load> = emptyList(),
                  val toolIndex:List<Int> = emptyList(),val zones:List<Hazard> = emptyList(),val basin:Basin=Basin.ESTUARY,
                  val visionRadius:List<Int> = emptyList(),val cover:List<Cover> = emptyList(),val tideState:TideState?=null,
-                 val angles:List<Int> = emptyList(),val moves:List<Entry> = emptyList(),val extended:Boolean=false) {
-    internal val banks get()=if(extended) basin.island else basin.banks
-    val sites get()=district?.let { if(extended) it.annex.sites else it.sites }
-    val terrain get()=district?.let { if(extended) it.annex.grid else it.grid } ?: when {
+                 val angles:List<Int> = emptyList(),val moves:List<Entry> = emptyList(),val extended:Boolean=false,val expanded:Boolean=false) {
+    internal val banks get()=if(expanded) basin.island else if(extended) basin.island27 else basin.banks
+    val sites get()=district?.let { if(expanded) it.annex.sites else if(extended) it.annex26.sites else it.sites }
+    val terrain get()=district?.let { if(expanded) it.annex.grid else if(extended) it.annex26.grid else it.grid } ?: when {
         tideState==null -> basin.grid
         tideState.broken -> banks.broken
         else -> banks.grid

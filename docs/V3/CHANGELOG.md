@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Larger maps and lane combat in progress · 29 December 2026
+
+V3 on codex/v3-foundation. Sundertide 31 and Breachwire 28 expand the active grids and keep previous fixture versions. Minions now have 48 melee or 32 ranged HP. The replay records who hit which minion and who earned the last hit. Compact nameplates are the default, with action cards optional. First JVM checks passed 12/13 in the core selection, 4/4 in StudioTest and 1/2 in the lane and rotation checks. All 552 opening hero strikes in 16 games were attributed, including 292 last hits. Two tuning issues remain. Cinnabar attacks won 581/908 rounds and grouped fights fell to 15/48. Adjust travel allowances, finish minion rendering and retest. No APK or device test.
+
 ## Whole-map review verified · 29 December 2026
 
 V3 · codex/v3-foundation · 24d80cc. Whole map enlarges heroes, turrets and Operatives. The new portraits show equipped guns, skills and targets from visible replay events. All 13 selected Android tests passed. Six recordings matched byte for byte, and 2,185 layout checks and the Chromium playback checks passed. See docs/V3/PREVIEW.md for both captures and docs/V3/TESTING.md for coverage. Next check readability and performance on a phone. Nearby models can still touch in a scrum. No full suite rerun, APK or device test. Original and Arena unchanged.

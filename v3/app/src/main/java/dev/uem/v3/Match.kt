@@ -190,11 +190,11 @@ object Engine {
                 require(score.fixture.game==Sport.TIDE)
                 Sundertide(world,score.fixture,score.planA,score.planB,true,8).play()
             }
-            9,11,13,15,21,23,25,27,29 -> {
+            9,11,13,15,21,23,25,27,29,31 -> {
                 require(score.fixture.game==Sport.TIDE)
                 Sundertide(world,score.fixture,score.planA,score.planB,true,score.version).play()
             }
-            10,12,14,16,18,20,22,24,26 -> {
+            10,12,14,16,18,20,22,24,26,28 -> {
                 require(score.fixture.game==Sport.WIRE)
                 Breachwire(world,score.fixture,score.planA,score.planB,true,score.version).play()
             }

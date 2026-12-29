@@ -168,7 +168,7 @@ function overlap(a,b,pad=2){
  return max(0,min(a.x+a.w,b.x+b.w)+pad-max(a.x,b.x))*
         max(0,min(a.y+a.h,b.y+b.h)+pad-max(a.y,b.y));
 }
-function placeTag(pt,w,h,taken,side,prior){
+function placeTag(pt,w,h,taken,side,prior,above=false){
  const [x,y]=pt;
  let best,lowest=Infinity;
  const old=prior?[prior.x+prior.w/2+x-prior.pt[0],prior.y+prior.h/2+y-prior.pt[1]]:null;
@@ -177,6 +177,7 @@ function placeTag(pt,w,h,taken,side,prior){
   const u=clip(x,c.x,c.x+w),v=clip(y,c.y,c.y+h);
   let cost=(x-u)**2+(y-v)**2+abs(x-c.x-w/2)*.8+
       (tide&&side===0&&cy>y||tide&&side===1&&cy<y?38:0);
+  if(above)cost+=abs(cx-x)*8+abs(y-cy-22)*4+(cy>y?780:0);
   if(old)cost+=min(2000,((c.x+w/2-old[0])**2+(c.y+h/2-old[1])**2)*1.5);
   if(cost>=lowest)return;
   for(const ref of taken){
@@ -186,6 +187,7 @@ function placeTag(pt,w,h,taken,side,prior){
   }
   best=c;lowest=cost;
  }
+ if(above)candidate(x,y-22);
  if(old)candidate(old[0],old[1]);
  for(let d=0;d<11;d++){
   const r=17+d*16;
@@ -208,9 +210,9 @@ function overview(f,t,names){
  if(!opts.names||!distantView()||sw<180||sh<130)return;
  const fit=bounds(az,tilt,f.map);
  const marginY=(sh-fit.height*px)/2, marginX=(sw-fit.width*px)/2;
- const bands=marginY>=151 && sw>=330,rails=!bands&&marginX>=117&&sh>=259;
+ const bands=opts.details&&marginY>=151 && sw>=330,rails=opts.details&&!bands&&marginX>=117&&sh>=259;
  const boxed=bands||rails;
- const rows=latest(f,t),taken=[],tags=[];
+ const rows=opts.details?latest(f,t):[],taken=[],tags=[];
  const info=f.u.map((u,i)=>captionData(i,u,rows[i],sent(f,i)));
  const compact=sw*sh<161000||min(sh,sw)<290;
  if(typeof viewport==='function')taken.push({x:0,y:0,w:165,h:41});
@@ -239,16 +241,16 @@ function overview(f,t,names){
  for(const [i,u,x,z,scale] of names){
   const pt=project(x,z,scale*.49);
   if(pt[0]<0||pt[1]<0||pt[0]>sw||pt[1]>sh)continue;
-  const row=info[i],detailed=!boxed&&(!tide||row.action||row.status);
+  const row=info[i],detailed=opts.details&&!boxed&&(!tide||row.action||row.status);
   const portrait=detailed&&!compact;
-  const h=detailed?(compact?33:row.extra||row.status&&!row.target||row.target.length>10?49:row.target?39:35):21;
+  const h=detailed?(compact?33:row.extra||row.status&&!row.target||row.target.length>10?49:row.target?39:35):Math.ceil(14*opts.font+4);
   const size=clip(sw*.016,11.3,14)*opts.font;
   ctx.font='bold '+size+'px system-ui';
   const title=ctx.measureText(row.name+(detailed&&row.target?' → '+row.target:'')).width;
   const line=detailed?max(title,ctx.measureText(row.action||'').width+(tide?12:20)):title;
   const w=clip(Math.ceil(line)+15+(portrait?33:0),detailed?(portrait?98:65):37,
     detailed?(compact?105:min(166,sw*.36)):94);
-  const pos=placeTag(pt,w,h,taken,i<6?0:1,previous[i]);
+  const pos=placeTag(pt,w,h,taken,i<6?0:1,previous[i],!opts.details);
   const item={...pos,i,pt,info:row,portrait,detailed};
   taken.push(item);tags.push(item);overviewTags[i]=item;
   if(!boxed)overviewCards.push(item);
@@ -257,12 +259,31 @@ function overview(f,t,names){
  for(const {x,y,w,h,pt,i} of tags){
   const [a,b]=pt,tx=clip(a,x,x+w),ty=clip(b,y,y+h);
   const dist=Math.hypot(tx-a,ty-b);
+  if(!opts.details && dist<20)continue;
   const r=min(.7,9/max(1,dist));
   ctx.beginPath();ctx.moveTo(lerp(a,tx,r),lerp(b,ty,r));ctx.lineTo(tx,ty);
   ctx.lineWidth=3;ctx.strokeStyle='#0a1119cd';ctx.stroke();
   ctx.lineWidth=1.35;ctx.strokeStyle=css(team[i<6?0:1]);ctx.stroke();
  }
  ctx.restore();
- for(const tag of tags)caption(tag.info,tag.x,tag.y,tag.w,tag.h,tag.portrait,tag.detailed);
+ for(const tag of tags){
+  if(opts.details)caption(tag.info,tag.x,tag.y,tag.w,tag.h,tag.portrait,tag.detailed);
+  else nameplate(tag);
+ }
  if(boxed)for(const c of overviewCards)caption(c.info,c.x,c.y,c.w,c.h,true);
+}
+
+// Leave the terrain visible through the names. A short, team-coloured
+// health line follows the text when a crowded fight pushes a label aside.
+function nameplate({info,x,y,w,h}){
+ const {i,u,name}=info,mid=x+w/2;
+ const len=min(w-3,34),left=mid-len/2,base=y+h-3;
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+ ctx.font='750 '+clip(sw*.016,11.5,14)*opts.font+'px system-ui';
+ ctx.lineWidth=3.4;ctx.strokeStyle='#0a1119';ctx.fillStyle='#fff8ed';
+ ctx.strokeText(name,mid,y+h*.37,w-5);ctx.fillText(name,mid,y+h*.37,w-5);
+ ctx.fillStyle='#101821';ctx.fillRect(left-1,base-1,len+2,4.5);
+ ctx.fillStyle=css(team[i<6?0:1]);ctx.fillRect(left,base,len*u[2]/u[3],2.5);
+ if(u[4]){ctx.fillStyle='#b3ecff';ctx.fillRect(left,base-1,len*min(1,u[4]/60),1.5)}
+ ctx.restore();
 }

@@ -4,7 +4,7 @@ import kotlin.math.*
 
 /** Two harbour promontories. The playable coast, wave paths and towers use
  * the same control points. Rotation by half a turn exchanges the sides. */
-internal object Island {
+internal object Island27 {
     const val W=49
     const val H=45
     private fun at(x:Int,y:Int)=y*W+x
@@ -77,5 +77,69 @@ internal object Island {
         }
         for(n in tiles.indices) if(!seen[n]) tiles[n]='#'
         return tiles
+    }
+}
+
+
+// Widen the playable cells, including entrances, cover and the distance between
+// landmarks. The old coordinate system stays available for replays.
+internal class WiderGrid(private val cols:Int, rows:Int, private val stride:Int) {
+    private fun axis(n:Int):IntArray {
+        val grow=(n/2)/stride
+        return IntArray(n) { i ->
+            if(i<n/2) i+i/stride else i+2*grow-(n-1-i)/stride
+        }
+    }
+    private val x=axis(cols)
+    private val y=axis(rows)
+    val width=x.last()+1
+    val height=y.last()+1
+    fun lift(n:Int)=y[n/cols]*width+x[n%cols]
+    private fun inverse(axis:IntArray)=IntArray(axis.last()+1) { i ->
+        val j=axis.binarySearch(i)
+        if(j>=0) j else if(i<=axis.last()/2) -j-2 else -j-1
+    }
+    fun tiles(old:CharArray):CharArray {
+        val a=inverse(x)
+        val b=inverse(y)
+        return CharArray(width*height){ n->old[b[n/width]*cols+a[n%width]] }
+    }
+}
+
+internal object Island {
+    private val space=WiderGrid(Island27.W,Island27.H,4)
+    val W=space.width
+    val H=space.height
+    val homes=Island27.homes.map(space::lift).toIntArray()
+    fun mirror(n:Int)=W*H-1-n
+    fun cell(x:Int,y:Int)=space.lift(Island27.cell(x,y))
+    fun lift(old:Int)=space.lift(Island27.lift(old))
+    private fun path(old:IntArray):IntArray {
+        val route=ArrayList<Int>()
+        for(i in 1..old.lastIndex) {
+            val a=space.lift(old[i-1]); val b=space.lift(old[i])
+            route.add(a)
+            if(max(abs(a%W-b%W),abs(a/W-b/W))==2)
+                route.add(((a/W+b/W)/2)*W+(a%W+b%W)/2)
+        }
+        route.add(space.lift(old.last()))
+        return route.toIntArray()
+    }
+    private val north=path(Island27.roads[0])
+    private val half=path(Island27.roads[1].take(Island27.roads[1].size/2+1).toIntArray())
+    val roads=arrayOf(north,half+half.dropLast(1).asReversed().map(::mirror).toIntArray(),
+        north.reversed().map(::mirror).toIntArray())
+    private val ranks=roads.map { route -> IntArray(W*H){-1}.apply { route.forEachIndexed { i,n -> this[n]=i } } }
+    fun next(l:Int,s:Int,n:Int):Int {
+        val i=ranks[l][n]
+        check(i>=0)
+        return roads[l][(i+1-2*s).coerceIn(roads[l].indices)]
+    }
+    fun tiles(b:Basin):CharArray {
+        val out=space.tiles(Island27.tiles(b))
+        // Leave room for two ranks around bends and keep diagonal steps legal.
+        for(road in roads) for(n in road) for(off in intArrayOf(0,1,-1,W,-W))
+            if(out[n+off]=='#') out[n+off]='.'
+        return out
     }
 }

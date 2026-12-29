@@ -53,13 +53,14 @@ enum class Creature(val title: String, val life: Int, val reward: String, val co
 
 /** Five separate bodies in one formation. A hit only hurts the living front target.
  * Reuse the same slots for the next wave, including in off-screen fixtures. */
-internal class Formation {
+internal class Formation(private val sturdy:Boolean=false) {
+    val total get()=hp.sum()
     val hp=IntArray(5)
     var front=0
         private set
     fun reset() {
         front=0
-        for (i in hp.indices) hp[i]=if (i<3) 30 else 19
+        for (i in hp.indices) hp[i]=if(sturdy) (if(i<3) 48 else 32) else if(i<3) 30 else 19
     }
     fun take(amount: Int): Int {
         if (front==5) return 0

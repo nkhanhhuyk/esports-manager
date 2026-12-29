@@ -4,14 +4,15 @@ import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
 /** A single continuous battlefield. Chapters are seek points only, never combat resets. */
-internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=29) :
+internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=31) :
     Spatial(world,f,a,b,record,revision) {
     private val tides=revision>=23
     private val wide=revision>=21
     private val island=revision>=27
-    private fun waveStep(l:Int,s:Int,n:Int)=if(island) Island.next(l,s,n) else Reach.next(l,s,n)
-    private val homes=if(island) Island.homes else if(wide) Reach.homes else Map.hearts
-    private fun landmark(x:Int,y:Int)=if(island) Island.cell(x,y) else if(wide) Reach.cell(x,y) else Map.cell(x,y)
+    private val expanded=revision>=31
+    private fun waveStep(l:Int,s:Int,n:Int)=if(expanded) Island.next(l,s,n) else if(island) Island27.next(l,s,n) else Reach.next(l,s,n)
+    private val homes=if(expanded) Island.homes else if(island) Island27.homes else if(wide) Reach.homes else Map.hearts
+    private fun landmark(x:Int,y:Int)=if(expanded) Island.cell(x,y) else if(island) Island27.cell(x,y) else if(wide) Reach.cell(x,y) else Map.cell(x,y)
     private fun oppositeCell(n:Int)=grid.cols*grid.rows-1-n
     private val weather=if(wide) Rng.derive(world.seed,"weather",f.year,f.week,f.home,f.away).pick(Weather.entries) else null
     private var river=River.STILL
@@ -61,7 +62,11 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             hp=max(0,hp-(pack?.take(amount) ?: amount))
         }
     }
-    private val waves=Array(6) { Entity(Piece.WAVE,it/3,it%3,homes[it/3],128,pack=if (wild) Formation() else null) }
+    private fun cohort(i:Int):Entity {
+        val pack=if(wild) Formation(expanded) else null
+        return Entity(Piece.WAVE,i/3,i%3,homes[i/3],pack?.total ?: 128,pack=pack)
+    }
+    private val waves=Array(6,::cohort)
     // The oldest surviving cohort in each queue is the frontline for AI and turrets.
     // Keep the replay slot of each formation stable, even when its predecessor dies.
     private val column=if(tides) Array(6) { arrayListOf(waves[it]) } else emptyArray()
@@ -71,7 +76,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         val queue=column[i]
         val fresh=if(slots[i].hp==0 && slots[i].wake<=now) slots[i] else
             reserves.firstOrNull { it.hp==0 && it.side==i/3 && it.lane==i%3 && it.wake<=now }
-            ?: Entity(Piece.WAVE,i/3,i%3,homes[i/3],128,pack=Formation()).also { reserves.add(it) }
+            ?: cohort(i).also { reserves.add(it) }
         fresh.pack!!.reset()
         fresh.hp=fresh.max
         fresh.wake=0
@@ -123,7 +128,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         val mob=if (revision>=15) basin.inhabitant(it%8,f.week/3+f.year%4) else Creature.route[it%8]
         // Leave room between the river objective and the adjacent crab.
         // Preserve the old tile for recorded matches.
-        val spot=if(island) Island.lift(basin.nests[it%8]) else if(wide) Reach.lift(basin.nests[it%8]) else if (revision>=15) basin.nests[it%8] else if (laning && it%8==7) landmark(21,16) else Creature.forest[it%8]
+        val spot=if(expanded) Island.lift(basin.nests[it%8]) else if(island) Island27.lift(basin.nests[it%8]) else if(wide) Reach.lift(basin.nests[it%8]) else if (revision>=15) basin.nests[it%8] else if (laning && it%8==7) landmark(21,16) else Creature.forest[it%8]
         Entity(Piece.CAMP,-1,4+it,if (it<8) spot else oppositeCell(spot),mob.life,mob)
     } else if (!wild) Array(2) { Entity(Piece.CAMP,-1,3,Map.camps[it],90) } else
         Array(8) {
@@ -131,7 +136,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val home=Creature.nests[it%4]
             Entity(Piece.CAMP,-1,4+it,if (it<4) home else oppositeCell(home),creature.life,creature)
         }
-    private val boss=Entity(Piece.LEVIATHAN,-1,3,if(island) Island.lift(basin.pit) else if(wide) Reach.lift(basin.pit) else basin.pit,320).apply { hp=0; wake=60 }
+    private val boss=Entity(Piece.LEVIATHAN,-1,3,if(expanded) Island.lift(basin.pit) else if(island) Island27.lift(basin.pit) else if(wide) Reach.lift(basin.pit) else basin.pit,320).apply { hp=0; wake=60 }
     private val shoalStart=if (wild) rng.int(0,2) else 0
     private val pits=if (!wild) arrayOf(boss) else arrayOf(boss,
         Entity(Piece.LEVIATHAN,-1,south,oppositeCell(boss.cell),0))
@@ -330,7 +335,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         },money[0],money[1],0,vision,revival.map { max(0,it-now) },
         blessings=if (wild) List(12) { (if (ember[it]>now) 1 else 0) + (if (spring[it]>now) 2 else 0) } else emptyList(),
         draft=draft,basin=basin,visionRadius=if (revision>=15) units.map { sight(it) } else emptyList(),captures=if (wild) captures.toList() else emptyList(),
-        extended=island,tideState=weather?.let { TideState(it,night,river,broken,laneOrders.toList(),wards.toList(),raids.toList(),
+        extended=island,expanded=expanded,tideState=weather?.let { TideState(it,night,river,broken,laneOrders.toList(),wards.toList(),raids.toList(),
             if(tides) fights.mapNotNull { it.cast } else emptyList(),steals,denied,
             if(tides) swept.indices.fold(0) { bits,i -> if(swept[i]>now) bits or (1 shl i) else bits } else 0,ambushes) },
         jobs=if (forest) decision.toList() else emptyList(),
@@ -705,7 +710,10 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         // Stay with the wave on an outer lane, then turn the corner for the base.
         val outer=l==0 || l==2
         val corner=if (l==0) landmark(2,2) else landmark(28,20)
-        val before=if(island) {
+        val before=if(expanded) {
+            val u=if(l==0) at else oppositeCell(at)
+            if(s==l/2) u/grid.cols>12 && u%grid.cols<=12 else u%grid.cols>13 && u/grid.cols<=12
+        } else if(island) {
             val x=at%grid.cols; val y=at/grid.cols
             if(l==0) (if(s==0) y>10 && x<=10 else x>11 && y<=10)
             else (if(s==0) x<37 && y>=34 else y<34 && x>=38)
@@ -1025,7 +1033,17 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             other.side==p.side && other.alive && other.role in 0..3 && other.role!=1 &&
                 lane[other.id]==l && touching(pos[other.id],foe.cell,basicReach(other)) }
         val front=foe.pack!!
-        val finish=inReach && !yieldFarm && front.hp[front.front]<=13+p.skill.macro/8+p.level+kits[p.id].stats[0]/2
+        val strike=13+p.skill.macro/8+p.level+kits[p.id].stats[0]/2
+        val finish=inReach && !yieldFarm && front.hp[front.front]<=strike+
+            (if(expanded) attackBonus[p.side]+(if(p.role==3) 7 else 0)+(if(ember[p.id]>now) 6 else 0) else 0)
+        // Secure the push before rotating. Set up the last hit on full
+        // melee minions while still allowing a trade against a weak rival.
+        val trim=expanded && inReach && !yieldFarm && when(laneOrders[p.side*3+l]) {
+            WaveOrder.CRASH -> true
+            WaveOrder.FARM -> front.hp[front.front]>strike*3/2
+            else -> false
+        }
+        if(trim && (q==null || q.hp*5>=q.max)) return siege(p)
         if (!finish && q!=null && touching(at,pos[q.id],reach) && (q.hp<q.max/5 ||
                 now>=tradeReady[p.id] && own.hp>0 && grid.d2(own.cell,at)<=36)) {
             hit(p,q)
@@ -1052,6 +1070,22 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         return false
     }
 
+    // A final blow can remove an entire cohort before the frame is captured.
+    // Keep its replay slot and victim, even when the next cohort takes over.
+    private fun shot(from:Int,obj:Entity,s:Int,melee:Boolean,power:Int,hero:Int=-1,archer:Int=-1) {
+        val pack=obj.pack
+        if(!expanded || pack==null) {
+            shots.add(Volley(from,obj.cell,s,melee,attacker=hero,firingMember=archer))
+            return
+        }
+        val id=obj.side*3+obj.lane
+        val slot=if(slots[id]===obj) id else slots.size+structures.sumOf { it.size }+reserves.indexOf(obj)
+        val health=pack.hp[pack.front]
+        val loss=min(health,if(now<obj.fortify) max(1,power/2) else power)
+        shots.add(Volley(from,obj.cell,s,melee,damage=loss,attacker=hero,wave=slot,
+            member=pack.front,lastHit=loss==health,firingMember=archer))
+    }
+
     private fun siege(p: UnitState) {
         val l=lane[p.id]
         val s=p.side
@@ -1075,7 +1109,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         }
         val power=13+weapon+boost+p.skill.macro/8+p.level+(if (surge[s]>now) 10 else 0)+
             (if (p.role==3 || p.role==1 && l>=3) 7 else 0)+(if (now>320) 40 else 0)
-        if (record) shots.add(Volley(at,obj.cell,s,reach==2))
+        if (record) shot(at,obj,s,reach==2,power,hero=p.id)
         p.next=now+3
         damage(obj,power,p)
     }
@@ -1200,7 +1234,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 for (i in w.pack.front..4) {
                     if ((now+i)%3!=0 || (i<3 && !close)) continue
                     val power=(if (i<3) (if(night) 4 else 3) else if(weather==Weather.FROST) 5 else 4)+(if (siegeMode && inhibitors[(1-s)*3+l].hp==0) 6 else 0)+brood[s]+(if (surge[s]>now || now>280) 4 else 0)
-                    if (record) shots.add(Volley(w.cell,victim.cell,s,i<3))
+                    if (record) shot(w.cell,victim,s,i<3,power,archer=i)
                     damage(victim,power,units[s*6+when(l) { 0->0;1->2;else->3 }],byWave=true)
                     if (victim.hp==0) return
                 }
@@ -1252,8 +1286,9 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 obj.chain=0
             }
             if (obj.aggro<0 && wave.hp>0 && touching(obj.cell,wave.cell,36)) {
-                if (record) shots.add(Volley(obj.cell,wave.cell,s,false))
-                wave.take(16)
+                val power=if(expanded) 24 else 16
+                if (record) shot(obj.cell,wave,s,false,power)
+                wave.take(power)
                 if (wave.hp==0) retire(wave)
                 return
             }

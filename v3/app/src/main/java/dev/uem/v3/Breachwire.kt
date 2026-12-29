@@ -12,7 +12,7 @@ enum class Entry(val title:String) {
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=26) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=28) :
     Spatial(world,f,a,b,record,revision) {
     private val comms=revision>=24
     private val echo=IntArray(12) { -1 }
@@ -195,7 +195,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             fake -> "Feint + rotate"
             flank -> "Split through mid"
             else -> "Fast execute"
-        },money[0],money[1],install,vision,emptyList(),dropped,cutting,district=district,extended=annex!=null,pad=zone,contact=spotted,
+        },money[0],money[1],install,vision,emptyList(),dropped,cutting,district=district,extended=annex!=null,expanded=revision>=28,pad=zone,contact=spotted,
         angles=if(comms) List(12) { replayBearing(it) } else if(squad) angle.toList() else emptyList(),
         moves=if(squad) move.toList() else emptyList(),
         reserve=if (modern) reserve.toList() else emptyList(),

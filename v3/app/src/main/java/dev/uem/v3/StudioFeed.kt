@@ -26,7 +26,7 @@ internal object StudioFeed {
             put("chapter",s.index)
             put("tide",tide)
             put("venue",initial.district?.title ?: initial.basin.title)
-            put("sites",initial.sites?.asList()?.nums() ?: JsonArray((if(initial.extended) Island.roads else Reach.roads).map { it.asList().nums() }))
+            put("sites",initial.sites?.asList()?.nums() ?: JsonArray((if(initial.expanded) Island.roads else if(initial.extended) Island27.roads else Reach.roads).map { it.asList().nums() }))
             put("maps",JsonArray(grids.map { g -> JsonPrimitive(CharArray(g.cols*g.rows) { g.tile(it) }.concatToString()) }))
             put("cast",JsonArray(initial.draft.mapIndexed { i,id ->
                 if (tide) Cast.heroes[id].let { row(id,it.kit.name,it.school.name,players[i].handle,it.reach) }
@@ -61,9 +61,9 @@ internal object StudioFeed {
                     }))
                     put("p",JsonArray(field.pieces.mapIndexedNotNull { i,p ->
                         if(p.hp<=0 && p.kind!=Piece.LEVIATHAN) null else
-                            row(i,p.kind.ordinal,p.side,p.cell,p.hp,p.max,p.members.nums(),p.creature?.title.orEmpty(),p.readyIn)
+                            row(i,p.kind.ordinal,p.side,p.cell,p.hp,p.max,p.members.nums(),p.creature?.title.orEmpty(),p.readyIn,p.lane)
                     }))
-                    put("shots",JsonArray(field.attacks.map { row(it.from,it.to,it.side,it.melee,it.target,it.damage) }))
+                    put("shots",JsonArray(field.attacks.map { row(it.from,it.to,it.side,it.melee,it.target,it.damage,it.attacker,it.wave,it.member,it.lastHit,it.firingMember) }))
                     put("smoke",field.clouds.nums())
                     put("walls",JsonArray(field.cover.map { row(it.cell,it.facing,it.life,it.max,it.owner,it.carried) }))
                     put("zones",JsonArray(field.zones.map { row(it.cell,it.fire,it.owner) }))

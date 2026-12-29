@@ -9,7 +9,7 @@ class FootprintTest {
     @Test fun coastsAndOuterRoutes() {
         for(b in Basin.entries) {
             val banks=b.island
-            assertTrue(banks.grid.cells.size>b.banks.grid.cells.size)
+            assertTrue(banks.grid.cells.size>b.island27.grid.cells.size*1.35)
             for(g in listOf(banks.grid,banks.broken)) {
                 for(n in b.nests+b.pit) assertTrue(g.open(Island.lift(n)) && g.open(Island.mirror(Island.lift(n))))
                 for(road in Island.roads) {
@@ -21,7 +21,7 @@ class FootprintTest {
         }
         for(d in District.venues) {
             val a=d.annex
-            assertTrue(a.grid.cells.size>d.grid.cells.size)
+            assertTrue(a.grid.cells.size>d.annex26.grid.cells.size*1.25)
             for(n in a.sites+a.main+a.split+a.flank.filter { it>=0 }.toIntArray()) assertTrue(a.grid.open(n))
             for(i in 0..5) for(s in listOf(true,false)) assertTrue(a.grid.open(a.spawn(s,i)))
         }
@@ -35,8 +35,8 @@ class FootprintTest {
             assertEquals(m.score,Engine.play(world,f,Orders(),Orders(Plan.CONTROL),false).score)
             val g=m.scenes.first().frames.first().field!!.terrain
             if(sport==Sport.WIRE && m.scenes.any { scene->scene.frames.any { frame -> frame.units.any {
-                val x=g.id(it)%g.cols-d.annex.lift(0)
-                x !in 0 until d.cols
+                val x=g.id(it)%g.cols
+                x !in d.annex.lift(0)..d.annex.lift(d.cols-1)
             } } }) outside++
             for(scene in m.scenes) for(e in scene.casts) {
                 if(e.type==Effect.HEAL || e.type==Effect.SHIELD) {
