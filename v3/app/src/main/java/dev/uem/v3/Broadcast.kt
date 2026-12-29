@@ -270,17 +270,19 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var effects by rememberSaveable { mutableFloatStateOf(.85f) }
     var contrast by rememberSaveable { mutableStateOf(false) }
     var outlines by rememberSaveable { mutableStateOf(true) }
+    var subject by rememberSaveable { mutableIntStateOf(0) }
     var objective by rememberSaveable { mutableIntStateOf(0) }
     var studioError by remember { mutableStateOf<String?>(null) }
     val scene = m.scenes[part]
     val dimensional=studio && pov<0
+    val immersive=dimensional && !tide && focus<0 && !autoCam && (lens=="first" || lens=="third")
     var loading by remember(part,dimensional) { mutableStateOf(dimensional) }
     val director=if (spatial && autoCam) remember(part) { Director(scene) } else null
     val end = scene.frames.lastIndex
     val atEnd = part == m.scenes.lastIndex && t>=end
     val frame = scene.frames[min(end,t.toInt())]
     val bomb=if(!tide && frame.field?.district!=null) scene.bombStatus(frame) else null
-    val bombAgent=bomb?.actor(frame,if(pov>=0) pov/6 else vision) ?: -1
+    val bombAgent=bomb?.actor(frame,if(pov>=0) pov/6 else if(immersive) subject/6 else vision) ?: -1
     val lifecycle = LocalLifecycleOwner.current
     val blocked = dimensional && loading || equipment || objectives || inspect >= 0 || vm.club != null || vm.player != null
     LaunchedEffect(playing,blocked,speed,lifecycle) {
@@ -300,6 +302,20 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
         }
     }
     fun whole() { studioPan=StudioPan(); rotation=0; lens="map"; pov=-1; autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
+    fun watchAgent(view:String,next:Boolean=false) {
+        val selected=when {
+            focus>=0 -> focus
+            immersive -> subject
+            else -> frame.units.indices.firstOrNull { frame.units[it].hp>0 && frame.units[it].focus>=0 &&
+                (vision<0 || it/6==vision) } ?: (if(vision<0) scene.attack else vision)*6
+        }
+        val offset=if(next) 1 else 0
+        subject=(offset until offset+12).map { (selected+it)%12 }.firstOrNull {
+            frame.units[it].hp>0 && (vision<0 || it/6==vision)
+        } ?: selected
+        whole()
+        lens=view
+    }
     fun enterPov(id:Int) { whole(); pov=id; inspect=-1 }
     fun cyclePov() {
         for (j in 1..12) {
@@ -307,7 +323,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             if (frame.units[other].hp>0) { pov=other; return }
         }
     }
-    BackHandler { if (pov>=0 || spatial && zoom>1f) whole() else if(full) full=false else vm.closeShow() }
+    BackHandler { if (immersive || pov>=0 || spatial && zoom>1f) whole() else if(full) full=false else vm.closeShow() }
     fun jump(index: Int, at: Float = 0f) { playing=false;part=index;t=at }
     val label = if (m.score.fixture.practice.isNotEmpty()) "Practice" else if (spatial) (if (tide) "WAVE" else art.district?.title ?: "ROUND") else if(tide) listOf("TOP","MID","BOT","RIVER")[scene.zone] else if(scene.zone==0) "SITE A" else "SITE B"
     val action = scene.casts.lastOrNull { it.tick<=t && it.type!=Effect.FIRE && t-it.tick<3 }
@@ -356,7 +372,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         autoCam -> "auto"
                         else -> lens
                     }
-                    StudioSurface(scene,players,t,mode,if(focus>=0) focus else objective,
+                    StudioSurface(scene,players,t,mode,if(immersive) subject else if(focus>=0) focus else objective,
                         vision,zoom,studioPan,rotation,quality,fps,scale,lettering,effects,names,characters,
                         sight,outlines,contrast,detailed) { problem ->
                         loading=false
@@ -417,7 +433,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
         @Composable fun Squad(n:Int,mod:Modifier) {
-            SideBoard(n,players,frame,sprites,tide,focus,mod,gear,roomy && (!broad || maxHeight>=920.dp) || wide && board>=200.dp,scene,t.toInt(),if(pov>=0) pov/6 else vision) { inspect=it }
+            SideBoard(n,players,frame,sprites,tide,focus,mod,gear,roomy && (!broad || maxHeight>=920.dp) || wide && board>=200.dp,scene,t.toInt(),if(pov>=0) pov/6 else if(immersive) subject/6 else vision) { inspect=it }
         }
         @Composable fun ButtonLabel(value:String,tag:String,run:()->Unit) {
             Box(Modifier.heightIn(min=38.dp).testTag(tag).clickable(onClick=run).padding(horizontal=if(wide) 5.dp else 8.dp),
@@ -448,8 +464,8 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         }
                     } else Label(call, Modifier.weight(1.45f),size=12)
                     Box(Modifier.weight(1f).fillMaxHeight().background(slate).testTag("vision")
-                        .clickable { if (pov>=0) cyclePov() else { if (autoCam) whole(); vision=if (vision==1) -1 else vision+1 } },Alignment.Center) {
-                        Label(if (pov>=0) "Next POV" else when(vision) { 0->if(dimensional) "Team 1 vision" else "Mint vision"; 1->if(dimensional) "Team 2 vision" else "Coral vision"; else->"All vision" },
+                        .clickable { if (immersive) watchAgent(lens,true) else if (pov>=0) cyclePov() else { if (autoCam) whole(); vision=if (vision==1) -1 else vision+1 } },Alignment.Center) {
+                        Label(if (immersive) "Next agent" else if (pov>=0) "Next POV" else when(vision) { 0->if(dimensional) "Team 1 vision" else "Mint vision"; 1->if(dimensional) "Team 2 vision" else "Coral vision"; else->"All vision" },
                             col=if (vision<0) Color.White else side(vision*6))
                     }
                 }
@@ -493,6 +509,10 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     if (activate) { lens="auto"; characters=true }
                 }
                 if(dimensional) {
+                    if(!tide) {
+                        ButtonLabel(if(immersive && lens=="first") "First person ✓" else "First person","studio-first") { watchAgent("first") }
+                        ButtonLabel(if(immersive && lens=="third") "Third person ✓" else "Third person","studio-third") { watchAgent("third") }
+                    }
                     ButtonLabel("Camera · ${if(focus>=0) "follow" else if(autoCam) "auto" else lens}","camera-mode") {
                         val modes=listOf("map","auto","fight","objective","free","lineup")
                         val next=if(focus>=0) 0 else (modes.indexOf(if(autoCam) "auto" else lens)+1)%modes.size
@@ -501,7 +521,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         if(lens=="free") zoom=2f
                     }
                     if(lens=="objective") ButtonLabel(if(tide) "Next pit" else "Next site","cycle-site") { objective++ }
-                    ButtonLabel("Rotate","rotate") { studioPan=StudioPan(); rotation=(rotation+1)%8 }
+                    if(!immersive) ButtonLabel("Rotate","rotate") { studioPan=StudioPan(); rotation=(rotation+1)%8 }
                     ButtonLabel("Size ${(scale*100).toInt()}%","models") { scale=if(scale>=1.25f) .75f else scale+.25f }
                     ButtonLabel(listOf("Low","Medium","High","Ultra")[quality],"quality") { quality=(quality+1)%4 }
                     ButtonLabel("$fps fps","fps") { fps=90-fps }
@@ -524,7 +544,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 }
                 ButtonLabel("End","end") { jump(m.scenes.lastIndex,m.scenes.last().frames.lastIndex+.7f) }
                 ButtonLabel(if (focus>=0) "Unfollow" else if(zoom==1f) "Zoom +" else "Zoom −","zoom") {
-                    if (pov>=0 || focus>=0 || zoom>1f) whole()
+                    if (immersive || pov>=0 || focus>=0 || zoom>1f) whole()
                     else if(dimensional) { whole(); lens="free"; zoom=2.3f }
                     else zoom=if (spatial) 2.3f else 1.5f
                 }
@@ -687,7 +707,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
         }
     }
     if(inspect>=0) PlayerInspector(vm,inspect,players[inspect],g,sprites,m.score.version,frame,scene,t,{ inspect=-1 },{ enterPov(inspect) }) {
-        pov=-1; autoCam=false; focus=inspect; zoom=if (dimensional) 1f else if (spatial) 2.65f else 1.68f; inspect=-1
+        pov=-1; autoCam=false; lens="map"; focus=inspect; zoom=if (dimensional) 1f else if (spatial) 2.65f else 1.68f; inspect=-1
     }
 }
 

@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Breachwire 3D cameras · 29 December 2026
+
+V3 only on codex/v3-foundation. Added first-person and over-shoulder lenses to the shared replay via perspective.js, StudioView.kt, Broadcast.kt and the offline controls. Kept the old POV. Reviewed Gaze vs Krait and adjusted shoulder obstruction, weapon framing and the landscape HUD. Short screens needed additional headroom for pinned names. The revised 6,090-layout audit passed. StudioHostTest, StudioTest and VisorTest passed 12/12 during integration. Final asset and perspective checks are running. No game rules or saves changed.
+
 ## Pinned names and replay poses · 29 December 2026
 
 V3 on codex/v3-foundation from fbbb52b. combat.js and figures.js use recorded action age, travel direction, recoil, stride, casting and recovery. Added distinct spell effects, current Winter Shoals silhouettes and fixed name and health anchors in overview.js. Initial Chromium run passed 6,090 layouts and the replay controls. First captures showed overlapping names, so the fitted view now has fixed vertical offsets by slot. Overlapping heroes can still obscure each other. Repeat the checks with the final spacing and the upcoming Breachwire cameras. No engine or save changes.

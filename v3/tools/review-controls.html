@@ -86,7 +86,7 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
 <button id="restart" title="From the beginning" aria-label="From the beginning">↺</button><button id="play">Play</button>
 <button id="fit" title="Frame the entire battlefield">Fit map</button><button id="cast">Lineup</button>
 <select id="speed" aria-label="Speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option><option value="2">2×</option></select>
-<select id="lens" aria-label="Camera"><option value="auto">Action</option><option value="map">Whole map</option><option value="fight">Teamfight</option><option value="follow">Follow</option><option value="objective">Objective</option><option value="free">Free · drag</option><option value="lineup">Lineup</option></select>
+<select id="lens" aria-label="Camera"><option value="auto">Action</option><option value="map">Whole map</option><option value="fight">Teamfight</option><option value="follow">Follow</option><option value="first">First person</option><option value="third">Third person</option><option value="objective">Objective</option><option value="free">Free · drag</option><option value="lineup">Lineup</option></select>
 <select id="focus" aria-label="Follow player" hidden></select><button hidden id="site">Next site</button>
 <button id="rotate" title="Rotate">Rotate</button><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">＋</button>
 <select id="basin" aria-label="Sundertide replay"><option value="6">Laning</option><option value="4">First contest</option><option value="5">Regroup</option><option value="0">6v6 · v27</option></select>
@@ -101,7 +101,15 @@ const slider=by('seek'),lens=by('lens'),playingButton=by('play');
 let running=false,stamp=0,lastFrame=0,which=0,rotation=1,magnify=1,site=0;
 function update(){
  const mode=lens.value,t=Number(slider.value),f=D.frames[Math.floor(t)];
- by('focus').hidden=mode!=='follow';by('site').hidden=mode!=='objective';
+ const immersive=mode==='first'||mode==='third';
+ by('focus').hidden=mode!=='follow'&&!immersive;
+ by('rotate').hidden=by('more').hidden=by('less').hidden=immersive;
+ for(const id of ['first','third'])lens.querySelector('[value='+id+']').hidden=D.tide;
+ const vision=by('vision').selectedIndex-1;
+ const list=by('focus');
+ for(const item of list.options)item.disabled=immersive&&vision>=0&&Math.floor(item.index/6)!==vision;
+ if(immersive&&list.options[list.selectedIndex].disabled)list.selectedIndex=vision*6;
+ by('site').hidden=mode!=='objective';
  const alt=by('contrast').selectedIndex===1;
  seek(t,{mode,id:mode==='objective'?site:by('focus').selectedIndex,rotation,zoom:magnify,
   vision:by('vision').selectedIndex-1,quality:by('quality').selectedIndex,alternate:alt,rim:by('outline').checked,
@@ -109,10 +117,10 @@ function update(){
   size:Number(by('size').value),font:Number(by('font').value),fx:Number(by('fx').value)});
  by('fit').textContent=mode==='map'?'Action':'Fit map';
  by('cast').textContent=mode==='lineup'?'Back':'Lineup';
- by('live').style.display=mode==='lineup'||(!D.tide&&bombInfo(f))?'none':'flex';
+ by('live').style.display=mode==='lineup'||immersive||(!D.tide&&bombInfo(f))?'none':'flex';
  by('less').disabled=mode==='map'||mode==='lineup';by('more').disabled=mode==='lineup';
  const feed=by('feed');feed.replaceChildren();
- if(opts.details&&mode!=='lineup'&&!(distantView()&&opts.names)){
+ if(opts.details&&!immersive&&!(tide&&opts.names)&&mode!=='lineup'&&!(distantView()&&opts.names)){
   const seen=new Set();
   for(let n=D.events.length-1;n>=0&&feed.childElementCount<2;n--){
    const [at,i,j,kind,damage,absorbed]=D.events[n];
@@ -149,6 +157,12 @@ function launch(n,plant=false){
  lens.value='auto';by('focus').replaceChildren();
  D.cast.forEach((c,i)=>by('focus').add(new Option((i<6?'● ':'◆ ')+c[1],i)));
  by('venue').textContent=D.venue;
+ if(!D.tide){
+  const f=D.frames[Math.floor(slider.value)],task=bombInfo(f);
+  const duel=D.events.find(e=>e[0]===Math.floor(slider.value)&&e[3]==='FIRE'&&e[4]);
+  by('focus').selectedIndex=task?.phase==='DEFUSING'||task?.phase==='PLANTING'?task.id:duel?.[1]??f.u.findIndex(u=>u[2]>0);
+  if(by('focus').selectedIndex<0)by('focus').selectedIndex=0;
+ }
  by('chapter').textContent=(D.tide?'Wave ':'Round ')+D.chapter;
  by('site').textContent=D.tide?'Next pit':'Next site';
  fitMap();
@@ -163,7 +177,7 @@ function fitMap(){
  lens.value='map';magnify=1;rotation=0;anchor=null;update();
 }
 function zoomBy(factor,x=sw/2,y=sh/2){
- if(lens.value==='lineup')return;
+ if(['lineup','first','third'].includes(lens.value))return;
  if(['map','free'].includes(lens.value)){
   const next=clip(magnify*factor,1,11);
   if(next<=1){fitMap();return}

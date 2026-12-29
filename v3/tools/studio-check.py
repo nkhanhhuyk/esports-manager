@@ -45,6 +45,10 @@ with sync_playwright() as p:
     assert run("return D===replays[6] && opts.mode==='map' && opts.details")
     assert run("return infantry.length>=10 && infantry.some(p=>p.hp<p.life) && footSize()*px>=6.5")
     capture("lane-cards")
+    assert run("return new Set(rigs.map(p=>p.form)).size===12 && lens.querySelector('[value=first]').hidden")
+    run("by('cast').click()")
+    capture("lane-roster")
+    run("fitMap()")
     run("slider.value=slider.max;update()")
     capture("lane-end")
     run("slider.value=46.63;update()")
@@ -55,6 +59,10 @@ with sync_playwright() as p:
     run("by('details').checked=true;fitMap()")
     assert run("return opts.details && overviewCards.length===12")
     capture("lane-actions")
+    run("lens.value='follow';by('focus').selectedIndex=4;slider.value=43.52;lens.onchange()")
+    assert run("return overviewTags[4].fixed && overviewTags[4].info.action==='Bronze Circuit'")
+    capture("lane-cast")
+    run("fitMap()")
     run("by('details').checked=false;update()")
     for i, game in enumerate(['river', 'wire', 'cinnabar', 'lantern_row', 'opening', 'return']):
         if i == 1:
@@ -73,6 +81,18 @@ with sync_playwright() as p:
             assert run("return bombInfo(D.frames[26]).id===4")
             assert run("return overviewCards.some(c=>c.info.i===2&&c.info.target==='Krait')")
             capture("wire-actions")
+            assert run("return !lens.querySelector('[value=first]').hidden && by('focus').selectedIndex===2")
+            # Same operator and shot through both real perspective projections.
+            for lens in ("first","third"):
+                run("lens.value='"+lens+"';lens.onchange()")
+                assert run("""return following===2 && opts.vision===-1 && current===26.61 &&
+                    eyes.isPerspectiveCamera && !hard(D.maps[0],eyes.position.x,eyes.position.z) &&
+                    actorsAt[6] && actorsAt.every((a,i)=>!a||(D.frames[26].vision[0]&(1<<i))) &&
+                    (opts.mode==='first'?!actorsAt[2]:actorsAt[2]&&shoulderDistance>0)""")
+                capture("wire-"+lens)
+            run("by('vision').selectedIndex=2;update()")
+            assert run("return following>=6 && by('focus').options[2].disabled && opts.vision===1")
+            run("by('vision').selectedIndex=0;fitMap()")
             run("slider.value=0;update()")
             assert run("const u=D.frames[0].u;return project(u[0][0]/32,u[0][1]/32)[1]>project(u[6][0]/32,u[6][1]/32)[1]")
             capture("wire-start")
@@ -123,6 +143,16 @@ with sync_playwright() as p:
             if w == 920:
                 run("by('details').checked=true;slider.value=D.tide?44.17:26.61;update()")
                 capture(game+'-landscape')
+                if game=='wire':
+                    run("by('focus').selectedIndex=2;slider.value=26.28;lens.value='third';lens.onchange()")
+                    capture('wire-shoulder-wide')
+                    run("lens.value='first';lens.onchange()")
+                    capture('wire-first-wide')
+                    run("fitMap()")
+                else:
+                    run("launch(6);lens.value='follow';by('focus').selectedIndex=4;slider.value=43.52;lens.onchange()")
+                    capture('lane-arc-wide')
+                    run("launch(0)")
                 run("by('details').checked=false;update()")
             print(game, info)
             assert info[0]==w and info[2]<=w and info[3]<=h and info[4]
@@ -142,6 +172,9 @@ with sync_playwright() as p:
             return pixel(sw/2-25)==='%s'&&pixel(sw/2+25)==='68,83,101'""" % rgb)
     half_bar("128,237,190")
     capture("defusing")
+    run("lens.value='third';by('focus').selectedIndex=6;lens.onchange()")
+    half_bar("128,237,190")
+    capture("defuse-shoulder")
     run("lens.value='follow';by('focus').selectedIndex=6;update()")
     assert run("return overviewCards.some(c=>c.i===6&&c.detailed&&c.info.bomb==='Defusing'&&c.info.action===D.frames[current].u[6][12])")
     half_bar("128,237,190")
@@ -150,6 +183,10 @@ with sync_playwright() as p:
     run("slider.value=D.frames.findIndex(f=>f.bomb==='PLANTING'&&f.relay[4]===2);update()")
     half_bar("255,209,107")
     capture("planting")
+    run("lens.value='first';by('focus').selectedIndex=4;lens.onchange()")
+    half_bar("255,209,107")
+    capture("plant-eyes")
+    run("fitMap()")
     run("slider.value=D.frames.findIndex(f=>f.bomb==='PLANTED');update()")
     assert run("return bombInfo(D.frames[current]).id===-1")
     capture("planted")

@@ -173,12 +173,14 @@ function landscape(f){
  const map=D.maps[f.map];
  if(mapKey!==id){ground(map,f);landKey=null;mapKey=id}
  // Refresh the edge band on chunk crossings, not on every camera move.
- const chunk=[Math.floor(cx/4),Math.floor(cz/4),sw,sh,px,az].join('/');
+ const street=groundView();
+ const chunk=[street,Math.floor(cx/4),Math.floor(cz/4),sw,sh,px,az].join('/');
  if(landKey===chunk)return;
  landKey=chunk;land.begin();
  for(let n=0;n<map.length;n++){
   const [x,z]=cell(n),r=rnd(n+4),tile=map[n];
-  if(!rimMask[n]||!visible(x,z,10))continue;
+  if(!rimMask[n]||(street?(x-cx)**2+(z-cz)**2>36*36:!visible(x,z,10)))continue;
+  if(street&&tile==='#'){facade(n,x,z,map,city);continue}
   if(tile==='#'){
    if(tide){
     piece('rock',0x28373c,x,-.53,z,1.78,1.9+r,1.66,.14,r,.1);

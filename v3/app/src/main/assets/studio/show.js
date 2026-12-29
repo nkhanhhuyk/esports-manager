@@ -36,7 +36,7 @@ function bounds(angle,vertical,map){
  if(opts.mode!=='map'&&opts.mode!=='free')return {...limits,span:max(limits.width,limits.height*sw/sh)*1.014};
  // On short screens allow for the tops of the models and, in Breachwire,
  // the centre objective banner. Reuse existing letterbox space first.
- const clear=min(sh*.18,tide?14:54);
+ const clear=min(sh*.18,54);
  let span=max(limits.width,limits.height*sw/(sh-clear))*1.014;
  // Where the fit is just short of two roster margins, make space for
  // them outside the action. Never change zoom on a card toggle or a cast.
@@ -69,7 +69,7 @@ function camera(f,k,t){
   // Keep both ends of a lane attack in the shot. Keep the hero in frame
   // between swings without looking ahead into a hidden part of the lane.
   if(tide){
-   width=max(9,9*sw/sh);
+   width=max(8,7.5*sw/sh);
    const attack=tracks[i][k].lane;
    if(attack&&t-attack[0]<4&&signal(f,attack[1])&&sent(D.frames[attack[0]],i)){
     const [tx,tz]=cell(attack[1]),bias=.38*clip(4-(t-attack[0]));
@@ -382,6 +382,9 @@ function draw(time){
   sw=max(1,vw);sh=max(1,vh);pp=ratio;
   gfx.setPixelRatio(pp);gfx.setSize(sw,sh,false);
   canvas.width=sw*pp;canvas.height=sh*pp;ctx.scale(pp,pp);
+ }
+ if(groundView()){
+  camIndex='';current=t;perspective(f,b,k,t);return;
  }
  if(opts.mode==='lineup'){
   camIndex='';current=t;lineup(f,t);return;

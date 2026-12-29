@@ -15,7 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val origin="https://studio.invalid/"
-private val scripts=setOf("three.min.js","stage.js","figures.js","terrain.js","overview.js","combat.js","show.js")
+private val scripts=setOf("three.min.js","stage.js","figures.js","terrain.js","overview.js","combat.js","perspective.js","show.js")
 
 /** The only browser content is the bundled renderer. No network, file access,
  * app bridge or navigation. Recorded numbers and labels travel one way. */

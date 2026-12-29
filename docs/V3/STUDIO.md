@@ -1,5 +1,15 @@
 # V3 match studio · prototype
 
+## Combat and player cameras · 29 December 2026
+
+In a Breachwire replay on Android, open **3D** and select **First person** or **Third person** in the scrollable playback controls. **Next agent** cycles living subjects. **Whole map** and Android Back leave the player lens. The previous standalone **POV** remains available. In the offline review, choose **Breachwire**, open the **Whole map** camera selector and select a player lens. Use the second selector to switch Operatives and **Fit map** to return. To see the same play from both views, pause before switching.
+
+The two lenses use the same 3D models and simulation feed as the overhead camera. perspective.js fits the view to the selected Operative's yaw and the available space. Its shoulder camera tests both sides of a corner and the swept path to the subject. The first-person camera adds a separate hand and weapon pass. The ground view draws full walls on the blocked tiles, keeps the scene depth buffer, restricts the cast to team visibility, and checks rays from the subject and camera through walls and smoke. A selected Operative stays selected after elimination until the viewer switches. Teams and the chosen subject cannot change replay decisions.
+
+In Sundertide, nameplates track the hero centre. The fitted map has fixed vertical mounts by roster slot and no neighbour-dependent placement. At closer distances the name sits above the resting head height. Overlapping characters can still have overlapping labels. During a close shot, recent visible casts appear in a strip below the action. The name and health stay together. **Settings → Action cards** toggles the skill readout.
+
+combat.js samples recording time for the walk cycle, torso rotation, weapon swing, recoil, recovery and hit reaction. The renderer uses a family of visual effects for each recorded action type. The skill's own name comes from the cast. Stroke radii and timing are presentation, never additional damage areas. There are no new collisions, projectiles, simulation ticks or saved fields. These are articulated low-poly models with shared geometry. Close views are still prototypes.
+
 ## Laning and names · 31 / 28
 
 The review opens in **Sundertide → Laning** on the whole map. Press **↺** to watch the first waves leave both bases. Choose **Follow → Kelm** to inspect the mid wave. The camera leaves space for the target of the last swing. Five models follow the local road direction, with the two archers behind the front line. Each bar shows that member's life. A hit brightens the bar and gold sparks indicate a hero's last hit.
@@ -76,7 +86,7 @@ The overview caches the stationary terrain on the GPU, refreshes when map state 
 
 Keep this opt-in. Neither software path in the final 3D row meets the 33.3 ms target consistently. No real Android GPU, thermal sensors, 30/60 FPS guarantees or sustained mobile power measurements are available here. Profile one cold start and a continuous 30-minute replay loop on the Find N5. Measure app and renderer RSS, temperatures, battery drain, frame p50/p95/p99, recording preparation, background simulation time and camera switches. Check activity rotation and WebView recovery on a second device. Compare matched inputs before considering another architecture.
 
-Only 12 heroes and 12 Operatives have prototype-specific profiles. Additional roster-wide models, custom weapon skins, unique monster animation, cast-specific VFX, item art, UI portraits, travel and turn blending, detailed hand-painted finishing and the new POV treatment remain open. Some headgear, neutral models and weapon rigs are shared. This is a single-floor spectator. Low walls, partially visible roof lines and cutaways represent the navigation grid. No invented shoot-through windows, extra floors or changes to collision. Visibility masks control character rendering. The soft fog is a visual approximation. No claim of fully independent recognition for all 192 characters. Get the owner's visual review and real hardware data before scaling up.
+The live Winter Shoals draft and three tactical review venues use twelve different forms per side-pair. Other drafts reuse this library and earlier profiles. Additional roster-wide models, custom weapon skins, unique monster animation, cast-specific VFX, item art, UI portraits, travel and turn blending, detailed hand-painted finishing and more weapon-specific hand poses remain open. Some headgear, neutral models and weapon rigs are shared. This is a single-floor spectator. Low walls, partially visible roof lines and cutaways represent the navigation grid. No invented shoot-through windows, extra floors or changes to collision. Visibility masks control character rendering. The soft fog is a visual approximation. No claim of fully independent recognition for all 192 characters. Get the owner's visual review and real hardware data before scaling up.
 
 ## Whole map identification · 29 December
 

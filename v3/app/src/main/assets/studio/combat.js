@@ -11,7 +11,8 @@ function movement(f,b,k,t,i){
  const shot=type==='FIRE',duration=shot?1.18:2.48;
  const act=age<duration?{type,weight:sin(PI*(.14+.86*age/duration))**2,
   age,flash:shot?clip(1-age/.76):0,release:smooth(clip(age/.94)),power:e[8]?1.25:1}:null;
- const turn=smooth(clip((blend-(age<.75?.55:0))/(age<.75?.45:1)));
+ const delay=e?.[0]===k ? .55 : 0;
+ const turn=smooth(clip((blend-delay)/(1-delay)));
  const yaw=u[8]*.001+wrap((v[8]-u[8])*.001)*turn;
  const travel=run?wrap(Math.atan2(v[1]-u[1],v[0]-u[0])-yaw):0;
  const pain=clip(1-(t-a.hit)*.752);

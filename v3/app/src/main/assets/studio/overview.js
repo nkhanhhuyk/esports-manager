@@ -369,7 +369,7 @@ function placeTag(pt,w,h,taken,side,prior,above=false){
 // separate baselines on a small map. No per-frame collision or tracking.
 const mounts=[0,0,2,1,0,1,1,0,3,0,2,2];
 function plaqueLift(i){
- return distantView()?mounts[i]*18*opts.font:0;
+ return distantView()?mounts[i]*min(18*opts.font,sh*.03):0;
 }
 function overview(f,t,names){
  const steady=lastLayout&&lastLayout.game===D&&lastLayout.size===sw+sh*10000&&lastLayout.angle===az&&
@@ -442,16 +442,6 @@ function overview(f,t,names){
    if(a+w/2<0||a-w/2>sw||b<0||b-h>sh)continue;
    tags.push(tag);overviewTags[i]=tag;
    if(!boxed)overviewCards.push(tag);
-   // Detailed close shots have no side roster. Show the skill under the
-   // feet rather than changing the nameplate when the player casts.
-   if(!boxed&&row.action&&opts.details){
-    const [,ground]=project(x,z);
-    const col=effectColor(row.kind);
-    ctx.save();ctx.font='700 '+sz+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
-    const len=min(128,ctx.measureText(row.action).width+13);
-    inset(a-len/2,ground+6,len,sz+7,'#071420e6',5);
-    ctx.fillStyle=col;ctx.fillText(row.action,a,ground+10+sz/2,len-7);ctx.restore();
-   }
    continue;
   }
   // Place Operative cards around the action.
@@ -475,6 +465,19 @@ function overview(f,t,names){
  for(const tag of tags){
   if(tag.detailed)floatingCard(tag.info,tag.x,tag.y,tag.w,tag.h);
   else nameplate(tag);
+ }
+ // Keep ability names out of the melee. The subject comes first when
+ // following a hero. All other slots show the freshest visible casts.
+ if(tide&&!boxed&&opts.details){
+  const recent=tags.filter(o=>o.info.action).sort((a,b)=>{
+   const score=o=>rows[o.i].at+(opts.mode==='follow'&&opts.id===o.i?5:0);
+   return score(b)-score(a);
+  });
+  const count=min(4,Math.floor((sw-8)/119),recent.length);
+  if(count){
+   const width=min(159,(sw-8)/count),left=(sw-width*count)/2;
+   for(let n=0;n<count;n++)caption(recent[n].info,left+n*width,sh-47,width-4,43,false);
+  }
  }
  if(boxed)for(const c of overviewCards)caption(c.info,c.x,c.y,c.w,c.h,true);
 }

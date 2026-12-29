@@ -213,6 +213,22 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
   block(ink,0,.238,-.189,.421,.491,.245);
   block(c,0,.259,-.276,.304,.347,.181);
   if(detail)for(const s of [-1,1])block(hide,s*.148,.274,-.371,.046,.295,.032);
+  if(detail){
+   // Backpack flap, twin webbing loops and an enamel team patch. These
+   // silhouettes are prominent from the over-shoulder lens.
+   block(ink,0,.258,-.374,.321,.328,.077);
+   block(c,0,.231,-.418,.267,.236,.043);
+   block(b,0,.296,-.449,.132,.038,.023);
+   for(const s of [-1,1]){
+    block(hide,s*.107,.251,-.449,.031,.269,.018);
+    block(iron,s*.107,.242,-.466,.056,.048,.018);
+    piece('cap',mark,s*.344,.375,-.032,.357,.157,.423,0,0,s*.31);
+    block(ink,s*.364,.365,-.206,.199,.103,.042,0,0,s*.29);
+    block(mark,s*.367,.381,-.233,.156,.044,.028,0,0,s*.29);
+    block(b,s*.34,.344,-.234,.07,.018,.022,0,0,s*.29);
+   }
+   block(mark,0,.135,-.451,.093,.08,.025,0,0,side?.785:0);
+  }
   if(p.role==='RECON'||p.role==='UTILITY'){
    bone(iron,[.197,.309,-.213],[.269,.94,-.382],.034);ball(b,.269,.94,-.382,.083);
   }
@@ -487,13 +503,32 @@ function headpiece(p,mark){
   block(k==='welder'?0xc37232:c,0,.072,-.002,.712,.603,.659);
   block(ink,0,.054,.327,.534,.268,.11);
   block(k==='welder'?0xebaf58:0x7aacbd,0,.068,.397,.433,.125,.06);
-  if(k==='bulwark')for(const s of [-1,1])block(iron,.35*s,.173,0,.099,.371,.54);
+  block(0xd5f3ef,-.07,.102,.432,.179,.013,.008,0,0,-.08);
+  block(ink,0,.051,-.323,.563,.171,.062);
+  block(mark,0,.081,-.358,.456,.049,.026);
+  block(b,0,.376,-.062,.081,.035,.419);
+  for(const s of [-1,1]){
+   block(iron,.35*s,.134,0,.1,.301,.411);
+   piece('rod',ink,.396*s,.107,0,.212,.07,.212,0,0,PI/2);
+   piece('rod',b,.434*s,.108,0,.128,.014,.128,0,0,PI/2);
+   block(ink,s*.175,.006,-.359,.082,.031,.019);
+   block(0x96b2c5,.217*s,.24,-.278,.042,.124,.068,.44);
+  }
  }
  if(k==='ghillie'||k==='wraith'){
   piece('cap',c,0,.124,-.074,.831,.59,.778,-.162);
   ball(ink,0,0,.252,.508,.397,.289);
   block(b,0,.023,.389,.354,.057,.04);
-  if(k==='ghillie')for(let i=0;i<8;i++)ball(i%2?0x6a7752:0x94985a,.245*sin(i*PI/4),.34,.27*cos(i*PI/4)-.094,.37,.315,.314);
+  if(k==='ghillie')for(let i=0;i<10;i++){
+   const a=i*PI/5;
+   ball(i%2?0x65724a:0x889159,.27*sin(a),.329,.27*cos(a)-.094,.272,.229,.31);
+   piece('spike',i%2?0x9c9e56:0x738b60,.348*sin(a),.27,.372*cos(a)-.071,.268,.482,.11,2.23,a,0);
+  }
+  for(const s of [-1,1]){
+   block(ink,.142*s,.054,.381,.222,.143,.051,0,0,s*.21);
+   block(k==='ghillie'?0xe09637:0x7ae0dd,.122*s,.047,.41,.187,.069,.037,0,0,s*.21);
+   block(ivory,.091*s,.06,.43,.088,.016,.014,0,0,s*.2);
+  }
  }
  if(k==='courier'||k==='scout'){
   piece('bell',k==='courier'?0xb4562a:c,0,.166,0,.675,.203,.671);
