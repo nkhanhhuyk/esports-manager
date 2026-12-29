@@ -51,6 +51,7 @@ internal object PageShots {
         fun walk(v: View) { if (v is RootForTest) nodes.addAll(v.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)); if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
         walk(root)
         a.look(name, nodes, own(w, vm.screen))
+        if (a.narrow.isNotEmpty()) File("build/page-narrow.txt").appendText(a.narrow.entries.joinToString("") { (k, v) -> "$k\t${v.first()}\n" })
         if (!a.tidy) reports.add("$name (${vm.screen})\n" + a.report().lines().filter { it.isNotBlank() && !it.startsWith("0 ") }.joinToString("\n") { "    $it" })
     }
 

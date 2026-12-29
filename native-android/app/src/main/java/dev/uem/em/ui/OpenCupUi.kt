@@ -167,8 +167,8 @@ internal fun OpenCupsScreen(vm: GameVm, w: World, titleId: String, year: Int = -
                     if (out != null) Beaten(vm, w, titleId, out, faded = false)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${flag(row.country)} ${row.name} · ${g.round} · ${maxOf(g.m.wonA, g.m.wonB)}–${minOf(g.m.wonA, g.m.wonB)}", color = Ui.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).clickable { vm.go(Screen.OpenCup(titleId, row.country, row.edition.season)) })
+                    Text("${flag(row.country)} ${row.name} · ${g.round} · ${maxOf(g.m.wonA, g.m.wonB)}–${minOf(g.m.wonA, g.m.wonB)}", color = Ui.muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).clickable { vm.go(Screen.OpenCup(titleId, row.country, row.edition.season)) }.padding(end = 6.dp))
                     ScoutLink { vm.go(Screen.CupScout(titleId, row.country, row.edition.season, row.edition.games.indexOf(g))) }
                 }
             }

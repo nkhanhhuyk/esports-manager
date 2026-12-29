@@ -2,6 +2,7 @@ package dev.uem.em
 
 import dev.uem.em.comp.AllStars
 import dev.uem.em.comp.Formats
+import dev.uem.em.comp.Progress
 import dev.uem.em.core.Dates
 import dev.uem.em.game.Advance
 import dev.uem.em.game.BoxStore
@@ -42,6 +43,21 @@ class AllStarTest {
         val rivalry = AllStars.rivalLeague(w, league, -1)
         assertEquals(6, rivalry.roster.size)
         assertTrue(rivalry.roster.none { it < 2 })
+    }
+
+    /** An event of nations that is short of teams takes the strongest countries left: a league's all-stars (rated above every country) are none. */
+    @Test fun allStarsAreNoNation() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "starnation", "A", Dates.day(2026, 11, 21), titles = listOf("mlbb"))
+        for (l in w.leagues.filter { it.titleId == "mlbb" && it.tier == 1 }) AllStars.select(w, l, -1).elo = 2500.0
+        // (A nation gets its team with its first event.)
+        for (nat in listOf("PH", "ID", "MY", "SG", "KH", "MM", "TH", "VN", "BR", "US", "TR", "EG", "KR", "JP")) dev.uem.em.mgmt.Extras.nationalTeam(w, "mlbb", nat)
+        val cup = w.comps.first { it.defKey == "mlbb:enc" }
+        val rule = cup.entrants.first { it.startsWith("fill:") }
+        cup.entrants = listOf(rule)
+        val filled = Progress.entrants(w, cup)!!.filter { it.status == "in" }.map { w.teams[it.teamId] }
+        assertEquals(rule.substringAfterLast(':').toInt(), filled.size)
+        assertTrue(filled.joinToString { it.name }, filled.none { it.nationalOf.isEmpty() || it.nationalOf.startsWith("*") })
     }
 
     @Test

@@ -288,7 +288,8 @@ private fun StepRow(w: World, room: PracticeDraft, t: TitleDef, i: Int) {
                     NoNames { Text(if (hidden) " picks" else " ${if (s.ban) "ban" else "pick"} ${name(s.id)}", color = Ui.text, fontSize = 13.sp) }
                     if (!s.ban && !hidden && s.player >= 0) { Facts(" · "); PlayerLink(w, s.player, size = 12.sp, color = Ui.muted) }
                 }
-                if (mine) NoNames { Facts(if (!s.own) "Your staff's choice." else if (s.other.isEmpty()) (if (s.why.isEmpty()) "Your analyst had no strong opinion." else "Your analyst would have done the same: ${s.why}.") else "Your analyst: ${name(s.other)} (${s.why})" + if (room.room.blind && !room.over) "." else " · ${pct(s.otherChance)}.", 11) }
+                if (mine) NoNames { LinkedText(if (!s.own) "Your staff's choice." else if (s.other.isEmpty()) (if (s.why.isEmpty()) "Your analyst had no strong opinion." else "Your analyst would have done the same: ${s.why}.") else "Your analyst: ${name(s.other)} (${s.why})" + if (room.room.blind && !room.over) "." else " · ${pct(s.otherChance)}.",
+                    Ui.muted, 11.sp, people = room.room.s.players.flatMap { l -> l.map { it.id } }) }
             }
             if (!room.room.blind || room.over) Column(horizontalAlignment = Alignment.End) {
                 Text(pct(s.chance), color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)

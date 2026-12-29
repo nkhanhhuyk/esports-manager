@@ -133,6 +133,11 @@ private fun FourCalls(w: World, c: Competition, e: PickemEntry) {
         for (i in Pickem.sizes(c).indices.reversed()) {
             Text(Pickem.label(c, i), color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
             val known = reached[i]
+            // (Who it was in the end, whether anybody called it or not.)
+            if (!known.isNullOrEmpty()) FlowRow(Modifier.padding(bottom = 3.dp)) {
+                Facts(if (Pickem.sizes(c)[i] == 1) "Won it: " else "Reached it: ", 11)
+                for ((j, id) in known.withIndex()) { TeamLink(w, id, short = true, size = 11.sp, weight = FontWeight.SemiBold); if (j < known.size - 1) Facts(", ", 11) }
+            }
             Row(Modifier.fillMaxWidth()) { for (x in calls) Column(Modifier.weight(1f).padding(end = 4.dp)) { Called(w, x, i, known) } }
         }
     }

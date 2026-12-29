@@ -8,8 +8,11 @@ import dev.uem.em.titles.Catalogue
 
 /** Lineup selection: greedy maximum-effectiveness assignment of available players to positions. */
 object Lineups {
-    /** Whether [p] can play today. A work visa is for the country of a player's club: for their nation ([team] a national team) they play while it is under way. */
-    fun available(w: World, p: Player, team: Team? = null) = !p.retired && p.injuryUntil <= w.day && (p.visaUntil <= w.day || team?.nationalOf?.isNotEmpty() == true)
+    /**
+     * Whether [p] can play today. A work visa is for the country of a player's club: for their nation ([team] a national team) they
+     * play while it is under way, but not for a league's or a region's all-stars ("*…"), who stand for their clubs.
+     */
+    fun available(w: World, p: Player, team: Team? = null) = !p.retired && p.injuryUntil <= w.day && (p.visaUntil <= w.day || team != null && team.nationalOf.isNotEmpty() && !team.nationalOf.startsWith("*"))
 
     /**
      * The coach's lineup: every position goes to a player whose main position it is, else one who lists

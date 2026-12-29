@@ -192,6 +192,8 @@ A new world has few awards, past seasons and moved players, so some faults only 
 # app/build/page-tall.txt (they belong in longCard/longTable), and texts that stop without a "…" are listed too. Without a save
 # the test fails on any of them. Texts that end in
 # "…" are listed in app/build/page-cut.txt, those with a name first: a name should be whole (FitText, NameUnder or a FlowRow).
+# At the end of link-audit.txt stand short labels on several lines ("28 / Nov / 2026"): look at them, not all are faults.
+# UEM_SHOTS_WIDE=1 walks the same pages on the unfolded screen of a foldable phone, where columns are narrower.
 UEM_LINKS=1 UEM_LINKS_SAVE=<folder of a save "slot1"> ./gradlew testDebugUnitTest --tests '*LinkAuditTest'
 # The same walk also compares the colours of every text with what is drawn behind it: those below 3 : 1 go to
 # app/build/contrast.txt. Run it for both themes after a change of colours (a fixed light colour is hardly readable on white).

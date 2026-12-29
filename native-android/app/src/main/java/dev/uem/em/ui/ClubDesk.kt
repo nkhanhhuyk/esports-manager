@@ -184,7 +184,24 @@ internal fun StartingFive(w:World,team:Team) {
             TeamLink(w,team.id,size=16.sp,weight=FontWeight.Black,modifier=Modifier.weight(1f))
             TitleTag(t.id)
         }
-        Row(Modifier.fillMaxWidth().background(Ui.card2).arenaLines(Ui.accent).horizontalScroll(rememberScrollState()).padding(6.dp),
+        BoxWithConstraints(Modifier.fillMaxWidth().background(Ui.card2).arenaLines(Ui.accent)) {
+        // (Where they do not fit side by side, as in the narrow column of a club's page on a wide screen, one under the other: the last was out of sight.)
+        if (maxWidth < (74 * t.lineupRoles.size + 10).dp) Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            for ((i, r) in t.lineupRoles.withIndex()) {
+                val p = w.players.getOrNull(team.lineup.getOrNull(i) ?: -1)
+                Row(Modifier.fillMaxWidth().then(if (p != null) Modifier.clickable { Links.go?.invoke(Screen.Player(p.id)) } else Modifier).padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Kicker(r.short, Modifier.width(44.dp), Ui.accent)
+                    if (p == null) Text("Vacant", color = Ui.muted, fontSize = 12.sp)
+                    else {
+                        PlayerPic(p, 30.dp)
+                        HGap(8)
+                        PlayerLink(w, p.id, size = 13.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Ovr(p.ca, 1, 12)
+                    }
+                }
+            }
+        } else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(6.dp),
             horizontalArrangement=Arrangement.spacedBy(2.dp)) {
             for ((i,r) in t.lineupRoles.withIndex()) {
                 val p=w.players.getOrNull(team.lineup.getOrNull(i) ?: -1)
@@ -200,6 +217,7 @@ internal fun StartingFive(w:World,team:Team) {
                     }
                 }
             }
+        }
         }
     }
 }

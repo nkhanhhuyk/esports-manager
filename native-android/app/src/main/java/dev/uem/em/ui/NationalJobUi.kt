@@ -143,7 +143,7 @@ private fun PastJobs(w: World) = Card("Your national teams") {
             HGap(8)
             Column(Modifier.weight(1f)) {
                 TeamLink(w, j.teamId, weight = FontWeight.SemiBold)
-                Facts("${j.season}–${if (j.ended > 0) "${Dates.year(j.ended)}" else ""} · ${NationalJobs.record(j)}" + if (j.why.isNotEmpty()) " · ${j.why}" else "", 11)
+                Facts("${j.season}${if (j.ended <= 0) "–" else if (Dates.year(j.ended) > j.season) "–${Dates.year(j.ended)}" else ""} · ${NationalJobs.record(j)}" + if (j.why.isNotEmpty()) " · ${j.why}" else "", 11)
             }
             HGap(8)
             TitleTag(j.titleId)
@@ -189,7 +189,7 @@ private fun NationalDesk(vm: GameVm, w: World, job: NationalJob) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Facts("You can give the job up at any time.", 12)
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { leaving = true }) { Text("Step down", color = Ui.loss) }
+                    TextButton(onClick = { leaving = true }) { Text("Step down", color = Ui.loss, maxLines = 1, softWrap = false) }
                 }
             }
         }

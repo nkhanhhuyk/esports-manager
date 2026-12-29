@@ -247,6 +247,20 @@ class LinkWordsTest {
 
     /** The names are read once for a career; people who join it later are added, and a rename is read again. */
     @Test
+    fun aCommentOnADraftNamesOnlyItsPlayers() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "linkdraft", "Draft", Dates.day(2026, 11, 21), titles = listOf("lol"))
+        val club = w.teams.first { it.active && it.leagueId >= 0 && it.roster.size >= 5 }
+        val five = club.roster.take(5)
+        w.players[five[0]].handle = "Bin"; w.players[five[1]].handle = "Bi"; w.players[five[2]].handle = "Kayn"
+        w.players.first { it.id !in five }.handle = "Orianna"
+        val text = "Your analyst would have done the same: Orianna counters Kayn, denies Bin a comfort pick, Bin's third, Bing."
+        assertEquals("the player of the match, not the heroes nor a word that begins like a name",
+            listOf("Bin" to Screen.Player(five[0]), "Bin" to Screen.Player(five[0])), Links.only(w, text, five).map { (x, y, t) -> text.substring(x, y) to t.screen })
+        assertEquals("nobody given, nobody linked", 0, Links.only(w, text, emptyList()).size)
+    }
+
+    @Test
     fun namesFollowTheWorld() {
         TestData.init()
         val w = WorldGen.create(TestData.source, "linkgrow", "Grow", Dates.day(2026, 11, 21), titles = listOf("hok"))

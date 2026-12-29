@@ -98,7 +98,8 @@ private fun NextTrial(vm: GameVm, w: World, team: Team, t: TitleDef, trial: Open
         var late by rememberSaveable(team.id) { mutableStateOf(0) }
         val days = OpenTrials.days(w)
         Gap(6)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // (In a narrow column the day goes on a line of its own.)
+        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
             Select("Looking for", listOf("Every position") + t.lineup.map { t.role(it).name }, role.coerceIn(0, t.lineup.size)) { role = it }
             Select("Day", days.map { Dates.format(it) }, late.coerceIn(0, 1)) { late = it }
         }

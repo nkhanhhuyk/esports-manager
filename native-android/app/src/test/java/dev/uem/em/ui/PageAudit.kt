@@ -103,6 +103,9 @@ internal class PageAudit(private val w: World, private val dp: Float, like: Page
     val linked = java.util.TreeMap<String, LinkedHashMap<String, String>>()
     // Squeezed layouts: a label left (almost) no width wraps letter by letter into a tall column (a big empty gap).
     val squeezed = LinkedHashMap<String, MutableSet<String>>()
+    // Short labels on several lines ("28 / Nov / 2026" in a picker, "Step / down" on a button, up to 29 Dec 2026). A list to look at, no fault by
+    // itself: a name under a picture and the head of a narrow column may take two lines.
+    val narrow = LinkedHashMap<String, MutableSet<String>>()
     // Texts over each other: parts of a page stacked instead of standing under each other (the squad's playstyle and
     // training settings lay under another card, out of reach, from 21 Nov to 23 Dec 2026).
     val stacked = LinkedHashMap<String, MutableSet<String>>()
@@ -172,6 +175,10 @@ internal class PageAudit(private val w: World, private val dp: Float, like: Page
             if (clipped(n)) clipped.getOrPut(texts(n).joinToString(" ") { it.text }.take(110)) { LinkedHashSet() }.add(where + "@" + n.boundsInRoot.top.toInt())
             for (a in texts(n)) if (a.text.trim().length >= 3 && b.width < 24 * dp && b.height > 48 * dp)
                 squeezed.getOrPut("\"${a.text.take(30)}\" ${(b.width / dp).toInt()}×${(b.height / dp).toInt()} dp") { LinkedHashSet() }.add(where + "@" + b.top.toInt())
+            for (r in layouts(n)) r.layoutInput.text.text.trim().let { s ->
+                if (s.length in 3..20 && '\n' !in s && (r.lineCount >= 3 || r.lineCount == 2 && s.length <= 12))
+                    narrow.getOrPut("\"$s\" on ${r.lineCount} lines, ${(b.width / dp).toInt()} dp wide") { LinkedHashSet() }.add(where + "@" + b.top.toInt())
+            }
             for (a in texts(n)) for (l in a.getLinkAnnotations(0, a.length)) if (l.end - l.start < a.length || a.length <= 12)
                 linked.getOrPut(a.text.substring(l.start, l.end)) { LinkedHashMap() }.putIfAbsent(a.text, where)
             for (a in texts(n)) {
@@ -212,6 +219,8 @@ internal class PageAudit(private val w: World, private val dp: Float, like: Page
         for ((k, v) in touching.entries.take(80)) sb.appendLine("$k  — ${v.take(4).joinToString()}")
         sb.appendLine("${clipped.size} texts cut off without a sign")
         for ((k, v) in clipped.entries.take(80)) sb.appendLine("\"$k\"  — ${v.take(4).joinToString()}")
+        if (narrow.isNotEmpty()) sb.appendLine("(To look at: ${narrow.size} short labels on several lines)")
+        for ((k, v) in narrow.entries.take(120)) sb.appendLine("$k  — ${v.take(3).joinToString()}")
         return sb.toString()
     }
 }

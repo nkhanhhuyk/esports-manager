@@ -39,14 +39,16 @@ import java.io.File
  *
  * UEM_LINKS_CONTRAST=1 also compares the colours each text is written in with what is drawn behind it and lists those below 3 : 1
  * (build/contrast.txt); UEM_LINKS_THEME=light walks the light theme, UEM_LINKS_PAGES=<folder> keeps pictures of the pages with such texts.
+ * UEM_SHOTS_WIDE=1 walks the pages on the unfolded screen of a foldable phone.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h1400dp-port-xxhdpi")
 class LinkAuditTest {
+    @get:Rule(order = 0) val window = PageWindow()
     // Queue report continuations on the test clock so they cannot interrupt row layout.
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>(
         effectContext = kotlinx.coroutines.test.StandardTestDispatcher()
     )
 

@@ -1422,10 +1422,10 @@ object Progress {
                         if (add(tid, rule, if (src.defKey.endsWith(":playin")) "through the play-in" else "qualifier", src.id, i)) taken++
                     }
                 }
-                // Up to a number of nations: the strongest national teams not already in (a qualifier without enough nations).
+                // Up to a number of nations: the strongest national teams not already in (a qualifier without enough nations; all-star squads, "*…", are none).
                 "fill" -> {
                     val need = p[2].toInt() - ids.size
-                    if (need > 0) w.teams.filter { it.titleId == p[1] && it.nationalOf.isNotEmpty() && !has(it.id) }.sortedByDescending { it.elo }.take(need)
+                    if (need > 0) w.teams.filter { it.titleId == p[1] && it.nationalOf.isNotEmpty() && !it.nationalOf.startsWith("*") && !has(it.id) }.sortedByDescending { it.elo }.take(need)
                         .forEach { dev.uem.em.mgmt.Extras.callUp(w, it, compId = c.id); add(it.id, rule, "filled an empty place (strongest remaining nation)") }
                 }
                 // The strongest tier-1 teams of a game not already in (by Elo).

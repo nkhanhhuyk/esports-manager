@@ -6,6 +6,7 @@ import dev.uem.em.model.inSeason
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -208,7 +209,7 @@ private fun HeadToHead(vm: GameVm, w: World, title: String) {
     val ga = fx.sumOf { if (it.a == ta.id) it.scoreA else it.scoreB }
     val gb = fx.sumOf { if (it.a == ta.id) it.scoreB else it.scoreA }
     Card("Head-to-head") {
-        Row { Select("", teams.map { it.name }, ai) { ai = it }; Text("vs", color = Ui.muted, modifier = Modifier.padding(top = 6.dp, end = 6.dp)); Select("", teams.map { it.name }, bi) { bi = it } }
+        FlowRow { Select("", teams.map { it.name }, ai) { ai = it }; Text("vs", color = Ui.muted, modifier = Modifier.padding(top = 6.dp, end = 6.dp)); Select("", teams.map { it.name }, bi) { bi = it } }
         Gap(6)
         Tiles(listOf(
             Tile("Series", "$aw – ${fx.size - aw}", "${ta.short} vs ${tb.short}"),

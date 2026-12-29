@@ -455,6 +455,19 @@ object Links {
         }
         return out
     }
+
+    /** Only these people, by their in-game names: for a text whose other words are heroes or maps (see [NoNames]). */
+    fun only(w: World, text: String, people: List<Int>): List<Triple<Int, Int, Target>> {
+        val who = people.mapNotNull { w.players.getOrNull(it) }.filter { it.handle.length > 1 && it.handle.lowercase() !in Words.characters }.sortedByDescending { it.handle.length }
+        val out = ArrayList<Triple<Int, Int, Target>>()
+        var i = 0
+        while (i < text.length) {
+            val p = if (i > 0 && text[i - 1].isLetterOrDigit()) null else
+                who.firstOrNull { text.startsWith(it.handle, i) && text.getOrNull(i + it.handle.length)?.isLetterOrDigit() != true }
+            if (p == null) i++ else { out.add(Triple(i, i + p.handle.length, P(p.id))); i += p.handle.length }
+        }
+        return out
+    }
 }
 
 /** The colour of names that open a page inside text (free-text links and [PlayerNames]): light on the dark theme, deep on the light one, where the light blue is hardly readable. */
@@ -490,7 +503,7 @@ fun LinkedText(text: String, color: Color = Ui.text, size: TextUnit = 13.sp, wei
     val go = Links.go
     val book = LocalBook.current
     val plain = LocalPlain.current
-    val spans = remember(text, w, clubs, people, book, leagues, plain) { if (w == null || go == null || plain) emptyList() else Links.find(w, text, help, clubs, people, book, leagues) }
+    val spans = remember(text, w, clubs, people, book, leagues, plain) { if (w == null || go == null) emptyList() else if (plain) Links.only(w, text, people) else Links.find(w, text, help, clubs, people, book, leagues) }
     if (spans.isEmpty()) { Text(text, color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = modifier); return }
     Text(linked(text, spans), color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = modifier)
 }
@@ -523,7 +536,7 @@ internal fun LinkedTitle(text: String, size: TextUnit, weight: FontWeight, clubs
 /** Pages about the game itself (items, runes, spells, objectives): their words name nobody, although a player is called "Magic" or "Flash". */
 internal val LocalPlain = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/** Rows that name nobody: a rank ("Divine"), a kind of character ("Fighter"), the labels of an editor ("Skin"). */
+/** Rows that name nobody: a rank ("Divine"), a kind of character ("Fighter"), the labels of an editor ("Skin"). A [LinkedText] in it links only the people it is given. */
 @Composable
 internal fun NoNames(content: @Composable () -> Unit) = androidx.compose.runtime.CompositionLocalProvider(LocalPlain provides true, content = content)
 
