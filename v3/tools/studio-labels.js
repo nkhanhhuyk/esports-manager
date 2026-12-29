@@ -27,7 +27,10 @@
       ensure(card&&card.info.name===titleOf(p[0]),'identity');
       if(!detailed)ensure(!card.detailed&&!card.portrait&&card.h<=21,'compact mode');
       if(!tide)ensure(card.info.action===p[1][12]&&!!card.info.action,'equipped gun');
-      if(card.info.bomb)ensure(card.i===objective.id,'obsolete holder');
+      if(card.info.bomb){
+       ensure(card.i===objective.id,'obsolete holder');
+       if(f.bomb!=='CARRIED')ensure(!card.info.target,'shooting during a bomb task');
+      }
      }
      if(objective?.id>=0)ensure(overviewCards.some(c=>c.i===objective.id&&c.info.bomb===objective.tag),'missing bomb task');
      const slots=[...new Set([...overviewCards,...overviewTags.filter(Boolean)])];

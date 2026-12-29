@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 on codex/v3-foundation. Keep actions on zoomed 3D cards, show the round in the bomb strip and keep the target beside the name during a skill. No gameplay, save or APK changes. The eight-clip placement audit passed 6,090 layouts. InterfaceTest.book hit AppNotIdleException in autoplaying practice. The UI test now advances the Compose clock, checks Pause and taps it, then checks Play. Rerun and the zoomed WebGL review in progress.
+V3 · Reinforcements and team tactics · V3 on codex/v3-foundation. Planting, defusing and completed defuses clear the prior outgoing target and the overhead bomb icon clears more of the agent. All eight fixture exports matched and 6,090 label layouts passed. The first selected Android run for these cards passed 14/15 with one autoplay timeout. The UI clock fix is under test. No device test or APK.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

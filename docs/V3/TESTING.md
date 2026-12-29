@@ -135,3 +135,11 @@ On 24d80cc the Android Gradle run took 6m 5s. All 13 selected tests passed witho
 ## Enlarged maps and individual minion hits · 29 December
 
 The final engine run on revisions 31 and 28 took 10m 7s. 41/41 selected tests passed without skips in 17 classes. The selection covered WaveCombatTest, RotationTest, StudioTest, FootprintTest, StudioHostTest, BattleTest, SpatialTest, ContactTest, CurrentTest, EntryTest, DuelTest, MotionTest, VisorTest, CoverTest, SightTest, WildsTest and InterfaceTest. Both early balance failures passed after the timing changes. The Gradle exports matched all seven offline clips byte for byte. Chromium tested 2,570 layouts, 24,110 actor placements, camera controls and the seven recordings. The checks use the new draft's Glass Briars cast in the Regroup clip. The earlier Dawn Circuit check referred to the historical draft. See [the measurements](MATCH_BENCHMARKS.md). No APK, phone or full V3 suite in this pass.
+
+## Bomb and ability cards · 29 December
+
+StudioTest exported eight chapters. All eight matched the first Gradle run byte for byte. The first run with bomb labels passed 14/15 tests. On InterfaceTest.book the test clock ran an entire practice series while Espresso waited to go idle, reaching its 60 second timeout. The revised test takes control of the clock, uses the actual Pause button and checks it changes to Play. Practice still has to leave the career unchanged.
+
+Run studio-check.py with the offline HTML and an output directory. The initial software capture timed out at 90 seconds under load. The check now uses CPU Canvas2D for the HUD and SwiftShader WebGL for the world, with a 180 second screenshot timeout. This is an offline visual check. It does not measure Android performance.
+
+The placement check covers both detail settings and five field sizes over eight clips. 6,090 layouts passed, covering 55,380 living actor observations, 7,441 hidden observations and 2,966 targeted actions. Cases include first wave damage and all eight bomb states. The latest check rejects any outgoing target on a planting or defusing card, including a stale shot just before an interaction.

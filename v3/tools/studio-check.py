@@ -14,7 +14,7 @@ if out:
     out.mkdir(exist_ok=True, parents=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which('chromium'), headless=True,
-        args=['--disable-background-networking', '--disable-dev-shm-usage',
+        args=['--disable-accelerated-2d-canvas','--disable-background-networking', '--disable-dev-shm-usage',
               '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'])
     page = browser.new_page(viewport=dict(width=400, height=920), offline=True, has_touch=True)
     # Inspect every recorded tick without spending a full WebGL draw per

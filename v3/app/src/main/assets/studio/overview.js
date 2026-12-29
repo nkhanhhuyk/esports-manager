@@ -128,6 +128,14 @@ function bombInfo(f){
  }
  return info(join('Bomb planted',site,clock));
 }
+function bombPoint(f){
+ const n=f.bomb==='DROPPED'&&signal(f,f.relay[1])?f.relay[1]:
+  f.bomb==='PLANTED'||f.bomb==='DEFUSING'?D.sites[f.relay[2]]:-1;
+ if(!(n>=0))return null;
+ const [x,y]=project(...cell(n),.76);
+ const lift=distantView()?max(15,modelSize()*px*1.3):15;
+ return [x,y-lift];
+}
 function objectiveStrip(f){
  const info=bombInfo(f);
  if(!info)return;
@@ -319,7 +327,17 @@ function overview(f,t,names){
  const rows=opts.details?latest(f,t):[],taken=[],tags=[];
  const objective=bombInfo(f);
  const info=f.u.map((u,i)=>captionData(i,u,rows[i],sent(f,i)));
- if(objective?.id>=0)info[objective.id].bomb=objective.tag;
+ if(objective?.id>=0){
+  const row=info[objective.id];
+  row.bomb=objective.tag;
+  // Offensive actions linger briefly for readability. Do not imply that
+  // someone can still fire at the previous target while using the device.
+  if(objective.phase!=='CARRIED'){row.target='';row.extra=''}
+ }
+ if(objective){
+  const pos=bombPoint(f);
+  if(pos)taken.push({x:pos[0]-10,y:pos[1]-10,w:20,h:20});
+ }
  const compact=sw*sh<161000||min(sh,sw)<290;
  if(!tide&&objective)taken.push({x:sw/2-min(180,sw/2),y:0,w:min(360,sw),h:34});
  else if(typeof viewport==='function')taken.push({x:0,y:0,w:165,h:41});

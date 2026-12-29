@@ -484,11 +484,10 @@ function draw(time){
  if(!tide)highlightBomb(f);
 }
 function highlightBomb(f){
- const n=f.bomb==='DROPPED'&&signal(f,f.relay[1])?f.relay[1]:
-  f.bomb==='PLANTED'||f.bomb==='DEFUSING'?D.sites[f.relay[2]]:-1;
- if(n>=0){
-  const [x,y]=project(...cell(n),.76);
-  inset(x-9,y-24,18,17,'#261d0ceb',4);bombIcon(x,y-15,'#ffde87');
+ const point=bombPoint(f);
+ if(point){
+  const [x,y]=point;
+  inset(x-9,y-9,18,17,'#261d0ceb',4);bombIcon(x,y,'#ffde87');
  }
  objectiveStrip(f);
 }
