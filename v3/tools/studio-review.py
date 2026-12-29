@@ -1,5 +1,5 @@
 """Build a single offline review page with the same local renderer as Android.
-Run StudioTest first. The browser is only a camera on seven exported chapters.
+Run StudioTest first. The browser is only a camera on eight exported chapters.
 """
 import json
 import re
@@ -9,7 +9,7 @@ from pathlib import Path
 app = Path(__file__).resolve().parents[1] / 'app'
 stage = app / 'src/main/assets/studio'
 frames = app / 'build/studio'
-replays = [json.loads((frames / (game+'.json')).read_text()) for game in ('river', 'wire', 'cinnabar', 'lantern_row', 'opening', 'return', 'lane')]
+replays = [json.loads((frames / (game+'.json')).read_text()) for game in ('river', 'wire', 'cinnabar', 'lantern_row', 'opening', 'return', 'lane', 'defuse')]
 src = (stage / 'index.html').read_text().replace("script-src 'self'", "script-src 'unsafe-inline'")
 def embed(match):
     script = (stage / match[1]).read_text()

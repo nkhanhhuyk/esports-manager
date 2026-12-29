@@ -52,6 +52,7 @@ internal object StudioFeed {
                         }
                         row(w.cell,w.pattern.name,w.left,cells.nums())
                     }))
+                    if(!tide) put("bomb",s.bombStatus(f).name)
                     put("relay",row(f.carrier,field.dropped,field.pad,f.fuse,field.ready,field.cutting,f.cut))
                     put("u",JsonArray(f.units.mapIndexed { i,u ->
                         row(u.x,u.y,u.hp,u.maxHp,u.shield,u.stun,u.reload,u.gun.ordinal,

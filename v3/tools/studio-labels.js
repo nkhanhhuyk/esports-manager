@@ -1,6 +1,7 @@
 // Offline layout audit. These are the real projection and caption functions
 // on a 2D canvas. The separate studio-check captures exercise WebGL.
 ()=>{
+ const phases=new Set();
  let checked=0,frames=0,hidden=0,actions=0,farming=0,dual=0,abilities=0;
  for(const d of replays){
   D=d;W=d.width;H=d.height;tide=d.tide;footprints=new Map();
@@ -16,18 +17,24 @@
     ensure(size*px>=18.99,'full map actor scale');
     ensure(fortressSize(1)*px>=8.99,'tower scale');
     const visibleActors=f.u.map((u,i)=>[i,u,u[0]/32,u[1]/32,size]).filter(v=>v[1][2]>0);
-    overview(f,k,visibleActors);frames++;
-    for(const p of visibleActors){
-     checked++;
-     const card=overviewCards.find(a=>a.i===p[0]);
-     ensure(card&&card.info.name===titleOf(p[0]),'identity');
-     ensure(!card.detailed&&!card.portrait&&card.h<=21,'compact default');
-     if(!tide)ensure(card.info.action===p[1][12]&&!!card.info.action,'equipped gun');
-    }
-    const slots=[...new Set([...overviewCards,...overviewTags.filter(Boolean)])];
-    for(const [i,c] of slots.entries()){
-     ensure(c.x>=0&&c.y>=0&&c.x+c.w<=w&&c.y+c.h<=h,'card outside screen');
-     for(let j=i+1;j<slots.length;j++)ensure(overlap(c,slots[j],0)<=1,'overlap '+c.i+' and '+slots[j].i);
+    for(const detailed of [false,true]){
+     opts.details=detailed;
+     overview(f,k,visibleActors);frames++;
+     const objective=bombInfo(f);
+     for(const p of visibleActors){
+      checked++;
+      const card=overviewCards.find(a=>a.i===p[0]);
+      ensure(card&&card.info.name===titleOf(p[0]),'identity');
+      if(!detailed)ensure(!card.detailed&&!card.portrait&&card.h<=21,'compact mode');
+      if(!tide)ensure(card.info.action===p[1][12]&&!!card.info.action,'equipped gun');
+      if(card.info.bomb)ensure(card.i===objective.id,'obsolete holder');
+     }
+     if(objective?.id>=0)ensure(overviewCards.some(c=>c.i===objective.id&&c.info.bomb===objective.tag),'missing bomb task');
+     const slots=[...new Set([...overviewCards,...overviewTags.filter(Boolean)])];
+     for(const [i,c] of slots.entries()){
+      ensure(c.x>=0&&c.y>=0&&c.x+c.w<=w&&c.y+c.h<=h,'card outside screen');
+      for(let j=i+1;j<slots.length;j++)ensure(overlap(c,slots[j],0)<=1,'overlap '+c.i+' and '+slots[j].i);
+     }
     }
     if(w!==400||h!==703)continue;
     if(tide){
@@ -41,8 +48,18 @@
       ensure(v[5]>0&&v[8]>=0&&v[8]<5,'hero hitting a minion');farming++;
      }
     }
-    opts.details=true;
-    overview(f,k,visibleActors);
+    if(!tide){
+     const state=bombInfo(f);
+     phases.add(state.phase);
+     const [carrier,drop,site,fuse,ready,cutter,cut]=f.relay;
+     if(f.bomb==='CARRIED')ensure(state.id===carrier&&state.tag==='Bomb','carrier');
+     if(f.bomb==='PLANTING')ensure(state.id===carrier&&state.progress===ready/4,'planting');
+     if(f.bomb==='PLANTED')ensure(state.id===-1&&state.message.includes('Bomb planted'),'plant');
+     if(f.bomb==='DEFUSING')ensure(state.id===cutter&&state.progress===cut/6,'defusing');
+     if(f.bomb==='DEFUSED')ensure(cut===6&&state.id===cutter,'defused');
+     if(f.bomb==='DROPPED')ensure(drop>=0&&state.id===-1,'dropped');
+     if(f.bomb==='EXPLODED')ensure(fuse===0&&state.id===-1,'exploded');
+    }
     if(d===replays[1]&&k===26){
      dual++;
      for(const [i,gun,foe] of [[6,'Lure','Gaze'],[2,'Bolt','Krait']]){
@@ -58,6 +75,8 @@
     opts.details=false;
     for(let side=-1;side<2;side++){
      opts.vision=side;
+     const objective=bombInfo(f);
+     if(objective?.id>=0)ensure(sent(f,objective.id),'hidden carrier or defender');
      const records=latest(f,k);
      for(const item of records)if(item){
       const ev=item.event;
@@ -75,6 +94,6 @@
    }
   }
  }
- if(!dual||!abilities||farming<20)throw Error('Missing fixture coverage');
- return {checked,frames,hidden,actions,farming};
+ if(!dual||!abilities||farming<20||phases.size!==8)throw Error('Missing fixture coverage');
+ return {checked,frames,hidden,actions,farming,phases:[...phases]};
 }

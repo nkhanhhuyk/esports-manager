@@ -241,9 +241,13 @@ function nature(f,b,k,t){
   const [x,z]=cell(n);piece('rod',brass,x,.295,z,.119,.58,.118);
   piece('gem',team[Math.floor(i/2)],x,.636,z,.371);
  }
+ if(f.bomb==='DROPPED'&&signal(f,f.relay[1])){
+  const [x,z]=cell(f.relay[1]);
+  block(ink,x,.26,z,.62,.5,.46);block(gold,x,.53,z,.53,.09,.35);ring(gold,x,z,1.2);
+ }
  if(!tide)for(const [i,n] of D.sites.entries()){
   const [x,z]=cell(n);
-  if(i===f.relay[2]&&f.relay[3]>=0){
+  if(i===f.relay[2]&&(f.bomb==='PLANTED'||f.bomb==='DEFUSING')){
    block(ink,x,.28,z,.623,.548,.46);block(gold,x,.56,z,.523,.072,.32);
    ring(gold,x,z,1+.25*sin(t));
   }
@@ -430,11 +434,7 @@ function draw(time){
   const act=a.act&&t-a.act[0]<2.2?{type:a.act[3],weight:clip(1-(t-a.act[0])*.49)}:null;
   const pain=clip(1-(t-a.hit)*.752);
   const fallen=u[2]?0:smooth(clip((t-a.death)/1.6));
-  const ch=(f.relay[5]===i||f.relay[4]&&f.relay[0]===i)?1:0;
-  if(opts.rim){
-   if(opts.alternate&&i>=6)for(let j=0;j<4;j++)
-    piece('slab',team[1],x+.522*scale*cos(j*PI/2),.052,z+.522*scale*sin(j*PI/2),.113,.023,.113);
-  }
+  const ch=(f.bomb==='DEFUSING'&&f.relay[5]===i||f.bomb==='PLANTING'&&f.relay[0]===i)?1:0;
   edge=opts.rim&&px>26&&quality>0?team[i<6?0:1]:null;
   figure(rigs[i],i,u,x,z,yaw,t,stride,run,act,pain,fallen,scale,ch,.5+.5*clip((t-a.born)/2));
   edge=null;
@@ -456,6 +456,7 @@ function draw(time){
  }
  if(tide)soldierHealth();
  effects(f,t,k);labels.length=0;
+ const objective=bombInfo(f);
  for(const [,u,x,z,scale] of names){
   const [a,b]=project(x,z,scale);
   labels.push([a,b,.6*px,true]);
@@ -467,15 +468,7 @@ function draw(time){
    ctx.save();ctx.strokeStyle='#cbd6bb99';ctx.setLineDash([3,5]);
    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.restore();
   }
-  const status=u[5]?(tide?'BOUND':'FLASH'):u[6]?'↻':i===f.relay[5]?'CUT':i===f.relay[0]&&f.relay[3]<0?'◆':null;
-  {
-   const [a,b]=project(x,z,.044);
-   ctx.strokeStyle=css(col);ctx.lineWidth=px<23?1.45:2.15;
-   ctx.beginPath();
-   if(side)for(let j=0;j<=4;j++)ctx.lineTo(a+px*.71*scale*sin(j*PI/2),b+px*.71*tilt*scale*cos(j*PI/2));
-   else ctx.ellipse(a,b,px*.625*scale,px*.625*tilt*scale,0,0,tau);
-   ctx.stroke();
-  }
+  const status=objective?.id===i?objective.tag:u[5]?(tide?'BOUND':'FLASH'):u[6]?'↻':null;
   if(!distantView()||!opts.names)bar(x,z,scale*rigs[i].h*2.15,u[2]/u[3],col,opts.names?D.cast[i][opts.characters?1:3]:'',status,u[4]);
  }
  for(const p of f.p)if(p[1]===4&&signal(f,p[3])&&p[4]>0){
@@ -488,6 +481,16 @@ function draw(time){
   ctx.lineWidth=3;ctx.strokeStyle='#473929';ctx.strokeText('ABCD'[i],a,b+sz*.34);
   ctx.fillStyle='#ffe49d';ctx.fillText('ABCD'[i],a,b+sz*.34);
  }
+ if(!tide)highlightBomb(f);
+}
+function highlightBomb(f){
+ const n=f.bomb==='DROPPED'&&signal(f,f.relay[1])?f.relay[1]:
+  f.bomb==='PLANTED'||f.bomb==='DEFUSING'?D.sites[f.relay[2]]:-1;
+ if(n>=0){
+  const [x,y]=project(...cell(n),.76);
+  inset(x-9,y-24,18,17,'#261d0ceb',4);bombIcon(x,y-15,'#ffde87');
+ }
+ objectiveStrip(f);
 }
 function loadGame(data){
  D=data;W=D.width;H=D.height;tide=D.tide;

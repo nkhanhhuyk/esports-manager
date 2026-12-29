@@ -171,8 +171,6 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
  const hunched=['lynx','wolf','scout','climber','courier'].includes(p.form);
  const bob=(floating?.104+.067*sin(time*.393):p.form==='stag'?.166:hunched?-.083:0)+.046*run*abs(cos(phase))+breath-.17*channel-.06*frozen;
  joint(x,.024,z,0,PI/2-yaw,0,scale*spawn);shade(1.03);
- if(!side)ring(mark,0,0,1.063);
- if(opts.alternate&&side===1)for(let n=0;n<4;n++)piece('gem',mark,sin(PI/4+n*PI/2)*.54,.052,cos(PI/4+n*PI/2)*.54,.122,.071,.122,0,0,0,sun);
  joint(0,0,0,-fallen*1.46,0,fallen*.17,w,h,w);
  if(!lower(p,time,phase,run,bob))for(const s of [-1,1]){
   const lift=max(0,cos(phase)*s)*.139*run;

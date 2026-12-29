@@ -72,7 +72,7 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
  <label>Team vision<select id="vision"><option>All</option><option>Team 1</option><option>Team 2</option></select></label>
  <label>Team colours<select id="contrast"><option>Blue / red</option><option>Teal / gold</option></select></label>
  <label>Outlines<input type="checkbox" checked id="outline"></label>
- <label>Action cards<input type="checkbox" id="details"></label>
+ <label>Action cards<input type="checkbox" id="details" checked></label>
  <label>Labels<select id="names"><option>Characters</option><option>Players</option><option>Off</option></select></label>
  <label>Character size<input type="range" id="size" min=".65" max="1.36" value="1" step=".05"></label>
  <label>Label size<input type="range" id="font" min=".8" max="1.6" value="1" step=".1"></label>
@@ -90,7 +90,7 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
 <select id="focus" aria-label="Follow player" hidden></select><button hidden id="site">Next site</button>
 <button id="rotate" title="Rotate">Rotate</button><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">＋</button>
 <select id="basin" aria-label="Sundertide replay"><option value="6">Laning</option><option value="4">First contest</option><option value="5">Regroup</option><option value="0">6v6 · v27</option></select>
-<select id="district" aria-label="Tactical map" hidden><option>Keelwater · 2</option><option>Cinnabar · 3</option><option>Lantern Row · 4</option></select><button id="opts">Settings</button>
+<select id="district" aria-label="Tactical map" hidden><option>Keelwater · 2</option><option>Cinnabar · 3</option><option>Lantern Row · 4</option><option>Cinnabar · Defuse</option></select><button id="opts">Settings</button>
 </div>
 </footer>
 <script>
@@ -109,7 +109,7 @@ function update(){
   size:Number(by('size').value),font:Number(by('font').value),fx:Number(by('fx').value)});
  by('fit').textContent=mode==='map'?'Action':'Fit map';
  by('cast').textContent=mode==='lineup'?'Back':'Lineup';
- by('live').style.display=mode==='lineup'?'none':'flex';
+ by('live').style.display=mode==='lineup'||(!D.tide&&bombInfo(f))?'none':'flex';
  by('less').disabled=mode==='map'||mode==='lineup';by('more').disabled=mode==='lineup';
  const feed=by('feed');feed.replaceChildren();
  if(opts.details&&mode!=='lineup'&&!(distantView()&&opts.names)){
@@ -131,7 +131,7 @@ function update(){
  }
  by('score').textContent=f.score.join(' – ');
  document.querySelectorAll('#stats i').forEach((el,i)=>el.style.background=css(team[i]));
- by('call').textContent=f.call;
+ by('call').textContent=!D.tide&&opts.vision>=0?'In play':f.call;
  by('time').textContent=(t/4).toFixed(1)+' / '+(slider.max/4).toFixed(0)+' s';
 }
 function toggle(go){
@@ -142,9 +142,9 @@ function toggle(go){
 function launch(n){
  toggle(false);which=n;loadGame(replays[n]);rotation=1;magnify=1;site=0;
  by('river').classList.toggle('active',D.tide);by('wire').classList.toggle('active',!D.tide);
- slider.max=D.frames.length-1;slider.value=n===6?46.63:n===4?27.48:n===5?3.73:n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?26.61:44.17;
+ slider.max=D.frames.length-1;slider.value=n===7?D.frames.findIndex(f=>f.bomb==='DEFUSING'&&f.relay[6]===3):n===6?46.63:n===4?27.48:n===5?3.73:n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?26.61:44.17;
  by('district').hidden=D.tide;by('basin').hidden=!D.tide;
- if(D.tide)by('basin').value=String(n);else by('district').selectedIndex=n-1;
+ if(D.tide)by('basin').value=String(n);else by('district').selectedIndex=n===7?3:n-1;
  lens.value='auto';by('focus').replaceChildren();
  D.cast.forEach((c,i)=>by('focus').add(new Option((i<6?'● ':'◆ ')+c[1],i)));
  by('venue').textContent=D.venue;
@@ -154,7 +154,8 @@ function launch(n){
 }
 by('restart').onclick=()=>{slider.value=0;toggle(true);update()};
 by('play').onclick=()=>{if(lens.value==='lineup')by('cast').click();toggle(!running)};
-by('wire').onclick=()=>launch(by('district').selectedIndex+1);by('river').onclick=()=>launch(Number(by('basin').value));
+const wireClip=()=>launch([1,2,3,7][by('district').selectedIndex]);
+by('wire').onclick=wireClip;by('river').onclick=()=>launch(Number(by('basin').value));
 by('opts').onclick=()=>{by('settings').hidden=!by('settings').hidden};
 by('done').onclick=()=>by('settings').hidden=true;
 function fitMap(){
@@ -211,7 +212,7 @@ canvas.addEventListener('pointermove',e=>{
  drag=null;zoomBy(spread()/old,(a.x+b.x)/2,(a.y+b.y)/2);
 },true);
 for(const ev of ['lostpointercapture','pointerup','pointercancel'])canvas.addEventListener(ev,e=>touches.delete(e.pointerId));
-by('district').onchange=()=>launch(by('district').selectedIndex+1);
+by('district').onchange=wireClip;
 by('basin').onchange=()=>launch(Number(by('basin').value));
 by('cast').onclick=()=>{
  if(lens.value==='lineup'){lens.value='auto';rotation=1}

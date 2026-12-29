@@ -151,3 +151,12 @@ The same 48 fixtures and plan pairings in RotationTest give the following counts
 | 29, shorter wait before reconsidering | 64/96 | 22/48 | 0/48 |
 
 Earlier first calls alone gave 9/48. Extending the commitment alone gave 8/48. Reassessing after 28 ticks allows a team to reach the next objective instead of unnecessarily waiting out its respawn. The 16/48 minimum remains in force. In ContactTest's separate 120 games the median first tower moved from 31.48% of game length to 31.19%, first blood from 12.75% to 12.61%, pre-pit turrets stayed at two and kills moved from 2,917 to 2,927. Revision 27's showcase features all twelve in a six-second exchange in a separate selected game. This is a different measure from all twelve being in range simultaneously.
+
+## Larger grids · Sundertide 31 and Breachwire 28
+
+These are deterministic V3 samples, not external esports benchmarks. The final Android checks ran before the bomb display change, which reuses the same simulation.
+
+* WaveCombatTest compares the first 64 ticks of 16 matches with revision 29. Heroes hit minions 552 times (146 top, 233 mid, 173 bottom). Melee heroes made 241 strikes and ranged heroes made 311. Hero last hits went from 531 to 292. The larger map delays first contact and a tougher wave lasts longer. The test reconciles every member's HP against incoming attacks and every hero's CS against actual killing blows.
+* ContactTest ran 120 matches. The median first tower fell at 32.6% of match length and the first kill at 13.1%. Zero towers fell before the first neutral objective spawned. Across 48 other matches the median pit contest lasted 23 ticks.
+* On RotationTest the first larger island gave 15 grouped contests in 48 matches. Letting teams reconsider the next objective after 20 ticks raised that to 17, still below 22 on revision 29. Early ganks rose from 64 to 78 of 96 team openings. The next balance check should include the share of waves last-hit by heroes versus towers and compare sustained teamfight participation.
+* SpatialTest initially measured 581 attacking wins in 908 rounds on Cinnabar. With the revised travel allowances this became 446/894 and 490/876 in two independent seeded samples. Across the eight 2027 venues combined, attacks won 3,581/7,145 and 3,609/7,139. Every venue in these samples passed the existing 40–60% test. All 16 districts passed traversal checks. The other season's eight venues still need their own large balance sample.

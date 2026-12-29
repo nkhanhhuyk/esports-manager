@@ -100,24 +100,119 @@ function inset(x,y,w,h,fill,r=5){
  if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
  ctx.fill();
 }
+// The camera consumes the recorded objective transition, never the outcome
+// of a later frame. A planter's ID stays in the replay even after a plant.
+function bombInfo(f){
+ if(tide||!f.bomb)return null;
+ const [carrier,drop,pad,timer,plant,cutter,cut]=f.relay;
+ const phase=f.bomb,site='ABCD'[pad],clock=(timer/4).toFixed(1)+'s';
+ const visible=id=>id>=0&&f.u[id][2]&&sent(f,id);
+ const name=id=>opts.names?titleOf(id):'';
+ const join=(...parts)=>parts.filter(Boolean).join('  ·  ');
+ const info=(message,id=-1,tag='',progress=0)=>({phase,message,id,tag,progress});
+ if(phase==='CARRIED'||phase==='PLANTING'){
+  if(!visible(carrier))return null;
+  if(phase==='PLANTING')return info(join(name(carrier),'Planting at '+site),carrier,'Planting',plant/4);
+  return info(join('Bomb',name(carrier)),carrier,'Bomb');
+ }
+ if(phase==='DROPPED')return signal(f,drop)?info('Bomb dropped'):null;
+ if(phase==='EXPLODED')return info('Bomb exploded  ·  '+site);
+ if(phase==='ENDED')return info('Round over');
+ if(phase==='DEFUSED')return visible(cutter)?
+  info(join('Bomb defused',site,name(cutter)),cutter,'Defused',1):info('Bomb defused  ·  '+site);
+ if(phase==='DEFUSING'&&visible(cutter)){
+  return info(join('Defusing '+site,name(cutter),clock),cutter,'Defusing',cut/6);
+ }
+ return info(join('Bomb planted',site,clock));
+}
+function objectiveStrip(f){
+ const info=bombInfo(f);
+ if(!info)return;
+ const {phase,message,progress}=info;
+ const color=progress&&phase!=='PLANTING'?'#82e5b0':phase==='EXPLODED'?'#ff936c':'#ffda7b';
+ ctx.save();
+ const size=clip(sw*.027,11.5,14);
+ ctx.font='750 '+size+'px system-ui';
+ const w=min(sw-12,Math.ceil(ctx.measureText(message).width)+39);
+ const x=(sw-w)/2;
+ inset(x,6,w,26,'#0c1724f2',6);
+ bombIcon(x+15,18,color);
+ ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=color;
+ ctx.fillText(message,x+28,18,w-35);
+ if(progress){
+  ctx.fillStyle='#40515a';ctx.fillRect(x+6,28,w-12,2.5);
+  ctx.fillStyle=color;ctx.fillRect(x+6,28,(w-12)*progress,2.5);
+ }
+ ctx.restore();
+}
+function bombIcon(x,y,color){
+ ctx.save();ctx.translate(x,y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.4;
+ ctx.beginPath();ctx.moveTo(-3,-4);ctx.lineTo(-3,-6);ctx.lineTo(3,-6);ctx.lineTo(3,-4);ctx.stroke();
+ ctx.strokeRect(-6,-3.5,12,8.5);ctx.fillRect(-3,-1,2,3);ctx.fillRect(1,-1,2,3);ctx.restore();
+}
+
+// A compact tag sits above the model on narrow screens. The optional
+// third row shows the current ability or an objective task, never both
+// a stale planter and the live defuser.
+function floatingCard(info,x,y,w,h){
+ const {i,name,u,target,action,aid,extra,status,kind,bomb}=info;
+ const side=i<6?0:1,co=css(team[side]),at=x+w/2;
+ const size=clip(sw*.016,11,13)*opts.font;
+ const third=bomb||extra||status;
+ const lines=1+Number(!!action)+Number(!!third);
+ const pitch=(h-5)/lines,top=y+pitch*.5+1;
+ const room=w-8;
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+ inset(x,y,w,h,side?'#301e26e6':'#0a2132e6',5);
+ ctx.fillStyle='#fffaf3';ctx.font='750 '+size+'px system-ui';
+ if(target){
+  const other=(aid?'+ ':'→ ')+target;
+  const own=min(ctx.measureText(name).width,room*.49);
+  const tw=min(room-own-3,ctx.measureText(other).width);
+  const l=at-(own+tw+3)/2;
+  ctx.textAlign='left';ctx.fillText(name,l,top,own);
+  ctx.fillStyle=aid?'#85e7b1':opts.alternate?(side?'#72dce1':'#ffce79'):(side?'#80c6ff':'#ff9692');
+  ctx.fillText(other,l+own+3,top,tw);ctx.textAlign='center';
+ }else ctx.fillText(name,at,top,room);
+ ctx.font='650 '+max(10.5,size-.6)+'px system-ui';
+ if(action){
+  const color=tide?(aid?'#81e3ae':kind==='SLASH'||kind==='ARROW'?'#ffd094':'#e3c1ff'):'#f3dba6';
+  const icon=tide?14:21,base=top+pitch;
+  const width=min(room-icon,ctx.measureText(action).width),l=at-(width+icon)/2;
+  if(tide)skillIcon(kind,l,base,color);else weaponsIcon(u[7],l,base,color);
+  ctx.fillStyle=color;ctx.fillText(action,l+icon+width/2,base,width);
+ }
+ if(third){
+  const color=bomb?bomb.startsWith('Defus')?'#88efbd':'#ffdb68':extra?'#dfbbff':'#ffb796';
+  const width=min(room-15,ctx.measureText(third).width);
+  const y3=top+pitch*(lines-1),l=at-(width+15)/2;
+  if(bomb)bombIcon(l+6,y3,color);else if(extra)skillIcon(kind,l,y3,color);
+  ctx.fillStyle=color;ctx.fillText(third,at+(bomb||extra?7:0),y3,width);
+ }
+ ctx.fillStyle='#526472';ctx.fillRect(x+4,y+h-3,w-8,2.4);
+ ctx.fillStyle=co;ctx.fillRect(x+4,y+h-3,(w-8)*u[2]/u[3],2.4);
+ if(u[4]){ctx.fillStyle='#b7edff';ctx.fillRect(x+4,y+h-4.5,(w-8)*min(u[4]/60,1),1.5)}
+ ctx.restore();
+}
+
 function captionData(i,u,row,seen){
  const kind=row?.event[3],skill=row?.event[9];
  const status=u[5]?(tide?'Bound':'Flashed'):u[6]?'Reloading':'';
  const target=row?.targets.map(titleOf).join(' · ')||'';
  const action=tide?skill:seen?u[12]:'';
- const extra=!tide&&kind&&kind!=='FIRE'&&kind!=='RELOAD'?skill:'';
+ const extra=!tide&&kind&&!['FIRE','RELOAD','DISARM','BOMB','PLANT'].includes(kind)?skill:'';
  const result=kind==='FIRE'&&!row.event[4]?(row.event[5]?'Blocked':'Miss'):'';
  return {i,u,name:titleOf(i),target,kind,aid:row?.aid,action,extra,status,result,seen};
 }
 function caption(info,x,y,w,h,portrait,full=true){
- const {i,u,name,target,kind,aid,action,extra,status}=info;
+ const {i,u,name,target,kind,aid,action,extra,status,bomb}=info;
  const side=i<6?0:1,color=css(team[side]);
  const active=target!=='',muted=!info.seen,out=!muted&&!u[2];
  const face=portrait?min(w<130?28:33,h-8):0;
  const left=x+(face?face+10:7),room=x+w-left-5;
  const size=clip(sw*.016,11.3,w<150?12:14)*opts.font;
  const two=full&&h>=32;
- const three=two&&h>=48&&(active||extra||status);
+ const three=two&&(!!bomb||h>=41&&(active||extra||status));
  const top=y+(three?h*.21:two?h*.32:h*.53);
  ctx.save();ctx.textAlign='left';ctx.textBaseline='middle';
  if(out||muted)ctx.globalAlpha=.72;
@@ -125,7 +220,7 @@ function caption(info,x,y,w,h,portrait,full=true){
  inset(x,y+4,2.7,h-8,color,1.3);
  if(face)badge(i,x+face/2+6,y+h/2-1,face/2);
  ctx.fillStyle='#fff8ed';ctx.font='750 '+size+'px system-ui';
- const label=target&&!muted&&two;
+ const label=target&&!muted&&two&&!bomb;
  const nameW=label&&!three?min(ctx.measureText(name).width,room*.47):room;
  ctx.fillText(name,left,top,nameW);
  if(label){
@@ -136,7 +231,7 @@ function caption(info,x,y,w,h,portrait,full=true){
  }
  if(two){
   const base=y+h*(three?.485:.706);
-  const secondary=muted?'Out of sight':out?'Out':extra||info.result||status;
+  const secondary=muted?'Out of sight':out?'Out':bomb||extra||info.result||status;
   const desc=muted||out?'':action||'';
   const text=desc||secondary||D.cast[i][2].toLowerCase();
   const tint=muted||out?'#b5c0c8':aid?'#8fe3b7':kind&&tide?(kind==='SLASH'||kind==='ARROW'?'#f5c58d':'#d7bcff'):active?'#ffe0a0':'#bdd1df';
@@ -146,7 +241,9 @@ function caption(info,x,y,w,h,portrait,full=true){
   ctx.fillStyle=tint;ctx.font='600 '+max(10.5,size-.8)+'px system-ui';
   ctx.fillText(text,left+offset,base,room-offset);
   if(three&&!label&&secondary&&desc){
-   ctx.fillStyle='#f8cc94';ctx.fillText(secondary,left,y+h*.756,room);
+   ctx.fillStyle=bomb?'#ffdc74':'#f8cc94';
+   if(bomb)bombIcon(left+6,y+h*.756,ctx.fillStyle);
+   ctx.fillText(secondary,left+(bomb?17:0),y+h*.756,room-(bomb?17:0));
   }else if(secondary&&desc){
    const mark=info.result==='Miss'?'×':info.result==='Blocked'?'◇':status?(u[6]?'↻':'!'):'';
    if(mark&&ctx.measureText(text).width<room-offset-12){ctx.fillStyle='#ffe5ab';ctx.fillText(mark,x+w-15,base,10)}
@@ -213,9 +310,12 @@ function overview(f,t,names){
  const bands=opts.details&&marginY>=151 && sw>=330,rails=opts.details&&!bands&&marginX>=117&&sh>=259;
  const boxed=bands||rails;
  const rows=opts.details?latest(f,t):[],taken=[],tags=[];
+ const objective=bombInfo(f);
  const info=f.u.map((u,i)=>captionData(i,u,rows[i],sent(f,i)));
+ if(objective?.id>=0)info[objective.id].bomb=objective.tag;
  const compact=sw*sh<161000||min(sh,sw)<290;
- if(typeof viewport==='function')taken.push({x:0,y:0,w:165,h:41});
+ if(!tide&&objective)taken.push({x:sw/2-min(156,sw/2),y:0,w:min(312,sw),h:34});
+ else if(typeof viewport==='function')taken.push({x:0,y:0,w:165,h:41});
  if(bands){
   const w=min(192,(sw-10)/3),h=min(61,(marginY-47)/2),start=(sw-3*w)/2;
   for(let i=0;i<12;i++){
@@ -223,7 +323,7 @@ function overview(f,t,names){
    overviewCards.push({i,x,y,w:w-4,h:h-4,info:info[i]});
   }
  }else if(rails){
-  const top=typeof viewport==='function'?40:0;
+  const top=!tide||typeof viewport==='function'?40:0;
   const w=min(191,marginX-7),h=min(59,(sh-top-3)/6);
   for(let i=0;i<12;i++){
    const x=i<6?4:sw-w-4,y=(sh+top)/2+(i%6-3)*h+2;
@@ -242,32 +342,22 @@ function overview(f,t,names){
   const pt=project(x,z,scale*.49);
   if(pt[0]<0||pt[1]<0||pt[0]>sw||pt[1]>sh)continue;
   const row=info[i],detailed=opts.details&&!boxed&&(!tide||row.action||row.status);
-  const portrait=detailed&&!compact;
-  const h=detailed?(compact?33:row.extra||row.status&&!row.target||row.target.length>10?49:row.target?39:35):Math.ceil(14*opts.font+4);
-  const size=clip(sw*.016,11.3,14)*opts.font;
+  const size=clip(sw*.016,11,13)*opts.font;
   ctx.font='bold '+size+'px system-ui';
-  const title=ctx.measureText(row.name+(detailed&&row.target?' → '+row.target:'')).width;
-  const line=detailed?max(title,ctx.measureText(row.action||'').width+(tide?12:20)):title;
-  const w=clip(Math.ceil(line)+15+(portrait?33:0),detailed?(portrait?98:65):37,
-    detailed?(compact?105:min(166,sw*.36)):94);
-  const pos=placeTag(pt,w,h,taken,i<6?0:1,previous[i],!opts.details);
-  const item={...pos,i,pt,info:row,portrait,detailed};
+  const width=s=>ctx.measureText(s||'').width;
+  const third=row.bomb||row.extra||row.status;
+  const lines=1+Number(!!row.action)+Number(!!third);
+  const title=width(row.name+(detailed&&row.target?' → '+row.target:''));
+  const line=detailed?max(title,width(row.action)+(tide?14:21),width(third)+15):title;
+  const w=clip(Math.ceil(line)+11,36,detailed?(compact?95:min(143,sw*.32)):94);
+  const h=detailed?Math.ceil((size+2)*lines+5):Math.ceil(14*opts.font+4);
+  const pos=placeTag(pt,w,h,taken,i<6?0:1,previous[i],true);
+  const item={...pos,i,pt,info:row,portrait:false,detailed};
   taken.push(item);tags.push(item);overviewTags[i]=item;
   if(!boxed)overviewCards.push(item);
  }
- ctx.save();ctx.lineCap='round';
- for(const {x,y,w,h,pt,i} of tags){
-  const [a,b]=pt,tx=clip(a,x,x+w),ty=clip(b,y,y+h);
-  const dist=Math.hypot(tx-a,ty-b);
-  if(!opts.details && dist<20)continue;
-  const r=min(.7,9/max(1,dist));
-  ctx.beginPath();ctx.moveTo(lerp(a,tx,r),lerp(b,ty,r));ctx.lineTo(tx,ty);
-  ctx.lineWidth=3;ctx.strokeStyle='#0a1119cd';ctx.stroke();
-  ctx.lineWidth=1.35;ctx.strokeStyle=css(team[i<6?0:1]);ctx.stroke();
- }
- ctx.restore();
  for(const tag of tags){
-  if(opts.details)caption(tag.info,tag.x,tag.y,tag.w,tag.h,tag.portrait,tag.detailed);
+  if(tag.detailed)floatingCard(tag.info,tag.x,tag.y,tag.w,tag.h);
   else nameplate(tag);
  }
  if(boxed)for(const c of overviewCards)caption(c.info,c.x,c.y,c.w,c.h,true);

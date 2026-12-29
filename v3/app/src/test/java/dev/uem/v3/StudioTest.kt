@@ -17,6 +17,12 @@ class StudioTest {
         for((i,f) in s.frames.withIndex()) {
             val frame=frames[i].jsonObject
             assertEquals(f.field!!.vision,frame.getValue("vision").jsonArray.map { it.jsonPrimitive.int })
+            if(f.field!!.district!=null) {
+                val field=f.field!!
+                assertEquals(s.bombStatus(f).name,frame.getValue("bomb").jsonPrimitive.content)
+                val values=listOf(f.carrier,field.dropped,field.pad,f.fuse,field.ready,field.cutting,f.cut)
+                assertEquals(values,frame.getValue("relay").jsonArray.map { it.jsonPrimitive.int })
+            }
             assertEquals(f.units.map { it.hp },frame.getValue("u").jsonArray.map { it.jsonArray[2].jsonPrimitive.int })
         }
         assertEquals(m,Engine.replay(w,m.score))
@@ -54,6 +60,33 @@ class StudioTest {
             checkFeed(m,s,"$name.json")
         }
     }
+    @Test fun bombObjectiveUsesTheRecordedDefender() {
+        val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,District.CINNABAR.name),Orders(),Orders(Plan.CONTROL),true)
+        val round=m.scenes.filter { it.casts.any { e -> e.type==Effect.DISARM } }.maxBy { it.casts.size }
+        val finish=round.casts.single { it.type==Effect.DISARM }
+        val plant=round.casts.single { it.type==Effect.PLANT }
+        assertTrue(plant.tick<finish.tick)
+        assertEquals(plant.from,round.frames[plant.tick].carrier)
+        assertEquals(4,round.frames[plant.tick].field!!.ready)
+        val cut=round.frames.takeLast(6)
+        assertEquals((1..6).toList(),cut.map { it.cut })
+        assertTrue(cut.all { it.field!!.cutting==finish.from && it.units[finish.from].hp>0 && it.fuse>0 })
+        assertNotEquals(finish.from/6,plant.from/6)
+        assertEquals(BombStatus.CARRIED,round.bombStatus(round.frames.first()))
+        assertEquals(BombStatus.PLANTING,round.bombStatus(round.frames[plant.tick-1]))
+        assertEquals(BombStatus.PLANTED,round.bombStatus(round.frames[plant.tick]))
+        assertEquals(-1,BombStatus.PLANTED.actor(round.frames[plant.tick],-1))
+        for(frame in cut.dropLast(1)) {
+            val state=round.bombStatus(frame)
+            assertEquals(BombStatus.DEFUSING,state)
+            assertEquals(finish.from,state.actor(frame,-1))
+            val dark=frame.copy(field=frame.field!!.copy(vision=listOf(0,0)))
+            assertEquals(-1,state.actor(dark,0))
+        }
+        assertEquals(BombStatus.DEFUSED,round.bombStatus(cut.last()))
+        checkFeed(m,round,"defuse.json")
+    }
+
     @Test fun alternativeDistricts() {
         for(d in listOf(District.CINNABAR,District.LANTERN_ROW)) {
             val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,d.name),Orders(),Orders(Plan.CONTROL),true)

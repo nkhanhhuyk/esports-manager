@@ -96,7 +96,8 @@ private fun Readout(vm: Manager, s: Session, m: Match, scene: Scene, frame: Fram
 @Composable
 private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: ImageBitmap, tide: Boolean,
                       focus: Int, mod: Modifier, gear: ImageBitmap, expanded: Boolean,
-                      scene: Scene, tick: Int, onTap: (Int)->Unit) {
+                      scene: Scene, tick: Int, vision:Int, onTap: (Int)->Unit) {
+    val bomb=if(!tide && frame.field?.district!=null) scene.bombStatus(frame) else null
     Column(mod.background(Navy)) {
         for (i in squad*6 until squad*6+6) {
             val u=frame.units[i]
@@ -104,8 +105,9 @@ private fun SideBoard(squad: Int, people: List<Player>, frame: Frame, sprites: I
             val status = when {
                 u.hp <= 0 && tide && frame.field!=null -> "BACK IN "+((frame.field.respawns[i]+3)/4)+"s"
                 u.hp <= 0 -> "OUT"
-                i==frame.carrier && frame.fuse<0 -> "RELAY"
-                frame.field?.cutting==i -> "CUTTING"
+                bomb!=null && bomb.actor(frame,vision)==i -> "${bomb.label} · ${frame.weaponLabel(i)}"
+                bomb==null && i==frame.carrier && frame.fuse<0 -> "RELAY"
+                bomb==null && frame.field?.cutting==i -> "CUTTING"
                 !u.present -> "OFF LANE"
                 u.reload>0 -> "RELOAD"
                 u.stun>0 -> if (tide) "BOUND" else "FLASH"
@@ -254,7 +256,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var inspect by rememberSaveable { mutableIntStateOf(-1) }
     var characters by rememberSaveable { mutableStateOf(false) }
     var names by rememberSaveable { mutableStateOf(true) }
-    var detailed by rememberSaveable { mutableStateOf(false) }
+    var detailed by rememberSaveable { mutableStateOf(true) }
     var sight by rememberSaveable { mutableStateOf(false) }
     var full by rememberSaveable { mutableStateOf(false) }
     var studio by rememberSaveable { mutableStateOf(false) }
@@ -277,6 +279,8 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     val end = scene.frames.lastIndex
     val atEnd = part == m.scenes.lastIndex && t>=end
     val frame = scene.frames[min(end,t.toInt())]
+    val bomb=if(!tide && frame.field?.district!=null) scene.bombStatus(frame) else null
+    val bombAgent=bomb?.actor(frame,if(pov>=0) pov/6 else vision) ?: -1
     val lifecycle = LocalLifecycleOwner.current
     val blocked = dimensional && loading || equipment || objectives || inspect >= 0 || vm.club != null || vm.player != null
     LaunchedEffect(playing,blocked,speed,lifecycle) {
@@ -413,7 +417,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
         @Composable fun Squad(n:Int,mod:Modifier) {
-            SideBoard(n,players,frame,sprites,tide,focus,mod,gear,roomy && (!broad || maxHeight>=920.dp) || wide && board>=200.dp,scene,t.toInt()) { inspect=it }
+            SideBoard(n,players,frame,sprites,tide,focus,mod,gear,roomy && (!broad || maxHeight>=920.dp) || wide && board>=200.dp,scene,t.toInt(),if(pov>=0) pov/6 else vision) { inspect=it }
         }
         @Composable fun ButtonLabel(value:String,tag:String,run:()->Unit) {
             Box(Modifier.heightIn(min=38.dp).testTag(tag).clickable(onClick=run).padding(horizontal=if(wide) 5.dp else 8.dp),
@@ -429,7 +433,14 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         Label(if (dimensional || pov>=0 || zoom>1) "Whole map" else "Zoom in",col=Mint,size=13)
                     }
                     val site='A'+field.pad
-                    val call=if (tide || frame.fuse>=0) field.call else "$site  ·  "+field.call
+                    val call=when(bomb) {
+                        null -> if(tide || frame.fuse>=0) field.call else "$site  ·  "+field.call
+                        BombStatus.CARRIED -> if(vision<0) "$site  ·  "+field.call else field.call
+                        BombStatus.DEFUSING -> if(bombAgent>=0) "$site · Defusing ${frame.cut}/6" else "$site · Bomb planted"
+                        BombStatus.PLANTING -> if(bombAgent>=0) "$site · Planting ${field.ready}/4" else "In play"
+                        BombStatus.PLANTED, BombStatus.DEFUSED, BombStatus.EXPLODED -> "$site · ${bomb.label}"
+                        else -> bomb.label
+                    }
                     if (field.captures.isNotEmpty() || field.district!=null) {
                         Box(Modifier.weight(1.45f).fillMaxHeight().testTag("objectives")
                             .clickable { objectives=true },Alignment.Center) {
@@ -574,8 +585,15 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 if (district!=null) {
                     Heading("${district.title} · ${district.exits} sites",20,Color.White)
                     Small(district.briefing,color=Color.White)
-                    Label("Site ${'A'+field.pad} · ${field.call}",col=Mint)
+                    val detail=when {
+                        bombAgent>=0 -> "${field.alias(Sport.WIRE,bombAgent)} · ${bomb?.label}"
+                        bomb==BombStatus.DEFUSING -> "Bomb planted"
+                        bomb==BombStatus.PLANTING || bomb==BombStatus.CARRIED -> "In play"
+                        else -> bomb?.label ?: field.call
+                    }
+                    Label(if(vision<0 || frame.fuse>=0) "Site ${'A'+field.pad} · $detail" else detail,col=Mint)
                     val report=when {
+                        bomb==BombStatus.DEFUSED || bomb==BombStatus.EXPLODED || bomb==BombStatus.ENDED -> bomb.label
                         frame.fuse>=0 -> "Plant confirmed at ${'A'+field.pad}"
                         field.contact>=0 -> "Contact near ${'A'+field.contact}"
                         else -> "No recent contact near a site"
@@ -593,8 +611,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                                 val unit=frame.units[i]
                                 val job=when {
                                     unit.stun>0 -> "Blinded"
-                                    field.cutting==i -> "Cut relay"
-                                    frame.carrier==i && field.ready>0 -> "Plant relay"
+                                    bombAgent==i -> bomb?.label ?: "Bomb"
                                     unit.reload>0 -> "Reload"
                                     field.moves[i]!=Entry.MOVE -> field.moves[i].title
                                     unit.focus>=0 -> "Contact"
@@ -604,7 +621,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                             }
                         }
                     }
-                    Small("Plant 1s   /   Fuse ${district.relayTicks(m.score.version)/4f}s   /   Cut 1.5s",color=Color.White)
+                    Small("Plant 1s   /   Fuse ${district.relayTicks(m.score.version)/4f}s   /   Defuse 1.5s",color=Color.White)
                 } else {
                     Heading(field.basin.title+" · River & jungle",20,Color.White)
                     field.tideState?.let { s ->
