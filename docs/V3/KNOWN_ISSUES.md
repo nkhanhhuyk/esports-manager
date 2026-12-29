@@ -34,3 +34,7 @@
 * Watch the time it takes the wide player to get into position when a rush starts. In one match per district, players entered the new outer cells in 10 of 16 matches. All district layouts connected in the path checks. The six without a visit in this sample need more games before drawing conclusions.
 * The four review chapters share the same set of twelve Operatives. The remaining roster uses combinations from the rig library. Review them at phone size before deciding where to add more individual sculpting. Hardware WebView frame pacing and thermal limits are unmeasured.
 * Revision 29 restored group contests in the matched sample. None of its 48 matches had all twelve inside eight tiles on one damaging impact. Do not infer from one selected six-second exchange that this is typical. Check other world seeds and how many fights each team can actually contest.
+
+## Whole-map readability
+
+Bodies can still overlap during close contact because the viewer preserves their positions. Portraits, connecting lines and attack labels identify the participants. Inspect dense fights, long ability names and fast changes of target on a phone. The compact field can compress text to fit. Screen-space size and placement checks do not establish how easily someone can follow rapid exchanges or how fast an Android GPU renders them.

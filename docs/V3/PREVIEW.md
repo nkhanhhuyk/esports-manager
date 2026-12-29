@@ -1,6 +1,14 @@
 # V3 · Watch week
 
-## Fitted maps and character lineups · Sundertide 27 and Breachwire 26
+## Whole map · Sundertide 29 and Breachwire 26
+
+These captures use the shared 3D renderer in desktop Chromium with software graphics and the offline controls. Open **Sundertide → Regroup** at 11.5 seconds to see Echoa cast Dawn Circuit at Glain. In **Breachwire → Keelwater** at 19 seconds, Gaze fires a Bolt at Krait. Krait returns fire with a Crane. The arrow shows who was targeted and a plus identifies help. In team vision both participants must be visible.
+
+| Winter Shoals · Regroup | Keelwater · Retake |
+| --- | --- |
+| ![Echoa and Glain trade abilities](screens/return-overview.webp) | ![Gaze and Krait exchange shots](screens/wire-overview.webp) |
+
+## Earlier fitted maps and character lineups · Sundertide 27 and Breachwire 26
 
 These phone-sized captures show the offline 3D review in Chromium with real match data. Choose **Whole map** for the overview. Tap a location to zoom in. Use **Fit map** to recenter and **Lineup** for the characters on each side. The Breachwire selector also has Cinnabar (three sites) and Lantern Row (four). See [recording details](STUDIO.md).
 

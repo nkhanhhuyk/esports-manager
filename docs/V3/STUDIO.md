@@ -8,7 +8,7 @@ Use **Fit map** in the offline review or **Whole map** in Android. The lens fits
 
 In the original Keelwater recording, tick 76 had four blue shots at red seat 6, and red 6 fired at blue 2. Tick 77 was smoke. The earlier renderer used a projectile and hit sparks for shields and turned the gun twice when aiming. A shield now shows an aegis and healing a plus. Friendly effects never draw hostile tracers. Team identity stays visible on the ground while hit feedback plays. Vision filtering is applied to both participants. Blue circles and red diamonds remain distinct in the alternate palette.
 
-The prototype has twelve specific hero and twelve specific operative assemblies for these recordings. A stag's hooves, a crab's legs and floating mantles animate from the replay stride or idle clock. Other drafts use the shared library. The 3D tower and guard assemblies use 64% of their former linear scale. Collision and siege rules remain in Kotlin. The previous measurements below describe the prior fixtures.
+The prototype has twelve specific hero and twelve specific operative assemblies for these recordings. A stag's hooves, a crab's legs and floating mantles animate from the replay stride or idle clock. Other drafts use the shared library. Close-up 3D towers and guards keep the 64% scale. At overview distances they have a separate screen-space minimum. Collision and siege rules remain in Kotlin. The previous measurements below describe the prior fixtures.
 
 ## Boundary
 

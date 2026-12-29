@@ -2,7 +2,7 @@
 
 ## Current visual gate
 
-Review the [3D prototypes](STUDIO.md) at full-map scale, in Lineup and during the Winter Shoals fight and 2-, 3- and 4-site rounds. Cross-check the shorter regroup interval in more careers and measure attack balance across the sixteen expanded tactical venues. Review the selected casts at match scale, then profile frame pacing, thermal load, memory and WebView startup on hardware. Only after review, commission distinct models across all 120 heroes, 72 Operatives, creatures, equipment, icons and map kits. The earlier pixel art direction is superseded. Keep simulation and saves independent.
+Check [the larger units and action labels](PREVIEW.md) at phone size during crowded fights. Review the [3D prototypes](STUDIO.md) at full-map scale, in Lineup and during the Winter Shoals fight and 2-, 3- and 4-site rounds. Cross-check the shorter regroup interval in more careers and measure attack balance across the sixteen expanded tactical venues. Review the selected casts at match scale, then profile frame pacing, thermal load, memory and WebView startup on hardware. Only after review, commission distinct models across all 120 heroes, 72 Operatives, creatures, equipment, icons and map kits. The earlier pixel art direction is superseded. Keep simulation and saves independent.
 
 The [initial content requirements](CONTENT_REQUIREMENTS.md) are launch targets. Versions 15/16 introduce the first large roster and equipment pass. Players can leave all slots on Auto. The Match book in Squad contains the catalogue and draft preferences. This is a first balance pass. The counts below refer to entries, not bespoke designs or unique mechanics.
 

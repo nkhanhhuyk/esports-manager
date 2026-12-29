@@ -17,6 +17,14 @@ with sync_playwright() as p:
         args=['--disable-background-networking', '--disable-dev-shm-usage',
               '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'])
     page = browser.new_page(viewport=dict(width=400, height=920), offline=True, has_touch=True)
+    # Inspect every recorded tick without spending a full WebGL draw per
+    # layout. Use a separate page to avoid changing any playback state.
+    audit = browser.new_page(offline=True)
+    prefix, split, _ = html.partition('const by=id=>document')
+    assert split
+    audit.set_content(prefix+'function viewport(){return [sw,sh]}</script></body></html>', timeout=125000)
+    print("Whole map labels", audit.evaluate(Path(__file__).with_name("studio-labels.js").read_text()))
+    audit.close()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.set_content(html, timeout=125000)
@@ -42,6 +50,7 @@ with sync_playwright() as p:
                 run("by('river').click()")
             run("by('basin').value='"+str(i)+"';by('basin').onchange()")
         assert run("return lens.value==='map' && D===replays["+str(i)+"]")
+        assert run("return overviewCards.length>0 && badgeSheet.width===256 && modelSize()*px>=18.99")
         capture(game+'-fit')
         print(game, run("return [D.venue,current,opts.mode,sw,sh,px,by('feed').innerText]"))
         if i >= 2:
@@ -84,8 +93,11 @@ with sync_playwright() as p:
                 }
                 update();
                 return [sw,sh,document.body.scrollWidth,document.body.scrollHeight,angles.every(Boolean)]""")
+            if w == 920:
+                capture(game+'-landscape')
             print(game, info)
             assert info[0]==w and info[2]<=w and info[3]<=h and info[4]
+
         run("by('fit').click();slider.value=D.frames.length-1;update()")
         assert run("return current===D.frames.length-1")
         run("by('vision').selectedIndex=1;slider.value=D.tide?44.17:76.21;update()")
