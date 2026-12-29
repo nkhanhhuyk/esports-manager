@@ -62,7 +62,10 @@ class NextFeaturesTest {
         vm.tab(Screen.Regions)
         rule.setContent { AppRoot(vm) {} }
         awaitLabel("International results")
+        // (The planner opens with the lineup on 1 January; the options for one position are its second tab.)
         rule.runOnIdle { vm.go(Screen.Planner) }
+        awaitLabel("1 January")
+        rule.onNodeWithTag("tab:One position", useUnmergedTree = true).performScrollTo().performClick()
         awaitLabel("Promote")
         rule.runOnIdle { vm.go(Screen.Prepare(fixture.id)) }
         awaitLabel("average differences and lane wins")

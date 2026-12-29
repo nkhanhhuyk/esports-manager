@@ -68,8 +68,19 @@ object Links {
     private val CHAR_AFTER = Regex("^(?:: (?:buffed|nerfed|reworked|adjusted)| in \\d+ of | \\d+ times| \\d+[–-]\\d+| ×\\d| going \\d+[–-]\\d+| keeps showing| nerf| buff)")
     /** Lee "Faker" Sang-hyeok: the words of a real name before and after the quoted in-game name (other people can be called "Lee"). */
     private val QUOTED = Regex("((?:\\p{Lu}[\\p{L}.'’-]*\\s){1,3})\"[^\"\\n]{1,24}\"((?:\\s\\p{Lu}[\\p{L}'’-]*){1,3}(?=$|[\\s]*[,;()·–|])|\\s\\p{Lu}[\\p{L}'’-]*)?")
-    /** What a patch brings to a game ("New agent: Naedek (Duelist) — C: Dash; Q: Flare"): the words made up for it are nobody's name. */
-    private val BROUGHT = Regex("(?m)^(?:• )?New (?:champion|hero|agent|item|spell|weapon|map|objective|keystone|core talent|arcana|facet|elemental drake)\\b.*$")
+    /** What a patch does to a thing of the game, behind its name. */
+    private const val CHANGED = "(?:buffed|nerfed|reworked|adjusted|now playable|no longer played|reward increased|reward reduced|price lowered|recoil increased)\\b"
+    /** Where a note begins: on a line of its own, or in a row ("…; Kayn: nerfed", "… · Kayn: nerfed", "Biggest changes: Kayn: nerfed"). */
+    private const val NOTE = "(?:^(?:• )?|(?<=; |· |: ))"
+    /** What a patch brings to a game ("New agent: Naedek (Duelist) — C: Dash; Q: Flare"), up to the next note: the words made up for it are nobody's name. */
+    private val BROUGHT = Regex("(?m)${NOTE}New (?:champion|hero|agent|item|spell|weapon|map|objective|keystone|core talent|arcana|facet|elemental drake)\\b.*?(?=; [^:;\\n]{2,60}: $CHANGED|; New |$)")
+    /** What a note is about ("Spell — Flash: buffed", "Ares: nerfed — price raised", "Kayn: now playable in the mid lane too"): a thing of the game, whoever is called like it. */
+    private val ABOUT = Regex("(?m)$NOTE(?:[^:;·\\n]{2,60}(?=: $CHANGED)|Spell — [^:;·\\n]{2,60}(?= removed from the game| returns to the game))")
+    /** The maps of a new season ("Lotus, Sunset, Summit — Ascent in, Abyss out; Breeze in, Bind out"). */
+    private val POOL = Regex("(?m)^(?:[^,;:—\\n]{2,30}, ){2,}[^,;:—\\n]{2,30} — (?:[^,;:—\\n]{2,30} in, [^,;:—\\n]{2,30} out(?:; )?)+")
+    /** A rank of the ladder: "(19, Iron 4)". */
+    private val RANK_BEHIND = Regex(" [1-5]\\b")
+    private val NOTE_WORDS = listOf("buffed", "nerfed", " playable ", " no longer played ", "reworked", "adjusted", "reward ", "price lowered", "recoil increased", "Spell — ")
 
     /** The games' short names, which stand before a position ("CS2 SUP"). Asked for when a text needs them: the first screen touches this object before the games are loaded. */
     private val GAMES by lazy { dev.uem.em.titles.Catalogue.IDS.map { dev.uem.em.titles.Catalogue.get(it).short } }
@@ -361,6 +372,19 @@ object Links {
         return text[a].isUpperCase() && (a until i - 1).any { text[it].isLowerCase() }
     }
 
+    /** Whether the word before [end] begins such a name ("Summit Stags fold", "Iron Lions join the …"): it is not the player called Summit. */
+    private fun startsClub(text: String, end: Int): Boolean {
+        var a = end
+        repeat(3) {
+            if (a + 1 >= text.length || text[a] != ' ' || !text[a + 1].isUpperCase()) return false
+            var b = a + 1
+            while (b < text.length && text[b].isLetter()) b++
+            if (text.substring(a + 1, b) in dev.uem.em.mgmt.Amateur.WORDS) return true
+            a = b
+        }
+        return false
+    }
+
     /**
      * Spans of the text that name something: start, end, target. A [help] sentence names no one: only competitions count there.
      * [clubs] and [people]: whose tags and in-game names the text holds ("Head coach, DK"); they open exactly those. On its own a
@@ -375,7 +399,9 @@ object Links {
         var i = 0
         val n = text.length
         val around = if ('"' in text) aroundHandles(text) else null
-        val brought = if ("New " in text) BROUGHT.findAll(text).map { it.range }.toList() else emptyList()
+        val brought = (if ("New " in text) BROUGHT.findAll(text).map { it.range }.toList() else emptyList()) +
+            (if (NOTE_WORDS.any { it in text }) ABOUT.findAll(text).map { it.range }.toList() else emptyList()) +
+            (if (" in, " in text && " — " in text) POOL.findAll(text).map { it.range }.toList() else emptyList())
         val given: List<Pair<String, Target>> = if (book != null) (if (help) emptyList() else names(book)) else if (clubs.isEmpty() && people.isEmpty() && leagues.isEmpty()) emptyList() else
             (clubs.mapNotNull { w.teams.getOrNull(it) }.map { it.short to T(it.id) } + people.mapNotNull { w.players.getOrNull(it) }.map { it.handle to P(it.id) } +
                 leagues.mapNotNull { l -> w.leagues.getOrNull(l)?.let { x -> w.comps.lastOrNull { it.leagueId == l }?.let { x.short to C(it.id) } } })
@@ -412,7 +438,7 @@ object Links {
                 if (t is T && name.lowercase() in Words.positions && asPosition(idx, text, i, end)) break
                 // A club's tag in brackets or behind "against" is never the player called like it ("TOP MrNiboma (BOOM)").
                 if (t is P && (text.startsWith("(", i - 1) && text.startsWith(")", end) || against(text, i) == end) && w.teams.any { it.active && it.short == name }) break
-                if (t is P && endsClub(text, i, name)) break
+                if (t is P && (endsClub(text, i, name) || startsClub(text, end) || name in dev.uem.em.mgmt.SoloQueue.RANKS && RANK_BEHIND.matchesAt(text, end))) break
                 val e = if (t is C && book == null) edition(w, t.id, text, end) else null
                 if (e != null) end = e.second
                 if (t !== Plain) out.add(Triple(i, end, if (e != null) C(e.first) else t))

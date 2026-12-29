@@ -254,14 +254,17 @@ internal object SocialTalk {
             out.add(Angle(2, "Even matchup of the series: ${pl(a.pid)?.handle} and ${pl(b.pid)?.handle} at ${t.role(r).short} were level all the way (${kda(a)} and ${kda(b)}).", 1.0))
         }
         // 2. A character's record this season.
-        tot.values.flatMap { x -> x.chars.map { it to x } }.groupBy { it.first }.maxByOrNull { it.value.size }?.let { (cid, uses) ->
+        tot.values.flatMap { x -> x.chars.map { it to x } }.groupBy { it.first }.maxByOrNull { it.value.size }?.let { (cid, _) ->
             val name = t.charIndex[cid]?.name ?: return@let
             val u = w.charStats["${w.season}|$cid"]
             if (u != null && u[0] >= 5) {
                 val wr = 100 * u[1] / maxOf(1, u[0])
-                out.add(Angle(2, rng.pick(listOf(
+                // (In how many games of the series, whoever had it: both teams can play the same agent.)
+                val here = c.games.count { g -> g.lines.any { it.charId == cid } }
+                val said = listOf(
                     "$name this season: ${u[0]} games, $wr% wins, ${u[2]} bans. ${if (wr >= 55) "Still nobody has an answer." else if (wr <= 45) "Picked a lot, wins little." else "A coin flip, but a popular one."}",
-                    "Funny how $name keeps showing up (${uses.size} times here). League-wide it's at $wr% over ${u[0]} games.")), 1.1))
+                    "Funny how $name keeps showing up ($here of ${c.games.size} ${if (t.isMoba) "games" else "maps"} here). League-wide it's at $wr% over ${u[0]} games.")
+                out.add(Angle(2, rng.pick(said).let { if (here < 2) said[0] else it }, 1.1))
             }
         }
         // 3. Season numbers and age of the series' best player.
@@ -314,7 +317,7 @@ internal object SocialTalk {
             if (sub != null) out.add(Angle(-1, "Not saying bench ${pl(worst.pid)?.handle}, but ${sub.handle} is sitting right there.", 1.0))
         }
         // 9. The patch: what this series' drafts kept going back to.
-        val picks = c.games.flatMap { g -> g.lines.map { it.charId } }.filter { it.isNotEmpty() }.groupingBy { it }.eachCount().maxByOrNull { it.value }
+        val picks = c.games.flatMap { g -> g.lines.map { it.charId }.distinct() }.filter { it.isNotEmpty() }.groupingBy { it }.eachCount().maxByOrNull { it.value }
         val pa = w.patches.lastOrNull { it.titleId == t.id }
         if (picks != null && picks.value >= 2 && pa != null) t.charIndex[picks.key]?.name?.let { name ->
             out.add(Angle(0, "Patch ${pa.version} in one sentence: $name in ${picks.value} of ${c.games.size} ${if (t.isMoba) "games" else "maps"} here.", 0.7))

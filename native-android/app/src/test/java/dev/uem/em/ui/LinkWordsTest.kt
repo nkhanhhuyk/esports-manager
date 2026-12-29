@@ -163,7 +163,38 @@ class LinkWordsTest {
         assertEquals("a club that is no more", emptyList<Any>(), found("Tema Sharks fold"))
         assertEquals("the player", listOf("Sharks" to Screen.Player(fourth.id)), found("SEN Sharks, then the rest"))
         assertEquals("the player", listOf("Sharks" to Screen.Player(fourth.id)), found("In: Sharks; out: none."))
+        // Nor is its beginning. (The best known player called Summit: there is a real one as well.)
+        fourth.handle = "Summit"; fourth.ca = 99.0; Links.forget()
+        for (s in listOf("Summit Stags fold", "Summit Stags leave after 2 seasons: the money ran out.", "Summit Hill Golems fold")) assertEquals(s, emptyList<Any>(), found(s))
+        for (s in listOf("In: Summit, Zzz; out: none.", "Summit joins them", "SEN Summit (free agent)", "Key matchup: Summit vs Zzz")) assertEquals(s, listOf("Summit" to Screen.Player(fourth.id)), found(s))
         for (s in listOf("Zzyvaro (24)", "Zzyvaro (MID)", "Zzyvaro (US)", "Zzyvaro (out for a week)", "Zzyvaro (")) assertEquals(s, listOf(one), found(s))
+    }
+
+    /** A patch's notes are about the game: a hero, a spell, a weapon or an ability called like a player opens no player's page, whether the notes stand on lines or in a row. */
+    @Test
+    fun aPatchNoteNamesNobody() {
+        TestData.init()
+        val w = WorldGen.create(TestData.source, "linknotes", "Notes", Dates.day(2026, 11, 21), titles = listOf("lol", "valorant"))
+        val names = listOf("Kayn", "Flash", "Ares", "Flare", "Warden", "Roar", "hong", "Iron", "Summit")
+        val pros = w.players.filter { it.teamId >= 0 && it.titleId == "lol" }.take(names.size)
+        w.players.filter { it.handle in names }.forEach { it.handle = "Zz" + it.id }
+        pros.forEachIndexed { i, p -> p.handle = names[i]; p.ca = 99.0 }
+        Links.forget()
+        fun found(text: String) = Links.find(w, text).map { (x, y, t) -> text.substring(x, y) to t.screen }
+        for (n in names) assertEquals("$n is a player", listOf(n to Screen.Player(pros[names.indexOf(n)].id)), found("$n signs a new contract."))
+        val notes = listOf("Kayn: now playable in the mid lane too — roams faster after a wave", "Spell — Flash: buffed (cooldown 300 s → 270 s; strength +11%)", "Spell — Flash removed from the game.",
+            "Ares: nerfed — price raised", "Kayn: no longer played in the jungle — damage to monsters down", "New agent: Kalla (Duelist) — C: Dash; Q: Flare; E: Blaze Wall; X: Overdrive",
+            "New champion: Sordek, the Ember Warden (Mage, Mid) — Skill 1: Arc Lance; Skill 3: Taunting Roar; Ultimate: Cataclysm", "Kayn: nerfed — base stats down (-2.8 meta)")
+        for (n in notes) assertEquals(n, emptyList<Any>(), found(n))
+        for (s in listOf("\n", "; ", " · ")) assertEquals("in a row", emptyList<Any>(), found(notes.joinToString(s)))
+        assertEquals("a post", emptyList<Any>(), found("1 buff, 5 nerfs. Biggest changes: Kayn: nerfed — engage cooldown longer · Ares: buffed — range increased"))
+        val maps = "Lotus, Sunset, Summit, Corrode, Haven, Ascent, Breeze — Ascent in, Abyss out; Breeze in, Bind out"
+        assertEquals("the maps of a season", emptyList<Any>(), found(maps))
+        assertEquals("a rank of the ladder", listOf("Kayn"), found("The academy staff signed Kayn (19, Iron 4) off the solo queue ladder.").map { it.first })
+        assertEquals("a country in small letters", emptyList<Any>(), found("honestly big night for hong kong: carrying them abroad imo"))
+        // Behind the notes the players are themselves again.
+        val kayn = "Kayn" to Screen.Player(pros[0].id); val flare = "Flare" to Screen.Player(pros[3].id)
+        assertEquals("after the notes", listOf(kayn, flare), found(notes.joinToString("\n") + "\nIn: Kayn; out: Flare."))
     }
 
     /** "na is back: keep Hope?": a message's title tells that these are names and whose, though one is a word and the other also a better known player elsewhere. */

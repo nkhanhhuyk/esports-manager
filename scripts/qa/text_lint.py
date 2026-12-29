@@ -7,7 +7,7 @@ Looks for broken sentences in the texts of the game (development time only):
 Input: one text a line, "where<TAB>text" (a line break inside a text is written as ⏎). `LinkAuditTest` (UEM_LINKS=1) writes
 every text its pages show to app/build/page-texts.txt, `LinkWordsProbe` (UEM_WORDS=<save folder>) every news item, message
 and post of a career to app/build/career-texts.txt. Prints what looks wrong: values that were not filled in, doubled words
-or punctuation, "1 games", "0.0–0.0", ids where a name belongs. Real names may be odd: read the examples.
+or punctuation, "1 games", "4 of 2 games", "0.0–0.0", ids where a name belongs. Real names may be odd: read the examples.
 """
 import collections
 import re
@@ -48,6 +48,11 @@ def main():
         print(f"== {name}: {sum(seen.values())}")
         for key, n in seen.most_common(top):
             print(f"   {n:5d}  {key!r}  {example[key]}")
+    more = [(w, l[max(0, m.start() - 50):m.end() + 50]) for w, t in rows for l in t.split("⏎")
+            for m in re.finditer(r"(?<![\d.,:–-])(\d+) of (?:the |their |its )?(\d+)(?![\d.,]*\d)", l) if int(m.group(1)) > int(m.group(2)) and not 1900 < int(m.group(2)) < 2100]
+    print("== more than all (\"4 of 2 games\"):", len(more))
+    for w, l in more[:top]:
+        print(f"          {w}: {l}")
     print("== brackets that do not close:", end=" ")
     odd = [(w, l) for w, t in rows for l in t.split("⏎") if l.count("(") != l.count(")")]
     print(len(odd))

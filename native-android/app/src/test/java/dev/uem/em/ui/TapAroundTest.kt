@@ -277,7 +277,7 @@ class TapAroundTest {
                 try { if (restless(e) && fieldWindow()) dialog() else throw e } catch (e: Throwable) { note("drawing ${vm.screen}", e); alive = false; break }
             }
             Pics.online = false
-            vm.toast?.let { t -> toasts.merge(t, 1, Int::plus); if (Regex("stopped:|failed|Could not|exception", RegexOption.IGNORE_CASE).containsMatchIn(t) && "downloaded" !in t) note("message: $t", null) }
+            vm.toast?.let { t -> toasts.merge(t, 1, Int::plus); if (Regex("stopped:|failed|Could not|exception", RegexOption.IGNORE_CASE).containsMatchIn(t) && "downloaded" !in t && "plays tomorrow" !in t) note("message: $t", null) }
             val page = if (w.sacked) "JobOffers" else vm.screen.javaClass.simpleName
             pages.merge(page, 1, Int::plus)
             // (A page full of switches can hold a walk that chooses at random for its whole length: after a dozen steps it goes elsewhere.)

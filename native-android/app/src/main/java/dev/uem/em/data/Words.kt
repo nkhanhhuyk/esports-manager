@@ -142,7 +142,8 @@ object Words {
         for (cc in GameData.countries.keys) out.addAll(Cities.of(cc))
         dev.uem.em.comp.Hosts.ALL.forEach { out.add(it.name) }
         out.addAll(dev.uem.em.mgmt.Commerce.companies()); out.addAll(dev.uem.em.mgmt.Brands.COMPANIES)
-        GameData.countries.values.forEach { out.add(it.name) }
+        // (In small letters too, as fans write: "big night for hong kong" is not about a player called hong.)
+        GameData.countries.values.forEach { out.add(it.name); out.add(it.name.lowercase()) }
         out.filterTo(HashSet()) { ' ' in it }
     }
 

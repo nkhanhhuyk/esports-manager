@@ -41,7 +41,10 @@ object SoloQueue {
         "cs2" to listOf("Grey" to 0, "Light blue" to 700, "Blue" to 1200, "Purple" to 1650, "Pink" to 2050, "Red" to 2400, "Gold" to 2650),
     )
 
-    /** The player's server (where his team plays, else his home region). */
+    /** The names of the ranks ("Iron 4", "Divine 2"): a player can be called like one. */
+    val RANKS: Set<String> = TIERS.values.flatMap { l -> l.map { it.first } }.toHashSet()
+
+    /** The player's server (where their team plays, else their home region). */
     fun server(w: World, p: Player): String {
         val team = w.teams.getOrNull(p.teamId)
         val r = team?.region?.takeIf { it.isNotBlank() }?.let { GameData.expand(it).firstOrNull() } ?: GameData.regionOf(p.nat)
