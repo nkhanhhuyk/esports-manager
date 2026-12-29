@@ -122,7 +122,7 @@ function nature(f,b,k,t){
    end();continue;
   }
   if(hp<=0)continue;
-  joint(x,0,z,0,0,0,kind===1||kind===6?.64:kind===5?.74:1);
+  joint(x,0,z,0,0,0,kind===1||kind===6||kind===5?fortressSize(kind):1);
   if(kind===3||kind===4)wildlife(title.charCodeAt(0),title,t,kind===4);
   else garrison(kind,team[s],t);
   end();
@@ -223,7 +223,7 @@ function effects(f,t,k){
    const tracer=kind==='FIRE',tint=team[i<6?0:1];
    const [a,b]=project(...origin,.95),[x,y]=project(...to,.95);
    const angle=Math.atan2(y-b,x-a),d=Math.hypot(x-a,y-b);
-   const len=min(px*.42,d*.24);
+   const len=min(max(px*.42,5),d*.24);
    const src=[origin[0]+(to[0]-origin[0])*.09,origin[1]+(to[1]-origin[1])*.09,.95];
    if(tracer){
     ctx.save();ctx.translate(a,b);ctx.rotate(angle);ctx.fillStyle=css(tint);
@@ -236,7 +236,7 @@ function effects(f,t,k){
     const offset=min(2.7,d*.06);
     ctx.translate(-sin(angle)*offset,cos(angle)*offset);
    }
-   beam(src,[...to,.95],tracer?tint:c,clip(px*.047,1.4,4)*(ult?1.4:1),tracer?clip(.57+dt*2.4):clip(dt*2+.25),grenade?px*.85:0);
+   beam(src,[...to,.95],tracer?tint:c,clip(px*.047,distantView()?2.4:1.4,4)*(ult?1.4:1),tracer?clip(.57+dt*2.4):clip(dt*2+.25),grenade?px*.85:0);
    ctx.restore();
   }
   if(kind==='FIRE'&&!dmg&&!shield)continue;
@@ -288,31 +288,6 @@ function lineup(f,t){
  gfx.info.reset();gfx.autoClear=true;
  stage.background=world.background;gfx.render(stage,cam);stage.background=null;
 }
-// In portrait, fill the unused margins above and below the whole field only.
-// Keep individual HP hidden when the corresponding actor is out of vision.
-function teamPanels(f){
- if(opts.mode!=='map'||sw<280)return;
- const height=bounds(az,tilt,f.map).height*px,margin=(sh-height)/2;
- if(margin<144)return;
- ctx.save();ctx.textAlign='left';
- const w=min(178,(sw-32)/3),start=(sw-3*w)/2;
- for(let s=0;s<2;s++){
-  const y=s===0?margin-98:sh-margin+19;
-  const color=css(team[s]);
-  for(let j=0;j<6;j++){
-   const i=s*6+j,u=f.u[i],x=start+(j%3)*w,z=y+Math.floor(j/3)*35;
-   ctx.fillStyle='#11212c';ctx.fillRect(x+2,z,w-4,31);
-   ctx.fillStyle=color;ctx.font='bold 11px system-ui';ctx.fillText(s?'◆':'●',x+9,z+16);
-   ctx.fillStyle='#f4efe0';ctx.fillText(D.cast[i][1],x+24,z+16,w-59);
-   const ratio=u[2]/u[3];
-   ctx.font='10px system-ui';ctx.fillStyle='#b0c2cb';ctx.textAlign='right';
-   ctx.fillText(!sent(f,i)?'–':u[2]?Math.round(100*ratio)+'%':'Out',x+w-9,z+16);ctx.textAlign='left';
-   ctx.fillStyle='#3b4b54';ctx.fillRect(x+10,z+22,w-20,3);
-   if(sent(f,i)){ctx.fillStyle=color;ctx.fillRect(x+10,z+22,(w-20)*ratio,3)}
-  }
- }
- ctx.restore();
-}
 function draw(time){
  if(!D||!gfx)return;
  const t=clip(time,0,D.frames.length-1),k=Math.floor(t),f=D.frames[k],b=D.frames[min(k+1,D.frames.length-1)];
@@ -328,6 +303,7 @@ function draw(time){
   camIndex='';current=t;lineup(f,t);return;
  }
  camera(f,k,t);current=t;
+ if(opts.names&&distantView())badges();
  landscape(f);
  sky.intensity=f.night?1.25:1.75;
  key.intensity=f.night?1.7:2.31;
@@ -346,7 +322,7 @@ function draw(time){
   const x=lerp(u[0],v[0],mix)/32,z=lerp(u[1],v[1],mix)/32;
   actorsAt[i]=[x,z];
   if(!visible(x,z,3))continue;
-  const scale=clip(opts.size*(tide?.82:.89),.53,1.32);
+  const scale=modelSize();
   const yaw=u[8]*.001+wrap((v[8]-u[8])*.001)*smooth(a.act?.[0]===k?clip((mix-.58)/.42):mix);
   const run=clip((tracks[i][min(k+1,D.frames.length-1)].dist-a.dist)*1.2);
   const stride=lerp(a.dist,tracks[i][min(k+1,D.frames.length-1)].dist,mix);
@@ -398,12 +374,12 @@ function draw(time){
    else ctx.ellipse(a,b,px*.625*scale,px*.625*tilt*scale,0,0,tau);
    ctx.stroke();
   }
-  bar(x,z,scale*rigs[i].h*2.15,u[2]/u[3],col,opts.names?D.cast[i][opts.characters?1:3]:'',status,u[4]);
+  if(!distantView()||!opts.names)bar(x,z,scale*rigs[i].h*2.15,u[2]/u[3],col,opts.names?D.cast[i][opts.characters?1:3]:'',status,u[4]);
  }
  for(const p of f.p)if(p[1]===4&&signal(f,p[3])&&p[4]>0){
   const [x,z]=cell(p[3]);if(visible(x,z,0))bar(x,z,2.07,p[4]/p[5],gold,p[7]);
  }
- teamPanels(f);
+ overview(f,t,names);
  if(!tide)for(const [i,n] of D.sites.entries()){
   const [a,b]=project(...cell(n)),sz=clip(px*.6,12,22);
   ctx.textAlign='center';ctx.font='800 '+sz+'px system-ui';
@@ -418,7 +394,7 @@ function loadGame(data){
   gfx.info.autoReset=false;
   gfx.domElement.addEventListener('webglcontextlost',()=>{note.textContent='Graphics interrupted. Reopen 3D or switch to the map.'});
  }
- footprints=new Map();rigs=D.cast.map(design);mapKey='';stampKey=null;camIndex='';anchor=null;
+ footprints=new Map();sheetKey=null;rigs=D.cast.map(design);mapKey='';stampKey=null;camIndex='';anchor=null;
  tracks=rigs.map((p,i)=>{
   let dist=0,death=-20,born=-20,hit=-20,act=null;
   return D.frames.map((f,k)=>{

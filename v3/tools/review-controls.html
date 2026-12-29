@@ -111,7 +111,7 @@ function update(){
  by('live').style.display=mode==='lineup'?'none':'flex';
  by('less').disabled=mode==='map'||mode==='lineup';by('more').disabled=mode==='lineup';
  const feed=by('feed');feed.replaceChildren();
- if(mode!=='lineup'){
+ if(mode!=='lineup'&&!(distantView()&&opts.names)){
   const seen=new Set();
   for(let n=D.events.length-1;n>=0&&feed.childElementCount<2;n--){
    const [at,i,j,kind,damage,absorbed]=D.events[n];

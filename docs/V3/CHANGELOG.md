@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Legible fights on the whole map · 29 December 2026
+
+V3 at codex/v3-foundation now enlarges the active 3D cast and towers on the fitted map. Cached portraits, exact weapon names and gun families, named abilities and attacker to target labels share the existing replay data. Files include overview.js, show.js, the StudioView asset allowlist and the offline review. The 36-test rerun on cb9f9ed passed including the previous shield expiry and rotation failures. New camera, label and host checks in progress. Original and Arena unchanged. No APK or phone run.
+
 ## Reassess river calls before the next spawn · 28 December 2026
 
 V3 on codex/v3-foundation has larger playable islands and district wings, smaller towers, 24 prototype character rigs, distinct friendly cues, fitted cameras and a six-chapter viewer. Revision 29 retains 27 as a replay target and gives teams time to reach the next pit. Group contests rose from 12 to 22 of 48. Initial Gradle run on 27/26 passed 54/56, including ten seasons. Both failing checks passed in a subsequent direct 7/7 JVM run. Android and offline review reruns in progress. See docs/V3/TESTING.md. Original and Arena unchanged. No APK or device run.
