@@ -4,6 +4,9 @@
 function distantView(){
  return opts.mode==='map'||opts.mode==='free'&&px<25;
 }
+function cardView(){
+ return opts.names&&(distantView()||opts.details)&&sw>=180&&sh>=130;
+}
 function modelSize(){
  const base=tide?.82:.89;
  const floor=clip(min(sw,sh)*.056,19,31);
@@ -128,7 +131,8 @@ function bombInfo(f){
 function objectiveStrip(f){
  const info=bombInfo(f);
  if(!info)return;
- const {phase,message,progress}=info;
+ const {phase,progress}=info;
+ const message='R'+D.chapter+'  ·  '+info.message;
  const color=progress&&phase!=='PLANTING'?'#82e5b0':phase==='EXPLODED'?'#ff936c':'#ffda7b';
  ctx.save();
  const size=clip(sw*.027,11.5,14);
@@ -210,9 +214,9 @@ function caption(info,x,y,w,h,portrait,full=true){
  const active=target!=='',muted=!info.seen,out=!muted&&!u[2];
  const face=portrait?min(w<130?28:33,h-8):0;
  const left=x+(face?face+10:7),room=x+w-left-5;
- const size=clip(sw*.016,11.3,w<150?12:14)*opts.font;
  const two=full&&h>=32;
- const three=two&&(!!bomb||h>=41&&(active||extra||status));
+ const three=two&&(!!bomb||!!extra||h>=41&&(active||status));
+ const size=min(clip(sw*.016,11.3,w<150?12:14)*opts.font,three?(h-4)/3:h*.42);
  const top=y+(three?h*.21:two?h*.32:h*.53);
  ctx.save();ctx.textAlign='left';ctx.textBaseline='middle';
  if(out||muted)ctx.globalAlpha=.72;
@@ -220,14 +224,15 @@ function caption(info,x,y,w,h,portrait,full=true){
  inset(x,y+4,2.7,h-8,color,1.3);
  if(face)badge(i,x+face/2+6,y+h/2-1,face/2);
  ctx.fillStyle='#fff8ed';ctx.font='750 '+size+'px system-ui';
- const label=target&&!muted&&two&&!bomb;
- const nameW=label&&!three?min(ctx.measureText(name).width,room*.47):room;
+ const label=target&&!muted&&two;
+ const separate=three&&!bomb&&!extra;
+ const nameW=label&&!separate?min(ctx.measureText(name).width,room*.47):room;
  ctx.fillText(name,left,top,nameW);
  if(label){
-  const l=three?left:left+nameW+2;
+  const l=separate?left:left+nameW+2;
   ctx.fillStyle=aid?'#85e7b1':opts.alternate?(side?'#72dce1':'#ffce79'):(side?'#80c6ff':'#ff9692');
   ctx.font='700 '+size+'px system-ui';
-  ctx.fillText((aid?'+ ':'→ ')+target,l,three?y+h*.756:top,three?room:room-nameW-2);
+  ctx.fillText((aid?'+ ':'→ ')+target,l,separate?y+h*.756:top,separate?room:room-nameW-2);
  }
  if(two){
   const base=y+h*(three?.485:.706);
@@ -240,7 +245,7 @@ function caption(info,x,y,w,h,portrait,full=true){
   if(desc&&tide){skillIcon(kind,left,base,tint);offset=15}
   ctx.fillStyle=tint;ctx.font='600 '+max(10.5,size-.8)+'px system-ui';
   ctx.fillText(text,left+offset,base,room-offset);
-  if(three&&!label&&secondary&&desc){
+  if(three&&(!label||!separate)&&secondary&&desc){
    ctx.fillStyle=bomb?'#ffdc74':'#f8cc94';
    if(bomb)bombIcon(left+6,y+h*.756,ctx.fillStyle);
    ctx.fillText(secondary,left+(bomb?17:0),y+h*.756,room-(bomb?17:0));
@@ -304,18 +309,21 @@ function overview(f,t,names){
  const previous=steady?overviewTags:[];
  lastLayout={game:D,size:sw+sh*10000,angle:az,scale:px,time:t};
  overviewCards=[];overviewTags=[];
- if(!opts.names||!distantView()||sw<180||sh<130)return;
+ if(!cardView())return;
+ const distant=distantView();
  const fit=bounds(az,tilt,f.map);
  const marginY=(sh-fit.height*px)/2, marginX=(sw-fit.width*px)/2;
- const bands=opts.details&&marginY>=151 && sw>=330,rails=opts.details&&!bands&&marginX>=117&&sh>=259;
+ const bands=distant&&opts.details&&marginY>=151 && sw>=330;
+ const rails=distant&&opts.details&&!bands&&marginX>=117&&sh>=259;
  const boxed=bands||rails;
  const rows=opts.details?latest(f,t):[],taken=[],tags=[];
  const objective=bombInfo(f);
  const info=f.u.map((u,i)=>captionData(i,u,rows[i],sent(f,i)));
  if(objective?.id>=0)info[objective.id].bomb=objective.tag;
  const compact=sw*sh<161000||min(sh,sw)<290;
- if(!tide&&objective)taken.push({x:sw/2-min(156,sw/2),y:0,w:min(312,sw),h:34});
+ if(!tide&&objective)taken.push({x:sw/2-min(180,sw/2),y:0,w:min(360,sw),h:34});
  else if(typeof viewport==='function')taken.push({x:0,y:0,w:165,h:41});
+ if(!distant&&typeof viewport==='function')taken.push({x:sw-222,y:sh-58,w:222,h:58});
  if(bands){
   const w=min(192,(sw-10)/3),h=min(61,(marginY-47)/2),start=(sw-3*w)/2;
   for(let i=0;i<12;i++){
@@ -335,11 +343,12 @@ function overview(f,t,names){
   const [x,y]=project(...cell(n));taken.push({x:x-11,y:y-11,w:22,h:22});
  }
  for(const [i,u,x,z,scale] of names){
-  const [a,b]=project(x,z),r=clip(scale*px*.73,9,36);
+  const [a,b]=project(x,z),r=clip(scale*px*.73,9,distant?36:sh*.29);
   taken.push({x:a-r,y:b-r*1.54,w:r*2,h:r*2.5,penalty:65});
  }
  for(const [i,u,x,z,scale] of names){
-  const pt=project(x,z,scale*.49);
+  // Anchor a zoomed tag above the head rather than at the feet.
+  const pt=project(x,z,scale*(distant?.49:1.36));
   if(pt[0]<0||pt[1]<0||pt[0]>sw||pt[1]>sh)continue;
   const row=info[i],detailed=opts.details&&!boxed&&(!tide||row.action||row.status);
   const size=clip(sw*.016,11,13)*opts.font;

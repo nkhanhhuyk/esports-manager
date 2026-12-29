@@ -150,7 +150,21 @@ class InterfaceTest {
         val beforePractice=vm.session!!.state
         assertEquals(1,beforePractice.orders[1].preference)
         assertEquals(2,beforePractice.orders[1].veto)
-        tap("practice",true)
+        // Practice autoplays the whole series. Waiting for Espresso idle
+        // with a running test clock makes this depend on machine speed.
+        val practice=rule.onNodeWithTag("practice").performScrollTo().assertIsDisplayed()
+        rule.mainClock.autoAdvance=false
+        try {
+            practice.performClick()
+            ready()
+            rule.mainClock.advanceTimeBy(160)
+            val play=rule.onNodeWithTag("play").assertIsDisplayed()
+            play.assertTextEquals("Pause").performClick()
+            rule.mainClock.advanceTimeBy(64)
+            play.assertTextEquals("Play")
+        } finally {
+            rule.mainClock.autoAdvance=true
+        }
         tap("close-replay")
         assertEquals(beforePractice,vm.session!!.state)
         tap("nav-HOME")

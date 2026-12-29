@@ -469,7 +469,7 @@ function draw(time){
    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.restore();
   }
   const status=objective?.id===i?objective.tag:u[5]?(tide?'BOUND':'FLASH'):u[6]?'↻':null;
-  if(!distantView()||!opts.names)bar(x,z,scale*rigs[i].h*2.15,u[2]/u[3],col,opts.names?D.cast[i][opts.characters?1:3]:'',status,u[4]);
+  if(!cardView())bar(x,z,scale*rigs[i].h*2.15,u[2]/u[3],col,opts.names?D.cast[i][opts.characters?1:3]:'',status,u[4]);
  }
  for(const p of f.p)if(p[1]===4&&signal(f,p[3])&&p[4]>0){
   const [x,z]=cell(p[3]);if(visible(x,z,0))bar(x,z,2.07,p[4]/p[5],gold,p[7]);

@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 on codex/v3-foundation. Enlarged maps and minion combat passed 41/41 selected Android tests. Both 3D games now use action cards without enclosures around units or leader lines. Breachwire shows the visible carrier, planting, the site and fuse, interruptions, the live defuser and the outcome. The new Cinnabar replay opens during a successful defuse. StudioTest passed 5/5 directly and the browser checked 6,090 layouts in eight clips. The first software screenshot timed out. Gradle and WebGL review in progress. No APK or phone.
+V3 · Reinforcements and team tactics · V3 on codex/v3-foundation. Keep actions on zoomed 3D cards, show the round in the bomb strip and keep the target beside the name during a skill. No gameplay, save or APK changes. The eight-clip placement audit passed 6,090 layouts. InterfaceTest.book hit AppNotIdleException in autoplaying practice. The UI test now advances the Compose clock, checks Pause and taps it, then checks Play. Rerun and the zoomed WebGL review in progress.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

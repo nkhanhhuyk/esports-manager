@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Follow the bomb through close-ups · 29 December 2026
+
+V3 on codex/v3-foundation. Keep actions on zoomed 3D cards, show the round in the bomb strip and keep the target beside the name during a skill. No gameplay, save or APK changes. The eight-clip placement audit passed 6,090 layouts. InterfaceTest.book hit AppNotIdleException in autoplaying practice. The UI test now advances the Compose clock, checks Pause and taps it, then checks Play. Rerun and the zoomed WebGL review in progress.
+
 ## Action cards and bomb handoffs · 29 December 2026
 
 V3 on codex/v3-foundation. Enlarged maps and minion combat passed 41/41 selected Android tests. Both 3D games now use action cards without enclosures around units or leader lines. Breachwire shows the visible carrier, planting, the site and fuse, interruptions, the live defuser and the outcome. The new Cinnabar replay opens during a successful defuse. StudioTest passed 5/5 directly and the browser checked 6,090 layouts in eight clips. The first software screenshot timed out. Gradle and WebGL review in progress. No APK or phone.

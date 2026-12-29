@@ -36,7 +36,7 @@ with sync_playwright() as p:
 
     def capture(name):
         if out:
-            page.screenshot(path=out/(name+'.png'), timeout=90000)
+            page.screenshot(path=out/(name+'.png'), timeout=180000)
 
     assert run("return D===replays[6] && opts.mode==='map' && opts.details")
     assert run("return infantry.length>=10 && infantry.some(p=>p.hp<p.life) && footSize()*px>=6.5")
@@ -122,6 +122,10 @@ with sync_playwright() as p:
     run("by('details').checked=true;by('district').selectedIndex=3;by('district').onchange()")
     assert run("return D===replays[7] && D.frames[current].bomb==='DEFUSING' && bombInfo(D.frames[current]).id===6")
     capture("defusing")
+    run("lens.value='follow';by('focus').selectedIndex=6;update()")
+    assert run("return overviewCards.some(c=>c.i===6&&c.detailed&&c.info.bomb==='Defusing'&&c.info.action===D.frames[current].u[6][12])")
+    capture("defender-follow")
+    run("fitMap()")
     run("slider.value=D.frames.findIndex(f=>f.bomb==='PLANTED');update()")
     assert run("return bombInfo(D.frames[current]).id===-1")
     capture("planted")
