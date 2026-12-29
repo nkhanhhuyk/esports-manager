@@ -481,15 +481,15 @@ function draw(time){
   ctx.lineWidth=3;ctx.strokeStyle='#473929';ctx.strokeText('ABCD'[i],a,b+sz*.34);
   ctx.fillStyle='#ffe49d';ctx.fillText('ABCD'[i],a,b+sz*.34);
  }
- if(!tide)highlightBomb(f);
+ if(!tide)highlightBomb(f,t);
 }
-function highlightBomb(f){
+function highlightBomb(f,t){
  const point=bombPoint(f);
  if(point){
   const [x,y]=point;
   inset(x-9,y-9,18,17,'#261d0ceb',4);bombIcon(x,y,'#ffde87');
  }
- objectiveStrip(f);
+ objectiveStrip(f,t);
 }
 function loadGame(data){
  D=data;W=D.width;H=D.height;tide=D.tide;

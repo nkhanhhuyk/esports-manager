@@ -16,6 +16,45 @@ import java.io.File
 @Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VisorTest {
+    @Test fun recordedPlantAndDefuseUseTheSameMeterOnBothCameras() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        val w=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"rally",2027)
+        val d=District.CINNABAR
+        val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,d.name),Orders(),Orders(Plan.CONTROL),true)
+        val scene=m.scenes.first { it.index==5 }
+        val field=ArtBook(context.resources,Sport.WIRE,true,d)
+        val pov=Visor(field,m.lineup(w))
+        val tactical=PixelStage(field,false,m.lineup(w))
+        val image=Bitmap.createBitmap(800,450,Bitmap.Config.ARGB_8888)
+        val out=File("build/screens").apply { mkdirs() }
+        for ((tick,task,color) in listOf(Triple(63,BombStatus.PLANTING,0xffffd16b.toInt()),
+            Triple(91,BombStatus.DEFUSING,0xff80edbe.toInt()))) {
+            val f=scene.frames[tick]
+            val id=task.actor(f,-1)
+            assertEquals(task,scene.bombStatus(f))
+            assertEquals(.5f,scene.bombProgress(tick.toFloat(),id/6),.0001f)
+            assertEquals(if (tick==63) .625f else 3.5f/6,scene.bombProgress(tick+.5f,-1),.0001f)
+            val hidden=f.copy(field=f.field!!.copy(vision=listOf(0,0)))
+            assertEquals(0f,scene.copy(frames=listOf(hidden)).bombProgress(0f,0),0f)
+            for (first in listOf(true,false)) {
+                if(first) pov.render(Canvas(image),800f,450f,scene,tick.toFloat(),id)
+                else tactical.render(Canvas(image),800f,450f,scene,tick.toFloat(),-1,1f,true,false)
+                // Sample both sides of the centre pip in the top-centred track.
+                val y=if (first) 111 else 70
+                assertEquals(color,image.getPixel(335,y))
+                assertEquals(0xff445365.toInt(),image.getPixel(465,y))
+                val mode=if(first) "pov" else "map"
+                File(out,"$mode-${task.name}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG,100,it) }
+            }
+        }
+        for (k in listOf(0,65,88,94)) assertEquals(0f,scene.bombProgress(k.toFloat(),-1),0f)
+        val interrupted=m.scenes.first { it.index==13 }
+        val k=interrupted.frames.indices.first { it>0 && interrupted.frames[it-1].cut>0 && interrupted.frames[it].cut==0 }
+        assertEquals(interrupted.frames[k-1].cut/6f,interrupted.bombProgress(k-.5f,-1),.0001f)
+        assertEquals(0f,interrupted.bombProgress(k.toFloat(),-1),0f)
+        image.recycle()
+    }
+
     @Test fun profilesHaveDistinctShapesAndImpactsNeedActualDamage() {
         val miss=Strike(1,0,6,Effect.FIRE,"",0,0,false)
         assertFalse(Impact.hurt(miss.copy(intercepted=20)))

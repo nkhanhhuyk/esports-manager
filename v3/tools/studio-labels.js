@@ -2,7 +2,7 @@
 // on a 2D canvas. The separate studio-check captures exercise WebGL.
 ()=>{
  const phases=new Set();
- let checked=0,frames=0,hidden=0,actions=0,farming=0,dual=0,abilities=0;
+ let meters=0,checked=0,frames=0,hidden=0,actions=0,farming=0,dual=0,abilities=0;
  for(const d of replays){
   D=d;W=d.width;H=d.height;tide=d.tide;footprints=new Map();
   for(const [w,h] of [[400,703],[920,299],[860,756],[946,715],[400,296]]){
@@ -34,6 +34,13 @@
      }
      if(objective?.id>=0)ensure(overviewCards.some(c=>c.i===objective.id&&c.info.bomb===objective.tag),'missing bomb task');
      const slots=[...new Set([...overviewCards,...overviewTags.filter(Boolean)])];
+     const bar=taskBar(f,k,objective);
+     if(bar){
+      meters++;
+      ensure(Math.abs(bar.x+bar.w/2-w/2)<.01&&bar.y+bar.h<=52,'meter position');
+      ensure(bar.fraction===objective.progress,'meter value');
+      ensure(slots.every(c=>overlap(c,bar,0)<=1),'label over meter');
+     }
      for(const [i,c] of slots.entries()){
       ensure(c.x>=0&&c.y>=0&&c.x+c.w<=w&&c.y+c.h<=h,'card outside screen');
       for(let j=i+1;j<slots.length;j++)ensure(overlap(c,slots[j],0)<=1,'overlap '+c.i+' and '+slots[j].i);
@@ -55,6 +62,13 @@
      const state=bombInfo(f);
      phases.add(state.phase);
      const [carrier,drop,site,fuse,ready,cutter,cut]=f.relay;
+     const bar=taskBar(f,k+.5,state);
+     if(bar){
+      const next=d.frames[k+1]?.relay;
+      const n=bar.plant?4:6;
+      const advances=next && next[n]===f.relay[n]+1 && next[bar.plant?0:5]===state.id;
+      ensure(bar.fraction===(f.relay[n]+(advances?.5:0))/n,'progress during interruption or seek');
+     }
      if(f.bomb==='CARRIED')ensure(state.id===carrier&&state.tag==='Bomb','carrier');
      if(f.bomb==='PLANTING')ensure(state.id===carrier&&state.progress===ready/4,'planting');
      if(f.bomb==='PLANTED')ensure(state.id===-1&&state.message.includes('Bomb planted'),'plant');
@@ -79,6 +93,10 @@
     for(let side=-1;side<2;side++){
      opts.vision=side;
      const objective=bombInfo(f);
+     if(!tide){
+      const acting=f.bomb==='PLANTING'?f.relay[0]:f.bomb==='DEFUSING'?f.relay[5]:-1;
+      ensure(!!taskBar(f,k,objective)===(acting>=0&&sent(f,acting)),'meter through fog or after task');
+     }
      if(objective?.id>=0)ensure(sent(f,objective.id),'hidden carrier or defender');
      const records=latest(f,k);
      for(const item of records)if(item){
@@ -98,5 +116,5 @@
   }
  }
  if(!dual||!abilities||farming<20||phases.size!==8)throw Error('Missing fixture coverage');
- return {checked,frames,hidden,actions,farming,phases:[...phases]};
+ return {meters,checked,frames,hidden,actions,farming,phases:[...phases]};
 }

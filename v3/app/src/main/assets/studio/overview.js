@@ -136,9 +136,60 @@ function bombPoint(f){
  const lift=distantView()?max(15,modelSize()*px*1.3):15;
  return [x,y-lift];
 }
-function objectiveStrip(f){
+// The interval between two consecutive replay samples belongs to a task
+// only if the same actor advances its counter at the same site.
+function taskBar(f,t,info){
+ if(!info||info.id<0||!['PLANTING','DEFUSING'].includes(info.phase))return null;
+ const plant=info.phase==='PLANTING',counter=plant?4:6;
+ const k=Math.floor(t),next=D.frames[k+1]?.relay,r=f.relay;
+ const advances=next&&next[2]===r[2]&&next[plant?0:5]===info.id&&next[counter]===r[counter]+1;
+ const fraction=(r[counter]+(advances?t-k:0))/counter;
+ const w=Math.floor(min(sw-12,clip(sw*.75,254,348)));
+ return {x:(sw-w)/2,y:6,w,h:44,fraction,plant};
+}
+function drawTaskBar(f,info,bar){
+ const {x,y,w,h,fraction,plant}=bar;
+ const color=plant?'#ffd16b':'#80edbe';
+ const left=x+11,right=x+w-11,mid=sw/2;
+ const label=info.phase+' '+('ABCD'[f.relay[2]]);
+ const pct=min(99,Math.round(100*fraction))+'%';
+ const fuse=plant?'':'Fuse '+(f.relay[3]/4).toFixed(1)+'s';
+ const size=clip(w*.043,11,13);
+ ctx.save();
+ inset(x,y,w,h,'#0c1724f5',7);
+ ctx.textBaseline='middle';ctx.textAlign='left';
+ ctx.font='800 '+size+'px system-ui';
+ bombIcon(left+6,y+13,color);
+ ctx.fillStyle=color;
+ const titleW=min(w*.33,ctx.measureText(label).width);
+ ctx.fillText(label,left+19,y+14,titleW);
+ ctx.textAlign='right';
+ ctx.fillStyle='#fffaf3';
+ ctx.fillText(pct,right,y+14,38);
+ const endText=right-ctx.measureText('99%').width-10;
+ ctx.font='600 '+(size-.5)+'px system-ui';
+ const fuseW=min(w*.21,ctx.measureText(fuse).width);
+ if(fuse){
+  ctx.fillStyle='#ffcf9f';
+  ctx.fillText(fuse,endText,y+14,fuseW);
+ }
+ const start=left+29+titleW;
+ if(opts.names){
+  ctx.fillStyle='#f5f6ef';ctx.textAlign='left';
+  ctx.fillText(titleOf(info.id),start,y+14,max(1,endText-fuseW-7-start));
+ }
+ const end=left+(right-left)*fraction;
+ ctx.fillStyle='#445365';ctx.fillRect(left,y+26,right-left,10);
+ ctx.fillStyle=color;ctx.fillRect(left,y+26,end-left,10);
+ ctx.fillStyle='#0c1724bc';ctx.fillRect(mid-1,y+26,2,10);
+ ctx.fillStyle='#fff';ctx.fillRect(end-1,y+25,2,12);
+ ctx.restore();
+}
+function objectiveStrip(f,t){
  const info=bombInfo(f);
  if(!info)return;
+ const bar=taskBar(f,t,info);
+ if(bar)return drawTaskBar(f,info,bar);
  const {phase,progress}=info;
  const message='R'+D.chapter+'  ·  '+info.message;
  const color=progress&&phase!=='PLANTING'?'#82e5b0':phase==='EXPLODED'?'#ff936c':'#ffda7b';
@@ -151,10 +202,6 @@ function objectiveStrip(f){
  bombIcon(x+15,18,color);
  ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=color;
  ctx.fillText(message,x+28,18,w-35);
- if(progress){
-  ctx.fillStyle='#40515a';ctx.fillRect(x+6,28,w-12,2.5);
-  ctx.fillStyle=color;ctx.fillRect(x+6,28,(w-12)*progress,2.5);
- }
  ctx.restore();
 }
 function bombIcon(x,y,color){
@@ -326,6 +373,7 @@ function overview(f,t,names){
  const boxed=bands||rails;
  const rows=opts.details?latest(f,t):[],taken=[],tags=[];
  const objective=bombInfo(f);
+ const meter=taskBar(f,t,objective);
  const info=f.u.map((u,i)=>captionData(i,u,rows[i],sent(f,i)));
  if(objective?.id>=0){
   const row=info[objective.id];
@@ -339,17 +387,18 @@ function overview(f,t,names){
   if(pos)taken.push({x:pos[0]-10,y:pos[1]-10,w:20,h:20});
  }
  const compact=sw*sh<161000||min(sh,sw)<290;
- if(!tide&&objective)taken.push({x:sw/2-min(180,sw/2),y:0,w:min(360,sw),h:34});
+ if(meter)taken.push(meter);
+ else if(!tide&&objective)taken.push({x:sw/2-min(180,sw/2),y:0,w:min(360,sw),h:34});
  else if(typeof viewport==='function')taken.push({x:0,y:0,w:165,h:41});
  if(!distant&&typeof viewport==='function')taken.push({x:sw-222,y:sh-58,w:222,h:58});
  if(bands){
-  const w=min(192,(sw-10)/3),h=min(61,(marginY-47)/2),start=(sw-3*w)/2;
+  const w=min(192,(sw-10)/3),h=min(61,(marginY-(meter?62:47))/2),start=(sw-3*w)/2;
   for(let i=0;i<12;i++){
    const x=start+i%3*w+2,y=(i<6?marginY-2*h-6:sh-marginY+8)+Math.floor(i%6/3)*h;
    overviewCards.push({i,x,y,w:w-4,h:h-4,info:info[i]});
   }
  }else if(rails){
-  const top=!tide||typeof viewport==='function'?40:0;
+  const top=meter&&marginX>(sw-meter.w)/2?54:!tide||typeof viewport==='function'?40:0;
   const w=min(191,marginX-7),h=min(59,(sh-top-3)/6);
   for(let i=0;i<12;i++){
    const x=i<6?4:sw-w-4,y=(sh+top)/2+(i%6-3)*h+2;

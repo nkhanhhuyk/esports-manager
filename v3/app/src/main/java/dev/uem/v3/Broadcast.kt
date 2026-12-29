@@ -393,7 +393,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                             if (split) {
                                 c.save()
                                 c.translate(0f,h)
-                                painter.render(c,size.width,size.height-h,scene,t,pov,1f,names,sight,vision=pov/6,characters=characters)
+                                painter.render(c,size.width,size.height-h,scene,t,pov,1f,names,sight,vision=pov/6,characters=characters,showMeter=false)
                                 c.restore()
                             }
                         }

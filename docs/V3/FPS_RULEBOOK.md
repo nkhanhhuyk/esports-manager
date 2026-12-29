@@ -8,7 +8,7 @@ Relative to revision 26 the fuse adds ten ticks on Cinnabar, six on Night Arcade
 
 ### Watching the bomb
 
-The bomb is the relay in the round record. A plant takes four ticks and a defuse takes six. The fuse and progress come from the replay. An interrupted defuse clears the task on the defender's card. A planted bomb stays at the site, even if the planter moves or dies. An observer can see the actor responsible. A side watching through team vision can only identify a visible carrier or defuser.
+The bomb is the relay in the round record. A plant takes four ticks and a defuse takes six. The top-centre bar fills gold for a plant and mint for a defuse. The percentage is the action completed. The fuse clock counts down to detonation separately. Progress comes from the recorded counter, with smooth movement between consecutive ticks of the same action. Pausing or seeking does not run a separate timer. An interrupted defuse clears the task on the defender's card. A planted bomb stays at the site, even if the planter moves or dies. An observer can see the actor responsible. A side watching through team vision can only identify a visible carrier or defuser.
 
 ## Breachwire 26 · outer routes
 

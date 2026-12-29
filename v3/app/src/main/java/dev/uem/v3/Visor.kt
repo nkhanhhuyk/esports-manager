@@ -16,6 +16,7 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
     private lateinit var terrain:IntArray
     private val angles=FloatArray(width) { atan((it-200)*.005f) }
     private val depth=FloatArray(width)
+    private val bombMeter=BombMeter()
     private val paint=Paint().apply { isFilterBitmap=false; typeface=Typeface.DEFAULT_BOLD }
     private val src=Rect()
     private val dst=RectF()
@@ -351,7 +352,8 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             Gun.GALE,Gun.TRESTLE->.32f
             Gun.FLICK->.26f
         }
-        val lowered=u.reload>0 || field.cutting==id || f.carrier==id && field.ready>0
+        val working=scene.bombProgress(time,id/6)>0f
+        val lowered=u.reload>0 || working && (if (f.fuse<0) f.carrier else field.cutting)==id
         val sway=if (f.units[id].x!=scene.frames[next].units[id].x ||
             f.units[id].y!=scene.frames[next].units[id].y) sin(time*3)*3 else 0f
         val gx=201f+sway+(if (flash) 6 else 0)
@@ -468,14 +470,14 @@ internal class Visor(private val art:ArtBook,private val players:List<Player>) {
             u.hp<=0 -> "OUT  ·  Tap for next POV"
             u.stun>0 -> "FLASHED"
             u.reload>0 -> "RELOADING"
-            field.cutting==id -> "CUTTING   ${f.cut}/6"
-            f.carrier==id && field.ready>0 -> "PLANTING   ${field.ready}/4"
             shot?.lethal==true -> "ELIMINATION"
             shot!=null && shot.intercepted>0 -> "COVER  −${shot.intercepted}"
             shot!=null && shot.absorbed>0 -> "SHIELD  −${shot.absorbed}"
             else -> tool?.name ?: field.moves.getOrNull(id)?.takeUnless { it==Entry.MOVE }?.title
         }
-        if (notice!=null) {
+        if (working) {
+            bombMeter.draw(c,400f,j.toFloat(),scene,time,id/6,pov=true)
+        } else if (notice!=null) {
             box(130f,29f,140f,17f,black)
             text(notice,137f,41f,10f,amber)
         }

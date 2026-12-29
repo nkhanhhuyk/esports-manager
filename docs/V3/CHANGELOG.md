@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Top-centre planting and defusing progress · 29 December 2026
+
+V3 Breachwire on codex/v3-foundation. Added the gold planting and mint defusing bars in the shared 3D stage, tactical view and Android POV. The fill follows the recorded actor and site. In split view only the top camera shows it. The first-person gun now comes back up after the plant. The layout check passed 6,090 cases including 230 active bar checks. Android and full browser tests are running. No simulation, save, Original or Arena changes. No APK or phone test.
+
 ## Laning and the bomb replay verified · 29 December 2026
 
 V3 only · codex/v3-foundation · code b70d961. Sundertide 31 and Breachwire 28 expand three islands and sixteen tactical maps. Five larger minions per wave have individual life bars, recorded hits and hero last hits. Both 3D viewers keep names, weapons, skills and targets on cards without unit frames or leader lines. Breachwire tracks the bomb from carrier to outcome. See docs/V3/PREVIEW.md for the eight-clip review and screenshots. The map and lane run passed 41/41 selected tests. The first card run passed 14/15. After pausing practice via the test clock, the rerun passed 15/15. Chromium passed 6,090 layouts and playback checks. All eight exports matched. No full suite, phone test or APK. Next check crowded fights and loading speed on a phone. Keep Original and Arena separate.

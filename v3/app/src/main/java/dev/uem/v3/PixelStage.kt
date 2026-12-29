@@ -37,6 +37,7 @@ internal class ArtBook(private val res: Resources, game: Sport, spatial: Boolean
 
 /** Arena dimensions come from the match grid. Older replays are 600×320. Combat owns all hits, misses and state transitions. */
 internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List<Player>) {
+    private val bombMeter by lazy { BombMeter() }
     // Drawing the first frame supplies the precise replay revision. Do not
     // initialise a second district's historical path table on the main thread.
     private var grid=if(tide) Battlefield.tide else Battlefield.wire
@@ -503,7 +504,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
 
     fun render(canvas: Canvas, width: Float, height: Float, scene: Scene, time: Float,
                focus: Int, magnify: Float, labels: Boolean, sight: Boolean,
-               panX: Float=Float.NaN,panY: Float=Float.NaN, vision: Int = -1, characters:Boolean=false) {
+               panX: Float=Float.NaN,panY: Float=Float.NaN, vision: Int = -1, characters:Boolean=false, showMeter:Boolean=true) {
         teamView=vision
         c = canvas
         // A zoom change or seek can expose letterboxed pixels left by a different viewport.
@@ -633,6 +634,7 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         }
         c.restore()
         if (field!=null && magnify>1.01f) overview(width,height)
+        if (!tide && showMeter && field?.district!=null) bombMeter.draw(c,width,height,scene,t,vision)
         val state=field?.tideState
         if(state!=null && labels) {
             val size=(width/44).coerceIn(10f,18f)

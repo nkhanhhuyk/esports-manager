@@ -121,11 +121,21 @@ with sync_playwright() as p:
         capture(game+'-combat')
     run("by('details').checked=true;by('district').selectedIndex=3;by('district').onchange()")
     assert run("return D===replays[7] && D.frames[current].bomb==='DEFUSING' && bombInfo(D.frames[current]).id===6")
+    def half_bar(rgb):
+        assert run("""const f=D.frames[current],bar=taskBar(f,current,bombInfo(f));
+            if(!bar||bar.fraction!==.5)return false;
+            const pixel=x=>Array.from(ctx.getImageData(x,bar.y+31,1,1).data).slice(0,3).join(',');
+            return pixel(sw/2-25)==='%s'&&pixel(sw/2+25)==='68,83,101'""" % rgb)
+    half_bar("128,237,190")
     capture("defusing")
     run("lens.value='follow';by('focus').selectedIndex=6;update()")
     assert run("return overviewCards.some(c=>c.i===6&&c.detailed&&c.info.bomb==='Defusing'&&c.info.action===D.frames[current].u[6][12])")
+    half_bar("128,237,190")
     capture("defender-follow")
     run("fitMap()")
+    run("slider.value=D.frames.findIndex(f=>f.bomb==='PLANTING'&&f.relay[4]===2);update()")
+    half_bar("255,209,107")
+    capture("planting")
     run("slider.value=D.frames.findIndex(f=>f.bomb==='PLANTED');update()")
     assert run("return bombInfo(D.frames[current]).id===-1")
     capture("planted")
