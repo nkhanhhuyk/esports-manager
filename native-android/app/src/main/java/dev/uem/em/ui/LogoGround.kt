@@ -14,13 +14,19 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal object LogoGround {
     val PLATE = Color(0xFFE8ECF4)
+    // These badges use a transparent cutout in a red square. Sampling its red corners as
+    // the backing colour fills the cutout too, especially when Coil downsamples to ticker size.
+    private val cutouts = setOf(
+        "https://static.lolesports.com/teams/1767769784669_Sentinels_2020_Icon.png",
+        "https://owcdn.net/img/62875027c8e06.png"
+    )
     private const val N = 24
     /** [Color.Unspecified]: looked at, nothing needed. */
     private val known = ConcurrentHashMap<String, Color>()
 
-    fun of(url: String?): Color? = url?.let { known[it] }?.takeIf { it != Color.Unspecified }
+    fun of(url: String?): Color? = if (url in cutouts) PLATE else url?.let { known[it] }?.takeIf { it != Color.Unspecified }
 
-    fun learn(url: String, d: Drawable): Color? { known.getOrPut(url) { read(d) ?: Color.Unspecified }; return of(url) }
+    fun learn(url: String, d: Drawable): Color? { if (url in cutouts) return PLATE; known.getOrPut(url) { read(d) ?: Color.Unspecified }; return of(url) }
 
     fun read(d: Drawable): Color? {
         val b = (d as? BitmapDrawable)?.bitmap ?: return null

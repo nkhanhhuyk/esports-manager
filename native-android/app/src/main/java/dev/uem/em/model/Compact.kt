@@ -137,7 +137,18 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
     companion object {
         private val NO_KEYS = arrayOfNulls<String>(0)
         private val NO_VALUES = FloatArray(0)
-        fun of(m: Map<String, Double>): StrDoubleMap = if (m is StrDoubleMap) m else StrDoubleMap(m.size).also { c -> for ((k, v) in m) c.put(k, v) }
+        // Source keys are already unique. Preserve their order without searching every earlier key per insert.
+        fun of(m: Map<String, Double>): StrDoubleMap {
+            if (m is StrDoubleMap) return m
+            val out = StrDoubleMap(m.size)
+            for ((key, value) in m) {
+                val i = out.n++
+                out.ks[i] = key
+                out.hs[i] = key.hashCode()
+                out.vs[i] = value.toFloat()
+            }
+            return out
+        }
     }
 }
 

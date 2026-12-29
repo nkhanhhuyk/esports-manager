@@ -68,12 +68,12 @@ private fun DeskHeader(vm: GameVm,w: World,openMenu: () -> Unit,wide: Boolean,sh
         Row(Modifier.fillMaxWidth().heightIn(min=if(short) 48.dp else 56.dp).padding(horizontal=4.dp),
             verticalAlignment=Alignment.CenterVertically) {
             IconButton(onClick=openMenu) { Icon(Icons.Rounded.Menu,"Menu",tint=Ui.text) }
-            if (wide) Row(Modifier.clickable { vm.tab(Screen.Home) }.padding(end=18.dp),verticalAlignment=Alignment.CenterVertically) {
+            if (wide) Row(Modifier.clickable { vm.visit(Screen.Home) }.padding(end=18.dp),verticalAlignment=Alignment.CenterVertically) {
                 ArenaMark(31.dp,Ui.accent)
                 HGap(6)
                 Text("ARENA",fontSize=20.sp,letterSpacing=(-1).sp,fontStyle=FontStyle.Italic,fontWeight=FontWeight.Black,color=Ui.text)
             }
-            if (vm.stack.size>1) IconButton(onClick={ vm.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack,"Back",tint=Ui.accent) }
+            if (vm.canGoBack) IconButton(onClick={ vm.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack,"Back",tint=Ui.accent) }
             Column(Modifier.weight(1f)) {
                 // Letters a line holds at the smallest size (see [barTitle]).
                 val letters=((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp-(if(wide) 520 else 250))/5.8f).toInt().coerceAtLeast(16)
@@ -139,7 +139,7 @@ private fun Destinations(vm:GameVm,items:List<NavItem>,wide:Boolean) {
 private fun Destination(vm:GameVm,item:NavItem,mod:Modifier,wide:Boolean) {
     val on=vm.stack.firstOrNull()==item.screen
     val color=if(on) Ui.accent else Ui.muted
-    val target=mod.selectable(on, role=Role.Tab, onClick={ vm.tab(item.screen) })
+    val target=mod.selectable(on, role=Role.Tab, onClick={ vm.visit(item.screen) })
         .background(if(on) Ui.accentSoft else Color.Transparent)
         .drawBehind { if(on) drawRect(color, size=Size(size.width,3.dp.toPx())) }
         .heightIn(min=if(wide) 44.dp else 56.dp)

@@ -85,7 +85,7 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                     Row(Modifier.fillMaxWidth().padding(10.dp)) {
                         for ((name, page) in listOf("Home" to Screen.Home, "Search" to Screen.Search, "Settings" to Screen.Settings)) {
                             Box(Modifier.weight(1f).padding(2.dp).clip(Ui.shape).background(Ui.accentSoft)
-                                .clickable { vm.tab(page); close() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                                .clickable { vm.visit(page); close() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                                 Text(name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ui.accent)
                             }
                         }
@@ -109,7 +109,7 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                     Text("${Dates.format(w.day, true)} · season ${w.season}", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
                 }
                 val root = vm.stack.firstOrNull()
-                fun go(s: Screen) { vm.tab(s); close() }
+                fun go(s: Screen) { vm.visit(s); close() }
                 @Composable fun head(t: String) = if (arena) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Kicker(t, tint = Ui.accent)

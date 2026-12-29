@@ -56,7 +56,7 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
         CompLink(w, row.link, label = GameData.regionName(l.region) + " · " + l.name,
             color = Ui.accent, weight = FontWeight.Bold, maxLines = 3)
     }
-    Workspace(vm, "Region standings", "Top leagues", listOf(Screen.World, Screen.Comps), summary = {
+    Workspace(vm, "Region standings", "Professional leagues", listOf(Screen.World, Screen.Comps), summary = {
         item { Tabs(w.titles.map { Catalogue.get(it).short }, w.titles.indexOf(title)) { title = w.titles[it] } }
         item { Card("Game popularity") {
             val countries=remember { GameData.countries.values.sortedBy { it.name } }
@@ -72,8 +72,9 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
         } }
         item { Card("League coefficient", right = { Muted("two seasons", 11) }) {
             Muted("International places are shared out again before every season on each league's two-year coefficient (UEFA style): its teams' points at ${labels[0]}, ${labels[1]} and ${labels[2]} (play-ins included) per team sent — 2 a series won, half a point a game won in a loss, 1 for getting through a play-in, 1 for each later stage, and 3 / 2 / 1 more for the champion, the runner-up and the other semi-finalists; ${labels[2]} counts 1.5 times, ${labels[1]} 1.25 times.", 10)
+            Note("Independent pro leagues now earn their own points. A league can earn no places. Among leagues on zero, the strongest four-club average Elo competes at 95% of the average positive coefficient. This seeding estimate adds no results.", 10)
             val rows = data?.rows.orEmpty()
-            if (rows.isEmpty()) Note(if (data == null) "Waiting for results…" else "No top leagues.")
+            if (rows.isEmpty()) Note(if (data == null) "Waiting for results…" else "No professional leagues.")
             else Table(listOf(Col("League", 92.dp, false), Col("${w.season - 2}", 46.dp), Col("${w.season - 1}", 46.dp), Col("Coef.", 50.dp), Col("${w.season} so far", 62.dp), Col("Next", 46.dp)), rows.size) { r, col ->
                 val row = rows[r]
                 fun n(v: Double?) = v?.let { "%.1f".format(it) } ?: "–"
@@ -112,6 +113,8 @@ internal fun RegionsScreen(vm: GameVm, w: World) {
         else for ((rank, row) in data.rows.withIndex()) item {
             Card("Rank ${rank + 1} · coefficient %.1f".format(row.coef)) {
                 league(row)
+                KV("Division", if (w.leagues[row.league].tier == 1) "Top league" else "Professional · tier 2")
+                if (row.next.isNotEmpty()) KV("Next seeding score", "%.2f".format(row.seedScore))
                 KV("Coefficient", "%.1f (${w.season - 2}: %s, ${w.season - 1}: %s) · ${w.season} so far %.1f".format(row.coef, row.prev?.let { "%.1f".format(it) } ?: "–", row.last?.let { "%.1f".format(it) } ?: "–", row.live))
                 KV("Transfers",dev.uem.em.comp.RegionalCalendar.dates(w,w.leagues[row.league]))
                 KV("International results", row.results?.let { "%.1f%% · %s".format(it.first * 100, dev.uem.em.core.counted(it.second, "entry", "entries")) } ?: "No entries")

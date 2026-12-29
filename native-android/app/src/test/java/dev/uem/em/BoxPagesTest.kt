@@ -57,6 +57,18 @@ class BoxPagesTest {
         assertTrue("no temporary files left", store.pagesDir("p").listFiles()!!.none { it.name.endsWith(".tmp") })
     }
 
+    @Test fun reportsSkipOtherSeriesAcrossCompressedParts() {
+        val pages = SaveStore(folder("box-report-select")).pages()
+        val rows = List(151) { record(16300 + it, 9000, it % 3 == 0) }
+        pages.write("test", 8, rows)
+        val wanted = setOf(16300, 16348, 16384, 16450, 17000)
+        val seen = ArrayList<MatchRecord>()
+        pages.visit("test", 8, wanted) { seen.add(it) }
+        assertEquals(wanted.minus(17000).toList(), seen.map { it.fixtureId })
+        for (r in seen) assertArrayEquals(bytes(rows[r.fixtureId - 16300]), bytes(r))
+        assertEquals(151, pages.read("test", 8)!!.size)
+    }
+
     @Test
     fun editingAPageMatchesReadingAndWritingIt() {
         val store = SaveStore(folder("box-pages-b")); val files = store.pages()

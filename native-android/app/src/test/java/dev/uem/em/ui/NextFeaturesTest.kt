@@ -64,6 +64,7 @@ class NextFeaturesTest {
         awaitLabel("International results")
         // (The planner opens with the lineup on 1 January; the options for one position are its second tab.)
         rule.runOnIdle { vm.go(Screen.Planner) }
+        // The planner opens on 1 January. Open the comparison before continuing to the player's career.
         awaitLabel("1 January")
         rule.onNodeWithTag("tab:One position", useUnmergedTree = true).performScrollTo().performClick()
         awaitLabel("Promote")

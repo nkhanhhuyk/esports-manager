@@ -358,7 +358,34 @@ class GameVm(app: Application) : AndroidViewModel(app) {
 
     /** Opens a page. The page already on screen is not opened again (its own name in the header or a card). A name on a rebuilt amateur season's page opens the career's club or player (see [BookPages]). */
     fun go(to: Screen) { val s = resolve(to) ?: return; if (stack.lastOrNull() == s) return; stack.add(s); stackIds.add(++pageSeq) }
-    fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.size - 1); stackIds.removeLastOrNull()?.let { closedPages.add(it) }; true } else false
+    // Switching sections used to throw away the previous page. Keep navigation and saved UI keys only,
+    // never a World or a composed page. Bound section history on phones used for very long sessions.
+    private class Section(val screens: List<Screen>, val keys: List<Long>)
+    private val previous = mutableStateListOf<Section>()
+    val canGoBack get() = stack.size > 1 || previous.isNotEmpty()
+
+    fun visit(section: Screen) {
+        if (screen == section) return
+        if (screen == Screen.Start || section == Screen.Start) { tab(section); return }
+        previous.add(Section(stack.toList(), stackIds.toList()))
+        if (previous.size > 8) closedPages.addAll(previous.removeAt(0).keys)
+        stack.clear(); stack.add(section)
+        stackIds.clear(); stackIds.add(++pageSeq)
+    }
+
+    fun back(): Boolean {
+        if (stack.size > 1) {
+            stack.removeAt(stack.lastIndex)
+            closedPages.add(stackIds.removeAt(stackIds.lastIndex))
+            return true
+        }
+        if (previous.isEmpty()) return false
+        val last = previous.removeAt(previous.lastIndex)
+        closedPages.addAll(stackIds)
+        stack.clear(); stack.addAll(last.screens)
+        stackIds.clear(); stackIds.addAll(last.keys)
+        return true
+    }
     /** Switch the page in place (a league's year or split): Back still returns to the page before it. */
     fun replace(to: Screen) { val s = resolve(to) ?: return; if (stack.isEmpty()) { go(s); return }; stack[stack.size - 1] = s; stackIds.removeLastOrNull()?.let { closedPages.add(it) }; stackIds.add(++pageSeq) }
     /** The page a link stands for: a nation's is its national team's, a name on an amateur season's page the career's own (see [BookPages]). */
@@ -375,8 +402,14 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         return Screen.Team(team.id)
     }
 
-    /** The bottom bar and side menu: a fresh page (and stack), at the top. */
-    fun tab(s: Screen) { closedPages.addAll(stackIds); stackIds.clear(); stack.clear(); stack.add(s); stackIds.add(++pageSeq); if (s == Screen.Start) forgetSession() }
+    /** A fresh career, title screen or job. Back must never return to an earlier world. */
+    fun tab(s: Screen) {
+        previous.forEach { closedPages.addAll(it.keys) }
+        previous.clear()
+        closedPages.addAll(stackIds)
+        stackIds.clear(); stack.clear(); stack.add(s); stackIds.add(++pageSeq)
+        if (s == Screen.Start) forgetSession()
+    }
     fun touch() { version++ }
 
     /** A change made from a screen (tactics, signings…): marks the game unsaved. */

@@ -30,6 +30,18 @@ class LogoGroundTest {
     }
     private val none = android.graphics.Color.TRANSPARENT
 
+    @Test fun sentinelsCutoutKeepsContrastEvenWithSolidRedCorners() {
+        dev.uem.em.TestData.init()
+        Pics.init(dev.uem.em.TestData.source)
+        val red = 0xffce0037.toInt()
+        for (game in listOf("lol", "valorant", "wildrift")) {
+            val url = requireNotNull(Pics.teamLink(game, "Sentinels"))
+            assertEquals(LogoGround.PLATE, LogoGround.of(url))
+            assertEquals(LogoGround.PLATE, LogoGround.learn(url, logo(red, red)))
+        }
+        assertEquals(Color(red), LogoGround.learn("custom-red", logo(red, red)))
+    }
+
     @Test fun darkLogosGetAPlate() {
         val black = android.graphics.Color.BLACK; val white = android.graphics.Color.WHITE
         assertEquals("black on nothing", LogoGround.PLATE, LogoGround.read(logo(none, black)))
