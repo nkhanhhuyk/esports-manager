@@ -119,7 +119,7 @@ class AmateurJobTest {
         val s = w.amScenes[si]
         val team = take(w, si, ci)
         val before = w.board!!.confidence
-        fun season(ca: Double) { val now = w.season; while (w.season == now) { if (Dates.dom(w.day) == 1 || w.day == Dates.day(2026, 11, 21)) level(w, team, ca); Advance.day(w) } }
+        fun season(ca: Double, daily: () -> Unit = {}) { val now = w.season; while (w.season == now) { if (Dates.dom(w.day) == 1 || w.day == Dates.day(2026, 11, 21)) level(w, team, ca); daily(); Advance.day(w) } }
         season(92.0)
         val won = (0 until s.past.size / 5).firstOrNull { s.past[it * 5] == 2027 }
         assertNotNull("the league was played", won); assertEquals("the league's champion", ci, s.past[won!! * 5 + 1])
@@ -139,8 +139,13 @@ class AmateurJobTest {
         var r = Invariants.world(w).also { x -> Invariants.season(w, 2027, r = x) }
         assertTrue("${r.violations.take(3)}", r.violations.isEmpty())
 
-        // Poor players in the professional league: back to the amateur one, and the club's expensive side goes.
-        season(20.0)
+        // Poor players in the professional league: back to the amateur one, and the club's expensive side goes. The league that takes the amateur
+        // champion in loses its last club, and that is the champion's own country's: here the French clubs of the championship are its best.
+        season(20.0) {
+            for (c in w.comps) if (c.season == 2028 && !c.done && c.circuit == Circuits.AMATEUR && c.defKey.endsWith("amchamp"))
+                for (id in c.teamIds) w.teams[id].let { x -> if (x != team && Amateur.home(w, x) == "FR" && x.roster.any { w.players[it].ca < 85 }) level(w, x, 92.0) }
+        }
+        println("AMCHAMP " + w.comps.filter { it.season == 2028 && it.circuit == Circuits.AMATEUR && it.defKey.endsWith("amchamp") }.joinToString { c -> "${c.name}: ${w.teams.getOrNull(c.placements.firstOrNull() ?: -1)?.name}" })
         assertTrue("last in ${league.name}: relegated", AmateurJobs.amateur(team) && team.leagueId < 0)
         assertNotNull("in its country's league again", Amateur.clubOf(w, team))
         if (w.sacked) return
