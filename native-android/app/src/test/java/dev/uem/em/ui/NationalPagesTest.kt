@@ -64,7 +64,8 @@ class NationalPagesTest {
         rule.setContent { AppRoot(vm) {} }
         // The team page opens on its Past rosters tab.
         rule.runOnIdle { UiDefaults.tab = 6; vm.go(Screen.Team(team.id)) }
-        rule.waitForIdle()
+        // (The rosters are read in the background and come a moment after the page.)
+        rule.waitUntil(60_000) { rule.waitForIdle(); shown("Callup0") }
         UiDefaults.tab = 0
         // Past rosters, season 2031: the squad named that year (Callup0..4 and Callup9) and both events' rosters
         // (Callup10 and Callup11 came in for the second event).

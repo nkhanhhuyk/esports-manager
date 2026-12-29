@@ -45,10 +45,16 @@ class StartGuardTest {
             all(a.window.decorView).filterIsInstance<Button>().first { it.text == "Copy the error" }.performClick()
             assertTrue(texts(a).any { it == "Copied" })
             all(a.window.decorView).filterIsInstance<Button>().first { it.text == "Try again" }.performClick()
+            // One start is left: should it fail as well, the page is back at once.
+            assertEquals(StartGuard.LIMIT - 1, app.getSharedPreferences("uem-start", 0).getInt("failedStarts", -1))
         }
         repeat(40) { ShadowLooper.idleMainLooper(); Thread.sleep(25) }
         sc.onActivity { a -> assertEquals("the game is on", emptyList<String>(), texts(a).filter { "closes while" in it }) }
         assertFalse(StartGuard.stuck(app))
+        // (Whether this start has stood for its moment by now depends on the machine: the rest begins with one that has.)
+        StartGuard.stands(app); StartGuard.stood = false
+        StartGuard.crashed(app)
+        assertFalse("one failed start after a good one", StartGuard.stuck(app))
         // Another failed start brings the page back; a start that stands ends it.
         StartGuard.crashed(app)
         assertTrue(StartGuard.stuck(app))
