@@ -38,6 +38,10 @@ with sync_playwright() as p:
         if out:
             page.screenshot(path=out/(name+'.png'), timeout=180000)
 
+    if run("return openAtPlant"):
+        assert run("const f=D.frames[current];return D===replays[7] && f.bomb==='PLANTING' && taskBar(f,current,bombInfo(f)).fraction===.5")
+        capture("start-plant")
+        run("by('district').selectedIndex=0;launch(6)")
     assert run("return D===replays[6] && opts.mode==='map' && opts.details")
     assert run("return infantry.length>=10 && infantry.some(p=>p.hp<p.life) && footSize()*px>=6.5")
     capture("lane-cards")

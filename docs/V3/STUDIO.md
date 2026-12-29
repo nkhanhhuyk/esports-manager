@@ -48,6 +48,8 @@ Use JDK 21 and SDK 36. From v3/ run the steps below. The review generator uses t
 ```sh
 ../native-android/gradlew -p . --max-workers=1 :app:testDebugUnitTest --tests dev.uem.v3.StudioTest --tests dev.uem.v3.StudioComparisonTest
 python3 tools/studio-review.py
+# Optional review that opens halfway through the plant in round five
+python3 tools/studio-review.py --plant V3-Progress.html
 python3 tools/studio-check.py V3-Match-Studio.html
 python3 tools/studio-benchmark.py
 ```

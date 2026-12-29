@@ -8,11 +8,19 @@ These are captures of the offline 3D viewer in Chromium at 400 × 920. Open **Su
 | --- | --- |
 | ![Heroes and minions meet in the lanes](screens/lane-overview.webp) | ![Wisp has the bomb and Gaze and Krait exchange fire](screens/carrier-overview.webp) |
 
-**Breachwire → Cinnabar · Defuse** starts on Krait at C. Press **↺** to replay the full round. Wisp finishes planting at 16.25 s. Krait starts defusing at 22.25 s and finishes at 23.5 s. The progress bar advances in recorded quarter-second steps. The [follow camera](screens/closeup-overview.webp) shows Krait's card up close.
+**Breachwire → Cinnabar · Defuse** starts on Krait at C. Press **↺** to replay the full round. Wisp finishes planting at 16.25 s. Krait starts defusing at 22.25 s and finishes at 23.5 s. The progress bar interpolates between verified quarter-second samples. The **--plant** review opens halfway through [Wisp’s plant](screens/planting-overview.webp). Select the Cinnabar defuse clip again to jump straight to Krait's half mark. The [follow camera](screens/closeup-overview.webp) shows Krait's card up close.
 
 | Site C · bomb planted | Site C · defusing |
 | --- | --- |
 | ![The bomb is on site C and the fuse is running](screens/planted-overview.webp) | ![Krait is defusing and the green bar is halfway across](screens/defuse-overview.webp) |
+
+### Android POV and tactical replay
+
+The native renderer also shows the interaction at the top centre. These captures use Robolectric native graphics at 800 × 450. The [tactical map](screens/map-defuse-overview.webp) shows the same tick as the defusing POV.
+
+| Wisp planting at C | Krait defusing at C |
+| --- | --- |
+| ![Wisp's POV with half the gold bar filled](screens/pov-plant-overview.webp) | ![Krait's POV with half the mint bar filled](screens/pov-defuse-overview.webp) |
 
 ## Earlier whole map · Sundertide 29 and Breachwire 26
 

@@ -139,10 +139,11 @@ function toggle(go){
  if(running&&slider.valueAsNumber>=Number(slider.max))slider.value=0;
  playingButton.textContent=running?'Ⅱ Pause':'Play';
 }
-function launch(n){
+function launch(n,plant=false){
  toggle(false);which=n;loadGame(replays[n]);rotation=1;magnify=1;site=0;
  by('river').classList.toggle('active',D.tide);by('wire').classList.toggle('active',!D.tide);
- slider.max=D.frames.length-1;slider.value=n===7?D.frames.findIndex(f=>f.bomb==='DEFUSING'&&f.relay[6]===3):n===6?46.63:n===4?27.48:n===5?3.73:n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?26.61:44.17;
+ slider.max=D.frames.length-1;slider.value=n===7?
+  D.frames.findIndex(f=>plant?f.bomb==='PLANTING'&&f.relay[4]===2:f.bomb==='DEFUSING'&&f.relay[6]===3):n===6?46.63:n===4?27.48:n===5?3.73:n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?26.61:44.17;
  by('district').hidden=D.tide;by('basin').hidden=!D.tide;
  if(D.tide)by('basin').value=String(n);else by('district').selectedIndex=n===7?3:n-1;
  lens.value='auto';by('focus').replaceChildren();
@@ -240,5 +241,5 @@ function animate(now){
  requestAnimationFrame(animate);
 }
 new ResizeObserver(()=>{if(D)draw(current)}).observe(area);
-try{launch(6);requestAnimationFrame(animate)}catch(e){note.textContent='3D requires a WebGL-enabled browser. Open this file in Chrome.';throw e}
+try{launch(openAtPlant?7:6,openAtPlant);requestAnimationFrame(animate)}catch(e){note.textContent='3D requires a WebGL-enabled browser. Open this file in Chrome.';throw e}
 </script></body></html>

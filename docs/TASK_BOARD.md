@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 Breachwire on codex/v3-foundation. Added the gold planting and mint defusing bars in the shared 3D stage, tactical view and Android POV. The fill follows the recorded actor and site. In split view only the top camera shows it. The first-person gun now comes back up after the plant. The layout check passed 6,090 cases including 230 active bar checks. Android and full browser tests are running. No simulation, save, Original or Arena changes. No APK or phone test.
+V3 · Reinforcements and team tactics · V3 only · codex/v3-foundation · app 42832c3. A top-centre bar follows visible plants and defuses in Breachwire 3D, tactical and first-person views. Gold marks plants and mint marks defuses. Progress interpolates confirmed ticks and clears on interruption. See docs/V3/PREVIEW.md and studio-review.py --plant. StudioTest, StudioHostTest and VisorTest passed 12/12. All eight exports matched. Chromium passed the playback checks and 6,090 layouts including 230 active bars. Next check readability during live device playback. No full suite, device test or APK. Rules, saves, Original and Arena unchanged.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

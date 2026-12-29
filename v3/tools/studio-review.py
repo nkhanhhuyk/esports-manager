@@ -3,8 +3,13 @@ Run StudioTest first. The browser is only a camera on eight exported chapters.
 """
 import json
 import re
-import sys
+import argparse
 from pathlib import Path
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('output', nargs='?', type=Path, default=Path('V3-Match-Studio.html'))
+parser.add_argument('--plant', action='store_true', help='Open at the halfway point of the site C plant.')
+args = parser.parse_args()
 
 app = Path(__file__).resolve().parents[1] / 'app'
 stage = app / 'src/main/assets/studio'
@@ -17,6 +22,6 @@ def embed(match):
 src = re.sub(r'<script src="([^"]+)"></script>', embed, src)
 src = src.replace('</body></html>', '')
 src += '<!--'+(stage / 'THREE-LICENSE.txt').read_text()+'-->'
-src += '<script>const replays='+json.dumps(replays, separators=(',', ':')).replace('<', r'\u003c')+'</script>'
+src += '<script>const openAtPlant='+json.dumps(args.plant)+';const replays='+json.dumps(replays, separators=(',', ':')).replace('<', r'\u003c')+'</script>'
 src += Path(__file__).with_name("review-controls.html").read_text()
-Path(sys.argv[1] if len(sys.argv)>1 else 'V3-Match-Studio.html').write_text(src)
+args.output.write_text(src)
