@@ -78,7 +78,7 @@ class RiverAndAimTest {
         for((i,map) in District.venues.withIndex()){
             val f=Fixture(Sport.WIRE,2027,i%8,2*i,2*i+1,map.name)
             val m=Engine.play(world,f,Orders(Plan.CONTROL),Orders(Plan.RUSH),true)
-            assertEquals(32,m.score.version)
+            assertEquals(34,m.score.version)
             assertEquals(m.score,Engine.play(world,f,Orders(Plan.CONTROL),Orders(Plan.RUSH),false).score)
             for(s in m.scenes) for(e in s.casts) {
                 if(e.type!=Effect.FIRE) continue

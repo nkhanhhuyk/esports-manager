@@ -64,8 +64,20 @@ class StudioTest {
             checkFeed(game,s,"$name.json")
         }
     }
+    @Test fun mixedFinishesAndARetake() {
+        val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,District.KEELWATER.name),Orders(),Orders(Plan.CONTROL),true)
+        val s=m.scenes.single { it.index==9 }
+        val kills=s.casts.filter { it.lethal && it.type==Effect.FIRE }
+        assertTrue(kills.any { it.volley?.oneTap==true && it.amount==100 })
+        assertTrue(kills.map { it.volley?.lastZone }.distinct().size>=4)
+        assertTrue(s.casts.any { it.type==Effect.DISARM })
+        assertTrue(s.frames.any { f -> f.units.any { it.reload>0 } })
+        checkFeed(m,s,"firefight.json")
+    }
+
+    // Keep the two v32 camera benchmarks reproducible alongside current rounds.
     @Test fun bombObjectiveUsesTheRecordedDefender() {
-        val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,District.CINNABAR.name),Orders(),Orders(Plan.CONTROL),true)
+        val m=Breachwire(w,Fixture(Sport.WIRE,2027,1,12,13,District.CINNABAR.name),Orders(),Orders(Plan.CONTROL),true,32).play()
         val round=m.scenes.filter { it.casts.any { e -> e.type==Effect.DISARM } }.maxBy { it.casts.size }
         val finish=round.casts.single { it.type==Effect.DISARM }
         val plant=round.casts.single { it.type==Effect.PLANT }
@@ -100,7 +112,7 @@ class StudioTest {
     }
 
     @Test fun roundFromSpawnThroughResolution() {
-        val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,District.KEELWATER.name),Orders(),Orders(Plan.CONTROL),true)
+        val m=Breachwire(w,Fixture(Sport.WIRE,2027,1,12,13,District.KEELWATER.name),Orders(),Orders(Plan.CONTROL),true,32).play()
         // This replay contains a full-health rifle tap, return fire, a
         // reload and an objective finish, all from the same played round.
         val s=m.scenes.single { it.index==15 }

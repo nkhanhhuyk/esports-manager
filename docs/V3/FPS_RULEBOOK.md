@@ -1,5 +1,11 @@
 # Breachwire · Switchpoint Masters
 
+## Breachwire 34 · contact and buying
+
+A full buy favours rifles. A scope specialist considers site count and the plan. A defender holding close may opt for a shotgun on limited cash. Rush plans force more SMGs than Control. Only a dedicated support hold on Control takes the heavy gun. Purchases still come out of the team's existing round budget. Frag blasts have less finishing power.
+
+Every landed pellet or bullet resolves a contact zone. A head hit can finish immediately. Heavy scopes can also drop a target with a torso hit. Stomach hits do more damage than chest hits and limbs do less. Armour and cover still apply. The last unblocked hit decides whether the elimination was a headshot. A **one-tap** is a fresh, single-round headshot kill. A headshot at the end of a spray is counted separately. See [the data and measured rates](MATCH_BENCHMARKS.md).
+
 ## Breachwire 32 · aimed shots
 
 Shots resolve in order. Each bullet must first hit, then its placement depends on weapon family, precision, familiarity, movement, prior aim, recoil, range and position in the burst. A new target or a pause of two ticks beyond the normal fire interval gives an opening shot bonus. Sustained automatic fire loses accuracy. Firing stops on a lethal round. A shotgun pays one shell for its pellet spread.

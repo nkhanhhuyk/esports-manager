@@ -113,6 +113,10 @@ with sync_playwright() as p:
     for i, game in enumerate(['river', 'wire', 'cinnabar', 'lantern_row', 'opening', 'return']):
         if i == 1:
             run("by('wire').click()")
+            assert run("""return D===replays[8] && D.events.some(e=>e[10]==='ONE TAP'&&e[4]===100)
+                && D.events.some(e=>e[14]&&e[15]==='CHEST')""")
+            capture("firefight")
+            run("by('district').selectedIndex=0;by('district').onchange()")
         elif i in (2,3):
             run("by('district').selectedIndex="+str(i-1)+";by('district').onchange()")
         else:

@@ -132,6 +132,13 @@ function lensHit(f,k,id){
  const [a,b]=cell(e[6]),[x,z]=cell(e[7]);
  return blocked(f,a,b,x,z)?null:e;
 }
+// The previous replay format only supplies a head count for the burst.
+// v34 keeps the final contact separate, even if an earlier pellet hit high.
+const contactHeights={HEAD:1.48,CHEST:1.09,ARM:1.03,STOMACH:.81,LEG:.39};
+function contactHeight(e){
+ return contactHeights[e[15]]??(e[13]?1.48:.96);
+}
+function highContact(e){return e[15]?e[15]==='HEAD':!!e[13]}
 function aimCamera(f,m,third,hit=null,age=0){
  const {x,z,yaw}=m,dx=cos(yaw),dz=sin(yaw),map=D.maps[f.map];
  const target=f.u[following][9];
@@ -164,9 +171,9 @@ function aimCamera(f,m,third,hit=null,age=0){
  const dist=third?min(range,shoulderDistance*1.75):range;
  // Use the impact height at the shot, then ease back onto the held angle.
  let atX=x+dx*dist,atY=(third&&dist<range?.56:.91)-.59*m.channel,atZ=z+dz*dist;
- if(hit&&hit[13]){
+ if(hit&&(hit[15]||hit[13])){
   const [u,v]=cell(hit[7]),w=1-smooth(clip((age-.22)/.78));
-  atX=lerp(atX,u,w);atZ=lerp(atZ,v,w);atY=lerp(atY,1.48,w);
+  atX=lerp(atX,u,w);atZ=lerp(atZ,v,w);atY=lerp(atY,contactHeight(hit),w);
  }
  eyes.aspect=sw/sh;eyes.fov=clip(63/Math.sqrt(eyes.aspect),51,82);
  eyes.position.set(a,h,b);eyes.lookAt(atX,atY,atZ);
@@ -323,7 +330,8 @@ function streetProps(f,t,hit){
  }
  // Actual shots, including missed rounds. Use the depth buffer for tracers
  // and contacts so shots from the next room do not draw over a solid wall.
- for(const [start,i,j,kind,dmg,shield,n,m,,,,,,heads] of D.events){
+ for(const e of D.events){
+  const [start,i,j,kind,dmg,shield,n,m]=e;
   if(['FLASH','FRAG','SMOKE','ARC','NOVA','ROOT','DRONE'].includes(kind)&&t>=start&&t-start<1.6&&
    n>=0&&m>=0&&sent(f,i)&&sent(f,j)&&sent(D.frames[start],i)&&sent(D.frames[start],j)){
    const [x,z]=cell(n),[xx,zz]=cell(m),phase=clip((t-start)*1.9);
@@ -347,14 +355,24 @@ function streetProps(f,t,hit){
   const near=clip(.14+age*.82),far=clip(.57+age*1.85);
   if(dist>.2&&near<far){
    const mid=(near+far)/2;
-   const rise=heads?.61:!dmg&&!shield?.99:0;
+   const rise=dmg||shield?contactHeight(e)-.94:.99;
    piece('rod',0xffdc92,lerp(a,x,mid),.94+mid*rise,lerp(b,z,mid),.022,Math.hypot(dist,rise)*(far-near),.022,Math.atan2(dist,rise),Math.atan2(x-a,z-b),0,sun);
   }
   if((dmg||shield)&&j!==following){
-   for(let l=0;l<7;l++){
-    const a=l*tau/7;
-    piece('gem',heads?0xffe68c:shield&&!dmg?0x87dcff:0xffac56,x+cos(a)*(.29+.36*age),(heads?1.55:.96)+sin(a)*(.31+.51*age),z+.17*sin(a*3),.048,.16,.037,0,0,a-PI/2,sun);
+   const h=contactHeight(e),high=highContact(e);
+   const glint=shield&&!dmg?0x87dcff:high?0xffe68c:0xffac56;
+   const shards=quality===0?4:high?10:7;
+   // Radial sparks face the lens at any street angle. Short trails
+   // fall away from the point of impact over this single tick.
+   const yaw=Math.atan2(eyes.position.x-x,eyes.position.z-z);
+   joint(x,h,z,0,yaw);
+   for(let l=0;l<shards;l++){
+    const a=l*tau/shards+start*.77;
+    const r=.18+age*(.35+.36*rnd(start*7+l));
+    const len=(.16+.16*rnd(l+17))*(1-age);
+    piece('gem',l%3?glint:0xfff5d6,cos(a)*r,sin(a)*r-.24*age*age,.18+.11*rnd(l),.038*(1-age),len,.035,0,0,a-PI/2,sun);
    }
+   end();
   }
  }
 }
@@ -396,7 +414,7 @@ function playerHud(f,t,m,id,third,hit){
    strokePath(line,'#16212acb',4);strokePath(line,'#fff8e8',1.75);
   }
   if(hit&&t-hit[0]<.94)for(const s of [-1,1])for(const j of [-1,1])
-   strokePath([[x+7*s,y+7*j],[x+12*s,y+12*j]],hit[13]?'#ffe080':hit[4]?'#ffad69':'#7dddfa',2.6);
+   strokePath([[x+7*s,y+7*j],[x+12*s,y+12*j]],!hit[4]?'#7dddfa':highContact(hit)?'#ffe080':'#ffad69',2.6);
  }
  const wide=sw>sh*1.35,width=min(wide?264:337,sw-16),left=wide?10:(sw-width)/2,y=sh-59;
  inset(left,y,width,51,dark,9);

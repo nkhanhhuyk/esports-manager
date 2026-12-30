@@ -94,7 +94,7 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
 <select id="focus" aria-label="Follow player" hidden></select><button hidden id="site">Next site</button>
 <button id="rotate" title="Rotate">Rotate</button><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">＋</button>
 <select id="basin" aria-label="Sundertide replay"><option value="6">Laning</option><option value="4">First contest</option><option value="5">Regroup</option><option value="0">6v6 · v27</option></select>
-<select id="district" aria-label="Tactical map" hidden><option>Keelwater · 2</option><option>Cinnabar · 3</option><option>Lantern Row · 4</option><option>Cinnabar · Defuse</option></select><button id="opts">Settings</button>
+<select id="district" aria-label="Tactical map" hidden><option>Keelwater · v32</option><option>Cinnabar · 3</option><option>Lantern Row · 4</option><option>Cinnabar · Defuse · v32</option><option selected>Keelwater · 2</option></select><button id="opts">Settings</button>
 </div>
 </footer>
 <script>
@@ -163,10 +163,10 @@ function toggle(go){
 function launch(n,plant=false){
  toggle(false);which=n;loadGame(replays[n]);rotation=1;magnify=1;site=0;
  by('river').classList.toggle('active',D.tide);by('wire').classList.toggle('active',!D.tide);
- slider.max=D.frames.length-1;slider.value=n===7?
+ slider.max=D.frames.length-1;slider.value=n===8?D.events.find(e=>e[10]==='ONE TAP'&&e[4]===100)[0]+.18:n===7?
   D.frames.findIndex(f=>plant?f.bomb==='PLANTING'&&f.relay[4]===2:f.bomb==='DEFUSING'&&f.relay[6]===3):n===6?46.63:n===4?27.48:n===5?3.73:n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?29.2:44.17;
  by('district').hidden=D.tide;by('basin').hidden=!D.tide;
- if(D.tide)by('basin').value=String(n);else by('district').selectedIndex=n===7?3:n-1;
+ if(D.tide)by('basin').value=String(n);else by('district').selectedIndex=n===7?3:n===8?4:n-1;
  lens.value='auto';by('focus').replaceChildren();
  D.cast.forEach((c,i)=>by('focus').add(new Option((i<6?'● ':'◆ ')+c[1],i)));
  by('venue').textContent=D.venue;
@@ -188,7 +188,7 @@ by('beat').onclick=()=>{
 };
 by('restart').onclick=()=>{movingPose();slider.value=0;toggle(true);update()};
 by('play').onclick=()=>{if(lens.value==='lineup')by('cast').click();else movingPose();toggle(!running)};
-const wireClip=()=>launch([1,2,3,7][by('district').selectedIndex]);
+const wireClip=()=>launch([1,2,3,7,8][by('district').selectedIndex]);
 by('wire').onclick=wireClip;by('river').onclick=()=>launch(Number(by('basin').value));
 by('opts').onclick=()=>{by('settings').hidden=!by('settings').hidden};
 by('done').onclick=()=>by('settings').hidden=true;
@@ -284,7 +284,7 @@ function listMoments(){
  const side=by('vision').selectedIndex-1;
  moments.replaceChildren(new Option('Moments',''));
  cuts.length=0;
- for(const game of [6,4,5,1,2,3,7,0]){
+ for(const game of [6,4,5,8,2,3,1,7,0]){
   const d=replays[game];
   const group=document.createElement('optgroup');
   group.label=(d.tide?'Sundertide':'Breachwire')+' · '+d.venue+' '+d.chapter;
@@ -327,7 +327,7 @@ function listMoments(){
    if(k>=0)look(k,d.frames[k].wards.find((n,i)=>n>=0&&(d.frames[k].swept&(1<<i))),'Ward sweep',3.3);
   }
   if(!d.tide){
-   for(const tag of ['ONE TAP','HEADSHOT']){
+   for(const tag of ['ONE TAP','HEADSHOT','CHEST','ARM','STOMACH','LEG']){
     const shot=d.events.find(e=>e[10]===tag&&(side<0||Math.floor(e[1]/6)===side));
     if(shot)cue(shot[1],shot[0],'first',tag+' · '+shot[9],1,2);
    }

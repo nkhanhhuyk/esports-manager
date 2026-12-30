@@ -1,5 +1,9 @@
 # Match recording and playback
 
+## Breachwire 34 · 30 December 2026
+
+Match and Spatial dispatch the saved revision, including v32. Gunplay selects an affordable weapon family and transforms the existing placement roll into a contact zone, independent of recording. Depot resolves the actual model and remaining loadout. BallisticReport carries the last unblocked contact for a recorded volley. StudioFeed appends the zone at event index 15, empty for old recordings, misses or fully blocked fire. Existing field indices, career schema and MOBA v33 are unchanged.
+
 ## Breachwire 32 and Sundertide 33 · 30 December 2026
 
 Engine.replay dispatches from the saved Score.version. Older scores still select their old rules, weapon rolls and terrain. No save schema or career data changed. The new versions use different outcomes for new fixtures. Combat and navigation run identically with or without recording. Strike.volley, TideState.expiresIn and Field.riverlands are replay data computed during playback or recording. A BallisticReport counts ammunition, landed hits and confirmed head hits. A shotgun counts one shell and individual pellets. Cover consumes impacts before player damage. Keep weapon placement inside Breachwire, independent of visibility and camera choice.

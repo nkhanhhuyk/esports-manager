@@ -75,13 +75,19 @@ object Depot {
         for (k in Module.entries) k.gear.split(' ').forEachIndexed { i,n -> add(Gadget(size,n,k,i+1)) }
     }
     private val rack=Gun.entries.map { g-> models.filter { it.gun==g } }
-    fun buy(op:Operative,gun:Gun,budget:Int,chapter:Int,skill:Int,venue:District,plan:Plan):Load {
+    fun buy(op:Operative,gun:Gun,budget:Int,chapter:Int,skill:Int,venue:District,plan:Plan,competitive:Boolean=false):Load {
         val style=op.id*31+skill*5+venue.ordinal+chapter*7+plan.ordinal
         val group=rack[gun.ordinal]
         val target=style%group.size
         var best=models[0]
         for (i in group.indices) {
             val offer=group[(target+i)%group.size]
+            // A heavy support gun needs a set hold. A close-entry specialist
+            // prefers the full SMG when there is enough money for it.
+            if(competitive) {
+                if(offer.type==Pattern.LMG && (plan!=Plan.CONTROL || op.role!=5)) continue
+                if(offer.type==Pattern.AUTO_PISTOL && op.role!=0 && budget>=Pattern.SMG.cost) continue
+            }
             if (offer.price<=budget) { best=offer; break }
         }
         var cash=budget-best.price

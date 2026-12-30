@@ -508,7 +508,9 @@ function nameplate({info,x,y,w,h}){
 function finishingShot(f,t,follow=-1){
  for(let n=D.events.length-1;n>=0;n--){
   const e=D.events[n],age=t-e[0];
-  if(age<0||age>=4.4||!e[14]||!['ONE TAP','HEADSHOT'].includes(e[10]))continue;
+  if(age<0||age>=4.4||!e[14]||e[3]!=='FIRE')continue;
+  // Detailed locations go to the shooter's lens. Keep the overview for head finishes.
+  if(!['ONE TAP','HEADSHOT'].includes(e[10])&&!(follow>=0&&e[15]))continue;
   if(follow>=0&&follow!==e[1])continue;
   if(opts.vision>=0&&Math.floor(e[1]/6)!==opts.vision)continue;
   return e;
@@ -528,7 +530,7 @@ function shotRibbon(f,t,follow=-1){
  const c=css(team[e[1]<6?0:1]);
  inset(x+1,y+3,3,18,c,1.5);
  const a=x+15,b=y+12;
- ctx.strokeStyle='#ffce7b';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a,b,5,0,tau);ctx.stroke();
+ ctx.strokeStyle=highContact(e)?'#ffce7b':'#9ce1fb';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a,b,5,0,tau);ctx.stroke();
  ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(a-1.5,b-1.5,3,3);
  ctx.fillText(e[10],x+25,b,65);ctx.fillStyle='#f6f3eb';
  ctx.fillText(line,x+96,b,max(1,w-102));ctx.restore();

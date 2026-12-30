@@ -403,7 +403,7 @@ function effects(f,t,k){
   if((i<6)===(j<6)&&!['HEAL','SHIELD','DASH','SURGE','DRONE','SMOKE','BOMB','BREACH','ICE'].includes(kind))continue;
   const scale=modelSize(),origin=actorsAt[i]||cell(n);
   const to=['SMOKE','FRAG','FLASH','BOMB','BREACH'].includes(kind)?cell(m):actorsAt[j]||cell(m);
-  const target=project(...to,scale*(kind==='FIRE'&&e[13]?1.69:.88));
+  const target=project(...to,scale*(kind==='FIRE'&&e[15]?contactHeight(e)/.89:kind==='FIRE'&&e[13]?1.69:.88));
   if(kind==='DRONE'){
    const [a,b]=project(...to,scale*1.54),r=clip(px*.085,3,9);
    ctx.save();ctx.globalAlpha=opts.fx*clip(1-dt*.4);

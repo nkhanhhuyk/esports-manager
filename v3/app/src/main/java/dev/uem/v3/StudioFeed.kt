@@ -37,7 +37,7 @@ internal object StudioFeed {
             }))
             put("events",JsonArray(s.casts.map {
                 row(it.tick,it.from,it.to,it.type.name,it.amount,it.absorbed,it.origin,it.impact,it.ultimate,it.name,
-                    it.shotLabel,it.volley?.rounds ?: 0,it.volley?.hits ?: 0,it.volley?.heads ?: 0,it.lethal)
+                    it.shotLabel,it.volley?.rounds ?: 0,it.volley?.hits ?: 0,it.volley?.heads ?: 0,it.lethal,it.volley?.lastZone?.name ?: "")
             }))
             put("frames",JsonArray(s.frames.mapIndexed { k,f ->
                 val field=f.field!!

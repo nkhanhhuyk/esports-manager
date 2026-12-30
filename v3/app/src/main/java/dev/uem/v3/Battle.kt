@@ -22,13 +22,15 @@ data class Strike(val tick: Int, val from: Int, val to: Int, val type: Effect, v
         volley.lastHead && lethal && volley.oneTap -> "ONE TAP"
         volley.lastHead && lethal -> "HEADSHOT"
         !lethal && volley.heads>0 -> "HEAD HIT"
+        lethal && volley.lastZone!=null -> volley.lastZone.name
         volley.hits==0 && intercepted>0 -> "COVER"
         volley.hits==0 -> "MISS"
         else -> ""
     }
 }
 // One frame can contain multiple rounds. Intercepted rounds do not count as hits.
-data class BallisticReport(val rounds:Int,val hits:Int,val heads:Int,val lastHead:Boolean,val oneTap:Boolean)
+data class BallisticReport(val rounds:Int,val hits:Int,val heads:Int,val lastHead:Boolean,val oneTap:Boolean,
+                           val lastZone:ContactZone?=null)
 data class Scene(val index: Int, val time: Int, val zone: Int, val attack: Int, val frames: List<Frame>,
                  val casts: List<Strike>, val goldA: Int, val goldB: Int, val outcome: String)
 

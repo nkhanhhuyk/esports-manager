@@ -1,5 +1,38 @@
 # V3 match calibration · 27 December 2026
 
+## Breachwire 34 · opposing kills · 30 December 2026
+
+[CS2 S-tier demos, member A](https://www.kaggle.com/datasets/zhangx1ang/cs2-s-tier-demos-member-a) supplies the professional comparison. Run `python3 v3/tools/kill-profile.py PATH_TO_E01_Intel_Extreme_Masters_Sydney_2023` with DuckDB installed outside the app. Read the 67 paired segments in 27 match directories from IEM Sydney 2023. Segments may split a map. All 8,271 opposing-side kill rows were distinct. Omit team kills and unknown sides. This single 5v5 tournament gives a reference for fictional 6v6 gunplay. It cannot establish universal rates for other shooters.
+
+GunProfileTest uses field-check, rally, mirror and lantern in that order. Each seed plays all 16 districts once in 2027 with different club and plan pairings. The baseline is Breachwire 32, the candidate is 34. Same inputs, different round outcomes. All percentages below use **all opposing kills**. Headshots overlap the weapon categories.
+
+| Measure | Sydney | v32 | v34 |
+| --- | ---: | ---: | ---: |
+| Kills | 8,271 | 8,033 | 8,932 |
+| Headshot finishes | 51.93% | 43.50% | 52.65% |
+| Rifles including heavy guns | 73.17% | 48.26% | 69.76% |
+| Pistols including automatic pistols | 12.03% | 14.95% | 15.44% |
+| Sniper and marksman rifles | 7.99% | 6.49% | 8.06% |
+| SMGs | 5.14% | 8.85% | 5.00% |
+| Shotguns | 0.46% | 16.66% | 0.38% |
+| Other | 1.21% | 4.79% | 1.35% |
+
+The CS2 rifle group includes AUG and SG, the scoped group includes AWP, Scout and automatic snipers. The script lists the exact mapping. The 100 other pro finishes were 65 HE and 35 incendiary. The 121 other v34 finishes were 100 fragments, 14 flames and 7 blades.
+
+| Family | Pro head contacts per damage event | Pro head finishes per family kill | v34 head finishes per family kill |
+| --- | ---: | ---: | ---: |
+| Rifle | 20.19% | 53.17% | 3,339 / 6,231 (53.59%) |
+| Pistol | 33.24% | 74.47% | 1,009 / 1,379 (73.17%) |
+| Scope | 10.55% | 11.80% | 92 / 720 (12.78%) |
+| SMG | 21.11% | 55.76% | 250 / 447 (55.93%) |
+| Shotgun | 19.38% | 55.26% | 13 / 34 (38.24%) |
+
+The damage column uses hitgroup on 26,030 firearm damage rows. The kill columns use the headshot flag on kills. Five records differ between the two head classifications in the kill file. For anatomical comparisons, the pro gun kill hitgroups were 4,290 head, 2,225 chest, 970 stomach, 496 arms, 179 legs and 11 neck. V34 recorded 4,703 head, 2,286 chest, 1,148 stomach, 474 arm and 200 leg finishes. V3 has no neck zone.
+
+V32 had 1,020 planted rounds out of 1,213, with 1,750 one-taps including 721 dealing 100 HP. V34 had 1,118 out of 1,300 with 2,399 one-taps including 1,180 dealing 100 HP. The demo kill flags cannot establish the number of bullets fired. There is no external one-tap target. The V3 one-tap count is a subset of headshots.
+
+The pistol share remains high and rifle share low by roughly 3.4 points. Shotgun head rates are uncertain with only 38 reference kills and 34 simulated kills. The regression uses broad bands and skips a shotgun head-rate assertion. Future checks should compare other tournaments and held-out world seeds, including how buy rounds, plants and retakes interact. The game has no target-count adjustment during or after a match.
+
 ## Aim and river checks · 30 December 2026
 
 Recorded a fixture in each of the 16 competition districts, seed rally, 2027 week 1, clubs 12 and 13, balanced against control. This is a simulation sample. No external target rate was assumed. A firing event may contain a burst or a shell.

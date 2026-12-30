@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Sundertide v33 uses folded grass, shaded banks, seed heads and a brighter tactical board for real cover. Offline Moments jumps to the mid, top and bottom approaches. Captured five WebGL views including Low at 400 pixels. No navigation, sight or save changes. Android checks and Breachwire v34 calibration in progress. No APK or handoff.
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. River brush shipped in b362c978. V34 changes purchasing and per-contact damage, records the final hit zone and keeps old replays. 64 fixtures yielded 52.65% head finishes and 0.38% shotguns vs 51.93% and 0.46% at Sydney 2023. See MATCH_BENCHMARKS.md for sample limits. Six direct JVM Studio tests passed, offline Chromium checked nine clips, 49,952 player-camera samples and 800 impact projections. Android suite and final scenery review in progress. No APK or handoff.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

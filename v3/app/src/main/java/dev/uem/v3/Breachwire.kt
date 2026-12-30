@@ -12,7 +12,7 @@ enum class Entry(val title:String) {
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=32) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=34) :
     Spatial(world,f,a,b,record,revision) {
     private val comms=revision>=24
     private val echo=IntArray(12) { -1 }
@@ -145,19 +145,25 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         val spend = IntArray(2)
         for (p in units) {
             val s = p.side
-            p.gun = Arsenal.buy(p.role,money[s],plans[s])
+            if (revision>=34) {
+                p.gun=Gunplay.purchase(p.role,money[s],plans[s],s==attack,district!!,proficiency[p.id],chapter)
+            } else {
+                p.gun = Arsenal.buy(p.role,money[s],plans[s])
+                if (modern) {
+                    val wide=district!!.exits<=2
+                    if (p.role==0 && money[s]>=Gun.TRESTLE.price && (wide || plans[s]==Plan.CONTROL))
+                        p.gun=Gun.TRESTLE
+                    if (p.role==5 && wide && money[s]>=Gun.TRESTLE.price && proficiency[p.id]>=5) p.gun=Gun.TRESTLE
+                    if (p.role==3 && !wide && plans[s]==Plan.RUSH && money[s]>=Gun.KNELL.price) p.gun=Gun.KNELL
+                }
+            }
             if (modern) {
-                val wide=district!!.exits<=2
-                if (p.role==0 && money[s]>=Gun.TRESTLE.price && (wide || plans[s]==Plan.CONTROL))
-                    p.gun=Gun.TRESTLE
-                if (p.role==5 && wide && money[s]>=Gun.TRESTLE.price && proficiency[p.id]>=5) p.gun=Gun.TRESTLE
-                if (p.role==3 && !wide && plans[s]==Plan.RUSH && money[s]>=Gun.KNELL.price) p.gun=Gun.KNELL
                 reserve[p.id]=p.gun.capacity*4
                 recoil[p.id]=0
             }
             p.hp=100
             if (equipment) {
-                val stuff=Depot.buy(Cast.operatives[draft[p.id]],p.gun,money[s],chapter,proficiency[p.id],district!!,plans[s])
+                val stuff=Depot.buy(Cast.operatives[draft[p.id]],p.gun,money[s],chapter,proficiency[p.id],district!!,plans[s],revision>=34)
                 shopping+=stuff
                 spend[s]+=stuff.cost
                 p.gun=stuff.model.gun
@@ -964,10 +970,11 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 }
                 Effect.FLASH -> { q.stun=tool.power; mark(p,q,tool.kind,tool.title) }
                 Effect.FRAG -> {
-                    hurt(p,q,tool.power,tool.kind,tool.title)
+                    val blast=if(revision>=34) tool.power*3/10 else tool.power
+                    hurt(p,q,blast,tool.kind,tool.title)
                     for (other in units) if (other.side==q.side && other!=q && other.alive &&
                         other.distance(q)<90 && grid.clear(pos[q.id],pos[other.id]))
-                        hurt(p,other,tool.power/2,tool.kind,tool.title)
+                        hurt(p,other,blast/2,tool.kind,tool.title)
                 }
                 else -> error("Invalid gadget")
             }
@@ -1049,13 +1056,18 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 var hits=0
                 var heads=0
                 var lastHead=false
+                var lastZone:ContactZone?=null
                 for(index in 0 until if(shell) gun.burst else n) {
                     if(!shell || index==0) rounds++
                     if(!rng.chance(aim-index*.025)) continue
-                    val head=rng.chance(Placement.headChance(type,p.skill.precision,proficiency[p.id],
-                        moving,preaim || p.scan>0,fresh,kick,index,d.toDouble()/(model?.range ?: gun.range)))
+                    val probability=Placement.headChance(type,p.skill.precision,proficiency[p.id],
+                        moving,preaim || p.scan>0,fresh,kick,index,d.toDouble()/(model?.range ?: gun.range))
+                    val roll=rng.next()
+                    val zone=if(revision>=34) Gunplay.zone(type,probability,roll) else null
+                    val head=if(zone==null) roll<probability else zone==ContactZone.HEAD
                     val body=model?.damage ?: gun.damage
-                    var impact=if(head) Placement.headDamage(type,body) else if(d<=96) body+body/2 else body
+                    var impact=if(zone!=null) Gunplay.damage(type,zone,body,d<=96)
+                        else if(head) Placement.headDamage(type,body) else if(d<=96) body+body/2 else body
                     if(gun!=Gun.SURVEY && d*2>gun.range)
                         impact-=impact*(2*d-gun.range)/(gun.range*if(shell) 3 else 6)
                     if(model!=null && damage<q.shield && hits==0) {
@@ -1067,6 +1079,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                     if(stopped==impact) continue
                     hits++
                     lastHead=head
+                    lastZone=zone
                     if(head) heads++
                     damage+=impact-stopped
                     if(damage>=q.hp+q.shield) break
@@ -1074,7 +1087,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 p.resource-=rounds
                 recoil[p.id]=min(13,kick+rounds+(model?.recoil ?: 1))
                 if(record) volley=BallisticReport(rounds,hits,heads,lastHead,
-                    fresh && !shell && rounds==1 && lastHead && damage>=q.hp+q.shield)
+                    fresh && !shell && rounds==1 && lastHead && damage>=q.hp+q.shield,lastZone)
             } else {
                 repeat(if (gun==Gun.KNELL) gun.burst else n) { if (rng.chance(aim-it*.025)) damage+=(model?.damage ?: gun.damage) }
                 if (closeCombat && damage>0 && d<=96) damage+=damage/2

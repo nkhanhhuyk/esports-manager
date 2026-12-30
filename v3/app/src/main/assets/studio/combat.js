@@ -224,7 +224,7 @@ function castEffect(e,t,from,to){
   }
  }
  if((amount||absorb)&&(i<6)!==(j<6)&&dt>.15){
-  const hit=kind==='FIRE'&&e[13]?'#ffdf82':absorb&&!amount?'#81dcff':'#ffae55';
+  const hit=absorb&&!amount?'#81dcff':kind==='FIRE'&&highContact(e)?'#ffdf82':'#ffae55';
   spark(u,v,r*.58,hit,.76);
   for(let n=0;n<5;n++){
    const a=angle+n*tau/5+.23,d=r*(.21+.74*burst);
