@@ -1,8 +1,20 @@
 # V3 match studio · prototype
 
+## Match pose · 30 December 2026
+
+Use **Model** to pause, then **Next action** to jump to a recorded move for this character. Use the speed selector and **Play** for motion. Scrubbing from the standing view also switches to **Match pose**. The Android **Stand** button or the offline camera menu restores the equipment inspection pose. **Rotate** and **Close up** (offline **+**) work in both modes. **Back to map** restores the field. An empty action list is normal for some players in short excerpts.
+
+The model stays centred and faces the inspection camera at a chosen angle. The skeleton samples the current recording including travel, casting, weapon changes, reload, hit, death and bomb interactions. A channelled plant or defuse shows the terminal and progress bar. A staged cast has no target or world effects in this view. Check the attack direction, target and impact in the match. The two hosts use the same action timing offsets and wrap within the current chapter. Neither writes match data.
+
+### Art pipeline
+
+The close rig in atelier.js keeps painted vertex colours and adds a finish attribute for light on cloth, hair and polished trim. The distant rig reuses the cheaper material. The original face sheet in pigment.js carries 16 painted bases. For each face, likeness() selects a basis, registers landmarks against the skull and blends the edges over the existing skin texture. Check the front and profile with the atlas loaded and during fallback. Face, costume and animation families repeat across the roster. Body proportions, hair, equipment and combinations vary. See [asset sources](ASSET_MANIFEST.md).
+
+relic() and aegis() build hand-held fantasy weapons and shields. figures.js drives the grip, casting focus, reload magazine and handheld terminal from the recorded motion. Edit the interaction track in v3/motion/bake.gd, rebake and run the checks below. Only the sampled clip data ships. Test a caster, shield user, rifle reload and both bomb actions in the near camera, followed by the whole map to check the distant versions.
+
 ## Inspecting the cast · 30 December 2026
 
-Select **Model** on a 3D replay, then **Rotate**, **Next model**, and **Close up** on Android or **+** in the offline viewer. The offline focus selector also jumps to any allowed player. Both hosts pause on entry. The shot uses the selected tick’s equipment in a neutral inspection pose. A downed player stands for inspection. Return to the map for recorded aim, animation, health, visibility and combat. The camera never writes to the tick or the simulation.
+Select **Model** on a 3D replay, then **Rotate**, **Next model**, and **Close up** on Android or **+** in the offline viewer. The offline focus selector also jumps to any allowed player. Both hosts pause on entry. The shot uses the selected tick’s equipment in a neutral inspection pose. A downed player stands for inspection. Return to the map for world-space aim, visibility and combat. The camera never writes to the tick or the simulation.
 
 For a new design, start with the stable character ID in figures.js and choose a frame, colours, outfit, weapon and grooming in design(). Edit atelier.js for the sculpt. Local Y runs up from the joint and positive Z faces out. A cut is a set of section rings, a strand follows a curved centre line, and bead makes soft details. Colour and depth vary along a surface. Paint features in paintFace in the coordinates of skull, and inspect both profiles as well as the front. Keep the low-detail version readable without the buckles, finger segments or small embroidery.
 
@@ -127,7 +139,7 @@ godot --headless --path v3/motion --script bake.gd
 godot --headless --path v3/motion --script bake.gd -- --check
 ```
 
-Godot's Animation tracks supply contact, push-off, balance, arm swing and separate bow, strike, spell, throw, recoil and reload envelopes. The generated clips.js contains 49 phase samples per track in units of 0.0001. Shipping these samples keeps new engine binaries, imports and native libraries out of Android. No Godot install is needed to build V3 or play a match. A runtime migration would also have to replace the local data bridge, WebGL controls, team vision and mobile camera code. That migration is outside this change.
+Godot's Animation tracks supply contact, push-off, balance, arm swing and separate bow, strike, spell, throw, recoil, reload and bomb interaction envelopes. The generated clips.js contains 11 tracks with 49 phase samples per track in units of 0.0001. Shipping these samples keeps new engine binaries, imports and native libraries out of Android. No Godot install is needed to build V3 or play a match. A runtime migration would also have to replace the local data bridge, WebGL controls, team vision and mobile camera code. That migration is outside this change.
 
 The replay stays at four recorded ticks per second. motion.js eases the distance along each recorded segment, samples the tracks and solves knees and elbows from hand and foot targets. Near views sweep sleeve and leg surfaces through both bone frames into one reusable buffer. Far actors keep the cheaper joint meshes. Replays use the same seek clock in the HTML viewer and in StudioView. Keep lookahead inside team visibility. Do not change match results to make a pose look better.
 

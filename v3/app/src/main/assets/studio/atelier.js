@@ -59,11 +59,12 @@ function fitting(f,t){
  const live=opts.mode==='pose',k=Math.floor(t);
  const m=live?movement(f,D.frames[min(D.frames.length-1,k+1)],k,t,id):null;
  const close=opts.zoom>1.2;
- const fitSize=min(sw/2.58,(sh-45)/2.56);
+ const room=live?(tide?3.05:2.76):2.58;
+ const fitSize=min(sw/room,(sh-45)/room);
  px=max(8,close?min(sw/1.29,(sh-45)/1.16):fitSize);
  const subject=rigs[id];
  const floating=['medusa','manta'].includes(subject.form);
- const height=close?1.39*lerp(1,subject.h,.773)*1.036+(floating?.112:0):.945;
+ const height=close?1.39*lerp(1,subject.h,.773)*1.036+(floating?.112:0):live&&tide?1.117:.945;
  const aim=height-(live?(close?.91:.24)*m.fallen+(close?.37:.08)*m.channel:0);
  const yaw=(live?.91:.24)+PI*.25*opts.rotation;
  cam.left=-sw/px/2;cam.right=-cam.left;cam.top=sh/px/2;cam.bottom=-cam.top;
@@ -115,11 +116,40 @@ function clearCast(){
 function swatchColor(a,b,t){
  return new T.Color(a).lerp(new T.Color(b),t).getHex();
 }
-function workshop(near){
- const xyz=[],rgb=[],ix=[];
+// Shading is driven by a small material parameter on the shared geometry.
+// Bright trim gets a moving specular highlight, cloth keeps broad shading.
+// Hair has its own softer reflecting band along the sweep of the locks.
+const wardrobe=new T.MeshPhongMaterial({vertexColors:true,specular:0x110f18,shininess:14});
+wardrobe.onBeforeCompile=s=>{
+ s.vertexShader='attribute float finishType; varying float sheen;\n'+s.vertexShader.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\n sheen=finishType;');
+ s.fragmentShader='varying float sheen;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  vec3 view=normalize(vViewPosition);
+  vec3 dir=normalize(mat3(viewMatrix)*vec3(-.6,.85,.58));
+  vec3 reflection=reflect(-view,normal);
+  float up=dot(dir,normal);
+  float wrap=smoothstep(-.42,.44,up);
+  float line=1.0-clamp(dot(normal,view),0.,1.);
+  float metal=max(0.,sheen),hair=max(0.,-sheen);
+  float roll=dot(reflection,normalize(vec3(.36,.92,.13)));
+  float peak=smoothstep(.77,.89,roll)+.74*smoothstep(.957,.976,roll);
+  float band=1.-smoothstep(.028,.20,abs(roll-.39));
+  vec3 c=diffuseColor.rgb;
+  vec3 paint=c*mix(vec3(.26,.26,.44),vec3(1.22,1.12,.99),wrap);
+  paint+=vec3(.075,.17,.245)*line*line;
+  paint+=metal*(.07+peak*.52+band*.27)*(.35+c);
+  paint+=hair*(peak*.105+band*.078)*(.31+c);
+  outgoingLight=mix(outgoingLight,paint,.73);
+  #include <opaque_fragment>`);
+};
+function workshop(near,design,part){
+ const xyz=[],rgb=[],ix=[],finishType=[];
+ const hair=part==='hair',trim=design.trim;
+ const metallic=part==='relic'||part==='shield';
  function dot(x,y,z,c,a=1){
   xyz.push(x,y,z);
   col.setHex(c);
+  finishType.push(c===trim||c===brass||c===iron||c===ivory?1:c===design.skin?0:hair?-.6:metallic?.65:0);
   rgb.push(col.r*a,col.g*a,col.b*a);
  }
  function join(n){
@@ -173,6 +203,7 @@ function workshop(near){
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  g.setAttribute('finishType',new T.Float32BufferAttribute(finishType,1));
   g.setIndex(ix);g.computeVertexNormals();
   return g;
  }
@@ -181,10 +212,10 @@ function workshop(near){
 function costumePart(p,part,near,build){
  const k='cast'+p.slot+part+Number(near);
  if(!geos[k]){
-  const kit=workshop(near);build(p,kit);
+  const kit=workshop(near,p,part);build(p,kit);
   geos[k]=kit.finish();castMeshes.add(k);
  }
- batches.part(k,0xffffff,joints[depth],clay);
+ batches.part(k,0xffffff,joints[depth],near?wardrobe:clay);
 }
 
 // The 4×3 atlas is generated only for the active match. Coordinates in
@@ -285,13 +316,16 @@ function transfer(g,patch,p){
  const k=p.face,row=k>>2,s=portraitSource.width/4;
  const ly=[.243,.194,.203,.243][row],lip=[.778,.729,.718,.792][row];
  const width=[196,189,196,201,201,202,198,206,199,205,201,204,194,194,193,197][k];
- const h=73/(lip-ly),y=8-h*ly;
+ const h=76/(lip-ly),y=6-h*ly;
  const x=(k%4)*s+2,top=row*s+2;
  patch.save();
  patch.clearRect(0,0,300,340);
  patch.translate(150,170);
  patch.drawImage(portraitSource,x,top,s-4,s-4,-width/2,y,width,h);
- patch.drawImage(portraitSource,x,top,s-4,5,-width/2,y-72,width,73);
+ const blend=patch.createLinearGradient(0,y-23,0,y+2);
+ blend.addColorStop(0,css(p.skin));blend.addColorStop(1,css(p.skin)+'00');
+ patch.drawImage(portraitSource,x,top,s-4,5,-width/2,y-24,width,25);
+ patch.fillStyle=blend;patch.fillRect(-width/2,y-24,width,27);
  patch.drawImage(portraitSource,x,top+s-10,s-4,5,-width/2,y+h-1,width,42);
  patch.globalCompositeOperation='destination-in';
  const feather=(a,b,c,d,edge)=>{
@@ -324,7 +358,7 @@ function createFaces(){
  receivePortraits();
  faces=document.createElement('canvas');faces.width=1024;faces.height=768;
  paintCast();
- const map=new T.CanvasTexture(faces);map.colorSpace=T.SRGBColorSpace;
+ const map=new T.CanvasTexture(faces);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  faceInk=new T.MeshPhongMaterial({map,vertexColors:true,shininess:18,specular:0x110c0a});
  // The atlas already has soft shadows. Use restrained moving light on
  // the sculpted surface so eyes stay legible from the high match camera.
@@ -332,7 +366,7 @@ function createFaces(){
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
     float edge=1.0-max(dot(normal,normalize(vViewPosition)),0.);
     outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(1.04,.99,1.02),.58);
-    outgoingLight+=vec3(.085,.108,.155)*edge*edge;
+    outgoingLight+=vec3(.085,.108,.155)*edge*edge*.39;
     #include <opaque_fragment>`);
  };
 }
@@ -374,6 +408,20 @@ function skull(p,near){
 
 // Hair, ears and headwear are one mesh per wearer. The silhouette is
 // shared between the live actor, card portrait and rotating model lens.
+// Long ribbon-like locks use tapered spline sections. High detail adds
+// thin coloured sweeps along the crest, without per-frame tessellation.
+function curl(strand,c,points,ratio,near,accent){
+ const smooth=[];
+ for(let i=0;i<points.length-1;i++){
+  const l=points[max(0,i-1)],a=points[i],b=points[i+1],r=points[min(i+2,points.length-1)];
+  smooth.push(a);
+  if(near)smooth.push([0,1,2,3].map(j=>(9*(a[j]+b[j])-l[j]-r[j])/16).concat([.5*((a[4]??1)+(b[4]??1)),a[5]??c]));
+ }
+ smooth.push(points[points.length-1]);
+ strand(c,smooth,ratio,near?8:5);
+ if(near&&accent)strand(accent,smooth.slice(2,-1).map(([x,y,z,w],i)=>
+  [x-.006,y+w*(i<3?.69:.28),z+w*(i<3?.37:.81),i===0?.001:.0026,i<4?.87:.42]),.45,4);
+}
 function styleHead(p,{cut,strand,bead,near}){
  const {skin,trim:b,coat:c,form:f,id}=p;
  const braid=['rigger','falcon','climber','medusa','fan','wraith','manta'].includes(f);
@@ -381,7 +429,7 @@ function styleHead(p,{cut,strand,bead,near}){
  const hair=({medusa:0xd2f9ec,falcon:0x412044,lynx:0x170f32,fan:0x281844,stag:0x503429,crab:0xe3aa58,
   wolf:0xaab2cf,bear:0x6a2e22,raider:0x382328,scout:0x183346,climber:0xe2e4ed,courier:0xbd3320,
   diver:0x1d343d,warden:0xc2b29a,wraith:0xb6f1e8,rigger:0x5e2048,marshal:0x201d32}[f]||p.hair);
- const glint=swatchColor(hair,0xffe9c2,.22);
+ const glint=swatchColor(hair,0xffe9c2,.135);
  const accent=tide?b:({welder:0xff9934,diver:0x81fffc,bulwark:0x91dcff,marshal:0xee9749,scout:0x76ffd4}[f]||b);
  const shadow=swatchColor(hair,0x190f24,.61);
  for(const s of [-1,1]){
@@ -420,7 +468,7 @@ function styleHead(p,{cut,strand,bead,near}){
  }
  const bald=f==='sapper';
  const sweep=f==='marshal'||f==='warden'?-1:1;
- const strands=near?15:8;
+ const strands=near?19:8;
  for(let j=0;j<strands;j++){
   const d=j/(strands-1),x=(d-.5)*.214*sweep,q=abs(2*d-1),k=rnd(j*17+id);
   const tint=j%4===0?glint:hair;
@@ -437,24 +485,34 @@ function styleHead(p,{cut,strand,bead,near}){
     [x+.029*sweep,.055+tip*.73+lift*.46,.128-.079*q*q,width*.78,.86],
     [x+.063*sweep,tip,.144-.091*q*q,.001,.58,shadow]];
   if(crest){
-   lock[4][2]-=.079*(1-q);lock[5][1]=base+lift+.021;lock[5][2]=-.116;lock[5][0]=x+.087*sweep;
-   lock.splice(3,2,[x+.036*sweep,base+lift+.036,-.026,width,.83]);
+   const rise=.055*(1-q),flight=.047*sin(j*4);
+   lock.length=0;
+   lock.push([x*.91,.049,.069,.029,.42,shadow],[x*.87,.121,.093-q*.036,width*1.1,.83],
+    [x+.01,.163+rise,.042,width*1.45,1.21,tint],[x+.019,.174+rise+lift*.38,-.048,width*1.34,.96],
+    [x+.066,.168+lift+flight,-.124,width*.74,.87],[x+.091,.118+lift+flight,-.221+k*.066,.001,.58,shadow]);
   }else if(f==='medusa'||f==='manta'){
    const side=x>0?1:-1;
    lock[4][0]=x+.038*side;lock[5][0]=x*.65+.075*side;lock[5][2]=.113-q*.07;
    lock[5][1]=fore-.114*q;
   }
-  strand(hair,lock,.84,near?8:5);
-  if(near&&j%3===1)strand(glint,lock.slice(1,-1).map(([x,y,z,w],i)=>[x+.006,y+w*.73,z+.3*w,.003,i===2?1:.58]),.65,4);
+  curl(strand,hair,lock,.82,near,j%3===1?glint:null);
  }
  for(const s of [-1,1]){
+  if(f==='courier'||f==='climber'||f==='raider'||f==='marshal'){
+   for(let j=0;j<(near?8:3);j++){
+    const x=.078+.007*j,offset=.016*sin(j*3.2);
+    curl(strand,hair,[[s*.084,.068,.062,.024],[s*.101,.107,.024,.022],[s*x,.095+.008*j,-.068,.022],
+     [s*(x-.013),.076+.004*j,-.13,.019,.76],[s*(x-.017),.004*j+offset,-.158,.002,.46,shadow]],
+     1.18,near,j%4===1?glint:null);
+   }
+  }
   if(fur||braid||guard){
    const n=near?6:3;
    for(let j=0;j<n;j++){
-    const d=j/n,xx=.101+.08*d,tail=braid?.47:.246;
-    strand(hair,[[s*.084,.129,-.092,.033],[s*.115,.041,-.104+.117*d,.05,.81],
+    const d=j/n,xx=.108+.084*d,tail=(braid?.48:.26)+.077*sin(j*2.4);
+    curl(strand,hair,[[s*.084,.129,-.092,.033],[s*.115,.041,-.104+.117*d,.05,.81],
      [s*xx,-.081,-.144+.157*d,.052,1.11,j%3?hair:glint],[s*(xx+.016),-.18,-.24+.178*d,.041,.92],
-     [s*(xx+.025),-tail+.082*d,-.34+.126*d,.001,.69,shadow]]);
+     [s*(xx+.058),-.2-.09*d,-.277+.132*d,.031,.87],[s*(xx+.025),-tail+.082*d,-.34+.126*d,.001,.69,shadow]],.79,near,j%3?null:glint);
    }
   }
   if(fur){
@@ -490,6 +548,16 @@ function styleHead(p,{cut,strand,bead,near}){
   strand(b,[[.1,.093,.054,.014],[.186,.21,.016,.03],[.224,.243,-.179,.001]]);
  }else if(f==='lynx'||f==='scout'||f==='ghillie'||f==='wraith'){
   for(const s of [-1,1])strand(c,[[0,.156,.021,.081],[s*.102,.128,.012,.081],[s*.145,.032,-.015,.066],[s*.154,-.167,-.09,.089],[s*.21,-.207,-.136,.011]],1.74);
+  for(const s of [-1,1]){
+   curl(strand,ink,[[0,.173,.103,.014],[s*.086,.14,.128,.018],[s*.15,.03,.1,.021],[s*.165,-.079,.06,.013],[s*.216,-.204,-.07,.002]],.65,near,b);
+   if(f==='ghillie'){
+    for(let j=0;j<6;j++){
+     const x=.04+j*.025;
+     strand(j%2?0x827c46:0x475132,[[s*x,.191-j*.017,-.04,.003],[s*(x+.017),.176-j*.023,.044,.029],
+      [s*(x+.032),.156-j*.025,.091,.019],[s*(x+.02),.097-j*.025,.137,.001]],.35);
+    }
+   }
+  }
   if(f!=='wraith')cut(ink,[[-.144,.049,.052,.079],[-.092,.096,.063,.09],[-.05,.103,.06,.091],[-.032,.034,.034,.134]],12);
   if(f==='lynx')for(const s of [-1,1])strand(c,[[s*.109,.152,-.012,.051],[s*.161,.282,-.089,.003]]);
  }else if(tide&&!fur){
@@ -515,6 +583,53 @@ function headpiece(p,mark,detail=true){
 
 // Rings are placed on the spine, from the pelvis to the nape. The harness
 // and seams follow the chest rather than sticking out as flat decals.
+// Separate silhouette breaks at the head and at each shoulder help
+// recognition when only the back of the model is visible.
+function insignia(p,{cut,strand,bead,near},signal){
+ const {form:f,coat:c,trim:b}=p;
+ const light=swatchColor(c,ivory,.2),dark=swatchColor(c,ink,.8);
+ const field=f==='marshal'||f==='scout'||f==='warden';
+ const heavy=['welder','bulwark','sapper','diver'].includes(f);
+ for(const s of [-1,1]){
+  const draw=(col,path,d=.6)=>strand(col,path.map(([x,...r])=>[s*x,...r]),d);
+  if(tide){
+   if(['keep','crab','falcon','wolf','bear','fan'].includes(f))continue;
+   const wing=f==='medusa'||f==='manta';
+   for(let j=0;j<2;j++){
+    const x=.221+.045*j,h=.558-j*.032;
+    draw(dark,[[.133,h-.064,.01,.034],[x,h-.063,0,.095],[x+.082,h-.073,-.012,.034],[x+.125,h-.077,-.053,.001]],1.16);
+    draw(j?c:light,[[.106,h-.067,.023,.009],[x,h-.014,.016,.052],[x+.074,h,-.032,.041],[x+(wing?.145:.113),h+(wing?.119:.043),-.139,.001,1.63,b]],1.78);
+    draw(b,[[.114,h-.06,.082,.001],[x,h-.042,.103,.012],[x+.075,h-.032,.022,.008],[x+(wing?.145:.113),h+(wing?.119:.043),-.139,.001]]);
+   }
+   bead(b,.239*s,.5,.11,.024,.041,.013);
+   bead(wing?0x3edfc9:c,.239*s,.505,.12,.014,.026,.009);
+   if(near)for(let j=0;j<3;j++)draw(b,[[.056,.418+.011*j,.165,.003],[.097,.435+.012*j,.15,.005],[.159,.457+.012*j,.099,.002]]);
+  }else{
+   if(heavy)continue;
+   if(f==='courier'||f==='climber'){
+    // Offset shoulder pad, one bare bicep and a wide webbing strap.
+    if(s<0){
+     draw(dark,[[.154,.513,-.014,.034],[.201,.484,.02,.058],[.269,.435,.024,.045],[.286,.39,.017,.012]],1.96);
+     draw(signal,[[.18,.521,.046,.005],[.227,.46,.132,.012],[.278,.407,.086,.003]]);
+    }else draw(ink,[[.233,.355,.08,.015],[.209,.439,.094,.029],[.17,.503,.073,.031],[.174,.515,-.078,.033]]);
+   }else{
+    const upright=field&&s<0||f==='wraith';
+    draw(dark,[[.12,.486,.016,.044],[.202,.488,0,.066],[.264,.453,0,.062],[.303,.39,0,.019]],1.87);
+    draw(c,[[.131,.524,.016,.006],[.212,.515,0,.051],[.262,.487,-.01,.039],[.295,.442,-.014,.014]],2.32);
+    draw(signal,[[.164,.508,.083,.005],[.237,.474,.123,.013],[.292,.412,.059,.005]]);
+    if(upright)draw(light,[[.174,.503,.087,.019],[.223,.53,.057,.029],[.243,.596,-.049,.012],[.184,.648,-.154,.002]],1.31);
+   }
+   if(!near)continue;
+   for(let j=0;j<3;j++){
+    draw(j===0?signal:iron,[[.073,.247-.029*j,.176,.006],[.147,.28-.028*j,.177,.013],[.165,.321-.028*j,.143,.005]]);
+   }
+   draw(iron,[[.171,.412,.124,.003],[.182,.46,.122,.008],[.17,.507,.091,.003]]);
+  }
+ }
+ if(near&&!tide&&field){
+  for(let j=0;j<3;j++)strand(j===1?b:signal,[[-.055,.47-j*.021,.151,.003],[0,.442-j*.021,.171,.009],[.055,.47-j*.021,.151,.003]]);
+ }
+}
 function tailor(p,kit){
  const {coat:c,trim:b,form:f,skin}=p,{cut,strand,near,bead}=kit;
  const mix=swatchColor,shade=mix(ink,c,.14),light=mix(c,ivory,.16);
@@ -535,6 +650,7 @@ function tailor(p,kit){
   [.087,.165,.128,0]],16,.81);
  if(tide)fantasySuit(p,kit,{open,plate,thin,w,shade,light});
  else fieldSuit(p,kit,{bare,plate,shade,light});
+ if(tide)insignia(p,kit,b);
  if(!near)return;
  for(const s of [-1,1]){
   const x=.11*s;
@@ -613,6 +729,7 @@ function fieldSuit(p,{cut,strand,bead,near},{bare,plate,shade,light}){
  const {form:f,coat:c,trim:b}=p;
  const signal=({marshal:0xf69048,diver:0x65f4c8,scout:0xa1f5db,wraith:0xbce7ff,bulwark:0xffbc41,
   rigger:0xef74a6,climber:0xf86c89,courier:0xfe5429,welder:0xffb94a,ghillie:0xc0d58d})[f]||b;
+ insignia(p,{cut,strand,bead,near},signal);
  const front=f==='wraith'||f==='marshal'||f==='warden',fabric=f==='marshal'?0x982e3b:bare?signal:light;
  const rubber=0x161d2c,alloy=0x85949e;
  function panel(col,x,y,z,w,h,d){
@@ -719,4 +836,79 @@ function footwear(p,{cut,strand,near}){
   strand(j===2?trim:0x515361,[[-.071,y-.027,z-.026,.008],[0,y,z,.009],[.071,y-.027,z-.026,.008]],.72);
  }
  for(const s of [-1,1])strand(trim,[[.082*s,-.037,.097,.003],[.075*s,.002,.048,.012],[.072*s,.069,-.012,.002]]);
+}
+
+// Weapons are built about the grip. The shoulder, elbow and wrist carry
+// the whole assembly throughout a strike. Only the bowstring deforms.
+function relic(p,{strand,cut,bead,near}){
+ const {weapon:k,coat:c,trim:b,form:f}=p;
+ const gild=swatchColor(b,ivory,.55),core=f==='manta'?0x9b7fff:f==='medusa'?0x5bf0de:f==='stag'?0xb4fb64:0x78c9fa;
+ const dark=swatchColor(c,ink,.72);
+ if(['lotus','bloom','orb','pole'].includes(k)){
+  cut(dark,[[-.73,.002,.002,0,b],[-.623,.033,.033,0,gild],[-.573,.02,.02,0,c],
+   [-.298,.017,.017],[-.084,.021,.021,0,b],[.086,.021,.021,0,hide],[.115,.023,.023,0,b],
+   [.418,.019,.019,0,c],[.483,.036,.036,0,gild],[.512,.041,.041,0,b],[.576,.031,.031,0,c],[.636,.024,.024]],10);
+  for(const s of [-1,1]){
+   strand(b,[[0,.246,.021,.001],[s*.023,.405,.019,.009],[s*.013,.505,.041,.009],
+    [s*.045,.589,.024,.023],[s*.113,.663,.021,.017],[s*.147,.786,-.013,.003]],.74);
+   if(near)strand(gild,[[0,-.634,.027,.001],[s*.038,-.585,.014,.01],[s*.013,-.438,.019,.001]]);
+  }
+  if(k==='pole'){
+   cut(0xcbd4da,[[.526,.032,.032],[.706,.088,.041],[.784,.061,.032],[.978,.001,.001]],6);
+   for(const s of [-1,1])strand(b,[[s*.053,.593,0,.003],[s*.024,.678,.041,.016],[0,.913,.012,.001]]);
+   return;
+  }
+  // Lotus, eclipse and sprout have different profiles even in shadow.
+  const n=k==='lotus'?6:k==='orb'?3:4;
+  for(let j=0;j<n;j++){
+   const a=tau*j/n,x=sin(a),z=cos(a),r=j%2?.106:.135;
+   const high=k==='orb'?.927:k==='lotus'?.805+.083*(j%2):.84+.128*x;
+   strand(j%2?c:b,[[0,.485,0,.012],[x*.059,.588,z*.059,.034,.63],[x*r,.695,z*r,.032,1.04],
+    [x*r*1.11,.766,z*r*1.11,.024,1.19],[x*r*(k==='orb'?.3:1.52),high,z*r,.001,1.6,gild]],.5,7,[x,0,z]);
+   if(near)strand(gild,[[x*.031,.528,z*.031,.002],[x*.113,.637,z*.113,.008],[x*r*1.23,.734,z*r*1.23,.002]]);
+  }
+  cut(core,[[.589,.004,.004,0,dark],[.711,.077,.077,0,core,1.24],[.783,.063,.063,0,core,1.92],[.896,.001,.001,0,ivory,1.8]],7);
+  return;
+ }
+ if(k==='bow'||k==='crossbow'){
+  const h=k==='bow'?.67:.412;
+  for(const s of [-1,1]){
+   strand(c,[[0,0,0,.026],[0,s*h*.28,.079,.046],[0,s*h*.52,.106,.035],[0,s*h*.79,-.046,.021],[0,s*h,-.203,.002,1.38,b]],.86,9,[1,0,0]);
+   for(const j of [-1,1]){
+    strand(b,[[j*.016,s*.043,.026,.007],[j*.041,s*h*.283,.098,.011],[j*.031,s*h*.539,.113,.009],
+     [j*.02,s*h*.81,-.043,.008],[0,s*h,-.207,.001]]);
+   }
+   if(near)for(let i=0;i<3;i++){
+    strand(i?c:b,[[0,s*h*(.27+.09*i),.115,.003],[0,s*h*(.37+.07*i),.165-i*.019,.022],
+     [0,s*h*(.51+.03*i),.202-.019*i,.002]],1,6,[1,0,0]);
+   }
+  }
+  bead(core,0,0,.067,.027,.043,.026);
+  return;
+ }
+ // Silver bevel, coloured fuller, guard swept away from the knuckles.
+ const h=k==='knives'?.468:1.008;
+ cut(hide,[[-.134,.002,.002,0,b],[-.101,.046,.046,0,gild],[-.074,.024,.024],[.102,.024,.024],[.137,.063,.048,0,b]],9);
+ for(const s of [-1,1])strand(b,[[s*.004,.109,.004,.035],[s*.09,.137,.001,.025],[s*.14,.178,.012,.018],[s*.156,.235,.038,.001,1.35,gild]]);
+ cut(0xcfe4f1,[[.146,.041,.021,0,iron],[.207,.083,.031,.008],[.145+h*.772,.045,.019,.05],[.145+h,.001,.001,.108]],6);
+ for(const s of [-1,1]){
+  strand(c,[[0,.148,.034*s,.026],[0,.221,.046*s,.027],[0,.14+h*.79,.058+.015*s,.001]]);
+  bead(core,0,.153,s*.047,.021,.039,.014);
+ }
+}
+function aegis(p,{cut,strand,bead,near}){
+ const {trim:b,coat:c}=p;
+ const inset=swatchColor(c,ink,.67);
+ cut(b,[[-.457,.004,.01],[-.271,.171,.058],[.094,.286,.077],[.306,.237,.072],[.402,.074,.048],[.477,.002,.006]],12,.61);
+ cut(inset,[[-.416,.005,.009,.043],[-.251,.157,.052,.046],[.094,.26,.062,.048],[.29,.209,.062,.044],[.401,.006,.011,.039]],12,.68);
+ for(const s of [-1,1]){
+  for(let i=0;i<3;i++){
+   const q=.105*i;
+   strand(i===1?c:b,[[0,-.241+q,.109,.006],[s*.14,-.026+q,.105,.031],[s*.19,.012+q,.117,.036],[s*(.254-.021*i),.146+q,.063,.002]]);
+  }
+  strand(b,[[0,-.405,.05,.001],[s*.06,-.068,.128,.013],[s*.098,.108,.128,.018],[0,.394,.081,.002]]);
+  if(near)for(let i=0;i<4;i++)bead(ivory,s*.116,.038+.041*i,.143,.007,.009,.007);
+ }
+ cut(b,[[-.173,.002,.003,.131],[.042,.087,.046,.131],[.272,.001,.001,.131]],6);
+ cut(0x3cacef,[[-.09,.002,.003,.169],[.042,.056,.036,.169],[.211,.001,.001,.169,ivory]],6);
 }

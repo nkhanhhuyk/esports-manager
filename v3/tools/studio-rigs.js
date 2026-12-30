@@ -2,6 +2,7 @@
 // combinations absent from today's drafts. Geometry only. Chromium WebGL
 // in studio-check.py exercises the real instanced drawing path separately.
 ()=>{
+ if(!wardrobe.vertexColors)throw Error("Costume finish lost its painted vertex colours");
  const schools=['TANK','BRUISER','FIGHTER','MAGE','ASSASSIN','MARKSMAN','ENCHANTER'];
  const roles=['ASSAULT','RECON','CONTROL','SENTINEL','BREACH','UTILITY'];
  let models=0,parts=0;

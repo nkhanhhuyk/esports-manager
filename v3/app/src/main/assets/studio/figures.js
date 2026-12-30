@@ -166,35 +166,72 @@ function gun(model,t,trim,close=false,removeMag=0){
  }
 }
 
-function weapon(p,s,draw=0){
+function spellFocus(k,kind,lift,time){
+ // Track the actual socket while the wrist recoils.
+ const tint=parseInt(effectColor(kind).slice(1),16);
+ const center=k==='lotus'||k==='bloom'||k==='orb'?.745:k==='pole'?.725:.289;
+ const strength=clip(lift)*opts.fx;
+ if(strength<.035)return;
+ joint(0,center,.016,0,time*.18,0);
+ const r=.442*strength;
+ piece('halo',tint,0,0,0,r,1,r,.55,0,time*.56,sun);
+ piece('gem',tint,0,0,0,.13*strength,.21*strength,.13*strength,0,time*.57,0,sun);
+ for(let j=0;j<5;j++){
+  const a=tau*j/5+time*.42;
+  piece('gem',j%2?tint:ivory,r*.43*cos(a),r*.39*sin(a),.056*sin(a*2),.026,.06*strength,.027,0,0,a,sun);
+ }
+ end();
+}
+// The planting charge and the disarm terminal have different housings.
+// Their lights are driven by recorded quarter-seconds on the device.
+function terminal(plant,t,near){
+ const glow=plant?0xffc751:0x77edd1;
+ joint(-.076,.038,.018,-.132,.213,.03);
+ piece('shroud',ink,0,0,0,.242,.149,.093);
+ piece('shroud',iron,0,.027,.009,.229,.116,.099);
+ piece('slab',0x0a1b2d,0,.03,-.043,.159,.082,.011);
+ piece('slab',glow,-.023,.046,-.05,.089,.01,.006,0,0,0,sun);
+ for(const d of [-1,1]){
+  piece('rod',plant?brass:0x556b7c,.103*d,0,0,.058,plant?.207:.156,.058);
+  piece('slab',glow,d*.071,.013,.061,.029,.097,.009,0,0,0,sun);
+ }
+ if(near){
+  for(let i=0;i<5;i++)piece('slab',i<3+sin(t*2)?glow:iron,-.058+.024*i,.019,-.05,.013,.016,.006,0,0,0,sun);
+  piece('rod',ink,.068,.107,0,.014,.102,.014);
+  piece('rod',glow,.068,.16,0,.015,.013,.015,0,0,0,sun);
+ }
+ end();
+}
+function device(type,release,b){
+ if(release>.86)return;
+ const accent=parseInt(effectColor(type).slice(1),16);
+ const disc=type==='SHIELD'||type==='DRONE';
+ if(disc){
+  piece('rod',ink,0,.092,0,.144,.054,.144);
+  piece('rod',accent,0,.118,0,.106,.009,.106,0,0,0,sun);
+  for(const s of [-1,1])piece('slab',b,.078*s,.085,0,.055,.024,.073);
+ }else{
+  piece('flute',ink,0,.042,0,.106,.169,.103);
+  piece('rod',accent,0,.082,0,.112,.033,.113,0,0,0,sun);
+  piece('rod',iron,0,.139,0,.046,.046,.045);
+  piece('halo',b,-.033,.16,0,.053,.058,.061,PI/2);
+ }
+}
+function weapon(p,s,draw,near){
  const k=p.weapon,b=p.trim;
  if(k==='claw'){
   for(let j=-1;j<=1;j++)piece('quill',j?b:ivory,j*.072,.042,.223,.088,.442,.092,1.22,0,j*.28,steel);
  }else if(k==='bow'||k==='crossbow'){
   joint(0,0,.05,0,0,k==='crossbow'?PI/2:0);
-  for(const sign of [-1,1]){
-   const l=k==='bow'?.67:.412;
-   bone(hide,[0,0,.052],[0,sign*l*.48,.143],.062);
-   bone(b,[0,sign*l*.48,.143],[0,sign*l*.91,-.114],.057,'greave');
-   bone(ivory,[0,sign*l*.91,-.114],[0,sign*l,-.203],.049,'spike');
-   bone(0xd2eada,[0,sign*l,-.203],[0,0,-.249-.225*draw],.012);
-  }
-  bone(hide,[0,0,-.249-.225*draw],[0,0,.451],.026);enamel(b,0,0,.091,.091,.243,.078);end();
+  costumePart(p,'relic',near,relic);
+  const h=k==='bow'?.67:.412;
+  for(const sign of [-1,1])bone(0xd2eada,[0,sign*h,-.203],[0,0,-.249-.225*draw],.009);
+  bone(hide,[0,0,-.249-.225*draw],[0,0,.451],.023);end();
  }else if(['orb','bloom','lotus','pole'].includes(k)){
-  piece('rod',hide,0,.047,0,.048,1.489,.048);
-  piece('flute',brass,0,.52,0,.081,.407,.081,0,0,0,steel);
-  piece('saber',b,0,-.692,0,.077,.207,.05,PI);
-  if(k==='pole')piece('saber',ivory,0,.857,0,.162,.51,.089,0,0,0,steel);
-  else{
-   for(const d of [-1,1])piece('quill',b,.097*d,.784,0,.094,.406,.108,0,d*PI/2,-d*.28,steel);
-   piece('gem',0x81fdff,0,.851,0,.137,.23,.137,0,0,0,sun);
-   piece('halo',b,0,.842,0,.364,.424,.375,PI/2,.12,0,steel);
-  }
+  costumePart(p,'relic',near,relic);
  }else if(k==='tower'&&s<0){
   joint(-.073,.092,.125,.022,-.55);
-  enamel(brass,0,0,0,.597,.965,.259);
-  enamel(p.coat,0,0,.046,.545,.901,.217);
-  enamel(b,0,.079,.133,.15,.54,.086);end();
+  costumePart(p,'shield',near,aegis);end();
  }else if(['hammer','axes','cleaver'].includes(k)){
   piece('rod',hide,0,.059,0,.067,1.027,.067);
   piece('flute',brass,0,.418,0,.163,.417,.168);
@@ -206,11 +243,8 @@ function weapon(p,s,draw=0){
    }
   }
  }else{
-  const len=k==='knives'?.482:1.037;
-  piece('flute',hide,0,0,0,.053,.35,.053);
-  for(const d of [-1,1])bone(b,[0,.118,0],[d*.18,.19,.024],.063,'saber');
-  piece('saber',0xc3e0df,0,len*.5+.119,0,.146,len,.077,.53,0,0,steel);
-  piece('saber',b,0,len*.353+.122,.032,.032,len*.655,.033,.53);
+  joint(0,0,0,.29,.06*s);
+  costumePart(p,'relic',near,relic);end();
  }
 }
 
@@ -500,6 +534,7 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
  // support hand on a rifle. Do not rotate the fired barrel with the gait.
  const grip=[(inspecting?.163:.102)+.036*step,.435+.018*step-.308*channel+.096*load-(inspecting?.21:.165)*rest,.331-.068*pull-.09*load-(inspecting?.015:.061)*rest];
  const gunX=-pitchBody-.183*climb-.52*load+.48*channel+.51*rest,gunY=-waist-(inspecting?1.77:.99)*rest,gunZ=-bank+.64*load-.083*roll;
+ const [tap,drag,press]=sampleClip('link',(time*.32)%1);
  const support=u[7]===0?.054:u[7]===1?.222:u[7]===3?.396:.328;
  for(const s of [-1,1]){
   const active=s>0||['knives','tower','axes','claw'].includes(k);
@@ -544,6 +579,14 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
     if(channel||throwing)hand=[-.166,.137+.169*pitch,.274];
    }
    rx=gunX;ry=gunY;rz=gunZ;
+   if(channel){
+    hand=s>0?[.1,.211+.028*press,.378]:[-.096+.085*drag,.223+.079*tap,.327+.045*press];
+    rx=-pitchBody+.27;ry=-waist;rz=-.13*s;
+   }
+   if(s<0&&mag>.18&&!channel&&!throwing){
+    piece('receiver',ink,hand[0],hand[1]+.035,hand[2],.071,.152,.078,-.13,.17,-.077);
+    piece('slab',brass,hand[0],hand[1]+.106,hand[2],.066,.022,.076);
+   }
   }
   const elbow=hinge(shoulder,hand,[s*(heavy?.819:.54),-.87,-.71],.298,.302);
   limb(shoulder,elbow,hand,heavy?.081:.071,!tide&&['courier','climber'].includes(f)?p.skin:c,tide?hide:ink,detail);
@@ -558,18 +601,25 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
    if(s===1&&detail)bone(mark,mid,shoulder.map((v,j)=>lerp(v,elbow[j],.421)),.157);
   }
 
+  if(near){
+   const seg=t=>hand.map((v,j)=>lerp(v,elbow[j],t));
+   bone(tide?c:ink,seg(.141),seg(.635),.146,'greave',.147);
+   for(const j of [.214,.58])bone(tide?b:iron,seg(j),seg(j+.055),.15);
+   bone(tide?iron:c,seg(.399),seg(.493),.156);
+  }
   if(detail){
    const endBand=hand.map((v,j)=>lerp(v,elbow[j],.254));
    bone(tide?b:0x414b59,hand,endBand,.128,'greave',.147);
-   enamel(tide?mark:iron,s*.248,.465,-.116,.083,.118,.034,PI);
+   if(!near)enamel(tide?mark:iron,s*.248,.465,-.116,.083,.118,.034,PI);
   }
   joint(...hand,rx,ry,rz);
   costumePart(p,s>0?'right':'left',near,(d,kit)=>costumeGlove(d,kit,s,active));
   if(active){
    if(tide){
-    weapon(p,s,draw);
-    if(cast&&lift>.06)piece('gem',parseInt(effectColor(kind).slice(1),16),0,.52,.181,.247*lift,.397*lift,.226*lift,0,time,0,sun);
-   }else if(throwing||channel)piece('flute',b,0,.061,0,.092,.171,.094);
+    weapon(p,s,draw,near);
+    if(cast&&s>0)spellFocus(k,kind,lift,time);
+   }else if(channel)terminal(D.frames[Math.floor(time)].bomb==='PLANTING',time,near);
+   else if(throwing)device(kind,action.phase,b);
    else gun(u[7],(action?.flash||0)*opts.fx,b,near,mag);
   }
   end();

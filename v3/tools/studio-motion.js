@@ -3,7 +3,7 @@
  const ensure=(v,label)=>{if(!v)throw Error('Motion · '+label)};
  let positions=0,stops=0,steps=0,reloads=0,meshes=0;
  const kinds=new Set();
- for(const name of ['balance','step','sprint','creep']){
+ for(const name of ['balance','step','sprint','creep','link']){
   const begin=sampleClip(name,0),end=sampleClip(name,1);
   ensure(begin.every((v,i)=>v===end[i]),name+' loop');
  }
