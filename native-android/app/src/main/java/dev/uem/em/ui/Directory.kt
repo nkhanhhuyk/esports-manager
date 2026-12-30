@@ -422,7 +422,7 @@ fun HistoryScreen(vm: GameVm, w: World) {
                         for (c in comps) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (title == null) TitleTag(c.titleId)
                             Text(c.short, color = if (c.tier == CompTier.WORLDS) Ui.gold else Ui.muted, fontSize = 12.sp, modifier = Modifier.width(110.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Column(Modifier.weight(1f)) { TeamChip(w, c.placements[0], vm, 18.dp) }
+                            Column(Modifier.weight(1f).padding(end = 8.dp)) { TeamChip(w, c.placements[0], vm, 18.dp) }
                             if (c.placements.size > 1) Muted("def. ${w.teams[c.placements[1]].short}", 10, listOf(c.placements[1]))
                         }
                         val aw = w.awards.filter { it.season == s && (title == null || it.titleId == title) && !dev.uem.em.mgmt.SplitAwards.isListedWithComp(it.name) }

@@ -76,7 +76,7 @@ object CoachMarket {
             val team = w.teams.getOrNull(x.teamId) ?: continue
             if (!counts(w, s, team, x.role)) continue
             val before = s.spells.getOrNull(k - 1); val next = s.spells.getOrNull(k + 1)
-            val follows = before != null && before.to == x.from
+            val follows = before != null && straight(before, x)
             // The first stint of a career began before it: that is no move. (Coaches made later start with one that is.)
             if (k > 0 || x.from > first) out.add(StaffMove(x.from, s.id, if (follows) before!!.teamId else -1, x.teamId, x.role, when {
                 !follows -> SIGNED
@@ -85,11 +85,14 @@ object CoachMarket {
                 w.teams.getOrNull(before.teamId)?.orgId == team.orgId -> MOVED
                 else -> SIGNED
             }))
-            if (x.to > first && !(next != null && next.from == x.to && (x.why == "bought out" || x.why == "new role" || x.why.startsWith("moved")))) out.add(StaffMove(x.to, s.id, x.teamId, -1, x.role, kindOf(x.why)))
+            if (x.to > first && !(next != null && straight(x, next))) out.add(StaffMove(x.to, s.id, x.teamId, -1, x.role, kindOf(x.why)))
         }
         out.sortBy { it.day }
         w.staffMoves.addAll(out)
     }
+
+    /** One stint ended because the next began ([Staffing.hire]). After any other end somebody was without a club, if only for a day. */
+    private fun straight(x: dev.uem.em.model.StaffSpell, next: dev.uem.em.model.StaffSpell) = next.from == x.to && (x.why == "left" || x.why == "bought out" || x.why == "new role" || x.why == "new contract" || x.why.startsWith("moved"))
 
     private fun firstDay(w: World): Int = w.staff.asSequence().mapNotNull { it.spells.firstOrNull()?.from }.minOrNull() ?: w.day
 
