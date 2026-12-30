@@ -1,5 +1,13 @@
 # Sundertide · The Coral Crown
 
+## Sundertide 33 · river and jungle
+
+A half-turn exchanges the two banks. Each team has two jungle quadrants. Each quadrant has one large buff keeper and three lesser packs. The paired keepers share their species. Flame keepers (Emberback or Cinder thorn) give attack power. Water keepers (Moonfin or Cloud well) improve ability use. The icon, model, floor ring and BUFF tag distinguish a keeper from an ordinary pack. A countdown replaces the tag during respawn in observed areas. The first keepers wake at 6 seconds, ordinary camps at 8 seconds.
+
+The 61 × 55 island keeps its lane lengths. The river runs between the two side-lane bends, crossing mid at (30,27). Its pits sit on the centreline at (20,18) and (40,36), midway between the crossing and the side lanes. The first objectives appear at 22 and 27 seconds. Brush on either bank covers approaches from mid and the side lanes. The three basins vary in ridge length and river width. Forge cuts preserve symmetry.
+
+Support and Roamer each maintain one ward. They look up to three clear tiles away for an unoccupied sightline, prefer brush by the river and keep at least four tiles between active allied wards. A team-coloured eye marks a ward. It lasts 18 seconds, then the same slot has four seconds of downtime. Vision reaches five tiles in daylight and three at night, with five at night during Starfall. Walls block sight. One sweep suppresses and reveals the ward. A second hit clears it. A slashed eye has no sight. Team view hides unswept enemy wards. Zoom in for time remaining. Aim hints outline the visible ground.
+
 ## Sundertide 31 · lane combat
 
 Three foot soldiers with 48 HP each and two archers with 32 HP each leave per wave, up from 30 and 19. A wave carries 208 HP. Losing a member removes that member's attacks. A swing hits only the current front member. A turret deals 24 per hit to a minion. A hero has to land the killing blow for CS, 17 gold for a foot soldier or 12 for an archer. Other minions and towers can take that last hit. They earn the hero nothing.

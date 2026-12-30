@@ -1,5 +1,24 @@
 # V3 match calibration · 27 December 2026
 
+## Aim and river checks · 30 December 2026
+
+Recorded a fixture in each of the 16 competition districts, seed rally, 2027 week 1, clubs 12 and 13, balanced against control. This is a simulation sample. No external target rate was assumed. A firing event may contain a burst or a shell.
+
+| Measure | v28 | v32 |
+| --- | ---: | ---: |
+| Rounds played | 277 | 244 |
+| Rounds with a plant | 232 | 179 |
+| Firing events | 10,007 | 7,009 |
+| No health or armour damage | 2,175 | 1,615 |
+| Gun kills | 1,650 | 1,558 |
+| Headshot kills | Untracked | 742 (47.6%) |
+| One-taps | Untracked | 369 (23.7%) |
+| One-taps dealing 100 HP | Untracked | 154 |
+
+The rifle rig recorded 538 headshot kills out of 853 gun kills. The SMG rig recorded 38 of 174. Shotguns had 10 of 234 and zero one-taps. The plant share fell from 83.8% to 73.4% in this matchup. Recheck with more seasons and club strengths before changing objective timing.
+
+RiverAndAimTest varies the teams across the 16 maps using seed field-check and control against rush. The run produced 2,227 gun kills, 973 headshot kills (43.7%), 491 one-taps (22.0%) and 191 full-health one-taps. It retained 1,793 completely missed firing events and 5,377 multi-round events. On six MOBA fixtures it counted 5,976 deployed ward samples, 3,481 in brush and 2,604 enemy contacts within unsuppressed, unobstructed ward vision. These are frame observations, not distinct players or unique deployments.
+
 ## External evidence
 
 * [Professional League match timelines](https://www.kaggle.com/datasets/chuckephron/leagueoflegends) supplied match, structure, neutral and kill logs. The 2017 and 2018 rows give 3,552 address-matched games (3,311 and 241). Run `python3 v3/tools/pro_timings.py path/to/archive.zip` to repeat the analysis. The calculation uses recorded events and match lengths in whole minutes. It includes every match with a valid tower, kill and objective time. Median first blood was 5.12 minutes (14.7% of match duration) and first tower 12.44 minutes (35.1%, interquartile range 28.1–42.9%). 190 of 3,552 games (5.35%) lost a tower before one fifth of game time. Mean kills 24.63. Median first neutral **capture** 11.97 minutes. This dataset does not tell us when a camp spawned.

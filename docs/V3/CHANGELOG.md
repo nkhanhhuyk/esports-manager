@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Replay shortcuts and river checks · 30 December 2026
+
+V3 only on codex/v3-foundation. Engine at 9997b379. Offline Moments now jumps to the mirrored camps, ward sight and sweeps, river pits and recorded first-person headshots. See docs/V3/MATCH_BENCHMARKS.md for the two 16-map samples. The targeted wave and replay rerun passed 6/6 after checking a same-tick hook and refreshing pit fixtures. Inspected map, ward, objective and gun captures. Gradle and WebGL navigation checks still running. No APK or phone run.
+
 ## Riverlands and weapon placement · 30 December 2026
 
 Standalone V3, Sundertide v33 and Breachwire v32. Moved camps into mirrored quadrants and both pits to the river, cut approach brush, distinguished keepers from packs, and showed real ward tiles and sweeps. Bullets now stop at a lethal hit, with weapon-specific head damage and recorded one-taps. Older revisions remain playable. Focused engine probes passed on all 16 districts and three basins. The first 19-test batch flagged an outdated pit capture and a wave shot origin after displacement. Rerunning those checks with revised fixtures and verifying the viewer. No APK or device testing.

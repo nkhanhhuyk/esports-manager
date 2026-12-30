@@ -1,5 +1,13 @@
 # Breachwire · Switchpoint Masters
 
+## Breachwire 32 · aimed shots
+
+Shots resolve in order. Each bullet must first hit, then its placement depends on weapon family, precision, familiarity, movement, prior aim, recoil, range and position in the burst. A new target or a pause of two ticks beyond the normal fire interval gives an opening shot bonus. Sustained automatic fire loses accuracy. Firing stops on a lethal round. A shotgun pays one shell for its pellet spread.
+
+A battle or assault rifle can kill a healthy armoured target with a well-placed opening shot. SMGs, automatic pistols and pellets usually require more hits. Light pistols can finish unarmoured opponents at close range. Range falloff, gear, armour and directional cover still apply. A panel can absorb the entire hit. The final damage is capped to the actual shield and health lost.
+
+A **headshot** is a kill finished by a head hit. A **one-tap** is a subset where the first round of a fresh engagement kills with a head hit. The victim may already be hurt. Shotguns are excluded. Confirmed nonlethal hits to the head have a separate HEAD HIT label. A kill by a body shot after an earlier head hit does not count as a headshot. The round panel reports gun kills, headshots and one-taps in neutral view. The viewer shows the shooter and target on confirmed head kills. The player camera restricts that ribbon to the selected shooter.
+
 ## Breachwire 28 · wider routes
 
 All sixteen competition districts expand their usable floor. The same coordinate conversion moves the obstacles, approach points, sites, flank waypoints, starts and equipment anchors. Site counts remain unchanged. Sight and navigation use the enlarged grid in both practice and competition.

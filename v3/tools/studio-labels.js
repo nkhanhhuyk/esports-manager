@@ -104,17 +104,17 @@
      if(f.bomb==='DROPPED')ensure(drop>=0&&state.id===-1,'dropped');
      if(f.bomb==='EXPLODED')ensure(fuse===0&&state.id===-1,'exploded');
     }
-    if(d===replays[1]&&k===26){
+    if(d===replays[1]&&k===29){
      dual++;
-     for(const [i,gun,foe] of [[6,'Lure','Gaze'],[2,'Bolt','Krait']]){
+     for(const [i,gun,foe] of [[6,'Talon','Saber'],[0,'Vale','Krait']]){
       const row=overviewCards.find(c=>c.i===i).info;
       ensure(row.action===gun&&row.target===foe,'return fire');
      }
     }
-    if(d===replays[5]&&k===3){
+    if(d===replays[5]&&k===8){
      abilities++;
      const caster=overviewCards.find(c=>c.i===3).info;
-     ensure(caster.action==='Glass Briars'&&caster.target==='Suri','caster and target');
+     ensure(caster.action==='Snow Wake'&&caster.target==='Croma','caster and target');
     }
     opts.details=false;
     for(let side=-1;side<2;side++){

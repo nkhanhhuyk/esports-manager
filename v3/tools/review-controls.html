@@ -81,7 +81,7 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
  <label>Character size<input type="range" id="size" min=".65" max="1.36" value="1" step=".05"></label>
  <label>Label size<input type="range" id="font" min=".8" max="1.6" value="1" step=".1"></label>
  <label>Effects<input type="range" id="fx" min=".18" max="1" value=".9" step=".04"></label>
- <label>Aim hints<input type="checkbox" id="aim"></label>
+ <label>Aim & ward range<input type="checkbox" id="aim"></label>
 </div>
 </main>
 <footer>
@@ -146,6 +146,7 @@ function update(){
    }
    const action=ally?(kind==='HEAL'?' heals ':' shields '):damage?' → ':' ⇢ ';
    line.append(label(i),action,label(j),ally?'':damage?'   −'+damage:absorbed?'   blocked':'   miss');
+   if(D.events[n][10])line.append(' · '+D.events[n][10]);
    feed.append(line);seen.add(i);
   }
  }
@@ -163,7 +164,7 @@ function launch(n,plant=false){
  toggle(false);which=n;loadGame(replays[n]);rotation=1;magnify=1;site=0;
  by('river').classList.toggle('active',D.tide);by('wire').classList.toggle('active',!D.tide);
  slider.max=D.frames.length-1;slider.value=n===7?
-  D.frames.findIndex(f=>plant?f.bomb==='PLANTING'&&f.relay[4]===2:f.bomb==='DEFUSING'&&f.relay[6]===3):n===6?46.63:n===4?27.48:n===5?3.73:n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?26.61:44.17;
+  D.frames.findIndex(f=>plant?f.bomb==='PLANTING'&&f.relay[4]===2:f.bomb==='DEFUSING'&&f.relay[6]===3):n===6?46.63:n===4?27.48:n===5?3.73:n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?29.2:44.17;
  by('district').hidden=D.tide;by('basin').hidden=!D.tide;
  if(D.tide)by('basin').value=String(n);else by('district').selectedIndex=n===7?3:n-1;
  lens.value='auto';by('focus').replaceChildren();
@@ -283,7 +284,7 @@ function listMoments(){
  const side=by('vision').selectedIndex-1;
  moments.replaceChildren(new Option('Moments',''));
  cuts.length=0;
- for(const game of [6,0,1,7]){
+ for(const game of [6,4,5,1,2,3,7,0]){
   const d=replays[game];
   const group=document.createElement('optgroup');
   group.label=(d.tide?'Sundertide':'Breachwire')+' · '+d.venue+' '+d.chapter;
@@ -292,14 +293,45 @@ function listMoments(){
    const id=cuts.push({game,actor,start:max(0,k-lead),mode,zoom,ranged})-1;
    group.append(new Option(d.cast[actor][1]+' · '+label,String(id)));
   }
-  if(game===6)cue(0,23,'follow','Minion wave',1.72,0);
+  function look(k,n,label,zoom){
+   if(side>=0||k<0||n<0)return;
+   const id=cuts.push({game,actor:0,start:k,mode:'free',zoom,center:n})-1;
+   group.append(new Option(label,String(id)));
+  }
+  if(game===6){
+   const fresh=d.frames.findIndex(f=>f.p.filter(p=>p[10]&&p[4]>0).length===4);
+   if(fresh>=0){
+    const buffs=d.frames[fresh].p.filter(p=>p[10]);
+    look(fresh,buffs[0][3],'Top buff & camps',3.2);
+    look(fresh,buffs[1][3],'Bottom buff & camps',3.2);
+    look(fresh,Math.floor(d.width*d.height/2),'Mirrored jungle',1);
+   }
+   const k=d.frames.findIndex(f=>f.wards.every(n=>n>=0));
+   if(k>=0)look(k,d.frames[k].wards[0],'Live wards',3.1);
+   cue(0,23,'follow','Minion wave',1.72,0);
+  }
+  if(game===4||game===5){
+   const pits=d.frames[0].p.filter(p=>p[1]===4);
+   pits.forEach((p,i)=>{
+    const k=d.frames.findIndex(f=>f.p.some(q=>q[0]===p[0]&&q[4]>0));
+    look(k,p[3],i?'Lower river pit':'Upper river pit',2.3);
+   });
+   const k=d.frames.findIndex(f=>f.swept);
+   if(k>=0)look(k,d.frames[k].wards.find((n,i)=>n>=0&&(d.frames[k].swept&(1<<i))),'Ward sweep',3.3);
+  }
+  if(!d.tide){
+   for(const tag of ['ONE TAP','HEADSHOT']){
+    const shot=d.events.find(e=>e[10]===tag&&(side<0||Math.floor(e[1]/6)===side));
+    if(shot)cue(shot[1],shot[0],'first',tag+' · '+shot[9],1,2);
+   }
+  }
   if(game===7){
    for(const phase of ['PLANTING','DEFUSING']){
     const k=d.frames.findIndex(f=>f.bomb===phase);
     if(k>=0)cue(d.frames[k].relay[phase==='PLANTING'?0:5],k,phase==='PLANTING'?'first':'third',
      phase==='PLANTING'?'Plant':'Defuse',1);
    }
-  }else{
+  }else if(game===6||game===0||game===1){
    const list=game===6?[['ARC','Willow'],['SLASH','Keslin'],['STORM','Willow'],['DASH','Keslin'],['ROOT',null,1]]:
     game===0?[['STORM'],['STORM',null,1],['HEAL']]:
     [['FIRE','Gaze'],['FIRE','Flint',0,27],['RELOAD','Flint'],['FLASH',null,1],['RELOAD',null,1]];
@@ -327,7 +359,8 @@ moments.onchange=()=>{
  // Keep both ends of a long cast in view on the outer phone screen.
  magnify=cut.ranged?min(cut.zoom,max(1,area.clientWidth/area.clientHeight*.92)):cut.zoom;
  rotation=cut.ranged?1:0;slider.value=cut.start;
- update();toggle(true);
+ if(cut.center!==undefined)anchor=cell(cut.center);
+ update();toggle(cut.center===undefined);
 };
 by('vision').addEventListener('change',listMoments);
 listMoments();

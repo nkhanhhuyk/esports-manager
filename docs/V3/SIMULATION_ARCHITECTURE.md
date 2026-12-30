@@ -1,5 +1,11 @@
 # Match recording and playback
 
+## Breachwire 32 and Sundertide 33 · 30 December 2026
+
+Engine.replay dispatches from the saved Score.version. Older scores still select their old rules, weapon rolls and terrain. No save schema or career data changed. The new versions use different outcomes for new fixtures. Combat and navigation run identically with or without recording. Strike.volley, TideState.expiresIn and Field.riverlands are replay data computed during playback or recording. A BallisticReport counts ammunition, landed hits and confirmed head hits. A shotgun counts one shell and individual pellets. Cover consumes impacts before player damage. Keep weapon placement inside Breachwire, independent of visibility and camera choice.
+
+Island.kt defines one bank in final grid coordinates. Riverlands mirrors it to prevent rounding differences from upscaling the old maps. The original Island remains in use by older recordings. Banks caches the normal and broken grids by basin. Field.terrain selects the same grid as Spatial. StudioFeed exports unique ward footprints by terrain, cell and range once per chapter, then uses four indices per tick. A negative index is inactive. Sweeps expose a disabled marker to the enemy. A selected side never receives the opposite ward's sight overlay. The two viewer implementations read the same underlying state.
+
 Calendar.advance takes an immutable snapshot, selects each club's saved orders or seeded AI approach, and resolves the fixture once. Record=false omits the visual log. Selecting Watch week advances both divisions once and opens the selected game from the committed score. Results → Replay never advances time. Decisions during playback do not influence the result. Sundertide runs continuously. Breachwire skips inter-round setup.
 
 ## Rules and stored compatibility
