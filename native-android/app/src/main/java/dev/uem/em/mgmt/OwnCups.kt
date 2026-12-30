@@ -118,8 +118,8 @@ object OwnCups {
     /** A weekend: its last day is the Sunday on or before this date (in January the date itself: the season begins days later). */
     class Weekend(val name: String, val month: Int, val dom: Int, val sunday: Boolean = true)
     val DATES = listOf(
-        Weekend("January, before the season", 1, 6, sunday = false), Weekend("March, before the second split", 3, 21),
-        Weekend("July, before the last split", 7, 18), Weekend("November, after the season", 11, 20),
+        Weekend("before the season", 1, 6, sunday = false), Weekend("before the second split", 3, 21),
+        Weekend("before the last split", 7, 18), Weekend("after the season", 11, 20),
     )
 
     /** A place to play in. [venue]: the level your own venue needs (0: a rented one). Costs are for a day. */

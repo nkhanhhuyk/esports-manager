@@ -628,6 +628,7 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
         KV("Data", if (org.real) "Real organisation" else if (dev.uem.em.mgmt.OwnClub.of(w, orgId) != null) "Founded by you" else "Generated")
     }
     FirstFiveCard(w, orgId)
+    ShirtCard(vm, w, org)
     Card("Divisions") {
         // Game by game, each club's first team before its academy; the teams without a league place last.
         val games = org.teams.map { w.teams[it].titleId }.distinct()

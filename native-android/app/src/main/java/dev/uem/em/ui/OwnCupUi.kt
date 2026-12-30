@@ -122,7 +122,7 @@ private fun Plan(vm: GameVm, w: World, c: OwnCup, comp: Competition?, clash: Com
             if (games.size > 1) Tabs(games.map { Catalogue.get(it).short }, games.indexOf(c.titleId).coerceAtLeast(0)) { set { c.titleId = games[it] } }
             Tabs(listOf("4 clubs, 2 days", "8 clubs, 3 days"), if (c.size == 8) 1 else 0) { set { c.size = if (it == 1) 8 else 4 } }
             FlowRow {
-                Select("When", OwnCups.DATES.indices.map { "${span(OwnCups.next(w, c, it), OwnCups.days(c))} · ${OwnCups.DATES[it].name.substringAfter(", ")}" }, c.date) { set { c.date = it } }
+                Select("When", OwnCups.DATES.indices.map { "${span(OwnCups.next(w, c, it), OwnCups.days(c))} · ${OwnCups.DATES[it].name}" }, c.date) { set { c.date = it } }
                 if (clash != null) LinkedText("Your own team play in the ${clash.short} on these days.", Ui.loss, 12.sp, leagues = listOf(clash.leagueId).filter { it >= 0 })
                 Select("Prize money", OwnCups.PRIZES.map { if (it <= 0) "none" else formatMoney(it) }, OwnCups.PRIZES.indexOf(c.prize).coerceAtLeast(0)) { set { c.prize = OwnCups.PRIZES[it] } }
             }

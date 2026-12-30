@@ -43,7 +43,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
             Tiles(listOf(
                 Tile("Balance", formatMoney(org.balance), color = if (org.balance >= 0) Ui.text else Ui.loss),
                 Tile("Fans", formatMoney(org.fans).removePrefix("$"), "reputation ${org.rep.roundToInt()}", Ui.accent),
-                Tile("Commercial / month", formatMoney((b.revenue["Sponsorship"] ?: 0.0) + (b.revenue["Merchandise"] ?: 0.0) + (b.revenue["Streaming"] ?: 0.0) + (b.revenue["Content creators"] ?: 0.0) + (b.revenue["Venue (rentals, hospitality)"] ?: 0.0)), "sponsors, merch, streams, creators, venue", Ui.win),
+                Tile("Commercial / month", formatMoney((b.revenue["Sponsorship"] ?: 0.0) + (b.revenue["Merchandise"] ?: 0.0) + (b.revenue["Shirts"] ?: 0.0) + (b.revenue["Streaming"] ?: 0.0) + (b.revenue["Content creators"] ?: 0.0) + (b.revenue["Venue (rentals, hospitality)"] ?: 0.0)), "sponsors, merch, streams, creators, venue", Ui.win),
                 Tile("Venue", Business.VENUES[org.venue].name, if (org.venue > 0) "upkeep ${formatMoney(Business.venueUpkeep(org))}/month" else "events in rented halls"),
                 Tile("Creators", "${org.creators.size}/${Business.maxCreators(org)}", formatMoney(Business.creatorCost(org)) + "/month"),
                 Tile("Fan events", "${org.fanEvents.count { it.day > w.day - 365 }}", "in the last year"),
@@ -53,6 +53,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
     }) {
         item { Tabs(BUSINESS_TABS, part) { part = it } }
         if (part == 0) item { CommercialCard(vm, w, org) }
+        if (part == 1) item { ShirtCard(vm, w, org) }
         if (part == 1) item { IdentityCard(vm,w,org) }
         // Content creators.
         if (part == 2) item {

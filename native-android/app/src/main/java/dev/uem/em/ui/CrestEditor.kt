@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -98,19 +100,19 @@ internal fun CrestChoices(crest: Crest, kit: List<String>, change: ((Crest) -> U
         }
     }
     Card("Field and border") {
-        Choice("Field", Crest.DIVISIONS, crest.div) { i -> change { it.div = i } }
-        Choice("Pattern", Crest.PATTERNS, crest.pattern) { i -> change { it.pattern = i } }
-        Choice("Border", Crest.BORDERS, crest.border) { i -> change { it.border = i } }
+        StepChoice("Field", Crest.DIVISIONS, crest.div) { i -> change { it.div = i } }
+        StepChoice("Pattern", Crest.PATTERNS, crest.pattern) { i -> change { it.pattern = i } }
+        StepChoice("Border", Crest.BORDERS, crest.border) { i -> change { it.border = i } }
     }
     Card("Colours") {
         Muted("Main colour", 12)
-        ColourRow(kit, crest.c1) { c -> change { it.c1 = c } }
+        ColourDots(kit, crest.c1) { c -> change { it.c1 = c } }
         Gap(4)
         Note("Second colour (a split field)", 12)
-        ColourRow(kit, crest.c3) { c -> change { it.c3 = c } }
+        ColourDots(kit, crest.c3) { c -> change { it.c3 = c } }
         Gap(4)
         Note("Emblem, pattern and border", 12)
-        ColourRow(kit, crest.c2) { c -> change { it.c2 = c } }
+        ColourDots(kit, crest.c2) { c -> change { it.c2 = c } }
     }
 }
 
@@ -131,8 +133,9 @@ private fun Gallery(options: List<Int>, preview: (Int) -> Crest, name: (Int) -> 
     }
 }
 
+/** One of a few, a step at a time. */
 @Composable
-private fun Choice(label: String, names: List<String>, i: Int, set: (Int) -> Unit) {
+internal fun StepChoice(label: String, names: List<String>, i: Int, set: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = Ui.text, fontSize = 13.sp, modifier = Modifier.width(76.dp))
         TextButton(onClick = { set(if (i <= 0) names.size - 1 else i - 1) }) { Text("◀") }
@@ -144,14 +147,14 @@ private fun Choice(label: String, names: List<String>, i: Int, set: (Int) -> Uni
 /** The club's colours, then the palette; the crest's own colour first when it is neither. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColourRow(kit: List<String>, current: String, set: (String) -> Unit) {
+internal fun ColourDots(kit: List<String>, current: String, set: (String) -> Unit) {
     val list = (kit.filter { Crest.validColor(it) }.map { it.uppercase() } + Crest.PALETTE).distinct()
     val shown = if (list.none { it.equals(current, ignoreCase = true) }) listOf(current.uppercase()) + list else list
     FlowRow(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         for (c in shown) {
             val on = c.equals(current, ignoreCase = true)
             Box(Modifier.padding(3.dp).size(26.dp).clip(CircleShape).background(Crest.color(c))
-                .border(if (on) 3.dp else 1.dp, if (on) Ui.accent else Color(0x66FFFFFF), CircleShape).clickable { set(c) })
+                .border(if (on) 3.dp else 1.dp, if (on) Ui.accent else Color(0x66FFFFFF), CircleShape).semantics { contentDescription = c }.clickable { set(c) })
         }
     }
 }

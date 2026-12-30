@@ -27,7 +27,7 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ16 Expansion draft (10) | P2 | Claude Code | done | `mgmt/ExpansionDraft.kt`, `ui/ExpansionDraftUi.kt`, `Leagues.grow`; `ExpansionDraftTest`, `ExpansionDraftPageTest` |
 | RQ17 A cup of your own (11) | P2 | Claude Code | done | `mgmt/OwnCups.kt`, `ui/OwnCupUi.kt`; `OwnCupsTest`, `OwnCupPageTest` |
 | RQ18 Farewell match (12) | P2 | Claude Code | done | `mgmt/Farewells.kt`, `ui/FarewellUi.kt`; `FarewellsTest`, `ui.FarewellPageTest` |
-| RQ19 This season's shirt (13) | P2 | Claude Code | planned | |
+| RQ19 This season's shirt (13) | P2 | Claude Code | done | `mgmt/Shirts.kt`, `ui/ShirtUi.kt`; `ShirtsTest`, `ui.ShirtPageTest` |
 | RQ20 Widget for the home screen (15) | P2 | Claude Code | done | `widget/CareerWidget.kt`, `widget/WidgetFacts.kt`; `WidgetTest` |
 | RQ21 Written commentary in a tab of the match page (16; read aloud later) | P2 | Claude Code | done | `sim/MatchStory.kt`, `ui/CommentaryUi.kt`; `MatchStoryTest`, `CommentaryPageTest` |
 

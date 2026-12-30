@@ -489,6 +489,22 @@ on), so it counts for nothing but itself: no points, no coefficient, no place an
 * **Afterwards.** The renown moves 40 % of the way to what the edition was worth: the clubs' size, the visitors, the prize money, and how often it has been held. A third of the visitors become supporters, and a
   cup that is better known than its club lifts the club's reputation. A cup held every year by the staff goes on when you leave the organisation.
 
+### This season's shirt (30 Dec 2026)
+
+`mgmt/Shirts.kt`, one a season for the organisation you run (`World.shirts`). What other clubs wear is worked out from the career's seed and never stored: mostly their own colours, one club in six something quite
+different for a year.
+
+* **What supporters give it,** of 100: your colours 25 (the club's main colour counts most), name and number 20 (contrast, in a loud pattern with both colours), colours together 15, something new
+  15 (against last year's), in fashion 25 (two patterns, a collar, sleeves and a tone each year, the same for every club). A usual shirt gets 76.
+* **How many are sold.** A usual shirt at a fair price sells what four tenths of the club's merchandise bring in. The rating counts with a power of 1.3; a price a tenth above the fair one costs
+  15 % of the sales; the simple cloth is for everybody, the players' own for loyal supporters; a company across the chest costs a tenth of the sales, on the sleeve one in a hundred. The first
+  weeks sell most. Each week also depends on the results of the last four weeks, titles of the last two months (45 % more for each) and on how well known your best player is.
+* **Money.** The first batch is paid when the shirt comes out. A company of yours pays for its place once: 2.5, 1.4 or 0.8 months of its contract, more for a shirt people like. When few are left, more
+  are ordered if you allow it: ten days, a fifth dearer. On 1 January what is left goes in the sale at a third of the price. While your shirt is in the shops the usual merchandise brings in 60 %, and
+  the shirts what they really sell.
+* **The vote** on 10 February: every club with a professional first team, mostly by the rating. The winner sells 15 % more and wins supporters and half a point of reputation.
+* **Without you** the staff bring out your draft, or a design of their own, on 15 January.
+
 ### Farewell matches (30 Dec 2026)
 
 `mgmt/Farewells.kt`; a best of three on one evening, a competition of its own (`Competition.customId` from 2,000,000 on) that leaves no trace in statistics, ratings, titles or Elo.

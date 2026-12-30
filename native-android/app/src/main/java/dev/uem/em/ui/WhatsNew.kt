@@ -53,6 +53,8 @@ internal object WhatsNew {
 
     val RELEASES: List<Release> = listOf(
         Release("Newest", listOf(
+            Thing("This season's shirt", "Design what your club wears: pattern, cut, colours, and a company that pays for its place. You set the price and how many are made. How it sells depends on what supporters think of it and on your season, and in February they vote for the shirt of the year among all clubs.",
+                Icons.Rounded.ShoppingCart, "Shirt") { vm, w -> (w.userOrg >= 0).also { if (it) vm.go(Screen.Shirt()) } },
             Thing("Farewell matches", "Call a legend of your club back for one evening when they have stopped: old teammates beside them, today's team or old rivals against them. You choose the evening, the hall, who plays and where the money goes. Other clubs do it for their greatest too.",
                 Icons.Rounded.Favorite, "Club legends", "From 1 January on, when somebody who meant a lot to your club has stopped. The way to one is on their page.") { vm, w ->
                 w.farewells.lastOrNull { it.orgId == w.userOrg && it.status != dev.uem.em.mgmt.Farewells.OFF }?.let { vm.go(Screen.Farewell(it.id)); true } ?: false },

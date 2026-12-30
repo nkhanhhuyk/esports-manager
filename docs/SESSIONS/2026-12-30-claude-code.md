@@ -145,6 +145,14 @@ second countries existed since the morning (RQ5, RQ32: 9 to 16 a winter and 1 to
 * The review in November takes 0.2 to 0.6 seconds in a career of six years, in parts of at most 54 ms, so no frame waits for it.
 * Two odd entries on rosters found by the check were older faults (a player who had stopped and one who had changed games were called up again by an amateur club); both ways are closed.
 
+## This season's shirt (RQ19)
+
+* In the first version nearly every club's shirt was liked: 64 to 97 of 100, on average 81, because the staff always kept to their colours. Now one club in six leaves its colours for a year and
+  fashion counts for more: 32 to 100, on average 76 for 186 clubs.
+* T1 in a trial: the staff expected about 1,990 at $60, the first batch of 2,000 cost $40,000 and the company paid $55,300. The first eight weeks sold 195, 104, 114, 75, 64, 81, 60 and 52; it came 20th of
+  186 in the vote, and the names people wanted most were Keria, Peyz and Oner.
+* A new career has no sponsors of its own yet, so the first shirt has no company on it unless one is signed before it comes out. The page says so.
+
 ## A farewell match (RQ18)
 
 * The first version worked out who had played with whom for every retired player of the world: 1.2 seconds on 1 January. Now only for those with enough games and years: 0.17 seconds.

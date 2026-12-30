@@ -771,6 +771,7 @@ fun InboxScreen(vm: GameVm, w: World) {
                     if (dev.uem.em.mgmt.NationalJobs.wrote(m)) Ghost("National team") { vm.go(Screen.National) }
                     if (dev.uem.em.mgmt.OpenTrials.wrote(m)) w.openTrials.lastOrNull { it.day == m.day }?.let { x -> Ghost("See who came") { vm.go(Screen.OpenTrials(x.teamId)) } }
                     if (dev.uem.em.mgmt.Pickem.wrote(m)) Ghost("Pick'em") { vm.go(Screen.Pickem()) }
+                    if (dev.uem.em.mgmt.Shirts.wrote(m)) Ghost("Shirt") { vm.go(Screen.Shirt()) }
                     dev.uem.em.mgmt.OwnCups.wrote(w, m)?.takeIf { it.orgId == w.userOrg }?.let { c -> Ghost("Your cup") { vm.go(Screen.OwnCup(c.id)) } }
                     dev.uem.em.mgmt.Farewells.wrote(w, m)?.takeIf { it.orgId == w.userOrg }?.let { f -> Ghost("Farewell match") { vm.go(Screen.Farewell(f.id)) } }
                     dev.uem.em.mgmt.ExpansionDraft.wrote(w, m)?.let { d -> Ghost("Expansion draft") { vm.go(Screen.ExpansionDraft(d.leagueId, d.season)) } }

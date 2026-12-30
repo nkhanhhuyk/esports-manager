@@ -190,6 +190,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
                         is Screen.ExpansionDraft -> ExpansionDraftScreen(vm, w, s.league, s.season)
                         is Screen.OwnCup -> OwnCupScreen(vm, w, s.id)
                         is Screen.Farewell -> FarewellScreen(vm, w, s.id)
+                        is Screen.Shirt -> ShirtScreen(vm, w, s.orgId, s.season)
                         Screen.Inbox -> InboxScreen(vm, w)
                         Screen.Finances -> FinancesScreen(vm, w)
                         Screen.Board -> BoardScreen(vm, w)
@@ -372,6 +373,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     is Screen.ExpansionDraft -> "Expansion draft"
     is Screen.OwnCup -> "Your cup"
     is Screen.Farewell -> "Farewell match"
+    is Screen.Shirt -> "Shirt"
     Screen.Inbox -> "Inbox"
     Screen.Finances -> "Finances"
     Screen.Board -> "Board"

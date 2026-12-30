@@ -155,10 +155,12 @@ object Economy {
         }
         val sponsor = org.sponsors.filter { it.untilSeason >= w.season }.sumOf { it.perMonth }
         val merch = Supporters.merchandise(org, econ) * Commerce.merchFactor(org) *
-            (if (Brands.blocked(w,org,"Apparel")) 1.08 else 1.0)
+            (if (Brands.blocked(w,org,"Apparel")) 1.08 else 1.0) * Shirts.share(w, org)
         val streaming = Commerce.streaming(w, org)
         val facilities = org.facilities.sumOf { Math.pow(it.toDouble(), 1.5) * 350 } * (0.4 + econ)
         val rev = linkedMapOf("Sponsorship" to sponsor, "Media" to media, "Merchandise" to merch, "Streaming" to streaming)
+        // The shirt of the season has books of its own while it is in the shops.
+        Shirts.expected(w, org).let { if (it > 0) rev["Shirts"] = it }
         // An amateur club lives on its members as well, small scenes most of all.
         org.teams.count { w.teams[it].active && AmateurJobs.amateur(w.teams[it]) }.let { if (it > 0) rev["Membership fees"] = it * AmateurJobs.DUES }
         val exp = linkedMapOf("Player salaries" to salaries, "Staff salaries" to staff, "Facilities" to facilities, "Operations" to ops, "Merchandise operations" to Commerce.merchCost(org))
@@ -185,11 +187,13 @@ object Economy {
             // earned the media money of a professional team).
             if (org.id != w.userOrg && dev.uem.em.gen.PastTeams.small(w, org)) { org.balance += AmateurJobs.month(org, Rng.derive(w.seed, "am-finance", mk, org.id)); continue }
             renewSponsors(w, org, rng)
-            val b = monthly(w, org)
             val user = org.id == w.userOrg
+            // (What the shirt really brought in since the last month, not what a month like the last weeks would.)
+            val b = monthly(w, org).let { x -> if (!user || Shirts.onSale(w) == null) x else Breakdown(LinkedHashMap(x.revenue).also { it["Shirts"] = Shirts.month(w, org) }, x.expenses) }
             if (user) {
                 val inc = Extras.incomeFactor(w)
-                for ((k, v) in b.revenue) if (v > 0) ledger(w, org, k.lowercase(), v * inc, k)
+                for ((k, v) in b.revenue) if (v > 0) ledger(w, org, k.lowercase(), if (k == "Shirts") v else v * inc, k)
+                Shirts.booked(w, org)
                 for ((k, v) in b.expenses) if (v > 0) ledger(w, org, k.lowercase(), -v, k)
                 org.months.add(MonthFin(mk, b.income, b.costs, org.balance, b.revenue + b.expenses.mapValues { -it.value }))
                 if (org.months.size > 36) org.months.removeAt(0)

@@ -14,6 +14,11 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
 
+* **This season's shirt** (`mgmt/Shirts.kt`, `ui/ShirtUi.kt`). Design what your club wears: twelve patterns, four collars, five kinds of sleeves, three colours, a company across the chest, small on the
+  chest or on the sleeve. While you design you see front and back and what supporters will say about it: your colours, whether the name can be read, how the colours go together, whether it is new, and
+  what is in fashion that year. Then you choose the cloth, the price and how many are made. Every Monday you see what was sold, with your results, titles and stars behind it, and whose names people want
+  on the back. In February supporters of all clubs vote for the shirt of the season. Every other club has a shirt too, a new one each year. Business → Identity, or your organisation's page. If
+  you do nothing, the staff bring one out on 15 January.
 * **Farewell matches** (`mgmt/Farewells.kt`, `ui/FarewellUi.kt`). When somebody who meant a lot to your club has stopped, you can call them back for one evening: old teammates beside them, also ones who play
   elsewhere or stopped long ago, against your team of today or against old rivals. Your inbox says so on 1 January, and their page has the way to it all year. You choose one of three evenings, the
   hall, the price of a ticket, who plays in every position, and what happens with the money that is left: the club keeps it, it is a present, or it goes to a good cause. The match is played on the

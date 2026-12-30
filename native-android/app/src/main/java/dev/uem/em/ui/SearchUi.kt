@@ -118,6 +118,7 @@ object Search {
         Triple("Home", "home dashboard next match", Screen.Home), Triple("Squad, tactics, training, staff", "squad lineup tactics training staff contracts", Screen.Squad),
         Triple("Market (players and staff)", "market transfer free agents sign buy sell scout staff coach hire", Screen.Market), Triple("Inbox", "inbox messages mail offers", Screen.Inbox),
         Triple("Finances & facilities", "finances money budget facilities sponsors", Screen.Finances), Triple("Business", "business sponsors sponsorship creators streaming venue arena fan events merch", Screen.Business),
+        Triple("This season's shirt", "shirt kit jersey design shop merch", Screen.Shirt()),
         Triple("Board", "board objectives confidence job", Screen.Board), Triple("Events", "events competitions leagues standings brackets amateur cups", Screen.Comps),
         Triple("Match centre", "watch live match replays", Screen.Watch), Triple("Schedule", "schedule calendar fixtures", Screen.Schedule),
         Triple("Teams", "teams directory", Screen.Teams), Triple("Players", "players search compare", Screen.Players), Triple("Staff", "staff coaches analysts scouts directory", Screen.StaffDir), Triple("Transfers", "transfers transfer history moves signings free agents contract ended released loans", Screen.Transfers),Triple("Stats hub", "stats leaderboards records", Screen.Stats),

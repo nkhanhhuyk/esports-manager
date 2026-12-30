@@ -247,6 +247,8 @@ class World(
     val orgMoves: MutableList<dev.uem.em.mgmt.OrgMove> = ArrayList(),
     /** Farewell matches for players who stopped (mgmt.Farewells): planned, played and called off. */
     val farewells: MutableList<dev.uem.em.mgmt.Farewell> = ArrayList(),
+    /** The shirts of the clubs you run, one for each season (see mgmt.Shirts; what other clubs wear is worked out). */
+    val shirts: MutableList<dev.uem.em.mgmt.Shirt> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

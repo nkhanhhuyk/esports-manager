@@ -59,6 +59,8 @@ sealed class Screen {
     data class OwnCup(val id: Int = -1) : Screen()
     /** A farewell match your club holds for a player who has stopped (see mgmt.Farewells). */
     data class Farewell(val id: Int) : Screen()
+    /** A club's shirt of a season (yours: -1): the studio, how it sells, and what others wear (see mgmt.Shirts). */
+    data class Shirt(val orgId: Int = -1, val season: Int = 0) : Screen()
     /** A league's expansion draft (see mgmt.ExpansionDraft). */
     data class ExpansionDraft(val league: Int, val season: Int) : Screen()
     /** Pick'em: the call of a world championship (-1: the one that is open) and your years (see mgmt.Pickem). */

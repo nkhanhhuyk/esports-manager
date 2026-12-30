@@ -242,6 +242,8 @@ object Advance {
             if (w.ownCups.isNotEmpty()) yield(Step({ timed(0) { dev.uem.em.mgmt.OwnCups.daily(w) } }, name = "own cup"))
             // Farewell matches: decisions, the teams a week before, and who cannot play today.
             if (w.farewells.isNotEmpty()) yield(Step({ timed(0) { dev.uem.em.mgmt.Farewells.daily(w) } }, name = "farewell matches"))
+            // The week's sales of your shirt, batches that arrive, the supporters' vote.
+            if (w.userOrg >= 0) yield(Step({ timed(0) { dev.uem.em.mgmt.Shirts.daily(w) } }, name = "club shop"))
             // Nobody is due twice today (settled the evening before; again here for a save made by an older version).
             yield(Step.inParts("events starting") { counted(Progress.startParts(w, d)) { timing[0] += it; startTiming[4] += it } })
             yield(Step({ timed(0) { startSub(4) { dev.uem.em.comp.Clashes.settle(w, d) } } }, name = "fixture clashes"))
@@ -740,6 +742,7 @@ object Advance {
         step("staff pool") { dev.uem.em.mgmt.Staffing.pool(w, rng) }
         // Everybody who stops has said so: clubs plan a last evening with the ones who meant most to them.
         step("farewell matches") { dev.uem.em.mgmt.Farewells.winter(w) }
+        step("club shop") { dev.uem.em.mgmt.Shirts.newYear(w) }
         parts("youth intake") { dev.uem.em.mgmt.Career.youthParts(w) }
         // The most promising amateurs of each game become full players (scouts, academies and national teams can see them).
         parts("amateur showcase") { dev.uem.em.mgmt.Amateur.showcaseParts(w) }
