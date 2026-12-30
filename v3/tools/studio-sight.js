@@ -31,7 +31,7 @@
       for(const third of [false,true]){
        aimCamera(f,pose,third,hit,alpha);
        if(hit&&(hit[15]||hit[13])&&!alpha){
-        const p=screen(...cell(hit[7]),contactHeight(hit));
+        const p=screen(...contactPoint(hit),contactHeight(hit));
         if(!p||abs(p[0]-w/2)>.01||abs(p[1]-h/2)>.01)throw Error('Lens missed recorded impact');
         aimed++;
        }

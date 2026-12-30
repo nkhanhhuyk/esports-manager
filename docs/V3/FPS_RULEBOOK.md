@@ -1,5 +1,9 @@
 # Breachwire · Switchpoint Masters
 
+## Breachwire 36 · Cinnabar canyon
+
+The Cinnabar fuse now runs for 47 ticks (11.75 seconds), one second longer than before. This gives defenders time to cross the canyon after a failed first challenge. Defusing still takes six uninterrupted ticks. Other maps use the same timers as before. Recorded revision 34 keeps the old 43 ticks.
+
 ## Breachwire 34 · contact and buying
 
 A full buy favours rifles. A scope specialist considers site count and the plan. A defender holding close may opt for a shotgun on limited cash. Rush plans force more SMGs than Control. Only a dedicated support hold on Control takes the heavy gun. Purchases still come out of the team's existing round budget. Frag blasts have less finishing power.

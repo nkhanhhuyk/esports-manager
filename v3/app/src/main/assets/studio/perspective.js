@@ -13,14 +13,19 @@ function streetSky(){
  const paint=sheet.getContext('2d'),gradient=paint.createLinearGradient(0,0,0,220);
  gradient.addColorStop(0,'#5795c9');gradient.addColorStop(.6,'#aedff0');gradient.addColorStop(1,'#ffeaca');
  paint.fillStyle=gradient;paint.fillRect(0,0,768,384);
- for(let i=0;i<25;i++){
-  const x=rnd(i)*770,y=rnd(i+57)*125;
-  paint.beginPath();
-  for(let j=0;j<6;j++){
-   const h=2+rnd(i*6+j)*9;
-   paint.moveTo(x+14*j,y);paint.ellipse(x+14*j,y-h,21,h,-.13,0,tau);
+ // Feather the horizon and break up the rows of cumulus with
+ // illuminated tops and cool, flatter bases. Baked once per WebView.
+ for(let i=0;i<19;i++){
+  const x=rnd(i)*810-38,y=18+rnd(i+57)*134,w=24+68*rnd(i+44);
+  const wash=paint.createLinearGradient(0,y-w*.4,0,y+w*.12);
+  wash.addColorStop(0,'#fffceeec');wash.addColorStop(.63,'#e7f2ffc9');wash.addColorStop(1,'#9db5cc03');
+  paint.fillStyle=wash;paint.beginPath();
+  for(let j=0;j<11;j++){
+   const u=j/10,h=w*(.024+.17*rnd(i*11+j)*sin(PI*u));
+   paint.moveTo(x+w*u,y);
+   paint.ellipse(x+w*u,y-h*.56,w*(.12+.07*rnd(j)),h+.025*w,0,0,tau);
   }
-  paint.fillStyle='#fffbee59';paint.fill();
+  paint.fill();
  }
  skyMap=new T.CanvasTexture(sheet);skyMap.colorSpace=T.SRGBColorSpace;
  return skyMap;
@@ -89,15 +94,26 @@ function facade(n,x,z,map,city){
    }
   }
   if(near){
-   // Catenary along each row of eaves. No cable across a playable lane.
-   const a=bay/5,b=(bay+1)/5;
-   bone(ink,[-.5,height-.263-.51*sin(PI*a),.823],[.5,height-.263-.51*sin(PI*b),.823],.026);
+   // Fixed eave fittings stay attached even where a facade turns
+   // a corner, or the neighbouring section uses a lower roofline.
+   if(bay===0||bay===4&&r<.5){
+    piece('slab',wood,-.23,2.39,.568,.133,.35,.14);
+    piece('slab',edge,-.23,2.49,.692,.083,.064,.36);
+    piece('cap',edge,-.23,2.43,.821,.242,.108,.241);
+    piece('rod',industrial?0xcbe8ef:0xffdaa1,-.23,2.303,.821,.151,.161,.15,0,0,0,sun);
+    piece('rod',wood,-.23,2.21,.821,.183,.044,.18);
+   }
    if(!industrial&&(garden||rnd(n+73)>.54)){
+    piece('slab',0x653f34,0,height-.158,.644,.92,.301,.298);
     for(let j=0;j<4;j++){
-     const u=rnd(n*4+j),h=height-.131-u*.369;
-     piece('shale',0x285343,j*.231-.344,h,.655,.57,.482+u,.41,.3,j);
-     piece('shale',0x7d9e43,j*.231-.344,h+.181,.767,.514,.427,.316,.26,j);
-     piece('kite',0x438462,j*.231-.365,h-.27,.762,.288,.74,.134,-.125,j*.584,-.156);
+     const u=rnd(n*4+j),x0=j*.229-.348,h=height-.122-u*.197;
+     piece('rock',0x1d503e,x0,h,.732,.604,.47+u*.3,.46,.3,j);
+     piece('rock',j%2?0x5e8f44:0x87aa43,x0,h+.201,.763,.429,.301,.415,.26,j);
+     for(let l=0;l<3;l++){
+      const x1=x0+.086*(l%2?1:-1),y=h-.056-l*(.091+u*.107);
+      piece('kite',l?0x317251:0x739e3e,x1,y,.911,.24-.023*l,.43-.051*l,.159,-.49,j*.62,l%2?.52:-.52);
+     }
+     if(u>.4)piece('rock',garden?0xd59593:0xf5bd6b,x0,h+.084,.971,.131,.101,.109,.6,j);
     }
    }
   }
@@ -138,6 +154,15 @@ const contactHeights={HEAD:1.48,CHEST:1.09,ARM:1.03,STOMACH:.81,LEG:.39};
 function contactHeight(e){
  return contactHeights[e[15]]??(e[13]?1.48:.96);
 }
+// V3 does not distinguish left and right. Use a small lateral offset
+// within the recorded cell for the near edge of an arm or leg.
+function contactPoint(e){
+ const p=cell(e[7]),offset=e[15]==='ARM'?.178:e[15]==='LEG'?.085:0;
+ if(!offset)return p;
+ const [x,z]=cell(e[6]),dx=p[0]-x,dz=p[1]-z;
+ const scale=offset/max(.01,Math.hypot(dx,dz));
+ return [p[0]-dz*scale,p[1]+dx*scale];
+}
 function highContact(e){return e[15]?e[15]==='HEAD':!!e[13]}
 function aimCamera(f,m,third,hit=null,age=0){
  const {x,z,yaw}=m,dx=cos(yaw),dz=sin(yaw),map=D.maps[f.map];
@@ -172,7 +197,7 @@ function aimCamera(f,m,third,hit=null,age=0){
  // Use the impact height at the shot, then ease back onto the held angle.
  let atX=x+dx*dist,atY=(third&&dist<range?.56:.91)-.59*m.channel,atZ=z+dz*dist;
  if(hit&&(hit[15]||hit[13])){
-  const [u,v]=cell(hit[7]),w=1-smooth(clip((age-.22)/.78));
+  const [u,v]=contactPoint(hit),w=1-smooth(clip((age-.22)/.78));
   atX=lerp(atX,u,w);atZ=lerp(atZ,v,w);atY=lerp(atY,contactHeight(hit),w);
  }
  eyes.aspect=sw/sh;eyes.fov=clip(63/Math.sqrt(eyes.aspect),51,82);
@@ -351,7 +376,7 @@ function streetProps(f,t,hit){
   const age=t-start,contact=hit&&hit[0]===start&&hit[1]===i&&hit[2]===j;
   if(age<0||age>1||kind!=='FIRE'||!sent(f,i)||!sent(D.frames[start],i))continue;
   if(!contact&&(!sent(f,j)||!sent(D.frames[start],j)))continue;
-  const [a,b]=cell(n),[x,z]=cell(m),dist=Math.hypot(x-a,z-b);
+  const [a,b]=cell(n),[x,z]=contactPoint(e),dist=Math.hypot(x-a,z-b);
   const near=clip(.14+age*.82),far=clip(.57+age*1.85);
   if(dist>.2&&near<far){
    const mid=(near+far)/2;

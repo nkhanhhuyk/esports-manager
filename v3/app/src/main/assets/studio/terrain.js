@@ -444,9 +444,27 @@ function landscape(f){
   }else if(tide&&tile==='.'&&r<.129&&quality){
    for(let k=0;k<3;k++)piece('rock',k?0x818773:0x566449,x+.128*k,.02,z+sin(k)*.17,.093+r,.129,.206,r);
   }else if(!tide&&tile==='+'){
-   piece('slab',0x434b50,x,.166,z,.921,.332,.931);
-   piece('slab',0x9b8b72,x,.379,z,.866,.09,.851);
-   piece('slab',0x746041,x,.44,z,.113,.044,.88);
+   // Low equipment cases retain the tile footprint and cover height.
+   const close=street&&quality>0&&Math.hypot(x-cx,z-cz)<15;
+   const steel=0x35414f,shell=0x948364;
+   piece('slab',steel,x,.166,z,.921,.332,.931);
+   piece('slab',shell,x,.379,z,.866,.09,.851);
+   if(close){
+    for(const side of [-1,1]){
+     piece('slab',steel,x+.281*side,.44,z,.068,.044,.884);
+     for(const face of [0,PI/2]){
+      joint(x,0,z,0,face);
+      piece('slab',0x59606a,0,.17,.466*side,.783,.218,.027);
+      piece('slab',0x1f2c3a,0,.193,.49*side,.316,.109,.025);
+      piece('slab',0xcdb489,0,.209,.509*side,.241,.032,.044);
+      for(const lug of [-1,1])
+       piece('slab',0x252e38,lug*.312,.249,.492*side,.057,.311,.053);
+      end();
+     }
+    }
+    piece('slab',0x493f37,x,.429,z,.251,.015,.261,0,.785);
+    piece('slab',0xb7a57d,x,.44,z,.14,.013,.14,0,.785);
+   }else piece('slab',0x746041,x,.44,z,.113,.044,.88);
   }
  }
  land.flush();

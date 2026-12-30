@@ -1,5 +1,9 @@
 # Match recording and playback
 
+## Breachwire 36 · Cinnabar
+
+District.relayTicks adds four ticks on Cinnabar from revision 36. New matches select 36. Keep both the 32 and 34 playback paths. BattleTest replays the older revisions and GunProfileTest checks the timer across all districts.
+
 ## Breachwire 34 · 30 December 2026
 
 Match and Spatial dispatch the saved revision, including v32. Gunplay selects an affordable weapon family and transforms the existing placement roll into a contact zone, independent of recording. Depot resolves the actual model and remaining loadout. BallisticReport carries the last unblocked contact for a recorded volley. StudioFeed appends the zone at event index 15, empty for old recordings, misses or fully blocked fire. Existing field indices, career schema and MOBA v33 are unchanged.

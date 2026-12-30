@@ -9,11 +9,11 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected val tide = f.game == Sport.TIDE
     protected val district=when(revision) {
         7 -> District.legacy(f.year,f.week)
-        10,12,14,16,18,20,22,24,26,28,32,34 -> District.choose(f,a,b,revision>=14)
+        10,12,14,16,18,20,22,24,26,28,32,34,36 -> District.choose(f,a,b,revision>=14)
         else -> null
     }
     protected val basin=if(tide && revision>=15) Basin.from(f) else Basin.ESTUARY
-    protected val annex=when(revision) { 26 -> district!!.annex26; 28,32,34 -> district!!.annex; else -> null }
+    protected val annex=when(revision) { 26 -> district!!.annex26; 28,32,34,36 -> district!!.annex; else -> null }
     protected val banks=when {
         !tide || revision<21 -> null
         revision>=33 -> basin.riverlands

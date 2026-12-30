@@ -1,5 +1,13 @@
 # V3 · Watch week
 
+## Keelwater · 30 December 2026
+
+Open **Breachwire** and use **Moments → Gaze · 100 HP one-tap · Trestle** for the first-person hit, then **Kite · Chest hit · shoulder view**. Both are from the ninth round. A body finish gets a different coloured marker. Use **½×** to follow the sparks, fall and bomb status.
+
+![One-tap at the dropped bomb](screens/wire-tap-overview.webp)
+![Kite firing in the plant area](screens/wire-duke-overview.webp)
+![Arm hit at the dropped bomb](screens/wire-arm-overview.webp)
+
 ## River cover · 30 December 2026
 
 Select **Moments → Mid river brush**, **Top river brush** or **Bottom river brush** in spectator vision. Each camera stops on an actual concealment tile. These are frames from the lane recording.

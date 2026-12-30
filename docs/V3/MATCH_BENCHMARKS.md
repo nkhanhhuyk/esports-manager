@@ -1,5 +1,28 @@
 # V3 match calibration · 27 December 2026
 
+## Breachwire 36 · Cinnabar follow-up · 30 December 2026
+
+V34's new shot model exposed an attacker advantage in SpatialTest. On Cinnabar, 19 of 77 detonations in the first sample happened during a defuse. V36 adds four ticks (one second) to this map's post-plant timer. All weapons, damage, purchase logic, defuse duration and other maps keep v34 rules. Results from the timing probe use the same plan rotation and pairings as SpatialTest, 45 Cinnabar matches per world. A separate shoreline seed checks the direction on another set of clubs.
+
+| Cinnabar attacking wins | v34 | v36 |
+| --- | ---: | ---: |
+| crosscheck | 555 / 908 (61.1%) | 549 / 948 (57.9%) |
+| outsideSample | 560 / 897 (62.4%) | 489 / 866 (56.5%) |
+| shoreline | 562 / 901 (62.4%) | 544 / 911 (59.7%) |
+
+**Final v36 profile** across the same 64 fixtures as below. There were 1,317 rounds, 1,128 plants and 9,061 eliminations. Headshot finishes were 4,767 (52.61% of all kills or 53.30% of 8,943 firearm kills). Of these, 2,422 were one-taps, including 1,194 dealing 100 HP. Gun contact zones in order were 4,767 head, 2,336 chest, 1,177 stomach, 459 arm and 204 leg.
+
+| Family | Kills | Share of all | Sydney share | Head finishes in family |
+| --- | ---: | ---: | ---: | ---: |
+| Rifle | 6,346 | 70.04% | 73.17% | 53.51% |
+| Pistol | 1,374 | 15.16% | 12.03% | 72.93% |
+| Scope | 723 | 7.98% | 7.99% | 12.72% |
+| SMG | 466 | 5.14% | 5.14% | 56.65% |
+| Shotgun | 34 | 0.38% | 0.46% | 38.24% |
+| Fragments, flames and blades | 118 | 1.30% | 1.21% | — |
+
+The changed timing can alter the next round's economy and match length. The largest remaining difference in weapon mix is 3.13 percentage points each for rifles and pistols.
+
 ## Breachwire 34 · opposing kills · 30 December 2026
 
 [CS2 S-tier demos, member A](https://www.kaggle.com/datasets/zhangx1ang/cs2-s-tier-demos-member-a) supplies the professional comparison. Run `python3 v3/tools/kill-profile.py PATH_TO_E01_Intel_Extreme_Masters_Sydney_2023` with DuckDB installed outside the app. Read the 67 paired segments in 27 match directories from IEM Sydney 2023. Segments may split a map. All 8,271 opposing-side kill rows were distinct. Omit team kills and unknown sides. This single 5v5 tournament gives a reference for fictional 6v6 gunplay. It cannot establish universal rates for other shooters.

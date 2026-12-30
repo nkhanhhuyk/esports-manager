@@ -46,3 +46,7 @@ Close corners can bring the camera very near the Operative or switch the shoulde
 ## Current 3D appearance · 29 December 2026
 
 The optional 3D studio has grounded character proportions and new sets of reusable equipment. Faces and hand poses remain simplified, with shared armour, rigs and ability families. The Android diagram and older POV are separate renderers. Close camera shots of dense foliage are a priority for device profiling. The studio still uses rigid joint attachments and one floor per venue. Pinned labels can overlap when heroes occupy the same screen position. Watch cover switches, silhouettes and overlapping animations on hardware.
+
+## Breachwire kill mix · 30 December 2026
+
+The v36 sample of 64 matches still had more pistol finishes (15.16%) and fewer rifles (70.04%) than the Sydney reference (12.03% and 73.17%). Check another event before changing the team budget. The headshot percentage in this comparison uses all kills. Real one-taps cannot be counted from these kill flags. The limb animation uses a representative offset inside the impact tile. A left or right limb is not recorded. See [the samples](MATCH_BENCHMARKS.md).

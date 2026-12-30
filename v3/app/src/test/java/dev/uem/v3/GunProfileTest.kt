@@ -11,6 +11,13 @@ class GunProfileTest {
         SMG(5.1,3.0,55.8), SHOTGUN(.46,1.0,null), OTHER(1.2,1.5,null)
     }
 
+    @Test fun onlyCinnabarsNewRetakesGetAnExtraSecond() {
+        for(d in District.venues) {
+            assertEquals(d.relayTicks(32),d.relayTicks(34))
+            assertEquals(if(d==District.CINNABAR) 4 else 0,d.relayTicks(36)-d.relayTicks(34))
+        }
+    }
+
     @Test fun contactSeparatesLimbTorsoAndHead() {
         val t=Pattern.ASSAULT
         val ranks=listOf(ContactZone.LEG,ContactZone.ARM,ContactZone.CHEST,ContactZone.STOMACH,ContactZone.HEAD)

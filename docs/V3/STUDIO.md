@@ -1,5 +1,13 @@
 # V3 match studio · prototype
 
+## River cover and shot feedback · 30 December 2026
+
+Each Sundertide cover tile gets an instanced clump with folded leaves, a shaded root area and pale tips. A full clump uses 19 blades, the smaller representation 10. Dense centres get seed heads. A separate cached pass draws dark banks and irregular leaves under the reeds. The same tile query includes temporary Grove reeds. BoardTexture repaints cover after lane surfaces on the secondary Android board.
+
+For Breachwire, both camera lenses use the same final contact as the tracer and sparks. Gold indicates high contact, orange body damage and blue shield absorption. The camera and hit effect use representative heights within the recorded tile. Arms and legs use a small lateral offset. The simulator has no left/right limb distinction or mesh collision. A shooter can see their own immediate kill through the normal end-of-tick removal of a defeated target. Smoke and wall checks still apply. Body-finish ribbons stay in the shooter's lens while the shared overview highlights head finishes.
+
+Street cameras show fixed eave lights, vines, a painted sky and handles on nearby equipment cases. Their collision and height are unchanged. Use [the screenshot guide](PREVIEW.md) to reproduce the views. The two marked v32 clips preserve previous camera benchmarks. Other Breachwire clips use 36.
+
 ## Jungle and headshots · 30 December 2026
 
 Open **Moments** on the offline review page with spectator vision. **Mirrored jungle** starts with all four keepers alive. **Buff & smaller camps** starts a little later so you can see the pack sizes together. **Live wards** and **Ward sweep** jump to recorded positions. Use **Settings → Aim & ward range** for outlines, then return to team vision to check fog. The two pit shortcuts open on actual spawns. The older 6v6 chapter keeps its historical terrain.

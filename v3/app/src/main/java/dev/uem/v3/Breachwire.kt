@@ -12,7 +12,7 @@ enum class Entry(val title:String) {
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=34) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=36) :
     Spatial(world,f,a,b,record,revision) {
     private val comms=revision>=24
     private val echo=IntArray(12) { -1 }

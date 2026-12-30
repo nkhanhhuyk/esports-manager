@@ -326,6 +326,12 @@ function listMoments(){
    const k=d.frames.findIndex(f=>f.swept);
    if(k>=0)look(k,d.frames[k].wards.find((n,i)=>n>=0&&(d.frames[k].swept&(1<<i))),'Ward sweep',3.3);
   }
+  if(game===8){
+   const full=d.events.find(e=>e[10]==='ONE TAP'&&e[4]===100&&(side<0||Math.floor(e[1]/6)===side));
+   if(full)cue(full[1],full[0],'first','100 HP one-tap · '+full[9],1,2);
+   const chest=d.events.find(e=>e[10]==='CHEST'&&(side<0||Math.floor(e[1]/6)===side));
+   if(chest)cue(chest[1],chest[0],'third','Chest hit · shoulder view',1,2);
+  }
   if(!d.tide){
    for(const tag of ['ONE TAP','HEADSHOT','CHEST','ARM','STOMACH','LEG']){
     const shot=d.events.find(e=>e[10]===tag&&(side<0||Math.floor(e[1]/6)===side));

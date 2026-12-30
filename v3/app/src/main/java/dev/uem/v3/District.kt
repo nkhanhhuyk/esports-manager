@@ -188,7 +188,10 @@ enum class District(val title: String, val exits: Int, layout: String,
             GLASSHOUSE -> 1
             else -> 4
         }
-        return fuseTicks+offset-utility+retake+travel
+        // Cinnabar needs an extra second to cross the canyon and finish a cut
+        // after v34 made a rifle hold at the shrine much more common.
+        val canyon=if(version>=36 && this==CINNABAR) 4 else 0
+        return fuseTicks+offset-utility+retake+travel+canyon
     }
     val briefing get()=when(this) {
         SUNBREAK -> "Two outer sites. Watch the long flanks and use the market lanes to split the defence."

@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Cinnabar retakes and the Keelwater cameras · 30 December 2026
+
+Standalone V3 on codex/v3-foundation. V34 failed the Cinnabar side-balance check in a focused JVM run (33/34 passed). Stopped the superseded full suite. V36 gives Cinnabar four more fuse ticks, preserving v34 playback. Attacking wins fell from 61–62% to 56–60% over three seeds. The 64-match v36 probe counted 4,767 headshot finishes in 9,061 kills. Six direct JVM Studio tests passed. Revised street props, contact placement, Mid/Top/Bottom brush and two shot shortcuts in the review page. Gradle and final browser checks in progress. No APK or handoff.
+
 ## Breachwire 34 · professional kill mix and contact-aware cameras · 30 December 2026
 
 Standalone V3 on codex/v3-foundation. River brush shipped in b362c978. V34 changes purchasing and per-contact damage, records the final hit zone and keeps old replays. 64 fixtures yielded 52.65% head finishes and 0.38% shotguns vs 51.93% and 0.46% at Sydney 2023. See MATCH_BENCHMARKS.md for sample limits. Six direct JVM Studio tests passed, offline Chromium checked nine clips, 49,952 player-camera samples and 800 impact projections. Android suite and final scenery review in progress. No APK or handoff.
