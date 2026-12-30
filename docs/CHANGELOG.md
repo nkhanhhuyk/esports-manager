@@ -50,6 +50,45 @@ Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
   * supports and everybody else finish more items. In the quick model, which plays the matches in the background, 88 % of Mobile Legends' roamers and 41 % of LoL's
     supports ended with two items or fewer; now 1 % and 10 %;
   * nobody has 780 creeps after 51 minutes any more.
+* **Every league can earn a coefficient now: the International Wildcard Championship** (`comp/Wildcard.kt`). Until now only a league with a place at an international could win
+  points, and only a league with points got places: in a career's fourth season 19 of League of Legends' 25 leagues stood at 0.0. (LFL's 1.2 came from the one exception:
+  the strongest league that had never scored got a chance at one place, and its club won a game with it.) The leagues without a place at the world championship now play
+  an event of their own in October, in all seven games. Every league sends at least its champion; it counts for the coefficient, and the winner's league has a place at the
+  next world championship. A top league that plays badly for two years can lose its place and end up here. How strong and how well known a league's best clubs are count as
+  well when the places are shared out. Region standings, the events' pages and a league's qualification race show it. In a career that is already running it starts with the
+  next season's calendar.
+* **Lines like 0/14/4 and 20/1/19 are rare now** (`sim/MobaEngine.kt`, `sim/QuickSim.kt`). A team that was behind walked out one by one and was hunted down in its own
+  half, and the quick model gave most deaths to the same one or two players. Now a team far behind stays near its towers, somebody who keeps dying plays safer, killing
+  them pays little, and a lead no longer decides a fight by itself. Measured against 211 professional League of Legends games of 2024 and 2025: somebody dies ten times
+  or more in 1.6 % of the matches (4.8 % before; professionals 1.9 %), twenty kills lie between the teams in 5.3 % (14.5 %; professionals 7.6 %). In Dota 2 somebody
+  died twelve times in 17 % of the matches played in full and in 35 % of the ones worked out in the background; now in 7 % and 6 %. Winners still die about half as
+  often as losers, and the stronger team wins as often as before.
+* **Every match is told in writing** (`sim/MatchStory.kt`, `ui/CommentaryUi.kt`). The match page has a tab "Commentary" beside Overview: the line-ups, first blood, every
+  objective, the gold at the two marks, the kills and who set them up, the end, and what stood out afterwards; in the shooters every round with its buys, the opening
+  kill, plants, defuses, clutches and match points. The Series tab has the big moments of all games. A match you watched is told from its recording, every other one
+  from its box score, so old matches have it too, and the numbers always add up to the box score. While you watch a match live, the commentary runs in a tab below
+  the map.
+* **A notification when simulating is done** (`SimNotice.kt`). It drops down from the top when a longer run ends, also while you use another app: the date reached, why it
+  stopped, your clubs' results, titles and world champions, and how many messages wait. Settings → Playing turns it off.
+* **Coaches move like players, less often** (`mgmt/CoachMarket.kt`, `ui/CoachMarketUi.kt`). Clubs buy coaches out of their contracts, sack them during the season when the results
+  are far below what the line-up promises, extend contracts, let them run out, and promote an assistant. The Transfers page has two new tabs: every move of coaches with
+  the fee and the reason, and "Under pressure", the head coaches who have to fear for their job. A coach's page tells how secure the job is and what it would cost to
+  buy them out; a club's page lists its coaches of each year. Clubs make offers for your coaches too. Older careers have their earlier moves in the list, without fees.
+* **Shorter pages.** Settings has five tabs (Playing, Your job, Look, Saves, Tools) instead of eighteen cards under each other: the performance log is under Tools now, the
+  back-up under Saves. Training is split into Plan, Scrims, Lessons and Players. The match overview shows the result, the picks, the box score and the comparison of the teams;
+  the draft pick by pick, economy, objectives, early game and analysis are in their own tabs. The region standings show each league in one line that opens with a tap, and long
+  explanations behind "How it works". Finances has the tabs Overview, Planning, Sponsors, Facilities and Accounts, Business has Partners, Identity, Creators, and Venue and
+  events. A player's page starts with what you can do; where the data comes from is one line at the end. The development circuits begin with the prospects and show every
+  region in one line that opens; an academy's intake in the career centre is one card with its players in lines instead of a card for each of them (`ui/SettingsUi.kt`,
+  `ui/ScrimsUi.kt`, `ui/RegionUi.kt`, `ui/BusinessUi.kt`, `ui/CircuitsUi.kt`, `ui/CareerCentre.kt`, `ui/Folds.kt`).
+* **What's new** (`ui/WhatsNew.kt`): after an update (not after a first installation) a card on Home leads to a list of the new things, each with a button that opens it in your career. It stays
+  in More and in the side menu.
+* **A widget for the home screen** (`widget/CareerWidget.kt`): your next match, your last result and the messages that wait. A tap opens the career at that match. Settings →
+  Look → "Add it", or hold a free spot of the home screen and choose Widgets.
+* **Solo queue is for trying things** (`mgmt/SoloMatches.kt`, `mgmt/SoloQueue.kt`). Players no longer follow the tier lists there: they play what the patch changed, learn the
+  heroes that beat them, take their own hero to another position, experiment, and now and then pick at random, some people far more than others.
+* **A player who agreed to join you on 1 January comes on 1 January** (`mgmt/Deals.kt`, `AgreedMovesTest`). An amateur club that was promoted could sign somebody who had already
+  agreed to join you, and a hard wage cap the league decided for the new season could undo the agreement, because the wages of players who were leaving counted too.
 * **Saves are a third smaller and open in about half the time** (`model/Tables.kt`, save version 3). The numbers of players and of finished competitions are saved as
   tables instead of row by row. A career of January 2029: 56 → 41 MB; one of January 2034: 136 → 93 MB. Opening the 2034 career, with everything around the reading,
   takes 12.4 instead of 25.0 seconds in the test that imitates a phone on which the app's code is not compiled yet. Older saves open as before and are written in
@@ -110,7 +149,7 @@ works: `docs/GAME_MECHANICS.md` → The features of 25 Dec 2026.
   deciding game.
 - **Loan check-in** on the first of a month: starts, games, positions and progress of everybody you have out on loan, and other clubs where they would play.
 - **Transfer chains** in the social feed: a big move and who filled the gaps after it.
-- **Covered results** (Settings → Followed teams): followed teams' results stay hidden in lists, news and posts until you have gone through the
+- **Covered results** (Settings → Followed teams; since 30 Dec under Playing): followed teams' results stay hidden in lists, news and posts until you have gone through the
   match or ask for the score.
 - **From amateurs to Worlds** (History on a club's page): the squad that won the place, and who of them was there for the first win, the first
   title and the first world championship.

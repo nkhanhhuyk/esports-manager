@@ -4,8 +4,9 @@
 
 The owner's request of 30 Dec is in work: `TASK_BOARD.md` → RQ1 to RQ21, [session report](SESSIONS/2026-12-30-claude-code.md). Pushed so far: the faster start and
 opening of a career, the picture links, the rule for who switches games, the ranked matches behind the solo queue ladder, organisations that start teams in
-other games, matches in MOBAs that play more like professional ones, smaller saves that open faster, and players who move on when no club wants them.
-In no APK yet.
+other games, matches in MOBAs that play more like professional ones, smaller saves that open faster, players who move on when no club wants them, one organisation
+behind every club of a brand, a second world event, the market for coaches, written commentary, fewer absurd stat lines, a notification when simulating is done, shorter
+pages, the What's new page and the home screen widget. In no APK yet. The owner's second message of 30 Dec is RQ22 to RQ28.
 
 **What to know about the new code:**
 
@@ -17,7 +18,24 @@ In no APK yet.
   back with `set`.
 - **Players without a club stop after a while** (`CareerChoices.movesOn`): code that looks for free agents finds fewer of them in old careers.
 - **How even a league is** (`mgmt/LeagueBalance.kt`): a league's level, who rules it, who has outgrown it; read by `Ambitions`, `Market` and
-  `Development`. New and being measured over five seasons (RQ8).
+  `Development`.
+- **The International Wildcard Championship** (`comp/Wildcard.kt`, event key `iwc`): the leagues without a place at the world championship. `RegionReport.EVENTS` has it as the
+  fourth event (index 3; 2 is the world championship), only in seasons that have it. It starts at least two days after the world championship, never the other way round: the
+  winner's place at the next world championship (`Wildcard.seat`) is read when that calendar is made.
+- **Agreed moves** (`Deals.free`, `Deals.limits`): code that looks for a free agent asks `Deals.free(p)`, not `teamId < 0`, and places, wages and import limits are counted
+  with `Deals.squadOf`: whoever leaves on 1 January is gone, whoever comes is there.
+- **Coaches** (`mgmt/CoachMarket.kt`): every move of a coach or general manager goes through `Staffing.hire`, `release` or `become`, which write it into `World.staffMoves`.
+  A career from before gets the list from the staff's own spells (`backfill`).
+- **What the engine does for somebody far behind** (`sim/MobaEngine.kt`: careful, feed, flee): measured against 211 professional matches; `UEM_DIAL_…` changes one rule for
+  a probe. `QuickTables` belong to it: after a change of the engine they have to be made again.
+- **Written commentary** (`sim/MatchStory.kt`) invents nothing: from a recording it tells what happened, from a box score only what adds up to it.
+- **The notification** (`SimNotice.kt`) is shown at the end of `GameVm.runSim` when a run took a while or another app is in front; `SimReport` writes its text without
+  Android, so it can be tested.
+- **Tabs and folds** (`ui/Folds.kt`: `Explain`, `FoldCard`): a page with parts has a list of their names (`SETTINGS_TABS`, `FINANCE_TABS`, `SQUAD_TABS`, …) and starts with
+  `UiDefaults.start(names)`; `vm.openAt(page, name)` opens it at one. A renamed tab breaks a button of What's new: `WhatsNewTest` presses them all.
+- **What's new** (`ui/WhatsNew.kt`): a build with something new gets an entry, and `RELEASE` goes up by one with every build that is delivered.
+- **The widget** (`widget/`) never reads a career: the app writes `widget.json` and `widget.png` when it saves, and the widget draws them. Three sizes; every line shrinks
+  before it is cut (`WidgetTest` measures them).
 
 ## 29 Dec 2026 · Claude Code
 
@@ -248,7 +266,7 @@ New leagues, Counter-Strike positions and town names for amateur clubs are in **
 amateur scenes, the engine fixes, the coefficients and the awards.
 
 **Signing key.** The key of the builds up to 17 Dec was lost with an old cloud container. The owner chose a new key
-(the same application IDs) and keeps a copy of the keystore file; careers move by Settings → Back up this career →
+(the same application IDs) and keeps a copy of the keystore file; careers move by Settings → Saves → Back up this career →
 Export save… in the old apps, uninstalling both, installing the new APKs and Import a save. A session without
 `~/.android/debug.keystore` asks the owner to attach the file (`BUILD_AND_TEST.md` → Signing). Never commit it.
 

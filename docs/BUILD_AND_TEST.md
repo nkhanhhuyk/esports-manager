@@ -87,7 +87,7 @@ the saves. Check a build's key with
 /opt/android-sdk/build-tools/36.0.0/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
 ```
 
-If the key differs, tell the owner before they install: export every career first (Settings → "Back up this
+If the key differs, tell the owner before they install: export every career first (Settings → Saves → "Back up this
 career" → Export save…), uninstall, install, then import from the title screen. Never commit a keystore; if the
 owner wants other agents to sign with the same key, they hand it over privately as a secret of that agent's
 environment.
@@ -260,5 +260,5 @@ overwrite the classic output with Arena.
 | Esports Manager Arena | dev.uem.em.arena | arena/app-arena.apk | esports-manager-arena.apk | testArenaDebugUnitTest |
 
 The debug tasks remain `assembleDebug` and `assembleArenaDebug` for development. Keep both apps installed.
-Use Settings → Back up this career → Export save… in one edition and Import on the other's title screen.
+Use Settings → Saves → Back up this career → Export save… in one edition and Import on the other's title screen.
 Use a new slot. Each app keeps its own copy. Saves and simulation progress do not sync.

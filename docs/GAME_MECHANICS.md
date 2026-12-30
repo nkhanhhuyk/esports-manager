@@ -6,9 +6,10 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 
 ## Career reports and planning (NF1–NF5, both editions)
 
-* **More → Region standings** lists both top divisions and active independent professional leagues, including those formed when a country turns pro. Each earns its own points per team at the three internationals including play-ins. Series wins earn 2, games won in a series loss earn half a point, advancing earns 1 and champion, runner-up and other semifinal finishes add 3, 2 and 1. Event weights are 1, 1.25 and 1.5. Two complete seasons decide the next calendar. Previously recorded points stay with the league credited at the time.
-* **Allocating places** uses the two-year total plus 35–60% of the average positive coefficient according to the league’s relative strength (average Elo of its best four active senior squads). The strongest league with zero points competes at 95% of that average. These adjustments only affect seeding. Award the next place to the highest score divided by one plus places already won, subject to caps. A league can miss a whole event. The first calendar without results uses the original allocation. The forecast for evolving formats assumes the same event size and today’s results. Bonuses for the First Stand and MSI winners’ leagues are additional when the format provides them.
-* **Event-specific routes** retain domestic split results and play-ins, CS2 invitations and open qualifiers, TI’s global invitations and regional qualifiers, and the top two from each open VCT territory event. Challengers can compete for the remaining VCT places on points, last completed split and Elo. Global invitations and shared routes have no guaranteed league in advance. Domestic promotion and format reform continue to use their own rules. The race to Worlds (`comp/Race.kt`) lists a league below the top division in the years it has a place of its own, and tells the clubs of a league without one what would still earn it one: a club of theirs winning one of the year’s internationals.
+* **More → Region standings** lists both top divisions and active independent professional leagues, including those formed when a country turns pro. Each earns its own points per team at the three internationals including play-ins, and at the International Wildcard Championship. Series wins earn 2, games won in a series loss earn half a point, advancing earns 1 and champion, runner-up and other semifinal finishes add 3, 2 and 1. Event weights are 1, 1.25 and 1.5, and 0.2 for the Wildcard Championship. Two complete seasons decide the next calendar. Previously recorded points stay with the league credited at the time.
+* **The International Wildcard Championship** (`comp/Wildcard.kt`, since 30 Dec 2026) is the season's second international, in every game, for the leagues without a place at the world championship. It is played in the first half of October, from a few days after the world championship begins, before the promotions and the regional masters. Every such league sends its best club of the last split, the best leagues one or two more: 6 clubs of two leagues, 8 of up to eight, otherwise as many as there are leagues, rounded up to a multiple of four (at most 32). Up to 16 clubs play groups, more a Swiss stage; the best eight (four of a small event) play the knockout. Its results count 0.2 times in the coefficient, and the league of the club that wins has a place at the next world championship, as the winner of UEFA's Europa League has one in the Champions League; when the points gave it none, the place comes from the league that earned its last one with the least. A top league that loses its place plays here as well. In a League of Legends career of five seasons the winners came from LES, LCS, LJL, LFL and RL; LCS dropped out of the world championship after one poor season, won this event and was back a year later; three or four of the eight to ten leagues at each world championship from the second season on were leagues below the top division.
+* **Allocating places** uses the two-year total plus 20–50% of the average coefficient (of as many of the best leagues as the game has top divisions): 20% for everybody, up to 20% for the league's relative strength (average Elo of its best four active senior squads), up to 10% for how well known these clubs' organisations are. In a career whose lower leagues never had an event of their own, the strongest league with zero points still competes at 95% of that average. These adjustments only affect seeding. Award the next place to the highest score divided by one plus places already won, subject to caps. A league can miss a whole event. The first calendar without results uses the original allocation. The forecast for evolving formats assumes the same event size and today’s results. Bonuses for the First Stand and MSI winners’ leagues are additional when the format provides them.
+* **Event-specific routes** retain domestic split results and play-ins, CS2 invitations and open qualifiers, TI’s global invitations and regional qualifiers, and the top two from each open VCT territory event. Challengers can compete for the remaining VCT places on points, last completed split and Elo. Global invitations and shared routes have no guaranteed league in advance. Domestic promotion and format reform continue to use their own rules. The race to Worlds (`comp/Race.kt`) lists a league below the top division in the years it has a place of its own, and tells the clubs of a league without one what would still earn it one: a club of theirs winning one of the year’s internationals. Such a league's page shows its race to the Wildcard Championship: who is in line, who is out, when it starts.
 * **Amateur club history** combines recorded line-ups, changed line-ups that played a round, finals, open cups and player appearances. Some old seasons kept only the champion’s five. Notable players links graduates to their first recorded senior pro team. Academy and national games do not qualify. A player can turn professional with the same club.
 * Prepare for Match compares MOBA firsts over the season. Lane figures use retained games at each title's two checkpoints. Winning a lane here means having more gold than the opposing player at that position. Equal gold is a tie.
 * Player → Career counts appearances in this save across teams. News and Chirp announce each 100 games or wins, 1,000 kills, five seasons overall or at one organisation, first title and every fifth title. A season needs an appearance. Club seasons need not be consecutive. An eligible title needs a game on the winning team. Pre-save biographical honours stay separate.
@@ -29,7 +30,7 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
   fatigue, injuries, personality and ambitions, up to five nationalities (`nat`, `nat2`, `natMore`), contracts and a
   dated career, season statistics (packed when old).
 * **Staff** (`mgmt/Staffing.kt`): roles (head coach, strategic coach, analyst, performance…), attributes,
-  reputation, contracts, careers, real coaches; GOAT and Hall of Fame for coaches.
+  reputation, contracts, careers, real coaches, moves between clubs (`mgmt/CoachMarket.kt`); GOAT and Hall of Fame for coaches.
 * **Organisations and clubs**: an organisation can field clubs in several games and regions; each club has its
   own country (`Team.country`, worked out by `mgmt/Naturalise.clubCountry`: an academy is based with its club).
   Academies / second teams (`mgmt/Academies.kt`) in academy leagues.
@@ -50,7 +51,8 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 * **Transfer windows**: 1 January to the day before the first match of split 1 in that region and game (7 to 14 January), and
   1 to 30 June. A player in the last year of a contract can agree terms with another club from 1 September, and after the season's end
   everybody without a club can; they join on 1 January (`mgmt/Deals.kt`, `Player.preTerms`). A club whose lineup is short can sign a free
-  agent on any day.
+  agent on any day. An agreement holds: nobody else can sign that player, only the players who are still there in the new season count
+  against a hard cap or an import limit (`Deals.limits`), and a cap or limit the league decides afterwards does not undo it.
 
 ## Amateur scenes, circuits and open cups
 
@@ -111,12 +113,28 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 
   | | minutes | kills | winners' deaths / losers' | first blood (median) | the stronger team wins |
   | --- | --- | --- | --- | --- | --- |
-  | Mobile Legends | 15.1 | 25.7 | 0.52 | 1:24 | 64 % |
-  | Honor of Kings | 16.9 | 21.5 | 0.56 | 1:30 | 73 % |
-  | Wild Rift | 18.6 | 19.3 | 0.51 | 3:40 | 68 % |
-  | League of Legends | 30.0 | 26.3 | 0.52 | 4:24 | 74 % |
-  | Dota 2 | 38.0 | 50.1 | 0.56 | 1:20 | 61 % |
+  | Mobile Legends | 14.6 | 23.1 | 0.53 | 1:28 | 68 % |
+  | Honor of Kings | 16.8 | 20.8 | 0.60 | 1:32 | 70 % |
+  | Wild Rift | 18.4 | 17.7 | 0.49 | 3:34 | 67 % |
+  | League of Legends | 29.8 | 24.7 | 0.56 | 4:42 | 72 % |
+  | Dota 2 | 38.6 | 47.1 | 0.57 | 1:16 | 65 % |
 
+* **A side that is far behind plays like one** (since 30 Dec 2026; both models). Its laners wait near their own towers for the wave and it takes no fight away from
+  them (`careful`), a lead counts for at most so much in a fight (`leadCap`), whoever has died three times is harder to catch (`safer`), and killing somebody who
+  dies all the time pays little (`feedCut`). In the quick model nobody has more than twice their share of the kills to start with, and each death makes the next one
+  less likely. How often lines get extreme is set by 211 professional League of Legends games of 2024 and 2025:
+
+  | League of Legends | professional games | before | now, third season | now, first season | quick model now |
+  | --- | --- | --- | --- | --- | --- |
+  | kills in a game | 30.9 | 28.8 | 26.9 | 26.3 | 25.6 |
+  | somebody died ten times or more | 1.9 % | 4.8 % | 1.6 % | 3.3 % | 1.0 % |
+  | somebody died twelve times or more | 0.5 % | 0.9 % | 0.1 % | 0.0 % | 0.1 % |
+  | somebody has fifteen kills or more | 1.4 % | – | 1.4 % | 1.1 % | 0.1 % |
+  | twenty kills between the teams | 7.6 % | 14.5 % | 5.3 % | 6.0 % | 3.1 % |
+  | winners' deaths / losers' | 0.52 | 0.52 | 0.51 | 0.54 | 0.49 |
+
+  Dota 2 stays the bloodiest game: somebody dies ten times in 28 % of the matches of the third season (46 % before), and twelve times in 7 % (17 % before; the quick
+  model 35 → 6 %).
 * **Ratings and MVPs** (`sim/Context.kt` `StatBook`): game ratings calibrated per position and engine so each
   position's average stays level; series and event MVPs spread about evenly over positions (~20 % each).
 * **Item purchases** (`sim/MobaEngine.kt`). Mobile Legends and Honor of Kings heroes buy as soon as they can
@@ -294,9 +312,13 @@ after a restart.
 
 * **Who meets:** the known players of one server who queued at the same time, with similar ratings (450 points at the top of the ladder, 260 below 2,750) and
   positions that fit together. The other seats are players nobody has heard of. In a career of 2029 about four of the ten are known, five to nine at the top.
-* **What they play:** habits come in blocks of eight games. A professional mostly practises and climbs with the best heroes, others play their favourites
-  more: main pick, strong on this patch, practising for the stage, training mechanics, learning another position (about one game in seven, with that
-  position's heroes), just for fun, and now and then filled into a position nobody wanted.
+* **What they play:** solo queue is not the stage, so the tier lists count for less. Habits come in blocks of eight games: main picks (three blocks in ten
+  for a professional, four in ten for everybody else), what is strong on this patch, a pick to practise for the stage, training mechanics, another position
+  (about one game in seven, with that position's heroes), a hero the patch has just changed, one that gives them trouble, to learn to play against it,
+  something new, or just for fun. Single games are a pick at random, whatever its tier, or a position nobody wanted. Some people try far more than others
+  (`Habits.curious`, 0.3 to 1.8 times as often). A quarter of the experiments are the own hero in another position. In a career of 2029 a professional plays
+  84 to 103 heroes in the 810 to 890 games of a season (35 agents in VALORANT) and spends 40 to 46 % of them on the five favourites (52 % in VALORANT);
+  amateurs 46 to 54 %. Heroes somebody keeps trying become part of the pool over the weeks (`mgmt/SoloQueue.kt`).
 * **The box score** is the quick match model's with the known winner, so K/D/A, gold and builds follow the game's rules. The season's record on the ladder page
   is the sum of the weekly records.
 * A career from before this build has no records: the weeks so far are estimated from the season's totals the first time, and counted from then on.
@@ -316,6 +338,27 @@ after a restart.
 * Not joined: made-up worlds, organisations that belong to somebody (`Org.ownerOrg`), and yours while you run it.
 * One organisation can therefore have two clubs in one league (RSG in Singapore and Malaysia, LGD Gaming and PSG.LGD). They are separate teams in everything.
 
+### The market for coaches (30 Dec 2026)
+
+`mgmt/CoachMarket.kt`; every move is a `StaffMove` in `World.staffMoves` (day, person, from, to, role, kind, fee, end of the contract). Older careers get the record from the
+clubs on everybody's own page, without fees, the first time they are opened.
+
+* **How secure a job is** (Transfers → Under pressure, the coach's page): 34 to start with, a little more or less by club; plus 62 times the places the team stands below what its
+  line-up promises, as a share of the table (34 times for places above it), over the last 60 days; plus 125 times what the share of matches won lacks to 42 %; less when most games are
+  won, and 18 less for each title of the last eleven months (two count). At most 46 in the first 150 days of a job. Below 25 very safe, below 42 safe, below 56 watched closely, below 72
+  under pressure, then on the brink. From 58 on a club may sack the coach at the end of a month, more likely the higher it is; a second team waits longer.
+* **Who comes:** the club's own assistant, somebody without a club, or somebody else's coach. A coach under contract is bought out: the salary of the time left plus half a year, less a
+  fifth, more for a known name. A club spends at most 30 % of its balance on it, takes head coaches only from clubs with a lower reputation, and nobody who has been in the job for less
+  than eight months. The club or the coach says no in six of ten cases, for assistants in about one of three.
+* **How often:** four of ten clubs that want somebody better look at coaches under contract; of those who lost theirs one in eight while the transfer window is open, one in 33
+  otherwise. In a new career of League of Legends and VALORANT over three seasons 29, 44 and 51 % of the 105 clubs of top leagues had another head coach than a year before, and 10, 13
+  and 15 of them were bought out in a year, against some 140 transfers of players with a fee.
+* **Contracts:** from May to November a club extends the contract of a coach it is happy with (pressure below 50). At New Year contracts that ran out are renewed or not, by the season's
+  results; a coach far below expectations goes although the contract runs on; one top club in seven looks for somebody better.
+* **Yours:** nobody sacks, buys or replaces your people without you. Clubs make offers for your coaches (more often in the windows); an offer stands for three weeks. You extend
+  contracts and buy coaches on their page or in the staff market; what you leave to the staff they do.
+* In the first season, which is played as it is in real life, nobody is bought.
+
 ### No club wins for ever (30 Dec 2026)
 
 `mgmt/LeagueBalance.kt`; the leagues' usual balance is in Ambitions, the market and the draft of the academies.
@@ -327,6 +370,24 @@ after a restart.
 * **Chased:** the rivals of a club that won the league's last three titles look for better players 1.6 times as often.
 * **Mood:** a win lifts a team by 0.4 plus 1.2 times the chance that it would have lost; a defeat works the same way round. Winning every week against much weaker
   teams no longer keeps a side at its best mood all year.
+
+### Every match told in writing (30 Dec 2026)
+
+`sim/MatchStory.kt` writes it, `ui/CommentaryUi.kt` shows it: the match page's tab "Commentary", and while a match is watched live a tab below the map.
+
+* **A match you watched** is told from its recording: every kill, tower, objective and fight at its second, every round of a shooter.
+* **Every other match** is told from its box score and the few moments kept with it (first blood, first tower, first objective, gold at two marks). The minutes in
+  between are drawn from the game's own seed, so a match reads the same every time, on every phone, and in careers from older versions.
+* **The numbers add up.** Who has how many kills, deaths and assists at the end is the box score's; about 900 to 1,100 finished games of each title were told in a
+  test and counted again: none was off.
+* A covered result stays covered (`mgmt/Spoilers.kt`).
+
+### When a simulation is done (30 Dec 2026)
+
+`SimNotice.kt`, `game/SimReport.kt`. A run that took eight seconds or longer, or that ended while another app was in front, ends with a notification that drops down from
+the top: how far it got and why it stopped, how long it took, your clubs' results, titles, world champions and new messages. A tap opens the game. It goes away by
+itself after a minute while the game is open. Covered results are not in it. A run you stop by hand says nothing. Settings → Playing turns it off, and leads to
+Android's own page when notifications are blocked there.
 
 ### Organisations start teams in other games (30 Dec 2026)
 
@@ -525,7 +586,7 @@ All of them are optional: none of them stops Continue unless you ask for it ("Si
 | **Scrims versus stage** (NF129) | Squad → Training: practice and official results with the same pick, map or strategy on this patch (or the last three), with the number of games and how strong the opponents were, and one thing worth a rehearsal. A pick booked for a block is left open by the partner. | `mgmt/StageCheck.kt`, `ui/StageCheckUi.kt` |
 | **Loan check-in** (NF132) | On the first of a month one message about everybody out on loan. More → Out on loan: games started and available, positions, progress; who has hardly played for two months is marked. In a window you can end the loan or choose a club where they would start. | `mgmt/LoanCheck.kt`, `ui/LoanCheckUi.kt` |
 | **Transfer chains** (NF133) | A big move is followed by a thread in the social feed: who filled the gap at each club. "Played there since" and "in the lineup" come from matches and lineups, "likely" is only a guess, and an open place is called open. | `mgmt/MoveChain.kt`, `ui/SocialUi.kt` |
-| **Covered results** (NF134) | Settings → Followed teams: simulated matches of followed teams show no score in match lists, news and posts until you go through them game by game or ask for the result. A round that only the covered result leads to is not listed yet, champions, trophies, the event's tables and awards wait, and everything opens on New Year's Day. Player statistics and rankings count every match at once. Your own matches are never covered. | `mgmt/Spoilers.kt`, `ui/SpoilerUi.kt` |
+| **Covered results** (NF134) | Settings → Playing → Followed teams: simulated matches of followed teams show no score in match lists, news and posts until you go through them game by game or ask for the result. A round that only the covered result leads to is not listed yet, champions, trophies, the event's tables and awards wait, and everything opens on New Year's Day. Player statistics and rankings count every match at once. Your own matches are never covered. | `mgmt/Spoilers.kt`, `ui/SpoilerUi.kt` |
 | **From amateurs to Worlds** (NF135) | The History tab of a club that came out of the amateur leagues keeps the squad that won the place, and who of them played at its first win among the professionals, its first title in a top league (and who lifted the trophy) and its first world championship. What is not on record is said to be missing. | `mgmt/Pioneers.kt`, `ui/PioneerUi.kt` |
 
 Also new: a **safety page**. When the app closed by itself twice in a row while it started, the next start shows the report on a page

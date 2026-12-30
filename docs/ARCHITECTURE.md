@@ -65,7 +65,7 @@ NF3 appends `News.milestonePlayer` to the protobuf message. Missing values decod
 * **Model changes need a migration**: new fields get defaults that keep old saves meaningful; one-off repairs run
   from `Economy.ensureSetup` → e.g. `Nations.migrate` (levels in `World.natFix`). Tests: `MigrationTest`,
   `OldSaveFixtureTest`, `SaveFormatTest`, `SaveRecoveryTest`, `RoundTripProbeTest`.
-* Export / import of a whole career as one zip (Settings → "Back up this career"; title screen → import).
+* Export / import of a whole career as one zip (Settings → Saves → "Back up this career"; title screen → import).
 
 ## Memory
 

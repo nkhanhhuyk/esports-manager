@@ -17,10 +17,10 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ6 Crashes and the memory of long careers | P0 | Claude Code | in progress | memory: `model/RowList.kt`, `model/Compact.kt`, `model/History.kt`, `mgmt/CareerChoices.kt`; RowListTest, CareerChoicesTest, HeapProbeTest. The search for crashes on a long career is next |
 | RQ7 MOBA matches: deaths of the winners, Dota 2's first blood, supports' items | P1 | Claude Code | done on the branch | `sim/MobaEngine.kt`, `sim/QuickSim.kt`; FightOutcomeTest, RoleDeathsTest, KdaTest, QuickCalibrationTest and the other match tests |
 | RQ8 Made-up leagues: the same clubs win too often | P1 | Claude Code | done | `mgmt/LeagueBalance.kt`; over the same five years one club won half the titles or more in 22 of 133 leagues instead of 48; `LeagueBalanceTest` |
-| RQ9 Crowded pages | P1 | Claude Code | planned | |
+| RQ9 Crowded pages | P1 | Claude Code | done | tabs and folds on settings, training, match overview, region standings, finances, business, circuits, the player page and the career centre: `ui/Folds.kt`, `GameVm.openAt` |
 | RQ10 Found your own club (list of 29 Dec, 1) | P1 | Claude Code | planned | |
 | RQ11 Start in an earlier year (2) | P1 | Claude Code | planned | |
-| RQ12 What's new, in the app (4) | P2 | Claude Code | planned | |
+| RQ12 What's new, in the app (4) | P2 | Claude Code | done | `ui/WhatsNew.kt`; a new entry with every new feature; `ui.WhatsNewTest` presses every button |
 | RQ13 Two live matches side by side (7) | P2 | Claude Code | planned | |
 | RQ14 A rival manager (8) | P2 | Claude Code | planned | |
 | RQ15 The clubs' meeting (9) | P2 | Claude Code | planned | |
@@ -28,19 +28,19 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ17 A cup of your own (11) | P2 | Claude Code | planned | |
 | RQ18 Farewell match (12) | P2 | Claude Code | planned | |
 | RQ19 This season's shirt (13) | P2 | Claude Code | planned | |
-| RQ20 Widget for the home screen (15) | P2 | Claude Code | planned | |
-| RQ21 Written commentary in a tab of the match page (16; read aloud later) | P2 | Claude Code | planned | |
+| RQ20 Widget for the home screen (15) | P2 | Claude Code | done | `widget/CareerWidget.kt`, `widget/WidgetFacts.kt`; `WidgetTest` |
+| RQ21 Written commentary in a tab of the match page (16; read aloud later) | P2 | Claude Code | done | `sim/MatchStory.kt`, `ui/CommentaryUi.kt`; `MatchStoryTest`, `CommentaryPageTest` |
 
 The owner's second message of 30 Dec 2026 (nine screenshots of their career in November 2028 and 2029):
 
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| RQ22 Regions without places can never gain coefficient: a second international competition at the end of the season | P1 | Claude Code | planned | |
+| RQ22 Regions without places can never gain coefficient: a second international competition at the end of the season | P1 | Claude Code | done | `comp/Wildcard.kt`, `Coefficients.seedScores`, `Race`; `WildcardTest`; League played over five seasons |
 | RQ23 Coach page: the position a player had with that coach (Peyz shows a dash after a change of game) | P1 | Claude Code | done | `CoachBook.Mate.role`, `CareerPositions.on`; `CoachPageTest` |
-| RQ24 Coaches: bought out, sacked, contracts that end and are renewed, more movement | P1 | Claude Code | planned | |
-| RQ25 Solo queue: players try things instead of following the tier lists | P2 | Claude Code | planned | |
-| RQ26 A notification that drops down when simulating is done | P2 | Claude Code | planned | |
-| RQ27 Stat lines like 0/14/4 and 20/1/19 | P0 | Claude Code | in progress | |
+| RQ24 Coaches: bought out, sacked, contracts that end and are renewed, more movement | P1 | Claude Code | done | `mgmt/CoachMarket.kt`, `ui/CoachMarketUi.kt`; `CoachMarketTest`; three seasons of 350 clubs counted |
+| RQ25 Solo queue: players try things instead of following the tier lists | P2 | Claude Code | done | `SoloMatches.Why`, `Habits`; `SoloMatchesTest`; a professional plays 84–103 heroes a season |
+| RQ26 A notification that drops down when simulating is done | P2 | Claude Code | done | `SimNotice.kt`, `game/SimReport.kt`; `SimNoticeTest` |
+| RQ27 Stat lines like 0/14/4 and 20/1/19 | P0 | Claude Code | done | `MobaEngine.Rules` (`careful`, `leadCap`, `safer`, `feedCut`), `QuickSim`; set by 211 professional games |
 | RQ28 Clubs of one brand are one organisation (three Impunity), in old careers too | P1 | Claude Code | done | `gen/Brands.kt`, about 130 brands; `BrandsTest`; a career of January 2029 joined and played on |
 
 Not chosen from that list: fantasy league (3), try it out (5), two managers on one phone (6), share it (14).
@@ -480,4 +480,4 @@ Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zer
 | KI-farm | Winners' side lanes pushed between objectives (farm gap in mobile MOBAs) | — | resolved by CX2 (16 Dec): the team behind in gold gives up last hits after laning (`MobaEngine.MAP_PRESSURE`) |
 | KI-qtables | Re-measure the quick model's tables (kill shares from 10 Dec) | P3 | the five MOBAs re-measured on 16 Dec after CX2 (`UEM_QTABLE=200 UEM_TITLES=mlbb,wildrift,hok,lol,dota2 …QuickTableProbeTest`); VALORANT and CS2 tables older; keep `HAND_K` references |
 | KI-lollength | LoL league games average 39 minutes on the full engine (pro about 32) | P3 | seen in `ItemProbeTest`, not investigated |
-| KI-device | Profile on a real phone (Settings → Performance log) | P3 | needs the owner's recording |
+| KI-device | Profile on a real phone (Settings → Tools → Performance log) | P3 | needs the owner's recording |
