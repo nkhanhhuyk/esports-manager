@@ -257,7 +257,8 @@ object QuickSim {
                 val brng = Rng.derive("qbuild", t.id, pc.p.id, pc.charId ?: "", dur)
                 val cls = pc.char?.cls ?: ""
                 val prof = dev.uem.em.titles.Items.profile(cls, pc.role.isSupport, magicShareOf(pc), tc.players.none { MobaEngine.RX_TANK.containsMatchIn((it.char?.cls ?: "").lowercase()) }, brng)
-                val n = (book.value(pc.p.id, GOLD) / MobaEngine.showGold(t.id) / (cfg.gpm * 4.2)).toInt().coerceIn(1, 6)
+                // (Half an item more: boots and support items cost less than the typical item.)
+                val n = (book.value(pc.p.id, GOLD) / MobaEngine.showGold(t.id) / (cfg.gpm * MobaEngine.itemMinutes(t.id)) + 0.5).toInt().coerceIn(1, 6)
                 val items = dev.uem.em.titles.Items.quickBuild(world, t.id, n, prof, magic[1 - side], brng, jungler(pc), itemTable)
                 book.lines.firstOrNull { it.playerId == pc.p.id }?.items?.addAll(items.map { it.id })
             }

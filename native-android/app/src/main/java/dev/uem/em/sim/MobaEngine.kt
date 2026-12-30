@@ -51,7 +51,8 @@ object MobaEngine {
         // Its junglers a little more, mid and bot carry a little less (24 Dec 2026): over ten worlds the junglers' KDA (2.7-3.4)
         // was as good as the carries' (2.9-3.5), and in four of them junglers and top laners took 13 to 15 of the first 20 places; in pro
         // seasons the bot carry (about 4.5) and mid (4.0) stand above the jungler (3.5).
-        "lol" to floatArrayOf(1.26f, 1.15f, 0.8f, 0.61f, 0.72f),
+        // Mid and support a little less with the livelier lanes of 30 December 2026 (16 % of the losing mid laners had seven deaths or more).
+        "lol" to floatArrayOf(1.28f, 1.17f, 0.75f, 0.61f, 0.7f),
         "wildrift" to floatArrayOf(1.3f, 1.04f, 0.82f, 0.66f, 0.74f),
         "dota2" to floatArrayOf(0.88f, 0.86f, 0.96f, 1.04f, 1.08f),
     )
@@ -70,10 +71,11 @@ object MobaEngine {
      */
     val CS_PACE = mapOf("lol" to 11.0f, "dota2" to 11.0f, "mlbb" to 4.2f, "hok" to 3.8f, "wildrift" to 4.4f)
     /**
-     * The share of last hits kept by a hero farming at [pace] creeps a minute: 1 up to the game's [CS_PACE], half at 1.2 times it, a
-     * quarter at 1.35 times it (a top laner alone on the map had 800 creeps in 53 minutes, 15.2 a minute; no professional comes near that).
+     * The share of last hits kept by a hero farming at [pace] creeps a minute: 1 up to the game's [CS_PACE], half at 1.16 times it, an
+     * eighth at 1.3 times it (a top laner alone on the map had 800 creeps in 53 minutes, 15.2 a minute, and with a gentler curve a carry
+     * still had 780 in 51; no professional comes near that).
      */
-    fun farmReach(pace: Double, limit: Float): Float = if (pace <= limit) 1f else ((pace / limit - 1.0) / 0.2).let { (1.0 / (1.0 + it * it)).toFloat() }
+    fun farmReach(pace: Double, limit: Float): Float = if (pace <= limit) 1f else ((pace / limit - 1.0) / 0.16).let { (1.0 / (1.0 + it * it * it)).toFloat() }
     /** Spread of a team's form on the day and of its minute-to-minute sharpness around it (see MobaSim.dayForm). */
     @JvmField var DAY_FORM = System.getenv("UEM_DAY_FORM")?.toDoubleOrNull() ?: 0.035
     @JvmField var MINUTE_FORM = System.getenv("UEM_MINUTE_FORM")?.toDoubleOrNull() ?: 0.02
@@ -311,26 +313,47 @@ object MobaEngine {
          * the back line.
          */
         val supportGuard: Float = 0f,
+        /**
+         * What a gold lead is worth in a fight beyond the items it buys (the exponent of the teams' gold ratio): the leading team also holds the vision, the
+         * better ground and the cooldowns. Without it the winners of a professional-level game died 0.65-0.71 times as often as the losers; real
+         * leagues sit near 0.5.
+         */
+        val leadWeight: Float = 0f,
+        /** Laning: health share at which a laner walks out of an even fight. */
+        val laneFlee: Float = 0.4f,
+        /** Laning: how much of a target's health a lane expects to burst when it goes for the kill (1: exactly what the numbers say; above: it takes the chance). */
+        val laneKill: Float = 1f,
+        /** Laning: health lead at which a lane of two goes all in (0: only solo lanes do). */
+        val duoAllIn: Float = 0f,
     )
+    /**
+     * Minutes of an average player's income that a typical finished item costs. Builds come together much sooner in the mobile MOBAs (four to five items after
+     * a quarter of an hour), and a League of Legends player finishes four and boots in half an hour. The quick model counts items by the same clock.
+     */
+    fun itemMinutes(titleId: String): Float = dial("ITEMS", 1f) * when (titleId) { "mlbb", "hok" -> 2.2f; "wildrift" -> 2.3f; "lol" -> 3.8f; else -> 4.2f }
+    /** A rule tried out from outside (tuning only): UEM_DIAL_<name>. */
+    fun dial(name: String, value: Float) = System.getenv("UEM_DIAL_$name")?.toFloatOrNull() ?: value
+    /** Health share a hero needs to stand in a tower's fire on purpose (see MobaSim.keepClear). */
+    const val TANK_HEALTH = 0.65f
     @JvmField var SUP_GUARD = System.getenv("UEM_SUP_GUARD")?.toFloatOrNull() ?: -1f
 
     val RULES = mapOf(
         // MLBB front lines can finish defensive items without leaving lane. Let them screen the
         // back line a little better after laning, while assassins still bypass that protection.
-        "mlbb" to Rules(27f, 25, 4, 6, 15, 16.0, 85f, 2600f, 4200f, 260f, 70, intArrayOf(4, 8, 12), true, false, 1f, 1.0, 1.8, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.80f, soloStance = -0.06f, topGroup = 2, showMin = 10.0, supportXp = 0.8, shopAnywhere = true),
-        "wildrift" to Rules(26f, 30, 5, 5, 15, 17.0, 80f, 2900f, 4400f, 270f, 90, intArrayOf(5, 9, 13), true, false, 1f, 1.0, 2.0, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2, showMin = 11.5, supportXp = 0.85, supportGuard = 1f),
-        // HoK's structures: a quarter more health since 22 Dec 2026 (teams now finish a base they have opened, and mismatches
+        "mlbb" to Rules(27f, 25, 4, 6, 15, 16.0, 85f, 3000f, 4800f, 260f, 70, intArrayOf(4, 8, 12), true, false, 1f, 1.0, 1.8, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.80f, soloAllIn = 0.26f, soloStance = -0.075f, topGroup = 2, showMin = 10.0, supportXp = 0.8, shopAnywhere = true, leadWeight = 0.3f),
+        "wildrift" to Rules(26f, 30, 5, 5, 15, 17.0, 80f, 2900f, 4400f, 270f, 90, intArrayOf(5, 9, 13), true, false, 1f, 1.0, 2.0, 1f, 0.05f, lateCaution = 0.22f, backGuard = 0.86f, soloStance = -0.06f, topGroup = 2, showMin = 11.5, supportXp = 0.85, supportGuard = 1f, laneFlee = 0.35f, laneKill = 1.2f, leadWeight = 0.05f),
+        // HoK's structures: more health since 22 Dec 2026 (teams now finish a base they have opened, and mismatches
         // ended after 12.5 minutes on average; pro games take 15-17).
-        "hok" to Rules(27f, 30, 4, 6, 15, 16.0, 85f, 3250f, 5250f, 260f, 75, intArrayOf(4, 8, 12), true, false, 1f, 1.1, 2.6, 1f, 0.12f, lateCaution = 0.12f, backGuard = 0.9f, peel = 0.3f, soloStance = -0.06f, topGroup = 2, showMin = 9.5, supportXp = 0.8, shopAnywhere = true),
-        "lol" to Rules(22f, 65, 6, 8, 18, 34.0, 80f, 4200f, 5400f, 300f, 120, intArrayOf(6, 11, 16), true, false, 1f, 0.7, 2.0, 1f, 0.55f, showMin = 18.5, supportXp = 0.8, supportGuard = 1.2f),
-        "dota2" to Rules(20f, 0, 4, 0, 30, 50.0, 100f, 4400f, 6000f, 290f, 60, intArrayOf(6, 12, 18), false, true, 1f, 1.4, 1.3, 2.3f, lateCaution = 0.15f, backGuard = 0.9f, showMin = 37.0, supportXp = 0.6, pos4Xp = 0.75),
+        "hok" to Rules(27f, 30, 4, 6, 15, 16.0, 85f, 4150f, 6750f, 260f, 75, intArrayOf(4, 8, 12), true, false, 1f, 1.2, 2.6, 1f, 0.12f, lateCaution = 0.12f, backGuard = 0.9f, peel = 0.3f, soloAllIn = 0.2f, soloStance = -0.1f, topGroup = 2, showMin = 9.5, supportXp = 0.8, shopAnywhere = true, leadWeight = 0.3f, laneFlee = 0.35f, laneKill = 1.2f),
+        "lol" to Rules(22f, 65, 6, 8, 18, 34.0, 80f, 4700f, 6050f, 300f, 120, intArrayOf(6, 11, 16), true, false, 1f, 0.8, 2.0, 1f, 0.42f, showMin = 18.5, supportXp = 0.8, supportGuard = 1.2f, earlyDmg = 1.5f, laneFlee = 0.34f, laneKill = 1.15f, leadWeight = 0.6f),
+        "dota2" to Rules(20f, 0, 4, 0, 30, 50.0, 100f, 4700f, 6400f, 290f, 60, intArrayOf(6, 12, 18), false, true, 1f, 1.4, 1.3, 2.3f, lateCaution = 0.15f, backGuard = 0.9f, showMin = 37.0, supportXp = 0.6, pos4Xp = 0.75, earlyDmg = 2.2f, laneFlee = 0.22f, laneKill = 1.5f, duoAllIn = 0.15f),
     )
 
     /**
      * How much the players' ratings count, per game (overrides Rules.skill): the stronger team wins more often, never
      * always. Tuned with QuickCalibrationTest (the favourite's game-win rate by strength gap, Dota 2 as the reference).
      */
-    val SKILL = HashMap(mapOf("lol" to 2.3f, "mlbb" to 1.6f, "hok" to 2.2f, "wildrift" to 2.3f, "dota2" to 2.3f))
+    val SKILL = HashMap(mapOf("lol" to 2.3f, "mlbb" to 1.6f, "hok" to 2.2f, "wildrift" to 2.3f, "dota2" to 2.6f))
 
     /** Section timings for profiling (off unless a test turns it on; single-threaded use only). */
     @JvmField var profile = false
@@ -887,10 +910,27 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         }
     }
 
+    private val earlyDmg = MobaEngine.dial("EARLY", R.earlyDmg)
+    private val laneFlee = MobaEngine.dial("FLEE", R.laneFlee)
+    private val laneKill = MobaEngine.dial("KILL", R.laneKill)
+    private val duoAllIn = MobaEngine.dial("DUO", R.duoAllIn)
+    private val leadWeight = MobaEngine.dial("LEAD", R.leadWeight)
+    private var leadAt = -1
+    private var blueLead = 1f
+    /** What the gold lead is worth to this side's damage right now (see Rules.leadWeight). */
+    private fun leadEdge(side: Int): Float {
+        if (leadAt != now) {
+            leadAt = now
+            blueLead = Math.pow((teamGold[0] / max(1f, teamGold[1])).toDouble().coerceIn(0.6, 1.67), leadWeight.toDouble()).toFloat()
+        }
+        return if (side == 0) blueLead else 1f / blueLead
+    }
+
     // --------------------------------------------------------------------------- damage & death
     fun damage(src: Hero?, srcSide: Int, target: Hero, amount0: Float, type: Int) {
         if (!target.alive(now) || target.immuneUntil > nowF && type != 2) return
         var amount = amount0 * target.takenMul
+        if (src != null && leadWeight > 0f) amount *= leadEdge(src.side)
         if (src != null) { amount *= src.vs[target.gi]; if (commsUntil[src.side] > now) amount *= commsMul[src.side] }
         // A babysitting support next to its carry peels for it.
         if (babysit && src != null && target.pos == dev.uem.em.titles.RoleMeta.BOT) for (a in bySide[target.side]) if (a.pos == dev.uem.em.titles.RoleMeta.SUPPORT && a.alive(now) && abs(a.x - target.x) < 60f && abs(a.y - target.y) < 60f) { amount *= 0.92f; break }
@@ -898,7 +938,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         if (src != null && target.caught) amount *= if (now < laneEndS) R.gankMul else R.pickMul
         if (src != null && src.weakUntil > nowF) amount *= 0.6f
         // Early fights are short and lethal (base stats against small health pools); the edge fades by the end of laning.
-        if (src != null && now < laneEndS) amount *= 1f + (R.earlyDmg - 1f) * (1f - now.toFloat() / laneEndS)
+        if (src != null && now < laneEndS) amount *= 1f + (earlyDmg - 1f) * (1f - now.toFloat() / laneEndS)
         // After laning, carries, mages and supports fight from behind their front line at max range:
         // part of the damage aimed at them never lands (divers and assassins still reach them).
         if (src != null && now >= laneEndS) {
@@ -1666,11 +1706,14 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             var target: Hero? = null
             val li = st.laneIdx
             val enemyPacket = if (li >= 0) frontPacket(li, 1 - side)?.takeIf { abs(it.f - st.f) < 0.05f } else null
+            var dives = false
             for (h in bySide[1 - side]) {
                 if (!h.alive(now) || abs(h.x - st.s.x) > rng0 || abs(h.y - st.s.y) > rng0) continue
                 if (hypot(h.x - st.s.x, h.y - st.s.y) > rng0) continue
                 val diving = h.lastCombat >= now - 2 && bySide[side].any { it.alive(now) && it.dmgBy[h.gi] >= now - 2 && hypot(it.x - st.s.x, it.y - st.s.y) < rng0 + 10f }
-                if (enemyPacket == null || diving) { target = h; break }
+                // Whoever attacks a defender is shot first, else the healthiest of those in reach: a team sends in the one who can take it. (The tower
+                // used to shoot the first of the five in list order until they were dead: three deaths a game in League of Legends without a killer.)
+                if ((enemyPacket == null || diving) && (target == null || diving && !dives || diving == dives && h.hp > target.hp)) { target = h; dives = diving }
             }
             if (target != null) { target.towerAt = now; damage(null, side, target, R.towerDps * (1f + now / 1800f) * 0.75f * DTF, 2) }
             else if (enemyPacket != null) { val k = 0.7f * DTF / enemyPacket.hp; enemyPacket.n -= k; MobaEngine.farmAcc?.let { a -> a[(1 - side) * 16 + 11] += k.toDouble() } }
@@ -2075,9 +2118,25 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         }
         if (!inBase && R.recall == 0 && h.hpPct() < 0.25f) { h.task = 4; val f = fountain(h.side); moveTo(h, f[0], f[1]); return }
         if (h.lastCombat >= now - 3 || (tick + h.gi) % 2 == 0) decide(h)
-        if (h.task == 4) { val f = fountain(h.side); moveTo(h, f[0], f[1]) } else moveTo(h, h.targetX, h.targetY)
+        if (h.task == 4) { val f = fountain(h.side); moveTo(h, f[0], f[1]) } else { keepClear(h); moveTo(h, h.targetX, h.targetY) }
         // Supports and junglers ward key spots.
         ward(h)
+    }
+
+    /**
+     * Nobody walks into a tower's fire without a wave to take it: the hero waits a step out of its reach. A healthy one may, to end a siege: at the towers of an
+     * open base, at a tower that is nearly down, or with hardly a defender left.
+     */
+    private fun keepClear(h: Hero) {
+        for (st in active) {
+            if (st.s.team == h.side || !st.shoots || abs(st.s.x - h.targetX) > 47f || abs(st.s.y - h.targetY) > 47f) continue
+            if (st.laneIdx >= 0 && frontPacket(st.laneIdx, h.side)?.let { abs(it.f - st.f) < 0.05f } == true) return
+            val end = now >= laneEndS && (st.s.lane == null || st.hp < st.maxHp * 0.35f || bySide[1 - h.side].count { it.alive(now) } <= 2)
+            if (end && h.hpPct() > MobaEngine.TANK_HEALTH) return
+            val f = fountain(h.side); val dx = f[0] - st.s.x; val dy = f[1] - st.s.y; val l = max(1f, hypot(dx, dy))
+            h.targetX = st.s.x + dx / l * 54f; h.targetY = st.s.y + dy / l * 54f
+            return
+        }
     }
 
     fun respawn(h: Hero) {
@@ -2095,9 +2154,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
     /** Engine gold per catalogue gold: a typical full item costs what the class power curves assume. */
     val itemScale = run {
         val full = catalogue.filter { it.type != "movement" && it.type != "support" && it.type != "jungle" }.map { it.cost }.sorted()
-        // Items are cheaper against income in the mobile MOBAs (full builds come sooner there).
-        val pace = when (t.id) { "mlbb", "hok" -> 0.62f; "wildrift" -> 0.72f; else -> 1f }
-        if (full.isEmpty()) 1f else (gpmPerSec() * 60f * 4.2f) * pace / full[full.size / 2].coerceAtLeast(1)
+        if (full.isEmpty()) 1f else (gpmPerSec() * 60f * MobaEngine.itemMinutes(t.id)) / full[full.size / 2].coerceAtLeast(1)
     }
     /** How much of each side's damage is magic (the other side buys magic resistance against it). */
     val magicSide = DoubleArray(2) { s -> heroes.filter { it.side == s }.map { it.magicShare }.average() }
@@ -2545,7 +2602,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         // Kill pressure counts every ally close to the target (a gank or a 2v2 all-in), not one hero alone.
         var burst = burstOf(h)
         if (now / 60.0 < cfg.laneEnd) for (a in bySide[side]) if (a !== h && a.alive(now) && abs(a.x - best.x) < 60f && abs(a.y - best.y) < 60f) burst += burstOf(a) * 0.8f
-        val killable = best.hp + best.shield < burst
+        val killable = best.hp + best.shield < (if (now / 60.0 < cfg.laneEnd) burst * laneKill else burst)
         val committed = h.focus >= 0 && h.lastCombat >= now - 3
         if (!committed) h.engagedAt = now
         // Laning phase: nobody follows a laner under his own tower unless the dive kills (a gank that
@@ -2578,7 +2635,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
             gankOn -> ratio > 0.85f
             // Solo lanes (top / EXP / mid): a clear health lead is an all-in (solo kills).
             laningNow && !committed -> (killable && ratio > 1.0f) || (ratio > 1.9f && best.hpPct() < 0.45f) ||
-                (best.lane == h.lane && cfg.lanes.getOrNull(h.lane)?.second?.size == 1 && h.hpPct() - best.hpPct() > R.soloAllIn && ratio > 1.1f)
+                (best.lane == h.lane && ratio > 1.1f && h.hpPct() - best.hpPct() > (if (cfg.lanes.getOrNull(h.lane)?.second?.size == 1) R.soloAllIn else if (duoAllIn > 0f) duoAllIn else 9f))
             h.task == 2 || h.task == 3 -> ratio > 0.92f + R.caution + lateC * 0.4f - aggression * 0.12f || (committed && ratio > 0.75f) || killable && ratio > 0.8f + R.caution + lateC * 0.4f
             else -> ratio > 1.3f + R.caution + lateC - aggression * 0.2f || (killable && ratio > 0.95f + R.caution + lateC) || (committed && ratio > 0.85f)
         }
@@ -2602,7 +2659,7 @@ private class MobaSim(val t: TitleDef, val teams: List<TeamCtx>, val comp: Array
         val fleeHp = if (back && !laningNow) R.backFlee else if (!laningNow && !back) R.frontFlee else 0.25f
         // Deep in the enemy base a kill is not worth staying for against twice the power (the defenders' respawns,
         // their towers): pro players take the escape rather than trade themselves for it.
-        val flee = (ratio < 0.72f - h.clutch * 0.04f && !killable) || (deepEnemy && ratio < 0.5f) || (h.hpPct() < fleeHp && !killable) || (laningNow && h.hpPct() < 0.4f && ratio < 1.1f) ||
+        val flee = (ratio < 0.72f - h.clutch * 0.04f && !killable) || (deepEnemy && ratio < 0.5f) || (h.hpPct() < fleeHp && !killable) || (laningNow && h.hpPct() < laneFlee && ratio < 1.1f) ||
             (committed && now - h.engagedAt > 7 && dist(h, best) > h.range + 25f)
         if (flee) {
             h.focus = -1

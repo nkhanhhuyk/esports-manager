@@ -103,6 +103,20 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
   objectives, vision, abilities, death timers by level and time), shooter round engines (`sim/TacticalEngine.kt`,
   `ShooterRound.kt`: map graphs, line of sight, utility, economy), and the quick model (`sim/QuickSim.kt`) for
   lower-tier matches, calibrated to the full engines' box scores (`QuickTables`).
+* **Fights, towers and the first minutes of a MOBA** (`sim/MobaEngine.kt` `Rules`, since 30 Dec 2026). A tower shoots whoever attacks one of its heroes, else
+  the healthiest enemy in reach. Heroes keep out of a tower's reach without a wave (`keepClear`); healthy ones may stay to end a siege. A team's lead in gold
+  counts in a fight beyond the items it bought (`leadWeight`: vision, ground, cooldowns). In lane `laneFlee` is the health at which a laner walks away, `laneKill` how
+  much of a chance they take, `duoAllIn` the health lead at which a lane of two attacks. Finished items follow a clock of each game, the same in both models
+  (`itemMinutes`: minutes of an average income an item costs, 2.2 in Mobile Legends to 4.2 in Dota 2). Between two clubs of a top league (240–300 games of each):
+
+  | | minutes | kills | winners' deaths / losers' | first blood (median) | the stronger team wins |
+  | --- | --- | --- | --- | --- | --- |
+  | Mobile Legends | 15.1 | 25.7 | 0.52 | 1:24 | 64 % |
+  | Honor of Kings | 16.9 | 21.5 | 0.56 | 1:30 | 73 % |
+  | Wild Rift | 18.6 | 19.3 | 0.51 | 3:40 | 68 % |
+  | League of Legends | 30.0 | 26.3 | 0.52 | 4:24 | 74 % |
+  | Dota 2 | 38.0 | 50.1 | 0.56 | 1:20 | 61 % |
+
 * **Ratings and MVPs** (`sim/Context.kt` `StatBook`): game ratings calibrated per position and engine so each
   position's average stays level; series and event MVPs spread about evenly over positions (~20 % each).
 * **Item purchases** (`sim/MobaEngine.kt`). Mobile Legends and Honor of Kings heroes buy as soon as they can

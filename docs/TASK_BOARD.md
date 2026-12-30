@@ -15,7 +15,7 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ4 Solo queue ladder: a player's matches, heroes and positions | P1 | Claude Code | done on the branch | `mgmt/SoloMatches.kt`, `ui/SoloMatchesUi.kt`; SoloMatchesTest, SoloMatchesPageTest |
 | RQ5 Organisations found teams in other games | P1 | Claude Code | done on the branch | `mgmt/Expansion.kt`, `ui/DivisionUi.kt`; NewTeamsTest, NewTeamPageTest |
 | RQ6 Crashes and the memory of long careers | P0 | Claude Code | planned | |
-| RQ7 MOBA matches: deaths of the winners, Dota 2's first blood, supports' items | P1 | Claude Code | planned | |
+| RQ7 MOBA matches: deaths of the winners, Dota 2's first blood, supports' items | P1 | Claude Code | done on the branch | `sim/MobaEngine.kt`, `sim/QuickSim.kt`; FightOutcomeTest, RoleDeathsTest, KdaTest, QuickCalibrationTest and the other match tests |
 | RQ8 Made-up leagues: the same clubs win too often | P1 | Claude Code | planned | |
 | RQ9 Crowded pages | P1 | Claude Code | planned | |
 | RQ10 Found your own club (list of 29 Dec, 1) | P1 | Claude Code | planned | |

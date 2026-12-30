@@ -64,3 +64,13 @@ a row (the rule alone, on that career): 9 to 16 organisations each, 114–465 ms
 league had as many clubs as places. The career of 22 December 2028 played on to 20 February 2029: nine new teams, all with a roster, staff and matches in their
 league's calendar. One mistake found by it: a new team with a rich owner signed the five best free agents for $3.0M a year in a league whose clubs pay a third of
 that; the first squad is now measured by the league. NewTeamsTest (3 tests) and NewTeamPageTest pass.
+
+## MOBA matches (RQ7)
+
+What was wrong, measured between two clubs of a top league (160–300 games of each game): the winners died 0.52 to 0.71 times as often as the losers, Dota 2's
+first blood came after 9 minutes, a third of a LoL game's early deaths were towers killing whoever stood first in the list, and in the quick model most supports
+ended with two items or fewer. The rules and the numbers now: `GAME_MECHANICS.md` → Fights, towers and the first minutes of a MOBA. A whole season of league play
+(KdaTest), deaths a game of winners / losers: Mobile Legends 8.8/13.6 → 7.6/14.5, Wild Rift 7.3/12.6 → 6.4/11.7, Honor of Kings 8.2/11.7 → 7.2/13.5, League of
+Legends 12.2/15.6 → 9.4/16.9, Dota 2 21.5/35.1 → 18.2/33.3. Favourites win as often in both models (within 3 points, QuickCalibrationTest). Twenty-one test classes
+of the matches ran on it; three found values to correct (Honor of Kings and Dota 2 too short, the side laner's K/D/A in Mobile Legends, the deaths of LoL's losing
+mid laners), and those pass now.

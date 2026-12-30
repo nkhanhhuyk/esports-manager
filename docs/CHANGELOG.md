@@ -40,6 +40,16 @@ Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
   league of their country. Whoever had a team in that game years ago comes back with its old history. Big names with a lot of money go first. The news tell
   who, how, for how much and why. Your own organisation can do the same: its page has "Start a team in another game", arranged at any time of the year for
   1 January and called off as easily (`mgmt/Expansion.kt`).
+* **MOBA matches play more like professional ones** (`sim/MobaEngine.kt`, `sim/QuickSim.kt`):
+  * nobody walks into a tower's fire without a wave or a healthy front line, and a tower shoots whoever attacks a hero under it. Deaths to towers without a
+    killer: LoL 3.1 → 1.7 a game, Dota 2 3.8 → 2.2;
+  * a gold lead is worth more in a fight than the items it buys. The winners of a match between two clubs of a top league now die about half as often as the
+    losers: LoL 0.69 → 0.52, Honor of Kings 0.71 → 0.56, Mobile Legends 0.65 → 0.52, Dota 2 0.60 → 0.56, Wild Rift 0.51 as before;
+  * the first ten minutes have more fighting. Dota 2's first blood falls after 1:20 (median; it was 9:12), Honor of Kings' after 1:30 (2:58), LoL's after 4:24
+    (5:22), and five Dota 2 heroes have died by minute ten instead of one;
+  * supports and everybody else finish more items. In the quick model, which plays the matches in the background, 88 % of Mobile Legends' roamers and 41 % of LoL's
+    supports ended with two items or fewer; now 1 % and 10 %;
+  * nobody has 780 creeps after 51 minutes any more.
 
 Run on this code so far: 17 test classes of the market, rosters and the season's turn, `LinkWordsTest`, and the Compare page on an unfolded screen. The whole
 suite runs before the build. `AmateurJobTest` counted on the winner of one amateur championship and no longer does (the game's rule is unchanged).

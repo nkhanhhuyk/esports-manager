@@ -80,9 +80,12 @@ class BoxScoreTest {
         // top-carry top laners: 13 % and 16 % at 600 games, 11 % and 12 % at 1,500, before and after map control
         // took last hits from the team behind, Dec 2026).
         val n = System.getenv("UEM_BOX_GAMES")?.toIntOrNull() ?: 1500
-        for (id in listOf("mlbb", "wildrift", "hok", "lol", "dota2")) measure(w, id, n, out, problems, "start")
+        // (Tuning one game: UEM_BOX_TITLES=lol.)
+        val only = System.getenv("UEM_BOX_TITLES")?.split(',')
+        for (id in listOf("mlbb", "wildrift", "hok", "lol", "dota2")) if (only == null || id in only) measure(w, id, n, out, problems, "start")
         // A top-lane carry meta: the kills go to top laners on carries, not to tanks.
         for (id in listOf("lol", "mlbb")) {
+            if (only != null && id !in only) continue
             val before = w.roleMetas[id]
             w.roleMetas[id] = "top-carry"
             try { measure(w, id, n, out, problems, "top-carry") } finally { if (before == null) w.roleMetas.remove(id) else w.roleMetas[id] = before; w.ratingCal.remove(id) }
