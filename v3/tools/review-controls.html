@@ -19,6 +19,9 @@ main{flex:1;position:relative;overflow:hidden;min-height:0}
 #live{pointer-events:none;position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:8px;background:#0c1724df;border-radius:5px;padding:6px 10px;box-shadow:0 3px 11px #101d2c40;font-size:12px}
 #live b{color:#f4ca72;font-size:11px;letter-spacing:.8px;text-transform:uppercase}
 #clock{gap:10px;font-size:13px;font-variant-numeric:tabular-nums}
+#moments{color:#f8d794;border-color:#665739;background-color:#312f29;width:104px;padding-left:9px;min-height:33px}
+@media(max-width:410px){#moments{width:88px;font-size:11px;padding-left:6px}}
+@media(max-width:368px){header{gap:3px}#stats{font-size:10px;gap:4px}.rail button{padding:0 4px}}
 #score{letter-spacing:2px;font-weight:800}
 footer{flex-shrink:0;padding:9px 16px 12px;display:flex;flex-direction:column;gap:9px}
 .scrub{gap:12px}
@@ -60,6 +63,7 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
 <header>
 <div id="crest"><svg viewBox="0 0 32 36" fill="#e4bb62"><path d="M0 3h7l9 19 9-19h7L16 35z"/><path d="M11 3h10l-5 11z"/></svg><div><h1>Match Studio</h1><small>V3 &nbsp; / &nbsp; Replay room</small></div></div>
 <div class="rail"><button id="river">Sundertide</button><button id="wire">Breachwire</button></div>
+<select id="moments" aria-label="Replay moments"></select>
 <div id="clock"><small id="venue"></small><div id="stats"><i></i><span id="score"></span><i></i></div></div>
 </header>
 <main id="stage">
@@ -246,6 +250,62 @@ lens.onchange=()=>{
 by('focus').onchange=update;
 by('settings').oninput=update;
 document.onvisibilitychange=()=>toggle(false);
+// Jump into recorded play. Resolve cues by athlete and event so a changed
+// draft cannot silently open the wrong action. Team vision stays in force.
+const moments=by('moments');
+const cuts=[];
+function listMoments(){
+ const side=by('vision').selectedIndex-1;
+ moments.replaceChildren(new Option('Moments',''));
+ cuts.length=0;
+ for(const game of [6,0,1,7]){
+  const d=replays[game];
+  const group=document.createElement('optgroup');
+  group.label=(d.tide?'Sundertide':'Breachwire')+' · '+d.venue+' '+d.chapter;
+  function cue(actor,k,mode,label,zoom,lead=1,ranged=false){
+   if(k<0||actor<0||side>=0&&Math.floor(actor/6)!==side)return;
+   const id=cuts.push({game,actor,start:max(0,k-lead),mode,zoom,ranged})-1;
+   group.append(new Option(d.cast[actor][1]+' · '+label,String(id)));
+  }
+  if(game===6)cue(0,23,'follow','Minion wave',1.72,0);
+  if(game===7){
+   for(const phase of ['PLANTING','DEFUSING']){
+    const k=d.frames.findIndex(f=>f.bomb===phase);
+    if(k>=0)cue(d.frames[k].relay[phase==='PLANTING'?0:5],k,phase==='PLANTING'?'first':'third',
+     phase==='PLANTING'?'Plant':'Defuse',1);
+   }
+  }else{
+   const list=game===6?[['ARC','Willow'],['SLASH','Keslin'],['STORM','Willow'],['DASH','Keslin'],['ROOT',null,1]]:
+    game===0?[['STORM'],['STORM',null,1],['HEAL']]:
+    [['FIRE','Gaze'],['FIRE','Flint',0,27],['RELOAD','Flint'],['FLASH',null,1],['RELOAD',null,1]];
+   for(const [type,name,teamId=0,since=0] of list){
+    const hit=d.events.find(([at,i,,kind])=>kind===type&&at>=since&&(!name||d.cast[i][1]===name)&&
+      Math.floor(i/6)===teamId);
+    if(!hit)continue;
+    const [k,i]=hit,mode=d.tide?'follow':name==='Flint'?'first':'third';
+    const text=type==='FIRE'?hit[9]+' · '+(mode==='first'?'First person':'Shoulder'):hit[9]||type;
+    cue(i,k,mode,text,d.tide?(game===0?1.15:1.48):1,1,
+     d.tide&&type!=='SLASH'&&type!=='DASH');
+   }
+  }
+  if(group.childElementCount)moments.append(group);
+ }
+}
+moments.onchange=()=>{
+ if(!moments.value)return;
+ const cut=cuts[Number(moments.value)];
+ moments.value='';
+ if(!cut)return;
+ if(which!==cut.game)launch(cut.game);
+ by('settings').hidden=true;
+ lens.value=cut.mode;by('focus').selectedIndex=cut.actor;
+ // Keep both ends of a long cast in view on the outer phone screen.
+ magnify=cut.ranged?min(cut.zoom,max(1,area.clientWidth/area.clientHeight*.92)):cut.zoom;
+ rotation=cut.ranged?1:0;slider.value=cut.start;
+ update();toggle(true);
+};
+by('vision').addEventListener('change',listMoments);
+listMoments();
 function animate(now){
  if(running&&now-lastFrame>=1000/Number(by('frames').value)-.5){
   const step=min(.18,(now-stamp)*.001);

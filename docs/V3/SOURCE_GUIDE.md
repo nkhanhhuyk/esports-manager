@@ -17,6 +17,8 @@ V3 lives in [v3/](../../v3/). Its Android package is dev.uem.v3. The other two a
 
 ## 3D stage
 
+Edit [the Godot tracks](../../v3/motion/bake.gd) and rebake [clips.js](../../v3/app/src/main/assets/studio/clips.js) together. [motion.js](../../v3/app/src/main/assets/studio/motion.js) samples each track, follows the recorded path and blends sleeves and legs around joints. The Android WebView and offline spectator share these files. [studio-motion.js](../../v3/tools/studio-motion.js) tests the paths and deformation buffers.
+
 Start with [StudioFeed](../../v3/app/src/main/java/dev/uem/v3/StudioFeed.kt) for the recorded chapter and [StudioView](../../v3/app/src/main/java/dev/uem/v3/StudioView.kt) for the Android host. [Surface geometry](../../v3/app/src/main/assets/studio/sculpt.js), [actor rigs](../../v3/app/src/main/assets/studio/figures.js), [terrain](../../v3/app/src/main/assets/studio/terrain.js), [graphics batches](../../v3/app/src/main/assets/studio/stage.js) and [combat effects](../../v3/app/src/main/assets/studio/combat.js), [first-person and shoulder cameras](../../v3/app/src/main/assets/studio/perspective.js) and [scene assembly](../../v3/app/src/main/assets/studio/show.js) consume those records. See [studio notes](STUDIO.md) to reproduce the interactive preview.
 
 ## Following a single exchange

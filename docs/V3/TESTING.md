@@ -1,5 +1,13 @@
 # Testing V3 independently
 
+## Character motion · 30 December 2026
+
+The Godot 4.7.2 headless bake and --check produced ten matching 49-sample tracks. Reproduce with [the motion instructions](STUDIO.md). At 7cf749a both Node and offline Chromium evaluated studio-motion.js for 16,470 positions from eight recordings, including 11,343 moving and 5,127 stationary samples, 462 reload samples and 16 full-roster surface checks. The slip bound checks the isolated forward curve on its contact interval. It does not guarantee the absence of foot drift during turns, a speed change or an oversized map projection.
+
+Chromium passed offline controls, 6,090 layouts, 55,380 actor observations, 230 bomb meter cases, 47,440 camera probes and 2,544 synthetic poses. The end-to-end captures included 400×920, 920×400, 860×946 and 946×860. The six-second video uses 144 individual 704×396 frames exported at 24 fps. This is offline capture speed.
+
+JDK 21 and Android SDK 36, one Gradle process at a time. StudioHostTest, StudioTest, MotionTest and VisorTest passed 15/15 twice with zero skipped. On the second run the Android studio asset directory matched the repository and all eight regenerated chapter files matched the prior recordings byte for byte. No phone, full suite, thermal measurement or APK run.
+
 Use JDK 21, Android SDK platform 36 and the repository's existing Gradle wrapper. Set ANDROID_HOME to the SDK. Run one Gradle invocation at a time. From the repository root run
 
 ```sh
@@ -177,3 +185,7 @@ App revision d217c64. The V3 debug JVM run with JDK 21 passed StudioHostTest, St
 The offline Chromium viewer passed controls, visibility and fit checks. The run covered 6,090 label layouts, 55,380 actor observations, 230 bomb meter checks and 47,440 camera geometry probes, including 2,004 shoulder retractions and 82 smoke checks. The synthetic rig sweep checked transforms for 200,664 parts across 2,544 combinations of roster ID, class and detail. It includes artificial class combinations and does not verify visual uniqueness. The separate before/after slider decoded all 11 pairs and passed view switching and width checks at 400×920, 920×400, 860×946 and 946×860. Captures in [the gallery](PREVIEW.md) come from software Chromium.
 
 At high quality, 1000 × 660, Winter Shoals fitted at tick 38, submitted geometry fell from 427,452 to 182,978 triangles as small surfaces and distant troops were simplified during this pass. Both counts are from the new art direction. The 12 fps slow-motion clip was exported from 102 individual frames. Neither measurement gives Android playback speed. The full suite, APK, phone frame pacing, memory and thermal tests were not run.
+
+### Offline Moments menu · 30 December 2026
+
+Run `python3 v3/tools/studio-moments.py path/to/review.html` after building the HTML review. The menu test passed seven replay jumps, side filtering, and screen fit at the four sizes above and 360×740. The final test checks that Willow and the target of Bronze Circuit both fit at 400×920. Menu changes are confined to the review page.

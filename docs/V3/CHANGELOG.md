@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Verify Godot motion and add Moments to the offline viewer · 30 December 2026
+
+V3 only on codex/v3-foundation · app 7cf749a. The 3D spectator uses Godot-authored animation, blended movement, continuous limb surfaces and differentiated equipment. The offline Moments menu opens casts, reloads, gunfights and bomb tasks. JDK 21 debug tests passed 15/15 twice. All eight recordings matched. Chromium checked 16,470 movement samples and seven shortcuts, with five header sizes and both team filters. No APK, device or full suite. See docs/V3/PREVIEW.md. Next review foot contact and frame pacing on a phone.
+
 ## Tailor the V3 lineups and animate the rear ranks · 29 December 2026
 
 V3 only on codex/v3-foundation. Added role-specific stances, collars, harnesses, helmets, hair, flowing panels, soft contact shadows and minion footwork and bow motion. Godot edits in v3/motion, rendering under app/src/main/assets/studio. Offline motion and rig checks passed after the costume changes. First Android host and playback run passed 15/15. Repeating on final assets with Chromium capture. Original, Arena, outcomes and saves unchanged.

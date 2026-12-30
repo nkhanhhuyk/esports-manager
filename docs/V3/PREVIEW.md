@@ -1,5 +1,17 @@
 # V3 · Watch week
 
+## Motion review · 30 December 2026
+
+Open **Moments** in the offline viewer. Try Willow's **Bronze Circuit**, Keslin's **Snow Cleave**, Gaze's **Bolt · Shoulder** and Flint's **Cover reload**. A selection cues playback at the current speed. Choose **¼×** to inspect the hands, knees and feet. Use **Fit map** to return to the overhead camera. The menu honours the selected team vision. It is a review shortcut in the HTML file. Android uses the same 3D assets with its usual controls.
+
+| Sundertide | Breachwire |
+| --- | --- |
+| ![Teyr running with the wave](screens/motion-stride-overview.webp) | ![Gaze approaching a corner](screens/motion-aim-overview.webp) |
+| ![Willow casting Bronze Circuit](screens/motion-bolt-overview.webp) | ![Flint returning fire](screens/motion-recoil-overview.webp) |
+| ![Keslin fighting in the river](screens/motion-cleave-overview.webp) | ![First-person reload](screens/motion-reload-overview.webp) |
+
+These captures are from the replay renderer in Chromium. Older galleries below show earlier builds.
+
 ## Painted fantasy and tactical 3D · 29 December 2026
 
 These are frames from the local replay renderer with the camera and the recorded combat feed active. Compare [Winter Shoals in full](screens/battlefield-overview.webp), [the wave at mid](screens/wave-overview.webp) and [the objective fight](screens/beast-overview.webp). The [Operative lineup](screens/operative-overview.webp) shows the same equipment as the close camera.
