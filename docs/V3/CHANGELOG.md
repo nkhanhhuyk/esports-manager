@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Character review and verification · 30 December 2026
+
+Standalone V3, code 3066a188. Painted faces, revised hair, armour, weapons and gear. Model → Next action plays recorded movement in both viewers. See docs/V3/PREVIEW.md for casts, firing, reloading and defusing. Godot tracks verified, focused JVM tests 17/17 and final host rerun 2/2. All eight exports unchanged. Offline viewer checks passed in two passes, including both games at four sizes. Face and motion families repeat and hand contact can clip. Next check close poses, performance and heat in WebView on the phone. No device test, full suite, APK or save changes.
+
 ## Costume materials and recorded interactions · 30 December 2026
 
 Standalone V3 only. Model now offers Match pose and Next action in both 3D hosts. Registered 16 painted face bases on the head meshes, remodelled hair, plated shoulders, weapons and shields, added the reload magazine and a Godot interaction track for the bomb terminal. Fixed a missing vertex colour setting caught during capture and added a regression check. Godot rebake and comparison and JS syntax checks passed. Inspected final Willow and Keslin frames. The replay and Android tests are still in progress. Check hand contact and profile WebView on a phone before release. No APK, save or simulation changes.

@@ -1,6 +1,19 @@
 # V3 · Watch week
 
-## Cast inspection · 30 December 2026
+## Recorded actions · 30 December 2026
+
+Open **3D → Model**, select a player and press **Next action**. Use **Play** at half speed or drag through the timeline to watch their motion. Use **Stand** to compare with the neutral equipment pose. **Rotate** changes the viewing angle. For targets and impact effects, switch back to the field.
+
+These are captures of the 3D viewer using exported match frames. The left column uses Laning. On the right, Kite and Arc are in Keelwater and Krait is in the defuse recording. The display isolates one player. The earlier gallery below shows the previous models for comparison.
+
+| Sundertide | Breachwire |
+| --- | --- |
+| ![Willow, painted portrait](screens/action-willow-overview.webp) | ![Kite, raised crest and scope](screens/action-kite-overview.webp) |
+| ![Willow casts Bronze Circuit](screens/action-cast-overview.webp) | ![Arc fires a sidearm](screens/action-arc-overview.webp) |
+| ![Selin uses Dune Cleave](screens/action-selin-overview.webp) | ![Arc reloads](screens/action-reload-overview.webp) |
+| ![Keslin's blade and shield](screens/action-keslin-overview.webp) | ![Krait defuses at C](screens/action-krait-overview.webp) |
+
+## Earlier cast inspection · 30 December 2026
 
 Open a **3D** replay and select **Model**. Rotate in 45° steps or step through the draft with **Next model**. Tap **Close up** in the app or **+** in the offline viewer. Use **Full body** or **−** to see the whole outfit. Use the viewer’s **Fit map** or Android’s **Back to map** to resume watching. Previous downloads are self-contained and keep their older models.
 

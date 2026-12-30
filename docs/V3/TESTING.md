@@ -1,5 +1,15 @@
 # Testing V3 independently
 
+## Recorded actions and painted cast · 30 December 2026
+
+- Android Gradle with JDK 21 and SDK 36. ModelActionTest, StudioHostTest, MotionTest, StudioTest and VisorTest passed 17/17 during the gear pass. Reran both StudioHostTest tests against the final assets at 3066a188. The copied asset directory matched the source and the eight exported recording files matched the review input byte for byte.
+- Godot 4.7.2 regenerated and verified 11 tracks × 49 samples, including the new hand interaction track. JavaScript syntax checks passed.
+- Checked 2,544 role and character configurations across both detail levels with 181,881 parts. Confirmed the costume material accepts painted colours after a first pass washed out the clothes. Motion checks covered 16,470 samples, including 11,343 moving, 5,127 stationary, 462 reloading and 22 action types. Camera and label checks covered 47,440 samples and 6,090 frames.
+- Captured 16 before and after pairings using the same equipment and camera settings as 51d43e51. Tested the comparison slider, image decoding and switching games at 400 × 920, 920 × 400, 860 × 946 and 946 × 860. See [selected frames](PREVIEW.md). Checked the raised staff, attack, reload, sidearm and defuse poses. The portrait camera deliberately crops long weapons. The full-body view allows additional space for action.
+- Completed studio-check.py in two passes against the same HTML after a workspace restart. The first checked the geometry, timeline, Laning and Winter Shoals. Resumed from Keelwater through the end. All eight recordings covered. Full-map bounds and rotation passed on both games at all four sizes. Verified Model, Next action, zoom, replay scrubbing, first and third person, team vision, the half-filled plant and defuse bars including the defuser's model view, and the final defused state. Chromium used extended timeouts on software WebGL.
+- Decoded the complete 120-frame action review at 448 × 536. Captures use Willow, Selin, Arc and Krait on the same stage as Model in the offline viewer. The export resumed at frame 68 with matching shot, angle and tick spacing.
+- The tests use desktop software rendering and focused JVM tests. No physical phone, Android GPU, thermal test, APK or full suite. The video is an offline capture at half playback speed. Its encoded frame rate cannot establish phone performance.
+
 ## Model inspection · 30 December 2026
 
 Offline studio-check.py passed on the final embedded viewer. Ran with extra timeout allowance for software rendering. Verified all eight recordings, both games at all four phone sizes, rotation, restricted spectator selection, player cameras, bomb indicators and playback. Captured 35 viewer frames.
