@@ -121,6 +121,55 @@ function shoreline(map){
  }
  return keep;
 }
+// Carved fans of river grass. The lower third is in contact shade and the
+// upper folds catch warm light. One instance per tile, including on Low.
+function sedge(blades){
+ const xyz=[],colors=[];
+ const tri=(a,b,c)=>{for(const p of [a,b,c]){xyz.push(...p.slice(0,3));colors.push(...p.slice(3))}};
+ for(let j=0;j<blades;j++){
+  const angle=j*2.4,u=cos(angle),v=sin(angle),r=sqrt((j+.4)/blades);
+  const h=(1.19-.49*r)*(.79+.4*rnd(j+135));
+  const w=(.19+.072*rnd(j*31))*(blades<12?1.16:1);
+  const bend=.51*r+.09,dx=.13+.13*rnd(j+99);
+  const tint=.58+.42*rnd(j*17+19);
+  function point(reach,y,side,l){
+   return [reach*u+v*w*side+dx*y,h*y,reach*v-u*w*side,
+    (.12+.83*y*y)*l*tint,(.28+.68*y)*l*tint,(.075+.115*y)*l*tint];
+  }
+  const root=point(.21*r,-.04,0,.64),l=point(bend*.55,.41,-1,.87),
+    fold=point(bend*.72,.54,0,1.06),right=point(bend*.55,.41,1,.58),
+    tip=point(bend,1,0,1.14);
+  tri(root,l,fold);tri(root,fold,right);tri(fold,l,tip);tri(fold,tip,right);
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ g.computeVertexNormals();return g;
+}
+geos.sedge=sedge(19);distant.sedge=sedge(10);
+const sedgeLeaf=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true});
+function coverTile(map,f,n){
+ return map[n]==='*'||(f.river==='GROVE'&&map[n]==='~'&&n%W>=7&&n%W<=W-8&&abs(n%W-Math.floor(W/2))>2);
+}
+function reedBed(n,x,z,map){
+ const river=map[n]==='~',rot=rnd(n+51)*tau;
+ const core=map[n-1]==='*'&&map[n+1]==='*'&&map[n-W]==='*'&&map[n+W]==='*';
+ // Side and mid entrances keep a solid mass at six pixels per tile. At
+ // higher magnification the same footprint resolves into folded blades.
+ const s=river?.88:core?1.33:1.19;
+ const h=river?.67:(core?1.27:.97)+rnd(n+88)*.26;
+ piece('sedge',river?0x8ceba6:0xe9ff8c,x,0,z,s,h,s,0,rot,0,sedgeLeaf);
+ if(core){
+  // Twin seed heads distinguish a walkable bush from a row of firs.
+  for(const side of [-1,1]){
+   const dx=.19*side,dz=.24*side;
+   piece('rod',0x8c9c42,x+dx,.77,z+dz,.047,1.53,.047,0,0,-.09*side);
+   piece('saber',0xd28e42,x+dx*1.36,1.61,z+dz,.178,.501,.162,0,rot,-.16*side);
+   piece('saber',0xffedb0,x+dx*1.49,1.74,z+dz,.132,.282,.142,0,rot,-.23*side);
+  }
+ }
+}
+
 function ground(map,f){
  const a=document.createElement('canvas'),size=min([20,34,44,54][quality],
   Math.floor(min(4096,gfx.capabilities.maxTextureSize)/max(W,H)));
@@ -215,6 +264,39 @@ function ground(map,f){
     }
     g.restore();
    }
+  }
+  // Overlap all the shadows before painting the leaves so adjacent
+  // cells read as one patch, without erasing the open river channel.
+  for(const [radius,tone] of [[.91,'#082e359a'],[.72,'#0d382ea6'],[.63,'#386a38'],[.52,'#678929']]){
+   for(let n=0;n<map.length;n++)if(coverTile(map,f,n)){
+    const [x,z]=cell(n);
+    const y=z+.29*radius-.11;
+    g.fillStyle=tone;g.beginPath();
+    for(let j=0;j<21;j++){
+     const a=tau*j/21,r=radius*(.72+.43*rnd(n*37+j));
+     g.lineTo(x+r*cos(a),y+r*sin(a));
+    }
+    g.closePath();g.fill();
+   }
+  }
+  for(let n=0;n<map.length;n++)if(map[n]==='*'){
+   const [x,z]=cell(n);
+   for(let j=0;j<17;j++){
+    const a=j*2.4+n,r=.42+.31*rnd(n*41+j);
+    oval(x+r*cos(a),z+r*sin(a),.19,.06,j%3===0?'#94aa37':j%2?'#547f25':'#244e31',a+.42);
+   }
+  }
+  // Floating leaf clusters and tiny flowers at the water's edge.
+  if(!forge)for(let n=0;n<map.length;n++)if(map[n]==='~'&&map[n+W]==='*'){
+   const [x,z]=cell(n);
+   for(let j=0;j<4;j++){
+    const u=x+.43*cos(j*2.3),v=z+.34*sin(j*2.3),size=.1+.17*rnd(n+j);
+    oval(u,v+.05,size,size*.82,'#132f36aa',j);
+    oval(u,v,size,size*.82,j%2?'#61993c':'#419065',j);
+    oval(u-.05,v-.07,size*.74,size*.29,'#a1c461',j);
+   }
+   for(let j=0;j<5;j++)oval(x+.115*cos(j*1.26),z+.115*sin(j*1.26),.139,.065,'#ffd7aa',j*1.26);
+   oval(x,z,.1,.1,'#ec8e5e');
   }
   for(const p of f.p)if(p[1]===3){
    const [x,z]=cell(p[3]),large=p[10],r=large?1.89:1.13;
@@ -357,11 +439,8 @@ function landscape(f){
      piece('slab',0x9b8b72,x,.411,z+.52,.83,.053,.096);
     }
    }
-  }else if(tide&&(tile==='*'||f.river==='GROVE'&&tile==='~'&&n%W>=7&&n%W<=W-8&&abs(n%W-Math.floor(W/2))>2)){
-   for(let k=0;k<(px>20?19:7);k++){
-    const h=.446+.588*rnd(n*19+k);
-    piece('saber',k%3===0?0xabc459:k%2?0x698e39:0x306336,x+sin(k)*.39,h*.414,z+cos(k*6)*.32,.138,h,.088,.35*sin(k),k,.427*cos(k));
-   }
+  }else if(tide&&coverTile(map,f,n)){
+   reedBed(n,x,z,map);
   }else if(tide&&tile==='.'&&r<.129&&quality){
    for(let k=0;k<3;k++)piece('rock',k?0x818773:0x566449,x+.128*k,.02,z+sin(k)*.17,.093+r,.129,.206,r);
   }else if(!tide&&tile==='+'){

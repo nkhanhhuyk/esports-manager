@@ -1,5 +1,13 @@
 # V3 · Watch week
 
+## River cover · 30 December 2026
+
+Select **Moments → Mid river brush**, **Top river brush** or **Bottom river brush** in spectator vision. Each camera stops on an actual concealment tile. These are frames from the lane recording.
+
+![Mid lane entrance](screens/reeds-mid-overview.webp)
+![Top approach](screens/reeds-upper-overview.webp)
+![Bottom approach](screens/reeds-bottom-overview.webp)
+
 ## Riverlands and first shots · 30 December 2026
 
 These are frames from recorded V3 matches. In the offline viewer use **Moments → Buff & smaller camps** to compare sizes and **Live wards** to see a ward up close. **Settings → Aim & ward range** draws the sight boundary. For the shot below, try **Arc · ONE TAP · Wrath** at half speed. It jumps to half a second before the hit.

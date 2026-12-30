@@ -30,6 +30,23 @@ internal fun boardTexture(g:Battlefield.Grid,tide:Boolean,preview:Annex?=null):B
         paint.color=0x998e805e.toInt(); paint.strokeWidth=23f; paint.strokeCap=Paint.Cap.ROUND
         for(road in if(g.cols==Island.W) Island.roads else Island27.roads) for(i in 1..road.lastIndex)
             canvas.drawLine(g.x(road[i-1])/2f,g.y(road[i-1])/2f,g.x(road[i])/2f,g.y(road[i])/2f,paint)
+        // Keep cover legible above the path layer at tactical-board scale.
+        for (layer in 0..1) for (n in g.cells) if (g.tile(n)=='*') {
+            val x=g.x(n)/2f
+            val y=g.y(n)/2f
+            if (layer==0) {
+                paint.color=0xff173e30.toInt()
+                canvas.drawCircle(x,y+1,11f,paint)
+            } else {
+                paint.color=0xff638f30.toInt()
+                canvas.drawCircle(x,y,8f,paint)
+                paint.strokeWidth=3f
+                for (i in -2..2) {
+                    paint.color=if (i%2==0) 0xffc3da51.toInt() else 0xff98bc39.toInt()
+                    canvas.drawLine(x+i,y+4,x+i*3,y-7+i*i,paint)
+                }
+            }
+        }
     }
     if(preview!=null) {
         paint.textAlign=Paint.Align.CENTER

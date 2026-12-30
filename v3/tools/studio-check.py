@@ -56,7 +56,16 @@ with sync_playwright() as p:
     assert run("""const f=D.frames[48], all=f.p.filter(p=>p[1]===3);
         return all.length===16 && all.filter(p=>p[10]).length===4 &&
             f.wards.every((n,i)=>n>=0&&wardVisible(f,i)&&D.sight[f.eyes[i]].includes(n))""")
-    run("moments.value=cuts.findIndex(c=>c.game===6&&c.center!==undefined);moments.onchange()")
+    assert run("""return cuts.filter(c=>c.game===6&&c.zoom===2.6).length===3""")
+    for bank in range(3):
+        assert run(f"const bank={bank};"+"""
+            const c=cuts.filter(c=>c.game===6&&c.zoom===2.6)[bank];
+            moments.value=cuts.indexOf(c);moments.onchange();
+            const plants=Object.values(land.list).filter(m=>m.material===sedgeLeaf);
+            return !running && opts.mode==='free' && D.maps[D.frames[current].map][c.center]==='*' &&
+                plants.some(m=>m.count>0 && m.geometry.attributes.color.count>0)""")
+        capture(("river-mid","river-top","river-bottom")[bank])
+    run("moments.value=cuts.findIndex(c=>c.game===6&&c.center!==undefined&&c.zoom===2.65);moments.onchange()")
     assert run("return !running&&opts.mode==='free'&&D.frames[current].p.filter(p=>p[10]&&p[4]>0).length===4")
     capture("buff-camp")
     run("moments.value=cuts.findIndex(c=>c.game===6&&c.center!==undefined&&c.zoom===2.32);moments.onchange()")

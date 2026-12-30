@@ -299,6 +299,11 @@ function listMoments(){
    group.append(new Option(label,String(id)));
   }
   if(game===6){
+   // Only offer a stop if actual gameplay brush exists at its centre.
+   for(const [x,y,label] of [[24,24,'Mid river brush'],[14,15,'Top river brush'],[46,39,'Bottom river brush']]){
+    const n=y*d.width+x;
+    if(d.maps[d.frames[0].map][n]==='*')look(0,n,label,2.6);
+   }
    const fresh=d.frames.findIndex(f=>f.p.filter(p=>p[10]&&p[4]>0).length===4);
    if(fresh>=0){
     const buffs=d.frames[fresh].p.filter(p=>p[10]);
