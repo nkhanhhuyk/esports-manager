@@ -5,6 +5,7 @@ import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.formatMoney
+import dev.uem.em.core.whose
 import dev.uem.em.model.CareerEntry
 import dev.uem.em.model.Fixture
 import dev.uem.em.model.Message
@@ -104,7 +105,7 @@ object Deals {
         if (give < get || !needs) return Market.Reply(false, "${other.name} decline: they value ${theirs.handle} at about ${formatMoney(get)} and want a fair exchange.")
         // Salary caps: neither club may go over a hard cap by taking on the bigger wage.
         SalaryCap.blocks(w, myTeam, theirs.salary, mine.salary)?.let { return Market.Reply(false, it) }
-        SalaryCap.blocks(w, other, mine.salary, theirs.salary)?.let { return Market.Reply(false, "${other.name} decline: ${mine.handle}'s wage would take them over their league's hard salary cap.") }
+        SalaryCap.blocks(w, other, mine.salary, theirs.salary)?.let { return Market.Reply(false, "${other.name} decline: ${whose(mine.handle)} wage would take them over their league's hard salary cap.") }
         // Import limits (whole rosters): counted after the swap on both sides.
         Imports.blocks(w, myTeam, theirs, leaving = listOf(mine.id))?.let { return Market.Reply(false, it) }
         Imports.blocks(w, other, mine, leaving = listOf(theirs.id))?.let { return Market.Reply(false, "${other.name} decline: $it") }

@@ -7,6 +7,7 @@ import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.runAll
+import dev.uem.em.core.whose
 import dev.uem.em.data.Cities
 import dev.uem.em.data.GameData
 import dev.uem.em.gen.GenCtx
@@ -1541,7 +1542,7 @@ object Amateur {
         val where = if (host == null) "a top league competing for international places on its own coefficient" else "a professional league under ${host.name} with its own international coefficient and promotion to ${host.short}"
         tf.log.add(FormatChange(w.season - 1, w.day, "pro", "", "${league.short} turns professional", "$was → $where. Scene score ${"%.0f".format(s.score)} (popularity, audience, economy, size, amateur results, fans, money).",
             listOf(league.id), listOf(league.id), "${s.titleId}-${w.season}-pro-${league.id}", w.season, "effective"))
-        w.news.add(News(w.day, "${c.name}'s ${t.short} scene turns professional", "From ${w.season}, the ${league.name} is $where: ${league.teamIds.size} clubs sign their players to contracts. " +
+        w.news.add(News(w.day, "${whose(c.name)} ${t.short} scene turns professional", "From ${w.season}, the ${league.name} is $where: ${league.teamIds.size} clubs sign their players to contracts. " +
             "Its clubs leave the amateur competitions" + (if (goesOn) "; ${dev.uem.em.core.counted(active(s).size, "other club")} keep playing the ${name(w, s)}." else "."), league.teamIds.toList()))
     }
 

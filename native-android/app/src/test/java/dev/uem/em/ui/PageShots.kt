@@ -75,6 +75,7 @@ internal object PageShots {
         is Screen.Team -> w.teams[s.id].let { setOf(it.name, it.short) }
         is Screen.Comp -> w.comps[s.id].let { c -> setOf(c.name, c.short) + w.leagues.getOrNull(c.leagueId)?.let { listOf(it.name, it.short) }.orEmpty() }
         is Screen.Player -> w.players[s.id].let { setOf(it.handle, it.name()) + it.name().split(' ') }
+        is Screen.Org -> w.orgs[s.id].let { setOf(it.name, it.short) }
         else -> emptySet()
     }
 

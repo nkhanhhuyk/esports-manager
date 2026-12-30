@@ -101,7 +101,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
                 val kind = listOfNotNull(
                     team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (scene != null || team.nationalOf.isNotEmpty()) null else when (whereabouts(w, team)) { "amateur" -> "amateur circuit club"; "university" -> "university team"; else -> if (team.active) "no league" else "no league place now" },
                     if (team.nationalOf.startsWith("*")) "a league's or region's selection" else if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countryInText(team.nationalOf)}" else null,
-                    if (team.real) "real team" else null,
+                    if (team.foundedDay >= 0 && team.parentId < 0) "started in ${dev.uem.em.core.Dates.year(team.foundedDay)}" else if (team.real) "real team" else null,
                 ).joinToString(" · ")
                 if (kind.isNotEmpty()) Muted(kind, 12)
                 if (scene != null) Text(dev.uem.em.mgmt.Amateur.name(w, scene) + if (am != null && am.divisions > 1) " · Division ${am.division + 1}" else "", color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
@@ -631,6 +631,7 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
             }
         }
     }
+    if (mine && dev.uem.em.mgmt.Roles.can(w, "expansion")) NewTeamDesk(vm, w, org)
     if (org.fanSeg.size == 4) Card("Supporters") {
         val labels = listOf("Core", "Casual", "Local", "International")
         val total = org.fanSeg.sum().coerceAtLeast(1.0)

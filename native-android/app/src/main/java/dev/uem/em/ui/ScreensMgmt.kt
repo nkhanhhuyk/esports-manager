@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.core.Dates
 import dev.uem.em.core.formatMoney
+import dev.uem.em.core.whose
 import dev.uem.em.mgmt.Career
 import dev.uem.em.mgmt.Clauses
 import dev.uem.em.mgmt.Development
@@ -640,7 +641,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
                 }
             }, confirmButton = { Ghost("Propose") { if (pick >= 0) vm.toast = dev.uem.em.mgmt.Deals.trade(w, pick, p.id, cash).text; dialog = null; vm.edit() } }, dismissButton = { Ghost("Cancel") { dialog = null } })
         }
-        "clause" -> AlertDialog(onDismissRequest = { dialog = null }, title = { Text("Pay ${p.handle}'s release clause?") },
+        "clause" -> AlertDialog(onDismissRequest = { dialog = null }, title = { Text("Pay ${whose(p.handle)} release clause?") },
             text = { Text("${formatMoney(p.buyout)} to ${w.teams.getOrNull(p.teamId)?.name ?: "their club"}, who cannot refuse. ${p.handle} must still agree personal terms; the fee is paid when they sign.") },
             confirmButton = { Ghost("Pay the clause", Ui.gold) { vm.toast = Market.payClause(w, p.id, myTeam.id).text; dialog = null; vm.edit() } }, dismissButton = { Ghost("Cancel") { dialog = null } })
         "release" -> AlertDialog(onDismissRequest = { dialog = null }, title = { Text("Release ${p.handle}?") },

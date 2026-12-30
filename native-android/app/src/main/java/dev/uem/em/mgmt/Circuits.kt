@@ -139,6 +139,19 @@ object Circuits {
         return team
     }
 
+    /**
+     * A professional organisation starts from the bottom in a game ([Expansion]): its new team, or the one it had once, gets unsigned players and
+     * plays the amateur circuit and its country's amateur league ([Amateur.enroll]).
+     */
+    internal fun begin(w: World, ctx: GenCtx, team: Team, rng: Rng) {
+        val kind = if (ownerLeague(w, team.titleId, team.region) != null) AMATEUR else COUNTRY
+        if (team.elo == 1500.0 && team.history.isEmpty()) team.elo = 1500.0 - rng.float(210.0, 330.0)
+        // (A former team that plays the amateur league already comes with its players and coach.)
+        if (!team.active) Amateur.placeOf(w, team)?.let { (si, ci) -> Amateur.clubTeam(w, si, ci) }
+        if (team.active) team.kind = kind else PastTeams.wake(w, team, kind, rng)
+        fill(w, ctx, team, rng)
+    }
+
     /** A new club of a top league's amateur circuit: a past team of its region, else a made-up community club. */
     private fun amateurClub(w: World, ctx: GenCtx, t: TitleDef, l: dev.uem.em.model.League, past: MutableList<Pair<Team, PastTeams.Entry>>, rng: Rng): Team {
         val owner = HashMap<String, Boolean>()

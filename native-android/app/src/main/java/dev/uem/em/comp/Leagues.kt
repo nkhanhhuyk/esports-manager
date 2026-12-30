@@ -1,6 +1,7 @@
 package dev.uem.em.comp
 
 import dev.uem.em.core.Rng
+import dev.uem.em.core.whose
 import dev.uem.em.data.GameData
 import dev.uem.em.model.League
 import dev.uem.em.model.News
@@ -114,7 +115,7 @@ object Leagues {
                 }
                 val (up, low) = if (cand.isEmpty()) return null else rng.pick(cand)
                 tf.pending.add(PendingChange("recognize", effective, w.day, "${low.short} becomes a top league", state = "l=${low.id};u=${up.id}"))
-                return Triple("${low.short} becomes a top league of its own from $effective, with its own Worlds place (it leaves ${up.short}'s promotion)",
+                return Triple("${low.short} becomes a top league of its own from $effective, with its own Worlds place (it leaves ${whose(up.short)} promotion)",
                     "Its best clubs now match the bottom of ${up.short}: the scene has the teams, audience and results for its own representation.", listOf(low.id, up.id))
             }
             // A small top league with weak results becomes an associate (lower) league of a larger one; its places go to the strongest leagues.
@@ -126,7 +127,7 @@ object Leagues {
                 // Only into a league of the same macro-region (a European scene never joins an Asian pyramid).
                 val host = tier1.filter { it.id != weak.id && macroOf(it.region) == macroOf(weak.region) }.maxByOrNull { Season.leagueStrength(it) } ?: return null
                 tf.pending.add(PendingChange("associate", effective, w.day, "${weak.short} becomes an associate league of ${host.short}", state = "l=${weak.id};h=${host.id}"))
-                return Triple("${weak.short} becomes an associate league of ${host.short} from $effective: its clubs reach the top flight through ${host.short}'s promotion, and its Worlds places go to the strongest leagues",
+                return Triple("${weak.short} becomes an associate league of ${host.short} from $effective: its clubs reach the top flight through ${whose(host.short)} promotion, and its Worlds places go to the strongest leagues",
                     "Results and audience no longer carry a separate top league; the scene keeps its league as a qualifier and its clubs keep their history.", listOf(weak.id, host.id))
             }
             "split" -> {
@@ -155,7 +156,7 @@ object Leagues {
         team.name = baseName(team.name)
         team.roster.clear(); team.lineup = ArrayList()
         team.elo = elo
-        team.dataNote = "Returned for ${l.short}'s $season expansion" + (if (last != null) " (last season played: $last)" else if (amateur != null) " (from the $amateur)" else " (a team from the history books)") + "; started without players and built its roster from free agents and transfers"
+        team.dataNote = "Returned for ${whose(l.short)} $season expansion" + (if (last != null) " (last season played: $last)" else if (amateur != null) " (from the $amateur)" else " (a team from the history books)") + "; started without players and built its roster from free agents and transfers"
         Season.moveTeam(w, team, l)
         expansionBacking(w, team, dev.uem.em.titles.Catalogue.get(l.titleId))
         dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
@@ -217,7 +218,7 @@ object Leagues {
                             org.balance = 1_500_000.0 * GameData.economy(org.region)
                             w.orgs.add(org)
                             val team = Team(w.teams.size, org.id, l.titleId, oname, oshort, l.region, style = rng.pick(t.styles), elo = bottom - 50,
-                                dataNote = "New club founded for ${l.short}'s $season expansion; started without players", foundedDay = w.day)
+                                dataNote = "New club founded for ${whose(l.short)} $season expansion; started without players", foundedDay = w.day)
                             w.teams.add(team); org.teams.add(team.id)
                             Season.moveTeam(w, team, l)
                             expansionBacking(w, team, t)
@@ -230,7 +231,7 @@ object Leagues {
                             dev.uem.em.mgmt.Economy.ledger(w,org,"expansion",-fee,"Winning league entry bid")
                             val name = if (w.teams.any { it.titleId == l.titleId && it.name.equals(org.name, true) }) "${org.name} ${t.short}" else org.name
                             val team = Team(w.teams.size, org.id, l.titleId, name, org.short, l.region, style = rng.pick(t.styles), elo = bottom - 40,
-                                dataNote = "New ${t.short} division of ${org.name}, founded for ${l.short}'s $season expansion; started without players", foundedDay = w.day)
+                                dataNote = "New ${t.short} division of ${org.name}, founded for ${whose(l.short)} $season expansion; started without players", foundedDay = w.day)
                             w.teams.add(team); org.teams.add(team.id)
                             Season.moveTeam(w, team, l)
                             expansionBacking(w, team, t)
@@ -292,7 +293,7 @@ object Leagues {
                     tf.seeds["$key:${parts[0].id}"] = maxOf(1, (s + 1) / 2); tf.seeds["$key:${parts[1].id}"] = maxOf(1, s / 2)
                 }
                 tf.rank = tf.rank.flatMap { if (it == l.id) parts.map { p2 -> p2.id } else listOf(it) }
-                w.news.add(News(w.day, "${l.short} splits", "From $season, ${parts[0].name} (${parts[0].teamIds.size} teams) and ${parts[1].name} (${parts[1].teamIds.size} teams). Past seasons stay in ${l.short}'s history."))
+                w.news.add(News(w.day, "${l.short} splits", "From $season, ${parts[0].name} (${parts[0].teamIds.size} teams) and ${parts[1].name} (${parts[1].teamIds.size} teams). Past seasons stay in ${whose(l.short)} history."))
             }
             "recognize" -> {
                 val low = w.leagues.getOrNull(param(p, "l")?.toIntOrNull() ?: -1)?.takeIf { it.tier == 2 && it.until == 0 } ?: return false
@@ -336,7 +337,7 @@ object Leagues {
                     }
                 }
                 tf.rank = tf.rank.filter { it != weak.id }
-                w.news.add(News(w.day, "${weak.short} joins ${host.short}'s pyramid", "From $season, ${c.name} is an associate league of ${host.name}: its clubs go up through ${host.short}'s promotion. Its top-league seasons stay in its history."))
+                w.news.add(News(w.day, "${weak.short} joins ${whose(host.short)} pyramid", "From $season, ${c.name} is an associate league of ${host.name}: its clubs go up through ${whose(host.short)} promotion. Its top-league seasons stay in its history."))
             }
             else -> return false
         }

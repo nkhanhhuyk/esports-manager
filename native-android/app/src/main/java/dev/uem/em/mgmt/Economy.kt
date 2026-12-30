@@ -94,9 +94,14 @@ object Economy {
 
     fun divisionValue(w: World, team: Team): Double {
         if (!team.active) return 0.0
-        val t = Catalogue.get(team.titleId)
         // (An amateur club is worth a small part of a professional team to sponsors and media.)
-        return t.baseSalary * (t.teamSize + 2) * GameData.economy(team.region) * (0.4 + 0.6 * pop(team.titleId, team.region) / 100) * (if (AmateurJobs.amateur(team)) AmateurJobs.SHARE else 1.0)
+        return value(team.titleId, team.region) * (if (AmateurJobs.amateur(team)) AmateurJobs.SHARE else 1.0)
+    }
+
+    /** What a professional team of a game is worth a year in a region: wages usual in the game, how rich the region is and how many follow the game there. */
+    fun value(titleId: String, region: String): Double {
+        val t = Catalogue.get(titleId)
+        return t.baseSalary * (t.teamSize + 2) * GameData.economy(region) * (0.4 + 0.6 * pop(titleId, region) / 100)
     }
 
     /** What a team's players earn a season: those under contract (an amateur club's players without one are not paid). */

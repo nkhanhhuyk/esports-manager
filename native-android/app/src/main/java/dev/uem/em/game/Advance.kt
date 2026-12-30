@@ -616,7 +616,7 @@ object Advance {
         fun step(name: String, f: () -> Unit) = out.add(DayRun.Step(f, name = name))
         fun parts(name: String, f: () -> Sequence<Unit>) = out.add(DayRun.Step.inParts(name, f))
         lateinit var rng: dev.uem.em.core.Rng
-        lateinit var seats: Map<Int, Int>
+        lateinit var seats: HashMap<Int, Int>
         step("coaching trees") { dev.uem.em.mgmt.CoachingTree.teach(w) }
         step("team histories") {
             // This season's competitions of each league, in their order (one pass, not one per team).
@@ -633,7 +633,7 @@ object Advance {
                 team.history.add(TeamSeason(w.season, team.leagueId, pos, lines.sumOf { it.w }, lines.sumOf { it.l }, team.elo, team.roster.toIntArray()))
             }
             rng = dev.uem.em.core.Rng.derive(w.seed, "rollover", w.season)
-            seats = w.leagues.associate { it.id to it.teamIds.size }
+            seats = w.leagues.associateTo(HashMap()) { it.id to it.teamIds.size }
         }
         // The luxury tax of the season (before clubs move between leagues).
         step("luxury tax") { dev.uem.em.mgmt.SalaryCap.seasonEnd(w) }
@@ -690,6 +690,8 @@ object Advance {
         step("solo queue") { dev.uem.em.mgmt.SoloQueue.rollover(w) }
         step("loans and pre-contracts") { dev.uem.em.mgmt.Deals.returnLoans(w); dev.uem.em.mgmt.Deals.executePreContracts(w) }
         step("division sales") { dev.uem.em.mgmt.Divisions.settle(w) }
+        // Organisations with the means start teams in games they were not in.
+        parts("new divisions") { dev.uem.em.mgmt.Expansion.winterParts(w, seats) }
         step("academies given up") { dev.uem.em.mgmt.Academies.giveUp(w) }
         parts("contracts") { dev.uem.em.mgmt.Market.seasonEndParts(w, rng) }
         // Clubs whose season of grace is over and still over their import limit lose the extra imports.
@@ -707,6 +709,7 @@ object Advance {
         step("academies founded") { dev.uem.em.mgmt.Academies.aiFound(w) }
         // National and regional leagues that came with a later version join an older career, once.
         parts("new leagues") { dev.uem.em.gen.WorldGen.joinLeagues(w) }
+        step("new teams' first players") { dev.uem.em.mgmt.Expansion.squads(w, rng) }
         parts("rosters") { fillParts(w) }
         // Your teams too: a lineup left short by contracts ending (or a hard salary cap) is covered at once.
         step("your rosters") { dev.uem.em.mgmt.Market.coverUserRosters(w) }

@@ -2,6 +2,7 @@ package dev.uem.em.mgmt
 
 import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
+import dev.uem.em.core.whose
 import dev.uem.em.game.BoxStore
 import dev.uem.em.model.CompTier
 import dev.uem.em.model.Fixture
@@ -230,8 +231,8 @@ object Social {
             listOf(Comment(fan(rng, t, lose), SocialVoice.say(rng, "s8", listOf("One bad series and people forget everything ${handle(w, flop.key)} did last split.", "They were set up to fail by the draft, honestly.", "Hard to look good when the whole team is behind.", "Check the earlier series before calling for a bench.", "Bad series, not a bad player.", "Blame the setup, not the one person in the spotlight.")),
                 engagement(w, rng, 0.05 * imp, lose)))))
         // A debate with replies.
-        val take = if (moba) SocialVoice.say(rng, "s9", listOf("Draft lost ${lose.short} that series.", "${lose.short} keep throwing leads at objectives.", "${lose.short} had the lead and gave it away at every objective.", "${win.short} simply played the map better. Every rotation was a step ahead.", "Vision control decided this one more than the fights did.", "${lose.short} drafted for late game and never got there.", "${win.short}'s jungle-mid duo is the real reason they win."))
-            else SocialVoice.say(rng, "s10", listOf("${lose.short} lost it on the map veto.", "${lose.short}'s mid-round calls cost them two maps.", "${win.short} won the utility battle every single round.", "${lose.short} kept forcing on eco and paid for it.", "Retakes decided it. ${win.short} were calm, ${lose.short} were not.", "${lose.short} had no plan for the second half of each map.", "${win.short}'s entry fragging carried that series."))
+        val take = if (moba) SocialVoice.say(rng, "s9", listOf("Draft lost ${lose.short} that series.", "${lose.short} keep throwing leads at objectives.", "${lose.short} had the lead and gave it away at every objective.", "${win.short} simply played the map better. Every rotation was a step ahead.", "Vision control decided this one more than the fights did.", "${lose.short} drafted for late game and never got there.", "${whose(win.short)} jungle-mid duo is the real reason they win."))
+            else SocialVoice.say(rng, "s10", listOf("${lose.short} lost it on the map veto.", "${whose(lose.short)} mid-round calls cost them two maps.", "${win.short} won the utility battle every single round.", "${lose.short} kept forcing on eco and paid for it.", "Retakes decided it. ${win.short} were calm, ${lose.short} were not.", "${lose.short} had no plan for the second half of each map.", "${whose(win.short)} entry fragging carried that series."))
         cm.add(cmt(fan(rng, t, null), take, 1.2, listOf(
             Comment(fan(rng, t, lose), SocialVoice.say(rng, "s11", listOf("Nah, that's lazy analysis. They got outplayed, simple as that.", "Hard disagree, the execution was the problem, not the plan.", "Watch the vod again, it was individual mistakes.", "The plan was fine. The hands were shaky.", "This is hindsight analysis.", "Easy to say after the fact.", "Nah, they were just outclassed in every lane.")), engagement(w, rng, 0.04 * imp, lose),
                 listOf(Comment(fan(rng, t, win), SocialVoice.say(rng, "s12", listOf("Both can be true.", "This thread is the reason analysts exist.", "Can we not do this every series?", "Both of you are half right.", "Bookmarking this argument for the rematch.", "Somebody make a tier list of hot takes in here.", "Agree to disagree, ${win.short} were better either way.")), engagement(w, rng, 0.03 * imp, win)))))))
@@ -269,7 +270,7 @@ object Social {
                 SocialVoice.say(rng, "s19", listOf("Best performance of the week so far.", "That's how you close out a series.", "Numbers don't lie.", "Series-defining numbers.", "A clinic, statistically.", "Top of the week's charts.", "Hard to argue with that line.", "The kind of stat line that wins awards.")),
             "appreciation", t.id, listOf(win.id), listOf(mvp), engagement(w, rng, 0.7 * imp, win), engagement(w, rng, 0.15 * imp, win), IntArray(6), emptyList()))
         val hot = SocialVoice.say(rng, "s20", listOf(
-            Triple("overreaction", fan(rng, t, win), "${win.short} just ended ${lose.short}'s whole season and it's only ${Dates.short(f.day)}."),
+            Triple("overreaction", fan(rng, t, win), "${win.short} just ended ${whose(lose.short)} whole season and it's only ${Dates.short(f.day)}."),
             Triple("overreaction", fan(rng, t, lose), "${lose.short} fans we need to talk. This roster is not it."),
             Triple("appreciation", fan(rng, t, null), "Whatever you think of ${win.short}, that was beautiful to watch."),
             Triple("criticism", fan(rng, t, null), "${lose.short} looked unprepared for everything ${win.short} did. Where was the plan?")))

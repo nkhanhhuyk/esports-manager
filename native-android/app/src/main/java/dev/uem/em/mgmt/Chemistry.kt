@@ -3,6 +3,7 @@ package dev.uem.em.mgmt
 import dev.uem.em.core.Dates
 import dev.uem.em.core.clamp
 import dev.uem.em.core.formatMoney
+import dev.uem.em.core.whose
 import dev.uem.em.data.GameData
 import dev.uem.em.model.Message
 import dev.uem.em.model.News
@@ -296,7 +297,7 @@ object Imports {
         if (!was || !w.isUserTeam(team.id)) return
         val lg = leagueOf(w, team)?.short ?: "The league"
         w.inbox.add(Message(w.day, lg, "Within the import limit",
-            if (cap < 0) "$lg has no import limit now: ${team.name}'s imports are safe, and the season of grace is over."
+            if (cap < 0) "$lg has no import limit now: ${whose(team.name)} imports are safe, and the season of grace is over."
             else "${team.name} are within $lg's limit of ${imports(cap)} again: no import will be released, and imports can be signed and renewed while there is room."))
     }
 
@@ -367,7 +368,7 @@ object Imports {
             val who = names(out)
             w.news.add(News(w.day, "${team.name} release $who", "$lg's import limit: ${team.name} had a season to get within ${imports(limit)} and still had ${imps.size}. $who ${if (out.size == 1) "leaves" else "leave"} the club as ${if (out.size == 1) "a free agent" else "free agents"}.", listOf(team.id)))
             if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, lg, "Imports released: the import limit",
-                "$lg registers at most ${imports(limit)} and ${team.name}'s season of grace is over: $who ${if (out.size == 1) "is" else "are"} released, with ${formatMoney(paid)} paid off. Sign a replacement from the free agents if the lineup is short."))
+                "$lg registers at most ${imports(limit)} and ${whose(team.name)} season of grace is over: $who ${if (out.size == 1) "is" else "are"} released, with ${formatMoney(paid)} paid off. Sign a replacement from the free agents if the lineup is short."))
         }
     }
 }

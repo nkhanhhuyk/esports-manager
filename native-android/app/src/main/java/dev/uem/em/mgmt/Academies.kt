@@ -3,6 +3,7 @@ package dev.uem.em.mgmt
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.formatMoney
+import dev.uem.em.core.whose
 import dev.uem.em.data.GameData
 import dev.uem.em.gen.GenCtx
 import dev.uem.em.gen.PlayerGen
@@ -477,7 +478,7 @@ object Academies {
      * is available again (or when sent back); the contract stays the same either way.
      */
     fun callUp(w: World, p: Player, team: Team, forPid: Int, permanent: Boolean): Result {
-        val academy = w.teams.getOrNull(p.teamId)?.takeIf { it.parentId == team.id } ?: return Result(false, "${p.handle} is not in ${team.name}'s academy.")
+        val academy = w.teams.getOrNull(p.teamId)?.takeIf { it.parentId == team.id } ?: return Result(false, "${p.handle} is not in ${whose(team.name)} academy.")
         if (p.loanFrom >= 0) return Result(false, "Loaned players cannot be called up.")
         // A promotion for good puts the player on the main roster under its import limit (a call-up covers an absence).
         if (permanent) Imports.blocks(w, team, p)?.let { return Result(false, it) }
@@ -546,7 +547,7 @@ object Academies {
             if (p.callUpFor < -1 && w.day >= -p.callUpFor) {
                 if (p.id in team.lineup) p.callUpFor = -1
                 else {
-                    w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "${p.handle} is back in the academy", "Nobody is missing at ${p.handle}'s position any more, so they play for ${academy.name} again. You can call them up or promote them from their page."))
+                    w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "${p.handle} is back in the academy", "Nobody is missing at ${whose(p.handle)} position any more, so they play for ${academy.name} again. You can call them up or promote them from their page."))
                     sendBack(w, p)
                 }
                 continue

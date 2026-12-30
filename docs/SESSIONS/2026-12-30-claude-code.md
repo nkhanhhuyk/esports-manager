@@ -55,3 +55,12 @@ opens the same pages for themselves. How it works: `GAME_MECHANICS.md` → Ranke
 the pop-up is ready after 15–106 ms, the ten box scores after 9–100 ms. K/D/A in the ten games against the season's averages on the ladder: League of Legends
 7.3/5.1/8.3 (6.2/5.1/7.4), Mobile Legends 6.4/5.6/8.3 (5.9/5.3/8.1), Counter-Strike 15.0/13.7/7.1 (16.5/14.9/4.5: the quick model gives shooters more assists).
 SoloMatchesTest (5 tests) and SoloMatchesPageTest (League of Legends, Counter-Strike, VALORANT) pass; the pictures were looked at in the dark theme at phone width.
+
+## Organisations that start teams (RQ5)
+
+How it works: `GAME_MECHANICS.md` → Organisations start teams in other games. Measured on the career of January 2029: 747 organisations with professional teams, 669
+of them in one game only, half of them with more than $2.6M; 68 had a team years ago in a game they are not in; 205 one-team clubs are made up. Eight winters in
+a row (the rule alone, on that career): 9 to 16 organisations each, 114–465 ms in 23–31 parts, the longest part 103 ms (the first one) and then under 65; every
+league had as many clubs as places. The career of 22 December 2028 played on to 20 February 2029: nine new teams, all with a roster, staff and matches in their
+league's calendar. One mistake found by it: a new team with a rich owner signed the five best free agents for $3.0M a year in a league whose clubs pay a third of
+that; the first squad is now measured by the league. NewTeamsTest (3 tests) and NewTeamPageTest pass.

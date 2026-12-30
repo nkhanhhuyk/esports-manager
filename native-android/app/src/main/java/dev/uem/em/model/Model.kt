@@ -631,10 +631,16 @@ class Org(
     val valuations: MutableList<dev.uem.em.mgmt.Valuation> = ArrayList(),
     /** What its drawn crest and colours follow from (0: its own number): an amateur club looks the same before and after it gets a record. */
     var mark: Int = 0,
+    /** A team your organisation starts in another game on 1 January (see [dev.uem.em.mgmt.Expansion]). */
+    var newTeam: NewTeam? = null,
 ) {
     /** The number its pictures are drawn from. */
     val look: Int get() = if (mark != 0) mark else id
 }
+
+/** A team arranged in another game: the way in (see [dev.uem.em.mgmt.Expansion.Way]), the league and the club it takes over (-1: none), the home country and the price. */
+@Serializable
+class NewTeam(val titleId: String, val way: Int, val leagueId: Int, val clubId: Int, val country: String, val cost: Double, val day: Int)
 
 /** A content creator signed to an organisation: audience, monthly fee, until the end of a season. */
 @Serializable

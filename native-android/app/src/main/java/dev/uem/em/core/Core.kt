@@ -226,6 +226,8 @@ fun typedName(s: String): String = s.replace('%', '％')
 
 /** "1 season", "2 seasons". */
 fun counted(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
+/** "Fnatic's", "White Eagles'": what belongs to a club or a person. */
+fun whose(name: String): String = if (name.endsWith('s')) "$name'" else "$name's"
 
 /** [part] of [whole] as a whole percentage, rounded; 100 only when nothing is missing and 0 only when there is nothing. */
 fun percent(part: Int, whole: Int): Int = if (whole <= 0) 0 else (100.0 * part / whole).roundToInt()

@@ -1,5 +1,6 @@
 package dev.uem.em.ui
 
+import dev.uem.em.core.whose
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -323,7 +324,7 @@ fun ShooterAnalysisCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRe
         val fkw = g.lines.filter { it.team == win }.sumOf { fk[it.playerId] ?: 0 }; val fkl = g.lines.filter { it.team == 1 - win }.sumOf { fk[it.playerId] ?: 0 }
         if (fkw > fkl + 2) op.add("${names[win]} won the opening duels (${fkw}–${fkl}) and played most rounds with a player advantage.")
         if (trades[win] > trades[1 - win] + 2) op.add("${names[win]} traded better (${trades[win]} vs ${trades[1 - win]}): their entries were followed up.")
-        if (atkWins[win] * defRounds[win] > defWins[win] * atkRounds[win]) op.add("${names[win]}'s attack carried the map.") else op.add("${names[win]}'s defence carried the map.")
+        if (atkWins[win] * defRounds[win] > defWins[win] * atkRounds[win]) op.add("${whose(names[win])} attack carried the map.") else op.add("${whose(names[win])} defence carried the map.")
         for (s in op) Muted("• $s", 12)
     }
 }

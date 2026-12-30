@@ -73,7 +73,13 @@ object Pics {
     /** A real club's logo by its name in a game. */
     internal fun teamLink(titleId: String, name: String): String? = teams["$titleId|${norm(name)}"]
     /** Team logo; national teams show their country's flag (flagcdn.com). */
-    fun team(t: Team) = ov("team:${t.id}") ?: Sheets.world?.let { w -> w.orgs.getOrNull(t.orgId)?.let { ov("org:${it.id}") } } ?: if (t.nationalOf.isNotEmpty()) flagUrl(t.nationalOf) else if (t.real) teams["${t.titleId}|${norm(t.name)}"] ?: PastTeams.find(t)?.takeIf { it.record != it.name }?.let { teams["${t.titleId}|${norm(it.record)}"] } else null
+    fun team(t: Team) = ov("team:${t.id}") ?: Sheets.world?.let { w -> w.orgs.getOrNull(t.orgId)?.let { ov("org:${it.id}") } } ?: if (t.nationalOf.isNotEmpty()) flagUrl(t.nationalOf) else if (t.real) teams["${t.titleId}|${norm(t.name)}"] ?: PastTeams.find(t)?.takeIf { it.record != it.name }?.let { teams["${t.titleId}|${norm(it.record)}"] } ?: started(t) else null
+    /** A team its organisation started in this career ([dev.uem.em.mgmt.Expansion]) wears the organisation's logo: the one its other teams have. */
+    private fun started(t: Team): String? {
+        if (t.foundedDay < 0 || t.parentId >= 0) return null
+        val w = Sheets.world ?: return null
+        return w.orgs.getOrNull(t.orgId)?.teams?.firstNotNullOfOrNull { id -> w.teams[id].takeIf { it.id != t.id && it.real && it.parentId < 0 && it.nationalOf.isEmpty() }?.let { teams["${it.titleId}|${norm(it.name)}"] } }
+    }
     fun flagUrl(cc: String) = "https://flagcdn.com/w160/${cc.lowercase().let { if (it == "uk") "gb" else it }}.png"
     fun league(l: League) = ov("league:${l.id}") ?: if (l.real) leagues["${l.titleId}|${norm(l.name)}"] ?: leagues["${l.titleId}|${norm(l.short)}"] else null
     fun comp(c: dev.uem.em.model.Competition) = ov("comp:${c.id}")

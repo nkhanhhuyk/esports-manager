@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.core.Dates
+import dev.uem.em.core.whose
 import dev.uem.em.mgmt.Circuits
 import dev.uem.em.model.Competition
 import dev.uem.em.model.Player
@@ -77,7 +78,7 @@ fun CircuitsScreen(vm: GameVm, w: World) {
                 Muted(when {
                     up == null && dev.uem.em.comp.Formats.proRel(w, l) == false -> "${l.short} is closed: amateur clubs move up through open qualifiers where the game has them."
                     up == null -> "There is no league below ${l.short}: the Amateur Championship winner plays its last club for the place."
-                    up.academy -> "The Amateur Championship winner joins ${up.name} as an independent club among the second teams (up to ${Circuits.GUESTS}); the best of them plays ${l.short}'s last club for its place."
+                    up.academy -> "The Amateur Championship winner joins ${up.name} as an independent club among the second teams (up to ${Circuits.GUESTS}); the best of them plays ${whose(l.short)} last club for its place."
                     else -> "The Amateur Championship winner moves up to ${up.name}; its lowest independent team drops to the amateur circuit."
                 }, 11)
                 Text("Events ${w.season}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))

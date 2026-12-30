@@ -6,6 +6,7 @@ import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.formatMoney
 import dev.uem.em.core.runAll
+import dev.uem.em.core.whose
 import dev.uem.em.data.DataSource
 import dev.uem.em.data.GameData
 import dev.uem.em.model.CompTier
@@ -863,7 +864,7 @@ object Staffing {
     fun reminders(w: World) {
         if (w.userOrg < 0) return
         for (tid in w.orgs[w.userOrg].teams) for (s in members(w, w.teams[tid])) if (s.contractEnd == w.season)
-            w.inbox.add(Message(w.day, "Contracts", "${s.name()}'s contract ends on 31 December", "${s.name()} (${label(s).lowercase()}) leaves on 1 January unless you extend the contract from their page."))
+            w.inbox.add(Message(w.day, "Contracts", "${whose(s.name())} contract ends on 31 December", "${s.name()} (${label(s).lowercase()}) leaves on 1 January unless you extend the contract from their page."))
     }
 
     // --------------------------------------------------------------------------------- legacy

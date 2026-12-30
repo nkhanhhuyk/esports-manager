@@ -8,6 +8,7 @@ import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.formatMoney
 import dev.uem.em.core.runAll
+import dev.uem.em.core.whose
 import dev.uem.em.model.CareerEntry
 import dev.uem.em.model.Message
 import dev.uem.em.model.News
@@ -212,15 +213,15 @@ object Market {
         if (p.loanFrom >= 0) return Reply(false, "${p.handle} is on loan at ${seller.name}.")
         if (frozen(w)) return Reply(false, FROZEN_TEXT)
         if (!inWindow(w,team)) return Reply(false, "A release clause can only be paid while a transfer window is open.")
-        if (Holds.held(w, p)) return Reply(false, "${p.handle}'s release clause is not active yet: it applies after a season at ${seller.name}.")
+        if (Holds.held(w, p)) return Reply(false, "${whose(p.handle)} release clause is not active yet: it applies after a season at ${seller.name}.")
         if (w.offers.any { it.playerId == p.id && it.fromTeam == teamId && it.status == "accepted" }) return Reply(false, "A deal for ${p.handle} is already agreed: agree personal terms.")
         if (w.orgs[team.orgId].balance < p.buyout) return Reply(false, "Not enough money for the ${formatMoney(p.buyout)} release clause.")
         SalaryCap.blocks(w, team, asking(w, team, p))?.let { return Reply(false, it) }
         Imports.blocks(w, team, p)?.let { return Reply(false, it) }
         val oid = newOfferId(w)
         w.offers.add(Offer(oid, w.day, p.id, teamId, seller.id, "clause", p.buyout, 0.0, 0, status = "accepted", expiresDay = w.day))
-        w.inbox.add(Message(w.day, seller.name, "Release clause met: ${p.handle}", "${seller.name} confirm that ${formatMoney(p.buyout)} meets ${p.handle}'s release clause. Agree personal terms from the player's page.", offerId = oid))
-        return Reply(true, "You meet ${p.handle}'s release clause (${formatMoney(p.buyout)}). Agree personal terms from their page.")
+        w.inbox.add(Message(w.day, seller.name, "Release clause met: ${p.handle}", "${seller.name} confirm that ${formatMoney(p.buyout)} meets ${whose(p.handle)} release clause. Agree personal terms from the player's page.", offerId = oid))
+        return Reply(true, "You meet ${whose(p.handle)} release clause (${formatMoney(p.buyout)}). Agree personal terms from their page.")
     }
 
     fun release(w: World, playerId: Int): Reply {
@@ -348,7 +349,7 @@ object Market {
             w.news.add(News(w.day,"Opening at ${seller.name}",if(reserve) "An academy promotion could fill the vacancy." else "Recruitment is looking for cover.",listOf(seller.id)))
         }
         // Keep the completed transfer as the headline, including release clauses.
-        if (viaClause) w.news.add(News(w.day, "${buyer.name} trigger ${p.handle}'s release clause", "${buyer.name} pay ${p.handle}'s ${formatMoney(fee)} release clause${seller?.let { ": ${it.name} could not refuse" } ?: ""}.$brings", listOfNotNull(buyer.id, seller?.id)))
+        if (viaClause) w.news.add(News(w.day, "${buyer.name} trigger ${whose(p.handle)} release clause", "${buyer.name} pay ${whose(p.handle)} ${formatMoney(fee)} release clause${seller?.let { ": ${it.name} could not refuse" } ?: ""}.$brings", listOfNotNull(buyer.id, seller?.id)))
         else w.news.add(News(w.day, "${p.handle} moves to ${buyer.name}", "${buyer.name} sign ${p.handle}${seller?.let { " from ${it.name}" } ?: ""} for ${formatMoney(fee)}.$brings", listOfNotNull(buyer.id, seller?.id)))
     }
 
@@ -378,6 +379,27 @@ object Market {
             val before = team.roster.size
             aiTeamMarket(w, team, rng, true)
             if (team.roster.size == before) break
+        }
+        team.lineup = Lineups.auto(w, team)
+        team.lineupSig = 0
+    }
+
+    /**
+     * The first players of an organisation that starts in a new league place ([Expansion]): for every position the best free agent whose wage fits, so
+     * that the squad costs about [wages] a year. The substitute comes with the other clubs' ([dev.uem.em.game.Advance.fillRosters]).
+     */
+    fun firstSquad(w: World, team: Team, wages: Double, rng: Rng) {
+        val t = Catalogue.get(team.titleId)
+        val free = w.players.filter { it.teamId < 0 && !it.retired && it.titleId == t.id && it.preContractTeam < 0 }.sortedByDescending { it.ca }
+        var left = wages
+        val roles = rng.shuffle(t.lineup.toMutableList())
+        for ((i, role) in roles.withIndex()) {
+            val fits = Imports.fitter(w, team)
+            val most = left / (roles.size - i) * 1.5
+            val able = free.filter { it.teamId < 0 && it.mainRole == role && fits(it) }
+            val p = able.firstOrNull { val s = asking(w, team, it); s <= most && Ambitions.refusal(w, it, team, s, false) == null } ?: able.minByOrNull { asking(w, team, it) } ?: continue
+            sign(w, p, team, asking(w, team, p), rng.int(1, 2), 0.0, "signed")
+            left -= p.salary
         }
         team.lineup = Lineups.auto(w, team)
         team.lineupSig = 0
@@ -435,7 +457,7 @@ object Market {
                 // A bid that meets the player's release clause cannot be refused.
                 if (p.buyout > 0 && o.fee >= p.buyout) {
                     o.status = "accepted"
-                    w.inbox.add(Message(w.day, seller.name, "Bid accepted: ${p.handle}", "${formatMoney(o.fee)} meets ${p.handle}'s release clause (${formatMoney(p.buyout)}): ${seller.name} cannot refuse. Agree personal terms from the player's page.", offerId = o.id))
+                    w.inbox.add(Message(w.day, seller.name, "Bid accepted: ${p.handle}", "${formatMoney(o.fee)} meets ${whose(p.handle)} release clause (${formatMoney(p.buyout)}): ${seller.name} cannot refuse. Agree personal terms from the player's page.", offerId = o.id))
                     continue
                 }
                 val need = wants(w, p, seller, w.teams.getOrNull(o.fromTeam), o.packageId)
@@ -697,7 +719,7 @@ object Market {
     /** An AI club pays [p]'s release clause: the move goes through; a user club losing the player hears about it. */
     private fun payClauseAi(w: World, p: Player, buyer: Team, seller: Team, clause: Double, salary: Double, years: Int) {
         transfer(w, p, buyer, clause, salary, years, viaClause = true)
-        if (w.isUserTeam(seller.id)) w.inbox.add(Message(w.day, buyer.name, "Release clause paid: ${p.handle}", "${buyer.name} pay ${p.handle}'s ${formatMoney(clause)} release clause, which ${seller.name} cannot refuse: ${p.handle} joins ${buyer.name}."))
+        if (w.isUserTeam(seller.id)) w.inbox.add(Message(w.day, buyer.name, "Release clause paid: ${p.handle}", "${buyer.name} pay ${whose(p.handle)} ${formatMoney(clause)} release clause, which ${seller.name} cannot refuse: ${p.handle} joins ${buyer.name}."))
     }
 
     /** League titles a club won in its league's last three completed splits. */
@@ -775,7 +797,7 @@ object Market {
     fun contractReminders(w: World) {
         for (team in w.teams) if (team.active && w.isUserTeam(team.id)) for (pid in team.roster) {
             val p = w.players[pid]
-            if (p.contractEnd == w.season && p.loanFrom < 0) w.inbox.add(Message(w.day, "Contracts", "${p.handle}'s contract ends on 31 December", "Offer ${p.handle} an extension from their page, or they leave as a free agent on 1 January."))
+            if (p.contractEnd == w.season && p.loanFrom < 0) w.inbox.add(Message(w.day, "Contracts", "${whose(p.handle)} contract ends on 31 December", "Offer ${p.handle} an extension from their page, or they leave as a free agent on 1 January."))
         }
     }
 }

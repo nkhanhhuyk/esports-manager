@@ -288,6 +288,26 @@ after a restart.
 * A career from before this build has no records: the weeks so far are estimated from the season's totals the first time, and counted from then on.
 * Whoever changes games starts at zero in the new one.
 
+### Organisations start teams in other games (30 Dec 2026)
+
+`mgmt/Expansion.kt`, on 1 January, after bankrupt divisions were sold and before rosters are filled. Never in the first season, in which nobody moves.
+
+* **Who can:** an organisation that is nobody's daughter, not in distress, with $400K and at least $200K beyond six months of its costs, and no new team in the
+  last two years. **Who does** is drawn: fame (to the third power), money to spare, how popular the game is at home, a title last season, the club's strategy, and
+  a team it once had in the game (1.8 times as likely). 9 to 16 a winter in a career with all seven games, at most three into one game and one place a league.
+* **Take over a club** of its own or a neighbouring region: a made-up club, or a real one that runs out of money or lost two series for each it won in two
+  seasons. It must have nothing but this team and be less known than the buyer. Players, contracts, staff and second team stay. A made-up club closes and keeps
+  its page; a real one plays on in the amateur leagues.
+* **A new place** in a second league with fewer than eight clubs. The league stays that size (`Circuits.rebalance`). The first five are free agents whose wages
+  together fit what the league's clubs usually pay (`Market.firstSquad`).
+* **From the bottom:** five unsigned players in the amateur league of the country; the Amateur Championship is the way up. After two seasons down there half of
+  those organisations buy a club's place instead, if they can.
+* The price is about two and a half years of what the place earns, more for a strong side and for titles; the first league costs most. A club never spends more
+  than its strategy allows and keeps half a year of the new wages.
+* A team that existed before (the past teams of the database, and divisions that were closed) wakes up with its old record instead of starting empty.
+* **Yours:** arranged on the organisation's page or in Career centre → Club projects, for one game at a time, by a role that decides on new divisions. The money
+  is taken on 1 January. If the place has gone by then, a message says so and nothing is paid.
+
 ### NF70 Separate top-league and international reputation
 
 Club history, player awards and coach profiles show two placement scores, titles and top-two finishes from this career. A player must play and a coach must hold the job at the finish. Reports run off the main thread. No new saved records.

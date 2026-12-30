@@ -2,6 +2,7 @@ package dev.uem.em.mgmt
 
 import dev.uem.em.core.Rng
 import dev.uem.em.core.formatMoney
+import dev.uem.em.core.whose
 import dev.uem.em.model.League
 import dev.uem.em.model.LeagueRules
 import dev.uem.em.model.Message
@@ -55,7 +56,7 @@ object SalaryCap {
         val after = before - replacing + salary
         if (after <= r.capAmount || salary <= replacing) return null
         val lg = w.leagues.getOrNull(team.leagueId)?.short ?: "The league"
-        return "$lg has a hard salary cap of ${formatMoney(r.capAmount)}: ${team.name}'s player wages would be ${formatMoney(after)} (now ${formatMoney(before)}). Free up ${formatMoney(after - r.capAmount)} first."
+        return "$lg has a hard salary cap of ${formatMoney(r.capAmount)}: ${whose(team.name)} player wages would be ${formatMoney(after)} (now ${formatMoney(before)}). Free up ${formatMoney(after - r.capAmount)} first."
     }
 
     /**

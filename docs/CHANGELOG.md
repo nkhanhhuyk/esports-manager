@@ -35,6 +35,11 @@ Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
   positions from the most to the least played. A tap on anybody in a match opens the same pop-up for them, and the player page is one tap away. The player
   page's solo queue card has a button to it. Why somebody plays a hero is told as well: main pick, strong on this patch, practising for the stage, training
   mechanics, learning another position, or just for fun (`mgmt/SoloMatches.kt`, `ui/SoloMatchesUi.kt`).
+* **Organisations start teams in games they are not in.** Every 1 January from the second season on, 9 to 16 organisations with money to spare go into another
+  game. They take over the place of a small club with its players and staff, get a new place in a second league that is still small, or begin in the amateur
+  league of their country. Whoever had a team in that game years ago comes back with its old history. Big names with a lot of money go first. The news tell
+  who, how, for how much and why. Your own organisation can do the same: its page has "Start a team in another game", arranged at any time of the year for
+  1 January and called off as easily (`mgmt/Expansion.kt`).
 
 Run on this code so far: 17 test classes of the market, rosters and the season's turn, `LinkWordsTest`, and the Compare page on an unfolded screen. The whole
 suite runs before the build. `AmateurJobTest` counted on the winner of one amateur championship and no longer does (the game's rule is unchanged).

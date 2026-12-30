@@ -4,6 +4,7 @@ import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.formatMoney
+import dev.uem.em.core.whose
 import dev.uem.em.data.GameData
 import dev.uem.em.model.CreatorDeal
 import dev.uem.em.model.FanEvent
@@ -159,7 +160,7 @@ object Business {
             Streamers.grow(w,org)
             val ended = org.creators.filter { it.untilSeason < w.season }
             org.creators.removeAll(ended)
-            if (org.id == w.userOrg) for (c in ended) w.inbox.add(Message(w.day, "Commercial", "Creator deal ended: ${c.name}", "${c.name}'s deal ran out. Sign new creators from Business."))
+            if (org.id == w.userOrg) for (c in ended) w.inbox.add(Message(w.day, "Commercial", "Creator deal ended: ${c.name}", "${whose(c.name)} deal ran out. Sign new creators from Business."))
             // Audiences grow with the team's success and the creator's style.
             Supporters.ensure(org)
             for (c in org.creators) {

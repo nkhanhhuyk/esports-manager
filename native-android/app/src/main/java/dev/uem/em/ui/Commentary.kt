@@ -1,5 +1,6 @@
 package dev.uem.em.ui
 
+import dev.uem.em.core.whose
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -58,7 +59,7 @@ object Commentary {
                     val text = when {
                         firstBlood -> "FIRST BLOOD! ${who(e.a)} (${ch(e.a)}) draws first blood on ${who(e.b)} (${ch(e.b)}) for ${teams[e.team].short}"
                         chain >= 2 -> "${multiName(t.id, chain)}! ${who(e.a)} on ${ch(e.a)} is tearing through ${teams[1 - e.team].short}"
-                        victimStreak >= 3 -> "SHUTDOWN — ${who(e.a)} ends ${who(e.b)}'s ${victimStreak}-kill run"
+                        victimStreak >= 3 -> "SHUTDOWN — ${who(e.a)} ends ${whose(who(e.b))} ${victimStreak}-kill run"
                         s == 3 -> "${who(e.a)} is heating up: three kills without dying"
                         s == 5 -> "${who(e.a)} is on a rampage — five in a row!"
                         s >= 7 && s % 2 == 1 -> "Can anyone stop ${who(e.a)}? That's $s straight"
@@ -81,7 +82,7 @@ object Commentary {
                 "tower" -> { towers[e.team]++; out.add(Line(e.t, "${teams[e.team].short} take ${MobaMap.of(t.id).structs.getOrNull(e.n)?.name ?: "a tower"} — ${towers[e.team]} structure${if (towers[e.team] > 1) "s" else ""} down for them")) }
                 "base" -> out.add(Line(e.t, "${teams[e.team].short} break into the base: ${MobaMap.of(t.id).structs.getOrNull(e.n)?.name ?: "a base structure"} falls", true))
                 "core" -> out.add(Line(e.t, "And that's the game! ${teams[e.team].short} destroy the ${t.moba?.structures?.coreName ?: "core"} at ${clock(e.t)}", true))
-                "comms" -> out.add(Line(e.t, "${teams[e.team].short}'s coach jumps on comms for this fight (${e.a} call${if (e.a == 1) "" else "s"} left)"))
+                "comms" -> out.add(Line(e.t, "${whose(teams[e.team].short)} coach jumps on comms for this fight (${e.a} call${if (e.a == 1) "" else "s"} left)"))
                 "aegis" -> out.add(Line(e.t, "${who(e.a)} cheats death with the Aegis!", true))
                 "buyback" -> out.add(Line(e.t, "${who(e.a)} buys back to defend"))
             }

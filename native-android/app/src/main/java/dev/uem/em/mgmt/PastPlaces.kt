@@ -2,6 +2,7 @@ package dev.uem.em.mgmt
 
 import dev.uem.em.comp.Season
 import dev.uem.em.core.counted
+import dev.uem.em.core.whose
 import dev.uem.em.data.GameData
 import dev.uem.em.gen.PastTeams
 import dev.uem.em.model.CareerEntry
@@ -67,7 +68,7 @@ object PastPlaces {
     }
 
     /** A made-up club that can sell: not your organisation's, no club you follow ([keep]), bought into or gave a picture or a crest. */
-    private fun madeUp(w: World, t: Team, keep: Set<Int>) = t.active && !t.real && t.parentId < 0 && t.kind.isEmpty() && t.nationalOf.isEmpty() && t.squadFor < 0 &&
+    internal fun madeUp(w: World, t: Team, keep: Set<Int>) = t.active && !t.real && t.parentId < 0 && t.kind.isEmpty() && t.nationalOf.isEmpty() && t.squadFor < 0 &&
         t.orgId != w.userOrg && w.orgs[t.orgId].ownerOrg < 0 && t.id !in keep && t.orgId !in w.crests && "team:${t.id}" !in w.images && "org:${t.orgId}" !in w.images
 
     /** Careers from older versions, once ([World.pastPlaces]), between two seasons. */
@@ -140,10 +141,12 @@ object PastPlaces {
         if (moved.isNotEmpty()) follow(w, moved)
     }
 
-    /** One sale: the league place, the squad, the staff, the second team and the organisation's means. */
-    private fun handOver(w: World, l: League, from: Team, to: Team, e: PastTeams.Entry) {
+    /**
+     * The team's part of a sale: the league place, the squad, the staff and the second team go from [from] to [to], which plays on as [from]
+     * did (also for an organisation that buys its way into a game, see [Expansion]). Whatever still names the old club follows with [follow].
+     */
+    internal fun giveOver(w: World, l: League, from: Team, to: Team) {
         val seller = w.orgs[from.orgId]; val buyer = w.orgs[to.orgId]
-        val small = PastTeams.small(w, buyer)
         Amateur.leaveFor(w, to)
         // The club as a team.
         to.active = true; to.kind = ""; to.region = from.region
@@ -177,8 +180,16 @@ object PastPlaces {
             a.name = Academies.secondName(to); a.short = to.short.substringBefore('.').take(4) + (if (a.name.endsWith(" Youth")) ".Y" else ".A")
             for (sid in a.staffIds) w.staff.getOrNull(sid)?.orgId = to.orgId
         }
+        from.active = false
+    }
+
+    /** One sale to a team of the past: the club ([giveOver]) and the organisation's means. */
+    private fun handOver(w: World, l: League, from: Team, to: Team, e: PastTeams.Entry) {
+        val seller = w.orgs[from.orgId]; val buyer = w.orgs[to.orgId]
+        val small = PastTeams.small(w, buyer)
+        giveOver(w, l, from, to)
         // The organisation: what the made-up club was worth goes with it, unless the seller plays on in another game.
-        if (PastTeams.small(w, seller.also { from.active = false })) {
+        if (PastTeams.small(w, seller)) {
             if (small) {
                 buyer.rep = maxOf(buyer.rep, seller.rep); buyer.fans = maxOf(buyer.fans, seller.fans); buyer.prestige = maxOf(buyer.prestige, seller.prestige)
                 buyer.facilities = IntArray(maxOf(buyer.facilities.size, seller.facilities.size)) { i -> maxOf(buyer.facilities.getOrElse(i) { 0 }, seller.facilities.getOrElse(i) { 0 }) }
@@ -197,12 +208,12 @@ object PastPlaces {
         }
         buyer.closedSeason = 0; buyer.distress = 0
         to.country = e.country
-        to.dataNote = "${PastTeams.note(e)}. It took over ${from.name}'s place in ${l.name}, with players and staff, before the ${w.season} season"
+        to.dataNote = "${PastTeams.note(e)}. It took over ${whose(from.name)} place in ${l.name}, with players and staff, before the ${w.season} season"
         from.dataNote = "Made-up club. It sold its place in ${l.name} to ${to.name} before the ${w.season} season"
     }
 
     /** Everything that is still open for the season ahead and names a club that sold: loans, agreements, offers, partners, invitations, planned events. */
-    private fun follow(w: World, moved: Map<Int, Int>) {
+    internal fun follow(w: World, moved: Map<Int, Int>) {
         fun to(id: Int) = moved[id] ?: id
         followInstead(w, moved)
         for (p in w.players) {

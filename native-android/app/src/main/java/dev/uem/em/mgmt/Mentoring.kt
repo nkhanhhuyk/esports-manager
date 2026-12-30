@@ -5,6 +5,7 @@ import dev.uem.em.core.Pace
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
 import dev.uem.em.core.runAll
+import dev.uem.em.core.whose
 import dev.uem.em.model.Attrs
 import dev.uem.em.model.CareerEntry
 import dev.uem.em.model.DevPlan
@@ -346,7 +347,7 @@ object Mentoring {
             // (Nobody joins a club between the season's end and New Year.)
             if (dev.uem.em.comp.Season.over(w) && !w.isUserTeam(team.id)) { pl.trialUntil = dev.uem.em.comp.Season.newYear(w.season); continue }
             if (w.isUserTeam(team.id)) {
-                w.inbox.add(Message(w.day, "Development", "Trial ended: ${p.handle}", "${p.handle}'s trial at ${team.name} is over. Sign them from the Market (an academy contract costs little) or let them go."))
+                w.inbox.add(Message(w.day, "Development", "Trial ended: ${p.handle}", "${whose(p.handle)} trial at ${team.name} is over. Sign them from the Market (an academy contract costs little) or let them go."))
             } else {
                 val weakest = team.roster.map { w.players[it] }.filter { it.roles[0] == p.roles[0] }.minByOrNull { it.ca }
                 if (p.teamId < 0 && (weakest == null || p.ca > weakest.ca + 1) && team.roster.size < Catalogue.get(team.titleId).teamSize + 4 && Imports.room(w, team, p)) {

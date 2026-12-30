@@ -3,7 +3,8 @@
 ## 30 Dec 2026 · Claude Code
 
 The owner's request of 30 Dec is in work: `TASK_BOARD.md` → RQ1 to RQ21, [session report](SESSIONS/2026-12-30-claude-code.md). Pushed so far: the faster start and
-opening of a career, the picture links, the rule for who switches games, and the ranked matches behind the solo queue ladder. In no APK yet.
+opening of a career, the picture links, the rule for who switches games, the ranked matches behind the solo queue ladder, and organisations that start teams in
+other games. In no APK yet.
 
 ## 29 Dec 2026 · Claude Code
 
