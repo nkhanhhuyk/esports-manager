@@ -1,5 +1,15 @@
 # V3 match studio · prototype
 
+## Inspecting the cast · 30 December 2026
+
+Select **Model** on a 3D replay, then **Rotate**, **Next model**, and **Close up** on Android or **+** in the offline viewer. The offline focus selector also jumps to any allowed player. Both hosts pause on entry. The shot uses the selected tick’s equipment in a neutral inspection pose. A downed player stands for inspection. Return to the map for recorded aim, animation, health, visibility and combat. The camera never writes to the tick or the simulation.
+
+For a new design, start with the stable character ID in figures.js and choose a frame, colours, outfit, weapon and grooming in design(). Edit atelier.js for the sculpt. Local Y runs up from the joint and positive Z faces out. A cut is a set of section rings, a strand follows a curved centre line, and bead makes soft details. Colour and depth vary along a surface. Paint features in paintFace in the coordinates of skull, and inspect both profiles as well as the front. Keep the low-detail version readable without the buckles, finger segments or small embroidery.
+
+The head, hair, torso, gloves, footwear and any long train attach to the moving skeleton in figure(). Boots reuse a single mesh on two ankle transforms. The hand transforms also place the weapon. The face sheet uses a slot per player, shared by the rotating view, the map badges and the live actor. The head mesh has its own UVs and a Phong material. Sculpted garment surfaces use vertex colour. clearCast disposes the sheet, inspection backdrop, mesh buffers and instances before another recording populates these slots. The renderer only builds the requested levels of detail for the current cast.
+
+The common skeleton and clothing families are still shared. The hand contact is a pose approximation. Weapons, helmets, skirts and capes can intersect in some poses. This pass does not replace the optional 2D view. No changes to careers, databases, the simulation, saved games, Original or Arena.
+
 ## Current direction · 29 December 2026
 
 The owner replaced the miniature brief with grounded, stylised 3D. Sundertide uses a painted fantasy battlefield. Breachwire uses angular equipment, readable uniforms and warm and cool architectural surfaces. See [the gallery](PREVIEW.md) and [source notes](ASSET_MANIFEST.md). Earlier render measurements and screenshots below describe their respective revisions.

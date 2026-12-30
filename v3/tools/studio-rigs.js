@@ -5,14 +5,17 @@
  const schools=['TANK','BRUISER','FIGHTER','MAGE','ASSASSIN','MARKSMAN','ENCHANTER'];
  const roles=['ASSAULT','RECON','CONTROL','SENTINEL','BREACH','UTILITY'];
  let models=0,parts=0;
- for(const mesh of [...Object.values(geos),...Object.values(distant)]){
-  for(const name of ['position','normal']){
+ function validate(mesh){
+  if(!mesh.attributes.position.count)throw Error("Empty costume part");
+  for(const name of Object.keys(mesh.attributes)){
    const attr=mesh.getAttribute(name);
    if(!attr||!attr.array.every(Number.isFinite))throw Error('Invalid geometry '+name);
   }
   if(mesh.index&&mesh.index.array.some(i=>i>=mesh.attributes.position.count))throw Error('Invalid triangle');
  }
- const batch=batches;
+ for(const mesh of [...Object.values(geos),...Object.values(distant)])validate(mesh);
+ const batch=batches,previous=rigs;
+ rigs=null;
  batches={part(shape,color,tr,m){
   if(!geos[shape]||!Number.isInteger(color)||!tr.elements.every(Number.isFinite)||!m?.isMaterial)
     throw Error('Invalid '+shape+' in rig '+models);
@@ -22,6 +25,7 @@
   for(const scene of [true,false]){
    tide=scene;
    for(let id=0;id<(scene?120:72);id++)for(const role of scene?schools:roles){
+    clearCast();
     const p=design([id,'Check',role],0),u=[0,0,20,20,0,0,0,id%5];
     for(const q of [0,3]){
      quality=q;
@@ -32,12 +36,15 @@
      if(depth!==0)throw Error('Unbalanced '+id+' '+role);
      models++;
     }
+    const train=scene&&['medusa','manta','stag','fan'].includes(p.form);
+    if(castMeshes.size!==(train?14:12))throw Error('Incomplete cast for '+p.form);
+    for(const k of castMeshes)validate(geos[k]);
    }
   }
   for(let i=0;i<5;i++)gun(i,.5,gold,true);
   for(const kind of [1,2,5,6])garrison(kind,blue,3);
   for(const bow of [true,false])retinue(bow,true,3,0,false,.42,red,.71,1);
   if(depth||!parts)throw Error('Unbalanced prop');
- }finally{batches=batch}
+ }finally{clearCast();batches=batch;rigs=previous}
  return {models,parts};
 }

@@ -2,6 +2,7 @@
 
 | Input | Use |
 | --- | --- |
+| studio/atelier.js and figures.js | Original parameterised head meshes, facial painting, hairstyles, armour, clothing, hands, footwear, props and an inspection backdrop. A 1024 × 768 sRGB face atlas for 12 slots is generated locally on demand. Original meshes use the existing Three.js renderer and animation data. No commercial models, logos or textures were imported. |
 | v3/app/src/main/assets/places.tsv | Country code, geography and language tags extracted from native-android/app/src/main/assets/gamedata.json. Do not reorder rows. |
 | v3/app/src/main/assets/names.json | Copy of the repository's scripts/names/build_names.py output. Includes curated and Faker name components and the upstream MIT notice in the license field. No imported player rosters. |
 | res/drawable/v3_mark.xml, Style.kt, TacticalField.kt | Original app mark, game marks, procedural club crests and two Canvas diagrams. Uses system typography and AndroidX Material icons. |

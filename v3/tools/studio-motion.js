@@ -19,6 +19,7 @@
  }
  ensure(slip<.007,'sliding foot '+slip);
  for(const d of replays){
+  clearCast();
   D=d;W=d.width;H=d.height;tide=d.tide;rigs=d.cast.map(design);
   tracks=motionTracks();px=65;quality=2;
   opts={mode:'follow',vision:-1,fx:1,size:1};

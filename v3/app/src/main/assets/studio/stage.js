@@ -79,7 +79,8 @@ class Pool{
   const k=shape+m.id+(far?'far':'');
   let pool=this.list[k];
   if(!pool || pool.count===pool.instanceMatrix.count){
-   const size=pool?pool.count*2:64;
+   // A fitted costume is worn by one slot. Only shoes repeat.
+   const size=pool?pool.count*2:castMeshes.has(shape)?2:64;
    const mesh=new T.InstancedMesh(far||geos[shape],m,size);
    mesh.frustumCulled=false;mesh.count=0;
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
