@@ -137,7 +137,8 @@ private fun Likely(w: World, l: League, d: LeagueDraft, t: TitleDef) {
             TeamLink(w, team.id, size = 13.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             HGap(8)
             Column(horizontalAlignment = Alignment.End) {
-                if (open.isEmpty()) Facts("nobody")
+                // (Not "nobody": there is a player of that name.)
+                if (open.isEmpty()) Facts("all of them stay")
                 for (p in open) Row(verticalAlignment = Alignment.CenterVertically) { PlayerLink(w, p.id, size = 13.sp); Facts(" · ${t.role(p.mainRole).short} · "); Ovr(p.ca, size = 12) }
             }
         }
